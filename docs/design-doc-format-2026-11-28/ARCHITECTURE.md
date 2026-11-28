@@ -36,7 +36,7 @@ flowchart LR
 | 지휘 설계서 흐름(`decisions.md:12,14`) | 답 → 설계서 「결정한 것」 칸 | 답 → 「고른 안과 버린 안」. 아주 자세히 3칸은 ARCHITECTURE · ADR 뒤 지휘가 채운다(한 구절, 순서 정본은 `design.md`) (← 상황별 동작) |
 | ADR-022 「대체 · 갱신」 아래(`ADR.md:10-14`) | — | 「갱신 (2026-11-28, #87)」 줄: D2 설계서 틀 · 순서 3 · 「설계서와 세 장」 (← 목표와 비목표) |
 
-안 바뀌는 곳: `templates/.claude/references/track-brief.md`(옛 칸 이름을 가리키는 줄 0, `git grep` 확인함) · `skills/conductor/references/seat.md` · `dispatch.md`(설계서 칸 이름 없음) · 날짜 폴더 문서 · `phases/design-flow/**`(그 시점의 기록) · `skills/sdd-run/scripts/test_sdd_runner.py:1177`(러너 테스트 입력의 옛 제목, #91 트랙 범위) (← 검증 세션)
+안 바뀌는 곳: `templates/.claude/references/track-brief.md`(옛 칸 이름을 가리키는 줄 0, `git grep` 확인함) · `skills/conductor/references/seat.md` · `dispatch.md`(설계서 칸 이름 없음) · 날짜 폴더 문서 · `phases/design-flow/**`(그 시점의 기록, 커밋 `4441066`에 남음) · `skills/sdd-run/scripts/test_sdd_runner.py:1177`(러너 테스트 입력의 옛 제목, #91 트랙 범위) (← 검증 세션)
 
 ## 데이터 흐름 — 요청 하나 따라가기 (칸 순서 검사)
 

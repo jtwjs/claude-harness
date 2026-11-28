@@ -1,6 +1,6 @@
 # PLAN — 하네스 재구성 phases 분해
 
-> 승인됨(2026-11-24, #40 지휘 회신). step 파일 정본은 `phases/restructure-*/`이고, 이 문서는 PR 묶음과 바꿀 파일을 한눈에 보는 표다. 결정 값은 `ADR.md` ADR-016, 수용 조건은 `PRD.md`, 구조는 `ARCHITECTURE.md`.
+> 승인됨(2026-11-24, #40 지휘 회신). step 파일 정본은 `phases/restructure-*/`(커밋 `4441066`에 남음, ADR-028 D3)이고, 이 문서는 PR 묶음과 바꿀 파일을 한눈에 보는 표다. 결정 값은 `ADR.md` ADR-016, 수용 조건은 `PRD.md`, 구조는 `ARCHITECTURE.md`.
 
 ## PR 묶음
 
