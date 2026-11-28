@@ -86,21 +86,18 @@ flowchart TD
 구현 단계의 판정 스크립트는 [`skills/sdd/scripts/`](skills/sdd/scripts/)에 있다 — 테스트 무변경 · 테스트 통과 · 구현 시작 관문(ADR-028).
 
 <details>
-<summary>훅 11개 — 막는 것 / 알리기만</summary>
+<summary>훅 8개 — 막는 것 / 알리기만</summary>
 
 | 훅 | 언제 | 막는 것 / 알리기만 |
 |---|---|---|
 | [`block-dangerous-bash`](hooks/block-dangerous-bash.sh) | Bash 전 | 막는 것 — 사고 패턴([`deny-patterns.yaml`](hooks/deny-patterns.yaml)) · owner별 gh 쓰기 계정 · `gh pr merge`는 사람 확인 · 운영 DB 조회 밖 SQL(`guard.prodDb`를 적은 레포) |
 | [`tdd-guard`](hooks/tdd-guard.sh) | Write/Edit 전 | 막는 것 — 짝 테스트 없는 구현 파일(`harness.json` `tdd.include` · `tdd.exclude`) |
-| [`loop-lock`](hooks/loop-lock.sh) | Bash 뒤(성공 · 실패) | 막는 것 — 코드가 그대로인 채 같은 검증 명령을 거듭 돌리면 멈춤 신호 |
-| [`todo-warn`](hooks/todo-warn.sh) | Bash 전(git commit) | 알리기만 — 새로 들어간 TODO · FIXME |
 | [`auto-format`](hooks/auto-format.sh) | Write/Edit 뒤 | 알리기만 — 바뀐 파일 포맷(실패해도 막지 않음) |
 | [`cadence-reminder`](hooks/cadence-reminder.sh) | 세션 시작 | 알리기만 — 회고 · 점검 주기 |
 | [`weekly-readiness-check`](hooks/weekly-readiness-check.sh) | 세션 시작 | 알리기만 — AI-Readiness 점수가 떨어졌을 때 |
 | [`prod-db-check`](hooks/prod-db-check.sh) | 세션 시작 | 알리기만 — `guard.prodDb`를 적었는데 운영 DB 주소를 못 읽을 때 |
 | [`conductor-context`](hooks/conductor-context.sh) | 세션 시작 | 알리기만 — 지휘 자리에서 트랙 현황 · 열린 지휘 이슈 |
 | [`hypothesis-gate`](hooks/hypothesis-gate.sh) | 프롬프트 제출 | 알리기만 — 판정 지시를 컨텍스트에 넣는다(프롬프트를 막지 않음) |
-| [`validate-session-end`](hooks/validate-session-end.sh) | 응답 끝(Stop) | 알리기만 — `harness.json` `verify`를 읽기 전용으로 돌려 상태 보고 |
 
 </details>
 
@@ -128,7 +125,7 @@ flowchart TD
 
 모든 레포에서 도는 훅: `block-dangerous-bash`(운영 DB 가드만 `harness.json`이 있을 때) · `hypothesis-gate` · `conductor-context`(지휘 자리일 때만 출력).
 
-`.claude/harness.json`이 있는 레포에서만 도는 훅: `tdd-guard` · `loop-lock` · `todo-warn` · `auto-format` · `cadence-reminder` · `weekly-readiness-check` · `prod-db-check` · `validate-session-end`.
+`.claude/harness.json`이 있는 레포에서만 도는 훅: `tdd-guard` · `auto-format` · `cadence-reminder` · `weekly-readiness-check` · `prod-db-check`.
 
 개인 작업 방식을 기준으로 만든 하네스라 필요한 것만 골라 쓰길 권한다.
 

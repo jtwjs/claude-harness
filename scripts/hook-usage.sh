@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # 훅 발화 집계 — hooks/lib/hook-log.sh 가 쌓은 기록을 훅·결과별로 센다(0.27.0).
-# 덜어낼지 판단할 근거: loop-lock 이 실제로 막았나 · todo-warn 이 경고를 냈나 · validate-session-end 가
-# 실패를 잡았나와 그 대기 시간 합. 판단은 사람이 한다 — 이 스크립트는 숫자만 낸다.
+# 덜어낼지 판단할 근거: 훅이 실제로 막았나 · 경고를 냈나와 그 대기 시간 합(ADR-018). 판단은 사람이 한다 — 이 스크립트는 숫자만 낸다.
 # 사용: bash scripts/hook-usage.sh [일수=14]
 set -uo pipefail
 DAYS="${1:-14}"
