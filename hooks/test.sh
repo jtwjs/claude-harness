@@ -73,7 +73,7 @@ if [ "$RUN_MAIN" = 1 ]; then
 printf '\n[1] 하네스 없는 레포 — 전부 exit 0 · 무출력\n'
 mkdir -p "$TMP/none/src" && (cd "$TMP/none" && git init -q)
 payload='{"tool_input":{"file_path":"'"$TMP"'/none/src/a.ts","command":"npm test"}}'
-for h in auto-format tdd-guard todo-warn loop-lock validate-session-end cadence-reminder weekly-readiness-check prod-db-check; do
+for h in auto-format tdd-guard cadence-reminder weekly-readiness-check prod-db-check; do
   out=$(cd "$TMP/none" && printf '%s' "$payload" | bash "$HOOKS/$h.sh" 2>&1); code=$?
   if [ "$code" = "0" ] && [ -z "$out" ]; then ok "$h"; else bad "$h" "exit=$code out=[$out]"; fi
 done
@@ -411,23 +411,6 @@ printf 'fun a( ) = 1\n' > "$TMP/on/$K/Fmt.kt"
 out=$(cd "$TMP/on" && printf '{"tool_input":{"file_path":"%s"}}' "$TMP/on/$K/Fmt.kt" | PATH="/usr/bin:/bin" bash "$HOOKS/auto-format.sh" 2>&1); code=$?
 [ "$code" = "0" ] && [ -z "$out" ] && ok "ktlint 없음 — exit 0 · 무출력" || bad "ktlint 없음" "exit=$code out=[$out]"
 
-# ── 케이스 4: Stop 훅은 읽기 전용이어야 한다 ────────────────────────────────
-printf '\n[4] Stop 훅 — 작업트리를 건드리지 않는다\n'
-cat > "$TMP/on/.claude/harness.json" <<JSON
-{ "verify": { "lint": "echo ok", "test": "" } }
-JSON
-(cd "$TMP/on" && git add -A >/dev/null 2>&1 && git -c user.email=t@t -c user.name=t commit -qm i >/dev/null 2>&1)
-# stamp(.claude/.last-*)는 gitignore 대상이라 쓰기로 치지 않는다.
-# 막으려는 것은 "세션 끝에 소스를 조용히 다시 쓰는 것"이다.
-snap() { (cd "$TMP/on" && git status --porcelain | grep -v '\.claude/\.last-' | git hash-object --stdin); }
-before=$(snap)
-out=$(cd "$TMP/on" && printf '{}' | bash "$HOOKS/validate-session-end.sh" 2>&1)
-after=$(snap)
-[ "$before" = "$after" ] && ok "소스 무변화 (stamp 제외)" || bad "쓰기 발생" "Stop 훅이 소스를 고쳤다"
-# stamp 는 반드시 프로젝트 안에 생겨야 한다 (플러그인에 생기면 레포 간 오염)
-[ -f "$TMP/on/.claude/.last-session-validate" ] && ok "stamp 가 프로젝트 .claude/ 안에" || bad "stamp 위치" "프로젝트 밖에 생겼다"
-echo "$out" | grep -q "verify.test 가 비어" && ok "빈 verify.test 를 보고한다" || bad "침묵" "test 가 비었는데 아무 말이 없다"
-
 # ── 케이스 5: cadence 축 3(CLAUDE.md 비대) — 임계 아래는 조용, 위는 말한다 ───
 # 임계 검사는 조용히 안 터져도 아무도 모른다(§15-4 "무출력 실패"). 그래서 양쪽을 다 건다.
 printf '\n[5] cadence 축 3 — CLAUDE.md 비대 임계\n'
@@ -512,62 +495,6 @@ printf 'harness-doctor\n' > "$qf"   # 지난 세션의 권고가 남아 있다�
 (cd "$TMP/quiet" && printf '{}' | bash "$HOOKS/cadence-reminder.sh" >/dev/null 2>&1)
 [ -e "$qf" ] && bad "남은 권고" "권고가 없는데 파일이 남았다" || ok "권고가 없으면 칸을 비운다"
 
-# ── 케이스 7: loop-lock — 3회 연속 exit 2 · 세션이 바뀌면 리셋 · 비검증 명령 미추적 (2026-10-08) ─
-printf '\n[7] loop-lock — 반복 차단 · 세션 리셋 · 추적 범위\n'
-# 실패한 명령은 PostToolUseFailure 로만 온다(10-13 실측) → 두 이벤트 모두에 걸려 있어야 실패 반복도 센다
-python3 -c 'import json,sys; h=json.load(open(sys.argv[1]))["hooks"]; sys.exit(0 if all(any("loop-lock" in x["command"] for e in h.get(k,[]) if e.get("matcher")=="Bash" for x in e["hooks"]) for k in ("PostToolUse","PostToolUseFailure")) else 1)' "$HOOKS/hooks.json" \
-  && ok "loop-lock 이 PostToolUse·PostToolUseFailure 둘 다에 등록" || bad "실패 반복 미추적" "PostToolUseFailure 에 loop-lock 이 없다"
-cat > "$TMP/on/.claude/harness.json" <<JSON
-{ "verify": { "test": "pnpm test" } }
-JSON
-rm -f "$TMP/on/.claude/.last-loop-lock"
-ll() { # $1=session $2=command → exit code
-  (cd "$TMP/on" && printf '{"session_id":"%s","tool_input":{"command":"%s"}}' "$1" "$2" | bash "$HOOKS/loop-lock.sh" >/dev/null 2>&1); echo $?
-}
-[ "$(ll s1 'pnpm test')" = "0" ] && [ "$(ll s1 'pnpm test')" = "0" ] && [ "$(ll s1 'pnpm test')" = "2" ] \
-  && ok "같은 세션 3회째 exit 2" || bad "반복 차단" "3회째가 exit 2 가 아니다"
-[ "$(ll s2 'pnpm test')" = "0" ] && ok "세션이 바뀌면 count 리셋" || bad "세션 리셋" "다른 세션 첫 호출이 차단됐다"
-rm -f "$TMP/on/.claude/.last-loop-lock"
-ll s3 'ls build/' >/dev/null; [ ! -f "$TMP/on/.claude/.last-loop-lock" ] && ok "ls build/ 는 추적하지 않는다" || bad "오탐 추적" "ls build/ 가 stamp 를 만들었다"
-
-# 코드 상태가 같을 때만 센다 (2026-10-13) — 코드를 고치고 다시 돌리는 건 정상 수정 루프라 리셋한다.
-# 성공·실패는 구분하지 않는다: PostToolUse 는 성공한 도구 호출에만 돈다는 것이 문서 예시로 보이는 동작이라 실패를 셀 수 없다.
-rm -f "$TMP/on/.claude/.last-loop-lock"
-[ "$(ll s4 'pnpm test')" = "0" ] && [ "$(ll s4 'pnpm test')" = "0" ] || bad "준비" "같은 상태 2회가 막혔다"
-printf 'edit\n' >> "$TMP/on/loop-edit.ts"
-[ "$(ll s4 'pnpm test')" = "0" ] && ok "코드가 바뀌면 리셋 — 고친 뒤 3번째 실행은 통과" || bad "수정 루프 차단" "코드가 바뀌었는데 막았다"
-[ "$(ll s4 'pnpm test')" = "0" ] && [ "$(ll s4 'pnpm test')" = "2" ] \
-  && ok "같은 코드로 3번째 — exit 2" || bad "무의미 반복" "코드가 그대로인데 3번째를 안 막았다"
-printf 'edit2\n' >> "$TMP/on/loop-edit.ts"
-[ "$(ll s4 'pnpm test')" = "0" ] && ok "추적 안 되는 파일 내용이 바뀌어도 리셋" || bad "untracked 변경" "새 파일 내용 변경을 못 봤다"
-rm -f "$TMP/on/loop-edit.ts" "$TMP/on/.claude/.last-loop-lock"
-
-# 발화 기록 (0.27.0) — 덜어낼지 판단할 근거. 막은 건 blocked, 센 건 seen 으로 남는다
-grep -q $'\tloop-lock\tblocked\t' "$TMP/hook-log.tsv" 2>/dev/null && grep -q $'\tloop-lock\tseen\t' "$TMP/hook-log.tsv" \
-  && ok "loop-lock 발화 기록 — blocked·seen" || bad "발화 기록" "hook-log.tsv 에 loop-lock 줄이 없다"
-
-# ── 케이스 8: todo-warn — stdout JSON 으로 낸다 (stderr 는 아무도 못 본다) ─────
-printf '\n[8] todo-warn — stdout JSON\n'
-printf 'x\n// TODO later\n' > "$TMP/on/t.ts"
-(cd "$TMP/on" && git add t.ts >/dev/null 2>&1)
-out=$(cd "$TMP/on" && printf '{"tool_input":{"command":"git commit -m x"}}' | bash "$HOOKS/todo-warn.sh" 2>/dev/null)
-echo "$out" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert "TODO" in d["hookSpecificOutput"]["additionalContext"] and d["systemMessage"]' 2>/dev/null \
-  && ok "additionalContext + systemMessage" || bad "JSON" "out=[$out]"
-(cd "$TMP/on" && git reset -q t.ts && rm -f t.ts)
-grep -q $'\ttodo-warn\twarn\t' "$TMP/hook-log.tsv" 2>/dev/null && ok "todo-warn 발화 기록 — warn" || bad "발화 기록" "todo-warn warn 줄이 없다"
-
-# ── 케이스 9: validate-session-end — 결과를 stdout JSON systemMessage 로 ─────
-printf '\n[9] Stop 훅 — stdout JSON systemMessage\n'
-cat > "$TMP/on/.claude/harness.json" <<JSON
-{ "verify": { "lint": "echo ok", "test": "" } }
-JSON
-rm -f "$TMP/on/.claude/.last-session-validate"
-out=$(cd "$TMP/on" && printf '{}' | bash "$HOOKS/validate-session-end.sh" 2>/dev/null)
-echo "$out" | python3 -c 'import json,sys; d=json.load(sys.stdin); m=d["systemMessage"]; assert "🟢 lint" in m and "verify.test" in m' 2>/dev/null \
-  && ok "systemMessage 에 🟢 lint · 빈 verify.test" || bad "JSON" "out=[$out]"
-awk -F'\t' '$3=="validate-session-end" && $4=="ok" && $5 ~ /^[0-9]+$/' "$TMP/hook-log.tsv" 2>/dev/null | grep -q . \
-  && ok "validate-session-end 발화 기록 — ok · ms" || bad "발화 기록" "validate-session-end ok·ms 줄이 없다"
-
 # ── 케이스 10: deny — force push 위치 · +refspec · rm -rf 플래그 순서 (2026-10-08) ─
 printf '\n[10] deny 패턴 — force push · rm -rf 변형\n'
 check_deny 2 'git push -f origin main'
@@ -582,54 +509,6 @@ check_deny 2 'rm -rf "$HOME"'
 check_deny 2 'rm -rf ~/'
 check_deny 2 'rm -rf ./build'   # 하위 경로도 막는다(#120 rm-recursive-force). 나머지 꼴은 tests/rm-recursive-force.sh
 check_deny 0 'rm -r ./build'    # -f 없는 rm -r 은 통과(#120 결정 1 B)
-
-# ── 케이스 11: 앱별 verify — Stop 훅이 root 마다 cd 해서 돌리고 root 이름을 낸다 (0.10.0) ─
-printf '\n[11] Stop 훅 — 앱별 verify\n'
-mkdir -p "$TMP/multi/.claude" "$TMP/multi/apps/api" "$TMP/multi/apps/web" && (cd "$TMP/multi" && git init -q)
-: > "$TMP/multi/apps/api/only-here"   # cd 가 안 되면 test -f 가 실패한다
-: > "$TMP/multi/apps/web/changed"
-cat > "$TMP/multi/.claude/harness.json" <<JSON
-{ "verify": { "\$comment": "x",
-  "apps/api": { "lint": "test -f only-here", "test": "exit 1" },
-  "apps/web": { "lint": "echo ok", "test": "" } } }
-JSON
-out=$(cd "$TMP/multi" && printf '{}' | bash "$HOOKS/validate-session-end.sh" 2>/dev/null)
-msg=$(printf '%s' "$out" | python3 -c 'import json,sys; print(json.load(sys.stdin)["systemMessage"])' 2>/dev/null)
-echo "$msg" | grep -q '🟢 apps/api lint' && ok "root 에서 실행 · 이름 표시 (apps/api lint)" || bad "앱별 실행" "msg=[$msg]"
-echo "$msg" | grep -q '🟢 apps/web lint' && ok "두 번째 root 도 실행 (apps/web lint)" || bad "앱별 실행" "msg=[$msg]"
-echo "$msg" | grep -q 'apps/web: verify.test 가 비어' && ok "빈 test 를 root 별로 보고" || bad "침묵" "msg=[$msg]"
-! echo "$msg" | grep -q 'apps/api test' && echo "$msg" | grep -q 'test 는 Stop 에서 돌리지 않는다' && ok "test 는 Stop 에서 안 돈다(부하 — 0.31.1)" || bad "Stop test" "msg=[$msg]"
-# 바뀐 앱만 (0.31.1): web 만 바뀌면 api 는 건너뛴다. 기록(*.md)은 앱 밖이어도 전부로 넓히지 않는다
-(cd "$TMP/multi" && git add -A >/dev/null 2>&1 && git -c user.email=t@t -c user.name=t commit -qm i >/dev/null 2>&1)
-echo x > "$TMP/multi/apps/web/changed"; echo n > "$TMP/multi/NOTE.md"
-out=$(cd "$TMP/multi" && printf '{}' | bash "$HOOKS/validate-session-end.sh" 2>/dev/null)
-msg=$(printf '%s' "$out" | python3 -c 'import json,sys; print(json.load(sys.stdin)["systemMessage"])' 2>/dev/null)
-echo "$msg" | grep -q '🟢 apps/web lint' && ! echo "$msg" | grep -q 'apps/api lint' && echo "$msg" | grep -q '건너뜀(바뀐 파일 없음): apps/api' && ok "바뀐 앱만 · *.md 는 무시" || bad "바뀐 앱만" "msg=[$msg]"
-echo y > "$TMP/multi/root.config.js"
-out=$(cd "$TMP/multi" && printf '{}' | bash "$HOOKS/validate-session-end.sh" 2>/dev/null)
-msg=$(printf '%s' "$out" | python3 -c 'import json,sys; print(json.load(sys.stdin)["systemMessage"])' 2>/dev/null)
-echo "$msg" | grep -q '🟢 apps/api lint' && echo "$msg" | grep -q '🟢 apps/web lint' && ok "앱 밖 코드 파일이면 전부" || bad "앱 밖 코드" "msg=[$msg]"
-rm -f "$TMP/multi/root.config.js" "$TMP/multi/NOTE.md"; echo z > "$TMP/multi/apps/api/only-here"
-# step 명령(0.25.0): SDD_RUNNER_SINCE 가 있으면 $step 의 같은 키, {since} 치환
-cat > "$TMP/multi/.claude/harness.json" <<JSON
-{ "verify": { "apps/api": { "lint": "exit 1", "\$step": { "lint": "test {since} = abc1" } } } }
-JSON
-rm -f "$TMP/multi/.claude/.last-session-validate"
-out=$(cd "$TMP/multi" && printf '{}' | SDD_RUNNER_SINCE=abc1 bash "$HOOKS/validate-session-end.sh" 2>/dev/null)
-msg=$(printf '%s' "$out" | python3 -c 'import json,sys; print(json.load(sys.stdin)["systemMessage"])' 2>/dev/null)
-echo "$msg" | grep -q '🟢 apps/api lint' && ok "러너 step 안이면 \$step 명령 · {since} 치환" || bad "step 명령" "msg=[$msg]"
-rm -f "$TMP/multi/.claude/.last-session-validate"
-out=$(cd "$TMP/multi" && printf '{}' | env -u SDD_RUNNER_SINCE bash "$HOOKS/validate-session-end.sh" 2>/dev/null)
-msg=$(printf '%s' "$out" | python3 -c 'import json,sys; print(json.load(sys.stdin)["systemMessage"])' 2>/dev/null)
-echo "$msg" | grep -q '🔴 apps/api lint' && ok "러너 밖이면 전체 명령" || bad "전체 명령" "msg=[$msg]"
-# loop-lock: 중첩 verify 명령을 검증성으로 본다 — 'cd … &&' 로 시작해 2순위 정규식에는 안 걸리는 명령
-cat > "$TMP/multi/.claude/harness.json" <<JSON
-{ "verify": { "apps/api": { "test": "mytool verify-all" } } }
-JSON
-llm() { (cd "$TMP/multi" && printf '{"session_id":"m1","tool_input":{"command":"%s"}}' "$1" | bash "$HOOKS/loop-lock.sh" >/dev/null 2>&1); echo $?; }
-c='cd apps/api && mytool verify-all'
-[ "$(llm "$c")" = "0" ] && [ "$(llm "$c")" = "0" ] && [ "$(llm "$c")" = "2" ] \
-  && ok "loop-lock — 중첩 verify 명령 3회째 exit 2" || bad "loop-lock 중첩" "앱별 verify 명령을 추적하지 못했다"
 
 # 케이스 10 문서 정합은 tests/doc-consistency.sh 로 옮겼다(ADR-025 — 문서만 바뀐 부분 실행이 본문을 돌지 않게)
 
@@ -714,20 +593,6 @@ out=$(cd "$TMP/vb" && printf '{"tool_input":{"command":"pnpm verify"}}' | bash "
 [ "$(CLAUDE_VERIFY_MAX=5 bdb "$TMP/vb" 'pnpm verify')" = 0 ] && ok "CLAUDE_VERIFY_MAX=5 면 통과" || bad "MAX=5" "차단"
 printf 'node /x/pnpm lint\n' > "$CLAUDE_VERIFY_PS"
 [ "$(bdb "$TMP/vb" 'pnpm verify')" = 0 ] && ok "1개 돌 때는 통과(세션 하나는 안 막힘)" || bad "1개" "차단"
-: > "$CLAUDE_VERIFY_PS"
-
-# ── 케이스 7-e: 검사 상한 — Stop 훅은 붐비면 건너뛴다 (ADR-007) ──
-printf '\n[7-e] Stop 훅 — 검사 상한 이상이면 건너뜀 · stamp 안 남김\n'
-mkdir -p "$TMP/st/.claude" && (cd "$TMP/st" && git init -q)
-printf '{"verify":{"lint":"touch %s/st-ran","test":""}}' "$TMP" > "$TMP/st/.claude/harness.json"
-printf 'sh -c pnpm verify\nnode pnpm verify\n' > "$CLAUDE_VERIFY_PS"
-out=$(cd "$TMP/st" && printf '{}' | bash "$HOOKS/validate-session-end.sh" 2>&1)
-printf '%s' "$out" | grep -q '⏸ 다른 세션 검사 2개 중 — 건너뜀' && ok "붐비면 건너뜀 메시지" || bad "건너뜀 메시지" "$out"
-[ ! -f "$TMP/st-ran" ] && ok "검사 명령을 돌리지 않음" || bad "건너뜀" "verify 가 돌았다"
-[ ! -f "$TMP/st/.claude/.last-session-validate" ] && ok "stamp 를 남기지 않음(다음 Stop 에서 다시)" || bad "stamp" "남았다"
-printf 'node pnpm verify\n' > "$CLAUDE_VERIFY_PS"
-(cd "$TMP/st" && printf '{}' | bash "$HOOKS/validate-session-end.sh" >/dev/null 2>&1)
-[ -f "$TMP/st-ran" ] && ok "1개면 지금처럼 검사" || bad "1개" "verify 가 안 돌았다"
 : > "$CLAUDE_VERIFY_PS"
 
 # ── 케이스 7-f: conductor-context — 지휘 자리에서만 대상 레포 현황 (ADR-005) ──

@@ -60,7 +60,7 @@ disable-model-invocation: true
 `package.json` scripts·Makefile·CI 설정, 그리고 **판정된 팩의 `pack.md` 후보표**에서 후보를 뽑고 **하나씩 실제로 실행한다.**
 
 - **통과한 것만** `harness.json.verify`에 적는다. 실패하면 **뺀다**(고치려 들지 않는다).
-- **앱이 둘 이상**(모노레포 · `stacks.packs`에 root가 여럿)이면 앱별 형태로 적는다: `{"apps/api": {"test": "…"}, "apps/web": {…}}`. 키는 `stacks.packs[].root`와 같은 값이고, 명령은 **그 폴더에서** 실행해 본다(`cd <root> && …`). 앱별이면 단일 앱 키(`format`·`lint`…)는 지운다. `validate-session-end`·`loop-lock` 훅과 `harness-doctor`가 두 형태를 다 읽는다
+- **앱이 둘 이상**(모노레포 · `stacks.packs`에 root가 여럿)이면 앱별 형태로 적는다: `{"apps/api": {"test": "…"}, "apps/web": {…}}`. 키는 `stacks.packs[].root`와 같은 값이고, 명령은 **그 폴더에서** 실행해 본다(`cd <root> && …`). 앱별이면 단일 앱 키(`format`·`lint`…)는 지운다. `harness-doctor`와 검사 상한(`hooks/lib/verify_busy.py`)이 두 형태를 다 읽는다
 - `verify.format`에는 **읽기 전용(`--check` 계열)만** 넣는다. 포맷 적용은 `auto-format` 훅이 편집 직후에 한다.
 - 없는 키는 **비워 둔다.** 지어내지 않는다.
 - `git.baseBranch` ← `bash "${CLAUDE_PLUGIN_ROOT}/scripts/base-branch.sh"` 출력(harness.json이 비어 있으면 `origin/HEAD`로 떨어진다). exit 2면 사람에게 묻는다. `git.commitScope`는 기존 커밋 이력에 `type(scope):`가 쓰이는지 보고 제안한다. `verify`가 앱별이면 `verifyAffects`(경로 glob → 같이 돌릴 앱)를 제안한다 — 트랙 표의 계약 경로, CI `paths` 필터, 앱끼리 import 하는 공유 경로를 보고. 확신이 없으면 비운다(PR CI의 전체 test가 잡는다). 테스트가 오래 걸리면 앱별 `$step.test`(영향받은 테스트만, `{since}`=브랜치 시작점 — 예 `vitest run --changed {since}`)를 제안한다. 비우면 판정마다 전체 test
@@ -113,7 +113,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/skills/harness-init/scripts/fill_ci.py" .claude/h
 - exit 0이 될 때까지 끝난 것이 아니다. exit 1이면 stderr에 남은 플레이스홀더와 이유가 나온다 — 기준 브랜치를 못 정했으면 사람에게 묻고, 나머지는 이유대로 고친 뒤 다시 돌린다.
 - `verify`가 **앱별**이면 스크립트는 `VERIFY_*`를 건드리지 않는다. `jobs` 전체를 `ci.yml` 맨 아래 주석 블록 형태로 바꾸고(앱마다 잡 · `paths` 필터 · `ci-gate`. 브랜치 보호 필수 체크는 `ci-gate` 하나) 다시 돌린다.
 
-**`.gitignore` 보강** — `${CLAUDE_PLUGIN_ROOT}/templates/.gitignore.append`의 내용을 **기존 `.gitignore`에 덧붙인다**(덮어쓰지 않는다). 훅이 남기는 `.claude/.last-*`와 리포트가 매번 untracked로 뜨는 것을 막는다.
+**`.gitignore` 보강** — `${CLAUDE_PLUGIN_ROOT}/templates/.gitignore.append`의 내용을 **기존 `.gitignore`에 덧붙인다**(덮어쓰지 않는다). 비밀값 파일(`.env`)이 커밋되는 것과 채점 리포트가 다른 클론에서 untracked로 뜨는 것을 막는다.
 ⚠️ `.claude/`를 통째로 ignore하지 않는다 — `harness.json`·`rules/`·`references/`는 **커밋되어야 자산**이다(안 그러면 dotfiles다).
 
 ⚠️ **`rules/`는 `paths:` frontmatter를 반드시 단다**(`non-obvious-patterns.md`만 예외 — 상시). 붙이지 않으면 매 세션 전량 로드된다.
