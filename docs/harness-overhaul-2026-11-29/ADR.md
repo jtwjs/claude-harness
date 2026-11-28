@@ -83,3 +83,8 @@ flowchart TD
 - ADR-019(세션 나눔): 부분 대체. 세션 나눔 자체(E1~E11 · B · D)는 그대로다. 러너 칸만 이 ADR이 대체한다: A4(judge 두 번) · A5의 러너 step 갈래 · C1(러너가 빈 의도 칸을 막음) · C2(러너 effort 상수) · C3(러너 지시문 멈춤 규칙) · C7a · C7b(1회 모드 · 헤드리스 effort) · E12(index.json 차례) · F1의 상태 통로(index.json 정본) · G1(러너 개선 후보) · G6의 판정 자리(칸은 남고 대조는 검증 세션이)
 - ADR-023(구현 시작 관문 · 재판정): R1은 그대로. R2는 위치만 바뀐다(러너 `gate` 하위 명령 → `skills/sdd/scripts/gate.py`, `sdd-plan` §0이 부른다). R3(`rejudge`)은 폐기한다. 재판정은 검증 세션 지시 문장이다
 - ADR-024(`tdd: false` step도 테스트 수정을 되돌림): 대체. 목적(구현은 테스트를 못 고친다)은 `tests_unchanged.py`가 잇는다. 예외 칸(`test_edits`)은 없다. 테스트를 고칠 일은 검증 세션이 직접 한다
+
+### D3 지운 phase
+
+- 끝난 phase 25개의 step 파일은 커밋 `4441066`에 남아 있다. ADR · 문서가 「`<phase>` step N」으로 가리키던 자리는 `git show 4441066:phases/<phase>/stepN.md`로 읽는다
+- 위 표 D3의 「26개」는 `outcome-eval`까지 센 수였다. `outcome-eval`은 17 step 중 15개가 시작 전이라 「끝난 phase」가 아니어서 남기고 25개만 지웠다(주체: 트랙, 표의 「끝난」 기준에 맞춤. 지휘에 보고). `harness-checkup`의 막힌 step 10은 ADR-019 A5로 옮겨진 일이라 끝난 것으로 셌다
