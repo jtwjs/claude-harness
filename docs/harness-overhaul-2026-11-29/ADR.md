@@ -87,4 +87,4 @@ flowchart TD
 ### D3 지운 phase
 
 - 끝난 phase 25개의 step 파일은 커밋 `4441066`에 남아 있다. ADR · 문서가 「`<phase>` step N」으로 가리키던 자리는 `git show 4441066:phases/<phase>/stepN.md`로 읽는다
-- `outcome-eval`은 17 step 중 15개가 시작 전이라 「끝난 phase」가 아니어서 남긴다. `harness-checkup`의 막힌 step 10은 ADR-019 A5로 옮겨진 일이라 끝난 것으로 셌다
+- 위 표 D3의 「26개」는 `outcome-eval`까지 센 수였다. `outcome-eval`은 17 step 중 15개가 시작 전이라 「끝난 phase」가 아니어서 남기고 25개만 지웠다(주체: 트랙, 표의 「끝난」 기준에 맞춤. 지휘에 보고). `harness-checkup`의 막힌 step 10은 ADR-019 A5로 옮겨진 일이라 끝난 것으로 셌다
