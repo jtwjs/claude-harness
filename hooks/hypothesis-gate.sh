@@ -38,8 +38,8 @@ if re.match(r"The [\w.@/-]+ plugin sent a message:[ \t]*\n", t):
     sys.exit(0)   # 플러그인 메시지(Inbox 답 포함). 본문은 플러그인이 쓴 것
 if re.match(r"This session is being continued from a previous conversation that ran out of context\.[^\n]*\n", t):
     sys.exit(0)   # 압축 뒤 이어 가기 요약
-if t.startswith("[Cross-session delivery notice]"):
-    sys.exit(0)   # 세션 간 전달 알림(CLI 가 붙이는 머리, 사람이 이 글로 시작하는 프롬프트를 치지 않는다)
+if re.fullmatch(r"\[Cross-session delivery notice\][^\n]*", t):
+    sys.exit(0)   # 세션 간 전달 알림 — CLI 가 보내는 한 줄. 아래에 사람 글이 붙으면 사람 입력
 task = re.compile(r"<task-notification>.*?</task-notification>", re.S)
 if task.search(t) and not task.sub("", t).strip():
     sys.exit(0)   # 백그라운드 완료

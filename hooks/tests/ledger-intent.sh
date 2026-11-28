@@ -127,6 +127,8 @@ for _li_k in \
   'tasktalk|<task-notification> 표식이 붙은 턴을 훅이 어떻게 거르는지 알려줘' \
   'plugtalk|The plannotator plugin sent a message 라는 문구가 원장에 남는지 확인해줘' \
   'resumetalk|This session is being continued from a previous conversation 이라는 요약이 왜 붙는지 알려줘' \
+  'deliveryplus|[Cross-session delivery notice] 메시지가 보류됐다
+이거 왜 보류됐는지 봐줘' \
   'taskplus|<task-notification>
 <task-id>a1</task-id>
 <status>completed</status>

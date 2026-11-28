@@ -147,4 +147,12 @@ _ha_rot="$_ha_d/rot.tsv"; printf 'old1\nold2\n' > "$_ha_rot"; printf 'older\n' >
   && ok "기록 돌려 쓰기 — 상한 넘으면 .1 로 옮기고 새 파일에 한 줄" || bad "기록 돌려 쓰기" "[.1=$(tr '\n' ' ' < "$_ha_rot.1")] [새=$(tr '\n' ' ' < "$_ha_rot")]"
 (cd "$_ha_d/repo" && printf '{"tool_input":{"command":"git status"}}' | env HOME="$_ha_d/home" CLAUDE_HARNESS_HOOK_LOG="$_ha_rot" bash "$HOOKS/block-dangerous-bash.sh" >/dev/null 2>&1)
 [ "$(awk 'END{print NR}' "$_ha_rot")" = 2 ] && ok "기록 돌려 쓰기 — 상한 아래면 덧붙인다(기본 상한)" || bad "기록 덧붙이기" "[$(tr '\n' ' ' < "$_ha_rot")]"
+_ha_sz=$(wc -c < "$_ha_rot" | tr -d ' ')   # 상한과 정확히 같은 크기면 넘은 것이 아니다 — 덧붙인다
+(cd "$_ha_d/repo" && printf '{"tool_input":{"command":"git status"}}' | env HOME="$_ha_d/home" CLAUDE_HARNESS_HOOK_LOG="$_ha_rot" CLAUDE_HARNESS_HOOK_LOG_MAX="$_ha_sz" bash "$HOOKS/block-dangerous-bash.sh" >/dev/null 2>&1)
+[ "$(awk 'END{print NR}' "$_ha_rot")" = 3 ] && ok "기록 돌려 쓰기 — 상한과 같은 크기면 덧붙인다" || bad "기록 경계" "[$(tr '\n' ' ' < "$_ha_rot")]"
+# 집계(scripts/hook-usage.sh)는 돌려 쓴 .1 도 읽는다
+printf '%s\trepo\thookA\tpass\t\t\n' "$(date +%Y-%m-%dT%H:%M:%S)" > "$_ha_d/use.tsv.1"
+printf '%s\trepo\thookB\tpass\t\t\n' "$(date +%Y-%m-%dT%H:%M:%S)" > "$_ha_d/use.tsv"
+_ha_u=$(CLAUDE_HARNESS_HOOK_LOG="$_ha_d/use.tsv" bash "$ROOT/scripts/hook-usage.sh" 1 2>&1)
+printf '%s' "$_ha_u" | grep -q '^hookA ' && printf '%s' "$_ha_u" | grep -q '^hookB ' && ok "hook-usage.sh — .1 과 본 파일을 같이 센다" || bad "hook-usage .1" "[$_ha_u]"
 rm -rf "$_ha_d"
