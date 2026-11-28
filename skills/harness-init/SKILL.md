@@ -113,7 +113,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/skills/harness-init/scripts/fill_ci.py" .claude/h
 - exit 0이 될 때까지 끝난 것이 아니다. exit 1이면 stderr에 남은 플레이스홀더와 이유가 나온다 — 기준 브랜치를 못 정했으면 사람에게 묻고, 나머지는 이유대로 고친 뒤 다시 돌린다.
 - `verify`가 **앱별**이면 스크립트는 `VERIFY_*`를 건드리지 않는다. `jobs` 전체를 `ci.yml` 맨 아래 주석 블록 형태로 바꾸고(앱마다 잡 · `paths` 필터 · `ci-gate`. 브랜치 보호 필수 체크는 `ci-gate` 하나) 다시 돌린다.
 
-**`.gitignore` 보강** — `${CLAUDE_PLUGIN_ROOT}/templates/.gitignore.append`의 내용을 **기존 `.gitignore`에 덧붙인다**(덮어쓰지 않는다). 채점 리포트가 매번 untracked로 뜨는 것과 비밀값 파일(`.env`)이 커밋되는 것을 막는다.
+**`.gitignore` 보강** — `${CLAUDE_PLUGIN_ROOT}/templates/.gitignore.append`의 내용을 **기존 `.gitignore`에 덧붙인다**(덮어쓰지 않는다). 비밀값 파일(`.env`)이 커밋되는 것과 채점 리포트가 다른 클론에서 untracked로 뜨는 것을 막는다.
 ⚠️ `.claude/`를 통째로 ignore하지 않는다 — `harness.json`·`rules/`·`references/`는 **커밋되어야 자산**이다(안 그러면 dotfiles다).
 
 ⚠️ **`rules/`는 `paths:` frontmatter를 반드시 단다**(`non-obvious-patterns.md`만 예외 — 상시). 붙이지 않으면 매 세션 전량 로드된다.
