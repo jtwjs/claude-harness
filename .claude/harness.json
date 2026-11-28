@@ -3,8 +3,7 @@
     "version": "0.49.0"
   },
   "git": {
-    "baseBranch": "main",
-    "branchPattern": "feature/{task}"
+    "baseBranch": "main"
   },
   "verify": {
     "test": "bash hooks/test.sh",
@@ -14,7 +13,7 @@
   },
   "review": {
     "gatePaths": [
-      "skills/sdd-run/scripts/**",
+      "skills/sdd/scripts/**",
       "hooks/**"
     ]
   }

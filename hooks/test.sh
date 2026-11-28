@@ -43,34 +43,22 @@ check_deny() { # $1=expect(0|2)  $2=command
 }
 
 # ── 무엇을 돌릴지 ──────────────────────────────────────────────────────────────
-# 묶음 셋: 본문(이 파일의 번호 케이스) · 러너 단위(tests/sdd-runner-unit.sh) · tests/*.sh 파일 하나하나. 기본은 전부다.
-# HOOK_TEST_PART(CI 두 잡): runner = 러너 단위만 · hooks = 러너 단위를 뺀 나머지 전부. 두 값의 통과 수 합 = 기본 실행의 통과 수
+# 묶음 둘: 본문(이 파일의 번호 케이스) · tests/*.sh 파일 하나하나. 기본은 전부다.
 # --since <커밋>(로컬 부분 실행, ADR-025): 고르기는 hooks/lib/test_pick.py 가 hooks/test-map.tsv 로 한다.
 #   표에 없는 파일 · 묶음이 비는 파일 · 바뀐 파일 0개 · 읽을 수 없는 커밋이면 전부 돈다(놓치는 쪽으로 실패하지 않게)
-HOOK_TEST_PART="${HOOK_TEST_PART:-}"
-case "$HOOK_TEST_PART" in
-  ''|hooks|runner) ;;
-  *) printf 'HOOK_TEST_PART 는 hooks · runner 중 하나다 (받은 값: %s)\n' "$HOOK_TEST_PART" >&2; exit 2 ;;
-esac
 SINCE=""
 case "${1:-}" in
   '') ;;
   --since) [ -n "${2:-}" ] || { printf -- '--since 뒤에 커밋이 없다\n' >&2; exit 2; }; SINCE="$2" ;;
   *) printf '모르는 인자: %s (쓸 수 있는 것: --since <커밋>)\n' "$1" >&2; exit 2 ;;
 esac
-if [ -n "$SINCE" ] && [ -n "$HOOK_TEST_PART" ]; then printf -- '--since 와 HOOK_TEST_PART 는 같이 쓰지 않는다\n' >&2; exit 2; fi
-RUN_MAIN=1; RUN_RUNNER=1; RUN_TESTS="*"   # RUN_TESTS: * = tests/*.sh 전부, 아니면 고른 파일 이름을 공백으로 잇는다
-case "$HOOK_TEST_PART" in
-  runner) RUN_MAIN=0; RUN_TESTS="" ;;
-  hooks) RUN_RUNNER=0 ;;
-esac
+RUN_MAIN=1; RUN_TESTS="*"   # RUN_TESTS: * = tests/*.sh 전부, 아니면 고른 파일 이름을 공백으로 잇는다
 if [ -n "$SINCE" ]; then
   _pick=$(cd "$ROOT" && python3 "$HOOKS/lib/test_pick.py" "$SINCE" "$HOOKS/test-map.tsv" "$HOOKS/tests")
   _why=$(printf '%s\n' "$_pick" | head -1 | cut -f2-)
   if [ "$(printf '%s\n' "$_pick" | head -1 | cut -f1)" = pick ]; then
     _sel=$(printf '%s\n' "$_pick" | tail -n +2)
     printf '%s\n' "$_sel" | grep -qx main || RUN_MAIN=0
-    printf '%s\n' "$_sel" | grep -qx runner || RUN_RUNNER=0
     RUN_TESTS=$(printf '%s\n' "$_sel" | sed -n 's#^tests/##p' | tr '\n' ' ')
     printf '[부분 실행] --since %s · %s → %s\n' "$SINCE" "$_why" "$(printf '%s\n' "$_sel" | tr '\n' ' ')"
   else
@@ -325,31 +313,6 @@ out=$(ss "$TMP/prod2")
 echo "$out" | grep -q '꺼짐' && ok "세션 시작 — 못 읽으면 '꺼짐' 알림" || bad "조용히 꺼짐" "out=[$out]"
 echo "$out" | grep -q 'example.com' && bad "값 노출" "알림에 호스트가 찍혔다" || ok "알림에 호스트 값 없음"
 [ -z "$(ss "$TMP/none")" ] && ok "guard 없는 레포 — 세션 시작 무출력" || bad "소음" "guard 없는 레포에서 떠든다"
-
-# ── 케이스 2-d: phases_status — 상태 값 4개 · after 선행 점검 (2026-10-13) ──
-printf '\n[2-d] phases_status — 허용 밖 상태 · 선행 미완료면 exit 1\n'
-PS="$HOOKS/../skills/sdd-run/scripts/phases_status.py"
-mkdir -p "$TMP/ph/phases/be-a" "$TMP/ph/phases/fe-a" "$TMP/ph/phases/old" && (cd "$TMP/ph" && git init -q)
-echo '{"phase":"be-a","docs":"docs/x","after":[],"steps":[{"step":1,"status":"completed"}]}' > "$TMP/ph/phases/be-a/index.json"
-echo '{"phase":"fe-a","docs":"docs/x","after":["be-a"],"steps":[{"step":1,"status":"pending"}]}' > "$TMP/ph/phases/fe-a/index.json"
-echo '{"phase":"old","steps":[{"step":1,"status":"done"}]}' > "$TMP/ph/phases/old/index.json"
-(cd "$TMP/ph" && python3 "$PS" --check fe-a >/dev/null) && ok "선행 completed — 점검 통과" || bad "점검" "선행이 끝났는데 막았다"
-(cd "$TMP/ph" && python3 "$PS" --check old >/dev/null) && bad "done 통과" "허용 밖 상태를 못 잡았다" || ok "status 'done' — exit 1"
-echo '{"phase":"be-a","docs":"docs/x","after":[],"steps":[{"step":1,"status":"error"}]}' > "$TMP/ph/phases/be-a/index.json"
-(cd "$TMP/ph" && python3 "$PS" --check fe-a >/dev/null) && bad "선행 미완료 통과" "be-a 가 error 인데 fe-a 를 허용했다" || ok "선행 미완료 — exit 1"
-out=$(cd "$TMP/ph" && python3 "$PS")
-printf '%s' "$out" | grep -A2 '^docs/x' | head -3 | sed -n 2p | grep -q 'be-a' && ok "현황 — docs 로 묶고 선행이 먼저" || bad "현황 순서" "$out"
-# --retro: 겹쳐 실행된 step 은 자기 started→completed 로 · retries 없으면 attempts 수 · done 은 완료 · obsolete 제외 · +0900 형식
-cat > "$TMP/ph/phases/old/index.json" <<'JSON'
-{"steps":[
- {"step":1,"name":"a","status":"completed","started_at":"2026-10-16T18:23:15+0900","completed_at":"2026-10-16T18:40:00+0900","retries":1},
- {"step":2,"name":"b","status":"done","started_at":"2026-10-16T18:32:14+0900","completed_at":"2026-10-16T18:41:55+0900","attempts":[{"at":"x","error":"y"},{"at":"x","error":"y"}]},
- {"step":3,"name":"c","status":"error"},
- {"step":4,"name":"d","status":"obsolete","retries":9}]}
-JSON
-out=$(cd "$TMP/ph" && python3 "$PS" --retro old)
-printf '%s' "$out" | grep -q '^step 3 · 완료 2 · 재시도 3 · error/blocked 1 · 소요 26m$' && ok "--retro 합계 줄(겹친 실행·attempts·done·obsolete)" || bad "--retro 합계" "$out"
-printf '%s' "$out" | grep -qF '| 3 | c | error | 0 | - |' && ok "--retro 시각 없는 step 은 -" || bad "--retro 빈 소요" "$out"
 
 # ── 케이스 2-g: conductor tracks_status — 브랜치로 트랙 매칭 · 막힌 트랙이 맨 위 (2026-10-18) ──
 printf '\n[2-g] tracks_status — 브랜치 매칭 · ⛔ 먼저\n'
@@ -799,14 +762,10 @@ rm -f "$CLAUDE_CONDUCTOR_CONFIG"; unset CLAUDE_CONDUCTOR_GH
 fi   # RUN_MAIN
 
 # ── hooks/tests/*.sh — 이 파일의 ok·bad·TMP·HOOKS·ROOT·check_deny 를 그대로 쓰는 케이스 묶음(source) ──
-# 왜 따로: 러너(sdd_runner.py)의 테스트 파일 판정이 hooks/test.sh 를 못 알아봐서, 새 케이스는 tests/ 아래에 둔다(2026-11-13).
+# 새 케이스는 이 파일 본문이 아니라 tests/ 아래에 둔다(2026-11-13).
 # 새 파일을 더하면 hooks/test-map.tsv 에서 그 파일이 어느 줄로 골리는지 본다(ADR-025)
 for _f in "$HOOKS"/tests/*.sh; do
   _n="${_f##*/}"
-  if [ "$_n" = sdd-runner-unit.sh ]; then
-    if [ "$RUN_RUNNER" = 1 ]; then . "$_f"; else printf '\n[sdd-runner-unit] 건너뜀 (%s)\n' "${HOOK_TEST_PART:+HOOK_TEST_PART=$HOOK_TEST_PART}${SINCE:+--since}"; fi
-    continue
-  fi
   [ "$RUN_TESTS" = "*" ] || case " $RUN_TESTS " in *" $_n "*) ;; *) continue ;; esac
   [ -f "$_f" ] && . "$_f"
 done

@@ -23,9 +23,6 @@ import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "skills" / "sdd-run" / "scripts"))
-import phases_status  # noqa: E402
-
 KST = timezone(timedelta(hours=9))
 CARD = re.compile(r"^## (\d{4}-\d{2}-\d{2}) · (.+)$")
 KINDS = ["기술", "직무", "도메인", "막힌 질문"]
@@ -112,16 +109,29 @@ def repo_of(cwd: str, cache: dict):
     return cache[cwd]
 
 
+DONE = {"completed", "done"}  # done 은 허용 밖이지만 옛 기록에 있어 완료로 센다
+
+
+def load_phases(phases_dir: Path) -> dict:
+    out = {}
+    for f in sorted(phases_dir.glob("*/index.json")):
+        try:
+            out[f.parent.name] = json.loads(f.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as e:
+            out[f.parent.name] = {"_error": str(e)}
+    return out
+
+
 def phase_lines(wt: Path, day: str) -> tuple:
     """(진행 표시들, 막힘 표시들). 미완료 phase 와 오늘 끝난 phase."""
     prog, stuck = [], []
-    for name, idx in sorted(phases_status.load(wt / "phases").items()):
+    for name, idx in sorted(load_phases(wt / "phases").items()):
         if "_error" in idx:
             continue
         steps = [s for s in idx.get("steps", []) if s.get("status") != "obsolete"]
         if not steps:
             continue
-        left = [s for s in steps if s.get("status") not in phases_status.DONE]
+        left = [s for s in steps if s.get("status") not in DONE]
         done = len(steps) - len(left)
         today = any(str(s.get("completed_at", "")).startswith(day) for s in steps)
         for s in steps:
@@ -130,8 +140,7 @@ def phase_lines(wt: Path, day: str) -> tuple:
         if left:
             prog.append(f"◆ {name} {done}/{len(steps)} ▶ {left[0].get('name', '')}")
         elif today:
-            _, t = phases_status.retro_rows(idx)
-            prog.append(f"✓ {name} {done}/{len(steps)} · 재시도 {t['retries']} · 소요 {phases_status.fmt_dur(t['sec']) if t['timed'] else '-'}")
+            prog.append(f"✓ {name} {done}/{len(steps)}")
     return prog, stuck
 
 

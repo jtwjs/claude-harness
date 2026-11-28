@@ -19,14 +19,14 @@
 
 ```
 ## YYYY-MM-DD — <기능 slug>
-- 숫자: `phases_status.py --retro <task>` 합계 줄 (예: step 7 · 완료 7 · 재시도 3 · error/blocked 0 · 소요 2h10m)
-- 막힌 지점: step error·retries·재지시·리뷰 🔴·손으로 우회한 것 (없으면 "없음")
+- 숫자: step · 완료 · 되돌려 보냄 (예: step 7 · 완료 7 · 되돌려 보냄 2)
+- 막힌 지점: 판정 실패 · blocked · 재지시 · 리뷰 🔴 · 손으로 우회한 것 (없으면 "없음")
 - 원인 축: 맥락(CLAUDE.md·rules) / 검증(테스트·verify) / 도구(스킬·훅·MCP) / 코드(구조·패턴) / 공유(팀에 안 퍼짐)
 - 남긴 자산: <파일·훅·스킬·규칙 경로> — 막힌 지점이 있으면 비울 수 없다
 - 다음 후보: 아직 안 놓은 다리 (선택)
 ```
 
-숫자 줄은 `python3 "${CLAUDE_PLUGIN_ROOT}/skills/sdd-run/scripts/phases_status.py" --retro <task>`의 마지막 줄을 그대로 붙인다(step별 표는 막힌 지점을 고를 때 본다). 막힌 지점은 `phases/{task}/index.json`의 error·retries·`attempts`, 세션의 재지시·재교정, `sdd-review` 🔴에서 **모은다** — 기억으로 쓰지 않는다. 막힌 지점이 0이면 "막힌 지점 없음" 한 줄로 끝.
+숫자 줄의 step · 완료는 `phases/{task}/index.json`의 step 수와 `completed` 수, 되돌려 보냄은 index.json 각 step `error_message`에 쌓인 판정 실패 줄 수다(`sdd` 「② IMPLEMENT」 5). 막힌 지점은 index.json의 `error_message` · `blocked_reason`, 판정 실패, 세션의 재지시·재교정, `sdd-review` 🔴에서 **모은다** — 기억으로 쓰지 않는다. 막힌 지점이 0이면 "막힌 지점 없음" 한 줄로 끝.
 
 ## 2. 하네스 되돌림 ≥1
 

@@ -6,7 +6,7 @@ _nh_root="$(cd "$HOOKS/.." && pwd)"
 
 # ① 날짜 · 버전 줄이 없다(파일이 없어도 실패 — 이름이 바뀌면 검사 대상도 같이 옮긴다)
 _nh_left=""; _nh_missing=""; _nh_n=0
-for _nh_s in sdd sdd-plan sdd-run sdd-review design-brief design-critique design-reconcile why how conductor commit pr-write changeset; do
+for _nh_s in sdd sdd-plan sdd-review design-brief design-critique design-reconcile why how conductor commit pr-write changeset; do
   _nh_f="$_nh_root/skills/$_nh_s/SKILL.md"
   if [ ! -f "$_nh_f" ]; then _nh_missing="$_nh_missing $_nh_s"; continue; fi
   _nh_n=$((_nh_n+1))

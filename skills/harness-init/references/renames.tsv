@@ -13,7 +13,7 @@ brain-sync	행 삭제(레포에 팀 위키 폴더를 두지 않는다, ADR-013).
 brain-recall	행 삭제	2026-10-11
 find-skills	행 삭제(하네스판만)	2026-10-11
 harness	`sdd-plan`(스킬 이름으로 쓴 자리만 — `harness.json`·`harness-*`는 그대로)	2026-11-24
-harness-run	`sdd-run`	2026-11-24
+harness-run	`sdd` 「② IMPLEMENT」(sdd-run은 2026-11-29에 걷어냄, ADR-028)	2026-11-24
 ai-readiness-cartography	`harness-score`	2026-11-24
 plannotator-visual-explainer	행 삭제(PR 설명은 `explain`)	2026-11-24
 explain-diff	`explain`	2026-11-25

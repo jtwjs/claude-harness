@@ -21,7 +21,7 @@ flowchart TD
   D --> D1{🙋 Readiness 착수 판단}
   D1 --> P["① 계획 · PLAN<br/>sdd-plan: step 분해"]
   P --> P1{🙋 step 계획 승인}
-  P1 --> R["② IMPLEMENT · sdd-run<br/>step마다 호출 1번 · git 기록으로 판정"]
+  P1 --> R["② IMPLEMENT<br/>step마다 테스트 먼저 → 구현 · 판정 스크립트 둘"]
   R -.->|blocked · 재시도 뒤 실패| R1{🙋}
   R --> V["③ REVIEW · sdd-review → code-reviewer"]
   V -->|위반| R
@@ -41,7 +41,7 @@ flowchart TD
 | 문제 | 하네스가 하는 일 | 확인 장치 |
 |---|---|---|
 | AI가 빈칸을 추측으로 채운다 | 스펙(PRD · 수용 조건)을 먼저 세우고 step으로 쪼갠다 | 수용 조건이 실행 가능한 명령이다 |
-| "됐다"는 말과 실제 동작이 다르다 | tdd를 켠 step은 테스트 먼저, 러너가 git 기록으로 확인한다 | 테스트 커밋이 먼저 · 그 시점에 실패 · 뒤에 테스트 파일 무변경 |
+| "됐다"는 말과 실제 동작이 다르다 | tdd를 켠 step은 테스트 먼저, 검증 세션이 판정 스크립트로 확인한다 | 테스트 커밋 시점에 실패 · 뒤에 테스트 파일 무변경 · 테스트 통과 |
 | 위험한 명령 · 짝 테스트 없는 구현이 섞인다 | 훅이 막거나 알린다 | 아래 훅 표 · `hooks/test.sh` · CI |
 
 ## 무엇이 들었나
@@ -59,7 +59,6 @@ flowchart TD
 | 자동 입구 | [`commit`](skills/commit/SKILL.md) | 커밋을 시킬 때 | 자동 · `/commit` |
 | 자동 입구 | [`pr-write`](skills/pr-write/SKILL.md) | PR을 올려 달라고 할 때 | 자동 · `/pr-write` |
 | 단계 | [`sdd-plan`](skills/sdd-plan/SKILL.md) | 설계가 끝나 step 계획을 세울 때 | `sdd`가 경로로 · `/sdd-plan` |
-| 단계 | [`sdd-run`](skills/sdd-run/SKILL.md) | step 계획을 구현할 때(사람이 없으면 헤드리스) | `sdd`가 경로로 · `/sdd-run` |
 | 단계 | [`sdd-review`](skills/sdd-review/SKILL.md) | 구현 뒤 머지 · 커밋 전에 diff를 대조할 때 | `sdd`가 경로로 · `/sdd-review` |
 | 단계 | [`design-brief`](skills/design-brief/SKILL.md) | 화면이 있는 기능에서 시안을 그리기 직전 | `sdd`가 경로로 · `/design-brief` |
 | 단계 | [`design-critique`](skills/design-critique/SKILL.md) | 시안을 구현 전에 평가할 때 | `sdd`가 경로로 · `/design-critique` |
@@ -78,13 +77,13 @@ flowchart TD
 
 | 에이전트 | 언제 |
 |---|---|
-| [`test-writer`](agents/test-writer.md) | 사람이 TDD를 엄격하게 할 때, 수용 조건을 실패하는 테스트로(러너는 안 부름) |
-| [`feature-builder`](agents/feature-builder.md) | 실패하는 테스트를 통과시키거나 합의한 작은 수정을 할 때(러너는 안 부름) |
+| [`test-writer`](agents/test-writer.md) | 사람이 TDD를 엄격하게 할 때, 수용 조건을 실패하는 테스트로 |
+| [`feature-builder`](agents/feature-builder.md) | 실패하는 테스트를 통과시키거나 합의한 작은 수정을 할 때 |
 | [`code-reviewer`](agents/code-reviewer.md) | `sdd-review`가 넘기거나 체크리스트 밖 판단이 필요할 때 |
 | [`root-cause-debugger`](agents/root-cause-debugger.md) | 원인 모를 버그 · 간헐적 실패의 근본 원인을 찾을 때 |
 | [`comment-hunter`](agents/comment-hunter.md) | `/no-comments`가 범위 안 주석을 걷을 때만 |
 
-SDD 러너는 [`skills/sdd-run/scripts/sdd_runner.py`](skills/sdd-run/scripts/sdd_runner.py)다(설계 [`docs/sdd-runner.md`](docs/sdd-runner.md)).
+구현 단계의 판정 스크립트는 [`skills/sdd/scripts/`](skills/sdd/scripts/)에 있다 — 테스트 무변경 · 테스트 통과 · 구현 시작 관문(ADR-028).
 
 <details>
 <summary>훅 11개 — 막는 것 / 알리기만</summary>
@@ -156,7 +155,7 @@ claude plugin disable claude-harness@jtwjs-plugins                              
 <summary>관리자용</summary>
 
 ```bash
-bash hooks/test.sh             # 훅 회귀 + SDD 러너 단위 테스트 전부
+bash hooks/test.sh             # 훅 회귀 + 스크립트 단위 테스트 전부
 bash hooks/test.sh --since "$(git merge-base HEAD origin/main)"   # 바꾼 부분만(표 hooks/test-map.tsv, ADR-025)
 gh workflow run full.yml --ref <브랜치>   # 전체 테스트(수동 전용 workflow). PR · main push CI는 바뀐 부분만 돈다
 scripts/release.sh --dry-run   # 할 일만 보여 준다
