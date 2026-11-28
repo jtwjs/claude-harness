@@ -2,7 +2,7 @@
 """hooks/test.sh --since 가 돌릴 묶음을 고른다(ADR-025). 레포 루트에서 부른다.
 
 Usage: test_pick.py <커밋> <표 파일> <tests 폴더>
-출력 첫 줄: `pick<TAB>이유` 면 둘째 줄부터 묶음(main · runner · tests/<파일>), `all<TAB>이유` 면 전부 돈다.
+출력 첫 줄: `pick<TAB>이유` 면 둘째 줄부터 묶음(main · tests/<파일>), `all<TAB>이유` 면 전부 돈다.
 바뀐 파일 = <커밋> 과 작업 트리의 차이 + 안 올린 새 파일. 표 꼴은 표 파일 머리 주석이 정본이다.
 """
 import fnmatch
@@ -80,7 +80,7 @@ def main(argv):
             if not hit:
                 raise Typo(f"표의 tests 묶음이 아무 파일에도 안 맞는다: {tok}")
             return {"tests/" + t for t in hit}
-        if tok in ("main", "runner", "all"):
+        if tok in ("main", "all"):
             return {tok}
         raise Typo(f"표의 모르는 묶음: {tok}")
 

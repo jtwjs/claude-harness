@@ -16,12 +16,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # 훅 테스트 안의 임시 레포 · 러너 단위 테스트가 신원 플래그 없이 git commit 한다
+      # 훅 테스트 안의 임시 레포가 신원 플래그 없이 git commit 한다
       - name: git identity
         run: |
           git config --global user.name ci
           git config --global user.email ci@example.invalid
 
-      # 전부(훅 회귀 + 러너 단위)
+      # 전부(훅 회귀 + 스크립트 단위)
       - name: test
         run: bash hooks/test.sh

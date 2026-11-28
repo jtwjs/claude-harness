@@ -63,18 +63,18 @@ disable-model-invocation: true
 - **앱이 둘 이상**(모노레포 · `stacks.packs`에 root가 여럿)이면 앱별 형태로 적는다: `{"apps/api": {"test": "…"}, "apps/web": {…}}`. 키는 `stacks.packs[].root`와 같은 값이고, 명령은 **그 폴더에서** 실행해 본다(`cd <root> && …`). 앱별이면 단일 앱 키(`format`·`lint`…)는 지운다. `validate-session-end`·`loop-lock` 훅과 `harness-doctor`가 두 형태를 다 읽는다
 - `verify.format`에는 **읽기 전용(`--check` 계열)만** 넣는다. 포맷 적용은 `auto-format` 훅이 편집 직후에 한다.
 - 없는 키는 **비워 둔다.** 지어내지 않는다.
-- `git.baseBranch` ← `bash "${CLAUDE_PLUGIN_ROOT}/scripts/base-branch.sh"` 출력(harness.json이 비어 있으면 `origin/HEAD`로 떨어진다). exit 2면 사람에게 묻는다. `git.commitScope`는 기존 커밋 이력에 `type(scope):`가 쓰이는지 보고 제안한다. `git.branchPattern`은 최근 원격 브랜치 이름(`git branch -r`)·`CLAUDE.md`·rules의 브랜치 규칙을 보고 `{task}`를 넣은 형태로 제안한다(예: `feature/{task}`). 규칙이 안 보이면 비운다(러너 기본 `feat-{task}`). `verify`가 앱별이면 `verifyAffects`(경로 glob → 같이 돌릴 앱)를 제안한다 — 트랙 표의 계약 경로, CI `paths` 필터, 앱끼리 import 하는 공유 경로를 보고. 확신이 없으면 비운다(마지막 step 전체 verify가 잡는다). 테스트가 오래 걸리면 앱별 `$step.test`(영향받은 테스트만, `{since}`=step 시작 커밋 — 예 `vitest run --changed {since}`)를 제안한다. 비우면 step마다 전체 test
+- `git.baseBranch` ← `bash "${CLAUDE_PLUGIN_ROOT}/scripts/base-branch.sh"` 출력(harness.json이 비어 있으면 `origin/HEAD`로 떨어진다). exit 2면 사람에게 묻는다. `git.commitScope`는 기존 커밋 이력에 `type(scope):`가 쓰이는지 보고 제안한다. `verify`가 앱별이면 `verifyAffects`(경로 glob → 같이 돌릴 앱)를 제안한다 — 트랙 표의 계약 경로, CI `paths` 필터, 앱끼리 import 하는 공유 경로를 보고. 확신이 없으면 비운다(PR CI의 전체 test가 잡는다). 테스트가 오래 걸리면 앱별 `$step.test`(영향받은 테스트만, `{since}`=브랜치 시작점 — 예 `vitest run --changed {since}`)를 제안한다. 비우면 판정마다 전체 test
 - `packageManager` ← lock 파일로 판정한다: `pnpm-lock.yaml`→`pnpm` · `yarn.lock`→`yarn` · `package-lock.json`→`npm` · `bun.lockb`→`bun` · JVM은 `gradlew`/`mvnw` 유무. 둘 이상이면 묻는다. §6 릴리스 세팅이 이 값을 읽는다.
 
 **2-b. 테스트 러너·BDD 별칭 탐지** → `test.runner` · `test.bddAlias`.
-별칭(`context` 등)이 없으면 **파일을 심지 않고** `bddAlias: false`로 기록한다. 러너 step(`sdd-run` 지시문)과 `test-writer`가 중첩 `describe`로 대체한다.
+별칭(`context` 등)이 없으면 **파일을 심지 않고** `bddAlias: false`로 기록한다. 검증 세션과 `test-writer`가 중첩 `describe`로 대체한다.
 
 **2-c. 확인받기 후보** → `.claude/settings.json`의 `permissions.ask`. 레포 고유 배포 · 마이그레이션 명령을 찾되 실행하지 않는다.
 
 - 찾는 곳: `package.json` scripts와 Makefile 타깃 중 이름에 `deploy` · `release` · `migrat` · `publish`가 든 것(스크립트 안에서 부르는 `npm publish` 같은 명령은 권한 규칙이 못 보니 그 스크립트 이름으로 잡는다), `.github/workflows/*.yml`에서 이름이나 `environment:`로 배포가 보이는 잡의 `run:` 줄, 빌드 파일에 있는 마이그레이션 도구의 적용 명령(예: `prisma migrate deploy` · Flyway · Liquibase Gradle 태스크)
 - 실재 확인은 그 이름이 위 파일에 있는지로만 한다. 후보를 `명령 · 찾은 곳` 표로 보여 주고 🙋 승인한 줄만 `Bash(<명령>*)` 꼴로 템플릿 공통 ask 줄 뒤에 더한다. `<명령>`은 사람이 로컬에서 치는 꼴의 머리만 쓴다 — 스크립트는 레포 패키지 매니저의 `run` 꼴(`pnpm run deploy`), CI `run:` 줄은 `${{ … }}` 인자를 뺀 앞부분
 - 이름만으로 배포인지 빌드인지 모르면 후보에 넣고 판정은 사람에게 둔다. 후보가 없으면 더하지 않고 §7 빈 칸에 적는다
-- 사람이 없는 실행에서는 ask 줄이 거부된다. 러너 권한 모드(`claude -p --dangerously-skip-permissions`)와 `--permission-mode auto` 둘 다 ask 줄 명령(`npm publish`로 확인)을 실행하지 않았다(실측). 러너 step이 돌려야 하는 명령은 ask에 넣지 않는다
+- 사람이 없는 실행에서는 ask 줄이 거부된다. 헤드리스 권한 모드(`claude -p --dangerously-skip-permissions`)와 `--permission-mode auto` 둘 다 ask 줄 명령(`npm publish`로 확인)을 실행하지 않았다(실측). 사람 없이 돌려야 하는 명령은 ask에 넣지 않는다
 
 ## 3. 인터뷰 (기계가 모르는 것만, 10개)
 

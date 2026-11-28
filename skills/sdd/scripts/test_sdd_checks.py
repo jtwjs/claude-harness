@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """sdd 판정 스크립트 테스트 — 구현 시작 관문(gate.py) · 테스트 무변경(tests_unchanged.py) · 테스트 통과(tests_pass.py).
 
-임시 git 레포를 만들어 스크립트를 실제로 부른다. 관문 케이스는 러너(sdd_runner.py gate)에서 옮겼다(ADR-028).
+임시 git 레포를 만들어 스크립트를 실제로 부른다. 관문 케이스는 옛 러너에서 옮겼다(ADR-028).
 
 실행: python3 -m unittest skills/sdd/scripts/test_sdd_checks.py
 """

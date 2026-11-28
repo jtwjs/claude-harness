@@ -17,7 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # 훅 테스트 안의 임시 레포도 git commit 한다. 신원은 잡마다 같게 둔다
+      # 훅 테스트 안의 임시 레포도 git commit 한다
       - name: git identity
         run: |
           git config --global user.name ci
@@ -30,25 +30,8 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
 
-      # 바뀐 부분만. 러너 단위 테스트는 표가 고르면 여기서도 돈다(runner-unit 잡은 그대로 둔다)
+      # 바뀐 부분만
       - name: test
         run: bash hooks/test.sh --since "$BASE"
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-
-  runner-unit:
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      # 러너(sdd_runner.py)가 테스트 안에서 신원 플래그 없이 git commit 한다. 신원을 못 찾으면 단위 테스트 26개가 깨진다
-      - name: git identity
-        run: |
-          git config --global user.name ci
-          git config --global user.email ci@example.invalid
-
-      # SDD 러너 단위 테스트(hooks/tests/sdd-runner-unit.sh 만)
-      - name: test
-        run: bash hooks/test.sh
-        env:
-          HOOK_TEST_PART: runner

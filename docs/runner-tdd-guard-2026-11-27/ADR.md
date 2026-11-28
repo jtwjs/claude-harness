@@ -4,7 +4,7 @@
 
 ## ADR-024 테스트 먼저가 아닌 step도 기존 테스트 파일 수정 · 삭제를 되돌린다
 
-- 상태: 결정 (2026-11-28). T1 · T2 사용자(AI 추천 수용), T3 지휘 판정(AI 추천 수용, 사용자 반려 가능), T4 · T5 AI가 정함(지휘 판정, 사용자 반려 가능), T6~T8 지휘 판정(사용자 반려 가능, 새 맥락 리뷰 1회차). 열린 결정 0
+- 상태: 대체됨 (2026-11-29, ADR-028 — 목적(구현은 테스트를 못 고친다)은 `skills/sdd/scripts/tests_unchanged.py`가 잇고, `test_edits` 칸은 없앤다). 원래 상태: 결정 (2026-11-28). T1 · T2 사용자(AI 추천 수용), T3 지휘 판정(AI 추천 수용, 사용자 반려 가능), T4 · T5 AI가 정함(지휘 판정, 사용자 반려 가능), T6~T8 지휘 판정(사용자 반려 가능, 새 맥락 리뷰 1회차). 열린 결정 0
 - 맥락: 러너 판정 4(「RED 뒤 테스트 파일 무변경」)는 `tdd: true` step 안에서만 돈다(`skills/sdd-run/scripts/sdd_runner.py:624-639`). `tdd: false` step(측정 포함)에는 테스트 파일 검사가 없어 구현이 기존 테스트를 고치거나 지워도 통과한다. 사용자 원칙 「구현 세션은 테스트 케이스를 함부로 고치면 안 된다」와 부딪히는 자리가 여기 하나다(#86 검증 세션 확인). 한편 `skills/sdd-plan/SKILL.md:39`는 이동 리팩터의 이동 step을 「테스트 파일도 rename · package 줄이 바뀐다」는 이유로 일부러 `tdd: false`로 두고, 이 레포 지난 계획의 `tdd: false` step 76개 중 6개가 이름 바꾸기 · 삭제에 따라 기존 테스트 파일 수정을 계획했다(restructure-rename 1 · 2 · 3, restructure-gate-summary 3, restructure-trim 1, restructure-absorb 9의 step 파일)
 - ADR 조건(`skills/sdd/references/design.md` 「끝」 3번): 되돌리기 비싸다(index.json step 칸을 계획 · 러너 · 문서가 같이 쓴다) · 코드만 보면 왜 계획 칸으로만 여는지 모른다 · 버린 방법이 있다
 

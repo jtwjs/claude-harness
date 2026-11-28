@@ -27,16 +27,24 @@ import sys
 import time
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "sdd-run" / "scripts"))
-import phases_status  # noqa: E402
-
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "hooks" / "lib"))
 try:
     import conductor  # noqa: E402  지휘 설정(ADR-001). 없으면 레포 하나만 본다
 except ImportError:
     conductor = None
 
-DONE = phases_status.DONE
+DONE = {"completed", "done"}  # done 은 허용 밖이지만 옛 기록에 있어 완료로 센다
+
+
+def load_phases(phases_dir: Path) -> dict:
+    """{phase 이름: index.json} — 읽지 못한 파일은 {"_error": 이유}."""
+    out = {}
+    for f in sorted(phases_dir.glob("*/index.json")):
+        try:
+            out[f.parent.name] = json.loads(f.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as e:
+            out[f.parent.name] = {"_error": f"index.json 을 읽지 못함: {e}"}
+    return out
 
 
 def sh(args, cwd=None):
@@ -81,7 +89,7 @@ def track_for(branch: str, tracks: list) -> str:
 
 def progress(wt: Path, track: str) -> tuple:
     """(표시 문자열, 막힘 여부, index.json 최신 mtime). 트랙 접두 phase 를 먼저, 미완료 중 최근 것."""
-    phases = phases_status.load(wt / "phases")
+    phases = load_phases(wt / "phases")
     newest = 0.0
     cands = []
     for name, idx in phases.items():

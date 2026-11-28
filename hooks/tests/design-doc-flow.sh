@@ -50,7 +50,7 @@ _df_a=$(grep -E '^\*\*ARCHITECTURE\.md\*\*:' "$_df_md"); _df_miss=""
 for _df_c in '불변 규칙' '코드 지도' '요청 하나 따라가기' '배포와 롤백'; do printf '%s' "$_df_a" | grep -qF "$_df_c" || _df_miss="$_df_miss [$_df_c]"; done
 [ -n "$_df_a" ] && [ -z "$_df_miss" ] && ok "df-arch-cells ARCHITECTURE 정의 네 칸" || bad "df-arch-cells 없음" "${_df_miss:-정의 줄 없음}"
 
-# df-adr-link ADR 정의: 「고른 안과 버린 안」 링크 · 러너가 읽는 표 머리는 그대로
+# df-adr-link ADR 정의: 「고른 안과 버린 안」 링크 · 구현 시작 관문이 읽는 표 머리는 그대로
 _df_d=$(grep -E '^\*\*ADR\.md\*\*:' "$_df_md")
 printf '%s' "$_df_d" | grep -q '고른 안과 버린 안' && printf '%s' "$_df_d" | grep -qF '| # | 정할 것 | 선택지 | 추천 | 주체 |' && printf '%s' "$_df_d" | grep -q '주체 칸을 비운다' \
   && ok "df-adr-link ADR 정의 = 고른 안과 버린 안 링크 · 결정할 것 표 머리 그대로" || bad "df-adr-link" "[$(printf '%s' "$_df_d" | cut -c1-160)]"
