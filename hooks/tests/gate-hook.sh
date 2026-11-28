@@ -3,7 +3,10 @@ printf '\n[gate-hook] UserPromptSubmit 훅 · 판정 지시 · 가설 요구\n'
 GH="$HOOKS/hypothesis-gate.sh"
 GHD="$TMP/gh"; rm -rf "$GHD"; mkdir -p "$GHD/repo1/.claude"
 (cd "$GHD/repo1" && git init -q)
-echo '{}' > "$GHD/repo1/.claude/harness.json"   # 하네스 레포에서만 켜진다(ADR-018 B-3) — 판정 지시 단정은 하네스 레포에서 돈다
+echo '{}' > "$GHD/repo1/.claude/harness.json"
+# 지휘 자리에서만 켜진다(ADR-028 결정 6) — 판정 지시 단정은 repo1 을 지휘 자리로 두고 돈다. 끝에서 test.sh 값으로 되돌린다
+printf '{"seat":"%s","repos":[]}' "$GHD/repo1" > "$GHD/seat1.json"; printf '{"seat":"%s","repos":[]}' "$GHD/repo2" > "$GHD/seat2.json"
+export CLAUDE_CONDUCTOR_CONFIG="$GHD/seat1.json"
 GHL="$GHD/ledger.jsonl"
 export CLAUDE_HYPOTHESIS_LEDGER="$GHL"
 export CLAUDE_HYPOTHESIS_GATE_CONFIG="$GHD/gate.json"
@@ -56,14 +59,14 @@ rm -rf "$GHL"; mkdir -p "$GHL"
 out=$(ghrun); code=$?
 [ "$code" = "0" ] && ok "AC2 원장 경로가 디렉터리여도 exit 0" || bad "AC2 디렉터리" "exit=$code out=[$out]"
 rmdir "$GHL" 2>/dev/null
-# git 레포가 아닌 곳: exit 0 · 0줄(하네스 · 지휘 자리 밖은 조용히 빠진다, ADR-018 B-3)
+# git 레포가 아닌 곳: exit 0 · 0줄(지휘 자리 밖은 조용히 빠진다, ADR-028 결정 6)
 mkdir -p "$GHD/plain"
 out=$(cd "$GHD/plain" && printf '{}' | GIT_CEILING_DIRECTORIES="$GHD" bash "$GH" 2>&1); code=$?
 if [ "$code" = "0" ] && [ -z "$out" ]; then ok "git 밖이면 exit 0 · 0줄"; else bad "git 밖" "exit=$code out=[$out]"; fi
-# 하네스(.claude/harness.json) 없는 git 레포: exit 0 · 0줄
+# 지휘 자리가 아닌 git 레포: exit 0 · 0줄
 mkdir -p "$GHD/bare" && (cd "$GHD/bare" && git init -q)
 out=$(cd "$GHD/bare" && printf '{"prompt":"x"}' | bash "$GH" 2>&1); code=$?
-if [ "$code" = "0" ] && [ -z "$out" ]; then ok "하네스 없는 git 레포면 exit 0 · 0줄"; else bad "하네스 없음" "exit=$code out=[$out]"; fi
+if [ "$code" = "0" ] && [ -z "$out" ]; then ok "지휘 자리 아닌 git 레포면 exit 0 · 0줄"; else bad "지휘 자리 아님" "exit=$code out=[$out]"; fi
 
 # 훅은 원장에 쓰지 않는다
 rm -f "$GHL"; printf '{"threshold": 1}' > "$CLAUDE_HYPOTHESIS_GATE_CONFIG"
@@ -88,7 +91,7 @@ mkdir -p "$GHD/repo2/phases/aaa" "$GHD/repo2/phases/bbb" "$GHD/repo2/.claude"
 echo '{}' > "$GHD/repo2/.claude/harness.json"
 printf '{"phase":"aaa","steps":[{"step":1,"status":"pending"}]}' > "$GHD/repo2/phases/aaa/index.json"
 printf '{"phase":"bbb","steps":[{"step":1,"status":"pending"}]}' > "$GHD/repo2/phases/bbb/index.json"
-ghrun2() { (cd "$GHD/repo2" && printf '{"prompt":"x"}' | bash "$GH" 2>&1); }
+ghrun2() { (cd "$GHD/repo2" && printf '{"prompt":"x"}' | CLAUDE_CONDUCTOR_CONFIG="$GHD/seat2.json" bash "$GH" 2>&1); }
 (cd "$GHD/repo2" && git symbolic-ref HEAD refs/heads/feat-bbb)
 out=$(ghrun2)
 if printf '%s' "$out" | grep -q 'task=bbb '; then ok "phase 둘 + 브랜치 feat-bbb 면 task=bbb"; else bad "task=bbb" "[$out]"; fi
@@ -113,7 +116,7 @@ if printf '%s' "$out" | grep -q 'task=null '; then ok "후보가 없으면 task=
 # 경로 따옴표(step 8): HOOKS 경로에 공백이 있어도 주입 문구의 ledger.py 경로가 따옴표로 감싸진다
 SP="$GHD/with space/hooks"
 mkdir -p "$SP/lib"
-cp "$GH" "$SP/hypothesis-gate.sh"; cp "$HOOKS/lib/ledger.py" "$SP/lib/ledger.py"
+cp "$GH" "$SP/hypothesis-gate.sh"; cp "$HOOKS/lib/ledger.py" "$HOOKS/lib/conductor.py" "$SP/lib/"
 out=$(cd "$GHD/repo1" && printf '{}' | bash "$SP/hypothesis-gate.sh" 2>&1)
 if printf '%s' "$out" | grep -qF 'python3 "'"$SP"'/lib/ledger.py" append'; then ok "공백 경로의 ledger.py 가 따옴표로 감싸진다"; else bad "경로 따옴표" "[$out]"; fi
 unset CLAUDE_HYPOTHESIS_LEDGER CLAUDE_HYPOTHESIS_GATE_CONFIG
@@ -122,3 +125,4 @@ unset CLAUDE_HYPOTHESIS_LEDGER CLAUDE_HYPOTHESIS_GATE_CONFIG
 out=$(cd "$GHD/repo1" && printf '{}' | bash "$GH" 2>&1)
 if printf '%s' "$out" | grep -qF 'gate=<schema|api|error|delete|security|null> diff=<easy|mid|hard|null> area='; then ok "주입 문구에 diff=<easy|mid|hard|null> 가 gate 다음"; else bad "diff 예시" "[$out]"; fi
 if printf '%s' "$out" | grep -qF 'diff: 가설을 맞히기 어려운 정도. 범위(여러 레이어에 걸침)·되돌리기 어려움(마이그레이션·삭제·공개 API 계약)·선례 없음(레포에 같은 패턴이 없음) 중 하나라도 해당하면 hard, 하나도 해당하지 않으면 easy, 해당 여부가 애매하면 mid, hyp=false 면 null.'; then ok "주입 문구에 diff 정의 문장"; else bad "diff 정의" "[$out]"; fi
+export CLAUDE_CONDUCTOR_CONFIG="$TMP/conductor.json"

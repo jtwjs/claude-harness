@@ -1,9 +1,9 @@
-# hypothesis-gate 는 하네스 레포(.claude/harness.json) · 지휘 자리에서만 켜진다(ADR-018 B-3). test.sh 가 source 한다.
+# hypothesis-gate 는 지휘 자리에서만 켜진다(ADR-028 결정 6 — 하네스 레포에서도 꺼짐). test.sh 가 source 한다.
 # 그 밖 폴더 · git 밖은 0줄 · exit 0. conductor-context(지휘 자리에서만)와 block-dangerous-bash(모든 레포)는 지금 동작 그대로 고정한다.
 # HOME · 원장 · 기록 · 지휘 설정은 임시 폴더로 — 실제 ~/.claude 를 읽거나 쓰지 않는다.
-printf '\n[quiet-without-harness] hypothesis-gate 는 하네스 레포 · 지휘 자리에서만, 안전 훅은 그대로\n'
+printf '\n[quiet-without-harness] hypothesis-gate 는 지휘 자리에서만, 안전 훅은 그대로\n'
 _qh_d="$TMP/_qh_"; rm -rf "$_qh_d"
-mkdir -p "$_qh_d/home" "$_qh_d/harness/.claude" "$_qh_d/harness/src" "$_qh_d/bare" "$_qh_d/plain" "$_qh_d/seat"
+mkdir -p "$_qh_d/home" "$_qh_d/harness/.claude" "$_qh_d/bare" "$_qh_d/plain" "$_qh_d/seat/sub"
 (cd "$_qh_d/harness" && git init -q); echo '{}' > "$_qh_d/harness/.claude/harness.json"
 (cd "$_qh_d/bare" && git init -q)
 (cd "$_qh_d/seat" && git init -q)   # 지휘 자리 — harness.json 없음
@@ -20,14 +20,14 @@ _qh_result() { awk -F'\t' '{print $4}' "$_qh_d/$1.tsv" 2>/dev/null | tr '\n' ' '
 
 # ── hypothesis-gate ──
 _qh_c=$(_qh_run hg-harness "$_qh_d/harness" hypothesis-gate.sh '{"prompt":"x"}')
-if [ "$_qh_c" = "0" ] && [ "$(_qh_lines hg-harness)" = "1" ] && grep -q '\[판정 지시\]' "$_qh_d/hg-harness.out"; then ok "hypothesis-gate 하네스 레포 → 판정 지시 한 줄"; else bad "hg 하네스 레포" "exit=$_qh_c [$(cat "$_qh_d/hg-harness.out")]"; fi
-_qh_c=$(_qh_run hg-sub "$_qh_d/harness/src" hypothesis-gate.sh '{"prompt":"x"}')
-if [ "$_qh_c" = "0" ] && grep -q '\[판정 지시\]' "$_qh_d/hg-sub.out"; then ok "hypothesis-gate 하네스 레포 하위 폴더 → 판정 지시(레포 루트로 찾는다)"; else bad "hg 하위 폴더" "exit=$_qh_c [$(cat "$_qh_d/hg-sub.out")]"; fi
+if [ "$_qh_c" = "0" ] && [ ! -s "$_qh_d/hg-harness.out" ] && [ "$(_qh_result hg-harness)" = "noseat" ]; then ok "hypothesis-gate 하네스 레포(지휘 자리 아님) → 0줄 · 기록 noseat"; else bad "hg 하네스 레포" "exit=$_qh_c [$(cat "$_qh_d/hg-harness.out")] [$(_qh_result hg-harness)]"; fi
+_qh_c=$(_qh_run hg-sub "$_qh_d/seat/sub" hypothesis-gate.sh '{"prompt":"x"}')
+if [ "$_qh_c" = "0" ] && grep -q '\[판정 지시\]' "$_qh_d/hg-sub.out"; then ok "hypothesis-gate 지휘 자리 하위 폴더 → 판정 지시(레포 루트로 찾는다)"; else bad "hg 하위 폴더" "exit=$_qh_c [$(cat "$_qh_d/hg-sub.out")]"; fi
 _qh_c=$(_qh_run hg-seat "$_qh_d/seat" hypothesis-gate.sh '{"prompt":"x"}')
 if [ "$_qh_c" = "0" ] && [ "$(_qh_lines hg-seat)" = "1" ] && grep -q '\[판정 지시\]' "$_qh_d/hg-seat.out"; then ok "hypothesis-gate 지휘 자리(conductor.json seat) → 판정 지시 한 줄"; else bad "hg 지휘 자리" "exit=$_qh_c [$(cat "$_qh_d/hg-seat.out")]"; fi
 _qh_c=$(_qh_run hg-bare "$_qh_d/bare" hypothesis-gate.sh '{"prompt":"x"}')
 if [ "$_qh_c" = "0" ] && [ ! -s "$_qh_d/hg-bare.out" ]; then ok "hypothesis-gate 하네스 없는 git 레포 → 0줄 · exit 0"; else bad "hg 하네스 없음" "exit=$_qh_c [$(cat "$_qh_d/hg-bare.out")]"; fi
-[ "$(_qh_result hg-bare)" = "noharness" ] && ok "hypothesis-gate 하네스 없음 → 기록 결과 noharness 한 줄" || bad "hg 하네스 없음 기록" "[$(_qh_result hg-bare)]"
+[ "$(_qh_result hg-bare)" = "noseat" ] && ok "hypothesis-gate 지휘 자리 아님 → 기록 결과 noseat 한 줄" || bad "hg 지휘 자리 아님 기록" "[$(_qh_result hg-bare)]"
 _qh_c=$(_qh_run hg-plain "$_qh_d/plain" hypothesis-gate.sh '{"prompt":"x"}')
 if [ "$_qh_c" = "0" ] && [ ! -s "$_qh_d/hg-plain.out" ]; then ok "hypothesis-gate git 밖 → 0줄 · exit 0"; else bad "hg git 밖" "exit=$_qh_c [$(cat "$_qh_d/hg-plain.out")]"; fi
 [ ! -e "$_qh_d/ledger.jsonl" ] && [ ! -e "$_qh_d/home/.claude/hypothesis-ledger.jsonl" ] && ok "hypothesis-gate 원장을 만들지 않는다" || bad "hg 원장" "원장 파일이 생겼다"

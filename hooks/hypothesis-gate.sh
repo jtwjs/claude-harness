@@ -2,24 +2,24 @@
 # hypothesis-gate — UserPromptSubmit. 프롬프트마다 판정 지시를 모델 컨텍스트에 넣고,
 #   재요구 상태(ledger.py state)가 on 일 때만 가설 요구 한 줄을 더한다 (ADR-001·002·005).
 # 원장은 읽기만 한다(쓰기는 모델 → ledger.py append). 어떤 실패에도 exit 0, 프롬프트를 막지 않는다.
-# 하네스 레포(git 루트에 .claude/harness.json)와 지휘 자리(lib/conductor.py is-seat)에서만 돈다. 그 밖 · git 밖은 무출력 exit 0(ADR-018 B-3).
+# 지휘 자리(lib/conductor.py is-seat)에서만 돈다. 그 밖(하네스 레포 · 트랙 · 작업자 세션 포함) · git 밖은 무출력 exit 0(ADR-028 결정 6).
 # 칸 의미·skip 기준 정본은 docs/desk-hypothesis-gate-2026-11-12/SDD-SIDE.md.
 HERE="$(cd "$(dirname "$0")" && pwd)"
 . "$HERE/lib/hook-log.sh" 2>/dev/null || hook_log_on_exit() { :; }
-hook_log_on_exit hypothesis-gate   # 끝나는 모든 경로에서 기록 한 줄 — off · on · ledgerfail · noharness · nonhuman
+hook_log_on_exit hypothesis-gate   # 끝나는 모든 경로에서 기록 한 줄 — off · on · ledgerfail · noseat · nonhuman
 _in="$(cat 2>/dev/null)"   # 훅 입력(프롬프트 원문)은 세션 간 메시지 턴 판별에만 쓰고 어디에도 남기지 않는다
 command -v python3 >/dev/null 2>&1 || { HOOK_RESULT=nopython; exit 0; }
-# 하네스 레포도 지휘 자리도 아니면 조용히 빠진다 — 원장 안내를 내지 않아 원장도 쌓이지 않는다
+# 지휘 자리가 아니면 조용히 빠진다 — 사람 프롬프트는 지휘로 온다(ADR-028 결정 6). 트랙 · 작업자 세션의 지시문 · 알림이
+# 원장에 섞이지 않고, 그 세션들의 턴마다 붙던 append 호출도 사라진다. 원장 안내를 내지 않아 원장도 쌓이지 않는다
 _top="$(git rev-parse --show-toplevel 2>/dev/null)"
-if [ -z "$_top" ] || [ ! -f "$_top/.claude/harness.json" ]; then
-  python3 "$HERE/lib/conductor.py" is-seat "$PWD" >/dev/null 2>&1 || { REPO_ROOT="${_top:-$PWD}"; HOOK_RESULT=noharness; exit 0; }
-fi
+python3 "$HERE/lib/conductor.py" is-seat "$PWD" >/dev/null 2>&1 || { REPO_ROOT="${_top:-$PWD}"; HOOK_RESULT=noseat; exit 0; }
 # 사람이 친 게 아닌 턴(세션 간 메시지만)은 판정 지시를 내지 않는다(ADR-019 D3 · #17) — 줄 수 · hyp 비율이 희석되지 않게.
 # 표식: CLI 가 그 턴의 프롬프트를 「Another Claude session sent a message:」 + <cross-session-message …>…</cross-session-message>
 #   + 「This came from another Claude session …」 안내 문단으로 감싼다. 같은 세션의 서브에이전트 · 팀원 보고는 같은 머리에
 #   <agent-message …>…</agent-message> + 「That "other Claude session" is an agent …」 문단. 셋을 걷어 내고 남는 글이 없을 때만 거른다.
 #   ADR-026 D4: Orca 알림(「You have N orchestration message」) · 백그라운드 완료(<task-notification> 블록만) ·
 #   플러그인 메시지(「The … plugin sent a message:」 머리 줄 + 본문) · 압축 뒤 이어 가기 요약(머리 문장 + 본문)도 거른다.
+#   ADR-028 결정 6: 세션 간 전달 알림(「[Cross-session delivery notice]」로 시작)도 거른다 — 지휘 자리에도 그대로 온다.
 #   머리 문구를 말로 꺼낸 한 줄 프롬프트는 거르지 않는다(머리 줄 뒤 줄바꿈까지 요구한다).
 #   입력이 깨졌거나 판별이 안 되면 사람 프롬프트로 본다(판정 지시를 그대로 낸다).
 if printf '%s' "$_in" | python3 -c '
@@ -38,6 +38,8 @@ if re.match(r"The [\w.@/-]+ plugin sent a message:[ \t]*\n", t):
     sys.exit(0)   # 플러그인 메시지(Inbox 답 포함). 본문은 플러그인이 쓴 것
 if re.match(r"This session is being continued from a previous conversation that ran out of context\.[^\n]*\n", t):
     sys.exit(0)   # 압축 뒤 이어 가기 요약
+if t.startswith("[Cross-session delivery notice]"):
+    sys.exit(0)   # 세션 간 전달 알림(CLI 가 붙이는 머리, 사람이 이 글로 시작하는 프롬프트를 치지 않는다)
 task = re.compile(r"<task-notification>.*?</task-notification>", re.S)
 if task.search(t) and not task.sub("", t).strip():
     sys.exit(0)   # 백그라운드 완료
