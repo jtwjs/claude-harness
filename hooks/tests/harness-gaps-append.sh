@@ -73,7 +73,7 @@ out=$(python3 "$OBS" append --dry-run "$CAND" 2>/dev/null); code=$?
 python3 "$OBS" append "$CAND" >"$TOA/out" 2>"$TOA/err"; code=$?
 [ "$code" = "0" ] && ok "append: exit 0" || bad "append exit" "exit=$code err=$(cat "$TOA/err")"
 nerr=$(grep -c . "$TOA/err" | tr -d ' ')
-[ "$nerr" = "5" ] && ! grep -q Traceback "$TOA/err" && ok "append: 어긋난 후보 5개 각각 stderr 한 줄(AC6)" || bad "stderr" "줄=$nerr $(cat "$TOA/err")"
+[ "$nerr" = "6" ] && ! grep -q Traceback "$TOA/err" && ok "append: 어긋난 후보 6개 각각 stderr 한 줄(AC6)" || bad "stderr" "줄=$nerr $(cat "$TOA/err")"
 
 toa_py() { # $1=이름  $2=파이썬 단언(L=원장 텍스트, O=원래 원장, M=월별 텍스트 또는 None, rows=새 행 칸 목록)
   python3 -c '
