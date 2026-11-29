@@ -109,7 +109,9 @@ for c in 'git push -n' 'git push origin x -n' 'git commit -m "git push --no-veri
 for c in 'git -C /tmp/r commit --no-verify -m x' 'git -c core.x=1 commit -n -m x' 'git -C "/tmp/a b" -c k=v commit --no-verify' \
          'git --git-dir=/x/.git --work-tree /x commit --no-verify' 'git --no-pager -C r commit --no-verify' \
          'git -C r push --no-verify origin x' 'git -c a=b push origin x --no-verify' \
-         'git -C r push -f origin main' "git -C '/tmp/a b' push --force origin main" 'git -c x=y push origin +main'; do check_deny 2 "$c"; done
+         'git -C r push -f origin main' "git -C '/tmp/a b' push --force origin main" 'git -c x=y push origin +main' \
+         'git -c user.name="T U" commit --no-verify -m x' 'git -Cr commit --no-verify' 'git -P -C r commit --no-verify' \
+         'git -c http.extraHeader="A: b" push -f origin main'; do check_deny 2 "$c"; done
 for c in 'git -C r commit -m "--no-verify 금지 문서"' 'git -C r log --oneline -n 5' 'git -C r commit -m x && git -C r log -n 3' \
          'git -C r push origin x' 'git -C r push -n origin x' 'git -C r push origin main' 'git -C r push -f origin feature/x'; do check_deny 0 "$c"; done
 # secret-file-read — 읽기 낱말은 명령 자리에서만 본다. 따옴표 본문 · --head 옵션 속 .env 글자는 통과 (#103)
