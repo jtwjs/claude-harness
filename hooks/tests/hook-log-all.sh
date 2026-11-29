@@ -150,6 +150,15 @@ _ha_rot="$_ha_d/rot.tsv"; printf 'old1\nold2\n' > "$_ha_rot"; printf 'older\n' >
 _ha_sz=$(wc -c < "$_ha_rot" | tr -d ' ')   # 상한과 정확히 같은 크기면 넘은 것이 아니다 — 덧붙인다
 (cd "$_ha_d/repo" && printf '{"tool_input":{"command":"git status"}}' | env HOME="$_ha_d/home" CLAUDE_HARNESS_HOOK_LOG="$_ha_rot" CLAUDE_HARNESS_HOOK_LOG_MAX="$_ha_sz" bash "$HOOKS/block-dangerous-bash.sh" >/dev/null 2>&1)
 [ "$(awk 'END{print NR}' "$_ha_rot")" = 3 ] && ok "기록 돌려 쓰기 — 상한과 같은 크기면 덧붙인다" || bad "기록 경계" "[$(tr '\n' ' ' < "$_ha_rot")]"
+# 잠금(<기록>.lock): 다른 훅이 잡고 있으면 이번에는 돌려 쓰지 않고 덧붙인다. 1분 넘은 낡은 잠금은 치우고 돌려 쓴다
+_ha_lk="$_ha_d/lk.tsv"; printf 'a\nb\n' > "$_ha_lk"; mkdir "$_ha_lk.lock"
+_ha_lkrun() { (cd "$_ha_d/repo" && printf '{"tool_input":{"command":"git status"}}' | env HOME="$_ha_d/home" CLAUDE_HARNESS_HOOK_LOG="$_ha_lk" CLAUDE_HARNESS_HOOK_LOG_MAX=1 bash "$HOOKS/block-dangerous-bash.sh" >/dev/null 2>&1); }
+_ha_lkrun
+[ "$(awk 'END{print NR}' "$_ha_lk")" = 3 ] && [ ! -e "$_ha_lk.1" ] && ok "기록 돌려 쓰기 — 잠금이 잡혀 있으면 건너뛰고 덧붙인다" || bad "잠금 잡힘" "[$(tr '\n' ' ' < "$_ha_lk")] .1=$([ -e "$_ha_lk.1" ] && echo 있음)"
+python3 -c 'import os,sys,time; t=time.time()-300; os.utime(sys.argv[1],(t,t))' "$_ha_lk.lock"
+_ha_lkrun
+[ "$(awk 'END{print NR}' "$_ha_lk.1")" = 3 ] && [ "$(awk 'END{print NR}' "$_ha_lk")" = 1 ] && [ ! -e "$_ha_lk.lock" ] \
+  && ok "기록 돌려 쓰기 — 낡은 잠금(5분)은 치우고 돌려 쓴다" || bad "낡은 잠금" "lock=$([ -e "$_ha_lk.lock" ] && echo 남음) [$(tr '\n' ' ' < "$_ha_lk")]"
 # 집계(scripts/hook-usage.sh)는 돌려 쓴 .1 도 읽는다
 printf '%s\trepo\thookA\tpass\t\t\n' "$(date +%Y-%m-%dT%H:%M:%S)" > "$_ha_d/use.tsv.1"
 printf '%s\trepo\thookB\tpass\t\t\n' "$(date +%Y-%m-%dT%H:%M:%S)" > "$_ha_d/use.tsv"
