@@ -2,11 +2,26 @@
 # 한 줄 = 시각 \t 레포 \t 훅 \t 결과 \t ms \t 상세. 레포 밖 한 파일에 쌓고(머신 전체) 레포에는 쓰지 않는다.
 # 집계는 scripts/hook-usage.sh. 기록 실패는 훅 동작에 영향을 주지 않는다.
 HOOK_LOG_FILE="${CLAUDE_HARNESS_HOOK_LOG:-$HOME/.claude/harness-hook-log.tsv}"
+# 크기 상한(바이트). 넘으면 쓰기 전에 지금 파일을 .1 로 옮긴다 — .1 하나만 두므로 둘을 합쳐 상한의 두 배를 넘지 않는다(ADR-018 B-4).
+# 2MiB: 2026-11-26~28 기록이 하루 3.5천~11.5천 줄(약 0.19~0.62MB)이고 지운 훅 셋의 줄이 그 절반쯤이라(추정) 많이 쓴 날 기준으로도
+#   두 파일에 2주쯤 남는다 — 보류 훅을 2주 더 보는 창(ADR-028 결정 5)
+HOOK_LOG_MAX="${CLAUDE_HARNESS_HOOK_LOG_MAX:-2097152}"
 hook_now_ms() { python3 -c 'import time; print(int(time.time()*1000))' 2>/dev/null || echo 0; }
 hook_log() { # $1 훅 · $2 결과 · $3 ms(선택) · $4 상세(선택, 탭·줄바꿈은 공백으로)
   local detail="${4:-}" repo="${REPO_ROOT:-?}"; detail="${detail//$'\t'/ }"; detail="${detail//$'\n'/ }"
   # 레포 이름은 basename 대신 치환으로 — 이제 모든 Bash 호출마다 기록해서 프로세스 하나(약 3ms)도 아낀다
   # 리다이렉트 실패(기록 폴더 없음)도 숨기려고 묶음 밖에서 stderr 를 버린다 — `>>f 2>/dev/null` 은 >> 가 먼저라 못 숨긴다
+  local size; size=$( { wc -c < "$HOOK_LOG_FILE"; } 2>/dev/null ) || size=0   # 파일이 없으면 < 실패 — 같은 까닭으로 묶음 밖에서 버린다
+  if [ "${size:-0}" -gt "$HOOK_LOG_MAX" ] 2>/dev/null; then
+    # 돌려 쓸 때만 잠근다(mkdir 은 원자적). 잠근 안에서 다시 잰다 — 다른 훅이 먼저 옮긴 작은 새 파일로 .1 을 덮지 않게.
+    # 못 잡으면 이번 호출은 건너뛴다. 죽은 프로세스가 남긴 1분 넘은 잠금은 치운다
+    find "$HOOK_LOG_FILE.lock" -maxdepth 0 -mmin +1 -exec rmdir {} \; 2>/dev/null
+    if mkdir "$HOOK_LOG_FILE.lock" 2>/dev/null; then
+      size=$( { wc -c < "$HOOK_LOG_FILE"; } 2>/dev/null ) || size=0
+      [ "${size:-0}" -gt "$HOOK_LOG_MAX" ] 2>/dev/null && mv -f "$HOOK_LOG_FILE" "$HOOK_LOG_FILE.1" 2>/dev/null
+      rmdir "$HOOK_LOG_FILE.lock" 2>/dev/null
+    fi
+  fi
   { printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$(date +%Y-%m-%dT%H:%M:%S)" "${repo##*/}" "$1" "$2" "${3:-}" "${detail:0:200}" \
     >>"$HOOK_LOG_FILE"; } 2>/dev/null || true
 }

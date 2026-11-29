@@ -2,6 +2,7 @@ printf '\n[ledger-intent] 선택 칸 intent · effort · verify · 옛 줄 읽�
 # test.sh 가 source 한다. 원장 · 기록 · HOME · 지휘 설정은 임시 폴더로 — 실제 ~/.claude 를 읽거나 쓰지 않는다.
 _li_d="$TMP/_li_"; rm -rf "$_li_d"; mkdir -p "$_li_d/home" "$_li_d/repo/.claude"
 (cd "$_li_d/repo" && git init -q); echo '{}' > "$_li_d/repo/.claude/harness.json"
+printf '{"seat":"%s","repos":[]}' "$_li_d/repo" > "$_li_d/seat.json"   # 판정 기록 훅은 지휘 자리에서만 켜진다(ADR-028 결정 6)
 _li_L="$_li_d/ledger.jsonl"
 _li_py() { CLAUDE_HYPOTHESIS_LEDGER="$_li_L" python3 "$HOOKS/lib/ledger.py" "$@"; }
 _li_base="repo=r1 task=t1 gate=api diff=easy area=BE hyp=true rec=false acc=false why=false rebut=false skip=false"
@@ -56,7 +57,7 @@ _li_st=$(CLAUDE_HYPOTHESIS_GATE_CONFIG="$_li_d/gate.json" _li_py state 2>/dev/nu
 _li_run() { # $1 경우 · $2 프롬프트 → 종료 코드. 출력은 <경우>.out, 기록은 <경우>.tsv
   python3 -c 'import json,sys; print(json.dumps({"session_id":"s","hook_event_name":"UserPromptSubmit","prompt":sys.argv[1]}))' "$2" \
     | (cd "$_li_d/repo" && env HOME="$_li_d/home" GIT_CEILING_DIRECTORIES="$_li_d" \
-        CLAUDE_HARNESS_HOOK_LOG="$_li_d/$1.tsv" CLAUDE_CONDUCTOR_CONFIG="$_li_d/none.json" \
+        CLAUDE_HARNESS_HOOK_LOG="$_li_d/$1.tsv" CLAUDE_CONDUCTOR_CONFIG="$_li_d/seat.json" \
         CLAUDE_HYPOTHESIS_LEDGER="$_li_d/hook-ledger.jsonl" CLAUDE_HYPOTHESIS_GATE_CONFIG="$_li_d/none-gate.json" \
         bash "$HOOKS/hypothesis-gate.sh" >"$_li_d/$1.out" 2>&1); echo $?
 }
@@ -115,7 +116,8 @@ _li_nh resume 'This session is being continued from a previous conversation that
 
 Summary:
 1. secret-body-marker 요청' "압축 뒤 이어 가기 요약"
-if ! grep -rq 'secret-body-marker' "$_li_d"/task.tsv "$_li_d"/plugin.tsv "$_li_d"/resume.tsv "$_li_d/home" 2>/dev/null && [ ! -e "$_li_d/hook-ledger.jsonl" ]; then
+_li_nh delivery '[Cross-session delivery notice] secret-body-marker 메시지가 상대 세션 승인을 기다린다' "세션 간 전달 알림(ADR-028 결정 6)"
+if ! grep -rq 'secret-body-marker' "$_li_d"/task.tsv "$_li_d"/plugin.tsv "$_li_d"/resume.tsv "$_li_d"/delivery.tsv "$_li_d/home" 2>/dev/null && [ ! -e "$_li_d/hook-ledger.jsonl" ]; then
   ok "다섯 종류 원문은 기록 · 원장 어디에도 없다"; else bad "원문 남음" "기록 또는 원장에 원문"; fi
 # 알림 줄에 사람 글이 붙은 턴 · 표식을 말로 꺼낸 턴 — 사람 입력이므로 판정 지시 그대로
 _li_c=$(_li_run orcamix 'You have 1 orchestration message. Run `orca orchestration check --terminal term_abc-123`.
@@ -125,6 +127,8 @@ for _li_k in \
   'tasktalk|<task-notification> 표식이 붙은 턴을 훅이 어떻게 거르는지 알려줘' \
   'plugtalk|The plannotator plugin sent a message 라는 문구가 원장에 남는지 확인해줘' \
   'resumetalk|This session is being continued from a previous conversation 이라는 요약이 왜 붙는지 알려줘' \
+  'deliveryplus|[Cross-session delivery notice] 메시지가 보류됐다
+이거 왜 보류됐는지 봐줘' \
   'taskplus|<task-notification>
 <task-id>a1</task-id>
 <status>completed</status>
@@ -136,5 +140,5 @@ done
 
 # 입력이 JSON 이 아니거나 비어도 막지 않는다 — 사람 프롬프트로 보고 판정 지시
 _li_c=$( (cd "$_li_d/repo" && printf 'not json' | env HOME="$_li_d/home" GIT_CEILING_DIRECTORIES="$_li_d" CLAUDE_HARNESS_HOOK_LOG="$_li_d/bad.tsv" \
-  CLAUDE_CONDUCTOR_CONFIG="$_li_d/none.json" CLAUDE_HYPOTHESIS_LEDGER="$_li_d/hook-ledger.jsonl" bash "$HOOKS/hypothesis-gate.sh" >"$_li_d/bad.out" 2>&1); echo $?)
+  CLAUDE_CONDUCTOR_CONFIG="$_li_d/seat.json" CLAUDE_HYPOTHESIS_LEDGER="$_li_d/hook-ledger.jsonl" bash "$HOOKS/hypothesis-gate.sh" >"$_li_d/bad.out" 2>&1); echo $?)
 if [ "$_li_c" = "0" ] && grep -q '\[판정 지시\]' "$_li_d/bad.out"; then ok "입력이 JSON 아님 → exit 0 · 판정 지시"; else bad "깨진 입력" "exit=$_li_c [$(cat "$_li_d/bad.out")]"; fi

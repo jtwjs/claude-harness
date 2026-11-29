@@ -97,7 +97,7 @@ flowchart TD
 | [`weekly-readiness-check`](hooks/weekly-readiness-check.sh) | 세션 시작 | 알리기만 — AI-Readiness 점수가 떨어졌을 때 |
 | [`prod-db-check`](hooks/prod-db-check.sh) | 세션 시작 | 알리기만 — `guard.prodDb`를 적었는데 운영 DB 주소를 못 읽을 때 |
 | [`conductor-context`](hooks/conductor-context.sh) | 세션 시작 | 알리기만 — 지휘 자리에서 트랙 현황 · 열린 지휘 이슈 |
-| [`hypothesis-gate`](hooks/hypothesis-gate.sh) | 프롬프트 제출 | 알리기만 — 판정 지시를 컨텍스트에 넣는다(프롬프트를 막지 않음) |
+| [`hypothesis-gate`](hooks/hypothesis-gate.sh) | 프롬프트 제출 | 알리기만 — 지휘 자리에서만 판정 지시를 컨텍스트에 넣는다(프롬프트를 막지 않음) |
 
 </details>
 
@@ -120,10 +120,10 @@ flowchart TD
 | 파일 | 하는 일 |
 |---|---|
 | `~/.claude/gh-accounts.txt` | `owner 계정` 한 줄 — 그 owner 레포에 이슈 · PR · 릴리스를 쓰는 gh 명령은 그 계정일 때만 통과 |
-| `~/.claude/conductor.json` | 지휘 자리 · 대상 레포 목록(`conductor`, `conductor-context`) |
+| `~/.claude/conductor.json` | 지휘 자리 · 대상 레포 목록(`conductor`, `conductor-context`, `hypothesis-gate`) |
 | `~/.claude/hypothesis-gate.json` · `~/.claude/hypothesis-ledger.jsonl` | `hypothesis-gate`의 기준 횟수 / 판정 기록(추가만) |
 
-모든 레포에서 도는 훅: `block-dangerous-bash`(운영 DB 가드만 `harness.json`이 있을 때) · `hypothesis-gate` · `conductor-context`(지휘 자리일 때만 출력).
+모든 레포에서 도는 훅: `block-dangerous-bash`(운영 DB 가드만 `harness.json`이 있을 때) · `hypothesis-gate` · `conductor-context`(둘 다 지휘 자리일 때만 출력).
 
 `.claude/harness.json`이 있는 레포에서만 도는 훅: `tdd-guard` · `auto-format` · `cadence-reminder` · `weekly-readiness-check` · `prod-db-check`.
 

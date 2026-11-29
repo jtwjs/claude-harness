@@ -6,12 +6,14 @@ set -uo pipefail
 DAYS="${1:-14}"
 LOG="${CLAUDE_HARNESS_HOOK_LOG:-$HOME/.claude/harness-hook-log.tsv}"
 [ -f "$LOG" ] || { echo "기록 없음: $LOG (0.27.0 이후 하네스 레포 세션에서 쌓인다)"; exit 0; }
+# 돌려 쓴 앞 기록(.1, hooks/lib/hook-log.sh)이 있으면 같이 읽는다 — 오래된 것부터
 python3 - "$LOG" "$DAYS" <<'PY'
-import sys, datetime, collections
+import os, sys, datetime, collections
 log, days = sys.argv[1], int(sys.argv[2])
+files = [f for f in (log + ".1", log) if os.path.isfile(f)]
 cut = (datetime.datetime.now() - datetime.timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%S")
 n = collections.Counter(); ms = collections.Counter(); repos = collections.defaultdict(set); first = None
-for line in open(log, encoding="utf-8", errors="replace"):
+for line in (l for f in files for l in open(f, encoding="utf-8", errors="replace")):
     f = line.rstrip("\n").split("\t")
     if len(f) < 4 or f[0] < cut:
         continue

@@ -117,7 +117,9 @@ HA_ENV="CLAUDE_CONDUCTOR_CONFIG=$_ha_d/conductor.json" _ha_run cc-shown "$_ha_d/
 grep -q '지휘 현황' "$_ha_d/cc-shown.out" && ok "conductor-context shown — 현황 출력 그대로" || bad "conductor-context shown" "[$(cat "$_ha_d/cc-shown.out")]"
 
 # ── hypothesis-gate (UserPromptSubmit) — 원장 쓰기 실패를 한 줄로(B-11) ──
-_ha_ge="CLAUDE_HYPOTHESIS_LEDGER=$_ha_d/ledger.jsonl CLAUDE_HYPOTHESIS_GATE_CONFIG=$_ha_d/gate.json"
+printf '{"seat":"%s","repos":[]}' "$_ha_d/repo" > "$_ha_d/seat.json"   # 판정 기록 훅은 지휘 자리에서만 켜진다(ADR-028 결정 6)
+_ha_ge="CLAUDE_HYPOTHESIS_LEDGER=$_ha_d/ledger.jsonl CLAUDE_HYPOTHESIS_GATE_CONFIG=$_ha_d/gate.json CLAUDE_CONDUCTOR_CONFIG=$_ha_d/seat.json"
+HA_ENV="CLAUDE_CONDUCTOR_CONFIG=$_ha_d/conductor.json" _ha_run hg-noseat "$_ha_d/repo" hypothesis-gate.sh '{"prompt":"x"}' >/dev/null; _ha_one hg-noseat hypothesis-gate noseat
 _ha_code "$(_ha_nopy hg-nopython "$_ha_d/repo" hypothesis-gate.sh)" 0 "hypothesis-gate nopython"; _ha_one hg-nopython hypothesis-gate nopython
 HA_ENV="$_ha_ge" _ha_run hg-off "$_ha_d/repo" hypothesis-gate.sh '{"prompt":"x"}' >/dev/null; _ha_one hg-off hypothesis-gate off
 mkdir -p "$_ha_d/repo/phases/t"; echo '{"steps":[{"step":1,"status":"pending"}]}' > "$_ha_d/repo/phases/t/index.json"
@@ -128,14 +130,38 @@ done
 HA_ENV="$_ha_ge" _ha_run hg-on "$_ha_d/repo" hypothesis-gate.sh '{"prompt":"x"}' >/dev/null; _ha_one hg-on hypothesis-gate on
 rm -rf "$_ha_d/repo/phases"
 : > "$_ha_d/afile"   # 원장 상위 경로가 파일 → 원장을 만들 수 없다
-_ha_c=$(HA_ENV="CLAUDE_HYPOTHESIS_LEDGER=$_ha_d/afile/ledger.jsonl CLAUDE_HYPOTHESIS_GATE_CONFIG=$_ha_d/gate.json" _ha_run hg-unwritable "$_ha_d/repo" hypothesis-gate.sh '{"prompt":"x"}')
+_ha_c=$(HA_ENV="CLAUDE_HYPOTHESIS_LEDGER=$_ha_d/afile/ledger.jsonl CLAUDE_HYPOTHESIS_GATE_CONFIG=$_ha_d/gate.json CLAUDE_CONDUCTOR_CONFIG=$_ha_d/seat.json" _ha_run hg-unwritable "$_ha_d/repo" hypothesis-gate.sh '{"prompt":"x"}')
 _ha_one hg-unwritable hypothesis-gate ledgerfail; _ha_code "$_ha_c" 0 "hypothesis-gate ledgerfail(원장 못 씀)"
 grep -q '\[판정 지시\]' "$_ha_d/hg-unwritable.out" && ok "hypothesis-gate ledgerfail — 판정 지시는 그대로" || bad "hypothesis-gate ledgerfail" "판정 지시 없음"
 # 옛 설치 폴더에서 lib/ledger.py 가 사라진 경우 — 훅이 안내하는 append 경로가 없다
-mkdir -p "$_ha_d/old/hooks/lib"; cp "$HOOKS/hypothesis-gate.sh" "$_ha_d/old/hooks/"; cp "$HOOKS/lib/hook-log.sh" "$_ha_d/old/hooks/lib/"
+mkdir -p "$_ha_d/old/hooks/lib"; cp "$HOOKS/hypothesis-gate.sh" "$_ha_d/old/hooks/"; cp "$HOOKS/lib/hook-log.sh" "$HOOKS/lib/conductor.py" "$_ha_d/old/hooks/lib/"
 _ha_c=$(cd "$_ha_d/repo" && printf '{}' | env HOME="$_ha_d/home" CLAUDE_HARNESS_HOOK_LOG="$_ha_d/hg-noledger.tsv" $_ha_ge bash "$_ha_d/old/hooks/hypothesis-gate.sh" >/dev/null 2>&1; echo $?)
 _ha_one hg-noledger hypothesis-gate ledgerfail; _ha_code "$_ha_c" 0 "hypothesis-gate ledgerfail(ledger.py 없음)"
 # 기록 폴더가 없어도 훅 stderr 는 비어 있다(리다이렉트 실패를 숨긴다) — 안전 훅 deny 사유 뒤에 오류가 붙지 않게
 _ha_e=$(cd "$_ha_d/repo" && printf '{"tool_input":{"command":"git status"}}' | env HOME="$_ha_d/home" CLAUDE_HARNESS_HOOK_LOG="$_ha_d/nodir/x/log.tsv" bash "$HOOKS/block-dangerous-bash.sh" 2>&1 >/dev/null)
 [ -z "$_ha_e" ] && ok "기록 폴더 없음 — stderr 비어 있음" || bad "기록 폴더 없음" "stderr: $_ha_e"
+# 돌려 쓰기(ADR-018 B-4): 상한을 넘은 기록은 쓰기 전에 .1 로 옮기고 새 파일에 한 줄, .1 은 하나만 남는다
+_ha_rot="$_ha_d/rot.tsv"; printf 'old1\nold2\n' > "$_ha_rot"; printf 'older\n' > "$_ha_rot.1"
+(cd "$_ha_d/repo" && printf '{"tool_input":{"command":"git status"}}' | env HOME="$_ha_d/home" CLAUDE_HARNESS_HOOK_LOG="$_ha_rot" CLAUDE_HARNESS_HOOK_LOG_MAX=5 bash "$HOOKS/block-dangerous-bash.sh" >/dev/null 2>&1)
+[ "$(cat "$_ha_rot.1")" = "$(printf 'old1\nold2')" ] && [ "$(awk 'END{print NR}' "$_ha_rot")" = 1 ] && grep -q $'\tblock-dangerous-bash\t' "$_ha_rot" \
+  && ok "기록 돌려 쓰기 — 상한 넘으면 .1 로 옮기고 새 파일에 한 줄" || bad "기록 돌려 쓰기" "[.1=$(tr '\n' ' ' < "$_ha_rot.1")] [새=$(tr '\n' ' ' < "$_ha_rot")]"
+(cd "$_ha_d/repo" && printf '{"tool_input":{"command":"git status"}}' | env HOME="$_ha_d/home" CLAUDE_HARNESS_HOOK_LOG="$_ha_rot" bash "$HOOKS/block-dangerous-bash.sh" >/dev/null 2>&1)
+[ "$(awk 'END{print NR}' "$_ha_rot")" = 2 ] && ok "기록 돌려 쓰기 — 상한 아래면 덧붙인다(기본 상한)" || bad "기록 덧붙이기" "[$(tr '\n' ' ' < "$_ha_rot")]"
+_ha_sz=$(wc -c < "$_ha_rot" | tr -d ' ')   # 상한과 정확히 같은 크기면 넘은 것이 아니다 — 덧붙인다
+(cd "$_ha_d/repo" && printf '{"tool_input":{"command":"git status"}}' | env HOME="$_ha_d/home" CLAUDE_HARNESS_HOOK_LOG="$_ha_rot" CLAUDE_HARNESS_HOOK_LOG_MAX="$_ha_sz" bash "$HOOKS/block-dangerous-bash.sh" >/dev/null 2>&1)
+[ "$(awk 'END{print NR}' "$_ha_rot")" = 3 ] && ok "기록 돌려 쓰기 — 상한과 같은 크기면 덧붙인다" || bad "기록 경계" "[$(tr '\n' ' ' < "$_ha_rot")]"
+# 잠금(<기록>.lock): 다른 훅이 잡고 있으면 이번에는 돌려 쓰지 않고 덧붙인다. 1분 넘은 낡은 잠금은 치우고 돌려 쓴다
+_ha_lk="$_ha_d/lk.tsv"; printf 'a\nb\n' > "$_ha_lk"; mkdir "$_ha_lk.lock"
+_ha_lkrun() { (cd "$_ha_d/repo" && printf '{"tool_input":{"command":"git status"}}' | env HOME="$_ha_d/home" CLAUDE_HARNESS_HOOK_LOG="$_ha_lk" CLAUDE_HARNESS_HOOK_LOG_MAX=1 bash "$HOOKS/block-dangerous-bash.sh" >/dev/null 2>&1); }
+_ha_lkrun
+[ "$(awk 'END{print NR}' "$_ha_lk")" = 3 ] && [ ! -e "$_ha_lk.1" ] && ok "기록 돌려 쓰기 — 잠금이 잡혀 있으면 건너뛰고 덧붙인다" || bad "잠금 잡힘" "[$(tr '\n' ' ' < "$_ha_lk")] .1=$([ -e "$_ha_lk.1" ] && echo 있음)"
+python3 -c 'import os,sys,time; t=time.time()-300; os.utime(sys.argv[1],(t,t))' "$_ha_lk.lock"
+_ha_lkrun
+[ "$(awk 'END{print NR}' "$_ha_lk.1")" = 3 ] && [ "$(awk 'END{print NR}' "$_ha_lk")" = 1 ] && [ ! -e "$_ha_lk.lock" ] \
+  && ok "기록 돌려 쓰기 — 낡은 잠금(5분)은 치우고 돌려 쓴다" || bad "낡은 잠금" "lock=$([ -e "$_ha_lk.lock" ] && echo 남음) [$(tr '\n' ' ' < "$_ha_lk")]"
+# 집계(scripts/hook-usage.sh)는 돌려 쓴 .1 도 읽는다
+printf '%s\trepo\thookA\tpass\t\t\n' "$(date +%Y-%m-%dT%H:%M:%S)" > "$_ha_d/use.tsv.1"
+printf '%s\trepo\thookB\tpass\t\t\n' "$(date +%Y-%m-%dT%H:%M:%S)" > "$_ha_d/use.tsv"
+_ha_u=$(CLAUDE_HARNESS_HOOK_LOG="$_ha_d/use.tsv" bash "$ROOT/scripts/hook-usage.sh" 1 2>&1)
+printf '%s' "$_ha_u" | grep -q '^hookA ' && printf '%s' "$_ha_u" | grep -q '^hookB ' && ok "hook-usage.sh — .1 과 본 파일을 같이 센다" || bad "hook-usage .1" "[$_ha_u]"
 rm -rf "$_ha_d"
