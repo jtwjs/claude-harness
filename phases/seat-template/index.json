@@ -1,0 +1,53 @@
+{
+  "project": "claude-harness",
+  "phase": "seat-template",
+  "docs": "docs/seat-template-2026-11-29",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "seat-setup",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 18712d01a364ddcbb644c900476fe8d6238ec3e8 · 구현 1816391. 설치 스크립트(계획 · 쓰기)와 지휘 자리 템플릿. 테스트 무변경 · 통과 715/0 · 되돌려 보냄 0회"
+    },
+    {
+      "step": 2,
+      "name": "seat-check",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 a7da0c33fcdb376254d0f2ceb89b740a719bc148 · 구현 900e216. 연결 검사와 허브 확인. 테스트 무변경 · 통과 716/0 · 되돌려 보냄 0회"
+    },
+    {
+      "step": 3,
+      "name": "seat-docs",
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 900e216e199037186fa68f966b58e93b2507342f(tdd: false, 넘길 때의 HEAD) · 구현 64019e6. 스킬 · 지휘 문서 · README. 테스트 무변경 · 통과 716/0 · 되돌려 보냄 0회"
+    },
+    {
+      "step": 4,
+      "name": "seat-review-fixes",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 fe40b51c7b75dc75a81fd5ead8deea39c9817424 · 구현 3642a5a. 옛 세컨드브레인 막기 · 설정 차이는 바뀐 줄만. 테스트 무변경 · 통과 716/0 · 되돌려 보냄 0회. 2회차 리뷰 없이 바뀐 줄만 확인(사용자 승인, #112)"
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-11-29T15:45:50+09:00",
+      "head": "8493fb2",
+      "issues": [
+        "🟡 깔아도 지휘 자리로 인식되지 않는 폴더(위쪽 git 레포 · 이름 표기 차이)를 알리지 않음",
+        "🟡 세컨드브레인 경로를 바꿀 때 옛 세컨드브레인에 쓰는 것을 막지 않음 · 계획에 링크의 실제 파일이 안 보임",
+        "🟡 보드 경로가 적혀 있기만 한 훅을 보드를 돌리는 훅으로 봄 · 다른 꼴의 훅은 못 알아봄",
+        "🟡 연결 줄 판정이 Claude Code와 다름(코드 블록 안 · 두 줄 인라인 코드 · 한글로 시작하는 상대 경로 · # 뒤 · $HOME)",
+        "🟡 링크된 하위 폴더의 허브를 「없음」으로 봄",
+        "🟡 읽을 수 없는 문서와 허브 폴더를 ✅로 냄",
+        "🟡 세컨드브레인을 옮겼을 때 doctor 안내와 스킬 절차가 어긋남",
+        "🟡 보호 코드를 빼도 통과하는 테스트",
+        "확인 필요: settings.local.json의 보드 훅 · .claude/CLAUDE.md만 있는 폴더 · disableAllHooks"
+      ]
+    }
+  ]
+}

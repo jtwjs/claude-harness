@@ -66,7 +66,7 @@ flowchart TD
 | 단계 | [`changeset`](plugins/claude-harness/skills/changeset/SKILL.md) | 릴리스 도구가 changesets이고 사용자 영향이 있을 때 | `sdd` · `commit`이 경로로 · `/changeset` |
 | 단계 | [`harness-gaps`](plugins/claude-harness/skills/harness-gaps/SKILL.md) | 같은 지시 · 같은 교정이 반복될 때(3회부터 후보) | `sdd` REFLECT가 경로로 · `/harness-gaps` |
 | 단계 | [`explain`](plugins/claude-harness/skills/explain/SKILL.md) | 변경 하나를 어떻게 · 왜로 풀어 설명받을 때 | `sdd` 마무리가 경로로 · `/explain` |
-| 슬래시 입구 | [`harness-init`](plugins/claude-harness/skills/harness-init/SKILL.md) | 레포에 하네스를 처음 깔거나 업그레이드할 때 | `/harness-init` |
+| 슬래시 입구 | [`harness-init`](plugins/claude-harness/skills/harness-init/SKILL.md) | 레포에 하네스를 처음 깔거나 업그레이드할 때, 지휘 자리를 깔 때 | `/harness-init` |
 | 슬래시 입구 | [`project-new`](plugins/claude-harness/skills/project-new/SKILL.md) | stack-kits 보일러플레이트로 새 레포를 만들 때 | `/project-new` |
 | 슬래시 입구 | [`harness-doctor`](plugins/claude-harness/skills/harness-doctor/SKILL.md) | 깔린 하네스가 썩었는지 점검할 때 | `/harness-doctor` |
 | 슬래시 입구 | [`harness-score`](plugins/claude-harness/skills/harness-score/SKILL.md) | 레포가 AI와 일하기 좋은지 점수를 매길 때 | `/harness-score` |
@@ -120,7 +120,7 @@ flowchart TD
 | 파일 | 하는 일 |
 |---|---|
 | `~/.claude/gh-accounts.txt` | `owner 계정` 한 줄 — 그 owner 레포에 이슈 · PR · 릴리스를 쓰는 gh 명령은 그 계정일 때만 통과 |
-| `~/.claude/conductor.json` | 지휘 자리 · 대상 레포 목록(`conductor`, `conductor-context`, `hypothesis-gate`) |
+| `~/.claude/conductor.json` | 지휘 자리 · 대상 레포 목록 · 세컨드브레인 경로(`conductor`, `conductor-context`, `hypothesis-gate`, `harness-init`, `harness-doctor`) |
 | `~/.claude/hypothesis-gate.json` · `~/.claude/hypothesis-ledger.jsonl` | `hypothesis-gate`의 기준 횟수 / 판정 기록(추가만) |
 
 모든 레포에서 도는 훅: `block-dangerous-bash`(운영 DB 가드만 `harness.json`이 있을 때) · `hypothesis-gate` · `conductor-context`(둘 다 지휘 자리일 때만 출력).
