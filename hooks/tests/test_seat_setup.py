@@ -179,10 +179,11 @@ class EmptyAndBoundary(SeatCase):
         link = self.seat / ".claude" / "skills" / "할 일"
         self.assertTrue(link.is_symlink())
         self.assertEqual(link.resolve(), (self.brain / "스킬 모음/할 일").resolve())
-        self.assertTrue((self.seat / "designs").is_dir())
+        self.assertTrue((self.seat / "docs").is_dir())
+        self.assertFalse((self.seat / "designs").exists())
         self.assertEqual(self.read_config(), {"seat": "~/지휘 자리", "repos": ["~/작업 레포"],
                                               "secondBrain": {"path": "~/두뇌 저장소"}})
-        for shown in ("CLAUDE.md", "settings.json", "conductor.json", "designs", "할 일"):
+        for shown in ("CLAUDE.md", "settings.json", "conductor.json", str(self.seat / "docs"), "할 일"):
             self.assertIn(shown, r.stdout, "계획에 안 보인다")
 
     def test_missing_manifest_keys_are_shown(self):
@@ -200,7 +201,7 @@ class EmptyAndBoundary(SeatCase):
         self.assertNotIn("secondBrain", self.read_config())
         self.assertEqual(self.imports(), [])
         self.assertEqual(self.settings()["effortLevel"], "high")
-        self.assertTrue((self.seat / "designs").is_dir())
+        self.assertTrue((self.seat / "docs").is_dir())
         # 이미 있는 칸은 --no-second-brain 으로 지우지 않는다
         self.write_config({"seat": "~/지휘 자리", "repos": [], "secondBrain": {"path": "~/두뇌 저장소"}})
         self.assert_stops([*args, "--no-second-brain"], "secondBrain")
@@ -488,6 +489,8 @@ class Transitions(SeatCase):
     def test_human_files_are_preserved(self):
         original = "# 내가 쓴 안내\n\n지우면 안 되는 줄"   # 끝에 줄바꿈이 없다
         self.write(self.seat / "CLAUDE.md", original)
+        old_doc = self.write(self.seat / "designs" / "옛 설계서.md", "지우면 안 되는 설계서\n")
+        designs = self.snapshot(old_doc.parent)
         mine = {"effortLevel": "xhigh", "permissions": {"deny": ["Read(비밀)"]},
                 "hooks": {"Stop": [{"hooks": [{"type": "command", "command": "echo 끝"}]}],
                           "SessionStart": [{"matcher": "startup", "hooks": [{"type": "command", "command": "echo 'x"}]}]}}
@@ -512,6 +515,8 @@ class Transitions(SeatCase):
         self.assertIn("참고: 템플릿에만 있는 줄", r.stdout)
         self.assertIn(title, r.stdout)
         self.assertNotIn(title, text)
+        self.assertEqual(self.snapshot(old_doc.parent), designs)
+        self.assertTrue((self.seat / "docs").is_dir())
         got = self.settings()
         self.assertEqual(got["effortLevel"], "xhigh")
         self.assertIn("effortLevel", self.notices(r))
