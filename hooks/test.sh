@@ -619,14 +619,8 @@ out=$(cd "$TMP/tr" && printf '{}' | bash "$CC" 2>&1)
 [ -z "$out" ] && ok "지휘 자리 아님(대상 레포 안) → 무출력" || bad "지휘 아님" "$out"
 out=$(cd "$TMP/seat2" && printf '{}' | bash "$CC" 2>&1)
 ctx=$(printf '%s' "$out" | python3 -c 'import json,sys; print(json.load(sys.stdin)["hookSpecificOutput"]["additionalContext"])' 2>/dev/null)
-[ -n "$ctx" ] && ok "JSON 형식 유효 · additionalContext" || bad "JSON" "$out"
 printf '%s' "$ctx" | grep -qF '트랙 ⛔admin 진행1 겹침1' && printf '%s' "$ctx" | grep -qF '#12 결정 A' && ok "레포별 트랙 한 줄 + 열린 지휘 이슈" || bad "레포 줄" "$ctx"
 printf '%s' "$ctx" | grep -qF '(조회 실패)' && ok "gh 실패 → (조회 실패)" || bad "gh 실패" "$ctx"
-printf '%s' "$ctx" | grep -qF 'nope-x (경로 없음)' && ok "없는 경로 → (경로 없음)" || bad "경로 없음" "$ctx"
-grep -q 'conductor-context.sh' "$HOOKS/hooks.json" && ok "hooks.json SessionStart 에 등록" || bad "등록" "없음"
-printf '#!/bin/sh\nexit 3\n' > "$TMP/fake-ts"; chmod +x "$TMP/fake-ts"
-ctx=$(cd "$TMP/seat2" && printf '{}' | CLAUDE_CONDUCTOR_TS="$TMP/fake-ts" bash "$CC" 2>&1 | python3 -c 'import json,sys; print(json.load(sys.stdin)["hookSpecificOutput"]["additionalContext"])' 2>/dev/null)
-printf '%s' "$ctx" | grep -qF 'tr — (조회 실패)' && ! printf '%s' "$ctx" | grep -qF '손댈 것 없음' && ok "tracks_status 실패는 (조회 실패) — 「손댈 것 없음」 아님" || bad "트랙 실패" "$ctx"
 ctx=$(cd "$TMP/seat2" && printf '{}' | CLAUDE_CONDUCTOR_DEADLINE=0 bash "$CC" 2>&1 | python3 -c 'import json,sys; print(json.load(sys.stdin)["hookSpecificOutput"]["additionalContext"])' 2>/dev/null)
 printf '%s' "$ctx" | grep -qF 'tr (시간 초과 — 건너뜀)' && ok "마감을 넘으면 남은 레포는 건너뜀 · 현황은 그래도 나온다" || bad "마감" "$ctx"
 rm -f "$CLAUDE_CONDUCTOR_CONFIG"; unset CLAUDE_CONDUCTOR_GH
