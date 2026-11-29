@@ -29,6 +29,8 @@ hooks/test_pick.py	all
 # 테스트 파일 — 그 파일 자신(실패 확인 판정에서 step 이 더한 테스트가 꼭 들어가게)
 hooks/tests/*.sh	{self}
 hooks/tests/test_sdd_checks.py	tests/sdd-checks.sh
+hooks/tests/test_seat_setup.py	tests/seat-setup.sh tests/seat-check.sh
+hooks/tests/test_seat_check.py	tests/seat-check.sh
 
 # 훅 · 훅 라이브러리 — 본문 + 이름이 든 tests/ 파일 + 훅 문구를 보는 문서 정합
 plugins/claude-harness/hooks/*.sh	main {mentions}
@@ -36,6 +38,7 @@ plugins/claude-harness/hooks/block-dangerous-bash.sh	tests/rm-recursive-force.sh
 plugins/claude-harness/hooks/deny-patterns.yaml	main tests/rm-recursive-force.sh
 plugins/claude-harness/hooks/hooks.json	main {mentions}
 plugins/claude-harness/hooks/lib/*	main @hooks
+plugins/claude-harness/hooks/lib/conductor.py	tests/seat-setup.sh tests/seat-check.sh
 
 # 스크립트 — 본문이 부르는 것은 main, 나머지는 이름이 든 tests/ 파일
 plugins/claude-harness/skills/sdd/scripts/gate.py	tests/sdd-checks.sh
@@ -50,6 +53,7 @@ scripts/*	{mentions}
 plugins/claude-harness/skills/**	@docs
 plugins/claude-harness/agents/**	@docs
 plugins/claude-harness/templates/**	@docs
+plugins/claude-harness/templates/seat/**	tests/seat-setup.sh
 plugins/claude-harness/docs/**	@docs
 plugins/claude-harness/.claude-plugin/**	@docs
 docs/**	@docs
