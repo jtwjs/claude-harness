@@ -34,7 +34,7 @@ flowchart TD
 
 `sdd`가 이 흐름을 이어 돌리고, 단계마다 정해 둔 🙋에서만 멈춘다. 🙋 자리의 정본은 [`plugins/claude-harness/skills/sdd/SKILL.md`](plugins/claude-harness/skills/sdd/SKILL.md) 「단계 → 스킬 · 체크포인트」 표다.
 
-필요한 것: git · python3(없으면 훅 10개가 꺼진다 — 경고를 내는 건 `block-dangerous-bash` 하나뿐) · (선택) gh.
+필요한 것: git · python3(없으면 훅 8개 중 7개가 꺼지고 `cadence-reminder`도 일부 검사를 건너뛴다 — 경고를 내는 건 `block-dangerous-bash` 하나뿐) · (선택) gh.
 
 ## 왜 만들었나
 
@@ -46,7 +46,7 @@ flowchart TD
 
 ## 무엇이 들었나
 
-스킬 25개(자동 입구 8 · 나머지는 `/이름` 또는 `sdd`가 경로로 읽음) · 에이전트 5개 · 훅 8개.
+스킬 24개(자동 입구 8 · 나머지는 `/이름` 또는 `sdd`가 경로로 읽음) · 에이전트 5개 · 훅 8개.
 
 | 종류 | 이름 | 언제 | 부르는 법 |
 |---|---|---|---|
