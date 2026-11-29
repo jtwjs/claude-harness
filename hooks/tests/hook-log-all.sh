@@ -34,12 +34,14 @@ _ha_c=$(_ha_run bd-deny "$_ha_d/plain" block-dangerous-bash.sh "$(_ha_cmd 'rm -r
 _ha_code "$_ha_c" 2 "block-dangerous-bash deny"
 grep -q '차단됨' "$_ha_d/bd-deny.out" && ok "block-dangerous-bash deny — 차단 메시지 그대로" || bad "block-dangerous-bash deny" "메시지 없음"
 _ha_c=$(_ha_run bd-ask "$_ha_d/plain" block-dangerous-bash.sh "$(_ha_cmd 'gh pr merge 1 --squash')"); _ha_one bd-ask block-dangerous-bash ask
+_ha_code "$_ha_c" 0 "block-dangerous-bash ask"   # JSON 판정(ask · deny)은 exit 0 일 때만 읽힌다
 grep -q '"permissionDecision":"ask"' "$_ha_d/bd-ask.out" && ok "block-dangerous-bash ask — 확인 요청 그대로" || bad "block-dangerous-bash ask" "ask 출력 없음"
 
 # ── tdd-guard (PreToolUse[Write|Edit]) ──
 _ha_tw() { python3 -c 'import json,sys; print(json.dumps({"tool_input":{"file_path":sys.argv[1],"content":"function f() {}"}}))' "$1"; }
 _ha_cfg '{"tdd":{"enabled":true,"include":["src/*"]}}'
 _ha_c=$(_ha_run tg-blocked "$_ha_d/repo" tdd-guard.sh "$(_ha_tw "$_ha_d/repo/src/c.ts")"); _ha_one tg-blocked tdd-guard blocked
+_ha_code "$_ha_c" 0 "tdd-guard blocked"
 grep -q '"permissionDecision": "deny"' "$_ha_d/tg-blocked.out" && ok "tdd-guard blocked — deny 출력 그대로" || bad "tdd-guard blocked" "[$(cat "$_ha_d/tg-blocked.out")]"
 _ha_cfg '{}'
 
