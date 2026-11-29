@@ -11,10 +11,8 @@ _ci_gh="$TMP/ci-gh"
   cat <<'SH'
 case "$1 $2" in
   "issue view") [ "$3" = 404 ] && { echo "no issue 404" >&2; exit 1; }; echo "I_$3";;
-  "repo view") echo "acme/cur";;
   "api graphql")
     case "$*" in
-      *"i=I_500"*) echo "Resource not accessible by integration" >&2; exit 1;;
       *mutation*) echo '{"data":{"x":{"issue":{"number":1}}}}';;
 SH
   printf '      *) cat "%s";;\n' "$_ci_ready"
@@ -37,8 +35,8 @@ _ci_run() { : > "$_ci_log"; CLAUDE_CONDUCTOR_GH="$_ci_gh" python3 "$_ci_py" "$@"
 
 # ① block 12 10 — 노드 id 를 -R 레포에서 받아 addBlockedBy(#12 가 #10 에 막힌다)
 _ci_out=$(_ci_run block 12 10 --repo acme/x); _ci_code=$?
-grep -qF 'api graphql -f query=mutation($i:ID!,$b:ID!){addBlockedBy(input:{issueId:$i,blockingIssueId:$b}){issue{number}}} -f i=I_12 -f b=I_10' "$_ci_log" \
-  && ok "block: addBlockedBy · issueId=#12 · blockingIssueId=#10" || bad "block graphql" "$(cat "$_ci_log")"
+[ "$_ci_code" = "0" ] && grep -qE '^issue view 12 .*-R acme/x' "$_ci_log" && grep -qF 'api graphql -f query=mutation($i:ID!,$b:ID!){addBlockedBy(input:{issueId:$i,blockingIssueId:$b}){issue{number}}} -f i=I_12 -f b=I_10' "$_ci_log" \
+  && ok "block: --repo 레포에서 id 조회 · addBlockedBy · issueId=#12 · blockingIssueId=#10" || bad "block" "exit=$_ci_code log=[$(cat "$_ci_log")]"
 
 # ② sub 9 12 — #12 를 #9 의 하위로
 _ci_out=$(_ci_run sub 9 12); _ci_code=$?
@@ -47,8 +45,9 @@ _ci_out=$(_ci_run sub 9 12); _ci_code=$?
 
 # ③ ready --repo acme/x — 열린 conductor 이슈를 한 번에 받아 decision · 열린 차단을 뺀다
 _ci_out=$(_ci_run ready --repo acme/x); _ci_code=$?
-[ "$_ci_out" = "$(printf '#3 [track:fe,track:be] 풀린 후속\n#4 [] 계약 변경')" ] \
-  && ok "ready: decision · 열린 차단은 빼고 「#번호 [track:…] 제목」" || bad "ready 출력" "[$_ci_out]"
+_ci_flat=$(tr '\n' ' ' < "$_ci_log")
+printf '%s' "$_ci_flat" | grep -qF -- '-f owner=acme' && printf '%s' "$_ci_flat" | grep -qF -- '-f name=x' && [ "$_ci_out" = "$(printf '#3 [track:fe,track:be] 풀린 후속\n#4 [] 계약 변경')" ] \
+  && ok "ready: --repo 레포(owner/name)로 조회 · decision · 열린 차단은 빼고 「#번호 [track:…] 제목」" || bad "ready" "out=[$_ci_out] log=[$_ci_flat]"
 
 # ④ 실패는 0 이 아닌 종료 — 부른 쪽이 §4 「실패하면」(Blocked-by 본문 · blocked 라벨)으로 간다
 _ci_out=$(_ci_run block 404 10 --repo acme/x); _ci_code=$?

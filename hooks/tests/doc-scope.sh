@@ -24,15 +24,16 @@ _ds_out=$(_ds_pick)
 [ "$(printf '%s\n' "$_ds_out" | sort | tr '\n' ' ')" = ".claude/rules/always.md .claude/rules/brace.md CLAUDE.md " ] \
   && ok "바뀐 파일 없음 — CLAUDE.md · paths 없는 rules · 모르는 꼴만" || bad "기본 범위" "[$_ds_out]"
 
-# 2. 루트 a.ts · 하위 src/x/b.ts · docs/a/b.md · src/x/c.css 를 문서 커밋 뒤 커밋
-mkdir -p "$_ds_r/src/x" "$_ds_r/docs/a"
-printf 'x' > "$_ds_r/a.ts"; printf 'x' > "$_ds_r/docs/a/b.md"; printf 'x' > "$_ds_r/src/x/c.css"
+# 2. 루트 a.ts 를 문서 커밋 뒤 커밋
+printf 'x' > "$_ds_r/a.ts"
 _ds_git add -A && _ds_git commit -qm "feat: 코드"
 _ds_out=$(_ds_pick)
 printf '%s\n' "$_ds_out" | grep -qx '.claude/rules/ts.md' && ok "**/*.ts 가 루트 a.ts 에 걸린다(** 는 0개 폴더도)" || bad "** 0개" "[$_ds_out]"
 
-# 3. 문서를 다시 커밋해 기준점을 옮긴다(아래 4가 그 뒤 변경만 센다)
+# 3. 문서 커밋 전에 바뀐 파일은 세지 않는다 — rules 를 다시 커밋하면 위 걸림이 풀린다
 printf '# c2\n' > "$_ds_r/CLAUDE.md"; _ds_git commit -qam "docs: 갱신"
+_ds_out=$(_ds_pick)
+printf '%s\n' "$_ds_out" | grep -qx '.claude/rules/ts.md' && bad "기준점" "문서 커밋 전 변경을 셌다 [$_ds_out]" || ok "마지막 문서 커밋 전 변경은 세지 않는다"
 
 # 4. 합계가 상한을 넘으면 셋째 묶음(paths 걸린 rules)부터 뺀다
 printf 'y' > "$_ds_r/b.ts"; _ds_git add -A && _ds_git commit -qm "feat: b"
