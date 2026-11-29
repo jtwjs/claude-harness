@@ -91,10 +91,13 @@ _rl_fail release_base_not_found_fails "기록에 설치본 버전(0.45.0) 커밋
 
 # ── 레이어 이동(ADR-028 O5) — plugin.json 자리가 바뀐 앞뒤 ──
 # 옮긴 커밋을 아직 안 받은 체크아웃(루트 plugin.json)도 하네스 원본으로 본다 — 줄이 조용히 사라지지 않게
+# 템플릿 꼬리도 붙지 않게(#95) 템플릿만 올려 둔다
 _rl_git checkout -q "$_rl_base"
+printf '{"harness":{"version":"0.44.0"}}' > "$_rl_d/rl-harness/.claude/harness.json"
 _rl_run "$_rl_d/plugin" ok
+printf '{"harness":{"version":"0.43.0"}}' > "$_rl_d/rl-harness/.claude/harness.json"
 [ "$(_rl_line rl-harness)" = "$_rl_head · 릴리스 안 된 머지 1건 #10 (설치본 0.43.0)" ] \
-  && ok "release_old_checkout_still_source — 옮기기 전 체크아웃도 센다" || bad "release_old_checkout_still_source" "[$(_rl_line rl-harness)] ctx=[$_rl_ctx]"
+  && ok "release_old_checkout_still_source — 옮기기 전 체크아웃도 세고 템플릿 꼬리가 없다" || bad "release_old_checkout_still_source" "[$(_rl_line rl-harness)] ctx=[$_rl_ctx]"
 # 옮긴 뒤 버전을 올린 커밋이 기준점이 된다
 _rl_git checkout -q "$_rl_move"
 printf '{"name":"claude-harness","version":"0.50.0"}\n' > "$_rl_d/rl-harness/plugins/claude-harness/.claude-plugin/plugin.json"

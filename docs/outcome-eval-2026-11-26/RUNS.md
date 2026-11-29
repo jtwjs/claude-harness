@@ -61,7 +61,7 @@ EOF
 작업 모델은 `claude-opus-5-5`를 명시한다(빼지 않는다). 파일럿은 `<회차>` 1, 본 실행은 3. case에 필요한 옵션은 그 step이 더한다. 채점기 시험 · 환경 · 이력 오염 확인은 작업 모델이 `claude-haiku-5-5`다.
 
 ```
-D="$(mktemp -d)"; T="$(bash scripts/eval-variant.sh)"; claude plugin eval "$T" --tag <tag> --ablation with-without --model claude-opus-5-5 --judge-model claude-haiku-5-5 --runs <회차> -j 2 \
+D="$(mktemp -d)"; T="$(bash scripts/eval-variant.sh)"; claude plugin eval "${T:?사본 만들기 실패}" --tag <tag> --ablation with-without --model claude-opus-5-5 --judge-model claude-haiku-5-5 --runs <회차> -j 2 \
   --scaffold --trust-plugin --no-publish --keep-temp --max-cost-usd <넘기는 값> --json "$D/result.json" --output-dir "$D" \
   --allow-tools <허가 도구>; echo "$D"
 ```
@@ -77,8 +77,8 @@ A=(--allow-tools <허가 도구>)   # 허가할 것이 없으면 A=()
 T="$(bash scripts/eval-variant.sh)"
 # case 이름: 태그로 고르면 아래처럼(<태그>는 fire|quiet 꼴), --case로 돌릴 실행은 그 이름만
 for c in $(grep -lE '^tags: .*[[ ,](<태그>)[],]' evals/*/prompt.md | xargs -n1 dirname | xargs -n1 basename); do
-  o="$(claude plugin eval "$T" --case "$c" --scaffold --trust-plugin --no-publish --max-cost-usd 0 --output-dir "$(mktemp -d)" "${A[@]}" 2>&1)"
-  if grep -qF 'cost ceiling $0 hit' <<<"$o" && ! grep -qF 'not granted' <<<"$o"; then echo "OK $c"; else echo "FAIL $c"; fi
+  o="$(claude plugin eval "${T:?사본 만들기 실패}" --case "$c" --scaffold --trust-plugin --no-publish --max-cost-usd 0 --output-dir "$(mktemp -d)" "${A[@]}" 2>&1)"
+  if grep -qF 'Plugin under test: "claude-harness"' <<<"$o" && grep -qF 'cost ceiling $0 hit' <<<"$o" && ! grep -qF 'not granted' <<<"$o"; then echo "OK $c"; else echo "FAIL $c"; fi
 done
 ```
 

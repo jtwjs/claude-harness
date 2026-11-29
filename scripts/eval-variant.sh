@@ -17,7 +17,14 @@ esac
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 plugin="$root/plugins/claude-harness"
-[ -z "$part" ] || [ -e "$plugin/$part" ] || { echo "없는 경로: plugins/claude-harness/$part" >&2; exit 2; }
+# 빼기는 git 이 낸 경로와 글자로 맞춘다. 맞는 파일이 0개면 멈춘다 — 표기만 다른 경로(a//b · 대소문자)가 안 뺀 사본으로 성공하지 않게
+if [ -n "$part" ]; then
+  hit=""
+  while IFS= read -r -d '' f; do
+    case "$f" in "$part"|"$part"/*) if [ -e "$plugin/$f" ]; then hit=1; break; fi ;; esac
+  done < <(cd "$plugin" && git ls-files -co --exclude-standard -z)
+  [ -n "$hit" ] || { echo "뺄 파일이 0개다(없거나 git 표기와 다른 경로): plugins/claude-harness/$part" >&2; exit 2; }
+fi
 
 dest="$(mktemp -d "${TMPDIR:-/tmp}/harness-variant.XXXXXX")/claude-harness"
 mkdir -p "$dest"

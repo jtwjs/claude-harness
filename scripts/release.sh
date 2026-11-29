@@ -14,7 +14,7 @@ DRY=0; [ "${1:-}" = "--dry-run" ] && DRY=1
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 PLUGIN="claude-harness"
-PLUGIN_DIR="plugins/$PLUGIN"   # marketplace.json source 와 같은 폴더 — 여기만 설치된다(ADR-028 O5)
+PLUGIN_DIR="plugins/$PLUGIN"   # 설치되는 폴더. marketplace.json source 를 바꾸면 같이 바꾼다(ADR-028 O5)
 MARKETPLACE="${MARKETPLACE:-jtwjs-plugins}"
 RELEASE_GH_USER="${RELEASE_GH_USER:-jtwjs}"
 

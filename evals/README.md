@@ -41,7 +41,7 @@ eval은 case를 플러그인 폴더 안에서만 읽는다(`--eval-dir`은 `..`�
 - 통째: `bash scripts/eval-variant.sh` → `plugins/claude-harness/` 내용 + `evals/`(git이 아는 파일, `evals/results/` 제외)의 사본을 만들고 경로를 출력한다
 - 부품 변형: `bash scripts/eval-variant.sh <부품 경로>` → 같은 사본에서 그 파일을 뺀다. 경로는 플러그인 폴더 기준이다. 레포 파일은 지우지 않는다
 
-레포 루트(`.`)를 대상으로 주면 오류 없이 플러그인 없는 기본 Claude로 돈다. 출력의 `Plugin under test:`가 `none resolved`면 돈 쓰기 전에 멈춘다.
+레포 루트(`.`)나 빈 값을 대상으로 주면(빈 값은 현재 폴더로 풀린다) 오류 없이 플러그인 없는 기본 Claude로 돈다. 출력의 `Plugin under test:`가 `none resolved`면 돈 쓰기 전에 멈춘다.
 
 eval에는 `--plugin-dir` 같은 옵션이 없다. 대상(target)을 경로로 받으므로(`claude plugin eval [target]`, `--help`) 출력 경로를 대상으로 준다. 사본 안의 `evals/`가 그대로 case가 된다. 변형은 `--ablation none`(있음 쪽 1벌만)으로 돌리고, 같은 case의 통째 실행 「있음」 점수와 비교한다: 있음 − 변형 = 그 부품의 몫.
 
@@ -58,7 +58,7 @@ T="$(bash scripts/eval-variant.sh)"   # 대상: 플러그인 폴더 + evals/ 사
 # 1) 통째 비교 — 있음 / 없음
 #    --tag 로 고른다: 사본의 evals/ 에는 채점기 확인 case(probe-*)도 있다
 #    --allow-tools 는 값을 여러 개 받으므로 맨 끝에 둔다
-claude plugin eval "$T" --ablation with-without --tag fire quiet --runs 3 -j 2 --no-publish \
+claude plugin eval "${T:?사본 만들기 실패}" --ablation with-without --tag fire quiet --runs 3 -j 2 --no-publish \
   --scaffold --trust-plugin --max-cost-usd 14 \
   --output-dir "$OUT/whole" --json "$OUT/whole.json" \
   --allow-tools "Bash(git:*)"
@@ -66,7 +66,7 @@ claude plugin eval "$T" --ablation with-without --tag fire quiet --runs 3 -j 2 -
 # 2) 부품 변형 — 떠야 할 과제마다 부품 하나를 뺀 사본, 있음 쪽만
 while read -r c part; do
   v="$(bash scripts/eval-variant.sh "$part")"
-  claude plugin eval "$v" --ablation none --case "$c" --runs 3 -j 2 --no-publish \
+  claude plugin eval "${v:?사본 만들기 실패}" --ablation none --case "$c" --runs 3 -j 2 --no-publish \
     --scaffold --trust-plugin --max-cost-usd 0.65 \
     --output-dir "$OUT/variant-$c" --json "$OUT/variant-$c.json" \
     --allow-tools "Bash(git:*)"
@@ -112,9 +112,10 @@ python3 scripts/eval-tally.py "$OUT/whole.json" "$OUT"/variant-*.json
 `--max-cost-usd 0`이면 첫 실행 전에 상한에 걸려 아무것도 돌지 않는다. case 파싱과 case 수만 본다. 도구 허가는 한 번에 돌리면 다 나오지 않으므로 「유료 eval 전에 허가 옵션」대로 case 하나씩 확인한다.
 
 ```bash
-claude plugin eval "$(bash scripts/eval-variant.sh)" --tag fire quiet --scaffold --trust-plugin --no-publish \
+T="$(bash scripts/eval-variant.sh)"
+claude plugin eval "${T:?사본 만들기 실패}" --tag fire quiet --scaffold --trust-plugin --no-publish \
   --max-cost-usd 0 --output-dir "$(mktemp -d)" --allow-tools "Bash(git:*)"
-# → "Ablation: 2 arms × 17 cases (102 runs)" · "cost ceiling $0 hit"
+# → Plugin under test: "claude-harness" · "Ablation: 2 arms × 17 cases (102 runs)" · "cost ceiling $0 hit"
 ```
 
 ## 돌린 뒤 정리
