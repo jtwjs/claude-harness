@@ -57,14 +57,11 @@ cat > "$TOG/repoB/.claude/observations.md" <<'EOF'
 | 옛표패턴 | 재지시 | 2 | 2026-11-22 | #4 |
 EOF
 
-# phases — repoA: blocked 1 · retries 3 1 · retries 2(제외) · completed(제외), repoB: 없음
+# phases — 있어도 재료에 안 들어간다(미위임 종류를 뺐다, ADR-028 결정 9)
 mkdir -p "$TOG/repoA/phases/ph1"
 cat > "$TOG/repoA/phases/ph1/index.json" <<'EOF'
 {"phase": "ph1", "steps": [
-  {"step": 1, "name": "s-done", "status": "completed"},
-  {"step": 2, "name": "s-blocked", "status": "blocked", "blocked_reason": "API 키 필요"},
-  {"step": 3, "name": "s-retry3", "status": "error", "retries": 3, "error_message": "테스트 실패 반복"},
-  {"step": 4, "name": "s-retry2", "status": "error", "retries": 2, "error_message": "x"}
+  {"step": 1, "name": "s-blocked", "status": "blocked", "blocked_reason": "API 키 필요"}
 ]}
 EOF
 
@@ -125,9 +122,8 @@ tog_py "gather: 사람 말 한 줄 400자로 자름(AC5)" 'assert max(len(x) for
 tog_py "gather: Bash 는 첫 줄만 · 200자로 자름(AC5)" \
   'assert "git status" in R["repoA"]["bash"] and not any("두번째줄" in x for x in R["repoA"]["bash"]) and max(len(x) for x in R["repoA"]["bash"]) == 200, R["repoA"]["bash"]'
 tog_py "gather: sessions 는 창 안 날짜" 'assert "2026-11-20" in R["repoA"]["sessions"] and "2026-11-01" not in R["repoA"]["sessions"], R["repoA"]["sessions"]'
-tog_py "gather: 미위임은 blocked · retries 3 만(AC3)" \
-  'u = R["repoA"]["undelegated"]; assert sorted(x["name"] for x in u) == ["s-blocked", "s-retry3"], u; assert all(x["phase"] == "ph1" for x in u); assert any(x["reason"] == "API 키 필요" for x in u) and any(x["reason"] == "테스트 실패 반복" for x in u), u'
-tog_py "gather: 미위임 0 이면 빈 배열" 'assert R["repoB"]["undelegated"] == [], R["repoB"]["undelegated"]'
+tog_py "gather: 미위임 재료 없음 — phases 를 읽지 않는다(ADR-028 결정 9)" \
+  'assert all("undelegated" not in r for r in R.values()), list(R["repoA"]); assert "API 키 필요" not in json.dumps(d, ensure_ascii=False)'
 tog_py "gather: observations 는 전역 후보 · 창 안 행만(AC4, worktree 포함)" \
   's = json.dumps(R["repoA"]["observations"], ensure_ascii=False); assert "전역창안패턴" in s and "워크트리전역패턴" in s and "전역창밖패턴" not in s and "고유패턴" not in s and "닫힌패턴" not in s, s'
 tog_py "gather: 범위 칸 없는 옛 표는 행 0" 'assert R["repoB"]["observations"] == [], R["repoB"]["observations"]'

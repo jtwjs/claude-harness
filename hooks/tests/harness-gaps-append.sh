@@ -36,9 +36,10 @@ ok1 = {"pattern": "a|b 를 매번 다시 말함", "kind": "재지시", "repos": 
        "first": "2026-11-18", "last": "2026-11-22", "direction": "direct",
        "evidence": ["repoA 2026-11-18", "repoB 2026-11-22"]}
 ok2 = {"pattern": "같은 배포 절차 반복", "kind": "반복 절차", "repos": ["repoB", "repoC"],
-       "direction": "plan", "evidence": ["repoC phases/ph1"]}
+       "direction": "plan", "evidence": ["repoC 2026-11-20"]}
 bad = [
     dict(ok1, pattern="유형밖", kind="잡담"),
+    dict(ok1, pattern="미위임종류", kind="미위임"),   # 근거(러너 기록)가 없어져 뺀 종류(ADR-028 결정 9)
     dict(ok1, pattern="한레포", repos=["repoA"]),
     dict(ok1, pattern="같은레포두번", repos=["repoA", "repoA"]),
     dict(ok1, pattern="방향밖", direction="someday"),
@@ -88,7 +89,7 @@ exec(sys.argv[4])
 ' "$LED" "$TOA/ledger.orig" "$MON" "$2" 2>"$TOA/assert.err" && ok "$1" || bad "$1" "$(tail -n1 "$TOA/assert.err")"
 }
 toa_py "append: 유효 2개만 씀 · 거부된 패턴 없음(AC6)" \
-  'assert len(rows) == 2, rows; s = L; assert all(x not in s for x in ["유형밖", "한레포", "같은레포두번", "방향밖", "여러"]), s'
+  'assert len(rows) == 2, rows; s = L; assert all(x not in s for x in ["유형밖", "미위임종류", "한레포", "같은레포두번", "방향밖", "여러"]), s'
 toa_py "append: F-004 다음 F-005 · F-006 순서(AC7)" 'assert [r[0] for r in rows] == ["F-005", "F-006"], rows'
 toa_py "append: 11칸 · 상태 후보(AC8)" 'assert len(rows) == 2 and all(len(r) == 11 and r[9] == "후보" for r in rows), rows'
 toa_py "append: 칸 안 | 이스케이프(AC8)" 'assert rows[0][1] == "a\\|b 를 매번 다시 말함", rows[0]'
