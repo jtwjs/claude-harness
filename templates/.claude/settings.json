@@ -45,9 +45,12 @@
       "Bash(npx changeset publish*)",
       "Bash(pnpm changeset publish*)",
       "Bash(yarn changeset publish*)",
+      "Bash(pnpm exec changeset publish*)",
       "Bash(pnpm -r publish*)",
-      "Bash(pnpm --filter * publish*)",
+      "Bash(pnpm --filter* publish*)",
       "Bash(npm -w * publish*)",
+      "Bash(pnpm -F * publish*)",
+      "Bash(npm --workspace* publish*)",
       "Bash(git push * refs/tags/*)",
       "Bash(git push --follow-tags*)",
       "Bash(git push * --follow-tags*)"
