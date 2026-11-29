@@ -91,3 +91,9 @@ flowchart TD
 
 - 끝난 phase 25개의 step 파일은 커밋 `4441066`에 남아 있다. ADR · 문서가 「`<phase>` step N」으로 가리키던 자리는 `git show 4441066:phases/<phase>/stepN.md`로 읽는다
 - 위 표 D3의 「26개」는 `outcome-eval`까지 센 수였다. `outcome-eval`은 17 step 중 15개가 시작 전이라 「끝난 phase」가 아니어서 남기고 25개만 지웠다(주체: 트랙, 표의 「끝난」 기준에 맞춤. 지휘에 보고). `harness-checkup`의 막힌 step 10은 ADR-019 A5로 옮겨진 일이라 끝난 것으로 셌다
+
+### O5 옮긴 뒤 경로
+
+- 설치되는 폴더는 `plugins/claude-harness/`다(`.claude-plugin/marketplace.json` `source`). 그 안의 배치는 옮기기 전 레포 루트와 같아서 `${CLAUDE_PLUGIN_ROOT}/…` 참조는 바뀌지 않았다
+- 지난 문서(ADR · 회고 · `docs/changes/` · `phases/`)의 `skills/…` · `hooks/<훅>` · `hooks/lib/…` · `agents/…` · `templates/…` · `docs/principles/…` · `docs/learning-level.md` · `scripts/base-branch.sh` · `.claude-plugin/plugin.json`은 `plugins/claude-harness/` 아래로 읽는다. 쌓기만 하는 기록이라 일괄로 고치지 않았다. 이 ADR 위쪽의 경로도 같다
+- 옮기기 전 커밋을 읽는 두 곳은 옛 자리도 본다: `conductor-context`(릴리스 기준점) · `harness-init`(옛 판 템플릿)

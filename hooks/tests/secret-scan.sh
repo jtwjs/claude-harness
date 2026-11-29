@@ -1,4 +1,4 @@
-# 템플릿 CI 비밀값 검사 잡(#71) — templates/.github/workflows/ci.yml 의 secret-scan 잡. test.sh 가 source 한다.
+# 템플릿 CI 비밀값 검사 잡(#71) — plugins/claude-harness/templates/.github/workflows/ci.yml 의 secret-scan 잡. test.sh 가 source 한다.
 # 꼴은 시스템 ruby YAML 로 읽고, 동작은 스텝의 run: 을 꺼내 GitHub Actions 기본 셸(bash -e)로 돌린다.
 # 네트워크는 쓰지 않는다: curl · gitleaks 는 가짜다. 실제 gitleaks 실행은 secret-scan step 4(측정)가 맡았다(커밋 4441066, ADR-028 D3).
 # 레포 파일은 건드리지 않는다 — 전부 $TMP 안에서 돈다.

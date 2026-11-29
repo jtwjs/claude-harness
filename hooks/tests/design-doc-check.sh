@@ -1,4 +1,4 @@
-# 칸 순서 검사(#87) — skills/sdd/scripts/design_doc_check.py. test.sh 가 source 한다.
+# 칸 순서 검사(#87) — plugins/claude-harness/skills/sdd/scripts/design_doc_check.py. test.sh 가 source 한다.
 # 정본 칸 목록은 design.md 「설계서 틀」 블록(ARCHITECTURE D2). 설계서는 $TMP 에 만들고 레포 파일은 건드리지 않는다.
 printf '\n[design-doc-check] 칸 순서 검사 — 통과 · 틀 일치 · 빠짐 · 순서 · 크게 실패\n'
 _dc_root="$(cd "$HOOKS/.." && pwd)"

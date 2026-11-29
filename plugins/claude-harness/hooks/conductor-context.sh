@@ -65,17 +65,27 @@ installed = read_json(plugin_root / ".claude-plugin" / "plugin.json") or {}
 inst_ver = nonempty_str(installed.get("version"))
 
 
+# 하네스 원본 레포 안 plugin.json 자리. 앞이 지금 자리(ADR-028 O5), 뒤는 옮기기 전 커밋 · 그 커밋을 아직 안 받은 체크아웃
+SOURCE_PLUGIN_JSON = ("plugins/claude-harness/.claude-plugin/plugin.json", ".claude-plugin/plugin.json")
+
+
+def source_plugin_json(top):
+    # 이 체크아웃의 plugin.json 경로. 둘 다 없으면 None
+    return next((p for p in (Path(top) / rel for rel in SOURCE_PLUGIN_JSON) if p.is_file()), None)
+
+
 READ_FAIL = object()   # git 읽기 실패(시간 초과 · 오류) — 「파일 없음」과 가른다
 
 
 def version_at(top, rev):
     # rev 의 plugin.json version. 파일 없음 → None, git 읽기 실패 → READ_FAIL
-    listed = run(["git", "ls-tree", "--name-only", rev, "--", ".claude-plugin/plugin.json"], top)
+    listed = run(["git", "ls-tree", "--name-only", rev, "--", *SOURCE_PLUGIN_JSON], top)
     if listed is None:
         return READ_FAIL
     if not listed:
         return None
-    raw = run(["git", "show", f"{rev}:.claude-plugin/plugin.json"], top)
+    found = next(p for p in SOURCE_PLUGIN_JSON if p in listed.splitlines())
+    raw = run(["git", "show", f"{rev}:{found}"], top)
     if raw is None:
         return READ_FAIL
     try:
@@ -87,9 +97,9 @@ def version_at(top, rev):
 
 def release_base(top):
     # origin/main first-parent 에서 version 이 설치본 버전이 된 가장 최근 커밋(태그가 없어서, #80 D2). 로컬 ref 는 읽기만.
-    # 버전 그대로 plugin.json 다른 칸만 고친 커밋은 건너뛴다. 읽기 실패는 기준점 실패(너무 최근 커밋을 잡아 적게 세지 않게)
+    # 버전 그대로 plugin.json 다른 칸만 고치거나 자리만 옮긴 커밋은 건너뛴다. 읽기 실패는 기준점 실패(너무 최근 커밋을 잡아 적게 세지 않게)
     log = run(["git", "log", "--first-parent", "--format=%H", "refs/remotes/origin/main",
-               "--", ".claude-plugin/plugin.json"], top)
+               "--", *SOURCE_PLUGIN_JSON], top)
     if log is None:
         return None
     for sha in log.split():
@@ -117,8 +127,8 @@ def pr_number(message):
 
 def release_suffix(top):
     # 하네스 원본(레포 plugin.json name = 설치본 name, #80 D1)만 원격 main 을 센다. 실패는 0건과 다른 글로
-    path = Path(top) / ".claude-plugin" / "plugin.json"
-    if not path.is_file():
+    path = source_plugin_json(top)
+    if path is None:
         return ""
     name = nonempty_str(installed.get("name"))
     if name is None:
@@ -158,7 +168,8 @@ def template_suffix(top):
     # 하네스 원본 줄에는 붙이지 않는다 — 버전 올림이 템플릿 · plugin.json 을 같이 올려 릴리스 전엔 거꾸로 보이고, 그 정보는 릴리스 꼬리에 있다(#95)
     # 원본인지 모르면(설치본 name 없음 · 레포 plugin.json 못 읽음) 꼬리를 그대로 붙인다. 같은 줄에 「릴리스 확인 실패」가 같이 뜬다
     name = nonempty_str(installed.get("name"))
-    if name and (read_json(Path(top) / ".claude-plugin" / "plugin.json") or {}).get("name") == name:
+    path = source_plugin_json(top)
+    if name and path and (read_json(path) or {}).get("name") == name:
         return ""
     h = (read_json(Path(top) / ".claude" / "harness.json") or {}).get("harness")
     repo_ver = nonempty_str(h.get("version")) if isinstance(h, dict) else None

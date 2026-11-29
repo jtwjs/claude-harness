@@ -8,7 +8,11 @@
 #       bash hooks/test.sh --since <커밋>  # 그 커밋 뒤 바뀐 파일에 걸린 묶음만(표 hooks/test-map.tsv, ADR-025)
 set -uo pipefail
 
-HOOKS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# TDIR = 이 폴더(테스트), ROOT = 레포 루트, PLUGIN = 설치되는 플러그인 폴더, HOOKS = 그 안의 훅 (ADR-028 O5)
+TDIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT="$(cd "$TDIR/.." && pwd)"
+PLUGIN="$ROOT/plugins/claude-harness"
+HOOKS="$PLUGIN/hooks"
 TMP="$(mktemp -d)"
 export CLAUDE_SKILL_HINTS_DIR="$TMP/skill-hints"
 export CLAUDE_HARNESS_HOOK_LOG="$TMP/hook-log.tsv"   # 훅 발화 기록이 실제 ~/.claude 에 쌓이지 않게
@@ -33,7 +37,6 @@ spread_commits() {
   done
 }
 
-ROOT="$(cd "$HOOKS/.." && pwd)"
 # deny 패턴 검사 — 본문(2-b · 10)과 tests/rm-recursive-force.sh 가 같이 쓴다. 본문을 건너뛰는 부분 실행에서도 있게 여기 둔다
 check_deny() { # $1=expect(0|2)  $2=command
   [ -d "$TMP/none/.git" ] || { mkdir -p "$TMP/none/src" && (cd "$TMP/none" && git init -q); }
@@ -44,7 +47,7 @@ check_deny() { # $1=expect(0|2)  $2=command
 
 # ── 무엇을 돌릴지 ──────────────────────────────────────────────────────────────
 # 묶음 둘: 본문(이 파일의 번호 케이스) · tests/*.sh 파일 하나하나. 기본은 전부다.
-# --since <커밋>(로컬 부분 실행, ADR-025): 고르기는 hooks/lib/test_pick.py 가 hooks/test-map.tsv 로 한다.
+# --since <커밋>(로컬 부분 실행, ADR-025): 고르기는 hooks/test_pick.py 가 hooks/test-map.tsv 로 한다.
 #   표에 없는 파일 · 묶음이 비는 파일 · 바뀐 파일 0개 · 읽을 수 없는 커밋이면 전부 돈다(놓치는 쪽으로 실패하지 않게)
 SINCE=""
 case "${1:-}" in
@@ -54,7 +57,7 @@ case "${1:-}" in
 esac
 RUN_MAIN=1; RUN_TESTS="*"   # RUN_TESTS: * = tests/*.sh 전부, 아니면 고른 파일 이름을 공백으로 잇는다
 if [ -n "$SINCE" ]; then
-  _pick=$(cd "$ROOT" && python3 "$HOOKS/lib/test_pick.py" "$SINCE" "$HOOKS/test-map.tsv" "$HOOKS/tests")
+  _pick=$(cd "$ROOT" && python3 "$TDIR/test_pick.py" "$SINCE" "$TDIR/test-map.tsv" "$TDIR/tests")
   _why=$(printf '%s\n' "$_pick" | head -1 | cut -f2-)
   if [ "$(printf '%s\n' "$_pick" | head -1 | cut -f1)" = pick ]; then
     _sel=$(printf '%s\n' "$_pick" | tail -n +2)
@@ -367,7 +370,7 @@ rm -f "$CLAUDE_CONDUCTOR_CONFIG"
 
 # ── 케이스 2-h: daily-hub — 사람 요청만 · 헤드리스 제외 · 심볼릭 링크 중복 제거 · 오늘 학습 카드 (2026-10-18) ──
 printf '\n[2-h] daily_hub — 세션·학습 카드 집계\n'
-DH="$HOOKS/../scripts/daily-hub/daily_hub.py"; H="$TMP/dh"
+DH="$ROOT/scripts/daily-hub/daily_hub.py"; H="$TMP/dh"
 mkdir -p "$H/.claude/projects/-w" "$H/repo/_learn" && (cd "$H/repo" && git init -q)
 ln -s "$H/.claude/projects/-w" "$H/.claude/projects/-w-link"
 u() { printf '{"type":"user","promptSource":"typed","entrypoint":"%s","timestamp":"%s","cwd":"%s","message":{"role":"user","content":"%s"}}\n' "$1" "$2" "$H/repo" "$3"; }
@@ -630,10 +633,10 @@ rm -f "$CLAUDE_CONDUCTOR_CONFIG"; unset CLAUDE_CONDUCTOR_GH
 
 fi   # RUN_MAIN
 
-# ── hooks/tests/*.sh — 이 파일의 ok·bad·TMP·HOOKS·ROOT·check_deny 를 그대로 쓰는 케이스 묶음(source) ──
+# ── hooks/tests/*.sh — 이 파일의 ok·bad·TMP·TDIR·ROOT·PLUGIN·HOOKS·check_deny 를 그대로 쓰는 케이스 묶음(source) ──
 # 새 케이스는 이 파일 본문이 아니라 tests/ 아래에 둔다(2026-11-13).
 # 새 파일을 더하면 hooks/test-map.tsv 에서 그 파일이 어느 줄로 골리는지 본다(ADR-025)
-for _f in "$HOOKS"/tests/*.sh; do
+for _f in "$TDIR"/tests/*.sh; do
   _n="${_f##*/}"
   [ "$RUN_TESTS" = "*" ] || case " $RUN_TESTS " in *" $_n "*) ;; *) continue ;; esac
   [ -f "$_f" ] && . "$_f"

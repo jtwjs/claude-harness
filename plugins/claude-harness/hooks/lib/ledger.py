@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""가설 게이트 원장 — 쓰기·읽기 (ADR-002·003·004, 줄 형식 정본은 docs/desk-hypothesis-gate-2026-11-12/SDD-SIDE.md).
+"""가설 게이트 원장 — 쓰기·읽기 (ADR-002·003·004, 줄 형식 정본은 하네스 레포 docs/desk-hypothesis-gate-2026-11-12/SDD-SIDE.md).
 
 원장: CLAUDE_HYPOTHESIS_LEDGER(테스트용) 또는 ~/.claude/hypothesis-ledger.jsonl. 추가 전용 — 기존 줄은 고치지 않는다.
 이름·프롬프트 원문·코드는 받지 않는다: 허용 칸·값 밖은 거부.

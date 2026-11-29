@@ -4,7 +4,7 @@
 
 A Korean-language Claude Code plugin that sets up a spec-first workflow (plan → implement → review → reflect → ship) in your repo.
 
-[![version](https://img.shields.io/badge/dynamic/json?url=https://raw.githubusercontent.com/jtwjs/claude-harness/main/.claude-plugin/plugin.json&query=$.version&label=version)](docs/changes/)
+[![version](https://img.shields.io/badge/dynamic/json?url=https://raw.githubusercontent.com/jtwjs/claude-harness/main/plugins/claude-harness/.claude-plugin/plugin.json&query=$.version&label=version)](docs/changes/)
 [![CI](https://github.com/jtwjs/claude-harness/actions/workflows/ci.yml/badge.svg)](https://github.com/jtwjs/claude-harness/actions/workflows/ci.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
@@ -32,7 +32,7 @@ flowchart TD
   S --> S1{🙋 PR 생성}
 ```
 
-`sdd`가 이 흐름을 이어 돌리고, 단계마다 정해 둔 🙋에서만 멈춘다. 🙋 자리의 정본은 [`skills/sdd/SKILL.md`](skills/sdd/SKILL.md) 「단계 → 스킬 · 체크포인트」 표다.
+`sdd`가 이 흐름을 이어 돌리고, 단계마다 정해 둔 🙋에서만 멈춘다. 🙋 자리의 정본은 [`plugins/claude-harness/skills/sdd/SKILL.md`](plugins/claude-harness/skills/sdd/SKILL.md) 「단계 → 스킬 · 체크포인트」 표다.
 
 필요한 것: git · python3(없으면 훅 10개가 꺼진다 — 경고를 내는 건 `block-dangerous-bash` 하나뿐) · (선택) gh.
 
@@ -50,60 +50,60 @@ flowchart TD
 
 | 종류 | 이름 | 언제 | 부르는 법 |
 |---|---|---|---|
-| 자동 입구 | [`sdd`](skills/sdd/SKILL.md) | 기능을 만들거나 버그를 고칠 때(PRD 없는 막연한 과제 포함) | 자동 · `/sdd` |
-| 자동 입구 | [`why`](skills/why/SKILL.md) | 이유가 흐리거나 주장 · 결정의 근거를 따질 때 | 자동 · `/why` |
-| 자동 입구 | [`how`](skills/how/SKILL.md) | 코드가 어떻게 도는지 · 새 코드를 어느 레이어에 둘지 물을 때 | 자동 · `/how` |
-| 자동 입구 | [`conductor`](skills/conductor/SKILL.md) | 병렬 트랙(worktree 세션 2개 이상)의 지휘를 맡길 때 | 자동 · `/conductor` |
-| 자동 입구 | [`slack-writing`](skills/slack-writing/SKILL.md) | 슬랙 · DM 메시지를 쓰거나 다듬을 때 | 자동 · `/slack-writing` |
-| 자동 입구 | [`notion-writing`](skills/notion-writing/SKILL.md) | 조직에 공유할 문서(제안 · 보고 · 기획)를 쓸 때 | 자동 · `/notion-writing` |
-| 자동 입구 | [`commit`](skills/commit/SKILL.md) | 커밋을 시킬 때 | 자동 · `/commit` |
-| 자동 입구 | [`pr-write`](skills/pr-write/SKILL.md) | PR을 올려 달라고 할 때 | 자동 · `/pr-write` |
-| 단계 | [`sdd-plan`](skills/sdd-plan/SKILL.md) | 설계가 끝나 step 계획을 세울 때 | `sdd`가 경로로 · `/sdd-plan` |
-| 단계 | [`sdd-review`](skills/sdd-review/SKILL.md) | 구현 뒤 머지 · 커밋 전에 diff를 대조할 때 | `sdd`가 경로로 · `/sdd-review` |
-| 단계 | [`design-brief`](skills/design-brief/SKILL.md) | 화면이 있는 기능에서 시안을 그리기 직전 | `sdd`가 경로로 · `/design-brief` |
-| 단계 | [`design-critique`](skills/design-critique/SKILL.md) | 시안을 구현 전에 평가할 때 | `sdd`가 경로로 · `/design-critique` |
-| 단계 | [`design-reconcile`](skills/design-reconcile/SKILL.md) | 구현 화면을 시안과 대조할 때 | `sdd`가 경로로 · `/design-reconcile` |
-| 단계 | [`changeset`](skills/changeset/SKILL.md) | 릴리스 도구가 changesets이고 사용자 영향이 있을 때 | `sdd` · `commit`이 경로로 · `/changeset` |
-| 단계 | [`harness-gaps`](skills/harness-gaps/SKILL.md) | 같은 지시 · 같은 교정이 반복될 때(3회부터 후보) | `sdd` REFLECT가 경로로 · `/harness-gaps` |
-| 단계 | [`explain`](skills/explain/SKILL.md) | 변경 하나를 어떻게 · 왜로 풀어 설명받을 때 | `sdd` 마무리가 경로로 · `/explain` |
-| 슬래시 입구 | [`harness-init`](skills/harness-init/SKILL.md) | 레포에 하네스를 처음 깔거나 업그레이드할 때 | `/harness-init` |
-| 슬래시 입구 | [`project-new`](skills/project-new/SKILL.md) | stack-kits 보일러플레이트로 새 레포를 만들 때 | `/project-new` |
-| 슬래시 입구 | [`harness-doctor`](skills/harness-doctor/SKILL.md) | 깔린 하네스가 썩었는지 점검할 때 | `/harness-doctor` |
-| 슬래시 입구 | [`harness-score`](skills/harness-score/SKILL.md) | 레포가 AI와 일하기 좋은지 점수를 매길 때 | `/harness-score` |
-| 슬래시 입구 | [`no-comments`](skills/no-comments/SKILL.md) | 주석을 걷고 구조 · 검사로 옮길 때 | `/no-comments` |
-| 슬래시 입구 | [`statechart`](skills/statechart/SKILL.md) | 상태가 바뀌는 시스템을 TLA+로 검사하고 그림으로 볼 때 | `/statechart` |
-| 슬래시 입구 | [`reframe`](skills/reframe/SKILL.md) | 만드는 것을 그 분야 전문가의 말로 다시 볼 때 | `/reframe` |
-| 슬래시 입구 | [`sharpen`](skills/sharpen/SKILL.md) | 과제를 크게가 아니라 깊게 다시 쓸 때 | `/sharpen` |
+| 자동 입구 | [`sdd`](plugins/claude-harness/skills/sdd/SKILL.md) | 기능을 만들거나 버그를 고칠 때(PRD 없는 막연한 과제 포함) | 자동 · `/sdd` |
+| 자동 입구 | [`why`](plugins/claude-harness/skills/why/SKILL.md) | 이유가 흐리거나 주장 · 결정의 근거를 따질 때 | 자동 · `/why` |
+| 자동 입구 | [`how`](plugins/claude-harness/skills/how/SKILL.md) | 코드가 어떻게 도는지 · 새 코드를 어느 레이어에 둘지 물을 때 | 자동 · `/how` |
+| 자동 입구 | [`conductor`](plugins/claude-harness/skills/conductor/SKILL.md) | 병렬 트랙(worktree 세션 2개 이상)의 지휘를 맡길 때 | 자동 · `/conductor` |
+| 자동 입구 | [`slack-writing`](plugins/claude-harness/skills/slack-writing/SKILL.md) | 슬랙 · DM 메시지를 쓰거나 다듬을 때 | 자동 · `/slack-writing` |
+| 자동 입구 | [`notion-writing`](plugins/claude-harness/skills/notion-writing/SKILL.md) | 조직에 공유할 문서(제안 · 보고 · 기획)를 쓸 때 | 자동 · `/notion-writing` |
+| 자동 입구 | [`commit`](plugins/claude-harness/skills/commit/SKILL.md) | 커밋을 시킬 때 | 자동 · `/commit` |
+| 자동 입구 | [`pr-write`](plugins/claude-harness/skills/pr-write/SKILL.md) | PR을 올려 달라고 할 때 | 자동 · `/pr-write` |
+| 단계 | [`sdd-plan`](plugins/claude-harness/skills/sdd-plan/SKILL.md) | 설계가 끝나 step 계획을 세울 때 | `sdd`가 경로로 · `/sdd-plan` |
+| 단계 | [`sdd-review`](plugins/claude-harness/skills/sdd-review/SKILL.md) | 구현 뒤 머지 · 커밋 전에 diff를 대조할 때 | `sdd`가 경로로 · `/sdd-review` |
+| 단계 | [`design-brief`](plugins/claude-harness/skills/design-brief/SKILL.md) | 화면이 있는 기능에서 시안을 그리기 직전 | `sdd`가 경로로 · `/design-brief` |
+| 단계 | [`design-critique`](plugins/claude-harness/skills/design-critique/SKILL.md) | 시안을 구현 전에 평가할 때 | `sdd`가 경로로 · `/design-critique` |
+| 단계 | [`design-reconcile`](plugins/claude-harness/skills/design-reconcile/SKILL.md) | 구현 화면을 시안과 대조할 때 | `sdd`가 경로로 · `/design-reconcile` |
+| 단계 | [`changeset`](plugins/claude-harness/skills/changeset/SKILL.md) | 릴리스 도구가 changesets이고 사용자 영향이 있을 때 | `sdd` · `commit`이 경로로 · `/changeset` |
+| 단계 | [`harness-gaps`](plugins/claude-harness/skills/harness-gaps/SKILL.md) | 같은 지시 · 같은 교정이 반복될 때(3회부터 후보) | `sdd` REFLECT가 경로로 · `/harness-gaps` |
+| 단계 | [`explain`](plugins/claude-harness/skills/explain/SKILL.md) | 변경 하나를 어떻게 · 왜로 풀어 설명받을 때 | `sdd` 마무리가 경로로 · `/explain` |
+| 슬래시 입구 | [`harness-init`](plugins/claude-harness/skills/harness-init/SKILL.md) | 레포에 하네스를 처음 깔거나 업그레이드할 때 | `/harness-init` |
+| 슬래시 입구 | [`project-new`](plugins/claude-harness/skills/project-new/SKILL.md) | stack-kits 보일러플레이트로 새 레포를 만들 때 | `/project-new` |
+| 슬래시 입구 | [`harness-doctor`](plugins/claude-harness/skills/harness-doctor/SKILL.md) | 깔린 하네스가 썩었는지 점검할 때 | `/harness-doctor` |
+| 슬래시 입구 | [`harness-score`](plugins/claude-harness/skills/harness-score/SKILL.md) | 레포가 AI와 일하기 좋은지 점수를 매길 때 | `/harness-score` |
+| 슬래시 입구 | [`no-comments`](plugins/claude-harness/skills/no-comments/SKILL.md) | 주석을 걷고 구조 · 검사로 옮길 때 | `/no-comments` |
+| 슬래시 입구 | [`statechart`](plugins/claude-harness/skills/statechart/SKILL.md) | 상태가 바뀌는 시스템을 TLA+로 검사하고 그림으로 볼 때 | `/statechart` |
+| 슬래시 입구 | [`reframe`](plugins/claude-harness/skills/reframe/SKILL.md) | 만드는 것을 그 분야 전문가의 말로 다시 볼 때 | `/reframe` |
+| 슬래시 입구 | [`sharpen`](plugins/claude-harness/skills/sharpen/SKILL.md) | 과제를 크게가 아니라 깊게 다시 쓸 때 | `/sharpen` |
 
 | 에이전트 | 언제 |
 |---|---|
-| [`test-writer`](agents/test-writer.md) | 사람이 TDD를 엄격하게 할 때, 수용 조건을 실패하는 테스트로 |
-| [`feature-builder`](agents/feature-builder.md) | 실패하는 테스트를 통과시키거나 합의한 작은 수정을 할 때 |
-| [`code-reviewer`](agents/code-reviewer.md) | `sdd-review`가 넘기거나 체크리스트 밖 판단이 필요할 때 |
-| [`root-cause-debugger`](agents/root-cause-debugger.md) | 원인 모를 버그 · 간헐적 실패의 근본 원인을 찾을 때 |
-| [`comment-hunter`](agents/comment-hunter.md) | `/no-comments`가 범위 안 주석을 걷을 때만 |
+| [`test-writer`](plugins/claude-harness/agents/test-writer.md) | 사람이 TDD를 엄격하게 할 때, 수용 조건을 실패하는 테스트로 |
+| [`feature-builder`](plugins/claude-harness/agents/feature-builder.md) | 실패하는 테스트를 통과시키거나 합의한 작은 수정을 할 때 |
+| [`code-reviewer`](plugins/claude-harness/agents/code-reviewer.md) | `sdd-review`가 넘기거나 체크리스트 밖 판단이 필요할 때 |
+| [`root-cause-debugger`](plugins/claude-harness/agents/root-cause-debugger.md) | 원인 모를 버그 · 간헐적 실패의 근본 원인을 찾을 때 |
+| [`comment-hunter`](plugins/claude-harness/agents/comment-hunter.md) | `/no-comments`가 범위 안 주석을 걷을 때만 |
 
-구현 단계의 판정 스크립트는 [`skills/sdd/scripts/`](skills/sdd/scripts/)에 있다 — 테스트 무변경 · 테스트 통과 · 구현 시작 관문(ADR-028).
+구현 단계의 판정 스크립트는 [`plugins/claude-harness/skills/sdd/scripts/`](plugins/claude-harness/skills/sdd/scripts/)에 있다 — 테스트 무변경 · 테스트 통과 · 구현 시작 관문(ADR-028).
 
 <details>
 <summary>훅 8개 — 막는 것 / 알리기만</summary>
 
 | 훅 | 언제 | 막는 것 / 알리기만 |
 |---|---|---|
-| [`block-dangerous-bash`](hooks/block-dangerous-bash.sh) | Bash 전 | 막는 것 — 사고 패턴([`deny-patterns.yaml`](hooks/deny-patterns.yaml)) · owner별 gh 쓰기 계정 · `gh pr merge`는 사람 확인 · 운영 DB 조회 밖 SQL(`guard.prodDb`를 적은 레포) |
-| [`tdd-guard`](hooks/tdd-guard.sh) | Write/Edit 전 | 막는 것 — 짝 테스트 없는 구현 파일(`harness.json` `tdd.include` · `tdd.exclude`) |
-| [`auto-format`](hooks/auto-format.sh) | Write/Edit 뒤 | 알리기만 — 바뀐 파일 포맷(실패해도 막지 않음) |
-| [`cadence-reminder`](hooks/cadence-reminder.sh) | 세션 시작 | 알리기만 — 회고 · 점검 주기 |
-| [`weekly-readiness-check`](hooks/weekly-readiness-check.sh) | 세션 시작 | 알리기만 — AI-Readiness 점수가 떨어졌을 때 |
-| [`prod-db-check`](hooks/prod-db-check.sh) | 세션 시작 | 알리기만 — `guard.prodDb`를 적었는데 운영 DB 주소를 못 읽을 때 |
-| [`conductor-context`](hooks/conductor-context.sh) | 세션 시작 | 알리기만 — 지휘 자리에서 트랙 현황 · 열린 지휘 이슈 |
-| [`hypothesis-gate`](hooks/hypothesis-gate.sh) | 프롬프트 제출 | 알리기만 — 지휘 자리에서만 판정 지시를 컨텍스트에 넣는다(프롬프트를 막지 않음) |
+| [`block-dangerous-bash`](plugins/claude-harness/hooks/block-dangerous-bash.sh) | Bash 전 | 막는 것 — 사고 패턴([`deny-patterns.yaml`](plugins/claude-harness/hooks/deny-patterns.yaml)) · owner별 gh 쓰기 계정 · `gh pr merge`는 사람 확인 · 운영 DB 조회 밖 SQL(`guard.prodDb`를 적은 레포) |
+| [`tdd-guard`](plugins/claude-harness/hooks/tdd-guard.sh) | Write/Edit 전 | 막는 것 — 짝 테스트 없는 구현 파일(`harness.json` `tdd.include` · `tdd.exclude`) |
+| [`auto-format`](plugins/claude-harness/hooks/auto-format.sh) | Write/Edit 뒤 | 알리기만 — 바뀐 파일 포맷(실패해도 막지 않음) |
+| [`cadence-reminder`](plugins/claude-harness/hooks/cadence-reminder.sh) | 세션 시작 | 알리기만 — 회고 · 점검 주기 |
+| [`weekly-readiness-check`](plugins/claude-harness/hooks/weekly-readiness-check.sh) | 세션 시작 | 알리기만 — AI-Readiness 점수가 떨어졌을 때 |
+| [`prod-db-check`](plugins/claude-harness/hooks/prod-db-check.sh) | 세션 시작 | 알리기만 — `guard.prodDb`를 적었는데 운영 DB 주소를 못 읽을 때 |
+| [`conductor-context`](plugins/claude-harness/hooks/conductor-context.sh) | 세션 시작 | 알리기만 — 지휘 자리에서 트랙 현황 · 열린 지휘 이슈 |
+| [`hypothesis-gate`](plugins/claude-harness/hooks/hypothesis-gate.sh) | 프롬프트 제출 | 알리기만 — 지휘 자리에서만 판정 지시를 컨텍스트에 넣는다(프롬프트를 막지 않음) |
 
 </details>
 
 ## 설치하면 생기는 것
 
-`/harness-init`이 대상 레포에 남기는 것(템플릿은 [`templates/`](templates/)):
+`/harness-init`이 대상 레포에 남기는 것(템플릿은 [`plugins/claude-harness/templates/`](plugins/claude-harness/templates/)):
 
 | 자리 | 담는 것 |
 |---|---|
@@ -131,7 +131,7 @@ flowchart TD
 
 ## 원칙
 
-입구 스킬은 판단 전에 원칙 목차를 읽고, 쓰는 원칙은 원문을 읽는다 — 목록은 [`docs/principles/INDEX.md`](docs/principles/INDEX.md).
+입구 스킬은 판단 전에 원칙 목차를 읽고, 쓰는 원칙은 원문을 읽는다 — 목록은 [`plugins/claude-harness/docs/principles/INDEX.md`](plugins/claude-harness/docs/principles/INDEX.md).
 
 ## 업데이트 · 끄기
 
@@ -152,6 +152,7 @@ claude plugin disable claude-harness@jtwjs-plugins                              
 <summary>관리자용</summary>
 
 ```bash
+# 설치되는 것은 plugins/claude-harness/ 뿐이다(.claude-plugin/marketplace.json source). 나머지 폴더는 개발용이다
 bash hooks/test.sh             # 훅 회귀 + 스크립트 단위 테스트 전부
 bash hooks/test.sh --since "$(git merge-base HEAD origin/main)"   # 바꾼 부분만(표 hooks/test-map.tsv, ADR-025)
 gh workflow run full.yml --ref <브랜치>   # 전체 테스트(수동 전용 workflow). PR · main push CI는 바뀐 부분만 돈다

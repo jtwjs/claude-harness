@@ -3,7 +3,7 @@
 #   재요구 상태(ledger.py state)가 on 일 때만 가설 요구 한 줄을 더한다 (ADR-001·002·005).
 # 원장은 읽기만 한다(쓰기는 모델 → ledger.py append). 어떤 실패에도 exit 0, 프롬프트를 막지 않는다.
 # 지휘 자리(lib/conductor.py is-seat)에서만 돈다. 그 밖(하네스 레포 · 트랙 · 작업자 세션 포함) · git 밖은 무출력 exit 0(ADR-028 결정 6).
-# 칸 의미·skip 기준 정본은 docs/desk-hypothesis-gate-2026-11-12/SDD-SIDE.md.
+# 칸 의미·skip 기준 정본은 하네스 레포 docs/desk-hypothesis-gate-2026-11-12/SDD-SIDE.md.
 HERE="$(cd "$(dirname "$0")" && pwd)"
 . "$HERE/lib/hook-log.sh" 2>/dev/null || hook_log_on_exit() { :; }
 hook_log_on_exit hypothesis-gate   # 끝나는 모든 경로에서 기록 한 줄 — off · on · ledgerfail · noseat · nonhuman

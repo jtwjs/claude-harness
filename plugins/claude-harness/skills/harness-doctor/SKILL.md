@@ -49,9 +49,9 @@ disable-model-invocation: true
 
 줄 수도 같이 적는다: `CLAUDE.md` 줄 수, `.claude/rules/` 아래 `*.md` 합계 줄 수. 임계는 `${CLAUDE_PLUGIN_ROOT}/hooks/cadence-reminder.sh`의 `CLAUDE_MAX_LINES` · `RULES_MAX_LINES` 값을 읽어 쓴다. 숫자를 여기 옮겨 적지 않는다(원천은 그 훅 하나다). 넘으면 ⚠️로 적고 줄 수와 임계를 나란히 쓴다.
 
-**교차 확인**: `claude plugin details <plugin>`의 `Always-on` 값도 함께 보고한다. **컴포넌트당 ≤180토큰**(`docs/design-notes.md` §3)을 넘으면 ⚠️ — 넘긴 컴포넌트를 `always-on` 내림차순 상위부터 지목한다. always-on을 키우는 것은 본문이 아니라 **`description` 길이**뿐이므로, 지목 대상은 description이다.
+**교차 확인**: `claude plugin details <plugin>`의 `Always-on` 값도 함께 보고한다. **컴포넌트당 ≤180토큰**(하네스 레포 `docs/design-notes.md` §3)을 넘으면 ⚠️ — 넘긴 컴포넌트를 `always-on` 내림차순 상위부터 지목한다. always-on을 키우는 것은 본문이 아니라 **`description` 길이**뿐이므로, 지목 대상은 description이다.
 
-그 옆에 모델이 실제로 보는 양도 같이 찍는다 — 플러그인 레포면 `python3 scripts/always-on.py <플러그인 루트>`(자동 입구 스킬 + 에이전트 description 글자 수 · 컴포넌트별 큰 순). details 값은 `disable-model-invocation` 스킬도 세므로 둘을 나란히 적고, details 값을 지우지 않는다.
+그 옆에 모델이 실제로 보는 양도 같이 찍는다 — 하네스 레포면 레포 루트에서 `python3 scripts/always-on.py plugins/claude-harness`(자동 입구 스킬 + 에이전트 description 글자 수 · 컴포넌트별 큰 순). details 값은 `disable-model-invocation` 스킬도 세므로 둘을 나란히 적고, details 값을 지우지 않는다.
 
 ## 6. 반복 계수 (`harness-gaps`)
 
@@ -69,9 +69,9 @@ disable-model-invocation: true
 
 **7-d. 확인받기**: `.claude/settings.json`의 `permissions.ask` 줄마다 그 명령이 레포에 실재하는지 본다 — `npm run <x>` · `pnpm <x>` 같은 스크립트는 `package.json` scripts, `make <x>`는 Makefile 타깃, `./gradlew <x>`는 빌드 파일에서 찾는다. 그 밖의 줄(CI 배포 잡에서 따온 스크립트 · 마이그레이션 도구 명령)은 `harness-init` §2-c가 찾는 곳(`.github/workflows/*.yml` · 빌드 파일 · 레포 안 스크립트 경로)에서 명령 머리를 찾고, 거기서도 못 찾으면 ⚠️ 대신 「확인 못 함」으로 적는다. 템플릿 공통 줄(`${CLAUDE_PLUGIN_ROOT}/templates/.claude/settings.json`의 `ask`)은 세지 않는다. 없는 명령을 가리키면 ⚠️ — 배포 · 마이그레이션 명령 이름이 바뀌면 새 이름은 확인 없이 돈다.
 
-## 8. README 목차 ↔ `skills/`
+## 8. README 목차 ↔ 플러그인 `skills/`
 
-플러그인 레포에서만 본다 — 레포에 `skills/`와 README 스킬 표가 없으면(하네스를 깐 대상 레포) 이 검사를 건너뛰고 "해당 없음"으로 적는다. 있으면 `bash hooks/test.sh`의 `[readme-index]` 결과를 옮겨 적는다. 규칙(스킬 표 링크 = `ls skills` · 에이전트 · 훅 개수 · 상대 링크)은 `hooks/tests/readme-index.sh`가 정본이다 — 여기서 다시 세지 않는다. 어긋나면 ⚠️ — README에 없는 스킬은 사람이 못 찾고, 없는 스킬을 가리키는 행은 거짓말이다.
+하네스 레포에서만 본다 — 레포에 `plugins/claude-harness/skills/`와 README 스킬 표가 없으면(하네스를 깐 대상 레포) 이 검사를 건너뛰고 "해당 없음"으로 적는다. 있으면 `bash hooks/test.sh`의 `[readme-index]` 결과를 옮겨 적는다. 규칙(스킬 표 링크 = `ls plugins/claude-harness/skills` · 에이전트 · 훅 개수 · 상대 링크)은 `hooks/tests/readme-index.sh`가 정본이다 — 여기서 다시 세지 않는다. 어긋나면 ⚠️ — README에 없는 스킬은 사람이 못 찾고, 없는 스킬을 가리키는 행은 거짓말이다.
 
 ## 9. 문서 품질 (세 축)
 

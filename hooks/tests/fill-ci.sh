@@ -1,4 +1,4 @@
-# harness-init CI 플레이스홀더는 skills/harness-init/scripts/fill_ci.py 가 채운다(REVIEW §2-3). test.sh 가 source 한다.
+# harness-init CI 플레이스홀더는 plugins/claude-harness/skills/harness-init/scripts/fill_ci.py 가 채운다(REVIEW §2-3). test.sh 가 source 한다.
 # $TMP 안에 <레포>/.claude/harness.json · <레포>/.github/workflows/ci.yml(템플릿 사본)을 만들고 스크립트를 돌린다. 레포 파일은 건드리지 않는다.
 printf '\n[fill-ci] 플레이스홀더 7개 채움 · 빈 단계 삭제 · 남은 것 있으면 exit 1\n'
 _fc_root="$(cd "$HOOKS/.." && pwd)"
@@ -55,7 +55,7 @@ _fc_y="$_fc_d/.github/workflows/ci.yml"
 grep -qF 'branches: ["main"]' "$_fc_y" && grep -qxF '        run: npm run lint' "$_fc_y" \
   && ok "exit 1 이어도 채울 수 있는 것은 채워 둔다" || bad "부분 채움" "$(grep -nE 'branches|run:' "$_fc_y")"
 
-# ⑤ git.baseBranch 빈 값 → scripts/base-branch.sh(origin/HEAD). 그것도 없으면 {{BASE_BRANCH}} 남김 · exit 1
+# ⑤ git.baseBranch 빈 값 → 플러그인 scripts/base-branch.sh(origin/HEAD). 그것도 없으면 {{BASE_BRANCH}} 남김 · exit 1
 _fc_d="$TMP/fc-origin"
 _fc_mk "$_fc_d" '{"git":{"baseBranch":""},"verify":{"test":"make test"}}'
 (cd "$_fc_d" && git init -q && git -c user.email=t@t -c user.name=t commit -q --allow-empty -m init \

@@ -3,7 +3,7 @@
 
 임시 git 레포를 만들어 스크립트를 실제로 부른다. 관문 케이스는 옛 러너에서 옮겼다(ADR-028).
 
-실행: python3 -m unittest skills/sdd/scripts/test_sdd_checks.py
+실행(레포 루트에서): python3 -m unittest hooks/tests/test_sdd_checks.py
 """
 import json
 import shutil
@@ -14,10 +14,10 @@ import textwrap
 import unittest
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
-GATE = HERE / "gate.py"
-UNCHANGED = HERE / "tests_unchanged.py"
-PASS = HERE / "tests_pass.py"
+SCRIPTS = Path(__file__).resolve().parents[2] / "plugins/claude-harness/skills/sdd/scripts"
+GATE = SCRIPTS / "gate.py"
+UNCHANGED = SCRIPTS / "tests_unchanged.py"
+PASS = SCRIPTS / "tests_pass.py"
 
 
 def git(cwd, *args):

@@ -2,6 +2,8 @@
 
 돈 드는 `claude plugin eval` · `claude -p`는 아래 표에 승인 줄이 있어야 돌린다. 승인 줄은 지휘가 전한 사용자 확인을 직접 받은 세션만, 받은 값 그대로 쓴다. 전달을 받지 않은 실행(헤드리스 step 등)은 「승인」 칸을 쓰지 않는다. 상한 · 회차는 ADR-020이 정본이다.
 
+eval 대상은 `bash scripts/eval-variant.sh`가 만드는 사본이다(플러그인 폴더 + `evals/`, `evals/README.md` 「eval 대상 사본」). 레이어 이동(ADR-028 O5) 뒤 레포 루트(`.`)를 대상으로 주면 플러그인 없이 돈다. 아래 「끌림」 · 「거름 확인」 명령은 이동 전에 돌린 기록이라 그대로 두고, 앞으로 돌릴 틀만 사본을 쓴다. `phases/outcome-eval/`의 형식 확인 명령도 `.` 대신 사본을 준다.
+
 | 실행 이름 | 상한(USD) | 승인(확인한 날 · 전한 곳) | 실제 비용 | 결과 한 줄 |
 |---|---|---|---|---|
 | 끌림 sonnet (ADR-020 ④) | 2.0 | 사용자(AI 추천 수용), 2026-11-26 지휘 전달. 시작 신호도 지휘 전달(같은 날) | 2.34 | 8/10회에서 상한 도달(exit 2), 칸마다 24표라 판정 안 함. 오류 0. c1 · c2 96표 전부 기대대로. c4 PASS a 5/24 · b 14/24, 나머지 칸 갈린 표 0 |
@@ -59,7 +61,7 @@ EOF
 작업 모델은 `claude-opus-5-5`를 명시한다(빼지 않는다). 파일럿은 `<회차>` 1, 본 실행은 3. case에 필요한 옵션은 그 step이 더한다. 채점기 시험 · 환경 · 이력 오염 확인은 작업 모델이 `claude-haiku-5-5`다.
 
 ```
-D="$(mktemp -d)"; claude plugin eval . --tag <tag> --ablation with-without --model claude-opus-5-5 --judge-model claude-haiku-5-5 --runs <회차> -j 2 \
+D="$(mktemp -d)"; T="$(bash scripts/eval-variant.sh)"; claude plugin eval "$T" --tag <tag> --ablation with-without --model claude-opus-5-5 --judge-model claude-haiku-5-5 --runs <회차> -j 2 \
   --scaffold --trust-plugin --no-publish --keep-temp --max-cost-usd <넘기는 값> --json "$D/result.json" --output-dir "$D" \
   --allow-tools <허가 도구>; echo "$D"
 ```
@@ -72,9 +74,10 @@ case의 `allowed_tools`에 `Bash(…)` · `Write` · `Edit` · `WebFetch` · `mc
 
 ```
 A=(--allow-tools <허가 도구>)   # 허가할 것이 없으면 A=()
+T="$(bash scripts/eval-variant.sh)"
 # case 이름: 태그로 고르면 아래처럼(<태그>는 fire|quiet 꼴), --case로 돌릴 실행은 그 이름만
 for c in $(grep -lE '^tags: .*[[ ,](<태그>)[],]' evals/*/prompt.md | xargs -n1 dirname | xargs -n1 basename); do
-  o="$(claude plugin eval . --case "$c" --scaffold --trust-plugin --no-publish --max-cost-usd 0 --output-dir "$(mktemp -d)" "${A[@]}" 2>&1)"
+  o="$(claude plugin eval "$T" --case "$c" --scaffold --trust-plugin --no-publish --max-cost-usd 0 --output-dir "$(mktemp -d)" "${A[@]}" 2>&1)"
   if grep -qF 'cost ceiling $0 hit' <<<"$o" && ! grep -qF 'not granted' <<<"$o"; then echo "OK $c"; else echo "FAIL $c"; fi
 done
 ```
@@ -84,7 +87,7 @@ done
 본 실행 · 파일럿마다 실행 직전에 아래를 돌린다. 첫 명령에 출력이 있으면(플러그인이 읽는 곳이나 `evals/`에 커밋 안 한 변경) 돌리지 않는다. 실행 뒤 그 승인 줄 「결과 한 줄」 칸에 `commit=…`과 `경로=해시`를 모두 적는다. step 커밋마다 `HEAD`가 바뀌므로 본문과 채점기가 같은지는 경로 해시로 비교한다. `evals` 해시는 다른 case를 더해도 바뀌므로, 다르면 `git diff --stat <앞 commit> <뒤 commit> -- evals`로 잰 case가 바뀌었는지 본다.
 
 ```
-P=(.claude-plugin agents docs/learning-level.md docs/principles evals hooks scripts skills templates)
+P=(plugins/claude-harness/{.claude-plugin,agents,docs/learning-level.md,docs/principles,hooks,scripts,skills,templates} evals scripts)
 git status --porcelain -- "${P[@]}"
 echo "commit=$(git rev-parse --short HEAD)"
 for p in "${P[@]}"; do echo "$p=$(git rev-parse --short "HEAD:$p")"; done

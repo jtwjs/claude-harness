@@ -1,4 +1,4 @@
-# 기준 브랜치는 scripts/base-branch.sh 한 곳에서 정한다(ADR-016 D2). test.sh 가 source 한다.
+# 기준 브랜치는 plugins/claude-harness/scripts/base-branch.sh 한 곳에서 정한다(ADR-016 D2). test.sh 가 source 한다.
 # 순서: harness.json git.baseBranch → origin/HEAD 에서 origin/ 을 뗀 값 → 둘 다 없으면 exit 2(부른 쪽이 사람에게 묻는다).
 printf '\n[base-branch] harness.json baseBranch → origin/HEAD → exit 2\n'
 _bb_sh="$(cd "$HOOKS/.." && pwd)/scripts/base-branch.sh"

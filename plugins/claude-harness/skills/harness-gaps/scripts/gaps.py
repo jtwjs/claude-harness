@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """harness-gaps 전역 후보 — 재료 추리기(gather) · 설정(config) · 원장 적재(append).
 
-정본: docs/observer-global-ledger-2026-11-23/ARCHITECTURE.md
+정본: 하네스 레포 docs/observer-global-ledger-2026-11-23/ARCHITECTURE.md
 - config: 설정 파일의 ledger 경로를 한 줄로. 없음 · 깨짐 · 칸 없음이면 빈 출력 exit 0.
 - gather --days N: 지난 N일 대화 기록에서 레포별 재료 JSON 을 stdout 에. 아무 파일도 쓰지 않는다.
 - append [--dry-run] [--known NAME,...] FILE: 후보 JSON 을 검증해 원장에 상태 `후보` 행 · 월별 파일에 근거 항목.
