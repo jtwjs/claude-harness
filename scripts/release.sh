@@ -14,6 +14,7 @@ DRY=0; [ "${1:-}" = "--dry-run" ] && DRY=1
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 PLUGIN="claude-harness"
+PLUGIN_DIR="plugins/$PLUGIN"   # 설치되는 폴더. marketplace.json source 를 바꾸면 같이 바꾼다(ADR-028 O5)
 MARKETPLACE="${MARKETPLACE:-jtwjs-plugins}"
 RELEASE_GH_USER="${RELEASE_GH_USER:-jtwjs}"
 
@@ -34,7 +35,7 @@ always_on() {
   per="$(awk -v t="${tok//,/}" -v n="$(( ${s:-0} + ${a:-0} ))" 'BEGIN{if(n>0)printf "%.1f",t/n; else printf "?"}')"
   printf '  Always-on ~%s tok · 스킬 %s + 에이전트 %s (설치본 %s)\n' "$tok" "${s:-?}" "${a:-?}" "${v:-?}"
   local idir="$HOME/.claude/plugins/cache/$MARKETPLACE/$PLUGIN/${v:-?}" chars
-  [ -d "$idir" ] || idir="."   # 설치본 폴더가 없으면 레포를 잰다
+  [ -d "$idir" ] || idir="$PLUGIN_DIR"   # 설치본 폴더가 없으면 레포의 플러그인 폴더를 잰다
   chars="$(python3 scripts/always-on.py "$idir" 2>/dev/null | awk -F'\t' '$1=="total"{print $2" 자 · "$3}')"
   printf '  모델이 보는 설명 %s (자동 입구 스킬 + 에이전트 description, scripts/always-on.py %s)\n' "${chars:-? (always-on.py 실패)}" "$idir"
   printf '  design-notes §3 표에 넣을 줄(직접 붙인다):\n  | %s | %s + %s | %s | %s |\n' "${v:-?}" "${s:-?}" "${a:-?}" "$tok" "$per"
@@ -44,10 +45,10 @@ always_on() {
 step "사전 확인"
 [ "$(git rev-parse --abbrev-ref HEAD)" = "main" ] || die "main 브랜치가 아니다"
 [ -z "$(git status --porcelain)" ] || die "커밋 안 된 변경이 있다"
-ver="$(python3 -c 'import json;print(json.load(open(".claude-plugin/plugin.json"))["version"])')"
+ver="$(python3 -c 'import json;print(json.load(open("'"$PLUGIN_DIR"'/.claude-plugin/plugin.json"))["version"])')"
 mver="$(python3 -c 'import json;d=json.load(open(".claude-plugin/marketplace.json"));print(next(p["version"] for p in d["plugins"] if p["name"]=="'"$PLUGIN"'"))')"
 [ "$ver" = "$mver" ] || die "버전 불일치: plugin.json $ver · marketplace.json $mver"
-skills=$(ls -d skills/*/ | wc -l | tr -d ' ')
+skills=$(ls -d "$PLUGIN_DIR"/skills/*/ | wc -l | tr -d ' ')
 # 전체 테스트는 로컬에서 다시 돌리지 않고, main 머리 커밋에서 전체 테스트 workflow(full.yml, 수동 발동)를 돌려 그 결과를 기다린다(ADR-028 결정 8).
 # PR · main push CI 는 바뀐 부분만 돌아 릴리스 근거가 되지 못한다. 옛 gh(2.21)에는 run list --commit 이 없어 REST 로 묻는다
 head_sha="$(git rev-parse HEAD)"

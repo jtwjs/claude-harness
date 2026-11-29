@@ -41,7 +41,7 @@ _ds_out=$(python3 "$_ds_py" "$_ds_r" 30 2>&1 | sed "s#^$_ds_r/##")
 printf '%s\n' "$_ds_out" | grep -qx '.claude/rules/ts.md' && bad "상한" "넘었는데 셋째 묶음을 안 뺐다 [$_ds_out]" || ok "상한 초과 — paths 걸린 rules 를 뺀다"
 
 # 5. 템플릿 · 팩 rules 의 paths 는 전부 아는 꼴이다(모르는 꼴로 넘어가 늘 들어가는 파일이 없다)
-_ds_unk=$(python3 - "$_ds_py" "$ROOT/templates" <<'PY'
+_ds_unk=$(python3 - "$_ds_py" "$PLUGIN/templates" <<'PY'
 import importlib.util, pathlib, sys
 s = importlib.util.spec_from_file_location("ds", sys.argv[1]); m = importlib.util.module_from_spec(s); s.loader.exec_module(m)
 for f in sorted(pathlib.Path(sys.argv[2]).rglob("rules/*.md")):

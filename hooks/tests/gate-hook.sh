@@ -1,4 +1,4 @@
-# 가설 게이트 훅(hooks/hypothesis-gate.sh, UserPromptSubmit) — AC1·AC2·AC7. test.sh 가 source 한다.
+# 가설 게이트 훅(plugins/claude-harness/hooks/hypothesis-gate.sh, UserPromptSubmit) — AC1·AC2·AC7. test.sh 가 source 한다.
 printf '\n[gate-hook] UserPromptSubmit 훅 · 판정 지시 · 가설 요구\n'
 GH="$HOOKS/hypothesis-gate.sh"
 GHD="$TMP/gh"; rm -rf "$GHD"; mkdir -p "$GHD/repo1/.claude"

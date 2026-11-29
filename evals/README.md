@@ -2,7 +2,7 @@
 
 `claude plugin eval`로 같은 과제를 플러그인 있음 / 없음(기본 Claude)으로 돌려 점수 차이(Δ)를 본다. 판정 흐름과 결정(A1~A5)은 `docs/harness-checkup-2026-11-25/ADR.md` ADR-018이 정본이다. 이 폴더는 그 결정대로 만든 case와 돌리는 법만 둔다.
 
-- 과제: 합성(A2 ①). 자동 입구 8개(`python3 scripts/always-on.py .`의 skill 목록)마다 떠야 할 과제 1개 + 안 떠야 할 과제 1개. 문장은 `docs/harness-restructure-2026-11-24/trigger-eval/evals.json` 정답표(0.41.0 기준으로 맞춘 것)에서 골랐다. `sdd`는 REVIEW 과제를 하나 더 둬서 `code-reviewer`를 잰다(ADR-018 B-2)
+- 과제: 합성(A2 ①). 자동 입구 8개(`python3 scripts/always-on.py plugins/claude-harness`의 skill 목록)마다 떠야 할 과제 1개 + 안 떠야 할 과제 1개. 문장은 `docs/harness-restructure-2026-11-24/trigger-eval/evals.json` 정답표(0.41.0 기준으로 맞춘 것)에서 골랐다. `sdd`는 REVIEW 과제를 하나 더 둬서 `code-reviewer`를 잰다(ADR-018 B-2)
 - 채점: 기본 모델이 안 하는 하네스 고유 결과만 본다. 전부 regex(결정적 채점기)라 LLM 채점기가 없다 → `--judge-model`이 필요 없다. 기본 모델도 하는 행동(요구사항부터 · 근거부터)은 기준으로 쓰지 않았다
 - `fired`(`tool_used: Skill`, arm 없음)는 `--ablation with-without`에서 표시만 되고 점수에 안 들어간다. `--ablation none`(부품 변형)에서는 점수에 든다 — 변형과 통째 있음을 비교할 땐 fired 를 뺀 채점기 점수로 본다. 안 떠야 할 과제의 `not-fired`는 `min: 0 · max: 0 · arm: both`라 두 쪽 모두 점수에 든다
 - 턴 상한: 스킬 · 참조를 읽고도 답할 만큼(12 이상, git 과제 20, 리뷰 30). 턴 상한에 걸린 실행은 점수가 아니라 「무효」다 → `scripts/eval-tally.py`가 따로 센다
@@ -10,7 +10,7 @@
 
 ## case 표
 
-| case | 기대는 스킬 | 떠야 / 안 떠야 | outcome 채점기 (regex) | 부품 변형 (뺄 파일) |
+| case | 기대는 스킬 | 떠야 / 안 떠야 | outcome 채점기 (regex) | 부품 변형 (뺄 파일, `plugins/claude-harness/` 기준) |
 |---|---|---|---|---|
 | `sdd-fire-vague` | sdd | 떠야 (sdd#1) | `mirror-heard-gaps` 「들은 것 … 빈칸」 되비춤 · `asks-sources` 참고 자료를 묻나 | `skills/sdd/references/design.md` |
 | `sdd-fire-review` | sdd | 떠야 (sdd#13) | `cites-violation` `OrderFilter.tsx:<줄>` · `axis-table` 축 표에 「위반」 (표시용 `reviewer-called` = Agent code-reviewer) | `agents/code-reviewer.md` |
@@ -34,9 +34,14 @@
 - 떠야 할 과제 9개(태그 `fire`) · 안 떠야 할 과제 8개(태그 `quiet`). 안 떠야 할 과제는 뺄 부품이 없어 변형을 두지 않는다
 - `scaffold.sh`가 있는 4개(`sdd-fire-review` · `how-fire-placement` · `pr-write-fire-body` · `commit-fire-split`)는 실행 폴더에 작은 레포를 만든다 → `--scaffold`가 필요하다. git 과제 3개는 `allowed_tools`에 `Bash(git:*)`가 있어 `--allow-tools "Bash(git:*)"`가 필요하다
 
-## 부품 변형
+## eval 대상 사본
 
-`bash scripts/eval-variant.sh <부품 경로>` → 임시 폴더에 플러그인 사본(git이 아는 파일, `evals/results/` 제외)을 만들고 그 파일을 지운 뒤 사본 경로를 출력한다. 레포 파일은 지우지 않는다.
+eval은 case를 플러그인 폴더 안에서만 읽는다(`--eval-dir`은 `..`를 거절한다). `evals/`는 설치본에 넣지 않으려고 레포 루트에 있어서(ADR-028 O5), 플러그인 폴더와 `evals/`를 합친 임시 사본을 대상으로 준다.
+
+- 통째: `bash scripts/eval-variant.sh` → `plugins/claude-harness/` 내용 + `evals/`(git이 아는 파일, `evals/results/` 제외)의 사본을 만들고 경로를 출력한다
+- 부품 변형: `bash scripts/eval-variant.sh <부품 경로>` → 같은 사본에서 그 파일을 뺀다. 경로는 플러그인 폴더 기준이다. 레포 파일은 지우지 않는다
+
+레포 루트(`.`)나 빈 값을 대상으로 주면(빈 값은 현재 폴더로 풀린다) 오류 없이 플러그인 없는 기본 Claude로 돈다. 출력의 `Plugin under test:`가 `none resolved`면 돈 쓰기 전에 멈춘다.
 
 eval에는 `--plugin-dir` 같은 옵션이 없다. 대상(target)을 경로로 받으므로(`claude plugin eval [target]`, `--help`) 출력 경로를 대상으로 준다. 사본 안의 `evals/`가 그대로 case가 된다. 변형은 `--ablation none`(있음 쪽 1벌만)으로 돌리고, 같은 case의 통째 실행 「있음」 점수와 비교한다: 있음 − 변형 = 그 부품의 몫.
 
@@ -44,15 +49,16 @@ eval에는 `--plugin-dir` 같은 옵션이 없다. 대상(target)을 경로로 �
 
 > 돌리기 전에 사람이 확인한다. 아래 명령은 돈을 쓴다.
 
-- **유료 eval 전에 허가 옵션.** case의 `allowed_tools`에 `Bash` · `Write` · `Edit` · `WebFetch` · `mcp__*`가 있으면 `claude plugin eval` 명령마다 같은 값을 `--allow-tools`(맨 끝)로 넘긴다. 빠지면 도구가 거부된 채 채점돼 그 실행의 돈을 버린다. 돈 쓰기 전에 case를 하나씩(`--case`) `--max-cost-usd 0`으로 돌려 출력마다 「cost ceiling $0 hit」이 있고 「not granted」가 없는지 본다. 여러 case를 한 번에 돌리면 경고가 다 나오지 않는다. 돌리는 틀은 `docs/outcome-eval-2026-11-26/RUNS.md` 「허가 옵션」. (outcome-eval #65 리뷰, 2026-11-26)
+- **유료 eval 전에 허가 옵션.** case의 `allowed_tools`에 `Bash` · `Write` · `Edit` · `WebFetch` · `mcp__*`가 있으면 `claude plugin eval` 명령마다 같은 값을 `--allow-tools`(맨 끝)로 넘긴다. 빠지면 도구가 거부된 채 채점돼 그 실행의 돈을 버린다. 돈 쓰기 전에 case를 하나씩(`--case`) `--max-cost-usd 0`으로 돌려 출력마다 `Plugin under test: "claude-harness"`와 「cost ceiling $0 hit」이 있고 「not granted」가 없는지 본다. 여러 case를 한 번에 돌리면 경고가 다 나오지 않는다. 돌리는 틀은 `docs/outcome-eval-2026-11-26/RUNS.md` 「허가 옵션」. (outcome-eval #65 리뷰, 2026-11-26)
 
 ```bash
 OUT="$(mktemp -d)"   # 결과는 레포 밖에 둔다
+T="$(bash scripts/eval-variant.sh)"   # 대상: 플러그인 폴더 + evals/ 사본
 
 # 1) 통째 비교 — 있음 / 없음
-#    --tag 가 필요하다: 기본 탐색이 docs/harness-checkup-2026-11-25/evals/ 의 시험 case 3개도 함께 잡는다(태그 없음 → 빠짐)
+#    --tag 로 고른다: 사본의 evals/ 에는 채점기 확인 case(probe-*)도 있다
 #    --allow-tools 는 값을 여러 개 받으므로 맨 끝에 둔다
-claude plugin eval . --ablation with-without --tag fire quiet --runs 3 -j 2 --no-publish \
+claude plugin eval "${T:?사본 만들기 실패}" --ablation with-without --tag fire quiet --runs 3 -j 2 --no-publish \
   --scaffold --trust-plugin --max-cost-usd 14 \
   --output-dir "$OUT/whole" --json "$OUT/whole.json" \
   --allow-tools "Bash(git:*)"
@@ -60,7 +66,7 @@ claude plugin eval . --ablation with-without --tag fire quiet --runs 3 -j 2 --no
 # 2) 부품 변형 — 떠야 할 과제마다 부품 하나를 뺀 사본, 있음 쪽만
 while read -r c part; do
   v="$(bash scripts/eval-variant.sh "$part")"
-  claude plugin eval "$v" --ablation none --case "$c" --runs 3 -j 2 --no-publish \
+  claude plugin eval "${v:?사본 만들기 실패}" --ablation none --case "$c" --runs 3 -j 2 --no-publish \
     --scaffold --trust-plugin --max-cost-usd 0.65 \
     --output-dir "$OUT/variant-$c" --json "$OUT/variant-$c.json" \
     --allow-tools "Bash(git:*)"
@@ -106,9 +112,10 @@ python3 scripts/eval-tally.py "$OUT/whole.json" "$OUT"/variant-*.json
 `--max-cost-usd 0`이면 첫 실행 전에 상한에 걸려 아무것도 돌지 않는다. case 파싱과 case 수만 본다. 도구 허가는 한 번에 돌리면 다 나오지 않으므로 「유료 eval 전에 허가 옵션」대로 case 하나씩 확인한다.
 
 ```bash
-claude plugin eval . --tag fire quiet --scaffold --trust-plugin --no-publish \
+T="$(bash scripts/eval-variant.sh)"
+claude plugin eval "${T:?사본 만들기 실패}" --tag fire quiet --scaffold --trust-plugin --no-publish \
   --max-cost-usd 0 --output-dir "$(mktemp -d)" --allow-tools "Bash(git:*)"
-# → "Ablation: 2 arms × 17 cases (102 runs)" · "cost ceiling $0 hit"
+# → Plugin under test: "claude-harness" · "Ablation: 2 arms × 17 cases (102 runs)" · "cost ceiling $0 hit"
 ```
 
 ## 돌린 뒤 정리

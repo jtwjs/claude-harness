@@ -2,11 +2,11 @@
 # 임시 레포(main, 버전 맞춤)에서 /bin/bash 로 돌린다 — macOS 기본 bash 3.2 에서만 나는 파싱 오류를 잡으려고(B1 리뷰 🔴).
 # 가짜 gh: 같은 커밋에 지난 실행(성공)이 있고, 발동 뒤 새 실행이 나타난다. 진짜 gh · CI 는 부르지 않는다.
 printf '\n[release-full-ci] release.sh — CI full 발동 · 새 실행 결과\n'
-_rf_d="$TMP/_rf_"; mkdir -p "$_rf_d/bin" "$_rf_d/r/scripts" "$_rf_d/r/.claude-plugin" "$_rf_d/r/skills/a"
+_rf_d="$TMP/_rf_"; mkdir -p "$_rf_d/bin" "$_rf_d/r/scripts" "$_rf_d/r/.claude-plugin" "$_rf_d/r/plugins/claude-harness/.claude-plugin" "$_rf_d/r/plugins/claude-harness/skills/a"
 cp "$ROOT/scripts/release.sh" "$_rf_d/r/scripts/"
-printf '{"version":"9.9.9"}\n' > "$_rf_d/r/.claude-plugin/plugin.json"
+printf '{"version":"9.9.9"}\n' > "$_rf_d/r/plugins/claude-harness/.claude-plugin/plugin.json"
 printf '{"plugins":[{"name":"claude-harness","version":"9.9.9"}]}\n' > "$_rf_d/r/.claude-plugin/marketplace.json"
-: > "$_rf_d/r/skills/a/SKILL.md"
+: > "$_rf_d/r/plugins/claude-harness/skills/a/SKILL.md"
 (cd "$_rf_d/r" && git init -q -b main && git add -A && git -c user.email=t@t -c user.name=t commit -qm i)
 _rf_head="$(git -C "$_rf_d/r" rev-parse HEAD)"
 # 실행 목록: 발동 전에는 지난 실행 1 하나, 발동(POST) 뒤 둘째 조회부터 새 실행 2(결론은 RF_NEW)가 맨 앞에 붙는다

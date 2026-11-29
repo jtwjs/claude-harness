@@ -13,7 +13,8 @@
   },
   "review": {
     "gatePaths": [
-      "skills/sdd/scripts/**",
+      "plugins/claude-harness/skills/sdd/scripts/**",
+      "plugins/claude-harness/hooks/**",
       "hooks/**"
     ]
   }

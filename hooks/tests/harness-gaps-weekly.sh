@@ -139,7 +139,7 @@ out=$(TMPDIR="$TOW/tmp" bash "$WK" --days 1 2>&1); code=$?
 
 # ── AC13 공개 레포: 원장 경로 · 볼트 폴더 이름 하드코딩 0 ──
 P1="1_My""Brain"; P2="brain/""friction"
-hits=$(grep -rIlE "$P1|$P2" "$HOOKS/../skills/harness-gaps" "$HOOKS"/tests/harness-gaps-*.sh 2>/dev/null)
+hits=$(grep -rIlE "$P1|$P2" "$HOOKS/../skills/harness-gaps" "$TDIR"/tests/harness-gaps-*.sh 2>/dev/null)
 [ -z "$hits" ] && ok "AC13: skills/harness-gaps · tests 에 볼트 경로 grep 0" || bad "AC13 하드코딩" "$hits"
 
 rm -f "$CLAUDE_HARNESS_GAPS_CONFIG"

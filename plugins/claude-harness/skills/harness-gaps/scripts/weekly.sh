@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # harness-gaps 주 1회 헤드리스 — gather → claude -p(4종 판정 · 2곳 이상 묶기) → append.
-# 정본: docs/observer-global-ledger-2026-11-23/ARCHITECTURE.md 「weekly.sh」
+# 정본: 하네스 레포 docs/observer-global-ledger-2026-11-23/ARCHITECTURE.md 「weekly.sh」
 # 사용: weekly.sh [--dry-run] [--days N]
 # 종료: 0 성공(후보 없음 · 설정 없음 포함) · 1 claude 실패 · 결과 파싱 실패 · 쓰기 실패 · 2 인자
 set -uo pipefail
