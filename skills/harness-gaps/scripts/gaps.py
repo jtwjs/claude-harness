@@ -351,7 +351,7 @@ def _entry(c, fid, today):
         "",
         "> 근거(harness-gaps 헤드리스): %s" % " · ".join(c["evidence"]),
         "",
-        "- 상황: 주 1회 헤드리스가 레포 %s의 지난 7일 대화 기록 · phases를 훑음" % a,
+        "- 상황: 주 1회 헤드리스가 레포 %s의 지난 7일 대화 기록 · 전역 후보 observations를 훑음" % a,
         "- 불편: %s" % c["pattern"],
         "- 비용: ⚠️",
         "- 유형: %s" % c["kind"],
