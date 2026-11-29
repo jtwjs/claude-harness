@@ -539,7 +539,7 @@ def build(args) -> Plan:
     imports = [target(brain, v) for v in values(manifest.data, "imports")]
     boards = [target(brain, v) for v in values(manifest.data, "board")]
 
-    plan.folder(seat / "designs")
+    plan.folder(seat / "docs")
     plan.file(claude_path, claude_raw, new_claude_md(claude_path, claude_raw, imports, plan.notes))
     merged = new_settings(settings, seat, boards[0] if boards else None, plan.notes)
     if merged != settings.data:
