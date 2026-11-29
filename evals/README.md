@@ -49,7 +49,7 @@ eval에는 `--plugin-dir` 같은 옵션이 없다. 대상(target)을 경로로 �
 
 > 돌리기 전에 사람이 확인한다. 아래 명령은 돈을 쓴다.
 
-- **유료 eval 전에 허가 옵션.** case의 `allowed_tools`에 `Bash` · `Write` · `Edit` · `WebFetch` · `mcp__*`가 있으면 `claude plugin eval` 명령마다 같은 값을 `--allow-tools`(맨 끝)로 넘긴다. 빠지면 도구가 거부된 채 채점돼 그 실행의 돈을 버린다. 돈 쓰기 전에 case를 하나씩(`--case`) `--max-cost-usd 0`으로 돌려 출력마다 「cost ceiling $0 hit」이 있고 「not granted」가 없는지 본다. 여러 case를 한 번에 돌리면 경고가 다 나오지 않는다. 돌리는 틀은 `docs/outcome-eval-2026-11-26/RUNS.md` 「허가 옵션」. (outcome-eval #65 리뷰, 2026-11-26)
+- **유료 eval 전에 허가 옵션.** case의 `allowed_tools`에 `Bash` · `Write` · `Edit` · `WebFetch` · `mcp__*`가 있으면 `claude plugin eval` 명령마다 같은 값을 `--allow-tools`(맨 끝)로 넘긴다. 빠지면 도구가 거부된 채 채점돼 그 실행의 돈을 버린다. 돈 쓰기 전에 case를 하나씩(`--case`) `--max-cost-usd 0`으로 돌려 출력마다 `Plugin under test: "claude-harness"`와 「cost ceiling $0 hit」이 있고 「not granted」가 없는지 본다. 여러 case를 한 번에 돌리면 경고가 다 나오지 않는다. 돌리는 틀은 `docs/outcome-eval-2026-11-26/RUNS.md` 「허가 옵션」. (outcome-eval #65 리뷰, 2026-11-26)
 
 ```bash
 OUT="$(mktemp -d)"   # 결과는 레포 밖에 둔다
