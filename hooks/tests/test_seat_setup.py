@@ -174,7 +174,7 @@ class EmptyAndBoundary(SeatCase):
         want = [(self.brain / rel).resolve() for rel in MANIFEST["imports"]]
         self.assertEqual(sorted(self.imports()), sorted(want))
         self.assertIn("@~/", claude)   # 홈 아래 경로는 컴퓨터가 바뀌어도 쓸 수 있게 ~ 로 적는다
-        self.assertEqual(self.settings()["effortLevel"], "xhigh")
+        self.assertEqual(self.settings()["effortLevel"], "high")
         self.assertEqual([h["timeout"] for h in self.hooks()], [15])
         link = self.seat / ".claude" / "skills" / "할 일"
         self.assertTrue(link.is_symlink())
@@ -199,7 +199,7 @@ class EmptyAndBoundary(SeatCase):
         self.install([*args, "--no-second-brain"])
         self.assertNotIn("secondBrain", self.read_config())
         self.assertEqual(self.imports(), [])
-        self.assertEqual(self.settings()["effortLevel"], "xhigh")
+        self.assertEqual(self.settings()["effortLevel"], "high")
         self.assertTrue((self.seat / "designs").is_dir())
         # 이미 있는 칸은 --no-second-brain 으로 지우지 않는다
         self.write_config({"seat": "~/지휘 자리", "repos": [], "secondBrain": {"path": "~/두뇌 저장소"}})
@@ -488,7 +488,7 @@ class Transitions(SeatCase):
     def test_human_files_are_preserved(self):
         original = "# 내가 쓴 안내\n\n지우면 안 되는 줄"   # 끝에 줄바꿈이 없다
         self.write(self.seat / "CLAUDE.md", original)
-        mine = {"effortLevel": "high", "permissions": {"deny": ["Read(비밀)"]},
+        mine = {"effortLevel": "xhigh", "permissions": {"deny": ["Read(비밀)"]},
                 "hooks": {"Stop": [{"hooks": [{"type": "command", "command": "echo 끝"}]}],
                           "SessionStart": [{"matcher": "startup", "hooks": [{"type": "command", "command": "echo 'x"}]}]}}
         self.write(self.seat / ".claude" / "settings.json", dump(mine))
@@ -513,7 +513,7 @@ class Transitions(SeatCase):
         self.assertIn(title, r.stdout)
         self.assertNotIn(title, text)
         got = self.settings()
-        self.assertEqual(got["effortLevel"], "high")
+        self.assertEqual(got["effortLevel"], "xhigh")
         self.assertIn("effortLevel", self.notices(r))
         self.assertEqual(got["permissions"], mine["permissions"])
         self.assertEqual(got["hooks"]["Stop"], mine["hooks"]["Stop"])
