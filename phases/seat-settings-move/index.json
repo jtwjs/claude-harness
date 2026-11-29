@@ -15,7 +15,8 @@
       "step": 2,
       "name": "seat-docs-folder",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 a9871b7efcd150dda96c0f86eae18beaa54bfc07"
     }
   ]
 }
