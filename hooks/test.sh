@@ -519,8 +519,6 @@ check_deny 2 'rm -rf ~/'
 check_deny 2 'rm -rf ./build'   # 하위 경로도 막는다(#120 rm-recursive-force). 나머지 꼴은 tests/rm-recursive-force.sh
 check_deny 0 'rm -r ./build'    # -f 없는 rm -r 은 통과(#120 결정 1 B)
 
-# 케이스 10 문서 정합은 tests/doc-consistency.sh 로 옮겼다(ADR-025 — 문서만 바뀐 부분 실행이 본문을 돌지 않게)
-
 # ── 케이스 7-a: 지휘 설정 — 자리 판정 · 대상 레포 (2026-10-31 single-conductor) ──
 printf '\n[7-a] conductor.py — 설정 없음·깨짐은 꺼짐 · 자리 판정 · 레포 목록\n'
 CL="$HOOKS/lib/conductor.py"
