@@ -4,10 +4,11 @@ Claude Code 플러그인을 만드는 레포다. 마켓플레이스는 `plugins/
 
 ## 검증
 
-- 전체: `bash hooks/test.sh`
-- step 판정: `bash hooks/test.sh --since {since}` (`{since}`는 기준 커밋)
+- 평소(커밋 전 · PR 전): `bash hooks/test.sh --since {since}`. `{since}`에는 커밋 전이면 `HEAD`, PR 전이면 브랜치 시작점(`git merge-base HEAD origin/main`의 출력)을 넣는다. 표(`hooks/test-map.tsv`)에 없는 파일이 바뀌었을 때처럼 `test.sh`가 스스로 전부 돌면 그대로 둔다.
+- 전체: `bash hooks/test.sh`. 사람이 시켰을 때만 돌린다. 릴리스 때는 `scripts/release.sh`가 CI의 `full.yml`로 전체를 돌린다.
+- `commit` 스킬은 `verify`를 순서대로 돌리라고 하지만, 이 레포에서는 커밋할 때도 위 기준을 따른다.
 
-정본은 [.claude/harness.json](.claude/harness.json)의 `verify`다.
+두 명령의 글자는 [.claude/harness.json](.claude/harness.json)의 `verify`가 정본이다. 언제 돌릴지는 위 기준을 따른다.
 
 ## 구조
 
