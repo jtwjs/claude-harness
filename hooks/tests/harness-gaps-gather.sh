@@ -1,4 +1,4 @@
-# harness-gaps gaps.py config · gather — PRD AC1(config)·AC2·AC3·AC4·AC5. test.sh 가 source 한다.
+# harness-gaps gaps.py config · gather — PRD AC1(config)·AC2·AC4·AC5(AC3 미위임은 ADR-028 결정 9로 뺐다). test.sh 가 source 한다.
 printf '\n[harness-gaps-gather] config · gather\n'
 OBS="$HOOKS/../skills/harness-gaps/scripts/gaps.py"
 TOG="$TMP/tog"
