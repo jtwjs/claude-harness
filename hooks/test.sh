@@ -105,6 +105,13 @@ check_deny 2 'git push -f origin main'
 # push-no-verify — 인자 위치와 상관없이 막고, dry-run -n 은 통과 (ADR-021 I3)
 for c in 'git push --no-verify' 'git push origin x --no-verify' 'git push --no-verify origin x' 'git push origin --no-verify x'; do check_deny 2 "$c"; done
 for c in 'git push -n' 'git push origin x -n' 'git commit -m "git push --no-verify 금지 문서"' 'git push origin feature/no-verify-docs' 'git push origin x && echo --no-verify'; do check_deny 0 "$c"; done
+# git 전역 옵션(-C · -c · --git-dir 등) 뒤의 하위 명령도 본다 — 하네스가 git -C <레포> 를 권해서 흔한 꼴이다(#127)
+for c in 'git -C /tmp/r commit --no-verify -m x' 'git -c core.x=1 commit -n -m x' 'git -C "/tmp/a b" -c k=v commit --no-verify' \
+         'git --git-dir=/x/.git --work-tree /x commit --no-verify' 'git --no-pager -C r commit --no-verify' \
+         'git -C r push --no-verify origin x' 'git -c a=b push origin x --no-verify' \
+         'git -C r push -f origin main' "git -C '/tmp/a b' push --force origin main" 'git -c x=y push origin +main'; do check_deny 2 "$c"; done
+for c in 'git -C r commit -m "--no-verify 금지 문서"' 'git -C r log --oneline -n 5' 'git -C r commit -m x && git -C r log -n 3' \
+         'git -C r push origin x' 'git -C r push -n origin x' 'git -C r push origin main' 'git -C r push -f origin feature/x'; do check_deny 0 "$c"; done
 # secret-file-read — 읽기 낱말은 명령 자리에서만 본다. 따옴표 본문 · --head 옵션 속 .env 글자는 통과 (#103)
 for c in 'cat ".env"' 'head -5 .env.local' 'cat x | tail .env' 'echo hi && cat .env' 'X=$(cat .env)' "cat 'secrets/.env'" \
          'less ~/.ssh/id_rsa' 'cd app && cat .env' 'sudo cat .env' 'time cat .env' 'ls | xargs cat .env' 'env FOO=1 cat .env' \
