@@ -8,7 +8,8 @@
       "step": 1,
       "name": "seat-effort-wording",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 a37626b43d3360bb5a9b00c950ffd4777af20bfc"
     },
     {
       "step": 2,
