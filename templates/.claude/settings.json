@@ -34,7 +34,6 @@
       "Read(~/.ssh/**)"
     ],
     "ask": [
-      "Bash(gh pr merge*)",
       "Bash(gh release create*)",
       "Bash(npm publish*)",
       "Bash(pnpm publish*)",
@@ -42,7 +41,16 @@
       "Bash(yarn npm publish*)",
       "Bash(git push --tags*)",
       "Bash(git push * --tags)",
-      "Bash(git push * --tags *)"
+      "Bash(git push * --tags *)",
+      "Bash(npx changeset publish*)",
+      "Bash(pnpm changeset publish*)",
+      "Bash(yarn changeset publish*)",
+      "Bash(pnpm -r publish*)",
+      "Bash(pnpm --filter * publish*)",
+      "Bash(npm -w * publish*)",
+      "Bash(git push * refs/tags/*)",
+      "Bash(git push --follow-tags*)",
+      "Bash(git push * --follow-tags*)"
     ]
   }
 }
