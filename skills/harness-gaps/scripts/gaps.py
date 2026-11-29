@@ -22,7 +22,6 @@ USER_MAX_CHARS = 400
 USER_MAX_ITEMS = 150
 BASH_MAX_CHARS = 200
 BASH_MAX_ITEMS = 150
-REASON_MAX_CHARS = 200
 GLOBAL_SCOPE = "전역 후보"
 
 
@@ -172,30 +171,6 @@ def _observations(top, since_date, now_date):
     return rows
 
 
-# ── phases 미위임 ───────────────────────────────────────────────────────
-def _undelegated(top):
-    out = []
-    for f in sorted(glob.glob(os.path.join(top, "phases", "*", "index.json"))):
-        try:
-            data = json.loads(Path(f).read_text(encoding="utf-8"))
-        except Exception:
-            continue
-        if not isinstance(data, dict) or not isinstance(data.get("steps"), list):
-            continue
-        phase = data.get("phase") if isinstance(data.get("phase"), str) else os.path.basename(os.path.dirname(f))
-        for s in data["steps"]:
-            if not isinstance(s, dict):
-                continue
-            retries = s.get("retries")
-            many = isinstance(retries, int) and not isinstance(retries, bool) and retries >= 3
-            if s.get("status") != "blocked" and not many:
-                continue
-            reason = s.get("blocked_reason") or s.get("last_error") or s.get("error_message") or ""
-            out.append({"phase": phase, "step": s.get("step"), "name": s.get("name"),
-                        "reason": str(reason)[:REASON_MAX_CHARS]})
-    return out
-
-
 # ── gather ──────────────────────────────────────────────────────────────
 def _projects_dir() -> Path:
     env = os.environ.get("CLAUDE_HARNESS_GAPS_PROJECTS")
@@ -250,24 +225,21 @@ def gather(days: int) -> dict:
 
     out = []
     for r in repos.values():
-        obs, und = [], []
+        obs = []
         for top in sorted(r["tops"]):
             for row in _observations(top, since.date(), now.date()):
                 if row not in obs:
                     obs.append(row)
-            for u in _undelegated(top):
-                if u not in und:
-                    und.append(u)
         user = [x for _, x in sorted(r["user"], key=lambda p: p[0])][-USER_MAX_ITEMS:]
         bash = [x for _, x in sorted(r["bash"], key=lambda p: p[0])][-BASH_MAX_ITEMS:]
         out.append({"name": r["name"], "sessions": sorted(r["sessions"]), "user": user,
-                    "bash": bash, "observations": obs, "undelegated": und})
+                    "bash": bash, "observations": obs})
     out.sort(key=lambda x: x["name"])
     return {"days": days, "since": since.isoformat(), "now": now.isoformat(), "repos": out}
 
 
 # ── append ──────────────────────────────────────────────────────────────
-KINDS = ("재지시", "재교정", "불발", "미위임", "반복 절차")
+KINDS = ("재지시", "재교정", "불발", "반복 절차")   # 미위임은 뺐다(근거였던 러너 기록이 없다, ADR-028 결정 9)
 DIRECTIONS = ("direct", "investigate", "plan")
 PATTERN_MAX_CHARS = 200
 CANDIDATE_STATE = "후보"

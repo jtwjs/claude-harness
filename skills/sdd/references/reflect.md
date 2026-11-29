@@ -43,7 +43,7 @@
   2. 한 개념을 한 줄로 쓴다. 위 남기는 문턱 셋을 통과한 것만 쓴다.
   3. diff와 왜 한 줄을 보이고, 사람이 승인한 뒤에 적용한다.
 - **사고**(실제로 당한 함정) → `.claude/rules/non-obvious-patterns.md` 「규칙」 절의 갈래로 판정한다(장치로 막을지, 한 줄로 둘지). 갈래 판정은 그 절에만 있다. 깔린 사본에 갈래가 없으면(업그레이드 전) `${CLAUDE_PLUGIN_ROOT}/templates/.claude/rules/non-obvious-patterns.md`의 같은 절을 본다. 장치가 플러그인 훅 · 템플릿처럼 모든 레포에 걸리면 바로 만들어도 새 맥락 `code-reviewer`를 한 번 거친다.
-- **반복**(같은 지시·같은 교정·안 불린 스킬·못 맡긴 것·같은 수작업) → `${CLAUDE_PLUGIN_ROOT}/skills/harness-gaps/SKILL.md`를 읽고 그대로 `.claude/observations.md`에 +1. 3회에 닿은 것만 승격 제안, 🙋 판정은 사람. 2회에 만들지 않는다.
+- **반복**(같은 지시·같은 교정·안 불린 스킬·같은 수작업) → `${CLAUDE_PLUGIN_ROOT}/skills/harness-gaps/SKILL.md`를 읽고 그대로 `.claude/observations.md`에 +1. 3회에 닿은 것만 승격 제안, 🙋 판정은 사람. 2회에 만들지 않는다.
 - **더하기만 금지** — 하나 넣었으면 안 쓰는 규칙·스킬·가드레일 하나를 지울 후보로 한 줄 낸다(없으면 "없음"). 개선은 다듬기다.
 
 ⚖️ 「흘린 것」(매 세션·줍는다)과 `harness-gaps`(3회부터·센다)는 **다른 층**이다 — 한 줄로 끝나는 것은 앞이 줍고, 그 계열이 3회 재발하면 뒤가 승격을 건다.
