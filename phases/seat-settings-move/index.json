@@ -16,7 +16,7 @@
       "name": "seat-docs-folder",
       "status": "completed",
       "tdd": true,
-      "summary": "테스트 a9871b7efcd150dda96c0f86eae18beaa54bfc07 · 구현 8cdd94d. 문서 폴더 docs와 「끝난 문서는 치운다」. 테스트 무변경 · 통과 155/0 · 되돌려 보냄 0회"
+      "summary": "테스트 6f7257a · 구현 eb1063e(새 main으로 옮기기 전 a9871b7 · 8cdd94d, 내용은 같다). 문서 폴더 docs와 「끝난 문서는 치운다」. 테스트 무변경 · 통과 155/0 · 되돌려 보냄 0회"
     }
   ],
   "reviews": [
