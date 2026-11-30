@@ -26,5 +26,7 @@ out=$(_tp_pick "${_tp_old%a.sh}b.sh")
 case "$out" in $'all\t'*) true ;; *) false ;; esac && ok "있던 줄을 고치면 전부 고른다" || bad "있던 줄을 고쳤는데 전부 고르지 않음" "[$out]"
 
 # 오타: 있는 파일에 하나도 맞지 않는 경로. 묶음 이름은 맞다
+# 표에 있는 파일도 바꿔 둔다 — 표만 바뀌면 오타를 놓쳐도 고른 묶음이 없어서 전부 고른다
+printf 'x\n' > "$_tp_d/a.txt"
 out=$(_tp_pick "$_tp_old"$'\nbb.txt\ttests/b.sh')
 case "$out" in $'all\t'*) true ;; *) false ;; esac && ok "더한 줄에 오타가 있으면 전부 고른다" || bad "더한 줄에 오타가 있는데 전부 고르지 않음" "[$out]"
