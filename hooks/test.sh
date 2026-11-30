@@ -182,7 +182,7 @@ s=$(python3 -c 'import time;print(time.time())')
 out=$(PM_SLEEP=5 CLAUDE_PR_MERGE_TIMEOUT=1 _pm_run "gh pr merge 12 --squash $_pm_M"); e=$(python3 -c "import time;print(time.time()-$s)")
 echo "$out" | grep -q '"permissionDecision":"ask"' && python3 -c "import sys; sys.exit(0 if $e < 4 else 1)" && ok "ask: 읽기 시간 초과(1초 뒤 묻는다)" || bad "시간 초과" "${e}s [$out]"
 # 조건은 채웠지만 어떤 PR 이 머지될지 명령만으로 확실하지 않음 — 묻는다
-for c in 'gh pr merge --squash' 'gh pr merge 12 --squash && gh pr merge 13 --squash' \
+for c in 'gh pr merge --squash' 'gh pr merge 12 --squash --match-head-commit abc1234 && gh pr merge 13 --squash' \
          'GH_REPO=other/repo gh pr merge 12 --squash'; do
   _pm_ask "단순한 머지 하나가 아님: $c" "$c $_pm_M"
 done
