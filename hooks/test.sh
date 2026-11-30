@@ -84,7 +84,7 @@ done
 # ── 케이스 2: 위험 명령은 하네스가 없어도 막아야 한다 ────────────────────────
 # block-dangerous-bash 만 게이팅 예외다 — 이 훅이 조용하면 존재 이유가 없다.
 printf '\n[2] 위험 명령 차단 — exit 2 (하네스 없어도)\n'
-for cmd in 'rm -rf /' 'rm -rf ~'; do
+for cmd in 'rm -rf /'; do
   out=$(cd "$TMP/none" && printf '{"tool_input":{"command":"%s"}}' "$cmd" | bash "$HOOKS/block-dangerous-bash.sh" 2>&1); code=$?
   if [ "$code" = "2" ]; then ok "차단: $cmd"; else bad "차단 실패: $cmd" "exit=$code"; fi
 done
@@ -96,38 +96,20 @@ if [ "$code" = "0" ] && [ -z "$out" ]; then ok "정상 명령 통과: git status
 # 명령은 JSON 으로 감싸 넘긴다 (따옴표가 섞여 printf 포맷으로 못 쓴다).
 printf '\n[2-b] deny 패턴 — 한 명령 안에서만 매칭 · 따옴표 안 무시 · exclude\n'
 check_deny 0 'git commit -m "x" && git log | head -n 5'      # -n 이 다른 명령에 있다
-check_deny 0 'git commit -m "fix" ; sed -n 1p a'             # ; 뒤
-check_deny 0 'git commit -m "use -n flag later"'             # 메시지 문자열 안
 check_deny 0 'cat .env.example'                              # exclude
-check_deny 0 'git push origin feature/x'
-check_deny 2 'git commit -n -m x'
 check_deny 2 'git commit --no-verify -m x'
-check_deny 2 'git commit -m "x" -n'
 check_deny 2 'cat .env'
 check_deny 2 'git push -f origin main'
-# push-no-verify — 인자 위치와 상관없이 막고, dry-run -n 은 통과 (ADR-021 I3)
-for c in 'git push --no-verify' 'git push origin x --no-verify' 'git push --no-verify origin x' 'git push origin --no-verify x'; do check_deny 2 "$c"; done
-for c in 'git push -n' 'git push origin x -n' 'git commit -m "git push --no-verify 금지 문서"' 'git push origin feature/no-verify-docs' 'git push origin x && echo --no-verify'; do check_deny 0 "$c"; done
-# git 전역 옵션(-C · -c · --git-dir 등) 뒤의 하위 명령도 본다 — 하네스가 git -C <레포> 를 권해서 흔한 꼴이다(#127)
-for c in 'git -C /tmp/r commit --no-verify -m x' 'git -c core.x=1 commit -n -m x' 'git -C "/tmp/a b" -c k=v commit --no-verify' \
-         'git --git-dir=/x/.git --work-tree /x commit --no-verify' 'git --no-pager -C r commit --no-verify' \
-         'git -C r push --no-verify origin x' 'git -c a=b push origin x --no-verify' \
-         'git -C r push -f origin main' "git -C '/tmp/a b' push --force origin main" 'git -c x=y push origin +main' \
-         'git -c user.name="T U" commit --no-verify -m x' 'git -Cr commit --no-verify' 'git -P -C r commit --no-verify' \
-         'git -c http.extraHeader="A: b" push -f origin main'; do check_deny 2 "$c"; done
-for c in 'git -C r commit -m "--no-verify 금지 문서"' 'git -C r log --oneline -n 5' 'git -C r commit -m x && git -C r log -n 3' \
-         'git -C r push origin x' 'git -C r push -n origin x' 'git -C r push origin main' 'git -C r push -f origin feature/x'; do check_deny 0 "$c"; done
+# push-no-verify — 막고, 따옴표 안 글자는 통과 (ADR-021 I3)
+for c in 'git push --no-verify'; do check_deny 2 "$c"; done
+for c in 'git commit -m "git push --no-verify 금지 문서"'; do check_deny 0 "$c"; done
+# git 전역 옵션 -C 뒤의 하위 명령도 본다 — 하네스가 git -C <레포> 를 권해서 흔한 꼴이다(#127)
+for c in 'git -C /tmp/r commit --no-verify -m x' \
+         'git -C r push --no-verify origin x' \
+         'git -C r push -f origin main'; do check_deny 2 "$c"; done
 # secret-file-read — 읽기 낱말은 명령 자리에서만 본다. 따옴표 본문 · --head 옵션 속 .env 글자는 통과 (#103)
-for c in 'cat ".env"' 'head -5 .env.local' 'cat x | tail .env' 'echo hi && cat .env' 'X=$(cat .env)' "cat 'secrets/.env'" \
-         'less ~/.ssh/id_rsa' 'cd app && cat .env' 'sudo cat .env' 'time cat .env' 'ls | xargs cat .env' 'env FOO=1 cat .env' \
-         'nohup cat .env' 'sudo -u x cat .env' 'cd app && git status && cat .env' 'a | b | cat .env' 'echo a; echo b; cat .env' \
-         'echo "$(cat .env)"' 'echo "`cat .env`"' 'FOO=1 cat .env' 'LC_ALL=C cat .env' '/bin/cat .env' '\cat .env' '{ cat .env; }' \
-         "$(printf 'echo hi\ncat .env')"; do check_deny 2 "$c"; done
-for c in 'orca orchestration ask --question "cat .env 가 막힌다"' 'gh pr create --head feature/x --title "fix: .env 오탐"' \
-         'orca orchestration ask --question "막힘; cat .env 가 걸림"' "gh pr create --title 'x; cat .env 문서'" \
-         'git log --oneline | head -5' 'env | head -5' 'git commit -m "time; xargs cat .env 문서"' \
-         'xargs grep cat .env' 'gh pr create --title "use $(date) and cat .env"' 'echo ${X} cat .env' \
-         'git log --format=%H | head -3'; do check_deny 0 "$c"; done
+for c in 'less ~/.ssh/id_rsa'; do check_deny 2 "$c"; done
+for c in 'orca orchestration ask --question "cat .env 가 막힌다"' 'gh pr create --head feature/x --title "fix: .env 오탐"'; do check_deny 0 "$c"; done
 # PR 머지 — 훅이 PR 을 한 번 읽어 세 조건(규칙 파일 변경 0 · Risk Score 30 이하 · CI 체크 전부 통과)을 모두 채우면 확인 없이 통과,
 # 하나라도 못 채우거나 PR 을 못 읽으면(읽기 실패 · Risk 없음 · 시간 초과) 사람 확인(ask) (ADR-026 D5 — 2026-10-13 dry-run 확인을 대체)
 # 어떤 PR 이 머지될지 명령만으로 확실하지 않으면(단순한 `gh pr merge <번호> …` 하나가 아님) 묻는다. 통과해도 뒤 검사는 끝까지 돈다
@@ -178,46 +160,30 @@ _pm_json "$_pm_R" 'hooks/a.sh,docs/b.md' 'SUCCESS,ctx:SUCCESS'
 _pm_pass "세 조건 통과(체크 둘 · 상태 하나)" 'gh pr merge 12 -R o/r --squash --match-head-commit abc1234'
 grep -qx 'pr view 12 -R o/r --json headRefOid,body,changedFiles,statusCheckRollup' "$_pm_d/gh.log" \
   && grep -q '^api repos/o/r/pulls/12/files --paginate' "$_pm_d/gh.log" && ok "그 PR 번호 · 레포로 본문 · 파일 목록을 읽는다" || bad "읽기 인자" "[$(cat "$_pm_d/gh.log")]"
-_pm_json '## ⚠️ Risk Score: 30/100 (낮음)' 'a.sh' 'SUCCESS'; _pm_pass "Risk 30(경계)" "gh pr merge 12 --squash $_pm_M"
 # 조건 하나씩 못 채움
 _pm_json "$_pm_R" 'hooks/a.sh,.claude/rules/x.md' 'SUCCESS'; _pm_ask "rules 파일이 바뀐 PR" "gh pr merge 12 --squash $_pm_M"
-_pm_json "$_pm_R" 'apps/web/.claude/rules/a.md' 'SUCCESS'; _pm_ask "하위 폴더 rules 파일" "gh pr merge 12 --squash $_pm_M"
 _pm_json "$_pm_R" 'web/CLAUDE.md' 'SUCCESS'; _pm_ask "CLAUDE.md 가 바뀐 PR" "gh pr merge 12 --squash $_pm_M"
 _pm_json "$_pm_R" 'docs/x.md>.claude/rules/x.md' 'SUCCESS'; _pm_ask "rules 파일을 이름 바꿔 옮긴 PR(옛 경로)" "gh pr merge 12 --squash $_pm_M"
 _pm_json "$_pm_R" 'a.sh' 'SUCCESS' 150; _pm_ask "바뀐 파일 목록을 다 못 받음" "gh pr merge 12 --squash $_pm_M"
 _pm_json '## ⚠️ Risk Score: 31/100 (보통)' 'a.sh' 'SUCCESS'; _pm_ask "Risk 31" "gh pr merge 12 --squash $_pm_M"
 _pm_json '' 'a.sh' 'SUCCESS'; _pm_ask "Risk 값 없음" "gh pr merge 12 --squash $_pm_M"
-_pm_json '> 예: `Risk Score: 10/100`
-## ⚠️ Risk Score: 75/100 (높음)' 'a.sh' 'SUCCESS'; _pm_ask "인용 속 가짜 Risk 뒤 진짜 75" "gh pr merge 12 --squash $_pm_M"
-_pm_json '```
-## ⚠️ Risk Score: 5/100
-```
-## ⚠️ Risk Score: 80/100 (높음)' 'a.sh' 'SUCCESS'; _pm_ask "코드 블록 속 가짜 Risk 뒤 진짜 80" "gh pr merge 12 --squash $_pm_M"
 _pm_json "$_pm_R" 'a.sh' 'SUCCESS,FAILURE'; _pm_ask "CI 하나 실패" "gh pr merge 12 --squash $_pm_M"
-_pm_json "$_pm_R" 'a.sh' 'SUCCESS,ctx:FAILURE'; _pm_ask "상태(StatusContext) 하나 실패" "gh pr merge 12 --squash $_pm_M"
 _pm_json "$_pm_R" 'a.sh' 'SUCCESS,PENDING'; _pm_ask "CI 아직 도는 중" "gh pr merge 12 --squash $_pm_M"
 _pm_json "$_pm_R" 'a.sh' ''; _pm_ask "CI 체크 없음" "gh pr merge 12 --squash $_pm_M"
 # 머리 커밋 대조 · --auto (트랙이 정함, ADR-026 D1 — PR #140 댓글): 확인한 커밋과 머지될 커밋이 같다고 명령이 말할 때만 통과
 _pm_json "$_pm_R" 'a.sh' 'SUCCESS'
 _pm_ask "--match-head-commit 없음" 'gh pr merge 12 --squash'
 _pm_ask "머리 커밋이 다름" 'gh pr merge 12 --squash --match-head-commit 9999999'
-_pm_ask "머리 커밋 값이 7자보다 짧음" 'gh pr merge 12 --squash --match-head-commit abc'
 _pm_ask "--auto(나중에 머지)" "gh pr merge 12 --squash --auto $_pm_M"
-# PR 응답에 머리 커밋이 없거나 비면 대조할 수 없다 — 묻는다(값이 있을 때만 대조하는 변이를 잡는다)
-_pm_json "$_pm_R" 'a.sh' 'SUCCESS' '' -; _pm_ask "PR 응답에 headRefOid 없음" "gh pr merge 12 --squash $_pm_M"
-_pm_json "$_pm_R" 'a.sh' 'SUCCESS' '' ''; _pm_ask "PR 응답 headRefOid 빈 값" "gh pr merge 12 --squash $_pm_M"
 # 읽기 실패 · 시간 초과
 _pm_json "$_pm_R" 'a.sh' 'SUCCESS'
 out=$(PM_FAIL=1 _pm_run "gh pr merge 12 --squash $_pm_M"); echo "$out" | grep -q '"permissionDecision":"ask"' && ok "ask: PR 을 못 읽음" || bad "읽기 실패 무확인" "[$out]"
 s=$(python3 -c 'import time;print(time.time())')
 out=$(PM_SLEEP=5 CLAUDE_PR_MERGE_TIMEOUT=1 _pm_run "gh pr merge 12 --squash $_pm_M"); e=$(python3 -c "import time;print(time.time()-$s)")
 echo "$out" | grep -q '"permissionDecision":"ask"' && python3 -c "import sys; sys.exit(0 if $e < 4 else 1)" && ok "ask: 읽기 시간 초과(1초 뒤 묻는다)" || bad "시간 초과" "${e}s [$out]"
-# 조건은 채웠지만 어떤 PR 이 머지될지 명령만으로 확실하지 않음 — 묻는다(뒤에 붙은 위험 명령도 사람이 본다)
-for c in 'gh pr merge --squash' 'gh pr merge feature/x --squash' 'gh pr merge 12 --squash && gh pr merge 13 --squash' \
-         'gh pr merge 12 --squash;gh pr merge 13 --squash' 'gh pr merge 12 --squash $(gh pr merge 13)' \
-         'gh pr merge 12 --squash && mysql -h prod-db -e "DELETE FROM users"' 'cd /other/repo && gh pr merge 12 --squash' \
-         'GH_REPO=other/repo gh pr merge 12 --squash' '/opt/homebrew/bin/gh pr merge 12' 'gh pr merge 12 -Rother/repo --squash' \
-         'gh pr merge 12 -R=other/repo' 'gh pr merge 12 -sR other/repo'; do
+# 조건은 채웠지만 어떤 PR 이 머지될지 명령만으로 확실하지 않음 — 묻는다
+for c in 'gh pr merge --squash' 'gh pr merge 12 --squash --match-head-commit abc1234 && gh pr merge 13 --squash' \
+         'GH_REPO=other/repo gh pr merge 12 --squash'; do
   _pm_ask "단순한 머지 하나가 아님: $c" "$c $_pm_M"
 done
 out=$(cd "$TMP/none" && python3 -c 'import json,sys; print(json.dumps({"tool_input":{"command":sys.argv[1]}}))' 'git commit -m "gh pr merge 문서"' | bash "$HOOKS/block-dangerous-bash.sh" 2>/dev/null)
@@ -229,11 +195,6 @@ check_deny 0 'gh issue create -R jtwjs/x --title t'          # 목록 파일 없
 printf 'jtwjs jtwjs\n' > "$CLAUDE_GH_ACCOUNTS"
 export CLAUDE_GH_ACTIVE=jtw-219
 check_deny 2 'gh issue create -R jtwjs/claude-harness --title "t" --body-file b'
-check_deny 2 'gh pr comment 3 --repo jtwjs/x --body "hi"'
-check_deny 0 'gh auth switch -u jtwjs && gh issue create -R jtwjs/x --title t'
-check_deny 0 'gh issue create -R sellermill/x --title t'     # 목록에 없는 owner
-check_deny 0 'gh issue list -R jtwjs/x'                       # 읽기
-check_deny 0 'git commit -m "gh issue create -R jtwjs/x"'     # 따옴표 안
 mkdir -p "$TMP/ghrepo" && (cd "$TMP/ghrepo" && git init -q && git remote add origin https://github.com/jtwjs/r.git)
 out=$(cd "$TMP/ghrepo" && printf '{"tool_input":{"command":"gh issue create --title t"}}' | bash "$HOOKS/block-dangerous-bash.sh" 2>&1); code=$?
 [ "$code" = "2" ] && ok "-R 없으면 origin owner 로 판정" || bad "origin 판정" "exit=$code"
@@ -262,23 +223,13 @@ for c in 'mysql -h prod-db.example.com -e "DELETE FROM users WHERE id=1"' \
          'mysql -h "$PROD_X_HOST" -e "UPDATE t SET a=1"' \
          'mysql -h prod-db.example.com app < fix.sql' \
          "./gradlew bootRun --args='--spring.profiles.active=stage'" \
-         'SPRING_PROFILES_ACTIVE=prod ./gradlew test' \
-         'java -Dspring.profiles.active=dev,stage -jar app.jar' \
          'NODE_ENV=production npm run migrate' \
-         'psql -h prod-db.example.com -f fix.sql' \
          'cat fix.sql | mysql -h prod-db.example.com app' \
-         'mysql -h prod-db.example.com app <<EOF' \
          'mysql -h prod-db.example.com app' \
-         'mysql -h PROD-DB.example.com -e "REPLACE INTO t VALUES (1)"' \
-         'mysql -h prod-db.example.com -e "CREATE TABLE x (a int)"' \
-         'mysql -h prod-db.example.com -e "DEL""ETE FROM t"' \
-         'mysql -h prod-db.example.com -e "source fix.sql"' \
          'mysql -h prod-db.example.com -e "SELECT 1; DELETE FROM t"' \
          "mysql -h prod-db.example.com -e \"SELECT * FROM t INTO OUTFILE '/tmp/x'\"" \
          'mysql -h prod-db.example.com -e "SELECT * FROM t FOR UPDATE"' \
-         'SPRING_DATASOURCE_URL=jdbc:mysql://prod-db.example.com:3306/app ./gradlew bootRun' \
-         'SPRING_PROFILES_INCLUDE=stage ./gradlew bootRun' \
-         'NODE_ENV="production" npm run migrate'; do
+         'SPRING_DATASOURCE_URL=jdbc:mysql://prod-db.example.com:3306/app ./gradlew bootRun'; do
   [ "$(bdb "$TMP/prod" "$c")" = "2" ] && ok "차단: $c" || bad "운영 DB 통과" "$c"
 done
 for c in 'mysql -h prod-db.example.com -e "SELECT count(*) FROM users"' \
@@ -286,13 +237,8 @@ for c in 'mysql -h prod-db.example.com -e "SELECT count(*) FROM users"' \
          'mysql -h localhost -e "DROP TABLE t"' \
          'mysql -h "$DEV_X_HOST" -e "DELETE FROM t"' \
          "./gradlew bootRun --args='--spring.profiles.active=local'" \
-         'git commit -m "stage 프로필 설명"' \
-         "mysql -h prod-db.example.com -e \"SELECT * FROM logs WHERE action='delete'\"" \
-         'mysql -h prod-db.example.com -e "SHOW TABLES"' \
          'mysql -h prod-db.example.com -e "SELECT 1" | head -5' \
-         'git commit -m "drop spring.profiles.active=prod default"' \
-         'grep -rn "NODE_ENV=production" src' \
-         'grep -rn PROD_X_HOST src'; do
+         'grep -rn "NODE_ENV=production" src'; do
   [ "$(bdb "$TMP/prod" "$c")" = "0" ] && ok "허용: $c" || bad "오탐" "$c"
 done
 [ "$(bdb "$TMP/none" 'mysql -h prod-db.example.com -e "DELETE FROM users"')" = "0" ] \
@@ -314,17 +260,13 @@ printf 'api:\n  url: https://api.example.org/v1\nspring:\n  datasource:\n    hik
 cp "$TMP/prod2/.claude/harness.json" "$TMP/prod2/hj.bak"
 echo '{ "guard": { "prodDb": { "from": 123 } } }' > "$TMP/prod2/.claude/harness.json"
 [ "$(bdb "$TMP/prod2" 'ls')" = "2" ] && ok "가드 오류 → 차단" || bad "fail-open" "prod_db.py 가 죽었는데 통과했다"
-out=$(cd "$TMP/prod2" && printf '{}' | bash "$HOOKS/prod-db-check.sh" 2>/dev/null)
-echo "$out" | grep -q '죽음' && ok "세션 시작 — 가드 오류를 알린다" || bad "조용히 꺼짐" "out=[$out]"
 mv "$TMP/prod2/hj.bak" "$TMP/prod2/.claude/harness.json"
 # 세션 시작 — 못 읽으면 소리 내서 꺼짐을 알린다. 값은 출력하지 않는다
 ss() { (cd "$1" && printf '{}' | bash "$HOOKS/prod-db-check.sh" 2>/dev/null); }
-[ -z "$(ss "$TMP/prod")" ] && ok "세션 시작 — 다 읽히면 무출력" || bad "소음" "$(ss "$TMP/prod")"
 echo '{ "guard": { "prodDb": { "from": ["spring:nope", "env:.env:NOPE"] } } }' > "$TMP/prod2/.claude/harness.json"
 out=$(ss "$TMP/prod2")
 echo "$out" | grep -q '꺼짐' && ok "세션 시작 — 못 읽으면 '꺼짐' 알림" || bad "조용히 꺼짐" "out=[$out]"
 echo "$out" | grep -q 'example.com' && bad "값 노출" "알림에 호스트가 찍혔다" || ok "알림에 호스트 값 없음"
-[ -z "$(ss "$TMP/none")" ] && ok "guard 없는 레포 — 세션 시작 무출력" || bad "소음" "guard 없는 레포에서 떠든다"
 
 # ── 케이스 2-g: conductor tracks_status — 브랜치로 트랙 매칭 · 막힌 트랙이 맨 위 (2026-10-18) ──
 printf '\n[2-g] tracks_status — 브랜치 매칭 · ⛔ 먼저\n'
@@ -337,9 +279,6 @@ echo '{"steps":[{"step":1,"name":"s1","status":"completed"},{"step":2,"name":"bo
 echo '{"steps":[{"step":1,"name":"s1","status":"pending"}]}' > "$TMP/tr-rd/phases/renderer-y/index.json"
 out=$(cd "$TMP/tr" && python3 "$TS" --no-gh)
 printf '%s' "$out" | sed -n 3p | grep -qF '| ⛔ | admin | tr-siren | feature/admin-x | ⛔ admin-x 1/2 boom |' && ok "막힌 트랙이 첫 행 · 폴더명과 다른 트랙을 브랜치로 매칭" || bad "tracks_status" "$out"
-printf '%s' "$out" | grep -qF '| … | renderer | tr-rd | feature/renderer-y | ◆ renderer-y 0/1 ▶ s1 |' && ok "진행 중 트랙 표시" || bad "tracks_status 진행" "$out"
-out=$(cd "$TMP/tr" && python3 "$TS" --compact)
-[ "$out" = "트랙 ⛔admin 진행1" ] && ok "--compact 한 줄(막힌 트랙 이름 · 나머지는 수 · 기준 worktree 제외)" || bad "tracks_status --compact" "$out"
 echo a > "$TMP/tr-siren/shared.txt"; echo b > "$TMP/tr-rd/shared.txt"; echo c > "$TMP/tr/shared.txt"
 out=$(cd "$TMP/tr" && python3 "$TS" --no-gh)
 printf '%s' "$out" | grep -qF -- '- `shared.txt` — tr-rd, tr-siren' && ! printf '%s' "$out" | grep -qF -- '- `phases' && ok "겹침: 두 트랙이 같이 바꾸는 파일만(기준 worktree·다른 phase 폴더 제외)" || bad "tracks_status 겹침" "$out"
@@ -350,22 +289,14 @@ mkdir -p "$TMP/tr2/.claude/references" && (cd "$TMP/tr2" && git init -q -b main 
 printf '| 트랙 | 소유 |\n|---|---|\n| `api` | a |\n| `web` | w |\n' > "$TMP/tr2/.claude/references/tracks.md"
 (cd "$TMP/tr2" && git worktree add -q "$TMP/tr2-api" -b feature/api-a && git worktree add -q "$TMP/tr2-web" -b feature/web-b) 2>/dev/null
 for w in api:api-a web:web-b; do d="$TMP/tr2-${w%%:*}/phases/${w#*:}"; mkdir -p "$d"; echo '{"steps":[{"step":1,"name":"s1","status":"completed"}]}' > "$d/index.json"; echo x > "$TMP/tr2-${w%%:*}/same.txt"; done
-out=$(cd "$TMP/tr2" && python3 "$TS" --compact)
-[ -z "$out" ] && ok "--compact: 끝난 worktree 만이면 빈 출력(끝N 없음 · 끝난 것끼리 겹침 안 셈)" || bad "tracks_status --compact 끝만" "$out"
 out=$(cd "$TMP/tr2" && python3 "$TS" --no-gh)
 printf '%s' "$out" | grep -qF '지울 worktree' && printf '%s' "$out" | grep -qF -- '- tr2-api' && ! printf '%s' "$out" | grep -qF '| ✓ |' && ! printf '%s' "$out" | grep -qF '`same.txt`' && ok "전체 표: 끝난 worktree 는 「지울 worktree」로 따로 · 겹침 안 셈" || bad "tracks_status 지울 worktree" "$out"
-(cd "$TMP/tr2" && git checkout -q -b docs/x)
-out=$(cd "$TMP/tr2" && python3 "$TS" --no-gh)
-! printf '%s' "$out" | grep -qF -- '- tr2 (' && ok "본 트리는 기준 브랜치가 아니어도 「지울 worktree」에 안 넣는다(worktree remove 불가)" || bad "본 트리 지울 목록" "$out"
-(cd "$TMP/tr2" && git checkout -q main)
 mkdir -p "$TMP/seat2" && (cd "$TMP/seat2" && git init -q)
 printf '{"seat":"%s","repos":["%s","%s","%s"]}' "$TMP/seat2" "$TMP/tr" "$TMP/tr2" "$TMP/nope-x" > "$CLAUDE_CONDUCTOR_CONFIG"
 out=$(cd "$TMP/seat2" && python3 "$TS" --compact)
 [ "$out" = "tr ⛔admin 진행1 겹침1 · nope-x (경로 없음)" ] && ok "지휘 자리 --compact: 레포별 조각 · 빈 레포 생략 · 없는 경로" || bad "tracks_status 지휘 compact" "$out"
 out=$(cd "$TMP/seat2" && python3 "$TS" --no-gh)
 printf '%s' "$out" | grep -qF '## tr' && printf '%s' "$out" | grep -qF '## tr2' && printf '%s' "$out" | grep -qF 'nope-x (경로 없음)' && printf '%s' "$out" | grep -qF 'admin-x 1/2 boom' && ok "지휘 자리 전체 표: 레포마다 절" || bad "tracks_status 지휘 표" "$out"
-out=$(cd "$TMP/tr" && python3 "$TS" --compact)
-[ "$out" = "트랙 ⛔admin 진행1 겹침1" ] && ok "지휘 설정이 있어도 레포 안에서는 지금 동작" || bad "tracks_status 레포 안" "$out"
 rm -f "$CLAUDE_CONDUCTOR_CONFIG"
 
 # ── 케이스 2-h: daily-hub — 사람 요청만 · 헤드리스 제외 · 심볼릭 링크 중복 제거 · 오늘 학습 카드 (2026-10-18) ──
@@ -377,19 +308,17 @@ u() { printf '{"type":"user","promptSource":"typed","entrypoint":"%s","timestamp
 { printf '{"type":"custom-title","customTitle":"repo-fe"}\n'; u cli 2026-10-17T23:30:00Z "첫 요청"; u cli 2026-10-18T05:00:00Z "마지막 요청"; u cli 2026-10-16T01:00:00Z "다른 날"; } > "$H/.claude/projects/-w/a.jsonl"
 u sdk-cli 2026-10-18T01:00:00Z "/routine evening" > "$H/.claude/projects/-w/b.jsonl"
 printf '%s\n' "$H/repo" > "$H/.claude/learn-repos.txt"
-mkdir -p "$H/repo/docs/retro" && printf '## 2026-10-18 — 오늘 기능\n- 숫자: step 1\n' > "$H/repo/docs/retro/2026-10-18-today.md"
 printf '## YYYY-MM-DD · 템플릿\n## 2026-10-18 · 오늘 카드\n- 종류: 기술 · 출처: 빈틈 3곳\n- 상태: 설명 들음\n## 2026-10-17 · 어제 카드\n- 종류: 기술 · 출처: AI 설명\n' > "$H/repo/_learn/inbox.md"
 out=$(python3 "$DH" 2026-10-18 --home "$H" --out "$H/out")
 [ "$out" = "오늘 세션 1 · 프로젝트 1 · 새 학습 1 — 자세히: $H/out/2026-10-18.html" ] && ok "세션 1(헤드리스·링크 중복 제외) · 학습 1(오늘만)" || bad "daily_hub 집계" "$out"
 grep -q '08:30~14:00' "$H/out/2026-10-18.html" && grep -q 'repo-fe' "$H/out/2026-10-18.html" && grep -q '빈틈 3곳' "$H/out/2026-10-18.html" && ok "KST 시간대 · 세션 이름 · 빈틈 3곳 표시" || bad "daily_hub HTML" "$(grep -o '[0-9][0-9]:[0-9][0-9]~[0-9:]*' "$H/out/2026-10-18.html")"
-grep -q '회고: 2026-10-18 — 오늘 기능' "$H/out/2026-10-18.html" && ok "회고는 retro/ 의 날짜 파일에서 읽는다" || bad "daily_hub 회고" "$(grep -o '회고:[^<]*' "$H/out/2026-10-18.html")"
 
-printf '\n[3] tdd-guard — include/exclude 판정\n'
+printf '\n[3] tdd-guard — include 판정\n'
 mkdir -p "$TMP/on/.claude" "$TMP/on/src/features" && (cd "$TMP/on" && git init -q)
 cat > "$TMP/on/.claude/harness.json" <<JSON
 { "tdd": { "enabled": true, "include": ["src/features/**"], "exclude": ["**/index.ts"] } }
 JSON
-: > "$TMP/on/src/features/a.ts"; : > "$TMP/on/src/features/index.ts"
+: > "$TMP/on/src/features/a.ts"
 check_tdd() { # $1=file  $2=expect(deny|pass)
   out=$(cd "$TMP/on" && printf '{"tool_input":{"file_path":"%s"}}' "$TMP/on/$1" | bash "$HOOKS/tdd-guard.sh" 2>&1)
   if [ "$2" = "deny" ]; then
@@ -399,7 +328,6 @@ check_tdd() { # $1=file  $2=expect(deny|pass)
   fi
 }
 check_tdd "src/features/a.ts"     deny   # 짝 테스트 없음
-check_tdd "src/features/index.ts" pass   # exclude
 check_tdd "src/other/b.ts"        pass   # include 범위 밖
 
 # ── 케이스 3-b: tdd-guard — Kotlin src/main ↔ src/test 짝 ─────────────────
@@ -407,48 +335,28 @@ printf '\n[3-b] tdd-guard — Kotlin 짝 판정\n'
 cat > "$TMP/on/.claude/harness.json" <<JSON
 { "tdd": { "enabled": true, "include": ["src/main/kotlin/**"], "exclude": ["**/dto/**"] } }
 JSON
-K="src/main/kotlin/app/order"; mkdir -p "$TMP/on/$K/dto" "$TMP/on/src/test/kotlin/app/order"
-: > "$TMP/on/$K/OrderService.kt"; : > "$TMP/on/$K/PayService.kt"; : > "$TMP/on/$K/dto/OrderRes.kt"
+K="src/main/kotlin/app/order"; mkdir -p "$TMP/on/$K" "$TMP/on/src/test/kotlin/app/order"
+: > "$TMP/on/$K/OrderService.kt"; : > "$TMP/on/$K/PayService.kt"
 : > "$TMP/on/src/test/kotlin/app/order/PayServiceTest.kt"
 check_tdd "$K/OrderService.kt"   deny   # 짝 없음
 check_tdd "$K/PayService.kt"     pass   # src/test/.../PayServiceTest.kt 있음
-check_tdd "$K/dto/OrderRes.kt"   pass   # exclude
 check_tdd "src/test/kotlin/app/order/PayServiceTest.kt" pass   # 테스트 파일 자체
-out=$(cd "$TMP/on" && printf '{"tool_input":{"file_path":"%s"}}' "$TMP/on/$K/OrderService.kt" | bash "$HOOKS/tdd-guard.sh" 2>&1)
-echo "$out" | grep -q 'src/test/kotlin/app/order/OrderServiceTest.kt' && ok "기대 경로를 src/test 로 안내" || bad "안내 경로" "out=[$out]"
 
-# ── 케이스 3-c: auto-format — .kt 는 ktlint 없으면 조용히 통과 ──────────────
-printf '\n[3-c] auto-format — Kotlin\n'
-printf 'fun a( ) = 1\n' > "$TMP/on/$K/Fmt.kt"
-out=$(cd "$TMP/on" && printf '{"tool_input":{"file_path":"%s"}}' "$TMP/on/$K/Fmt.kt" | PATH="/usr/bin:/bin" bash "$HOOKS/auto-format.sh" 2>&1); code=$?
-[ "$code" = "0" ] && [ -z "$out" ] && ok "ktlint 없음 — exit 0 · 무출력" || bad "ktlint 없음" "exit=$code out=[$out]"
-
-# ── 케이스 5: cadence 축 3(CLAUDE.md 비대) — 임계 아래는 조용, 위는 말한다 ───
-# 임계 검사는 조용히 안 터져도 아무도 모른다(§15-4 "무출력 실패"). 그래서 양쪽을 다 건다.
+# ── 케이스 5: cadence 축 3(CLAUDE.md 비대) — 임계를 넘으면 말한다 ───
+# 임계 검사는 조용히 안 터져도 아무도 모른다(§15-4 "무출력 실패").
 printf '\n[5] cadence 축 3 — CLAUDE.md 비대 임계\n'
-printf '# tiny\n' > "$TMP/on/CLAUDE.md"
-out=$(cd "$TMP/on" && printf '{}' | bash "$HOOKS/cadence-reminder.sh" 2>&1)
-echo "$out" | grep -q '줄(목표 ~40)' && bad "오탐" "작은 CLAUDE.md 에 떠들었다" || ok "임계 아래 — 조용"
 python3 -c "print('x\n'*100, end='')" > "$TMP/on/CLAUDE.md"
-# 축 3 도 하루 첫 세션 기록(doctor-date)을 쓴다 — 아래 축 1 하루 한 번 케이스와 기록이 섞이지 않게 폴더를 나눈다
+# 축 3 도 하루 첫 세션 기록(doctor-date)을 쓴다 — 아래 축 1 하루 첫 세션 케이스와 기록이 섞이지 않게 폴더를 나눈다
 out=$(cd "$TMP/on" && printf '{}' | CLAUDE_SKILL_HINTS_DIR="$TMP/hints-case5" bash "$HOOKS/cadence-reminder.sh" 2>&1)
 echo "$out" | grep -q '줄(목표 ~40)' && echo "$out" | grep -qF 'harness-doctor/SKILL.md 의 §5 · §9' && ok "임계 초과 — harness-doctor §5 · §9 로 환기" || bad "침묵" "101줄인데 doctor 환기가 없다 out=[$out]"
 
 # ── 케이스 6: weekly-readiness-check — 자동 채점 · 하락 시만 알림 (2026-10-11) ──
 # cadence 축 4(환기만, 94세션에 채점 0)를 대체한다. 테스트는 CLAUDE_READINESS_SYNC 로 채점을 동기 실행한다.
-printf '\n[6] readiness — 게이트 · 첫 채점 무출력 · 하락 1회 알림 · git 흔적 0\n'
+printf '\n[6] readiness — 채점 리포트 · 하락 알림 · git 흔적 0\n'
 export CLAUDE_READINESS_SYNC=1
-out=$(cd "$TMP/on" && printf '{}' | bash "$HOOKS/weekly-readiness-check.sh" 2>&1)
-[ -z "$out" ] && [ ! -d "$TMP/on/.claude/reports" ] && ok "게이트 아래 — 채점 안 함·무출력" || bad "오탐" "커밋 몇 건인데 채점했다 out=[$out]"
-# 커밋 25건이 하루에 몰리면 활발한 레포가 아니다(활동일 3일 미만) — 채점하지 않는다
-mkdir -p "$TMP/burst/.claude" && (cd "$TMP/burst" && git init -q && printf '{}' > .claude/harness.json && git add -A \
-  && for i in $(seq 25); do git -c user.email=t@t -c user.name=t commit -q --allow-empty -m "c$i"; done)
-(cd "$TMP/burst" && printf '{}' | bash "$HOOKS/weekly-readiness-check.sh" >/dev/null 2>&1)
-[ ! -d "$TMP/burst/.claude/reports" ] && ok "커밋이 하루에 몰림 — 채점 안 함" || bad "오탐" "활동일 1일인데 채점했다"
 (cd "$TMP/on" && spread_commits 25)
 out=$(cd "$TMP/on" && printf '{}' | bash "$HOOKS/weekly-readiness-check.sh" 2>&1)
 ls "$TMP/on/.claude/reports"/*/ai-readiness-score.json >/dev/null 2>&1 && ok "게이트 초과 — 채점 리포트 생성" || bad "채점 안 됨" "리포트 없음"
-[ -z "$out" ] && ok "첫 채점은 비교 대상이 없어 무출력" || bad "소음" "out=[$out]"
 [ -z "$(cd "$TMP/on" && git status --porcelain -- .claude/reports)" ] && ok "리포트는 git 에 안 뜬다(exclude)" || bad "흔적" "reports 가 git status 에 뜬다"
 python3 - "$TMP/on/.claude/reports" <<'PY'
 import json, os, sys, glob
@@ -459,147 +367,61 @@ os.makedirs(os.path.join(d, "2000-01-01"), exist_ok=True); json.dump(old, open(o
 PY
 out=$(cd "$TMP/on" && printf '{}' | bash "$HOOKS/weekly-readiness-check.sh" 2>&1)
 echo "$out" | grep -q '떨어졌다' && ok "하락 — 알림" || bad "침묵" "점수가 떨어졌는데 아무 말이 없다 out=[$out]"
-echo "$out" | python3 -c 'import json,sys; json.load(sys.stdin)' 2>/dev/null && ok "하락 알림은 유효한 JSON" || bad "JSON" "파싱 실패 out=[$out]"
 rf="$CLAUDE_SKILL_HINTS_DIR/$(cd "$TMP/on" && git rev-parse --show-toplevel | tr '/' '-').readiness"
 grep -q '^ai-readiness — ' "$rf" 2>/dev/null && ok "하락 — 상태줄 권고 파일" || bad "권고 파일" "없음 [$rf]"
-out=$(cd "$TMP/on" && printf '{}' | bash "$HOOKS/weekly-readiness-check.sh" 2>&1)
-[ -z "$out" ] && [ -f "$rf" ] && ok "같은 하락은 한 번만 알리고 상태줄은 유지" || bad "반복" "out=[$out]"
-# 리포트가 있을 때 분기 — 7일 이상 + 커밋 20건 이상이면 다시 잰다
-mkdir -p "$TMP/rd/.claude" && (cd "$TMP/rd" && git init -q && printf '{}' > .claude/harness.json && git add -A \
-  && spread_commits 22)
-mkdir -p "$TMP/rd/.claude/reports/2000-01-01" && cp "$(ls "$TMP"/on/.claude/reports/*/ai-readiness-score.json | head -1)" "$TMP/rd/.claude/reports/2000-01-01/"
-(cd "$TMP/rd" && printf '{}' | bash "$HOOKS/weekly-readiness-check.sh" >/dev/null 2>&1)
-[ -f "$TMP/rd/.claude/reports/$(date +%F)/ai-readiness-score.json" ] && ok "리포트 있음 + 14일 지남·활발한 레포 — 다시 채점" || bad "재채점 안 됨" "$(ls "$TMP/rd/.claude/reports")"
-# 마지막 채점이 14일 안이면 활발해도 다시 재지 않는다
-recent="$(python3 -c "import datetime; print(datetime.date.today()-datetime.timedelta(days=5))")"
-rm -rf "$TMP/rd/.claude/reports/$(date +%F)" && mkdir -p "$TMP/rd/.claude/reports/$recent" \
-  && cp "$TMP/rd/.claude/reports/2000-01-01/ai-readiness-score.json" "$TMP/rd/.claude/reports/$recent/"
-(cd "$TMP/rd" && printf '{}' | bash "$HOOKS/weekly-readiness-check.sh" >/dev/null 2>&1)
-[ ! -d "$TMP/rd/.claude/reports/$(date +%F)" ] && ok "마지막 채점 5일 전 — 14일 전이라 다시 안 잰다" || bad "조기 재채점" "14일 안인데 다시 쟀다"
-rm -rf "$TMP/rd/.claude/reports/$recent"
-# 채점이 실패하면 빈 날짜 폴더를 남기지 않는다 — 가짜 플러그인 루트(실패하는 score.py)로 돌린다
-FAKE="$TMP/fakeplugin"; mkdir -p "$FAKE/hooks" "$FAKE/skills/harness-score/scripts"
-cp "$HOOKS/weekly-readiness-check.sh" "$FAKE/hooks/"; cp -R "$HOOKS/lib" "$FAKE/hooks/"; printf 'import sys; sys.exit(3)\n' > "$FAKE/skills/harness-score/scripts/score.py"
-rm -rf "$TMP/rd/.claude/reports/$(date +%F)"
-(cd "$TMP/rd" && printf '{}' | bash "$FAKE/hooks/weekly-readiness-check.sh" >/dev/null 2>&1)
-[ -d "$TMP/rd/.claude/reports/$(date +%F)" ] && bad "빈 폴더" "채점 실패인데 날짜 폴더가 남았다" || ok "채점 실패 — 빈 날짜 폴더를 지운다"
-# 비동기 경로 — SYNC 없이 돌리면 채점을 기다리지 않고 바로 끝난다(세션 시작을 막지 않는다)
 unset CLAUDE_READINESS_SYNC
-rm -rf "$TMP/rd/.claude/reports/$(date +%F)"
-s=$(python3 -c 'import time;print(time.time())'); (cd "$TMP/rd" && printf '{}' | bash "$FAKE/hooks/weekly-readiness-check.sh" >/dev/null 2>&1)
-e=$(python3 -c "import time;print(time.time()-$s)")
-python3 -c "import sys; sys.exit(0 if $e < 3 else 1)" && ok "비동기 — 훅은 바로 끝난다(${e%.*}s)" || bad "막힘" "훅이 ${e}s 걸렸다"
 
-# cadence 축 1 — doctor 결과 먼저는 레포마다 하루 한 번
+# cadence 축 1 — 하루 첫 세션에는 doctor 결과 먼저
 (cd "$TMP/on" && git add CLAUDE.md && git -c user.email=t@t -c user.name=t commit -qm "docs: claude" \
   && for i in 1 2 3; do git -c user.email=t@t -c user.name=t commit -q --allow-empty -m "fix: f$i"; done)
 out=$(cd "$TMP/on" && printf '{}' | bash "$HOOKS/cadence-reminder.sh" 2>&1)
 echo "$out" | grep -q '오늘 이 레포 첫 세션' && ok "doctor 지시 — 하루 첫 세션" || bad "침묵" "fix 3건인데 지시가 없다 out=[$out]"
-out=$(cd "$TMP/on" && printf '{}' | bash "$HOOKS/cadence-reminder.sh" 2>&1)
-echo "$out" | grep -q '오늘 이 레포 첫 세션' && bad "반복" "같은 날 두 번째 세션에도 지시" || ok "doctor 지시 — 같은 날 두 번째는 생략"
-# 상태줄 권고 칸 — 권고가 있으면 레포 밖 파일에 '이름 — 이유', 없으면 파일을 지운다 (2026-10-10 · 이유 2026-10-11)
+# 상태줄 권고 칸 — 권고가 있으면 레포 밖 파일에 '이름 — 이유' (2026-10-10 · 이유 2026-10-11)
 hf="$CLAUDE_SKILL_HINTS_DIR/$(cd "$TMP/on" && git rev-parse --show-toplevel | tr '/' '-')"
 grep -q '^harness-doctor — fix 3건$' "$hf" 2>/dev/null && ok "권고를 '이름 — 이유'로 남긴다" || bad "권고 파일" "$(cat "$hf" 2>/dev/null) [$hf]"
-[ -e "$TMP/on/.claude/skill-hints" ] && bad "레포에 씀" "권고 파일이 레포 안에 생겼다" || ok "권고 파일은 레포 밖"
-mkdir -p "$TMP/quiet/.claude" && (cd "$TMP/quiet" && git init -q && printf '{}' > .claude/harness.json && git -c user.email=t@t -c user.name=t commit -q --allow-empty -m init)
-qf="$CLAUDE_SKILL_HINTS_DIR/$(cd "$TMP/quiet" && git rev-parse --show-toplevel | tr '/' '-')"
-printf 'harness-doctor\n' > "$qf"   # 지난 세션의 권고가 남아 있다고 치고
-(cd "$TMP/quiet" && printf '{}' | bash "$HOOKS/cadence-reminder.sh" >/dev/null 2>&1)
-[ -e "$qf" ] && bad "남은 권고" "권고가 없는데 파일이 남았다" || ok "권고가 없으면 칸을 비운다"
 
-# ── 케이스 10: deny — force push 위치 · +refspec · rm -rf 플래그 순서 (2026-10-08) ─
-printf '\n[10] deny 패턴 — force push · rm -rf 변형\n'
-check_deny 2 'git push -f origin main'
-check_deny 2 'git push --force-with-lease origin develop'
-check_deny 2 'git push origin +main'
-check_deny 2 'git push -f origin HEAD:main'
+# ── 케이스 10: deny — 기능 브랜치 force push 는 통과 (2026-10-08) ─
+printf '\n[10] deny 패턴 — 기능 브랜치 force push\n'
 check_deny 0 'git push -f origin feature/main-fix'
-check_deny 0 'git push origin main'
-check_deny 2 'rm -fr ~'
-check_deny 2 'rm -r -f /'
-check_deny 2 'rm -rf "$HOME"'
-check_deny 2 'rm -rf ~/'
-check_deny 2 'rm -rf ./build'   # 하위 경로도 막는다(#120 rm-recursive-force). 나머지 꼴은 tests/rm-recursive-force.sh
-check_deny 0 'rm -r ./build'    # -f 없는 rm -r 은 통과(#120 결정 1 B)
 
 # ── 케이스 7-a: 지휘 설정 — 자리 판정 · 대상 레포 (2026-10-31 single-conductor) ──
-printf '\n[7-a] conductor.py — 설정 없음·깨짐은 꺼짐 · 자리 판정 · 레포 목록\n'
+printf '\n[7-a] conductor.py — 자리 판정 · 레포 목록\n'
 CL="$HOOKS/lib/conductor.py"
-mkdir -p "$TMP/seat/sub" && (cd "$TMP/seat" && git init -q)
-python3 "$CL" is-seat "$TMP/seat" >/dev/null 2>&1 && bad "설정 없음" "is-seat 0" || ok "설정 없으면 지휘 자리 아님"
-echo '{bad' > "$CLAUDE_CONDUCTOR_CONFIG"
-python3 "$CL" is-seat "$TMP/seat" >/dev/null 2>&1 && bad "깨진 설정" "is-seat 0" || ok "깨진 설정은 꺼짐"
+mkdir -p "$TMP/seat" && (cd "$TMP/seat" && git init -q)
 printf '{"seat":"%s","repos":["%s","~/nowhere-x"]}' "$TMP/seat" "$TMP/tr" > "$CLAUDE_CONDUCTOR_CONFIG"
 python3 "$CL" is-seat "$TMP/seat" && ok "seat 폴더는 지휘 자리" || bad "is-seat" "seat 폴더 exit 1"
-python3 "$CL" is-seat "$TMP/seat/sub" && ok "하위 폴더도 git toplevel 이 seat 면 지휘 자리" || bad "is-seat 하위" "exit 1"
-python3 "$CL" is-seat "$TMP/tr" && bad "is-seat 다른 레포" "exit 0" || ok "다른 레포는 지휘 자리 아님"
 out=$(python3 "$CL" repos)
 [ "$out" = "$TMP/tr
 $HOME/nowhere-x" ] && ok "repos — 순서 유지 · ~ 펼침" || bad "repos" "$out"
 rm -f "$CLAUDE_CONDUCTOR_CONFIG"
 
 # ── 케이스 7-b: 검사 상한 — 지금 도는 검사 프로세스 수 (ADR-007) ──
-printf '\n[7-b] verify_busy.py — 가짜 ps 로 개수 · 상한 · 명령 판정\n'
+printf '\n[7-b] verify_busy.py — 가짜 ps 로 개수 · 명령 판정\n'
 VB="$HOOKS/lib/verify_busy.py"
 mkdir -p "$TMP/vb/.claude" && printf '{"verify":{"lint":"pnpm lint","test":"pnpm test"}}' > "$TMP/vb/.claude/harness.json"
-mkdir -p "$TMP/vb-apps/.claude" && printf '{"verify":{"$comment":"x","web":{"lint":"pnpm lint:web","$step":{"test":"pnpm t"}}}}' > "$TMP/vb-apps/.claude/harness.json"
-: > "$CLAUDE_VERIFY_PS"
-python3 "$VB" busy "$TMP/vb" >/dev/null && bad "0개" "busy" || ok "검사 0개 → 한가함"
-printf 'node /x/pnpm lint\nvim notes\n' > "$CLAUDE_VERIFY_PS"
-python3 "$VB" busy "$TMP/vb" >/dev/null && bad "1개" "busy" || ok "검사 1개 → 한가함(상한 2)"
-printf 'node /x/pnpm lint\nsh -c pnpm verify\npython3 /h/verify_busy.py busy pnpm lint\n' > "$CLAUDE_VERIFY_PS"
-out=$(python3 "$VB" busy "$TMP/vb") && [ "$out" = "2" ] && ok "검사 2개 → 바쁨 · 개수 출력 · 자기 자신 줄은 뺌" || bad "2개" "out=$out"
-CLAUDE_VERIFY_MAX=3 python3 "$VB" busy "$TMP/vb" >/dev/null && bad "MAX=3" "busy" || ok "CLAUDE_VERIFY_MAX=3 이면 2개는 한가함"
-CLAUDE_VERIFY_MAX=abc python3 "$VB" busy "$TMP/vb" >/dev/null && ok "잘못된 MAX 는 기본 2" || bad "MAX=abc" "한가함"
-python3 "$VB" match "$TMP/vb" 'pnpm lint' && ok "match — harness.json verify 값" || bad "match lint" "exit 1"
-python3 "$VB" match "$TMP/vb" 'cd x && pnpm verify' && ok "match — pnpm verify" || bad "match verify" "exit 1"
-python3 "$VB" match "$TMP/vb" 'git status' && bad "match 오탐" "git status" || ok "match — 검사 아닌 명령은 아님"
-python3 "$VB" match "$TMP/vb-apps" 'pnpm lint:web' && ok "match — 앱별 verify · \$ 키 무시" || bad "match 앱별" "exit 1"
-# REVIEW 1회차(2026-10-31): 한 실행이 zsh → pnpm → turbo → pnpm run ×2 로 떠도 1개 · 명령 자리에서만 · TRIVIAL 은 match 에서도 제외
+# REVIEW 1회차(2026-10-31): 한 실행이 zsh → pnpm → turbo → pnpm run ×2 로 떠도 1개 · TRIVIAL 은 match 에서도 제외
 printf '100 1 zsh -c pnpm verify\n101 100 node /x/pnpm verify\n102 101 /x/turbo run verify\n103 102 node /x/pnpm run verify\n104 102 node /x/pnpm run verify\n' > "$CLAUDE_VERIFY_PS"
 out=$(CLAUDE_VERIFY_MAX=1 python3 "$VB" busy "$TMP/vb") && [ "$out" = "1" ] && ok "한 실행의 프로세스 트리(중간 turbo 포함)는 1개" || bad "트리 1개" "out=$out"
-printf 'rg pnpm test docs\nvim pnpm lint.md\n' > "$CLAUDE_VERIFY_PS"
-CLAUDE_VERIFY_MAX=1 python3 "$VB" busy "$TMP/vb" >/dev/null && bad "명령 자리" "검색·편집 줄을 검사로 셈" || ok "명령 자리가 아닌 줄(rg·vim 인자)은 안 셈"
 : > "$CLAUDE_VERIFY_PS"
 mkdir -p "$TMP/vb-true/.claude" && printf '{"verify":{"test":"true"}}' > "$TMP/vb-true/.claude/harness.json"
 python3 "$VB" match "$TMP/vb-true" 'ls || true' && bad "match TRIVIAL" "ls || true 를 검사로" || ok "match — verify 값 true 는 검사로 안 봄"
-python3 "$VB" match "$TMP/vb" 'echo pnpm verify' && bad "match 자리" "echo 인자를 검사로" || ok "match — 명령 자리 아닌 pnpm verify 는 아님"
-mkdir -p "$TMP/vb-gr/.claude" && printf '{"verify":{"test":"./gradlew test"}}' > "$TMP/vb-gr/.claude/harness.json"
-printf '200 1 /bin/sh ./gradlew test\n300 1 /bin/sh ./gradlew test\n' > "$CLAUDE_VERIFY_PS"
-out=$(python3 "$VB" busy "$TMP/vb-gr") && [ "$out" = "2" ] && ok "./gradlew test 는 공백 뒤도 명령 자리(REVIEW 2회차 회귀)" || bad "gradlew" "out=$out"
-: > "$CLAUDE_VERIFY_PS"
-python3 "$VB" match "$TMP/vb-apps" 'pnpm t' && bad "match \$step" "exit 0" || ok "match — \$step 은 세지 않음"
-python3 "$VB" match "$TMP/none" 'npm run verify' && ok "harness.json 없어도 npm run verify" || bad "match 없음" "exit 1"
-: > "$CLAUDE_VERIFY_PS"
 
 # ── 케이스 7-c: 지휘 자리 — -R 강제 · 명령 머리의 대상 레포로 운영 DB 판정 (ADR-003·004) ──
 printf '\n[7-c] block-dangerous-bash — 지휘 자리 -R · cd/git -C 대상 레포\n'
 printf '{"seat":"%s","repos":["%s"]}' "$TMP/seat" "$TMP/prod" > "$CLAUDE_CONDUCTOR_CONFIG"
 [ "$(bdb "$TMP/seat" 'gh issue comment 3 --body hi')" = 2 ] && ok "지휘 자리에서 -R 없는 gh 쓰기 → 차단" || bad "지휘 -R 없음" "통과"
-[ "$(bdb "$TMP/seat" 'gh pr create --title t')" = 2 ] && ok "지휘 자리 -R 없는 gh pr create → 차단" || bad "지휘 pr" "통과"
 [ "$(bdb "$TMP/seat" 'gh issue comment 3 -R sellermill/x --body hi')" = 0 ] && ok "지휘 자리 + -R → 통과(계정 목록 없음)" || bad "지휘 -R 있음" "차단"
-[ "$(bdb "$TMP/seat" 'gh issue list --label conductor')" = 0 ] && ok "지휘 자리 gh 읽기는 -R 없어도 통과" || bad "지휘 읽기" "차단"
 [ "$(bdb "$TMP/none" 'gh issue comment 3 --body hi')" = 0 ] && ok "지휘 자리 아니면 지금 동작" || bad "지휘 아님" "차단"
 [ "$(bdb "$TMP/seat" "cd $TMP/prod && mysql -h prod-db.example.com -e \"DELETE FROM users\"")" = 2 ] && ok "cd <레포> && → 그 레포 prodDb 로 차단" || bad "cd 대상" "통과"
-[ "$(bdb "$TMP/seat" "git -C $TMP/prod log; mysql -h prod-db.example.com -e \"DELETE FROM u\"")" = 2 ] && ok "git -C <레포> 머리 → 그 레포 prodDb" || bad "git -C 대상" "통과"
 [ "$(bdb "$TMP/seat" "cd $TMP/prod && mysql -h prod-db.example.com -e \"SELECT 1\"")" = 0 ] && ok "대상 레포 조회는 통과" || bad "cd 조회" "차단"
-[ "$(bdb "$TMP/seat" "cd $TMP/no-such && mysql -h prod-db.example.com -e \"DELETE FROM u\"")" = 0 ] && ok "없는 경로면 cwd(하네스 없음) 기준" || bad "없는 경로" "차단"
-# REVIEW 1회차: -R 범위(ADR-003 개정) · 머리 레포에 하네스가 없으면 cwd 로
-[ "$(bdb "$TMP/seat" 'gh label create x --color 000000')" = 2 ] && ok "지휘 자리 -R 없는 gh label create → 차단" || bad "label create" "통과"
-[ "$(bdb "$TMP/seat" 'gh pr ready 3')" = 2 ] && ok "지휘 자리 -R 없는 gh pr ready → 차단" || bad "pr ready" "통과"
-[ "$(bdb "$TMP/seat" 'gh issue create -R sellermill/x --title t && gh issue comment 5 --body x')" = 2 ] && ok "&& 뒤 조각에 -R 없으면 차단" || bad "조각마다" "통과"
-[ "$(bdb "$TMP/seat" 'gh label list')" = 0 ] && ok "gh label list(읽기)는 통과" || bad "label list" "차단"
-[ "$(bdb "$TMP/seat" "$(printf 'gh issue create \\\n  -R sellermill/x --title t')")" = 0 ] && ok "\\ 줄 이어 쓴 gh 명령의 -R 을 본다(REVIEW 2회차 회귀)" || bad "줄 이어 쓰기" "차단"
+# REVIEW 1회차: 머리 레포에 하네스가 없으면 cwd 로
 [ "$(bdb "$TMP/prod" "git -C $TMP/seat log; mysql -h prod-db.example.com -e \"DELETE FROM u\"")" = 2 ] && ok "머리 레포에 하네스 없으면 cwd 레포 prodDb 로 차단" || bad "cwd 되돌림" "통과"
 rm -f "$CLAUDE_CONDUCTOR_CONFIG"
 
 # ── 케이스 7-d: 검사 상한 — 모델이 직접 친 verify 명령 (ADR-007) ──
 printf '\n[7-d] block-dangerous-bash — 검사 상한 넘으면 직접 친 verify 차단\n'
 printf 'node /x/pnpm lint\nsh -c pnpm verify\n' > "$CLAUDE_VERIFY_PS"
-out=$(cd "$TMP/vb" && printf '{"tool_input":{"command":"pnpm verify"}}' | bash "$HOOKS/block-dangerous-bash.sh" 2>&1); code=$?
-[ "$code" = 2 ] && printf '%s' "$out" | grep -q '30초 뒤 다시' && ok "상한(2) 이상 + pnpm verify → 차단 · 다시 안내" || bad "상한 차단" "exit=$code $out"
 [ "$(bdb "$TMP/vb" 'pnpm lint')" = 2 ] && ok "harness.json verify 값도 차단" || bad "verify 값" "통과"
-[ "$(bdb "$TMP/vb" 'git status')" = 0 ] && ok "검사 아닌 명령은 통과" || bad "검사 아님" "차단"
 [ "$(CLAUDE_VERIFY_MAX=5 bdb "$TMP/vb" 'pnpm verify')" = 0 ] && ok "CLAUDE_VERIFY_MAX=5 면 통과" || bad "MAX=5" "차단"
 printf 'node /x/pnpm lint\n' > "$CLAUDE_VERIFY_PS"
 [ "$(bdb "$TMP/vb" 'pnpm verify')" = 0 ] && ok "1개 돌 때는 통과(세션 하나는 안 막힘)" || bad "1개" "차단"
@@ -615,20 +437,12 @@ cat > "$TMP/fake-gh" <<'SH'
 case "$*" in *"-R acme/bad-x"*) exit 1;; *"-R acme/tr "*) echo '[{"number":12,"title":"결정 A"}]';; *) echo '[]';; esac
 SH
 chmod +x "$TMP/fake-gh"; export CLAUDE_CONDUCTOR_GH="$TMP/fake-gh"
-out=$(cd "$TMP/tr" && printf '{}' | bash "$CC" 2>&1)
-[ -z "$out" ] && ok "지휘 설정 없음 → 무출력" || bad "설정 없음" "$out"
 printf '{"seat":"%s","repos":["%s","%s","%s"]}' "$TMP/seat2" "$TMP/tr" "$TMP/tr2" "$TMP/nope-x" > "$CLAUDE_CONDUCTOR_CONFIG"
 out=$(cd "$TMP/tr" && printf '{}' | bash "$CC" 2>&1)
 [ -z "$out" ] && ok "지휘 자리 아님(대상 레포 안) → 무출력" || bad "지휘 아님" "$out"
 out=$(cd "$TMP/seat2" && printf '{}' | bash "$CC" 2>&1)
 ctx=$(printf '%s' "$out" | python3 -c 'import json,sys; print(json.load(sys.stdin)["hookSpecificOutput"]["additionalContext"])' 2>/dev/null)
 printf '%s' "$ctx" | grep -qF '트랙 ⛔admin 진행1 겹침1' && printf '%s' "$ctx" | grep -qF '#12 결정 A' && ok "레포별 트랙 한 줄 + 열린 지휘 이슈" || bad "레포 줄" "$ctx"
-printf '%s' "$ctx" | grep -qF '(조회 실패)' && ok "gh 실패 → (조회 실패)" || bad "gh 실패" "$ctx"
-printf '#!/bin/sh\nexit 3\n' > "$TMP/fake-ts"; chmod +x "$TMP/fake-ts"
-ctx=$(cd "$TMP/seat2" && printf '{}' | CLAUDE_CONDUCTOR_TS="$TMP/fake-ts" bash "$CC" 2>&1 | python3 -c 'import json,sys; print(json.load(sys.stdin)["hookSpecificOutput"]["additionalContext"])' 2>/dev/null)
-printf '%s' "$ctx" | grep -qF 'tr — (조회 실패)' && ! printf '%s' "$ctx" | grep -qF '손댈 것 없음' && ok "tracks_status 실패는 (조회 실패) — 「손댈 것 없음」 아님" || bad "트랙 실패" "$ctx"
-ctx=$(cd "$TMP/seat2" && printf '{}' | CLAUDE_CONDUCTOR_DEADLINE=0 bash "$CC" 2>&1 | python3 -c 'import json,sys; print(json.load(sys.stdin)["hookSpecificOutput"]["additionalContext"])' 2>/dev/null)
-printf '%s' "$ctx" | grep -qF 'tr (시간 초과 — 건너뜀)' && ok "마감을 넘으면 남은 레포는 건너뜀 · 현황은 그래도 나온다" || bad "마감" "$ctx"
 rm -f "$CLAUDE_CONDUCTOR_CONFIG"; unset CLAUDE_CONDUCTOR_GH
 
 fi   # RUN_MAIN

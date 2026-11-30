@@ -31,7 +31,7 @@ _rf_run() { rm -f "$_rf_d/posted" "$_rf_d/seen" "$_rf_d/gh.log"; (cd "$_rf_d/r" 
 
 # 새 실행이 실패면 지난 실행이 성공이어도 멈춘다 — 실행 거름이 /bin/bash 에서 돈다
 _rf_c=$(RF_NEW=failure _rf_run)
-[ "$_rf_c" = 1 ] && grep -q 'CI full 실패(failure)' "$_rf_d/out" && [ "$(grep -c -- '-X POST' "$_rf_d/gh.log")" = 1 ] \
+[ "$_rf_c" = 1 ] && grep -q 'CI full 실패(failure)' "$_rf_d/out" && [ "$(grep -c -- '-X POST' "$_rf_d/gh.log")" = 1 ] && ! grep -q 'auth switch' "$_rf_d/gh.log" \
   && ok "새 실행 실패면 멈춤 · 발동 1번" || bad "새 실행 실패" "exit=$_rf_c $(tr '\n' ' ' < "$_rf_d/out")"
 # dry-run 은 발동하지 않는다
 _rf_c=$(RF_NEW=failure _rf_run --dry-run)

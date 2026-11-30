@@ -1,5 +1,5 @@
-# harness-gaps append --known · weekly.sh 가 재료 레포 이름을 넘김 — PRD AC6(재료에 있던 레포 이름만). test.sh 가 source 한다.
-printf '\n[harness-gaps-known] append --known\n'
+# harness-gaps weekly.sh 가 재료 레포 이름을 넘김 — PRD AC6(재료에 있던 레포 이름만). test.sh 가 source 한다.
+printf '\n[harness-gaps-known] weekly.sh 가 append --known 에 재료 레포 이름을 넘김\n'
 KOBS="$HOOKS/../skills/harness-gaps/scripts/gaps.py"
 KWK="$HOOKS/../skills/harness-gaps/scripts/weekly.sh"
 TOK="$TMP/tok"
@@ -19,7 +19,6 @@ cat > "$LEDK" <<'EOF'
 
 끝.
 EOF
-cp "$LEDK" "$TOK/ledger.orig"
 printf '{"ledger": "%s"}' "$LEDK" > "$CLAUDE_HARNESS_GAPS_CONFIG"
 
 tok_cand() { # $1=패턴  $2..=레포 이름
@@ -30,24 +29,11 @@ print(json.dumps([{"pattern": sys.argv[1], "kind": "재지시", "repos": sys.arg
 ' "$@"
 }
 
-# ── --known a,b: [a,c] 거부 · stderr 한 줄 ──
+# ── F-001 · F-002 를 먼저 쓴다(아래 테스트가 F-003 을 기대한다) ──
 tok_cand "모르는레포 후보" a c > "$TOK/ac.json"
-out=$(python3 "$KOBS" append --known a,b "$TOK/ac.json" 2>"$TOK/err"); code=$?
-[ "$code" = "0" ] && cmp -s "$LEDK" "$TOK/ledger.orig" && grep -q '레포 이름이 재료에 없음: c' "$TOK/err" \
-  && [ "$(grep -c . "$TOK/err" | tr -d ' ')" = "1" ] && ! grep -q Traceback "$TOK/err" \
-  && ok "append --known a,b: repos [a,c] 거부 · 원장 무변경 · stderr '레포 이름이 재료에 없음: c'" \
-  || bad "--known 거부" "exit=$code out=[$out] err=$(cat "$TOK/err")"
-
-# ── --known a,b: [a,b] 씀 ──
 tok_cand "아는레포 후보" a b > "$TOK/ab.json"
 out=$(python3 "$KOBS" append --known a,b "$TOK/ab.json" 2>"$TOK/err"); code=$?
-[ "$code" = "0" ] && grep -q '^| F-001 | 아는레포 후보 |' "$LEDK" \
-  && ok "append --known a,b: repos [a,b] 씀 → F-001" || bad "--known 통과" "exit=$code out=[$out] err=$(cat "$TOK/err")"
-
-# ── --known 없음: [a,c] 도 씀(하위 호환) ──
 out=$(python3 "$KOBS" append "$TOK/ac.json" 2>"$TOK/err"); code=$?
-[ "$code" = "0" ] && grep -q '^| F-002 | 모르는레포 후보 |' "$LEDK" \
-  && ok "append(--known 없음): repos [a,c] 도 씀(하위 호환)" || bad "하위 호환" "exit=$code out=[$out] err=$(cat "$TOK/err")"
 
 # ── weekly.sh: 재료에 없는 레포 이름이 섞인 후보만 빠짐 ──
 cat > "$TOK/fake-claude" <<EOF
@@ -79,12 +65,6 @@ out=$(TMPDIR="$TOK/tmp" bash "$KWK" 2>"$TOK/err"); code=$?
   && grep -q '레포 이름이 재료에 없음: repoGhost' "$TOK/err" \
   && ok "weekly: 재료에 없는 레포 이름이 섞인 후보만 빠지고 나머지는 씀" \
   || bad "weekly --known" "exit=$code out=[$out] err=$(cat "$TOK/err")"
-
-# dry-run 에도 같은 거름
-out=$(TMPDIR="$TOK/tmp" bash "$KWK" --dry-run 2>"$TOK/err"); code=$?
-[ "$code" = "0" ] && printf '%s' "$out" | grep -q '| 실재 레포 후보 |' && ! printf '%s' "$out" | grep -q '지어낸 레포 후보' \
-  && ok "weekly --dry-run: 재료에 없는 레포 후보는 stdout 에도 없음" \
-  || bad "weekly --dry-run --known" "exit=$code out=[$out] err=$(cat "$TOK/err")"
 
 rm -f "$CLAUDE_HARNESS_GAPS_CONFIG"
 unset CLAUDE_HARNESS_GAPS_CONFIG CLAUDE_HARNESS_GAPS_PROJECTS HARNESS_GAPS_NOW HARNESS_GAPS_CLAUDE

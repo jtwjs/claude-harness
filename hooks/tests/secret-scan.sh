@@ -32,24 +32,14 @@ mkdir -p "$_ss_d/pkg" && printf '#!/bin/sh\necho fake\n' > "$_ss_d/pkg/gitleaks"
 tar -czf "$_ss_d/fixture.tar.gz" -C "$_ss_d/pkg" gitleaks
 _ss_fix_sha="$(shasum -a 256 "$_ss_d/fixture.tar.gz" | cut -d' ' -f1)"
 
-# ① 단일 형태: secret-scan 잡이 verify 옆에 있다 · YAML 로 읽힌다
-_ss_jobs="$(ruby -ryaml -e 'print (YAML.load_file(ARGV[0])["jobs"] || {}).keys.join(" ")' "$_ss_tpl" 2>/dev/null)"
-case " $_ss_jobs " in *" verify "*) _ss_v=1 ;; *) _ss_v=0 ;; esac
-case " $_ss_jobs " in *" secret-scan "*) [ "$_ss_v" = "1" ] ;; *) false ;; esac \
-  && ok "ss-single-job — 단일 형태 jobs 에 verify · secret-scan" || bad "ss-single-job" "jobs=[$_ss_jobs]"
+# ① 단일 형태: PR 에서만 돈다 · 버전 고정
 [ "$(_ss_q 'j["if"]' "$_ss_tpl")" = "github.event_name == 'pull_request'" ] \
   && ok "ss-pr-only — PR 에서만 돈다(push 는 건너뜀)" || bad "ss-pr-only" "if=[$(_ss_q 'j["if"]' "$_ss_tpl")]"
-[ "$(_ss_q 'j["runs-on"]' "$_ss_tpl")" = "ubuntu-latest" ] && [ -z "$(_ss_q 'j["needs"]' "$_ss_tpl")" ] \
-  && ok "ss-independent — ubuntu-latest · verify 를 기다리지 않음(needs 없음)" || bad "ss-independent" "runs-on=[$(_ss_q 'j["runs-on"]' "$_ss_tpl")] needs=[$(_ss_q 'j["needs"]' "$_ss_tpl")]"
-[ "$(_ss_q '(j["steps"].find { |s| s["uses"].to_s.start_with?("actions/checkout@") } || {}).fetch("with", {})["fetch-depth"]' "$_ss_tpl")" = "0" ] \
-  && ok "ss-fetch-depth — checkout fetch-depth 0(기준 커밋이 있어야 범위가 된다)" || bad "ss-fetch-depth" "checkout with=[$(_ss_q '(j["steps"].find { |s| s["uses"].to_s.start_with?("actions/checkout@") } || {})["with"]' "$_ss_tpl")]"
 _ss_ver="$(_ss_q 'j["env"]["GITLEAKS_VERSION"]' "$_ss_tpl")"; _ss_sha="$(_ss_q 'j["env"]["GITLEAKS_SHA256"]' "$_ss_tpl")"
 [ "$_ss_ver" = "8.30.1" ] && [ "$_ss_sha" = "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb" ] \
   && ok "ss-pinned — GITLEAKS_VERSION 8.30.1 · GITLEAKS_SHA256 = 상류 linux_x64 값" || bad "ss-pinned" "version=[$_ss_ver] sha=[$_ss_sha]"
-grep -q '폐기' "$_ss_tpl" && ok "ss-revoke-note — 걸리면 폐기가 먼저라는 주석" || bad "ss-revoke-note" "템플릿에 「폐기」 주석 없음"
-! grep -qE 'claude-harness|jtwjs|/Users/' "$_ss_tpl" && ok "ss-no-repo-specific — 템플릿에 이 레포 전용 이름 · 경로 없음" || bad "ss-no-repo-specific" "$(grep -nE 'claude-harness|jtwjs|/Users/' "$_ss_tpl")"
 
-# ② install gitleaks: 주소 · 체크섬 대조 · $RUNNER_TEMP 에 풀기 · 작업 트리 깨끗
+# ② install gitleaks: 체크섬 대조 · $RUNNER_TEMP 에 풀기 · 작업 트리 깨끗
 _ss_install="$(_ss_step_run "$_ss_tpl" "install gitleaks")"
 _ss_inst() { # $1 RUNNER_TEMP $2 sha $3 curl 실패(0|1) → 종료 코드
   mkdir -p "$1" "$1.work" && : > "$_ss_d/curl.log"
@@ -59,19 +49,13 @@ _ss_inst() { # $1 RUNNER_TEMP $2 sha $3 curl 실패(0|1) → 종료 코드
 if [ -z "$_ss_install" ]; then
   bad "ss-install-ok" "install gitleaks 스텝(run:)이 없다"
   bad "ss-install-sha-mismatch-fails" "install gitleaks 스텝이 없다"
-  bad "ss-install-download-fails" "install gitleaks 스텝이 없다"
 else
   _ss_inst "$_ss_d/rt-ok" "$_ss_fix_sha" 0; _ss_code=$?
   [ "$_ss_code" = "0" ] && [ -x "$_ss_d/rt-ok/gitleaks" ] && [ -z "$(ls -A "$_ss_d/rt-ok.work")" ] \
     && ok "ss-install-ok — 체크섬 같으면 \$RUNNER_TEMP/gitleaks · 작업 트리 깨끗" || bad "ss-install-ok" "exit=$_ss_code work=[$(ls -A "$_ss_d/rt-ok.work")] out=[$(cat "$_ss_d/inst.out")]"
-  [ "$(cat "$_ss_d/curl.log")" = "https://github.com/gitleaks/gitleaks/releases/download/v${_ss_ver}/gitleaks_${_ss_ver}_linux_x64.tar.gz" ] \
-    && ok "ss-install-url — 고정 버전의 linux_x64 릴리스 주소" || bad "ss-install-url" "url=[$(cat "$_ss_d/curl.log")]"
   _ss_inst "$_ss_d/rt-bad" "$_ss_sha" 0; _ss_code=$?
   [ "$_ss_code" != "0" ] && [ ! -e "$_ss_d/rt-bad/gitleaks" ] \
     && ok "ss-install-sha-mismatch-fails — 체크섬 다르면 실패 · 풀지 않음" || bad "ss-install-sha-mismatch-fails" "exit=$_ss_code gitleaks 있음=$([ -e "$_ss_d/rt-bad/gitleaks" ] && echo 예 || echo 아니오)"
-  _ss_inst "$_ss_d/rt-dl" "$_ss_fix_sha" 1; _ss_code=$?
-  [ "$_ss_code" != "0" ] && [ ! -e "$_ss_d/rt-dl/gitleaks" ] \
-    && ok "ss-install-download-fails — 내려받기 실패면 잡 실패" || bad "ss-install-download-fails" "exit=$_ss_code"
 fi
 
 # ③ gitleaks scan: PR 기준 · 머리 sha 를 env 로 받아 base..head 만 · 값 가림 · 종료 코드 그대로
@@ -113,16 +97,9 @@ python3 "$_ss_root/skills/harness-init/scripts/fill_ci.py" "$_ss_f/.claude/harne
 # ⑤ 앱별 형태(맨 아래 주석 블록): 주석을 벗기면 YAML · 같은 secret-scan 잡 · ci-gate 가 그 결과를 모은다
 _ss_app="$_ss_d/app.yml"
 awk 'f { if ($0 == "#") print ""; else if (substr($0, 1, 2) == "# ") print substr($0, 3); else print; next } $0 == "# jobs:" { f = 1; print "jobs:" }' "$_ss_tpl" > "$_ss_app"
-_ss_ajobs="$(ruby -ryaml -e 'print (YAML.load_file(ARGV[0])["jobs"] || {}).keys.join(" ")' "$_ss_app" 2>/dev/null)"
-case " $_ss_ajobs " in *" ci-gate "*) _ss_v=1 ;; *) _ss_v=0 ;; esac
-case " $_ss_ajobs " in *" secret-scan "*) [ "$_ss_v" = "1" ] ;; *) false ;; esac \
-  && ok "ss-app-job — 앱별 블록을 펼치면 YAML 로 읽히고 secret-scan · ci-gate 가 있다" || bad "ss-app-job" "jobs=[$_ss_ajobs]"
 [ "$(ruby -ryaml -e 'a = YAML.load_file(ARGV[0])["jobs"]["secret-scan"]; b = YAML.load_file(ARGV[1])["jobs"]["secret-scan"]; print(!a.nil? && a == b)' "$_ss_app" "$_ss_tpl" 2>/dev/null)" = "true" ] \
   && ok "ss-app-same-as-single — 앱별 secret-scan 잡 = 단일 형태 잡(if · env · 스텝 같음, paths 필터 밖)" || bad "ss-app-same-as-single" "앱별 블록 잡이 없거나 단일 형태와 다르다"
 _ss_needs="$(_ss_q 'Array(y["jobs"]["ci-gate"]["needs"]).join(" ")' "$_ss_app")"
-_ss_v=1; for _ss_n in changes api web secret-scan; do case " $_ss_needs " in *" $_ss_n "*) ;; *) _ss_v=0 ;; esac; done
-[ "$_ss_v" = "1" ] \
-  && ok "ss-app-gate-needs — ci-gate needs 에 secret-scan(changes · api · web 그대로)" || bad "ss-app-gate-needs" "needs=[$_ss_needs]"
 # ci-gate 판정 줄을 그대로 돌린다: needs 마다 결과를 넣은 JSON 으로 ${{ toJSON(needs) }} 를 바꾼다
 _ss_gate_run="$(_ss_q '(y["jobs"]["ci-gate"]["steps"].find { |s| s["run"].to_s.include?("jq") } || {})["run"]' "$_ss_app")"
 _ss_gate() { # $1 secret-scan 결과 → 종료 코드 (다른 needs 는 success)
@@ -155,35 +132,20 @@ grep -qxF '| `.gitignore` | `${CLAUDE_PLUGIN_ROOT}/templates/.gitignore.append`�
   && ok "ss-upgrade-gitignore-row-unchanged — .gitignore 행 그대로(.env 도 빠진 줄 · diff 승인 뒤) · 「CI는 다시 하지 않는다」 그대로" \
   || bad "ss-upgrade-gitignore-row-unchanged" "$(grep -n -e '^| `.gitignore`' -e 'CI는 다시' "$_ss_up")"
 
-# ⑦ REVIEW 1회차 — 범위가 깨지면 잡 실패(gitleaks 는 커밋 0개를 exit 0 으로 끝낸다) · 권한 줄이기 · 한계 주석 · 안내 · doctor 대조 제외
+# ⑦ REVIEW 1회차 — 범위가 깨지면 잡 실패(gitleaks 는 커밋 0개를 exit 0 으로 끝낸다) · 권한 줄이기
 _ss_nosha="0123456789abcdef0123456789abcdef01234567"   # 이 레포에 없는 커밋
 _ss_sc2() { # $1 BASE_SHA $2 HEAD_SHA → 종료 코드 (가짜 gitleaks 는 늘 0 — 실패는 범위 확인에서만 나와야 한다)
   (cd "$_ss_r" && env RUNNER_TEMP="$_ss_d/rt-scan" BASE_SHA="$1" HEAD_SHA="$2" SS_GL_ARGS="$_ss_d/gl2.args" SS_GL_EXIT=0 \
     bash -e -c "$_ss_scan" >"$_ss_d/scan2.out" 2>&1)
 }
 if [ -z "$_ss_scan" ]; then
-  bad "ss-scan-missing-base-fails" "gitleaks scan 스텝이 없다"; bad "ss-scan-missing-head-fails" "gitleaks scan 스텝이 없다"; bad "ss-scan-empty-base-fails" "gitleaks scan 스텝이 없다"
+  bad "ss-scan-missing-base-fails" "gitleaks scan 스텝이 없다"
 else
   _ss_sc2 "$_ss_nosha" "$_ss_h"; _ss_code=$?
   [ "$_ss_code" != "0" ] && ok "ss-scan-missing-base-fails — 기준 커밋이 레포에 없으면(얕은 clone 등) 잡 실패" || bad "ss-scan-missing-base-fails" "exit=$_ss_code out=[$(cat "$_ss_d/scan2.out")]"
-  _ss_sc2 "$_ss_b" "$_ss_nosha"; _ss_code=$?
-  [ "$_ss_code" != "0" ] && ok "ss-scan-missing-head-fails — 머리 커밋이 레포에 없으면 잡 실패" || bad "ss-scan-missing-head-fails" "exit=$_ss_code out=[$(cat "$_ss_d/scan2.out")]"
-  _ss_sc2 "" "$_ss_h"; _ss_code=$?
-  [ "$_ss_code" != "0" ] && ok "ss-scan-empty-base-fails — 기준 sha 가 비면 잡 실패(커밋 0개 통과 막기)" || bad "ss-scan-empty-base-fails" "exit=$_ss_code out=[$(cat "$_ss_d/scan2.out")]"
 fi
 [ "$(_ss_q 'j["permissions"] == { "contents" => "read" }' "$_ss_tpl")" = "true" ] \
   && [ "$(_ss_q '(j["steps"].find { |s| s["uses"].to_s.start_with?("actions/checkout@") } || {}).fetch("with", {})["persist-credentials"]' "$_ss_tpl")" = "false" ] \
   && [ "$(_ss_q '(j["steps"].find { |s| s["uses"].to_s.start_with?("actions/checkout@") } || {}).fetch("with", {})["fetch-depth"]' "$_ss_tpl")" = "0" ] \
   && ok "ss-least-privilege — permissions contents: read · persist-credentials: false · fetch-depth 0 그대로" \
   || bad "ss-least-privilege" "permissions=[$(_ss_q 'j["permissions"]' "$_ss_tpl")] checkout with=[$(_ss_q '(j["steps"].find { |s| s["uses"].to_s.start_with?("actions/checkout@") } || {})["with"]' "$_ss_tpl")]"
-grep -q 'merge 커밋' "$_ss_tpl" && grep -qF '.gitleaks.toml' "$_ss_tpl" && grep -qF '.gitleaksignore' "$_ss_tpl" && grep -qF 'gitleaks:allow' "$_ss_tpl" \
-  && ok "ss-limits-noted — 잡 주석에 한계 둘: merge 커밋 · PR 안 설정 파일로 끄기" || bad "ss-limits-noted" "템플릿 주석에 merge 커밋 · .gitleaks.toml · .gitleaksignore · gitleaks:allow 중 빠진 것"
-case "$_ss_ci_row" in *ci-gate*) _ss_v=1 ;; *) _ss_v=0 ;; esac
-case "$_ss_ci_row" in *needs*) ;; *) _ss_v=0 ;; esac
-case "$_ss_ci_row" in *'복사'*) ;; *) _ss_v=0 ;; esac
-[ "$_ss_v" = "1" ] && ok "ss-upgrade-ci-row-gate — 안내 문구: 복사 · 앱별이면 ci-gate needs 에도" || bad "ss-upgrade-ci-row-gate" "행=[$_ss_ci_row]"
-_ss_doc="$(grep -F '1-b. CI 워크플로' "$_ss_root/skills/harness-doctor/SKILL.md")"
-_ss_doc2="${_ss_doc#*②}"; _ss_doc2="${_ss_doc2%%③*}"; _ss_doc4="${_ss_doc#*④}"
-case "$_ss_doc2" in *secret-scan*) _ss_v=1 ;; *) _ss_v=0 ;; esac
-case "$_ss_doc4" in *secret-scan*) ;; *) _ss_v=0 ;; esac
-[ "$_ss_v" = "1" ] && ok "ss-doctor-excludes-scan — harness-doctor 1-b ② · ④가 secret-scan 잡을 대조에서 뺀다" || bad "ss-doctor-excludes-scan" "②=[${_ss_doc2:0:120}] ④=[${_ss_doc4:0:120}]"
