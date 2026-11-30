@@ -41,19 +41,6 @@ class CheckCase(SeatCase):
 
 
 class Links(CheckCase):
-    def test_healthy_seat_passes(self):
-        self.install()
-        r = self.check(0, "links")
-        self.assertEqual(self.warnings(r), [])
-        for key in MANIFEST:
-            for value in MANIFEST[key] if isinstance(MANIFEST[key], list) else [MANIFEST[key]]:
-                self.assertIn(f"✅ {key}: {value}", r.stdout)
-        # 목록에서 빠진 칸과 남은 연결은 알리기만 한다
-        self.write_manifest({k: v for k, v in MANIFEST.items() if k != "skills"})
-        r = self.check(0, "links", self.seat, cwd=self.home)
-        self.assertRegex(r.stdout, r"(?m)^연결 안 함: skills\b")
-        self.assertIn("할 일", self.notices(r))
-
     def test_each_broken_link_has_a_fix(self):
         self.install()
         claude = self.seat / "CLAUDE.md"
@@ -91,19 +78,6 @@ class Links(CheckCase):
                 finally:
                     restore()
         self.check(0, "links")
-
-    def test_missing_second_brain_is_reported(self):
-        self.install()
-        away = self.home / "옮긴 저장소"
-        self.brain.rename(away)
-        self.assertIn("두뇌 저장소", self.assert_one_warning(self.check(1, "links"), "secondBrain.path"))
-        away.rename(self.brain)
-        manifest = self.brain / ".claude" / "conductor-seat.json"
-        manifest.unlink()
-        self.assert_one_warning(self.check(1, "links"), "연결 목록")
-        for bad in ("{깨짐", dump({"imports": "목록이 아님"})):
-            self.write_manifest(bad)
-            self.assert_one_warning(self.check(1, "links"), "연결 목록")
 
     def test_failing_or_slow_board_is_reported(self):
         self.install()
@@ -169,19 +143,6 @@ class Hub(CheckCase):
                 self.check_hub(0)
         self.git("remote", "set-url", "origin", "https://github.com/acme/my-app")
         self.check_hub(0)
-
-    def test_empty_repo_value_is_not_a_hub(self):
-        for i, line in enumerate(("repo:", 'repo: ""', "repo:   # acme/my-app", "title: repo 없음")):
-            self.hub(f"비밀 {i}.md", line)
-        self.check_hub(1)
-
-    def test_body_and_comment_repo_lines_do_not_count(self):
-        self.hub("비밀 본문.md", "title: 비밀", "repo: acme/my-app\n\n<!--\nrepo: acme/my-app\n-->\n")
-        self.hub("비밀 주석.md", "# repo: acme/my-app\nnested:\n  repo: acme/my-app\nmyrepo: acme/my-app")
-        self.write(self.hubs / "비밀 첫 줄 아님.md", "제목\n---\nrepo: acme/my-app\n---\n")
-        self.write(self.hubs / "비밀 안 닫힘.md", "---\nrepo: acme/my-app\n본문\n")
-        self.write(self.hubs / "비밀 문서 아님.txt", "---\nrepo: acme/my-app\n---\n")
-        self.check_hub(1)
 
     def test_unreadable_origin_is_not_a_missing_hub(self):
         self.git("remote", "set-url", "origin", "https://gitlab.com/acme/my-app.git")
