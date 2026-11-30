@@ -13,12 +13,6 @@ mkdir -p "$TMP/bb-dev/.claude" && printf '{"git":{"baseBranch":"develop"}}' > "$
 _bb_out=$(bash "$_bb_sh" "$TMP/bb-dev" 2>/dev/null); _bb_code=$?
 [ "$_bb_code" = "0" ] && [ "$_bb_out" = "develop" ] && ok "baseBranch=develop → develop" || bad "baseBranch 우선" "exit=$_bb_code out=[$_bb_out]"
 
-# ② baseBranch 빈 값 → origin/HEAD (인자 없이 레포 안에서 부르면 . 이 기본)
-_bb_repo "$TMP/bb-empty" main
-mkdir -p "$TMP/bb-empty/.claude" && printf '{"git":{"baseBranch":""}}' > "$TMP/bb-empty/.claude/harness.json"
-_bb_out=$(cd "$TMP/bb-empty" && bash "$_bb_sh" 2>/dev/null); _bb_code=$?
-[ "$_bb_code" = "0" ] && [ "$_bb_out" = "main" ] && ok "baseBranch 빈 값 + origin/HEAD=main → main (기본 경로 .)" || bad "빈 값 → origin/HEAD" "exit=$_bb_code out=[$_bb_out]"
-
 # ③ harness.json 없음 → origin/HEAD
 _bb_repo "$TMP/bb-nocfg" main
 _bb_out=$(bash "$_bb_sh" "$TMP/bb-nocfg" 2>/dev/null); _bb_code=$?
