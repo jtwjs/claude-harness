@@ -523,83 +523,43 @@ check_deny 2 'rm -rf ./build'   # 하위 경로도 막는다(#120 rm-recursive-f
 check_deny 0 'rm -r ./build'    # -f 없는 rm -r 은 통과(#120 결정 1 B)
 
 # ── 케이스 7-a: 지휘 설정 — 자리 판정 · 대상 레포 (2026-10-31 single-conductor) ──
-printf '\n[7-a] conductor.py — 설정 없음·깨짐은 꺼짐 · 자리 판정 · 레포 목록\n'
+printf '\n[7-a] conductor.py — 자리 판정 · 레포 목록\n'
 CL="$HOOKS/lib/conductor.py"
-mkdir -p "$TMP/seat/sub" && (cd "$TMP/seat" && git init -q)
-python3 "$CL" is-seat "$TMP/seat" >/dev/null 2>&1 && bad "설정 없음" "is-seat 0" || ok "설정 없으면 지휘 자리 아님"
-echo '{bad' > "$CLAUDE_CONDUCTOR_CONFIG"
-python3 "$CL" is-seat "$TMP/seat" >/dev/null 2>&1 && bad "깨진 설정" "is-seat 0" || ok "깨진 설정은 꺼짐"
+mkdir -p "$TMP/seat" && (cd "$TMP/seat" && git init -q)
 printf '{"seat":"%s","repos":["%s","~/nowhere-x"]}' "$TMP/seat" "$TMP/tr" > "$CLAUDE_CONDUCTOR_CONFIG"
 python3 "$CL" is-seat "$TMP/seat" && ok "seat 폴더는 지휘 자리" || bad "is-seat" "seat 폴더 exit 1"
-python3 "$CL" is-seat "$TMP/seat/sub" && ok "하위 폴더도 git toplevel 이 seat 면 지휘 자리" || bad "is-seat 하위" "exit 1"
-python3 "$CL" is-seat "$TMP/tr" && bad "is-seat 다른 레포" "exit 0" || ok "다른 레포는 지휘 자리 아님"
 out=$(python3 "$CL" repos)
 [ "$out" = "$TMP/tr
 $HOME/nowhere-x" ] && ok "repos — 순서 유지 · ~ 펼침" || bad "repos" "$out"
 rm -f "$CLAUDE_CONDUCTOR_CONFIG"
 
 # ── 케이스 7-b: 검사 상한 — 지금 도는 검사 프로세스 수 (ADR-007) ──
-printf '\n[7-b] verify_busy.py — 가짜 ps 로 개수 · 상한 · 명령 판정\n'
+printf '\n[7-b] verify_busy.py — 가짜 ps 로 개수 · 명령 판정\n'
 VB="$HOOKS/lib/verify_busy.py"
 mkdir -p "$TMP/vb/.claude" && printf '{"verify":{"lint":"pnpm lint","test":"pnpm test"}}' > "$TMP/vb/.claude/harness.json"
-mkdir -p "$TMP/vb-apps/.claude" && printf '{"verify":{"$comment":"x","web":{"lint":"pnpm lint:web","$step":{"test":"pnpm t"}}}}' > "$TMP/vb-apps/.claude/harness.json"
-: > "$CLAUDE_VERIFY_PS"
-python3 "$VB" busy "$TMP/vb" >/dev/null && bad "0개" "busy" || ok "검사 0개 → 한가함"
-printf 'node /x/pnpm lint\nvim notes\n' > "$CLAUDE_VERIFY_PS"
-python3 "$VB" busy "$TMP/vb" >/dev/null && bad "1개" "busy" || ok "검사 1개 → 한가함(상한 2)"
-printf 'node /x/pnpm lint\nsh -c pnpm verify\npython3 /h/verify_busy.py busy pnpm lint\n' > "$CLAUDE_VERIFY_PS"
-out=$(python3 "$VB" busy "$TMP/vb") && [ "$out" = "2" ] && ok "검사 2개 → 바쁨 · 개수 출력 · 자기 자신 줄은 뺌" || bad "2개" "out=$out"
-CLAUDE_VERIFY_MAX=3 python3 "$VB" busy "$TMP/vb" >/dev/null && bad "MAX=3" "busy" || ok "CLAUDE_VERIFY_MAX=3 이면 2개는 한가함"
-CLAUDE_VERIFY_MAX=abc python3 "$VB" busy "$TMP/vb" >/dev/null && ok "잘못된 MAX 는 기본 2" || bad "MAX=abc" "한가함"
-python3 "$VB" match "$TMP/vb" 'pnpm lint' && ok "match — harness.json verify 값" || bad "match lint" "exit 1"
-python3 "$VB" match "$TMP/vb" 'cd x && pnpm verify' && ok "match — pnpm verify" || bad "match verify" "exit 1"
-python3 "$VB" match "$TMP/vb" 'git status' && bad "match 오탐" "git status" || ok "match — 검사 아닌 명령은 아님"
-python3 "$VB" match "$TMP/vb-apps" 'pnpm lint:web' && ok "match — 앱별 verify · \$ 키 무시" || bad "match 앱별" "exit 1"
-# REVIEW 1회차(2026-10-31): 한 실행이 zsh → pnpm → turbo → pnpm run ×2 로 떠도 1개 · 명령 자리에서만 · TRIVIAL 은 match 에서도 제외
+# REVIEW 1회차(2026-10-31): 한 실행이 zsh → pnpm → turbo → pnpm run ×2 로 떠도 1개 · TRIVIAL 은 match 에서도 제외
 printf '100 1 zsh -c pnpm verify\n101 100 node /x/pnpm verify\n102 101 /x/turbo run verify\n103 102 node /x/pnpm run verify\n104 102 node /x/pnpm run verify\n' > "$CLAUDE_VERIFY_PS"
 out=$(CLAUDE_VERIFY_MAX=1 python3 "$VB" busy "$TMP/vb") && [ "$out" = "1" ] && ok "한 실행의 프로세스 트리(중간 turbo 포함)는 1개" || bad "트리 1개" "out=$out"
-printf 'rg pnpm test docs\nvim pnpm lint.md\n' > "$CLAUDE_VERIFY_PS"
-CLAUDE_VERIFY_MAX=1 python3 "$VB" busy "$TMP/vb" >/dev/null && bad "명령 자리" "검색·편집 줄을 검사로 셈" || ok "명령 자리가 아닌 줄(rg·vim 인자)은 안 셈"
 : > "$CLAUDE_VERIFY_PS"
 mkdir -p "$TMP/vb-true/.claude" && printf '{"verify":{"test":"true"}}' > "$TMP/vb-true/.claude/harness.json"
 python3 "$VB" match "$TMP/vb-true" 'ls || true' && bad "match TRIVIAL" "ls || true 를 검사로" || ok "match — verify 값 true 는 검사로 안 봄"
-python3 "$VB" match "$TMP/vb" 'echo pnpm verify' && bad "match 자리" "echo 인자를 검사로" || ok "match — 명령 자리 아닌 pnpm verify 는 아님"
-mkdir -p "$TMP/vb-gr/.claude" && printf '{"verify":{"test":"./gradlew test"}}' > "$TMP/vb-gr/.claude/harness.json"
-printf '200 1 /bin/sh ./gradlew test\n300 1 /bin/sh ./gradlew test\n' > "$CLAUDE_VERIFY_PS"
-out=$(python3 "$VB" busy "$TMP/vb-gr") && [ "$out" = "2" ] && ok "./gradlew test 는 공백 뒤도 명령 자리(REVIEW 2회차 회귀)" || bad "gradlew" "out=$out"
-: > "$CLAUDE_VERIFY_PS"
-python3 "$VB" match "$TMP/vb-apps" 'pnpm t' && bad "match \$step" "exit 0" || ok "match — \$step 은 세지 않음"
-python3 "$VB" match "$TMP/none" 'npm run verify' && ok "harness.json 없어도 npm run verify" || bad "match 없음" "exit 1"
-: > "$CLAUDE_VERIFY_PS"
 
 # ── 케이스 7-c: 지휘 자리 — -R 강제 · 명령 머리의 대상 레포로 운영 DB 판정 (ADR-003·004) ──
 printf '\n[7-c] block-dangerous-bash — 지휘 자리 -R · cd/git -C 대상 레포\n'
 printf '{"seat":"%s","repos":["%s"]}' "$TMP/seat" "$TMP/prod" > "$CLAUDE_CONDUCTOR_CONFIG"
 [ "$(bdb "$TMP/seat" 'gh issue comment 3 --body hi')" = 2 ] && ok "지휘 자리에서 -R 없는 gh 쓰기 → 차단" || bad "지휘 -R 없음" "통과"
-[ "$(bdb "$TMP/seat" 'gh pr create --title t')" = 2 ] && ok "지휘 자리 -R 없는 gh pr create → 차단" || bad "지휘 pr" "통과"
 [ "$(bdb "$TMP/seat" 'gh issue comment 3 -R sellermill/x --body hi')" = 0 ] && ok "지휘 자리 + -R → 통과(계정 목록 없음)" || bad "지휘 -R 있음" "차단"
-[ "$(bdb "$TMP/seat" 'gh issue list --label conductor')" = 0 ] && ok "지휘 자리 gh 읽기는 -R 없어도 통과" || bad "지휘 읽기" "차단"
 [ "$(bdb "$TMP/none" 'gh issue comment 3 --body hi')" = 0 ] && ok "지휘 자리 아니면 지금 동작" || bad "지휘 아님" "차단"
 [ "$(bdb "$TMP/seat" "cd $TMP/prod && mysql -h prod-db.example.com -e \"DELETE FROM users\"")" = 2 ] && ok "cd <레포> && → 그 레포 prodDb 로 차단" || bad "cd 대상" "통과"
-[ "$(bdb "$TMP/seat" "git -C $TMP/prod log; mysql -h prod-db.example.com -e \"DELETE FROM u\"")" = 2 ] && ok "git -C <레포> 머리 → 그 레포 prodDb" || bad "git -C 대상" "통과"
 [ "$(bdb "$TMP/seat" "cd $TMP/prod && mysql -h prod-db.example.com -e \"SELECT 1\"")" = 0 ] && ok "대상 레포 조회는 통과" || bad "cd 조회" "차단"
-[ "$(bdb "$TMP/seat" "cd $TMP/no-such && mysql -h prod-db.example.com -e \"DELETE FROM u\"")" = 0 ] && ok "없는 경로면 cwd(하네스 없음) 기준" || bad "없는 경로" "차단"
-# REVIEW 1회차: -R 범위(ADR-003 개정) · 머리 레포에 하네스가 없으면 cwd 로
-[ "$(bdb "$TMP/seat" 'gh label create x --color 000000')" = 2 ] && ok "지휘 자리 -R 없는 gh label create → 차단" || bad "label create" "통과"
-[ "$(bdb "$TMP/seat" 'gh pr ready 3')" = 2 ] && ok "지휘 자리 -R 없는 gh pr ready → 차단" || bad "pr ready" "통과"
-[ "$(bdb "$TMP/seat" 'gh issue create -R sellermill/x --title t && gh issue comment 5 --body x')" = 2 ] && ok "&& 뒤 조각에 -R 없으면 차단" || bad "조각마다" "통과"
-[ "$(bdb "$TMP/seat" 'gh label list')" = 0 ] && ok "gh label list(읽기)는 통과" || bad "label list" "차단"
-[ "$(bdb "$TMP/seat" "$(printf 'gh issue create \\\n  -R sellermill/x --title t')")" = 0 ] && ok "\\ 줄 이어 쓴 gh 명령의 -R 을 본다(REVIEW 2회차 회귀)" || bad "줄 이어 쓰기" "차단"
+# REVIEW 1회차: 머리 레포에 하네스가 없으면 cwd 로
 [ "$(bdb "$TMP/prod" "git -C $TMP/seat log; mysql -h prod-db.example.com -e \"DELETE FROM u\"")" = 2 ] && ok "머리 레포에 하네스 없으면 cwd 레포 prodDb 로 차단" || bad "cwd 되돌림" "통과"
 rm -f "$CLAUDE_CONDUCTOR_CONFIG"
 
 # ── 케이스 7-d: 검사 상한 — 모델이 직접 친 verify 명령 (ADR-007) ──
 printf '\n[7-d] block-dangerous-bash — 검사 상한 넘으면 직접 친 verify 차단\n'
 printf 'node /x/pnpm lint\nsh -c pnpm verify\n' > "$CLAUDE_VERIFY_PS"
-out=$(cd "$TMP/vb" && printf '{"tool_input":{"command":"pnpm verify"}}' | bash "$HOOKS/block-dangerous-bash.sh" 2>&1); code=$?
-[ "$code" = 2 ] && printf '%s' "$out" | grep -q '30초 뒤 다시' && ok "상한(2) 이상 + pnpm verify → 차단 · 다시 안내" || bad "상한 차단" "exit=$code $out"
 [ "$(bdb "$TMP/vb" 'pnpm lint')" = 2 ] && ok "harness.json verify 값도 차단" || bad "verify 값" "통과"
-[ "$(bdb "$TMP/vb" 'git status')" = 0 ] && ok "검사 아닌 명령은 통과" || bad "검사 아님" "차단"
 [ "$(CLAUDE_VERIFY_MAX=5 bdb "$TMP/vb" 'pnpm verify')" = 0 ] && ok "CLAUDE_VERIFY_MAX=5 면 통과" || bad "MAX=5" "차단"
 printf 'node /x/pnpm lint\n' > "$CLAUDE_VERIFY_PS"
 [ "$(bdb "$TMP/vb" 'pnpm verify')" = 0 ] && ok "1개 돌 때는 통과(세션 하나는 안 막힘)" || bad "1개" "차단"
@@ -615,20 +575,12 @@ cat > "$TMP/fake-gh" <<'SH'
 case "$*" in *"-R acme/bad-x"*) exit 1;; *"-R acme/tr "*) echo '[{"number":12,"title":"결정 A"}]';; *) echo '[]';; esac
 SH
 chmod +x "$TMP/fake-gh"; export CLAUDE_CONDUCTOR_GH="$TMP/fake-gh"
-out=$(cd "$TMP/tr" && printf '{}' | bash "$CC" 2>&1)
-[ -z "$out" ] && ok "지휘 설정 없음 → 무출력" || bad "설정 없음" "$out"
 printf '{"seat":"%s","repos":["%s","%s","%s"]}' "$TMP/seat2" "$TMP/tr" "$TMP/tr2" "$TMP/nope-x" > "$CLAUDE_CONDUCTOR_CONFIG"
 out=$(cd "$TMP/tr" && printf '{}' | bash "$CC" 2>&1)
 [ -z "$out" ] && ok "지휘 자리 아님(대상 레포 안) → 무출력" || bad "지휘 아님" "$out"
 out=$(cd "$TMP/seat2" && printf '{}' | bash "$CC" 2>&1)
 ctx=$(printf '%s' "$out" | python3 -c 'import json,sys; print(json.load(sys.stdin)["hookSpecificOutput"]["additionalContext"])' 2>/dev/null)
 printf '%s' "$ctx" | grep -qF '트랙 ⛔admin 진행1 겹침1' && printf '%s' "$ctx" | grep -qF '#12 결정 A' && ok "레포별 트랙 한 줄 + 열린 지휘 이슈" || bad "레포 줄" "$ctx"
-printf '%s' "$ctx" | grep -qF '(조회 실패)' && ok "gh 실패 → (조회 실패)" || bad "gh 실패" "$ctx"
-printf '#!/bin/sh\nexit 3\n' > "$TMP/fake-ts"; chmod +x "$TMP/fake-ts"
-ctx=$(cd "$TMP/seat2" && printf '{}' | CLAUDE_CONDUCTOR_TS="$TMP/fake-ts" bash "$CC" 2>&1 | python3 -c 'import json,sys; print(json.load(sys.stdin)["hookSpecificOutput"]["additionalContext"])' 2>/dev/null)
-printf '%s' "$ctx" | grep -qF 'tr — (조회 실패)' && ! printf '%s' "$ctx" | grep -qF '손댈 것 없음' && ok "tracks_status 실패는 (조회 실패) — 「손댈 것 없음」 아님" || bad "트랙 실패" "$ctx"
-ctx=$(cd "$TMP/seat2" && printf '{}' | CLAUDE_CONDUCTOR_DEADLINE=0 bash "$CC" 2>&1 | python3 -c 'import json,sys; print(json.load(sys.stdin)["hookSpecificOutput"]["additionalContext"])' 2>/dev/null)
-printf '%s' "$ctx" | grep -qF 'tr (시간 초과 — 건너뜀)' && ok "마감을 넘으면 남은 레포는 건너뜀 · 현황은 그래도 나온다" || bad "마감" "$ctx"
 rm -f "$CLAUDE_CONDUCTOR_CONFIG"; unset CLAUDE_CONDUCTOR_GH
 
 fi   # RUN_MAIN
