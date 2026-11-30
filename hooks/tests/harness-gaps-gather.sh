@@ -90,6 +90,7 @@ PY
 printf 'garbage\n' > "$CLAUDE_HARNESS_GAPS_PROJECTS/p2/s2.jsonl"
 
 G="$TOG/gather.json"
+before=$(cd "$TOG" && find . -type f -not -name gather.json -not -name gather.err -not -name assert.err | LC_ALL=C sort | xargs cksum 2>/dev/null | cksum)
 python3 "$OBS" gather --days 7 > "$G" 2>"$TOG/gather.err"; code=$?
 
 tog_py() { # $1=이름  $2=파이썬 단언(변수 d=JSON, R=레포 dict)
@@ -107,7 +108,6 @@ tog_py "gather: observations 는 전역 후보 · 창 안 행만(AC4, worktree �
   's = json.dumps(R["repoA"]["observations"], ensure_ascii=False); assert "전역창안패턴" in s and "워크트리전역패턴" in s and "전역창밖패턴" not in s and "고유패턴" not in s and "닫힌패턴" not in s, s'
 
 # gather 는 아무 파일도 쓰지 않는다
-before=$(cd "$TOG" && find . -type f -not -name gather.json -not -name gather.err -not -name assert.err | LC_ALL=C sort | xargs cksum 2>/dev/null | cksum)
 python3 "$OBS" gather --days 7 >/dev/null 2>&1
 after=$(cd "$TOG" && find . -type f -not -name gather.json -not -name gather.err -not -name assert.err | LC_ALL=C sort | xargs cksum 2>/dev/null | cksum)
 [ "$before" = "$after" ] && ok "gather: 픽스처 폴더에 아무 파일도 쓰지 않음" || bad "gather 쓰기" "파일이 바뀜"
