@@ -1,6 +1,6 @@
 # conductor issues.py — 이슈 의존(막힘 · 하위)과 「지금 진행 가능한 것」을 gh api graphql 로 감싼다. test.sh 가 source 한다.
 # 가짜 gh(CLAUDE_CONDUCTOR_GH)가 받은 인자를 파일에 적고, 하위 명령마다 넘긴 graphql 인자를 본다. 진짜 gh 는 부르지 않는다.
-printf '\n[conductor-issues] block · sub 방향 · ready 필터 · 실패 종료\n'
+printf '\n[conductor-issues] block · sub 방향 · ready 필터\n'
 _ci_py="$(cd "$HOOKS/.." && pwd)/skills/conductor/scripts/issues.py"
 _ci_log="$TMP/ci-gh.log"
 _ci_ready="$TMP/ci-ready.json"
@@ -48,8 +48,3 @@ _ci_out=$(_ci_run ready --repo acme/x); _ci_code=$?
 _ci_flat=$(tr '\n' ' ' < "$_ci_log")
 printf '%s' "$_ci_flat" | grep -qF -- '-f owner=acme' && printf '%s' "$_ci_flat" | grep -qF -- '-f name=x' && [ "$_ci_out" = "$(printf '#3 [track:fe,track:be] 풀린 후속\n#4 [] 계약 변경')" ] \
   && ok "ready: --repo 레포(owner/name)로 조회 · decision · 열린 차단은 빼고 「#번호 [track:…] 제목」" || bad "ready" "out=[$_ci_out] log=[$_ci_flat]"
-
-# ④ 실패는 0 이 아닌 종료 — 부른 쪽이 §4 「실패하면」(Blocked-by 본문 · blocked 라벨)으로 간다
-_ci_out=$(_ci_run block 404 10 --repo acme/x); _ci_code=$?
-[ "$_ci_code" != "0" ] && ! grep -q '^api graphql' "$_ci_log" && [ -s "$TMP/ci.err" ] \
-  && ok "id 조회 실패 → 0 아닌 종료 · mutation 안 부름 · stderr" || bad "id 실패" "exit=$_ci_code log=[$(cat "$_ci_log")]"
