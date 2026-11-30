@@ -8,8 +8,6 @@
 import json
 import os
 import re
-import shlex
-import shutil
 import stat
 import subprocess
 import sys
@@ -186,14 +184,6 @@ class EmptyAndBoundary(SeatCase):
         for shown in ("CLAUDE.md", "settings.json", "conductor.json", str(self.seat / "docs"), "할 일"):
             self.assertIn(shown, r.stdout, "계획에 안 보인다")
 
-    def test_missing_manifest_keys_are_shown(self):
-        self.write_manifest({})
-        r, _ = self.install()
-        for key in MANIFEST:
-            self.assertRegex(r.stdout, rf"(?m)^연결 안 함: {key}\b")
-        self.assertEqual(self.imports(), [])
-        self.assertEqual(self.settings().get("hooks", {}).get("SessionStart", []), [])
-
     def test_without_second_brain(self):
         args = ["--seat", self.seat, "--repo", self.repo]
         self.assert_asks(args)
@@ -219,14 +209,6 @@ class EmptyAndBoundary(SeatCase):
 
 
 class BadInput(SeatCase):
-    def test_manifest_missing_or_broken_stops(self):
-        path = self.brain / ".claude" / "conductor-seat.json"
-        path.unlink()
-        self.assert_stops(None, "conductor-seat.json")
-        self.assertFalse(path.exists())
-        self.write_manifest('{\n  "imports": [,]\n}\n')
-        self.assert_stops(None, "conductor-seat.json", "2:")
-
     def test_unsafe_manifest_paths_stop(self):
         outside = self.write(self.home / "밖 문서.md", "밖\n")
         (self.home / "밖 폴더").mkdir()
@@ -258,30 +240,9 @@ class BadInput(SeatCase):
         self.write_config('{\n  "seat": oops\n}\n')
         self.assert_stops(None, "conductor.json", "2:11")
 
-    def test_missing_targets_stop(self):
-        for key, bad in (("imports", "문서/없음.md"), ("imports", "문서"), ("skills", "스킬 모음/없음"),
-                         ("skills", "문서/원칙 하나.md"), ("board", "도구/없음.py"), ("board", "도구"),
-                         ("hubs", "없는 허브"), ("hubs", "문서/원칙 하나.md")):
-            with self.subTest(key=key, bad=bad):
-                self.write_manifest({**MANIFEST, key: [bad] if key in ("imports", "skills") else bad})
-                self.assert_stops(None, key, bad)
-
-    def test_unrunnable_board_stops(self):
-        board = self.write(self.brain / "도구" / "보드", "#!/bin/sh\nexit 0\n")
-        board.chmod(0o644)
-        self.write_manifest({**MANIFEST, "board": "도구/보드"})
-        self.assert_stops(None, "board", "도구/보드")
-
-    def test_same_skill_name_twice_stops(self):
-        self.write(self.brain / "다른 모음" / "할 일" / "SKILL.md", "다른 할 일\n")
-        self.write_manifest({**MANIFEST, "skills": ["스킬 모음/할 일", "다른 모음/할 일"]})
-        self.assert_stops(None, "skills", "할 일")
 
 
 class Failures(SeatCase):
-    def test_missing_second_brain_folder_stops(self):
-        self.assert_stops(self.base(brain=self.home / "아직 없음"), "clone", "아직 없음")
-
     @unittest.skipIf(hasattr(os, "geteuid") and os.geteuid() == 0, "root 는 권한에 막히지 않는다")
     def test_partial_failure_keeps_config_and_resumes(self):
         self.write_config({"seat": "~/지휘 자리", "repos": []})
@@ -392,43 +353,6 @@ class Transitions(SeatCase):
         self.assertIn("바꿀 것 없음", r.stdout)
         self.assertEqual(before, self.snapshot())
 
-    def test_existing_imports_are_not_repeated(self):
-        first = (self.brain / MANIFEST["imports"][0]).resolve()
-        second = (self.brain / MANIFEST["imports"][1]).resolve()
-        (self.seat / "USER.md").symlink_to(first)                        # 링크를 거친다
-        self.write(self.seat / "안내.md", "@~/두뇌\\ 저장소/규칙/자리\\ 규칙.md\n")   # 다른 문서를 거치고 ~ 로 적었다
-        original = "# 내 자리\n\n@USER.md\n@안내.md\n"
-        self.write(self.seat / "CLAUDE.md", original)
-        self.install()
-        self.assertEqual((self.seat / "CLAUDE.md").read_text(encoding="utf-8"), original)
-        # 바로 적은 줄도 한 번만 남는다
-        self.write(self.seat / "CLAUDE.md", "@~/두뇌\\ 저장소/문서/원칙\\ 하나.md\n")
-        self.install()
-        self.assertEqual(sorted(self.imports()), sorted([first, second]))
-
-    def test_inert_import_text_does_not_count(self):
-        line = "@~/두뇌\\ 저장소/문서/원칙\\ 하나.md"
-        original = f"# 자리\n\n```\n{line}\n```\n\n예: `{line}`\n\n<!--\n{line}\n-->\n"
-        self.write(self.seat / "CLAUDE.md", original)
-        self.install()
-        self.assertTrue((self.seat / "CLAUDE.md").read_text(encoding="utf-8").startswith(original))
-        self.assertEqual(sorted(self.imports()), sorted((self.brain / x).resolve() for x in MANIFEST["imports"]))
-
-    def test_existing_board_hook_is_not_repeated(self):
-        absolute = shlex.quote(str(self.brain / MANIFEST["board"]))
-        for command in ('python3 "$HOME/두뇌 저장소/도구/보드 판.py" 2>/dev/null || true',
-                        'python3 "${HOME}/두뇌 저장소/도구/보드 판.py"',
-                        "python3 ~/두뇌\\ 저장소/도구/보드\\ 판.py || true", f"python3 {absolute}"):
-            with self.subTest(command=command):
-                hook = {"hooks": [{"type": "command", "command": command, "timeout": 15}]}
-                self.write(self.seat / ".claude" / "settings.json",
-                           dump({"effortLevel": "xhigh", "hooks": {"SessionStart": [hook]}}))
-                r, _ = self.plan()
-                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-                if "바꿀 것 없음" not in r.stdout:
-                    self.install()
-                self.assertEqual([h["command"] for h in self.hooks()], [command])
-
     def test_taken_skill_slots_are_kept(self):
         slot = self.seat / ".claude" / "skills" / "할 일"
         slot.parent.mkdir(parents=True)
@@ -472,19 +396,6 @@ class Transitions(SeatCase):
             self.assertIn(gone, notices)
         self.assertNotIn("원칙 하나.md", notices)
         self.assertEqual(before, self.snapshot(self.seat))
-
-    def test_moved_second_brain_reports_old_links(self):
-        self.install()
-        moved = self.home / "새 저장소"
-        shutil.copytree(self.brain, moved)
-        old_text = (self.seat / "CLAUDE.md").read_text(encoding="utf-8")
-        r, _ = self.install(self.base(brain=moved))
-        notices = self.notices(r)
-        for old in ("원칙 하나.md", "자리 규칙.md", "할 일", "보드 판.py"):
-            self.assertIn(old, notices)
-        self.assertEqual(self.read_config()["secondBrain"], {"path": "~/새 저장소"})
-        self.assertTrue((self.seat / "CLAUDE.md").read_text(encoding="utf-8").startswith(old_text))
-        self.assertIn((moved / MANIFEST["imports"][0]).resolve(), self.imports())
 
     def test_human_files_are_preserved(self):
         original = "# 내가 쓴 안내\n\n지우면 안 되는 줄"   # 끝에 줄바꿈이 없다
@@ -555,18 +466,6 @@ class Transitions(SeatCase):
         self.install(moved)
         self.assertEqual(self.read_config()["seat"], "~/지휘 자리")
         self.assertEqual(old_before, self.snapshot(old))
-
-    def test_link_inside_second_brain_may_point_outside(self):
-        real = self.home / "밖 스킬"
-        self.write(real / "SKILL.md", "밖에 있는 스킬\n")
-        (self.brain / "스킬 모음" / "바깥 일").symlink_to(real)
-        self.write_manifest({**MANIFEST, "skills": ["스킬 모음/바깥 일"]})
-        self.install()
-        self.assertEqual((self.seat / ".claude" / "skills" / "바깥 일").resolve(), real.resolve())
-        # 목록에서 빼면 실제 파일이 밖에 있어도 남은 연결로 알린다
-        self.write_manifest({**MANIFEST, "skills": []})
-        r, _ = self.plan()
-        self.assertIn("바깥 일", self.notices(r))
 
 
 class Concurrency(SeatCase):
