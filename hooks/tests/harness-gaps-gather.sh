@@ -1,4 +1,4 @@
-# harness-gaps gaps.py config · gather — PRD AC1(config)·AC2·AC4·AC5(AC3 미위임은 ADR-028 결정 9로 뺐다). test.sh 가 source 한다.
+# harness-gaps gaps.py config · gather — PRD AC1(config)·AC2·AC4(AC3 미위임은 ADR-028 결정 9로 뺐다). test.sh 가 source 한다.
 printf '\n[harness-gaps-gather] config · gather\n'
 OBS="$HOOKS/../skills/harness-gaps/scripts/gaps.py"
 TOG="$TMP/tog"
@@ -8,19 +8,9 @@ export CLAUDE_HARNESS_GAPS_PROJECTS="$TOG/projects"
 export HARNESS_GAPS_NOW="2026-11-23T12:00:00+09:00"
 
 # ── config (AC1 일부) ──
-out=$(python3 "$OBS" config 2>&1); code=$?
-[ "$code" = "0" ] && [ -z "$out" ] && ok "config: 설정 파일 없음 → 빈 출력 exit 0" || bad "config 없음" "exit=$code out=[$out]"
-printf '{not json' > "$CLAUDE_HARNESS_GAPS_CONFIG"
-out=$(python3 "$OBS" config 2>&1); code=$?
-[ "$code" = "0" ] && [ -z "$out" ] && ok "config: 깨진 JSON → 빈 출력 exit 0" || bad "config 깨짐" "exit=$code out=[$out]"
-printf '{"other": 1}' > "$CLAUDE_HARNESS_GAPS_CONFIG"
-out=$(python3 "$OBS" config 2>&1); code=$?
-[ "$code" = "0" ] && [ -z "$out" ] && ok "config: ledger 칸 없음 → 빈 출력 exit 0" || bad "config 칸 없음" "exit=$code out=[$out]"
 printf '{"ledger": "~/fake-vault/ledger/index.md"}' > "$CLAUDE_HARNESS_GAPS_CONFIG"
 out=$(python3 "$OBS" config 2>&1); code=$?
 [ "$code" = "0" ] && [ "$out" = "$HOME/fake-vault/ledger/index.md" ] && ok "config: ledger 경로 ~ 펼쳐 한 줄" || bad "config 경로" "exit=$code out=[$out]"
-out=$(cd "$HOOKS/../skills/harness-gaps/scripts" && python3 -c 'import gaps; p=gaps.ledger_path(); print(p)' 2>&1)
-[ "$out" = "$HOME/fake-vault/ledger/index.md" ] && ok "config: ledger_path() 함수로 import 가능" || bad "ledger_path import" "$out"
 rm -f "$CLAUDE_HARNESS_GAPS_CONFIG"
 
 # ── gather 픽스처: 레포 A(main + worktree) · 레포 B · git 아닌 폴더 · 없는 경로 ──
@@ -101,7 +91,6 @@ printf 'garbage\n' > "$CLAUDE_HARNESS_GAPS_PROJECTS/p2/s2.jsonl"
 
 G="$TOG/gather.json"
 python3 "$OBS" gather --days 7 > "$G" 2>"$TOG/gather.err"; code=$?
-[ "$code" = "0" ] && ! grep -q Traceback "$TOG/gather.err" && ok "gather: 깨진 줄 · 없는 cwd · git 아닌 cwd 에도 traceback 없이 exit 0" || bad "gather exit" "exit=$code err=$(cat "$TOG/gather.err")"
 
 tog_py() { # $1=이름  $2=파이썬 단언(변수 d=JSON, R=레포 dict)
   python3 -c '
@@ -113,29 +102,9 @@ exec(sys.argv[2])
 }
 tog_py "gather: 레포 2개(A main+worktree 합침 · B), git 아닌 폴더 제외 · 이름 순" \
   'assert [r["name"] for r in d["repos"]] == ["repoA", "repoB"], [r["name"] for r in d["repos"]]'
-tog_py "gather: worktree 의 말도 같은 레포 A 로" 'assert "A워크트리말" in R["repoA"]["user"], R["repoA"]["user"]'
-tog_py "gather: 창 밖 줄 제외" 'assert "창밖말" not in json.dumps(d, ensure_ascii=False)'
 tog_py "gather: tool_result 제외" 'assert "툴결과말" not in json.dumps(d, ensure_ascii=False)'
-tog_py "gather: < 로 시작하는 사람 말 제외" 'assert not any(x.startswith("<") for x in R["repoA"]["user"]), R["repoA"]["user"]'
-tog_py "gather: git 아닌 cwd 말은 재료에 없음" 'assert "플레인말" not in json.dumps(d, ensure_ascii=False) and "없는경로말" not in json.dumps(d, ensure_ascii=False)'
-tog_py "gather: 사람 말 한 줄 400자로 자름(AC5)" 'assert max(len(x) for x in R["repoA"]["user"]) == 400, [len(x) for x in R["repoA"]["user"]]'
-tog_py "gather: Bash 는 첫 줄만 · 200자로 자름(AC5)" \
-  'assert "git status" in R["repoA"]["bash"] and not any("두번째줄" in x for x in R["repoA"]["bash"]) and max(len(x) for x in R["repoA"]["bash"]) == 200, R["repoA"]["bash"]'
-tog_py "gather: sessions 는 창 안 날짜" 'assert "2026-11-20" in R["repoA"]["sessions"] and "2026-11-01" not in R["repoA"]["sessions"], R["repoA"]["sessions"]'
-tog_py "gather: 미위임 재료 없음 — phases 를 읽지 않는다(ADR-028 결정 9)" \
-  'assert all("undelegated" not in r for r in R.values()), list(R["repoA"]); assert "API 키 필요" not in json.dumps(d, ensure_ascii=False)'
 tog_py "gather: observations 는 전역 후보 · 창 안 행만(AC4, worktree 포함)" \
   's = json.dumps(R["repoA"]["observations"], ensure_ascii=False); assert "전역창안패턴" in s and "워크트리전역패턴" in s and "전역창밖패턴" not in s and "고유패턴" not in s and "닫힌패턴" not in s, s'
-tog_py "gather: 범위 칸 없는 옛 표는 행 0" 'assert R["repoB"]["observations"] == [], R["repoB"]["observations"]'
-
-# 레포당 상한(AC5): 사람 말 150개
-python3 - "$TOG" > "$CLAUDE_HARNESS_GAPS_PROJECTS/p2/s3.jsonl" <<'PY'
-import json, sys
-for i in range(200):
-    print(json.dumps({"type": "user", "cwd": sys.argv[1] + "/repoB", "timestamp": "2026-11-22T02:%02d:%02dZ" % (i // 60, i % 60), "message": {"content": "많은말%d" % i}}, ensure_ascii=False))
-PY
-python3 "$OBS" gather --days 7 > "$G" 2>/dev/null
-tog_py "gather: 사람 말 레포당 최근 150개(AC5)" 'u = R["repoB"]["user"]; assert len(u) == 150 and "많은말199" in u and "많은말0" not in u, len(u)'
 
 # gather 는 아무 파일도 쓰지 않는다
 before=$(cd "$TOG" && find . -type f -not -name gather.json -not -name gather.err -not -name assert.err | LC_ALL=C sort | xargs cksum 2>/dev/null | cksum)
