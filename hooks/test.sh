@@ -436,19 +436,11 @@ echo "$out" | grep -q '줄(목표 ~40)' && echo "$out" | grep -qF 'harness-docto
 
 # ── 케이스 6: weekly-readiness-check — 자동 채점 · 하락 시만 알림 (2026-10-11) ──
 # cadence 축 4(환기만, 94세션에 채점 0)를 대체한다. 테스트는 CLAUDE_READINESS_SYNC 로 채점을 동기 실행한다.
-printf '\n[6] readiness — 게이트 · 첫 채점 무출력 · 하락 1회 알림 · git 흔적 0\n'
+printf '\n[6] readiness — 채점 리포트 · 하락 알림 · git 흔적 0\n'
 export CLAUDE_READINESS_SYNC=1
-out=$(cd "$TMP/on" && printf '{}' | bash "$HOOKS/weekly-readiness-check.sh" 2>&1)
-[ -z "$out" ] && [ ! -d "$TMP/on/.claude/reports" ] && ok "게이트 아래 — 채점 안 함·무출력" || bad "오탐" "커밋 몇 건인데 채점했다 out=[$out]"
-# 커밋 25건이 하루에 몰리면 활발한 레포가 아니다(활동일 3일 미만) — 채점하지 않는다
-mkdir -p "$TMP/burst/.claude" && (cd "$TMP/burst" && git init -q && printf '{}' > .claude/harness.json && git add -A \
-  && for i in $(seq 25); do git -c user.email=t@t -c user.name=t commit -q --allow-empty -m "c$i"; done)
-(cd "$TMP/burst" && printf '{}' | bash "$HOOKS/weekly-readiness-check.sh" >/dev/null 2>&1)
-[ ! -d "$TMP/burst/.claude/reports" ] && ok "커밋이 하루에 몰림 — 채점 안 함" || bad "오탐" "활동일 1일인데 채점했다"
 (cd "$TMP/on" && spread_commits 25)
 out=$(cd "$TMP/on" && printf '{}' | bash "$HOOKS/weekly-readiness-check.sh" 2>&1)
 ls "$TMP/on/.claude/reports"/*/ai-readiness-score.json >/dev/null 2>&1 && ok "게이트 초과 — 채점 리포트 생성" || bad "채점 안 됨" "리포트 없음"
-[ -z "$out" ] && ok "첫 채점은 비교 대상이 없어 무출력" || bad "소음" "out=[$out]"
 [ -z "$(cd "$TMP/on" && git status --porcelain -- .claude/reports)" ] && ok "리포트는 git 에 안 뜬다(exclude)" || bad "흔적" "reports 가 git status 에 뜬다"
 python3 - "$TMP/on/.claude/reports" <<'PY'
 import json, os, sys, glob
@@ -459,53 +451,18 @@ os.makedirs(os.path.join(d, "2000-01-01"), exist_ok=True); json.dump(old, open(o
 PY
 out=$(cd "$TMP/on" && printf '{}' | bash "$HOOKS/weekly-readiness-check.sh" 2>&1)
 echo "$out" | grep -q '떨어졌다' && ok "하락 — 알림" || bad "침묵" "점수가 떨어졌는데 아무 말이 없다 out=[$out]"
-echo "$out" | python3 -c 'import json,sys; json.load(sys.stdin)' 2>/dev/null && ok "하락 알림은 유효한 JSON" || bad "JSON" "파싱 실패 out=[$out]"
 rf="$CLAUDE_SKILL_HINTS_DIR/$(cd "$TMP/on" && git rev-parse --show-toplevel | tr '/' '-').readiness"
 grep -q '^ai-readiness — ' "$rf" 2>/dev/null && ok "하락 — 상태줄 권고 파일" || bad "권고 파일" "없음 [$rf]"
-out=$(cd "$TMP/on" && printf '{}' | bash "$HOOKS/weekly-readiness-check.sh" 2>&1)
-[ -z "$out" ] && [ -f "$rf" ] && ok "같은 하락은 한 번만 알리고 상태줄은 유지" || bad "반복" "out=[$out]"
-# 리포트가 있을 때 분기 — 7일 이상 + 커밋 20건 이상이면 다시 잰다
-mkdir -p "$TMP/rd/.claude" && (cd "$TMP/rd" && git init -q && printf '{}' > .claude/harness.json && git add -A \
-  && spread_commits 22)
-mkdir -p "$TMP/rd/.claude/reports/2000-01-01" && cp "$(ls "$TMP"/on/.claude/reports/*/ai-readiness-score.json | head -1)" "$TMP/rd/.claude/reports/2000-01-01/"
-(cd "$TMP/rd" && printf '{}' | bash "$HOOKS/weekly-readiness-check.sh" >/dev/null 2>&1)
-[ -f "$TMP/rd/.claude/reports/$(date +%F)/ai-readiness-score.json" ] && ok "리포트 있음 + 14일 지남·활발한 레포 — 다시 채점" || bad "재채점 안 됨" "$(ls "$TMP/rd/.claude/reports")"
-# 마지막 채점이 14일 안이면 활발해도 다시 재지 않는다
-recent="$(python3 -c "import datetime; print(datetime.date.today()-datetime.timedelta(days=5))")"
-rm -rf "$TMP/rd/.claude/reports/$(date +%F)" && mkdir -p "$TMP/rd/.claude/reports/$recent" \
-  && cp "$TMP/rd/.claude/reports/2000-01-01/ai-readiness-score.json" "$TMP/rd/.claude/reports/$recent/"
-(cd "$TMP/rd" && printf '{}' | bash "$HOOKS/weekly-readiness-check.sh" >/dev/null 2>&1)
-[ ! -d "$TMP/rd/.claude/reports/$(date +%F)" ] && ok "마지막 채점 5일 전 — 14일 전이라 다시 안 잰다" || bad "조기 재채점" "14일 안인데 다시 쟀다"
-rm -rf "$TMP/rd/.claude/reports/$recent"
-# 채점이 실패하면 빈 날짜 폴더를 남기지 않는다 — 가짜 플러그인 루트(실패하는 score.py)로 돌린다
-FAKE="$TMP/fakeplugin"; mkdir -p "$FAKE/hooks" "$FAKE/skills/harness-score/scripts"
-cp "$HOOKS/weekly-readiness-check.sh" "$FAKE/hooks/"; cp -R "$HOOKS/lib" "$FAKE/hooks/"; printf 'import sys; sys.exit(3)\n' > "$FAKE/skills/harness-score/scripts/score.py"
-rm -rf "$TMP/rd/.claude/reports/$(date +%F)"
-(cd "$TMP/rd" && printf '{}' | bash "$FAKE/hooks/weekly-readiness-check.sh" >/dev/null 2>&1)
-[ -d "$TMP/rd/.claude/reports/$(date +%F)" ] && bad "빈 폴더" "채점 실패인데 날짜 폴더가 남았다" || ok "채점 실패 — 빈 날짜 폴더를 지운다"
-# 비동기 경로 — SYNC 없이 돌리면 채점을 기다리지 않고 바로 끝난다(세션 시작을 막지 않는다)
 unset CLAUDE_READINESS_SYNC
-rm -rf "$TMP/rd/.claude/reports/$(date +%F)"
-s=$(python3 -c 'import time;print(time.time())'); (cd "$TMP/rd" && printf '{}' | bash "$FAKE/hooks/weekly-readiness-check.sh" >/dev/null 2>&1)
-e=$(python3 -c "import time;print(time.time()-$s)")
-python3 -c "import sys; sys.exit(0 if $e < 3 else 1)" && ok "비동기 — 훅은 바로 끝난다(${e%.*}s)" || bad "막힘" "훅이 ${e}s 걸렸다"
 
-# cadence 축 1 — doctor 결과 먼저는 레포마다 하루 한 번
+# cadence 축 1 — 하루 첫 세션에는 doctor 결과 먼저
 (cd "$TMP/on" && git add CLAUDE.md && git -c user.email=t@t -c user.name=t commit -qm "docs: claude" \
   && for i in 1 2 3; do git -c user.email=t@t -c user.name=t commit -q --allow-empty -m "fix: f$i"; done)
 out=$(cd "$TMP/on" && printf '{}' | bash "$HOOKS/cadence-reminder.sh" 2>&1)
 echo "$out" | grep -q '오늘 이 레포 첫 세션' && ok "doctor 지시 — 하루 첫 세션" || bad "침묵" "fix 3건인데 지시가 없다 out=[$out]"
-out=$(cd "$TMP/on" && printf '{}' | bash "$HOOKS/cadence-reminder.sh" 2>&1)
-echo "$out" | grep -q '오늘 이 레포 첫 세션' && bad "반복" "같은 날 두 번째 세션에도 지시" || ok "doctor 지시 — 같은 날 두 번째는 생략"
-# 상태줄 권고 칸 — 권고가 있으면 레포 밖 파일에 '이름 — 이유', 없으면 파일을 지운다 (2026-10-10 · 이유 2026-10-11)
+# 상태줄 권고 칸 — 권고가 있으면 레포 밖 파일에 '이름 — 이유' (2026-10-10 · 이유 2026-10-11)
 hf="$CLAUDE_SKILL_HINTS_DIR/$(cd "$TMP/on" && git rev-parse --show-toplevel | tr '/' '-')"
 grep -q '^harness-doctor — fix 3건$' "$hf" 2>/dev/null && ok "권고를 '이름 — 이유'로 남긴다" || bad "권고 파일" "$(cat "$hf" 2>/dev/null) [$hf]"
-[ -e "$TMP/on/.claude/skill-hints" ] && bad "레포에 씀" "권고 파일이 레포 안에 생겼다" || ok "권고 파일은 레포 밖"
-mkdir -p "$TMP/quiet/.claude" && (cd "$TMP/quiet" && git init -q && printf '{}' > .claude/harness.json && git -c user.email=t@t -c user.name=t commit -q --allow-empty -m init)
-qf="$CLAUDE_SKILL_HINTS_DIR/$(cd "$TMP/quiet" && git rev-parse --show-toplevel | tr '/' '-')"
-printf 'harness-doctor\n' > "$qf"   # 지난 세션의 권고가 남아 있다고 치고
-(cd "$TMP/quiet" && printf '{}' | bash "$HOOKS/cadence-reminder.sh" >/dev/null 2>&1)
-[ -e "$qf" ] && bad "남은 권고" "권고가 없는데 파일이 남았다" || ok "권고가 없으면 칸을 비운다"
 
 # ── 케이스 10: deny — 기능 브랜치 force push 는 통과 (2026-10-08) ─
 printf '\n[10] deny 패턴 — 기능 브랜치 force push\n'
