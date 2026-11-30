@@ -39,7 +39,7 @@ git -C <레포> worktree add ../<레포>-<트랙>-<주제> -b feature/<트랙>-<
 cd <레포 상위>/<레포>-<트랙>-<주제> && claude --bg --permission-mode auto --effort <역할 값> -n <세션 이름> "<채운 track-brief 본문>"
 ```
 
-- `--effort`는 늘 넘긴다(ADR-019 C2 · C6). 플래그 없이 띄우면 낮은 effort로 돈다. 레포 설정 `effortLevel`은 폴더 전체에 걸려 역할마다 다르게 줄 수 없다. 값은 ADR-019 E1(역할별) · C7a(세션 하나 모드)에서 읽고 여기 옮겨 적지 않는다
+- `--effort`는 늘 넘긴다(ADR-019 C2 · C6). 플래그 없이 띄우면 낮은 effort로 돈다. 레포 설정 `effortLevel`은 폴더 전체에 걸려 역할마다 다르게 줄 수 없다. 값은 ADR-019 E1(역할별)에서 읽고 여기 옮겨 적지 않는다. 세션 하나 모드는 구현 역할 값을 쓴다
 - **나눔 모드**(검증 · 구현 두 세션, `sdd` 「세션 모드 — 나눔 / 하나」)면 worktree 하나 · 브랜치 하나에 세션을 둘 연다(ADR-019 E12). 각자 worktree를 만들지 않는다. 같은 브랜치는 두 worktree에 걸 수 없다. 차례는 세션 간 메시지로 넘긴다(`sdd` 「② IMPLEMENT」)
 
   ```bash

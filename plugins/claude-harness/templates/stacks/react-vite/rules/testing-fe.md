@@ -15,8 +15,8 @@ paths: ["src/**/*.test.ts", "src/**/*.test.tsx", "src/**/*.stories.tsx", "e2e/**
 
 ## 통합 (Vitest + Testing Library + MSW)
 
-- 렌더는 `shared/test/render.tsx` 하나로(테스트용 QueryClient · MemoryRouter를 감싼다). 테스트마다 프로바이더를 새로 조립하지 않는다
-- HTTP는 MSW로 고정한다. 핸들러는 엔티티마다 `entities/<도메인>/api/<도메인>.msw.ts` 하나 — 개발 목 · 테스트 · 스토리가 같은 것을 쓴다. 핸들러 자체는 테스트하지 않는다
+- 렌더는 `shared/test/render.tsx` 하나로. 앱이 쓰는 프로바이더(예: QueryClient · MemoryRouter)를 여기서 감싼다. 테스트마다 프로바이더를 새로 조립하지 않는다
+- HTTP는 MSW로 고정한다. 핸들러는 엔티티마다 `entities/<도메인>/api/<도메인>.msw.ts` 하나 — 테스트 · 스토리가 같은 것을 쓴다. 핸들러 자체는 테스트하지 않는다
 - 쿼리는 `getByRole` → `getByLabelText` 순. 입력은 `userEvent`. 클래스명 · 구현 세부를 단언하지 않는다
 
 ## 엣지 5축을 사용자 장면으로
@@ -38,9 +38,7 @@ paths: ["src/**/*.test.ts", "src/**/*.test.tsx", "src/**/*.stories.tsx", "e2e/**
 
 ## E2E (Playwright)
 
-- `e2e/specs/`(실행되는 스펙만) · `e2e/fixtures/`(`test.extend` 진입점) · `e2e/pom/`(Page Object — 셀렉터는 여기 한 곳) · `e2e/setup/`(인증 · `storageState`)
-- 셀렉터는 역할 · 레이블 먼저. `data-testid`는 그것으로 안 될 때만
-- verify에 넣지 않는다. CI 별도 잡
+- `e2e.md`가 있으면 그 규칙을 따른다
 
 ## 이 레포 현황 (기존 레포만 — `harness-init`이 채운다)
 
@@ -50,7 +48,7 @@ paths: ["src/**/*.test.ts", "src/**/*.test.tsx", "src/**/*.stories.tsx", "e2e/**
 |---|---|---|
 | 렌더 헬퍼 | <예: 없음 — 테스트마다 QueryClientProvider 조립> | <지금 방식을 따른다 / 헬퍼로> |
 | HTTP 고정 | <예: MSW 없음 — `vi.fn` fetch 목> | <지금 방식을 따른다 / MSW로> |
-| E2E 폴더 | <예: `e2e/*.spec.ts` 1개, pom · fixtures 없음> | <지금 방식을 따른다 / 위 구조로> |
+| E2E 폴더 | <예: `e2e/*.spec.ts` 1개, pom · fixtures 없음> | <지금 방식을 따른다 / `e2e.md` 구조로> |
 
 - 「새 코드는」이 「지금 방식」인 줄은 kit 인프라를 들이지 않는다. 들이는 것은 따로 합의한 작업에서만
 - 레포가 위 표 그대로면(kit으로 시작한 레포) 이 절을 지운다
