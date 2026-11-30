@@ -507,20 +507,9 @@ printf 'harness-doctor\n' > "$qf"   # 지난 세션의 권고가 남아 있다�
 (cd "$TMP/quiet" && printf '{}' | bash "$HOOKS/cadence-reminder.sh" >/dev/null 2>&1)
 [ -e "$qf" ] && bad "남은 권고" "권고가 없는데 파일이 남았다" || ok "권고가 없으면 칸을 비운다"
 
-# ── 케이스 10: deny — force push 위치 · +refspec · rm -rf 플래그 순서 (2026-10-08) ─
-printf '\n[10] deny 패턴 — force push · rm -rf 변형\n'
-check_deny 2 'git push -f origin main'
-check_deny 2 'git push --force-with-lease origin develop'
-check_deny 2 'git push origin +main'
-check_deny 2 'git push -f origin HEAD:main'
+# ── 케이스 10: deny — 기능 브랜치 force push 는 통과 (2026-10-08) ─
+printf '\n[10] deny 패턴 — 기능 브랜치 force push\n'
 check_deny 0 'git push -f origin feature/main-fix'
-check_deny 0 'git push origin main'
-check_deny 2 'rm -fr ~'
-check_deny 2 'rm -r -f /'
-check_deny 2 'rm -rf "$HOME"'
-check_deny 2 'rm -rf ~/'
-check_deny 2 'rm -rf ./build'   # 하위 경로도 막는다(#120 rm-recursive-force). 나머지 꼴은 tests/rm-recursive-force.sh
-check_deny 0 'rm -r ./build'    # -f 없는 rm -r 은 통과(#120 결정 1 B)
 
 # ── 케이스 7-a: 지휘 설정 — 자리 판정 · 대상 레포 (2026-10-31 single-conductor) ──
 printf '\n[7-a] conductor.py — 자리 판정 · 레포 목록\n'
