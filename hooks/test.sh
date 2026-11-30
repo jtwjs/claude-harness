@@ -346,7 +346,7 @@ check_tdd "src/test/kotlin/app/order/PayServiceTest.kt" pass   # 테스트 파�
 # 임계 검사는 조용히 안 터져도 아무도 모른다(§15-4 "무출력 실패").
 printf '\n[5] cadence 축 3 — CLAUDE.md 비대 임계\n'
 python3 -c "print('x\n'*100, end='')" > "$TMP/on/CLAUDE.md"
-# 축 3 도 하루 첫 세션 기록(doctor-date)을 쓴다 — 아래 축 1 하루 한 번 케이스와 기록이 섞이지 않게 폴더를 나눈다
+# 축 3 도 하루 첫 세션 기록(doctor-date)을 쓴다 — 아래 축 1 하루 첫 세션 케이스와 기록이 섞이지 않게 폴더를 나눈다
 out=$(cd "$TMP/on" && printf '{}' | CLAUDE_SKILL_HINTS_DIR="$TMP/hints-case5" bash "$HOOKS/cadence-reminder.sh" 2>&1)
 echo "$out" | grep -q '줄(목표 ~40)' && echo "$out" | grep -qF 'harness-doctor/SKILL.md 의 §5 · §9' && ok "임계 초과 — harness-doctor §5 · §9 로 환기" || bad "침묵" "101줄인데 doctor 환기가 없다 out=[$out]"
 
