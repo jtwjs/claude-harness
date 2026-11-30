@@ -4,13 +4,13 @@ paths: ["src/**"]
 
 # FSD 레이어 규칙
 
-> FSD(Feature-Sliced Design)는 **선택지**다. 이 레포가 FSD를 쓰기로 했을 때만 이 파일을 둔다(`harness-init`이 묻는다). 막는 장치의 정본은 `eslint.config.*`의 `no-restricted-imports`다 — stack-kits `fullstack` kit `apps/web/eslint.config.*`에서 가져온다.
+> FSD(Feature-Sliced Design)는 **선택지**다. 이 레포가 FSD를 쓰기로 했을 때만 이 파일을 둔다(`harness-init`이 묻는다). 막는 장치의 정본은 `eslint.config.*`다 — stack-kits `fullstack` kit `apps/web/eslint.config.*`에서 가져온다.
 
 ## 1. 레이어와 방향
 
 | 레이어 | 두는 것 |
 |---|---|
-| `app/` | 라우터 · 전역 프로바이더 · 전역 스타일. 진입점 `main.tsx`만 `src` 바로 아래 |
+| `app/` | 라우터 · 전역 프로바이더 · 전역 스타일 · 진입점 `main.tsx` |
 | `pages/` | 화면 하나. 폴더가 경로를 드러낸다 |
 | `widgets/` | 여러 화면이 쓰는 독립 UI 블록 |
 | `features/` | 사용자 행동(유즈케이스) 하나 — **쓰기(뮤테이션)는 여기**. **처음 생길 때 만든다** — 조회만 있는 동안은 없다 |

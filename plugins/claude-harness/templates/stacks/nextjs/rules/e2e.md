@@ -8,7 +8,7 @@ paths: ["e2e/**", "tests/e2e/**", "playwright.config.*", "playwright.*.config.*"
 
 ## 구조 · 이름
 
-- 폴더: `e2e/specs`(실행 스펙만, `testDir`) · `e2e/pom/<화면>.page.ts`(FSD `pages` 이름과 맞춤) · `e2e/fixtures/index.ts`(`test.extend`로 POM 주입) · `e2e/setup`(인증·초기화) · `e2e/.auth`(git 제외). `testDir`가 스펙만 보게 해서 pom·fixtures가 테스트로 수집되지 않는다
+- 폴더: `e2e/specs`(실행 스펙만, `testDir`) · `e2e/pom/<화면>.page.ts`(화면 이름과 맞춤) · `e2e/fixtures/index.ts`(`test.extend`로 POM 주입) · `e2e/setup`(인증·초기화) · `e2e/.auth`(git 제외). `testDir`가 스펙만 보게 해서 pom·fixtures가 테스트로 수집되지 않는다
 - 스펙은 `e2e/fixtures`에서만 import 한다. 셀렉터가 두 스펙에서 겹치면 POM으로 올리고, `data-testid`는 역할·레이블로 부족할 때만
 - 제목: `test.describe("Feature: …")` > `test.describe("Scenario: …")` > `test("…된다")`. Given/When/Then 접두는 쓰지 않는다(`testing.md` §1 BDD 3계층과 같은 이유)
 - fixture 함수의 두 번째 인자는 `use` 대신 `provide`로 쓴다 — `use`면 react-hooks 린트가 훅 규칙 위반으로 막는다(2026-10-15 실측)
