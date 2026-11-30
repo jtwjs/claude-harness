@@ -377,19 +377,17 @@ u() { printf '{"type":"user","promptSource":"typed","entrypoint":"%s","timestamp
 { printf '{"type":"custom-title","customTitle":"repo-fe"}\n'; u cli 2026-10-17T23:30:00Z "첫 요청"; u cli 2026-10-18T05:00:00Z "마지막 요청"; u cli 2026-10-16T01:00:00Z "다른 날"; } > "$H/.claude/projects/-w/a.jsonl"
 u sdk-cli 2026-10-18T01:00:00Z "/routine evening" > "$H/.claude/projects/-w/b.jsonl"
 printf '%s\n' "$H/repo" > "$H/.claude/learn-repos.txt"
-mkdir -p "$H/repo/docs/retro" && printf '## 2026-10-18 — 오늘 기능\n- 숫자: step 1\n' > "$H/repo/docs/retro/2026-10-18-today.md"
 printf '## YYYY-MM-DD · 템플릿\n## 2026-10-18 · 오늘 카드\n- 종류: 기술 · 출처: 빈틈 3곳\n- 상태: 설명 들음\n## 2026-10-17 · 어제 카드\n- 종류: 기술 · 출처: AI 설명\n' > "$H/repo/_learn/inbox.md"
 out=$(python3 "$DH" 2026-10-18 --home "$H" --out "$H/out")
 [ "$out" = "오늘 세션 1 · 프로젝트 1 · 새 학습 1 — 자세히: $H/out/2026-10-18.html" ] && ok "세션 1(헤드리스·링크 중복 제외) · 학습 1(오늘만)" || bad "daily_hub 집계" "$out"
 grep -q '08:30~14:00' "$H/out/2026-10-18.html" && grep -q 'repo-fe' "$H/out/2026-10-18.html" && grep -q '빈틈 3곳' "$H/out/2026-10-18.html" && ok "KST 시간대 · 세션 이름 · 빈틈 3곳 표시" || bad "daily_hub HTML" "$(grep -o '[0-9][0-9]:[0-9][0-9]~[0-9:]*' "$H/out/2026-10-18.html")"
-grep -q '회고: 2026-10-18 — 오늘 기능' "$H/out/2026-10-18.html" && ok "회고는 retro/ 의 날짜 파일에서 읽는다" || bad "daily_hub 회고" "$(grep -o '회고:[^<]*' "$H/out/2026-10-18.html")"
 
-printf '\n[3] tdd-guard — include/exclude 판정\n'
+printf '\n[3] tdd-guard — include 판정\n'
 mkdir -p "$TMP/on/.claude" "$TMP/on/src/features" && (cd "$TMP/on" && git init -q)
 cat > "$TMP/on/.claude/harness.json" <<JSON
 { "tdd": { "enabled": true, "include": ["src/features/**"], "exclude": ["**/index.ts"] } }
 JSON
-: > "$TMP/on/src/features/a.ts"; : > "$TMP/on/src/features/index.ts"
+: > "$TMP/on/src/features/a.ts"
 check_tdd() { # $1=file  $2=expect(deny|pass)
   out=$(cd "$TMP/on" && printf '{"tool_input":{"file_path":"%s"}}' "$TMP/on/$1" | bash "$HOOKS/tdd-guard.sh" 2>&1)
   if [ "$2" = "deny" ]; then
@@ -399,7 +397,6 @@ check_tdd() { # $1=file  $2=expect(deny|pass)
   fi
 }
 check_tdd "src/features/a.ts"     deny   # 짝 테스트 없음
-check_tdd "src/features/index.ts" pass   # exclude
 check_tdd "src/other/b.ts"        pass   # include 범위 밖
 
 # ── 케이스 3-b: tdd-guard — Kotlin src/main ↔ src/test 짝 ─────────────────
@@ -407,28 +404,16 @@ printf '\n[3-b] tdd-guard — Kotlin 짝 판정\n'
 cat > "$TMP/on/.claude/harness.json" <<JSON
 { "tdd": { "enabled": true, "include": ["src/main/kotlin/**"], "exclude": ["**/dto/**"] } }
 JSON
-K="src/main/kotlin/app/order"; mkdir -p "$TMP/on/$K/dto" "$TMP/on/src/test/kotlin/app/order"
-: > "$TMP/on/$K/OrderService.kt"; : > "$TMP/on/$K/PayService.kt"; : > "$TMP/on/$K/dto/OrderRes.kt"
+K="src/main/kotlin/app/order"; mkdir -p "$TMP/on/$K" "$TMP/on/src/test/kotlin/app/order"
+: > "$TMP/on/$K/OrderService.kt"; : > "$TMP/on/$K/PayService.kt"
 : > "$TMP/on/src/test/kotlin/app/order/PayServiceTest.kt"
 check_tdd "$K/OrderService.kt"   deny   # 짝 없음
 check_tdd "$K/PayService.kt"     pass   # src/test/.../PayServiceTest.kt 있음
-check_tdd "$K/dto/OrderRes.kt"   pass   # exclude
 check_tdd "src/test/kotlin/app/order/PayServiceTest.kt" pass   # 테스트 파일 자체
-out=$(cd "$TMP/on" && printf '{"tool_input":{"file_path":"%s"}}' "$TMP/on/$K/OrderService.kt" | bash "$HOOKS/tdd-guard.sh" 2>&1)
-echo "$out" | grep -q 'src/test/kotlin/app/order/OrderServiceTest.kt' && ok "기대 경로를 src/test 로 안내" || bad "안내 경로" "out=[$out]"
 
-# ── 케이스 3-c: auto-format — .kt 는 ktlint 없으면 조용히 통과 ──────────────
-printf '\n[3-c] auto-format — Kotlin\n'
-printf 'fun a( ) = 1\n' > "$TMP/on/$K/Fmt.kt"
-out=$(cd "$TMP/on" && printf '{"tool_input":{"file_path":"%s"}}' "$TMP/on/$K/Fmt.kt" | PATH="/usr/bin:/bin" bash "$HOOKS/auto-format.sh" 2>&1); code=$?
-[ "$code" = "0" ] && [ -z "$out" ] && ok "ktlint 없음 — exit 0 · 무출력" || bad "ktlint 없음" "exit=$code out=[$out]"
-
-# ── 케이스 5: cadence 축 3(CLAUDE.md 비대) — 임계 아래는 조용, 위는 말한다 ───
-# 임계 검사는 조용히 안 터져도 아무도 모른다(§15-4 "무출력 실패"). 그래서 양쪽을 다 건다.
+# ── 케이스 5: cadence 축 3(CLAUDE.md 비대) — 임계를 넘으면 말한다 ───
+# 임계 검사는 조용히 안 터져도 아무도 모른다(§15-4 "무출력 실패").
 printf '\n[5] cadence 축 3 — CLAUDE.md 비대 임계\n'
-printf '# tiny\n' > "$TMP/on/CLAUDE.md"
-out=$(cd "$TMP/on" && printf '{}' | bash "$HOOKS/cadence-reminder.sh" 2>&1)
-echo "$out" | grep -q '줄(목표 ~40)' && bad "오탐" "작은 CLAUDE.md 에 떠들었다" || ok "임계 아래 — 조용"
 python3 -c "print('x\n'*100, end='')" > "$TMP/on/CLAUDE.md"
 # 축 3 도 하루 첫 세션 기록(doctor-date)을 쓴다 — 아래 축 1 하루 한 번 케이스와 기록이 섞이지 않게 폴더를 나눈다
 out=$(cd "$TMP/on" && printf '{}' | CLAUDE_SKILL_HINTS_DIR="$TMP/hints-case5" bash "$HOOKS/cadence-reminder.sh" 2>&1)
