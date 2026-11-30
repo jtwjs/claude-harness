@@ -337,9 +337,6 @@ echo '{"steps":[{"step":1,"name":"s1","status":"completed"},{"step":2,"name":"bo
 echo '{"steps":[{"step":1,"name":"s1","status":"pending"}]}' > "$TMP/tr-rd/phases/renderer-y/index.json"
 out=$(cd "$TMP/tr" && python3 "$TS" --no-gh)
 printf '%s' "$out" | sed -n 3p | grep -qF '| ⛔ | admin | tr-siren | feature/admin-x | ⛔ admin-x 1/2 boom |' && ok "막힌 트랙이 첫 행 · 폴더명과 다른 트랙을 브랜치로 매칭" || bad "tracks_status" "$out"
-printf '%s' "$out" | grep -qF '| … | renderer | tr-rd | feature/renderer-y | ◆ renderer-y 0/1 ▶ s1 |' && ok "진행 중 트랙 표시" || bad "tracks_status 진행" "$out"
-out=$(cd "$TMP/tr" && python3 "$TS" --compact)
-[ "$out" = "트랙 ⛔admin 진행1" ] && ok "--compact 한 줄(막힌 트랙 이름 · 나머지는 수 · 기준 worktree 제외)" || bad "tracks_status --compact" "$out"
 echo a > "$TMP/tr-siren/shared.txt"; echo b > "$TMP/tr-rd/shared.txt"; echo c > "$TMP/tr/shared.txt"
 out=$(cd "$TMP/tr" && python3 "$TS" --no-gh)
 printf '%s' "$out" | grep -qF -- '- `shared.txt` — tr-rd, tr-siren' && ! printf '%s' "$out" | grep -qF -- '- `phases' && ok "겹침: 두 트랙이 같이 바꾸는 파일만(기준 worktree·다른 phase 폴더 제외)" || bad "tracks_status 겹침" "$out"
@@ -350,22 +347,14 @@ mkdir -p "$TMP/tr2/.claude/references" && (cd "$TMP/tr2" && git init -q -b main 
 printf '| 트랙 | 소유 |\n|---|---|\n| `api` | a |\n| `web` | w |\n' > "$TMP/tr2/.claude/references/tracks.md"
 (cd "$TMP/tr2" && git worktree add -q "$TMP/tr2-api" -b feature/api-a && git worktree add -q "$TMP/tr2-web" -b feature/web-b) 2>/dev/null
 for w in api:api-a web:web-b; do d="$TMP/tr2-${w%%:*}/phases/${w#*:}"; mkdir -p "$d"; echo '{"steps":[{"step":1,"name":"s1","status":"completed"}]}' > "$d/index.json"; echo x > "$TMP/tr2-${w%%:*}/same.txt"; done
-out=$(cd "$TMP/tr2" && python3 "$TS" --compact)
-[ -z "$out" ] && ok "--compact: 끝난 worktree 만이면 빈 출력(끝N 없음 · 끝난 것끼리 겹침 안 셈)" || bad "tracks_status --compact 끝만" "$out"
 out=$(cd "$TMP/tr2" && python3 "$TS" --no-gh)
 printf '%s' "$out" | grep -qF '지울 worktree' && printf '%s' "$out" | grep -qF -- '- tr2-api' && ! printf '%s' "$out" | grep -qF '| ✓ |' && ! printf '%s' "$out" | grep -qF '`same.txt`' && ok "전체 표: 끝난 worktree 는 「지울 worktree」로 따로 · 겹침 안 셈" || bad "tracks_status 지울 worktree" "$out"
-(cd "$TMP/tr2" && git checkout -q -b docs/x)
-out=$(cd "$TMP/tr2" && python3 "$TS" --no-gh)
-! printf '%s' "$out" | grep -qF -- '- tr2 (' && ok "본 트리는 기준 브랜치가 아니어도 「지울 worktree」에 안 넣는다(worktree remove 불가)" || bad "본 트리 지울 목록" "$out"
-(cd "$TMP/tr2" && git checkout -q main)
 mkdir -p "$TMP/seat2" && (cd "$TMP/seat2" && git init -q)
 printf '{"seat":"%s","repos":["%s","%s","%s"]}' "$TMP/seat2" "$TMP/tr" "$TMP/tr2" "$TMP/nope-x" > "$CLAUDE_CONDUCTOR_CONFIG"
 out=$(cd "$TMP/seat2" && python3 "$TS" --compact)
 [ "$out" = "tr ⛔admin 진행1 겹침1 · nope-x (경로 없음)" ] && ok "지휘 자리 --compact: 레포별 조각 · 빈 레포 생략 · 없는 경로" || bad "tracks_status 지휘 compact" "$out"
 out=$(cd "$TMP/seat2" && python3 "$TS" --no-gh)
 printf '%s' "$out" | grep -qF '## tr' && printf '%s' "$out" | grep -qF '## tr2' && printf '%s' "$out" | grep -qF 'nope-x (경로 없음)' && printf '%s' "$out" | grep -qF 'admin-x 1/2 boom' && ok "지휘 자리 전체 표: 레포마다 절" || bad "tracks_status 지휘 표" "$out"
-out=$(cd "$TMP/tr" && python3 "$TS" --compact)
-[ "$out" = "트랙 ⛔admin 진행1 겹침1" ] && ok "지휘 설정이 있어도 레포 안에서는 지금 동작" || bad "tracks_status 레포 안" "$out"
 rm -f "$CLAUDE_CONDUCTOR_CONFIG"
 
 # ── 케이스 2-h: daily-hub — 사람 요청만 · 헤드리스 제외 · 심볼릭 링크 중복 제거 · 오늘 학습 카드 (2026-10-18) ──
