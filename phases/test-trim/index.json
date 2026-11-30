@@ -15,7 +15,8 @@
       "step": 2,
       "name": "pick-added-map-lines",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 1cb0d9d69ae68e02727405461fcfa3252081fc35. 구현하기 전에는 통과 225 · 실패 1(「줄을 더하기만 하면 더한 줄의 묶음만 고른다」). 나머지 두 테스트는 지금도 되는 동작을 지키는 테스트다"
     },
     {
       "step": 3,
