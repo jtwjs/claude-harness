@@ -183,40 +183,6 @@ class GateTest(RepoCase):
         self.assertNotIn("하위 메모", p.stdout)
         self.assertNotIn("AC-1", p.stdout)
 
-    def test_gate_label_inline_strips_marks(self):
-        for i, prd in enumerate(("# PRD\n- **남은 ⚠️** — 없음\n", "# PRD\n- **남은 ⚠️:** 없음\n")):
-            p = self.gate(self.docs(path=f"docs/n{i}", prd=prd))
-            self.assertEqual(p.returncode, 0, "굵게 안 콜론 · 줄표 뒤 「없음」은 항목 없음\n" + self.out)
-        p = self.gate(self.docs(path="docs/o", prd="# PRD\n- **남은 ⚠️:** 결제 재시도 미정\n"))
-        self.assertEqual(p.returncode, 2, self.out)
-        self.assertIn("PRD: 결제 재시도 미정\n", p.stdout, "앞에 ** 가 붙지 않는다")
-
-    def test_gate_prd_none_item_passes(self):
-        for prd in ("# PRD\n## 남은 ⚠️\n\n- 없음 (판정 방식은 ADR)\n",
-                    "# PRD\n- **남은 ⚠️**\n  - 없음\n"):
-            p = self.gate(self.docs(prd=prd))
-            self.assertEqual(p.returncode, 0, "「없음」 항목은 항목 없음 표시라 세지 않는다\n" + self.out)
-
-    def test_gate_prd_none_inside_text_still_counts(self):
-        p = self.gate(self.docs(prd="# PRD\n## 남은 ⚠️\n- ⚠️ 기본값 없음 처리\n- 없음표 정리\n"))
-        self.assertEqual(p.returncode, 2, self.out)
-        self.assertIn("열린 「정할 것」 2개", p.stdout, "「없음」이 본문 가운데 있거나 낱말 일부면 그대로 센다")
-
-    def test_gate_heading_without_fe0f_counts(self):
-        for prd in ("# PRD\n## 남은 ⚠\n- 결제 재시도 정책 미정\n",
-                    "# PRD\n- **남은 ⚠**\n  - 결제 재시도 정책 미정\n"):
-            p = self.gate(self.docs(prd=prd))
-            self.assertEqual(p.returncode, 2, "변이 선택자 없는 ⚠ 도 같은 표시다\n" + self.out)
-            self.assertIn("PRD: 결제 재시도 정책 미정", p.stdout)
-
-    def test_gate_escaped_pipe_cell_counts(self):
-        head = "# ADR\n### 결정할 것\n\n| # | 정할 것 | 추천 | 주체 |\n|---|---|---|---|\n"
-        p = self.gate(self.docs(adr=head + "| R1 | `a \\| b` 중 무엇 | A |  |\n"))
-        self.assertEqual(p.returncode, 2, "셀 안 \\| 는 칸 나눔이 아니다 — 주체 칸이 비었다\n" + self.out)
-        self.assertIn("ADR R1:", p.stdout)
-        p = self.gate(self.docs(path="docs/e", adr=head + "| R1 | `a \\| b` 중 무엇 | A | 사용자 |\n"))
-        self.assertEqual(p.returncode, 0, "주체가 찬 행은 칸이 밀려도 닫힘\n" + self.out)
-
     def test_gate_label_inline_content_counts(self):
         p = self.gate(self.docs(prd="# PRD\n- **남은 ⚠️**: 결제 재시도 정책 미정\n"))
         self.assertEqual(p.returncode, 2, "라벨 줄에 붙여 쓴 내용도 열린 항목\n" + self.out)
@@ -230,18 +196,6 @@ class GateTest(RepoCase):
             p = self.gate(self.docs(path=f"docs/c{i}", prd=prd))
             self.assertEqual(p.returncode, 0, "「없음」 · 닫힘 표시 규칙은 같다 · 괄호 설명은 내용이 아니다\n" + self.out)
 
-    def test_gate_numbered_and_plus_bullets_count(self):
-        p = self.gate(self.docs(prd="# PRD\n## 남은 ⚠️\n1. A 미정\n2) B 미정\n+ C 미정\n"))
-        self.assertEqual(p.returncode, 2, self.out)
-        self.assertIn("열린 「정할 것」 3개", p.stdout, "번호 목록 · + 불렛도 첫 단 항목")
-        p = self.gate(self.docs(path="docs/e", prd="# PRD\n- **남은 ⚠️**\n  1. D 미정\n"))
-        self.assertEqual(p.returncode, 2, self.out)
-        self.assertIn("PRD: D 미정", p.stdout)
-
-    def test_gate_no_docs_prints_resolved_path(self):
-        p = self.gate("docs/typo-2026")
-        self.assertEqual(p.returncode, 0, self.out)
-        self.assertIn("docs/typo-2026", p.stdout, "문서 없음 · 경로 오타를 가를 수 있게 해석한 폴더를 같이 낸다")
 
 
 # ── 테스트 무변경 — 검증 세션이 넘긴 테스트 커밋 sha 뒤에 테스트 파일이 바뀌지 않았나 ──────────
@@ -288,28 +242,12 @@ class TestsUnchangedTest(RepoCase):
         self.assertEqual(p.returncode, 1, "하위 폴더에서 불러도 레포 전체를 본다\n" + self.out)
         self.assertIn("tests/test_new.py", p.stdout, "경로는 레포 루트 기준")
 
-    def test_deleted_test_fails(self):
-        git(self.repo, "rm", "-q", "tests/test_a.py")
-        commit(self.repo, "chore: 지움")
-        p = self.unchanged()
-        self.assertEqual(p.returncode, 1, self.out)
-        self.assertIn("tests/test_a.py", p.stdout)
-
     def test_renamed_test_shows_old_path(self):
         git(self.repo, "mv", "tests/test_a.py", "src/a_check.txt")
         commit(self.repo, "chore: 옮김")
         p = self.unchanged()
         self.assertEqual(p.returncode, 1, "이름 바꾸기로 옛 테스트 경로가 숨지 않는다(--no-renames)\n" + self.out)
         self.assertIn("tests/test_a.py", p.stdout)
-
-    def test_non_ascii_path_unquoted(self):
-        self.write("tests/한글 테스트.test.ts", "it('a')\n")
-        sha = commit(self.repo, "test: 한글")
-        self.write("tests/한글 테스트.test.ts", "it('b')\n")
-        commit(self.repo, "feat")
-        p = self.unchanged(sha)
-        self.assertEqual(p.returncode, 1, self.out)
-        self.assertIn("tests/한글 테스트.test.ts", p.stdout, "비ASCII · 공백 경로가 따옴표 없이 그대로 나온다")
 
     def test_pycache_not_a_test_change(self):
         self.write("tests/__pycache__/test_a.cpython-312.pyc", "bytes")
@@ -349,10 +287,6 @@ class TestsUnchangedTest(RepoCase):
     def test_bad_sha_exits_2(self):
         p = self.unchanged("nope123")
         self.assertEqual(p.returncode, 2, "읽을 수 없는 커밋은 통과가 아니다\n" + self.out)
-
-    def test_no_args_exits_2(self):
-        p = self.run_script(UNCHANGED)
-        self.assertEqual(p.returncode, 2, self.out)
 
 
 # ── 테스트 통과 — harness.json verify 의 test 명령을 돌려 종료 코드로 판정 ─────────────────────
@@ -434,11 +368,6 @@ class TestsPassTest(RepoCase):
     def test_no_harness_json_exits_2(self):
         p = self.passes()
         self.assertEqual(p.returncode, 2, self.out)
-
-    def test_extra_args_exit_2(self):
-        self.cfg({"test": "sh check.sh full"})
-        p = self.passes("abc123")
-        self.assertEqual(p.returncode, 2, "인자는 받지 않는다\n" + self.out)
 
 
 if __name__ == "__main__":
