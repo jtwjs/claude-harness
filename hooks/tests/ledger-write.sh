@@ -48,7 +48,7 @@ assert l=={"ref":sys.argv[2],"gate":"api","by":"finn"}, l
 # 기존 줄 무변경
 before_hash=$(cat "$LWL" | shasum | cut -d' ' -f1)
 n=$(wc -l < "$LWL" | tr -d ' ')
-python3 "$LW" hit "$TS1" partial finn 2>/dev/null
+python3 "$LW" append $GOOD 2>/dev/null
 head -n "$n" "$LWL" | shasum | cut -d' ' -f1 | grep -qx "$before_hash" && ok "기존 줄은 그대로(끝에만 붙는다)" || bad "기존 줄 변경" "앞 ${n}줄이 달라짐"
 
 # AC12: 쓸 수 없는 경로 — 비0 + stderr 한 줄
