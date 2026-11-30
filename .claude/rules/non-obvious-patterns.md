@@ -5,3 +5,4 @@
 - **테스트 파일 변경은 `git diff --name-only` 기본값으로 세지 않는다.** 기본값(`diff.renames`)은 이름 바꾸기의 옛 경로를 목록에서 숨기고, 비ASCII 경로에는 따옴표를 붙인다(`core.quotePath`). 그러면 옮긴 · 지운 테스트와 한글 · 공백 경로가 판정에서 빠진다. `git -c core.quotePath=false diff --no-renames --name-only -z` 로 받아 `\0` 으로 나눈다. (runner-tdd-guard 새 맥락 리뷰 🔴, 2026-11-28)
 - **마크다운 표 행 끝에 꼬리표를 달면 마지막 열에 들어간다.** ADR 「결정할 것」 표의 마지막 열은 주체라, 출처 칸 같은 꼬리표가 들어가면 구현 시작 관문(`plugins/claude-harness/skills/sdd/scripts/gate.py`)이 그 결정을 닫힌 것으로 센다. 표의 출처는 따로 둔 열에 달고 「결정할 것」 표에는 달지 않는다. (design-doc-format REVIEW 1회차 code-reviewer 재현, 2026-11-28)
 - **셸 스크립트의 `$(...)` 안에서는 `case`를 쓰지 않는다.** macOS의 `/bin/bash` 3.2는 `case` 패턴의 `)`를 `$(...)`의 끝으로 읽고 멈춘다. `bash -n`은 이 오류를 잡지 못한다. 대신 `awk`를 쓴다. (`hooks/tests/release-full-ci.sh`의 B1 리뷰 🔴, 2026-11-29)
+- **커밋하기 전에 더한 줄을 확인하고, 사람 이름 · 개인 컴퓨터의 실제 경로 · 실제 지휘 자리나 세컨드브레인의 내용을 뺀다.** 이 레포는 공개돼 있다. 나중에 파일에서 지워도, push한 브랜치의 앞 커밋에는 남는다. 이미 커밋했으면 push하지 말고 지휘에게 묻는다. 지휘가 없으면 사람에게 묻는다. (#112 작업 중 발견, 2026-11-29)
