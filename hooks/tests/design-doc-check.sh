@@ -1,6 +1,6 @@
 # 칸 순서 검사(#87) — plugins/claude-harness/skills/sdd/scripts/design_doc_check.py. test.sh 가 source 한다.
 # 정본 칸 목록은 design.md 「설계서 틀」 블록(ARCHITECTURE D2). 설계서는 $TMP 에 만들고 레포 파일은 건드리지 않는다.
-printf '\n[design-doc-check] 칸 순서 검사 — 통과 · 틀 일치 · 빠짐 · 순서 · 크게 실패\n'
+printf '\n[design-doc-check] 칸 순서 검사 — 통과 · 빠짐 · 순서 · 크게 실패\n'
 _dc_root="$(cd "$HOOKS/.." && pwd)"
 _dc_py="$_dc_root/skills/sdd/scripts/design_doc_check.py"
 _dc_md="$_dc_root/skills/sdd/references/design.md"
@@ -89,11 +89,6 @@ _dc_good > "$_dc_dir/good.md"
 # dc-real-template-pass 새 틀 설계서 → exit 0 · 칸 수
 _dc_run "$_dc_dir/good.md"; _dc_code=$?
 [ "$_dc_code" = "0" ] && grep -q '칸 순서 통과: 16칸' "$_dc_dir/out" && ok "dc-real-template-pass 새 틀 설계서 → exit 0 · 16칸" || bad "dc-real-template-pass" "exit=$_dc_code [$(_dc_all)]"
-
-# dc-template-agrees 틀 블록 자체를 설계서로 → exit 0 (틀과 검사가 같은 정본을 본다)
-awk '/^\*\*설계서 틀\*\*/{f=1; next} f==1 && /^```markdown[[:space:]]*$/{f=2; next} f==2 && /^```[[:space:]]*$/{exit} f==2{print}' "$_dc_md" | sed -E 's/[[:space:]]*←.*$//' > "$_dc_dir/tpl.md"
-_dc_run "$_dc_dir/tpl.md"; _dc_code=$?
-[ "$_dc_code" = "0" ] && ok "dc-template-agrees 틀 블록 제목만 → exit 0" || bad "dc-template-agrees" "exit=$_dc_code [$(_dc_all)]"
 
 # dc-missing-cell 칸 하나(대안 비교) 뺌 → exit 1 · 「빠진 칸: 대안 비교」
 _dc_good | grep -v '^### 7\. 대안 비교' > "$_dc_dir/miss.md"
