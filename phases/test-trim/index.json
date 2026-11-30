@@ -7,8 +7,9 @@
     {
       "step": 1,
       "name": "remove-approved-tests",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "519개를 지웠다(6ed7605). 전체 테스트 통과 223 · 실패 0, 로컬 61초. 묶음 · 순서 · 이름이 목록의 「남김」과 같다. tests_unchanged.py는 이 step에 쓰지 않는다"
     },
     {
       "step": 2,
