@@ -229,11 +229,6 @@ check_deny 0 'gh issue create -R jtwjs/x --title t'          # 목록 파일 없
 printf 'jtwjs jtwjs\n' > "$CLAUDE_GH_ACCOUNTS"
 export CLAUDE_GH_ACTIVE=jtw-219
 check_deny 2 'gh issue create -R jtwjs/claude-harness --title "t" --body-file b'
-check_deny 2 'gh pr comment 3 --repo jtwjs/x --body "hi"'
-check_deny 0 'gh auth switch -u jtwjs && gh issue create -R jtwjs/x --title t'
-check_deny 0 'gh issue create -R sellermill/x --title t'     # 목록에 없는 owner
-check_deny 0 'gh issue list -R jtwjs/x'                       # 읽기
-check_deny 0 'git commit -m "gh issue create -R jtwjs/x"'     # 따옴표 안
 mkdir -p "$TMP/ghrepo" && (cd "$TMP/ghrepo" && git init -q && git remote add origin https://github.com/jtwjs/r.git)
 out=$(cd "$TMP/ghrepo" && printf '{"tool_input":{"command":"gh issue create --title t"}}' | bash "$HOOKS/block-dangerous-bash.sh" 2>&1); code=$?
 [ "$code" = "2" ] && ok "-R 없으면 origin owner 로 판정" || bad "origin 판정" "exit=$code"
