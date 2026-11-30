@@ -1,5 +1,5 @@
 ---
-paths: ["src/**/*.ts", "src/**/*.tsx", "src/**/*.js", "src/**/*.jsx", "lib/**/*.ts", "src/main/kotlin/**/*.kt"]
+paths: ["**/src/**/*.ts", "**/src/**/*.tsx", "**/src/**/*.js", "**/src/**/*.jsx", "**/lib/**/*.ts", "**/src/main/kotlin/**/*.kt"]
 ---
 
 # 멀티패러다임 · 함수형 설계
