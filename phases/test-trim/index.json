@@ -14,9 +14,9 @@
     {
       "step": 2,
       "name": "pick-added-map-lines",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 1cb0d9d69ae68e02727405461fcfa3252081fc35. 구현하기 전에는 통과 225 · 실패 1(「줄을 더하기만 하면 더한 줄의 묶음만 고른다」). 나머지 두 테스트는 지금도 되는 동작을 지키는 테스트다"
+      "summary": "테스트 1cb0d9d69ae68e02727405461fcfa3252081fc35, 구현 d60176c, 고친 테스트 e868f2a0fb704d27a3fa50441a58352cc9b79089. 1cb0d9d 기준 tests_unchanged.py는 종료 1이고 hooks/test_pick.py 하나만 나왔다. 실행 코드인데 이름 때문에 테스트로 잡힌다(지휘가 정한 예외, ADR-030 T10). 1cb0d9d 뒤 테스트 · 표 · 설정 diff는 비었다. hooks/tests의 추적하지 않는 새 파일은 없다. 전체 변경은 hooks/test_pick.py와 index.json의 이 step summary뿐이다. tests_pass.py는 종료 0이다(통과 226 · 실패 0). 그 뒤 오타 테스트가 오타 검사를 빼도 통과하는 것을 찾아 준비 코드에 a.txt 변경을 더했고, 같은 방법으로 망가뜨리자 실패했다. e868f2a 기준 tests_unchanged.py와 tests_pass.py도 종료 0이다"
     },
     {
       "step": 3,
