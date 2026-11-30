@@ -46,7 +46,13 @@
 ## 검증 절차
 
 1. 검증 세션이 테스트를 커밋하기 전에 실패를 확인한다. `있던 줄을 고치면 전부 고른다`처럼 지금도 통과하는 것은 「지금도 되는 동작을 지키는 테스트」라고 적는다.
-2. 구현이 끝나면 `tests_unchanged.py <테스트 커밋>`과 `tests_pass.py`를 돌린다. `git diff <테스트 커밋> -- hooks/test-map.tsv`도 비었는지 직접 본다.
+2. 구현이 끝나면 아래를 확인한다. 모두 맞아야 통과다. `hooks/test_pick.py`는 실행 코드이지만 `test_…py` 이름 때문에 테스트 파일로 잡힌다. 그래서 **이 step에서만** 아래 예외를 둔다(주체: 지휘, ADR-030 T10).
+   - `tests_unchanged.py <테스트 커밋>`이 종료 1이고, 출력한 파일은 `hooks/test_pick.py` 하나뿐이다. 종료 2나 다른 파일이 나오면 통과가 아니다.
+   - `git diff <테스트 커밋> -- hooks/tests hooks/test.sh hooks/test-map.tsv .claude/harness.json`이 비었다.
+   - `hooks/tests`에 추적하지 않는 새 파일이 없다.
+   - `git diff --no-renames --name-only <테스트 커밋>`과 `git ls-files --others --exclude-standard`를 합친 목록에는 `hooks/test_pick.py`만 있다. 절차에 따라 기록한 `phases/test-trim/index.json`만 더 있을 수 있고, 그 diff는 따로 확인한다. 검증 세션은 이 판정이 끝난 뒤에 다른 기록을 쓴다.
+   - `tests_pass.py`가 종료 0이다.
+   - 하나라도 다르면 구현 세션에 돌려보낸다. 종료 1이 나온 사실과 이유, 위 확인의 출력은 PR과 `index.json`에 적는다.
 3. 커밋한 뒤 임시 복사본에서 실행해 본다.
    - 표에 줄 하나만 더하고 `bash hooks/test.sh --since HEAD`를 돌린다. 관련 테스트만 돌아야 한다.
    - 표는 그대로 두고 `plugin.json`의 설명만 바꾼다. `test_pick.py`가 `all`을 내야 한다. 이때 테스트는 돌리지 않는다.
