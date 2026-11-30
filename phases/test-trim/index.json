@@ -21,8 +21,9 @@
     {
       "step": 3,
       "name": "apply-approved-texts",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "시작 0043cebc326fef41cacacc14e9103beea53b94b2, 구현 fbd0a9f. 글 세 곳이 승인한 글과 글자까지 같다(ADR-030 링크 하나만 더함). 바뀐 파일은 세 개뿐이다. tests_unchanged.py와 tests_pass.py는 종료 0이고, 전체 테스트는 통과 226 · 실패 0이다"
     }
   ]
 }
