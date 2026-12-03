@@ -4,10 +4,60 @@
   "docs": "docs/design-flow-2026-12-02",
   "after": [],
   "steps": [
-    { "step": 1, "name": "design-procedure", "status": "completed", "tdd": true, "summary": "테스트 2085ad1d07bea3565e2c235b3d3745490a8a4f1f · 구현 cd86905. 설계 절차를 검증 세션이 레포에 처음부터 쓰는 흐름으로 · 틀 새 칸 셋. 테스트 무변경 · 통과 70/0 · 칸 순서 19칸 · 되돌려 보냄 0회. 같은 파일 옛 표현 넷을 지시 밖으로 맞춤(받아들임)" },
-    { "step": 2, "name": "seat-template", "status": "completed", "tdd": true, "summary": "테스트 2085ad1d07bea3565e2c235b3d3745490a8a4f1f · 구현 bc285c2. 지휘 자리 effortLevel medium · CLAUDE.md.tmpl docs/ 줄과 표 행. 테스트 무변경 · 통과 70/0 · 되돌려 보냄 0회" },
-    { "step": 3, "name": "sdd-skill", "status": "completed", "tdd": false, "summary": "테스트 2085ad1d07bea3565e2c235b3d3745490a8a4f1f(tdd: false, 넘길 때 테스트 파일 기준) · 구현 1fad985. 세션 모드 · ① 행 · 구현 세션 열기 절. 테스트 무변경 · 통과 70/0 · 되돌려 보냄 0회. effort 자리 표시는 다른 레포에서 값을 못 찾는 한계(묻기 줄로 처리)" },
-    { "step": 4, "name": "conductor-docs", "status": "completed", "tdd": false, "summary": "테스트 2085ad1d07bea3565e2c235b3d3745490a8a4f1f(tdd: false, 넘길 때 테스트 파일 기준) · 구현 a7866b6. 창구 세션 하나 · 설계서 9칸 받기 · scout · ADR-027 묶음 · 세션 끝 -impl 안전망. 테스트 무변경 · 통과 70/0 · 되돌려 보냄 0회. 지시 밖 넷 받아들임 · 남은 ask-questions 한 줄은 검증 세션이 지휘 승인으로 고침" },
-    { "step": 5, "name": "track-templates", "status": "completed", "tdd": false, "summary": "테스트 2085ad1d07bea3565e2c235b3d3745490a8a4f1f(tdd: false, 넘길 때 테스트 파일 기준) · 구현 b0d27f6. 지시문 「설계서」 칸 · 「구현 세션 여는 법」 칸 · 진행 방식 · 트랙 표 세션 행. 테스트 무변경 · 통과 70/0 · 되돌려 보냄 0회" }
+    {
+      "step": 1,
+      "name": "design-procedure",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 2085ad1d07bea3565e2c235b3d3745490a8a4f1f · 구현 cd86905. 설계 절차를 검증 세션이 레포에 처음부터 쓰는 흐름으로 · 틀 새 칸 셋. 테스트 무변경 · 통과 70/0 · 칸 순서 19칸 · 되돌려 보냄 0회. 같은 파일 옛 표현 넷을 지시 밖으로 맞춤(받아들임)"
+    },
+    {
+      "step": 2,
+      "name": "seat-template",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 2085ad1d07bea3565e2c235b3d3745490a8a4f1f · 구현 bc285c2. 지휘 자리 effortLevel medium · CLAUDE.md.tmpl docs/ 줄과 표 행. 테스트 무변경 · 통과 70/0 · 되돌려 보냄 0회"
+    },
+    {
+      "step": 3,
+      "name": "sdd-skill",
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 2085ad1d07bea3565e2c235b3d3745490a8a4f1f(tdd: false, 넘길 때 테스트 파일 기준) · 구현 1fad985. 세션 모드 · ① 행 · 구현 세션 열기 절. 테스트 무변경 · 통과 70/0 · 되돌려 보냄 0회. effort 자리 표시는 다른 레포에서 값을 못 찾는 한계(묻기 줄로 처리)"
+    },
+    {
+      "step": 4,
+      "name": "conductor-docs",
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 2085ad1d07bea3565e2c235b3d3745490a8a4f1f(tdd: false, 넘길 때 테스트 파일 기준) · 구현 a7866b6. 창구 세션 하나 · 설계서 9칸 받기 · scout · ADR-027 묶음 · 세션 끝 -impl 안전망. 테스트 무변경 · 통과 70/0 · 되돌려 보냄 0회. 지시 밖 넷 받아들임 · 남은 ask-questions 한 줄은 검증 세션이 지휘 승인으로 고침"
+    },
+    {
+      "step": 5,
+      "name": "track-templates",
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 2085ad1d07bea3565e2c235b3d3745490a8a4f1f(tdd: false, 넘길 때 테스트 파일 기준) · 구현 b0d27f6. 지시문 「설계서」 칸 · 「구현 세션 여는 법」 칸 · 진행 방식 · 트랙 표 세션 행. 테스트 무변경 · 통과 70/0 · 되돌려 보냄 0회"
+    },
+    {
+      "step": 6,
+      "name": "review-fixes",
+      "status": "pending",
+      "tdd": false,
+      "summary": "테스트 2085ad1d07bea3565e2c235b3d3745490a8a4f1f(tdd: false, 넘길 때 테스트 파일 기준)"
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-03",
+      "head": "a208df6",
+      "issues": [
+        "🟡 effort 값 자리가 「ADR-031」만 가리켜 다른 레포의 같은 번호 ADR을 읽을 수 있음 → step 6(「하네스 레포」 접두)",
+        "🟡 구현 세션을 못 열면 지휘가 연다(ADR-031 결정 4)가 dispatch.md에 없음 → step 6",
+        "🟡 FE·BE 나눈 기능의 설계서 · API 계약 초안 흐름이 비었음 → 알려진 한계(지금 쓰는지 모름)",
+        "🟡 이미 깐 지휘 자리는 CLAUDE.md 설계서 두 줄과 effortLevel이 그대로 → 알려진 한계(사용자 파일 보존)",
+        "🟢 진행 중 16칸 설계서가 칸 순서 검사에 걸림 · design.md 화면 줄 질문 블록 vs 9칸 표 · track-brief 의도 칸 순서 · 결정 이슈 「정할 것」 원장 → 알려진 한계"
+      ]
+    }
   ]
 }
