@@ -1,0 +1,89 @@
+{
+  "project": "claude-harness",
+  "phase": "ledger-fe",
+  "docs": "docs/ledger-2026-12-03",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "fe-layout",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 441aaff83bb3a27cc5eff98b957332b46fa9bce0 · 구현 c641518. fe/ 공통 층 + 스택 층 git mv · e2e.md 한 벌([Next] 표시) · 옮김표 · 판정표 · RULE-MAP. 테스트 무변경 · 통과 232/0 · e2e.md 4091바이트 · 되돌려 보냄 0회. 지시 밖 한 줄(react-vite pack.md 판정 절의 옮겨서 틀린 fsd.md 경로)을 받아들임"
+    },
+    {
+      "step": 2,
+      "name": "fe-rules-structure",
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 c07ca562460fdea874947eef58fe2d7df37fd43f(tdd: false, 넘길 때 HEAD) · 구현 e2b7962. fsd.md(훅은 model · model → api 허용 · entities · 형제 순서 · 재사용 2/3 · 린트 절) · react-components.md(컴포넌트 폴더 절) · hooks.md 새로 · RULE-MAP 17행. 테스트 무변경 · 통과 232/0 · 되돌려 보냄 0회. 바이트: fsd 7607(≤7628) · hooks 4090 · react-components 5124(≈4KB 초과, fsd §6 세 줄을 옮겨 받은 탓. 10KB 임계 아래라 위험으로 받아들임 → PR 알려진 한계)"
+    },
+    {
+      "step": 3,
+      "name": "fe-rules-testing",
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 b8216a2bb4a44f433bda86b17913562ddcb315d2(tdd: false, 넘길 때 HEAD) · 구현 1092cc5. testing-fe.md 자리 표(widgets 행 · 장부 스테이징) · e2e.md 풀 E2E / 피처 테스트 갈래 · browser-check.md 새로 · testing.md §0 범용 코드 줄 · functional-programming 층 한 줄 · RULE-MAP 13행. 테스트 무변경 · 통과 232/0 · 되돌려 보냄 0회. 바이트: testing-fe 5945 · e2e 5364(≈4KB 초과, 10KB 아래 → PR 알려진 한계) · browser-check 1156. REVIEW 메모: 설치본 규칙이 하네스 레포 ADR-032를 이름으로 가리킨다(깐 레포엔 없음)"
+    },
+    {
+      "step": 4,
+      "name": "stack-layers",
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 bef3b259537d6086db4defe42add142c41336aec(tdd: false, 넘길 때 HEAD) · 구현 973952d. nextjs.md(proxy.ts paths · Next 16 절 · FSD 절, proxy.ts 자리는 확인 필요 그대로) · 두 pack.md tdd 좁히기(entities model · shared lib, use-* 제외, server.ts 뺌) · react-vite 기본 설정 절(버전 넷은 설계서 출처) · RULE-MAP 10행. bundle.md 무변경. 테스트 무변경 · 통과 232/0 · 되돌려 보냄 0회. 바이트: react-vite/pack.md 4291(≈4KB 초과 → PR 알려진 한계)"
+    },
+    {
+      "step": 5,
+      "name": "ledger-template",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 64c756fb48ecb116f51afb361e891ae17f65c037 · 구현 fb88df9. fe/ledger/frontend.md(paths: 기본값 + 팩별 주석 · 머리 3줄 · 묶음 여섯 표 · 규칙 따름 둘) · checkpoints.md 9줄(AGENTS.md 줄은 D2대로) · README 장부 절. 테스트 무변경 · 통과 235/0 · 되돌려 보냄 0회. 바이트: frontend 2725 · checkpoints 944. 질문 재료 1 항목 · 머리 3줄 · 확인 포인트 초안과 줄마다 대조함(AC-9 👤는 PR에서 사람이 봄). 구현 세션이 ADR D2-b 표를 낡았다고 짚었으나 넷째 칸은 「추천」이라 어긋남 없음"
+    },
+    {
+      "step": 6,
+      "name": "install-flow",
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 e36d777147160bb03740c77f0b7e5862dc680ee5(tdd: false, 넘길 때 HEAD) · 구현 6ac9b8b. harness-init §0(옛 프론트 팩 id 행 · fe/ 공통 층 · react-components 옮김 · 프론트 장부 행: 3방향 diff 안 함, 새 항목만 승인 뒤 미정) · §1-b(팩 id 꼴 · FSD 판정) · §4(두 층 복사 · 프론트 장부 9단계 · 같은 이름은 덮지 않음) · §7 장부 없음, project-new 표 · harness.json 예시. 테스트 무변경 · 통과 235/0 · 되돌려 보냄 0회. 옛 경로 grep은 옮김표 6줄뿐 · 옛 pack id 0건(직접 확인). 업그레이드 옛 경로 기준 판 찾기는 글만, 실측은 step 10"
+    },
+    {
+      "step": 7,
+      "name": "doctor-sdd-readme",
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 23d7303dcafb430e12c2785d46b81ff529867f82(tdd: false, 넘길 때 HEAD) · 구현 b4ac4be. harness-doctor 7-a 프론트 확인 다섯(옛 팩 id · 공통 층 빠짐 · 장부 없음 · 미정 개수 · 막는다 규칙 이름 대조, 보고만) · sdd design.md 순서 3 장부 불렛 · README 행. 테스트 무변경 · 통과 235/0 · 되돌려 보냄 0회. 알려진 한계: 린트 이름 대조는 공유 설정(recommended) 안 규칙에 거짓 ⚠️ 가능(실측 안 함 → PR)"
+    },
+    {
+      "step": 8,
+      "name": "design-template-goals",
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 de81dd5f2e57333f7851484a951eff42aaa10656(tdd: false, 넘길 때 HEAD) · 구현 fa56a75(design.md 하나만 담은 단독 커밋). 설계서 틀 6칸 아래 #### 목표 · #### 비목표 · 하위 칸 안내 한 줄. 테스트 무변경 · 통과 235/0 · 칸 순서 19칸 통과 · 되돌려 보냄 0회"
+    },
+    {
+      "step": 9,
+      "name": "kit-handoff",
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 8f580850bd6b4a14c0ffa17d6648719b12b01543(tdd: false, 넘길 때 HEAD) · 구현 8e53e14. KIT-HANDOFF.md 표 1 「kit에 아직 없음」 14행 · 표 2 재정비 때 같이 할 것 6행. 질문 재료 6의 🆕 14행(🆕 12 + ✅ 일부 중 🆕 2)과 행마다 대조해 빠짐 없음 확인 · 질문 재료 8 여섯 = 표 2. 테스트 무변경 · 통과 235/0 · 되돌려 보냄 0회"
+    },
+    {
+      "step": 10,
+      "name": "measure-ledger",
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 02e7e48d04868201cb7dedf047c4afd1ba48fa44(tdd: false, 넘길 때 HEAD) · 구현 4eca462. MEASURE.md: stack-kits react-vite/ c761456 기존 갈래. 장부 5423바이트(≈4KB 초과, 나누면 4008 · 2241) · 결정 칸 23 · 미정 12 · 규칙 따름 1 · 해당 없음 5 · 확인 포인트 ✅7/❌2 · 복사본 git status 빈 출력. 규칙 사본과 다른 곳 3(kit 코드가 hooks 경계 · testing-fe 표시 부품 Vitest · e2e URL glob/501과 다름). 검증 세션이 확인 포인트로 다시 검토함. 테스트 무변경 · 통과 235/0 · 되돌려 보냄 0회"
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-03T18:29:16+09:00",
+      "head": "cd7538a61fdee19ec20cd1c8c8b6fbbe058d419e",
+      "issues": [
+        "sdd-review: 위반 0 · 실제 동작 확인 필요 1(업그레이드 모드 옮김표 경로는 글만, 실행 안 함)",
+        "code-reviewer: 🔴 0 · 🟡 0 · 참고 3(react-components 린트 문구 「중괄호 몸통」→「여러 줄」 바뀜 · sp-move-map-targets가 같은 파일 이름을 단언하지 않음 · 팩 없는 React 레포가 react-components.md를 못 받음) → 고칠 범위 밖, PR 알려진 한계",
+        "알려진 한계(고칠 범위 밖): 규칙 4KB 초과 4파일 · 템플릿 규칙이 ADR-032를 번호로 가리킴 · doctor 린트 이름 대조가 preset 규칙에 거짓 ⚠️ · bundle.md 린트 절 없음(AC-16 일부)"
+      ]
+    }
+  ]
+}
