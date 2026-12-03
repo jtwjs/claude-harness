@@ -26,8 +26,22 @@ TS 프로젝트이므로 기존 조건부 규칙 `rules/{typescript,functional-p
 ## test · tdd
 
 - `test.runner`: `vitest`.
-- `tdd.include` 제안: `src/**/model/**`, `src/**/lib/**` — 순수 계산 · 도메인 규칙이 모이는 세그먼트.
-- `tdd.exclude` 제안: `src/main.tsx`, `src/app/**`, `**/ui/**`, `**/*.stories.tsx`, `**/generated*` — 조립 · 표시 · 생성물은 화면 통합 테스트가 커버한다.
+- FSD 레포의 `tdd.include` 제안: `src/entities/*/model/*`, `src/shared/lib/*`(ADR-032 D4). 모노레포면 앞에 `root`를 붙인다
+- FSD가 아닌 기존 레포는 장부 「화면 구조」에 적은 도메인 계산 · 범용 유틸 자리를 제안으로 쓰고 묻는다
+- `tdd-guard`는 `fnmatch`로 맞춰서 `*` 하나가 `/`를 넘어 깊은 폴더까지 잡는다
+- `tdd.exclude` 제안: `*/use-*.ts`(훅은 통합 테스트가 맡는다), `src/main.tsx`, `src/app/**`, `**/ui/**`, `**/*.stories.tsx`, `**/generated*` — 조립 · 표시 · 생성물은 화면 통합 테스트가 커버한다.
+
+## 기본 설정 (새 레포)
+
+확인한 버전: Vite 8.4.1 · Vitest 5.1.2 · Storybook 11.0.1 · React 19.3(2026-12-03 확인). 「새 레포 기본」 줄은 기존 레포에서 장부 항목으로 정한다.
+
+- Vite 8(Rolldown이 기본 번들러) · `@vitejs/plugin-react` v6
+- Node 22.12 이상(`.nvmrc`). Vitest 5가 요구한다
+- `resolve.tsconfigPaths: true`: FSD의 `@/` 별칭을 플러그인 없이 쓴다
+- React Compiler: react-hooks lint를 먼저 켜고 위반을 고친 뒤 켠다(새 레포 기본, 기존 레포는 장부)
+- `eslint-plugin-react-hooks` recommended(flat): 컴파일러 규칙이 들어 있어 Rules of React 위반을 먼저 잡는다
+- Vitest 5: `clearMocks`가 기본 true다. 기다리지 않은 `resolves` · `rejects`는 실패한다
+- Storybook 11 + `@storybook/addon-vitest`: test-runner는 11과 호환되지 않는다
 
 ## CI 셋업 스텝 (`{{SETUP_STEPS}}` 자리, pnpm 예)
 

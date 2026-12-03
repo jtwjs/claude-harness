@@ -42,3 +42,13 @@
 | `.claude/rules/testing.md` §0 「도메인 무관 범용 유틸」 줄 | 같은 자리 | 테스트 안 하는 것을 「확인할 필요 없을 만큼 간단한 범용 코드」로 좁힘, 분기 · 경계값 · 형식 변환이면 테스트 | 질문 6 |
 | `.claude/rules/testing.md` §0 머리 경고 줄 | 같은 자리 | 프론트 FSD 강제 대상은 ADR-032 D4 가리킴 더함 | ADR-032 D4 |
 | (없음) | `.claude/rules/functional-programming.md` 함수 3층 표 아래 | 바로 아래 층만 쓰고 바뀌는 속도로 층을 나눈다 | 질문 재료 2 |
+| `stacks/fe/nextjs/rules/nextjs.md` `paths:` | 같은 자리 | `proxy.ts` · `src/proxy.ts` 더함(`middleware.ts` 남김) | 질문 재료 5 |
+| (없음) | `stacks/fe/nextjs/rules/nextjs.md` 「Next 16」 절 | 새로(`proxy.ts` · await · 캐시 모델 · `revalidateTag` · `remotePatterns` · Turbopack · `typedRoutes` · `reactCompiler`) | 질문 재료 5 |
+| (없음) | `stacks/fe/nextjs/rules/nextjs.md` 「Next에서 FSD를 쓸 때」 절 | 새로(`proxy.ts` 자리는 확인 필요) | ADR-032 D6 |
+| (없음) | `stacks/fe/nextjs/rules/nextjs.md` 「테스트」 · 린트 절 | 새로 | 질문 재료 5 · 질문 재료 6 |
+| `stacks/fe/nextjs/pack.md` 「test · tdd」 include 제안 | 같은 자리 | `src/entities/*/model/*` · `src/shared/lib/*`로 좁힘, `src/**/*.server.ts` 뺌, FSD 아닌 레포는 장부로 묻기, `fnmatch` 한 줄 | ADR-032 D4 |
+| `stacks/fe/nextjs/pack.md` 「test · tdd」 exclude 제안 | 같은 자리 | `*/use-*.ts` 더함 | ADR-032 D4 |
+| `stacks/fe/nextjs/pack.md` 머리 줄 | 같은 자리 | 최신 판 Next 16.5 한 줄 더함 | 질문 재료 5 |
+| `stacks/fe/react-vite/pack.md` 「test · tdd」 include 제안 | 같은 자리 | `src/entities/*/model/*` · `src/shared/lib/*`로 좁힘, FSD 아닌 레포는 장부로 묻기, `fnmatch` 한 줄 | ADR-032 D4 |
+| `stacks/fe/react-vite/pack.md` 「test · tdd」 exclude 제안 | 같은 자리 | `*/use-*.ts` 더함(나머지 그대로) | ADR-032 D4 |
+| (없음) | `stacks/fe/react-vite/pack.md` 「기본 설정 (새 레포)」 절 | 새로 | 질문 재료 5 |
