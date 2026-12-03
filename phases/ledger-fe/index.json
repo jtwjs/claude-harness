@@ -56,8 +56,9 @@
     {
       "step": 8,
       "name": "design-template-goals",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 de81dd5f2e57333f7851484a951eff42aaa10656(tdd: false, 넘길 때 HEAD) · 구현 fa56a75(design.md 하나만 담은 단독 커밋). 설계서 틀 6칸 아래 #### 목표 · #### 비목표 · 하위 칸 안내 한 줄. 테스트 무변경 · 통과 235/0 · 칸 순서 19칸 통과 · 되돌려 보냄 0회"
     },
     {
       "step": 9,
