@@ -6,6 +6,20 @@
   "steps": [
     { "step": 1, "name": "learn-path-script", "status": "completed", "tdd": true, "summary": "테스트 8578b3f98118d90641b951b23a0016d48ca6d746 · 구현 c35638b. 저장 스크립트 new · wrong · list. 테스트 무변경 · 통과 87/0 · 되돌려 보냄 0회. step 파일이 비운 두 곳(빈 이름 종료 2 · wrong 인자가 .html 아니면 종료 1)은 구현 세션이 정함(받아들임)" },
     { "step": 2, "name": "explain-skill-learn", "status": "completed", "tdd": false, "summary": "테스트 8578b3f98118d90641b951b23a0016d48ca6d746(tdd: false, 넘길 때 테스트 파일 기준) · 구현 bdbabb5. 틀(층 셋 × 칸 넷 · 퀴즈 채점 · 단계 재생 · 결과 줄) · 스킬 학습용 절 · 대상 없는 호출 줄 · README 행. 테스트 무변경 · 통과 87/0 · 검색 판정(외부 요청 0 · id 순서 · 학습 카드 재료 무변경) 맞음 · 되돌려 보냄 0회. 문항 예시를 층마다 하나 · 요소를 더하고 빼도 된다는 한 줄은 지시 밖이지만 받아들임. 브라우저 동작은 실측(AC-6)에서 본다" },
-    { "step": 3, "name": "start-status-line", "status": "pending", "tdd": true, "summary": "테스트 c570f518f33a29b2f6eddd6001a5b5386a3e4411" }
+    { "step": 3, "name": "start-status-line", "status": "completed", "tdd": true, "summary": "테스트 c570f518f33a29b2f6eddd6001a5b5386a3e4411 · 구현 a8a026c. 지휘 현황 끝 「안 옮긴 학습용 결과 N개」 한 줄(learn_path.py list, 기존 run() · try 감쌈). 테스트 무변경 · 통과 249/0 · 폴더 경로 글자 0건 · 되돌려 보냄 0회" },
+    { "step": 4, "name": "review-fixes", "status": "pending", "tdd": true }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-03",
+      "head": "a8a026c",
+      "issues": [
+        "🟡 대소문자 · 한글 자모 표기만 다른 dir 이 세컨드브레인 막기를 지나감(세컨드브레인 쓰기, 리뷰어 재현) → step 4",
+        "🟡 이름 자리의 끊긴 링크를 빈 이름으로 봄(링크 대상에 쓸 수 있음, 리뷰어 재현) → step 4",
+        "🟡 세컨드브레인 막기 두 갈래(secondBrain.path 가 링크 · 기본 폴더까지 안)를 지키는 테스트 없음(변이 둘 생존) → step 4 테스트",
+        "🟡 상대 경로 · $HOME 이 든 dir 은 부른 폴더 기준으로 풀림 → 알려진 한계(ADR-033)",
+        "🟢 지휘 설정이 깨지면 막기 꺼짐 · 저장 폴더 전용 전제 · 옮긴 뒤 같은 이름 재사용 · slug 글자 안 거름 · 틀 data-n 겹침 · CSP 없음 · 안 푼 결과 줄 「틀림 없음」 · 자정 넘김 테스트 · 안내 명령 따옴표 없음 → 알려진 한계(ADR-033, 자정 넘김은 테스트 쪽이라 기록만)"
+      ]
+    }
   ]
 }
