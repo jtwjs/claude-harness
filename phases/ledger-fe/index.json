@@ -21,8 +21,9 @@
     {
       "step": 3,
       "name": "fe-rules-testing",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 b8216a2bb4a44f433bda86b17913562ddcb315d2(tdd: false, 넘길 때 HEAD) · 구현 1092cc5. testing-fe.md 자리 표(widgets 행 · 장부 스테이징) · e2e.md 풀 E2E / 피처 테스트 갈래 · browser-check.md 새로 · testing.md §0 범용 코드 줄 · functional-programming 층 한 줄 · RULE-MAP 13행. 테스트 무변경 · 통과 232/0 · 되돌려 보냄 0회. 바이트: testing-fe 5945 · e2e 5364(≈4KB 초과, 10KB 아래 → PR 알려진 한계) · browser-check 1156. REVIEW 메모: 설치본 규칙이 하네스 레포 ADR-032를 이름으로 가리킨다(깐 레포엔 없음)"
     },
     {
       "step": 4,
