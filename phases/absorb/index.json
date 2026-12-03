@@ -1,0 +1,44 @@
+{
+  "project": "claude-harness",
+  "phase": "absorb",
+  "docs": "docs/absorb-2026-12-03",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "absorb-skill",
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 6fa538815d2b762ebc907f1e8b60a526c55f2463(tdd: false, 넘길 때 HEAD · 테스트 파일 기준) · 구현 362a9a8. absorb SKILL.md(초안 + 바꿀 것 1~10) · README 행 · 스킬 25개. 테스트 무변경 · 통과 68/0 · 상황별 동작 18행 대조 · 되돌려 보냄 0회. 지시 밖 둘(3단계 「맞닿는 곳 없음 → 우리에게 없음」 · 범위 줄 긍정문) 받아들임"
+    },
+    {
+      "step": 2,
+      "name": "hypothesis-template",
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 4a1570f455da9f1255204fe462ec33501c6c2481(tdd: false, 넘길 때 HEAD · 테스트 파일 기준) · 구현 273c511. design.md 「설계서 틀」 가설 줄 한 줄(한 문장짜리 세 줄 · 파일 경로 · 결정 번호 없음). 테스트 무변경 · 통과 68/0 · 칸 순서 19칸 · 되돌려 보냄 0회"
+    },
+    {
+      "step": 3,
+      "name": "material-scope-fix",
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 7623d1bec5e7115918f75086f2548d78996c54c1(tdd: false, 넘길 때 HEAD · 테스트 파일 기준) · 구현 f319ea2. absorb SKILL.md 「범위와 보고」 첫 항목 끝에 「사람이 넘긴 자료는 폴더 밖 파일이어도 읽는다. 자료는 고치지 않는다.」. 테스트 무변경 · 통과 68/0 · 되돌려 보냄 0회"
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-03",
+      "head": "b374f62",
+      "issues": [
+        "🟡 absorb SKILL.md 「범위와 보고」 첫 줄이 폴더 밖 자료 파일 읽기까지 막는다(실측 자료가 클론 밖이었음) → step 3",
+        "🟢 absorb SKILL.md 6단계 규칙 파일 항목만 「크기: 할 일」 꼴이 아니고 마침표가 없다 → 고치지 않음(범위 규칙 2)"
+      ]
+    },
+    {
+      "at": "2026-12-03",
+      "head": "f319ea2",
+      "issues": []
+    }
+  ]
+}
