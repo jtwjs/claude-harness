@@ -172,7 +172,7 @@ class EmptyAndBoundary(SeatCase):
         want = [(self.brain / rel).resolve() for rel in MANIFEST["imports"]]
         self.assertEqual(sorted(self.imports()), sorted(want))
         self.assertIn("@~/", claude)   # 홈 아래 경로는 컴퓨터가 바뀌어도 쓸 수 있게 ~ 로 적는다
-        self.assertEqual(self.settings()["effortLevel"], "high")
+        self.assertEqual(self.settings()["effortLevel"], "medium")   # ADR-031 지휘 effort
         self.assertEqual([h["timeout"] for h in self.hooks()], [15])
         link = self.seat / ".claude" / "skills" / "할 일"
         self.assertTrue(link.is_symlink())
@@ -190,7 +190,7 @@ class EmptyAndBoundary(SeatCase):
         self.install([*args, "--no-second-brain"])
         self.assertNotIn("secondBrain", self.read_config())
         self.assertEqual(self.imports(), [])
-        self.assertEqual(self.settings()["effortLevel"], "high")
+        self.assertEqual(self.settings()["effortLevel"], "medium")
         self.assertTrue((self.seat / "docs").is_dir())
         # 이미 있는 칸은 --no-second-brain 으로 지우지 않는다
         self.write_config({"seat": "~/지휘 자리", "repos": [], "secondBrain": {"path": "~/두뇌 저장소"}})

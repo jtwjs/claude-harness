@@ -12,7 +12,7 @@ allowed-tools: [Read, Write, Bash, Glob, Grep]
 
 - 트랙이 하나면 쓰지 않는다(`sdd`만). 트랙 세션 자신도 쓰지 않는다 — 열린 이슈를 읽기만 한다
 - 조율 채널은 **GitHub 이슈**다. 보드 없이 라벨 + 네이티브 의존(§4)만 쓴다. 레포 파일 원장은 worktree가 기준 브랜치를 다시 받기 전까지 옛 상태를 읽어 지연을 그대로 물려받는다
-- **설계 결정은 지휘에서 사용자와 정하고, 문서 초안 · 코드 조사는 코드 옆(트랙 세션)에서 한다.** 관문 둘 — 디스패치는 설계서 최종본 뒤, 구현 시작(계획 쪼개기 포함)은 구조 · 기술 결정 「정할 것」 0일 때(§1 관문 둘). 설계 밖 결정과 자동 머지 조건을 채운 PR의 머지는 트랙이 한다(§1 「트랙이 정함」 · 「트랙이 머지」, ADR-026). 자리마다 하는 일은 `seat.md` 「세 자리 역할」 표가 정본이다
+- 설계 결정은 사용자가 지휘를 거쳐 정하고, 설계서 · 레포 문서 · 코드 조사는 창구 세션이 한다(ADR-031(검증 세션이 설계서를 레포에 쓰고 구현 세션을 연다)). 지휘는 트랙마다 창구 세션 하나하고만 연락한다(나눔 모드는 검증 세션, 하나 모드 · scout는 그 세션). 관문 둘 — 세 장 쓰기는 설계서 최종본 승인 뒤, 구현 시작(계획 쪼개기 포함)은 구조 · 기술 결정 「정할 것」 0일 때(§1 관문 둘). 설계 밖 결정과 자동 머지 조건을 채운 PR의 머지는 트랙이 한다(§1 「트랙이 정함」 · 「트랙이 머지」, ADR-026). 자리마다 하는 일은 `seat.md` 「세 자리 역할」 표가 정본이다
 - 🔴 **ADR 번호는 한 곳에서만** 발급한다 — 지휘가 §1 4번 명령으로. 막힌 질문 번호도 같다. 트랙 세션이 매기게 두지 않는다
 - 지시문에 값을 복사하지 않는다. 이슈 번호와 `ADR-NNN` 참조만 넣는다 — 복사본은 정본이 바뀐 걸 따라오지 못한다(「왜」 표 3번째 줄)
 - **메시지는 초인종이다.** `SendMessage`는 이슈가 열리거나 닫혔다고 알리는 데까지만 쓴다. 결정은 메시지로 끝내지 않고 이슈에 남긴다 — 메시지는 받은 세션의 대화 안에만 남아 새로 연 세션이나 다른 트랙은 모른다(§8)
@@ -31,7 +31,7 @@ allowed-tools: [Read, Write, Bash, Glob, Grep]
 | API 스키마 · 공유 타입 · 의미(기준 · 주기 · 단위)가 바뀐다 | §2 계약 변경 흐름 | `${CLAUDE_PLUGIN_ROOT}/skills/conductor/references/decisions.md` |
 | enum · 주기 · 테이블 구조를 계약으로 굳히려 한다 | §3 mock 관문 | `${CLAUDE_PLUGIN_ROOT}/skills/conductor/references/decisions.md` |
 | 의존 · 하위 이슈를 건다(`issues.py`) · 지금 진행 가능한 것 · 트랙 현황 · 겹침 · 지울 worktree | §4 의존과 "지금 진행 가능한 것"(「실패하면」 · 트랙 현황) | `${CLAUDE_PLUGIN_ROOT}/skills/conductor/references/progress.md` |
-| 트랙에 지시문을 보낸다 · 겹치면 · 새 규칙 → 기존 코드 정리 · 트랙 세션을 연다 | §5 트랙 지시문 · 「트랙 세션 열기」 | `${CLAUDE_PLUGIN_ROOT}/skills/conductor/references/dispatch.md` |
+| 트랙에 지시문을 보낸다 · 겹치면 · 새 규칙 → 기존 코드 정리 · 트랙 세션을 연다 · scout 트랙 · 이슈 묶음 | §5 트랙 지시문 · 「트랙 세션 열기」 | `${CLAUDE_PLUGIN_ROOT}/skills/conductor/references/dispatch.md` |
 | 트랙이 소유 경로 밖을 고쳐야 한다고 보고했다 | §6 트랙 예외 승인(「새 규칙 위반 정리만」) | `${CLAUDE_PLUGIN_ROOT}/skills/conductor/references/dispatch.md` |
 | 지휘 세션을 끝낸다 · worktree · 트랙 세션 정리 | §7 세션 끝 | `${CLAUDE_PLUGIN_ROOT}/skills/conductor/references/session-end.md` |
 | 트랙과 메시지를 주고받는다 · 트랙 보고(세 줄 요약 · 판정 재료 7줄 · 학습 카드)를 받는다 | §8 초인종 | `${CLAUDE_PLUGIN_ROOT}/skills/conductor/references/doorbell.md` |

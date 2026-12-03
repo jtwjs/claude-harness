@@ -18,6 +18,10 @@ _dc_good() { cat <<'EOF'
 
 - 들은 것
 
+## 가설
+
+- 이걸 하면 무엇이 바뀐다. 확인: 미측정
+
 ## 간단히
 
 ### 1. 한 줄 요약
@@ -27,6 +31,10 @@ _dc_good() { cat <<'EOF'
 ### 2. 문제
 
 장면 하나.
+
+### 맥락 (넘겨받은 사실)
+
+- 사실 하나
 
 ### 3. 전체 구조
 
@@ -63,6 +71,11 @@ flowchart TD
 | 이럴 때 | 이렇게 |
 |---|---|
 
+### 테스트 계획
+
+| AC | Given | When | Then |
+|---|---|---|---|
+
 ### 9. 열린 질문과 누가 정하나
 
 없음.
@@ -88,7 +101,7 @@ _dc_good > "$_dc_dir/good.md"
 
 # dc-real-template-pass 새 틀 설계서 → exit 0 · 칸 수
 _dc_run "$_dc_dir/good.md"; _dc_code=$?
-[ "$_dc_code" = "0" ] && grep -q '칸 순서 통과: 16칸' "$_dc_dir/out" && ok "dc-real-template-pass 새 틀 설계서 → exit 0 · 16칸" || bad "dc-real-template-pass" "exit=$_dc_code [$(_dc_all)]"
+[ "$_dc_code" = "0" ] && grep -q '칸 순서 통과: 19칸' "$_dc_dir/out" && ok "dc-real-template-pass 새 틀 설계서 → exit 0 · 19칸(가설 · 맥락 · 테스트 계획 포함)" || bad "dc-real-template-pass" "exit=$_dc_code [$(_dc_all)]"
 
 # dc-missing-cell 칸 하나(대안 비교) 뺌 → exit 1 · 「빠진 칸: 대안 비교」
 _dc_good | grep -v '^### 7\. 대안 비교' > "$_dc_dir/miss.md"
