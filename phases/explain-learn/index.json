@@ -4,8 +4,8 @@
   "docs": "docs/explain-learn-2026-12-03",
   "after": [],
   "steps": [
-    { "step": 1, "name": "learn-path-script", "status": "pending", "tdd": true, "summary": "테스트 8578b3f98118d90641b951b23a0016d48ca6d746" },
-    { "step": 2, "name": "explain-skill-learn", "status": "pending", "tdd": false },
+    { "step": 1, "name": "learn-path-script", "status": "completed", "tdd": true, "summary": "테스트 8578b3f98118d90641b951b23a0016d48ca6d746 · 구현 c35638b. 저장 스크립트 new · wrong · list. 테스트 무변경 · 통과 87/0 · 되돌려 보냄 0회. step 파일이 비운 두 곳(빈 이름 종료 2 · wrong 인자가 .html 아니면 종료 1)은 구현 세션이 정함(받아들임)" },
+    { "step": 2, "name": "explain-skill-learn", "status": "pending", "tdd": false, "summary": "테스트 8578b3f98118d90641b951b23a0016d48ca6d746(tdd: false, 넘길 때 테스트 파일 기준)" },
     { "step": 3, "name": "start-status-line", "status": "pending", "tdd": true }
   ]
 }
