@@ -42,9 +42,9 @@
     {
       "step": 6,
       "name": "review-fixes",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 2085ad1d07bea3565e2c235b3d3745490a8a4f1f(tdd: false, 넘길 때 테스트 파일 기준)"
+      "summary": "테스트 2085ad1d07bea3565e2c235b3d3745490a8a4f1f(tdd: false, 넘길 때 테스트 파일 기준) · 구현 0676a30. REVIEW 1회차 🟡 둘: effort 값 자리 넷에 「하네스 레포」 접두 · dispatch.md에 못 열면 지휘가 대신 연다. 테스트 무변경 · 통과 70/0 · 되돌려 보냄 0회"
     }
   ],
   "reviews": [
