@@ -1,6 +1,6 @@
 # 프론트 설계 장부와 프론트 팩 두 층 설계 문서 (ledger)
 
-> 트랙 `ledger` · 시작점 main bf00d40 · 2026-12-03 · 쓴 쪽: 검증 세션. 2판: 사용자 피드백 1판(프론트 먼저 · 틀 두 가지 · 프론트 공통 규칙 · 공식 문서 확인 허용)과 2판(BDD 확정 · 스토리 기준 · E2E 갈래 · Aside 조사 · shared 테스트)을 반영했다. 백엔드는 이 판 결과를 바탕으로 다음 판에 한다. 결정 기록 번호: 아직 없음(열린 질문 14 · 15의 답 뒤 지휘에 요청한다). 열린 질문 16개.
+> 트랙 `ledger` · 시작점 main bf00d40 · 2026-12-03 · 쓴 쪽: 검증 세션. 3판: 사용자 피드백 1판(프론트 먼저 · 틀 두 가지 · 프론트 공통 규칙 · 공식 문서 확인 허용) · 2판(BDD 확정 · 스토리 기준 · E2E 갈래 · Aside 조사 · shared 테스트) · 3판(린트로 올리기 · 컴포넌트 파일 응집)을 반영했다. 백엔드는 이 판 결과를 바탕으로 다음 판에 한다. 결정 기록 번호: 아직 없음(열린 질문 14 · 15의 답 뒤 지휘에 요청한다). 열린 질문 19개(16까지는 2판과 같고 17~19가 새로).
 
 ## 가설
 
@@ -46,6 +46,10 @@
   - pages E2E 방식은 스테이징(개발 서버 + 개발용 DB)이 있는지로 가른다. 있으면 실제 서버 · DB까지 보는 풀 E2E, 없으면 API를 가짜로 바꾼 피처 테스트다. 장부에 「스테이징 있음 · 없음」 항목을 두고 그 값으로 E2E 방식이 정해진다
   - 사용자 브라우저를 다루는 도구(Aside)로 프론트 확인을 보탤 곳을 조사한다. 실제 브라우저 조작 실측은 하지 않는다(열린 질문 12)
   - shared 공통 함수: 확인할 필요 없을 만큼 간단하면 안 해도 되지만, 범용 함수는 여러 곳에서 쓰이니 테스트가 필요하다(열린 질문 6)
+- 사용자 결정(2026-12-03 피드백 3판, 주체: 사용자)
+  - 린트로 올리기: 규칙이 다 정해지면 그중 린트로 막을 수 있는 것을 찾아 린트로 올린다. 규칙 글보다 린트가 정확하고 안정적이다. 설계서에 규칙 줄 · 막을 린트 · 못 막는 이유를 표로 둔다(질문 재료 6). 린트 설정 자리는 열린 질문 17. stack-kits 변경은 이 트랙이 하지 않고, 다음 stack-kits 재정비로 넘길 목록만 만든다(질문 재료 8)
+  - 컴포넌트 파일 응집: 한 컴포넌트에 딸린 파일(컴포넌트 · 스토리 · 테스트 · `index.ts` · 그 컴포넌트만 쓰는 타입 등)을 한 폴더에 모은다. 사용자 예: `features/add-note/ui/writing-form/` 아래 `writingForm.tsx` · `writingForm.test.tsx` · `writingForm.stories.tsx` · `index.ts` · `writingForm.type.ts`(파일 이름 꼴은 열린 질문 18, 딸린 파일 목록은 열린 질문 19)
+  - 둘 다 `fe/` 공통 층 규칙으로 둔다. 막을 수 있는 것(파일 이름 꼴 · 공개 파일 밖 import 금지 등)은 린트 표에 넣는다
 - 지휘 확인(2026-12-03, 소유 경로): 공통 규칙 `templates/.claude/rules/{testing,functional-programming,react-components,typescript}.md`와 nextjs 팩의 FSD · 레이어별 테스트 규칙이 이 트랙 범위다 · 팩 이름을 바꾸면 `project-new` 표와 설정 틀 예시를 새 이름에 맞추는 데까지 고쳐도 된다 · `harness-init` 끝 보고 빈 칸 목록에 「장부 없음」을 더해도 된다 · `sdd` 설계서 틀의 6번 줄이 소유 경로에 더해졌다
 - 지휘가 세컨드브레인에서 골라 일반화한 사실(기준 시점 2026-08~09, 원문은 옮기지 않았다)
   - FSD는 폴더 이름이 아니라 import 방향 규약이고 lint가 지킨다. 경계 lint는 기본을 막음(disallow)으로 둬야 동작하고, 경로 해석이 실패하면 조용히 통과한다. 그래서 일부러 위반 코드를 흘려 규칙 자체를 확인한다
@@ -74,6 +78,15 @@
   - 레포 `.claude/rules/`에는 팩 규칙이 폴더 없이 파일 이름 그대로 복사된다. 같은 이름이 있으면 덮지 않고 보고한다(`harness-init/SKILL.md:150`)
   - 칸 순서 검사는 `##` · `###` 제목만 읽는다(`design_doc_check.py`의 제목 정규식이 `#{2,3}`). `####` 하위 칸은 건너뛰어서 틀에 하위 칸을 더해도 검사가 막지 않는다(이 설계서로 확인: 19칸 통과)
   - 이 레포는 「ledger」를 가설 원장 이름에 이미 쓴다(`hooks/tests/ledger-*.sh`)
+  - 컴포넌트 묶음은 이미 일부 있다: 「`ui`의 부품은 모듈 폴더(`<모듈>.tsx` · `.stories.tsx` · `.test.tsx` · `index.ts`)로 묶는다」(`fsd.md:28`) · 테스트는 대상과 같은 폴더(`testing.md:58`). 빠진 것: 그 컴포넌트만 쓰는 타입 같은 딸린 파일 목록 · nextjs 팩 · 린트. 파일 이름 꼴은 kebab-case다(`fsd.md:42`)
+  - 린트 정본은 stack-kits kit의 `eslint.config.*`라고 적혀 있다(`react-vite/pack.md:9` · `fsd.md:7`). `fsd.md` §5(47~69줄)는 이미 「린트가 막는 것 · 못 막는 것」을 나눈다
+- stack-kits에서 확인한 사실(main c761456, 2026-11-23. GitHub API로 읽기만 했다)
+  - react-vite kit 린트: 코어 `no-restricted-imports`(레이어 방향 · 픽스처 · 공개 파일 · `model` → `ui`) · `eslint-plugin-boundaries`의 `boundaries/dependencies`(같은 레이어 다른 슬라이스, `default: "allow"`) · `import-x/no-cycle` · `no-restricted-syntax`(화살표 함수 · Props는 interface · 콜백 맨 뒤 · `as` 단언 · `export default` · JSX 여러 줄 화살표 · Given/When/Then 접두) · 로컬 규칙 4개(`one-exported-component` · `hooks-order` · `no-mutation-in-set-state` · `no-comments`) · `react-hooks` flat recommended(`eslint-plugin-react-hooks` ^7.1.1) · testing-library · storybook 권장 설정 · `max-lines` 경고
+  - kit은 린트 설정을 일부러 위반한 코드로 테스트한다(`eslint-rules/config.test.js`)
+  - 막지 않는 것: 파일 이름 꼴 · 테스트 · 스토리 짝 자리 · `export *` · E2E 스펙(`e2e/**`)
+  - kit의 `export default` 금지 메시지는 「배럴의 `export *`에 실린다」라고 적는다. 하네스 `fsd.md:26`은 `export *`를 쓰지 않는다고 적는다. 둘이 어긋난다(열린 질문 9)
+  - nextjs kit은 `eslint-config-next`만 쓰고 FSD 린트가 없다. 라우트는 `src/app`에 있고 FSD 구조가 아니다(`src/components` · `src/lib`)
+- React 공식 문서에서 확인한 사실(2026-12-03): `react-hooks` recommended에 `purity` · `set-state-in-effect` · `immutability` · `refs` · `error-boundaries` 등 컴파일러 규칙이 들어 있다. 문서 머리 표기는 「rc」다
 
 ### 3. 전체 구조
 
@@ -97,8 +110,9 @@ templates/stacks/
     rules/fsd.md         FSD · 레이어별 기준 · 한 방향 의존 (react-vite에서 올림, 열린 질문 5)
     rules/testing-fe.md  레이어별 테스트 자리 (react-vite에서 올림, 사용자 기준으로 고침)
     rules/e2e.md         두 벌을 합침 · 스테이징 유무로 풀 E2E / 피처 테스트
-    rules/react-components.md   (열린 질문 4)
+    rules/react-components.md   (열린 질문 4) · 컴포넌트 파일 묶음 절(새로, 열린 질문 18 · 19)
     rules/hooks.md       훅 분리 기준 (새로, 열린 질문 11)
+    (규칙 파일마다 끝에 「린트가 막는 것 · 못 막는 것」 절 — fsd.md §5 꼴)
     <장부 틀> · <확인 포인트>   (이름은 열린 질문 1)
     nextjs/              pack.md · rules/nextjs.md (proxy.ts · 캐시 모델 · Next 폴더와 FSD · async 서버 컴포넌트는 E2E)
     react-vite/          pack.md · rules/bundle.md
@@ -115,6 +129,8 @@ templates/stacks/
 - ledger: 장부 틀은 공통 층에 스택 무관으로 두고, 처음 · 기존 두 갈래로 쓰고, 레포에 계속 둔다. `sdd`는 건드리는 항목만 확인하고 결정이 바뀌면 ADR과 장부를 같이 고친다. 이유: 기존 레포에서 과제마다 다르게 구현하는 문제까지 덮고, `sdd` ARCHITECTURE와 두 벌이 되지 않는다. 주체: 사용자(2026-12-02)
 - e2e-by-staging: pages E2E 방식은 장부의 「스테이징 있음 · 없음」으로 정한다(있으면 풀 E2E, 없으면 피처 테스트). 이유: 가짜 응답으로만 할지는 실제 서버 · DB를 띄울 곳이 있는지에 달렸다. 주체: 사용자(2026-12-03)
 - bdd-and-stories: BDD는 기존 3계층을 유지하고, 스토리는 재사용 컴포넌트만 만든다. 이유: 스토리는 재사용되는 곳에서 비용 대비 값이 난다. 주체: 사용자(2026-12-03)
+- lint-first: 규칙이 정해지면 막을 수 있는 줄은 린트로 올리고, 규칙 파일마다 「린트가 막는 것 · 못 막는 것」을 적는다. 이유: 글은 에이전트가 놓치지만 린트는 매번 같은 결과를 낸다. 주체: 사용자(2026-12-03)
+- component-folder: 한 컴포넌트에 딸린 파일은 그 컴포넌트 이름의 폴더 하나에 모은다. 이유: 컴포넌트를 고치거나 옮길 때 같이 볼 파일이 한 폴더에 있다. 주체: 사용자(2026-12-03)
 - 버린 안(사용자): stack-kits kit 하나에만 두기 · 처음 레포 전용 · 작업마다 별도 장부 · 모든 컴포넌트에 스토리 · E2E를 늘 가짜 응답으로
 
 ### 5. 트레이드오프
@@ -125,6 +141,7 @@ templates/stacks/
 - 잃는 것: 팩 규칙을 최신 버전 기준으로 쓰면, stack-kits kit이 따라오기 전까지 kit과 규칙이 어긋날 수 있다(kit은 다음 트랙이 맞춘다)
 - 잃는 것: 프론트 작업마다 장부 한 장을 더 읽는다. 결정만 짧게 써서 줄인다(길이는 가정)
 - 잃는 것: 공통 테스트 규칙(`testing.md`)을 고치면 백엔드 레포에도 닿는다(열린 질문 6)
+- 잃는 것: 규칙 글의 「린트가 막는다」 줄이 kit 설정과 어긋날 수 있다. 막는다고 적은 줄마다 기준 kit 커밋을 적고, 다음 stack-kits 재정비가 넘김 목록으로 맞춘다. 그 전까지 🆕 줄은 「kit에 아직 없음」으로 적어 막는다고 믿지 않게 한다
 
 ### 우리 칸
 
@@ -152,12 +169,16 @@ templates/stacks/
 - `harness-init`이 프론트 팩을 판정하면 장부 작성 갈래(처음 · 기존)를 묻고 그대로 쓴다. 업그레이드 모드는 장부가 없는 프론트 레포에 만들지 묻는다
 - `sdd` DESIGN에 장부 연결 줄, CLAUDE.md 틀에 「프론트 작업이면 장부를 먼저 읽는다」 줄
 - `sdd` 설계서 틀의 「6. 목표와 비목표」를 하위 칸 「목표」 · 「비목표」로 나눈다(같은 PR의 별도 커밋)
+- 린트로 올리기: `fe/` 규칙 파일마다 끝에 「린트가 막는 것 · 못 막는 것」 절을 둔다. 막는 줄은 플러그인 · 규칙 이름과 기준 kit 커밋을, 못 막는 줄은 이유를 적는다(질문 재료 6이 초안, 열린 질문 답 뒤 확정)
+- 컴포넌트 파일 묶음 규칙을 `fe/` 공통 층에 둔다(nextjs 레포도 받는다). 파일 이름 꼴과 딸린 파일 목록은 열린 질문 18 · 19의 답대로
+- 다음 stack-kits 재정비로 넘길 목록을 `docs/ledger-2026-12-03/`에 파일 하나로 남긴다(질문 재료 8이 초안)
 - 실측 1회: 프론트 레포 하나에서 장부를 만들고 확인 포인트로 검토한 결과를 `docs/ledger-2026-12-03/`에 남긴다(레포는 장부 틀이 선 뒤 다음 라운드에 묻는다)
 
 #### 비목표
 
 - 백엔드(`be/` · spring · nest · 백엔드 장부). 뺀 이유: 프론트 결과를 바탕으로 다음 판에 한다(사용자)
-- stack-kits kit 재정비. 뺀 이유: 이 트랙 뒤의 일이다(사용자)
+- stack-kits kit 재정비(린트 설정 · 로컬 린트 규칙 코드 포함). 뺀 이유: 이 트랙 뒤의 일이다(사용자). 이 트랙은 넘김 목록만 만든다
+- 하네스가 레포 `eslint.config.*`를 쓰거나 합치기. 뺀 이유: flat config는 뒤 블록이 앞 블록 설정을 덮어 규칙이 조용히 꺼질 수 있다(`fsd.md:69`). 열린 질문 17이 B면 다시 본다
 - 사용자 브라우저를 실제로 조작하는 실측. 뺀 이유: 이번에는 조사만 한다(사용자)
 - 실험 기능의 기본 설정(Next `experimental.*` · Vite Full Bundle Mode · Rust React Compiler 등). 뺀 이유: 사용자 기준. 다시 볼 조건: 공식 문서가 안정이라고 적으면
 - 기존 레포의 캐시 모델 전환(`cacheComponents`). 뺀 이유: 앱 전체 전환이라 하네스가 대신 켜지 않는다. 장부 「캐시」 항목에 레포가 적는다
@@ -206,6 +227,9 @@ pages E2E 방식(사용자가 정함, 장부 「스테이징」 값으로 갈림
 | `harness-doctor` 7-a | 옛 프론트 팩 이름 · 공통 규칙 빠짐 · 프론트 팩인데 장부 없음은 ⚠️. 장부 「미정」 개수는 수치로 적는다 |
 | 레포에 AGENTS.md가 있다 | 장부 줄을 CLAUDE.md와 AGENTS.md에 같이 넣는다 |
 | 공통 층과 스택 층 규칙 파일 이름이 겹친다 | 생기지 않게 만든다. 레포에 같은 이름 파일이 이미 있으면 지금처럼 덮지 않고 보고한다 |
+| 규칙 줄이 「린트가 막는다」인데 레포 `eslint.config.*`에 그 규칙 이름이 없다 | 열린 질문 17의 답대로. 추천(C)이면 `harness-doctor` 7-a가 빠진 린트 이름을 ⚠️ 목록으로 낸다. 설정 파일은 쓰지 않는다 |
+| 새 컴포넌트를 만든다 | 컴포넌트 이름의 폴더를 만들고 딸린 파일(열린 질문 19)을 그 안에 둔다. 밖에서는 `index.ts`로만 가져온다. 보조 컴포넌트는 지금처럼 같은 파일이 기본이다(`fsd.md:74`) |
+| 기존 레포의 컴포넌트 파일 꼴이 규칙과 다르다 | 기존 갈래 장부 「화면 구조」에 지금 꼴을 적는다. 과제마다 파일을 옮기지 않는다. 옮기기는 따로 정한 과제로만 한다 |
 
 ### 테스트 계획
 
@@ -228,10 +252,13 @@ pages E2E 방식(사용자가 정함, 장부 「스테이징」 값으로 갈림
 | AC-13 | 바뀐 `README.md` | 「설치하면 생기는 것」 표를 읽는다 | 장부 행이 있다 |
 | AC-14 | 실측 레포(다음 라운드에 정함) | 새 `harness-init` 장부 절대로 장부를 만들고 확인 포인트로 검토한다 | 장부 한 장과 확인 포인트 줄마다 ✅ · ❌ 결과가 `docs/ledger-2026-12-03/`에 남는다(공개할 수 없는 레포면 개수와 결과만) 👤 실측 장부 한 장을 읽고 「이 레포 프론트는 이렇게 만든다」를 자기 말로 설명할 수 있다 |
 | AC-15 | 이 브랜치의 모든 커밋 | 더한 줄을 사람 이름 · 홈 경로 · 외부 자료 이름과 문장 · 지휘 자리 · 세컨드브레인 내용으로 찾고 비밀값 검사를 돌린다 | 0건 |
+| AC-16 | `fe/` 규칙 파일들 | 「린트가 막는 것 · 못 막는 것」 절을 읽고 kit 설정(기준 커밋)과 대조한다 | 파일마다 그 절이 있다. 「막는다」 줄의 규칙 이름이 기준 kit 설정에 실제로 있고, kit에 없는 줄은 「kit에 아직 없음」으로 적혀 넘김 목록에 있다. 「못 막는다」 줄마다 이유가 있다 |
+| AC-17 | 바뀐 `fe/` 컴포넌트 규칙 | 읽는다 | 컴포넌트 파일 묶음 규칙(폴더 하나 · 딸린 파일 목록 · 파일 이름 꼴 · 밖에서는 `index.ts`만)이 열린 질문 18 · 19의 답대로 있고, nextjs 팩을 고른 레포에도 깔린다 |
+| AC-18 | `docs/ledger-2026-12-03/`의 넘김 목록 | 읽는다 | 질문 재료 6의 「kit에 아직 없음」 줄과 질문 재료 8의 항목이 모두 있고, 항목마다 kit 경로와 이유가 있다 |
 
 ### 9. 열린 질문과 누가 정하나
 
-정할 사람은 모두 사용자다(지휘가 중계). 서로 기대지 않아 한 라운드로 묻는다. 실측 레포는 장부 틀이 선 뒤 다음 라운드에 묻는다(틀을 보고 맞는 레포를 고르는 편이 낫다). 1판의 백엔드 질문(백엔드 항목 · 공통 층 범위)은 내렸다. 질문 재료 1~5를 같이 본다.
+정할 사람은 모두 사용자다(지휘가 중계). 서로 기대지 않아 한 라운드로 묻는다. 실측 레포는 장부 틀이 선 뒤 다음 라운드에 묻는다(틀을 보고 맞는 레포를 고르는 편이 낫다). 1판의 백엔드 질문(백엔드 항목 · 공통 층 범위)은 내렸다. 질문 재료 1~8을 같이 본다. 17~19는 3판에서 더했다.
 
 | # | 정할 것 | 선택지(고르면 생기는 일) | 추천 + 이유 체인 | 근거 파일:줄 | 개인 기록 관련 사실 | 주체 · 이유 |
 |---|---|---|---|---|---|---|
@@ -243,7 +270,7 @@ pages E2E 방식(사용자가 정함, 장부 「스테이징」 값으로 갈림
 | 6 | shared 공통 함수 테스트 기준과 고칠 곳 | A `testing.md` §0 줄을 새 기준으로(모든 스택), 분기 없는 선언은 `lib/` 밖(config · 타입)에 두라는 줄을 `fe` 규칙에 / B 프론트만: `fe` 테스트 표에 새 기준, `testing.md`엔 「프론트는 fe 표를 따른다」 / C 기존대로 | A: 범용 함수 기준이 한 곳에 하나다 → tdd 제안(`src/**/lib/**` 짝 테스트)과 규칙이 같은 말을 한다 → 분기 없는 것은 `lib/` 밖이라 짝 테스트를 강요받지 않는다 → 궁극: 막는 것과 적힌 것이 같아진다. 대가는 백엔드 레포에도 닿는 것 | `testing.md:11,21` · `react-vite/pack.md:29` · `nextjs/pack.md:20` | 2판 5(사용자 생각 · 지휘 기준안) | |
 | 7 | 스토리의 「재사용」 셈과 상태 범위 | A 자리로 셈: `shared/ui` · `entities/ui` 컴포넌트, 상태는 그 부품이 실제로 갖는 것마다 한 스토리, 상호작용이 있으면 play / B import 수로 셈: 다른 파일 2곳 이상 / C A + `widgets/ui` | A: 재사용되면 `shared/ui`로 올라가니 자리가 곧 재사용 표시다 → 경로로 셀 수 있어 사람마다 안 갈린다 → `widgets`는 통합 테스트가 맡아 겹치지 않는다 → 궁극: 비용 대비 값이 나는 곳에만 스토리를 쓴다 | `testing-fe.md:12` · `fsd.md:79` | 2판 2 | |
 | 8 | entities 범위 | A 지금대로: 도메인 읽기와 데이터에 딸린 규칙 · 계산, 쓰기는 `features` / B 쓰기 API도 `entities`에 | A: 읽기와 쓰기가 레이어로 갈린다 → 쓰기 흐름은 사용자 행동 하나(feature)로 모인다 → 궁극: 함수형 규칙의 「읽기와 쓰기를 섞지 않는다」와 레이어가 같은 말을 한다 | `fsd.md:17` · `functional-programming.md:34` | 세컨드브레인 사실(데이터에 딸린 규칙은 entity) | |
-| 9 | 배럴(`index.ts`) 꼴 | A 지금대로 이름을 하나씩 다시 내보낸다(`export *` 금지) / B `export *` 허용 | A: 공개 API가 파일에 다 보인다 → 안쪽에 export를 더해도 저절로 공개되지 않는다 → 궁극: 슬라이스 경계가 「index.ts만 import」 규칙대로 지켜진다 | `fsd.md:26` | 지휘가 찾은 충돌 5 | |
+| 9 | 배럴(`index.ts`) 꼴 | A 지금대로 이름을 하나씩 다시 내보낸다(`export *` 금지) / B `export *` 허용 | A: 공개 API가 파일에 다 보인다 → 안쪽에 export를 더해도 저절로 공개되지 않는다 → 궁극: 슬라이스 경계가 「index.ts만 import」 규칙대로 지켜진다 | `fsd.md:26` · kit `react-vite/eslint.config.js`의 `export default` 금지 메시지(「배럴의 `export *`에 실린다」) | 지휘가 찾은 충돌 5 | |
 | 10 | 위로 올리는 재사용 임계 | A 3곳(지금) / B 2곳 / C 2곳째에서 올릴지 보고, 3곳째면 올린다 | C: 두 번째 쓰는 곳에서 한 번 멈춰 본다 → 실제 중복이 생겼을 때만 올린다 → 세 번째는 망설이지 않는다 → 궁극: 응집도를 지키면서 같은 코드가 셋 넘게 흩어지지 않는다 | `fsd.md:79` · `functional-programming.md:36` | 세컨드브레인 사실(2~3곳 반복이 신호) | |
 | 11 | 커스텀 훅 분리 기준 | A 질문 재료 3 초안 / B 한 줄만: 상태나 effect를 쥐면 훅, 아니면 함수 / C 직접 고친다 | A: 뺄 때 · 안 뺄 때 · 자리 · 실제 함정이 다 있다 → 에이전트가 같은 상황에서 같게 뺀다 → 겪은 함정(불안정한 deps · stale closure)이 미리 막힌다 → 궁극: 훅 모양이 과제마다 갈리지 않는다 | 기준 없음(`react-components.md` · `fsd.md`에 훅 순서만) | 세컨드브레인 사실(훅 함정 3) | |
 | 12 | 사용자 브라우저 도구(Aside)를 규칙에 어디까지 | A 구현 뒤 로컬 화면 확인만 / B A + 스테이징 · 로그인 화면 점검(읽기만, 쓰기는 사람 확인) / C 넣지 않고 조사 결과만 | B: Playwright · Storybook은 회귀 관문으로 남고 브라우저 도구는 사람 눈 대신 보탠다 → 로그인이 필요한 화면도 확인된다 → 쓰기 · 운영 주소 · 기억 조회를 막아 승인 경계가 지켜진다 → 궁극: 「테스트 통과는 동작 확인이 아니다」를 화면으로 메운다 | 질문 재료 4 | 2판 4 | |
@@ -251,6 +278,9 @@ pages E2E 방식(사용자가 정함, 장부 「스테이징」 값으로 갈림
 | 14 | `harness.json` 팩 이름 꼴 | A `"fe/nextjs"`처럼 폴더 경로 그대로 / B `"nextjs"` 이름만 / C 옛 이름 그대로 두고 판정표가 새 폴더를 잇는다 | A: 이름이 곧 폴더다 → 읽는 곳이 표 없이 `stacks/<pack>/`과 첫 마디(공통 층)를 안다 → 궁극: 다음 판 백엔드(`be/spring`)도 같은 규칙으로 붙는다 | `harness-init/SKILL.md:72,150` · `harness-doctor/SKILL.md:64` · `project-new/SKILL.md:19-22,45` | 없음 | |
 | 15 | 이미 깐 프론트 레포의 옮김 | A 업그레이드 모드가 옮김표로 제안: 안 고친 규칙은 새 파일로, 고친 규칙은 diff와 선택, 승인 전엔 안 쓴다 / B 자동 옮김 없이 `harness-doctor`가 알리고 사람이 손으로 / C 옛 팩도 계속 받는다 | A: 지금 3방향 diff 흐름을 그대로 쓴다 → 레포가 고친 줄은 사람이 고를 때까지 남는다 → 궁극: 업그레이드가 사용자 규칙 파일을 잃지 않는다 | `harness-init/SKILL.md:72` | 없음 | |
 | 16 | 처음 레포인데 요구사항 · 구조 문서가 없을 때 | A 틀만 깔고 「미정」(「스테이징」도 미정 → 피처 테스트), 첫 `sdd` 과제가 건드릴 때 정한다 / B kit 코드와 규칙 기본값으로 AI가 채운다 / C 문서를 받기 전엔 장부를 만들지 않는다 | A: 요구사항 없이 정한 결정은 추측이다 → `harness-init`은 추측으로 빈칸을 채우지 않는다 → 「미정」은 과제가 실제 요구사항을 들고 올 때 정해진다 → 궁극: 장부에 적힌 결정은 다 근거가 있다 | `harness-init/SKILL.md:8` | 사용자 결정 2 · 3 | |
+| 17 | 린트 설정 자리 | A kit만: 설정은 kit, 하네스 규칙엔 대응표만, kit 없는 레포는 리뷰로 / B 하네스 템플릿만: 하네스가 eslint 설정을 갖고 `harness-init`이 복사 / C 둘 다: 설정 정본은 kit, 하네스 규칙엔 대응표, `harness-doctor` 7-a가 레포 설정에서 빠진 린트를 보고(쓰지 않음) | C: 설정은 한 곳(kit)에만 있다 → 하네스가 레포 설정을 덮지 않아 조용히 꺼지는 규칙이 없다 → 기존 레포도 무엇이 안 막히는지 목록으로 본다 → 궁극: 「막는다」고 믿은 규칙이 실제로 안 막히는 일이 드러난다 | `react-vite/pack.md:9` · `fsd.md:7,69` | 3판 1 | |
+| 18 | 컴포넌트 파일 이름 꼴 | A 전부 kebab-case: `writing-form/writing-form.tsx` / B 폴더 kebab, 파일 camelCase(사용자 예): `writing-form/writingForm.tsx` / C 폴더 kebab, 컴포넌트 파일 PascalCase: `writing-form/WritingForm.tsx` | A: 폴더 이름과 파일 이름이 글자 그대로 같다 → 「파일 이름 = 폴더 이름」을 린트가 문자열 비교로 막는다 → 대소문자만 바꾼 이름 변경이 없어 대소문자를 안 가리는 파일 시스템(macOS 기본)에서 git이 꼬이지 않는다 → 궁극: 지금 규칙 · kit 파일과 같아 옮길 파일이 없다. B를 고르면 지금 규칙(`fsd.md:42`)과 kit 파일 이름을 바꿔야 한다 | `fsd.md:42` · kit `react-vite/src/entities/article/ui/article-list/article-list.tsx` | 3판 2 | |
+| 19 | 컴포넌트 폴더에 둘 딸린 파일 | A 질문 재료 7 초안(컴포넌트 · `index.ts` · 테스트 · 스토리 · 전용 타입 · 전용 상수 · 전용 훅 · MSW 핸들러) / B 사용자 예 다섯 개만(컴포넌트 · 테스트 · 스토리 · `index.ts` · 전용 타입) / C 직접 고친다 | A: 자주 생기는 딸린 파일이 다 목록에 있다 → 에이전트가 목록 밖 파일을 제각각 두지 않는다 → 그 컴포넌트만 쓰는 훅 · 상수도 같은 폴더라 옮길 때 같이 간다 → 궁극: 컴포넌트를 고치거나 지울 때 흩어진 파일을 찾지 않는다 | `fsd.md:28` · `testing.md:58` | 3판 2 | |
 
 :::question
 1. 레포 쪽 프론트 장부를 어디에 무슨 이름으로 둘까요?
@@ -365,7 +395,7 @@ Why: 읽기와 쓰기가 레이어로 갈려서, 쓰기 흐름이 사용자 행�
 :::question
 9. 슬라이스 공개 파일(`index.ts`)에서 `export *`를 허용할까요?
 
-지금은 `export *`와 `export default`를 쓰지 않고 이름을 하나씩 다시 내보내요.
+지금 하네스 규칙은 `export *`와 `export default`를 쓰지 않고 이름을 하나씩 다시 내보내요. kit 린트 메시지는 반대로 「배럴의 `export *`에 실린다」고 적어서, 고른 쪽으로 다른 하나를 맞춰요.
 
 - [ ] A 지금대로 이름을 하나씩
 - [ ] B `export *` 허용
@@ -473,6 +503,48 @@ Recommended: A 틀만 깔고 「미정」
 Why: 요구사항 없이 정한 결정은 추측이라, 과제가 실제 요구사항을 들고 올 때 정하는 게 맞아요.
 :::
 
+:::question
+17. 린트 설정을 어디에 둘까요?
+
+규칙 중 린트로 막을 수 있는 줄을 린트로 올리기로 하셨어요. 지금 린트 설정 정본은 stack-kits kit이고, kit 없이 만든 기존 레포는 자기 설정이 따로 있어요. 하네스가 레포 설정을 덮어쓰면 뒤 설정이 앞 설정을 덮어 규칙이 조용히 꺼질 수 있어요.
+
+- [ ] A kit만: 하네스 규칙엔 「어떤 린트가 막는지」 대응표만
+- [ ] B 하네스 템플릿만: 하네스가 설정 파일을 갖고 harness-init이 복사
+- [ ] C 둘 다: 설정은 kit, 하네스는 대응표 + 점검(harness-doctor)이 레포에서 빠진 린트를 알림(쓰지 않음)
+
+Recommended: C 설정은 kit, 하네스는 대응표와 알림
+
+Why: 설정은 한 곳에만 있어서 두 벌로 갈리지 않고, 기존 레포도 무엇이 안 막히는지 목록으로 볼 수 있어요.
+:::
+
+:::question
+18. 컴포넌트 파일 이름을 어떤 꼴로 쓸까요?
+
+예로 주신 `writing-form/writingForm.tsx`는 파일이 camelCase예요. 지금 규칙과 kit은 폴더 · 파일 모두 kebab-case(`article-list/article-list.tsx`)예요.
+
+- [ ] A 전부 kebab-case: `writing-form/writing-form.tsx` · `writing-form.test.tsx`
+- [ ] B 폴더 kebab, 파일 camelCase: `writing-form/writingForm.tsx`
+- [ ] C 폴더 kebab, 파일 PascalCase: `writing-form/WritingForm.tsx`
+
+Recommended: A 전부 kebab-case
+
+Why: 폴더와 파일 이름이 글자 그대로 같아 린트로 막기 쉽고, 대소문자만 바꾼 이름 변경이 생기지 않아 macOS에서 git이 꼬이지 않아요. 지금 kit 파일도 이 꼴이라 옮길 게 없어요.
+:::
+
+:::question
+19. 컴포넌트 폴더에 어떤 파일까지 같이 둘까요?
+
+예로 주신 다섯 개(컴포넌트 · 테스트 · 스토리 · `index.ts` · 전용 타입)에 kit이 이미 쓰는 MSW 핸들러와 전용 상수 · 전용 훅을 더한 초안이 질문 재료 7에 있어요.
+
+- [ ] A 질문 재료 7 초안대로(여덟 종류)
+- [ ] B 예로 주신 다섯 개만
+- [ ] C 초안에서 직접 고친다(메모에)
+
+Recommended: A 초안대로
+
+Why: 목록에 없는 파일은 에이전트가 제각각 둬요. 그 컴포넌트만 쓰는 훅 · 상수도 같은 폴더에 있어야 옮기거나 지울 때 같이 가요.
+:::
+
 #### 질문 재료 1. 프론트 장부 항목 초안
 
 장부의 묶음마다 표 하나(`항목 · 결정 · 이유 · 짝 테스트`)를 두고 결정 칸은 비워 둔다. 「규칙 따름」은 공통 규칙이 이미 정한 항목이다. 레포가 다르게 하면 그 칸에 레포 결정과 이유를 적는다.
@@ -506,7 +578,7 @@ Why: 요구사항 없이 정한 결정은 추측이라, 과제가 실제 요구�
 
 - 훅으로 뺀다: ① 상태와 effect가 한 관심사로 묶여 이름 하나로 부를 수 있을 때 ② 같은 상태 로직을 두 곳 이상에서 쓸 때 ③ 서버 상태 연결(쿼리 · 뮤테이션 · 무효화)을 `entities`(읽기) · `features`(쓰기) 단위로 묶을 때
 - 훅으로 빼지 않는다: 상태 없는 계산(→ `model/` 순수 함수) · 쿼리 팩토리를 이름만 바꿔 감싼 것 · JSX를 돌려주는 것(→ 컴포넌트)
-- 자리와 모양: 슬라이스 `model/`(화면 상태 훅) · `api/`(서버 상태 훅). 이름은 `use<무엇>`. 돌려주는 값이 셋 이상이면 객체로
+- 자리와 모양: 그 컴포넌트만 쓰는 화면 상태 훅은 컴포넌트 폴더(질문 재료 7) · 슬라이스 안 두 곳 이상이 쓰는 화면 상태 훅은 `model/` · 서버 상태 훅은 `api/`. 이름은 `use<무엇>`(파일 이름 꼴은 열린 질문 18). 돌려주는 값이 셋 이상이면 객체로
 - 실제 겪은 함정: URL에서 만든 값은 원시값으로 deps에 넣는다(객체를 넣으면 자식 effect가 다시 돈다) · 필드마다 setter 훅을 두지 않고 스키마 하나에 patch 한다(stale closure) · 필터 변경은 replace, 화면 이동은 push · effect 안에서 최신 값만 읽는 콜백은 `useEffectEvent`로 감싸고 deps에 넣지 않는다(React 19.2)
 
 #### 질문 재료 4. 사용자 브라우저 도구(Aside) 조사
@@ -546,11 +618,89 @@ Why: 요구사항 없이 정한 결정은 추측이라, 과제가 실제 요구�
 | react-vite | Node 22.12 이상(`.nvmrc`) | Vitest 5가 22.12 이상을 요구한다(Vite 8은 20.19 · 22.12 이상) | Vitest 5 글 · Vite 8 글 | 기본 |
 | react-vite | `resolve.tsconfigPaths: true` | FSD의 `@/` 별칭을 플러그인 없이 쓴다 | 선택 기능(기본 꺼짐) · Vite 8 글 | 기본 |
 | react-vite | React Compiler(`reactCompilerPreset` + `@rolldown/plugin-babel`, lint 먼저) | Next와 같은 이유 | 컴파일러 1.0 안정(2025-10-07) · Vite 8 글 | 기본(새 레포) · 장부(기존) |
-| 공통 | `eslint-plugin-react-hooks` recommended(flat) | 컴파일러 규칙이 들어 있어 Rules of React 위반을 먼저 잡는다 | 컴파일러 1.0 글은 recommended에 들어 있다고 적는다. 플러그인 문서 머리 표기는 「rc」라 안정 여부는 확인 못 함 | 기본 |
+| 공통 | `eslint-plugin-react-hooks` recommended(flat) | 컴파일러 규칙(`purity` · `set-state-in-effect` · `immutability` 등)이 들어 있어 Rules of React 위반을 먼저 잡는다 | 컴파일러 1.0 글은 recommended에 들어 있다고 적는다. 플러그인 문서 머리 표기는 「rc」다. kit은 이미 ^7.1.1의 flat recommended를 쓴다(c761456) | 기본 |
 | 공통 | Vitest 5: `clearMocks` 기본 true · 기다리지 않은 `resolves` · `rejects`는 실패 | 테스트가 목 초기화를 따로 하지 않아도 된다 | Vitest 5.0(2026-09-03) · vitest.dev | 기본 |
 | 공통 | Storybook 11 + `@storybook/addon-vitest`(Vitest 브라우저 모드, playwright 제공자) | test-runner는 11과 호환되지 않는다 | 11.0.1 · storybook.js.org 문서. 안정 표기는 없고 「권장 설정」 | 기본 |
 | 공통 | `<ViewTransition>` · Fragment refs | 쓸 자리에서만 쓰는 기능이라 설정은 없다 | 안정 · React 19.3 | 넣지 않음(참고만) |
 | 뺀 것 | Next `experimental.goRoutes` · `experimental.imgOptSafeMode` · Rust React Compiler · Vite Full Bundle Mode · Vitest `pointer` API · CSF 4 factories | 실험이거나 선택 기능 | 각 글 | 넣지 않음 |
+
+#### 질문 재료 6. 린트로 올릴 규칙 표(초안)
+
+규칙 줄은 bf00d40 기준이다. 「kit」 칸은 stack-kits main c761456의 react-vite 설정이다: ✅ 이미 막음 · 🆕 kit에 아직 없음(질문 재료 8로 넘김) · 빈칸은 못 막음. 열린 질문의 답에 따라 줄이 바뀌면 최종본에서 고친다. 「로컬 규칙」은 kit `eslint-rules/`에 더하는 레포 전용 규칙이다. 기성 플러그인 규칙 이름은 공식 문서 허용 범위 밖이라 아직 확인하지 않았다.
+
+| 규칙 줄 | 막을 린트(플러그인 · 규칙) | kit | 글로 남기는 이유 |
+|---|---|---|---|
+| `fsd.md:20` 레이어는 위에서 아래로만 | 코어 `no-restricted-imports`(레이어 패턴) | ✅ | |
+| `fsd.md:24` 같은 레이어 다른 슬라이스 금지 | `boundaries/dependencies` | ✅ | |
+| `fsd.md:25` entities `@x` 슬롯 | `boundaries/dependencies` 허용 정책 + `no-restricted-imports` 예외 | ✅ | |
+| `fsd.md:26` 슬라이스 밖은 `index.ts`만 | `no-restricted-imports`(공개 파일 패턴) | ✅ 일부 | `@/` 경로만 잡는다. 상대 경로로 이웃 모듈 안쪽에 들어가는 것은 못 잡는다(`fsd.md:55`) → 로컬 규칙 🆕 |
+| `fsd.md:26` `export default` 금지 | `no-restricted-syntax`(`ExportDefaultDeclaration`, 스토리 제외) | ✅ | |
+| `fsd.md:26` `export *` 금지 | `no-restricted-syntax`(`ExportAllDeclaration`) | 🆕 | 열린 질문 9의 답대로 |
+| `fsd.md:27` 상대 경로는 슬라이스를 벗어나지 않는다 | 로컬 규칙(경로 계산) | 🆕 | |
+| `fsd.md:28` 부품은 모듈 폴더, 밖에서는 `index.ts`로만 | 로컬 규칙(질문 재료 7 검사와 같이) | 🆕 | |
+| `fsd.md:35` `model`은 `ui`를 import 하지 않는다 | `no-restricted-imports`(정규식) | ✅ | |
+| `fsd.md:38` 생성 파일 직접 import 금지 | `no-restricted-imports`(생성 파일 경로, `shared/api` 제외) | 🆕 | |
+| `fsd.md:34` feature 이름 `{대상}-{행동}` | | | 이름의 뜻은 린트가 모른다 |
+| `fsd.md:37` `shared`에 도메인 금지 | | | 무엇이 도메인인지 판단이 든다 |
+| `fsd.md:42` 폴더 · 파일 이름 꼴 | 로컬 규칙 또는 기성 파일 이름 플러그인(이름 확인 필요) | 🆕 | 꼴은 열린 질문 18 |
+| `fsd.md:44` · `testing.md:58` 테스트 · 스토리는 대상 옆 | 로컬 규칙(짝 파일이 같은 폴더에 있나) | 🆕 | |
+| `fsd.md:73` 화면 파일은 조립만 | | | 무엇이 본문인지 판단이 든다. 300줄 경고가 신호다 |
+| `fsd.md:74` 파일당 export 컴포넌트 하나 | `local/one-exported-component` | ✅ | |
+| `fsd.md:75` 300줄 경고 | 코어 `max-lines`(warn) | ✅ | |
+| `fsd.md:76` 화살표 함수 | `no-restricted-syntax`(`FunctionDeclaration` · `FunctionExpression`) | ✅ | |
+| `fsd.md:77` 콜백은 마지막 | `no-restricted-syntax`(셀렉터 둘) | ✅ | |
+| `fsd.md:78` 훅 순서 | `local/hooks-order` | ✅ | |
+| `fsd.md:79` 재사용 임계 | | | 린트는 파일 하나씩 봐서 쓰는 곳 수를 못 센다 |
+| `react-components.md:11` 렌더 중 시각 · 난수 금지 | `react-hooks/purity` | ✅ | |
+| `react-components.md:12` 표시 부품은 props만 | `no-restricted-imports`(`shared/ui` · `entities/*/ui`에서 서버 상태 도구 import 금지) | 🆕 | |
+| `react-components.md:13` 파생 값을 effect로 맞추지 않는다 | `react-hooks/set-state-in-effect` | ✅ | |
+| `react-components.md:14` 규칙은 `model`로 | | | 무엇이 규칙인지 판단이 든다 |
+| `react-components.md:15` 렌더 경로 `try/catch` 금지 | `react-hooks/error-boundaries` | ✅ 일부 | 자식 오류를 `try/catch`로 잡는 경우만 잡는다 |
+| `react-components.md:18` JSX 속성은 이름 있는 함수 하나 | `no-restricted-syntax`(여러 줄 화살표) | ✅ | |
+| `react-components.md:19` 습관적 `memo` · `useCallback` 금지 | | | 비쌀 때는 허용이라 판단이 든다 |
+| `react-components.md:20` 상태 갱신은 복사본으로 | `local/no-mutation-in-set-state` · `react-hooks/immutability` | ✅ | |
+| `typescript.md:12` Props는 interface | `no-restricted-syntax`(Props · Options 타입 객체) | ✅ | |
+| `typescript.md:18` `any` 금지 | `@typescript-eslint/no-explicit-any` | ✅ | |
+| `typescript.md:24` 경계에서 좁힌다 | `no-restricted-syntax`(`as` 단언 금지, `as const` 허용) | ✅ 일부 | 어디가 경계인지는 판단이 든다 |
+| `testing.md:36` Given/When/Then 접두 금지 | `no-restricted-syntax`(테스트 이름 접두) | ✅ 일부 | `src/**/*.test.*`만 본다. E2E 스펙(`e2e/**`) 블록은 🆕 |
+| `e2e.md:12` 스펙은 `e2e/fixtures`에서만 import | `no-restricted-imports`(`e2e/specs/**`에서 `@playwright/test` 금지) | 🆕 | |
+| `e2e.md:12` `data-testid`는 부족할 때만 | | | 부족한지 판단이 든다 |
+| `e2e.md:21` URL glob으로 API 가로채기 금지 | `no-restricted-syntax`(`page.route` 첫 인자) | 🆕 | 셀렉터가 깨지기 쉬운지는 추정 |
+| `e2e.md:29` 스텁 기본 응답 501 | | | 실행 동작이라 테스트로 본다 |
+| 훅 기준(질문 재료 3) URL에서 만든 값은 원시값 deps | | | 참조가 안정한지는 실행 때 정해진다 |
+| 훅 기준 필터는 replace · 이동은 push | | | 뜻 판단이 든다 |
+| 컴포넌트 묶음(질문 재료 7) 딸린 파일은 한 폴더 · 파일 이름 = 폴더 이름 | 로컬 규칙 | 🆕 | |
+
+#### 질문 재료 7. 컴포넌트 폴더 초안
+
+`<이름>`은 컴포넌트 이름의 파일 이름 꼴이다(열린 질문 18). 예는 추천 A(kebab-case) 기준이다. 사용자 예의 접미를 따라 단수(`.type.ts`)로 쓴다.
+
+```
+features/add-note/ui/writing-form/
+  writing-form.tsx            컴포넌트(늘)
+  index.ts                    밖에 공개할 이름만(늘)
+  writing-form.test.tsx       레이어 표가 테스트를 요구할 때
+  writing-form.stories.tsx    재사용 컴포넌트일 때(열린 질문 7)
+  writing-form.type.ts        이 컴포넌트만 쓰는 타입
+  writing-form.constant.ts    이 컴포넌트만 쓰는 상수
+  use-writing-form.ts         이 컴포넌트만 쓰는 화면 상태 훅
+  writing-form.msw.ts         스토리 · 테스트용 MSW 핸들러(kit 규약 *.msw.*)
+```
+
+- 모으지 않는 것: Props 타입은 컴포넌트 파일에 둔다 · `model`이 쓰는 타입은 `model/`로 옮긴다(`fsd.md:35`) · 두 곳 이상이 쓰는 훅 · 상수는 슬라이스 `model/` · `config/`로 올린다 · 보조 컴포넌트는 같은 파일이 기본이다(`fsd.md:74`)
+- 스타일 파일은 레포 스타일 방식을 따른다. 파일로 두는 방식이면 이 폴더에 둔다
+- FSD가 아닌 레포: 같은 묶음을 그 레포의 컴포넌트 폴더(예: `components/<이름>/`)에 쓴다
+
+#### 질문 재료 8. 다음 stack-kits 재정비로 넘길 목록(초안)
+
+이 트랙은 stack-kits를 고치지 않는다. 최종본에서 열린 질문 답을 반영해 `docs/ledger-2026-12-03/`에 파일 하나로 남긴다. kit을 고칠 때 `fullstack/apps/web`도 같이 고친다(`react-vite/pack.md:9`).
+
+- 질문 재료 6의 🆕 줄을 react-vite kit 린트로 더한다. 로컬 규칙은 `eslint-rules/`에 두고 `config.test.js`처럼 일부러 위반한 코드로 테스트한다
+- kit `export default` 금지 메시지의 `export *` 문구를 열린 질문 9의 답에 맞춘다
+- `boundaries/dependencies`가 `default: "allow"`다. 경로 해석이 실패한 import가 조용히 통과하는지 위반 코드로 확인한다
+- nextjs kit: FSD를 쓰면 라우트를 루트 `app/`으로 옮기고 FSD 레이어를 `src/`에 둔다(Next 공식 문서: 루트에 `app`이 있으면 `src/app`은 무시된다). react-vite kit의 FSD 린트를 옮긴다
+- 질문 재료 5에서 고른 버전 · 설정을 kit 의존성과 설정에 맞춘다(Vite 8 · Vitest 5 · Storybook 11 + addon-vitest · Next 16.5)
+- 컴포넌트 폴더 꼴(열린 질문 18 · 19)과 kit 예제 파일을 맞춘다
 
 #### 설계 결정이 아니라 이 세션이 정한 것(설계서에만 적는다)
 
@@ -559,6 +709,8 @@ Why: 요구사항 없이 정한 결정은 추측이라, 과제가 실제 요구�
 - 공통 규칙의 `paths:`는 두 스택의 파일 모양을 합친다. 모노레포면 그 팩의 `root` 접두를 붙인다
 - Next에서 FSD를 쓸 때의 자리(nextjs 층 규칙): Next 라우트 폴더는 루트 `app/`에 두고 `page.tsx` · `layout.tsx`는 `src/pages/<화면>`을 불러 조립만 한다. FSD 레이어는 `src/`에 둔다(루트 `app`이 있으면 `src/app` · `src/pages`는 라우터가 무시한다, 공식 문서). `proxy.ts` 자리는 문서 두 쪽이 달라 구현 때 실제 Next로 확인하고, 확인 못 하면 「확인 필요」로 적는다
 - 장부 결정 칸 적는 법: 「미정: 찾은 것 / 정할 때」 · 「해당 없음: 이유」. 기존 갈래의 결정에는 근거 경로를 붙인다
+- 컴포넌트 파일 묶음 규칙은 `fe/rules/react-components.md`에 절로 둔다(열린 질문 4가 A일 때). 4가 B면 `fe/rules/component-files.md`를 새로 둔다. `fsd.md:28`은 그 절을 가리키게 줄인다
+- 「린트가 막는 것 · 못 막는 것」은 규칙 파일마다 끝 절로 둔다(`fsd.md` §5 꼴). 표 하나로 모은 파일은 만들지 않는다. 규칙을 고치는 사람이 같은 파일에서 린트 여부를 본다
 - 플러그인 쪽 파일 자리: 공통 원칙 · 두 갈래 절차는 `stacks/README.md` 새 절, 장부 틀과 확인 포인트는 `fe/`에 파일 하나씩(이름은 열린 질문 1의 답을 따른다)
 - 테스트: `hooks/tests/stack-packs.sh` 하나(AC-7)를 더하고 `hooks/test-map.tsv` `@docs`에 넣는다. 옮김표가 가리키는 파일이 없으면 업그레이드에서 레포 규칙이 옮길 곳을 잃는다(「필요한 테스트」 (나)). 규칙 글 · 장부는 글 변경이라 자동 테스트를 더하지 않고 대조 판정(AC-2)과 실측(AC-14)으로 본다
 - 실측은 구현 세션이 장부를 만들고(새 `harness-init` 장부 절대로), 검증 세션이 확인 포인트로 검토한다
