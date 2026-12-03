@@ -4,10 +4,10 @@
   "docs": "docs/design-flow-2026-12-02",
   "after": [],
   "steps": [
-    { "step": 1, "name": "design-procedure", "status": "pending", "tdd": true },
-    { "step": 2, "name": "seat-template", "status": "pending", "tdd": true },
-    { "step": 3, "name": "sdd-skill", "status": "pending", "tdd": false },
-    { "step": 4, "name": "conductor-docs", "status": "pending", "tdd": false },
-    { "step": 5, "name": "track-templates", "status": "pending", "tdd": false }
+    { "step": 1, "name": "design-procedure", "status": "pending", "tdd": true, "summary": "테스트 2085ad1d07bea3565e2c235b3d3745490a8a4f1f" },
+    { "step": 2, "name": "seat-template", "status": "pending", "tdd": true, "summary": "테스트 2085ad1d07bea3565e2c235b3d3745490a8a4f1f" },
+    { "step": 3, "name": "sdd-skill", "status": "pending", "tdd": false, "summary": "테스트 2085ad1d07bea3565e2c235b3d3745490a8a4f1f(tdd: false, 넘길 때 테스트 파일 기준)" },
+    { "step": 4, "name": "conductor-docs", "status": "pending", "tdd": false, "summary": "테스트 2085ad1d07bea3565e2c235b3d3745490a8a4f1f(tdd: false, 넘길 때 테스트 파일 기준)" },
+    { "step": 5, "name": "track-templates", "status": "pending", "tdd": false, "summary": "테스트 2085ad1d07bea3565e2c235b3d3745490a8a4f1f(tdd: false, 넘길 때 테스트 파일 기준)" }
   ]
 }
