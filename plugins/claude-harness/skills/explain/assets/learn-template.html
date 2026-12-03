@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><!-- 채움: 제목 --></title>
+<style>
+  :root { --fg: #1d1d1f; --muted: #6e6e73; --line: #d2d2d7; --bg: #fff; --soft: #f5f5f7; --ok: #1a7f37; --bad: #c62828; --accent: #2457c5; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; font: 16px/1.7 system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; color: var(--fg); background: var(--bg); }
+  main { max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 1.5rem; line-height: 1.3; margin: 0 0 .25rem; }
+  h2 { font-size: 1.3rem; margin: 2.5rem 0 .5rem; padding-top: .5rem; border-top: 2px solid var(--fg); }
+  h3 { font-size: 1.05rem; margin: 1.5rem 0 .5rem; color: var(--muted); }
+  .meta { color: var(--muted); margin: 0; }
+  nav ol { padding-left: 1.25rem; }
+  a { color: var(--accent); }
+  .lead-q { font-weight: 600; margin: 0 0 .5rem; }
+  .kid { background: var(--soft); border-radius: 8px; padding: .75rem 1rem; }
+  pre, code { font: 14px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  pre { white-space: pre-wrap; word-break: break-word; background: var(--soft); border-radius: 8px; padding: .75rem 1rem; overflow-x: auto; }
+  .box { white-space: pre-wrap; border: 1px solid var(--line); border-radius: 8px; padding: .75rem 1rem; }
+  details { border: 1px solid var(--line); border-radius: 8px; padding: .5rem 1rem; margin: .5rem 0; }
+  summary { cursor: pointer; font-weight: 600; }
+  .stepper { border: 1px solid var(--line); border-radius: 8px; padding: .75rem 1rem; margin: .5rem 0; }
+  .stepper .step { white-space: pre-wrap; }
+  .stepper .step[hidden] { display: none; }
+  .stepper .ctrl { display: flex; align-items: center; gap: .75rem; margin-top: .75rem; }
+  button { font: inherit; padding: .4rem .8rem; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); cursor: pointer; }
+  button:disabled { cursor: default; opacity: .6; }
+  .q { border: 1px solid var(--line); border-radius: 8px; padding: .75rem 1rem; margin: .75rem 0; }
+  .q-text { font-weight: 600; margin: 0 0 .5rem; }
+  .opts { display: grid; gap: .5rem; }
+  .opts button { text-align: left; }
+  .opts button.right { border-color: var(--ok); color: var(--ok); font-weight: 600; }
+  .opts button.wrong { border-color: var(--bad); color: var(--bad); }
+  .verdict { font-weight: 600; margin: .5rem 0 0; }
+  .verdict.ok { color: var(--ok); }
+  .verdict.no { color: var(--bad); }
+  .feedback p { margin: .5rem 0 0; }
+  .feedback p[hidden], .feedback[hidden] { display: none; }
+  .interview { border-left: 4px solid var(--accent); padding: .25rem 1rem; }
+  #result-line { display: block; user-select: all; -webkit-user-select: all; background: var(--soft); border-radius: 8px; padding: .75rem 1rem; white-space: pre-wrap; word-break: break-word; }
+  .hint { color: var(--muted); font-size: .9rem; }
+  @media (min-width: 720px) { body { padding: 32px; } h1 { font-size: 1.8rem; } }
+</style>
+</head>
+<body data-file="">
+<!-- 채움: body 의 data-file 에 저장 스크립트가 낸 경로의 파일 이름(이름만)을 넣는다 -->
+<main>
+
+<header>
+  <h1><!-- 채움: 제목 --></h1>
+  <p class="meta">대상: <!-- 채움: 대상 한 줄(무엇을 잡았나) --></p>
+  <p class="meta">날짜: <!-- 채움: YYYY-MM-DD --></p>
+  <nav>
+    <ol>
+      <li><a href="#concept">개념</a></li>
+      <li><a href="#principle">원리</a></li>
+      <li><a href="#application">응용</a></li>
+      <li><a href="#sources">출처</a></li>
+      <li><a href="#result">결과 줄</a></li>
+    </ol>
+  </nav>
+</header>
+
+<section id="concept">
+  <h2>개념</h2>
+
+  <div id="concept-explain">
+    <h3>설명</h3>
+    <p class="lead-q"><!-- 채움: 대상 자체를 묻는 질문 한 줄 --></p>
+    <p class="kid"><!-- 채움: 12살 단락 — 무엇을 왜 하는지, 없거나 다르게 했으면 무슨 일이 생기는지 --></p>
+    <!-- 채움: 본문 -->
+  </div>
+
+  <div id="concept-figure">
+    <h3>그림</h3>
+    <!-- 채움: 그림. 넣지 않으면 아래 줄 하나만 둔다
+    <p>그림 없음: 글로 충분</p>
+    -->
+    <details>
+      <summary><!-- 채움: 펼칠 용어 · 코드 이름 --></summary>
+      <p><!-- 채움: 정의 --></p>
+      <p>출처: <code><!-- 채움: 파일:줄 --></code></p>
+    </details>
+  </div>
+
+  <div id="concept-quiz">
+    <h3>퀴즈</h3>
+    <!-- 채움: 문항(개념 1개). 문항 꼴은 아래 하나. 틀린 보기마다 해설과 본문 위치(칸 id)를 단다 -->
+    <div class="q" data-n="1" data-layer="개념" data-answer="1">
+      <p class="q-text"><!-- 채움: 문항 글 --></p>
+      <div class="opts">
+        <button type="button" data-opt="1"><!-- 채움: 보기 1 --></button>
+        <button type="button" data-opt="2"><!-- 채움: 보기 2 --></button>
+        <button type="button" data-opt="3"><!-- 채움: 보기 3 --></button>
+        <button type="button" data-opt="4"><!-- 채움: 보기 4 --></button>
+      </div>
+      <div class="feedback" hidden>
+        <p data-for="1"><!-- 채움: 정답 해설 --> <a href="#concept-explain">본문 위치</a></p>
+        <p data-for="2"><!-- 채움: 이 보기가 틀린 이유 --> <a href="#concept-explain">본문 위치</a></p>
+        <p data-for="3"><!-- 채움: 이 보기가 틀린 이유 --> <a href="#concept-explain">본문 위치</a></p>
+        <p data-for="4"><!-- 채움: 이 보기가 틀린 이유 --> <a href="#concept-explain">본문 위치</a></p>
+      </div>
+    </div>
+  </div>
+
+  <div id="concept-interview">
+    <h3>면접용 설명</h3>
+    <p class="interview"><!-- 채움: 3~5문장, 두괄식 구어체. 첫 문장이 결론 --></p>
+  </div>
+</section>
+
+<section id="principle">
+  <h2>원리</h2>
+
+  <div id="principle-explain">
+    <h3>설명</h3>
+    <p class="lead-q"><!-- 채움: 「그럼 어떻게 도는데?」 꼴의 이어지는 질문 한 줄 --></p>
+    <p class="kid"><!-- 채움: 12살 단락 --></p>
+    <!-- 채움: 본문 -->
+  </div>
+
+  <div id="principle-figure">
+    <h3>그림</h3>
+    <!-- 채움: 그림. 넣지 않으면 아래 줄 하나만 둔다
+    <p>그림 없음: 글로 충분</p>
+    -->
+    <details>
+      <summary><!-- 채움: 펼칠 용어 · 코드 이름 --></summary>
+      <p><!-- 채움: 정의 --></p>
+      <p>출처: <code><!-- 채움: 파일:줄 --></code></p>
+    </details>
+    <!-- 채움: 흐름 그림은 단계 재생으로. 단계 요소(.step)를 필요한 만큼 둔다 -->
+    <div class="stepper">
+      <div class="step"><!-- 채움: 1단계 --></div>
+      <div class="step"><!-- 채움: 2단계 --></div>
+      <div class="step"><!-- 채움: 3단계 --></div>
+      <div class="ctrl">
+        <button type="button" class="prev">앞</button>
+        <span class="count">1 / 1</span>
+        <button type="button" class="next">뒤</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="principle-quiz">
+    <h3>퀴즈</h3>
+    <!-- 채움: 문항(원리 2개). 문항 꼴은 개념 층과 같다 -->
+    <div class="q" data-n="2" data-layer="원리" data-answer="1">
+      <p class="q-text"><!-- 채움: 문항 글 --></p>
+      <div class="opts">
+        <button type="button" data-opt="1"><!-- 채움: 보기 1 --></button>
+        <button type="button" data-opt="2"><!-- 채움: 보기 2 --></button>
+        <button type="button" data-opt="3"><!-- 채움: 보기 3 --></button>
+        <button type="button" data-opt="4"><!-- 채움: 보기 4 --></button>
+      </div>
+      <div class="feedback" hidden>
+        <p data-for="1"><!-- 채움: 정답 해설 --> <a href="#principle-explain">본문 위치</a></p>
+        <p data-for="2"><!-- 채움: 이 보기가 틀린 이유 --> <a href="#principle-explain">본문 위치</a></p>
+        <p data-for="3"><!-- 채움: 이 보기가 틀린 이유 --> <a href="#principle-explain">본문 위치</a></p>
+        <p data-for="4"><!-- 채움: 이 보기가 틀린 이유 --> <a href="#principle-explain">본문 위치</a></p>
+      </div>
+    </div>
+  </div>
+
+  <div id="principle-interview">
+    <h3>면접용 설명</h3>
+    <p class="interview"><!-- 채움: 3~5문장, 두괄식 구어체. 첫 문장이 결론 --></p>
+  </div>
+</section>
+
+<section id="application">
+  <h2>응용</h2>
+
+  <div id="application-explain">
+    <h3>설명</h3>
+    <p class="lead-q"><!-- 채움: 「그럼 이럴 땐?」 꼴의 이어지는 질문 한 줄 --></p>
+    <p class="kid"><!-- 채움: 12살 단락 --></p>
+    <!-- 채움: 본문 -->
+  </div>
+
+  <div id="application-figure">
+    <h3>그림</h3>
+    <!-- 채움: 그림. 넣지 않으면 아래 줄 하나만 둔다
+    <p>그림 없음: 글로 충분</p>
+    -->
+    <details>
+      <summary><!-- 채움: 펼칠 용어 · 코드 이름 --></summary>
+      <p><!-- 채움: 정의 --></p>
+      <p>출처: <code><!-- 채움: 파일:줄 --></code></p>
+    </details>
+  </div>
+
+  <div id="application-quiz">
+    <h3>퀴즈</h3>
+    <!-- 채움: 문항(응용 2개). 실무 상황 · 조건을 주고 「이럴 때 어떻게 쓰나」를 묻는다 -->
+    <div class="q" data-n="4" data-layer="응용" data-answer="1">
+      <p class="q-text"><!-- 채움: 상황 · 조건과 문항 글 --></p>
+      <div class="opts">
+        <button type="button" data-opt="1"><!-- 채움: 보기 1 --></button>
+        <button type="button" data-opt="2"><!-- 채움: 보기 2 --></button>
+        <button type="button" data-opt="3"><!-- 채움: 보기 3 --></button>
+        <button type="button" data-opt="4"><!-- 채움: 보기 4 --></button>
+      </div>
+      <div class="feedback" hidden>
+        <p data-for="1"><!-- 채움: 정답 해설 --> <a href="#application-explain">본문 위치</a></p>
+        <p data-for="2"><!-- 채움: 이 보기가 틀린 이유 --> <a href="#application-explain">본문 위치</a></p>
+        <p data-for="3"><!-- 채움: 이 보기가 틀린 이유 --> <a href="#application-explain">본문 위치</a></p>
+        <p data-for="4"><!-- 채움: 이 보기가 틀린 이유 --> <a href="#application-explain">본문 위치</a></p>
+      </div>
+    </div>
+  </div>
+
+  <div id="application-interview">
+    <h3>면접용 설명</h3>
+    <p class="interview"><!-- 채움: 3~5문장, 두괄식 구어체. 첫 문장이 결론 --></p>
+  </div>
+</section>
+
+<section id="sources">
+  <h2>출처</h2>
+  <!-- 채움: 읽은 파일:줄 · 커밋 · PR · ADR. 레포 기준 상대 경로. 홈 경로 · 사람 이름은 넣지 않는다 -->
+  <ul>
+    <li><code><!-- 채움: 파일:줄 · 커밋 · PR · ADR --></code></li>
+  </ul>
+</section>
+
+<section id="result">
+  <h2>결과 줄</h2>
+  <p class="hint">이 줄을 대화에 붙이면 틀린 문항 목록이 남습니다.</p>
+  <code id="result-line"></code>
+  <p><button type="button" id="result-copy">복사</button> <span id="result-status" class="hint"></span></p>
+</section>
+
+</main>
+
+<script>
+(function () {
+  var questions = Array.prototype.slice.call(document.querySelectorAll('.q[data-n]'));
+  var answered = {};
+
+  function fileName() {
+    var f = document.body.getAttribute('data-file');
+    if (f) return f;
+    var parts = location.pathname.split('/');
+    try { return decodeURIComponent(parts[parts.length - 1]); } catch (e) { return parts[parts.length - 1]; }
+  }
+
+  function updateResult() {
+    var right = 0, wrong = [];
+    questions.forEach(function (q) {
+      var r = answered[q.getAttribute('data-n')];
+      if (r === undefined) return;
+      if (r) right++; else wrong.push(q.getAttribute('data-n') + '(' + q.getAttribute('data-layer') + ')');
+    });
+    var line = 'explain 학습용 결과 · ' + fileName() + ' · ' + right + '/' + questions.length +
+      ' · ' + (wrong.length ? '틀림 ' + wrong.join(' ') : '틀림 없음');
+    document.getElementById('result-line').textContent = line;
+  }
+
+  questions.forEach(function (q) {
+    var answer = q.getAttribute('data-answer');
+    var buttons = Array.prototype.slice.call(q.querySelectorAll('.opts button[data-opt]'));
+    var feedback = q.querySelector('.feedback');
+    buttons.forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (answered[q.getAttribute('data-n')] !== undefined) return;
+        var pick = b.getAttribute('data-opt');
+        var ok = pick === answer;
+        answered[q.getAttribute('data-n')] = ok;
+        buttons.forEach(function (x) {
+          x.disabled = true;
+          if (x.getAttribute('data-opt') === answer) x.classList.add('right');
+        });
+        if (!ok) b.classList.add('wrong');
+        var v = document.createElement('p');
+        v.className = 'verdict ' + (ok ? 'ok' : 'no');
+        v.textContent = ok ? '맞음' : '틀림 · 정답 ' + answer + '번';
+        q.insertBefore(v, feedback);
+        if (feedback) {
+          feedback.hidden = false;
+          Array.prototype.forEach.call(feedback.querySelectorAll('[data-for]'), function (p) {
+            var f = p.getAttribute('data-for');
+            p.hidden = !(f === pick || f === answer);
+          });
+        }
+        updateResult();
+      });
+    });
+  });
+
+  Array.prototype.forEach.call(document.querySelectorAll('.stepper'), function (s) {
+    var steps = s.querySelectorAll('.step');
+    var count = s.querySelector('.count');
+    var prev = s.querySelector('.prev');
+    var next = s.querySelector('.next');
+    var i = 0;
+    function show() {
+      Array.prototype.forEach.call(steps, function (el, k) { el.hidden = k !== i; });
+      if (count) count.textContent = (steps.length ? i + 1 : 0) + ' / ' + steps.length;
+      if (prev) prev.disabled = i <= 0;
+      if (next) next.disabled = i >= steps.length - 1;
+    }
+    if (prev) prev.addEventListener('click', function () { if (i > 0) { i--; show(); } });
+    if (next) next.addEventListener('click', function () { if (i < steps.length - 1) { i++; show(); } });
+    show();
+  });
+
+  document.getElementById('result-copy').addEventListener('click', function () {
+    var text = document.getElementById('result-line').textContent;
+    var status = document.getElementById('result-status');
+    function manual() { status.textContent = '복사가 막혔습니다. 위 줄을 눌러 골라 복사하세요.'; }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { status.textContent = '복사했습니다.'; }, manual);
+    } else { manual(); }
+  });
+
+  updateResult();
+})();
+</script>
+</body>
+</html>

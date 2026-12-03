@@ -65,7 +65,7 @@ flowchart TD
 | 단계 | [`design-reconcile`](plugins/claude-harness/skills/design-reconcile/SKILL.md) | 구현 화면을 시안과 대조할 때 | `sdd`가 경로로 · `/design-reconcile` |
 | 단계 | [`changeset`](plugins/claude-harness/skills/changeset/SKILL.md) | 릴리스 도구가 changesets이고 사용자 영향이 있을 때 | `sdd` · `commit`이 경로로 · `/changeset` |
 | 단계 | [`harness-gaps`](plugins/claude-harness/skills/harness-gaps/SKILL.md) | 같은 지시 · 같은 교정이 반복될 때(3회부터 후보) | `sdd` REFLECT가 경로로 · `/harness-gaps` |
-| 단계 | [`explain`](plugins/claude-harness/skills/explain/SKILL.md) | 변경 하나를 어떻게 · 왜로 풀어 설명받을 때 | `sdd` 마무리가 경로로 · `/explain` |
+| 단계 | [`explain`](plugins/claude-harness/skills/explain/SKILL.md) | 변경 하나를 어떻게 · 왜로 풀어 설명받을 때. 「학습용으로」면 개념 · 원리 · 응용 세 층과 퀴즈가 든 HTML을 로컬 폴더에 쌓는다 | `sdd` 마무리가 경로로 · `/explain` · `/explain <대상> 학습용으로` |
 | 슬래시 입구 | [`harness-init`](plugins/claude-harness/skills/harness-init/SKILL.md) | 레포에 하네스를 처음 깔거나 업그레이드할 때, 지휘 자리를 깔 때 | `/harness-init` |
 | 슬래시 입구 | [`project-new`](plugins/claude-harness/skills/project-new/SKILL.md) | stack-kits 보일러플레이트로 새 레포를 만들 때 | `/project-new` |
 | 슬래시 입구 | [`harness-doctor`](plugins/claude-harness/skills/harness-doctor/SKILL.md) | 깔린 하네스가 썩었는지 점검할 때 | `/harness-doctor` |
