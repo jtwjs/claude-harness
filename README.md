@@ -112,6 +112,7 @@ flowchart TD
 | `.claude/harness.json` | 정본 설정 — 검증 명령 · TDD 범위 · 기준 브랜치 · 릴리스 도구 |
 | `.claude/settings.json` | 훅이 꺼진 환경에서도 막히는 `permissions.deny`(이미 있으면 빠진 줄만 승인 뒤 합침) |
 | `.claude/rules/` · `.claude/references/` | 경로에 걸릴 때 읽히는 판정 규칙 / 필요할 때 여는 고치는 법 |
+| `.claude/rules/frontend.md` | 프론트 팩 레포만. 이 레포의 프론트 구현 방법 결정 장부 — 프론트 파일을 만질 때 실린다 |
 | `.claude/README.md` · `.claude/observations.md` | 상황별로 무엇을 부를지 / 반복을 세는 계수기 |
 | `.github/` | CI 워크플로 · PR 템플릿 · Dependabot(레포에 없을 때만) |
 | `docs/{feature-YYYY-MM-DD}/` · `phases/{task}/` | 기능마다 PRD · ARCHITECTURE · ADR / step 계획과 기록 |
