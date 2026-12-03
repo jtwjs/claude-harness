@@ -14,8 +14,9 @@
     {
       "step": 2,
       "name": "fe-rules-structure",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 c07ca562460fdea874947eef58fe2d7df37fd43f(tdd: false, 넘길 때 HEAD) · 구현 e2b7962. fsd.md(훅은 model · model → api 허용 · entities · 형제 순서 · 재사용 2/3 · 린트 절) · react-components.md(컴포넌트 폴더 절) · hooks.md 새로 · RULE-MAP 17행. 테스트 무변경 · 통과 232/0 · 되돌려 보냄 0회. 바이트: fsd 7607(≤7628) · hooks 4090 · react-components 5124(≈4KB 초과, fsd §6 세 줄을 옮겨 받은 탓. 10KB 임계 아래라 위험으로 받아들임 → PR 알려진 한계)"
     },
     {
       "step": 3,
