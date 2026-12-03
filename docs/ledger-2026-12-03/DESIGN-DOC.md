@@ -531,6 +531,36 @@ features/add-note/ui/writing-form/
 
 ### 10. 상세 설계
 
+세 장(PRD · ARCHITECTURE · ADR-032)을 쓴 뒤 다시 썼다. step 파일은 `phases/ledger-fe/`이고 모든 경로는 `plugins/claude-harness/` 아래다(`docs/` · `hooks/` 제외).
+
+| step | 바꾸는 것(실제 이름) | 수용 조건 | tdd |
+|---|---|---|---|
+| 1 fe-layout | `templates/stacks/{nextjs,react-vite}` → `templates/stacks/fe/{nextjs,react-vite}`(`git mv`) · `fsd.md` · `testing-fe.md` → `fe/rules/` · `e2e.md` 두 벌 → `fe/rules/e2e.md` 한 벌(`[Next]` · `[Vite]` 표시) · `templates/.claude/rules/react-components.md` → `fe/rules/` · `stacks/README.md` 판정표 새 팩 id · 「옮김표」 절 · 팩 구성 두 층 · 두 `pack.md` 「복사할 규칙」 줄 | AC-1(폴더) · AC-2(`paths:` · 이름) · AC-7(옮김표 · 판정표) | 예 |
+| 2 fe-rules-structure | `fe/rules/fsd.md`(훅은 `model/` · `model` → `api` 허용 · entities 명시 · 2곳째 검토 3곳째 올림 · 세컨드브레인 사실 · 7628바이트를 넘기지 않음) · `fe/rules/react-components.md`(쪼갤 신호 · 컴포넌트 폴더 절) · `fe/rules/hooks.md`(새로, 질문 재료 3) · 파일마다 린트 절 · `RULE-MAP.md` 행 | AC-2 · AC-3 · AC-16 · AC-17 · AC-19(FSD) | 아니오 |
+| 3 fe-rules-testing | `fe/rules/testing-fe.md`(레이어 표 · `widgets` · 스토리 대상 자리 · 짝 테스트 강제 좁힘 · 알려진 한계) · `fe/rules/e2e.md`(풀 E2E 절 · 피처 테스트 절 · 스테이징 갈래) · `fe/rules/browser-check.md`(새로, 질문 재료 4 규칙) · `templates/.claude/rules/testing.md` §0(범용 함수 기준 · tdd 면제 설명) · `functional-programming.md` 한 줄 · 린트 절 · `RULE-MAP.md` 행 | AC-2 · AC-3 · AC-16 · AC-19(표 · §0) | 아니오 |
+| 4 stack-layers | `fe/nextjs/rules/nextjs.md`(`paths:`에 `proxy.ts` · 캐시 모델 · Next 폴더와 FSD · async 서버 컴포넌트는 E2E) · `fe/nextjs/pack.md` · `fe/react-vite/pack.md`(「기본」 줄 · tdd 제안 좁힘) · `fe/react-vite/rules/bundle.md` · `RULE-MAP.md` 행 | AC-2 · AC-4 · AC-19(pack.md) | 아니오 |
+| 5 ledger-template | `fe/ledger/frontend.md`(장부 틀: 머리 3줄 · `paths:` 자리 · 묶음 여섯 표 · 결정 칸 적는 법) · `fe/ledger/checkpoints.md`(확인 포인트) · `stacks/README.md` 「장부」 절(공통 원칙 · 두 갈래 절차 · 나누는 법) | AC-7(장부 자리) · AC-9 | 예 |
+| 6 install-flow | `skills/harness-init/SKILL.md`(§1-b 새 id · §4 두 층 복사 · §0 옮김표 업그레이드 · 장부 절 · AGENTS.md 한 줄 · 끝 보고 「장부 없음」) · `skills/project-new/SKILL.md` 표 · 기대값 · `templates/.claude/harness.json` 예시 | AC-1(검색) · AC-5 · AC-6 · AC-10 · AC-11(AGENTS.md) | 아니오 |
+| 7 doctor-sdd-readme | `skills/harness-doctor/SKILL.md` 7-a(옛 id · 공통 규칙 빠짐 · 장부 없음 · 「미정」 개수 · 빠진 린트) · `skills/sdd/references/design.md` 장부 연결 줄 · 루트 `README.md` 장부 행 | AC-8 · AC-11 · AC-13 | 아니오 |
+| 8 design-template-goals | `skills/sdd/references/design.md` 설계서 틀 「6. 목표와 비목표」 아래 `#### 목표` · `#### 비목표`(별도 커밋) | AC-12 | 아니오 |
+| 9 kit-handoff | `docs/ledger-2026-12-03/KIT-HANDOFF.md`(질문 재료 6의 🆕 줄 · 질문 재료 8 항목, 항목마다 kit 경로와 이유) | AC-16(넘김) · AC-18 | 아니오 |
+| 10 measure-ledger | `docs/ledger-2026-12-03/MEASURE.md`(실측 장부 · 바이트 · 확인 포인트 ✅ · ❌). 레포는 장부 틀이 선 뒤 지휘에 묻는다 | AC-14 | 아니오 |
+
+- 옮김표 꼴: `templates/stacks/README.md` 「옮김표」 절의 표 `| 종류 | 옛 | 새 |`. 종류는 `팩 id` · `규칙`이고, 경로는 `templates/` 기준 백틱 경로다. 옛 프론트 팩 id 둘과 옛 규칙 경로 일곱(`stacks/nextjs/rules/{nextjs,e2e}.md` · `stacks/react-vite/rules/{bundle,e2e,fsd,testing-fe}.md` · `.claude/rules/react-components.md`)이 다 있어야 한다
+- 장부 틀 꼴: 맨 위 `paths:` 자리(팩마다 채울 값을 주석으로) → 머리 3줄 → 묶음마다 표 `| 항목 | 결정 | 이유 | 짝 테스트 |`, 결정 칸은 비움. 「규칙 따름」 항목은 그 글자를 미리 적는다
+- 장부를 쓰는 순서(`harness-init`): 프론트 팩 판정 → 갈래 묻기(추천은 사실로) → 갈래대로 결정 칸 채우기 → 확인 포인트 ✅ · ❌ → 쓰기 승인 diff와 같이 보이기 → 승인 뒤 `.claude/rules/frontend.md`에 쓰기 → AGENTS.md가 있으면 한 줄
+- 테스트 `hooks/tests/stack-packs.sh`(검증 세션이 step 1 · 5 앞에 테스트 커밋으로): 옛 폴더 없음 · 옮김표가 옛 id · 옛 규칙 경로를 다 갖고 새 경로가 다 있음 · 판정표 팩마다 `pack.md` · `rules/` · `fe/` 규칙에 `paths:` · 스택 층마다 공통 규칙 · `fe/rules` · 스택 규칙 이름이 안 겹침 · 장부 틀이 `fe/ledger/`에 있고 어느 `rules/`에도 `frontend*.md`가 없음
+
 ### 11. 공통 관심사
 
+- 보안: 장부에는 스테이징 주소만 적고 계정 · 토큰 · 비밀값은 적지 않는다. 확인 포인트에 「공개 환경 변수엔 공개 값만」 · 「로그인 사용자 페이지와 API 응답을 CDN에 캐시하지 않는다」를 둔다. 브라우저 점검은 읽기 동작 · 로컬 · 스테이징 주소만이고 쓰기 동작은 사람 확인 뒤다
+- 데이터 손실: 업그레이드 모드는 승인 전에 쓰지 않고, 레포가 고친 규칙을 말없이 덮지 않는다. 장부 틀을 `rules/` 밖에 두어 채운 장부가 빈 틀과 diff 되지 않게 한다. 옮김표가 가리키는 새 파일이 없으면 테스트가 막는다
+- 개인정보: 공개 레포라 커밋마다 더한 줄을 개인정보 검색으로 본다(AC-15). 실측 레포가 비공개면 장부 원문 대신 개수와 결과만 남긴다
+- 운영: 늘 실리는 규칙은 0바이트 늘린다. 팩 규칙은 ≈4KB 이하이고 `fsd.md`는 7628바이트를 넘기지 않는다. `harness-doctor` §5 매칭 폭탄 임계(≈10KB)를 넘는 규칙 파일이 생기지 않는다
+- 비용: 프론트 작업마다 장부 한 장을 더 읽는다(`미측정: 실측 장부 바이트 / AC-14`). 유료 실측 · 헤드리스 실행은 하지 않는다
+
 ### 12. 배포와 롤백
+
+- 배포 순서: 이 브랜치 PR → (이 트랙은 머지하지 않는다) → 사람이 머지 → 다음 릴리스에서 설치본에 닿는다. 버전 · 변경 이력 · 릴리스는 이 트랙이 하지 않는다
+- 깐 레포: 다음 `harness-init` 업그레이드에서 옮김표로 제안받는다. 승인 전에는 레포 파일과 `stacks.packs`가 바뀌지 않는다
+- 되돌리기: PR 되돌리기 하나다. 되돌린 뒤 이미 새 id로 옮긴 레포는 되돌린 판 `harness-doctor` 7-a가 「팩은 적혀 있는데 규칙 파일 자리가 없음」으로 알린다(추정, 되돌린 판 글 기준). 그 레포는 `stacks.packs`를 옛 id로 손으로 고친다
