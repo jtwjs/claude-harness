@@ -182,6 +182,7 @@ ARCHITECTURE · ADR을 쓴 뒤 다시 썼다. 파일마다 바뀌는 글의 뜻�
 | 4 | `skills/conductor/references/doorbell.md` | 표 줄 「지시문 밖 설계 결정 · 코드 사실」을 창구 세션 기준으로, 설계서 초안 줄(창구 → 지휘: 경로 · 정할 것 개수), 지휘는 구현 세션에 보내지 않는다 |
 | 5 | `templates/.claude/references/track-brief.md` | 「설계서」 칸: 레포 상대 경로(창구 세션이 쓴다, 설계 전이면 「검증 세션이 쓴다」). 새 칸 「구현 세션 여는 법」(비우면 `sdd` 기본 명령). 진행 방식 첫 줄: 설계서부터 이 세션이 쓰고, 설계 결정은 설계서 9칸 표에 적어 지휘에 보고한다 |
 | 5 | `templates/.claude/references/tracks.md` | 세션 종류 행: 검증 = 지휘가 닫는다, 구현 = 검증이 열고 닫는다 |
+| — | `docs/principles/ask-questions.md` | 「결정 묶음 하나가 한 라운드」 → 「「9. 열린 질문」 표를 한 번 보고한 것이 한 라운드」. step 4 판정 때 찾은 남은 옛 표현이라 지휘 승인으로 검증 세션이 고쳤다(AC-3) |
 
 ### 11. 공통 관심사
 

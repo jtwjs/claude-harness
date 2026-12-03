@@ -82,6 +82,7 @@ sequenceDiagram
 | `plugins/claude-harness/skills/sdd/SKILL.md` | 세션 모드 표 · ① 행 · ② 앞 구현 세션 열기 | 3 | 상세 설계 |
 | `plugins/claude-harness/skills/conductor/SKILL.md` · `references/{decisions,seat,dispatch,session-end,doorbell}.md` | 결정 흐름 · 역할 표 · 세션 종류 · 트랙 세션 열기 · scout · 세션 끝 5번 | 4 | 상세 설계 |
 | `plugins/claude-harness/templates/.claude/references/{track-brief,tracks}.md` | 「설계서」 칸 · 「구현 세션 여는 법」 칸 · 진행 방식 · 세션 종류 행 | 5 | 상세 설계 |
+| `plugins/claude-harness/docs/principles/ask-questions.md` | 라운드 줄의 「결정 묶음」을 9칸 표로(step 4 판정 뒤 지휘 승인, 검증 세션이 고침) | — | 검증 세션 |
 | `docs/design-flow-2026-12-02/*` · 옛 ADR 머리 세 곳 | 세 장 · ADR-031 · ADR-027 · 갱신 줄(검증 세션이 이미 씀) | — | 목표와 비목표 |
 
 ## 테스트 전략
