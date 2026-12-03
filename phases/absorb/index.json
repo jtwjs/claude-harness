@@ -1,0 +1,20 @@
+{
+  "project": "claude-harness",
+  "phase": "absorb",
+  "docs": "docs/absorb-2026-12-03",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "absorb-skill",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "hypothesis-template",
+      "status": "pending",
+      "tdd": false
+    }
+  ]
+}
