@@ -16,8 +16,8 @@ react.dev 커스텀 훅 · 훅 규칙 · effect 이벤트 문서를 바탕으로
 | 입력과 반환 | 입력은 원시값이나 `Options` interface 객체 하나(`typescript.md`). 반환은 값 하나면 그 값, 둘 이상이면 이름 있는 객체(`{ data, isLoading }`). 튜플은 부르는 쪽이 이름을 정하는 짝 둘일 때만(제안) |
 | effect 감싸기 | 훅 안 effect 하나는 외부 시스템 하나와 맞춘다(제안). 받은 콜백을 effect 안에서 부르면 `useEffectEvent`로 감싸 deps에서 뺀다. Effect Event는 그 effect 옆에 두고 다른 곳에 넘기지 않는다 |
 | 컴포넌트와 훅의 경계 | 훅은 상태 · effect · 이벤트 처리, 컴포넌트는 화면을 맡는다. 화면 · 섹션 컴포넌트는 데이터 동기화 effect를 직접 쓰지 않고 훅을 부른다. 표시 부품은 데이터를 props로 받는다(`react-components.md`) |
-| 자리 | 늘 그 슬라이스의 `model/`. 컴포넌트 하나만 써도, 서버 상태 훅도 `model/`이고 요청 함수는 `api/`. `lib/`은 훅이 아닌 유틸. 도메인과 무관한 범용 훅은 `shared/model`(ADR-032 D4) |
-| 테스트 | 훅 파일은 짝 단위 테스트를 강제하지 않는다. 그 훅을 쓰는 `features` · `widgets` 통합 테스트가 맡는다(ADR-032 D4) |
+| 자리 | 늘 그 슬라이스의 `model/`. 컴포넌트 하나만 써도, 서버 상태 훅도 `model/`이고 요청 함수는 `api/`. `lib/`은 훅이 아닌 유틸. 도메인과 무관한 범용 훅은 `shared/model`(하네스 레포 ADR-032 D4) |
+| 테스트 | 훅 파일은 짝 단위 테스트를 강제하지 않는다. 그 훅을 쓰는 `features` · `widgets` 통합 테스트가 맡는다(하네스 레포 ADR-032 D4) |
 
 ## 훅 규칙 기본
 

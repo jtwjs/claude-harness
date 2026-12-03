@@ -15,7 +15,7 @@ ls build.gradle.kts build.gradle pom.xml package.json tsconfig.json next.config.
 |---|---|---|
 | `build.gradle.kts`·`build.gradle`·`pom.xml` + 본문에 `org.springframework.boot` | `kotlin-spring/` | Kotlin 소스(`src/main/kotlin`)가 없으면 팩을 적용하지 않고 묻는다 |
 | `package.json`의 dependencies에 `next` | `fe/nextjs` | TS 조건부 두 파일(`typescript` · `functional-programming`) + 공통 층 `fe/rules/` |
-| `vite.config.*` + dependencies에 `react` (`next` 없음) | `fe/react-vite` | TS 조건부 두 파일 + 공통 층 `fe/rules/`. `fsd.md`는 처음 레포는 기본, 기존 레포는 FSD일 때만(ADR-032 D6). ESLint 설정 정본은 stack-kits `fullstack` kit의 `apps/web/eslint.config.*` |
+| `vite.config.*` + dependencies에 `react` (`next` 없음) | `fe/react-vite` | TS 조건부 두 파일 + 공통 층 `fe/rules/`. `fsd.md`는 처음 레포는 기본, 기존 레포는 FSD일 때만(하네스 레포 ADR-032 D6). ESLint 설정 정본은 stack-kits `fullstack` kit의 `apps/web/eslint.config.*` |
 | `package.json`의 dependencies에 `@nestjs/core` | `nestjs/` | TS 조건부 두 파일도 같이. ⚠️ 미실측 팩(첫 레포에서 pack.md를 고친다) |
 | `tsconfig.json`만 | (팩 없음) | 기존 TS 조건부 규칙만 |
 
@@ -25,7 +25,7 @@ ls build.gradle.kts build.gradle pom.xml package.json tsconfig.json next.config.
 
 ## 팩 구성
 
-프론트 팩은 두 층이다(ADR-032 D1). 스택 층 팩을 고르면 공통 층 `rules/`가 같이 복사된다.
+프론트 팩은 두 층이다(하네스 레포 ADR-032 D1). 스택 층 팩을 고르면 공통 층 `rules/`가 같이 복사된다.
 
 ```
 fe/                 공통 층. pack.md 없음
@@ -40,7 +40,7 @@ fe/                 공통 층. pack.md 없음
 
 ## 장부
 
-장부는 레포의 프론트 구현 방법 결정이다. 레포 `.claude/rules/frontend.md`에 두고, `paths:`가 맞는 프론트 파일을 만질 때 실린다. 레포에 계속 두는 문서이고 작업마다 만들지 않는다. 틀은 `fe/ledger/frontend.md`, 다 쓴 뒤 돌리는 확인 포인트는 `fe/ledger/checkpoints.md`다(ADR-032 D2).
+장부는 레포의 프론트 구현 방법 결정이다. 레포 `.claude/rules/frontend.md`에 두고, `paths:`가 맞는 프론트 파일을 만질 때 실린다. 레포에 계속 두는 문서이고 작업마다 만들지 않는다. 틀은 `fe/ledger/frontend.md`, 다 쓴 뒤 돌리는 확인 포인트는 `fe/ledger/checkpoints.md`다(하네스 레포 ADR-032 D2).
 
 공통 원칙:
 

@@ -14,7 +14,7 @@ paths: ["src/**/*.test.ts", "src/**/*.test.tsx", "src/**/*.stories.tsx", "e2e/**
 | `widgets` 흐름 | `features`와 같다 | 블록 안 흐름 · 콜백으로 올리는 이동 · 필터 | 대상 옆 `*.test.tsx` |
 | `pages` 핵심 여정 | Playwright E2E(POM), 적게. 방식은 장부 「스테이징」 값(`e2e.md`) | 회귀 비용이 큰 흐름만 | `e2e/specs/*.spec.ts` |
 
-- 짝 테스트 강제(`tdd-guard`) 대상은 `entities`의 `model/`(훅 제외)과 `shared/lib`다(ADR-032 D4). 훅 파일(`use-*.ts`)과 `features` · `widgets`의 `model/` 계산은 강제 밖이고 그 슬라이스 통합 테스트가 맡는다. 알려진 한계: 분기 없는 간단한 shared 래퍼는 기계가 못 걸러서 리뷰가 거른다
+- 짝 테스트 강제(`tdd-guard`) 대상은 `entities`의 `model/`(훅 제외)과 `shared/lib`다(하네스 레포 ADR-032 D4). 훅 파일(`use-*.ts`)과 `features` · `widgets`의 `model/` 계산은 강제 밖이고 그 슬라이스 통합 테스트가 맡는다. 알려진 한계: 분기 없는 간단한 shared 래퍼는 기계가 못 걸러서 리뷰가 거른다
 - [Next] async 서버 컴포넌트는 단위 · 통합으로 렌더하지 않는다. 안의 계산은 `model/` 함수로 빼서 단위 테스트하고 화면은 E2E로 본다
 - 블록 이름은 `testing.md` §1 BDD 3계층 그대로다
 
