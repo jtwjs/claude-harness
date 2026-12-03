@@ -29,3 +29,16 @@
 | `stacks/fe/rules/react-components.md` 머리 줄 | 같은 자리 | 가리킴을 `fsd.md` §6 · `hooks.md`로 | 옮긴 자리 맞춤 |
 | (없음) | `stacks/fe/rules/react-components.md` 쪼갤 신호 줄 · 「컴포넌트 폴더」 절 · 린트 절 | 새로 | 넘겨받은 사실 · ADR-032 D5 · 질문 재료 6 |
 | (없음) | `stacks/fe/rules/hooks.md` | 새로(훅 분리 기준 열 축 · 훅 규칙 기본 · 함정 예시 · 린트 절) | 질문 11 · 질문 재료 3 · 질문 재료 6 |
+| `stacks/fe/rules/testing-fe.md` 자리 표 `model/` · `lib/` 행 | 같은 자리 | `entities`의 `model/` 도메인 계산 · `shared/lib` 공통 함수로 좁힘, 범용 함수도 분기 · 경계값 · 형식 변환이면 테스트 | layer-test-policy · 질문 6 |
+| `stacks/fe/rules/testing-fe.md` 자리 표 `shared/ui` · `entities/ui` 행 | 같은 자리 | 대상을 장부 「스토리 대상 자리」로, 미정이면 `shared/ui` · `entities/ui` + 디자인 시스템 패키지 | bdd-and-stories · 질문 7 |
+| `stacks/fe/rules/testing-fe.md` 자리 표 `features` · 화면 섹션 행 | 같은 자리 | `features` 행과 `widgets` 행(새로)으로 나눔 | layer-test-policy |
+| `stacks/fe/rules/testing-fe.md` 자리 표 `pages` 행 | 같은 자리 | E2E(POM), 방식은 장부 「스테이징」 값 | e2e-by-staging |
+| (없음) | `stacks/fe/rules/testing-fe.md` 표 아래 세 줄 | 짝 테스트 강제 대상 · 알려진 한계 · `[Next]` async 서버 컴포넌트 · BDD는 `testing.md` §1 그대로 | ADR-032 D4 · nextjs.org 테스트 안내 |
+| (없음) | `stacks/fe/rules/testing-fe.md` 린트 절 | 새로 | 질문 재료 6 |
+| (없음) | `stacks/fe/rules/e2e.md` 머리 갈래 줄 · 「풀 E2E」 절 | 새로 | e2e-by-staging |
+| `stacks/fe/rules/e2e.md` 「API 가로채기」 · 「스텁 안 한 API 경로」 절 | `stacks/fe/rules/e2e.md` 「피처 테스트」 절 아래 | 제목 층만 바뀜(본문 그대로) | e2e-by-staging |
+| (없음) | `stacks/fe/rules/e2e.md` 린트 절 | 새로 | 질문 재료 6 |
+| (없음) | `stacks/fe/rules/browser-check.md` | 새로(읽기 점검 규칙 · 린트 절) | browser-check · 질문 12 |
+| `.claude/rules/testing.md` §0 「도메인 무관 범용 유틸」 줄 | 같은 자리 | 테스트 안 하는 것을 「확인할 필요 없을 만큼 간단한 범용 코드」로 좁힘, 분기 · 경계값 · 형식 변환이면 테스트 | 질문 6 |
+| `.claude/rules/testing.md` §0 머리 경고 줄 | 같은 자리 | 프론트 FSD 강제 대상은 ADR-032 D4 가리킴 더함 | ADR-032 D4 |
+| (없음) | `.claude/rules/functional-programming.md` 함수 3층 표 아래 | 바로 아래 층만 쓰고 바뀌는 속도로 층을 나눈다 | 질문 재료 2 |

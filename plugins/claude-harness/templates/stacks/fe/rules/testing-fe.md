@@ -8,10 +8,15 @@ paths: ["src/**/*.test.ts", "src/**/*.test.tsx", "src/**/*.stories.tsx", "e2e/**
 
 | 자리 | 도구 | 무엇을 | 파일 |
 |---|---|---|---|
-| `model/` · `lib/` 계산 | Vitest 단위 | 규칙 · 파생 계산. 목 0개 | 대상 옆 `*.test.ts` |
-| `shared/ui` · `entities/ui` 표시 부품 | Storybook 스토리. play는 상호작용(포커스 · 키보드 · 열고 닫기)에만 | 상태별 모양(빈 · 로딩 · 에러 · 긴 텍스트). 부품별 Vitest는 쓰지 않는다 | 모듈 폴더 안 `*.stories.tsx` |
-| `features` · 화면 섹션 흐름 | Vitest + Testing Library + MSW, 흐름마다 통합(개수는 미리 정하지 않는다) | 목록 · 필터 · 빈 화면 · 에러 · 재시도 | 대상 옆 `*.test.tsx` |
-| `pages` 핵심 여정 | Playwright, 적게 | 회귀 비용이 큰 흐름만 | `e2e/specs/*.spec.ts` |
+| `entities`의 `model/` 도메인 계산 · `shared/lib` 공통 함수 | Vitest 단위 | 규칙 · 파생 계산. 범용 함수도 분기 · 경계값 · 형식 변환이 있으면. 목 0개 | 대상 옆 `*.test.ts` |
+| 재사용 컴포넌트(장부 「스토리 대상 자리」, 미정이면 `shared/ui` · `entities/ui` + 디자인 시스템 패키지 컴포넌트 전부) | Storybook 스토리. play는 상호작용(포커스 · 키보드 · 열고 닫기)에만 | 상태별 모양(빈 · 로딩 · 에러 · 긴 텍스트). 부품별 Vitest는 쓰지 않는다 | 컴포넌트 폴더 안 `*.stories.tsx` |
+| `features` 흐름 | Vitest + Testing Library + MSW, 흐름마다 통합(개수는 미리 정하지 않는다) | 목록 · 필터 · 빈 화면 · 에러 · 재시도 | 대상 옆 `*.test.tsx` |
+| `widgets` 흐름 | `features`와 같다 | 블록 안 흐름 · 콜백으로 올리는 이동 · 필터 | 대상 옆 `*.test.tsx` |
+| `pages` 핵심 여정 | Playwright E2E(POM), 적게. 방식은 장부 「스테이징」 값(`e2e.md`) | 회귀 비용이 큰 흐름만 | `e2e/specs/*.spec.ts` |
+
+- 짝 테스트 강제(`tdd-guard`) 대상은 `entities`의 `model/`(훅 제외)과 `shared/lib`다(ADR-032 D4). 훅 파일(`use-*.ts`)과 `features` · `widgets`의 `model/` 계산은 강제 밖이고 그 슬라이스 통합 테스트가 맡는다. 알려진 한계: 분기 없는 간단한 shared 래퍼는 기계가 못 걸러서 리뷰가 거른다
+- [Next] async 서버 컴포넌트는 단위 · 통합으로 렌더하지 않는다. 안의 계산은 `model/` 함수로 빼서 단위 테스트하고 화면은 E2E로 본다
+- 블록 이름은 `testing.md` §1 BDD 3계층 그대로다
 
 ## 통합 (Vitest + Testing Library + MSW)
 
@@ -56,3 +61,11 @@ paths: ["src/**/*.test.ts", "src/**/*.test.tsx", "src/**/*.stories.tsx", "e2e/**
 ## 확장자
 
 단위 · 통합은 `*.test.ts(x)`, E2E는 `*.spec.ts`. 도구 사이에 섞지 않는다(Vitest `include` · Playwright `testMatch`가 이것으로 가른다).
+
+## 린트가 막는 것 · 못 막는 것
+
+막는다(기준: stack-kits main c761456 `react-vite/eslint.config.js`): `src/**/*.test.*`의 Given/When/Then 접두(`no-restricted-syntax`).
+
+kit에 아직 없음: E2E 스펙(`e2e/**`)의 Given/When/Then 접두 · 테스트 · 스토리가 대상과 같은 폴더에 있는지.
+
+못 막는다(리뷰로 본다): 어느 자리를 어느 도구로 테스트할지 · 재사용 컴포넌트인지 — 판단이 든다.
