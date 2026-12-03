@@ -7,9 +7,9 @@
     {
       "step": 1,
       "name": "fe-layout",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 441aaff83bb3a27cc5eff98b957332b46fa9bce0"
+      "summary": "테스트 441aaff83bb3a27cc5eff98b957332b46fa9bce0 · 구현 c641518. fe/ 공통 층 + 스택 층 git mv · e2e.md 한 벌([Next] 표시) · 옮김표 · 판정표 · RULE-MAP. 테스트 무변경 · 통과 232/0 · e2e.md 4091바이트 · 되돌려 보냄 0회. 지시 밖 한 줄(react-vite pack.md 판정 절의 옮겨서 틀린 fsd.md 경로)을 받아들임"
     },
     {
       "step": 2,
