@@ -28,14 +28,16 @@
     {
       "step": 4,
       "name": "stack-layers",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 bef3b259537d6086db4defe42add142c41336aec(tdd: false, 넘길 때 HEAD) · 구현 973952d. nextjs.md(proxy.ts paths · Next 16 절 · FSD 절, proxy.ts 자리는 확인 필요 그대로) · 두 pack.md tdd 좁히기(entities model · shared lib, use-* 제외, server.ts 뺌) · react-vite 기본 설정 절(버전 넷은 설계서 출처) · RULE-MAP 10행. bundle.md 무변경. 테스트 무변경 · 통과 232/0 · 되돌려 보냄 0회. 바이트: react-vite/pack.md 4291(≈4KB 초과 → PR 알려진 한계)"
     },
     {
       "step": 5,
       "name": "ledger-template",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 64c756fb48ecb116f51afb361e891ae17f65c037"
     },
     {
       "step": 6,
