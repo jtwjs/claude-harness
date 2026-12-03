@@ -8,7 +8,8 @@
       "step": 1,
       "name": "absorb-skill",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 6fa538815d2b762ebc907f1e8b60a526c55f2463(tdd: false, 넘길 때 HEAD · 테스트 파일 기준)"
     },
     {
       "step": 2,
