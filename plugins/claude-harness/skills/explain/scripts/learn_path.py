@@ -1,0 +1,164 @@
+#!/usr/bin/env python3
+"""explain 학습용 저장 경로 — 세션이 경로를 짓지 않고 이 스크립트가 낸다 (ADR-033 결정 1 · 2 · 5).
+
+저장 폴더: CLAUDE_EXPLAIN_LEARN_CONFIG(테스트용) 또는 ~/.claude/explain-learn.json 의 "dir".
+    없거나 깨졌거나 비면 ~/.local/share/claude-harness/explain-learn
+세컨드브레인: CLAUDE_CONDUCTOR_CONFIG(테스트용) 또는 ~/.claude/conductor.json 의 secondBrain.path.
+    저장 폴더가 그 안이면 기본 폴더로 바꾸고, 기본 폴더까지 안이면 경로를 내지 않는다.
+    대소문자 · 한글 자모 표기만 다른 같은 폴더도 안으로 본다.
+설정 파일 두 개는 읽기만 한다. 저장 폴더 밖에는 아무것도 만들지 않는다.
+
+Usage:
+    learn_path.py new <slug>              # 새 HTML 절대 경로 한 줄. 폴더가 없으면 만든다(파일은 안 만든다)
+    learn_path.py wrong <HTML 파일 이름>   # 같은 폴더의 짝 틀린 문항 목록 절대 경로 한 줄
+    learn_path.py list                    # 저장 폴더의 학습용 파일 절대 경로, 한 줄에 하나, 이름 순
+
+stdout 에는 경로만, 이유 한 줄은 stderr 에 쓴다.
+Exit: 0 성공 · 1 폴더를 만들 수 없음 / wrong 의 HTML 이 저장 폴더에 없음 / 기본 폴더까지 세컨드브레인 안
+      · 2 사용법 오류 / slug · 파일 이름에 경로 문자(/ · \\ · ..)
+"""
+import datetime
+import json
+import os
+import re
+import sys
+from pathlib import Path
+
+LEARN_RE = re.compile(r"^\d{4}-\d{2}-\d{2}-.+\.html$|^\d{4}-\d{2}-\d{2}-.+\.wrong(-\d+)?\.md$")
+
+
+def _say(msg: str) -> None:
+    print(f"learn_path: {msg}", file=sys.stderr)
+
+
+def _resolve(p: str) -> Path:
+    return Path(os.path.expanduser(p)).resolve()
+
+
+def _read_json(path: Path):
+    """(값, 상태) — 상태는 "missing" · "broken" · "ok"."""
+    try:
+        text = path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return None, "missing"
+    except OSError:
+        return None, "broken"
+    try:
+        return json.loads(text), "ok"
+    except ValueError:
+        return None, "broken"
+
+
+def _default_dir() -> Path:
+    return (Path.home() / ".local" / "share" / "claude-harness" / "explain-learn").resolve()
+
+
+def _configured_dir():
+    path = Path(os.environ.get("CLAUDE_EXPLAIN_LEARN_CONFIG") or Path.home() / ".claude" / "explain-learn.json")
+    cfg, state = _read_json(path)
+    if state == "missing":
+        return None
+    if state == "broken" or not isinstance(cfg, dict):
+        _say(f"설정 파일이 깨졌다({path}) — 기본 폴더를 쓴다")
+        return None
+    d = cfg.get("dir")
+    if not isinstance(d, str) or not d.strip():
+        _say(f"설정 파일의 dir 이 비었다({path}) — 기본 폴더를 쓴다")
+        return None
+    return _resolve(d)
+
+
+def _second_brain():
+    path = Path(os.environ.get("CLAUDE_CONDUCTOR_CONFIG") or Path.home() / ".claude" / "conductor.json")
+    cfg, state = _read_json(path)
+    if state != "ok" or not isinstance(cfg, dict):
+        return None
+    sb = cfg.get("secondBrain")
+    p = sb.get("path") if isinstance(sb, dict) else None
+    return _resolve(p) if isinstance(p, str) and p.strip() else None
+
+
+def _same(a, b) -> bool:
+    """같은 폴더인가. 대소문자 · 한글 자모 표기만 다른 같은 폴더는 samefile 이 잡는다."""
+    try:
+        return os.path.samefile(a, b)
+    except OSError:
+        return False
+
+
+def _under(p: Path, root: Path) -> bool:
+    """p 가 root 안인가(root 자신 포함)."""
+    return p.is_relative_to(root) or any(_same(x, root) for x in (p, *p.parents))
+
+
+def save_dir():
+    """저장 폴더 — 세컨드브레인 밖임을 확인한 경로. 기본 폴더까지 안이면 None."""
+    default = _default_dir()
+    cand = _configured_dir() or default
+    sb = _second_brain()
+    if sb is None:
+        return cand
+    if cand != default and _under(cand, sb):
+        _say(f"저장 폴더({cand})가 세컨드브레인 안이다 — 기본 폴더를 쓴다")
+        cand = default
+    if _under(cand, sb):
+        _say(f"기본 폴더({cand})도 세컨드브레인 안이다 — 경로를 내지 않는다")
+        return None
+    return cand
+
+
+def _bad_name(name: str) -> bool:
+    return not name or "/" in name or "\\" in name or ".." in name
+
+
+def _first_free(folder: Path, stem: str, suffix: str) -> Path:
+    p = folder / f"{stem}{suffix}"
+    n = 2
+    while os.path.lexists(p):   # 끊긴 링크도 있는 이름이다
+        p = folder / f"{stem}-{n}{suffix}"
+        n += 1
+    return p
+
+
+def main(argv) -> int:
+    if not argv or argv[0] not in ("new", "wrong", "list"):
+        _say("사용법: learn_path.py new <slug> | wrong <HTML 파일 이름> | list")
+        return 2
+    mode, args = argv[0], argv[1:]
+    if len(args) != (0 if mode == "list" else 1):
+        _say(f"사용법: 인자 수가 틀렸다({mode})")
+        return 2
+    if args and _bad_name(args[0]):
+        _say(f"이름에 경로 문자가 있거나 비었다: {args[0]!r}")
+        return 2
+
+    folder = save_dir()
+    if folder is None:
+        return 1
+
+    if mode == "list":
+        if folder.is_dir():
+            for p in sorted(folder.iterdir(), key=lambda q: q.name):
+                if p.is_file() and LEARN_RE.match(p.name):
+                    print(p)
+        return 0
+
+    if mode == "wrong":
+        html = args[0]
+        if not html.endswith(".html") or not (folder / html).is_file():
+            _say(f"저장 폴더({folder})에 {html} 이 없다")
+            return 1
+        print(_first_free(folder, f"{html[:-len('.html')]}.wrong", ".md"))
+        return 0
+
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+    except OSError as e:
+        _say(f"폴더를 만들 수 없다({folder}): {e}")
+        return 1
+    print(_first_free(folder, f"{datetime.date.today():%Y-%m-%d}-{args[0]}", ".html"))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
