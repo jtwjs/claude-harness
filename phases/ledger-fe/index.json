@@ -42,8 +42,9 @@
     {
       "step": 6,
       "name": "install-flow",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 e36d777147160bb03740c77f0b7e5862dc680ee5(tdd: false, 넘길 때 HEAD) · 구현 6ac9b8b. harness-init §0(옛 프론트 팩 id 행 · fe/ 공통 층 · react-components 옮김 · 프론트 장부 행: 3방향 diff 안 함, 새 항목만 승인 뒤 미정) · §1-b(팩 id 꼴 · FSD 판정) · §4(두 층 복사 · 프론트 장부 9단계 · 같은 이름은 덮지 않음) · §7 장부 없음, project-new 표 · harness.json 예시. 테스트 무변경 · 통과 235/0 · 되돌려 보냄 0회. 옛 경로 grep은 옮김표 6줄뿐 · 옛 pack id 0건(직접 확인). 업그레이드 옛 경로 기준 판 찾기는 글만, 실측은 step 10"
     },
     {
       "step": 7,
