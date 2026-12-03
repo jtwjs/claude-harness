@@ -119,3 +119,59 @@ _el_want="$(printf '%s\n' "$_el_o/2026-12-01-a.html" "$_el_o/2026-12-01-a.wrong-
 if [ "$_el_empty" = "rc=0 out=[]" ] && [ "$_el_rc" = 0 ] && [ "$(printf '%s\n' "$_el_out" | LC_ALL=C sort)" = "$_el_want" ]; then
   ok "learn_list_only_learning_files — 폴더 없음은 빈 목록, 있으면 학습용 이름 꼴 셋만"
 else bad "learn_list_only_learning_files" "없을 때 $_el_empty / rc=$_el_rc out=[$_el_out] err=[$_el_err]"; fi
+
+# ── REVIEW 1회차: 세컨드브레인 막기의 빈 갈래 ──
+_el_same() { python3 -c 'import os,sys
+try: print(os.path.samefile(sys.argv[1], sys.argv[2]))
+except OSError: print(False)' "$1" "$2"; }
+# 대소문자 · 한글 자모 표기만 다른 이름. macOS(APFS)는 같은 폴더로 보고 Linux 는 다른 폴더다 — 같은 폴더일 때만 막혀야 한다
+_el_bad=""
+_el_h="$(_el_home h-case)"; _el_cfg "$_el_h/conf/learn.json" "$_el_h/WIKI/learn"; _el_before="$(_el_snap "$_el_h/wiki")"
+_el_run "$_el_h" "$_el_h/conf/learn.json" "$_el_h/conf/conductor.json" new demo
+if [ "$(_el_same "$_el_h/WIKI" "$_el_h/wiki")" = True ]; then
+  { [ "$_el_rc" = 0 ] && [ "$_el_out" = "$(_el_def "$_el_h")/$_el_day-demo.html" ] && [ -n "$_el_err" ] && [ "$(_el_snap "$_el_h/wiki")" = "$_el_before" ]; } \
+    || _el_bad="$_el_bad [대소문자 · 같은 폴더 rc=$_el_rc out=$_el_out wiki=$(_el_snap "$_el_h/wiki" | tr '\n' ' ')]"
+else
+  { [ "$_el_rc" = 0 ] && [ "$_el_out" = "$_el_h/WIKI/learn/$_el_day-demo.html" ]; } || _el_bad="$_el_bad [대소문자 · 다른 폴더 rc=$_el_rc out=$_el_out]"
+fi
+_el_nfc="$(printf '\353\205\270\355\212\270')"   # 「노트」 NFC
+_el_nfd="$(python3 -c 'import unicodedata,sys; sys.stdout.write(unicodedata.normalize("NFD", sys.argv[1]))' "$_el_nfc")"
+_el_h="$_el_d/h-nfd"; mkdir -p "$_el_h/$_el_nfc" "$_el_h/conf"; printf 'keep\n' > "$_el_h/$_el_nfc/note.md"
+printf '{"secondBrain":{"path":"~/%s"}}' "$_el_nfc" > "$_el_h/conf/conductor.json"
+_el_cfg "$_el_h/conf/learn.json" "$_el_h/$_el_nfd/learn"; _el_before="$(_el_snap "$_el_h/$_el_nfc")"
+_el_run "$_el_h" "$_el_h/conf/learn.json" "$_el_h/conf/conductor.json" new demo
+if [ "$(_el_same "$_el_h/$_el_nfd" "$_el_h/$_el_nfc")" = True ]; then
+  { [ "$_el_rc" = 0 ] && [ "$_el_out" = "$(_el_def "$_el_h")/$_el_day-demo.html" ] && [ -n "$_el_err" ] && [ "$(_el_snap "$_el_h/$_el_nfc")" = "$_el_before" ]; } \
+    || _el_bad="$_el_bad [자모 표기 · 같은 폴더 rc=$_el_rc out=$_el_out]"
+else
+  { [ "$_el_rc" = 0 ] && [ "$_el_out" = "$_el_h/$_el_nfd/learn/$_el_day-demo.html" ]; } || _el_bad="$_el_bad [자모 표기 · 다른 폴더 rc=$_el_rc out=$_el_out]"
+fi
+if [ -z "$_el_bad" ]; then
+  ok "learn_second_brain_samefile_blocked — 대소문자 · 자모 표기만 다른 이름이 같은 폴더면 기본 폴더, 세컨드브레인에 아무것도 안 생김"
+else bad "learn_second_brain_samefile_blocked" "$_el_bad err=[$_el_err]"; fi
+
+# secondBrain.path 자체가 링크 — 링크를 풀어 비교한다
+_el_h="$_el_d/h-sblink"; mkdir -p "$_el_h/real-vault" "$_el_h/conf"; printf 'keep\n' > "$_el_h/real-vault/note.md"; ln -s "$_el_h/real-vault" "$_el_h/vault"
+printf '{"secondBrain":{"path":"~/vault"}}' > "$_el_h/conf/conductor.json"
+_el_cfg "$_el_h/conf/learn.json" "$_el_h/real-vault/learn"; _el_before="$(_el_snap "$_el_h/real-vault")"
+_el_run "$_el_h" "$_el_h/conf/learn.json" "$_el_h/conf/conductor.json" new demo
+if [ "$_el_rc" = 0 ] && [ "$_el_out" = "$(_el_def "$_el_h")/$_el_day-demo.html" ] && [ -n "$_el_err" ] && [ "$(_el_snap "$_el_h/real-vault")" = "$_el_before" ]; then
+  ok "learn_second_brain_root_symlink_blocked — 세컨드브레인 경로가 링크여도 그 실제 폴더 안이면 기본 폴더"
+else bad "learn_second_brain_root_symlink_blocked" "rc=$_el_rc out=[$_el_out] err=[$_el_err]"; fi
+
+# 기본 폴더까지 세컨드브레인 안 → 경로 없이 종료 1, 아무것도 안 만든다
+_el_h="$_el_d/h-home-sb"; mkdir -p "$_el_h/conf"; printf '{"secondBrain":{"path":"~"}}' > "$_el_h/conf/conductor.json"
+_el_run "$_el_h" "" "$_el_h/conf/conductor.json" new demo
+if [ "$_el_rc" = 1 ] && [ -z "$_el_out" ] && [ ! -e "$_el_h/.local" ]; then
+  ok "learn_default_in_second_brain_exit1 — 기본 폴더도 세컨드브레인 안이면 종료 1, 폴더도 안 만듦"
+else bad "learn_default_in_second_brain_exit1" "rc=$_el_rc out=[$_el_out] err=[$_el_err]"; fi
+
+# 이름 자리의 끊긴 링크는 빈 이름이 아니다 — 따라가 쓰면 링크 대상(세컨드브레인)에 파일이 생긴다
+_el_h="$(_el_home h-dangle)"; _el_o="$_el_h/out"; _el_cfg "$_el_h/conf/learn.json" "$_el_o"; mkdir -p "$_el_o"
+ln -s "$_el_h/wiki/moved.html" "$_el_o/$_el_day-demo.html"; ln -s "$_el_h/wiki/moved.md" "$_el_o/2026-12-01-x.wrong.md"; printf 'x\n' > "$_el_o/2026-12-01-x.html"
+_el_run "$_el_h" "$_el_h/conf/learn.json" "$_el_h/conf/conductor.json" new demo
+_el_new="rc=$_el_rc out=$_el_out"
+_el_run "$_el_h" "$_el_h/conf/learn.json" "$_el_h/conf/conductor.json" wrong 2026-12-01-x.html
+if [ "$_el_new" = "rc=0 out=$_el_o/$_el_day-demo-2.html" ] && [ "$_el_rc" = 0 ] && [ "$_el_out" = "$_el_o/2026-12-01-x.wrong-2.md" ]; then
+  ok "learn_dangling_link_not_free — 끊긴 링크가 있는 이름은 건너뛴다(new · wrong 둘 다)"
+else bad "learn_dangling_link_not_free" "new [$_el_new] wrong [rc=$_el_rc out=$_el_out]"; fi
