@@ -49,8 +49,9 @@
     {
       "step": 7,
       "name": "doctor-sdd-readme",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 23d7303dcafb430e12c2785d46b81ff529867f82(tdd: false, 넘길 때 HEAD) · 구현 b4ac4be. harness-doctor 7-a 프론트 확인 다섯(옛 팩 id · 공통 층 빠짐 · 장부 없음 · 미정 개수 · 막는다 규칙 이름 대조, 보고만) · sdd design.md 순서 3 장부 불렛 · README 행. 테스트 무변경 · 통과 235/0 · 되돌려 보냄 0회. 알려진 한계: 린트 이름 대조는 공유 설정(recommended) 안 규칙에 거짓 ⚠️ 가능(실측 안 함 → PR)"
     },
     {
       "step": 8,
