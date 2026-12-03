@@ -70,8 +70,9 @@
     {
       "step": 10,
       "name": "measure-ledger",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 02e7e48d04868201cb7dedf047c4afd1ba48fa44(tdd: false, 넘길 때 HEAD) · 구현 4eca462. MEASURE.md: stack-kits react-vite/ c761456 기존 갈래. 장부 5423바이트(≈4KB 초과, 나누면 4008 · 2241) · 결정 칸 23 · 미정 12 · 규칙 따름 1 · 해당 없음 5 · 확인 포인트 ✅7/❌2 · 복사본 git status 빈 출력. 규칙 사본과 다른 곳 3(kit 코드가 hooks 경계 · testing-fe 표시 부품 Vitest · e2e URL glob/501과 다름). 검증 세션이 확인 포인트로 다시 검토함. 테스트 무변경 · 통과 235/0 · 되돌려 보냄 0회"
     }
   ]
 }
