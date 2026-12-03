@@ -1,6 +1,6 @@
-# nextjs 팩
+# nextjs 팩 (`fe/nextjs`)
 
-TS 프로젝트이므로 기존 조건부 규칙 `rules/{typescript,functional-programming,react-components}.md`도 같이 복사한다. 이 팩은 그 위에 Next 전용만 더한다.
+TS 프로젝트이므로 기존 조건부 규칙 `rules/{typescript,functional-programming}.md`와 공통 층 `fe/rules/`(`react-components.md` 포함)도 같이 복사한다. 이 팩은 그 위에 Next 전용만 더한다.
 
 ## 검증 명령 후보 — 하나씩 실행해 통과한 것만 `verify`에
 
@@ -42,4 +42,4 @@ TS 프로젝트이므로 기존 조건부 규칙 `rules/{typescript,functional-p
 
 ## 복사할 규칙
 
-`rules/nextjs.md` · `rules/e2e.md`(Playwright가 있을 때) (+ 기존 TS 조건부 두 파일)
+이 팩 `rules/nextjs.md` + 공통 층 `fe/rules/` 전부(`fsd.md`는 ADR-032 D6 기준, `e2e.md`는 Playwright가 있을 때) + 기존 TS 조건부 두 파일
