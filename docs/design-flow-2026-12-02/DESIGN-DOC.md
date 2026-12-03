@@ -164,31 +164,34 @@ flowchart LR
 
 ### 10. 상세 설계
 
-승인 뒤 ARCHITECTURE · ADR을 쓰고 다시 쓴다. 지금은 바꿀 파일 초안만 둔다.
+ARCHITECTURE · ADR을 쓴 뒤 다시 썼다. 파일마다 바뀌는 글의 뜻이다. 문장은 구현 세션이 step 파일대로 쓴다.
 
-| 파일 | 하는 일 |
-|---|---|
-| `plugins/claude-harness/skills/sdd/references/design.md` | 머리 갈래 줄 삭제 · 순서 6 · 「누가 · 어디에」 · 설계서 순서(그림 · 3 보강 · 7 아주 자세히) · 「화면」(지휘가 연다) · 틀 새 칸 · 결정 묶음 꼴 · 「다시 볼 조건」 안내 |
-| `plugins/claude-harness/skills/sdd/SKILL.md` | 세션 모드 표 · ① 계획 행 · ② 앞 「구현 세션 열기」 · 구현 세션은 세션을 열지 않음 |
-| `plugins/claude-harness/skills/conductor/SKILL.md` | 지휘 원칙의 설계 줄 · 상황 → 절 표 |
-| `plugins/claude-harness/skills/conductor/references/decisions.md` | 관문 둘 · 설계서 흐름 · 코드 사실 · 결정 묶음 받기 · 「설계서는 지휘」 줄 · 결정 이슈 틀 「설계서」 칸 |
-| `plugins/claude-harness/skills/conductor/references/seat.md` | 세션 종류 표 · 세 자리 역할 표(지휘가 하지 않는 일: 실행) · scout 행 |
-| `plugins/claude-harness/skills/conductor/references/dispatch.md` | 트랙 세션 열기(지휘는 창구만) · scout 트랙 종류 · 묶음마다 새 트랙 세션 |
-| `plugins/claude-harness/skills/conductor/references/session-end.md` | 5번: 이름으로 남은 구현 세션 찾기 |
-| `plugins/claude-harness/skills/conductor/references/doorbell.md` | 검증 → 구현 열기 · 닫기 줄(필요한 만큼) |
-| `plugins/claude-harness/templates/seat/CLAUDE.md.tmpl` | `docs/` 줄 · 「설계서를 쓴다」 행 |
-| `plugins/claude-harness/templates/.claude/references/track-brief.md` | 「설계서」 칸 · 「진행 방식」 첫 줄 · (4번 답이 A면) 「구현 세션 여는 법」 칸 |
-| `plugins/claude-harness/templates/.claude/references/tracks.md` | 세션 종류 행(구현은 검증이 닫는다) |
-| `plugins/claude-harness/templates/seat/.claude/settings.json` | 지휘 `effortLevel`을 `medium`으로 |
-| `hooks/tests/design-doc-check.sh` | 예시 설계서에 새 칸 · 칸 수 19 |
-| `hooks/tests/test_seat_setup.py` | 새 자리 `effortLevel` 기대값을 `medium`으로(175 · 193줄) |
-| `docs/design-flow-2026-12-02/{PRD,ARCHITECTURE,ADR}.md` | 세 장 · ADR-031 · ADR-027 |
-| `docs/design-phase-2026-11-26/ADR.md` · `docs/verify-flow-2026-11-25/ADR.md` · `docs/track-autonomy-2026-11-28/ADR.md` | 머리에 ADR-031 갱신 줄 |
+| step | 파일 | 바뀌는 글 |
+|---|---|---|
+| 1 | `skills/sdd/references/design.md` | 머리 「설계서를 받았을 때」 갈래 줄을 지운다. 순서 6 「지휘 경로에서는 지휘가 사용자와 1~5를 돈다」를 「지휘가 있으면 검증 세션이 1~5를 돌고, 사용자에게 갈 질문은 설계서 9칸 표에 적어 지휘에 보고한다」로. 「누가 · 어디에」를 한 갈래로: 설계서는 늘 `docs/{feature-YYYY-MM-DD}/DESIGN-DOC.md`, 쓰는 쪽은 검증 세션(혼자면 그 세션), 개인 기록은 지휘가 일반화해 넘긴 사실만 「맥락」에. 설계서 순서 그림과 3 보강(코드 사실 · 근거 파일:줄을 초안 단계에서 붙인다, 「디스패치 뒤 결정 묶음」 문장 삭제) · 4~6(재검토 질문은 9칸 표, 지휘에 경로 · 개수) · 7(아주 자세히는 검증 세션). 「화면」: 지휘가 있으면 지휘가 연다, 검증 세션은 열지 않는다. 「설계서와 세 장」: PRD `AC-N`은 설계서 「테스트 계획」 번호를 옮긴다. 틀: `## 가설` · `### 맥락` · `### 테스트 계획` 추가, 8칸 GWT 안내 삭제, 6칸 안내에 「다시 볼 조건(지표 + 숫자, 근거 없으면 `미측정: 방법 / 기한`), 나중에 필요할 수 있는 구성에만」. 「결정 묶음 꼴」 → 「9칸 표 꼴」(같은 열, 메시지에는 경로 · 개수만). Readiness 9에 가설 · 맥락 · 테스트 계획 대조를 더하지 않는다(새 관문을 만들지 않는다) |
+| 1 | `hooks/tests/design-doc-check.sh` | 예시 설계서에 세 칸 · 기대 칸 수 19(검증 세션 테스트 커밋) |
+| 2 | `templates/seat/.claude/settings.json` | `effortLevel` `high` → `medium` |
+| 2 | `templates/seat/CLAUDE.md.tmpl` | `docs/` 줄: 「보고서 · 진행판 같은 오케스트레이션 임시 문서만 이 폴더의 `docs/`에 둔다. 설계서는 레포 기능 폴더에 있다」. 「설계서를 쓴다」 행 → 「설계서를 화면에 연다 · 창구 세션의 보고를 받는다」 |
+| 2 | `hooks/tests/test_seat_setup.py` | 새 자리 기대값 `medium`(검증 세션 테스트 커밋) |
+| 3 | `skills/sdd/SKILL.md` | 세션 모드 표 나눔 행: 검증이 설계서부터 · 구현 세션을 열고 닫는다. ① 계획 행: 받은 설계서 갈래 삭제, 체크포인트 칸의 나눔 모드 줄을 「설계서 9칸 질문 · 최종본 승인은 지휘를 거쳐 사용자」로. ② IMPLEMENT 앞 새 절 「구현 세션 열기(나눔 모드)」: 때(설계서 승인 · 첫 테스트 커밋 뒤) · 명령(지시문 「구현 세션 여는 법」 칸 우선, 비면 `claude --bg --permission-mode auto --effort <ADR-031 구현 값> -n <레포>-<트랙>-impl "<지시문 — 세션 역할: 구현>"`, 같은 worktree) · 못 열면 재시도 0회로 출력과 함께 지휘에 보고 · 닫는 때(PR 머지 뒤 검증이 닫고 지휘에 보고) · 구현 세션은 세션을 열지 않는다 · 범위 · 보고 형식 · 불분명하면 열지 않고 지휘에 묻는다 |
+| 4 | `skills/conductor/SKILL.md` | 지휘 원칙 설계 줄: 「설계 결정은 사용자가 지휘를 거쳐 정하고, 설계서 · 레포 문서 · 코드 조사는 창구 세션이 한다. 지휘는 트랙마다 창구 세션 하나와만 연락한다」. 관문 둘 문구. 상황 → 절 표에 scout |
+| 4 | `skills/conductor/references/decisions.md` | §1 머리 · 관문 둘(1 = 세 장 쓰기: 설계서 최종본 승인) · 설계서 흐름(검증이 쓰고 지휘는 화면 · 회신) · 코드 사실(창구 세션) · 결정 묶음 받기 → 「설계서 9칸 받기」 · 「설계서는 지휘, 레포 세 문서는 검증 세션」 줄 → 「설계서와 레포 세 문서는 검증 세션」 · 결정 이슈는 최종본 승인 때 열고 「설계서」 칸은 레포 상대 경로 · 끝난 문서 치우기는 오케스트레이션 임시 문서에만 |
+| 4 | `skills/conductor/references/seat.md` | 세션 종류: 검증 = 「지휘가 열고 닫는다(창구)」, 구현 = 「검증이 열고 닫는다. 남으면 지휘 세션 끝이 이름으로 찾는다」, scout 행(`<레포>-scout-<주제>`, 읽기 · 재현만, 끝나면 닫음). 세 자리 역할: 지휘 하는 일에서 설계서 쓰기를 빼고 화면 열기 · 창구 세션 열고 닫기, 안 하는 일에 설계서 쓰기 · 실행(테스트 · 린트 · 재현 · 조사, 트랙 보고의 출력으로만 판정) · 구현 세션과 연락. 작업 행: 설계서부터 쓴다 · 사용자에게 직접 묻지 않는다 |
+| 4 | `skills/conductor/references/dispatch.md` | 트랙 세션 열기: 지휘는 창구 세션만 연다(나눔 모드는 검증 하나, 구현 열기 명령 줄 삭제 → `sdd` 「구현 세션 열기」 가리킴). 지시문 「구현 세션 여는 법」 칸을 지휘 환경에 맞게 채운다(비우면 `sdd` 기본 명령). 새 절 「scout 트랙」: 할 수 있는 것(읽기 · 검색 · 재현 실행) · 하지 않는 것(프로젝트 파일 · git 상태 변경) · 보고 순서(결론 → 근거 파일:줄 · 명령과 출력 → 확인 못 한 것 → 선택지와 추천). 새 줄 「묶음」: 같은 파일이나 같은 결정의 이슈를 한 트랙 · 한 페이즈 · 한 PR로 묶고 묶음마다 새 트랙 세션을 연다(ADR-027 B1 · B4), 리뷰 후속은 같은 영역 열린 이슈에(B2) |
+| 4 | `skills/conductor/references/session-end.md` | 5번: 창구 세션을 닫기 전에 그 트랙의 `<레포>-<트랙>-impl` 이름이 남았는지 `claude agents --json`(또는 쓰는 도구의 세션 목록)에서 찾고, 있으면 PR 병합을 확인한 뒤 닫는다 |
+| 4 | `skills/conductor/references/doorbell.md` | 표 줄 「지시문 밖 설계 결정 · 코드 사실」을 창구 세션 기준으로, 설계서 초안 줄(창구 → 지휘: 경로 · 정할 것 개수), 지휘는 구현 세션에 보내지 않는다 |
+| 5 | `templates/.claude/references/track-brief.md` | 「설계서」 칸: 레포 상대 경로(창구 세션이 쓴다, 설계 전이면 「검증 세션이 쓴다」). 새 칸 「구현 세션 여는 법」(비우면 `sdd` 기본 명령). 진행 방식 첫 줄: 설계서부터 이 세션이 쓰고, 설계 결정은 설계서 9칸 표에 적어 지휘에 보고한다 |
+| 5 | `templates/.claude/references/tracks.md` | 세션 종류 행: 검증 = 지휘가 닫는다, 구현 = 검증이 열고 닫는다 |
 
 ### 11. 공통 관심사
 
-승인 뒤 채운다. 미리 보이는 것: 공개 레포라 설계서 · 커밋에 사람 이름 · 홈 경로 · 지휘 자리 내용을 쓰지 않는다(AC-8).
+- 보안 · 개인정보: 설계서가 공개 레포에 커밋된다. 개인 기록 사실은 지휘가 일반화해 넘기고, 사람 이름 · 홈 경로 · 지휘 자리 내용은 쓰지 않는다. 커밋 전에 더한 줄을 보고 비밀값 검사를 돌린다(AC-8)
+- 운영: 검증 세션이 죽으면 구현 세션이 남는다. 지휘 세션 끝 5번이 `-impl` 이름으로 찾는다. 무응답 세션은 지금처럼 사용자에게 알린다
+- 비용: 역할 effort 변경(검증 xhigh · 지휘 medium)의 효과는 `미측정: 지휘 호출 · 비용 · 정정 건수 / 다음 트랙`
+- 비기능 수치: 해당 없음(문서 변경)
 
 ### 12. 배포와 롤백
 
-승인 뒤 채운다. 미리 보이는 것: 문서 변경이라 되돌리기는 PR 되돌리기 하나다. 릴리스 전에는 설치본에 닿지 않는다.
+- 순서: 이 PR은 사용자가 머지한다(규칙 글 변경). 그 뒤 버전 · 릴리스는 지휘가 따로 묻는다. 릴리스 전에는 설치본에 닿지 않는다
+- 되돌리기: PR 되돌리기 하나. 이미 깐 지휘 자리의 `effortLevel`은 다시 깔아도 사용자 값이 남는다(기존 동작)
+- 새 흐름 첫 적용: 검증이 구현 세션을 여는 실측은 다음 트랙에서 한다. 못 열면 지휘가 여는 길(지금 길)로 돌아간다
