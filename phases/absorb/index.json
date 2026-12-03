@@ -15,7 +15,8 @@
       "step": 2,
       "name": "hypothesis-template",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 4a1570f455da9f1255204fe462ec33501c6c2481(tdd: false, 넘길 때 HEAD · 테스트 파일 기준)"
     }
   ]
 }
