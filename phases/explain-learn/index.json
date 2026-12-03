@@ -7,7 +7,7 @@
     { "step": 1, "name": "learn-path-script", "status": "completed", "tdd": true, "summary": "테스트 8578b3f98118d90641b951b23a0016d48ca6d746 · 구현 c35638b. 저장 스크립트 new · wrong · list. 테스트 무변경 · 통과 87/0 · 되돌려 보냄 0회. step 파일이 비운 두 곳(빈 이름 종료 2 · wrong 인자가 .html 아니면 종료 1)은 구현 세션이 정함(받아들임)" },
     { "step": 2, "name": "explain-skill-learn", "status": "completed", "tdd": false, "summary": "테스트 8578b3f98118d90641b951b23a0016d48ca6d746(tdd: false, 넘길 때 테스트 파일 기준) · 구현 bdbabb5. 틀(층 셋 × 칸 넷 · 퀴즈 채점 · 단계 재생 · 결과 줄) · 스킬 학습용 절 · 대상 없는 호출 줄 · README 행. 테스트 무변경 · 통과 87/0 · 검색 판정(외부 요청 0 · id 순서 · 학습 카드 재료 무변경) 맞음 · 되돌려 보냄 0회. 문항 예시를 층마다 하나 · 요소를 더하고 빼도 된다는 한 줄은 지시 밖이지만 받아들임. 브라우저 동작은 실측(AC-6)에서 본다" },
     { "step": 3, "name": "start-status-line", "status": "completed", "tdd": true, "summary": "테스트 c570f518f33a29b2f6eddd6001a5b5386a3e4411 · 구현 a8a026c. 지휘 현황 끝 「안 옮긴 학습용 결과 N개」 한 줄(learn_path.py list, 기존 run() · try 감쌈). 테스트 무변경 · 통과 249/0 · 폴더 경로 글자 0건 · 되돌려 보냄 0회" },
-    { "step": 4, "name": "review-fixes", "status": "pending", "tdd": true }
+    { "step": 4, "name": "review-fixes", "status": "pending", "tdd": true, "summary": "테스트 532be3f9dd467e1a02456877b6910fdee09c24d4" }
   ],
   "reviews": [
     {
