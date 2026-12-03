@@ -35,9 +35,9 @@
     {
       "step": 5,
       "name": "ledger-template",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 64c756fb48ecb116f51afb361e891ae17f65c037"
+      "summary": "테스트 64c756fb48ecb116f51afb361e891ae17f65c037 · 구현 fb88df9. fe/ledger/frontend.md(paths: 기본값 + 팩별 주석 · 머리 3줄 · 묶음 여섯 표 · 규칙 따름 둘) · checkpoints.md 9줄(AGENTS.md 줄은 D2대로) · README 장부 절. 테스트 무변경 · 통과 235/0 · 되돌려 보냄 0회. 바이트: frontend 2725 · checkpoints 944. 질문 재료 1 항목 · 머리 3줄 · 확인 포인트 초안과 줄마다 대조함(AC-9 👤는 PR에서 사람이 봄). 구현 세션이 ADR D2-b 표를 낡았다고 짚었으나 넷째 칸은 「추천」이라 어긋남 없음"
     },
     {
       "step": 6,
