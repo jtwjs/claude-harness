@@ -19,7 +19,7 @@
 | D1-c | `harness.json` 팩 id 꼴 | 폴더 경로 그대로(`fe/nextjs`) · 이름만 · 옛 이름 유지 | 폴더 경로 그대로 | 사용자(AI 추천 수용, 2026-12-03) |
 | D1-d | 이미 깐 프론트 레포 옮김 | 업그레이드 모드가 옮김표로 제안 · `harness-doctor` 알림 + 손으로 · 옛 팩 계속 받음 | 옮김표로 제안 | 사용자(AI 추천 수용, 2026-12-03) |
 | D2-a | 레포 쪽 장부 자리 | `.claude/rules/` 규칙 파일 + `paths:` · `docs/FRONTEND.md` · `.claude/references/` · 앱 폴더 안 | `.claude/rules/` + `paths:` | 사용자(지휘 추천 수용, 2026-12-03) |
-| D2-b | 장부 파일 이름 | `frontend.md` · `frontend-decisions.md` · `fe-ledger.md` | `frontend-decisions.md` | 사용자(2026-12-03, 추천과 다름) |
+| D2-b | 장부 파일 이름 | `frontend.md` · `frontend-decisions.md` · `fe-ledger.md` | `frontend-decisions.md` | 사용자(2026-12-03, 추천과 다름: `frontend.md`) |
 | D2-c | 장부 원칙 · 확인 포인트 자리 | 플러그인 안 + 장부 머리 3줄 · 장부 맨 위에 다 | 플러그인 안 + 머리 3줄 | 사용자(AI 추천 수용, 2026-12-03) |
 | D2-d | 자동 로드와 겹치는 장부 줄 | CLAUDE.md 줄 빼고 AGENTS.md에만 · 다 둔다 · 다 뺀다 | CLAUDE.md 줄 빼고 AGENTS.md에만 | 사용자(AI 추천 수용, 2026-12-03) |
 | D3 | 린트 설정 자리 | 설정은 kit, 하네스는 대응표 + `harness-doctor` 알림 · kit만 · 하네스 템플릿만 | 설정은 kit, 대응표 + 알림 | 사용자(AI 추천 수용, 2026-12-03) |
