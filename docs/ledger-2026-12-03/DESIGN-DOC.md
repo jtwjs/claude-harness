@@ -262,7 +262,7 @@ pages E2E 방식(사용자가 정함, 장부 「스테이징」 값으로 갈림
 
 | # | 정할 것 | 선택지(고르면 생기는 일) | 추천 + 이유 체인 | 근거 파일:줄 | 개인 기록 관련 사실 | 주체 · 이유 |
 |---|---|---|---|---|---|---|
-| 1 | 레포 쪽 장부 자리와 이름 | A `docs/FRONTEND.md`(다음 판 백엔드는 `docs/BACKEND.md`) / B `.claude/references/frontend.md` / C 앱 폴더 안 `<root>/DECISIONS.md` | A: 날짜 폴더(그때 기록)와 자리로 갈린다 → 계속 고치는 문서가 경로로 보인다 → 다른 도구도 같은 경로로 찾는다 → 궁극: 장부가 숨어서 안 읽히는 일을 막는다 [추정] | `skills/sdd/references/design.md` 「끝」 · `hooks/tests/ledger-*.sh` | 사용자 결정 7 | |
+| 1 | 레포 쪽 장부 자리와 이름 | 셋 다 CLAUDE.md 장부 줄(AC-11)로 열리고 자리만 다르다. A `docs/FRONTEND.md`(사람이 보는 docs, 다음 판 백엔드는 `docs/BACKEND.md`) / B `.claude/references/frontend.md`(도구 설정 폴더) / C 앱 폴더 안 `<root>/DECISIONS.md` | A: 날짜 폴더(그때 기록)와 자리로 갈린다 → 계속 고치는 문서가 경로로 보인다 → 다른 도구도 같은 경로로 찾는다 → 궁극: 장부가 숨어서 안 읽히는 일을 막는다 [추정] | `skills/sdd/references/design.md` 「끝」 · `hooks/tests/ledger-*.sh` | 사용자 결정 7 | |
 | 2 | 프론트 장부 항목 | A 질문 재료 1 초안 / B 받은 묶음 그대로(규칙이 정한 것도 장부에 다시) / C 직접 고친다 | A: 규칙이 정한 것은 「규칙 따름」, 레포가 정할 것만 칸으로 → 장부가 짧다 → 작업마다 실제로 읽힌다 → 궁극: 과제마다 다르게 만드는 일이 준다 | 질문 재료 1 | 사용자 결정 7 · 2판 「스테이징」 | |
 | 3 | 장부 쓰는 원칙 · 확인 포인트 자리 | A 플러그인 안, 레포 장부엔 머리 3줄 / B 레포 장부 맨 위에 다 | A: 쓸 때만 필요한 글을 빼면 작업마다 읽는 양이 준다 → 원칙을 고칠 때 플러그인 한 곳만 → 궁극: 레포마다 원칙 사본이 낡아 갈리지 않는다 | 「7. 대안 비교」 첫 표 | 없음 | |
 | 4 | 공통 규칙 넷 중 `fe/`로 옮길 것 | A `react-components.md`만 `fe/`로, 나머지 셋은 그대로 두고 프론트 전용 줄만 `fe/`로 / B 넷 다 그대로 / C 넷 다 `fe/`로 | A: 셋은 백엔드 · Kotlin · NestJS도 쓴다 → 옮기면 그 레포에서 규칙이 빠진다 → React 전용만 옮기면 프론트 규칙이 한 층에 모인다 → 궁극: 프론트 규칙을 찾는 자리가 `fe/` 하나가 되고 다른 스택은 그대로다 | `functional-programming.md:2` · `testing.md`(모든 레포 기본) · `typescript.md:2` | 지휘 확인(범위) | |
@@ -285,11 +285,11 @@ pages E2E 방식(사용자가 정함, 장부 「스테이징」 값으로 갈림
 :::question
 1. 레포 쪽 프론트 장부를 어디에 무슨 이름으로 둘까요?
 
-장부는 레포에 계속 두고 고치는 문서라, 그때 기록인 날짜 폴더(`docs/<기능-날짜>/`)와 다른 자리가 필요해요. 하네스 레포는 「ledger」를 다른 이름에 이미 써서 파일 이름엔 피했어요.
+장부는 레포에 계속 두고 고치는 문서라, 그때 기록인 날짜 폴더(`docs/<기능-날짜>/`)와 다른 자리가 필요해요. 어느 자리든 저절로 읽히지는 않고, CLAUDE.md의 「프론트 작업이면 장부를 먼저 읽는다」 줄이 그 경로를 가리켜서 열려요. 선택지 사이 차이는 자리뿐이에요. 하네스 레포는 「ledger」를 다른 이름에 이미 써서 파일 이름엔 피했어요.
 
-- [ ] A `docs/FRONTEND.md`(다음 판 백엔드는 `docs/BACKEND.md`)
-- [ ] B `.claude/references/frontend.md`: CLAUDE.md 링크로만 열림
-- [ ] C 앱 폴더 안 `<앱 폴더>/DECISIONS.md`
+- [ ] A `docs/FRONTEND.md`: 사람이 보는 docs 맨 위(다음 판 백엔드는 `docs/BACKEND.md`)
+- [ ] B `.claude/references/frontend.md`: 도구 설정 폴더 안
+- [ ] C `<앱 폴더>/DECISIONS.md`: 앱 폴더 안
 
 Recommended: A `docs/FRONTEND.md`
 
