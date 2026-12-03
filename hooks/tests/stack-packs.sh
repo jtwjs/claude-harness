@@ -1,4 +1,4 @@
-# 스택 팩 템플릿 배치 — 옮김표 · 판정표 · paths: · 이름 겹침(ADR-032 D1). test.sh 가 source 한다.
+# 스택 팩 템플릿 배치 — 옮김표 · 판정표 · paths: · 이름 겹침 · 장부 틀 자리(ADR-032 D1 · D2). test.sh 가 source 한다.
 # 옮김표가 가리키는 파일이 없으면 업그레이드에서 레포가 고친 규칙이 옮길 곳을 잃는다(「필요한 테스트」 (나)).
 # 옛 프론트 팩 id 둘과 옛 규칙 경로 일곱은 bf00d40 기준이다. 파이썬이 결과를 줄마다 OK · BAD 로 내고 셸이 ok · bad 로 옮긴다.
 printf '\n[stack-packs] 스택 팩 배치 — 옮김표 · 판정표 · paths: · 이름 겹침\n'
@@ -120,6 +120,20 @@ for d in stacks:
 res(bool(stacks) and bool(fe_common) and not dups,
     "sp-name-unique 스택 층마다 공통 규칙 · fe/rules · 스택 규칙 이름이 안 겹친다",
     ("fe 스택 층 · fe/rules 없음 · " if not (stacks and fe_common) else "") + "겹침: " + ", ".join(dups))
+
+# 장부 틀 — rules/ 안에 있으면 업그레이드 3방향 diff가 채운 장부를 빈 틀로 덮는다(ADR-032 D2).
+# 이름이 규칙과 겹치면 레포 .claude/rules/ 에 복사할 때 한쪽이 다른 쪽을 덮는다.
+ledger = S / "fe/ledger/frontend.md"
+res(ledger.is_file() and has_paths(ledger), "sp-ledger-template-exists fe/ledger/frontend.md 가 있고 frontmatter에 paths: 자리가 있다",
+    "없음" if not ledger.is_file() else "paths 없음")
+in_rules = sorted(str(p.relative_to(T)) for p in T.glob("**/rules/frontend*.md"))
+res(ledger.is_file() and not in_rules, "sp-ledger-outside-rules 장부 틀이 있고 어느 rules/ 폴더에도 frontend*.md 가 없다",
+    ("장부 틀 없음 · " if not ledger.is_file() else "") + "rules 안: " + ", ".join(in_rules))
+ledgers = sorted(p.name for p in (S / "fe/ledger").glob("frontend*.md")) if (S / "fe/ledger").is_dir() else []
+rule_names = set(common) | {p.name for p in all_rules}
+clash = [n for n in ledgers if n in rule_names]
+res(bool(ledgers) and not clash, "sp-ledger-name-unique fe/ledger/frontend*.md 이름이 공통 규칙 · 팩 규칙 이름과 안 겹친다",
+    ("장부 틀 없음 · " if not ledgers else "") + "겹침: " + ", ".join(clash))
 PY
 _sp_code=$?
 _sp_n=0
