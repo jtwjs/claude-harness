@@ -4,7 +4,7 @@
   "docs": "docs/explain-learn-2026-12-03",
   "after": [],
   "steps": [
-    { "step": 1, "name": "learn-path-script", "status": "pending", "tdd": true },
+    { "step": 1, "name": "learn-path-script", "status": "pending", "tdd": true, "summary": "테스트 8578b3f98118d90641b951b23a0016d48ca6d746" },
     { "step": 2, "name": "explain-skill-learn", "status": "pending", "tdd": false },
     { "step": 3, "name": "start-status-line", "status": "pending", "tdd": true }
   ]
