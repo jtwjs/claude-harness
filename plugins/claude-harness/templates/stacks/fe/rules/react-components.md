@@ -25,7 +25,7 @@ paths: ["**/src/**/*.tsx", "**/app/**/*.tsx"]
 
 ## 컴포넌트 폴더
 
-한 컴포넌트에 딸린 파일은 그 컴포넌트 이름(kebab-case)의 폴더 하나에 모은다(ADR-032 D5). 밖에서는 `index.ts`로만 가져온다.
+한 컴포넌트에 딸린 파일은 그 컴포넌트 이름(kebab-case)의 폴더 하나에 모은다(하네스 레포 ADR-032 D5). 밖에서는 `index.ts`로만 가져온다.
 
 ```
 features/add-note/ui/writing-form/

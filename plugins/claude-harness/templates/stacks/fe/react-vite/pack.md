@@ -26,7 +26,7 @@ TS 프로젝트이므로 기존 조건부 규칙 `rules/{typescript,functional-p
 ## test · tdd
 
 - `test.runner`: `vitest`.
-- FSD 레포의 `tdd.include` 제안: `src/entities/*/model/*`, `src/shared/lib/*`(ADR-032 D4). 모노레포면 앞에 `root`를 붙인다
+- FSD 레포의 `tdd.include` 제안: `src/entities/*/model/*`, `src/shared/lib/*`(하네스 레포 ADR-032 D4). 모노레포면 앞에 `root`를 붙인다
 - FSD가 아닌 기존 레포는 장부 「화면 구조」에 적은 도메인 계산 · 범용 유틸 자리를 제안으로 쓰고 묻는다
 - `tdd-guard`는 `fnmatch`로 맞춰서 `*` 하나가 `/`를 넘어 깊은 폴더까지 잡는다
 - `tdd.exclude` 제안: `*/use-*.ts`(훅은 통합 테스트가 맡는다), `src/main.tsx`, `src/app/**`, `**/ui/**`, `**/*.stories.tsx`, `**/generated*` — 조립 · 표시 · 생성물은 화면 통합 테스트가 커버한다.
@@ -60,4 +60,4 @@ TS 프로젝트이므로 기존 조건부 규칙 `rules/{typescript,functional-p
 
 ## 복사할 규칙
 
-이 팩 `rules/bundle.md` + 공통 층 `fe/rules/` 전부(`fsd.md`는 ADR-032 D6 기준, `e2e.md`는 Playwright가 있을 때) + 기존 TS 조건부 두 파일
+이 팩 `rules/bundle.md` + 공통 층 `fe/rules/` 전부(`fsd.md`는 하네스 레포 ADR-032 D6 기준, `e2e.md`는 Playwright가 있을 때) + 기존 TS 조건부 두 파일

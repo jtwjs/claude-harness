@@ -37,7 +37,7 @@ paths: ["app/**", "src/app/**", "src/**/*.tsx", "src/**/*.ts", "next.config.*", 
 
 ## Next에서 FSD를 쓸 때
 
-FSD 자리는 ADR-032 D6을 따른다.
+FSD 자리는 `fsd.md`를 따른다.
 
 - 라우트 폴더는 루트 `app/`에 둔다. `page.tsx` · `layout.tsx`는 `src/pages/<화면>`을 불러 조립만 한다
 - FSD 레이어는 `src/`에 둔다. 루트에 `app`이 있으면 라우터가 `src/app` · `src/pages`를 무시해서 FSD 레이어와 부딪치지 않는다

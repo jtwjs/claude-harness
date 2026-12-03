@@ -4,7 +4,7 @@ paths: ["src/**"]
 
 # FSD 레이어 규칙
 
-> FSD(Feature-Sliced Design)는 처음 레포의 기본이고, 기존 레포는 이미 FSD일 때만 이 파일을 둔다(ADR-032 D6). 막는 장치의 정본은 `eslint.config.*`다 — stack-kits `fullstack` kit `apps/web/eslint.config.*`에서 가져온다.
+> FSD(Feature-Sliced Design)는 처음 레포의 기본이고, 기존 레포는 이미 FSD일 때만 이 파일을 둔다(하네스 레포 ADR-032 D6). 막는 장치의 정본은 `eslint.config.*`다 — stack-kits `fullstack` kit `apps/web/eslint.config.*`에서 가져온다.
 
 ## 1. 레이어와 방향
 
@@ -15,7 +15,7 @@ paths: ["src/**"]
 | `widgets/` | 여러 화면이 쓰는 독립 UI 블록 |
 | `features/` | 사용자 행동(유즈케이스) 하나 — **쓰기(뮤테이션)는 여기**. **처음 생길 때 만든다** — 조회만 있는 동안은 없다 |
 | `entities/` | 도메인 단위의 **읽기**(API 조회 · 쿼리 팩토리) · 데이터에 딸린 규칙 · 계산. 뮤테이션을 두지 않는다 |
-| `shared/` | 도메인과 **완전히 무관한** 것. 계약 생성물 · HTTP 클라이언트는 `shared/api`, 도메인과 무관한 범용 훅은 `shared/model`(ADR-032 D4) |
+| `shared/` | 도메인과 **완전히 무관한** 것. 계약 생성물 · HTTP 클라이언트는 `shared/api`, 도메인과 무관한 범용 훅은 `shared/model`(하네스 레포 ADR-032 D4) |
 
 **위에서 아래로만 import 한다**: `app → pages → widgets → features → entities → shared`. 역방향 금지. 위 레이어는 아래 레이어를 건너뛰어 써도 된다(`pages` → `entities`).
 
@@ -32,7 +32,7 @@ paths: ["src/**"]
 `ui` · `model`(타입 · 순수 계산 · 훅. 훅은 컴포넌트 하나만 써도, 서버 상태 훅도 여기) · `api`(요청 함수만) · `lib`(훅이 아닌 유틸) · `config`. 쓰는 것만 만든다.
 
 - **feature 슬라이스 이름은 `{대상}-{행동}`** (예: `article-create`). entity는 단수 명사(§4)
-- **슬라이스 안 방향은 `ui` → `model` → `api` → `lib` · `config`.** `model` → `api`는 허용이다(ADR-032 D4). `model`은 `ui`를 import 하지 않는다 — 타입 하나라도 `model`이 `ui` 파일을 끌어오면 계산을 테스트 · 재사용할 때 화면이 같이 딸려 오고 `ui` ↔ `model` 순환이 생긴다. `ui`에 선언된 타입이 필요하면 그 타입을 `model`로 옮기고 `ui`가 가져다 쓴다
+- **슬라이스 안 방향은 `ui` → `model` → `api` → `lib` · `config`.** `model` → `api`는 허용이다(하네스 레포 ADR-032 D4). `model`은 `ui`를 import 하지 않는다 — 타입 하나라도 `model`이 `ui` 파일을 끌어오면 계산을 테스트 · 재사용할 때 화면이 같이 딸려 오고 `ui` ↔ `model` 순환이 생긴다. `ui`에 선언된 타입이 필요하면 그 타입을 `model`로 옮기고 `ui`가 가져다 쓴다
 - **응집도가 먼저다.** 나눠서 분명히 나아지지 않으면 나누지 않는다. 한 화면만 쓰는 것은 그 `pages/<화면>/`에 두되, 그 안에서도 섹션마다 `pages/<화면>/ui/<섹션>/` 모듈 폴더로 나눈다(§6)
 - `shared`에 도메인 문구 · 도메인 규칙을 넣지 않는다
 - 계약 타입은 `shared/api`가 다시 내보낸 이름으로 쓴다. 생성 파일을 직접 import 하지 않는다
