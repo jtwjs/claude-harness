@@ -379,11 +379,36 @@ Why: 같이 한 작업은 대개 지금 브랜치에 있어서, 대상을 다시
 - ADR은 저장 자리(질문 1 · 6) 하나만 후보로 본다. 지휘 · 세컨드브레인 세션이 같이 기대는 자리라 바꾸면 여러 세션을 고쳐야 한다(ADR 문턱 「되돌리기 비싸다」). 층 구성 · 그림 · 퀴즈는 제품 결정이라 PRD 「결정」 절에 적는다
 - 나눔 모드를 유지한다. 바뀌는 파일이 스킬 글 · 틀 · 스크립트 · 테스트 · README로 diff 한 문장보다 크다
 - phase는 하나(`phases/explain-learn`)로 본다. step은 셋으로 본다: 저장 자리 스크립트(세 모드)와 테스트(테스트 먼저) · 틀과 스킬 학습용 절 · 일반 절(대상 없이 부를 때)과 README · 지휘 시작 현황 훅 한 줄과 그 테스트(테스트 먼저). 실측은 검증 세션이 REVIEW에서 한다
+- slug와 HTML 파일 이름에 경로 문자(`/` · `\` · `..`)가 있으면 저장 스크립트가 거부한다(종료 2). 저장 폴더 밖, 특히 세컨드브레인에 쓰는 길을 막는다. 테스트용 이름은 `CLAUDE_EXPLAIN_LEARN_CONFIG`(설정 파일) · `CLAUDE_EXPLAIN_LEARN_SCRIPT`(훅이 부를 스크립트), 틀 파일 이름은 `assets/learn-template.html`이다(세 장을 쓰며 정함)
 
 ## 아주 자세히
 
 ### 10. 상세 설계
 
+세 장(PRD · ARCHITECTURE · ADR-033)을 쓴 뒤 채웠다. 문장은 구현 세션이 step 파일대로 쓴다.
+
+| step | 파일 | 바뀌는 것 |
+|---|---|---|
+| 1 | `plugins/claude-harness/skills/explain/scripts/learn_path.py`(새 파일) | `python3 learn_path.py new <slug>` → 저장 폴더 안 새 HTML 경로 한 줄(폴더를 만든다). `wrong <HTML 파일 이름>` → 같은 폴더의 짝 목록 경로 한 줄(HTML이 없으면 종료 1). `list` → 학습용 파일 경로 한 줄에 하나(이름 순, 폴더가 없으면 빈 출력 · 종료 0). 이유 한 줄은 오류 출력. 종료: 0 · 1(폴더를 못 만듦 · HTML 없음 · 기본 폴더도 세컨드브레인 안) · 2(사용법 · 경로 문자). 폴더 정하기: `CLAUDE_EXPLAIN_LEARN_CONFIG` 또는 `~/.claude/explain-learn.json`의 `dir`(`~` 펼침), 없거나 깨지면 `~/.local/share/claude-harness/explain-learn/`. 세컨드브레인: `CLAUDE_CONDUCTOR_CONFIG` 또는 `~/.claude/conductor.json`의 `secondBrain.path`. 두 경로 모두 `expanduser` → `resolve()` → `is_relative_to` |
+| 1 | `hooks/tests/explain-learn-path.sh`(새 테스트, 검증 세션이 씀) | AC-1 · AC-2 · AC-3 |
+| 2 | `plugins/claude-harness/skills/explain/assets/learn-template.html`(새 파일) | 자기완결 HTML 한 장. `#concept` · `#principle` · `#application` 층 안에 `-explain` · `-figure` · `-quiz` · `-interview` 칸, 끝에 `#sources`. 펼치기는 `<details>`, 단계 재생은 원리 층 그림의 앞 · 뒤 버튼, 퀴즈는 보기 넷 · 누르면 정답 · 해설 · 본문 위치 링크, 끝에 결과 줄(파일 이름 + 틀린 번호)과 복사 버튼 · 고를 수 있는 글자. 폰 폭 반응형, 코드 블록 `white-space: pre-wrap` |
+| 2 | `plugins/claude-harness/skills/explain/SKILL.md` | frontmatter `argument-hint`에 「학습용으로」 · description에 학습용 한 구절. 「읽기」 앞에 대상이 비었을 때의 줄(AC-11). 새 절 「학습용」(AC-4): 부르는 조건 · 받는 대상 · 층 셋 × 칸 넷 · 대상별 층 내용 표 · 깊이 기준 · 12살 단락 · 단순 문장 규칙 · 면접용 설명 꼴 · 꼬리 질문 한 줄 · 그림 규칙 · 퀴즈 규칙 · 비밀값 · 이스케이프 · 저장(스크립트 세 모드) · 결과 줄 처리 · 범위 · 보고 형식 · 재시도 상한 · 기본값. 「퀴즈 · 확인 질문은 내지 않는다」(`:29`)는 「학습용이 아니면」으로 좁힌다. 「학습 카드 재료」 절은 그대로 |
+| 2 | `README.md` | explain 행 「언제」에 학습용(층 셋 · 퀴즈) 한 구절 · 「부르는 법」에 `/explain <대상> 학습용으로` |
+| 3 | `plugins/claude-harness/hooks/conductor-context.sh` | 레포 줄을 다 모은 뒤(`:181-210`) 마감이 남았으면 `run([sys.executable, <스크립트>, "list"], ...)`. 스크립트는 `CLAUDE_EXPLAIN_LEARN_SCRIPT` 또는 `here.parent / "skills/explain/scripts/learn_path.py"`. 결과가 None이면 건너뛴다. `.html` 줄 수 N ≥ 1이면 `[explain] 안 옮긴 학습용 결과 N개 — 목록: python3 <스크립트> list · 경로만 세컨드브레인 세션에 넘긴다` 한 줄 |
+| 3 | `hooks/tests/conductor-learn-line.sh`(새 테스트, 검증 세션이 씀) | AC-10 ①②③ |
+
 ### 11. 공통 관심사
 
+- 세컨드브레인: 저장 스크립트가 내는 경로는 늘 세컨드브레인 밖이다(ADR-033 결정 2). 폴더 단위 비교와 심볼릭 링크 풀기를 테스트로 본다. 경로 문자를 거부해 slug로 폴더 밖에 쓰는 길을 막는다
+- 파일: 저장 스크립트는 있는 파일의 경로를 내지 않는다. 세컨드브레인 세션은 목록에 나온 학습용 파일만 다룬다. 사용자가 고른 폴더의 다른 파일은 목록에 없다
+- 비밀값: 읽은 코드의 비밀값은 HTML에 옮기지 않고 이름 · 위치만 쓴다. 이 브랜치의 더한 줄에 비밀값 검사를 돌린다(AC-9)
+- 보안: 코드 조각은 HTML 이스케이프를 거친다. `file://`로 열어도 조각 속 스크립트가 돌지 않는다. 틀은 외부 요청 0개다
+- 개인정보: 결과 HTML의 출처는 레포 기준 상대 경로다. 레포 문서 · 커밋에는 사람 이름 · 홈 경로를 쓰지 않는다
+- 운영: 지휘 자리 시작 현황이 스크립트 한 번만큼 느려진다. 훅 마감 안이고, 실패하면 그 줄만 빠진다. 실행 시간은 `미측정: 실측 때 훅을 한 번 돌려 잰다 / 이 트랙 REVIEW`
+- 비용: 모델이 늘 보는 글자는 늘지 않는다(`explain`은 사람만 부르는 스킬). 학습용 한 번은 첫 판보다 글이 길다. `미측정: 실측 한 장의 글자 수 / 이 트랙 실측`
+
 ### 12. 배포와 롤백
+
+- 순서: 이 PR은 사용자가 머지한다(훅 · 스킬 글이 바뀐다). 버전 · 릴리스는 지휘가 따로 묻는다. 릴리스 전에는 설치본에 학습용이 없다
+- 되돌리기: PR 되돌리기 하나. 사용자 컴퓨터의 저장 폴더와 결과 파일은 되돌려도 지우지 않는다(사용자 파일)
+- 첫 적용: 릴리스 뒤 사용자가 `/explain <대상> 학습용으로`를 처음 부른다. 설정 파일은 사용자가 원할 때 직접 만든다. 하네스는 만들지 않는다

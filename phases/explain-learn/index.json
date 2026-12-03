@@ -1,0 +1,11 @@
+{
+  "project": "claude-harness",
+  "phase": "explain-learn",
+  "docs": "docs/explain-learn-2026-12-03",
+  "after": [],
+  "steps": [
+    { "step": 1, "name": "learn-path-script", "status": "pending", "tdd": true },
+    { "step": 2, "name": "explain-skill-learn", "status": "pending", "tdd": false },
+    { "step": 3, "name": "start-status-line", "status": "pending", "tdd": true }
+  ]
+}
