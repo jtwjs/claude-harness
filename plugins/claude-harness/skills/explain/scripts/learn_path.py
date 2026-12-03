@@ -5,6 +5,7 @@
     없거나 깨졌거나 비면 ~/.local/share/claude-harness/explain-learn
 세컨드브레인: CLAUDE_CONDUCTOR_CONFIG(테스트용) 또는 ~/.claude/conductor.json 의 secondBrain.path.
     저장 폴더가 그 안이면 기본 폴더로 바꾸고, 기본 폴더까지 안이면 경로를 내지 않는다.
+    대소문자 · 한글 자모 표기만 다른 같은 폴더도 안으로 본다.
 설정 파일 두 개는 읽기만 한다. 저장 폴더 밖에는 아무것도 만들지 않는다.
 
 Usage:
@@ -77,6 +78,19 @@ def _second_brain():
     return _resolve(p) if isinstance(p, str) and p.strip() else None
 
 
+def _same(a, b) -> bool:
+    """같은 폴더인가. 대소문자 · 한글 자모 표기만 다른 같은 폴더는 samefile 이 잡는다."""
+    try:
+        return os.path.samefile(a, b)
+    except OSError:
+        return False
+
+
+def _under(p: Path, root: Path) -> bool:
+    """p 가 root 안인가(root 자신 포함)."""
+    return p.is_relative_to(root) or any(_same(x, root) for x in (p, *p.parents))
+
+
 def save_dir():
     """저장 폴더 — 세컨드브레인 밖임을 확인한 경로. 기본 폴더까지 안이면 None."""
     default = _default_dir()
@@ -84,10 +98,10 @@ def save_dir():
     sb = _second_brain()
     if sb is None:
         return cand
-    if cand != default and cand.is_relative_to(sb):
+    if cand != default and _under(cand, sb):
         _say(f"저장 폴더({cand})가 세컨드브레인 안이다 — 기본 폴더를 쓴다")
         cand = default
-    if cand.is_relative_to(sb):
+    if _under(cand, sb):
         _say(f"기본 폴더({cand})도 세컨드브레인 안이다 — 경로를 내지 않는다")
         return None
     return cand
@@ -100,7 +114,7 @@ def _bad_name(name: str) -> bool:
 def _first_free(folder: Path, stem: str, suffix: str) -> Path:
     p = folder / f"{stem}{suffix}"
     n = 2
-    while p.exists():
+    while os.path.lexists(p):   # 끊긴 링크도 있는 이름이다
         p = folder / f"{stem}-{n}{suffix}"
         n += 1
     return p
