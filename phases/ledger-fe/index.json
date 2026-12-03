@@ -4,15 +4,66 @@
   "docs": "docs/ledger-2026-12-03",
   "after": [],
   "steps": [
-    { "step": 1, "name": "fe-layout", "status": "pending", "tdd": true },
-    { "step": 2, "name": "fe-rules-structure", "status": "pending", "tdd": false },
-    { "step": 3, "name": "fe-rules-testing", "status": "pending", "tdd": false },
-    { "step": 4, "name": "stack-layers", "status": "pending", "tdd": false },
-    { "step": 5, "name": "ledger-template", "status": "pending", "tdd": true },
-    { "step": 6, "name": "install-flow", "status": "pending", "tdd": false },
-    { "step": 7, "name": "doctor-sdd-readme", "status": "pending", "tdd": false },
-    { "step": 8, "name": "design-template-goals", "status": "pending", "tdd": false },
-    { "step": 9, "name": "kit-handoff", "status": "pending", "tdd": false },
-    { "step": 10, "name": "measure-ledger", "status": "pending", "tdd": false }
+    {
+      "step": 1,
+      "name": "fe-layout",
+      "status": "pending",
+      "tdd": true,
+      "summary": "테스트 441aaff83bb3a27cc5eff98b957332b46fa9bce0"
+    },
+    {
+      "step": 2,
+      "name": "fe-rules-structure",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "fe-rules-testing",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "stack-layers",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "ledger-template",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 6,
+      "name": "install-flow",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 7,
+      "name": "doctor-sdd-readme",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 8,
+      "name": "design-template-goals",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 9,
+      "name": "kit-handoff",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 10,
+      "name": "measure-ledger",
+      "status": "pending",
+      "tdd": false
+    }
   ]
 }
