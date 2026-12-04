@@ -1,0 +1,10 @@
+{
+  "project": "claude-harness",
+  "phase": "herdr-seat",
+  "docs": "docs/herdr-seat-2026-12-05",
+  "after": [],
+  "steps": [
+    { "step": 1, "name": "conductor-pane-text", "status": "pending", "tdd": false },
+    { "step": 2, "name": "sdd-and-brief-text", "status": "pending", "tdd": false }
+  ]
+}
