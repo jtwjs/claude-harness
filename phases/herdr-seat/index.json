@@ -7,15 +7,16 @@
     {
       "step": 1,
       "name": "conductor-pane-text",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "시작 3e2591be6880ec4b7a9c20cbb3e2291ea111667d (tdd: false, 테스트 커밋 대신 step 시작 sha)"
+      "summary": "시작 3e2591be6880ec4b7a9c20cbb3e2291ea111667d, 구현 1392e0d(dispatch.md · session-end.md 두 파일). tests_unchanged.py · tests_pass.py 종료 0, 통과 80 · 실패 0. conductor 글 숨은 세션 grep 6줄 → 0줄, 「· bg」 · 「화면이 없다」 0줄. 「10. 상세 설계」 dispatch.md 12항목 · session-end.md 대조 일치(AC-2 👤는 사람 확인 남음)"
     },
     {
       "step": 2,
       "name": "sdd-and-brief-text",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "시작 1392e0dddb0b6399f097bc8731382d84da160579 (tdd: false, 테스트 커밋 대신 step 시작 sha)"
     }
   ]
 }
