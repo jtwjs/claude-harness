@@ -36,7 +36,7 @@
 - `plugins/claude-harness/skills/conductor/references/dispatch.md:35-57` 「트랙 세션 열기」는 숨은 세션 명령 둘(`:41` · `:48`)과 그 도구에만 맞는 줄을 적는다: 출력 줄과 id로 쓰는 하위 명령(`:52`), 세션 목록의 `· bg` 표시(`:53`), 「화면이 없다」(`:56`), 대기 알림의 attach 명령(`:57`)
 - `plugins/claude-harness/skills/conductor/references/session-end.md:11` 창구 세션 닫기는 같은 도구의 목록 · 멈춤 · 지움 명령을 적는다
 - `plugins/claude-harness/skills/sdd/SKILL.md:65` 구현 세션 기본 명령도 숨은 세션 명령이다. 같은 파일 `:32`에서 나눔 모드는 「지휘가 검증 세션을 연 트랙」이고, `:62`에서 「혼자 도는 sdd · 하나 모드는 이 절을 건너뛴다」. 그래서 이 기본 명령은 지휘가 지시문 「구현 세션 여는 법」 칸을 비웠을 때만 쓰인다. 지시문 「의도」 3번의 「지휘 없이 sdd만 쓰는 사람에게도 걸린다」와 다르다. 9칸 1번의 재료다
-- `plugins/claude-harness/templates/.claude/references/track-brief.md:17` 「세션 이름」 칸도 숨은 세션 명령을 적는다. 이 트랙의 소유 경로 밖이다
+- `plugins/claude-harness/templates/.claude/references/track-brief.md:17` 「세션 이름」 칸도 숨은 세션 명령을 적는다. 이 트랙의 소유 경로 밖이고, 지휘가 그 줄만 같은 PR에서 고치도록 승인했다(§6 판정, 2026-12-05)
 - 이 검증 세션은 칸에서 열렸고, `ListAgents`에 `interactive`로 보인다(2026-12-05 확인). `SendMessage` · `ListAgents`는 칸 세션에도 그대로 쓰인다. `notify_when_idle`이 칸 세션에도 오는지는 확인하지 않았다(가정 칸)
 - 하네스 레포 ADR-031(검증 세션이 설계서를 레포에 쓰고 구현 세션을 연다) 결과 칸은 「미확인: 터미널 도구를 바꾼 뒤의 여는 명령, 다음 트랙에서 처음 실측」이라고 적었다. 이 트랙이 그 다음 트랙이다
 
@@ -86,6 +86,7 @@ flowchart LR
 - ADR-036을 `docs/herdr-seat-2026-12-05/ADR.md`에 남긴다(「4. 고른 안과 버린 안」 다섯 줄 + 9칸 답)
 - `dispatch.md` 「트랙 세션 열기」를 도구 이름 없이 다시 쓴다: 보이는 칸으로 연다 · 넘길 값 넷 · 명령을 찾는 곳(9칸 2번) · 못 열면 다시 시도하지 않는다 · 폴더 신뢰 거절 · worktree는 지휘가 git으로 · 대기 알림
 - `session-end.md:11` 창구 세션 닫기 줄에서 도구 명령을 뺀다
+- 템플릿 `track-brief.md:17` 「세션 이름」 칸의 숨은 세션 명령 한 줄을 뺀다(소유 경로 밖, 지휘 §6 판정 승인 2026-12-05, 그 줄만)
 - `sdd` 「구현 세션 열기」 기본 명령은 9칸 1번 답대로 고친다
 - 같은 PR에서 플러그인 글의 숨은 세션 명령을 0건으로 만든다(테스트 계획 AC-1)
 
@@ -120,13 +121,13 @@ flowchart LR
 | 지시문 「구현 세션 여는 법」 칸이 비었다 | 9칸 1번 답대로 한다(추천: 열지 않고 지휘에 묻는다) |
 | 칸 세션이 승인 창을 띄운다 | 사람이 그 칸에서 본다. 지휘는 현황을 볼 때 대기 중인 트랙을 사용자에게 한 줄로 알린다 |
 | PR이 머지된다 | 검증 세션이 구현 세션을 닫는다. 지휘는 세션 목록에서 `-impl` 이름이 남았는지 보고 닫은 뒤 창구 세션을 닫는다. 닫는 방법은 지휘 자리 환경이 정한다 |
-| 소유 경로 밖 템플릿(`track-brief.md:17`)도 숨은 세션 명령을 적는다 | 고치지 않고 지휘에 §6 판정을 요청한다. 승인되면 같은 PR에서 고친다 |
+| 소유 경로 밖 템플릿(`track-brief.md:17`)도 숨은 세션 명령을 적는다 | 같은 PR에서 그 줄만 고친다(지휘 §6 판정 승인, 2026-12-05) |
 
 ### 테스트 계획
 
 | AC | Given | When | Then |
 |---|---|---|---|
-| AC-1 | 이 PR의 플러그인 글 | `grep -rnE "claude --bg\|claude (attach\|logs\|stop\|rm\|agents)\|backgrounded" plugins/claude-harness` | 0줄(템플릿 줄은 §6 판정이 승인일 때) |
+| AC-1 | 이 PR의 플러그인 글 | `grep -rnE "claude --bg\|claude (attach\|logs\|stop\|rm\|agents)\|backgrounded" plugins/claude-harness` | 0줄 |
 | AC-2 | `dispatch.md` 「트랙 세션 열기」 | 사람이 읽는다 | 보이는 칸으로 연다 · 넘길 값 넷 · 명령을 찾는 곳 · 못 열면 동작이 적혀 있고 도구 이름이 없다 👤 도구 이름 없이도 지휘가 칸을 열 수 있게 읽히는가 |
 | AC-3 | `docs/herdr-seat-2026-12-05/ADR.md` | 구현 시작 관문(`gate.py`)을 돌린다 | ADR-036 블록이 있고 「결정할 것」 주체 빈칸이 0이다 |
 | AC-4 | `sdd` 「구현 세션 열기」 | 사람이 읽는다 | 9칸 1번 답과 같다(추천 A면 기본 명령이 없고, 칸이 비면 열지 않고 지휘에 묻는다) |
