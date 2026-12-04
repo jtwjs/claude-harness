@@ -8,7 +8,8 @@
       "step": 1,
       "name": "adr-prefix",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 bec4ba2642eca44798856103abca655005746a4d. 커밋 때 AC-1만 실패(78건), AC-2 · AC-3 통과. 변이 넷(접두어 · 허용 값 · 백틱 처리 · 번호 꼴)을 모두 잡음"
     },
     {
       "step": 2,
