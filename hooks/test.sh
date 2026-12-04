@@ -455,7 +455,14 @@ fi   # RUN_MAIN
 for _f in "$TDIR"/tests/*.sh; do
   _n="${_f##*/}"
   [ "$RUN_TESTS" = "*" ] || case " $RUN_TESTS " in *" $_n "*) ;; *) continue ;; esac
-  [ -f "$_f" ] && . "$_f"
+  [ -f "$_f" ] || continue
+  # 문법 오류 · 읽기 실패는 실패로 센다 — source 는 오류 줄에서 그 파일의 남은 케이스를 조용히 건너뛰고 이 스크립트는 0으로 끝난다.
+  # PR CI가 없어 local-test 체크(= 이 종료 코드)가 머지 신호다(ADR-034). . 의 종료 코드로는 못 가른다(마지막 명령이 거짓이면 정상 파일도 1)
+  if ! _src_err=$("$BASH" -n "$_f" 2>&1); then
+    bad "$_n 를 source 하지 못했다(문법 오류 · 읽기 실패)" "$(printf '%s\n' "$_src_err" | head -n 1)"
+    continue
+  fi
+  . "$_f"
 done
 
 printf '\n──────────────\n통과 %s · 실패 %s\n' "$pass" "$fail"

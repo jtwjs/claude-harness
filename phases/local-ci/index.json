@@ -1,0 +1,49 @@
+{
+  "project": "claude-harness",
+  "phase": "local-ci",
+  "docs": "docs/local-ci-2026-12-04",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "local-verify-script",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 0811e4be1e90e6eeafefeb65f1f7b49c966293da · 구현 0837424. scripts/local-verify.sh(깨끗한 트리 → 평소 검증 → 머리 재확인 → local-test 상태 → 출력 끝). 테스트 무변경 · --since 테스트 커밋 통과 80/0 · 전체 254/1(남은 1은 step 2 테스트 release_full_test_fail_stops) · 되돌려 보냄 0회"
+    },
+    {
+      "step": 2,
+      "name": "release-local-full",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 0811e4be1e90e6eeafefeb65f1f7b49c966293da · 구현 8d30612. release.sh 사전 확인의 full.yml 발동 · 대기를 로컬 bash hooks/test.sh 로(실패면 계정 전환 전 멈춤, --dry-run 은 안 돌림). 테스트 무변경 · 전체 255/0 · 되돌려 보냄 0회. 임시 파일은 trap 대신 직접 지움(뒤 계정 복원 trap 이 덮어써서, 받아들임)"
+    },
+    {
+      "step": 3,
+      "name": "ci-docs",
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 45018e9ce4b416ec4ad69a84eba130a4d0a0910a(tdd: false, 넘길 때 HEAD) · 구현 b81eda0. ci.yml git rm · full.yml 머리 주석 · README(배지 · 45줄 · 관리자용 두 줄 · 사전 확인 글) · CLAUDE.md 검증 절(승인 글 그대로). 테스트 무변경 · 전체 255/0 · AC grep 넷과 test 하나 맞음 · 되돌려 보냄 0회"
+    },
+    {
+      "step": 4,
+      "name": "source-fail-counts",
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 baeed78(RED: source_syntax_error_fails 실패, 안쪽 test.sh 「통과 1 · 실패 0」 종료 0) · 구현 86f3026. test.sh 반복문이 source 전에 \"$BASH\" -n 검사, 문법 오류 · 읽기 실패면 bad. tdd: false(고칠 대상이 테스트 러너라 tests_unchanged 대상 아님) · --since baeed78 전부 돎 256/0 · 읽기 실패는 손으로 확인 · 사용자 결정(AI 추천 수용, 2026-12-04)"
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-04T15:44:02+09:00",
+      "head": "8966376e7af544fe0c05bb3b5d4f1b750b102648",
+      "issues": [
+        "🟢 local-verify 테스트가 시작점과 머리를 구별 못 함(임시 레포 base=HEAD)",
+        "🟢 검증 중 머리 바뀜 경로 테스트 없음",
+        "🟢 non-obvious-patterns 출처가 옛 테스트 파일 이름",
+        "🟢 원래 있던 문제: test.sh가 source 문법 오류에도 0으로 끝남",
+        "확인 필요: main 브랜치 보호가 hooks 체크를 필수로 요구하는지"
+      ]
+    }
+  ]
+}
