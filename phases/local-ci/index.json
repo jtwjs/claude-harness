@@ -14,9 +14,9 @@
     {
       "step": 2,
       "name": "release-local-full",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 0811e4be1e90e6eeafefeb65f1f7b49c966293da"
+      "summary": "테스트 0811e4be1e90e6eeafefeb65f1f7b49c966293da · 구현 8d30612. release.sh 사전 확인의 full.yml 발동 · 대기를 로컬 bash hooks/test.sh 로(실패면 계정 전환 전 멈춤, --dry-run 은 안 돌림). 테스트 무변경 · 전체 255/0 · 되돌려 보냄 0회. 임시 파일은 trap 대신 직접 지움(뒤 계정 복원 trap 이 덮어써서, 받아들임)"
     },
     {
       "step": 3,
