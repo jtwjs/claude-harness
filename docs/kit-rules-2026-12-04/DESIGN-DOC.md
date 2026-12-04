@@ -32,6 +32,37 @@
   - 서버 상태(열린 질문 2): 「서버 상태는 TanStack Query, `useEffect`로 불러오기 금지」를 하네스와 kit 둘 다에. 이 트랙은 하네스 fe 규칙(`hooks.md` 경계 줄 근처)에 한 줄을 넣는다. kit에 TanStack Query · zustand · tailwind를 넣고 ArticlesPage를 `model/` 훅의 `useQuery`로 바꾸는 것은 「stack-kits에서 바꿀 것」(다음 kit 트랙). 데이터와 무관한 effect(포커스 · 스크롤 등)는 화면에 둬도 된다는 지금 규칙 범위는 그대로. 주체: 사용자(AI 추천 수용)
   - 경계 린트(열린 질문 3): kit을 기본 막음(disallow)으로 바꾼다. 하네스 `fsd.md` §5 문장은 그대로 둔다. 「stack-kits에서 바꿀 것」 1건. 주체: 사용자(AI 추천 수용)
   - 검사(열린 질문 4~6): 범위는 스킬 글 + 템플릿 · 붙이는 단위는 번호마다 · 예외는 백틱 안 예시와 「트랙, ADR-026」만. 주체: 사용자(AI 추천 수용)
+  - MSW 장치 자리(새 결정, 브라우저 MSW도 처음부터 고려): (1) MSW 장치는 `shared/msw/`에 둔다. `server.ts`(Node, Vitest용, 핸들러 없는 서버) · `browser.ts`(`setupWorker`, 핸들러 없는 워커). `shared/test/`에는 렌더 헬퍼처럼 테스트 전용인 것만 둔다. (2) 핸들러 정의는 요청 함수 옆 한 곳(`entities` · `features`의 `api/*.msw.ts`). 세부는 열린 질문 12. (3) 브라우저 워커에 정상 응답 핸들러를 모아 넣는 일은 `app` 레이어가 한다(`shared`는 `entities`를 import 할 수 없어서). 예: 개발 환경 플래그일 때 `app/main.tsx`에서 워커를 시작한다. (4) Storybook은 스토리마다 같은 핸들러 함수를 MSW 칸에 넣는다(`.storybook/` 설정은 레이어 밖). `mockServiceWorker.js`는 `public/`. 하네스 규칙(`testing-fe.md` · `fsd.md` `app` 줄)에 넣고, kit 쪽은 「stack-kits에서 바꿀 것」에. 이름 · 설정 키는 MSW 3 공식 문서로 확인한 것만 쓴다. 주체: 사용자(지휘 제안 수용, 2026-12-04)
+  - Next 원칙(새 결정): Next와 FSD가 부딪치면 Next가 정한 것(라우팅 폴더 · 특수 파일 · 서버/클라이언트 경계 · `proxy.ts` · 캐시 · 재검증 · Server Action)은 Next를 따르고, Next가 정하지 않은 빈자리(도메인 코드 자리 · 생성물 자리 등)는 FSD로 채운다. `nextjs.md` 「Next에서 FSD를 쓸 때」에 적는다. FSD 공식 문서의 Next 안내는 공식 문서로 확인한 것만 쓴다. 주체: 사용자(AI 추천 수용, 2026-12-04)
+  - Next 서버 상태(새 결정, 열린 질문 13 b를 대체): 읽기는 서버 컴포넌트 fetch + Next 캐시 · 재검증, 쓰기는 Server Action + 재검증이 기본이다. TanStack Query는 페이지 이동 없이 클라이언트에서 데이터가 바뀌는 곳(무한 스크롤 · 주기적 다시 불러오기 · 낙관적 업데이트 · 입력 중 검색)에만 쓴다. 같은 데이터를 두 방식으로 불러오지 않는다(데이터마다 주인 하나). react-vite는 그대로 TanStack Query만 쓰고 `useEffect`로 불러오지 않는다. 13 d(장부 미리 채움)는 스택별로 채운다: react-vite = TanStack Query, Next = 위 꼴. 버린 안: prefetch + hydration을 기본으로(캐시가 둘이 되고 코드가 늘어난다). 주체: 사용자(AI 추천 수용, 2026-12-04)
+- FSD 공식 문서의 Next 안내(확인함: `feature-sliced/documentation` 기본 브랜치 945b2f5, 2026-12-02 커밋, `src/content/docs/docs/guides/tech/with-nextjs.mdx`)
+  - 이름 겹침: 어느 라우터를 쓰든 FSD의 `app` · `pages` 레이어를 **둘 다** `_app` · `_pages`로 바꾼다. 공식 린터(steiger)와도 맞는 방식이라고 적는다
+  - 자리: Next 폴더(`app` · `pages`)는 프로젝트 루트에 두는 편이 쉽다. 그러면 `src`에는 FSD 코드만 남는다(필수는 아님)
+  - 라우트 파일은 `_pages`의 페이지를 다시 내보내기만 한다. 예: `export { ExamplePage as default, metadata } from '@/_pages/example'`
+  - 서버 · 클라이언트 public API: 서버 전용 모듈을 `index.ts`에서 내보내면, 클라이언트 컴포넌트가 그 슬라이스를 import 할 때 서버 전용 부작용이 클라이언트 쪽으로 번져 빌드 오류가 날 수 있다. 그때는 `index.server.ts`를 public API로 더해 서버 전용 모듈(서버 컴포넌트 · `server-only` 데이터 함수)을 거기서 내보낸다
+  - 미들웨어 · `instrumentation`은 프로젝트 루트, Next `app` · `pages` 옆
+  - Route Handler는 `_app` 레이어의 `api-routes` 세그먼트 · DB 쿼리는 `shared`의 `db` 세그먼트 · 캐시와 재검증 로직은 쿼리와 같은 자리에 두는 편이 낫다
+- Next 공식 문서(확인함: `vercel/next.js` canary 0b5feee, 2026-12-04 커밋, `docs/01-app/03-api-reference/03-file-conventions/`)
+  - `proxy.mdx:25`: `proxy.ts`는 프로젝트 루트, 또는 해당하면 `src` 안에 둔다. `pages` · `app`과 같은 높이에 둔다는 뜻이다. 그래서 루트에 `app/`을 두면 `proxy.ts`도 루트다. 하네스 `nextjs.md:43` 「두 문서가 다르게 적는다. 확인 필요」는 이 문장으로 풀린다
+  - `src-folder.mdx`: 루트에 `app`이나 `pages`가 있으면 `src/app` · `src/pages`는 무시된다
+- Next 결정을 하네스 줄에 대 본 것
+  - 하네스 `nextjs.md:41`은 「루트에 `app`이 있으면 라우터가 `src/app` · `src/pages`를 무시해서 FSD 레이어와 부딪치지 않는다」며 레이어 이름을 그대로 둔다. Next 문서상 사실은 맞다. 그러나 FSD 공식 안내는 어느 경우든 `_app` · `_pages`로 바꾸라고 한다. 레이어 이름은 Next가 정하지 않은 빈자리라, 사용자 원칙대로면 FSD 안내를 따른다. 그러면 Next 레포의 페이지 자리는 `src/_pages/<화면>/ui/<화면>-page/`가 되고, React 레포(`pages`)와 이름이 다르다. kit nextjs의 FSD 린트(넘김 목록 2-3)도 `_app` · `_pages` 이름으로 만들어야 한다
+  - 하네스 `nextjs.md:17` 「TanStack Query 또는 서버 컴포넌트 fetch 중 하나로 정하고 섞지 않는다. 결정은 ADR에」는 Next 서버 상태 결정으로 바뀐다(「섞지 않는다」 → 「데이터마다 주인 하나」)
+  - FSD 공식 안내는 Server Action 자리와 Next에서 `QueryClientProvider` 자리를 적지 않는다(확인함: 위 페이지에 없음). 규칙 diff 초안에서 FSD 빈자리 원칙으로 제안한다(쓰기는 `features/<슬라이스>/api/`, 프로바이더는 `src/_app/providers/`의 클라이언트 컴포넌트를 루트 `app/layout.tsx`가 감쌈). 공식 근거가 없는 제안이다
+- MSW 3 공식 문서에서 확인한 것(확인함: mswjs.io 문서 원본 레포 `mswjs/mswjs.io` 기본 브랜치 ea501e8, 2026-11-18 커밋. 페이지 경로는 `src/content/` 아래)
+  - `setupWorker`는 `msw/browser`, `setupServer`는 `msw/node`에서 가져온다. `http` · `HttpResponse`는 `msw/http`(3.x에서 뿌리 `msw`에서 옮김) (`docs/migrations/2.x-to-3.x.md` 「Imports」)
+  - 워커 스크립트는 `npx msw init <PUBLIC_DIR> --save`로 복사한다. `--save`는 `package.json`의 `msw.workerDirectory`에 자리를 적고, 그 뒤 `msw`를 설치할 때마다 스크립트를 그 자리에 다시 복사해 판을 맞춘다 (`api/cli/init.md`)
+  - 브라우저: `worker.start()`는 Promise다. 앱을 그리기 전에 기다려야 첫 요청과 경쟁하지 않는다. 문서 예시는 개발 환경일 때만 동적 import로 워커를 켠다 (`guides/integrations/browser.md`)
+  - Node(Vitest): `beforeAll` `server.listen()` · `afterEach` `server.resetHandlers()` · `afterAll` `server.close()`. 처리 못 한 요청 옵션은 3.x에서 `onUnhandledRequest` → `onUnhandledFrame`으로 바뀌었다 (`guides/integrations/node.md` · 마이그레이션 문서). kit `vitest.setup.ts`가 이미 이 꼴이다(`onUnhandledFrame: "error"`)
+  - Storybook: `msw-storybook-addon`을 `.storybook/main.ts` `addons`에, `msw-storybook-addon/csf3`의 `mswLoader()`를 `.storybook/preview.ts` `loaders`에 넣고, 스토리는 `parameters.msw`에 핸들러 배열을 준다. 워커 스크립트는 `npx msw init ./public --save`(Storybook 정적 폴더가 다르면 그 폴더) (`guides/integrations/storybook.md`)
+  - 핸들러 구조 권장: 정상 응답(happy path)을 기본 목록으로 두고, 테스트는 `server.use()`로 그때그때 덮는다. 도메인별 파일로 나눠 뿌리에서 합칠 수 있다 (`guides/best-practices/structuring-handlers.md`)
+  - Vite 플러그인: 3.x에 `msw/vite`가 생겼다. 개발 서버가 워커 스크립트를 직접 내줘서 `public/` 복사가 필요 없고, `virtual:msw`의 `network`가 `setupWorker`를 대신한다. 운영 빌드에서는 아무것도 하지 않고 스크립트도 빌드 결과에 쓰지 않는다. `mode: "worker-only"`면 스크립트만 내주고 `setupWorker`는 직접 쓴다 (`guides/integrations/vite.md`)
+  - 통합 안내 페이지는 Browser · Node · Vitest(브라우저 모드) · Vite · Storybook · Cloudflare · React Native만 있다. Next.js 페이지는 없다
+- MSW 결정을 kit 실물에 대 본 것(확인함: kit v0.4.0)
+  - kit은 `*.test.*` · `*.stories.*` · `*.msw.*`만 픽스처 · `*.msw.*`를 import 할 수 있게 막는다(`eslint.config.js:21,34-44`). 이 세 꼴의 파일은 public API 규칙도 받지 않는다(`:111-118`). 그래서 엔티티 핸들러를 모으는 `app` 쪽 파일도 `*.msw.ts` 이름이어야 하고, `app/main.tsx`(본문 코드)가 그 파일을 정적 import 하면 막힌다
+  - kit 주석은 「`*.msw.*`는 번들에 들어가지 않는다」고 한다(`:20`). 결정 (3)은 개발 서버 번들에 핸들러를 넣는다. 개발 환경 플래그 안의 동적 import면 운영 빌드에서는 빠진다(추정: Vite가 `import.meta.env.DEV`를 상수로 바꾸고 죽은 가지를 지운다. 이번에 빌드해 보지 않음)
+  - ESLint `no-restricted-imports`가 동적 `import()`도 보는지: 모름(보지 않는 것으로 기억한다. 확인 방법: kit에서 한 번 돌려 본다). 보지 않으면 `main.tsx`의 동적 import는 지금 린트를 통과하고, 보면 kit에 예외 한 줄이 필요하다
+  - kit `src/shared/test/server.ts`는 `setupServer()`(핸들러 없음)이고 테스트는 `server.use(articleHandlers.list(...))`로 덮는다. 결정 (1)은 이 파일을 `shared/msw/server.ts`로 옮기는 것이다
 - 범위 넓힘(사용자 지시 2026-12-04, 지휘가 넘긴 사실): 하네스 쪽에 고칠 것이 있으면 이 트랙에서 같이 한다. 기준은 하네스 규칙이 정본이다. (a) E2E 두 건과 넘김 목록 2-3 · 2-4 · 2-6은 하네스 규칙이 맞으면 「stack-kits에서 바꿀 것」에, 하네스 줄이 틀렸거나 낡았으면 고칠 안을 「정할 것」으로 낸다. (b) 사용자 스택 기준으로 하네스 fe 규칙 · 템플릿을 훑어 어긋나거나 빠진 곳의 고칠 안을 낸다. 일부러 도구 중립인 곳은 그대로 두고 이유를 적는다
 - 범위 넓힘으로 훑은 결과(확인함: 35cfa71 `templates/stacks/fe/**` 전부 · `templates/` 전체에서 도구 이름 검색 · kit v0.4.0 파일)
   - (a) 하네스가 맞다고 본 것 → 「stack-kits에서 바꿀 것」(아래 6. 목표)
@@ -149,6 +180,8 @@ flowchart LR
 - 열린 질문의 답대로 하네스 규칙을 고치고, kit 쪽 할 일은 「stack-kits에서 바꿀 것」으로 PR 본문과 지휘 보고에 싣는다
 - `hooks.md` 경계 줄 근처에 「서버 상태는 TanStack Query, `useEffect`로 불러오지 않는다」 줄이 있다. 데이터와 무관한 effect의 지금 범위는 그대로다
 - 열린 질문 8~13의 답대로 하네스 fe 규칙 · 장부 · 팩 글을 고친다
+- `nextjs.md` 「Next에서 FSD를 쓸 때」가 Next 원칙과 FSD 공식 안내(루트 라우트 폴더 · `src`의 `_app` · `_pages` 레이어 · 라우트 파일은 `_pages`를 다시 내보내기만 · `index.server.ts` · 캐시 · 재검증은 쿼리 옆)를 적고, `proxy.ts`는 루트로 정리된다. 「데이터」 절의 서버 상태 줄은 Next 서버 상태 결정이다
+- MSW 장치 결정이 규칙에 있다. `testing-fe.md` 통합 절: `shared/msw/server.ts`(`setupServer()`, `vitest.setup`에서 `listen({ onUnhandledFrame: "error" })` · `resetHandlers` · `close`) · `shared/msw/browser.ts`(`setupWorker()`) · `shared/test/`는 테스트 전용만 · Storybook은 `parameters.msw`에 같은 핸들러 함수 · `public/mockServiceWorker.js`는 `npx msw init public --save`. `fsd.md` React `app` 줄: 개발 서버 가짜 API는 `app`이 정상 응답 핸들러를 모은 `*.msw.ts` 파일과 `shared/msw/browser.ts`를 개발 환경 플래그 안에서 동적 import 하고, `worker.start()`를 기다린 뒤 앱을 그린다(파일 이름은 규칙 diff 초안에서 제안)
 - `fsd.md` §6의 화면 파일 줄이 `pages/<화면>/ui/<화면>-page/<화면>-page.tsx`(export `<화면>Page`) 꼴이고, `-screen`은 규칙 글 어디에도 남지 않는다
 - `fsd.md`의 React `app` 줄에 사용자 결정 7의 구조(다섯 자리 · 경로 상수 자리 · zustand 스토어 자리 · 라우터 미정)가 있고, `nextjs.md`에 「Next는 자체 라우팅 구조를 따른다」 한 줄이 있다
 - 「stack-kits에서 바꿀 것」 목록(지금까지, 단독 `react-vite`와 `fullstack/apps/web`을 같이)
@@ -158,9 +191,10 @@ flowchart LR
   - `boundaries/dependencies`를 기본 막음(`default: "disallow"`)으로 바꾸고, 필요한 허용 정책을 더한다(결정 3)
   - E2E POM 이름을 하네스 꼴로: `e2e/pom/articles-page.ts` → `e2e/pom/articles.page.ts`(하네스 `e2e.md:13`)
   - E2E 웹 서버를 `reuseExistingServer: false` + 전용 포트로(하네스 `e2e.md:57`)
-  - `nextjs/`: 라우트를 루트 `app/`으로, FSD 레이어를 `src/`로 옮기고 FSD 린트를 옮긴다(넘김 목록 2-3, 하네스 `nextjs.md:38-43`)
+  - `nextjs/`: 라우트를 루트 `app/`으로, FSD 레이어를 `src/`로 옮기고 FSD 린트를 옮긴다(넘김 목록 2-3, 하네스 `nextjs.md:38-43`). 레이어 이름은 `_app` · `_pages`(FSD 공식 Next 안내)라 린트의 레이어 목록도 그 이름으로. 서버 상태 예제는 서버 컴포넌트 fetch + 재검증(Next 서버 상태 결정)
   - 버전을 하네스 팩 기본 줄에 맞춘다: Storybook 11 · Next 16.5(넘김 목록 2-4)
   - 화면 파일 이름은 이미 결정 1의 꼴이다(`articles-page/articles-page.tsx`, export `ArticlesPage`). 바꿀 것 없음
+  - MSW 장치(결정 MSW): `src/shared/test/server.ts` → `src/shared/msw/server.ts`로 옮기고 `vitest.setup.ts` import를 고친다 · `src/shared/msw/browser.ts`(`setupWorker()`)를 더한다 · `app`에 정상 응답 핸들러를 모은 `*.msw.ts`와 `main.tsx`의 개발 환경 플래그 워커 시작을 더한다(`no-restricted-imports`가 동적 import를 보면 그 한 줄의 예외도) · `npx msw init public --save` · Storybook에 `msw-storybook-addon`(`main.ts` addons · `preview.ts` `mswLoader()`)을 연결하고 스토리가 `parameters.msw`를 쓴다. `msw-storybook-addon`이 Storybook 11을 지원하는지는 모름(kit은 지금 10.6.7)
   - 열린 질문 8~13 답에 따라 더 붙는 것: 테스트 렌더 헬퍼의 QueryClient(11) · 표시 부품의 zustand import 막기(13 e) 등
 - 스킬 글 78곳의 하네스 ADR 번호 앞에 「하네스 레포」가 있다. 뜻은 바꾸지 않는다
 - 검사 테스트가 정한 범위에서 「하네스 레포」 없는 ADR 번호를 파일:줄로 잡고, 평소 검증에서 돈다
@@ -172,6 +206,9 @@ flowchart LR
 - 다른 ADR을 가리킬 때 뜻을 괄호로 붙이는 일(`sdd` design.md 「다른 ADR을 가리킬 때 번호만 쓰지 않는다」): 이번 일은 「하네스 레포」 붙이기다. 뜻 붙이기까지 하면 78곳 글이 다 바뀐다. 다시 볼 조건: 깐 레포에서 번호의 뜻을 몰라 되물은 일이 1번 생긴다
 - 훅 주석 · 플러그인 `docs/` · `scripts/`의 40곳(열린 질문 4 답): 깐 레포의 에이전트가 거의 읽지 않는 주석이 대부분이고, 훅 폴더는 리뷰 관문 경로라 PR이 커진다. 다시 볼 조건: 그 자리에서 번호만 적힌 하네스 ADR 때문에 생긴 문제가 1번 생긴다
 - 이른 번호 겹침(ADR-001 · ADR-006) 풀기: 결정 기록 번호 체계 일이라 이 트랙 밖이다
+- FSD 공식 Next 안내의 Route Handler(`_app/api-routes`) · `shared/db` 세그먼트: 지금 쓰는 경우가 없다(쓰기는 Server Action이 기본). 다시 볼 조건: Next 레포에 Route Handler나 DB 직접 접근이 생긴다
+- Next에서 브라우저 MSW 켜는 자리: MSW 3 공식 문서에 Next 통합 페이지가 없어 확인한 이름만으로 적을 수 없다. 이번 규칙은 React(Vite) `app/main.tsx`만 적는다. 다시 볼 조건: Next 레포에서 개발 서버 가짜 API가 필요해진다
+- MSW `msw/vite` 플러그인으로 바꾸기: 결정 (1) · (4)는 공식 Browser · Storybook 문서 꼴(`setupWorker` + `public/` 스크립트)이다. Storybook 문서가 정적 폴더에 `msw init`을 요구해서 `public/` 스크립트는 어차피 있고, 플러그인까지 쓰면 스크립트를 내주는 길이 둘이 된다. 다시 볼 조건: Storybook 쪽에서도 플러그인이 스크립트를 내준다는 문서가 생긴다
 - 새 스타일 규칙(`cn` 같은 클래스 합치기 도우미, 임의 값 금지 등)과 라우터 라이브러리 고르기: 지금 겪은 문제가 없고, 라우터는 결정 7에서 미정이다. 다시 볼 조건: 리뷰에서 같은 스타일 지적이 2번 나온다
 - 넘김 목록 문서 갱신: 날짜 폴더 문서라 고치지 않는다
 - `docs/changes/` 쓰기: 다음 버전 PR이 쓴다. 넣을 줄은 구현 보고 때 넘긴다
@@ -282,7 +319,7 @@ flowchart LR
 | 10 | 스타일(tailwind)을 규칙에 어떻게 적나 | A `react-components.md` 「컴포넌트 폴더」의 스타일 줄을 「새 레포 기본은 tailwind 유틸리티 클래스로 쓰고 컴포넌트 스타일 파일을 두지 않는다. 전역 토큰 · 기본 스타일은 `app/styles/index.css`(Next는 루트 레이아웃이 불러오는 전역 CSS). 기존 레포는 장부 「스타일 방식」을 따른다」로 고치고, 장부 「화면 구조」에 「스타일 방식」 행을 더한다 / B 규칙은 도구 중립(「레포 방식」)으로 두고 장부 행만 더한다. 새 레포도 장부를 채워야 tailwind를 안다 / C 그대로 둔다 | A: 사용자 스택이 tailwind다 → 새 레포 기본을 규칙에 적으면 장부를 채우기 전에도 에이전트가 스타일 파일을 만들지 않는다 → 기존 레포는 장부가 덮어 도구 중립이 남는다 → 궁극: 결정 7의 `styles/index.css` 진입과 컴포넌트 규칙이 같은 말을 한다 | 하네스 `react-components.md:42` · `fe/ledger/frontend.md:25-30` · 결정 7 · kit `nextjs/package.json`(tailwind 4) | 사용자 스택: tailwind(지휘가 넘긴 사실) | (사람 답 뒤 채움) |
 | 11 | 테스트 렌더 헬퍼 줄(`testing-fe.md` 통합 절) | A 렌더 줄을 「`shared/test/render.tsx`는 `app`을 import 할 수 없어(레이어 방향) 테스트용 프로바이더를 따로 조립한다. 테스트마다 새 QueryClient(재시도 끔)를 만든다」로 고치고, 「zustand 스토어는 테스트마다 초기 상태로 되돌린다」 한 줄을 더한다 / B QueryClient 줄만 고친다 / C 그대로 둔다(예시에 QueryClient가 이미 있다) | A: 지금 글대로 「앱이 쓰는 프로바이더를 감싼다」를 따르면 `@/app`을 import 하다 린트에 막힌다 → QueryClient를 테스트끼리 같이 쓰면 앞 테스트의 캐시가 뒤 테스트에 남고, 재시도가 켜져 있으면 실패 화면 테스트가 재시도만큼 늦거나 시간 초과된다(추정: 문서 기억) → 스토어도 모듈에 남아 테스트 순서에 따라 결과가 바뀐다(추정: 문서 기억) → 궁극: 통합 테스트가 순서와 상관없이 같은 결과를 낸다 | 하네스 `testing-fe.md:23` · kit `eslint.config.js:25-33,73-86` · kit `src/shared/test/render.tsx` | 사용자 스택: TanStack Query · zustand · vitest(지휘가 넘긴 사실) | (사람 답 뒤 채움) |
 | 12 | MSW 핸들러 자리(두 줄이 다른 말) | A 엔드포인트마다 핸들러 정의는 도메인 파일 하나(`entities/<도메인>/api/<도메인>.msw.ts`, 상황별 함수, kit 꼴)에 둔다. 컴포넌트 폴더 `.msw.ts`는 그 컴포넌트 스토리 · 테스트가 쓸 핸들러를 도메인 파일에서 골라 묶기만 하고 새로 정의하지 않는다 / B 컴포넌트 폴더 목록에서 `.msw.ts`를 뺀다. kit 린트 허용 목록과 달라져 stack-kits 1건이 생긴다 / C 그대로 둔다 | A: 같은 엔드포인트를 두 파일이 따로 정의하면 가짜 응답 꼴이 갈린다 → 도메인 파일 하나가 정의하면 계약이 바뀔 때 한 곳만 고친다 → 컴포넌트 `.msw.ts`는 상황 조합만 맡아 kit 허용 목록과도 맞는다 → 궁극: 테스트와 스토리가 같은 가짜 응답을 쓴다(`testing-fe.md:24`의 목적) | 하네스 `testing-fe.md:24` · `react-components.md:38` · kit `src/entities/article/api/article.msw.ts` · kit `component-folder.js:7-15` | 사용자 스택: msw(지휘가 넘긴 사실) | (사람 답 뒤 채움) |
-| 13 | 낡은 하네스 줄 정리(항목마다 따로 고름) | a `nextjs.md:15` 생성물 자리 `src/api/generated/`를 「FSD면 `shared/api`(`fsd.md`), 아니면 레포 자리」로 / b `nextjs.md:17`을 「클라이언트에서 가져오는 서버 상태는 TanStack Query(`hooks.md`). 서버 컴포넌트 fetch와 한 화면에 섞지 않는다. 결정은 장부 「서버 상태 도구와 키 규칙」에 적는다」로(지금: 「결정은 ADR에 남긴다」) / c `react-vite/pack.md:13`의 kit 실측을 v0.4.0으로(`test`=`vitest run --project unit`, 스토리는 `test:stories`, 단독 kit `gen:api`는 `contracts/openapi.json`) / d 장부 「서버 상태 도구와 키 규칙」 결정 칸을 「규칙 따름: TanStack Query(`hooks.md`)」로 미리 채움(키 자리는 8번 답) / e `react-components.md` 린트 절에 「kit에 아직 없음: 표시 부품의 zustand 스토어 import」를 더하고 「stack-kits에서 바꿀 것」 1건. 안 고르면 그 줄이 사용자 스택 · 장부 구조와 다른 말을 한 채 남는다 | a~e 모두: 하네스가 정본이면 하네스 글 안의 낡은 줄부터 없어야 한다 → kit이 따라갈 기준이 하나가 된다 → 궁극: 다음 kit 트랙이 「stack-kits에서 바꿀 것」만 보고 맞출 수 있다 [추정] | 하네스 `nextjs.md:15,17` · `fsd.md:18` · `react-vite/pack.md:13` · `fe/ledger/frontend.md:36` · kit `react-vite/package.json` scripts · kit `eslint.config.js:60-65` | 없음 | (사람 답 뒤 채움) |
+| 13 | 낡은 하네스 줄 정리(항목마다 따로 고름) | a `nextjs.md:15` 생성물 자리 `src/api/generated/`를 「FSD면 `shared/api`(`fsd.md`), 아니면 레포 자리」로 / b `nextjs.md:17`을 「클라이언트에서 가져오는 서버 상태는 TanStack Query(`hooks.md`). 서버 컴포넌트 fetch와 한 화면에 섞지 않는다. 결정은 장부 「서버 상태 도구와 키 규칙」에 적는다」로(지금: 「결정은 ADR에 남긴다」) / c `react-vite/pack.md:13`의 kit 실측을 v0.4.0으로(`test`=`vitest run --project unit`, 스토리는 `test:stories`, 단독 kit `gen:api`는 `contracts/openapi.json`) / d 장부 「서버 상태 도구와 키 규칙」 결정 칸을 「규칙 따름: TanStack Query(`hooks.md`)」로 미리 채움(키 자리는 8번 답) / e `react-components.md` 린트 절에 「kit에 아직 없음: 표시 부품의 zustand 스토어 import」를 더하고 「stack-kits에서 바꿀 것」 1건. 안 고르면 그 줄이 사용자 스택 · 장부 구조와 다른 말을 한 채 남는다 | a~e 모두: 하네스가 정본이면 하네스 글 안의 낡은 줄부터 없어야 한다 → kit이 따라갈 기준이 하나가 된다 → 궁극: 다음 kit 트랙이 「stack-kits에서 바꿀 것」만 보고 맞출 수 있다 [추정] | 하네스 `nextjs.md:15,17` · `fsd.md:18` · `react-vite/pack.md:13` · `fe/ledger/frontend.md:36` · kit `react-vite/package.json` scripts · kit `eslint.config.js:60-65` | 없음 | b: 사용자 결정 「Next 서버 상태」로 대체(2026-12-04, AI 추천 수용). d는 스택별로 채움(react-vite = TanStack Query, Next = 그 결정 꼴). a · c · d · e 채택은 답 대기 |
 
 ## 아주 자세히
 
