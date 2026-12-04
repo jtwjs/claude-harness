@@ -64,7 +64,7 @@ disable-model-invocation: true
 |---|---|
 | 지운·바뀐 스킬 이름 | 이름표 `${CLAUDE_PLUGIN_ROOT}/skills/harness-init/references/renames.tsv`(옛 이름 · 지금 · 언제, 한 줄에 옛 이름 하나)대로 그 자리만 고친다 |
 | `.claude/README.md` 라우팅 표 | `${CLAUDE_PLUGIN_ROOT}/templates/.claude/README.md` 표와 대조해 빠진 행만 넣는다. 레포가 직접 넣은 행은 둔다 |
-| 레포의 옛 팀 위키 폴더(`_brain/`) | 지우지 않는다. 하네스는 더 이상 깔지도 쓰지도 않는다는 것(ADR-013)과 `rules/brain.md`가 있으면 그 규칙도 안 쓴다는 것을 한 줄 안내만 한다. 지울지는 레포 주인이 정한다 |
+| 레포의 옛 팀 위키 폴더(`_brain/`) | 지우지 않는다. 하네스는 더 이상 깔지도 쓰지도 않는다는 것(하네스 레포 ADR-013)과 `rules/brain.md`가 있으면 그 규칙도 안 쓴다는 것을 한 줄 안내만 한다. 지울지는 레포 주인이 정한다 |
 | `harness.json` | `harness.version`을 `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json` 버전으로. 템플릿에만 있는 최상위 키는 목록만 보여 주고 넣지 않는다(`harness-doctor` §0과 같은 판정) |
 | `.gitignore` | `${CLAUDE_PLUGIN_ROOT}/templates/.gitignore.append`의 줄 중 빠진 것만 |
 | `.github/workflows/ci.yml` | 고치지 않는다(파일 자동 수정 없음). 레포 `ci.yml`에 `gitleaks`가 없으면 안내 한 줄만 보인다: 「템플릿 CI에 비밀값 검사 잡 `secret-scan`이 새로 생겼어요. 넣으려면 `${CLAUDE_PLUGIN_ROOT}/templates/.github/workflows/ci.yml`의 그 잡을 이 레포 `ci.yml`로 복사하세요. 앱별 형태면 `ci-gate`의 `needs`에도 `secret-scan`을 넣으세요.」 |
@@ -100,8 +100,8 @@ disable-model-invocation: true
 
 ⛔ **스택을 추측하지 않는다.** 빌드 파일이 없거나 표에 없는 조합이면 묻는다.
 
-- 팩 id는 폴더 경로 그대로다(`fe/nextjs` · `fe/react-vite`, ADR-032 D1). `stacks.packs`에 그 꼴로 적는다
-- 스택 층 팩(`fe/<스택>`)을 고르면 공통 층 `fe/rules/`가 같이 따라온다. `fsd.md`는 처음 레포면 깔고, 기존 레포는 이미 FSD일 때만 깐다(ADR-032 D6). 기존 레포가 FSD인지는 `src/` 아래 FSD 레이어 폴더(`app` · `pages` · `widgets` · `features` · `entities` · `shared`)로 보고, 애매하면 묻는다
+- 팩 id는 폴더 경로 그대로다(`fe/nextjs` · `fe/react-vite`, 하네스 레포 ADR-032 D1). `stacks.packs`에 그 꼴로 적는다
+- 스택 층 팩(`fe/<스택>`)을 고르면 공통 층 `fe/rules/`가 같이 따라온다. `fsd.md`는 처음 레포면 깔고, 기존 레포는 이미 FSD일 때만 깐다(하네스 레포 ADR-032 D6). 기존 레포가 FSD인지는 `src/` 아래 FSD 레이어 폴더(`app` · `pages` · `widgets` · `features` · `entities` · `shared`)로 보고, 애매하면 묻는다
 
 고른 팩의 `pack.md` 머리에 「미실측」이 있으면 사람에게 한 줄 알리고 그대로 진행한다(막지 않는다): 「<pack> 팩은 미실측이다 — 검증 명령 후보를 아직 어느 레포에서도 돌려 보지 않았다. §2에서 실제로 돌려 본 결과로 하네스 레포의 `plugins/claude-harness/templates/stacks/<pack>/pack.md`를 고쳐 주세요」.
 
@@ -154,7 +154,7 @@ disable-model-invocation: true
 
 **스택 팩**: 판정된 팩마다 `${CLAUDE_PLUGIN_ROOT}/templates/stacks/<pack>/rules/*.md`를 `.claude/rules/`에 복사한다. 팩 id가 `fe/`로 시작하면 공통 층 `${CLAUDE_PLUGIN_ROOT}/templates/stacks/fe/rules/*.md`도 복사한다(`fsd.md`는 §1-b 기준, `e2e.md`는 Playwright가 있을 때). 그리고 `pack.md`의 CI 셋업 스텝으로 `ci.yml`의 `{{SETUP_STEPS}}`를 채운다. 모노레포면 두 층 규칙 `paths:`의 **모든 glob** 앞에 그 팩의 `root`를 붙인다(`**/controller/**` → `apps/api/**/controller/**`, `src/**/*.test.tsx` → `apps/web/src/**/*.test.tsx`). 손으로 고르지 않는다 — 하나라도 빠지면 그 규칙은 조용히 안 걸린다. 팩 규칙과 기존 규칙이 같은 파일명이면 덮지 말고 보고한다. 기존 레포(코드가 이미 있는 레포)면 `testing-fe.md` · `e2e.md`의 「이 레포 현황」 절을 진단으로 채운다 — 렌더 헬퍼 · MSW · e2e 폴더가 실제로 있는지 파일로 확인하고, 「새 코드는」 칸만 묻는다. kit으로 시작한 레포면 그 절을 지운다.
 
-**프론트 장부**: 프론트 팩(`fe/…`)이 판정된 뒤 레포에 장부 한 장을 쓴다(앱마다가 아니다. 같은 층 앱이 둘인 레포는 이번 범위 밖이라 만나면 묻는다). 원칙 · 갈래 · 나누는 법은 `${CLAUDE_PLUGIN_ROOT}/templates/stacks/README.md` 「장부」 절이 정본이다(ADR-032 D2).
+**프론트 장부**: 프론트 팩(`fe/…`)이 판정된 뒤 레포에 장부 한 장을 쓴다(앱마다가 아니다. 같은 층 앱이 둘인 레포는 이번 범위 밖이라 만나면 묻는다). 원칙 · 갈래 · 나누는 법은 `${CLAUDE_PLUGIN_ROOT}/templates/stacks/README.md` 「장부」 절이 정본이다(하네스 레포 ADR-032 D2).
 
 1. 갈래를 한 번 묻는다: 처음 · 기존. 추천은 사실로 고른다 — `project-new`에서 왔거나 소스가 kit 뼈대뿐이면 처음, 아니면 기존. 답이 없으면 장부를 쓰지 않고 끝 보고에 「장부 없음」을 적는다(다시 묻지 않는다)
 2. 처음 · 문서 있음: 요구사항 · 구조 문서 위치를 받아 읽고 결정 칸을 쓴다. 구조 문서의 결정은 다시 쓰지 않는다. 판단이 필요하거나 구조 문서와 어긋나면 쓰기 전에 묻는다

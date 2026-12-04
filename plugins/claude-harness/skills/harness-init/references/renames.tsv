@@ -8,15 +8,15 @@ explain-diff-html	`explain`(노션이면 노션으로)	0.27.0 (2026-10-20)
 explain-diff-notion	`explain`(노션이면 노션으로)	0.27.0 (2026-10-20)
 harness-new	`project-new`	2026-10-11
 brain-intake	행 삭제(raw 투입구 폐지)	2026-10-11
-brain-walk	행 삭제(레포에 팀 위키 폴더를 두지 않는다, ADR-013). 「왜」는 ADR, 제품 결정은 PRD 결정 절	2026-11-23
-brain-sync	행 삭제(레포에 팀 위키 폴더를 두지 않는다, ADR-013). 「왜」는 ADR, 제품 결정은 PRD 결정 절	2026-11-23
+brain-walk	행 삭제(레포에 팀 위키 폴더를 두지 않는다, 하네스 레포 ADR-013). 「왜」는 ADR, 제품 결정은 PRD 결정 절	2026-11-23
+brain-sync	행 삭제(레포에 팀 위키 폴더를 두지 않는다, 하네스 레포 ADR-013). 「왜」는 ADR, 제품 결정은 PRD 결정 절	2026-11-23
 brain-recall	행 삭제	2026-10-11
 find-skills	행 삭제(하네스판만)	2026-10-11
 harness	`sdd-plan`(스킬 이름으로 쓴 자리만 — `harness.json`·`harness-*`는 그대로)	2026-11-24
-harness-run	`sdd` 「② IMPLEMENT」(sdd-run은 2026-11-29에 걷어냄, ADR-028)	2026-11-24
+harness-run	`sdd` 「② IMPLEMENT」(sdd-run은 2026-11-29에 걷어냄, 하네스 레포 ADR-028)	2026-11-24
 ai-readiness-cartography	`harness-score`	2026-11-24
 plannotator-visual-explainer	행 삭제(PR 설명은 `explain`)	2026-11-24
 explain-diff	`explain`	2026-11-25
-revise-claude-md	`sdd` ④ REFLECT 「하네스 되돌림」의 「흘린 것」(외부 명령 없이 reflect.md 순서로 적는다)	2026-11-28 (ADR-021 I2)
-claude-md-improver	`harness-doctor` §5 크기 · §9 문서 품질	2026-11-28 (ADR-021 I2)
-sdd-run	`sdd` 「② IMPLEMENT」(러너를 걷어냄 — 판정은 `${CLAUDE_PLUGIN_ROOT}/skills/sdd/scripts/` 폴더의 `tests_unchanged.py` · `tests_pass.py`, 관문은 같은 폴더의 `gate.py`)	2026-11-29 (ADR-028)
+revise-claude-md	`sdd` ④ REFLECT 「하네스 되돌림」의 「흘린 것」(외부 명령 없이 reflect.md 순서로 적는다)	2026-11-28 (하네스 레포 ADR-021 I2)
+claude-md-improver	`harness-doctor` §5 크기 · §9 문서 품질	2026-11-28 (하네스 레포 ADR-021 I2)
+sdd-run	`sdd` 「② IMPLEMENT」(러너를 걷어냄 — 판정은 `${CLAUDE_PLUGIN_ROOT}/skills/sdd/scripts/` 폴더의 `tests_unchanged.py` · `tests_pass.py`, 관문은 같은 폴더의 `gate.py`)	2026-11-29 (하네스 레포 ADR-028)

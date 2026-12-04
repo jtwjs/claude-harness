@@ -239,7 +239,7 @@ def gather(days: int) -> dict:
 
 
 # ── append ──────────────────────────────────────────────────────────────
-KINDS = ("재지시", "재교정", "불발", "반복 절차")   # 미위임은 뺐다(근거였던 러너 기록이 없다, ADR-028 결정 9)
+KINDS = ("재지시", "재교정", "불발", "반복 절차")   # 미위임은 뺐다(근거였던 러너 기록이 없다, 하네스 레포 ADR-028 결정 9)
 DIRECTIONS = ("direct", "investigate", "plan")
 PATTERN_MAX_CHARS = 200
 CANDIDATE_STATE = "후보"

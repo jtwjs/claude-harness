@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""지휘 자리 설치 — 바뀔 것을 보여 주고(plan), 승인받은 것만 쓴다(apply). ADR-029.
+"""지휘 자리 설치 — 바뀔 것을 보여 주고(plan), 승인받은 것만 쓴다(apply). 하네스 레포 ADR-029.
 
 Usage:
     seat_setup.py plan  --seat <폴더> [--repo <폴더>]... [--second-brain <폴더> | --no-second-brain]
@@ -650,7 +650,7 @@ class Parser(argparse.ArgumentParser):
 
 
 def parse(argv: list):
-    ap = Parser(prog="seat_setup.py", description="지휘 자리를 깐다(ADR-029)", allow_abbrev=False)
+    ap = Parser(prog="seat_setup.py", description="지휘 자리를 깐다(하네스 레포 ADR-029)", allow_abbrev=False)
     sub = ap.add_subparsers(dest="command", required=True)
     for name in ("plan", "apply"):
         p = sub.add_parser(name, allow_abbrev=False)

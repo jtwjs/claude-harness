@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""explain 학습용 저장 경로 — 세션이 경로를 짓지 않고 이 스크립트가 낸다 (ADR-033 결정 1 · 2 · 5).
+"""explain 학습용 저장 경로 — 세션이 경로를 짓지 않고 이 스크립트가 낸다 (하네스 레포 ADR-033 결정 1 · 2 · 5).
 
 저장 폴더: CLAUDE_EXPLAIN_LEARN_CONFIG(테스트용) 또는 ~/.claude/explain-learn.json 의 "dir".
     없거나 깨졌거나 비면 ~/.local/share/claude-harness/explain-learn
