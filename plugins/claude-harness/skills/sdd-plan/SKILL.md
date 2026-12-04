@@ -72,7 +72,7 @@ UI 작업이고 `design-critique`가 승인한 시안이 있으면 step을 쪼�
 - `status` ∈ `pending | completed | error | blocked` **4개만**. 최초 전부 `pending`. `done`·`complete` 같은 다른 값은 쓰지 않는다 — 지휘 현황은 `completed`만 끝난 것으로 센다
 - `summary`·`error_message`·`blocked_reason`은 구현 단계에서 검증 세션이 판정 뒤 채운다. 여기선 비워둔다.
 - **`kind`(선택)** — `"measure"`면 **코드 변경이 없는 측정·실측·대조 전용 step**이다. 변경 0이 정상이고, 대신 `summary`에 실행한 명령(백틱)과 결과를 적는다. `tdd`는 `false`.
-- **`model`(선택)** — 그 step 만 다른 모델로 돌린다(예: `"opus"`). **안 적는 것이 기본**이고, 없으면 세션 기본 모델로 돈다. effort 칸은 없다 — effort는 세션 역할이 정한다(ADR-019 C2 · C6).
+- **`model`(선택)** — 그 step 만 다른 모델로 돌린다(예: `"opus"`). **안 적는 것이 기본**이고, 없으면 세션 기본 모델로 돈다. effort 칸은 없다 — effort는 세션 역할이 정한다(하네스 레포 ADR-019 C2 · C6).
   - 어렵겠다는 느낌으로 적지 않는다. step 이 자기완결적이면 정해진 것을 만드는 일이라 기본 모델로 충분하다. 올리는 근거는 느낌이 아니라 같은 step 이 판정에서 거듭 실패한 기록이다
   - 올리기 전에 **step 파일이 자기완결적인지 먼저 의심한다.** 모델을 올려야 풀리는 step 은 대개 **분해가 덜 된 step** 이다
 

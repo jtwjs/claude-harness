@@ -20,9 +20,23 @@ paths: ["src/**/*.test.ts", "src/**/*.test.tsx", "src/**/*.stories.tsx", "e2e/**
 
 ## 통합 (Vitest + Testing Library + MSW)
 
-- 렌더는 `shared/test/render.tsx` 하나로. 앱이 쓰는 프로바이더(예: QueryClient · MemoryRouter)를 여기서 감싼다. 테스트마다 프로바이더를 새로 조립하지 않는다
-- HTTP는 MSW로 고정한다. 핸들러는 엔티티마다 `entities/<도메인>/api/<도메인>.msw.ts` 하나 — 테스트 · 스토리가 같은 것을 쓴다. 핸들러 자체는 테스트하지 않는다
+- 렌더는 `shared/test/render.tsx`의 헬퍼 하나로. 테스트마다 프로바이더를 새로 조립하지 않는다
+  - 헬퍼는 부를 때마다 새 QueryClient를 만들고 재시도를 끈다. 만드는 함수 `createQueryClient`는 `shared/api`에 두고 `app/providers/`와 헬퍼가 같이 쓴다. 테스트끼리 클라이언트를 같이 쓰면 앞 테스트의 캐시가 남고, 재시도가 켜져 있으면 실패 화면 테스트가 재시도만큼 늦어진다(TanStack Query 공식 「Testing」)
+  - `shared`는 `app`을 import 할 수 없다. 그래서 헬퍼는 `app/providers/`를 다시 쓰지 않고 테스트에 필요한 프로바이더(QueryClient · 라우터)를 직접 감싼다
+  - 범위 스토어처럼 슬라이스가 가진 Provider와 그 초기값은 테스트가 헬퍼 옵션으로 넘긴다. `shared`는 `entities`를 import 할 수 없어서다
+- zustand 전역 스토어는 테스트마다 처음 상태로 되돌린다. 방법은 zustand 공식 「Testing」 안내의 `__mocks__/zustand.ts` 꼴이다(Vitest는 설정 파일에서 `vi.mock('zustand')`, `__mocks__`는 Vitest `root` 아래). 범위 스토어는 렌더마다 새로 만들어져 따로 되돌리지 않는다
 - 쿼리는 `getByRole` → `getByLabelText` 순. 입력은 `userEvent`. 클래스명 · 구현 세부를 단언하지 않는다
+
+## MSW
+
+- HTTP는 MSW로 고정한다. 핸들러는 흉내 내는 요청 함수 옆 한 곳에 둔다: 읽기는 `entities/<도메인>/api/<도메인>.msw.ts`, 쓰기는 `features/<행동>/api/<행동>.msw.ts`. 컴포넌트 폴더에는 `.msw.ts`를 두지 않는다
+- 상황마다 함수 하나로 내보낸다(예: `articleHandlers.list(rows)` · `articleHandlers.listProblem()`). 테스트 · 스토리가 같은 함수를 쓴다. 핸들러 자체는 테스트하지 않는다
+- `http` · `HttpResponse`는 `msw/http`에서 가져온다(MSW 3에서 `msw` 뿌리에서 옮겨졌다)
+- 장치는 `shared/msw/`에 둔다. `server.ts`는 `setupServer()`(`msw/node`), `browser.ts`는 `setupWorker()`(`msw/browser`)이고 둘 다 핸들러 없이 만든다. 전역 기본 핸들러는 두지 않는다
+- 테스트는 `server.use(…)`로 그 테스트의 상황만 넣는다. 설정 파일은 `beforeAll`에서 `server.listen({ onUnhandledFrame: "error" })`, `afterEach`에서 `server.resetHandlers()`, `afterAll`에서 `server.close()`를 부른다. 핸들러 없는 요청은 실패라 진짜 네트워크로 새지 않는다
+- `shared/test/`에는 렌더 헬퍼처럼 테스트에만 쓰는 것만 둔다
+- 스토리는 같은 핸들러 함수를 `parameters.msw`에 넣는다(`msw-storybook-addon`, `.storybook/preview.ts`의 `mswLoader()`). 워커 스크립트 `mockServiceWorker.js`는 `npx msw init public --save`로 `public/`에 둔다. `--save`가 자리를 `package.json`에 적어 `msw`를 설치할 때마다 스크립트 판이 맞춰진다
+- 개발 서버의 가짜 API는 `app`이 켠다(`fsd.md` §1)
 
 ## 엣지 5축을 사용자 장면으로
 
@@ -64,8 +78,6 @@ paths: ["src/**/*.test.ts", "src/**/*.test.tsx", "src/**/*.stories.tsx", "e2e/**
 
 ## 린트가 막는 것 · 못 막는 것
 
-막는다(기준: stack-kits main c761456 `react-vite/eslint.config.js`): `src/**/*.test.*`의 Given/When/Then 접두(`no-restricted-syntax`).
-
-kit에 아직 없음: E2E 스펙(`e2e/**`)의 Given/When/Then 접두 · 테스트 · 스토리가 대상과 같은 폴더에 있는지.
+막는다(기준: stack-kits v0.4.0 `react-vite/eslint.config.js`): `src/**/*.test.*`와 E2E(`e2e/**/*.ts`)의 Given/When/Then 접두(`no-restricted-syntax`) · 테스트 · 스토리가 대상과 같은 폴더에 있는지(`local/colocated-test`).
 
 못 막는다(리뷰로 본다): 어느 자리를 어느 도구로 테스트할지 · 재사용 컴포넌트인지 — 판단이 든다.

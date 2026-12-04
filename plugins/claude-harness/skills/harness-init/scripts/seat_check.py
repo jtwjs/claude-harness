@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""지휘 자리 연결 검사(links) · 레포의 허브 확인(hub). 파일을 쓰지 않는다. ADR-029.
+"""지휘 자리 연결 검사(links) · 레포의 허브 확인(hub). 파일을 쓰지 않는다. 하네스 레포 ADR-029.
 
 Usage:
     seat_check.py links [<폴더>]   # 폴더 기본값은 지금 폴더. 보드를 한 번 실행한다(훅은 실패를 가린다)
@@ -237,7 +237,7 @@ def hub(repo: Path) -> int:
 def main(argv: list) -> int:
     for stream in (sys.stdout, sys.stderr):
         stream.reconfigure(encoding="utf-8", errors="backslashreplace")
-    ap = setup.Parser(prog="seat_check.py", description="지휘 자리 연결과 허브를 확인한다(ADR-029)")
+    ap = setup.Parser(prog="seat_check.py", description="지휘 자리 연결과 허브를 확인한다(하네스 레포 ADR-029)")
     sub = ap.add_subparsers(dest="command", required=True)
     sub.add_parser("links").add_argument("folder", nargs="?", default=".", help="지휘 폴더. 기본은 지금 폴더")
     sub.add_parser("hub").add_argument("folder", help="레포 폴더")

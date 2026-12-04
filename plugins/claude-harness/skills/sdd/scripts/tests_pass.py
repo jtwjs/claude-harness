@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""테스트 통과 판정 — `.claude/harness.json` 의 verify test 명령을 돌려 종료 코드로 판정한다(ADR-028).
+"""테스트 통과 판정 — `.claude/harness.json` 의 verify test 명령을 돌려 종료 코드로 판정한다(하네스 레포 ADR-028).
 
 검증 세션이 테스트 무변경 판정(tests_unchanged.py) 다음에 부른다.
 
   python3 tests_pass.py
 
-명령 고르기(ADR-025):
+명령 고르기(하네스 레포 ADR-025):
   - `$step.test` 가 있으면 그것을 쓰고 {since} 에 브랜치 시작점(`git merge-base HEAD origin/<git.baseBranch>`,
     origin 이 없으면 로컬 브랜치)을 넣는다. 테스트 커밋이 여럿이어도 전부 범위에 든다
   - `$step.test` 가 없거나 브랜치 시작점을 못 찾거나 시작점이 HEAD 면(기준 브랜치 위) 전체 `test` 를 쓴다

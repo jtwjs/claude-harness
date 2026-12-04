@@ -1,0 +1,29 @@
+{
+  "project": "claude-harness",
+  "phase": "kit-rules",
+  "docs": "docs/kit-rules-2026-12-04",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "adr-prefix",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 bec4ba2642eca44798856103abca655005746a4d, 구현 b0694a6 · 69d824c · aba9696(스킬 22파일 64줄만). tests_unchanged.py · tests_pass.py(테스트 커밋 판으로 돌림) 종료 0, 통과 259 · 실패 0. AC-7 대조: 새 줄에서 「하네스 레포 」를 빼면 옛 줄과 같다 64/64 · description 줄 0. 검사 시간 0.18초(셸 포함 한 번)"
+    },
+    {
+      "step": 2,
+      "name": "apply-rules-diff",
+      "status": "completed",
+      "tdd": false,
+      "summary": "시작 27b6679fc1756c839ca4499583192d1c212c03db, 구현 c936b3e · 5c1ce17. tests_unchanged.py · tests_pass.py(테스트 커밋 판) 종료 0, 통과 259 · 실패 0. 규칙 8파일이 승인 초안과 바이트까지 같다(AC-11). AC-4(이름 23개 중 react-hooks 5개는 kit의 reactHooks.configs.flat.recommended 몫) · AC-5(세 줄) · AC-6(-screen 0) · AC-8 · AC-9 · AC-10 · AC-12(7개, 다크 · 반응형 0) · AC-13 실물 대조"
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-04",
+      "head": "5c1ce17f3945ea33d1a21e44cac1afb3185ee2c4",
+      "issues": []
+    }
+  ]
+}
