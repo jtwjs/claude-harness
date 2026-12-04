@@ -1,8 +1,8 @@
 # ADR — kit-rules
 
-> 번호는 지휘(`conductor`)가 발급한다. 원문은 같은 폴더의 [DESIGN-DOC.md](DESIGN-DOC.md)(설계서 최종본, 사용자 승인 2026-12-04, 381983b)와 [RULES-DIFF.md](RULES-DIFF.md)(규칙 diff, 사용자 승인 2026-12-04)다. 이슈 없음. 줄 번호는 main 35cfa71 기준이다. 라이브러리 이름 · API의 출처(레포 · 커밋 · 날짜)는 설계서 맥락 「공식 문서에서 확인한 것」에 있다.
+> 번호는 지휘(`conductor`)가 발급했다: ADR-035(2026-12-04, D1~D7 한 장). 원문은 같은 폴더의 [DESIGN-DOC.md](DESIGN-DOC.md)(설계서 최종본, 사용자 승인 2026-12-04, 381983b)와 [RULES-DIFF.md](RULES-DIFF.md)(규칙 diff, 사용자 승인 2026-12-04)다. 이슈 없음. 줄 번호는 main 35cfa71 기준이다. 라이브러리 이름 · API의 출처(레포 · 커밋 · 날짜)는 설계서 맥락 「공식 문서에서 확인한 것」에 있다.
 
-## 프론트 규칙을 사용자 스택(TanStack Router · TanStack Query · zustand · tailwind · msw)과 kit v0.4.0 실물에 맞추고, 플러그인 글의 하네스 ADR 번호를 검사로 지킨다
+## ADR-035 프론트 규칙을 사용자 스택(TanStack Router · TanStack Query · zustand · tailwind · msw)과 kit v0.4.0 실물에 맞추고, 플러그인 글의 하네스 ADR 번호를 검사로 지킨다
 
 - 상태: 결정 (2026-12-04). D1~D7 주체는 아래 표. 열린 결정 0
 - 맥락: 하네스 프론트 규칙은 kit v0.4.0이 막는 린트를 「kit에 아직 없음」이라고 적고, 화면 파일 꼴이 kit 린트와 어긋나고, 사용자 스택의 라우터 · 서버 상태 · 스타일 · MSW 자리가 비어 있었다. 플러그인 글은 깐 레포에 없는 하네스 ADR을 번호만으로 78곳에서 가리켰다(설계서 2. 문제)
@@ -15,8 +15,8 @@
 | D1 | React 라우팅과 `app/` 안 구조 | TanStack Router 파일 기반 · 코드 기반 라우트 트리(`app/routes/router.tsx`) | TanStack Router 파일 기반, `src/routes/`는 FSD 밖, 얇은 라우트 파일, 경로 상수 파일 없음 | 사용자(2026-12-04) |
 | D2 | 서버 상태를 다루는 방법 | TanStack Query · 화면 `useEffect` 예외 · Next는 prefetch + hydration 기본 | react-vite는 TanStack Query만, nextjs는 서버 컴포넌트 fetch + Server Action이 기본이고 TanStack Query는 클라이언트에서 바뀌는 곳만 | 사용자(AI 추천 수용, 2026-12-04) |
 | D3 | Next와 FSD가 부딪칠 때 | Next가 정한 것은 Next, 빈자리는 FSD · 루트 `app`이 있으면 이름 그대로 | Next 원칙, 레이어 이름 `_app` · `_pages`, 라우트 파일은 다시 내보내기만 | 사용자(AI 추천 수용, 2026-12-04) |
-| D4 | 에러 · 로딩 경계 | `@suspensive/react` 전부 · 전부 직접 · 라이브러리 + 묶음 경계만 직접 | `@suspensive/react`의 `ErrorBoundary` · `ErrorBoundaryGroup` · `Suspense` + `shared/ui/async-boundary`의 `AsyncBoundary`만 직접 | 사용자(2026-12-04, 검증 세션 적용안에 이의 없음) |
-| D5 | MSW 장치와 핸들러 자리 | `shared/msw` + 요청 함수 옆 핸들러 · 컴포넌트 폴더 `.msw.ts` · `msw/vite` 플러그인 | `shared/msw/server.ts` · `browser.ts`(핸들러 없음), 핸들러는 흉내 내는 요청 함수 옆, 개발 서버 워커는 `app`이 켬 | 사용자(지휘 제안 수용 · AI 추천 수용, 2026-12-04) |
+| D4 | 에러 · 로딩 경계 | `@suspensive/react` 전부 · 전부 직접 · 라이브러리 + 묶음 경계만 직접 | `@suspensive/react`의 `ErrorBoundary` · `ErrorBoundaryGroup` · `Suspense` + `shared/ui/async-boundary`의 `AsyncBoundary`만 직접 | 사용자(2026-12-04) |
+| D5 | MSW 장치와 핸들러 자리 | `shared/msw` + 요청 함수 옆 핸들러 · 컴포넌트 폴더 `.msw.ts` · `msw/vite` 플러그인 | `shared/msw/server.ts` · `browser.ts`(핸들러 없음), 핸들러는 흉내 내는 요청 함수 옆, 개발 서버 워커는 `app`이 켬 | 사용자(AI 추천 수용, 2026-12-04) |
 | D6 | 스타일 규칙 | tailwind 쓰는 법 7개 · 도구 중립 · 그대로 | tailwind 쓰는 법 7개(원칙만, 토큰 이름 · 값 없음) | 사용자(AI 추천 수용, 2026-12-04) |
 | D7 | ADR 번호 검사 범위 · 단위 · 예외 | 스킬 + 템플릿 · 플러그인 전체 · 스킬만 / 번호마다 · 줄마다 / 백틱 예시 예외 · 자리 표시 · 허용 목록 파일 | 스킬 + 템플릿, 번호마다, 백틱 안 예시와 「트랙, ADR-026」만 예외 | 사용자(AI 추천 수용, 2026-12-04) |
 

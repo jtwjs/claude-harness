@@ -7,9 +7,9 @@
     {
       "step": 1,
       "name": "adr-prefix",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 bec4ba2642eca44798856103abca655005746a4d. 커밋 때 AC-1만 실패(78건), AC-2 · AC-3 통과. 변이 넷(접두어 · 허용 값 · 백틱 처리 · 번호 꼴)을 모두 잡음"
+      "summary": "테스트 bec4ba2642eca44798856103abca655005746a4d, 구현 b0694a6 · 69d824c · aba9696(스킬 22파일 64줄만). tests_unchanged.py · tests_pass.py(테스트 커밋 판으로 돌림) 종료 0, 통과 259 · 실패 0. AC-7 대조: 새 줄에서 「하네스 레포 」를 빼면 옛 줄과 같다 64/64 · description 줄 0. 검사 시간 0.18초(셸 포함 한 번)"
     },
     {
       "step": 2,
