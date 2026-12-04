@@ -48,3 +48,21 @@
 ### 바뀌는 앞 결정
 
 - 하네스 레포 ADR-032(프론트 장부 · 컴포넌트 폴더) D5 · D5-b(딸린 파일 일곱 종류): `<이름>.msw.ts`가 빠져 여섯 종류가 된다(이 ADR D5). 나머지는 그대로다
+
+### 덧붙임 — stack-kits v0.5.0 맞춤에서 정한 좁은 예외 (2026-12-04)
+
+stack-kits v0.5.0이 이 ADR의 규칙을 kit 린트에 넣자 규칙끼리 부딪친 곳이 둘 나왔다. 새 ADR 번호는 내지 않는다. 결정 주체: kit 트랙 판단, 지휘 수용 · 사용자 승인(2026-12-04).
+
+예외 1 — 표시 부품의 TanStack Query 막기와 `AsyncBoundary`(D4)
+
+- 결정: 표시 부품(`shared/ui` · `entities/*/ui`)의 `@tanstack/react-query` import 막기에서 `QueryErrorResetBoundary` 하나만 허용한다(kit `react-vite/eslint.config.js`의 `allowImportNames`).
+- 대안: `AsyncBoundary`를 `shared/ui` 밖(`app` · `shared/lib`)으로 옮기기, 또는 `async-boundary` 파일만 막기에서 빼기.
+- 고른 이유: `QueryErrorResetBoundary`는 데이터를 가져오지 않고 실패한 쿼리를 되돌리기만 해서, 막기의 목적(표시 부품이 데이터를 쥐지 않기)을 어기지 않는다. 경계 부품의 자리(D4)도 그대로 둔다.
+- 감수한 대가: 어느 표시 부품이든 `QueryErrorResetBoundary`를 import 할 수 있다. 이름 하나라 리뷰로 본다.
+
+예외 2 — env.ts 밖 `import.meta.env` 막기와 MSW 시작(D5)
+
+- 결정: `shared/config/env.ts` 밖의 `import.meta.env` 읽기를 막되, `app/main.tsx`의 `import.meta.env.DEV`만 허용한다(kit `react-vite/eslint.config.js`의 `noImportMetaEnvExceptDev`).
+- 대안: 개발 플래그를 `env.ts`에서 내보내 `main.tsx`가 그것을 읽기, 또는 `main.tsx` 전체를 막기에서 빼기.
+- 고른 이유: `import.meta.env.DEV`는 빌드 때 상수로 바뀌어 운영 번들에서 MSW 동적 import가 빠진다(kit `main.tsx` 예외 주석). fsd.md §1이 MSW 시작 자리를 `main.tsx`로 정했다. 파일 전체를 빼면 다른 값도 읽힌다.
+- 감수한 대가: 값 검사 자리가 `env.ts` 한 곳이라는 규칙에 예외가 하나 생긴다. `main.tsx`는 다른 `import.meta.env` 값을 여전히 못 읽는다.

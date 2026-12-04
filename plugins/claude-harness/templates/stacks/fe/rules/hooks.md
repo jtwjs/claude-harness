@@ -62,6 +62,6 @@ react.dev 커스텀 훅 · 훅 규칙 · effect 이벤트 문서를 바탕으로
 
 ## 린트가 막는 것 · 못 막는 것
 
-막는다(기준: stack-kits v0.4.0 `react-vite/eslint.config.js`): 훅 규칙 기본(`react-hooks/rules-of-hooks`) · 훅 순서(`local/hooks-order`) · 생명주기 훅 이름(`useMount` · `useUnmount` · `useUpdateEffect` · `useEffectOnce`) 선언 · `ui` · `api` · `lib` · `config` 파일의 `use[A-Z]` 선언(`no-restricted-syntax`).
+막는다(기준: stack-kits v0.5.0 `react-vite/eslint.config.js`): 훅 규칙 기본(`react-hooks/rules-of-hooks`) · 훅 순서(`local/hooks-order`) · 생명주기 훅 이름(`useMount` · `useUnmount` · `useUpdateEffect` · `useEffectOnce`) 선언 · `ui` · `api` · `lib` · `config` 파일의 `use[A-Z]` 선언(`no-restricted-syntax`).
 
 못 막는다(리뷰로 본다): 하나의 관심사 · 이름이 하는 일을 말하는지 — 뜻 판단이 든다. 생명주기 훅 목록 밖 이름이나 `use`로 시작하지 않는 훅 — 이름으로만 잡는다. `useEffect`로 서버 데이터를 불러오는 것 · 상태 공유 사다리 — kit에 린트가 없다.

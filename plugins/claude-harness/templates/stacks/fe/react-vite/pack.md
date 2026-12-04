@@ -10,7 +10,7 @@ TS 프로젝트이므로 기존 조건부 규칙 `rules/{typescript,functional-p
 
 ## 검증 명령 후보 — 하나씩 실행해 통과한 것만 `verify`에
 
-스크립트 이름은 kit `apps/web/package.json`과 kit README 검증 표가 정본이다(stack-kits v0.4.0 실측: `format:check` · `lint`=`eslint .` · `typecheck`=`tsc --noEmit` · `test`=`vitest run --project unit` · `build`=`vite build`, 다섯을 묶은 `verify`. 스토리 play는 `test:stories`(`--changed`) · `test:stories:all`로 따로 돈다).
+스크립트 이름은 kit `apps/web/package.json`과 kit README 검증 표가 정본이다(stack-kits v0.5.0 실측: `format:check` · `lint`=`eslint .` · `typecheck`=`tsr generate && tsc --noEmit` · `test`=`vitest run --project unit` · `build`=`vite build`, 다섯을 묶은 `verify`. 스토리 play는 `test:stories`(`--changed`) · `test:stories:all`로 따로 돈다).
 
 | 키 | 후보 (위에서부터 시도) | 비고 |
 |---|---|---|

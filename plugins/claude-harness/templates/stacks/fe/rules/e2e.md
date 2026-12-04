@@ -58,6 +58,6 @@ API를 가짜로 바꾸고 화면 흐름 · 브라우저 고유 동작만 본다
 
 ## 린트가 막는 것 · 못 막는 것
 
-막는다(기준: stack-kits v0.4.0 `react-vite/eslint.config.js`): 스펙(`e2e/specs/**`)이 `@playwright/test`를 바로 import 하는 것(`no-restricted-imports`) · `page.route` 첫 인자로 URL glob 문자열을 넘기는 것 · Given/When/Then 접두(`no-restricted-syntax`, `e2e/**/*.ts`) · 폴더 · 파일 이름 kebab-case(`check-file/filename-naming-convention` · `check-file/folder-naming-convention`).
+막는다(기준: stack-kits v0.5.0 `react-vite/eslint.config.js`): 스펙(`e2e/specs/**`)이 `@playwright/test`를 바로 import 하는 것(`no-restricted-imports`) · `page.route` 첫 인자로 URL glob 문자열을 넘기는 것 · Given/When/Then 접두(`no-restricted-syntax`, `e2e/**/*.ts`) · 폴더 · 파일 이름 kebab-case(`check-file/filename-naming-convention` · `check-file/folder-naming-convention`).
 
 못 막는다(리뷰 · 실행으로 본다): `data-testid`가 정말 필요한지(판단) · 스텁 기본 응답 501(실행 동작이라 테스트로 본다).
