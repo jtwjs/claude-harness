@@ -15,7 +15,7 @@ worktree 하나 = 트랙 작업 하나(`.claude/references/tracks.md`). worktree
 
 Usage:
     tracks_status.py [--stale MIN] [--no-gh] [--base BRANCH]
-    tracks_status.py --compact     # 상태줄용 한 줄: 트랙 ⛔admin 💤renderer 진행1 겹침2 — 손댈 것만(ADR-006). 끝난 worktree 는 안 센다.
+    tracks_status.py --compact     # 상태줄용 한 줄: 트랙 ⛔admin 💤renderer 진행1 겹침2 — 손댈 것만(하네스 레포 ADR-006). 끝난 worktree 는 안 센다.
                                    # 셋 다 0 이거나 트랙 표가 없으면 빈 출력. gh 안 부름
     지휘 자리(conductor.json seat)에서 부르면 대상 레포마다: compact 는 `사내 레포 A ⛔fe 진행1 · dash (경로 없음)`, 표는 레포마다 `## 이름` 절
     --base 기본값은 origin/HEAD 가 가리키는 브랜치, 없으면 origin/main
@@ -29,7 +29,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "hooks" / "lib"))
 try:
-    import conductor  # noqa: E402  지휘 설정(ADR-001). 없으면 레포 하나만 본다
+    import conductor  # noqa: E402  지휘 설정(하네스 레포 ADR-001). 없으면 레포 하나만 본다
 except ImportError:
     conductor = None
 
@@ -172,7 +172,7 @@ def collect(root: Path, argv: list, stale: int, use_gh: bool) -> tuple:
         rank = 0 if stuck else 1 if is_stale else 2 if prog != "—" else 3
         main_tree = n == 0   # git worktree list 첫 줄 = 본 트리. worktree remove 로 못 지운다
         mark = "기준" if br == base_br or (main_tree and not stuck and prog == "—") else "⛔" if stuck else "💤" if is_stale else "…" if prog != "—" else "✓"
-        if mark not in ("기준", "✓"):   # 겹침은 진행 중 worktree 끼리만(ADR-006). 지휘가 앉은 기준 worktree·끝난 worktree 는 뺀다
+        if mark not in ("기준", "✓"):   # 겹침은 진행 중 worktree 끼리만(하네스 레포 ADR-006). 지휘가 앉은 기준 worktree·끝난 worktree 는 뺀다
             touched[wt.name] = changed(wt, base)
         rows.append((rank, mark, track or "-", wt.name, br, prog,
                      ago(now - last) if last else "-", str(dirty),
