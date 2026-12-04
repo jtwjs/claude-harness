@@ -1,8 +1,10 @@
-# kit-rules 규칙 diff 초안
+# kit-rules 규칙 diff
 
 > 기준: main 35cfa71의 `plugins/claude-harness/templates/stacks/fe/` 8파일. 설계서(`DESIGN-DOC.md`)의 결정을 글로 옮긴 것이다. 구현 세션은 아래 diff를 그대로 적용한다(`git apply`로 붙는 꼴). 글을 고치면 설계서도 같이 고친다.
 >
 > 「(제안)」 표시 줄은 공식 문서에 자리가 없어 원칙으로 정한 줄이다. 라이브러리 이름 · 설정 키는 설계서 맥락의 「공식 문서에서 확인한 것」 목록 안의 것만 쓴다.
+>
+> 승인: 사용자가 381983b의 이 diff를 승인했다(2026-12-04). 승인 뒤 더한 줄은 `ledger/frontend.md`의 세 행뿐이다: 「바꾼 뒤 무효화」 · 「폼 검증」 · 「공개 환경 변수에 넣을 값」(사용자 답, AI 추천 수용).
 
 ````diff
 --- a/plugins/claude-harness/templates/stacks/fe/rules/fsd.md
@@ -308,7 +310,7 @@
  |---|---|---|
 --- a/plugins/claude-harness/templates/stacks/fe/ledger/frontend.md
 +++ b/plugins/claude-harness/templates/stacks/fe/ledger/frontend.md
-@@ -28,12 +28,13 @@
+@@ -28,16 +28,17 @@
  |---|---|---|---|
  | 폴더 구조 | 규칙 따름: `fsd.md` | | |
  | 레이아웃 | | | |
@@ -319,8 +321,23 @@
  | 항목 | 결정 | 이유 | 짝 테스트 |
  |---|---|---|---|
 -| 서버 상태 도구와 키 규칙 | | | |
+-| 바꾼 뒤 무효화 | | | |
 +| 서버 상태 도구와 키 규칙 | 규칙 따름: react-vite는 TanStack Query, 키 · `queryOptions` 팩토리는 `entities/<도메인>/api/`(`hooks.md`) · nextjs는 읽기 서버 컴포넌트 fetch · 쓰기 Server Action, TanStack Query는 클라이언트에서 바뀌는 곳만(`nextjs.md` 「데이터」) | | |
- | 바꾼 뒤 무효화 | | | |
++| 바꾼 뒤 무효화 | 규칙 따름: react-vite는 성공하면 영향받는 키를 접두사로 무효화, 응답이 바뀐 대상을 주면 상세는 `setQueryData` · 목록은 무효화, 낙관적 업데이트는 즉시 반응이 필요한 곳만(`hooks.md` 「서버 상태 쓰기와 무효화」) · nextjs는 Server Action + 재검증(`nextjs.md` 「데이터」) | | |
  | 로딩 · 빈 결과 · 오류 표시 | | | |
  | 두 번 처리되면 안 되는 제출 | | | |
+-| 폼 검증 | | | |
++| 폼 검증 | 규칙 따름: react-hook-form + `zodResolver`, 폼 스키마는 `features/<행동>/model/`, 서버 필드 에러는 `setError`로 그 칸에(`react-components.md` 「폼」) | | |
+ 
+ ## 로그인과 보안
+ 
+@@ -45,7 +46,7 @@
+ |---|---|---|---|
+ | 토큰 보관과 요청에 붙이기 | | | |
+ | 401 처리 | | | |
+-| 공개 환경 변수에 넣을 값 | | | |
++| 공개 환경 변수에 넣을 값 | 규칙 따름: react-vite는 `VITE_` 값이 브라우저로 나가니 비밀값을 넣지 않고, 읽기는 `shared/config/env.ts` 한 곳(`fsd.md` 3절) · nextjs는 서버 전용 값을 `server-only` 모듈 한 곳에서 읽는다(`nextjs.md` 「서버 / 클라이언트 경계」) | | |
+ | 사용자 입력 출력 | | | |
+ 
+ ## 성능 · 캐시 · 배포
 ````

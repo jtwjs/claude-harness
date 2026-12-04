@@ -1,0 +1,20 @@
+{
+  "project": "claude-harness",
+  "phase": "kit-rules",
+  "docs": "docs/kit-rules-2026-12-04",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "adr-prefix",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 2,
+      "name": "apply-rules-diff",
+      "status": "pending",
+      "tdd": false
+    }
+  ]
+}

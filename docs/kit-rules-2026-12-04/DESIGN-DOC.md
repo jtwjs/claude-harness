@@ -1,11 +1,11 @@
 # 하네스 규칙을 stack-kits v0.4.0에 맞추고 스킬 글의 ADR 번호를 정리하는 설계 문서 (kit-rules)
 
-> 트랙 `kit-rules` · 시작점 main 35cfa71 · 2026-12-04 · 쓴 쪽: 검증 세션(나눔 모드). 이슈 없음(사용자 승인 2026-12-04). 기준 kit: stack-kits 태그 v0.4.0(커밋 53293d2). 이 트랙은 stack-kits를 읽기만 한다. 하네스 규칙이 정본이고 kit이 따른다(사용자, 2026-12-04). 열린 질문 1~13 답을 모두 받았다(사용자, 2026-12-04). 지휘의 셋째 라운드(무효화 · 경계 · 환경 변수 · 폼)와 라우터 · 접근성 결정까지 반영한 최종본이다. 규칙 diff 초안은 같은 폴더 `RULES-DIFF.md`.
+> 트랙 `kit-rules` · 시작점 main 35cfa71 · 2026-12-04 · 쓴 쪽: 검증 세션(나눔 모드). 이슈 없음(사용자 승인 2026-12-04). 기준 kit: stack-kits 태그 v0.4.0(커밋 53293d2). 이 트랙은 stack-kits를 읽기만 한다. 하네스 규칙이 정본이고 kit이 따른다(사용자, 2026-12-04). 열린 질문 1~13 답을 모두 받았다(사용자, 2026-12-04). 지휘의 셋째 라운드(무효화 · 경계 · 환경 변수 · 폼)와 라우터 · 접근성 결정까지 반영한 최종본이다. 최종본(381983b)과 규칙 diff는 사용자가 승인했다(2026-12-04). 승인 뒤 받은 답 둘(한 PR · 장부 세 행 미리 채움)을 더했다. 규칙 diff는 같은 폴더 `RULES-DIFF.md`.
 
 ## 가설
 
 - 가설: 프론트 규칙의 린트 절을 kit v0.4.0 실물에 맞추고 플러그인 글의 ADR 번호를 검사 테스트로 지키면, kit으로 시작한 레포에서 규칙과 린트 · 예제가 다른 말을 하는 곳이 없어지고, 번호만 적힌 하네스 ADR이 PR 전에 잡힌다
-- 재는 법: 「kit에 아직 없음」 줄 수(지금 fe 규칙 5줄 + nextjs 1줄 → kit에 정말 없는 nextjs 1줄) · 검사 출력(지금 스킬 글 78건 → 0건) · 재발은 미측정: 머지 뒤 30일 동안 검사가 PR 전에 잡은 건수와 리뷰 · 회고에서 따로 나온 건수 / 2027-01-04
+- 재는 법: 「kit에 아직 없음」 줄 수(지금 fe 규칙 5줄 + nextjs 1줄 → kit에 정말 없는 3줄: nextjs FSD 린트 · 표시 부품의 zustand import와 접근성 권장 규칙 · `env.ts` 밖의 `import.meta.env`) · 검사 출력(지금 스킬 글 78건 → 0건) · 재발은 미측정: 머지 뒤 30일 동안 검사가 PR 전에 잡은 건수와 리뷰 · 회고에서 따로 나온 건수 / 2027-01-04
 - 틀린 신호: 검사가 통과했는데 리뷰 · 회고에서 번호만 적힌 하네스 ADR이 또 나온다(검사의 빈틈), 또는 kit 레포에서 규칙대로 쓴 코드가 kit 린트에 막힌다
 
 ## 간단히
@@ -34,6 +34,7 @@
   - 무효화(셋째 라운드): 쿼리 키는 `entities/<도메인>/api`의 계층형 팩토리(`all` → `lists` → `list(필터)` → `detail(id)`) · 뮤테이션 훅은 `features/<행동>/model` · 성공하면 영향받는 키를 접두사로 무효화(다른 도메인 포함) · 응답이 바뀐 대상을 주면 상세는 `setQueryData`, 목록은 무효화 · 낙관적 업데이트는 즉시 반응이 필요한 곳만(실패하면 되돌림). 주체: 사용자(AI 추천 수용, 2026-12-04)
   - 환경 변수(셋째 라운드): `shared/config/env.ts` 한 곳에서 시작할 때 zod로 한 번 검사해 타입 있는 env를 내보냄(값이 빠지면 첫 화면 전에 실패) · 다른 파일은 `import.meta.env`를 직접 읽지 않음(린트, kit 할 일) · `VITE_` 값은 브라우저로 나가니 비밀값 금지 · `.env.example` 커밋, `.env.local` 무시 · Next는 서버 전용 값을 `server-only` 모듈로. 주체: 사용자(AI 추천 수용, 2026-12-04)
   - 폼(셋째 라운드): react-hook-form + zod 리졸버. 폼 스키마는 `features/<행동>/model`, 폼 값 타입과 API 요청 타입은 따로 두고 바꾸는 함수로 이음, 제출은 뮤테이션 훅, 서버 필드 에러(problem+json)는 `setError`로 그 칸에. 주체: 사용자(AI 추천 수용, 2026-12-04)
+  - 장부 새 칸(승인 뒤 답, 2026-12-04): 「바꾼 뒤 무효화」 · 「폼 검증」 · 「공개 환경 변수에 넣을 값」을 「규칙 따름」으로 미리 채운다. 주체: 사용자(AI 추천 수용). PR은 한 번에 하나로 올린다. 주체: 사용자(추천은 나눔이었다)
   - 두 결정을 `fsd.md`(React 쪽 `app` 줄)에 넣고, kit 쪽은 「stack-kits에서 바꿀 것」에 올린다
   - 서버 상태(열린 질문 2): 「서버 상태는 TanStack Query, `useEffect`로 불러오기 금지」를 하네스와 kit 둘 다에. 이 트랙은 하네스 fe 규칙(`hooks.md` 경계 줄 근처)에 한 줄을 넣는다. kit에 TanStack Query · zustand · tailwind를 넣고 ArticlesPage를 `model/` 훅의 `useQuery`로 바꾸는 것은 「stack-kits에서 바꿀 것」(다음 kit 트랙). 데이터와 무관한 effect(포커스 · 스크롤 등)는 화면에 둬도 된다는 지금 규칙 범위는 그대로. 주체: 사용자(AI 추천 수용)
   - 경계 린트(열린 질문 3): kit을 기본 막음(disallow)으로 바꾼다. 하네스 `fsd.md` §5 문장은 그대로 둔다. 「stack-kits에서 바꿀 것」 1건. 주체: 사용자(AI 추천 수용)
@@ -115,7 +116,7 @@
   - 일부러 도구 중립으로 두는 곳(그대로)
     - `react-vite/rules/bundle.md`: 무거운 라이브러리 분리 원칙이라 도구와 상관없다
     - `rules/browser-check.md`: 브라우저 도구가 있을 때만 쓰는 절차다
-    - 장부의 나머지 항목: 레포마다 정하는 결정이다. 서버 상태 칸만 규칙이 생겨 「규칙 따름」으로 채운다(열린 질문 13)
+    - 장부의 나머지 항목: 레포마다 정하는 결정이다. 규칙이 생긴 칸(서버 상태 · 바꾼 뒤 무효화 · 폼 검증 · 공개 환경 변수)만 「규칙 따름」으로 채운다(열린 질문 13 · 승인 뒤 답)
     - `nextjs/pack.md:19` `test.runner` 「vitest 또는 jest(설정 파일로 판정)」: 기존 레포를 판정하는 줄이다
     - `testing-fe.md` 「이 레포 현황」 절: kit 인프라가 없는 기존 레포를 흡수하는 자리다
     - 서버 컴포넌트 fetch(Next): 서버 상태 결정은 `useEffect`로 불러오는 것을 막는다. 서버 컴포넌트 fetch는 브라우저 effect가 아니라 Next 규칙의 선택지로 둔다(열린 질문 13 b)
@@ -178,7 +179,7 @@ flowchart LR
 - react-app-structure(React `app/` 아래 구조): `main.tsx` · `app.tsx`(프로바이더 + 라우터 생성 · `RouterProvider`) · `providers/app-providers.tsx` · `styles/index.css`. zustand 스토어 자리는 `hooks.md` 「상태 공유」(9). 처음 판의 `routes/router.tsx` · 경로 상수 `shared/config/routes.ts` · 「라우터 미정」은 react-router 결정으로 바뀌었다. 주체: 사용자(AI 추천 수용, 2026-12-04)
 - react-router(React 라우터): TanStack Router 파일 기반, 라우트 폴더 `src/routes/`는 FSD 밖, 라우트 파일은 얇게(`pages` 페이지 붙이기 · `validateSearch` · `loader`), 경로 상수 파일 없음(타입 있는 경로). `loader`는 `ensureQueryData` 대신 공식 문서의 대체 `query({ …, staleTime: 'static' })`로 적는다. 이유: 파일 기반이면 React 규칙이 Next 규칙과 같은 결이 된다. 주체: 사용자(2026-12-04)
 - a11y-lint(접근성 린트): `eslint-plugin-jsx-a11y` `flatConfigs.recommended`. 하네스는 「kit에 아직 없음」 줄, kit은 목록 1건. 주체: 사용자(2026-12-04)
-- async-boundary(에러 · 로딩 경계): `@suspensive/react` 3.21.4(React 19 지원)의 `ErrorBoundary` · `ErrorBoundaryGroup` · `Suspense`를 쓰고, 그 라이브러리에 없는 묶음 경계 `AsyncBoundary`(`QueryErrorResetBoundary` + `ErrorBoundary` + `Suspense`)만 `shared/ui/async-boundary`에 만든다. 결정의 두 갈래(전부 라이브러리 / 전부 직접) 사이라서 승인 때 확인을 받는다. 버린 안: 전부 직접 만들기(라이브러리가 같은 꼴로 주는 `ErrorBoundary` · 그룹을 다시 짠다) · `@suspensive/react-query`(TanStack Query 5에 `useSuspenseQuery`가 있다). 주체: 사용자 결정을 검증 세션이 적용(승인 대기)
+- async-boundary(에러 · 로딩 경계): `@suspensive/react` 3.21.4(React 19 지원)의 `ErrorBoundary` · `ErrorBoundaryGroup` · `Suspense`를 쓰고, 그 라이브러리에 없는 묶음 경계 `AsyncBoundary`(`QueryErrorResetBoundary` + `ErrorBoundary` + `Suspense`)만 `shared/ui/async-boundary`에 만든다. 결정의 두 갈래(전부 라이브러리 / 전부 직접) 사이라서 승인 때 확인을 받았다(이의 없음). 버린 안: 전부 직접 만들기(라이브러리가 같은 꼴로 주는 `ErrorBoundary` · 그룹을 다시 짠다) · `@suspensive/react-query`(TanStack Query 5에 `useSuspenseQuery`가 있다). 주체: 사용자(2026-12-04, 검증 세션 적용안에 이의 없음)
 - invalidation · env · forms(셋째 라운드): 맥락의 결정 그대로. 이름 · API는 공식 문서로 확인한 것만 적었다. 주체: 사용자(AI 추천 수용, 2026-12-04)
 - server-state-tanstack(서버 상태): 서버 상태는 TanStack Query로 다루고 `useEffect`로 불러오지 않는다. 하네스 `hooks.md` 경계 줄 근처에 한 줄, kit은 「stack-kits에서 바꿀 것」. 데이터와 무관한 effect는 화면에 둬도 된다. 버린 안: 「하네스 규칙에 화면 effect 예외」(규칙이 약해진다) · 「둘 다 두고 경고 한 줄」(예제와 규칙이 계속 다르다). 주체: 사용자(AI 추천 수용, 2026-12-04)
 - kit-mismatch-boundary-default(경계 린트 기본값): 하네스 `fsd.md` §5 문장과 kit 없는 레포 예시는 그대로 두고, kit을 기본 막음(disallow)으로 바꾼다(「stack-kits에서 바꿀 것」). 버린 안: 「하네스 문장을 kit의 allow + no-unresolved에 맞춤」(하네스가 정본). 주체: 사용자(AI 추천 수용, 2026-12-04)
@@ -223,7 +224,7 @@ flowchart LR
 
 #### 목표
 
-- fe 규칙 5파일의 린트 절이 kit v0.4.0 실물과 맞는다. 「kit에 아직 없음」은 kit에 정말 없는 nextjs FSD 린트 한 줄만 남는다
+- fe 규칙 5파일의 린트 절이 kit v0.4.0 실물과 맞는다. 「kit에 아직 없음」은 kit에 정말 없는 세 줄만 남는다(AC-5)
 - 열린 질문의 답대로 하네스 규칙을 고치고, kit 쪽 할 일은 「stack-kits에서 바꿀 것」으로 PR 본문과 지휘 보고에 싣는다
 - `hooks.md` 경계 줄 근처에 「서버 상태는 TanStack Query, `useEffect`로 불러오지 않는다」 줄이 있다. 데이터와 무관한 effect의 지금 범위는 그대로다
 - 열린 질문 8~13 · 스타일 · Next 결정이 규칙 · 장부 · 팩 글에 있다(아래 줄들, 글자는 `RULES-DIFF.md`)
@@ -232,11 +233,11 @@ flowchart LR
   - `react-components.md`에 「스타일 (tailwind)」 절(쓰는 법 7개, 토큰 이름 · 값 없음)이 있고, 장부 「화면 구조」에 「스타일 방식」 행이 있다(10)
   - `testing-fe.md` 렌더 헬퍼 줄이 `createQueryClient`(`shared/api`) · 재시도 끔 · 슬라이스 Provider는 옵션 · zustand 전역 스토어 되돌리기다(11)
   - `testing-fe.md`에 「MSW」 절이 있고, `react-components.md` 컴포넌트 폴더 목록에 `.msw.ts`가 없다(12)
-  - `nextjs.md:15` 생성물 자리 · `react-vite/pack.md:13` kit 실측 · 장부 「서버 상태 도구와 키 규칙」 스택별 미리 채움 · `react-components.md` 「kit에 아직 없음: 표시 부품의 zustand 스토어 import」(13 a · c · d · e)
+  - `nextjs.md:15` 생성물 자리 · `react-vite/pack.md:13` kit 실측 · 장부 「서버 상태 도구와 키 규칙」 스택별 미리 채움(승인 뒤 답으로 「바꾼 뒤 무효화」 · 「폼 검증」 · 「공개 환경 변수에 넣을 값」도) · `react-components.md` 「kit에 아직 없음: 표시 부품의 zustand 스토어 import」(13 a · c · d · e)
 - `nextjs.md` 「Next에서 FSD를 쓸 때」가 Next 원칙과 FSD 공식 안내(루트 라우트 폴더 · `src`의 `_app` · `_pages` 레이어 · 라우트 파일은 `_pages`를 다시 내보내기만 · `index.server.ts` · 캐시 · 재검증은 쿼리 옆)를 적고, `proxy.ts`는 루트로 정리된다. 「데이터」 절의 서버 상태 줄은 Next 서버 상태 결정이다
 - MSW 장치 결정이 규칙에 있다. `testing-fe.md` 통합 절: `shared/msw/server.ts`(`setupServer()`, `vitest.setup`에서 `listen({ onUnhandledFrame: "error" })` · `resetHandlers` · `close`) · `shared/msw/browser.ts`(`setupWorker()`) · `shared/test/`는 테스트 전용만 · Storybook은 `parameters.msw`에 같은 핸들러 함수 · `public/mockServiceWorker.js`는 `npx msw init public --save`. `fsd.md` React `app` 줄: 개발 서버 가짜 API는 `app`이 정상 응답 핸들러를 모은 `*.msw.ts` 파일과 `shared/msw/browser.ts`를 개발 환경 플래그 안에서 동적 import 하고, `worker.start()`를 기다린 뒤 앱을 그린다(파일 이름은 규칙 diff 초안에서 제안)
 - `fsd.md` §6의 화면 파일 줄이 `pages/<화면>/ui/<화면>-page/<화면>-page.tsx`(export `<화면>Page`) 꼴이고, `-screen`은 규칙 글 어디에도 남지 않는다
-- `fsd.md`의 React `app` 줄에 사용자 결정 7의 구조(다섯 자리 · 경로 상수 자리 · zustand 스토어 자리 · 라우터 미정)가 있고, `nextjs.md`에 「Next는 자체 라우팅 구조를 따른다」 한 줄이 있다
+- `fsd.md`의 React `app` 줄에 React 라우터 결정의 구조(네 자리 · TanStack Router 라우트 폴더 `src/routes/` · 경로 상수 파일 없음)가 있고, `nextjs.md`에 「Next는 자체 라우팅 구조를 따른다」 한 줄이 있다(AC-9)
 - 「stack-kits에서 바꿀 것」 목록(지금까지, 단독 `react-vite`와 `fullstack/apps/web`을 같이)
   - `src/app/`을 결정 7 · React 라우터 결정의 구조로 나눈다: `app.tsx`(프로바이더 + `createRouter` · `Register` · `RouterProvider`) · `providers/app-providers.tsx` · `styles/index.css`. 지금 `app.tsx`는 `ArticlesPage`를 바로 그린다
   - TanStack Router 파일 기반 라우팅: `@tanstack/router-plugin/vite`의 `tanstackRouter({ target: 'react', autoCodeSplitting: true })`를 `@vitejs/plugin-react` 앞에 · `src/routes/__root.tsx`(`createRootRouteWithContext`로 QueryClient context) · 기사 목록 라우트 파일(ArticlesPage 붙이기 · `loader`에서 `context.queryClient.query({ ...옵션, staleTime: 'static' })`) · `src/routes/**` · `src/routeTree.gen.ts`를 kebab-case 린트와 경계 린트에서 빼고, 라우트 파일이 `pages` · `entities`의 public API를 import 하도록 허용 · `src/routeTree.gen.ts`는 생성물로 다룬다(포맷 · 린트 대상 밖)
@@ -329,7 +330,7 @@ flowchart LR
 |---|---|
 | 스킬 · 템플릿 글에 `(ADR-031)`처럼 번호만 적은 줄이 있다 | 평소 검증의 `@docs` 묶음에서 검사가 실패하고 `파일:줄: ADR-031`을 보인다. `local-verify.sh`가 체크를 올리지 않는다 |
 | 번호 바로 앞에 「하네스 레포 」가 있다 | 통과 |
-| 백틱 안(인라인 코드 · 코드 울타리)에 쓴 번호 | 예시로 보고 건너뛴다 |
+| 한 줄 안 백틱 사이에 쓴 번호 | 예시로 보고 건너뛴다. 코드 울타리(```) 안 줄은 건너뛰지 않는다(지금 그런 자리 0곳, 울타리 짝이 어긋나면 뒤를 통째로 놓치는 위험을 피한다) |
 | 「트랙, ADR-026」 | 건너뛴다(주체 값) |
 | `ADR-00N`처럼 숫자 뒤에 글자가 붙었다 | 번호로 보지 않는다 |
 | 훅 · 플러그인 `docs/` · `scripts/` 글 | 검사하지 않는다 |
@@ -340,7 +341,7 @@ flowchart LR
 | 이럴 때 | 이렇게 |
 |---|---|
 | kit 레포에서 규칙대로 화면 파일을 만든다 | `ui/<화면>-page/<화면>-page.tsx` 폴더 꼴이라 kit 린트(`local/component-folder`)를 통과한다 |
-| 아래 레이어(`widgets` · `features`)가 화면 링크를 만든다 | 경로 상수를 `@/shared/config`에서 가져온다. `app`을 import 하지 않는다(레이어 역방향 린트가 막는다) |
+| 아래 레이어(`widgets` · `features`)가 화면 링크를 만든다 | TanStack Router의 타입 있는 `Link`로 쓴다. 경로 상수 파일이 없다. `app`을 import 하지 않는다(레이어 역방향 린트가 막는다) |
 | Next 레포 | `fsd.md`의 React `app/` 구조 대신 Next 자체 라우팅 구조를 따른다(`nextjs.md`) |
 | 레포 설정에 「막는다」 줄의 규칙 이름이 없다 | harness-doctor 7-a가 ⚠️로 낸다(지금 동작) |
 | kit 설정이 없는 레포 | 「막는다」 줄은 리뷰로 본다(지금 글 그대로) |
@@ -398,8 +399,6 @@ flowchart LR
 
 - 릴리스 · 태그는 이 트랙이 하지 않는다. 규칙 파일을 바꾸는 PR이라 트랙이 머지하지 않는다
 - 되돌리기: 규칙 · 스킬 글 · 테스트만 바뀌어 PR 되돌리기로 끝난다. 설치 레포는 다음 `harness-init` · `harness-doctor` 때 규칙을 다시 받는다
-- PR 나누기(제안, 지휘 허용 2026-12-04): 범위가 커져 둘로 나누는 안을 낸다
-  - PR 1 「하네스 정리」: 린트 절 v0.4.0(11곳) · `-screen` 지우기 · 낡은 줄(13 a · c) · 스킬 글 78곳 + 번호 검사 테스트 · `design-notes.md` 0.54.0 줄. 기계적이고 kit 실물과 검사가 근거라 리뷰가 짧다
-  - PR 2 「새 스택 규칙」: 서버 상태 · 상태 공유 · 스타일 · 테스트 렌더 · MSW · Next 원칙과 서버 상태 · React 라우터 · 경계 · 무효화 · 환경 변수 · 폼 · 접근성 · 장부 미리 채움. 판단이 든 글이라 따로 읽는 편이 낫다
-  - 얻는 것: 정리 PR이 새 규칙 논의에 묶여 늦어지지 않는다. 잃는 것: 두 PR이 같은 파일(`fsd.md` · `react-components.md` · `hooks.md` · `testing-fe.md`)을 고쳐 PR 2는 PR 1 위에 쌓아야 한다(PR 2 브랜치를 PR 1 브랜치에서 딴다). 한 PR로 가면 이 설계서 하나로 끝나지만 규칙 diff가 커진다
-  - 추천: 나눈다. 규칙 diff 초안(`RULES-DIFF.md`)은 지금 한 묶음이고, 나누기로 하면 구현 때 두 커밋 묶음으로 가른다
+- PR 나누기: 한 PR로 올린다. 주체: 사용자(2026-12-04, 추천은 나눔이었다)
+  - 낸 안: PR 1 「하네스 정리」(린트 절 v0.4.0 11곳 · `-screen` 지우기 · 낡은 줄 13 a · c · 스킬 글 78곳 + 번호 검사 테스트 · `design-notes.md` 0.54.0 줄) / PR 2 「새 스택 규칙」(나머지 전부, PR 1 위에 쌓음)
+  - 버린 이유를 따로 받지 않았다. 한 PR이면 설계서 하나로 끝나고 쌓은 브랜치가 없다. 대신 규칙 diff가 커서 PR 본문에서 묶음별로 나눠 보인다
