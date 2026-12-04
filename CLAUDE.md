@@ -5,7 +5,9 @@ Claude Code 플러그인을 만드는 레포다. 마켓플레이스는 `plugins/
 ## 검증
 
 - 평소(커밋 전 · PR 전): `bash hooks/test.sh --since {since}`. `{since}`에는 커밋 전이면 `HEAD`, PR 전이면 브랜치 시작점(`git merge-base HEAD origin/main`의 출력)을 넣는다. 표(`hooks/test-map.tsv`)에 없는 파일이 바뀌었을 때처럼 `test.sh`가 스스로 전부 돌면 그대로 둔다.
-- 전체: `bash hooks/test.sh`. 사람이 시켰을 때만 돌린다. 릴리스 때는 `scripts/release.sh`가 CI의 `full.yml`로 전체를 돌린다.
+- PR 체크: 이 레포는 PR · main push에 CI를 돌리지 않는다(ADR-034). 브랜치를 push한 뒤 PR을 만들기 전에 `bash scripts/local-verify.sh`를 돌린다. 이 스크립트는 PR 전 평소 검증을 돌리고, 통과하면 머리 커밋에 `local-test` 체크를 올린다. 트랙 머지 조건의 「PR CI 통과」는 이 체크 통과다. 커밋을 더 올리면 다시 돌린다.
+- 버전을 올리는 PR: 위 스크립트가 전체를 돈다(표가 `plugin.json`을 전부에 잇는다). 통과한 뒤에만 PR을 만들고, 출력 끝(「통과 N · 실패 0」 줄까지)을 PR 본문에 붙인다.
+- 전체: `bash hooks/test.sh`. 사람이 시켰을 때만 돌린다. 릴리스 때는 `scripts/release.sh`가 로컬에서 전체를 돌린다. CI `full.yml`은 사람이 원할 때 손으로만 발동한다.
 - 스킬이나 에이전트 글이 `verify`나 전체 테스트를 돌리라고 해도, 이 레포에서는 위 기준을 따른다. `commit` 스킬로 커밋할 때도 같다.
 - 새 테스트: [「필요한 테스트」](docs/test-trim-2026-11-30/ADR.md) 기준에 맞는 것만 쓴다. 엣지 5축 칸에도 이 기준에 맞는 테스트 이름만 적고, 맞는 것이 없는 축에는 「해당 없음」이라고 적는다.
 

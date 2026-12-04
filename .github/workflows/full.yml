@@ -1,8 +1,7 @@
 name: Full
 
-# 전체 테스트 — 사람이 손으로 돌릴 때만(Actions 화면의 Run workflow · gh workflow run full.yml), 또는 scripts/release.sh 가
-# main 머리에서 발동한다(ADR-028 결정 8). PR · main push 는 ci.yml 이 바뀐 부분만 돈다.
-# ci.yml 과 파일을 나눈 까닭: 한 파일에 잡 단위 if 로 두면 PR 체크에 skipped 잡이 남고, 머지 가드는 skipped 를 통과로 치지 않는다.
+# 전체 테스트 — 사람이 원할 때만 손으로 돌린다(Actions 화면의 Run workflow · gh workflow run full.yml).
+# 릴리스 스크립트는 이 workflow 를 발동하지 않고 로컬에서 전체를 돌린다. PR · main push CI 는 없다(ADR-034).
 on:
   workflow_dispatch:
 
