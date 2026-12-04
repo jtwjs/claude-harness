@@ -28,8 +28,9 @@
     {
       "step": 4,
       "name": "source-fail-counts",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 baeed78(RED: source_syntax_error_fails 실패, 안쪽 test.sh 「통과 1 · 실패 0」 종료 0) · 구현 86f3026. test.sh 반복문이 source 전에 \"$BASH\" -n 검사, 문법 오류 · 읽기 실패면 bad. tdd: false(고칠 대상이 테스트 러너라 tests_unchanged 대상 아님) · --since baeed78 전부 돎 256/0 · 읽기 실패는 손으로 확인 · 사용자 결정(AI 추천 수용, 2026-12-04)"
     }
   ],
   "reviews": [
