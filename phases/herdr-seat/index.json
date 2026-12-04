@@ -21,9 +21,9 @@
     {
       "step": 3,
       "name": "sdd-close-fallback",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "시작 95182ddb1a84bbc156a9ebf5572d3de03115fd03 (tdd: false, REVIEW 1회차 수정 step)"
+      "summary": "시작 95182ddb1a84bbc156a9ebf5572d3de03115fd03, 구현 9db3510(sdd SKILL.md 「닫기:」 줄 1줄). tests_unchanged.py · tests_pass.py 종료 0, 통과 80 · 실패 0. 닫는 방법이 지시문에 없으면 닫지 않고 지휘에 보고 · 지휘가 끝 정리에서 -impl 이름으로 닫는다는 뜻 대조 일치"
     }
   ],
   "reviews": [
@@ -33,6 +33,11 @@
       "issues": [
         "검증 세션이 칸으로 연 구현 세션을 닫는 방법을 알 길이 없다(sdd 「구현 세션 열기」 닫기 줄, 띄우기 스크립트에 닫는 명령 없음)"
       ]
+    },
+    {
+      "at": "2026-12-05",
+      "head": "9db35108c0d379ad2a3170d3a1efbeb8ef7718d3",
+      "issues": []
     }
   ]
 }
