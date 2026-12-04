@@ -7,9 +7,9 @@
     {
       "step": 1,
       "name": "local-verify-script",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 0811e4be1e90e6eeafefeb65f1f7b49c966293da"
+      "summary": "테스트 0811e4be1e90e6eeafefeb65f1f7b49c966293da · 구현 0837424. scripts/local-verify.sh(깨끗한 트리 → 평소 검증 → 머리 재확인 → local-test 상태 → 출력 끝). 테스트 무변경 · --since 테스트 커밋 통과 80/0 · 전체 254/1(남은 1은 step 2 테스트 release_full_test_fail_stops) · 되돌려 보냄 0회"
     },
     {
       "step": 2,
