@@ -78,6 +78,6 @@ paths: ["src/**/*.test.ts", "src/**/*.test.tsx", "src/**/*.stories.tsx", "e2e/**
 
 ## 린트가 막는 것 · 못 막는 것
 
-막는다(기준: stack-kits v0.4.0 `react-vite/eslint.config.js`): `src/**/*.test.*`와 E2E(`e2e/**/*.ts`)의 Given/When/Then 접두(`no-restricted-syntax`) · 테스트 · 스토리가 대상과 같은 폴더에 있는지(`local/colocated-test`).
+막는다(기준: stack-kits v0.5.0 `react-vite/eslint.config.js`): `src/**/*.test.*`와 E2E(`e2e/**/*.ts`)의 Given/When/Then 접두(`no-restricted-syntax`) · 테스트 · 스토리가 대상과 같은 폴더에 있는지(`local/colocated-test`).
 
 못 막는다(리뷰로 본다): 어느 자리를 어느 도구로 테스트할지 · 재사용 컴포넌트인지 — 판단이 든다.

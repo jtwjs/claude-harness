@@ -69,8 +69,6 @@ features/add-note/ui/writing-form/
 
 ## 린트가 막는 것 · 못 막는 것
 
-막는다(기준: stack-kits v0.4.0 `react-vite/eslint.config.js`): 렌더 중 시각 · 난수(`react-hooks/purity`) · 파생 값을 effect로 맞추기(`react-hooks/set-state-in-effect`) · 상태 원본 변경(`local/no-mutation-in-set-state` · `react-hooks/immutability`) · JSX 속성의 여러 줄 화살표 · 화살표 함수 · 콜백 순서(`no-restricted-syntax`) · 300줄(`max-lines`, 경고) · 표시 부품(`shared/ui` · `entities/*/ui`)의 서버 상태 도구 import(`no-restricted-imports`, `@tanstack/react-query` · `swr`) · 딸린 파일은 한 폴더 · 파일 이름 = 폴더 이름(`local/component-folder`) · 밖에서는 `index.ts`로만(`local/relative-import` · `no-restricted-imports`). 렌더 경로 `try/catch`는 자식 오류를 잡는 경우만 막는다(`react-hooks/error-boundaries`).
-
-kit에 아직 없음: 표시 부품의 zustand 스토어 import · 접근성 권장 규칙(`eslint-plugin-jsx-a11y`의 `flatConfigs.recommended`).
+막는다(기준: stack-kits v0.5.0 `react-vite/eslint.config.js`): 렌더 중 시각 · 난수(`react-hooks/purity`) · 파생 값을 effect로 맞추기(`react-hooks/set-state-in-effect`) · 상태 원본 변경(`local/no-mutation-in-set-state` · `react-hooks/immutability`) · JSX 속성의 여러 줄 화살표 · 화살표 함수 · 콜백 순서(`no-restricted-syntax`) · 300줄(`max-lines`, 경고) · 표시 부품(`shared/ui` · `entities/*/ui`)의 서버 상태 도구 import(`no-restricted-imports`, `@tanstack/react-query` · `swr`. `shared/ui`의 `AsyncBoundary`가 쓰는 `QueryErrorResetBoundary`만 허용한다. 데이터를 가져오지 않고 실패한 쿼리를 되돌리기만 해서다) · 표시 부품의 zustand 스토어 import(`no-restricted-imports`) · 딸린 파일은 한 폴더 · 파일 이름 = 폴더 이름(`local/component-folder`) · 밖에서는 `index.ts`로만(`local/relative-import` · `no-restricted-imports`) · 접근성 권장 규칙(`eslint-plugin-jsx-a11y`의 `flatConfigs.recommended`). 렌더 경로 `try/catch`는 자식 오류를 잡는 경우만 막는다(`react-hooks/error-boundaries`).
 
 못 막는다(리뷰로 본다): 규칙을 `model`로 빼는 것 · 습관적 `memo` · `useCallback` · 쪼갤 신호 — 무엇이 규칙인지, 비싼지 판단이 든다. 「스타일 (tailwind)」 절의 쓰는 법(토큰만 · `cn()` · 변형 함수 · `@apply` · 바깥 여백) — kit에 tailwind 린트가 없다.
