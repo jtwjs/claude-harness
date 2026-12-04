@@ -87,6 +87,7 @@ sequenceDiagram
 | `.github/workflows/full.yml` | 머리 주석만 고친다(사람이 원할 때만 발동, 릴리스는 발동하지 않음) | 고른 안과 버린 안 |
 | `README.md` | CI 배지(`:8`)를 뺀다. `:45`의 「CI」를 로컬 검증으로, 관리자용(`:160,165`)을 새 흐름으로 고치고 `local-verify.sh` 줄을 더한다 | 맥락 |
 | `CLAUDE.md` | 검증 절을 설계서 9칸 4번 초안대로 고친다 | 고른 안과 버린 안 |
+| `hooks/test.sh` · `hooks/tests/source-syntax-error.sh` | 반복문이 source 전에 지금 도는 bash로 `-n` 검사를 한다. 문법 오류 · 읽기 실패면 그 파일을 실패로 센다. 새 회귀 테스트(AC-7) | PRD 결정 `source-fail-counts` |
 | `docs/local-ci-2026-12-04/ADR.md` · 옛 ADR 세 곳 머리 | ADR-034를 쓰고, ADR-026 · ADR-028 · ADR-030 머리에 「갱신:」 한 줄씩 단다 | 열린 질문과 누가 정하나 |
 
 ## 요청 하나 따라가기

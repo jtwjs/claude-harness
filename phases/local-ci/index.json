@@ -24,6 +24,12 @@
       "status": "completed",
       "tdd": false,
       "summary": "테스트 45018e9ce4b416ec4ad69a84eba130a4d0a0910a(tdd: false, 넘길 때 HEAD) · 구현 b81eda0. ci.yml git rm · full.yml 머리 주석 · README(배지 · 45줄 · 관리자용 두 줄 · 사전 확인 글) · CLAUDE.md 검증 절(승인 글 그대로). 테스트 무변경 · 전체 255/0 · AC grep 넷과 test 하나 맞음 · 되돌려 보냄 0회"
+    },
+    {
+      "step": 4,
+      "name": "source-fail-counts",
+      "status": "pending",
+      "tdd": false
     }
   ],
   "reviews": [
