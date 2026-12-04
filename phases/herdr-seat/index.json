@@ -17,6 +17,22 @@
       "status": "completed",
       "tdd": false,
       "summary": "시작 1392e0dddb0b6399f097bc8731382d84da160579, 구현 a05c8e0(sdd SKILL.md 65줄 · track-brief.md 17 · 22줄 구절). tests_unchanged.py · tests_pass.py 종료 0, 통과 80 · 실패 0. 플러그인 글 숨은 세션 grep 0줄(AC-1) · 없어진 기본 명령 가리킴 grep 0줄. 템플릿 같은 이유 추가 고침 없음(고친 템플릿 줄: track-brief.md:17 · :22)"
+    },
+    {
+      "step": 3,
+      "name": "sdd-close-fallback",
+      "status": "pending",
+      "tdd": false,
+      "summary": "시작 95182ddb1a84bbc156a9ebf5572d3de03115fd03 (tdd: false, REVIEW 1회차 수정 step)"
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-05",
+      "head": "95182ddb1a84bbc156a9ebf5572d3de03115fd03",
+      "issues": [
+        "검증 세션이 칸으로 연 구현 세션을 닫는 방법을 알 길이 없다(sdd 「구현 세션 열기」 닫기 줄, 띄우기 스크립트에 닫는 명령 없음)"
+      ]
     }
   ]
 }
