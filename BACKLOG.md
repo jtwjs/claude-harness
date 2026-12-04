@@ -4,7 +4,7 @@
 
 | 항목 | 승격 조건 |
 |---|---|
-| `review-code` 차원별 병렬 리뷰 | 리뷰 통과 후 머지된 diff에서 나온 `fix:` 커밋 **3건** (`git log --grep='^fix:'`) |
+| `review-code` 차원별 병렬 리뷰 (모양 후보: PStack `interrogate` — 적대자 병렬 + 메인 재실행 검증, ADR-016 D7에서 미룬 (a)안) | 리뷰 통과 후 머지된 diff에서 나온 `fix:` 커밋 **3건** (`git log --grep='^fix:'`) |
 | `build-rules` | PR **100개+** 누적 후 (repo 첫날 실행 금지) |
 | `security-scan` | 프로덕션 트래픽이 붙은 레포가 생겼을 때 |
 | `improve-token-efficiency` | 월 비용이 신경 쓰일 때 |
