@@ -14,8 +14,16 @@
     {
       "step": 2,
       "name": "apply-rules-diff",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "시작 27b6679fc1756c839ca4499583192d1c212c03db, 구현 c936b3e · 5c1ce17. tests_unchanged.py · tests_pass.py(테스트 커밋 판) 종료 0, 통과 259 · 실패 0. 규칙 8파일이 승인 초안과 바이트까지 같다(AC-11). AC-4(이름 23개 중 react-hooks 5개는 kit의 reactHooks.configs.flat.recommended 몫) · AC-5(세 줄) · AC-6(-screen 0) · AC-8 · AC-9 · AC-10 · AC-12(7개, 다크 · 반응형 0) · AC-13 실물 대조"
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-04",
+      "head": "5c1ce17f3945ea33d1a21e44cac1afb3185ee2c4",
+      "issues": []
     }
   ]
 }
