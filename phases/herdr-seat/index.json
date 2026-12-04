@@ -4,7 +4,18 @@
   "docs": "docs/herdr-seat-2026-12-05",
   "after": [],
   "steps": [
-    { "step": 1, "name": "conductor-pane-text", "status": "pending", "tdd": false },
-    { "step": 2, "name": "sdd-and-brief-text", "status": "pending", "tdd": false }
+    {
+      "step": 1,
+      "name": "conductor-pane-text",
+      "status": "pending",
+      "tdd": false,
+      "summary": "시작 3e2591be6880ec4b7a9c20cbb3e2291ea111667d (tdd: false, 테스트 커밋 대신 step 시작 sha)"
+    },
+    {
+      "step": 2,
+      "name": "sdd-and-brief-text",
+      "status": "pending",
+      "tdd": false
+    }
   ]
 }
