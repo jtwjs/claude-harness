@@ -10,8 +10,8 @@
 flowchart TB
   S[tutorial/SKILL.md 🆕<br/>대상 잡기 · 읽기 순서 · 장 나누기 · 렌즈 · 저장]
   A[tutorial/references/arch-map.md 🆕<br/>띠 넷 · 연결 표시 · 증거]
-  T[tutorial/assets/tutorial-template.html 🆕<br/>배치 · 채움 자리 · JS 없음]
-  V[(학습용 틀 트랙의 색 · 글꼴 · 그림 방식<br/>그 트랙 결정 뒤)]
+  T[tutorial/assets/tutorial-template.html 🆕<br/>배치 · 채움 자리 · 사본 없음]
+  V[(explain/references/learn-look.md<br/>학습용 틀 트랙 정본 · 구현은 learn-template.html)]
   M[explain/references/area-map.md ✏️<br/>쓰는 곳 줄만]
   L[explain/scripts/learn_path.py<br/>저장 경로 · 그대로]
   H[how · why SKILL.md<br/>읽는 절차 · 그대로]
@@ -25,7 +25,7 @@ flowchart TB
 
 - `SKILL.md`: 언제 무엇을 읽고 어떤 장을 어떻게 채우나. 영역 지도 규칙 · How 장 읽는 절차 · 근거 찾는 절차는 다시 쓰지 않고 가리킨다 (← 10. 상세 설계)
 - `references/arch-map.md`: 아키텍처 지도 규칙 한 곳. What 장만 쓴다 (← 4. 고른 안과 버린 안)
-- `assets/tutorial-template.html`: 장 배치와 채움 자리. 색 · 글꼴 · 그림 방식은 학습용 틀 트랙 결정을 따른다 (← 4. 고른 안과 버린 안)
+- `assets/tutorial-template.html`: 화면 배치와 채움 자리. 색 · 글꼴 · 그림 카드 · 넘기기는 `learn-look.md`를 따르고, 그 구현(학습용 틀 `<style>` 첫 블록 · `<script>`)은 사본을 두지 않고 만들 때 읽어 넣는다 (← 4. 고른 안과 버린 안)
 
 ## 데이터 흐름
 
@@ -42,7 +42,7 @@ flowchart LR
 
 ## 경계 · 의존 방향
 
-- `tutorial`은 explain의 두 파일(`references/area-map.md` · `scripts/learn_path.py`)만 가리킨다. explain `SKILL.md` 본문과 학습용 틀에 기대지 않는다 (← 4. 고른 안과 버린 안)
+- `tutorial`은 explain의 파일 넷만 가리킨다: `references/area-map.md` · `references/learn-look.md` · `scripts/learn_path.py` · 학습용 틀의 `<style>` 첫 블록과 `<script>`(읽어 넣기만). explain `SKILL.md` 본문과 학습용 틀의 층 · 칸에는 기대지 않는다 (← 4. 고른 안과 버린 안)
 - `tutorial`은 `how` 「어떻게 도나」 · 「안 읽은 곳」과 `why` 검증 모드 코드 결정 줄을 읽는 절차로 가리킨다. 그 스킬들은 `tutorial`을 모른다 (← 3. 전체 구조)
 - 플러그인 글은 개발 쪽 파일을 불러오지 않는다(루트 `CLAUDE.md` 의존 방향) (← 검증 세션)
 
@@ -64,7 +64,7 @@ flowchart LR
 |---|---|---|
 | `plugins/claude-harness/skills/tutorial/SKILL.md` | 새로 쓴다: 설명 첫 줄 · 대상 잡기 · 읽기 순서 · 장 나누기 · 장 꼴 · 렌즈 · 저장 · 범위 · 보고 · 재시도 · 기본값 | 10. 상세 설계 |
 | `plugins/claude-harness/skills/tutorial/references/arch-map.md` | 새로 쓴다: 띠 넷 · 노드 · 연결 표시 · 증거와 주장 · 끊기면 보이는 연결 · 기본값 | 10. 상세 설계 |
-| `plugins/claude-harness/skills/tutorial/assets/tutorial-template.html` | 새로 쓴다: 머리 · 영역 지도 · 장 자리 · 아키텍처 지도 · 요청 추적 · 결정 카드 · 안 읽은 곳 · 출처. 색 · 글꼴 · 그림 방식은 학습용 틀 트랙 결정 뒤 | 10. 상세 설계 |
+| `plugins/claude-harness/skills/tutorial/assets/tutorial-template.html` | 새로 쓴다: 표지 · 전체 지도 · 장마다 화면(들어가기 · 사례 · 안쪽 동작 · 결정 카드 · 장 끝) · 아키텍처 지도 · 요청 추적(그림 자라기) · 안 읽은 곳 · 출처. 학습용 틀 스타일 · 스크립트는 채움 자리만 | 10. 상세 설계 |
 | `plugins/claude-harness/skills/explain/references/area-map.md` | 「쓰는 곳」 줄에 튜토리얼(답하는 자리 = 장)을 더한다 | 10. 상세 설계 |
 | `README.md` | 스킬 표에 `tutorial` 한 줄 | 6. 목표와 비목표 |
 

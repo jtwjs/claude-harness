@@ -4,7 +4,7 @@
 
 - 셋이 다 맞아야 구현 세션에 넘긴다(ADR-040 결정 3)
   1. 학습용 틀 트랙(lrn) PR이 main에 머지됐다. 이 브랜치를 main 위로 다시 올렸고(rebase), `plugins/claude-harness/skills/explain/references/learn-look.md`가 있다
-  2. 설계서 열린 질문 5(넘기기 꼴을 어디까지 들이나)의 답이 왔고, 설계서 「10. 상세 설계」 배치 · 이 파일 AC를 그 답으로 고쳤다
+  2. 설계서 열린 질문 5의 답: A(넘기기 꼴 전부, 그림 자라기는 아키텍처 지도 · 요청 추적만, 사용자 2026-12-06). 이 파일 작업 · AC는 그 답으로 썼다(충족)
   3. 검증 세션이 아래 「따를 디자인」을 머지된 `learn-look.md`와 대조했다
 
 ## 읽어야 할 파일
@@ -25,33 +25,39 @@
 
 ## 의도
 
-- 채우는 수용 조건: AC-2 · AC-3 · AC-4 · AC-5 · AC-6 · AC-8 — 영역 지도 · 장 자리 · 아키텍처 지도 · 요청 추적 · 결정 카드 · 가리기 안내 자리가 있는 틀. 색 · 글꼴 · 그림 방식은 학습용 틀 트랙 결정과 같다
+- 채우는 수용 조건: AC-2 · AC-3 · AC-4 · AC-5 · AC-6 · AC-8 · AC-9 — 왼쪽 상시 영역 지도 · 화면 단위 장 · 아키텍처 지도와 요청 추적의 그림 자라기 · 결정 카드 · 가리기 안내 자리가 있는 틀, 학습용 틀 트랙 정본을 사본 없이 따르기
 
 ## 작업
 
-- 이 칸도 설계서 열린 질문 5 답 뒤 「10. 상세 설계」 배치대로 다시 쓴다(시작 조건 2). 아래는 2판(긴 한 장) 기준이다
+배치의 정본은 설계서 「10. 상세 설계」의 `tutorial-template.html` 항목(배치 · 화면)이다. 「화면」은 넘기기 한 번의 단위이고, 「장」(Why · What · How)은 화면 여럿으로 된다.
 
-1. 새 파일 `plugins/claude-harness/skills/tutorial/assets/tutorial-template.html`: 설계서 「10. 상세 설계」의 배치대로 자리를 둔다. 자리마다 `<!-- 채움: ... -->` 주석
-   - 머리(제목 · 대상 레포 · 시작 커밋 · 렌즈 · 날짜) · 가리기 안내 자리(포트폴리오용만 채운다는 주석)
-   - `section#map`(area-map.md 「HTML 꼴」, 행 셋 + 3~5로 더하거나 뺀다는 주석)
-   - 장 `section` 셋(id `ch-1` · `ch-2` · `ch-3`, 3~5로 더하거나 뺀다는 주석). 장 안 자리: 잇는 줄 · 문제 · 12살 단락(학습용만) · 중심 사례 · 안쪽 동작 · 결정 카드(포트폴리오용만, 결정 · 대안 · 근거 · 검증) · 출처 · `p.back` 돌아가기 줄
-   - 아키텍처 지도 자리(What 장 안에 둔다는 주석): 띠 넷 · 연결 표(보내는 쪽 · 받는 쪽 · 동기/비동기 · 내부/공개 · 증거) · 끊기면 보이는 연결 줄
-   - 요청 추적 자리(How 장 안에 둔다는 주석): 단계 목록(노드 · 파일:줄 · 기다림/큐) · 변형 · 실패 · 위조 질문
-   - `section#unread`(안 읽은 곳) · `section#sources`(출처)
-   - `<script>` 없음. 외부 요청 0개(외부 CSS · 글꼴 · 스크립트 링크 없음)
-2. 색 · 글꼴 · 그림 방식은 「따를 디자인」 칸대로 한다
+1. 새 파일 `plugins/claude-harness/skills/tutorial/assets/tutorial-template.html`
+   - 뼈대 · 클래스 · data 속성은 `learn-look.md`의 「한 장씩 넘기기」 · 「그림 카드」 · 「지도 칸 · 체크포인트」 절을 따른다(학습용 틀에서 같은 부품이 쓰는 이름 그대로)
+   - `<style>` 첫 블록 자리: `<!-- 채움: 학습용 틀 learn-template.html 의 <style> 첫 블록(변수)을 그대로 넣는다. 규칙은 learn-look.md -->` 한 줄. 사본을 두지 않는다
+   - `<script>` 자리: `<!-- 채움: 학습용 틀 learn-template.html 의 <script> 를 그대로 넣는다 -->` 한 줄. 사본을 두지 않는다
+   - 튜토리얼 부품 CSS(둘째 `<style>`): 띠 넷 · 노드 · 연결 표(「주장」 점선 표시) · 요청 추적 단계 · 결정 카드 · 가리기 안내. 색 · 글꼴은 `learn-look.md`의 CSS 변수만 쓴다(색 값 직접 쓰지 않음)
+   - 왼쪽 띠: 영역 지도(장마다 번호 · 질문 · 체크). 행 셋 + 3~5로 더하거나 뺀다는 채움 주석. 꼴은 `area-map.md` 규칙 + `learn-look.md` 「지도 칸」
+   - 화면 자리(채움 주석): 표지(레포 이름 · 시작 커밋 · 렌즈 · 날짜 · 「다 읽으면 답할 것」 · 포트폴리오용만 가리기 안내) → 전체 지도(Why → What → How 장 흐름 그림 · 영역 목록) → 장마다 들어가기(장 번호 · 제목 · 답하는 지도 칸 · 잇는 줄 · 문제 · 학습용만 12살 단락) → 중심 사례(코드 · 기록 한 곳, 줄 강조) → 안쪽 동작 → 포트폴리오용만 결정 카드(결정 · 대안 · 근거 · 검증) → 장 끝(지도 칸 체크 · 출처). 장 화면 묶음은 셋을 두고 3~5로 더하거나 뺀다는 주석
+   - What 장 안 아키텍처 지도 화면: 그림 카드 한 장, 단계가 자란다. 1 띠 넷 → 띠마다 노드 → 연결이 하나씩(연결 표 행이 같이 는다, 「주장」은 점선) → 끊기면 보이는 연결 강조. 단계 수는 채울 때 정한다는 주석
+   - How 장 안 요청 추적 화면: 그림 카드 한 장, 단계가 자란다. 단계마다 노드 하나와 `파일:줄` · 기다림/큐 표시가 붙고 코드 칸의 그 줄이 켜진다 → 변형 → 실패 · 위조 질문 강조
+   - 끝 화면: 안 읽은 곳 · 출처
+   - 퀴즈 · 결과 줄 화면은 두지 않는다. 외부 요청 0개(외부 CSS · 글꼴 · 스크립트 링크 없음)
+2. `plugins/claude-harness/skills/tutorial/SKILL.md`(step 1 결과)를 넘기기 꼴에 맞춘다
+   - 「장 꼴」 8번 「지도로 돌아가기」를 「장 끝 화면: 이 장이 답한 지도 칸을 체크한다」로
+   - 「첫 화면과 끝 칸」 첫 줄을 「영역 지도는 왼쪽에 늘 보인다」로(규칙은 그대로 `area-map.md`를 가리킨다)
+   - 「틀과 저장」 1번 뒤에 한 줄: 틀의 채움 자리 둘에 학습용 틀 `${CLAUDE_PLUGIN_ROOT}/skills/explain/assets/learn-template.html`의 `<style>` 첫 블록과 `<script>`를 그대로 읽어 넣는다. 규칙은 `${CLAUDE_PLUGIN_ROOT}/skills/explain/references/learn-look.md`. 그림 자라기는 아키텍처 지도 · 요청 추적 두 화면에만 쓴다
+   - 다른 절은 바꾸지 않는다
 
 ## Acceptance Criteria
 
-- 이 칸은 설계서 열린 질문 5 답 뒤 고친다(시작 조건 2). 아래는 3판 기준이고, 「JS 없음」 줄은 답이 A · B면 「`<script>`는 학습용 틀에서 읽어 넣는 자리 하나뿐」으로 바뀐다
-
 - 타입 검사 · 빌드: 이 레포 `verify`에 없음
 - `verify.$step.test` 통과(`bash hooks/test.sh --since {since}`) — 검증 세션이 판정한다
-- JS 없음: `grep -c '<script' plugins/claude-harness/skills/tutorial/assets/tutorial-template.html`가 0
-- 외부 요청 없음: `grep -cE '(src|href)="https?:' …tutorial-template.html`가 0
-- 자리: `grep -c 'id="map"'` 1 · `grep -c 'id="ch-'` 3 이상 · `grep -c 'id="unread"'` 1 · `grep -c 'id="sources"'` 1
-- explain 학습용 틀 그대로: `git diff --quiet <step 2 시작 sha> -- plugins/claude-harness/skills/explain` 종료 0
-- tdd: false 이유: 정적 HTML · CSS 틀이고 「필요한 테스트」 (가)~(바)에 드는 동작이 없다(tut-no-new-test). 동작은 step 3 실제 환경에서 본다
+- 사본 없음: `grep -c '<script' plugins/claude-harness/skills/tutorial/assets/tutorial-template.html`가 0이고 채움 주석에 `learn-template.html`이 2번 이상 나온다(`grep -c 'learn-template.html'` ≥ 2)
+- 외부 요청 없음: `grep -cE '(src|href)="https?:' plugins/claude-harness/skills/tutorial/assets/tutorial-template.html`가 0
+- 색 값 직접 안 씀: 튜토리얼 부품 CSS에 `#` 색 값이 없다(`grep -cE '#[0-9a-fA-F]{3,6}\b' …tutorial-template.html`가 0)
+- 가리키기: `grep -c 'learn-look.md' plugins/claude-harness/skills/tutorial/SKILL.md` ≥ 1
+- explain 쪽 그대로: `git diff --quiet <step 2 시작 sha> -- plugins/claude-harness/skills/explain` 종료 0
+- tdd: false 이유: 틀 · 스킬 글이고 「필요한 테스트」 (가)~(바)에 드는 동작이 없다(tut-no-new-test). 넘기기 · 그림 자라기는 step 3 실제 환경에서 본다
 
 ## 검증 절차
 
@@ -64,4 +70,4 @@
 - hook 우회(`--no-verify`) · 자동 생성물 직접 수정 · `.claude/rules/`가 금지한 의존 방향 위반 · 요청 범위 밖 수정 · **테스트 파일 수정**(구현 step에서) 금지.
 - 쌓기만 하는 기록(로그 · 회고 · `docs/` 의 지난 설계 · ADR 본문 · `phases/*/`)은 이름 · 경로를 일괄 바꿀 때도 고치지 않는다.
 - `~/.claude` 아래(대화 기록 · 원장 · 설정)를 읽지 않는다. 레포 안 `.claude/`와 스킬이 시키는 플러그인 스킬 문서(`~/.claude/plugins/`)는 예외다.
-- 이 step만의 멈춤 조건: explain 학습용 틀이나 학습용 틀 트랙의 파일을 고쳐야 하면 고치지 않고 검증 세션에 이유를 보내고 멈춘다.
+- 이 step만의 멈춤 조건: `skills/tutorial/**` 밖(explain 학습용 틀 · `learn-look.md` · `area-map.md` 포함)을 고쳐야 하면 고치지 않고 검증 세션에 이유를 보내고 멈춘다.
