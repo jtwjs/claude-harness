@@ -22,7 +22,8 @@
       "step": 3,
       "name": "pr-write-call",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 686901579196b88ea7957ed54d1b5f7d9f1bfe13(tdd: false, 넘길 때 HEAD)"
     },
     {
       "step": 4,
