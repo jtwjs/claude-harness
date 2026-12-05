@@ -1053,6 +1053,12 @@ html.deck-on.deck-all .fig-ctrl .prev, html.deck-on.deck-all .fig-ctrl .next { d
       else if (k === 'ArrowLeft' || k === 'PageUp') { e.preventDefault(); bwd(); }
       else if (k === 'Home') { e.preventDefault(); go(0, 1); }
       else if (k === 'End') { e.preventDefault(); go(slides.length - 1, 1); }
+      else if ((k === 'ArrowDown' || k === 'ArrowUp') && stage && stage.scrollBy) {
+        // 한 장씩 보기에서는 main.stage 가 스크롤 상자라, 초점이 없어도 ↓ · ↑ 로 긴 장을 내린다
+        e.preventDefault();
+        var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        stage.scrollBy({ top: (k === 'ArrowDown' ? 1 : -1) * 80, behavior: calm ? 'auto' : 'smooth' });
+      }
     });
     document.addEventListener('lrn:step', update);
     var start = null;
