@@ -4,8 +4,25 @@
   "docs": "docs/exp-2026-12-06",
   "after": [],
   "steps": [
-    { "step": 1, "name": "area-map", "status": "pending", "tdd": false },
-    { "step": 2, "name": "flow-and-cells", "status": "pending", "tdd": false },
-    { "step": 3, "name": "real-env-learn-html", "status": "pending", "tdd": false, "kind": "measure" }
+    {
+      "step": 1,
+      "name": "area-map",
+      "status": "pending",
+      "tdd": false,
+      "summary": "테스트 d8d9840 (tdd false: 시작 sha, 테스트 파일 변경 없음)"
+    },
+    {
+      "step": 2,
+      "name": "flow-and-cells",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "real-env-learn-html",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
   ]
 }
