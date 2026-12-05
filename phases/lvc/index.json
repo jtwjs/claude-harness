@@ -28,9 +28,10 @@
     {
       "step": 4,
       "name": "real-env",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "실측. ① 설치본 꼴: 스크래치에 local_verify.py · base-branch.sh만 복사, dotfiles 꼴 임시 레포(lint · test · $step.test, 워크플로 없음)에서 가짜 gh → 종료 0, `statuses/<임시 머리>` 1줄, 설명 「로컬 검증 통과 · lint·test · 앱 1개 · 바뀐 부분(<시작점 7자> 이후)」, 임시 경로 0. ② 진짜: feature/lvc push 뒤 `bash scripts/local-verify.sh` → 종료 0, real 12.75초, 91/0, `gh api …/commits/27094d7/statuses` → success 1줄. 발견: lint 없는 레포도 설명이 「lint·test」(🟢, 리뷰로 넘김)"
     }
   ]
 }
