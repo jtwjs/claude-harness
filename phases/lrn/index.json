@@ -15,9 +15,9 @@
     {
       "step": 2,
       "name": "learn-template-deck",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 없음(tdd false) · 기준 cc85202"
+      "summary": "테스트 없음(tdd false) · 기준 cc85202 · 구현 8dbdfb0. 틀 1053줄 · 틀 JS 392줄. id 21개 각 1 · 외부 자원 0 · node --check 통과. 통과 80 · 실패 0"
     },
     {
       "step": 3,
