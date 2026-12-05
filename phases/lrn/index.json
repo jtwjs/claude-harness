@@ -40,6 +40,12 @@
       "status": "completed",
       "tdd": false,
       "summary": "테스트 없음(tdd false) · 기준 23c7434 · 구현 a926228. 폰 도착 표 세로 카드 · 전체 보기/인쇄 단계 펼침(.cap li 숨김 10/14→0, 마지막 단계 글 find 참) · learn-look 뼈대 · .just 하나만 · 색 변수. 390 넘침 0 · 콘솔 오류 0(원본 · 사본). 통과 80 · 실패 0"
+    },
+    {
+      "step": 6,
+      "name": "review-fix-keyboard-scroll",
+      "status": "pending",
+      "tdd": false
     }
   ],
   "reviews": [
@@ -58,6 +64,13 @@
       "head": "a926228",
       "issues": [
         "(2회차 위반 없음) 🟢 남김: JS 꺼진 보기 · 단계 하나 그림에서 .grow 흐림"
+      ]
+    },
+    {
+      "at": "2026-12-06",
+      "head": "d6bedb0",
+      "issues": [
+        "키보드 ↓ · ↑가 긴 장(.stage)을 내리지 못함(🟡, 리뷰 1회차 확인 필요 → PR 전 실제 키 입력으로 확인함, 사용자 「고치고 머지」)"
       ]
     }
   ]
