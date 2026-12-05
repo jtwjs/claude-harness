@@ -14,16 +14,17 @@
     {
       "step": 2,
       "name": "sdd-parallel-branch",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 없음(tdd false) · 기준 HEAD",
+      "summary": "테스트 없음(tdd false) · 기준 7f966f1 · 구현 0abf96f+d7e0c24. sdd 병렬 갈래 · sdd-plan 파일/크기 · Readiness 8 · 판정 재료 세 줄. 판정 실패 1회(ADR 번호 접두) 뒤 통과 261 · 실패 0",
       "error_message": "통과 판정 1회 실패: adr-prefix 「하네스 레포」 없는 ADR 번호 — skills/sdd/SKILL.md:45 ADR-038"
     },
     {
       "step": 3,
       "name": "conductor-refs-and-adr019",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 없음(tdd false)"
     },
     {
       "step": 4,
