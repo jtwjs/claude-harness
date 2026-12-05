@@ -59,7 +59,8 @@
       "step": 8,
       "name": "review-fix-merge-gate",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 f2bd9c69c075997763a35b344467ccc26ef65646 (tdd: false, 넘긴 HEAD)"
     }
   ],
   "reviews": [
