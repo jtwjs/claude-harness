@@ -24,8 +24,8 @@
 ### 결정
 
 1. 나눔 모드에서 `after` 없는 phase가 둘 이상이면 동시에 돌린다. 구현 세션 하나가 phase 하나를 맡고, phase 안 step은 층 순서대로 간다. 그 밖(phase 하나 · 모두 이어짐)은 지금처럼 한 worktree · 구현 세션 하나다(P1)
-2. 동시에 도는 phase마다 검증 세션이 트랙 브랜치에서 worktree · 브랜치(`feature/<트랙>-<phase>`)를 만든다. step 테스트 · 넘김 · 구현 · 판정은 그 worktree 안에서 지금 순서 그대로다. 상태 파일(`phases/{task}/index.json`)은 검증 세션이 트랙 worktree에서만 고친다. phase의 마지막 step이 통과하면 검증 세션이 phase 브랜치를 트랙 브랜치로 합치고, 그 구현 세션을 닫고, worktree를 지운다. `after`가 있는 phase는 선행 phase가 합쳐진 트랙 브랜치에서 시작한다. 실제 환경 step · 리뷰 · PR은 트랙 worktree에서 한다(P2)
-3. 지휘 현황은 같은 트랙의 worktree끼리는 겹침으로 세지 않는다. 다른 트랙끼리는 지금처럼 센다(P2를 따라 나옴)
+2. 동시에 도는 phase마다 검증 세션이 트랙 브랜치에서 worktree · 브랜치(`<트랙 브랜치>-<phase>`)를 만든다. step 테스트 · 넘김 · 구현 · 판정은 그 worktree 안에서 지금 순서 그대로다. 상태 파일(`phases/{task}/index.json`)은 검증 세션이 트랙 worktree에서만 고친다. phase의 마지막 step이 통과하면 검증 세션이 phase 브랜치를 트랙 브랜치로 합치고, 그 구현 세션을 닫고, worktree를 지운다. `after`가 있는 phase는 선행 phase가 합쳐진 트랙 브랜치에서 시작한다. 실제 환경 step · 리뷰 · PR은 트랙 worktree에서 한다(P2)
+3. 지휘 현황은 같은 트랙의 worktree끼리는 겹침으로 세지 않는다. 다른 트랙끼리는 지금처럼 센다(P2를 따라 나옴). 트랙 표(`.claude/references/tracks.md`)에 없는 worktree는 브랜치로 묶는다: 한 브랜치가 다른 브랜치 + `-`로 시작하면 같은 트랙이다. 그래서 phase 브랜치는 트랙 브랜치 이름 뒤에 `-<phase>`를 붙인다(실제 환경 step에서 찾음: 트랙 표가 없는 레포에서 같은 트랙 worktree가 겹침 32건으로 떴다. 트랙, ADR-026)
 4. 계획은 phase마다 바꿀 파일 목록을 적고, 동시에 도는 phase끼리 겹치면 `after`로 잇거나 한 phase로 묶는다. 합칠 때 충돌이 나면 검증 세션은 풀지 않고 멈추고 출력과 함께 지휘에 보고한다. 충돌 횟수는 트랙 보고 판정 재료에 적는다(P3)
 5. phase는 「구현 세션 하나가 phase 전체를 자동 압축 없이 끝내는 크기」로 나눈다. step 기준(한 레이어 · 모듈)은 그대로다. 자동 압축 난 구현 세션 수는 검증 세션이 대화 기록의 `compact_boundary` · `trigger: auto` 줄로 세어 판정 재료에 적는다(P4)
 6. FE · BE 나눔은 그대로다. 병렬 규칙은 각 층의 검증 세션 안에서만 쓴다(P5)

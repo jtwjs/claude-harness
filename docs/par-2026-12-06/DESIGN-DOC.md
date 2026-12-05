@@ -55,7 +55,7 @@ flowchart LR
 ### 4. 고른 안과 버린 안
 
 - par-unit: 병렬 단위는 phase다. 구현 세션 하나가 phase 하나를 맡고, `after` 없는 phase끼리만 동시에 돈다. phase 안 step은 층 순서대로 간다. 이유: step은 이미 의존 순서로 정해져 있어 step 단위 병렬은 맞지 않는다(사용자). 버린 안: step 단위. 주체: 사용자(2026-12-06)
-- par-worktree: 동시에 도는 phase마다 worktree · 브랜치(`feature/<트랙>-<phase>`)를 둔다. 테스트 · 판정도 그 worktree에서 하고, phase가 끝나면 검증 세션이 트랙 브랜치로 합친다. 상태 파일은 검증 세션이 트랙 worktree에서만 고친다. 지휘 현황은 같은 트랙의 worktree끼리 겹침으로 세지 않는다. 이유: 판정 스크립트는 실행한 git 루트만 보므로, phase끼리 판정이 서로를 치지 않는다. 버린 안: 한 worktree 동시 · 합친 뒤 판정. 주체: 사용자(AI 추천 수용, 2026-12-06)
+- par-worktree: 동시에 도는 phase마다 worktree · 브랜치(`<트랙 브랜치>-<phase>`)를 둔다. 테스트 · 판정도 그 worktree에서 하고, phase가 끝나면 검증 세션이 트랙 브랜치로 합친다. 상태 파일은 검증 세션이 트랙 worktree에서만 고친다. 지휘 현황은 같은 트랙의 worktree끼리 겹침으로 세지 않는다. 이유: 판정 스크립트는 실행한 git 루트만 보므로, phase끼리 판정이 서로를 치지 않는다. 버린 안: 한 worktree 동시 · 합친 뒤 판정. 주체: 사용자(AI 추천 수용, 2026-12-06)
 - par-overlap: 겹침은 계획 글로 막는다. phase마다 바꿀 파일 목록을 적고, 겹치면 `after`로 잇거나 한 phase로 묶는다. 합칠 때 충돌이 나면 검증 세션은 풀지 않고 멈추고 지휘에 보고한다. 충돌 횟수는 판정 재료에 센다. 버린 안: `index.json` `files` 칸 + `gate.py` 검사. 주체: 사용자(AI 추천 수용, 2026-12-06)
 - par-size: 크기 기준은 phase에 건다. 「구현 세션 하나가 phase 전체를 자동 압축 없이 끝내는 크기」다. 압축 난 구현 세션 수는 검증 세션이 대화 기록에서 센다. step 기준(한 레이어 · 모듈)은 그대로다. 버린 안: step마다 새 구현 세션 · 숫자만 세기. 주체: 사용자(AI 추천 수용, 2026-12-06)
 - par-layers: FE · BE 나눔(ADR-019 E8)은 그대로다. 병렬 규칙은 각 층의 검증 세션 안에서만 쓴다. 버린 안: FE · BE 기능은 병렬 안 함. 주체: 사용자(AI 추천 수용, 2026-12-06)
@@ -64,6 +64,7 @@ flowchart LR
 - 이 하네스 레포 자신의 용어집: 둔다. 하네스 글이 쓰는 핵심 용어(나눔 모드 · 검증 세션 · 구현 세션 · 창구 세션 · 지휘 · 트랙 · phase · step · 설계서 · 세 장 등)로 시작한다. 대안은 두지 않기. 고른 이유: `harness-doctor` 새 검사가 이 레포부터 ⚠️를 내면 새 규칙을 더하고 기존 위반을 남기는 꼴이 된다. 감수한 대가: 이 PR이 파일 하나와 용어 정의 줄만큼 커진다. 주체: 트랙, ADR-026
 - 밖: 개인 지식 저장소 쪽 용어 사본은 레포를 읽어 오는 한 방향 사본이고, 하네스 밖 일이다
 - 묶음 나: 아래 「목표」의 네 줄. 모두 사용자 결정(2026-12-05)
+- phase 브랜치 이름과 트랙 표 없는 레포: phase 브랜치는 `<트랙 브랜치>-<phase>`다. 지휘 현황은 트랙 표에 없는 worktree를 「한 브랜치가 다른 브랜치 + `-`로 시작하면 같은 트랙」으로 묶는다. 대안은 브랜치 첫 `-` 앞을 트랙으로 보기(`outcome-eval` 같은 트랙 이름이 잘린다). 고른 이유: 실제 환경 step에서 트랙 표가 없는 이 레포의 같은 트랙 worktree가 겹침 32건으로 떴다. 감수한 대가: phase 브랜치 이름이 길어진다. 주체: 트랙, ADR-026
 - 구현 세션 이름: 첫 구현 세션은 `<레포>-<트랙>-impl` 그대로, 동시에 더 여는 것은 `-impl2` · `-impl3`. 대안은 phase slug 꼬리표(`-impl-<phase>`). 고른 이유: 32자 제한 안에서 짧고, 세션 끝 정리가 `-impl` 앞부분으로 찾을 수 있다. 감수한 대가: 이름만으로 어느 phase인지 모른다(넘김 메시지 · 지시문이 알려 준다). 주체: 트랙, ADR-026
 
 ### 5. 트레이드오프
@@ -113,7 +114,7 @@ flowchart LR
 | 이럴 때 | 이렇게 |
 |---|---|
 | `after` 없는 phase가 하나뿐이거나 모두 이어져 있다 | 지금처럼 한 worktree · 구현 세션 하나 |
-| `after` 없는 phase가 둘 이상이다 | 검증 세션이 phase마다 worktree · 브랜치(`feature/<트랙>-<phase>`)를 트랙 브랜치에서 만들고 구현 세션을 하나씩 연다 |
+| `after` 없는 phase가 둘 이상이다 | 검증 세션이 phase마다 worktree · 브랜치(`<트랙 브랜치>-<phase>`)를 트랙 브랜치에서 만들고 구현 세션을 하나씩 연다 |
 | step 테스트 · 판정 | 그 phase의 worktree 안에서 지금 순서 그대로. 상태 파일(`index.json`)은 검증 세션이 트랙 worktree에서만 고친다 |
 | phase의 마지막 step이 통과했다 | 검증 세션이 phase 브랜치를 트랙 브랜치로 합치고, 그 구현 세션을 닫고, worktree를 지운다 |
 | 합칠 때 충돌이 난다 | 검증 세션은 풀지 않고 멈추고 출력과 함께 지휘에 보고한다(질문 3) |
@@ -161,7 +162,7 @@ flowchart LR
 ### 10. 상세 설계
 
 - 바뀌는 글과 자리는 `ARCHITECTURE.md` 「코드 지도」 표가 정본이다. 결정 번호 P1~P7은 ADR-038 「결정할 것」
-- 병렬 흐름: 트랙 worktree에서 계획 커밋 → `git worktree add ../<레포>-<트랙>-<phase> -b feature/<트랙>-<phase> <트랙 브랜치>` → phase worktree에서 테스트 커밋 → 구현 세션(`-impl` · `-impl2`, 칸 여는 명령의 폴더 값 = phase worktree) → 판정 둘(phase worktree에서) → 트랙 worktree에서 `index.json` 갱신 · 커밋 → phase 끝이면 트랙 worktree에서 phase 브랜치 merge → 구현 세션 닫기 · `git worktree remove`
+- 병렬 흐름: 트랙 worktree에서 계획 커밋 → `git worktree add ../<레포>-<트랙>-<phase> -b <트랙 브랜치>-<phase> <트랙 브랜치>` → phase worktree에서 테스트 커밋 → 구현 세션(`-impl` · `-impl2`, 칸 여는 명령의 폴더 값 = phase worktree) → 판정 둘(phase worktree에서) → 트랙 worktree에서 `index.json` 갱신 · 커밋 → phase 끝이면 트랙 worktree에서 phase 브랜치 merge → 구현 세션 닫기 · `git worktree remove`
 - 지휘 현황: `tracks_status.py`의 겹침 계산이 worktree 이름 대신 (트랙, worktree)로 모으고, 같은 트랙 안의 worktree끼리 겹친 파일은 세지 않는다. 트랙을 못 찾은 worktree(`-`)는 지금처럼 서로 센다
 - 용어집 틀: `templates/docs/glossary.md`. 표 하나(`용어 | 뜻 | 처음 쓴 기능`)와 「PRD 키워드 표는 여기 항목을 가리킨다」 한 줄
 

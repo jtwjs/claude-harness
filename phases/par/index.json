@@ -36,13 +36,27 @@
     {
       "step": 5,
       "name": "bundle-na",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 없음(tdd false)"
+      "summary": "테스트 없음(tdd false) · 기준 826440f · 구현 ab2764d. 흘린 것 세 갈래 · 장치 예 · commit 한 줄 · design-notes 0.57.0. 통과 261 · 실패 0"
     },
     {
       "step": 6,
       "name": "live-check",
+      "status": "completed",
+      "tdd": false,
+      "kind": "measure",
+      "summary": "실패 찾음 → step 7. `git worktree add ../claude-harness-par-live -b feature/par-live HEAD` + 두 worktree에 live-probe.txt → 주 레포에서 `tracks_status.py --no-gh`: 트랙 칸 `-`(이 레포는 tracks.md 없음), 겹침 32건에 live-probe.txt · 설계 문서 · phases/par/* 전부. 같은 트랙 제외가 트랙 표 없는 레포에서 안 걸림. worktree · 브랜치 지움"
+    },
+    {
+      "step": 7,
+      "name": "tracks-branch-prefix",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 8,
+      "name": "live-recheck",
       "status": "pending",
       "tdd": false,
       "kind": "measure"
