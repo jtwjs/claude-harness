@@ -300,6 +300,16 @@ out=$(cd "$TMP/seat2" && python3 "$TS" --compact)
 out=$(cd "$TMP/seat2" && python3 "$TS" --no-gh)
 printf '%s' "$out" | grep -qF '## tr' && printf '%s' "$out" | grep -qF '## tr2' && printf '%s' "$out" | grep -qF 'nope-x (경로 없음)' && printf '%s' "$out" | grep -qF 'admin-x 1/2 boom' && ok "지휘 자리 전체 표: 레포마다 절" || bad "tracks_status 지휘 표" "$out"
 rm -f "$CLAUDE_CONDUCTOR_CONFIG"
+# 2026-12-06 ADR-038: 동시에 도는 phase마다 worktree — 같은 트랙 worktree끼리는 겹침으로 세지 않는다
+mkdir -p "$TMP/tr3/.claude/references" && (cd "$TMP/tr3" && git init -q -b main && git -c user.email=t@t -c user.name=t commit -q --allow-empty -m init)
+printf '| 트랙 | 소유 |\n|---|---|\n| `par` | p |\n| `other` | o |\n' > "$TMP/tr3/.claude/references/tracks.md"
+(cd "$TMP/tr3" && git worktree add -q "$TMP/tr3-par" -b feature/par-x && git worktree add -q "$TMP/tr3-par2" -b feature/par-y && git worktree add -q "$TMP/tr3-oth" -b feature/other-z) 2>/dev/null
+for w in par:par-x par2:par-y oth:other-z; do d="$TMP/tr3-${w%%:*}/phases/${w#*:}"; mkdir -p "$d"; echo '{"steps":[{"step":1,"name":"s1","status":"pending"}]}' > "$d/index.json"; done
+for w in par par2; do echo s > "$TMP/tr3-$w/same.txt"; done
+for w in par par2 oth; do echo c > "$TMP/tr3-$w/cross.txt"; done
+out=$(cd "$TMP/tr3" && python3 "$TS" --no-gh)
+! printf '%s' "$out" | grep -qF '`same.txt`' && ok "겹침: 같은 트랙 worktree끼리는 세지 않음" || bad "tracks_status 같은 트랙 겹침" "$out"
+printf '%s' "$out" | grep -qF -- '- `cross.txt` —' && printf '%s' "$out" | grep -F -- '- `cross.txt` —' | grep -qF 'tr3-oth' && ok "겹침: 다른 트랙끼리는 같은 트랙 worktree가 있어도 셈" || bad "tracks_status 다른 트랙 겹침" "$out"
 
 # ── 케이스 2-h: daily-hub — 사람 요청만 · 헤드리스 제외 · 심볼릭 링크 중복 제거 · 오늘 학습 카드 (2026-10-18) ──
 printf '\n[2-h] daily_hub — 세션·학습 카드 집계\n'
