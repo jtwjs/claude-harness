@@ -37,7 +37,8 @@
       "name": "conductor-merge-question-effort",
       "status": "pending",
       "tdd": false,
-      "summary": "테스트 c5b73c6a72b650b541505570c33ab0b752403a86 (tdd: false, 넘긴 HEAD)"
+      "summary": "테스트 c5b73c6a72b650b541505570c33ab0b752403a86 (tdd: false, 넘긴 HEAD)",
+      "error_message": "tests_pass 1회: adr-prefix AC-1 — dispatch.md:62 · seat.md:25 · seat.md:26의 괄호 안 ADR-031에 「하네스 레포」 없음"
     },
     {
       "step": 6,
