@@ -14,8 +14,9 @@
     {
       "step": 2,
       "name": "tutorial-template",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "시작 c8dfac8(tdd false), 구현 13073da. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 80 · 실패 0) · 주석 밖 script 0 · learn-template.html 2 · 외부 링크 0 · #색값 0 · SKILL.md learn-look.md 1 · explain diff 종료 0. 불변 규칙 대조: 외부 요청 0 · explain 그대로. 넘기기 · 그림 자라기 · 연결 표 행 is-off(자리 남음)는 step 3에서 본다"
     },
     {
       "step": 3,
