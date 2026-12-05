@@ -36,9 +36,9 @@
     {
       "step": 5,
       "name": "review-fix-false-pass",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 30b2aa663001e2316358add864637a658b8eece1"
+      "summary": "테스트 30b2aa663001e2316358add864637a658b8eece1 · 구현 9ec8e7a. $step.test 를 못 쓰고 test 도 없으면 종료 1 · git status 두 곳 --untracked-files=all. 테스트 무변경 · --since 시작점 94/0 · 되돌려 보냄 0회"
     }
   ],
   "reviews": [
@@ -51,6 +51,11 @@
         "🟢 status.showUntrackedFiles=no 면 새 파일을 못 셈(옛 스크립트도 같음, 같은 step 에서 고침)",
         "🟢 lint 없는 레포도 설명이 lint·test · gh 없으면 트레이스백 · 섞인 verify 꼴을 tests_pass.py 와 다르게 읽음 · 템플릿 「CI 없으면 PR 직전 전체 1번」 문구 어긋남(par 소유 후속) · pr-write 2.5단계 시간 상한 안내 없음"
       ]
+    },
+    {
+      "at": "2026-12-06T01:02:33+09:00",
+      "head": "9ec8e7a",
+      "issues": []
     }
   ]
 }
