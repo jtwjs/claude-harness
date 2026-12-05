@@ -14,15 +14,16 @@
     {
       "step": 2,
       "name": "sdd-plan-live-step",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 d7b15a1598620306ccc08718d175946f2443e961 (tdd: false, 넘긴 HEAD)"
+      "summary": "테스트 d7b15a1598620306ccc08718d175946f2443e961, 구현 95d1b5d. tests_unchanged 0 · tests_pass 0(통과 80 · 실패 0, 9초). 실제 환경 step · 예 셋 · 옛 테스트 찾기 · 템플릿 검증 절차를 검증 세션 몫으로. 「위 AC 명령을 실제 실행한다」 0건"
     },
     {
       "step": 3,
       "name": "init-doctor-step-test",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 95d1b5d09fd7af09ccefb3931e1e3b2c5f9d70dc (tdd: false, 넘긴 HEAD)"
     },
     {
       "step": 4,
