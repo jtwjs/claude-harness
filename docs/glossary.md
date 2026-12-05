@@ -18,4 +18,4 @@
 | 판정 스크립트 | 검증 세션이 step마다 돌리는 `tests_unchanged.py`(테스트 커밋 뒤 테스트 파일 무변경)와 `tests_pass.py`(테스트 통과) | — |
 | 실제 환경 step | 리뷰 앞 마지막 step(`kind: "measure"`, `tdd: false`). 검증 세션이 진짜 도구 · 화면 · 입력으로 돌려 실행한 명령과 출력을 남긴다 | — |
 | 트랙 worktree | 트랙 브랜치를 건 worktree. 상태 파일 · 실제 환경 step · 리뷰 · PR은 여기서 한다 | par |
-| phase worktree | 병렬 갈래에서 동시에 도는 phase마다 검증 세션이 트랙 브랜치에서 만드는 worktree(`feature/<트랙>-<phase>` 브랜치). phase가 합쳐지면 지운다 | par |
+| phase worktree | 병렬 갈래에서 동시에 도는 phase마다 검증 세션이 트랙 브랜치에서 만드는 worktree(`<트랙 브랜치>-<phase>` 브랜치). phase가 합쳐지면 지운다 | par |

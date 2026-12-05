@@ -9,7 +9,8 @@ worktree 하나 = 트랙 작업 하나(`.claude/references/tracks.md`). worktree
   후속 이슈 → 열린 `track:<트랙>` + `follow-up` 이슈 수(gh 실패 시 ?)
   겹침   → 기준 브랜치가 아닌 worktree 둘 이상이 같이 바꾸고 있는 파일(기준 브랜치와 갈라진 지점 이후 커밋 + 안 올린 변경).
            병합하면 충돌할 자리다. 표 아래에 파일별로 낸다(2026-10-21 병렬 PR 충돌 3건)
-           같은 트랙의 worktree끼리는 세지 않는다(하네스 레포 ADR-038)
+           같은 트랙의 worktree끼리는 세지 않는다(하네스 레포 ADR-038). 트랙 표에 없으면 브랜치 앞부분으로 묶는다
+           (`feature/zed-ph` 는 `feature/zed` 와 같은 트랙, `feature/zedx` 는 다른 트랙)
 정렬: ⛔ → 💤 → 진행 중 → 끝남.
 
 아이디어 출처: 동료 레포 레인 보드(작업 × 단계 · 멈춤 감지, MIT — 코드는 가져오지 않음). 2026-10-18.
@@ -141,8 +142,15 @@ def changed(wt: Path, base: str) -> set:
 
 def overlaps(by_track: dict, rows: list = ()) -> list:
     """[(파일, [worktree…])] — 서로 다른 트랙의 worktree 둘 이상이 같이 바꾸는 파일.
-    트랙은 rows 의 (worktree → 트랙)으로 본다. 트랙을 못 찾은 worktree(`-`)는 worktree 마다 다른 트랙으로 센다."""
+    트랙은 rows 의 (worktree → 트랙)으로 본다. 트랙을 못 찾은 worktree(`-`)는 브랜치로 묶는다:
+    브랜치가 다른 브랜치와 같거나 그 브랜치 + `-` 로 시작하면 같은 묶음이고, 열쇠는 가장 짧은 브랜치다.
+    `(detached)` 는 worktree 마다 따로 센다."""
     track_of = {r[3]: r[2] for r in rows if r[2] != "-"}
+    loose = [r for r in rows if r[2] == "-" and r[4] != "(detached)"]
+    branches = {r[4] for r in loose}
+    for r in loose:
+        b = r[4]
+        track_of.setdefault(r[3], "\0br:" + min((o for o in branches if b == o or b.startswith(o + "-")), key=len))
     seen = {}
     for name, files in by_track.items():
         for f in files:

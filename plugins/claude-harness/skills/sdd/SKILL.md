@@ -45,7 +45,7 @@ SDD 단계를 순서대로 이어 진행하는 오케스트레이터. 각 단계
 계획에 `after` 없는 phase가 둘 이상이면, 검증 세션은 그 phase들을 구현 세션 여럿으로 동시에 돌린다(하네스 레포 ADR-038(서로 기대지 않는 phase는 phase마다 worktree를 따로 두고 동시에 돌린다)). 한 검증 세션이 동시에 여는 구현 세션 수의 상한은 하네스 레포 ADR-038 결정 7을 따른다. phase가 하나뿐이거나 모두 `after`로 이어져 있으면, 이 갈래를 쓰지 않고 위처럼 한 worktree · 구현 세션 하나로 돈다.
 
 1. 검증 세션이 트랙 worktree에서 계획을 커밋한다.
-2. 동시에 도는 phase마다, 검증 세션이 트랙 브랜치에서 worktree와 브랜치 `feature/<트랙>-<phase>`를 만든다.
+2. 동시에 도는 phase마다, 검증 세션이 트랙 브랜치에서 worktree와 브랜치 `<트랙 브랜치>-<phase>`(트랙 브랜치 이름 뒤에 `-<phase>`)를 만든다. 지휘 현황이 트랙 표 없는 레포에서도 phase worktree를 같은 트랙으로 묶게 하려는 이름이다.
 3. phase 안 step은 지금 순서 그대로 간다. 테스트 커밋 · 넘김 · 구현 · 판정 둘은 그 phase의 worktree 안에서 한다. 구현 세션 하나가 phase 하나를 맡는다.
 4. 상태 파일(`phases/{task}/index.json`)은 검증 세션이 트랙 worktree에서만 고친다. phase worktree에서는 고치지 않는다.
 5. phase의 마지막 step이 통과하면, 검증 세션이 트랙 worktree에서 phase 브랜치를 트랙 브랜치로 합친다. 그다음 그 구현 세션을 닫고 phase worktree를 지운다.
@@ -53,7 +53,7 @@ SDD 단계를 순서대로 이어 진행하는 오케스트레이터. 각 단계
 7. `after`가 있는 phase는 선행 phase가 트랙 브랜치에 합쳐진 뒤, 그 트랙 브랜치에서 시작한다.
 8. 실제 환경 step · ③ REVIEW · PR은 모든 phase가 합쳐진 뒤 트랙 worktree에서 한다.
 
-예: 계획이 phase `cp-name-create`와 `cp-tag-create`를 냈고, 둘 다 `after`가 없다. 검증 세션은 트랙 worktree에서 계획을 커밋한 뒤 worktree 둘(`feature/<트랙>-cp-name-create` · `feature/<트랙>-cp-tag-create`)을 만든다. 각 worktree에 첫 step 테스트를 커밋하고, 구현 세션 `-impl` · `-impl2`를 연다. 넘김 · 끝 메시지와 판정은 phase마다 따로 오간다. `cp-name-create`가 끝나면 트랙 브랜치로 합치고 `-impl`을 닫는다. 둘 다 합치면 트랙 worktree에서 실제 환경 step · 리뷰 · PR로 간다.
+예: 계획이 phase `cp-name-create`와 `cp-tag-create`를 냈고, 둘 다 `after`가 없다. 검증 세션은 트랙 worktree에서 계획을 커밋한 뒤 worktree 둘(`<트랙 브랜치>-cp-name-create` · `<트랙 브랜치>-cp-tag-create`)을 만든다. 각 worktree에 첫 step 테스트를 커밋하고, 구현 세션 `-impl` · `-impl2`를 연다. 넘김 · 끝 메시지와 판정은 phase마다 따로 오간다. `cp-name-create`가 끝나면 트랙 브랜치로 합치고 `-impl`을 닫는다. 둘 다 합치면 트랙 worktree에서 실제 환경 step · 리뷰 · PR로 간다.
 
 ## 단계 → 스킬 · 체크포인트 (🤖 자동 위임 / 🙋 여기서만 승인 대기)
 
