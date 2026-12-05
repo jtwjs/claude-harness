@@ -310,6 +310,15 @@ for w in par par2 oth; do echo c > "$TMP/tr3-$w/cross.txt"; done
 out=$(cd "$TMP/tr3" && python3 "$TS" --no-gh)
 ! printf '%s' "$out" | grep -qF '`same.txt`' && ok "겹침: 같은 트랙 worktree끼리는 세지 않음" || bad "tracks_status 같은 트랙 겹침" "$out"
 printf '%s' "$out" | grep -qF -- '- `cross.txt` —' && printf '%s' "$out" | grep -F -- '- `cross.txt` —' | grep -qF 'tr3-oth' && ok "겹침: 다른 트랙끼리는 같은 트랙 worktree가 있어도 셈" || bad "tracks_status 다른 트랙 겹침" "$out"
+# 트랙 표(tracks.md)가 없는 레포 — phase 브랜치(<트랙 브랜치>-<phase>)를 브랜치 앞부분으로 같은 트랙에 묶는다(par 실제 환경 step에서 찾음)
+mkdir -p "$TMP/tr4" && (cd "$TMP/tr4" && git init -q -b main && git -c user.email=t@t -c user.name=t commit -q --allow-empty -m init)
+(cd "$TMP/tr4" && git worktree add -q "$TMP/tr4-zed" -b feature/zed && git worktree add -q "$TMP/tr4-zph" -b feature/zed-ph && git worktree add -q "$TMP/tr4-zx" -b feature/zedx) 2>/dev/null
+for w in zed:zed zph:zed-ph zx:zedx; do d="$TMP/tr4-${w%%:*}/phases/${w#*:}"; mkdir -p "$d"; echo '{"steps":[{"step":1,"name":"s1","status":"pending"}]}' > "$d/index.json"; done
+for w in zed zph; do echo s > "$TMP/tr4-$w/same4.txt"; done
+for w in zph zx; do echo c > "$TMP/tr4-$w/cross4.txt"; done
+out=$(cd "$TMP/tr4" && python3 "$TS" --no-gh)
+! printf '%s' "$out" | grep -qF '`same4.txt`' && ok "겹침: 트랙 표가 없어도 phase 브랜치는 트랙 브랜치와 같은 트랙" || bad "tracks_status 트랙 표 없는 같은 트랙 겹침" "$out"
+printf '%s' "$out" | grep -qF -- '- `cross4.txt` —' && ok "겹침: 트랙 표가 없을 때 앞부분만 같은 다른 브랜치끼리는 셈" || bad "tracks_status 트랙 표 없는 다른 브랜치 겹침" "$out"
 
 # ── 케이스 2-h: daily-hub — 사람 요청만 · 헤드리스 제외 · 심볼릭 링크 중복 제거 · 오늘 학습 카드 (2026-10-18) ──
 printf '\n[2-h] daily_hub — 세션·학습 카드 집계\n'
