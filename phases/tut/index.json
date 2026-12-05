@@ -7,15 +7,16 @@
     {
       "step": 1,
       "name": "skill-text",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 883eea3(tdd false 시작 sha)"
+      "summary": "테스트 883eea3(tdd false 시작 sha), 구현 29476a5. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 80 · 실패 0) · 가리키기 grep 넷 1 이상 · disable-model-invocation 1 · explain SKILL·assets·scripts diff 종료 0 · area-map 2줄. 구현 세션 트랙 결정 둘 수용: README 「스킬 25개」→26개 · Why 장 줄 내력은 git blame 대신 git log -L(git 명령 범위 지킴)"
     },
     {
       "step": 2,
       "name": "tutorial-template",
-      "status": "pending",
-      "tdd": false
+      "status": "blocked",
+      "tdd": false,
+      "blocked_reason": "학습용 틀 트랙(lrn)의 색 · 글꼴 · 그림 방식 결정을 지휘가 넘길 때까지 기다림(ADR-040 결정 3)"
     },
     {
       "step": 3,
