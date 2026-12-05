@@ -67,7 +67,8 @@
       "step": 9,
       "name": "review-fix-branch-rule",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 588fe36"
     }
   ],
   "reviews": [
