@@ -32,6 +32,12 @@
       "status": "completed",
       "tdd": false,
       "summary": "시작 72d9ee2(tdd false), 구현 228517e. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 80 · 실패 0) · back 링크 3 · SKILL.md 지도로 돌아가기 1 · 주석 밖 script 0 · learn-template.html 2 · 외부 링크 0 · #색값 0 · explain diff 종료 0"
+    },
+    {
+      "step": 5,
+      "name": "review-fixes",
+      "status": "pending",
+      "tdd": false
     }
   ],
   "reviews": [
@@ -46,6 +52,16 @@
       "at": "2026-12-06",
       "head": "228517e",
       "issues": []
+    },
+    {
+      "at": "2026-12-06",
+      "head": "2c25895",
+      "issues": [
+        "code-reviewer 🟡 아키텍처 지도 띠 .grow 안 노드 .grow — 부모 흐림이 곱해져 새 노드가 안 밝음(실제 결과물에서도)",
+        "code-reviewer 🟡 이스케이프 규칙이 코드 조각에만 — 커밋 제목 등은 규칙 밖",
+        "code-reviewer 🟡 「잡은 경로를 HTML 머리에」와 홈 경로 금지가 어긋남",
+        "code-reviewer 🟢 git 범위 rev-parse · 비밀 값 목록 · 장 꼴 순서"
+      ]
     }
   ]
 }
