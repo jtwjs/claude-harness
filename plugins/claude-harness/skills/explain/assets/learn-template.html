@@ -4,357 +4,1072 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><!-- 채움: 제목 --></title>
+<!-- 모양 규칙 정본: references/learn-look.md. 색 · 부품 · 장 넘기기는 그 파일을 따른다. 채우는 쪽은 스타일 · 스크립트를 바꾸지 않는다 -->
 <style>
-  :root { --fg: #1d1d1f; --muted: #6e6e73; --line: #d2d2d7; --bg: #fff; --soft: #f5f5f7; --ok: #1a7f37; --bad: #c62828; --accent: #2457c5; }
-  * { box-sizing: border-box; }
-  body { margin: 0; padding: 16px; font: 16px/1.7 system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; color: var(--fg); background: var(--bg); }
-  main { max-width: 760px; margin: 0 auto; }
-  h1 { font-size: 1.5rem; line-height: 1.3; margin: 0 0 .25rem; }
-  h2 { font-size: 1.3rem; margin: 2.5rem 0 .5rem; padding-top: .5rem; border-top: 2px solid var(--fg); }
-  h3 { font-size: 1.05rem; margin: 1.5rem 0 .5rem; color: var(--muted); }
-  .meta { color: var(--muted); margin: 0; }
-  .map { padding-left: 1.25rem; }
-  .map li { margin: .5rem 0; }
-  .map label { cursor: pointer; }
-  .map input { margin-right: .25rem; }
-  .map-q { font-weight: 600; }
-  .back { margin: 1.5rem 0 0; padding-top: .5rem; border-top: 1px dashed var(--line); color: var(--muted); font-size: .9rem; }
-  a { color: var(--accent); }
-  .lead-q { font-weight: 600; margin: 0 0 .5rem; }
-  .kid { background: var(--soft); border-radius: 8px; padding: .75rem 1rem; }
-  pre, code { font: 14px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
-  pre { white-space: pre-wrap; word-break: break-word; background: var(--soft); border-radius: 8px; padding: .75rem 1rem; overflow-x: auto; }
-  .box { white-space: pre-wrap; border: 1px solid var(--line); border-radius: 8px; padding: .75rem 1rem; }
-  details { border: 1px solid var(--line); border-radius: 8px; padding: .5rem 1rem; margin: .5rem 0; }
-  summary { cursor: pointer; font-weight: 600; }
-  .stepper { border: 1px solid var(--line); border-radius: 8px; padding: .75rem 1rem; margin: .5rem 0; }
-  .stepper .step { white-space: pre-wrap; }
-  .stepper .step[hidden] { display: none; }
-  .stepper .ctrl { display: flex; align-items: center; gap: .75rem; margin-top: .75rem; }
-  button { font: inherit; padding: .4rem .8rem; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); cursor: pointer; }
-  button:disabled { cursor: default; opacity: .6; }
-  .q { border: 1px solid var(--line); border-radius: 8px; padding: .75rem 1rem; margin: .75rem 0; }
-  .q-text { font-weight: 600; margin: 0 0 .5rem; }
-  .opts { display: grid; gap: .5rem; }
-  .opts button { text-align: left; }
-  .opts button.right { border-color: var(--ok); color: var(--ok); font-weight: 600; }
-  .opts button.wrong { border-color: var(--bad); color: var(--bad); }
-  .verdict { font-weight: 600; margin: .5rem 0 0; }
-  .verdict.ok { color: var(--ok); }
-  .verdict.no { color: var(--bad); }
-  .feedback p { margin: .5rem 0 0; }
-  .feedback p[hidden], .feedback[hidden] { display: none; }
-  .interview { border-left: 4px solid var(--accent); padding: .25rem 1rem; }
-  .scene { border: 1px solid var(--bad); border-radius: 8px; padding: .75rem 1rem; }
-  .choose { display: block; overflow-x: auto; border-collapse: collapse; margin: 1rem 0; }
-  .choose th, .choose td { border: 1px solid var(--line); padding: .4rem .6rem; text-align: left; vertical-align: top; }
-  .choose th { background: var(--soft); }
-  .recall { background: var(--soft); border-radius: 8px; padding: .75rem 1rem; }
-  .objection, .answer { margin: .5rem 0 0; padding-left: 1rem; }
-  .objection { color: var(--muted); }
-  .weak { margin: .75rem 0 0; font-weight: 600; color: var(--bad); }
-  #result-line { display: block; user-select: all; -webkit-user-select: all; background: var(--soft); border-radius: 8px; padding: .75rem 1rem; white-space: pre-wrap; word-break: break-word; }
-  .hint { color: var(--muted); font-size: .9rem; }
-  @media (min-width: 720px) { body { padding: 32px; } h1 { font-size: 1.8rem; } }
+:root {
+  --page: #0e1116; --surface: #171b22; --surface-2: #1f242d; --line: #2d3440;
+  --text: #e9ebf0; --muted: #9aa3b2; --accent: #f2b544; --on-accent: #1a1406;
+  --ok: #4ade80; --bad: #f87171; --code-bg: #0a0d12; --code-hl: rgba(242,181,68,.15);
+  --sans: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Segoe UI", sans-serif;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+}
+/* 위 값에서 나온 옅은 색 · 코드 흐린 글자 · 지도 칸 바탕. 이 두 블록 밖에서 색 값을 쓰지 않는다(learn-look.md 색 표) */
+:root {
+  --accent-soft: rgba(242,181,68,.15); --ok-soft: rgba(74,222,128,.13); --bad-soft: rgba(248,113,113,.14);
+  --new: rgba(242,181,68,.28); --code-muted: #596273; --rail-bg: #0b0e13;
+}
+* { box-sizing: border-box; }
+html { background: var(--page); }
+body { margin: 0; background: var(--page); color: var(--text); font: 17px/1.7 var(--sans); word-break: keep-all; overflow-wrap: break-word; -webkit-font-smoothing: antialiased; }
+a { color: var(--accent); text-underline-offset: 3px; }
+code, .code, .raw { font-family: var(--mono); }
+p code, li code, td code, .q-text code { font-size: .86em; padding: 1px 5px; border-radius: 5px; background: var(--surface-2); border: 1px solid var(--line); }
+pre { font: 14px/1.55 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; background: var(--code-bg); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+button { font: inherit; color: var(--text); }
+h1 { font-size: clamp(2.2rem, 5vw, 3.3rem); line-height: 1.12; margin: 0; letter-spacing: -.03em; }
+h2 { font-size: 1.9rem; line-height: 1.25; margin: 0 0 10px; letter-spacing: -.02em; }
+h3 { font-size: 1.15rem; margin: 18px 0 8px; }
+.hint, .meta { color: var(--muted); font-size: .92rem; margin: 6px 0 0; }
+.guess { color: var(--muted); font-size: .92rem; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* 장 · 기본은 모든 장이 한 줄기다 */
+.deck { max-width: 1100px; margin: 0 auto; }
+.rail, .deck-ctrl { display: none; }
+.slide { max-width: 1060px; margin: 0 auto; padding: 40px 28px; border-bottom: 1px solid var(--line); }
+.slide.narrow { max-width: 780px; }
+.eyebrow, .slide-k, .layer-no { font-size: .74rem; font-weight: 800; letter-spacing: .1em; color: var(--accent); margin: 0 0 10px; }
+.sub { font-size: 1.15rem; color: var(--muted); margin: 12px 0 24px; }
+.layer-h { font-size: clamp(1.9rem, 4vw, 2.6rem); line-height: 1.2; margin: 6px 0 24px; letter-spacing: -.025em; }
+.promise { display: flex; gap: 14px; align-items: baseline; background: var(--accent-soft); border-radius: 14px; padding: 14px 18px; margin: 22px 0 0; font-weight: 600; }
+.promise b { color: var(--accent); white-space: nowrap; font-size: .8rem; }
+.lead-q { border-left: 4px solid var(--accent); padding: 4px 0 4px 18px; margin: 0 0 22px; font-size: 1.35rem; font-weight: 750; line-height: 1.5; }
+.lead-q::before { content: "질문"; display: block; font-size: .72rem; font-weight: 800; color: var(--muted); }
+.scene, .kid, .recall { margin: 0 0 16px; padding: 14px 16px; border-radius: 14px; font-size: 1.03rem; }
+.scene { background: var(--bad-soft); border: 1px solid var(--bad); }
+.kid { background: var(--surface); border: 1px solid var(--line); }
+.recall { background: var(--surface); border: 2px dashed var(--accent); }
+.scene::before, .kid::before, .recall::before { display: inline-block; font-size: .7rem; font-weight: 800; border-radius: 6px; padding: 1px 7px; margin-right: 8px; vertical-align: 2px; }
+.scene::before { content: "✗ 고장 장면"; color: var(--bad); background: var(--bad-soft); }
+.kid::before { content: "쉬운 말"; color: var(--accent); background: var(--accent-soft); }
+.recall::before { content: "처음 장면 회수"; color: var(--accent); background: var(--accent-soft); }
+.below { margin-top: 18px; color: var(--text); font-size: .97rem; }
+.below p { margin: 0 0 6px; }
+.back { margin: 18px 0 0; padding-top: 10px; border-top: 1px dashed var(--line); color: var(--muted); font-size: .9rem; }
+
+/* 그림 카드 */
+figure { margin: 0; }
+.fig { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 22px 24px; }
+.fig + .fig, .fig + .below + .fig { margin-top: 18px; }
+.fig-title { margin: 0 0 12px; font-size: 1.02rem; font-weight: 500; color: var(--muted); line-height: 1.45; }
+.fig-title b { color: var(--text); font-weight: 750; }
+.dash { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 14px; }
+.meter { display: inline-flex; align-items: baseline; gap: 7px; padding: 5px 10px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); font-size: .76rem; color: var(--muted); white-space: nowrap; }
+.meter b { font: 750 1rem/1 var(--mono); color: var(--text); }
+.meter.is-bad { background: var(--bad-soft); border-color: var(--bad); color: var(--bad); }
+.meter.is-bad b { color: var(--bad); }
+.fig-body { display: grid; gap: 18px; }
+.fig-body.split { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); align-items: start; }
+
+.code { background: var(--code-bg); color: var(--text); border: 1px solid var(--line); border-radius: 12px; padding: 10px 0 12px; font-size: 12.5px; line-height: 1.7; }
+.code-k { margin: 0 14px 6px; font: 600 .7rem var(--sans); color: var(--code-muted); letter-spacing: .03em; }
+.code .ln { display: flex; border-left: 3px solid transparent; transition: background .2s; }
+.code .ln::before { content: attr(data-n); flex: none; width: 3.1em; padding-right: .9em; text-align: right; color: var(--code-muted); user-select: none; }
+.code .ln .t { flex: 1; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; padding-right: 12px; }
+.code .ln.is-hl { background: var(--code-hl); border-left-color: var(--accent); }
+.code .ln.is-hl::before { color: var(--accent); font-weight: 700; }
+.code .ln.is-strike .t { text-decoration: line-through; text-decoration-color: var(--bad); text-decoration-thickness: 2px; opacity: .55; }
+
+.raw-k { margin: 0 0 4px; font-size: .72rem; font-weight: 650; color: var(--muted); }
+.raw { display: block; font-size: 12px; line-height: 1.5; padding: 7px 10px; border-radius: 8px; background: var(--surface-2); border: 1px dashed var(--line); white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); }
+
+.mdt { display: grid; gap: 5px; font-size: .8rem; line-height: 1.4; min-width: 0; }
+.mdt-row { display: grid; grid-template-columns: var(--tpl, repeat(3, minmax(0, 1fr))); gap: 5px; transition: opacity .3s; }
+.mdt .c { position: relative; min-width: 0; padding: 7px 8px; border-radius: 7px; background: var(--surface); border: 1px solid var(--line); min-height: 2.3em; overflow-wrap: anywhere; }
+.mdt .c.h { font-weight: 700; background: var(--surface-2); }
+.mdt .c.is-hl { outline: 2px solid var(--accent); outline-offset: -1px; background: var(--accent-soft); }
+.mdt .c.is-bad { border-color: var(--bad); background: var(--bad-soft); color: var(--bad); font-weight: 650; }
+.mdt-row.idx span { font: 600 .68rem var(--mono); color: var(--muted); text-align: center; }
+.mdt-row.idx span.is-hl { color: var(--accent); font-weight: 800; }
+.mdt-row.is-new .c { box-shadow: 0 0 0 2px var(--accent); }
+
+.flow { display: flex; align-items: stretch; }
+.node { flex: 1 1 0; min-width: 0; position: relative; background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; padding: 13px 14px; }
+.node-k { display: block; font: 600 .7rem var(--mono); color: var(--muted); letter-spacing: .02em; }
+.node b, .mnode > b { display: block; font-size: .93rem; line-height: 1.45; margin-top: 3px; }
+.node.is-new { border-color: var(--accent); }
+.node.is-bad { background: var(--bad-soft); border-color: var(--bad); }
+.node.is-bad b { color: var(--bad); }
+.node.ok { background: var(--ok-soft); border-color: var(--ok); }
+.arr { flex: 0 0 34px; align-self: center; width: 34px; height: 16px; color: var(--muted); }
+.arr path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.mapfig { display: flex; align-items: stretch; padding-top: 10px; }
+.mnode { position: relative; flex: 1 1 0; min-width: 0; background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; padding: 18px 12px 12px; display: flex; flex-direction: column; }
+.mq { margin-top: auto; padding-top: 10px; font-size: .76rem; font-weight: 650; color: var(--muted); }
+.mlink { flex: 0 0 62px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--muted); font-size: .66rem; line-height: 1.3; text-align: center; gap: 2px; padding: 0 3px; }
+.badge { position: absolute; top: -13px; left: -9px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); border: 2px solid var(--muted); color: var(--muted); font: 800 .82rem var(--sans); text-decoration: none; }
+
+.xb { position: absolute; top: -9px; right: -9px; width: 22px; height: 22px; border-radius: 50%; background: var(--bad); box-shadow: 0 0 0 3px var(--surface); }
+.xb path { stroke: var(--page); stroke-width: 2.6; stroke-linecap: round; fill: none; }
+.zoom { position: relative; margin: 10px 0 2px auto; max-width: 320px; border: 2px solid var(--bad); background: var(--surface); border-radius: 12px; padding: 10px 12px; font-size: .82rem; line-height: 1.5; }
+.zoom::before { content: ""; position: absolute; top: -9px; right: 34px; width: 14px; height: 14px; background: var(--surface); border-left: 2px solid var(--bad); border-top: 2px solid var(--bad); transform: rotate(45deg); }
+.zoom .zk { margin: 0; font-weight: 750; color: var(--bad); font-size: .72rem; }
+.zoom code.big { display: block; font-size: .95rem; margin: 6px 0; padding: 6px 8px; background: var(--bad-soft); border-radius: 6px; color: var(--bad); border: 0; }
+.zoom p { margin: 0; }
+
+.cap { list-style: none; margin: 16px 0 0; padding: 0; min-height: 3.3em; display: grid; gap: 6px; }
+.cap > li { border-left: 3px solid var(--accent); padding: 2px 0 2px 12px; font-size: 1rem; line-height: 1.65; }
+.fig-ctrl { display: flex; align-items: center; gap: 10px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.fig-ctrl:empty { display: none; }
+.fig-ctrl .prev, .fig-ctrl .next { font-size: .88rem; font-weight: 650; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; }
+.fig-ctrl .next { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.fig-ctrl button:disabled { opacity: .35; cursor: default; }
+.dots { display: flex; gap: 6px; flex: 1; }
+.dot { width: 22px; height: 6px; border-radius: 3px; border: 0; padding: 0; background: var(--line); cursor: pointer; }
+.dot.past { background: var(--accent-soft); }
+.dot.on { background: var(--accent); }
+.count { font: 650 .78rem var(--mono); color: var(--muted); }
+
+/* 단계 숨김은 한 장씩 보는 화면에서만. 전체 보기 · 인쇄 · JS 꺼진 보기는 모든 단계가 한꺼번에 보인다 */
+@media screen {
+  html:not(.deck-all) .is-off { visibility: hidden; }
+  html:not(.deck-all) .alt.is-off, html:not(.deck-all) .cap > li.is-off { display: none; }
+  html:not(.deck-all) .grow:not(.is-new) { opacity: .45; }
+  html.lrn-js:not(.deck-all) .xb[data-bad]:not(.is-bad) { visibility: hidden; }
+}
+.is-new { animation: lrn-in .45s ease-out both; }
+@keyframes lrn-in { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+
+/* 지도 목록 · 도착 표 */
+.map { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 8px; counter-reset: area; }
+.map li { counter-increment: area; display: flex; align-items: center; gap: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+.map li::before { content: counter(area); flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; border: 2px solid var(--muted); color: var(--muted); font: 800 .74rem var(--sans); }
+.map label { display: flex; align-items: center; gap: 10px; flex: 1; cursor: pointer; font-weight: 600; font-size: .95rem; line-height: 1.5; }
+.map input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--ok); }
+.map a { font-size: .85rem; white-space: nowrap; }
+.map li:has(input:checked) { background: var(--ok-soft); border-color: transparent; }
+.arrive-wrap { overflow-x: auto; margin-top: 16px; }
+.arrive { width: 100%; min-width: 560px; border-collapse: separate; border-spacing: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; font-size: .88rem; line-height: 1.5; }
+.arrive th, .arrive td { padding: 10px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+.arrive thead th { background: var(--surface-2); font-size: .74rem; color: var(--muted); font-weight: 700; }
+.arrive tbody th { white-space: nowrap; font-weight: 750; font-size: .85rem; }
+.arrive tr:last-child > * { border-bottom: 0; }
+.arrive .blank { display: inline-block; min-width: 3.2em; color: var(--muted); border: 1px dashed var(--line); border-radius: 6px; padding: 0 8px; text-align: center; }
+html.lrn-js .arrive tr:not(.filled) .fill { display: none; }
+.arrive tr.filled .blank { display: none; }
+.arrive tr.filled td:last-child { color: var(--bad); }
+.arrive tr.just { animation: lrn-in .6s ease-out both; background: var(--new); }
+
+/* 고르는 표 */
+.choose { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: .92rem; }
+.choose th, .choose td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+.choose th { background: var(--surface-2); }
+
+/* 퀴즈 */
+.q { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; margin: 14px 0; }
+.q-text { font-weight: 700; margin: 0 0 12px; line-height: 1.6; }
+.opts { display: grid; gap: 8px; }
+.opts button { display: flex; gap: 12px; align-items: flex-start; text-align: left; font-size: .95rem; line-height: 1.55; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; }
+.opts button::before { content: attr(data-opt); flex: none; width: 24px; height: 24px; margin-top: 1px; border-radius: 50%; display: grid; place-items: center; font: 750 .76rem var(--mono); background: var(--surface-2); color: var(--muted); }
+.opts button:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); }
+.opts button:disabled { cursor: default; }
+.opts button.dim { opacity: .45; }
+.opts button.right { border-color: var(--ok); background: var(--ok-soft); opacity: 1; }
+.opts button.right::before { background: var(--ok); color: var(--page); }
+.opts button.wrong { border-color: var(--bad); background: var(--bad-soft); opacity: 1; }
+.opts button.wrong::before { background: var(--bad); color: var(--page); }
+.verdict { font-weight: 750; margin: 12px 0 0; }
+.verdict.ok { color: var(--ok); }
+.verdict.no { color: var(--bad); }
+.feedback { margin-top: 8px; display: grid; gap: 6px; }
+.feedback p { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); font-size: .9rem; line-height: 1.6; border-left: 3px solid var(--line); }
+.feedback p.fb-right { border-left-color: var(--ok); }
+.feedback p.fb-wrong { border-left-color: var(--bad); }
+.feedback[hidden], .feedback p[hidden] { display: none; }
+.feedback a { font-size: .84rem; white-space: nowrap; }
+
+/* 면접 · 체크포인트 */
+.interview { margin: 0; font-size: 1.04rem; line-height: 1.8; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 14px; padding: 14px 18px; }
+.objection, .answer, .weak { margin: 10px 0 0; padding: 11px 14px; border-radius: 12px; font-size: .95rem; line-height: 1.6; }
+.objection { background: var(--surface-2); color: var(--muted); }
+.answer { border: 1px solid var(--line); }
+.weak { background: var(--bad-soft); color: var(--bad); font-weight: 650; }
+.checkpoint { border: 2px dashed var(--ok); border-radius: 20px; padding: 22px 24px; background: var(--surface); }
+.cp-k { margin: 0; font-size: .74rem; font-weight: 800; letter-spacing: .05em; color: var(--ok); }
+.cp-t { margin: 4px 0 14px; font-weight: 650; }
+.cp-btn { font-weight: 750; font-size: .95rem; padding: 11px 18px; border-radius: 12px; border: 0; background: var(--ok); color: var(--page); cursor: pointer; }
+.cp-btn:disabled { background: var(--ok-soft); color: var(--ok); cursor: default; }
+
+/* 결과 줄 */
+#result-line { display: block; user-select: all; -webkit-user-select: all; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; white-space: pre-wrap; word-break: break-all; font-size: .85rem; margin-top: 10px; }
+#result-copy { font-size: .88rem; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; }
+
+/* 틀 JS가 띄우는 것 */
+.toast { position: fixed; left: 50%; bottom: 76px; transform: translateX(-50%); background: var(--surface-2); border: 1px solid var(--line); padding: 8px 14px; border-radius: 10px; font-size: .85rem; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 5; }
+.toast.on { opacity: 1; }
+.back-quiz { position: fixed; right: 24px; bottom: 76px; z-index: 5; font-weight: 750; font-size: .9rem; padding: 10px 16px; border-radius: 12px; border: 2px solid var(--accent); background: var(--surface); cursor: pointer; }
+.back-quiz[hidden] { display: none; }
+
+/* 한 장씩 넘기기: 틀 JS가 html.deck-on을 켤 때만 */
+html.deck-on, html.deck-on body { height: 100%; overflow: hidden; }
+html.deck-on .deck { max-width: none; display: grid; grid-template-columns: 270px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; height: 100vh; height: 100dvh; }
+html.deck-on .rail { grid-row: 1 / 3; display: flex; flex-direction: column; gap: 14px; padding: 26px 18px; border-right: 1px solid var(--line); background: var(--rail-bg); overflow: auto; }
+html.deck-on .stage { overflow: auto; position: relative; }
+html.deck-on .slide { display: none; border-bottom: 0; padding: 44px 52px; }
+html.deck-on .slide.active { display: flex; flex-direction: column; justify-content: safe center; min-height: calc(100vh - 66px); animation: lrn-in .35s ease-out both; }
+html.deck-on .slide.active > * { width: 100%; }
+html.deck-on .deck-ctrl { display: flex; align-items: center; gap: 14px; padding: 12px 26px; border-top: 1px solid var(--line); background: var(--rail-bg); }
+html.deck-on .fig-ctrl .prev, html.deck-on .fig-ctrl .next { display: none; }
+html.deck-on.deck-all .slide { display: block; min-height: 0; animation: none; border-bottom: 1px solid var(--line); }
+html.deck-on.deck-all .fig-ctrl .prev, html.deck-on.deck-all .fig-ctrl .next { display: inline-block; }
+.rail-t { font-weight: 800; font-size: 1.05rem; line-height: 1.35; margin: 0; }
+.rail-k { margin: 0; font-size: .68rem; font-weight: 800; letter-spacing: .1em; color: var(--muted); }
+.rail-map { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.rail-map li { display: flex; gap: 6px; align-items: flex-start; border-radius: 10px; }
+.rail-go { flex: 1; min-width: 0; display: flex; gap: 10px; align-items: flex-start; text-align: left; padding: 9px 10px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); font-size: .82rem; line-height: 1.45; cursor: pointer; }
+.rail-go:hover { background: var(--surface); }
+.rail-map input { margin: 12px 8px 0 0; accent-color: var(--ok); }
+.badge-s { flex: none; width: 24px; height: 24px; margin-top: 1px; border-radius: 50%; display: grid; place-items: center; border: 2px solid var(--muted); color: var(--muted); font: 800 .74rem var(--sans); }
+.rq { flex: 1; min-width: 0; }
+.now-tag { display: none; flex: none; font-size: .66rem; font-weight: 800; color: var(--on-accent); background: var(--accent); border-radius: 6px; padding: 0 6px; margin-top: 3px; }
+.rail-map li.here .rail-go { background: var(--surface); color: var(--text); box-shadow: inset 2px 0 0 var(--accent); }
+.rail-map li.here .badge-s { border-color: var(--accent); color: var(--accent); }
+.rail-map li.here .now-tag { display: inline-block; }
+.rail-map li.done .badge-s { background: var(--ok); border-color: var(--ok); color: var(--page); font-size: 0; }
+.rail-map li.done .badge-s::after { content: "✓"; font-size: .8rem; }
+.rail-now { margin: auto 0 0; font-size: .78rem; color: var(--muted); }
+.rail-now b { color: var(--text); }
+.deck-ctrl button { font-size: .9rem; font-weight: 700; padding: 9px 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; white-space: nowrap; }
+.deck-ctrl button.next { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.deck-ctrl button:disabled { opacity: .35; cursor: default; }
+.deck-ctrl .pos { font: 650 .8rem var(--mono); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 32ch; }
+.deck-ctrl .pbar { flex: 1; min-width: 40px; height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; }
+.deck-ctrl .pbar span { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+
+@media (max-width: 860px) {
+  body { font-size: 16px; }
+  .slide { padding: 26px 16px; }
+  .fig { padding: 16px; }
+  .fig-body.split { grid-template-columns: minmax(0, 1fr); }
+  .flow, .mapfig { flex-direction: column; }
+  .flow > .arr, .mlink .arr { transform: rotate(90deg); margin: 6px auto; }
+  .mlink { flex-basis: auto; flex-direction: row; gap: 8px; padding: 8px 0; }
+  html.deck-on .deck { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
+  html.deck-on .rail { grid-row: auto; flex-direction: row; align-items: center; gap: 8px; padding: 8px 12px; border-right: 0; border-bottom: 1px solid var(--line); overflow-x: auto; }
+  html.deck-on .rail-t, html.deck-on .rail-k, html.deck-on .rail-now, html.deck-on .rq, html.deck-on .now-tag { display: none !important; }
+  html.deck-on .rail-map { display: flex; }
+  html.deck-on .rail-map input { display: none; }
+  html.deck-on .rail-go { padding: 4px; }
+  html.deck-on .slide { padding: 22px 16px; }
+  html.deck-on .slide.active { min-height: 0; justify-content: flex-start; }
+  html.deck-on .deck-ctrl { padding: 10px 12px; gap: 8px; }
+  html.deck-on .deck-ctrl .pos { display: none; }
+  .deck-ctrl button { padding: 8px 10px; font-size: .84rem; }
+  /* 도착 표: 줄마다 세로 카드. 열 이름은 칸 앞에 붙인다 */
+  .arrive-wrap { overflow-x: visible; }
+  .arrive, .arrive tbody, .arrive tr, .arrive th, .arrive td { display: block; width: 100%; }
+  .arrive { min-width: 0; background: transparent; border: 0; border-radius: 0; overflow: visible; }
+  .arrive thead { display: none; }
+  .arrive tbody { display: grid; gap: 10px; }
+  .arrive tr { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .arrive tr > *, .arrive tr:last-child > * { border-bottom: 1px solid var(--line); }
+  .arrive tr > :last-child, .arrive tr:last-child > :last-child { border-bottom: 0; }
+  .arrive tbody th { background: var(--surface-2); white-space: normal; }
+  .arrive td::before { display: block; font-size: .72rem; font-weight: 700; color: var(--muted); }
+  .arrive td:nth-of-type(1)::before { content: "증상"; }
+  .arrive td:nth-of-type(2)::before { content: "더하는 것"; }
+  .arrive td:nth-of-type(3)::before { content: "새 대가"; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+@media print {
+  html.deck-on, html.deck-on body { height: auto; overflow: visible; }
+  html.deck-on .deck { display: block; height: auto; }
+  html.deck-on .stage { overflow: visible; }
+  html.deck-on .slide { display: block !important; min-height: 0 !important; }
+  .rail, .deck-ctrl, .toast, .back-quiz, .fig-ctrl { display: none !important; }
+}
 </style>
 </head>
 <body data-file="">
 <!-- 채움: body 의 data-file 에 저장 스크립트가 낸 경로의 파일 이름(이름만)을 넣는다 -->
-<main>
+<!-- 장 규칙: 칸(id가 있는 상자) 안에 .slide 를 하나 이상 둔다. 한 장에 그림 카드 하나 또는 글 한 덩어리. 장 제목은 data-title. 장은 더하거나 뺄 수 있고, 칸 id 와 순서는 바꾸지 않는다 -->
+<div class="deck">
+<aside class="rail" aria-label="지도와 지금 위치"></aside>
+<main class="stage">
 
-<header>
-  <h1><!-- 채움: 제목 --></h1>
-  <p class="meta">대상: <!-- 채움: 대상 한 줄(무엇을 잡았나) --></p>
-  <p class="meta">날짜: <!-- 채움: YYYY-MM-DD --></p>
+<header class="cell">
+  <div class="slide" data-title="표지">
+    <p class="eyebrow">학습용 · <!-- 채움: YYYY-MM-DD --></p>
+    <h1><!-- 채움: 제목 --></h1>
+    <p class="sub">대상: <!-- 채움: 대상 한 줄(무엇을 잡았나) --></p>
+    <!-- 채움: 증상 그림. 이게 없으면 무엇이 깨지는지를 흐름 상자로. 마지막 단계가 고장(빨간 X · 확대 창). 실제 코드 · 기록에서 못 찾았으면 [추정]을 단다 -->
+    <figure class="fig" id="fig-symptom" data-steps="3">
+      <figcaption class="fig-title"><b><!-- 채움: 증상 이름 --></b> · <!-- 채움: 무엇이 깨지나 --></figcaption>
+      <div class="fig-body">
+        <div class="flow">
+          <div class="node grow" data-on="1-"><span class="node-k"><!-- 채움: 누가 · 무엇 --></span><b><!-- 채움: 처음 상태 --></b></div>
+          <svg class="arr" data-on="2-" viewBox="0 0 36 16" aria-hidden="true"><path d="M2 8h29M25 2l7 6-7 6"/></svg>
+          <div class="node grow" data-on="2-"><span class="node-k"><!-- 채움 --></span><b><!-- 채움: 다음 일 --></b></div>
+          <svg class="arr" data-on="3-" viewBox="0 0 36 16" aria-hidden="true"><path d="M2 8h29M25 2l7 6-7 6"/></svg>
+          <div class="node grow" data-on="3-" data-bad="3"><svg class="xb" data-bad="3" viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 5.5l9 9M14.5 5.5l-9 9"/></svg><span class="node-k"><!-- 채움 --></span><b>✗ <!-- 채움: 깨진 결과 --></b></div>
+        </div>
+      </div>
+      <div class="zoom" data-on="3"><p class="zk">✗ 확대</p><code class="big"><!-- 채움: 깨진 자리(값 · 줄) --></code><p><!-- 채움: 왜 깨졌나 한 문장 --></p></div>
+      <ol class="cap">
+        <li data-on="1"><!-- 채움: 1단계 한 문장 --></li>
+        <li data-on="2"><!-- 채움: 2단계 한 문장 --></li>
+        <li data-on="3"><!-- 채움: 고장 단계 한 문장 --></li>
+      </ol>
+      <div class="fig-ctrl"></div>
+    </figure>
+    <p class="promise"><b>다 읽으면</b><span><!-- 채움: 약속 한 줄. 다 읽으면 무엇을 말할 수 있나 --></span></p>
+  </div>
 </header>
 
 <section id="map">
-  <h2>지도</h2>
-  <p class="hint">층을 하나 읽을 때마다 여기로 돌아와 답한 영역에 체크하세요.</p>
-  <!-- 채움: 영역 행. 규칙은 references/area-map.md. 행은 3~5개로 더하거나 뺄 수 있다. 행마다 질문과 답하는 층 링크(#concept · #principle · #application 중 하나) -->
-  <ol class="map">
-    <li><label><input type="checkbox"> <span class="map-q"><!-- 채움: 질문 --></span></label> <a href="#concept">개념</a></li>
-    <li><label><input type="checkbox"> <span class="map-q"><!-- 채움: 질문 --></span></label> <a href="#principle">원리</a></li>
-    <li><label><input type="checkbox"> <span class="map-q"><!-- 채움: 질문 --></span></label> <a href="#application">응용</a></li>
-  </ol>
-  <p class="hint">끝까지 읽은 뒤: <a href="#sources">출처</a> · <a href="#result">결과 줄</a></p>
+  <div class="slide" data-title="전체 지도">
+    <p class="slide-k">전체 지도</p>
+    <h2><!-- 채움: 내용 제목(전체가 어떻게 도는지 한 줄) --></h2>
+    <!-- 채움: 지도 그림. 영역마다 .mnode 하나, 번호 .badge 는 아래 지도 행 순서와 같게. 잇는 말은 .mlink -->
+    <figure class="fig" id="fig-map">
+      <figcaption class="fig-title"><b><!-- 채움: 이름 --></b> · <!-- 채움: 하는 일 --></figcaption>
+      <div class="mapfig">
+        <div class="mnode"><a class="badge" href="#concept">1</a><span class="node-k"><!-- 채움: 파일 · 사람 --></span><b><!-- 채움: 하는 일 --></b><span class="mq"><!-- 채움: 짧은 질문 --></span></div>
+        <div class="mlink"><svg class="arr" viewBox="0 0 36 16" aria-hidden="true"><path d="M2 8h29M25 2l7 6-7 6"/></svg><span><!-- 채움: 넘기는 것 --></span></div>
+        <div class="mnode"><a class="badge" href="#principle">2</a><span class="node-k"><!-- 채움 --></span><b><!-- 채움 --></b><span class="mq"><!-- 채움 --></span></div>
+        <div class="mlink"><svg class="arr" viewBox="0 0 36 16" aria-hidden="true"><path d="M2 8h29M25 2l7 6-7 6"/></svg><span><!-- 채움 --></span></div>
+        <div class="mnode"><a class="badge" href="#application">3</a><span class="node-k"><!-- 채움 --></span><b><!-- 채움 --></b><span class="mq"><!-- 채움 --></span></div>
+      </div>
+    </figure>
+    <p class="hint">층을 하나 읽을 때마다 여기로 돌아와 답한 영역에 체크하세요. 왼쪽 지도 칸에서도 체크할 수 있어요.</p>
+    <!-- 채움: 영역 행. 규칙은 references/area-map.md. 행은 3~5개로 더하거나 뺄 수 있다. 행마다 질문과 답하는 층 링크(#concept · #principle · #application 중 하나) -->
+    <ol class="map">
+      <li><label><input type="checkbox"> <span class="map-q"><!-- 채움: 질문 --></span></label> <a href="#concept">개념</a></li>
+      <li><label><input type="checkbox"> <span class="map-q"><!-- 채움: 질문 --></span></label> <a href="#principle">원리</a></li>
+      <li><label><input type="checkbox"> <span class="map-q"><!-- 채움: 질문 --></span></label> <a href="#application">응용</a></li>
+    </ol>
+    <p class="hint">끝까지 읽은 뒤: <a href="#sources">출처</a> · <a href="#result">결과 줄</a></p>
+  </div>
+  <div class="slide narrow" data-title="도착 표">
+    <p class="slide-k">도착 지점</p>
+    <h2>이 표를 다 채우면 끝</h2>
+    <p class="hint">층을 끝낼 때마다 한 줄씩 채워져요. 줄마다 「증상 → 더하는 것 → 새 대가」이고, 새 대가가 다음 층의 증상이 돼요.</p>
+    <!-- 채움: 줄마다 .fill 안에 한 구절씩. 처음에는 .blank 만 보인다 -->
+    <div class="arrive-wrap">
+      <table class="arrive">
+        <thead><tr><th>층</th><th>증상</th><th>더하는 것</th><th>새 대가</th></tr></thead>
+        <tbody>
+          <tr data-row="concept"><th>개념</th><td><span class="fill"><!-- 채움 --></span><span class="blank">?</span></td><td><span class="fill"><!-- 채움 --></span><span class="blank">?</span></td><td><span class="fill"><!-- 채움 --></span><span class="blank">?</span></td></tr>
+          <tr data-row="principle"><th>원리</th><td><span class="fill"><!-- 채움 --></span><span class="blank">?</span></td><td><span class="fill"><!-- 채움 --></span><span class="blank">?</span></td><td><span class="fill"><!-- 채움 --></span><span class="blank">?</span></td></tr>
+          <tr data-row="application"><th>응용</th><td><span class="fill"><!-- 채움 --></span><span class="blank">?</span></td><td><span class="fill"><!-- 채움 --></span><span class="blank">?</span></td><td><span class="fill"><!-- 채움 --></span><span class="blank">?</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
 </section>
 
-<section id="concept">
-  <h2>개념</h2>
+<section id="concept" class="layer">
 
   <div id="concept-explain">
-    <h3>설명</h3>
-    <p class="lead-q"><!-- 채움: 대상 자체를 묻는 질문 한 줄 --></p>
-    <p class="scene"><!-- 채움: 고장 장면 — 이게 없으면 무엇이 깨지나, 숫자로 --></p>
-    <p class="kid"><!-- 채움: 12살 단락 — 무엇을 왜 하는지, 없거나 다르게 했으면 무슨 일이 생기는지 --></p>
-    <!-- 채움: 본문 -->
+    <div class="slide narrow" data-title="개념 · 들어가기">
+      <p class="layer-no">층 1 / 3 · 개념</p>
+      <h2 class="layer-h"><!-- 채움: 내용 제목(이 층이 답하는 것) --></h2>
+      <p class="lead-q"><!-- 채움: 대상 자체를 묻는 질문 한 줄 --></p>
+      <p class="scene"><!-- 채움: 고장 장면 한두 문장. 표지 증상 그림을 가리킨다 --> <a href="#fig-symptom">표지 그림 다시 보기</a></p>
+      <p class="kid"><!-- 채움: 12살 단락 — 무엇을 왜 하는지, 없거나 다르게 했으면 무슨 일이 생기는지 --></p>
+      <!-- 채움: 짧은 연결 글. 기술 문장은 그림 카드 단계 글로 옮긴다 -->
+    </div>
   </div>
 
   <div id="concept-figure">
-    <h3>그림</h3>
-    <!-- 채움: 그림. 넣지 않으면 아래 줄 하나만 둔다
-    <p>그림 없음: 글로 충분</p>
+    <!-- 채움: 그림 카드 하나에 장 하나. 층마다 1개 이상. 빼려면 이 칸에 장 하나와 아래 줄만 둔다
+    <div class="slide narrow"><p>그림 없음: <이유 한 줄></p></div>
     -->
-    <details>
-      <summary><!-- 채움: 펼칠 용어 · 코드 이름 --></summary>
-      <p><!-- 채움: 정의 --></p>
-      <p>출처: <code><!-- 채움: 파일:줄 --></code></p>
-    </details>
+    <div class="slide" data-title="개념 · 그림">
+      <figure class="fig" id="fig-concept" data-steps="3">
+        <figcaption class="fig-title"><b><!-- 채움: 이름 --></b> · <!-- 채움: 하는 일 --></figcaption>
+        <div class="fig-body">
+          <div class="flow">
+            <div class="node grow" data-on="1-"><span class="node-k"><!-- 채움 --></span><b><!-- 채움 --></b></div>
+            <svg class="arr" data-on="2-" viewBox="0 0 36 16" aria-hidden="true"><path d="M2 8h29M25 2l7 6-7 6"/></svg>
+            <div class="node grow" data-on="2-"><span class="node-k"><!-- 채움 --></span><b><!-- 채움 --></b></div>
+            <svg class="arr" data-on="3-" viewBox="0 0 36 16" aria-hidden="true"><path d="M2 8h29M25 2l7 6-7 6"/></svg>
+            <div class="node grow ok" data-on="3-"><span class="node-k"><!-- 채움 --></span><b>✓ <!-- 채움 --></b></div>
+          </div>
+        </div>
+        <ol class="cap">
+          <li data-on="1"><!-- 채움: 한 문장 한 사실 --></li>
+          <li data-on="2"><!-- 채움 --></li>
+          <li data-on="3"><!-- 채움 --></li>
+        </ol>
+        <div class="fig-ctrl"></div>
+      </figure>
+      <div class="below"><p><!-- 채움: 카드 사이 글(선택). 한 문장 한 사실 --></p></div>
+    </div>
   </div>
 
   <div id="concept-quiz">
-    <h3>퀴즈</h3>
-    <!-- 채움: 문항(개념 1개). 문항 꼴은 아래 하나. 틀린 보기마다 해설과 본문 위치(칸 id)를 단다 -->
-    <div class="q" data-n="1" data-layer="개념" data-answer="1">
-      <p class="q-text"><!-- 채움: 문항 글 --></p>
-      <div class="opts">
-        <button type="button" data-opt="1"><!-- 채움: 보기 1 --></button>
-        <button type="button" data-opt="2"><!-- 채움: 보기 2 --></button>
-        <button type="button" data-opt="3"><!-- 채움: 보기 3 --></button>
-        <button type="button" data-opt="4"><!-- 채움: 보기 4 --></button>
-      </div>
-      <div class="feedback" hidden>
-        <p data-for="1"><!-- 채움: 정답 해설 --> <a href="#concept-explain">본문 위치</a></p>
-        <p data-for="2"><!-- 채움: 왜 끌리는지 한 문장 · 틀린 이유 한 문장 --> <a href="#concept-explain">본문 위치</a></p>
-        <p data-for="3"><!-- 채움: 왜 끌리는지 한 문장 · 틀린 이유 한 문장 --> <a href="#concept-explain">본문 위치</a></p>
-        <p data-for="4"><!-- 채움: 왜 끌리는지 한 문장 · 틀린 이유 한 문장 --> <a href="#concept-explain">본문 위치</a></p>
+    <!-- 채움: 문항(개념 1개). 문항마다 .slide 하나. 틀린 보기마다 해설과 그 내용을 그린 그림 카드 링크를 단다 -->
+    <div class="slide narrow" data-title="개념 · 퀴즈">
+      <p class="slide-k">퀴즈</p>
+      <div class="q" data-n="1" data-layer="개념" data-answer="1">
+        <p class="q-text"><!-- 채움: 문항 글 --></p>
+        <div class="opts">
+          <button type="button" data-opt="1"><!-- 채움: 보기 1 --></button>
+          <button type="button" data-opt="2"><!-- 채움: 보기 2 --></button>
+          <button type="button" data-opt="3"><!-- 채움: 보기 3 --></button>
+          <button type="button" data-opt="4"><!-- 채움: 보기 4 --></button>
+        </div>
+        <div class="feedback" hidden>
+          <p data-for="1"><!-- 채움: 정답 해설 --> <a href="#fig-concept">그림 보기</a></p>
+          <p data-for="2"><!-- 채움: 왜 끌리는지 한 문장 · 틀린 이유 한 문장 --> <a href="#fig-concept">그림 보기</a></p>
+          <p data-for="3"><!-- 채움: 왜 끌리는지 한 문장 · 틀린 이유 한 문장 --> <a href="#fig-concept">그림 보기</a></p>
+          <p data-for="4"><!-- 채움: 왜 끌리는지 한 문장 · 틀린 이유 한 문장 --> <a href="#fig-concept">그림 보기</a></p>
+        </div>
       </div>
     </div>
   </div>
 
   <div id="concept-interview">
-    <h3>면접용 설명</h3>
-    <p class="interview"><!-- 채움: 3~5문장, 두괄식 구어체. 첫 문장이 결론 --></p>
-    <p class="objection">예상 반론: <!-- 채움 --></p>
-    <p class="answer">답: <!-- 채움 --></p>
-    <p class="weak">단점: <!-- 채움: 한 문장. 다음 층 첫 질문이 된다 --></p>
+    <div class="slide narrow" data-title="개념 · 면접용 설명">
+      <p class="slide-k">면접용 설명</p>
+      <p class="interview"><!-- 채움: 3~5문장, 두괄식 구어체. 첫 문장이 결론 --></p>
+      <p class="objection">예상 반론: <!-- 채움 --></p>
+      <p class="answer">답: <!-- 채움 --></p>
+      <p class="weak">단점: <!-- 채움: 한 문장. 다음 층 첫 질문이 된다 --></p>
+    </div>
+    <div class="slide narrow" data-title="개념 · 층 끝">
+      <div class="checkpoint">
+        <p class="cp-k">개념 층 끝 · 지도로 돌아오기</p>
+        <p class="cp-t">이 층이 답한 지도 칸을 체크하면 도착 표의 개념 줄이 채워져요.</p>
+        <p><button type="button" class="cp-btn">체크하고 도착 표 채우기</button></p>
+      </div>
+      <p class="back"><a href="#map">지도로 돌아가기</a> · 이 층에서 답한 영역에 체크하세요</p>
+    </div>
   </div>
-  <p class="back"><a href="#map">지도로 돌아가기</a> · 이 층에서 답한 영역에 체크하세요</p>
 </section>
 
-<section id="principle">
-  <h2>원리</h2>
+<section id="principle" class="layer">
 
   <div id="principle-explain">
-    <h3>설명</h3>
-    <p class="lead-q"><!-- 채움: 앞 층 단점에서 이어지는 질문 한 줄 --></p>
-    <p class="kid"><!-- 채움: 12살 단락 --></p>
-    <!-- 채움: 본문 — 그럴듯한 첫 해법 → 깨지는 입력 → 고친 방법. 작은 수로 센 뒤 키운다 -->
+    <div class="slide narrow" data-title="원리 · 들어가기">
+      <p class="layer-no">층 2 / 3 · 원리</p>
+      <h2 class="layer-h"><!-- 채움: 내용 제목 --></h2>
+      <p class="lead-q"><!-- 채움: 앞 층 단점에서 이어지는 질문 한 줄 --></p>
+      <p class="kid"><!-- 채움: 12살 단락 --></p>
+      <!-- 채움: 짧은 연결 글 — 그럴듯한 첫 해법 → 깨지는 입력 → 고친 방법. 작은 수로 센 뒤 키운다. 단계는 그림 카드로 -->
+    </div>
   </div>
 
   <div id="principle-figure">
-    <h3>그림</h3>
-    <!-- 채움: 그림. 넣지 않으면 아래 줄 하나만 둔다
-    <p>그림 없음: 글로 충분</p>
-    -->
-    <details>
-      <summary><!-- 채움: 펼칠 용어 · 코드 이름 --></summary>
-      <p><!-- 채움: 정의 --></p>
-      <p>출처: <code><!-- 채움: 파일:줄 --></code></p>
-    </details>
-    <!-- 채움: 흐름 그림은 단계 재생으로. 단계 요소(.step)를 필요한 만큼 둔다 -->
-    <div class="stepper">
-      <div class="step"><!-- 채움: 1단계 --></div>
-      <div class="step"><!-- 채움: 2단계 --></div>
-      <div class="step"><!-- 채움: 3단계 --></div>
-      <div class="ctrl">
-        <button type="button" class="prev">앞</button>
-        <span class="count">1 / 1</span>
-        <button type="button" class="next">뒤</button>
-      </div>
+    <!-- 채움: 기본 그림은 코드 패널과 그림이 한 카드에 있고 단계마다 자라는 카드. 마지막 단계가 고장(빨간 X · 확대 창 · 취소선). 코드가 없는 대상이면 코드 패널 대신 표 줄 · 흐름 상자. 빼려면 「그림 없음: <이유 한 줄>」 -->
+    <div class="slide" data-title="원리 · 그림">
+      <figure class="fig" id="fig-principle" data-steps="4">
+        <figcaption class="fig-title"><b><!-- 채움: 이름 --></b> · <!-- 채움: 하는 일 --></figcaption>
+        <div class="dash">
+          <span class="meter"><!-- 채움: 셀 것 이름 --> <b data-vals="0|1|1|2">0</b></span>
+          <span class="meter" data-bad="4">판정 <b data-vals="–|–|–|✗"></b></span>
+        </div>
+        <div class="fig-body split">
+          <div class="code" aria-label="코드">
+            <p class="code-k"><!-- 채움: 파일 · 줄 범위 --></p>
+            <span class="ln" data-n="1" data-hl="1"><span class="t"><!-- 채움: 코드 한 줄(이스케이프) --></span></span>
+            <span class="ln" data-n="2" data-hl="2"><span class="t"><!-- 채움 --></span></span>
+            <span class="ln" data-n="3" data-hl="3"><span class="t"><!-- 채움 --></span></span>
+            <span class="ln" data-n="4" data-strike="4"><span class="t"><!-- 채움: 고장 단계에 닿지 않는 줄 --></span></span>
+          </div>
+          <div class="mdt" style="--tpl: minmax(0, .5fr) minmax(0, 1fr) minmax(0, 1fr)">
+            <div class="mdt-row idx"><span>[0]</span><span>[1]</span><span data-hl="2-">[2]</span></div>
+            <div class="mdt-row"><span class="c h"><!-- 채움: 열 이름 --></span><span class="c h"><!-- 채움 --></span><span class="c h" data-hl="2-"><!-- 채움 --></span></div>
+            <div class="mdt-row grow" data-on="2-"><span class="c"><!-- 채움: 값 --></span><span class="c"><!-- 채움 --></span><span class="c" data-hl="2"><!-- 채움 --></span></div>
+            <div class="mdt-row grow" data-on="3-"><span class="c"><!-- 채움 --></span><span class="c"><!-- 채움 --></span><span class="c" data-hl="3"><!-- 채움 --></span></div>
+            <div class="mdt-row grow" data-on="4-"><span class="c"><!-- 채움 --></span><span class="c"><!-- 채움 --></span><span class="c" data-bad="4"><svg class="xb" data-bad="4" viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 5.5l9 9M14.5 5.5l-9 9"/></svg>✗ <!-- 채움: 깨진 값 --></span></div>
+          </div>
+        </div>
+        <div class="zoom" data-on="4"><p class="zk">✗ 확대</p><code class="big"><!-- 채움: 깨진 자리 --></code><p><!-- 채움: 왜 깨졌나 한 문장 --></p></div>
+        <ol class="cap">
+          <li data-on="1"><!-- 채움: 1단계 한 문장 --></li>
+          <li data-on="2"><!-- 채움 --></li>
+          <li data-on="3"><!-- 채움 --></li>
+          <li data-on="4"><!-- 채움: 고장 단계 한 문장 --></li>
+        </ol>
+        <div class="fig-ctrl"></div>
+      </figure>
+      <div class="below"><p><!-- 채움: 카드 사이 글(선택) --></p></div>
     </div>
   </div>
 
   <div id="principle-quiz">
-    <h3>퀴즈</h3>
-    <!-- 채움: 문항(원리 2개). 문항 꼴은 개념 층과 같다 -->
-    <div class="q" data-n="2" data-layer="원리" data-answer="1">
-      <p class="q-text"><!-- 채움: 문항 글 --></p>
-      <div class="opts">
-        <button type="button" data-opt="1"><!-- 채움: 보기 1 --></button>
-        <button type="button" data-opt="2"><!-- 채움: 보기 2 --></button>
-        <button type="button" data-opt="3"><!-- 채움: 보기 3 --></button>
-        <button type="button" data-opt="4"><!-- 채움: 보기 4 --></button>
-      </div>
-      <div class="feedback" hidden>
-        <p data-for="1"><!-- 채움: 정답 해설 --> <a href="#principle-explain">본문 위치</a></p>
-        <p data-for="2"><!-- 채움: 왜 끌리는지 한 문장 · 틀린 이유 한 문장 --> <a href="#principle-explain">본문 위치</a></p>
-        <p data-for="3"><!-- 채움: 왜 끌리는지 한 문장 · 틀린 이유 한 문장 --> <a href="#principle-explain">본문 위치</a></p>
-        <p data-for="4"><!-- 채움: 왜 끌리는지 한 문장 · 틀린 이유 한 문장 --> <a href="#principle-explain">본문 위치</a></p>
+    <!-- 채움: 문항(원리 2개). 문항마다 .slide 하나. 문항 꼴은 개념 층과 같다 -->
+    <div class="slide narrow" data-title="원리 · 퀴즈">
+      <p class="slide-k">퀴즈</p>
+      <div class="q" data-n="2" data-layer="원리" data-answer="1">
+        <p class="q-text"><!-- 채움: 문항 글 --></p>
+        <div class="opts">
+          <button type="button" data-opt="1"><!-- 채움: 보기 1 --></button>
+          <button type="button" data-opt="2"><!-- 채움: 보기 2 --></button>
+          <button type="button" data-opt="3"><!-- 채움: 보기 3 --></button>
+          <button type="button" data-opt="4"><!-- 채움: 보기 4 --></button>
+        </div>
+        <div class="feedback" hidden>
+          <p data-for="1"><!-- 채움: 정답 해설 --> <a href="#fig-principle">그림 보기</a></p>
+          <p data-for="2"><!-- 채움: 왜 끌리는지 한 문장 · 틀린 이유 한 문장 --> <a href="#fig-principle">그림 보기</a></p>
+          <p data-for="3"><!-- 채움: 왜 끌리는지 한 문장 · 틀린 이유 한 문장 --> <a href="#fig-principle">그림 보기</a></p>
+          <p data-for="4"><!-- 채움: 왜 끌리는지 한 문장 · 틀린 이유 한 문장 --> <a href="#fig-principle">그림 보기</a></p>
+        </div>
       </div>
     </div>
   </div>
 
   <div id="principle-interview">
-    <h3>면접용 설명</h3>
-    <p class="interview"><!-- 채움: 3~5문장, 두괄식 구어체. 첫 문장이 결론 --></p>
-    <p class="objection">예상 반론: <!-- 채움 --></p>
-    <p class="answer">답: <!-- 채움 --></p>
-    <p class="weak">단점: <!-- 채움: 한 문장. 다음 층 첫 질문이 된다 --></p>
+    <div class="slide narrow" data-title="원리 · 면접용 설명">
+      <p class="slide-k">면접용 설명</p>
+      <p class="interview"><!-- 채움: 3~5문장, 두괄식 구어체. 첫 문장이 결론 --></p>
+      <p class="objection">예상 반론: <!-- 채움 --></p>
+      <p class="answer">답: <!-- 채움 --></p>
+      <p class="weak">단점: <!-- 채움: 한 문장. 다음 층 첫 질문이 된다 --></p>
+    </div>
+    <div class="slide narrow" data-title="원리 · 층 끝">
+      <div class="checkpoint">
+        <p class="cp-k">원리 층 끝 · 지도로 돌아오기</p>
+        <p class="cp-t">이 층이 답한 지도 칸을 체크하면 도착 표의 원리 줄이 채워져요.</p>
+        <p><button type="button" class="cp-btn">체크하고 도착 표 채우기</button></p>
+      </div>
+      <p class="back"><a href="#map">지도로 돌아가기</a> · 이 층에서 답한 영역에 체크하세요</p>
+    </div>
   </div>
-  <p class="back"><a href="#map">지도로 돌아가기</a> · 이 층에서 답한 영역에 체크하세요</p>
 </section>
 
-<section id="application">
-  <h2>응용</h2>
+<section id="application" class="layer">
 
   <div id="application-explain">
-    <h3>설명</h3>
-    <p class="lead-q"><!-- 채움: 앞 층 단점에서 이어지는 질문 한 줄 --></p>
-    <p class="kid"><!-- 채움: 12살 단락 --></p>
-    <!-- 채움: 본문 — 개념 층 장면의 같은 입력을 되감아 두 방법으로 돌린다 -->
-    <!-- 채움: 언제 무엇을 고르나. 행은 더하거나 뺄 수 있다 -->
-    <table class="choose">
-      <thead><tr><th>이럴 때</th><th>고른다</th><th>이유</th></tr></thead>
-      <tbody>
-        <tr><td><!-- 채움: 조건 --></td><td><!-- 채움: 고를 방법 --></td><td><!-- 채움: 이유 --></td></tr>
-      </tbody>
-    </table>
-    <p class="recall"><!-- 채움: 처음 장면 회수 --></p>
+    <div class="slide narrow" data-title="응용 · 들어가기">
+      <p class="layer-no">층 3 / 3 · 응용</p>
+      <h2 class="layer-h"><!-- 채움: 내용 제목 --></h2>
+      <p class="lead-q"><!-- 채움: 앞 층 단점에서 이어지는 질문 한 줄 --></p>
+      <p class="kid"><!-- 채움: 12살 단락 --></p>
+      <!-- 채움: 짧은 연결 글 — 개념 층 장면의 같은 입력을 되감아 두 방법으로 돌린다. 되감기는 그림 카드로 -->
+    </div>
   </div>
 
   <div id="application-figure">
-    <h3>그림</h3>
-    <!-- 채움: 그림. 넣지 않으면 아래 줄 하나만 둔다
-    <p>그림 없음: 글로 충분</p>
-    -->
-    <details>
-      <summary><!-- 채움: 펼칠 용어 · 코드 이름 --></summary>
-      <p><!-- 채움: 정의 --></p>
-      <p>출처: <code><!-- 채움: 파일:줄 --></code></p>
-    </details>
+    <!-- 채움: 같은 입력을 두 방법으로 되감는 카드. .alt 로 같은 자리를 바꿔 보인다. 빼려면 「그림 없음: <이유 한 줄>」 -->
+    <div class="slide" data-title="응용 · 되감기">
+      <figure class="fig" id="fig-application" data-steps="4">
+        <figcaption class="fig-title"><b><!-- 채움: 이름 --></b> · <!-- 채움: 같은 입력을 두 방법으로 --></figcaption>
+        <div class="dash">
+          <span class="meter">방법 <b data-vals="A|A|B|B">A</b></span>
+          <span class="meter" data-bad="2">결과 <b data-vals="–|✗|–|✓"></b></span>
+        </div>
+        <div class="fig-body">
+          <div><p class="raw-k">같은 입력</p><code class="raw"><!-- 채움: 개념 층 장면의 입력 --></code></div>
+          <div class="flow alt" data-on="1-2">
+            <div class="node"><span class="node-k">A · <!-- 채움: 방법 이름 --></span><b><!-- 채움 --></b></div>
+            <svg class="arr" viewBox="0 0 36 16" aria-hidden="true"><path d="M2 8h29M25 2l7 6-7 6"/></svg>
+            <div class="node grow" data-on="2" data-bad="2"><svg class="xb" data-bad="2" viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 5.5l9 9M14.5 5.5l-9 9"/></svg><span class="node-k">결과</span><b>✗ <!-- 채움 --></b></div>
+          </div>
+          <div class="flow alt" data-on="3-4">
+            <div class="node"><span class="node-k">B · <!-- 채움: 방법 이름 --></span><b><!-- 채움 --></b></div>
+            <svg class="arr" viewBox="0 0 36 16" aria-hidden="true"><path d="M2 8h29M25 2l7 6-7 6"/></svg>
+            <div class="node grow ok" data-on="4"><span class="node-k">결과</span><b>✓ <!-- 채움 --></b></div>
+          </div>
+        </div>
+        <ol class="cap">
+          <li data-on="1"><!-- 채움: A로 돌린다 --></li>
+          <li data-on="2"><!-- 채움: A에서 바뀌는 줄 · 깨지는 곳 --></li>
+          <li data-on="3"><!-- 채움: 같은 입력을 되감아 B로 돌린다 --></li>
+          <li data-on="4"><!-- 채움: B에서 바뀌는 줄만 짚는다 --></li>
+        </ol>
+        <div class="fig-ctrl"></div>
+      </figure>
+    </div>
+    <div class="slide narrow" data-title="응용 · 언제 무엇을 고르나">
+      <p class="slide-k">언제 무엇을 고르나</p>
+      <!-- 채움: 행은 더하거나 뺄 수 있다 -->
+      <table class="choose">
+        <thead><tr><th>이럴 때</th><th>고른다</th><th>이유</th></tr></thead>
+        <tbody>
+          <tr><td><!-- 채움: 조건 --></td><td><!-- 채움: 고를 방법 --></td><td><!-- 채움: 이유 --></td></tr>
+        </tbody>
+      </table>
+    </div>
   </div>
 
   <div id="application-quiz">
-    <h3>퀴즈</h3>
-    <!-- 채움: 문항(응용 2개). 실무 상황 · 조건을 주고 「이럴 때 어떻게 쓰나」를 묻는다 -->
-    <div class="q" data-n="4" data-layer="응용" data-answer="1">
-      <p class="q-text"><!-- 채움: 상황 · 조건과 문항 글 --></p>
-      <div class="opts">
-        <button type="button" data-opt="1"><!-- 채움: 보기 1 --></button>
-        <button type="button" data-opt="2"><!-- 채움: 보기 2 --></button>
-        <button type="button" data-opt="3"><!-- 채움: 보기 3 --></button>
-        <button type="button" data-opt="4"><!-- 채움: 보기 4 --></button>
-      </div>
-      <div class="feedback" hidden>
-        <p data-for="1"><!-- 채움: 정답 해설 --> <a href="#application-explain">본문 위치</a></p>
-        <p data-for="2"><!-- 채움: 왜 끌리는지 한 문장 · 틀린 이유 한 문장 --> <a href="#application-explain">본문 위치</a></p>
-        <p data-for="3"><!-- 채움: 왜 끌리는지 한 문장 · 틀린 이유 한 문장 --> <a href="#application-explain">본문 위치</a></p>
-        <p data-for="4"><!-- 채움: 왜 끌리는지 한 문장 · 틀린 이유 한 문장 --> <a href="#application-explain">본문 위치</a></p>
+    <!-- 채움: 문항(응용 2개). 문항마다 .slide 하나. 실무 상황 · 조건을 주고 「이럴 때 어떻게 쓰나」를 묻는다 -->
+    <div class="slide narrow" data-title="응용 · 퀴즈">
+      <p class="slide-k">퀴즈</p>
+      <div class="q" data-n="4" data-layer="응용" data-answer="1">
+        <p class="q-text"><!-- 채움: 상황 · 조건과 문항 글 --></p>
+        <div class="opts">
+          <button type="button" data-opt="1"><!-- 채움: 보기 1 --></button>
+          <button type="button" data-opt="2"><!-- 채움: 보기 2 --></button>
+          <button type="button" data-opt="3"><!-- 채움: 보기 3 --></button>
+          <button type="button" data-opt="4"><!-- 채움: 보기 4 --></button>
+        </div>
+        <div class="feedback" hidden>
+          <p data-for="1"><!-- 채움: 정답 해설 --> <a href="#fig-application">그림 보기</a></p>
+          <p data-for="2"><!-- 채움: 왜 끌리는지 한 문장 · 틀린 이유 한 문장 --> <a href="#fig-application">그림 보기</a></p>
+          <p data-for="3"><!-- 채움: 왜 끌리는지 한 문장 · 틀린 이유 한 문장 --> <a href="#fig-application">그림 보기</a></p>
+          <p data-for="4"><!-- 채움: 왜 끌리는지 한 문장 · 틀린 이유 한 문장 --> <a href="#fig-application">그림 보기</a></p>
+        </div>
       </div>
     </div>
   </div>
 
   <div id="application-interview">
-    <h3>면접용 설명</h3>
-    <p class="interview"><!-- 채움: 3~5문장, 두괄식 구어체. 첫 문장이 결론 --></p>
-    <p class="objection">예상 반론: <!-- 채움 --></p>
-    <p class="answer">답: <!-- 채움 --></p>
-    <p class="weak">단점: <!-- 채움: 한 문장 --></p>
+    <div class="slide narrow" data-title="응용 · 면접용 설명">
+      <p class="slide-k">면접용 설명</p>
+      <p class="interview"><!-- 채움: 3~5문장, 두괄식 구어체. 첫 문장이 결론 --></p>
+      <p class="objection">예상 반론: <!-- 채움 --></p>
+      <p class="answer">답: <!-- 채움 --></p>
+      <p class="weak">단점: <!-- 채움: 한 문장 --></p>
+    </div>
+    <div class="slide narrow" data-title="응용 · 처음 장면 회수">
+      <p class="slide-k">처음 장면으로</p>
+      <p class="recall"><!-- 채움: 표지 증상이 이제 어떻게 풀리는지. 같은 입력으로 --> <a href="#fig-symptom">표지 그림 다시 보기</a></p>
+    </div>
+    <div class="slide narrow" data-title="응용 · 층 끝">
+      <div class="checkpoint">
+        <p class="cp-k">응용 층 끝 · 지도로 돌아오기</p>
+        <p class="cp-t">이 층이 답한 지도 칸을 체크하면 도착 표의 응용 줄이 채워져요.</p>
+        <p><button type="button" class="cp-btn">체크하고 도착 표 채우기</button></p>
+      </div>
+      <p class="back"><a href="#map">지도로 돌아가기</a> · 이 층에서 답한 영역에 체크하세요</p>
+    </div>
   </div>
-  <p class="back"><a href="#map">지도로 돌아가기</a> · 이 층에서 답한 영역에 체크하세요</p>
 </section>
 
 <section id="sources">
-  <h2>출처</h2>
-  <!-- 채움: 읽은 파일:줄 · 커밋 · PR · ADR. 레포 기준 상대 경로. 홈 경로 · 사람 이름은 넣지 않는다 -->
-  <ul>
-    <li><code><!-- 채움: 파일:줄 · 커밋 · PR · ADR --></code></li>
-  </ul>
+  <div class="slide narrow" data-title="출처">
+    <h2>출처</h2>
+    <!-- 채움: 읽은 파일:줄 · 커밋 · PR · ADR. 레포 기준 상대 경로. 홈 경로 · 사람 이름은 넣지 않는다 -->
+    <ul>
+      <li><code><!-- 채움: 파일:줄 · 커밋 · PR · ADR --></code></li>
+    </ul>
+  </div>
 </section>
 
 <section id="result">
-  <h2>결과 줄</h2>
-  <p class="hint">이 줄을 대화에 붙이면 틀린 문항 목록이 남습니다.</p>
-  <code id="result-line"></code>
-  <p><button type="button" id="result-copy">복사</button> <span id="result-status" class="hint"></span></p>
+  <div class="slide narrow" data-title="결과 줄">
+    <h2>결과 줄</h2>
+    <p class="hint">이 줄을 대화에 붙이면 틀린 문항 목록이 남습니다.</p>
+    <code id="result-line"></code>
+    <p><button type="button" id="result-copy">복사</button> <span id="result-status" class="hint"></span></p>
+  </div>
 </section>
 
 </main>
+<nav class="deck-ctrl" aria-label="장 넘기기">
+  <button type="button" class="prev">← 이전</button>
+  <span class="pos"></span>
+  <div class="pbar"><span></span></div>
+  <button type="button" class="all" aria-pressed="false">전체 보기</button>
+  <button type="button" class="next">다음 →</button>
+</nav>
+</div>
 
 <script>
 (function () {
-  var questions = Array.prototype.slice.call(document.querySelectorAll('.q[data-n]'));
-  var answered = {};
-
-  function fileName() {
-    var f = document.body.getAttribute('data-file');
-    if (f) return f;
-    var parts = location.pathname.split('/');
-    try { return decodeURIComponent(parts[parts.length - 1]); } catch (e) { return parts[parts.length - 1]; }
+  'use strict';
+  var root = document.documentElement;
+  root.classList.add('lrn-js');
+  var LRN = window.LRN = {};
+  function each(list, fn) { Array.prototype.forEach.call(list, fn); }
+  function arr(list) { return Array.prototype.slice.call(list); }
+  function run(name, fn) { try { fn(); } catch (e) { if (window.console) console.error('learn template · ' + name, e); } }
+  function fire(type, detail) { document.dispatchEvent(new CustomEvent(type, { detail: detail })); }
+  function byHref(a) {
+    var h = a ? a.getAttribute('href') || '' : '';
+    if (h.charAt(0) !== '#' || h.length < 2) return null;
+    var id = h.slice(1);
+    try { id = decodeURIComponent(id); } catch (e) { /* 그대로 쓴다 */ }
+    return document.getElementById(id);
   }
 
-  function updateResult() {
-    var right = 0, wrong = [];
-    questions.forEach(function (q) {
-      var r = answered[q.getAttribute('data-n')];
-      if (r === undefined) return;
-      if (r) right++; else wrong.push(q.getAttribute('data-n') + '(' + q.getAttribute('data-layer') + ')');
+  // 장으로 보내기. 장 넘기기가 켜지면 덮어쓴다
+  LRN.show = function (el) { if (el && el.scrollIntoView) el.scrollIntoView(); };
+
+  // 단계 엔진: data-on · data-hl · data-strike · data-bad · data-vals
+  function inRange(spec, k) {
+    return String(spec).split(',').some(function (p) {
+      p = p.trim(); if (!p) return false;
+      var m = p.match(/^(\d*)-(\d*)$/);
+      if (m) { var lo = m[1] ? +m[1] : 1, hi = m[2] ? +m[2] : Infinity; return k >= lo && k <= hi; }
+      return k === +p;
     });
-    var line = 'explain 학습용 결과 · ' + fileName() + ' · ' + right + '/' + questions.length +
-      ' · ' + (wrong.length ? '틀림 ' + wrong.join(' ') : '틀림 없음');
-    document.getElementById('result-line').textContent = line;
   }
+  function steps(fig) { return Math.max(1, parseInt(fig.getAttribute('data-steps'), 10) || 1); }
+  function stepOf(fig) { return fig._k || 1; }
+  function setStep(fig, k) {
+    if (typeof fig === 'string') fig = document.getElementById(fig);
+    if (!fig) return;
+    var n = steps(fig);
+    k = Math.max(1, Math.min(n, k | 0));
+    fig._k = k;
+    each(fig.querySelectorAll('[data-on]'), function (el) {
+      var spec = el.getAttribute('data-on'), on = inRange(spec, k);
+      el.classList.toggle('is-off', !on);
+      el.classList.toggle('is-new', on && n > 1 && !inRange(spec, k - 1));
+    });
+    [['data-hl', 'is-hl'], ['data-strike', 'is-strike'], ['data-bad', 'is-bad']].forEach(function (p) {
+      each(fig.querySelectorAll('[' + p[0] + ']'), function (el) { el.classList.toggle(p[1], inRange(el.getAttribute(p[0]), k)); });
+    });
+    each(fig.querySelectorAll('[data-vals]'), function (el) {
+      var v = el.getAttribute('data-vals').split('|');
+      el.textContent = v[Math.min(k, v.length) - 1];
+    });
+    var c = fig.querySelector('.fig-ctrl');
+    if (c && c._built) {
+      c._count.textContent = k + ' / ' + n;
+      c._prev.disabled = k <= 1;
+      c._next.disabled = k >= n;
+      c._dots.forEach(function (d, i) { d.classList.toggle('on', i + 1 === k); d.classList.toggle('past', i + 1 < k); });
+    }
+    fire('lrn:step', { fig: fig, k: k });
+  }
+  LRN.setStep = setStep;
+  LRN.steps = steps;
+  LRN.step = stepOf;
 
-  questions.forEach(function (q) {
-    var answer = q.getAttribute('data-answer');
-    var buttons = Array.prototype.slice.call(q.querySelectorAll('.opts button[data-opt]'));
-    var feedback = q.querySelector('.feedback');
-    buttons.forEach(function (b) {
-      b.addEventListener('click', function () {
-        if (answered[q.getAttribute('data-n')] !== undefined) return;
-        var pick = b.getAttribute('data-opt');
-        var ok = pick === answer;
-        answered[q.getAttribute('data-n')] = ok;
-        buttons.forEach(function (x) {
-          x.disabled = true;
-          if (x.getAttribute('data-opt') === answer) x.classList.add('right');
+  run('figure', function () {
+    each(document.querySelectorAll('.fig'), function (fig) {
+      var n = steps(fig), c = fig.querySelector('.fig-ctrl');
+      if (c && n > 1) {
+        var mk = function (cls, text, label) {
+          var b = document.createElement('button');
+          b.type = 'button'; b.className = cls; b.textContent = text;
+          if (label) b.setAttribute('aria-label', label);
+          return b;
+        };
+        c._prev = mk('prev', '← 앞', '그림 앞 단계');
+        c._next = mk('next', '다음 →', '그림 다음 단계');
+        var dots = document.createElement('div'); dots.className = 'dots';
+        c._dots = [];
+        for (var i = 1; i <= n; i++) (function (i) {
+          var d = mk('dot', '', i + '단계');
+          d.addEventListener('click', function () { setStep(fig, i); });
+          dots.appendChild(d); c._dots.push(d);
+        })(i);
+        c._count = document.createElement('span'); c._count.className = 'count';
+        c.appendChild(c._prev); c.appendChild(dots); c.appendChild(c._count); c.appendChild(c._next);
+        c._prev.addEventListener('click', function () { setStep(fig, stepOf(fig) - 1); });
+        c._next.addEventListener('click', function () { setStep(fig, stepOf(fig) + 1); });
+        c._built = true;
+      }
+      setStep(fig, 1);
+    });
+  });
+
+  // 왼쪽 지도 칸: #map ol.map > li 를 읽어 만든다. 저장하지 않는다
+  run('rail', function () {
+    var rail = document.querySelector('aside.rail');
+    if (!rail) return;
+    var h1 = document.querySelector('h1');
+    var t = document.createElement('p'); t.className = 'rail-t';
+    t.textContent = ((h1 && h1.textContent) || document.title || '').trim();
+    rail.appendChild(t);
+    var rows = [];
+    var map = document.getElementById('map');
+    var items = map ? arr(map.querySelectorAll('ol.map > li')) : [];
+    if (items.length) {
+      var k = document.createElement('p'); k.className = 'rail-k'; k.textContent = '지도';
+      var ol = document.createElement('ol'); ol.className = 'rail-map';
+      rail.appendChild(k); rail.appendChild(ol);
+      items.forEach(function (li, i) {
+        var src = li.querySelector('input[type="checkbox"]');
+        var a = li.querySelector('a[href^="#"]');
+        var q = li.querySelector('.map-q');
+        var target = byHref(a);
+        var row = document.createElement('li');
+        var go = document.createElement('button'); go.type = 'button'; go.className = 'rail-go';
+        var b = document.createElement('span'); b.className = 'badge-s'; b.textContent = String(i + 1);
+        var rq = document.createElement('span'); rq.className = 'rq';
+        rq.textContent = ((q && q.textContent) || (a && a.textContent) || '').trim();
+        var now = document.createElement('span'); now.className = 'now-tag'; now.textContent = '지금';
+        go.appendChild(b); go.appendChild(rq); go.appendChild(now);
+        var cb = document.createElement('input'); cb.type = 'checkbox';
+        cb.setAttribute('aria-label', (i + 1) + '번 칸 체크');
+        row.appendChild(go); row.appendChild(cb); ol.appendChild(row);
+        function sync(v) { cb.checked = v; if (src) src.checked = v; row.classList.toggle('done', v); count(); }
+        go.addEventListener('click', function () { if (target) LRN.show(target); });
+        cb.addEventListener('change', function () { sync(cb.checked); });
+        if (src) src.addEventListener('change', function () { sync(src.checked); });
+        rows.push({ row: row, target: target, cb: cb, sync: sync });
+      });
+    }
+    var info = document.createElement('p'); info.className = 'rail-now';
+    var where = document.createElement('b');
+    var pos = document.createElement('span');
+    var done = document.createElement('span');
+    info.appendChild(document.createTextNode('지금 '));
+    info.appendChild(where); info.appendChild(document.createElement('br'));
+    info.appendChild(pos);
+    if (rows.length) { info.appendChild(document.createElement('br')); info.appendChild(done); }
+    rail.appendChild(info);
+    function count() {
+      var n = rows.filter(function (r) { return r.cb.checked; }).length;
+      done.textContent = '지도 ' + n + ' / ' + rows.length + ' 칸 체크';
+    }
+    items.forEach(function (li, i) { var s = li.querySelector('input[type="checkbox"]'); rows[i].sync(!!(s && s.checked)); });
+    count();
+    document.addEventListener('lrn:slide', function (e) {
+      var d = e.detail || {};
+      where.textContent = d.title || '';
+      pos.textContent = '장 ' + (d.index + 1) + ' / ' + d.total;
+      rows.forEach(function (r) { r.row.classList.toggle('here', !!(r.target && d.slide && r.target.contains(d.slide))); });
+    });
+  });
+
+  // 체크포인트: 단추가 든 자리 id 로 지도 행과 도착 표 줄을 찾는다
+  run('checkpoint', function () {
+    var btns = arr(document.querySelectorAll('button.cp-btn'));
+    if (!btns.length) return;
+    var map = document.getElementById('map');
+    var items = map ? arr(map.querySelectorAll('ol.map > li')) : [];
+    var table = document.querySelector('table.arrive');
+    var trs = table ? arr(table.querySelectorAll('tr[data-row]')) : [];
+    function ids(el) { var out = []; for (var p = el.parentElement; p; p = p.parentElement) if (p.id) out.push(p.id); return out; }
+    function first(list, pick) {
+      var hit = [];
+      list.some(function (id) { hit = pick(id); return hit.length > 0; });
+      return hit;
+    }
+    btns.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var mine = ids(btn);
+        var lis = first(mine, function (id) {
+          return items.filter(function (li) { var a = li.querySelector('a[href^="#"]'); return a && a.getAttribute('href') === '#' + id; });
         });
-        if (!ok) b.classList.add('wrong');
-        var v = document.createElement('p');
-        v.className = 'verdict ' + (ok ? 'ok' : 'no');
-        v.textContent = ok ? '맞음' : '틀림 · 정답 ' + answer + '번';
-        q.insertBefore(v, feedback);
-        if (feedback) {
-          feedback.hidden = false;
-          Array.prototype.forEach.call(feedback.querySelectorAll('[data-for]'), function (p) {
-            var f = p.getAttribute('data-for');
-            p.hidden = !(f === pick || f === answer);
-          });
+        lis.forEach(function (li) {
+          var cb = li.querySelector('input[type="checkbox"]');
+          if (cb && !cb.checked) { cb.checked = true; cb.dispatchEvent(new Event('change', { bubbles: true })); }
+        });
+        var rows = first(mine, function (id) { return trs.filter(function (tr) { return tr.getAttribute('data-row') === id; }); });
+        if (rows.length) trs.forEach(function (tr) { tr.classList.remove('just'); });
+        rows.forEach(function (tr) { tr.classList.add('filled', 'just'); });
+        if (table && rows.length) {
+          var wrap = document.createElement('div'); wrap.className = 'arrive-wrap';
+          var copy = table.cloneNode(true); copy.removeAttribute('id');
+          wrap.appendChild(copy);
+          var host = btn.closest('.checkpoint') || btn.parentNode;
+          host.appendChild(wrap);
         }
-        updateResult();
+        btn.disabled = true;
+        btn.textContent = '✓ 체크했다';
       });
     });
   });
 
-  Array.prototype.forEach.call(document.querySelectorAll('.stepper'), function (s) {
-    var steps = s.querySelectorAll('.step');
-    var count = s.querySelector('.count');
-    var prev = s.querySelector('.prev');
-    var next = s.querySelector('.next');
-    var i = 0;
-    function show() {
-      Array.prototype.forEach.call(steps, function (el, k) { el.hidden = k !== i; });
-      if (count) count.textContent = (steps.length ? i + 1 : 0) + ' / ' + steps.length;
-      if (prev) prev.disabled = i <= 0;
-      if (next) next.disabled = i >= steps.length - 1;
+  // 퀴즈 · 결과 줄
+  run('quiz', function () {
+    var questions = arr(document.querySelectorAll('.q[data-n]'));
+    var line = document.getElementById('result-line');
+    if (!questions.length && !line) return;
+    var answered = {};
+    function fileName() {
+      var f = document.body.getAttribute('data-file');
+      if (f) return f;
+      var parts = location.pathname.split('/');
+      try { return decodeURIComponent(parts[parts.length - 1]); } catch (e) { return parts[parts.length - 1]; }
     }
-    if (prev) prev.addEventListener('click', function () { if (i > 0) { i--; show(); } });
-    if (next) next.addEventListener('click', function () { if (i < steps.length - 1) { i++; show(); } });
-    show();
-  });
-
-  document.getElementById('result-copy').addEventListener('click', function () {
-    var text = document.getElementById('result-line').textContent;
+    function updateResult() {
+      if (!line) return;
+      var right = 0, wrong = [];
+      questions.forEach(function (q) {
+        var r = answered[q.getAttribute('data-n')];
+        if (r === undefined) return;
+        if (r) right++; else wrong.push(q.getAttribute('data-n') + '(' + q.getAttribute('data-layer') + ')');
+      });
+      line.textContent = 'explain 학습용 결과 · ' + fileName() + ' · ' + right + '/' + questions.length +
+        ' · ' + (wrong.length ? '틀림 ' + wrong.join(' ') : '틀림 없음');
+    }
+    questions.forEach(function (q) {
+      var answer = q.getAttribute('data-answer');
+      var buttons = arr(q.querySelectorAll('.opts button[data-opt]'));
+      var feedback = q.querySelector('.feedback');
+      buttons.forEach(function (b) {
+        b.addEventListener('click', function () {
+          if (answered[q.getAttribute('data-n')] !== undefined) return;
+          var pick = b.getAttribute('data-opt');
+          var ok = pick === answer;
+          answered[q.getAttribute('data-n')] = ok;
+          buttons.forEach(function (x) {
+            x.disabled = true;
+            var o = x.getAttribute('data-opt');
+            if (o === answer) x.classList.add('right'); else if (o !== pick) x.classList.add('dim');
+          });
+          if (!ok) b.classList.add('wrong');
+          var v = document.createElement('p');
+          v.className = 'verdict ' + (ok ? 'ok' : 'no');
+          v.textContent = ok ? '✓ 맞음' : '✗ 틀림 · 정답 ' + answer + '번';
+          q.insertBefore(v, feedback);
+          if (feedback) {
+            feedback.hidden = false;
+            each(feedback.querySelectorAll('[data-for]'), function (p) {
+              var f = p.getAttribute('data-for');
+              p.hidden = !(f === pick || f === answer);
+              p.classList.toggle('fb-right', f === answer);
+              p.classList.toggle('fb-wrong', f !== answer);
+            });
+          }
+          updateResult();
+        });
+      });
+    });
+    var copy = document.getElementById('result-copy');
     var status = document.getElementById('result-status');
-    function manual() { status.textContent = '복사가 막혔습니다. 위 줄을 눌러 골라 복사하세요.'; }
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(function () { status.textContent = '복사했습니다.'; }, manual);
-    } else { manual(); }
+    if (copy && line) copy.addEventListener('click', function () {
+      var text = line.textContent;
+      function say(t) { if (status) status.textContent = t; }
+      function manual() { say('복사가 막혔습니다. 위 줄을 눌러 골라 복사하세요.'); }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { say('복사했습니다.'); }, manual);
+      } else { manual(); }
+    });
+    updateResult();
   });
 
-  updateResult();
+  // 안쪽 링크: 대상이 든 장으로. 퀴즈 장에서 갔으면 돌아가는 단추
+  run('links', function () {
+    var toast = null, tt = 0, back = null;
+    function say(t) {
+      if (!toast) { toast = document.createElement('div'); toast.className = 'toast'; toast.setAttribute('role', 'status'); document.body.appendChild(toast); }
+      toast.textContent = t; toast.classList.add('on');
+      clearTimeout(tt); tt = setTimeout(function () { toast.classList.remove('on'); }, 2000);
+    }
+    function backTo(slide) {
+      if (!back) {
+        back = document.createElement('button'); back.type = 'button'; back.className = 'back-quiz';
+        back.textContent = '← 퀴즈로 돌아가기';
+        back.addEventListener('click', function () { var s = back._to; back.hidden = true; if (s) LRN.show(s); });
+        document.body.appendChild(back);
+      }
+      back._to = slide; back.hidden = false;
+    }
+    document.addEventListener('click', function (e) {
+      var a = e.target && e.target.closest ? e.target.closest('a[href^="#"]') : null;
+      if (!a) return;
+      e.preventDefault();
+      var t = byHref(a);
+      if (!t) { say('이 문서에 그 자리가 없습니다.'); return; }
+      var from = a.closest('.slide');
+      var fromQuiz = from && from.querySelector('.q') && !from.contains(t);
+      LRN.show(t);
+      if (fromQuiz) backTo(from); else if (back) back.hidden = true;
+    });
+    document.addEventListener('lrn:slide', function (e) {
+      if (back && !back.hidden && e.detail && e.detail.slide === back._to) back.hidden = true;
+    });
+  });
+
+  // 한 장씩 넘기기: .slide 가 있을 때만 켠다. 다른 기능이 lrn:slide 를 듣도록 맨 끝에 시작한다
+  run('deck', function () {
+    var slides = arr(document.querySelectorAll('.slide'));
+    if (!slides.length) return;
+    root.classList.add('deck-on');
+    var stage = document.querySelector('main.stage');
+    var nav = document.querySelector('nav.deck-ctrl');
+    function inNav(sel) { return nav ? nav.querySelector(sel) : null; }
+    var prev = inNav('.prev'), next = inNav('.next'), pos = inNav('.pos'), bar = inNav('.pbar span'), all = inNav('.all');
+    var live = document.createElement('p'); live.className = 'sr'; live.setAttribute('aria-live', 'polite');
+    document.body.appendChild(live);
+    var cur = -1;
+    function isAll() { return root.classList.contains('deck-all'); }
+    function figsOf(s) { return arr(s.querySelectorAll('.fig')).filter(function (f) { return steps(f) > 1; }); }
+    function titleOf(s) {
+      var t = s.getAttribute('data-title');
+      if (t) return t;
+      var h = s.querySelector('h1, h2, h3, h4, .fig-title');
+      return h ? h.textContent.replace(/\s+/g, ' ').trim() : '';
+    }
+    function update() {
+      if (cur < 0) return;
+      var figs = figsOf(slides[cur]);
+      var grow = figs.some(function (f) { return stepOf(f) < steps(f); });
+      var shrink = figs.some(function (f) { return stepOf(f) > 1; });
+      if (pos) pos.textContent = (cur + 1) + ' / ' + slides.length + ' · ' + titleOf(slides[cur]);
+      if (bar) bar.style.width = ((cur + 1) / slides.length * 100) + '%';
+      if (prev) prev.disabled = cur === 0 && !shrink;
+      if (next) {
+        next.disabled = cur === slides.length - 1 && !grow;
+        next.textContent = grow ? '다음 단계 →' : '다음 장 →';
+      }
+    }
+    function go(i, dir) {
+      i = Math.max(0, Math.min(slides.length - 1, i | 0));
+      var changed = i !== cur;
+      cur = i;
+      slides.forEach(function (s, j) { s.classList.toggle('active', j === cur); });
+      if (changed) {
+        figsOf(slides[cur]).forEach(function (f) { setStep(f, dir < 0 ? steps(f) : 1); });
+        live.textContent = titleOf(slides[cur]);
+      }
+      if (isAll()) { if (slides[cur].scrollIntoView) slides[cur].scrollIntoView({ block: 'start' }); }
+      else if (stage) stage.scrollTop = 0;
+      update();
+      fire('lrn:slide', { index: cur, total: slides.length, slide: slides[cur], title: titleOf(slides[cur]) });
+    }
+    function fwd() {
+      var f = figsOf(slides[cur]).filter(function (f) { return stepOf(f) < steps(f); })[0];
+      if (f) { setStep(f, stepOf(f) + 1); return; }
+      if (cur < slides.length - 1) go(cur + 1, 1);
+    }
+    function bwd() {
+      var fs = figsOf(slides[cur]).filter(function (f) { return stepOf(f) > 1; });
+      if (fs.length) { var f = fs[fs.length - 1]; setStep(f, stepOf(f) - 1); return; }
+      if (cur > 0) go(cur - 1, -1);
+    }
+    function slideFor(el) {
+      var s = el.closest ? el.closest('.slide') : null;
+      if (!s && el.querySelector) s = el.querySelector('.slide');
+      return s ? slides.indexOf(s) : -1;
+    }
+    LRN.show = function (el) {
+      var i = el ? slideFor(el) : -1;
+      if (i < 0) { if (el && el.scrollIntoView) el.scrollIntoView(); return; }
+      go(i, i < cur ? -1 : 1);
+      if (isAll() && el.scrollIntoView && el !== slides[i]) el.scrollIntoView({ block: 'start' });
+    };
+    LRN.go = function (i) { go(i, i < cur ? -1 : 1); };
+    if (next) next.addEventListener('click', fwd);
+    if (prev) prev.addEventListener('click', bwd);
+    if (all) all.addEventListener('click', function () {
+      var on = !isAll();
+      root.classList.toggle('deck-all', on);
+      all.textContent = on ? '한 장씩 보기' : '전체 보기';
+      all.setAttribute('aria-pressed', on ? 'true' : 'false');
+      go(cur, 0);
+    });
+    document.addEventListener('keydown', function (e) {
+      if (isAll() || e.altKey || e.ctrlKey || e.metaKey) return;
+      var t = e.target, tag = t && t.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
+      var k = e.key;
+      if (k === 'ArrowRight' || k === 'PageDown' || (k === ' ' && tag !== 'BUTTON' && tag !== 'A')) { e.preventDefault(); fwd(); }
+      else if (k === 'ArrowLeft' || k === 'PageUp') { e.preventDefault(); bwd(); }
+      else if (k === 'Home') { e.preventDefault(); go(0, 1); }
+      else if (k === 'End') { e.preventDefault(); go(slides.length - 1, 1); }
+      else if ((k === 'ArrowDown' || k === 'ArrowUp') && stage && stage.scrollBy) {
+        // 한 장씩 보기에서는 main.stage 가 스크롤 상자라, 초점이 없어도 ↓ · ↑ 로 긴 장을 내린다
+        e.preventDefault();
+        var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        stage.scrollBy({ top: (k === 'ArrowDown' ? 1 : -1) * 80, behavior: calm ? 'auto' : 'smooth' });
+      }
+    });
+    document.addEventListener('lrn:step', update);
+    var start = null;
+    if (location.hash.length > 1) {
+      var id = location.hash.slice(1);
+      try { id = decodeURIComponent(id); } catch (e) { /* 그대로 쓴다 */ }
+      start = document.getElementById(id);
+    }
+    var si = start ? slideFor(start) : -1;
+    go(si < 0 ? 0 : si, 1);
+  });
 })();
 </script>
 </body>
