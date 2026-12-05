@@ -21,15 +21,16 @@
     {
       "step": 3,
       "name": "init-doctor-step-test",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 95d1b5d09fd7af09ccefb3931e1e3b2c5f9d70dc (tdd: false, 넘긴 HEAD)"
+      "summary": "테스트 95d1b5d09fd7af09ccefb3931e1e3b2c5f9d70dc, 구현 05c983c. tests_unchanged 0 · tests_pass 0(통과 80 · 실패 0, 9초). init 늘 제안 · 비운 칸 보고, doctor §1 $step 빈칸 ⚠️. 「오래 걸리면」 0건"
     },
     {
       "step": 4,
       "name": "track-brief-and-card",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 05c983c3bab3e437083bd2c1f3b2a53c5f4b8415 (tdd: false, 넘긴 HEAD)"
     },
     {
       "step": 5,
