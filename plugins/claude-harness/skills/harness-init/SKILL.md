@@ -11,6 +11,8 @@ disable-model-invocation: true
 >
 > 확인받기(`permissions.ask`) 줄만 예외다. 배포 · 마이그레이션 명령은 돌리지 않고 실재만 확인한 뒤 승인받은 줄을 넣는다(§2-c).
 
+레포 설치 · 업그레이드 모드의 범위 · 보고 · 기본값: 범위는 레포 안 하네스 파일(`CLAUDE.md` · `.claude/` · CI)이다. 보고는 `verify` red/green과 마지막 「비어 있는 칸」 목록이다. 돌려서 통과하지 않은 명령은 적지 않고 비운 칸으로 보고한다. 애매하면 추측하지 않고 묻는다. 지휘 자리 모드의 보고 형식 · 재시도 상한은 그 절에 있다.
+
 ## 지휘 자리 모드
 
 사용자가 지휘 자리를 깔거나 다시 맞춰 달라고 할 때만 이 절을 하고 끝낸다. 레포에 하네스를 깔지 지휘 자리를 깔지 애매하면 먼저 묻는다.
@@ -113,7 +115,7 @@ disable-model-invocation: true
 - **앱이 둘 이상**(모노레포 · `stacks.packs`에 root가 여럿)이면 앱별 형태로 적는다: `{"apps/api": {"test": "…"}, "apps/web": {…}}`. 키는 `stacks.packs[].root`와 같은 값이고, 명령은 **그 폴더에서** 실행해 본다(`cd <root> && …`). 앱별이면 단일 앱 키(`format`·`lint`…)는 지운다. `harness-doctor`와 검사 상한(`hooks/lib/verify_busy.py`)이 두 형태를 다 읽는다
 - `verify.format`에는 **읽기 전용(`--check` 계열)만** 넣는다. 포맷 적용은 `auto-format` 훅이 편집 직후에 한다.
 - 없는 키는 **비워 둔다.** 지어내지 않는다.
-- `git.baseBranch` ← `bash "${CLAUDE_PLUGIN_ROOT}/scripts/base-branch.sh"` 출력(harness.json이 비어 있으면 `origin/HEAD`로 떨어진다). exit 2면 사람에게 묻는다. `git.commitScope`는 기존 커밋 이력에 `type(scope):`가 쓰이는지 보고 제안한다. 테스트가 오래 걸리면 앱별 `$step.test`(영향받은 테스트만, `{since}`=브랜치 시작점 — 예 `vitest run --changed {since}`)를 제안한다. 비우면 판정마다 전체 test
+- `git.baseBranch` ← `bash "${CLAUDE_PLUGIN_ROOT}/scripts/base-branch.sh"` 출력(harness.json이 비어 있으면 `origin/HEAD`로 떨어진다). exit 2면 사람에게 묻는다. `git.commitScope`는 기존 커밋 이력에 `type(scope):`가 쓰이는지 보고 제안한다. `verify.test`가 있으면 `$step.test`(영향받은 테스트만, `{since}`=브랜치 시작점 — 예 `vitest run --changed {since}`)를 늘 제안한다. 앱별이면 앱마다 제안한다. 제안한 명령은 그 레포(앱별이면 그 폴더)에서 한 번 돌려 통과한 것만 적는다. 비우면 step 판정마다 전체 test가 돈다. 그래서 비울 때는 이유 한 줄(예: 고르는 명령이 없는 스택)을 마지막 「비어 있는 칸」 보고에 남긴다(하네스 레포 ADR-037(`$step.test` 빈칸은 설치 · 점검에서 잡는다))
 - `packageManager` ← lock 파일로 판정한다: `pnpm-lock.yaml`→`pnpm` · `yarn.lock`→`yarn` · `package-lock.json`→`npm` · `bun.lockb`→`bun` · JVM은 `gradlew`/`mvnw` 유무. 둘 이상이면 묻는다. §6 릴리스 세팅이 이 값을 읽는다.
 
 **2-b. 테스트 러너·BDD 별칭 탐지** → `test.runner` · `test.bddAlias`.
@@ -217,6 +219,6 @@ python3 "${CLAUDE_PLUGIN_ROOT}/skills/harness-init/scripts/seat_check.py" hub "<
 
 한 번만 돌린다. 어떤 결과든 레포 설치는 계속한다.
 
-마지막에 **비어 있는 칸을 명시**한다 — `verify.test` 없음 / `ci.test: deferred` / `tdd.enabled: false` / `release.tool: null` / `stacks.packs: []`(팩 없음) / 레포 고유 ask 줄 없음(§2-c 후보 0) / 장부 없음(프론트 팩인데 `.claude/rules/frontend.md` 없음).
+마지막에 **비어 있는 칸을 명시**한다 — `verify.test` 없음 / `verify.$step.test` 없음(이유 한 줄) / `ci.test: deferred` / `tdd.enabled: false` / `release.tool: null` / `stacks.packs: []`(팩 없음) / 레포 고유 ask 줄 없음(§2-c 후보 0) / 장부 없음(프론트 팩인데 `.claude/rules/frontend.md` 없음).
 
 > 🔴 **비었다는 사실을 말하지 않으면 조용히 죽는다.** 채우라고 강요하지는 않되, **매번 보이게** 남긴다.
