@@ -21,9 +21,9 @@
     {
       "step": 3,
       "name": "pr-write-call",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 686901579196b88ea7957ed54d1b5f7d9f1bfe13(tdd: false, 넘길 때 HEAD)"
+      "summary": "테스트 686901579196b88ea7957ed54d1b5f7d9f1bfe13(tdd: false, 넘길 때 HEAD) · 구현 8366ce7. pr-write 2.5단계(로컬 검증 표시) · 4.6단계 한 구절. 테스트 무변경 · --since 시작점 91/0 · AC grep 둘 맞음 · 되돌려 보냄 0회"
     },
     {
       "step": 4,
