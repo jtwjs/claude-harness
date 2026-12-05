@@ -23,7 +23,8 @@
       "step": 3,
       "name": "skill-figure-rules",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 없음(tdd false) · 기준 6caf704"
     },
     {
       "step": 4,
