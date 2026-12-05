@@ -66,7 +66,8 @@
       "step": 9,
       "name": "review-fix-merge-any",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 10a566e5e7e88570c0e568f9c309a7c32e2205b5 (tdd: false, 넘긴 HEAD)"
     }
   ],
   "reviews": [
