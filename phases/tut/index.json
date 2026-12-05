@@ -8,7 +8,8 @@
       "step": 1,
       "name": "skill-text",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 883eea3(tdd false 시작 sha)"
     },
     {
       "step": 2,
