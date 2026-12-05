@@ -13,7 +13,12 @@
   h2 { font-size: 1.3rem; margin: 2.5rem 0 .5rem; padding-top: .5rem; border-top: 2px solid var(--fg); }
   h3 { font-size: 1.05rem; margin: 1.5rem 0 .5rem; color: var(--muted); }
   .meta { color: var(--muted); margin: 0; }
-  nav ol { padding-left: 1.25rem; }
+  .map { padding-left: 1.25rem; }
+  .map li { margin: .5rem 0; }
+  .map label { cursor: pointer; }
+  .map input { margin-right: .25rem; }
+  .map-q { font-weight: 600; }
+  .back { margin: 1.5rem 0 0; padding-top: .5rem; border-top: 1px dashed var(--line); color: var(--muted); font-size: .9rem; }
   a { color: var(--accent); }
   .lead-q { font-weight: 600; margin: 0 0 .5rem; }
   .kid { background: var(--soft); border-radius: 8px; padding: .75rem 1rem; }
@@ -53,16 +58,19 @@
   <h1><!-- 채움: 제목 --></h1>
   <p class="meta">대상: <!-- 채움: 대상 한 줄(무엇을 잡았나) --></p>
   <p class="meta">날짜: <!-- 채움: YYYY-MM-DD --></p>
-  <nav>
-    <ol>
-      <li><a href="#concept">개념</a></li>
-      <li><a href="#principle">원리</a></li>
-      <li><a href="#application">응용</a></li>
-      <li><a href="#sources">출처</a></li>
-      <li><a href="#result">결과 줄</a></li>
-    </ol>
-  </nav>
 </header>
+
+<section id="map">
+  <h2>지도</h2>
+  <p class="hint">층을 하나 읽을 때마다 여기로 돌아와 답한 영역에 체크하세요.</p>
+  <!-- 채움: 영역 행. 규칙은 references/area-map.md. 행은 3~5개로 더하거나 뺄 수 있다. 행마다 질문과 답하는 층 링크(#concept · #principle · #application 중 하나) -->
+  <ol class="map">
+    <li><label><input type="checkbox"> <span class="map-q"><!-- 채움: 질문 --></span></label> <a href="#concept">개념</a></li>
+    <li><label><input type="checkbox"> <span class="map-q"><!-- 채움: 질문 --></span></label> <a href="#principle">원리</a></li>
+    <li><label><input type="checkbox"> <span class="map-q"><!-- 채움: 질문 --></span></label> <a href="#application">응용</a></li>
+  </ol>
+  <p class="hint">끝까지 읽은 뒤: <a href="#sources">출처</a> · <a href="#result">결과 줄</a></p>
+</section>
 
 <section id="concept">
   <h2>개념</h2>
@@ -110,6 +118,7 @@
     <h3>면접용 설명</h3>
     <p class="interview"><!-- 채움: 3~5문장, 두괄식 구어체. 첫 문장이 결론 --></p>
   </div>
+  <p class="back"><a href="#map">지도로 돌아가기</a> · 이 층에서 답한 영역에 체크하세요</p>
 </section>
 
 <section id="principle">
@@ -169,6 +178,7 @@
     <h3>면접용 설명</h3>
     <p class="interview"><!-- 채움: 3~5문장, 두괄식 구어체. 첫 문장이 결론 --></p>
   </div>
+  <p class="back"><a href="#map">지도로 돌아가기</a> · 이 층에서 답한 영역에 체크하세요</p>
 </section>
 
 <section id="application">
@@ -217,6 +227,7 @@
     <h3>면접용 설명</h3>
     <p class="interview"><!-- 채움: 3~5문장, 두괄식 구어체. 첫 문장이 결론 --></p>
   </div>
+  <p class="back"><a href="#map">지도로 돌아가기</a> · 이 층에서 답한 영역에 체크하세요</p>
 </section>
 
 <section id="sources">
