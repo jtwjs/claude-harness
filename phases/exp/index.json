@@ -14,9 +14,9 @@
     {
       "step": 2,
       "name": "flow-and-cells",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 bfee2d9 (tdd false: 시작 sha, 테스트 파일 변경 없음)"
+      "summary": "테스트 38c8a5f→시작 e776415(tdd false), 구현 5599165. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 80 · 실패 0) · 틀 <script> diff 비고 종료 0 · 채움 자리 grep 12"
     },
     {
       "step": 3,
