@@ -66,9 +66,9 @@
     {
       "step": 9,
       "name": "review-fix-branch-rule",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 588fe36"
+      "summary": "테스트 588fe36 · 구현 ede495f. 겹침 제외를 진행 중 worktree 브랜치 앞부분(+ -)으로만 · 상한 값 sdd 글에 · 템플릿 tracks.md 병렬 예외. 통과 265 · 실패 0. 실제 환경 재확인(feature/par-live) 겹침 0"
     }
   ],
   "reviews": [
@@ -81,6 +81,11 @@
         "🟢→고침 templates/.claude/references/tracks.md:26 「같은 worktree에서 차례로」에 병렬 예외 없음",
         "🟢 남김: doctor init 직후 ⚠️ · design.md 용어집 없는 옛 레포 갈래 · after phase worktree 자리 · detached 테스트 없음"
       ]
+    },
+    {
+      "at": "2026-12-06T01:05+09:00",
+      "head": "ede495f67dcc5f73f2d4525acba36fce1a4ae106",
+      "issues": []
     }
   ]
 }
