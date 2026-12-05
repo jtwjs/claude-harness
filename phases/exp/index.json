@@ -7,9 +7,9 @@
     {
       "step": 1,
       "name": "area-map",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 d8d9840 (tdd false: 시작 sha, 테스트 파일 변경 없음)"
+      "summary": "테스트 38fcd7a(tdd false 시작 sha), 구현 a8bbc34. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 80 · 실패 0) · 틀 <script> diff 비고 종료 0 · SKILL이 area-map.md를 가리킴"
     },
     {
       "step": 2,
