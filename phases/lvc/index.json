@@ -15,7 +15,8 @@
       "step": 2,
       "name": "harness-wrapper",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 a761107e082b743722ba0cd7f3df2d2e087fac2c"
     },
     {
       "step": 3,
