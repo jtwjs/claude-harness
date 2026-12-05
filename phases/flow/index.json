@@ -7,15 +7,16 @@
     {
       "step": 1,
       "name": "sdd-split-no-test",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 ea650387f69cb161cdb1d813c13750c25b1f02a8 (tdd: false, 넘긴 HEAD)"
+      "summary": "테스트 ea650387f69cb161cdb1d813c13750c25b1f02a8, 구현 d7b15a1. tests_unchanged 0 · tests_pass 0(바뀐 부분 통과 80 · 실패 0, 10초). 나눔 모드 · ② IMPLEMENT에 구현 세션 테스트 금지, 판정 범위, PR 전 전체, 학습 카드 시행착오"
     },
     {
       "step": 2,
       "name": "sdd-plan-live-step",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 d7b15a1598620306ccc08718d175946f2443e961 (tdd: false, 넘긴 HEAD)"
     },
     {
       "step": 3,
