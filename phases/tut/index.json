@@ -29,8 +29,9 @@
     {
       "step": 4,
       "name": "chapter-end-back-link",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "시작 72d9ee2(tdd false), 구현 228517e. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 80 · 실패 0) · back 링크 3 · SKILL.md 지도로 돌아가기 1 · 주석 밖 script 0 · learn-template.html 2 · 외부 링크 0 · #색값 0 · explain diff 종료 0"
     }
   ],
   "reviews": [
@@ -40,6 +41,11 @@
       "issues": [
         "area-map.md 규칙 7 「지도로 돌아가기」 링크가 튜토리얼 틀 장 끝 화면 셋 · SKILL.md 장 꼴 8번에 없음(step 2 계획 탓)"
       ]
+    },
+    {
+      "at": "2026-12-06",
+      "head": "228517e",
+      "issues": []
     }
   ]
 }
