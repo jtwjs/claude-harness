@@ -7,9 +7,9 @@
     {
       "step": 1,
       "name": "plugin-local-verify-script",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 2dacc10dac8ce483e1548e8e20c3a0dcb8c53c10"
+      "summary": "테스트 2dacc10dac8ce483e1548e8e20c3a0dcb8c53c10 · 구현 9fa99b6. plugins/claude-harness/scripts/local_verify.py(PR CI 건너뜀 → 깨끗한 트리 → verify lint·test → 머리 재확인 → local-test). 테스트 무변경 · --since 시작점 통과 88/0(plugin-local-verify 8/8) · 되돌려 보냄 0회"
     },
     {
       "step": 2,
