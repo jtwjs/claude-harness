@@ -1,0 +1,27 @@
+{
+  "project": "claude-harness",
+  "phase": "tut",
+  "docs": "docs/tut-2026-12-06",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "skill-text",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "tutorial-template",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "real-env-tutorial",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
