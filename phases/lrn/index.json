@@ -7,16 +7,17 @@
     {
       "step": 1,
       "name": "learn-look-doc",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 없음(tdd false) · 기준 fbaa7e6",
+      "summary": "테스트 없음(tdd false) · 기준 fbaa7e6 · 구현 0a33972+d45b158. learn-look.md 절 넷 190줄. 판정 실패 1회(ADR 번호 접두) 뒤 통과 80 · 실패 0",
       "error_message": "통과 판정 1회 실패: adr-prefix 「하네스 레포」 없는 ADR 번호 — skills/explain/references/learn-look.md:183 ADR-041"
     },
     {
       "step": 2,
       "name": "learn-template-deck",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 없음(tdd false) · 기준 HEAD(아래 커밋)"
     },
     {
       "step": 3,
