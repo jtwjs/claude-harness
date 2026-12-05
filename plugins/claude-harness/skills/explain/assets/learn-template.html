@@ -13,7 +13,7 @@
   --sans: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Segoe UI", sans-serif;
   --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
 }
-/* 위 값에서 나온 옅은 색. 새 색을 더하지 않는다 */
+/* 위 값에서 나온 옅은 색 · 코드 흐린 글자 · 지도 칸 바탕. 이 두 블록 밖에서 색 값을 쓰지 않는다(learn-look.md 색 표) */
 :root {
   --accent-soft: rgba(242,181,68,.15); --ok-soft: rgba(74,222,128,.13); --bad-soft: rgba(248,113,113,.14);
   --new: rgba(242,181,68,.28); --code-muted: #596273; --rail-bg: #0b0e13;
@@ -53,7 +53,7 @@ h3 { font-size: 1.15rem; margin: 18px 0 8px; }
 .scene::before { content: "✗ 고장 장면"; color: var(--bad); background: var(--bad-soft); }
 .kid::before { content: "쉬운 말"; color: var(--accent); background: var(--accent-soft); }
 .recall::before { content: "처음 장면 회수"; color: var(--accent); background: var(--accent-soft); }
-.below { margin-top: 18px; color: #c3c9d3; font-size: .97rem; }
+.below { margin-top: 18px; color: var(--text); font-size: .97rem; }
 .below p { margin: 0 0 6px; }
 .back { margin: 18px 0 0; padding-top: 10px; border-top: 1px dashed var(--line); color: var(--muted); font-size: .9rem; }
 
@@ -92,7 +92,6 @@ figure { margin: 0; }
 .mdt-row.idx span { font: 600 .68rem var(--mono); color: var(--muted); text-align: center; }
 .mdt-row.idx span.is-hl { color: var(--accent); font-weight: 800; }
 .mdt-row.is-new .c { box-shadow: 0 0 0 2px var(--accent); }
-.grow:not(.is-new) { opacity: .45; }
 
 .flow { display: flex; align-items: stretch; }
 .node { flex: 1 1 0; min-width: 0; position: relative; background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; padding: 13px 14px; }
@@ -112,8 +111,7 @@ figure { margin: 0; }
 .badge { position: absolute; top: -13px; left: -9px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); border: 2px solid var(--muted); color: var(--muted); font: 800 .82rem var(--sans); text-decoration: none; }
 
 .xb { position: absolute; top: -9px; right: -9px; width: 22px; height: 22px; border-radius: 50%; background: var(--bad); box-shadow: 0 0 0 3px var(--surface); }
-.xb path { stroke: #1a0a0a; stroke-width: 2.6; stroke-linecap: round; fill: none; }
-html.lrn-js .xb[data-bad]:not(.is-bad) { visibility: hidden; }
+.xb path { stroke: var(--page); stroke-width: 2.6; stroke-linecap: round; fill: none; }
 .zoom { position: relative; margin: 10px 0 2px auto; max-width: 320px; border: 2px solid var(--bad); background: var(--surface); border-radius: 12px; padding: 10px 12px; font-size: .82rem; line-height: 1.5; }
 .zoom::before { content: ""; position: absolute; top: -9px; right: 34px; width: 14px; height: 14px; background: var(--surface); border-left: 2px solid var(--bad); border-top: 2px solid var(--bad); transform: rotate(45deg); }
 .zoom .zk { margin: 0; font-weight: 750; color: var(--bad); font-size: .72rem; }
@@ -122,7 +120,6 @@ html.lrn-js .xb[data-bad]:not(.is-bad) { visibility: hidden; }
 
 .cap { list-style: none; margin: 16px 0 0; padding: 0; min-height: 3.3em; display: grid; gap: 6px; }
 .cap > li { border-left: 3px solid var(--accent); padding: 2px 0 2px 12px; font-size: 1rem; line-height: 1.65; }
-.cap > li.is-off { display: none; }
 .fig-ctrl { display: flex; align-items: center; gap: 10px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
 .fig-ctrl:empty { display: none; }
 .fig-ctrl .prev, .fig-ctrl .next { font-size: .88rem; font-weight: 650; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; }
@@ -134,8 +131,13 @@ html.lrn-js .xb[data-bad]:not(.is-bad) { visibility: hidden; }
 .dot.on { background: var(--accent); }
 .count { font: 650 .78rem var(--mono); color: var(--muted); }
 
-.is-off { visibility: hidden; }
-.alt.is-off { display: none; }
+/* 단계 숨김은 한 장씩 보는 화면에서만. 전체 보기 · 인쇄 · JS 꺼진 보기는 모든 단계가 한꺼번에 보인다 */
+@media screen {
+  html:not(.deck-all) .is-off { visibility: hidden; }
+  html:not(.deck-all) .alt.is-off, html:not(.deck-all) .cap > li.is-off { display: none; }
+  html:not(.deck-all) .grow:not(.is-new) { opacity: .45; }
+  html.lrn-js:not(.deck-all) .xb[data-bad]:not(.is-bad) { visibility: hidden; }
+}
 .is-new { animation: lrn-in .45s ease-out both; }
 @keyframes lrn-in { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
 
@@ -264,6 +266,20 @@ html.deck-on.deck-all .fig-ctrl .prev, html.deck-on.deck-all .fig-ctrl .next { d
   html.deck-on .deck-ctrl { padding: 10px 12px; gap: 8px; }
   html.deck-on .deck-ctrl .pos { display: none; }
   .deck-ctrl button { padding: 8px 10px; font-size: .84rem; }
+  /* 도착 표: 줄마다 세로 카드. 열 이름은 칸 앞에 붙인다 */
+  .arrive-wrap { overflow-x: visible; }
+  .arrive, .arrive tbody, .arrive tr, .arrive th, .arrive td { display: block; width: 100%; }
+  .arrive { min-width: 0; background: transparent; border: 0; border-radius: 0; overflow: visible; }
+  .arrive thead { display: none; }
+  .arrive tbody { display: grid; gap: 10px; }
+  .arrive tr { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .arrive tr > *, .arrive tr:last-child > * { border-bottom: 1px solid var(--line); }
+  .arrive tr > :last-child, .arrive tr:last-child > :last-child { border-bottom: 0; }
+  .arrive tbody th { background: var(--surface-2); white-space: normal; }
+  .arrive td::before { display: block; font-size: .72rem; font-weight: 700; color: var(--muted); }
+  .arrive td:nth-of-type(1)::before { content: "증상"; }
+  .arrive td:nth-of-type(2)::before { content: "더하는 것"; }
+  .arrive td:nth-of-type(3)::before { content: "새 대가"; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -833,6 +849,7 @@ html.deck-on.deck-all .fig-ctrl .prev, html.deck-on.deck-all .fig-ctrl .next { d
           if (cb && !cb.checked) { cb.checked = true; cb.dispatchEvent(new Event('change', { bubbles: true })); }
         });
         var rows = first(mine, function (id) { return trs.filter(function (tr) { return tr.getAttribute('data-row') === id; }); });
+        if (rows.length) trs.forEach(function (tr) { tr.classList.remove('just'); });
         rows.forEach(function (tr) { tr.classList.add('filled', 'just'); });
         if (table && rows.length) {
           var wrap = document.createElement('div'); wrap.className = 'arrive-wrap';
