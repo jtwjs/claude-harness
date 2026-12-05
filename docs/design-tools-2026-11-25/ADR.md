@@ -5,6 +5,7 @@
 ## ADR-017 앞단 설계 도구는 새 스킬 없이 DESIGN · PLAN 절차와 원칙 문서에 녹인다
 
 - 상태: 수락 (2026-11-25)
+- 갱신: ADR-038(서로 기대지 않는 phase는 구현 세션 여럿이 phase마다 worktree를 따로 두고 동시에 · 크기 기준은 phase에 · 용어 정본은 레포 용어집 한 장, 2026-12-06, 사용자)이 D2a를 뒤집는다. 대상 레포 `docs/glossary.md` 한 장이 용어 정본이고, PRD 키워드 표는 그 항목을 가리킨다. 근거 `docs/par-2026-12-06/ADR.md`
 - 맥락: 재구성(ADR-016(자동 입구는 몇 개만, 단계 스킬은 경로로 · 원칙은 문서로))은 뒷단(구현 · 리뷰 · 마무리)에 PStack을 들였다. 앞단(설계 · 계획)은 `sdd/references/design.md` · `sdd-plan` · `docs/principles/ask-questions.md`가 맡는다. `mattpocock/skills`(MIT, 39개)를 0.41.0 실물과 대조하니 앞단에 쓸 개념 7묶음이 남았다(`VERDICT.md`). 그중 둘은 하네스 규칙과 정면으로 반대다: 질문 라운드(하네스는 한 번에 한 질문)와 수직 조각(하네스 step은 한 레이어씩 가로 분할).
 - 결정:
 
