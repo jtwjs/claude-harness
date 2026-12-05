@@ -22,9 +22,9 @@
     {
       "step": 3,
       "name": "skill-figure-rules",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 없음(tdd false) · 기준 6caf704"
+      "summary": "테스트 없음(tdd false) · 기준 6caf704 · 구현 9dc1d65. SKILL.md 학습용 절: 그림 기본값 뒤집기 · 장 나누기 · learn-look.md 가리키기 · fig- id · 체크포인트. 통과 80 · 실패 0"
     },
     {
       "step": 4,
