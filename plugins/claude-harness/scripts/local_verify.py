@@ -90,7 +90,7 @@ def main() -> int:
         return 3
 
     # 3. 커밋 안 된 변경
-    if git(root, "status", "--porcelain").stdout.strip():
+    if git(root, "status", "--porcelain", "--untracked-files=all").stdout.strip():
         die("커밋 안 된 변경이 있다 — 검증한 내용과 커밋이 달라진다")
 
     # 4. 머리 sha
@@ -117,6 +117,8 @@ def main() -> int:
             cmds.append((folder, "test", s.replace("{since}", shlex.quote(since))))
         elif nonempty(a.get("test")):
             cmds.append((folder, "test", a["test"]))
+        elif s:
+            die("검증할 test가 없다 — $step.test 는 브랜치 시작점이 있어야 돈다")
     if not cmds:
         die("검증할 명령이 없다(verify 에 lint · test 가 없다)")
 
@@ -134,7 +136,7 @@ def main() -> int:
             die("실패 — 상태를 올리지 않는다")
 
     # 9. 검증 중 머리 · 트리 변화
-    if git(root, "rev-parse", "HEAD").stdout.strip() != head or git(root, "status", "--porcelain").stdout.strip():
+    if git(root, "rev-parse", "HEAD").stdout.strip() != head or git(root, "status", "--porcelain", "--untracked-files=all").stdout.strip():
         die("검증 중 머리 커밋이나 트리가 바뀌었다")
 
     # 10. 상태 — 설명에 폴더 이름 · 경로 · 출력을 넣지 않는다(ADR-039 결정 6)
