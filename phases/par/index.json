@@ -1,0 +1,14 @@
+{
+  "project": "claude-harness",
+  "phase": "par",
+  "docs": "docs/par-2026-12-06",
+  "after": [],
+  "steps": [
+    { "step": 1, "name": "tracks-same-track-overlap", "status": "pending", "tdd": true },
+    { "step": 2, "name": "sdd-parallel-branch", "status": "pending", "tdd": false },
+    { "step": 3, "name": "conductor-refs-and-adr019", "status": "pending", "tdd": false },
+    { "step": 4, "name": "glossary", "status": "pending", "tdd": false },
+    { "step": 5, "name": "bundle-na", "status": "pending", "tdd": false },
+    { "step": 6, "name": "live-check", "status": "pending", "tdd": false, "kind": "measure" }
+  ]
+}
