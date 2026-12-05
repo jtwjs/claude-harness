@@ -4,9 +4,31 @@
   "docs": "docs/lrn-2026-12-06",
   "after": [],
   "steps": [
-    { "step": 1, "name": "learn-look-doc", "status": "pending", "tdd": false },
-    { "step": 2, "name": "learn-template-deck", "status": "pending", "tdd": false },
-    { "step": 3, "name": "skill-figure-rules", "status": "pending", "tdd": false },
-    { "step": 4, "name": "live-learn-html", "status": "pending", "tdd": false, "kind": "measure" }
+    {
+      "step": 1,
+      "name": "learn-look-doc",
+      "status": "pending",
+      "tdd": false,
+      "summary": "테스트 없음(tdd false) · 기준 fbaa7e6"
+    },
+    {
+      "step": 2,
+      "name": "learn-template-deck",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "skill-figure-rules",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "live-learn-html",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
   ]
 }
