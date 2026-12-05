@@ -7,15 +7,16 @@
     {
       "step": 1,
       "name": "tracks-same-track-overlap",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 6202fff"
+      "summary": "테스트 6202fff · 구현 2aa1a9e. 같은 트랙 worktree끼리 겹침 제외, 판정 둘 통과(통과 261 · 실패 0, 판정 1회 약 61초)"
     },
     {
       "step": 2,
       "name": "sdd-parallel-branch",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 없음(tdd false) · 기준 HEAD"
     },
     {
       "step": 3,
