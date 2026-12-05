@@ -15,7 +15,8 @@
       "step": 2,
       "name": "flow-and-cells",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 bfee2d9 (tdd false: 시작 sha, 테스트 파일 변경 없음)"
     },
     {
       "step": 3,
