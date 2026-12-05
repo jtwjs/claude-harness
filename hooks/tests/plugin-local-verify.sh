@@ -99,3 +99,31 @@ _plv_c=$(_plv_run 0 0)
 [ "$_plv_c" = 1 ] && [ "$(_plv_statuses)" = 0 ] \
   && ok "plugin_lv_head_moved_no_status — 검증 중 머리가 바뀌면 상태 없음" \
   || bad "plugin_lv_head_moved_no_status" "$(_plv_why "$_plv_c")"
+
+# 리뷰 🟡-1: $step.test 만 있고 test 가 없는데 시작점을 못 구하면(기준 브랜치 없음) test 를 건너뛴 채 lint 만으로 통과시키지 않는다
+_PLV_STEPFAIL='printf '"'"'step %s\\n'"'"' {since} >> \"$PLV_LOG/cmd.log\"; exit 1'
+printf '{"verify":{"lint":"%s","$step":{"test":"%s"}}}\n' "$_PLV_LINT" "$_PLV_STEPFAIL" > "$_plv_d/r/.claude/harness.json"
+_plv_git add -A && _plv_git commit -qm cfg-nobase
+_plv_c=$(_plv_run 0 0)
+[ "$_plv_c" = 1 ] && [ "$(_plv_statuses)" = 0 ] \
+  && ok "plugin_lv_step_only_no_base_no_status — 쓸 수 있는 test 가 없으면 lint 만으로 올리지 않는다" \
+  || bad "plugin_lv_step_only_no_base_no_status" "$(_plv_why "$_plv_c")"
+
+# 리뷰 🟡-2: 검증 명령이 추적 파일을 고치면(머리는 그대로) 상태를 올리지 않는다
+_PLV_TOUCH='printf '"'"'y\\n'"'"' >> a.txt; exit 0'
+_plv_cfg "{\"test\":\"$_PLV_TOUCH\"}"
+_plv_c=$(_plv_run 0 0)
+[ "$_plv_c" = 1 ] && [ "$(_plv_statuses)" = 0 ] \
+  && ok "plugin_lv_tree_changed_no_status — 검증 중 추적 파일이 바뀌면 상태 없음" \
+  || bad "plugin_lv_tree_changed_no_status" "$(_plv_why "$_plv_c")"
+_plv_git checkout -q -- a.txt
+
+# 리뷰 🟢(지킬 것 ①): git 설정이 새 파일을 숨겨도(status.showUntrackedFiles=no) 커밋 안 된 새 파일이 있으면 돌리지 않는다
+_plv_cfg "{\"test\":\"$_PLV_TEST\"}"
+_plv_git config status.showUntrackedFiles no
+printf 'x\n' > "$_plv_d/r/untracked-new.txt"
+_plv_c=$(_plv_run 0 0)
+[ "$_plv_c" = 1 ] && [ ! -e "$_plv_d/cmd.log" ] && [ "$(_plv_statuses)" = 0 ] \
+  && ok "plugin_lv_untracked_hidden_no_run — 숨긴 새 파일도 커밋 안 된 변경으로 센다" \
+  || bad "plugin_lv_untracked_hidden_no_run" "$(_plv_why "$_plv_c")"
+rm -f "$_plv_d/r/untracked-new.txt"; _plv_git config --unset status.showUntrackedFiles
