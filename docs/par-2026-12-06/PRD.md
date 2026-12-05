@@ -30,12 +30,11 @@
 
 ## 키워드
 
+용어 정본은 레포 [`docs/glossary.md`](../glossary.md)다(ADR-038 결정 9). 이 기능이 쓰는 항목: 트랙 worktree · phase worktree · 나눔 모드 · 검증 세션 · 구현 세션 · phase · step · 실제 환경 step (← 고른 안과 버린 안)
+
 | 용어 | 이 기능에서의 뜻 | 출처 |
 |---|---|---|
-| 트랙 worktree | 지휘가 만든 검증 세션의 worktree. 설계 · 계획 · 상태 파일 · 합치기 · 리뷰 · PR 자리 | 상황별 동작 |
-| phase worktree | 동시에 도는 phase마다 검증 세션이 트랙 브랜치에서 만든 worktree · 브랜치(`<트랙 브랜치>-<phase>`) | 상황별 동작 |
-| 합치기 | phase가 끝나면 검증 세션이 phase 브랜치를 트랙 브랜치로 merge하는 것 | 상황별 동작 |
-| 용어집 | 대상 레포 `docs/glossary.md`. 용어 정본 | 고른 안과 버린 안 |
+| 합치기 | phase가 끝나면 검증 세션이 phase 브랜치를 트랙 브랜치로 merge하는 것. 이 기능 안에서만 쓰는 동작 이름이라 용어집에 올리지 않는다 | 상황별 동작 |
 
 ## 사용자 시나리오
 
