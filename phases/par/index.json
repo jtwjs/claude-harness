@@ -29,15 +29,16 @@
     {
       "step": 4,
       "name": "glossary",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 없음(tdd false)"
+      "summary": "테스트 없음(tdd false) · 기준 f85dbe1 · 구현 147c35f. 용어집 틀 · harness-init 기본 8 · 업그레이드 행 · doctor §3 · design.md · ADR-017 갱신 줄 · 이 레포 용어집 15개 · 템플릿 -impl2 두 줄. 「용어집 파일은 두지 않는다」 grep 0. 통과 261 · 실패 0"
     },
     {
       "step": 5,
       "name": "bundle-na",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 없음(tdd false)"
     },
     {
       "step": 6,
