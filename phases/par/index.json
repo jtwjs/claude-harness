@@ -62,6 +62,24 @@
       "tdd": false,
       "kind": "measure",
       "summary": "`git worktree add ../claude-harness-par-live -b feature/par-live HEAD` + 두 worktree에 live-probe.txt → 주 레포에서 `tracks_status.py --no-gh`: 겹침 줄 없음(step 6의 32건 → 0). `grep -rn \"같은 worktree\"` 3줄 모두 병렬 갈래와 맞음 · 「용어집 파일은 두지 않는다」 grep 0줄. worktree · 브랜치 지움"
+    },
+    {
+      "step": 9,
+      "name": "review-fix-branch-rule",
+      "status": "pending",
+      "tdd": true
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-06T00:55+09:00",
+      "head": "09db42b3b36bcd1381270f786647ae9ffc983cd6",
+      "issues": [
+        "🟡 동시 구현 세션 상한 값이 설치본 글(sdd/SKILL.md 병렬 갈래)에 없음 — 하네스 레포 ADR만 가리킴",
+        "🟢→고침 겹침 제외를 「같은 트랙」으로 잡아 트랙 표 있는 레포에서 같은 트랙 별개 PR 겹침까지 숨김(회귀) · 끝난 worktree가 묶음 열쇠가 됨",
+        "🟢→고침 templates/.claude/references/tracks.md:26 「같은 worktree에서 차례로」에 병렬 예외 없음",
+        "🟢 남김: doctor init 직후 ⚠️ · design.md 용어집 없는 옛 레포 갈래 · after phase worktree 자리 · detached 테스트 없음"
+      ]
     }
   ]
 }

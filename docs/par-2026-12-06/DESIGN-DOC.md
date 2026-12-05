@@ -24,7 +24,7 @@
 넘겨받은 사실(지휘가 일반화해 넘김):
 
 - 구현 병렬화: 검증 세션이 충돌 없는 단위로 쪼개 구현 세션을 여럿 띄운다. 서브에이전트가 아니라 세션이다(사용자 결정 2026-12-05, AI 추천 수용)
-- 「우리 판 초안」(볼트 세션 정리, 사용자 확정 아님): 병렬 단위 = phase · `after` 없는 phase끼리만 동시에 · 계획 때 phase마다 건드릴 파일을 적고 겹치면 `after`나 한 세션 · step 크기 = 구현 세션 대화 하나에서 자동 압축 없이 끝나는 크기 · 회고 숫자에 「자동 압축 난 구현 세션 수」 · 세션 하나 모드는 그대로
+- 「우리 판 초안」(지휘가 넘긴 초안, 사용자 확정 아님): 병렬 단위 = phase · `after` 없는 phase끼리만 동시에 · 계획 때 phase마다 건드릴 파일을 적고 겹치면 `after`나 한 세션 · step 크기 = 구현 세션 대화 하나에서 자동 압축 없이 끝나는 크기 · 회고 숫자에 「자동 압축 난 구현 세션 수」 · 세션 하나 모드는 그대로
 - 외부 재료(사용자가 고른 영상): 「대화 하나에 끝나는 크기가 병렬화의 전제」라는 주장. 숫자 근거는 없다
 - 트랙 탭 배치는 검증 왼쪽 · 구현 오른쪽 반이다(사용자 결정). 칸 이름은 32자 제한이 있다
 
@@ -89,7 +89,7 @@ flowchart LR
 
 - 가-1 `sdd` 나눔 모드에 병렬 갈래를 적는다: 언제(열린 질문 1 · 6) · worktree와 합치기(질문 2) · 겹침(질문 3) · 구현 세션 이름과 닫기. 한 예를 싣는다
 - 가-1 ADR-038 블록과 ADR-019 머리 갱신 줄(E12를 바꿈). `dispatch.md` · `seat.md` · `session-end.md`의 「같은 worktree」 · `-impl` 한 이름 줄을 맞춘다
-- 가-1 지휘 현황이 같은 트랙의 worktree끼리는 겹침으로 세지 않는다(`tracks_status.py`). 테스트 하나
+- 가-1 지휘 현황이 phase worktree를 겹침으로 세지 않는다(`tracks_status.py`, 브랜치 규칙은 ADR-038 결정 3). 테스트
 - 가-2 `sdd-plan`에 phase별 바꿀 파일 칸과 크기 기준(질문 4)을 적는다. FE · BE 나눔과의 관계(질문 5)를 적는다
 - 가-2 지시문 템플릿 판정 재료에 동시 구현 세션 수 · 자동 압축 난 구현 세션 수(대화 기록에서 셈) · 합칠 때 충돌 횟수를 더한다
 - 가-3 용어집: 템플릿 `docs/glossary.md` 틀 · `harness-init` 기본 생성과 업그레이드 모드에 한 줄씩 · `harness-doctor` §3 빈 축적소에 용어집 · `design.md` PRD 키워드 칸을 「용어집 항목을 가리킨다」로 · design-tools ADR(ADR-017) D2a 머리에 갱신 줄 · 이 레포 `docs/glossary.md`
@@ -132,7 +132,7 @@ flowchart LR
 |---|---|---|---|
 | AC-1 | 고친 `sdd` | 나눔 모드 · ② IMPLEMENT를 읽는다 | 병렬 갈래(언제 · worktree · 합치기 · 충돌 · 이름 · 닫기)와 한 예가 있다 |
 | AC-2 | 고친 ADR-019 · `dispatch.md` · `seat.md` · `session-end.md` | 「같은 worktree」 · `-impl` 줄을 grep한다 | 병렬 갈래와 어긋나는 줄이 0건이다(grep 출력). ADR-019 머리에 ADR-038 갱신 줄이 있다 |
-| AC-3 | 같은 트랙의 트랙 worktree와 phase worktree가 같은 파일을 바꾼 레포 | 지휘 현황을 돌린다 | 그 파일은 겹침에 나오지 않는다. 다른 트랙끼리 겹치면 지금처럼 나온다 |
+| AC-3 | 트랙 worktree와 그 phase worktree(`<트랙 브랜치>-<phase>`)가 같은 파일을 바꾼 레포(트랙 표 유무 둘 다) | 지휘 현황을 돌린다 | 그 파일은 겹침에 나오지 않는다. 다른 트랙끼리, 같은 트랙이라도 별개 PR끼리는 지금처럼 나온다 |
 | AC-4 | 고친 `sdd-plan` | phase · step 규칙을 읽는다 | phase별 바꿀 파일 칸 · 크기 기준 · FE · BE 관계가 있다 |
 | AC-5 | 고친 지시문 템플릿 | 「판정 재료」를 읽는다 | 동시 구현 세션 수 · 자동 압축 난 구현 세션 수(대화 기록에서 셈) · 합칠 때 충돌 횟수 줄이 있다 |
 | AC-6 | 고친 `reflect.md` · 템플릿 `non-obvious-patterns.md` | 「흘린 것」 · 「규칙」 절을 읽는다 | 흘린 것도 세 갈래로 판정한다. 장치 예에 린트 규칙 · 테스트 추가가 있다 |
@@ -163,7 +163,7 @@ flowchart LR
 
 - 바뀌는 글과 자리는 `ARCHITECTURE.md` 「코드 지도」 표가 정본이다. 결정 번호 P1~P7은 ADR-038 「결정할 것」
 - 병렬 흐름: 트랙 worktree에서 계획 커밋 → `git worktree add ../<레포>-<트랙>-<phase> -b <트랙 브랜치>-<phase> <트랙 브랜치>` → phase worktree에서 테스트 커밋 → 구현 세션(`-impl` · `-impl2`, 칸 여는 명령의 폴더 값 = phase worktree) → 판정 둘(phase worktree에서) → 트랙 worktree에서 `index.json` 갱신 · 커밋 → phase 끝이면 트랙 worktree에서 phase 브랜치 merge → 구현 세션 닫기 · `git worktree remove`
-- 지휘 현황: `tracks_status.py`의 겹침 계산이 worktree 이름 대신 (트랙, worktree)로 모으고, 같은 트랙 안의 worktree끼리 겹친 파일은 세지 않는다. 트랙을 못 찾은 worktree(`-`)는 지금처럼 서로 센다
+- 지휘 현황: `tracks_status.py`의 겹침 계산이 진행 중 worktree를 브랜치로 묶는다(브랜치가 다른 진행 중 브랜치와 같거나 그 브랜치 + `-`로 시작하면 한 묶음). 묶음 안 겹침은 세지 않는다. 기준 · 끝난 worktree는 열쇠가 되지 않는다(ADR-038 결정 3)
 - 용어집 틀: `templates/docs/glossary.md`. 표 하나(`용어 | 뜻 | 처음 쓴 기능`)와 「PRD 키워드 표는 여기 항목을 가리킨다」 한 줄
 
 ### 11. 공통 관심사

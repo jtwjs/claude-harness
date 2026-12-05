@@ -14,8 +14,8 @@
 
 | 파일 | 이번에 하는 일 | 출처 |
 |---|---|---|
-| `plugins/claude-harness/skills/conductor/scripts/tracks_status.py` | 같은 트랙 worktree끼리는 겹침으로 세지 않는다 | 고른 안과 버린 안 |
-| `hooks/test.sh` 2-g | 같은 트랙 겹침 제외 케이스 하나 | 테스트 계획 |
+| `plugins/claude-harness/skills/conductor/scripts/tracks_status.py` | phase worktree(진행 중 브랜치 + `-`)는 겹침으로 세지 않는다 | 고른 안과 버린 안 |
+| `hooks/test.sh` 2-g | phase worktree 겹침 제외 · 별개 PR · 트랙 표 없음 · 끝난 worktree 케이스 | 테스트 계획 |
 | `plugins/claude-harness/skills/sdd/SKILL.md` | 나눔 모드 병렬 갈래 · 구현 세션 이름 · 한 예 | 목표와 비목표 |
 | `plugins/claude-harness/skills/sdd-plan/SKILL.md` | phase별 바꿀 파일 · 크기 기준 · FE · BE 관계 | 목표와 비목표 |
 | `plugins/claude-harness/skills/sdd/references/design.md` | PRD 키워드 칸 = 용어집 항목을 가리킴 · Readiness 8에 동시 phase | 고른 안과 버린 안 |
@@ -44,7 +44,7 @@ flowchart LR
 
 ## 테스트 전략
 
-- 새 테스트는 지휘 현황 같은 트랙 겹침 제외 하나다(`hooks/test.sh` 2-g). 지휘가 거짓 겹침을 보고 디스패치를 멈추는 피해라 「필요한 테스트」(`docs/test-trim-2026-11-30/ADR.md`) 기준에 맞는다. 나머지는 글이라 grep 출력과 사람이 읽기로 판정한다 (← 테스트 계획)
+- 새 테스트는 지휘 현황 phase worktree 겹침 제외 묶음이다(`hooks/test.sh` 2-g). 지휘가 거짓 겹침을 보고 디스패치를 멈추는 피해라 「필요한 테스트」(`docs/test-trim-2026-11-30/ADR.md`) 기준에 맞는다. 나머지는 글이라 grep 출력과 사람이 읽기로 판정한다 (← 테스트 계획)
 
 ## 배포와 롤백
 

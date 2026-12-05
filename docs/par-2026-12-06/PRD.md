@@ -61,7 +61,7 @@ flowchart LR
 
 - `sdd` 나눔 모드 병렬 갈래와 한 예 (← 목표와 비목표)
 - ADR-019 · `dispatch.md` · `seat.md` · `session-end.md`를 병렬 갈래에 맞춤 (← 목표와 비목표)
-- 지휘 현황 같은 트랙 겹침 제외 + 테스트 하나 (← 목표와 비목표)
+- 지휘 현황 phase worktree 겹침 제외 + 테스트 (← 목표와 비목표)
 - `sdd-plan` phase별 바꿀 파일 · 크기 기준 · FE · BE 관계 (← 목표와 비목표)
 - 지시문 템플릿 판정 재료 세 줄 (← 목표와 비목표)
 - 용어집: 템플릿 틀 · `harness-init` · `harness-doctor` · `design.md` · ADR-017 갱신 줄 · 이 레포 용어집 (← 목표와 비목표)
@@ -96,7 +96,7 @@ flowchart LR
 
 - [ ] AC-1 고친 `sdd` 나눔 모드 · ② IMPLEMENT에 병렬 갈래(언제 · worktree · 합치기 · 충돌 · 이름 · 닫기)와 한 예가 있다 👤 새 sdd 글대로 검증 세션이 구현 세션 둘을 띄우고 합치는 순서가 한 예로 읽히는가 (← 테스트 계획)
 - [ ] AC-2 ADR-019 · `dispatch.md` · `seat.md` · `session-end.md`에 병렬 갈래와 어긋나는 「같은 worktree」 · `-impl` 줄이 0건이다(grep 출력). ADR-019 머리에 ADR-038 갱신 줄이 있다 (← 테스트 계획)
-- [ ] AC-3 같은 트랙의 트랙 worktree와 phase worktree가 같은 파일을 바꿔도 지휘 현황 겹침에 나오지 않는다. 다른 트랙끼리는 지금처럼 나온다 (← 테스트 계획)
+- [ ] AC-3 트랙 worktree와 그 phase worktree(`<트랙 브랜치>-<phase>`)가 같은 파일을 바꿔도 지휘 현황 겹침에 나오지 않는다(트랙 표 유무 둘 다). 다른 트랙끼리, 같은 트랙이라도 별개 PR끼리는 지금처럼 나온다 (← 테스트 계획)
 - [ ] AC-4 고친 `sdd-plan`에 phase별 바꿀 파일 칸 · 크기 기준 · FE · BE 관계가 있다 (← 테스트 계획)
 - [ ] AC-5 지시문 템플릿 판정 재료에 동시 구현 세션 수 · 자동 압축 난 구현 세션 수(대화 기록에서 셈) · 합칠 때 충돌 횟수 줄이 있다 (← 테스트 계획)
 - [ ] AC-6 `reflect.md` · 템플릿 `non-obvious-patterns.md`에서 흘린 것도 세 갈래로 판정하고, 장치 예에 린트 규칙 · 테스트 추가가 있다 (← 테스트 계획)
