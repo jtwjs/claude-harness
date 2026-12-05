@@ -1,0 +1,12 @@
+{
+  "project": "claude-harness",
+  "phase": "lvc",
+  "docs": "docs/lvc-2026-12-06",
+  "after": [],
+  "steps": [
+    { "step": 1, "name": "plugin-local-verify-script", "status": "pending", "tdd": true },
+    { "step": 2, "name": "harness-wrapper", "status": "pending", "tdd": true },
+    { "step": 3, "name": "pr-write-call", "status": "pending", "tdd": false },
+    { "step": 4, "name": "real-env", "status": "pending", "tdd": false, "kind": "measure" }
+  ]
+}
