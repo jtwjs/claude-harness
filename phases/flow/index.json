@@ -43,16 +43,17 @@
     {
       "step": 6,
       "name": "records",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 270c41506055744068bea43a96a5dbd6f0b2fc50 (tdd: false, 넘긴 HEAD)"
+      "summary": "테스트 270c41506055744068bea43a96a5dbd6f0b2fc50, 구현 2cbd4be. tests_unchanged 0 · tests_pass 0(통과 80 · 실패 0, 9초). ADR-031 갱신 줄 · observations 3회 · design-notes 0.56.0(검증 세션이 `claude plugin details claude-harness`로 다시 재 같은 값 확인: 25 + 5 · ~4,301)"
     },
     {
       "step": 7,
       "name": "live-check",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "실제 환경: 글만 바뀌어 돌릴 동작 없음 — 대신 0건 grep. `grep -rn '위 AC 명령을 실제 실행한다' plugins/claude-harness` 0건 · track-brief 「테스트 출력은 검증 세션」 1건 · `grep -rn '빈칸:\\|정답:\\|빈칸은 카드' plugins/claude-harness` 0건 · `grep -rn 'Inbox\\|plannotator' plugins/claude-harness/skills/conductor` 0건"
     }
   ]
 }
