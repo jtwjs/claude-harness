@@ -80,7 +80,7 @@
     <!-- 채움: 포트폴리오용만 아래 줄을 둔다. 학습용이면 줄을 지운다 -->
     <p class="mask-note">원본 코드 이름 · 경로가 들어 있다. 밖에 쓰기 전에 가린다.</p>
     <h1><!-- 채움: 레포 이름 --></h1>
-    <p class="sub">대상: <code><!-- 채움: 잡은 범위(레포 · 폴더 · 기능) --></code> · 시작 커밋 <code><!-- 채움: 짧은 sha --></code></p>
+    <p class="sub">대상: <code><!-- 채움: 레포 기준 범위(레포 전체면 .). 절대 경로 · 홈 경로는 쓰지 않는다 --></code> · 시작 커밋 <code><!-- 채움: 짧은 sha --></code></p>
     <p class="promise"><b>다 읽으면</b><span><!-- 채움: 다 읽으면 답할 것 한 줄 --></span></p>
   </div>
 </section>
@@ -199,11 +199,12 @@
     <figure class="fig" id="fig-arch" data-steps="4">
       <figcaption class="fig-title"><b>아키텍처 지도</b> · 노드가 놓인 띠와 연결</figcaption>
       <div class="fig-body">
+        <!-- 채움: 자라는 단위 하나에만 .grow를 단다(겹치면 흐림이 곱해진다). 띠는 .grow 없이 두고 노드에만 단다 -->
         <div class="bands">
-          <div class="band grow" data-on="1-"><span class="band-k">사용자 쪽</span><div class="band-nodes"><span class="tnode grow" data-on="2-"><!-- 채움: 노드 이름 --></span></div></div>
-          <div class="band grow" data-on="1-"><span class="band-k">들어오는 문</span><div class="band-nodes"><span class="tnode grow" data-on="2-"><!-- 채움 --></span></div></div>
-          <div class="band grow" data-on="1-"><span class="band-k">처리</span><div class="band-nodes"><span class="tnode grow" data-on="2-"><!-- 채움 --></span></div></div>
-          <div class="band grow" data-on="1-"><span class="band-k">저장과 바깥</span><div class="band-nodes"><span class="tnode grow" data-on="2-"><!-- 채움 --></span></div></div>
+          <div class="band" data-on="1-"><span class="band-k">사용자 쪽</span><div class="band-nodes"><span class="tnode grow" data-on="2-"><!-- 채움: 노드 이름 --></span></div></div>
+          <div class="band" data-on="1-"><span class="band-k">들어오는 문</span><div class="band-nodes"><span class="tnode grow" data-on="2-"><!-- 채움 --></span></div></div>
+          <div class="band" data-on="1-"><span class="band-k">처리</span><div class="band-nodes"><span class="tnode grow" data-on="2-"><!-- 채움 --></span></div></div>
+          <div class="band" data-on="1-"><span class="band-k">저장과 바깥</span><div class="band-nodes"><span class="tnode grow" data-on="2-"><!-- 채움 --></span></div></div>
         </div>
         <!-- 채움: 연결마다 한 행. 설정에만 있는 연결은 tr 에 class="claim" 을 달고 증거 칸에 설정 위치. 끊기면 보이는 연결 행에는 data-hl="마지막 단계" -->
         <table class="links">
