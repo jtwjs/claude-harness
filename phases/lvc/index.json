@@ -4,9 +4,31 @@
   "docs": "docs/lvc-2026-12-06",
   "after": [],
   "steps": [
-    { "step": 1, "name": "plugin-local-verify-script", "status": "pending", "tdd": true },
-    { "step": 2, "name": "harness-wrapper", "status": "pending", "tdd": true },
-    { "step": 3, "name": "pr-write-call", "status": "pending", "tdd": false },
-    { "step": 4, "name": "real-env", "status": "pending", "tdd": false, "kind": "measure" }
+    {
+      "step": 1,
+      "name": "plugin-local-verify-script",
+      "status": "pending",
+      "tdd": true,
+      "summary": "테스트 2dacc10dac8ce483e1548e8e20c3a0dcb8c53c10"
+    },
+    {
+      "step": 2,
+      "name": "harness-wrapper",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 3,
+      "name": "pr-write-call",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "real-env",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
   ]
 }
