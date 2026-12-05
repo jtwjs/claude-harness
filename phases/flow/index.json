@@ -28,15 +28,16 @@
     {
       "step": 4,
       "name": "track-brief-and-card",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 05c983c3bab3e437083bd2c1f3b2a53c5f4b8415 (tdd: false, 넘긴 HEAD)"
+      "summary": "테스트 05c983c3bab3e437083bd2c1f3b2a53c5f4b8415, 구현 c5b73c6. tests_unchanged 0 · tests_pass 0(통과 80 · 실패 0, 10초). 완료 조건 · 세션 역할 · 머지 · 판정 재료 시간 줄 · 메시지 보류 · 카드 시행착오 · 빈칸 빼기. 빈칸 grep 0건"
     },
     {
       "step": 5,
       "name": "conductor-merge-question-effort",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 c5b73c6a72b650b541505570c33ab0b752403a86 (tdd: false, 넘긴 HEAD)"
     },
     {
       "step": 6,
