@@ -1,0 +1,15 @@
+{
+  "project": "claude-harness",
+  "phase": "flow",
+  "docs": "docs/flow-2026-12-05",
+  "after": [],
+  "steps": [
+    { "step": 1, "name": "sdd-split-no-test", "status": "pending", "tdd": false },
+    { "step": 2, "name": "sdd-plan-live-step", "status": "pending", "tdd": false },
+    { "step": 3, "name": "init-doctor-step-test", "status": "pending", "tdd": false },
+    { "step": 4, "name": "track-brief-and-card", "status": "pending", "tdd": false },
+    { "step": 5, "name": "conductor-merge-question-effort", "status": "pending", "tdd": false },
+    { "step": 6, "name": "records", "status": "pending", "tdd": false },
+    { "step": 7, "name": "live-check", "status": "pending", "tdd": false, "kind": "measure" }
+  ]
+}
