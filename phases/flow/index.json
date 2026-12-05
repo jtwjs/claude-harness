@@ -58,9 +58,9 @@
     {
       "step": 8,
       "name": "review-fix-merge-gate",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 f2bd9c69c075997763a35b344467ccc26ef65646 (tdd: false, 넘긴 HEAD)"
+      "summary": "테스트 f2bd9c69c075997763a35b344467ccc26ef65646, 구현 1cf00a3. tests_unchanged 0 · tests_pass 0(통과 80 · 실패 0, 10초). 머지 다섯 곳(세 조건 → 확인 창 / 리뷰 · code-reviewer만 → 채팅 답 뒤) · commit 스킬 줄 · 전체 테스트 ADR-025 기준 · measure step · effort ADR-037"
     }
   ],
   "reviews": [
