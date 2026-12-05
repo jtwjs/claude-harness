@@ -45,7 +45,8 @@
       "step": 6,
       "name": "review-fix-keyboard-scroll",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 없음(tdd false) · 기준 196f34c"
     }
   ],
   "reviews": [
