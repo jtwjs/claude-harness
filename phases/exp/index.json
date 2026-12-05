@@ -1,0 +1,11 @@
+{
+  "project": "claude-harness",
+  "phase": "exp",
+  "docs": "docs/exp-2026-12-06",
+  "after": [],
+  "steps": [
+    { "step": 1, "name": "area-map", "status": "pending", "tdd": false },
+    { "step": 2, "name": "flow-and-cells", "status": "pending", "tdd": false },
+    { "step": 3, "name": "real-env-learn-html", "status": "pending", "tdd": false, "kind": "measure" }
+  ]
+}
