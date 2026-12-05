@@ -36,8 +36,9 @@
     {
       "step": 5,
       "name": "review-fixes",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "시작 01eea6f(tdd false), 구현 7378e72. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 80 · 실패 0) · band grow 0 · band data-on 4 · 커밋 메시지 · rev-parse · HTML 어디에도 각 1 · step 2 AC 그대로 · back 3 · explain diff 종료 0. 실제 환경 다시 보기: 아키텍처 지도 2단계 새 노드 조상 opacity 곱 1.00(고치기 전 0.45), 콘솔 오류 0"
     }
   ],
   "reviews": [
