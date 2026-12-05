@@ -21,6 +21,7 @@
 - `design.md` :185 PRD 키워드 칸: 「레포에 따로 용어집 파일은 두지 않는다 — …」를 「용어 정본은 레포 `docs/glossary.md`다. 키워드 표는 용어를 다시 정의하지 않고 용어집 항목을 가리킨다. 새 용어는 이 기능 PR에서 검증 세션이 용어집에 더한다(하네스 레포 ADR-038)」로. :30의 「정해진 이름은 PRD 키워드 표에 적는다」도 같은 뜻으로 맞춘다
 - ADR-017 머리에 갱신 줄 하나: 「갱신: ADR-038(…, 2026-12-06, 사용자)이 D2a를 뒤집는다. 대상 레포 `docs/glossary.md` 한 장이 용어 정본이고, PRD 키워드 표는 그 항목을 가리킨다. 근거 `docs/par-2026-12-06/ADR.md`」. 본문 표는 고치지 않는다
 - 새 파일 `docs/glossary.md`(이 하네스 레포): 템플릿 꼴로, 하네스 글이 쓰는 핵심 용어를 뜻 한 줄씩 — 나눔 모드 · 하나 모드 · 검증 세션 · 구현 세션 · 창구 세션 · 지휘 · 트랙 · phase · step · 설계서 · 세 장 · 판정 스크립트 · 실제 환경 step · 트랙 worktree · phase worktree. 뜻은 `sdd` · `conductor` 글의 정의를 옮기고 지어내지 않는다. 「처음 쓴 기능」 칸은 모르면 「—」
+- (step 3에서 넘어옴) 구현 세션 이름 규칙 맞추기: `templates/.claude/references/track-brief.md:18` 「구현 `-impl`」과 `templates/.claude/references/tracks.md:23` `<레포>-<층>-<기능>-impl`에 「동시에 더 열면 `-impl2`(하네스 레포 ADR-038)」를 덧붙인다
 - 고친 뒤 이 grep 출력을 끝 메시지에 붙인다: `grep -rn "용어집 파일은 두지 않는다\|용어집 파일을 두지 않는다" plugins/claude-harness`
 
 ## Acceptance Criteria

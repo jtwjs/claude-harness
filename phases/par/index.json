@@ -22,15 +22,16 @@
     {
       "step": 3,
       "name": "conductor-refs-and-adr019",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 없음(tdd false)"
+      "summary": "테스트 없음(tdd false) · 기준 ca0c0d3 · 구현 8361a99. dispatch · seat · session-end 병렬 갈래 · -impl2 · ADR-019 갱신 줄. 통과 261 · 실패 0"
     },
     {
       "step": 4,
       "name": "glossary",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 없음(tdd false)"
     },
     {
       "step": 5,
