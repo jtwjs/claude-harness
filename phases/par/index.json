@@ -52,7 +52,8 @@
       "step": 7,
       "name": "tracks-branch-prefix",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 b5cacc4"
     },
     {
       "step": 8,
