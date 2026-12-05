@@ -9,6 +9,7 @@ disable-model-invocation: false
 ## 사전 준비
 
 `.claude/harness.json`의 `verify`를 순서대로 실행한다(CLAUDE.md에 적힌 시퀀스는 그 사본이다). 각 단계에서 바뀐 파일도 관련 커밋에 포함한다.
+나눔 모드 구현 세션은 `verify`의 test를 돌리지 않는다. 타입 검사 · 린트 · 빌드만 돌린다(하네스 레포 ADR-037).
 
 ## git 맥락 수집
 

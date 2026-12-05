@@ -75,6 +75,7 @@ disable-model-invocation: true
 | 스택 팩 규칙 (`.claude/rules/`) | `stacks.packs`의 팩마다 3방향으로 diff 한다 — 기준 = 레포 `harness.version` 판 템플릿, 새 판 = 지금 템플릿, 그리고 레포 사본. 레포 사본과 새 판만 비교하면(2방향) 어느 쪽이 바뀌었는지 몰라 「템플릿에만 / 레포에만」을 가를 수 없다. 기준 판은 이 순서로 찾는다. ① 설치 캐시 `~/.claude/plugins/cache/<marketplace>/<plugin>/<harness.version>/templates/`(읽기만 한다. 폴더 배치는 Claude Code 쪽이라 바뀔 수 있다) ② 마켓플레이스 clone(`~/.claude/plugins/marketplaces/<marketplace>`, git 저장소)에서 `git log --format=%H -S'"version": "<harness.version>"' -- plugins/<plugin>/.claude-plugin/plugin.json .claude-plugin/plugin.json | tail -1` 커밋(그 버전 문자열이 처음 들어온 커밋. `-1`로 받으면 가장 최근 커밋, 곧 다음 버전으로 올린 커밋이 나와 기준이 한 판 앞서간다)에서 꺼낸다(clone이 얕게 받혀 커밋 하나뿐이면 옛 판이 없다). 그 커밋의 템플릿 폴더는 `plugins/<plugin>/templates/`이고, 그 커밋에 이 폴더가 없으면(0.49.0까지의 배치) 루트 `templates/`다. 어느 출처든 팩 규칙은 템플릿 폴더 아래 `stacks/<pack>/rules/*.md`이고, 팩 id가 `fe/`로 시작하면 공통 층 `stacks/fe/rules/*.md`도 같은 절차로 본다. ③ 둘 다 못 찾으면 2방향으로 하고 표 머리에 「기준 없음 — 템플릿에만 / 레포에만 구분 불가」를 적는다. 세 판 모두 비교 전에 템플릿 `paths:`에 그 팩의 `root` 접두를 붙인 판으로 맞춘다(§4 「스택 팩」과 같은 규칙. 접두가 빠지면 그 규칙은 어느 파일에도 안 걸린다). 결과를 `파일 · 템플릿에만 있음 / 레포에만 있음 / 둘 다 바뀜`으로 보여 주고 파일마다 🙋 「템플릿으로 · 레포 판 유지 · 줄 단위로 합치기」를 고르게 한다. 레포에 없는 팩 규칙 파일은 새로 깔지 묻는다. 덮어쓰지 않는다 — 레포가 일부러 고친 줄이 섞여 있다 |
 | 템플릿 공통 규칙 (`.claude/rules/`) | 레포 `.claude/rules/`의 파일 중 `${CLAUDE_PLUGIN_ROOT}/templates/.claude/rules/`에 같은 이름이 있는 것을 위 「스택 팩 규칙」 행과 같은 절차로 3방향 diff 하고 파일마다 고르게 한다. 기준 판은 같은 출처 순서로 찾은 템플릿 폴더 아래 `.claude/rules/<파일>`이고, 공통 규칙은 `paths:` 접두를 붙이지 않으니 맞추는 단계가 없다. 기준 커밋에 그 파일이 없으면(그 판 뒤에 생긴 규칙) 그 파일만 2방향으로 하고 「기준 없음」을 적는다. 레포가 고친 줄(채운 `paths:`, `non-obvious-patterns.md`의 `---` 아래 항목)은 「레포에만」으로 남는다. 레포에 없는 조건부 규칙(§4 「조건부」)은 새로 깔자고 하지 않는다 — 깔지는 인터뷰 조건에 달렸다. 기본 규칙(`testing.md` · `non-obvious-patterns.md`)이 없을 때만 깔지 묻는다. 레포의 `react-components.md`는 템플릿 공통 규칙에서 공통 층 팩 규칙으로 옮겨졌다. 「레포에만」으로 두지 않고 옮김표로 `stacks/fe/rules/react-components.md`와 비교한다 |
 | 프론트 장부 (`.claude/rules/frontend.md`) | 프론트 팩(`fe/…`)인데 `frontend.md`(나눈 `frontend-*.md` 포함)가 없으면 만들지 묻는다(기존 갈래, §4 「프론트 장부」 절차). 거절하면 만들지 않고 끝 보고에 「장부 없음」을 적는다. 있으면 3방향 diff 대상에 넣지 않는다. 틀(`${CLAUDE_PLUGIN_ROOT}/templates/stacks/fe/ledger/frontend.md`)에 새로 생긴 항목만 보여 주고 🙋 승인 뒤 「미정」으로 더한다. 채운 결정 · 이유는 바꾸지 않는다 |
+| `docs/glossary.md` | 없으면 `${CLAUDE_PLUGIN_ROOT}/templates/docs/glossary.md` 틀을 깔지 묻는다(🙋). 있으면 고치지 않는다(하네스 레포 ADR-038) |
 | 새로 맞는 팩 | §1-b 스택 판정을 빌드 파일로 다시 돌려 `stacks.packs`에 없는 팩이 나오면 목록만 보여 준다(예: init 뒤에 생긴 팩). 넣으면 위 「스택 팩 규칙」 행대로 규칙을 깔고 `stacks.packs`에 더한다 — 🙋 승인 뒤 |
 
 - 전체 diff를 보여 주고 🙋 승인을 받은 뒤 쓴다. 커밋은 `chore: harness <버전> 업그레이드` 한 건, push는 하지 않는다.
@@ -143,13 +144,14 @@ disable-model-invocation: true
 
 ## 4. 생성
 
-**기본 7**
+**기본 8**
 - `CLAUDE.md` — ~40줄. **CRITICAL + 링크만.** 검증 명령은 적되 정본은 `harness.json`. 이미 있으면 덮지 않고 기존 줄(예: Next의 `@AGENTS.md`)을 보존한 채 더한다
 - `.claude/harness.json` — `harness.version` ← `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json`의 `version`(어느 플러그인 버전으로 깔았는지. `harness-doctor` 검사 0이 읽는다)
 - `.claude/README.md` — 라우팅 ~10줄
 - `.claude/rules/non-obvious-patterns.md` — 플러그인 시드 2줄(셸 함정) + ②의 답 한 줄. 레포 항목은 `---` 아래부터
 - `.claude/rules/testing.md` — `tdd-guard`의 판정 근거. **훅 면제 목록과 같은 표를 보게** 맞춘다
 - `.claude/references/implementation-patterns.md` — 구현 패턴 6개
+- `docs/glossary.md` — `${CLAUDE_PLUGIN_ROOT}/templates/docs/glossary.md` 틀. 레포 용어 정본이고 PRD 키워드 표는 이 항목을 가리킨다(하네스 레포 ADR-038). 이미 있으면 덮지 않는다
 - `.claude/settings.json` — `${CLAUDE_PLUGIN_ROOT}/templates/.claude/settings.json`의 `permissions.deny`(훅이 꺼진 환경에서도 막히게) · `permissions.ask`(배포 · 공개 명령은 사람 확인) + §2-c에서 승인한 레포 고유 ask 줄. 이미 있으면 덮지 않고 빠진 deny · ask 줄만 보여 주고 🙋 승인 뒤 합친다
 
 **조건부**: TS면 `rules/{typescript,functional-programming}.md` · Kotlin이면 `rules/functional-programming.md` · ⑨면 `rules/llm-pipeline.md` · Dependabot(`${CLAUDE_PLUGIN_ROOT}/templates/.github/dependabot.yml` — 판정된 팩의 블록만 남기고 `directory`를 root로. 기준 브랜치가 기본 브랜치와 다르면 `target-branch`를 푼다. 레포에 이미 있으면 덮지 않는다) · ⑦이면 Changesets · ⑧이면 `.claude/references/{tracks,track-brief}.md`(`${CLAUDE_PLUGIN_ROOT}/templates/.claude/references/` — 트랙 표는 인터뷰 답으로 채우고, CLAUDE.md에 「트랙」 절 한 줄 + ⏬ 링크. 라벨은 `conductor` 첫 실행이 만든다) · CI 워크플로(`${CLAUDE_PLUGIN_ROOT}/templates/.github/workflows/ci.yml`) + PR 템플릿(`${CLAUDE_PLUGIN_ROOT}/templates/.github/PULL_REQUEST_TEMPLATE.md` — `pr-write`는 이 템플릿이 있으면 그 절 구조를 채운다. 레포에 이미 있으면 덮지 않는다)

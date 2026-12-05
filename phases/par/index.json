@@ -1,0 +1,91 @@
+{
+  "project": "claude-harness",
+  "phase": "par",
+  "docs": "docs/par-2026-12-06",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "tracks-same-track-overlap",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 6202fff · 구현 2aa1a9e. 같은 트랙 worktree끼리 겹침 제외, 판정 둘 통과(통과 261 · 실패 0, 판정 1회 약 61초)"
+    },
+    {
+      "step": 2,
+      "name": "sdd-parallel-branch",
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 없음(tdd false) · 기준 7f966f1 · 구현 0abf96f+d7e0c24. sdd 병렬 갈래 · sdd-plan 파일/크기 · Readiness 8 · 판정 재료 세 줄. 판정 실패 1회(ADR 번호 접두) 뒤 통과 261 · 실패 0",
+      "error_message": "통과 판정 1회 실패: adr-prefix 「하네스 레포」 없는 ADR 번호 — skills/sdd/SKILL.md:45 ADR-038"
+    },
+    {
+      "step": 3,
+      "name": "conductor-refs-and-adr019",
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 없음(tdd false) · 기준 ca0c0d3 · 구현 8361a99. dispatch · seat · session-end 병렬 갈래 · -impl2 · ADR-019 갱신 줄. 통과 261 · 실패 0"
+    },
+    {
+      "step": 4,
+      "name": "glossary",
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 없음(tdd false) · 기준 f85dbe1 · 구현 147c35f. 용어집 틀 · harness-init 기본 8 · 업그레이드 행 · doctor §3 · design.md · ADR-017 갱신 줄 · 이 레포 용어집 15개 · 템플릿 -impl2 두 줄. 「용어집 파일은 두지 않는다」 grep 0. 통과 261 · 실패 0"
+    },
+    {
+      "step": 5,
+      "name": "bundle-na",
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 없음(tdd false) · 기준 826440f · 구현 ab2764d. 흘린 것 세 갈래 · 장치 예 · commit 한 줄 · design-notes 0.57.0. 통과 261 · 실패 0"
+    },
+    {
+      "step": 6,
+      "name": "live-check",
+      "status": "completed",
+      "tdd": false,
+      "kind": "measure",
+      "summary": "실패 찾음 → step 7. `git worktree add ../claude-harness-par-live -b feature/par-live HEAD` + 두 worktree에 live-probe.txt → 주 레포에서 `tracks_status.py --no-gh`: 트랙 칸 `-`(이 레포는 tracks.md 없음), 겹침 32건에 live-probe.txt · 설계 문서 · phases/par/* 전부. 같은 트랙 제외가 트랙 표 없는 레포에서 안 걸림. worktree · 브랜치 지움"
+    },
+    {
+      "step": 7,
+      "name": "tracks-branch-prefix",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 b5cacc4 · 구현 76d3d4f. 트랙 표에 없는 worktree는 브랜치 앞부분으로 묶음 · phase 브랜치 <트랙 브랜치>-<phase>. 통과 263 · 실패 0"
+    },
+    {
+      "step": 8,
+      "name": "live-recheck",
+      "status": "completed",
+      "tdd": false,
+      "kind": "measure",
+      "summary": "`git worktree add ../claude-harness-par-live -b feature/par-live HEAD` + 두 worktree에 live-probe.txt → 주 레포에서 `tracks_status.py --no-gh`: 겹침 줄 없음(step 6의 32건 → 0). `grep -rn \"같은 worktree\"` 3줄 모두 병렬 갈래와 맞음 · 「용어집 파일은 두지 않는다」 grep 0줄. worktree · 브랜치 지움"
+    },
+    {
+      "step": 9,
+      "name": "review-fix-branch-rule",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 588fe36 · 구현 ede495f. 겹침 제외를 진행 중 worktree 브랜치 앞부분(+ -)으로만 · 상한 값 sdd 글에 · 템플릿 tracks.md 병렬 예외. 통과 265 · 실패 0. 실제 환경 재확인(feature/par-live) 겹침 0"
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-06T00:55+09:00",
+      "head": "09db42b3b36bcd1381270f786647ae9ffc983cd6",
+      "issues": [
+        "🟡 동시 구현 세션 상한 값이 설치본 글(sdd/SKILL.md 병렬 갈래)에 없음 — 하네스 레포 ADR만 가리킴",
+        "🟢→고침 겹침 제외를 「같은 트랙」으로 잡아 트랙 표 있는 레포에서 같은 트랙 별개 PR 겹침까지 숨김(회귀) · 끝난 worktree가 묶음 열쇠가 됨",
+        "🟢→고침 templates/.claude/references/tracks.md:26 「같은 worktree에서 차례로」에 병렬 예외 없음",
+        "🟢 남김: doctor init 직후 ⚠️ · design.md 용어집 없는 옛 레포 갈래 · after phase worktree 자리 · detached 테스트 없음"
+      ]
+    },
+    {
+      "at": "2026-12-06T01:05+09:00",
+      "head": "ede495f67dcc5f73f2d4525acba36fce1a4ae106",
+      "issues": []
+    }
+  ]
+}
