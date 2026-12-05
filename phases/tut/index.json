@@ -14,9 +14,8 @@
     {
       "step": 2,
       "name": "tutorial-template",
-      "status": "blocked",
-      "tdd": false,
-      "blocked_reason": "학습용 틀 트랙(lrn)의 색 · 글꼴 · 그림 방식 결정을 지휘가 넘길 때까지 기다림(ADR-040 결정 3)"
+      "status": "pending",
+      "tdd": false
     },
     {
       "step": 3,
