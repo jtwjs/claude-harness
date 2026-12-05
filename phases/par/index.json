@@ -51,16 +51,17 @@
     {
       "step": 7,
       "name": "tracks-branch-prefix",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 b5cacc4"
+      "summary": "테스트 b5cacc4 · 구현 76d3d4f. 트랙 표에 없는 worktree는 브랜치 앞부분으로 묶음 · phase 브랜치 <트랙 브랜치>-<phase>. 통과 263 · 실패 0"
     },
     {
       "step": 8,
       "name": "live-recheck",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "`git worktree add ../claude-harness-par-live -b feature/par-live HEAD` + 두 worktree에 live-probe.txt → 주 레포에서 `tracks_status.py --no-gh`: 겹침 줄 없음(step 6의 32건 → 0). `grep -rn \"같은 worktree\"` 3줄 모두 병렬 갈래와 맞음 · 「용어집 파일은 두지 않는다」 grep 0줄. worktree · 브랜치 지움"
     }
   ]
 }
