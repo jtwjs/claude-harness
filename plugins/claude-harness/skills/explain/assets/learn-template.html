@@ -45,6 +45,14 @@
   .feedback p { margin: .5rem 0 0; }
   .feedback p[hidden], .feedback[hidden] { display: none; }
   .interview { border-left: 4px solid var(--accent); padding: .25rem 1rem; }
+  .scene { border: 1px solid var(--bad); border-radius: 8px; padding: .75rem 1rem; }
+  .choose { display: block; overflow-x: auto; border-collapse: collapse; margin: 1rem 0; }
+  .choose th, .choose td { border: 1px solid var(--line); padding: .4rem .6rem; text-align: left; vertical-align: top; }
+  .choose th { background: var(--soft); }
+  .recall { background: var(--soft); border-radius: 8px; padding: .75rem 1rem; }
+  .objection, .answer { margin: .5rem 0 0; padding-left: 1rem; }
+  .objection { color: var(--muted); }
+  .weak { margin: .75rem 0 0; font-weight: 600; color: var(--bad); }
   #result-line { display: block; user-select: all; -webkit-user-select: all; background: var(--soft); border-radius: 8px; padding: .75rem 1rem; white-space: pre-wrap; word-break: break-word; }
   .hint { color: var(--muted); font-size: .9rem; }
   @media (min-width: 720px) { body { padding: 32px; } h1 { font-size: 1.8rem; } }
@@ -78,6 +86,7 @@
   <div id="concept-explain">
     <h3>설명</h3>
     <p class="lead-q"><!-- 채움: 대상 자체를 묻는 질문 한 줄 --></p>
+    <p class="scene"><!-- 채움: 고장 장면 — 이게 없으면 무엇이 깨지나, 숫자로 --></p>
     <p class="kid"><!-- 채움: 12살 단락 — 무엇을 왜 하는지, 없거나 다르게 했으면 무슨 일이 생기는지 --></p>
     <!-- 채움: 본문 -->
   </div>
@@ -107,9 +116,9 @@
       </div>
       <div class="feedback" hidden>
         <p data-for="1"><!-- 채움: 정답 해설 --> <a href="#concept-explain">본문 위치</a></p>
-        <p data-for="2"><!-- 채움: 이 보기가 틀린 이유 --> <a href="#concept-explain">본문 위치</a></p>
-        <p data-for="3"><!-- 채움: 이 보기가 틀린 이유 --> <a href="#concept-explain">본문 위치</a></p>
-        <p data-for="4"><!-- 채움: 이 보기가 틀린 이유 --> <a href="#concept-explain">본문 위치</a></p>
+        <p data-for="2"><!-- 채움: 왜 끌리는지 한 문장 · 틀린 이유 한 문장 --> <a href="#concept-explain">본문 위치</a></p>
+        <p data-for="3"><!-- 채움: 왜 끌리는지 한 문장 · 틀린 이유 한 문장 --> <a href="#concept-explain">본문 위치</a></p>
+        <p data-for="4"><!-- 채움: 왜 끌리는지 한 문장 · 틀린 이유 한 문장 --> <a href="#concept-explain">본문 위치</a></p>
       </div>
     </div>
   </div>
@@ -117,6 +126,9 @@
   <div id="concept-interview">
     <h3>면접용 설명</h3>
     <p class="interview"><!-- 채움: 3~5문장, 두괄식 구어체. 첫 문장이 결론 --></p>
+    <p class="objection">예상 반론: <!-- 채움 --></p>
+    <p class="answer">답: <!-- 채움 --></p>
+    <p class="weak">단점: <!-- 채움: 한 문장. 다음 층 첫 질문이 된다 --></p>
   </div>
   <p class="back"><a href="#map">지도로 돌아가기</a> · 이 층에서 답한 영역에 체크하세요</p>
 </section>
@@ -126,9 +138,9 @@
 
   <div id="principle-explain">
     <h3>설명</h3>
-    <p class="lead-q"><!-- 채움: 「그럼 어떻게 도는데?」 꼴의 이어지는 질문 한 줄 --></p>
+    <p class="lead-q"><!-- 채움: 앞 층 단점에서 이어지는 질문 한 줄 --></p>
     <p class="kid"><!-- 채움: 12살 단락 --></p>
-    <!-- 채움: 본문 -->
+    <!-- 채움: 본문 — 그럴듯한 첫 해법 → 깨지는 입력 → 고친 방법. 작은 수로 센 뒤 키운다 -->
   </div>
 
   <div id="principle-figure">
@@ -167,9 +179,9 @@
       </div>
       <div class="feedback" hidden>
         <p data-for="1"><!-- 채움: 정답 해설 --> <a href="#principle-explain">본문 위치</a></p>
-        <p data-for="2"><!-- 채움: 이 보기가 틀린 이유 --> <a href="#principle-explain">본문 위치</a></p>
-        <p data-for="3"><!-- 채움: 이 보기가 틀린 이유 --> <a href="#principle-explain">본문 위치</a></p>
-        <p data-for="4"><!-- 채움: 이 보기가 틀린 이유 --> <a href="#principle-explain">본문 위치</a></p>
+        <p data-for="2"><!-- 채움: 왜 끌리는지 한 문장 · 틀린 이유 한 문장 --> <a href="#principle-explain">본문 위치</a></p>
+        <p data-for="3"><!-- 채움: 왜 끌리는지 한 문장 · 틀린 이유 한 문장 --> <a href="#principle-explain">본문 위치</a></p>
+        <p data-for="4"><!-- 채움: 왜 끌리는지 한 문장 · 틀린 이유 한 문장 --> <a href="#principle-explain">본문 위치</a></p>
       </div>
     </div>
   </div>
@@ -177,6 +189,9 @@
   <div id="principle-interview">
     <h3>면접용 설명</h3>
     <p class="interview"><!-- 채움: 3~5문장, 두괄식 구어체. 첫 문장이 결론 --></p>
+    <p class="objection">예상 반론: <!-- 채움 --></p>
+    <p class="answer">답: <!-- 채움 --></p>
+    <p class="weak">단점: <!-- 채움: 한 문장. 다음 층 첫 질문이 된다 --></p>
   </div>
   <p class="back"><a href="#map">지도로 돌아가기</a> · 이 층에서 답한 영역에 체크하세요</p>
 </section>
@@ -186,9 +201,17 @@
 
   <div id="application-explain">
     <h3>설명</h3>
-    <p class="lead-q"><!-- 채움: 「그럼 이럴 땐?」 꼴의 이어지는 질문 한 줄 --></p>
+    <p class="lead-q"><!-- 채움: 앞 층 단점에서 이어지는 질문 한 줄 --></p>
     <p class="kid"><!-- 채움: 12살 단락 --></p>
-    <!-- 채움: 본문 -->
+    <!-- 채움: 본문 — 개념 층 장면의 같은 입력을 되감아 두 방법으로 돌린다 -->
+    <!-- 채움: 언제 무엇을 고르나. 행은 더하거나 뺄 수 있다 -->
+    <table class="choose">
+      <thead><tr><th>이럴 때</th><th>고른다</th><th>이유</th></tr></thead>
+      <tbody>
+        <tr><td><!-- 채움: 조건 --></td><td><!-- 채움: 고를 방법 --></td><td><!-- 채움: 이유 --></td></tr>
+      </tbody>
+    </table>
+    <p class="recall"><!-- 채움: 처음 장면 회수 --></p>
   </div>
 
   <div id="application-figure">
@@ -216,9 +239,9 @@
       </div>
       <div class="feedback" hidden>
         <p data-for="1"><!-- 채움: 정답 해설 --> <a href="#application-explain">본문 위치</a></p>
-        <p data-for="2"><!-- 채움: 이 보기가 틀린 이유 --> <a href="#application-explain">본문 위치</a></p>
-        <p data-for="3"><!-- 채움: 이 보기가 틀린 이유 --> <a href="#application-explain">본문 위치</a></p>
-        <p data-for="4"><!-- 채움: 이 보기가 틀린 이유 --> <a href="#application-explain">본문 위치</a></p>
+        <p data-for="2"><!-- 채움: 왜 끌리는지 한 문장 · 틀린 이유 한 문장 --> <a href="#application-explain">본문 위치</a></p>
+        <p data-for="3"><!-- 채움: 왜 끌리는지 한 문장 · 틀린 이유 한 문장 --> <a href="#application-explain">본문 위치</a></p>
+        <p data-for="4"><!-- 채움: 왜 끌리는지 한 문장 · 틀린 이유 한 문장 --> <a href="#application-explain">본문 위치</a></p>
       </div>
     </div>
   </div>
@@ -226,6 +249,9 @@
   <div id="application-interview">
     <h3>면접용 설명</h3>
     <p class="interview"><!-- 채움: 3~5문장, 두괄식 구어체. 첫 문장이 결론 --></p>
+    <p class="objection">예상 반론: <!-- 채움 --></p>
+    <p class="answer">답: <!-- 채움 --></p>
+    <p class="weak">단점: <!-- 채움: 한 문장 --></p>
   </div>
   <p class="back"><a href="#map">지도로 돌아가기</a> · 이 층에서 답한 영역에 체크하세요</p>
 </section>
