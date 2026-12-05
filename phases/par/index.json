@@ -16,7 +16,8 @@
       "name": "sdd-parallel-branch",
       "status": "pending",
       "tdd": false,
-      "summary": "테스트 없음(tdd false) · 기준 HEAD"
+      "summary": "테스트 없음(tdd false) · 기준 HEAD",
+      "error_message": "통과 판정 1회 실패: adr-prefix 「하네스 레포」 없는 ADR 번호 — skills/sdd/SKILL.md:45 ADR-038"
     },
     {
       "step": 3,
