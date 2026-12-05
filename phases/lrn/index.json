@@ -9,7 +9,8 @@
       "name": "learn-look-doc",
       "status": "pending",
       "tdd": false,
-      "summary": "테스트 없음(tdd false) · 기준 fbaa7e6"
+      "summary": "테스트 없음(tdd false) · 기준 fbaa7e6",
+      "error_message": "통과 판정 1회 실패: adr-prefix 「하네스 레포」 없는 ADR 번호 — skills/explain/references/learn-look.md:183 ADR-041"
     },
     {
       "step": 2,
