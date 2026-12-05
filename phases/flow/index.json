@@ -35,16 +35,17 @@
     {
       "step": 5,
       "name": "conductor-merge-question-effort",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 c5b73c6a72b650b541505570c33ab0b752403a86 (tdd: false, 넘긴 HEAD)",
+      "summary": "테스트 c5b73c6a72b650b541505570c33ab0b752403a86, 구현 5315985 · 270c415. 1회차 adr-prefix 실패 → 고친 뒤 tests_unchanged 0 · tests_pass 0(통과 80 · 실패 0, 9초). 머지 한 곳 · 질문 자리 도구 이름 0 · effort ADR-037",
       "error_message": "tests_pass 1회: adr-prefix AC-1 — dispatch.md:62 · seat.md:25 · seat.md:26의 괄호 안 ADR-031에 「하네스 레포」 없음"
     },
     {
       "step": 6,
       "name": "records",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 270c41506055744068bea43a96a5dbd6f0b2fc50 (tdd: false, 넘긴 HEAD)"
     },
     {
       "step": 7,
