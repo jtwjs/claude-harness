@@ -9,6 +9,7 @@ worktree 하나 = 트랙 작업 하나(`.claude/references/tracks.md`). worktree
   후속 이슈 → 열린 `track:<트랙>` + `follow-up` 이슈 수(gh 실패 시 ?)
   겹침   → 기준 브랜치가 아닌 worktree 둘 이상이 같이 바꾸고 있는 파일(기준 브랜치와 갈라진 지점 이후 커밋 + 안 올린 변경).
            병합하면 충돌할 자리다. 표 아래에 파일별로 낸다(2026-10-21 병렬 PR 충돌 3건)
+           같은 트랙의 worktree끼리는 세지 않는다(하네스 레포 ADR-038)
 정렬: ⛔ → 💤 → 진행 중 → 끝남.
 
 아이디어 출처: 동료 레포 레인 보드(작업 × 단계 · 멈춤 감지, MIT — 코드는 가져오지 않음). 2026-10-18.
@@ -138,13 +139,16 @@ def changed(wt: Path, base: str) -> set:
     return {f for f in files if f}
 
 
-def overlaps(by_track: dict) -> list:
-    """[(파일, [worktree…])] — 트랙 worktree 둘 이상이 같이 바꾸는 파일."""
+def overlaps(by_track: dict, rows: list = ()) -> list:
+    """[(파일, [worktree…])] — 서로 다른 트랙의 worktree 둘 이상이 같이 바꾸는 파일.
+    트랙은 rows 의 (worktree → 트랙)으로 본다. 트랙을 못 찾은 worktree(`-`)는 worktree 마다 다른 트랙으로 센다."""
+    track_of = {r[3]: r[2] for r in rows if r[2] != "-"}
     seen = {}
     for name, files in by_track.items():
         for f in files:
             seen.setdefault(f, []).append(name)
-    return sorted((f, ws) for f, ws in seen.items() if len(ws) > 1)
+    return sorted((f, ws) for f, ws in seen.items()
+                  if len({track_of.get(w, "\0" + w) for w in ws}) > 1)
 
 
 def ago(sec: float) -> str:
@@ -185,7 +189,7 @@ def compact_line(rows: list, touched: dict) -> str:
     live = sorted(r for r in rows if r[2] != "-" and r[1] in ("⛔", "💤", "…"))
     named = [f"{r[1]}{r[2]}" for r in live if r[1] in ("⛔", "💤")]
     n = sum(1 for r in live if r[1] == "…")
-    ov = overlaps(touched)
+    ov = overlaps(touched, rows)
     parts = named + ([f"진행{n}"] if n else []) + ([f"겹침{len(ov)}"] if ov else [])
     return " ".join(parts)
 
@@ -205,7 +209,7 @@ def print_table(rows: list, touched: dict, tracks: list, base: str, stale: int) 
         print(f"\n지울 worktree {len(done)} — 남은 SDD step 없음. PR 병합을 확인하고 `git worktree remove` (conductor §7)")
         for r in done:
             print(f"- {r[3]} ({r[4]}, 안 올린 변경 {r[7]})")
-    ov = overlaps(touched)
+    ov = overlaps(touched, rows)
     if ov:
         print(f"\n겹침 {len(ov)} — 진행 중 worktree 둘 이상이 같이 바꾸는 파일(기준 {base}). 병합하면 충돌한다. conductor §5")
         for f, ws in ov:
