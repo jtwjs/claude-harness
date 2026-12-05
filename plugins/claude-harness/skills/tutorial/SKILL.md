@@ -41,7 +41,7 @@ disable-model-invocation: true
 5. 안쪽 동작.
 6. 결정 카드(포트폴리오용만, 아래 「렌즈」).
 7. 출처.
-8. 「지도로 돌아가기」.
+8. 장 끝 화면: 이 장이 답한 지도 칸을 체크한다.
 
 ## 렌즈
 
@@ -63,13 +63,14 @@ disable-model-invocation: true
 
 ## 첫 화면과 끝 칸
 
-- 첫 화면은 영역 지도다. `${CLAUDE_PLUGIN_ROOT}/skills/explain/references/area-map.md`를 읽고 따른다. 이 스킬에서 답하는 자리는 장이다. 장 하나가 영역 하나라서 지도 행 수와 장 수가 같다.
+- 영역 지도는 왼쪽에 늘 보인다. `${CLAUDE_PLUGIN_ROOT}/skills/explain/references/area-map.md`를 읽고 따른다. 이 스킬에서 답하는 자리는 장이다. 장 하나가 영역 하나라서 지도 행 수와 장 수가 같다.
 - 「안 읽은 곳」 칸은 `${CLAUDE_PLUGIN_ROOT}/skills/how/SKILL.md` 「안 읽은 곳」 규칙대로 쓴다.
 - 출처 칸에는 레포 기준 상대 경로 · 커밋 · PR을 쓴다.
 
 ## 틀과 저장
 
 1. `${CLAUDE_PLUGIN_ROOT}/skills/tutorial/assets/tutorial-template.html`을 복사해 `<!-- 채움: ... -->` 자리만 채운다. 처음부터 쓰지 않는다. 장 자리는 3~5개로 더하거나 뺀다.
+   틀의 채움 자리 둘에 학습용 틀 `${CLAUDE_PLUGIN_ROOT}/skills/explain/assets/learn-template.html`의 `<style>` 첫 블록과 `<script>`를 그대로 읽어 넣는다. 규칙은 `${CLAUDE_PLUGIN_ROOT}/skills/explain/references/learn-look.md`다. 그림 자라기는 아키텍처 지도 · 요청 추적 두 화면에만 쓴다.
 2. 저장 경로는 `python3 "${CLAUDE_PLUGIN_ROOT}/skills/explain/scripts/learn_path.py" new tutorial-<레포 이름>-<learn|portfolio>`로 받는다. 표준 출력에 나온 경로에만 쓴다. 경로를 짓지 않는다. slug는 영문 소문자 · 숫자 · `-`로 짓는다.
 3. 오류 출력에 이유 한 줄이 있으면 대화에 그대로 옮긴다.
 
