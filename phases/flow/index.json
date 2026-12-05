@@ -65,9 +65,9 @@
     {
       "step": 9,
       "name": "review-fix-merge-any",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 10a566e5e7e88570c0e568f9c309a7c32e2205b5 (tdd: false, 넘긴 HEAD)"
+      "summary": "테스트 10a566e5e7e88570c0e568f9c309a7c32e2205b5, 구현 3b24f0c. tests_unchanged 0 · tests_pass 0(통과 80 · 실패 0, 9초). 머지 다섯 곳 「하나라도」 기준, 「만 못 채」 0건"
     }
   ],
   "reviews": [
@@ -89,6 +89,11 @@
         "🟡 머지 기준이 「리뷰 · code-reviewer 조건만 못 채웠으면 채팅 답」이라, 세 조건도 같이 못 채운 PR이 확인 창 쪽으로 가고 보고 뒤 CI가 통과하면 답 없이 머지된다 → 「하나라도」 기준으로",
         "🟢 ADR-037 결정 3 · 설계서 상황별 동작의 전체 테스트 문장이 ADR-025 기준과 다름 → 검증 세션이 고침"
       ]
+    },
+    {
+      "at": "2026-12-05T23:21:55+09:00",
+      "head": "3b24f0c47da15279c4db5782ba93596660c8a180",
+      "issues": []
     }
   ]
 }
