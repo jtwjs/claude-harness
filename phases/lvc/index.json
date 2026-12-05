@@ -14,9 +14,9 @@
     {
       "step": 2,
       "name": "harness-wrapper",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 a761107e082b743722ba0cd7f3df2d2e087fac2c"
+      "summary": "테스트 a761107e082b743722ba0cd7f3df2d2e087fac2c · 구현 53a1e79. scripts/local-verify.sh 를 local_verify.py exec 껍데기로. 테스트 무변경 · --since 시작점 통과 91/0(local-verify 3/3 · plugin-local-verify 8/8) · 되돌려 보냄 0회"
     },
     {
       "step": 3,
