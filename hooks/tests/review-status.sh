@@ -8,10 +8,13 @@ cat > "$_rs_d/bin/gh" <<FAKE
 #!/bin/sh
 printf '%s\n' "\$*" >> "$_rs_d/gh.log"
 [ -n "\${RS_GH_FAIL:-}" ] && { echo "HTTP 422" >&2; exit 1; }
+# 실제 GitHub 처럼 상태 설명의 4바이트 글자(이모지)는 거절한다(rvg 실제 환경에서 겪음)
+printf '%s' "\$*" | python3 -c 'import sys; s=sys.stdin.buffer.read().decode("utf-8","replace"); sys.exit(1 if any(ord(c) > 0xFFFF for c in s) else 0)' \
+  || { echo "Description doesn't accept 4-byte Unicode" >&2; exit 1; }
 exit 0
 FAKE
 chmod +x "$_rs_d/bin/gh"
-_rs_ledger="$_rs_d/r/$(git -C "$_rs_d/r" rev-parse --git-path claude-review.json)"
+_rs_ledger="$_rs_d/r/$(git -C "$_rs_d/r" rev-parse --git-common-dir)/claude-review.json"   # 장부는 worktree 공용 · 브랜치 키(리뷰 1회차)
 # $1 에이전트 · $2 보고 글 · $3 꼴(handback | text) → _rs_rc · _rs_out, gh 기록은 $_rs_d/gh.log
 _rs_run() {
   rm -f "$_rs_d/gh.log"
@@ -27,11 +30,11 @@ else:
 open(out, "w").write("".join(json.dumps(l, ensure_ascii=False) + "\n" for l in lines))
 RSPY
   _rs_out=$(python3 -c 'import json,sys; print(json.dumps({"hook_event_name":"SubagentStop","agent_type":sys.argv[1],"agent_id":"a1","cwd":sys.argv[2],"agent_transcript_path":sys.argv[3]}))' \
-    "$1" "$_rs_d/r" "$_rs_d/t.jsonl" | PATH="$_rs_d/bin:$PATH" python3 "$HOOKS/lib/review_status.py" 2>/dev/null)
+    "$1" "${RS_CWD:-$_rs_d/r}" "$_rs_d/t.jsonl" | PATH="$_rs_d/bin:$PATH" python3 "$HOOKS/lib/review_status.py" 2>/dev/null)
   _rs_rc=$?
 }
 _rs_post() { grep 'statuses/' "$_rs_d/gh.log" 2>/dev/null; }   # 상태 올리기 줄
-_rs_open() { python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(" ".join(sorted(d.get("work",{}).get("open",{}))))' "$_rs_ledger" 2>/dev/null; }
+_rs_open() { python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(" ".join(sorted(d.get(sys.argv[2],{}).get("open",{}))))' "$_rs_ledger" "${RS_BRANCH:-work}" 2>/dev/null; }
 _rs_A='claude-harness:code-reviewer'
 _rs_s1="${_rs_h1:0:7}"
 
@@ -56,7 +59,7 @@ _rs_run "$_rs_A" "$(printf '요약\nREVIEW-RESULT %s resolved=-' "$_rs_h1")" tex
 # 실패 경로
 rm -f "$_rs_ledger"
 _rs_run "$_rs_A" "$(printf '요약\n- [%s-1] 🟡 a.py:3 — 경고\n- 🟢 이름\nREVIEW-RESULT %s resolved=-' "$_rs_s1" "$_rs_h1")" handback
-[ "$_rs_rc" = 0 ] && _rs_post | grep -q 'state=failure' && _rs_post | grep -q '🟡 1' && ! _rs_post | grep -q 'a.py' \
+[ "$_rs_rc" = 0 ] && _rs_post | grep -q 'state=failure' && _rs_post | grep -q '경고 1' && ! _rs_post | grep -q 'a.py' \
   && ok "🟡 하나: failure" || bad "🟡 하나" "rc=$_rs_rc gh=[$(cat "$_rs_d/gh.log" 2>/dev/null)]"
 rm -f "$_rs_ledger"
 _rs_run "$_rs_A" "$(printf '요약\n- [%s-1] ⚠️ b.py:9 — 못 돌림\nREVIEW-RESULT %s resolved=-' "$_rs_s1" "$_rs_h1")" handback
@@ -77,3 +80,33 @@ _rs_run "$_rs_A" "$(printf '고친 곳만 봤다\nREVIEW-RESULT %s resolved=-' "
 _rs_run "$_rs_A" "$(printf '고친 곳만 봤다\nREVIEW-RESULT %s resolved=%s-1' "$_rs_h2" "$_rs_s1")" handback
 [ "$_rs_rc" = 0 ] && _rs_post | grep -q "statuses/$_rs_h2" && _rs_post | grep -q 'state=success' && [ -z "$(_rs_open)" ] \
   && ok "앞 🟡 고침: success · 장부 비움" || bad "앞 🟡 고침" "rc=$_rs_rc gh=[$(cat "$_rs_d/gh.log" 2>/dev/null)] open=[$(_rs_open)]"
+
+# 리뷰 1회차 · 실제 환경 수정(step 7)
+_rs_fail_only() { [ "$_rs_rc" = 0 ] && _rs_post | grep -q 'state=failure'; }
+rm -f "$_rs_ledger"
+_rs_run "$_rs_A" "$(printf '요약\n- [%s-1] 🟡 a.py:3 — 경고\nREVIEW-RESULT %s resolved=-' "$_rs_s1" "$_rs_h1")" handback
+[ "$_rs_rc" = 0 ] && _rs_post | grep -q 'state=failure' && [ -z "$_rs_out" ] \
+  && ok "🟡 하나: 설명은 GitHub 이 받는 글자(4바이트 없음)" || bad "4바이트 설명" "rc=$_rs_rc out=[$_rs_out] gh=[$(cat "$_rs_d/gh.log" 2>/dev/null)]"
+rm -f "$_rs_ledger"
+_rs_run "$_rs_A" "$(printf '4. **발견 사항**\n   - [%s-1] 🟡 a.py:3 — 경고\nREVIEW-RESULT %s resolved=-' "$_rs_s1" "$_rs_h1")" handback
+_rs_fail_only && [ "$(_rs_open)" = "$_rs_s1-1" ] && ok "들여쓴 지적 줄도 센다" || bad "들여쓴 지적 줄" "rc=$_rs_rc gh=[$(cat "$_rs_d/gh.log" 2>/dev/null)] open=[$(_rs_open)]"
+rm -f "$_rs_ledger"
+_rs_run "$_rs_A" "$(printf '요약\n- [%s-1] **🟡 경고** a.py\n* [%s-2] \342\232\240 못 돌림\nREVIEW-RESULT %s resolved=-' "$_rs_s1" "$_rs_s1" "$_rs_h1")" handback
+_rs_fail_only && [ "$(_rs_open)" = "$_rs_s1-1 $_rs_s1-2" ] && _rs_post | grep -q '경고 1' && _rs_post | grep -q '확인 필요 1' \
+  && ok "굵은 등급 · VS16 없는 ⚠ 도 센다" || bad "굵은 등급 · ⚠" "rc=$_rs_rc gh=[$(cat "$_rs_d/gh.log" 2>/dev/null)] open=[$(_rs_open)]"
+rm -f "$_rs_ledger"
+_rs_run "$_rs_A" "$(printf '요약\n- [%s-1] 등급을 빠뜨린 지적\nREVIEW-RESULT %s resolved=-' "$_rs_s1" "$_rs_h1")" handback
+_rs_fail_only && _rs_post | grep -q '확인 필요 1' && ok "번호만 있고 등급이 없으면 확인 필요로 센다" || bad "등급 없는 번호" "rc=$_rs_rc gh=[$(cat "$_rs_d/gh.log" 2>/dev/null)]"
+rm -f "$_rs_ledger"
+_rs_run "$_rs_A" "$(printf '요약\n- [%s-1] 🔴 a.py:3 — 크리티컬\n5. 인계 대상\n- [%s-1] · 수정 step\nREVIEW-RESULT %s resolved=-' "$_rs_s1" "$_rs_s1" "$_rs_h1")" handback
+_rs_fail_only && _rs_post | grep -q '크리티컬 1' && _rs_post | grep -q '확인 필요 0' \
+  && ok "번호가 다시 나와도 처음 등급을 쓴다" || bad "번호 다시 나옴" "rc=$_rs_rc gh=[$(cat "$_rs_d/gh.log" 2>/dev/null)]"
+# worktree 를 지우고 새 worktree 에서 같은 브랜치를 다시 리뷰해도 앞 🟡 가 남는다
+rm -f "$_rs_ledger"
+git -C "$_rs_d/r" worktree add -q "$_rs_d/w1" -b feat 2>/dev/null
+_rs_hf="$(git -C "$_rs_d/w1" rev-parse HEAD)"; _rs_sf="${_rs_hf:0:7}"
+RS_CWD="$_rs_d/w1" _rs_run "$_rs_A" "$(printf '요약\n- [%s-9] 🟡 a.py:3 — 경고\nREVIEW-RESULT %s resolved=-' "$_rs_sf" "$_rs_hf")" handback
+git -C "$_rs_d/r" worktree remove "$_rs_d/w1" 2>/dev/null; git -C "$_rs_d/r" worktree add -q "$_rs_d/w2" feat 2>/dev/null
+RS_CWD="$_rs_d/w2" _rs_run "$_rs_A" "$(printf '고친 곳만 봤다\nREVIEW-RESULT %s resolved=-' "$_rs_hf")" handback
+_rs_fail_only && [ "$(RS_BRANCH=feat _rs_open)" = "$_rs_sf-9" ] \
+  && ok "장부는 worktree 가 달라도 브랜치로 이어진다" || bad "worktree 장부" "rc=$_rs_rc gh=[$(cat "$_rs_d/gh.log" 2>/dev/null)] open=[$(RS_BRANCH=feat _rs_open)]"

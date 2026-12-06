@@ -129,10 +129,10 @@ FAKEGH
 chmod +x "$_pm_d/bin/gh"
 _pm_json() { # $1 본문 Risk 부분 · $2 바뀐 파일(쉼표, 「새>옛」이면 이름 바꾸기) · $3 체크 결론(쉼표, ctx: 접두는 StatusContext, 빈 값이면 체크 없음) · $4 changedFiles(빈 값이면 파일 수) · $5 headRefOid(안 주면 abc1234def5678, 「-」면 키를 뺀다)
   # 리뷰 체크(ADR-044): 셸 변수 PM_REVIEW 가 code-review 상태 값(기본 SUCCESS, none 이면 넣지 않음), PM_REVIEW_DESC 가 그 설명
-  python3 - "$1" "$2" "$3" "${4:-}" "$_pm_d/pr.json" "$_pm_d/files.tsv" "${5-abc1234def5678}" "${PM_REVIEW-SUCCESS}" "${PM_REVIEW_DESC-남은 지적 없음}" <<'PMPY'
+  python3 - "$1" "$2" "$3" "${4:-}" "$_pm_d/pr.json" "$_pm_d/files.tsv" "${5-abc1234def5678}" "${PM_REVIEW-SUCCESS}" "${PM_REVIEW_DESC-남은 지적 없음}" "${PM_REVIEW_RUN-}" <<'PMPY'
 import json, sys
 risk, files, checks, cf, out, ftsv, head = sys.argv[1], [f for f in sys.argv[2].split(",") if f], [c for c in sys.argv[3].split(",") if c], sys.argv[4], sys.argv[5], sys.argv[6], sys.argv[7]
-review, review_desc = sys.argv[8], sys.argv[9]
+review, review_desc, review_run = sys.argv[8], sys.argv[9], sys.argv[10]
 roll = []
 for i, c in enumerate(checks):
     if c.startswith("ctx:"):
@@ -140,6 +140,8 @@ for i, c in enumerate(checks):
     else:
         roll.append({"__typename": "CheckRun", "name": f"c{i}", "status": "IN_PROGRESS" if c == "PENDING" else "COMPLETED",
                      "conclusion": "" if c == "PENDING" else c})
+if review_run:   # 이름이 code-review 인 CI 잡(체크 런) — 리뷰 체크가 아니다(리뷰 1회차)
+    roll.append({"__typename": "CheckRun", "name": "code-review", "status": "COMPLETED", "conclusion": "SUCCESS"})
 if review != "none":
     roll.append({"__typename": "StatusContext", "context": "code-review", "state": review, "description": review_desc})
 pr = {"headRefOid": head, "body": f"## Summary\n- x\n\n{risk}\n\n본문", "changedFiles": int(cf) if cf else len(files), "statusCheckRollup": roll, "url": "https://github.com/o/r/pull/12"}
@@ -256,6 +258,10 @@ _pm_json "$_pm_R" 'a.sh' 'SUCCESS' '' "$_pmt_H"
 _pmt_run "$TMP/none" "gh pr merge 12 -R o/r --squash --match-head-commit $_pmt_H"
 [ "$_pmt_before" = 2 ] && [ "$_pmt_rc" = 0 ] && [ -z "$_pmt_out" ] \
   && ok "리뷰 체크 성공: 트랙 쪽 바른 꼴은 통과" || bad "리뷰 체크 전후" "전 rc=$_pmt_before · 후 rc=$_pmt_rc [$_pmt_out] [$_pmt_err]"
+PM_REVIEW=none PM_REVIEW_RUN=1 _pm_json "$_pm_R" 'a.sh' 'SUCCESS' '' "$_pmt_H"
+_pmt_run "$TMP/none" "gh pr merge 12 -R o/r --squash --match-head-commit $_pmt_H"
+_pmt_denied && printf '%s' "$_pmt_err" | grep -q '리뷰 체크 없음' \
+  && ok "리뷰 체크: 이름이 code-review 인 CI 잡은 리뷰 체크가 아니다" || bad "체크 런 이름 충돌" "rc=$_pmt_rc [$_pmt_out] [$_pmt_err]"
 # 리뷰 체크 직접 올리기(ADR-044): code-review 상태는 리뷰가 끝날 때 끝 훅만 올린다. 메인 세션 · 서브에이전트가 손으로 올리는 명령은 막는다
 _rd_run() { # $1 명령 → _rd_rc · _rd_err
   _rd_err=$(cd "$TMP/none" && python3 -c 'import json,sys; print(json.dumps({"tool_input":{"command":sys.argv[1]}}))' "$1" \
