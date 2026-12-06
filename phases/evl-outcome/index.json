@@ -58,9 +58,10 @@
     {
       "step": 21,
       "name": "env-probe-brew-git",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "note": "사용자 직접 승인 2026-12-06(지휘 전달)"
+      "note": "사용자 직접 승인 2026-12-06(지휘 전달)",
+      "summary": "기준 fc9a4a8, 구현 f65ec13. tests_unchanged.py 종료 0 · tests_pass.py 통과 331 · 실패 0 · 형식 확인 `OK probe-env`"
     },
     {
       "step": 22,
