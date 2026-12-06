@@ -130,6 +130,15 @@ if [ -f "$GH_ACCOUNTS" ]; then
   fi
 fi
 
+# 리뷰 체크 직접 올리기 — code-review 상태는 리뷰가 끝날 때 끝 훅만 올린다. 메인 세션 · 서브에이전트 모두 막는다(ADR-044)
+if { printf '%s' "$cmd" | grep -Eq '(^|[^[:alnum:]_-])gh([^[:alnum:]_-]|$)' \
+     && printf '%s' "$cmd" | grep -q 'statuses' \
+     && printf '%s' "$cmd" | grep -q 'code-review'; } \
+   || printf '%s' "$cmd" | grep -q 'review_status\.py'; then
+  printf '🚫 차단됨: 리뷰 체크는 리뷰가 끝날 때 훅이 올린다 — 직접 올리지 않는다 (ADR-044)\n   리뷰 결과가 필요하면 새 맥락 code-reviewer를 PR 머리 커밋에서 부른다\n' >&2
+  HOOK_RESULT=blocked HOOK_DETAIL=review-status-direct; exit 2
+fi
+
 # PR 머지 — 훅이 그 PR 을 한 번 읽어 세 조건(규칙 파일 변경 0 · Risk Score 30 이하 · CI 체크 전부 통과)을 모두 채우면 확인 없이 통과(ADR-026 D5).
 # 통과 못 하면 판정기가 fix(조건은 채웠고 꼴만 틀림 + 다시 부를 명령) 또는 report(조건 미충족 · 못 읽음)를 낸다. 판정은 lib/pr_merge_ok.py.
 # text(머지 명령이 아닌 글 안 머지 글자)는 트랙 쪽에서 머지를 시키지 않고 긴 글을 파일로 넘기라고 차단한다.
