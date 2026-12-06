@@ -7,9 +7,9 @@
     {
       "step": 1,
       "name": "entry-split",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 a148c43"
+      "summary": "테스트 a148c43 · 구현 71b6141. 판정 둘 통과(333 · 0). 묶음 11,503자. 옛 줄과 다른 16줄은 가리킴 · 제목 급 · 머리 줄뿐(AC-3). 이름 인용 7가지 · 🙋 칸 그대로 · 애매하면 3→3"
     },
     {
       "step": 2,
