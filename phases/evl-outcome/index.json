@@ -47,6 +47,14 @@
       "summary": "기준 1ba4cd2, 구현 6c5e10c. tests_unchanged.py 종료 0 · tests_pass.py 통과 · 형식 확인 `OK probe-env`"
     },
     {
+      "step": 20,
+      "name": "env-probe-git-and-stage-doc",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure",
+      "note": "step 19 뒤 · step 3 전. ① haiku probe-env 있음/없음 $0.2 ② opus probe-stage-doc 스킬 있는 쪽만 · 채점 haiku $1.0 (사용자 승인 2026-12-06)"
+    },
+    {
       "step": 3,
       "name": "tally-outcome",
       "status": "pending",
