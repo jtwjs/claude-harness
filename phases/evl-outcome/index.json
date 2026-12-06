@@ -117,8 +117,9 @@
     {
       "step": 9,
       "name": "flow-cases",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 e8576f4, 구현 d55941c. tests_unchanged.py 종료 0 · tests_pass.py 통과 331 · 실패 0. 흐름 case 3개(verify-plan · conductor-followups · conductor-close) 형식 확인 모두 OK(--allow-tools Write [Edit]). 지문 스킬 이름 0건 · 개인 경로 0건 · scaffold bash -n 통과, git · gh 안 씀"
     },
     {
       "step": 10,
