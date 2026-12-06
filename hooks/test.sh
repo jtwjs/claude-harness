@@ -256,6 +256,24 @@ _pm_json "$_pm_R" 'a.sh' 'SUCCESS' '' "$_pmt_H"
 _pmt_run "$TMP/none" "gh pr merge 12 -R o/r --squash --match-head-commit $_pmt_H"
 [ "$_pmt_before" = 2 ] && [ "$_pmt_rc" = 0 ] && [ -z "$_pmt_out" ] \
   && ok "리뷰 체크 성공: 트랙 쪽 바른 꼴은 통과" || bad "리뷰 체크 전후" "전 rc=$_pmt_before · 후 rc=$_pmt_rc [$_pmt_out] [$_pmt_err]"
+# 리뷰 체크 직접 올리기(ADR-044): code-review 상태는 리뷰가 끝날 때 끝 훅만 올린다. 메인 세션 · 서브에이전트가 손으로 올리는 명령은 막는다
+_rd_run() { # $1 명령 → _rd_rc · _rd_err
+  _rd_err=$(cd "$TMP/none" && python3 -c 'import json,sys; print(json.dumps({"tool_input":{"command":sys.argv[1]}}))' "$1" \
+    | env CLAUDE_GH_ACCOUNTS="$_pm_d/none.txt" bash "$HOOKS/block-dangerous-bash.sh" 2>&1 >/dev/null); _rd_rc=$?
+}
+_rd_run 'gh api -X POST repos/o/r/statuses/abc1234 -f state=success -f context=code-review -f description=x'
+[ "$_rd_rc" = 2 ] && printf '%s' "$_rd_err" | grep -q '직접 올리지 않는다' \
+  && ok "리뷰 체크 직접 올리기: gh api statuses code-review 는 막는다" || bad "리뷰 체크 직접 올리기 gh api" "rc=$_rd_rc [$_rd_err]"
+_rd_run 'gh api -X POST repos/o/r/statuses/abc1234 -f state=success -f "context=code-review"'
+[ "$_rd_rc" = 2 ] && printf '%s' "$_rd_err" | grep -q '직접 올리지 않는다' \
+  && ok "리뷰 체크 직접 올리기: 따옴표 안 context 값도 막는다" || bad "리뷰 체크 직접 올리기 따옴표" "rc=$_rd_rc [$_rd_err]"
+_rd_run 'echo {} | python3 plugins/claude-harness/hooks/lib/review_status.py'
+[ "$_rd_rc" = 2 ] && printf '%s' "$_rd_err" | grep -q '직접 올리지 않는다' \
+  && ok "리뷰 체크 직접 올리기: 끝 훅 스크립트를 직접 부르면 막는다" || bad "리뷰 체크 직접 올리기 스크립트" "rc=$_rd_rc [$_rd_err]"
+_rd_run 'gh api -X POST repos/o/r/statuses/abc1234 -f state=success -f context=code-review -f description=x'; _rd_code=$_rd_rc
+_rd_run 'gh api -X POST repos/o/r/statuses/abc1234 -f state=success -f context=local-test -f description=x'
+[ "$_rd_code" = 2 ] && [ "$_rd_rc" = 0 ] && ! printf '%s' "$_rd_err" | grep -q '직접 올리지 않는다' \
+  && ok "리뷰 체크 직접 올리기: local-test 상태 올리기는 막지 않는다" || bad "local-test 오탐" "rc=$_rd_rc [$_rd_err]"
 _pm_json "$_pm_R" 'a.sh' 'SUCCESS'
 _pm_ask "지휘 설정 없음: merge 방식은 조건을 채워도 묻는다" "gh pr merge 12 --merge $_pm_M"
 out=$(cd "$TMP/none" && python3 -c 'import json,sys; print(json.dumps({"tool_input":{"command":sys.argv[1]}}))' 'git commit -m "gh pr merge 문서"' | bash "$HOOKS/block-dangerous-bash.sh" 2>/dev/null)
