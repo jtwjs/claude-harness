@@ -7,9 +7,9 @@
     {
       "step": 1,
       "name": "merge-judge-review-check",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 f41ed6c2264f225cd923c7891a19f4f4c485ab99"
+      "summary": "테스트 f41ed6c2264f225cd923c7891a19f4f4c485ab99, 구현 8cf097b. tests_unchanged.py 종료 0 · tests_pass.py 전부 통과(통과 308 · 실패 0)"
     },
     {
       "step": 2,
