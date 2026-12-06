@@ -67,3 +67,4 @@ phases/**	@docs
 *.md	@docs
 .claude/**	@docs
 .claude-plugin/**	@docs
+plugins/claude-harness/hooks/lib/review_status.py	tests/review-status.sh
