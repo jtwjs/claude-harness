@@ -71,11 +71,39 @@ def _check(tpl: str):
     missing = [n for n in REQUIRED if n not in names]
     if missing:
         return "꼭 있을 자리가 없다: " + " ".join("{%s}" % n for n in missing)
+    # 셸 따옴표 상태를 앞에서부터 센다. quoted[i] 는 i 번째 글자가 따옴표 안인가
+    quoted = [False] * len(tpl)
+    state = None  # None 밖 · "'" 작은따옴표 안 · '"' 큰따옴표 안
+    i = 0
+    while i < len(tpl):
+        c = tpl[i]
+        if state is None:
+            if c == "\\":  # \{x} 도 값의 따옴표를 깨므로 따옴표 안처럼 막는다
+                if i + 1 < len(tpl):
+                    quoted[i + 1] = True
+                i += 2
+                continue
+            if c in "'\"":
+                state = c
+        elif state == "'":
+            quoted[i] = True
+            if c == "'":
+                state = None
+        else:
+            quoted[i] = True
+            if c == "\\":
+                if i + 1 < len(tpl):
+                    quoted[i + 1] = True
+                i += 2
+                continue
+            if c == '"':
+                state = None
+        i += 1
     for m in found:
-        before = tpl[m.start() - 1] if m.start() > 0 else ""
-        after = tpl[m.end()] if m.end() < len(tpl) else ""
-        if before and before == after and before in "\"'":
-            return f"자리를 따옴표로 감쌌다: {before}{m.group(0)}{after} — 값은 스크립트가 감싼다"
+        if quoted[m.start()]:
+            return f"자리가 따옴표 안에 있다: {m.group(0)} — 값은 스크립트가 감싼다"
+    if state is not None:
+        return f"따옴표({state})가 닫히지 않았다"
     return None
 
 
