@@ -22,7 +22,8 @@
       "step": 3,
       "name": "guard-direct-post-block",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 52633d41c133500d637c41fdbf26e3492faac57f"
     },
     {
       "step": 4,
