@@ -66,10 +66,11 @@
     {
       "step": 22,
       "name": "env-probe-brew-git-run",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
       "kind": "measure",
-      "note": "haiku probe-env 있음/없음 × 1회 · 상한 $0.2"
+      "note": "haiku probe-env 있음/없음 × 1회 · 상한 $0.2",
+      "summary": "`claude plugin eval <사본> --case probe-env … haiku --max-cost-usd 0.2` → $0.03 · 36초 · 오류 0. Homebrew git 링크 · GIT_EXEC_PATH는 만들어졌지만 /usr/bin/git이 잡혀 실패. git 안 됨 확정 → 흐름 단계 범위 A(3단계) 확정, 「안 잼」 3줄"
     },
     {
       "step": 3,

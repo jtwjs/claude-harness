@@ -13,7 +13,7 @@ eval 대상은 `bash scripts/eval-variant.sh`가 만드는 사본이다(플러�
 | 환경 확인 haiku 2회차 (evl-outcome step 18) | 0.5 | 사용자(AI 추천 수용), 2026-12-06 Inbox 「돌린다 · 상한 $0.5」 지휘 전달(시작 신호 겸) | 0.05 | 2 case × 있음 · 없음 × 1회 완료, 54초, 오류 0. 허가 됨(한 줄에 명령 하나) · effort 전달됨(두 쪽 `high`) · zsh 시작 파일 적용됨(PATH 맨 앞이 Command Line Tools) · git 여전히 안 됨 · 스킬을 거친 단계 문서 읽기는 모름(haiku가 두 case 다 스킬을 안 부름). commit=a26575c · plugins/claude-harness/skills=701d1e1 · plugins/claude-harness/hooks=b9d0538 · plugins/claude-harness/agents=132fba9 · plugins/claude-harness/scripts=6445e9a · plugins/claude-harness/.claude-plugin=e4ca430 · plugins/claude-harness/docs/principles=070c262 · plugins/claude-harness/docs/learning-level.md=8987afc · plugins/claude-harness/templates=4ad8014 · evals=4887f59 · scripts=e1113d2 |
 | 환경 확인 haiku 3회차 git (evl-outcome step 20 ①) | 0.2 | 사용자(AI 추천 수용), 2026-12-06 Inbox 「둘 다 돌린다 · 상한 합 $1.2」 지휘 전달(시작 신호 겸) | 0.03 | probe-env 있음 · 없음 × 1회 완료, 37초, 오류 0. TMPDIR을 임시 HOME 안으로 줘도 git은 같은 오류(xcrun 캐시를 바깥 사용자 임시 폴더에 쓰려다 거부, 종료 72). git 확인이 고친 뒤 2번 실패해서 멈춤. commit=b14fbc7 · plugins/claude-harness/skills=701d1e1 · plugins/claude-harness/hooks=b9d0538 · plugins/claude-harness/agents=132fba9 · plugins/claude-harness/scripts=6445e9a · plugins/claude-harness/.claude-plugin=e4ca430 · plugins/claude-harness/docs/principles=070c262 · plugins/claude-harness/docs/learning-level.md=8987afc · plugins/claude-harness/templates=4ad8014 · evals=6724237 · scripts=e1113d2 |
 | 단계 문서 읽기 opus (evl-outcome step 20 ②) | 1.0 | 사용자(AI 추천 수용), 2026-12-06 Inbox 「둘 다 돌린다 · 상한 합 $1.2」 지휘 전달(시작 신호 겸) | 0.37 | probe-stage-doc 스킬 있는 쪽만 × 1회 완료, 41초, 오류 0. 스킬 발동 1회 → 그 스킬의 `references/design.md` · 원칙 문서를 Read로 거부 없이 받음(실행 기록 확인). 과정 채점기(haiku)는 FAIL 3표 — 실행 기록과 반대인 거짓 FAIL. commit=b14fbc7 · plugins/claude-harness/skills=701d1e1 · plugins/claude-harness/hooks=b9d0538 · plugins/claude-harness/agents=132fba9 · plugins/claude-harness/scripts=6445e9a · plugins/claude-harness/.claude-plugin=e4ca430 · plugins/claude-harness/docs/principles=070c262 · plugins/claude-harness/docs/learning-level.md=8987afc · plugins/claude-harness/templates=4ad8014 · evals=6724237 · scripts=e1113d2 |
-| 환경 확인 haiku 4회차 Homebrew git (evl-outcome step 22) | 0.2 | 사용자, 2026-12-06 채팅 「그 방법으로 한 번 더 시도해줘」 지휘 전달(시작 신호 겸) | 실행 중 | 실행 중 |
+| 환경 확인 haiku 4회차 Homebrew git (evl-outcome step 22) | 0.2 | 사용자, 2026-12-06 채팅 「그 방법으로 한 번 더 시도해줘」 지휘 전달(시작 신호 겸) | 0.03 | probe-env 있음 · 없음 × 1회 완료, 36초, 오류 0. 임시 HOME의 `bin/git` 링크(Homebrew git 실제 경로)와 `GIT_EXEC_PATH` 줄은 만들어졌는데, 두 쪽 다 `command -v git` → `/usr/bin/git`, 같은 xcrun 오류. git 안 됨으로 확정. commit=4f54a4b · evals=f8e5a67 · scripts=b590453 · plugins/claude-harness/skills=701d1e1 |
 
 명령(끌림 두 줄, 레포 루트에서, `<M>` · `<상한>`은 표의 끌림 두 줄: `claude-sonnet-5-5` · 2.0, `claude-haiku-5-5` · 0.5). 하나가 끝난 뒤 다음을 돌린다.
 
@@ -141,6 +141,8 @@ claude 2.1.337 · 작업 · 채점 `claude-haiku-5-5` · `CLAUDE_CODE_EFFORT_LEV
 이유: 3회차에서 haiku 판정이 성공한 Read를 3표 모두 FAIL로 냈다.
 채점 기준 초안(evl-outcome step 5 · 10)이 이 규칙을 따른다.
 
+4회차(evl-outcome step 22, 같은 날): Homebrew git. scaffold가 임시 HOME의 `bin/git`을 Homebrew git 실제 경로로 잇고 `GIT_EXEC_PATH`를 시작 파일에 넣었다(남긴 실행 폴더에서 링크 · 줄이 있는 것을 확인). 그래도 PATH 맨 앞 폴더의 링크를 건너뛰고 `/usr/bin/git`이 잡혔다. 실행 샌드박스가 링크가 가리키는 Homebrew 폴더도 못 보는 것으로 추정한다. git은 「안 됨」으로 확정한다.
+
 ## 상한에 넘기는 값 (본 실행부터)
 
 상한은 새 실행을 시작하기 전에만 검사해서 진행 중인 실행만큼 넘는다(sonnet 끌림에서 $0.34 넘음). `--max-cost-usd`에는 승인 상한이 아니라 **승인 상한 − (동시 실행 수 × 실행 1회 비용)** 을 넘긴다. 실행 1회 비용은 같은 묶음 파일럿의 실행별 `costUsd`(채점분 포함) 중 최댓값이다. 파일럿은 앞선 실측이 없어 승인 상한을 그대로 넘긴다. 계산값이 0 이하면 돌리지 않고 다시 묻는다.
@@ -159,3 +161,6 @@ claude 2.1.337 · 작업 · 채점 `claude-haiku-5-5` · `CLAUDE_CODE_EFFORT_LEV
 
 | 단계 · case | 이유 |
 |---|---|
+| 흐름 · 검증 테스트 쓰기 (`outcome-flow-verify-tests`) | eval 실행 샌드박스에서 git이 안 된다. Command Line Tools git(xcrun 쉼 캐시 거부) · TMPDIR 변경 · Homebrew git 링크 모두 실패(환경 확인 1~4회차, 2026-12-06). 테스트만 커밋하는 단계라 git 없이 결과를 못 본다. 사용자 결정(흐름 단계 범위 A) |
+| 흐름 · 구현 한 단위 (`outcome-flow-impl-unit`) | 같은 이유(git 안 됨). 구현 커밋과 테스트 무변경 판정이 git에 기댄다. 사용자 결정(흐름 단계 범위 A) |
+| 흐름 · 검증 리뷰 (`outcome-flow-verify-review`) | 같은 이유(git 안 됨). 결함을 심은 브랜치와 diff가 git에 기댄다. 사용자 결정(흐름 단계 범위 A) |
