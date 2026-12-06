@@ -134,7 +134,8 @@ fi
 if { printf '%s' "$cmd" | grep -Eq '(^|[^[:alnum:]_-])gh([^[:alnum:]_-]|$)' \
      && printf '%s' "$cmd" | grep -q 'statuses' \
      && printf '%s' "$cmd" | grep -q 'code-review'; } \
-   || printf '%s' "$cmd" | grep -q 'review_status\.py'; then
+   || printf '%s\n' "$cmd" | awk '{gsub(/&&|\|\||;|\|/, "\n"); print}' \
+      | grep -Eq 'python[0-9.]*[[:space:]].*review_status\.py|^[[:space:]]*[^[:space:]]*review_status\.py([[:space:]]|$)'; then
   printf '🚫 차단됨: 리뷰 체크는 리뷰가 끝날 때 훅이 올린다 — 직접 올리지 않는다 (ADR-044)\n   리뷰 결과가 필요하면 새 맥락 code-reviewer를 PR 머리 커밋에서 부른다\n' >&2
   HOOK_RESULT=blocked HOOK_DETAIL=review-status-direct; exit 2
 fi
