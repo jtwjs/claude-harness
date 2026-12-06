@@ -72,6 +72,15 @@ _so_cfg "$_so_d/halfquote.json" "opener {cwd} --effort {effort} '--prompt={promp
 _so_render "$_so_d/halfquote.json"
 if [ "$_so_rc" = 2 ] && [ -z "$_so_out" ]; then ok "render_slot_half_quoted_exit2 — '--prompt={prompt}' → 종료 2 · 출력 없음"
 else bad "render_slot_half_quoted_exit2" "rc=$_so_rc out=[$_so_out] err=[$_so_err]"; fi
+# 리뷰 2회차: 자리 바로 앞 $ 는 값을 $'…'(ANSI-C)로 바꿔 값 속 $( )가 실행됐다 · \ 바로 뒤 자리는 값의 첫 따옴표를 이스케이프한다
+_so_cfg "$_so_d/dollar.json" "opener {cwd} --effort {effort} \${prompt}"
+_so_render "$_so_d/dollar.json"
+if [ "$_so_rc" = 2 ] && [ -z "$_so_out" ]; then ok "render_dollar_slot_exit2 — \${prompt} → 종료 2 · 출력 없음"
+else bad "render_dollar_slot_exit2" "rc=$_so_rc out=[$_so_out] err=[$_so_err]"; fi
+_so_cfg "$_so_d/bslash.json" "opener {cwd} --effort {effort} \\{prompt}"
+_so_render "$_so_d/bslash.json"
+if [ "$_so_rc" = 2 ] && [ -z "$_so_out" ]; then ok "render_backslash_slot_exit2 — \\{prompt} → 종료 2 · 출력 없음"
+else bad "render_backslash_slot_exit2" "rc=$_so_rc out=[$_so_out] err=[$_so_err]"; fi
 # 통과시킬 입력: 자리 밖의 따옴표 글은 그대로 둔다
 _so_cfg "$_so_d/litquote.json" "opener --model 'm x' --note \"a b\" --cwd {cwd} --effort {effort} --prompt {prompt}"
 _so_render "$_so_d/litquote.json"
