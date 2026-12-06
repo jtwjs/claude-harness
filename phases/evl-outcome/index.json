@@ -24,9 +24,10 @@
     {
       "step": 17,
       "name": "env-probe-fix",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "note": "step 2 뒤 · step 3 전에 돈다(환경 확인 결과 반영)"
+      "note": "step 2 뒤 · step 3 전에 돈다(환경 확인 결과 반영)",
+      "summary": "기준 1ede2ab, 구현 b095678. tests_unchanged.py 종료 0 · tests_pass.py 통과 80 · 실패 0. 돈 안 드는 형식 확인 `OK probe-env` · `OK probe-stage-doc`, 태그 묶음 2 arms × 2 cases(4 runs)"
     },
     {
       "step": 18,
