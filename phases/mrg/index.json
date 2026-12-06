@@ -1,0 +1,11 @@
+{
+  "project": "claude-harness",
+  "phase": "mrg",
+  "docs": "docs/mrg-2026-12-06",
+  "after": [],
+  "steps": [
+    { "step": 1, "name": "track-merge-deny", "status": "pending", "tdd": true },
+    { "step": 2, "name": "skill-merge-lines", "status": "pending", "tdd": false },
+    { "step": 3, "name": "real-env-merge-guard", "status": "pending", "tdd": false, "kind": "measure" }
+  ]
+}
