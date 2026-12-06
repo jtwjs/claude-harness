@@ -19,7 +19,7 @@
 # {mentions} 는 테스트가 훅을 거쳐 쓰는 파일(deny-patterns.yaml · lib/*)을 못 찾는다. 그런 파일은 테스트 파일을 줄에 직접 적는다.
 
 # 문서를 글자로 검사하는 묶음 — 스킬 · 템플릿 · 문서가 바뀌면 이것을 돈다
-@docs	tests/adr-prefix.sh tests/base-branch.sh tests/conductor-issues.sh tests/design-doc-check.sh tests/fill-ci.sh tests/harness-gaps-*.sh tests/plugin-paths.sh tests/readme-index.sh tests/release-line.sh tests/secret-scan.sh tests/stack-packs.sh tests/template-drift.sh tests/version-drift.sh
+@docs	tests/adr-prefix.sh tests/base-branch.sh tests/conductor-issues.sh tests/design-doc-check.sh tests/fill-ci.sh tests/harness-gaps-*.sh tests/plugin-paths.sh tests/readme-index.sh tests/release-line.sh tests/sdd-entry-size.sh tests/secret-scan.sh tests/stack-packs.sh tests/template-drift.sh tests/version-drift.sh
 # 훅을 실행해 보는 묶음 — 여러 훅이 같이 쓰는 lib/ 가 바뀌면 이것을 돈다
 @hooks	tests/gate-hook.sh tests/hook-log-*.sh tests/ledger-*.sh tests/quiet-without-harness.sh tests/rm-recursive-force.sh tests/release-line.sh tests/template-drift.sh tests/version-drift.sh
 

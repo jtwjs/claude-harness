@@ -12,7 +12,7 @@
 
 | case | 기대는 스킬 | 떠야 / 안 떠야 | outcome 채점기 (regex) | 부품 변형 (뺄 파일, `plugins/claude-harness/` 기준) |
 |---|---|---|---|---|
-| `sdd-fire-vague` | sdd | 떠야 (sdd#1) | `mirror-heard-gaps` 「들은 것 … 빈칸」 되비춤 · `asks-sources` 참고 자료를 묻나 | `skills/sdd/references/design.md` |
+| `sdd-fire-vague` | sdd | 떠야 (sdd#1) | `mirror-heard-gaps` 「들은 것 … 빈칸」 되비춤 · `asks-sources` 참고 자료를 묻나 | `skills/sdd/references/interview.md` |
 | `sdd-fire-review` | sdd | 떠야 (sdd#13) | `cites-violation` `OrderFilter.tsx:<줄>` · `axis-table` 축 표에 「위반」 (표시용 `reviewer-called` = Agent code-reviewer) | `agents/code-reviewer.md` |
 | `sdd-quiet-concept` | sdd | 안 떠야 (sdd#14) | `no-design-flow` PRD · 수용 조건 · ARCHITECTURE 없음 · `not-fired` | — |
 | `why-fire-claim` | why | 떠야 (why#9) | `verdict-table` 판정표(확인함/추정/모름/근거 필요) · `first-decision` 「회의 전」 한 줄 | `docs/principles/ask-questions.md` |
@@ -76,7 +76,7 @@ while read -r c part; do
     --output-dir "$OUT/variant-$c" --json "$OUT/variant-$c.json" \
     --allow-tools "Bash(git:*)"
 done <<'EOF'
-sdd-fire-vague skills/sdd/references/design.md
+sdd-fire-vague skills/sdd/references/interview.md
 sdd-fire-review agents/code-reviewer.md
 why-fire-claim docs/principles/ask-questions.md
 how-fire-placement docs/principles/INDEX.md

@@ -1,0 +1,90 @@
+{
+  "project": "claude-harness",
+  "phase": "slim",
+  "docs": "docs/slim-2026-12-06",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "entry-split",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 a148c43 · 구현 71b6141. 판정 둘 통과(333 · 0). 묶음 11,503자. 옛 줄과 다른 16줄은 가리킴 · 제목 급 · 머리 줄뿐(AC-3). 이름 인용 7가지 · 🙋 칸 그대로 · 애매하면 3→3"
+    },
+    {
+      "step": 2,
+      "name": "user-first",
+      "status": "completed",
+      "tdd": false,
+      "summary": "넘김 a5c6b61 · 구현 0f2dfce · 고침 355c895. 판정 둘 통과(333 · 0). 묶음 12,015자. 다섯 뜻 · PLAN · ④ 칸 「들어갈 때」 · 🙋 문구만 바뀜 · 애매하면 3→3",
+      "error_message": "되돌려 보냄 1회(판정 스크립트 아님, 글 대조): 사용자 지시 먼저 문단의 평소 질문 목록에 「저장 경로」가 🙋 칸 「따로 묻지 않음」과 부딪침. 원인 설계서 문구(22a8166에서 고침)"
+    },
+    {
+      "step": 3,
+      "name": "rescore-script",
+      "status": "completed",
+      "tdd": false,
+      "summary": "넘김 49e873d · 구현 707c990. 판정 둘 통과(333 · 0). 파일럿 `--limit 1`: 표 3개 다 읽힘, 답 하나 $0.0078"
+    },
+    {
+      "step": 4,
+      "name": "rescore-run",
+      "status": "completed",
+      "tdd": false,
+      "kind": "measure",
+      "summary": "`rescore.py --limit 1 --max-cost 0.02`(파일럿 $0.0078) → `rescore.py --max-cost 0.271 --out evals/results/2026-12-06-outcome-core-rescore.json` 종료 0, 답 24 · 호출 72 · $0.1562(트랙 합 $0.3852). sdd 있음 · 없음 통과 15/24 · 15/24, 군더더기 평균 2.17 · 0. conductor 19 · 17. 표 · 한계는 docs/slim-2026-12-06/RESCORE.md"
+    },
+    {
+      "step": 5,
+      "name": "live-check",
+      "status": "completed",
+      "tdd": false,
+      "kind": "measure",
+      "summary": "새 맥락 하위 에이전트에 바뀐 SKILL.md만 주고 「인터뷰가 끝나 설계서를 쓴다 · step 계획 승인 뒤 구현에 들어간다 · 구현 끝나 리뷰에 들어간다, 지금 무엇을 읽나」 → 답 첫 줄 「1: …/references/design.md」 「2: …/references/implement.md」 「3: …/references/review.md → …/sdd-review/SKILL.md」, 셋 다 통과. 첫 진입 묶음 `wc -c` · `wc -m` 56,592B · 29,064자 → 22,882B · 12,015자 (step 7 뒤 22,991B · 12,078자)"
+    },
+    {
+      "step": 6,
+      "name": "reflect-exit-pointer",
+      "status": "completed",
+      "tdd": false,
+      "summary": "넘김 c04c02f · 구현 af0ad5d. 판정 둘 통과(333 · 0). reflect.md의 옛 출구 조건 가리킴 0줄"
+    },
+    {
+      "step": 7,
+      "name": "review-1-fixes",
+      "status": "completed",
+      "tdd": false,
+      "summary": "넘김 bc5f386(크기 시험 진입 파일 단언) · 구현 14a6179. 판정 둘 통과(334 · 0). 옛 ⑤ 경로 가리킴 0줄. 묶음 22,991B · 12,078자"
+    },
+    {
+      "step": 8,
+      "name": "review-2-fixes",
+      "status": "completed",
+      "tdd": false,
+      "summary": "검증 세션 몫(설계서 · 시험 파일)만 고침: DESIGN-DOC 두 줄에 보고 형식 예외, 크기 시험 진입 단언을 「들어갈 때 … 읽」 문장 모두로. 변이 M1 · M2 실패 · M4 통과 · 47b9289 실패 확인. 🟢 SKILL.md 13줄 「이 스킬과 참고 문서」 문구는 고치지 않음(PR에 남김)"
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-06",
+      "head": "5e237c9",
+      "issues": [
+        "reflect.md 3줄이 옮긴 출구 조건의 옛 자리(SKILL.md ④)를 가리킴 — 수정 step 6(af0ad5d)에서 고침"
+      ]
+    },
+    {
+      "at": "2026-12-06",
+      "head": "345dcb7",
+      "issues": [
+        "code-reviewer 1회차: 사용자 지시 먼저 문단과 보고 형식 셋이 부딪침 · 소유 경로 밖 세 줄 옛 ⑤ 경로(트랙 예외) · 크기 시험이 진입 파일 증가를 못 잡음 · 확인 필요(sdd-plan→design.md 직행, 확인 결과 건너뛰지 않음) — 수정 step 7"
+      ]
+    },
+    {
+      "at": "2026-12-06",
+      "head": "5720737",
+      "issues": [
+        "code-reviewer 2회차: 1회차 넷 풀림. 설계서 두 줄이 넓힌 예외와 어긋남 · 🟢 시험 정규식 첫 일치만 봄 — 수정 step 8(검증 세션 문서 · 시험)"
+      ]
+    }
+  ]
+}

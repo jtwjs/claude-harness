@@ -1,6 +1,6 @@
 # ④ REFLECT 절차 — 가설 원장 → 회고 1장 → 하네스 되돌림 → 지식 정리
 
-`sdd` ④ REFLECT. `sdd`가 REFLECT에 들어오면 **이 파일을 읽고 그대로 진행한다**. 끝나면 `${CLAUDE_PLUGIN_ROOT}/skills/sdd/SKILL.md` ④ 「출구 조건」을 대조하고 ⑤ 마무리로 간다.
+`sdd` ④ REFLECT. `sdd`가 REFLECT에 들어오면 **이 파일을 읽고 그대로 진행한다**. 끝나면 이 파일 끝 「④ REFLECT — 출구 조건」을 대조하고 ⑤ 마무리로 간다.
 
 **다음 바퀴를 덜 틀리게 만드는 단계.** 커밋 전, 사람이 자리에 있을 때 돈다(세션 끝 환기는 죽는다 — LEARNED.md 3곳 전부 사망 실측). 산출물 셋, 순서 고정. 작은 작업이라 절차를 줄여도 **회고 1장은 빼지 않는다.**
 
@@ -26,7 +26,7 @@
 - 다음 후보: 아직 안 놓은 다리 (선택)
 ```
 
-숫자 줄의 step · 완료는 `phases/{task}/index.json`의 step 수와 `completed` 수, 되돌려 보냄은 index.json 각 step `error_message`에 쌓인 판정 실패 줄 수다(`sdd` 「② IMPLEMENT」 5). 막힌 지점은 index.json의 `error_message` · `blocked_reason`, 판정 실패, 세션의 재지시·재교정, `sdd-review` 🔴에서 **모은다** — 기억으로 쓰지 않는다. 막힌 지점이 0이면 "막힌 지점 없음" 한 줄로 끝.
+숫자 줄의 step · 완료는 `phases/{task}/index.json`의 step 수와 `completed` 수, 되돌려 보냄은 index.json 각 step `error_message`에 쌓인 판정 실패 줄 수다(`${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/implement.md` 「② IMPLEMENT」 5). 막힌 지점은 index.json의 `error_message` · `blocked_reason`, 판정 실패, 세션의 재지시·재교정, `sdd-review` 🔴에서 **모은다** — 기억으로 쓰지 않는다. 막힌 지점이 0이면 "막힌 지점 없음" 한 줄로 끝.
 
 ## 2. 하네스 되돌림 ≥1
 
@@ -51,3 +51,7 @@
 ## 3. 지식 정리
 
 옮길 곳이 없다. 기능 폴더의 PRD 「결정」 절(제품·도메인)과 ADR(기술)이 그대로 정본이다 — 레포에 팀 위키 폴더를 두지 않는다(하네스 레포 ADR-013). **개인 학습**은 레포에 쓰지 않는다 — ⑤ 마무리 보고의 학습 카드에 싣는다.
+
+## ④ REFLECT — 출구 조건
+
+🔴 **출구 조건** — 셋 다 맞아야 ⑤로 간다. ① 회고 1장이 있다 ② 막힌 지점이 있으면 남긴 자산이 1개 이상이다(없으면 "안 남긴 이유" 한 줄이 있어야 통과) ③ 건너뛴 항목은 `REFLECT 건너뜀: <항목> — <이유>`로 적혀 있다. 건너뛰기는 허용, **말없이 넘어가는 것만 금지**다.
