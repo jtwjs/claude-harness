@@ -89,10 +89,10 @@
     {
       "step": 5,
       "name": "segment-criteria-draft",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
       "kind": "measure",
-      "summary": "초안 8건 받음 · $0.13 · 오류 0 → CRITERIA.md. 사용자 확정 대기(지휘 경유)"
+      "summary": "초안 8건 받음 · $0.13 · 오류 0 → CRITERIA.md. 사용자 확정 2026-12-06(8건 그대로 + contract 1번 줄임, 사용자(AI 추천 수용))"
     },
     {
       "step": 6,
