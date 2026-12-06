@@ -119,7 +119,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/skills/harness-init/scripts/seat_check.py" links
 
 ## 11. 덜기 점검 알림
 
-하네스 레포에서만 본다. 레포에 `evals/baseline.json`(하네스 레포의 덜기 점검 기준점, 하네스 레포 ADR-045)이 없으면(하네스를 깐 대상 레포) 스크립트가 「해당 없음」을 낸다. 세션 안내에 적힌 정확한 모델 ID를 넣어 한 번 돌린다.
+하네스 레포에서만 본다. 하네스 레포(`plugins/claude-harness/`가 있는 레포)가 아니거나 `evals/baseline.json`(하네스 레포의 덜기 점검 기준점, 하네스 레포 ADR-045)이 없으면 스크립트가 「해당 없음」을 낸다. 세션 안내에 적힌 정확한 모델 ID를 넣어 한 번 돌린다. 지금 모델 ID를 모르면 스크립트를 돌리지 않고 「확인 못 함 — 모델 ID 모름」으로 적는다. 추측한 값을 넣지 않는다.
 
 ```bash
 python3 "${CLAUDE_PLUGIN_ROOT}/skills/harness-doctor/scripts/eval_baseline.py" "<지금 모델 ID>"
