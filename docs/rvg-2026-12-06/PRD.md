@@ -23,7 +23,7 @@
 | 끝 훅 | 서브에이전트가 끝날 때 도는 훅(SubagentStop). 여기서는 `code-reviewer`에만 건다 |
 | 결과 줄 | `code-reviewer` 보고 마지막 줄 `REVIEW-RESULT <커밋 40자> resolved=<번호들>` |
 | 지적 번호 | 🔴 · 🟡 · 확인 필요 지적 줄 머리의 `[<커밋 7자>-<n>]` |
-| 장부 | worktree의 git 폴더 안 `claude-review.json`. 브랜치마다 남은 지적 번호를 든다 |
+| 장부 | 공용 git 폴더(`--git-common-dir`) 안 `claude-review.json`. 브랜치마다 남은 지적 번호를 든다 |
 | 조건 네 개 | 규칙 파일 변경 0 · Risk Score 30 이하 · CI 체크 전부 통과 · 리뷰 체크 성공(ADR-026 D5 · ADR-044) |
 
 ## 사용자 흐름

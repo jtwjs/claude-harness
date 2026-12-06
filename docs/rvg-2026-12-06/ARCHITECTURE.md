@@ -11,7 +11,7 @@
 ```mermaid
 flowchart TB
   A[agents/code-reviewer.md<br/>보고 + 지적 번호 + 결과 줄 · 바뀜] --> B[hooks/lib/review_status.py<br/>끝 훅 · 새로 생김]
-  B --> L[(git 폴더 안 claude-review.json<br/>장부 · 새로 생김)]
+  B --> L[(공용 git 폴더 안 claude-review.json<br/>장부 · 새로 생김)]
   B --> G[GitHub 커밋 상태 code-review]
   G --> J[hooks/lib/pr_merge_ok.py<br/>조건 네 개 · 바뀜]
   J --> D[hooks/block-dangerous-bash.sh<br/>거절 · 확인 창 · 직접 올리기 막기 · 바뀜]
@@ -49,7 +49,7 @@ sequenceDiagram
 
 ## 상태 관리 규약
 
-- 장부는 worktree마다 하나(`git rev-parse --git-path claude-review.json`)이고 브랜치 이름으로 나눈다. 끝 훅만 쓴다 (← 10. 상세 설계)
+- 장부는 worktree 공용 하나(`git rev-parse --git-common-dir` 아래 `claude-review.json`)이고 브랜치 이름으로 나눈다. 끝 훅만 쓴다 (← 10. 상세 설계)
 - 상태는 커밋마다 붙는다. 새 커밋이면 다시 리뷰한다 (← 4. 고른 안과 버린 안)
 
 ## 불변 규칙
@@ -84,4 +84,4 @@ sequenceDiagram
 ## ADR 문턱을 못 넘은 기술 결정
 
 - 끝 훅을 Python 하나로 쓴다(셸 껍데기 없음). 버린 안: 셸 훅 + lib 스크립트. 결정 주체: 트랙(ADR-026) (← 검증 세션)
-- 장부를 worktree마다 둔다(`--git-path`). 버린 안: 모든 worktree 공용(`--git-common-dir`) — 리뷰는 트랙 worktree에서만 돌아 나눌 까닭이 없고, 공용이면 다른 트랙 브랜치가 섞인다. 결정 주체: 트랙(ADR-026) (← 검증 세션)
+- 장부를 worktree 공용(`--git-common-dir`)에 두고 브랜치 키로 나눈다. 버린 안: worktree마다(`--git-path`) — worktree를 지우거나 다른 worktree에서 다시 리뷰하면 앞 지적이 사라져 성공으로 샌다(리뷰 1회차 지적). 브랜치 키가 트랙을 가르므로 섞이지 않는다. 결정 주체: 트랙(ADR-026) (← 검증 세션)

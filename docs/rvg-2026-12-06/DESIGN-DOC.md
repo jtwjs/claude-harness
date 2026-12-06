@@ -173,7 +173,7 @@ flowchart TB
   - 보고 마지막 줄: `REVIEW-RESULT <리뷰한 커밋 40자> resolved=<앞 지적 번호를 쉼표로, 없으면 ->`
   - 리뷰한 커밋은 리뷰를 시작할 때의 `git rev-parse HEAD`다
   - 절차 첫머리: 장부 파일이 있으면 지금 브랜치의 남은 지적을 읽고, 이번 diff에서 고쳐졌는지 번호마다 본다. 고쳐진 번호만 `resolved=`에 적는다
-- 장부: `git rev-parse --git-path claude-review.json`(worktree마다 하나)
+- 장부: `git rev-parse --git-common-dir` 아래 `claude-review.json`(worktree 공용, 브랜치 키. 리뷰 1회차 지적으로 worktree마다에서 바꿈)
   - 꼴: `{"<브랜치>": {"open": {"<번호>": "<등급> <지적 줄 앞 200자>"}, "reviews": [{"sha": "<40자>", "new": [...], "resolved": [...]}]}}`
   - 끝 훅만 쓴다. `code-reviewer`는 읽기만 한다
 - 끝 훅 `hooks/lib/review_status.py`(새 공용 스크립트)
@@ -183,7 +183,7 @@ flowchart TB
   - `agent_type`이 `claude-harness:code-reviewer`가 아니면 아무것도 하지 않는다(종료 0)
   - 결과 줄이 없거나 꼴이 틀리면: 장부는 그대로 두고 `cwd`의 HEAD에 `failure` 「결과 줄 없음 — 리뷰를 다시 부른다」
   - 결과 줄이 있으면: 남은 지적 = 앞 남은 지적 − `resolved`(장부에 있는 번호만) + 이번 번호 지적. 장부를 쓴다
-  - 상태: 남은 지적이 0이면 `success` 「남은 지적 없음」, 아니면 `failure` 「남은 지적 🔴 a · 🟡 b · 확인 필요 c」
+  - 상태: 남은 지적이 0이면 `success` 「남은 지적 없음」, 아니면 `failure` 「남은 지적 크리티컬 a · 경고 b · 확인 필요 c」(GitHub 상태 설명은 4바이트 글자를 받지 않는다, 실제 환경에서 확인)
   - 올리기: `gh api -X POST repos/{owner}/{repo}/statuses/<커밋> -f state=… -f context=code-review -f description=…`, 폴더는 `cwd`. 상한 `CLAUDE_REVIEW_STATUS_TIMEOUT` 초(기본 10)
   - 올리기가 실패하면(push 전 · 권한 · 시간 초과) 종료 0으로 끝내고 표준 출력 JSON `systemMessage`에 「리뷰 체크를 올리지 못했다 — push 뒤 리뷰를 다시 부른다」를 쓴다. 장부는 이미 썼다
 - 판정기 `hooks/lib/pr_merge_ok.py`

@@ -44,7 +44,26 @@
       "name": "real-env-review-guard",
       "status": "pending",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "진행 중. `python3 <스크래치>/realenv.py <worktree> 197 198` → 둘 다 트랙 쪽 rc 2 「리뷰 체크 없음 … 지휘에 보고」 · 지휘 자리 ask 「리뷰 체크 없음」. #199(리뷰 전) 같음. 새 맥락 code-reviewer를 `claude -p --plugin-dir <worktree 플러그인>`로 부름 → 끝 훅이 돌아 장부에 지적 4건을 썼지만 상태는 안 올라감. 원인(확인함): GitHub 상태 설명이 4바이트 글자(이모지)를 거절 → 수정 step 7"
+    },
+    {
+      "step": 7,
+      "name": "review-and-realenv-fixes",
+      "status": "pending",
+      "tdd": true
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-06T15:19",
+      "head": "882891874222eb39e481db7a9358344bf66cb610",
+      "issues": [
+        "끝 훅 지적 줄 정규식이 줄 머리 꼴만 읽어 🟡가 성공으로 샘(🔴)",
+        "장부가 worktree마다라 다른 worktree에서 앞 지적이 사라짐(🟡)",
+        "같은 이름 CI 체크 런을 리뷰 체크로 셈(🟡)",
+        "위 셋의 회귀 테스트 없음(🟡)"
+      ]
     }
   ]
 }

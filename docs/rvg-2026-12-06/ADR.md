@@ -23,9 +23,9 @@
 
 1. `code-reviewer` 보고는 🔴 · 🟡 · 확인 필요 지적 줄 머리에 `[<리뷰한 커밋 7자>-<n>]` 번호를 달고, 마지막 줄을 `REVIEW-RESULT <리뷰한 커밋 40자> resolved=<고쳐진 앞 번호, 없으면 ->`로 둔다. 리뷰어는 장부에 남은 번호를 읽고 고쳐졌는지 본다(D6 · D2)
 2. 끝 훅 `hooks/lib/review_status.py`를 `SubagentStop`(매처 `^claude-harness:code-reviewer$`)에 건다. 보고 글은 서브에이전트 기록의 마지막 넘김 도구 입력에서 읽고, 없으면 `last_assistant_message`, 그다음 마지막 assistant 글에서 읽는다(D3 · D5)
-3. 끝 훅은 남은 지적 = 앞 남은 − `resolved` + 새 번호로 장부(`git rev-parse --git-path claude-review.json`, 브랜치별)를 쓰고, 리뷰한 커밋에 `code-review` 상태를 올린다. 남은 지적 0이면 `success`, 아니면 `failure`. 결과 줄이 없으면 HEAD에 `failure`(D1 · D2)
+3. 끝 훅은 남은 지적 = 앞 남은 − `resolved` + 새 번호로 장부(`git rev-parse --git-common-dir` 아래 `claude-review.json`, worktree 공용 · 브랜치별)를 쓰고, 리뷰한 커밋에 `code-review` 상태를 올린다. 남은 지적 0이면 `success`, 아니면 `failure`. 결과 줄이 없으면 HEAD에 `failure`. 상태 설명은 4바이트 글자(이모지)를 쓰지 않는다(GitHub가 거절한다, 실제 환경에서 확인). 지적 줄은 번호가 줄 어디에 있든 읽고, 등급을 못 읽으면 확인 필요로 센다(D1 · D2)
 4. 상태를 못 올리면(push 전 · 권한 · 시간 초과) 종료 0, 표준 출력 `systemMessage`로 「push 뒤 리뷰를 다시 부른다」를 알린다
-5. 판정기 `hooks/lib/pr_merge_ok.py` 조건은 넷이다: 규칙 파일 변경 0 · Risk 30 이하 · 리뷰 체크 성공 · CI 체크 전부 통과. 리뷰 체크가 없으면 「리뷰 체크 없음」, 성공이 아니면 「리뷰 체크 🟡 남음 — <설명>」으로 `report`다(D1)
+5. 판정기 `hooks/lib/pr_merge_ok.py` 조건은 넷이다: 규칙 파일 변경 0 · Risk 30 이하 · 리뷰 체크 성공 · CI 체크 전부 통과. 리뷰 체크는 상태(StatusContext) `code-review`만이다(같은 이름 CI 잡은 아님). 없으면 「리뷰 체크 없음」, 성공이 아니면 「리뷰 체크 🟡 남음 — <설명>」으로 `report`다(D1)
 6. 판정기 `report`는 ADR-042대로 트랙 쪽 거절 · 지휘 자리 확인 창으로 간다. 지휘 자리 확인 창 이유에 위 문구가 그대로 보인다(D4)
 7. 위험 명령 훅은 명령에 `gh` · `statuses` · `code-review`가 다 있거나 `review_status.py`를 실행하는 명령(조각 안에서 `python`이 앞에 있거나 조각 머리가 그 경로)이면 종료 2로 막는다. 그 파일을 인자로만 쓰는 `git add` · `cat`은 막지 않는다(D3)
 
