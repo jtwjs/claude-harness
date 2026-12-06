@@ -15,7 +15,8 @@
       "step": 2,
       "name": "review-status-hook",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 b68dbffb65b41e2cab9c83395f687d9b07b1de53"
     },
     {
       "step": 3,
