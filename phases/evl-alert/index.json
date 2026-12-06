@@ -7,9 +7,9 @@
     {
       "step": 1,
       "name": "baseline-check",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 7ba79a0",
+      "summary": "테스트 7ba79a0, 구현 20b75a5 → 수정 a6591d5(adr-prefix 1회 되돌림). tests_unchanged.py 종료 0 · tests_pass.py 통과 81 · 실패 0. 불변 규칙 대조: 읽기만 · 네트워크 없음 · import 없음",
       "error_message": "tests_pass 1회 실패: adr-prefix AC-1 — eval_baseline.py:53 「하네스 레포」 없는 ADR-045(20b75a5)"
     },
     {
