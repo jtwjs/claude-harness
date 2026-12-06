@@ -112,7 +112,7 @@ for c in 'git -C /tmp/r commit --no-verify -m x' \
 # secret-file-read — 읽기 낱말은 명령 자리에서만 본다. 따옴표 본문 · --head 옵션 속 .env 글자는 통과 (#103)
 for c in 'less ~/.ssh/id_rsa'; do check_deny 2 "$c"; done
 for c in 'orca orchestration ask --question "cat .env 가 막힌다"' 'gh pr create --head feature/x --title "fix: .env 오탐"'; do check_deny 0 "$c"; done
-# PR 머지 — 훅이 PR 을 한 번 읽어 세 조건(규칙 파일 변경 0 · Risk Score 30 이하 · CI 체크 전부 통과)을 모두 채우면 확인 없이 통과,
+# PR 머지 — 훅이 PR 을 한 번 읽어 네 조건(규칙 파일 변경 0 · Risk Score 30 이하 · CI 체크 전부 통과 · 머리 커밋의 code-review 체크 성공)을 모두 채우면 확인 없이 통과,
 # 하나라도 못 채우거나 PR 을 못 읽으면(읽기 실패 · Risk 없음 · 시간 초과) 사람 확인(ask) (ADR-026 D5 — 2026-10-13 dry-run 확인을 대체)
 # 어떤 PR 이 머지될지 명령만으로 확실하지 않으면(단순한 `gh pr merge <번호> …` 하나가 아님) 묻는다. 통과해도 뒤 검사는 끝까지 돈다
 _pm_d="$TMP/_pm_"; mkdir -p "$_pm_d/bin"
@@ -165,7 +165,7 @@ _pm_pass() { # $1 이름 · $2 명령
 _pm_R='## ⚠️ Risk Score: 21/100 (낮음)'; _pm_M='--match-head-commit abc1234'
 _pm_json "$_pm_R" 'hooks/a.sh,docs/b.md' 'SUCCESS,ctx:SUCCESS'
 : > "$_pm_d/gh.log"
-_pm_pass "세 조건 통과(체크 둘 · 상태 하나)" 'gh pr merge 12 -R o/r --squash --match-head-commit abc1234'
+_pm_pass "네 조건 통과(체크 둘 · 상태 하나)" 'gh pr merge 12 -R o/r --squash --match-head-commit abc1234'
 grep -qx 'pr view 12 -R o/r --json headRefOid,body,changedFiles,statusCheckRollup,url' "$_pm_d/gh.log" \
   && grep -q '^api repos/o/r/pulls/12/files --paginate' "$_pm_d/gh.log" && ok "그 PR 번호 · 레포로 본문 · 파일 목록을 읽는다" || bad "읽기 인자" "[$(cat "$_pm_d/gh.log")]"
 # 조건 하나씩 못 채움
@@ -244,7 +244,7 @@ printf '%s' "$_pmt_out" | grep -q '"permissionDecision":"ask"' && ok "지휘 자
 PM_REVIEW=none _pm_json "$_pm_R" 'a.sh' 'SUCCESS' '' "$_pmt_H"
 _pmt_run "$TMP/none" "gh pr merge 12 -R o/r --squash --match-head-commit $_pmt_H"
 _pmt_denied && printf '%s' "$_pmt_err" | grep -q '리뷰 체크 없음' && printf '%s' "$_pmt_err" | grep -q '지휘에 보고' && ! printf '%s' "$_pmt_err" | grep -q '다시 부른다' \
-  && ok "리뷰 체크 없음: 세 조건을 채워도 트랙 쪽은 지휘에 보고(#197 꼴)" || bad "리뷰 체크 없음" "rc=$_pmt_rc [$_pmt_out] [$_pmt_err]"
+  && ok "리뷰 체크 없음: 나머지 세 조건을 채워도 트랙 쪽은 지휘에 보고(#197 꼴)" || bad "리뷰 체크 없음" "rc=$_pmt_rc [$_pmt_out] [$_pmt_err]"
 _pmt_run "$_pmt_seat" "gh pr merge 12 -R o/r --squash --match-head-commit $_pmt_H"
 printf '%s' "$_pmt_out" | grep -q '"permissionDecision":"ask"' && printf '%s' "$_pmt_out" | grep -q '리뷰 체크 없음' \
   && ok "지휘 자리: 리뷰 체크 없음은 묻고 이유에 적는다" || bad "지휘 자리 리뷰 체크 없음" "rc=$_pmt_rc [$_pmt_out] [$_pmt_err]"

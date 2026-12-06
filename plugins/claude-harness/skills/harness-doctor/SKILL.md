@@ -87,7 +87,7 @@ disable-model-invocation: true
 bash -c 'ROOT=$PWD; PLUGIN=$ROOT/plugins/claude-harness; HOOKS=$PLUGIN/hooks; ok(){ printf "  ✓ %s\n" "$1"; }; bad(){ printf "  🔴 %s — %s\n" "$1" "$2"; }; . hooks/tests/readme-index.sh'
 ```
 
-규칙(스킬 표 링크 = `ls plugins/claude-harness/skills` · 에이전트 · 훅 개수 · 상대 링크)은 `hooks/tests/readme-index.sh`가 정본이다 — 여기서 다시 세지 않는다. 어긋나면 ⚠️ — README에 없는 스킬은 사람이 못 찾고, 없는 스킬을 가리키는 행은 거짓말이다.
+종료 코드는 늘 0이다. 출력에 🔴 줄이 있으면 어긋난 것이다. 규칙(스킬 표 링크 = `ls plugins/claude-harness/skills` · 에이전트 · 훅 개수 · 상대 링크)은 `hooks/tests/readme-index.sh`가 정본이다 — 여기서 다시 세지 않는다. 어긋나면 ⚠️ — README에 없는 스킬은 사람이 못 찾고, 없는 스킬을 가리키는 행은 거짓말이다.
 
 ## 9. 문서 품질 (세 축)
 
