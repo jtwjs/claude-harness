@@ -104,9 +104,10 @@
     {
       "step": 7,
       "name": "core-pilot",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "`CLAUDE_CODE_EFFORT_LEVEL=high claude plugin eval <사본> --tag outcome-core --ablation with-without --model claude-opus-5-5 --judge-model claude-haiku-5-5 --runs 1 -j 2 --max-cost-usd 4.0` → $2.03 · 6분 · 오류 0. sdd 6/8 · 5/8 ≈ 경계, conductor 1/8 · 3/8 < 경계, 발동 4/4. overlap 기준 결함 후보 · effort 고정 · 본 실행 승인을 지휘에 질문"
     },
     {
       "step": 8,
