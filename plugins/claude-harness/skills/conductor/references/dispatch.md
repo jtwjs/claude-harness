@@ -54,7 +54,7 @@
 2. 사용자 설정의 세션 여는 명령 틀에서 스크립트로 명령 한 줄을 얻는다. 아래 넘길 값을 인자로 준다(하네스 레포 ADR-043(세션 여는 명령은 사용자 설정 칸 하나)).
 
    ```bash
-   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/session_open.py" render --cwd "<폴더>" --name "<세션 이름>" --effort "<effort>" --prompt "<지시문>" --track "<레포>-<트랙>" --role <verify|solo>
+   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/session_open.py" render --cwd '<폴더>' --name '<세션 이름>' --effort '<effort>' --prompt '<지시문 파일 절대 경로>를 읽고 세션 역할: 검증으로 실행' --track '<레포>-<트랙>' --role '<verify|solo>'
    ```
 
 3. 2에서 얻은 줄을 Bash로 불러 사람이 보는 칸을 연다.
@@ -65,7 +65,7 @@
 - 폴더(`{cwd}`): 1에서 만든 worktree 경로.
 - 세션 이름(`{name}`): 「세션 종류」 표를 따른다. 나눔 모드면 `<레포>-<트랙>-verify`다.
 - effort(`{effort}`): 하네스 레포 ADR-037(역할 effort, 하네스 레포 ADR-031을 바꿈)의 역할 값. 값은 여기 옮겨 적지 않는다. 세션 하나 모드는 구현 역할 값을 쓴다.
-- 지시문(`{prompt}`): 채운 track-brief 본문. 나눔 모드면 「세션 역할: 검증」으로 채운다.
+- 지시문(`{prompt}`): 지휘는 채운 track-brief를 파일로 쓴다. 지휘 자리면 그 `docs/`에 `brief-<레포>-<트랙>.md`로 둔다. `{prompt}`에는 본문이 아니라 「<그 파일 절대 경로>를 읽고 세션 역할: 검증으로 실행」 한 줄을 넘긴다. 나눔 모드가 아니면 「세션 역할: 하나」로 쓴다. 본문을 넘기면 지시문의 백틱 · `$`가 셸에서 풀린다(하네스 레포 ADR-043 결정 7).
 - 트랙(`{track}`): `<레포>-<트랙>`.
 - 역할(`{role}`): 나눔 모드의 검증 세션이면 `verify`, 그 밖의 트랙 세션이면 `solo`.
 
