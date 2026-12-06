@@ -22,8 +22,9 @@
     {
       "step": 3,
       "name": "rescore-script",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "넘김 49e873d · 구현 707c990. 판정 둘 통과(333 · 0). 파일럿 `--limit 1`: 표 3개 다 읽힘, 답 하나 $0.0078"
     },
     {
       "step": 4,
