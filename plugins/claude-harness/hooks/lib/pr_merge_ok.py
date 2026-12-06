@@ -5,10 +5,11 @@
   첫 줄  fix 또는 report
   둘째 줄 이유 한 줄
   셋째 줄 (fix 만) 다시 부를 명령 전체
-조건 세 개:
+조건 네 개:
   1. 규칙 파일(CLAUDE.md · .claude/rules/**) 변경 0 — 이름 바꾸기의 옛 경로도 본다
   2. PR 본문 Risk Score 30 이하 — 템플릿 머리 줄(`## ⚠️ Risk Score: N/100`)이 코드 블록 밖에 정확히 하나
-  3. CI 체크 전부 통과
+  3. CI 체크 전부 통과 — 리뷰 체크(code-review)는 빼고 센다
+  4. 리뷰 체크 code-review 성공(ADR-044)
 report = 조건 하나라도 못 채움 · PR 을 못 읽음 · 시간 초과 · gh 를 못 부름 · 응답을 못 읽음 · 바뀐 파일을 다 못 받음 ·
   `--match-head-commit` 형식은 맞는데 PR 머리 커밋(headRefOid)의 앞부분과 다름(ADR-042 D4).
 fix = 조건은 다 채웠고 꼴만 틀림: head 옵션 없음 · head 값이 7~40자 소문자 16진수가 아님 · `--squash`/`-s` 없음 ·
@@ -16,7 +17,7 @@ fix = 조건은 다 채웠고 꼴만 틀림: head 옵션 없음 · head 값이 7
   `gh pr merge <번호> -R <owner>/<repo> --squash --match-head-commit <headRefOid 40자>`.
   PR 번호를 뽑지 못하는 꼴(단순한 `gh pr merge <번호> …` 하나가 아님)은 gh 를 부르지 않고 자리표시 꼴 틀을 준다.
 text = 단순한 머지 명령이 아니고, 줄바꿈 · && · || · ; · | 로 나눈 조각 어느 머리도 gh pr merge 가 아님(글 안 머지 글자) — gh 를 부르지 않는다.
-조건은 사용자가 고른 이 셋뿐이다. 넓히거나 줄이지 않는다.
+조건은 사용자가 고른 이 넷뿐이다(ADR-026 D5 · ADR-044). 넓히거나 줄이지 않는다.
 
 쓰는 법: pr_merge_ok.py <명령 원문>   (시간 상한: CLAUDE_PR_MERGE_TIMEOUT 초, 기본 10 — gh 호출마다)
 """
@@ -43,6 +44,7 @@ PR_URL = re.compile(r"https://github\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)/pu
 # 명령 조각을 나누는 글자와 조각 머리의 머지 명령 — 조각 머리가 하나도 머지가 아니면 글(커밋 메시지 · 본문) 안 글자다
 PIECES = re.compile(r"\n|&&|\|\||;|\|")
 MERGE_HEAD = re.compile(r"gh\s+pr\s+merge\b")
+REVIEW_CHECK = "code-review"
 TEMPLATE = "gh pr merge <PR 번호> -R <owner>/<repo> --squash --match-head-commit <PR 머리 커밋 40자>"
 
 
@@ -108,6 +110,10 @@ def shape_wrong(head, flags):
     return None
 
 
+def result_of(c):
+    return c.get("conclusion") if c.get("__typename") == "CheckRun" else c.get("state")
+
+
 def gh(args):
     timeout = float(os.environ.get("CLAUDE_PR_MERGE_TIMEOUT", "10"))
     r = subprocess.run(["gh"] + args, capture_output=True, text=True, timeout=timeout)
@@ -156,10 +162,19 @@ def main():
     if int(risks[0]) > RISK_MAX:
         report(f"Risk Score {risks[0]} > {RISK_MAX}")
     checks = pr.get("statusCheckRollup") or []
+    # 리뷰 체크는 끝 훅이 올린 커밋 상태뿐이다 — 이름이 같은 CI 잡(체크 런)은 보통 CI 체크로 센다
+    reviews = [c for c in checks if c.get("__typename") == "StatusContext" and c.get("context") == REVIEW_CHECK]
+    if not reviews:
+        report("리뷰 체크 없음 — 새 맥락 code-reviewer를 PR 머리 커밋에서 부른다")
+    for c in reviews:
+        result = result_of(c)
+        if result != "SUCCESS":
+            report(f"리뷰 체크 🟡 남음 — {c.get('description') or result or '?'}")
+    checks = [c for c in checks if c not in reviews]
     if not checks:
         report("CI 체크가 없다")
     for c in checks:
-        result = c.get("conclusion") if c.get("__typename") == "CheckRun" else c.get("state")
+        result = result_of(c)
         if result != "SUCCESS":
             report(f"CI 체크가 다 통과하지 않았다: {c.get('name') or c.get('context') or '?'} {result or c.get('status') or '?'}")
     why = shape_wrong(head, flags)

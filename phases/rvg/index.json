@@ -1,0 +1,90 @@
+{
+  "project": "claude-harness",
+  "phase": "rvg",
+  "docs": "docs/rvg-2026-12-06",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "merge-judge-review-check",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 f41ed6c2264f225cd923c7891a19f4f4c485ab99, 구현 8cf097b. tests_unchanged.py 종료 0 · tests_pass.py 전부 통과(통과 308 · 실패 0)"
+    },
+    {
+      "step": 2,
+      "name": "review-status-hook",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 b68dbffb65b41e2cab9c83395f687d9b07b1de53, 구현 0c40d73. tests_unchanged.py 종료 0 · tests_pass.py 전부 통과(통과 317 · 실패 0)"
+    },
+    {
+      "step": 3,
+      "name": "guard-direct-post-block",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 52633d41c133500d637c41fdbf26e3492faac57f, 구현 dbef3dd. tests_unchanged.py 종료 0 · tests_pass.py 전부 통과(통과 321 · 실패 0). 구현 세션이 찾은 넘치는 차단(파일 이름만 있어도 막음)은 수정 step 4"
+    },
+    {
+      "step": 4,
+      "name": "guard-direct-post-narrow",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 845af71da0f69289aeb3cdc5eb08397df9ae0385, 구현 2a6ca4e. tests_unchanged.py 종료 0 · tests_pass.py 전부 통과(통과 322 · 실패 0)"
+    },
+    {
+      "step": 5,
+      "name": "review-docs-lines",
+      "status": "completed",
+      "tdd": false,
+      "summary": "시작 62892a1(tdd false), 구현 d1dda9b. tests_unchanged.py 종료 0 · tests_pass.py 전부 통과(통과 322 · 실패 0). AC-14 세 파일 읽어 대조: code-reviewer 절차 0 · 번호 줄 · 결과 줄 / sdd ③ REVIEW 결과 전 판정 금지 · push 뒤 마지막 리뷰 · 손으로 올리기 금지 / pr-write 4.6 심각도 · 가드 조건"
+    },
+    {
+      "step": 6,
+      "name": "real-env-review-guard",
+      "status": "completed",
+      "tdd": false,
+      "kind": "measure",
+      "summary": "진행 중. `python3 <스크래치>/realenv.py <worktree> 197 198` → 둘 다 트랙 쪽 rc 2 「리뷰 체크 없음 … 지휘에 보고」 · 지휘 자리 ask 「리뷰 체크 없음」. #199(리뷰 전) 같음. 새 맥락 code-reviewer를 `claude -p --plugin-dir <worktree 플러그인>`로 부름 → 끝 훅이 돌아 장부에 지적 4건을 썼지만 상태는 안 올라감. 원인(확인함): GitHub 상태 설명이 4바이트 글자(이모지)를 거절 → 수정 step 7 · step 7 뒤 리뷰 2회차를 같은 길로 부름 → 끝 훅이 실제 GitHub에 code-review failure 「남은 지적 크리티컬 0 · 경고 1 · 확인 필요 0」을 올림(cdcc7b8). 판정기: 트랙 쪽 rc 2 「리뷰 체크 🟡 남음 — FAILURE」 · 지휘 자리 ask 같은 이유. gh statusCheckRollup은 상태 설명을 주지 않아 이유에 FAILURE만 보임(확인함)"
+    },
+    {
+      "step": 7,
+      "name": "review-and-realenv-fixes",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 dcdae80e76f75157a00e2fa8cd2d5312b7232a76 · 구현 4260d46 · tests_unchanged 0 · tests_pass 통과 329 · 실패 0. 검증 세션이 code-reviewer.md 장부 경로 한 줄(git-path → git-common-dir)을 맞춤(구현 범위에서 빠진 글 한 줄, 결정 주체 트랙 ADR-026). 옛 worktree 장부를 공용 자리로 옮겨 앞 지적 4건을 이어 둠"
+    },
+    {
+      "step": 8,
+      "name": "resolved-wins",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 88726f942389b279213c1b33cfc34219639b3067 · 구현 065fa72 · tests_unchanged 0 · tests_pass 통과 330 · 실패 0"
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-06T15:19",
+      "head": "882891874222eb39e481db7a9358344bf66cb610",
+      "issues": [
+        "끝 훅 지적 줄 정규식이 줄 머리 꼴만 읽어 🟡가 성공으로 샘(🔴)",
+        "장부가 worktree마다라 다른 worktree에서 앞 지적이 사라짐(🟡)",
+        "같은 이름 CI 체크 런을 리뷰 체크로 셈(🟡)",
+        "위 셋의 회귀 테스트 없음(🟡)"
+      ]
+    },
+    {
+      "at": "2026-12-06T15:31",
+      "head": "cdcc7b85453dbe7215b86b8dbde94a6641132224",
+      "resolved": [
+        "8828918-1",
+        "8828918-2",
+        "8828918-3",
+        "8828918-4"
+      ],
+      "issues": [
+        "고친 앞 번호를 본문에서 대괄호로 다시 쓰면 다시 열림(🟡, step 7 회귀)"
+      ]
+    }
+  ]
+}

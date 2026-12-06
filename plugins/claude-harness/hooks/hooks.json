@@ -71,6 +71,18 @@
           }
         ]
       }
+    ],
+    "SubagentStop": [
+      {
+        "matcher": "^claude-harness:code-reviewer$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/lib/review_status.py\"",
+            "timeout": 30
+          }
+        ]
+      }
     ]
   }
 }
