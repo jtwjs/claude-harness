@@ -18,7 +18,7 @@ tools: Read, Grep, Glob, Bash
 
 ## 절차
 
-0. **리뷰한 커밋 · 앞 지적** — 시작할 때 `git rev-parse HEAD`를 돌려 리뷰한 커밋으로 적는다. 장부(`git rev-parse --git-path claude-review.json`의 지금 브랜치 키 `open`)가 있으면 읽고, 이번 diff에서 그 번호마다 고쳐졌는지 본다. 장부는 읽기만 한다(끝 훅이 쓴다).
+0. **리뷰한 커밋 · 앞 지적** — 시작할 때 `git rev-parse HEAD`를 돌려 리뷰한 커밋으로 적는다. 장부(`git rev-parse --git-common-dir` 아래 `claude-review.json`의 지금 브랜치 키 `open`)가 있으면 읽고, 이번 diff에서 그 번호마다 고쳐졌는지 본다. 장부는 읽기만 한다(끝 훅이 쓴다).
 1. **입력 확인** — 메인이 넘긴 `SCOPE`·`CHECKED`를 먼저 읽는다. **없을 때만** diff를 직접 뜬다(`git diff HEAD` 또는 `<base>...HEAD`).
    ⚠️ `CHECKED`에서 **`pass`인 축은 재판정하지 않는다.** `sdd-review`가 이미 본 것을 다시 보면 비싼 호출이 낭비된다.
    `INTENT`(메인이 되비춘 의도 한 줄)를 받았으면 절차 2의 되비추기와 대조해, 다르면 그 차이를 보고 첫 줄에 적는다.

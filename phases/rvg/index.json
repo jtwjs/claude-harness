@@ -50,9 +50,9 @@
     {
       "step": 7,
       "name": "review-and-realenv-fixes",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 dcdae80e76f75157a00e2fa8cd2d5312b7232a76"
+      "summary": "테스트 dcdae80e76f75157a00e2fa8cd2d5312b7232a76 · 구현 4260d46 · tests_unchanged 0 · tests_pass 통과 329 · 실패 0. 검증 세션이 code-reviewer.md 장부 경로 한 줄(git-path → git-common-dir)을 맞춤(구현 범위에서 빠진 글 한 줄, 결정 주체 트랙 ADR-026). 옛 worktree 장부를 공용 자리로 옮겨 앞 지적 4건을 이어 둠"
     }
   ],
   "reviews": [
