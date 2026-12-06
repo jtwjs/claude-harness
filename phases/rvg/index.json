@@ -51,7 +51,8 @@
       "step": 7,
       "name": "review-and-realenv-fixes",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 dcdae80e76f75157a00e2fa8cd2d5312b7232a76"
     }
   ],
   "reviews": [
