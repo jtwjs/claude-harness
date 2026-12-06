@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # PreToolUse(Bash) — ① 같은 폴더 deny-patterns.yaml 의 사고 패턴 차단 ② owner별 gh 쓰기 계정 확인(~/.claude/gh-accounts.txt)
-#   ③ gh pr merge 는 자동 머지 조건(ADR-026 D5)을 못 채우면 사람 확인(ask) ④ harness.json guard.prodDb 운영 DB 조회 밖 SQL·운영 프로필 실행 차단
+#   ③ gh pr merge 는 자동 머지 조건(ADR-026 D5)을 못 채우면 트랙 쪽은 차단(꼴만 틀리면 바른 명령 · 아니면 지휘에 보고, ADR-042), 지휘 자리 · 설정 없음은 사람 확인(ask) ④ harness.json guard.prodDb 운영 DB 조회 밖 SQL·운영 프로필 실행 차단
 # stdin: { tool_input: { command: "..." } }
 # exit 2 = 차단 (Claude가 stderr 메시지를 deny 사유로 인식)
 set -uo pipefail
@@ -131,15 +131,26 @@ if [ -f "$GH_ACCOUNTS" ]; then
 fi
 
 # PR 머지 — 훅이 그 PR 을 한 번 읽어 세 조건(규칙 파일 변경 0 · Risk Score 30 이하 · CI 체크 전부 통과)을 모두 채우면 확인 없이 통과(ADR-026 D5).
-# 하나라도 못 채우거나 PR 을 못 읽으면(읽기 실패 · Risk 없음 · 시간 초과) 사람 확인(ask). 판정은 lib/pr_merge_ok.py.
-# 2026-10-13 「자동 머지 판정 dry-run 동안 늘 사람 확인」을 대체한다. 막지(exit 2) 않고 묻는 것은 그대로다.
+# 통과 못 하면 판정기가 fix(조건은 채웠고 꼴만 틀림 + 다시 부를 명령) 또는 report(조건 미충족 · 못 읽음)를 낸다. 판정은 lib/pr_merge_ok.py.
+# 트랙 쪽(지휘 설정에 seat 가 있고 지금 폴더가 지휘 자리가 아님)은 확인 창 대신 차단(exit 2)한다 — 머지를 정하는 자리는 지휘 하나(ADR-042). 지휘 자리 · 설정 없음은 사람 확인(ask).
 unq=$(printf '%s' "$cmd" | sed -E "s/'[^']*'//g; s/\"[^\"]*\"//g")
 if printf '%s' "$unq" | grep -Eq 'gh[[:space:]]+pr[[:space:]]+merge\b'; then
   # 통과해도 여기서 끝내지 않는다 — 아래 검사(운영 DB · 검사 상한)를 끝까지 돌린다. 판정기는 단순한 머지 명령 하나만 통과시킨다
-  if why=$(python3 "$SCRIPT_DIR/lib/pr_merge_ok.py" "$cmd" 2>/dev/null); then
+  if verdict=$(python3 "$SCRIPT_DIR/lib/pr_merge_ok.py" "$cmd" 2>/dev/null); then
     HOOK_DETAIL=pr-merge-ok
   else
-    why=$(printf '%s' "${why:-판정 실패}" | tr -d '\000-\037"\\' | head -c 200)
+    kind=$(printf '%s\n' "$verdict" | sed -n 1p)
+    why=$(printf '%s\n' "$verdict" | sed -n 2p | tr -d '\000-\037"\\' | head -c 200)
+    fixcmd=$(printf '%s\n' "$verdict" | sed -n 3p | tr -d '\000-\037' | head -c 300)
+    [ -z "$why" ] && why="판정 실패"
+    if python3 -c 'import os, sys; sys.path.insert(0, sys.argv[1]); import conductor; sys.exit(0 if conductor.seat() is not None and not conductor.is_seat(os.getcwd()) else 1)' "$SCRIPT_DIR/lib" 2>/dev/null; then
+      if [ "$kind" = fix ] && [ -n "$fixcmd" ]; then
+        printf '🚫 차단됨: 머지 명령 꼴이 다르다 — 조건은 채웠다\n   이 명령을 혼자 한 번의 Bash 호출로 다시 부른다: %s\n' "$fixcmd" >&2
+        HOOK_RESULT=blocked HOOK_DETAIL=pr-merge-fix; exit 2
+      fi
+      printf '🚫 차단됨: 자동 머지 조건 미충족 — %s\n   머지하지 않고 판정 재료를 지휘에 보고한다 (ADR-042)\n' "$why" >&2
+      HOOK_RESULT=blocked HOOK_DETAIL=pr-merge-report; exit 2
+    fi
     printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"PR 머지는 사람 확인 — 자동 머지 조건 미충족: %s (ADR-026 D5)"}}\n' "$why"
     HOOK_RESULT=ask HOOK_DETAIL=pr-merge; exit 0
   fi
