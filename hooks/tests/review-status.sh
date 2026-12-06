@@ -80,6 +80,11 @@ _rs_run "$_rs_A" "$(printf '고친 곳만 봤다\nREVIEW-RESULT %s resolved=-' "
 _rs_run "$_rs_A" "$(printf '고친 곳만 봤다\nREVIEW-RESULT %s resolved=%s-1' "$_rs_h2" "$_rs_s1")" handback
 [ "$_rs_rc" = 0 ] && _rs_post | grep -q "statuses/$_rs_h2" && _rs_post | grep -q 'state=success' && [ -z "$(_rs_open)" ] \
   && ok "앞 🟡 고침: success · 장부 비움" || bad "앞 🟡 고침" "rc=$_rs_rc gh=[$(cat "$_rs_d/gh.log" 2>/dev/null)] open=[$(_rs_open)]"
+# 리뷰 2회차(step 8): 고친 앞 번호를 본문에서 대괄호로 다시 써도(옛 등급 기호와 함께여도) resolved 가 이긴다
+_rs_run "$_rs_A" "$(printf '요약\n- [%s-7] 🟡 b.py:1 — 경고\nREVIEW-RESULT %s resolved=-' "$_rs_s1" "$_rs_h2")" handback
+_rs_run "$_rs_A" "$(printf '앞 지적 확인\n- [%s-7] 🟡 → 고쳐짐\nREVIEW-RESULT %s resolved=%s-7' "$_rs_s1" "$_rs_h2" "$_rs_s1")" handback
+[ "$_rs_rc" = 0 ] && _rs_post | grep -q 'state=success' && [ -z "$(_rs_open)" ] \
+  && ok "resolved 에 적은 앞 번호를 본문에 다시 써도 지운다" || bad "resolved 앞 번호 다시 씀" "rc=$_rs_rc gh=[$(cat "$_rs_d/gh.log" 2>/dev/null)] open=[$(_rs_open)]"
 
 # 리뷰 1회차 · 실제 환경 수정(step 7)
 _rs_fail_only() { [ "$_rs_rc" = 0 ] && _rs_post | grep -q 'state=failure'; }
