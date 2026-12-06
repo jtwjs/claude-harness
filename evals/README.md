@@ -2,7 +2,7 @@
 
 `claude plugin eval`로 같은 과제를 플러그인 있음 / 없음(기본 Claude)으로 돌려 점수 차이(Δ)를 본다. 판정 흐름과 결정(A1~A5)은 `docs/harness-checkup-2026-11-25/ADR.md` ADR-018이 정본이다. 이 폴더는 그 결정대로 만든 case와 돌리는 법만 둔다.
 
-- 과제: 합성(A2 ①). 자동 입구 8개(`python3 scripts/always-on.py plugins/claude-harness`의 skill 목록)마다 떠야 할 과제 1개 + 안 떠야 할 과제 1개. 문장은 `docs/harness-restructure-2026-11-24/trigger-eval/evals.json` 정답표(0.41.0 기준으로 맞춘 것)에서 골랐다. `sdd`는 REVIEW 과제를 하나 더 둬서 `code-reviewer`를 잰다(ADR-018 B-2)
+- 과제: 합성(A2 ①). 자동 입구 8개(`python3 scripts/always-on.py plugins/claude-harness`의 skill 목록, 첫 점검 때. `why` · `how`를 수동 호출로 바꾸면(2026-12-06 결정, 실제 변경은 다른 트랙) 6개가 된다. 두 스킬의 발동 case 4개는 아래 「태그」 항목에 적은 대로 남겨 둔다)마다 떠야 할 과제 1개 + 안 떠야 할 과제 1개. 문장은 `docs/harness-restructure-2026-11-24/trigger-eval/evals.json` 정답표(0.41.0 기준으로 맞춘 것)에서 골랐다. `sdd`는 REVIEW 과제를 하나 더 둬서 `code-reviewer`를 잰다(ADR-018 B-2)
 - 채점: 기본 모델이 안 하는 하네스 고유 결과만 본다. 전부 regex(결정적 채점기)라 LLM 채점기가 없다 → `--judge-model`이 필요 없다. 기본 모델도 하는 행동(요구사항부터 · 근거부터)은 기준으로 쓰지 않았다
 - `fired`(`tool_used: Skill`, arm 없음)는 `--ablation with-without`에서 표시만 되고 점수에 안 들어간다. `--ablation none`(부품 변형)에서는 점수에 든다 — 변형과 통째 있음을 비교할 땐 fired 를 뺀 채점기 점수로 본다. 안 떠야 할 과제의 `not-fired`는 `min: 0 · max: 0 · arm: both`라 두 쪽 모두 점수에 든다
 - 턴 상한: 스킬 · 참조를 읽고도 답할 만큼(12 이상, git 과제 20, 리뷰 30). 턴 상한에 걸린 실행은 점수가 아니라 「무효」다 → `scripts/eval-tally.py`가 따로 센다
@@ -31,7 +31,9 @@
 | `commit-quiet-hook` | commit | 안 떠야 (commit#16) | `answers-lint-staged` · `not-fired` | — |
 
 - 괄호 = `evals.json`의 스킬 · 번호(1부터). 문장은 과제가 돌 만큼만 덧붙였다(예: why#9에 근거 주장 한 줄, notion#6에 항목 3개)
-- 떠야 할 과제 9개(태그 `fire`) · 안 떠야 할 과제 8개(태그 `quiet`). 안 떠야 할 과제는 뺄 부품이 없어 변형을 두지 않는다
+- 떠야 할 과제 9개 · 안 떠야 할 과제 8개. 안 떠야 할 과제는 뺄 부품이 없어 변형을 두지 않는다
+- 태그(2026-12-06, ADR-020 ⑤-1b): 과정 · 판단 스킬 몫은 `fire` 5개 · `quiet` 4개다. 취향 스킬 4개(`commit` · `pr-write` · `slack-writing` · `notion-writing`)의 8개는 `taste-fire` · `taste-quiet`라서 덜기 점수 · 부품 변형에서 빠지고, 아래 「취향 스킬 발동 확인」으로만 돈다
+- `why` · `how` 발동 case(`why-fire-claim` · `why-quiet-concept` · `how-fire-placement` · `how-quiet-general`)는 수동 호출 전환(2026-12-06) 뒤 다시 잴 자리로 남긴다. 전환 뒤 발동 결과는 의미 없다
 - `scaffold.sh`가 있는 4개(`sdd-fire-review` · `how-fire-placement` · `pr-write-fire-body` · `commit-fire-split`)는 실행 폴더에 작은 레포를 만든다 → `--scaffold`가 필요하다. git 과제 3개는 `allowed_tools`에 `Bash(git:*)`가 있어 `--allow-tools "Bash(git:*)"`가 필요하다
 
 ## eval 대상 사본
@@ -51,6 +53,8 @@ eval에는 `--plugin-dir` 같은 옵션이 없다. 대상(target)을 경로로 �
 
 - **돌리기 전에 덜기 문턱을 적는다.** `docs/outcome-eval-2026-11-26/RUNS.md`에 「있음 − 없음 Δ가 얼마 이하면 덜기 후보」를 적고, 결과를 본 뒤 바꾸지 않는다. 문턱은 덜기 후보 표시만 정하고, 최종 판정은 사람이 한다(ADR-018 판정 흐름). 근거와 대가는 ADR-020 「≈」 줄. (개념 출처: 공개 글 「에이전트용 글 감사 프롬프트」(2026-12-03)의 미리 정한 버리기 규칙. 문장은 옮기지 않았다)
 - **유료 eval 전에 허가 옵션.** case의 `allowed_tools`에 `Bash` · `Write` · `Edit` · `WebFetch` · `mcp__*`가 있으면 `claude plugin eval` 명령마다 같은 값을 `--allow-tools`(맨 끝)로 넘긴다. 빠지면 도구가 거부된 채 채점돼 그 실행의 돈을 버린다. 돈 쓰기 전에 case를 하나씩(`--case`) `--max-cost-usd 0`으로 돌려 출력마다 `Plugin under test: "claude-harness"`와 「cost ceiling $0 hit」이 있고 「not granted」가 없는지 본다. 여러 case를 한 번에 돌리면 경고가 다 나오지 않는다. 돌리는 틀은 `docs/outcome-eval-2026-11-26/RUNS.md` 「허가 옵션」. (outcome-eval #65 리뷰, 2026-11-26)
+- **eval 샌드박스 안 셸 제약.** Claude Code 2.1.337에서 Bash는 한 호출에 명령 하나만 허가된다(`$(…)` · `;` · `&&`로 묶으면 거부). git은 Command Line Tools · Homebrew 어느 쪽으로 이어도 돌지 않았다. git이 필요한 과제는 돈 쓰기 전에 `probe-env` case로 다시 본다. 출처: `docs/outcome-eval-2026-11-26/RUNS.md` 「환경 확인 결과」. (evl 환경 확인 1~4회차, 2026-12-06)
+- **`llm` 채점 기준은 파일럿 답에 한 번 대 본다.** 있음 · 없음 두 쪽이 같은 기준에서 함께 떨어지면, 기준이 기대한 해법 하나만 상정했는지 먼저 본다(지문이 허용하는 다른 해법). 고칠 때는 답을 본 적 없는 빈 세션이 쓰고 사람이 확정하며, 두 쪽에 같이 적용한다. (evl ㉮ 파일럿, 2026-12-06)
 
 ```bash
 OUT="$(mktemp -d)"   # 결과는 레포 밖에 둔다
@@ -60,7 +64,7 @@ T="$(bash scripts/eval-variant.sh)"   # 대상: 플러그인 폴더 + evals/ 사
 #    --tag 로 고른다: 사본의 evals/ 에는 채점기 확인 case(probe-*)도 있다
 #    --allow-tools 는 값을 여러 개 받으므로 맨 끝에 둔다
 claude plugin eval "${T:?사본 만들기 실패}" --ablation with-without --tag fire quiet --runs 3 -j 2 --no-publish \
-  --scaffold --trust-plugin --max-cost-usd 14 \
+  --model claude-opus-5-5 --scaffold --trust-plugin --max-cost-usd 14 \
   --output-dir "$OUT/whole" --json "$OUT/whole.json" \
   --allow-tools "Bash(git:*)"
 
@@ -68,7 +72,7 @@ claude plugin eval "${T:?사본 만들기 실패}" --ablation with-without --tag
 while read -r c part; do
   v="$(bash scripts/eval-variant.sh "$part")"
   claude plugin eval "${v:?사본 만들기 실패}" --ablation none --case "$c" --runs 3 -j 2 --no-publish \
-    --scaffold --trust-plugin --max-cost-usd 0.65 \
+    --model claude-opus-5-5 --scaffold --trust-plugin --max-cost-usd 0.65 \
     --output-dir "$OUT/variant-$c" --json "$OUT/variant-$c.json" \
     --allow-tools "Bash(git:*)"
 done <<'EOF'
@@ -77,11 +81,10 @@ sdd-fire-review agents/code-reviewer.md
 why-fire-claim docs/principles/ask-questions.md
 how-fire-placement docs/principles/INDEX.md
 conductor-fire-contract skills/conductor/references/decisions.md
-slack-writing-fire-notice docs/principles/write-for-readers.md
-notion-writing-fire-proposal docs/principles/write-for-readers.md
-pr-write-fire-body skills/pr-write/references/risk-score.md
-commit-fire-split hooks/hooks.json
 EOF
+
+# 2b) 취향 스킬 발동 확인 — 덜기 점수 · 부품 변형 없이 있음 쪽만 1회(ADR-020 ⑤-1b). <상한>은 승인 줄의 값
+claude plugin eval "${T:?사본 만들기 실패}" --ablation none --tag taste-fire taste-quiet --runs 1 -j 2 --no-publish --model claude-opus-5-5 --scaffold --trust-plugin --max-cost-usd <상한> --output-dir "$OUT/taste" --json "$OUT/taste.json" --allow-tools "Bash(git:*)"
 
 # 3) 무효(턴 상한) 분리 + 비용 · 턴 · 시간
 python3 scripts/eval-tally.py "$OUT/whole.json" "$OUT"/variant-*.json
@@ -116,7 +119,7 @@ python3 scripts/eval-tally.py "$OUT/whole.json" "$OUT"/variant-*.json
 T="$(bash scripts/eval-variant.sh)"
 claude plugin eval "${T:?사본 만들기 실패}" --tag fire quiet --scaffold --trust-plugin --no-publish \
   --max-cost-usd 0 --output-dir "$(mktemp -d)" --allow-tools "Bash(git:*)"
-# → Plugin under test: "claude-harness" · "Ablation: 2 arms × 17 cases (102 runs)" · "cost ceiling $0 hit"
+# → Plugin under test: "claude-harness" · "Ablation: 2 arms × 9 cases (54 runs)" · "cost ceiling $0 hit"
 ```
 
 ## 돌린 뒤 정리

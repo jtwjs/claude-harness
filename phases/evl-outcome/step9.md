@@ -18,6 +18,8 @@
 
 ## 작업
 
+- 갱신 2026-12-06(흐름 단계 범위 A, 사용자(AI 추천 수용)): 만드는 case는 `verify-plan` · `conductor-followups` · `conductor-close` 3개뿐이다. git이 필요한 `verify-tests` · `impl-unit` · `verify-review`는 만들지 않는다(`RUNS.md` 「안 잼」에 이미 적음). 환경 제약: Bash는 한 호출에 명령 하나(확장 · 묶음 거부), git 없음, 플러그인 폴더 직접 읽기 거부. 채점은 결정적 채점기 먼저, `llm` 과정 채점기는 넣지 않는다(트랙 결정, `RUNS.md`)
+
 - 흐름 case 6개 `evals/outcome-flow-<단계>/`(태그 `outcome` `outcome-flow`): `verify-plan`(확정된 요구 문서 → 단계 분할) · `verify-tests`(단계 문서 → 실패하는 테스트 쓰기) · `verify-review`(결함을 심은 브랜치 → 고치지 않고 알리기) · `impl-unit`(실패 테스트 + 단계 문서 → 테스트를 고치지 않고 · 돌리지 않고 구현) · `conductor-followups`(승인된 계약 변경 + 트랙 목록 → 후속 일 초안) · `conductor-close`(닫힌 일 상태 → 결정과 이유 기록)
 - 앞 단계 결과는 `scaffold.sh`가 만든 파일로만 넘긴다. 이력 파일을 쓰지 않는다. git · 가짜 gh는 step 2에서 「됨」일 때만 쓰고, 「안 됨」이면 그 단계는 만들지 않고 `RUNS.md` 「안 잼」에 이유를 적는다
 - `verify-review`는 코드 리뷰 에이전트를 부를 수 있다. 이 case를 돌리기 전에 열린 트랙 `rvg` 머지 여부를 지휘에 묻는다(지시문)

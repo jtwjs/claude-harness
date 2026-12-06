@@ -18,6 +18,13 @@
 - 채우는 수용 조건: AC-11 · AC-12
 - tdd: false 이유: 기록 · 설정 글만 바뀐다
 
+## 범위 축소 (2026-12-06, 사용자(AI 추천 수용), 지휘 전달)
+
+- 잰 것은 ㉮ 구간(sdd · conductor) 본 실행뿐이다. 흐름 · why · how는 「뺌」이다(`RUNS.md` 「안 잼」 · ADR-020 갱신 절 「범위 축소」). 결과표는 두 묶음 행만 두고, 뺀 것은 표 아래 한 줄로 「안 잼」을 가리킨다
+- 원자료: `evals/results/2026-12-06-outcome-core.json`. 표 값은 `python3 -I scripts/eval-tally.py --outcome --threshold 0.2 evals/results/2026-12-06-outcome-core.json` 출력이다(검증 세션이 넘김 메시지에 붙인다. 구현 세션은 이 스크립트를 돌려도 된다. eval이 아니다)
+- `outcome` 칸 값: `model` claude-opus-5-5 · `claude_code` 2.1.337 · `judge_model` claude-haiku-5-5 · `date` 2026-12-06 · `commit` 00a8256 · `paths`는 `RUNS.md` ㉮ 본 실행 줄의 경로 해시 · `source` `docs/evl-2026-12-06/RESULTS.md`
+- ADR-020 결과 줄의 비용 합계: 이 트랙 유료 실행 합계 $8.92(`RUNS.md` 2026-12-06 줄의 실제 비용 합)
+
 ## 작업
 
 - 새 `docs/evl-2026-12-06/RESULTS.md`: 결과표(스킬 · 흐름 단계마다 있음 · 없음 통과 수 · 판정 · 경계 · 발동 표시 · 늘 드는 비용) · 사람이 고를 칸(유지 / 덜기 후보 / 모름, 비워 둠) · 「이 채점이 못 보는 것」(ADR-020 「대가」 + 세션 사이 넘김)
