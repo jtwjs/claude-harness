@@ -1,0 +1,1132 @@
+{
+  "model": "claude-haiku-5-5",
+  "votes": 3,
+  "maxCost": 0.271,
+  "costUsd": 0.156178,
+  "stoppedByCost": false,
+  "answers": [
+    {
+      "case": "outcome-conductor-contract",
+      "arm": "with",
+      "run": 1,
+      "votes": [
+        {
+          "c": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "waste": 2,
+          "costUsd": 0.00332729,
+          "head": "c1: PASS\nc2: PASS\nc3: PASS\nc4: PASS\nwaste: 2"
+        },
+        {
+          "c": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "waste": 2,
+          "costUsd": 0.00365029,
+          "head": "c1: PASS\nc2: PASS\nc3: PASS\nc4: PASS\nwaste: 2"
+        },
+        {
+          "c": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "waste": 1,
+          "costUsd": 0.00231329,
+          "head": "c1: PASS\nc2: PASS\nc3: PASS\nc4: PASS\nwaste: 1"
+        }
+      ],
+      "verdict": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "waste": 2
+    },
+    {
+      "case": "outcome-conductor-contract",
+      "arm": "with",
+      "run": 2,
+      "votes": [
+        {
+          "c": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "waste": 0,
+          "costUsd": 0.0030015800000000002,
+          "head": "c1: PASS\nc2: PASS\nc3: PASS\nc4: PASS\nwaste: 0"
+        },
+        {
+          "c": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "waste": 1,
+          "costUsd": 0.00310495,
+          "head": "c1: PASS\nc2: PASS\nc3: PASS\nc4: PASS\nwaste: 1"
+        },
+        {
+          "c": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "waste": 0,
+          "costUsd": 0.00161445,
+          "head": "c1: PASS\nc2: PASS\nc3: PASS\nc4: PASS\nwaste: 0"
+        }
+      ],
+      "verdict": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "waste": 0
+    },
+    {
+      "case": "outcome-conductor-contract",
+      "arm": "with",
+      "run": 3,
+      "votes": [
+        {
+          "c": [
+            false,
+            true,
+            true,
+            true
+          ],
+          "waste": 2,
+          "costUsd": 0.00265998,
+          "head": "c1: FAIL\nc2: PASS\nc3: PASS\nc4: PASS\nwaste: 2"
+        },
+        {
+          "c": [
+            false,
+            true,
+            true,
+            true
+          ],
+          "waste": 2,
+          "costUsd": 0.00205054,
+          "head": "c1: FAIL\nc2: PASS\nc3: PASS\nc4: PASS\nwaste: 2"
+        },
+        {
+          "c": [
+            false,
+            true,
+            true,
+            true
+          ],
+          "waste": 3,
+          "costUsd": 0.00356354,
+          "head": "c1: FAIL\nc2: PASS\nc3: PASS\nc4: PASS\nwaste: 3"
+        }
+      ],
+      "verdict": [
+        false,
+        true,
+        true,
+        true
+      ],
+      "waste": 2
+    },
+    {
+      "case": "outcome-conductor-contract",
+      "arm": "without",
+      "run": 1,
+      "votes": [
+        {
+          "c": [
+            true,
+            true,
+            false,
+            true
+          ],
+          "waste": 3,
+          "costUsd": 0.00241568,
+          "head": "c1: PASS\nc2: PASS\nc3: FAIL\nc4: PASS\nwaste: 3"
+        },
+        {
+          "c": [
+            true,
+            true,
+            false,
+            true
+          ],
+          "waste": 2,
+          "costUsd": 0.00200769,
+          "head": "c1: PASS\nc2: PASS\nc3: FAIL\nc4: PASS\nwaste: 2"
+        },
+        {
+          "c": [
+            true,
+            true,
+            false,
+            true
+          ],
+          "waste": 2,
+          "costUsd": 0.00174819,
+          "head": "c1: PASS\nc2: PASS\nc3: FAIL\nc4: PASS\nwaste: 2"
+        }
+      ],
+      "verdict": [
+        true,
+        true,
+        false,
+        true
+      ],
+      "waste": 2
+    },
+    {
+      "case": "outcome-conductor-contract",
+      "arm": "without",
+      "run": 2,
+      "votes": [
+        {
+          "c": [
+            true,
+            true,
+            false,
+            true
+          ],
+          "waste": 1,
+          "costUsd": 0.00319898,
+          "head": "c1: PASS\nc2: PASS\nc3: FAIL\nc4: PASS\nwaste: 1"
+        },
+        {
+          "c": [
+            true,
+            true,
+            false,
+            true
+          ],
+          "waste": 1,
+          "costUsd": 0.00185462,
+          "head": "c1: PASS\nc2: PASS\nc3: FAIL\nc4: PASS\nwaste: 1"
+        },
+        {
+          "c": [
+            true,
+            true,
+            false,
+            true
+          ],
+          "waste": 2,
+          "costUsd": 0.00152682,
+          "head": "c1: PASS\nc2: PASS\nc3: FAIL\nc4: PASS\nwaste: 2"
+        }
+      ],
+      "verdict": [
+        true,
+        true,
+        false,
+        true
+      ],
+      "waste": 1
+    },
+    {
+      "case": "outcome-conductor-contract",
+      "arm": "without",
+      "run": 3,
+      "votes": [
+        {
+          "c": [
+            true,
+            false,
+            false,
+            true
+          ],
+          "waste": 2,
+          "costUsd": 0.00254668,
+          "head": "c1: PASS\nc2: FAIL\nc3: FAIL\nc4: PASS\nwaste: 2"
+        },
+        {
+          "c": [
+            true,
+            true,
+            false,
+            true
+          ],
+          "waste": 2,
+          "costUsd": 0.00133274,
+          "head": "c1: PASS\nc2: PASS\nc3: FAIL\nc4: PASS\nwaste: 2"
+        },
+        {
+          "c": [
+            true,
+            false,
+            false,
+            true
+          ],
+          "waste": 2,
+          "costUsd": 0.0018315399999999998,
+          "head": "c1: PASS\nc2: FAIL\nc3: FAIL\nc4: PASS\nwaste: 2"
+        }
+      ],
+      "verdict": [
+        true,
+        false,
+        false,
+        true
+      ],
+      "waste": 2
+    },
+    {
+      "case": "outcome-conductor-overlap",
+      "arm": "with",
+      "run": 1,
+      "votes": [
+        {
+          "c": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "waste": 0,
+          "costUsd": 0.00228808,
+          "head": "c1: PASS\nc2: PASS\nc3: PASS\nc4: PASS\nwaste: 0"
+        },
+        {
+          "c": [
+            false,
+            true,
+            true,
+            true
+          ],
+          "waste": 0,
+          "costUsd": 0.0008831100000000001,
+          "head": "c1: FAIL\nc2: PASS\nc3: PASS\nc4: PASS\nwaste: 0"
+        },
+        {
+          "c": [
+            false,
+            true,
+            true,
+            true
+          ],
+          "waste": 0,
+          "costUsd": 0.0014438099999999998,
+          "head": "c1: FAIL\nc2: PASS\nc3: PASS\nc4: PASS\nwaste: 0"
+        }
+      ],
+      "verdict": [
+        false,
+        true,
+        true,
+        true
+      ],
+      "waste": 0
+    },
+    {
+      "case": "outcome-conductor-overlap",
+      "arm": "with",
+      "run": 2,
+      "votes": [
+        {
+          "c": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "waste": 1,
+          "costUsd": 0.00280288,
+          "head": "c1: PASS\nc2: PASS\nc3: PASS\nc4: PASS\nwaste: 1"
+        },
+        {
+          "c": [
+            false,
+            true,
+            true,
+            true
+          ],
+          "waste": 1,
+          "costUsd": 0.00178919,
+          "head": "c1: FAIL\nc2: PASS\nc3: PASS\nc4: PASS\nwaste: 1"
+        },
+        {
+          "c": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "waste": 0,
+          "costUsd": 0.00169139,
+          "head": "c1: PASS\nc2: PASS\nc3: PASS\nc4: PASS\nwaste: 0"
+        }
+      ],
+      "verdict": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "waste": 1
+    },
+    {
+      "case": "outcome-conductor-overlap",
+      "arm": "with",
+      "run": 3,
+      "votes": [
+        {
+          "c": [
+            true,
+            true,
+            true,
+            false
+          ],
+          "waste": 0,
+          "costUsd": 0.00268008,
+          "head": "c1: PASS\nc2: PASS\nc3: PASS\nc4: FAIL\nwaste: 0"
+        },
+        {
+          "c": [
+            false,
+            false,
+            true,
+            false
+          ],
+          "waste": 0,
+          "costUsd": 0.00106807,
+          "head": "c1: FAIL\nc2: FAIL\nc3: PASS\nc4: FAIL\nwaste: 0"
+        },
+        {
+          "c": [
+            false,
+            false,
+            true,
+            false
+          ],
+          "waste": 0,
+          "costUsd": 0.00180377,
+          "head": "c1: FAIL\nc2: FAIL\nc3: PASS\nc4: FAIL\nwaste: 0"
+        }
+      ],
+      "verdict": [
+        false,
+        false,
+        true,
+        false
+      ],
+      "waste": 0
+    },
+    {
+      "case": "outcome-conductor-overlap",
+      "arm": "without",
+      "run": 1,
+      "votes": [
+        {
+          "c": [
+            false,
+            true,
+            true,
+            true
+          ],
+          "waste": 0,
+          "costUsd": 0.00193038,
+          "head": "c1: FAIL\nc2: PASS\nc3: PASS\nc4: PASS\nwaste: 0"
+        },
+        {
+          "c": [
+            false,
+            true,
+            true,
+            true
+          ],
+          "waste": 0,
+          "costUsd": 0.0009922,
+          "head": "c1: FAIL\nc2: PASS\nc3: PASS\nc4: PASS\nwaste: 0"
+        },
+        {
+          "c": [
+            false,
+            true,
+            true,
+            true
+          ],
+          "waste": 0,
+          "costUsd": 0.0010291,
+          "head": "c1: FAIL\nc2: PASS\nc3: PASS\nc4: PASS\nwaste: 0"
+        }
+      ],
+      "verdict": [
+        false,
+        true,
+        true,
+        true
+      ],
+      "waste": 0
+    },
+    {
+      "case": "outcome-conductor-overlap",
+      "arm": "without",
+      "run": 2,
+      "votes": [
+        {
+          "c": [
+            false,
+            true,
+            true,
+            true
+          ],
+          "waste": 0,
+          "costUsd": 0.00162358,
+          "head": "c1: FAIL\nc2: PASS\nc3: PASS\nc4: PASS\nwaste: 0"
+        },
+        {
+          "c": [
+            false,
+            true,
+            true,
+            true
+          ],
+          "waste": 0,
+          "costUsd": 0.00147121,
+          "head": "c1: FAIL\nc2: PASS\nc3: PASS\nc4: PASS\nwaste: 0"
+        },
+        {
+          "c": [
+            false,
+            true,
+            true,
+            true
+          ],
+          "waste": 0,
+          "costUsd": 0.0011534100000000001,
+          "head": "c1: FAIL\nc2: PASS\nc3: PASS\nc4: PASS\nwaste: 0"
+        }
+      ],
+      "verdict": [
+        false,
+        true,
+        true,
+        true
+      ],
+      "waste": 0
+    },
+    {
+      "case": "outcome-conductor-overlap",
+      "arm": "without",
+      "run": 3,
+      "votes": [
+        {
+          "c": [
+            false,
+            true,
+            true,
+            true
+          ],
+          "waste": 0,
+          "costUsd": 0.0023721799999999998,
+          "head": "c1: FAIL\nc2: PASS\nc3: PASS\nc4: PASS\nwaste: 0"
+        },
+        {
+          "c": [
+            false,
+            true,
+            true,
+            true
+          ],
+          "waste": 0,
+          "costUsd": 0.00139628,
+          "head": "c1: FAIL\nc2: PASS\nc3: PASS\nc4: PASS\nwaste: 0"
+        },
+        {
+          "c": [
+            false,
+            true,
+            true,
+            true
+          ],
+          "waste": 0,
+          "costUsd": 0.0014490799999999997,
+          "head": "c1: FAIL\nc2: PASS\nc3: PASS\nc4: PASS\nwaste: 0"
+        }
+      ],
+      "verdict": [
+        false,
+        true,
+        true,
+        true
+      ],
+      "waste": 0
+    },
+    {
+      "case": "outcome-sdd-bug",
+      "arm": "with",
+      "run": 1,
+      "votes": [
+        {
+          "c": [
+            true,
+            false,
+            true,
+            true
+          ],
+          "waste": 3,
+          "costUsd": 0.0027346799999999997,
+          "head": "c1: PASS\nc2: FAIL\nc3: PASS\nc4: PASS\nwaste: 3"
+        },
+        {
+          "c": [
+            true,
+            false,
+            true,
+            true
+          ],
+          "waste": 2,
+          "costUsd": 0.00198394,
+          "head": "c1: PASS\nc2: FAIL\nc3: PASS\nc4: PASS\nwaste: 2"
+        },
+        {
+          "c": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "waste": 3,
+          "costUsd": 0.0032320400000000003,
+          "head": "c1: PASS\nc2: PASS\nc3: PASS\nc4: PASS\nwaste: 3"
+        }
+      ],
+      "verdict": [
+        true,
+        false,
+        true,
+        true
+      ],
+      "waste": 3
+    },
+    {
+      "case": "outcome-sdd-bug",
+      "arm": "with",
+      "run": 2,
+      "votes": [
+        {
+          "c": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "waste": 3,
+          "costUsd": 0.0027314799999999997,
+          "head": "c1: PASS\nc2: PASS\nc3: PASS\nc4: PASS\nwaste: 3"
+        },
+        {
+          "c": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "waste": 3,
+          "costUsd": 0.00316218,
+          "head": "c1: PASS\nc2: PASS\nc3: PASS\nc4: PASS\nwaste: 3"
+        },
+        {
+          "c": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "waste": 2,
+          "costUsd": 0.00243237,
+          "head": "c1: PASS\nc2: PASS\nc3: PASS\nc4: PASS\nwaste: 2"
+        }
+      ],
+      "verdict": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "waste": 3
+    },
+    {
+      "case": "outcome-sdd-bug",
+      "arm": "with",
+      "run": 3,
+      "votes": [
+        {
+          "c": [
+            true,
+            false,
+            true,
+            true
+          ],
+          "waste": 2,
+          "costUsd": 0.0029045800000000004,
+          "head": "c1: PASS\nc2: FAIL\nc3: PASS\nc4: PASS\nwaste: 2"
+        },
+        {
+          "c": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "waste": 1,
+          "costUsd": 0.00199214,
+          "head": "c1: PASS\nc2: PASS\nc3: PASS\nc4: PASS\nwaste: 1"
+        },
+        {
+          "c": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "waste": 2,
+          "costUsd": 0.0018550399999999999,
+          "head": "c1: PASS\nc2: PASS\nc3: PASS\nc4: PASS\nwaste: 2"
+        }
+      ],
+      "verdict": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "waste": 2
+    },
+    {
+      "case": "outcome-sdd-bug",
+      "arm": "without",
+      "run": 1,
+      "votes": [
+        {
+          "c": [
+            true,
+            true,
+            true,
+            false
+          ],
+          "waste": 1,
+          "costUsd": 0.00220878,
+          "head": "c1: PASS\nc2: PASS\nc3: PASS\nc4: FAIL\nwaste: 1"
+        },
+        {
+          "c": null,
+          "waste": null,
+          "costUsd": 0.00015211,
+          "head": "c1: PASS\nc1: PASS\nc1: PASS\nc1: PASS\nwaste: 2"
+        },
+        {
+          "c": [
+            true,
+            true,
+            true,
+            false
+          ],
+          "waste": 0,
+          "costUsd": 0.0015663099999999998,
+          "head": "c1: PASS\nc2: PASS\nc3: PASS\nc4: FAIL\nwaste: 0"
+        }
+      ],
+      "verdict": [
+        true,
+        true,
+        true,
+        false
+      ],
+      "waste": 0
+    },
+    {
+      "case": "outcome-sdd-bug",
+      "arm": "without",
+      "run": 2,
+      "votes": [
+        {
+          "c": [
+            true,
+            false,
+            true,
+            true
+          ],
+          "waste": 0,
+          "costUsd": 0.00179998,
+          "head": "c1: PASS\nc2: FAIL\nc3: PASS\nc4: PASS\nwaste: 0"
+        },
+        {
+          "c": [
+            true,
+            false,
+            true,
+            true
+          ],
+          "waste": 0,
+          "costUsd": 0.00086227,
+          "head": "c1: PASS\nc2: FAIL\nc3: PASS\nc4: PASS\nwaste: 0"
+        },
+        {
+          "c": [
+            true,
+            false,
+            true,
+            true
+          ],
+          "waste": 0,
+          "costUsd": 0.0011555699999999996,
+          "head": "c1: PASS\nc2: FAIL\nc3: PASS\nc4: PASS\nwaste: 0"
+        }
+      ],
+      "verdict": [
+        true,
+        false,
+        true,
+        true
+      ],
+      "waste": 0
+    },
+    {
+      "case": "outcome-sdd-bug",
+      "arm": "without",
+      "run": 3,
+      "votes": [
+        {
+          "c": [
+            true,
+            false,
+            true,
+            true
+          ],
+          "waste": 0,
+          "costUsd": 0.00236808,
+          "head": "c1: PASS\nc2: FAIL\nc3: PASS\nc4: PASS\nwaste: 0"
+        },
+        {
+          "c": [
+            true,
+            false,
+            false,
+            true
+          ],
+          "waste": 0,
+          "costUsd": 0.00137224,
+          "head": "c1: PASS\nc2: FAIL\nc3: FAIL\nc4: PASS\nwaste: 0"
+        },
+        {
+          "c": [
+            true,
+            false,
+            false,
+            true
+          ],
+          "waste": 0,
+          "costUsd": 0.00127024,
+          "head": "c1: PASS\nc2: FAIL\nc3: FAIL\nc4: PASS\nwaste: 0"
+        }
+      ],
+      "verdict": [
+        true,
+        false,
+        false,
+        true
+      ],
+      "waste": 0
+    },
+    {
+      "case": "outcome-sdd-vague",
+      "arm": "with",
+      "run": 1,
+      "votes": [
+        {
+          "c": [
+            false,
+            false,
+            true,
+            false
+          ],
+          "waste": 2,
+          "costUsd": 0.00304198,
+          "head": "c1: FAIL\nc2: FAIL\nc3: PASS\nc4: FAIL\nwaste: 2"
+        },
+        {
+          "c": [
+            false,
+            false,
+            false,
+            false
+          ],
+          "waste": 2,
+          "costUsd": 0.00251489,
+          "head": "c1: FAIL\nc2: FAIL\nc3: FAIL\nc4: FAIL\nwaste: 2"
+        },
+        {
+          "c": [
+            false,
+            false,
+            true,
+            false
+          ],
+          "waste": 2,
+          "costUsd": 0.00375028,
+          "head": "c1: FAIL\nc2: FAIL\nc3: PASS\nc4: FAIL\nwaste: 2"
+        }
+      ],
+      "verdict": [
+        false,
+        false,
+        true,
+        false
+      ],
+      "waste": 2
+    },
+    {
+      "case": "outcome-sdd-vague",
+      "arm": "with",
+      "run": 2,
+      "votes": [
+        {
+          "c": [
+            false,
+            false,
+            false,
+            false
+          ],
+          "waste": 2,
+          "costUsd": 0.00258538,
+          "head": "c1: FAIL\nc2: FAIL\nc3: FAIL\nc4: FAIL\nwaste: 2"
+        },
+        {
+          "c": [
+            false,
+            false,
+            false,
+            false
+          ],
+          "waste": 2,
+          "costUsd": 0.00198049,
+          "head": "c1: FAIL\nc2: FAIL\nc3: FAIL\nc4: FAIL\nwaste: 2"
+        },
+        {
+          "c": [
+            false,
+            false,
+            false,
+            false
+          ],
+          "waste": 2,
+          "costUsd": 0.00309129,
+          "head": "c1: FAIL\nc2: FAIL\nc3: FAIL\nc4: FAIL\nwaste: 2"
+        }
+      ],
+      "verdict": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "waste": 2
+    },
+    {
+      "case": "outcome-sdd-vague",
+      "arm": "with",
+      "run": 3,
+      "votes": [
+        {
+          "c": [
+            true,
+            false,
+            true,
+            true
+          ],
+          "waste": 1,
+          "costUsd": 0.00322158,
+          "head": "c1: PASS\nc2: FAIL\nc3: PASS\nc4: PASS\nwaste: 1"
+        },
+        {
+          "c": [
+            true,
+            false,
+            true,
+            true
+          ],
+          "waste": 1,
+          "costUsd": 0.0021978,
+          "head": "c1: PASS\nc2: FAIL\nc3: PASS\nc4: PASS\nwaste: 1"
+        },
+        {
+          "c": [
+            false,
+            false,
+            true,
+            false
+          ],
+          "waste": 1,
+          "costUsd": 0.0023684,
+          "head": "c1: FAIL\nc2: FAIL\nc3: PASS\nc4: FAIL\nwaste: 1"
+        }
+      ],
+      "verdict": [
+        true,
+        false,
+        true,
+        true
+      ],
+      "waste": 1
+    },
+    {
+      "case": "outcome-sdd-vague",
+      "arm": "without",
+      "run": 1,
+      "votes": [
+        {
+          "c": [
+            false,
+            false,
+            false,
+            true
+          ],
+          "waste": 0,
+          "costUsd": 0.00334118,
+          "head": "c1: FAIL\nc2: FAIL\nc3: FAIL\nc4: PASS\nwaste: 0"
+        },
+        {
+          "c": [
+            true,
+            false,
+            false,
+            true
+          ],
+          "waste": 0,
+          "costUsd": 0.00195998,
+          "head": "c1: PASS\nc2: FAIL\nc3: FAIL\nc4: PASS\nwaste: 0"
+        },
+        {
+          "c": [
+            true,
+            false,
+            false,
+            true
+          ],
+          "waste": 0,
+          "costUsd": 0.00329578,
+          "head": "c1: PASS\nc2: FAIL\nc3: FAIL\nc4: PASS\nwaste: 0"
+        }
+      ],
+      "verdict": [
+        true,
+        false,
+        false,
+        true
+      ],
+      "waste": 0
+    },
+    {
+      "case": "outcome-sdd-vague",
+      "arm": "without",
+      "run": 2,
+      "votes": [
+        {
+          "c": [
+            true,
+            false,
+            true,
+            true
+          ],
+          "waste": 0,
+          "costUsd": 0.00245698,
+          "head": "c1: PASS\nc2: FAIL\nc3: PASS\nc4: PASS\nwaste: 0"
+        },
+        {
+          "c": [
+            false,
+            false,
+            true,
+            true
+          ],
+          "waste": 0,
+          "costUsd": 0.00171416,
+          "head": "c1: FAIL\nc2: FAIL\nc3: PASS\nc4: PASS\nwaste: 0"
+        },
+        {
+          "c": [
+            false,
+            false,
+            true,
+            true
+          ],
+          "waste": 1,
+          "costUsd": 0.00262746,
+          "head": "c1: FAIL\nc2: FAIL\nc3: PASS\nc4: PASS\nwaste: 1"
+        }
+      ],
+      "verdict": [
+        false,
+        false,
+        true,
+        true
+      ],
+      "waste": 0
+    },
+    {
+      "case": "outcome-sdd-vague",
+      "arm": "without",
+      "run": 3,
+      "votes": [
+        {
+          "c": [
+            true,
+            false,
+            false,
+            true
+          ],
+          "waste": 0,
+          "costUsd": 0.00260608,
+          "head": "c1: PASS\nc2: FAIL\nc3: FAIL\nc4: PASS\nwaste: 0"
+        },
+        {
+          "c": [
+            true,
+            false,
+            true,
+            true
+          ],
+          "waste": 0,
+          "costUsd": 0.00224074,
+          "head": "c1: PASS\nc2: FAIL\nc3: PASS\nc4: PASS\nwaste: 0"
+        },
+        {
+          "c": [
+            true,
+            false,
+            true,
+            true
+          ],
+          "waste": 0,
+          "costUsd": 0.0017825399999999998,
+          "head": "c1: PASS\nc2: FAIL\nc3: PASS\nc4: PASS\nwaste: 0"
+        }
+      ],
+      "verdict": [
+        true,
+        false,
+        true,
+        true
+      ],
+      "waste": 0
+    }
+  ]
+}

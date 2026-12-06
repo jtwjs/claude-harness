@@ -29,16 +29,18 @@
     {
       "step": 4,
       "name": "rescore-run",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "`rescore.py --limit 1 --max-cost 0.02`(파일럿 $0.0078) → `rescore.py --max-cost 0.271 --out evals/results/2026-12-06-outcome-core-rescore.json` 종료 0, 답 24 · 호출 72 · $0.1562(트랙 합 $0.3852). sdd 있음 · 없음 통과 15/24 · 15/24, 군더더기 평균 2.17 · 0. conductor 19 · 17. 표 · 한계는 docs/slim-2026-12-06/RESCORE.md"
     },
     {
       "step": 5,
       "name": "live-check",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "새 맥락 하위 에이전트에 바뀐 SKILL.md만 주고 「인터뷰가 끝나 설계서를 쓴다 · step 계획 승인 뒤 구현에 들어간다 · 구현 끝나 리뷰에 들어간다, 지금 무엇을 읽나」 → 답 첫 줄 「1: …/references/design.md」 「2: …/references/implement.md」 「3: …/references/review.md → …/sdd-review/SKILL.md」, 셋 다 통과. 첫 진입 묶음 `wc -c` · `wc -m` 56,592B · 29,064자 → 22,882B · 12,015자"
     },
     {
       "step": 6,
