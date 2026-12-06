@@ -4,8 +4,25 @@
   "docs": "docs/mrg-2026-12-06",
   "after": [],
   "steps": [
-    { "step": 1, "name": "track-merge-deny", "status": "pending", "tdd": true },
-    { "step": 2, "name": "skill-merge-lines", "status": "pending", "tdd": false },
-    { "step": 3, "name": "real-env-merge-guard", "status": "pending", "tdd": false, "kind": "measure" }
+    {
+      "step": 1,
+      "name": "track-merge-deny",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 d1d5161, 구현 a846d08(서브에이전트) → 5138b03 cherry-pick. tests_unchanged.py 종료 0 · tests_pass.py 전부 통과(통과 286 · 실패 0)"
+    },
+    {
+      "step": 2,
+      "name": "skill-merge-lines",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "real-env-merge-guard",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
   ]
 }
