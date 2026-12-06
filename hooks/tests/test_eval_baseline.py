@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """덜기 점검 알림 판정(harness-doctor/scripts/eval_baseline.py) 테스트 — ADR-045. hooks/tests/eval-baseline.sh 가 부른다.
 
-#61 끝 조건: 기준점과 다른 모델이면 한 줄 알림, 같으면 없음. 대상 레포(기준점 파일 없음)에서 거짓 알림이 없음.
+#61 끝 조건: 기준점과 다른 모델이면 한 줄 알림, 같으면 없음.
+대상 레포(하네스 레포 표지 plugins/claude-harness/.claude-plugin/plugin.json 없음)는 같은 이름 파일이 있어도 「해당 없음」(리뷰 W1).
 """
 import json
 import subprocess
@@ -24,9 +25,13 @@ class EvalBaselineCase(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def write_base(self, data):
+    def write_base(self, data, harness=True):
         (self.root / "evals").mkdir()
         (self.root / "evals" / "baseline.json").write_text(json.dumps(data), encoding="utf-8")
+        if harness:
+            marker = self.root / "plugins" / "claude-harness" / ".claude-plugin"
+            marker.mkdir(parents=True)
+            (marker / "plugin.json").write_text('{"name": "claude-harness"}', encoding="utf-8")
 
     def run_check(self, model):
         return subprocess.run([sys.executable, str(SCRIPT), model, "--root", str(self.root)],
@@ -48,7 +53,8 @@ class EvalBaselineCase(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertNotIn("덜기 점검을 돌릴 때", r.stdout)
 
-    def test_no_baseline_file_is_not_applicable(self):
+    def test_target_repo_with_same_name_file_is_not_applicable(self):
+        self.write_base({"accuracy": 0.91, "model": "gpt-4o"}, harness=False)
         r = self.run_check("claude-opus-5-6")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("해당 없음", r.stdout)
