@@ -36,7 +36,8 @@
       "step": 5,
       "name": "review-docs-lines",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 62892a18ff78286294c07f8f4e696ff77895a7db(tdd false, 시작 머리)"
     },
     {
       "step": 6,
