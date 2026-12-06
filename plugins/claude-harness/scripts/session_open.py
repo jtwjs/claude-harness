@@ -102,6 +102,9 @@ def _check(tpl: str):
     for m in found:
         if quoted[m.start()]:
             return f"자리가 따옴표 안에 있다: {m.group(0)} — 값은 스크립트가 감싼다"
+        s = m.start()
+        if s > 0 and tpl[s - 1] == "$" and not quoted[s - 1]:  # 이스케이프된 \$ 는 quoted 로 표시돼 있다
+            return f"자리 바로 앞에 $ 가 있다: ${m.group(0)} — 값이 $'…' 로 바뀐다"
     if state is not None:
         return f"따옴표({state})가 닫히지 않았다"
     return None
