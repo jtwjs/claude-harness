@@ -38,7 +38,8 @@
       "step": 5,
       "name": "fix-latest-slot",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 da195db"
     },
     {
       "step": 6,
