@@ -29,15 +29,16 @@
     {
       "step": 4,
       "name": "quote-aware-check",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 c868867"
+      "summary": "테스트 c868867, 구현 546ab5a. tests_unchanged.py 종료 0 · tests_pass.py 전부 통과(통과 94 · 실패 0). 실제 틀 show 종료 0 · 리뷰 재현 틀(\"run {prompt}\") 종료 2. 구현이 더한 것: 따옴표 밖 \\ 바로 뒤 자리도 거부(받아들임)"
     },
     {
       "step": 5,
       "name": "prompt-as-file",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "시작 (아래 커밋, tdd false)"
     }
   ],
   "reviews": [
