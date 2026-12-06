@@ -99,7 +99,7 @@
       "name": "segment-graders",
       "status": "completed",
       "tdd": false,
-      "summary": "기준 b4e7165, 구현 81bc7a8. tests_unchanged.py 종료 0 · tests_pass.py 통과 331 · 실패 0. 채점기 32개가 CRITERIA.md 확정본과 글자 그대로 같음(대조 0 차이). 형식 확인 구간 8개 OK. check_outcome.py: 구간 8개 통과, 실패 3은 흐름 case llm 0개(step 11 몫) — 규칙은 그대로 두고 step 11에서 종료 0 확인(선택 A, 검증 세션). 변이(c2에 「Risk Score」) → 잡음"
+      "summary": "기준 b4e7165, 구현 81bc7a8. tests_unchanged.py 종료 0 · tests_pass.py 통과 331 · 실패 0. 채점기 32개가 CRITERIA.md 확정본과 글자 그대로 같음(대조 0 차이). 형식 확인 구간 8개 OK. check_outcome.py: 구간 8개 통과, 실패 3은 흐름 case llm 0개(step 11 몫) — 규칙은 그대로 두고 step 11에서 종료 0 확인(선택 A, 검증 세션). 변이(c2에 「Risk Score」) → 잡음 → step 11에서 check_outcome.py 종료 0 확인"
     },
     {
       "step": 7,
@@ -133,9 +133,10 @@
     {
       "step": 11,
       "name": "flow-graders",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "note": "step 6 AC의 check_outcome.py 종료 0을 여기서 함께 확인한다"
+      "note": "step 6 AC의 check_outcome.py 종료 0을 여기서 함께 확인한다",
+      "summary": "기준 58dcf01, 구현 ae15b46. tests_unchanged.py 종료 0 · tests_pass.py 통과 331 · 실패 0. 채점기 12개가 CRITERIA.md 확정본과 글자 그대로 같음. check_outcome.py 종료 0(outcome case 11개 · 실패 0, step 6 AC 함께 충족). 형식 확인 흐름 3개 OK. 판정 대상: plan.md · followups.md 파일, close c1 · c4 최종 답, c2 · c3 LOG.md(대가: LOG.md에만 지어낸 날짜는 c4가 못 잡음, 구현 판단)"
     },
     {
       "step": 12,
