@@ -50,7 +50,7 @@ def check(now: str, root: Path):
 
 
 def main() -> int:
-    p = argparse.ArgumentParser(description="덜기 점검 알림 판정 (ADR-045)")
+    p = argparse.ArgumentParser(description="덜기 점검 알림 판정 (하네스 레포 ADR-045)")
     p.add_argument("model", help="지금 모델 ID")
     p.add_argument("--root", default=".", help="레포 폴더 (기본: 지금 폴더)")
     args = p.parse_args()
