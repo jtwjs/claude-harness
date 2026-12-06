@@ -4,8 +4,9 @@
 SubagentStop 훅. 표준 입력 JSON 하나(agent_type · cwd · agent_transcript_path · last_assistant_message).
 - agent_type 이 claude-harness:code-reviewer 가 아니면 아무것도 하지 않는다(gh 0번).
 - 보고 글: 기록 파일의 마지막 SubagentHandback 넘김 글 → 입력의 last_assistant_message → 기록 파일의 마지막 assistant 글.
-- 결과 줄 `REVIEW-RESULT <40자> resolved=<번호,…|->` 과 지적 번호 줄 `- [<7자>-<n>] 🔴|🟡|⚠️` 만 읽는다.
-- 남은 지적은 장부(git-path claude-review.json, 브랜치별)에 든다. 다시 부른 리뷰가 resolved 로 말한 번호만 지운다.
+- 결과 줄 `REVIEW-RESULT <40자> resolved=<번호,…|->` 과 번호 `[<7자>-<n>]` 이 든 줄만 읽는다. 번호 뒤 첫 등급
+  기호(🔴 · 🟡 · ⚠)를 쓰고, 등급이 없으면 확인 필요로 센다.
+- 남은 지적은 장부(git-common-dir 의 claude-review.json, 브랜치별)에 든다. 다시 부른 리뷰가 resolved 로 말한 번호만 지운다.
 - 상태: 남은 지적이 없으면 success, 있으면 failure. 결과 줄이 없으면 HEAD 에 failure, 장부는 고치지 않는다.
 - 올리기가 실패하면 systemMessage 한 줄. 어떤 경우에도 종료 0(세션을 막지 않는다).
 시간 상한: CLAUDE_REVIEW_STATUS_TIMEOUT 초(기본 10).
@@ -18,7 +19,8 @@ import sys
 
 AGENT = "claude-harness:code-reviewer"
 RESULT = re.compile(r"^REVIEW-RESULT ([0-9a-f]{40}) resolved=(-|[0-9a-f]{7}-\d+(?:,[0-9a-f]{7}-\d+)*)\s*$", re.M)
-FINDING = re.compile(r"^- \[([0-9a-f]{7}-\d+)\] (🔴|🟡|⚠️)(.*)$", re.M)
+FINDING_ID = re.compile(r"\[([0-9a-f]{7}-\d+)\]")
+GRADE = re.compile("(🔴|🟡|⚠)️?")
 POST_FAILED = "리뷰 체크를 올리지 못했다 — push 뒤 리뷰를 다시 부른다"
 
 
@@ -63,6 +65,27 @@ def report_text(data):
     return text or ""
 
 
+def findings(body):
+    """번호 → "<등급> <줄 글>". 번호가 줄 어디에 있든 후보로 보고, 번호 뒤 첫 등급 기호를 쓴다.
+    같은 번호는 등급이 있는 첫 줄을 쓰고, 어느 줄에도 등급이 없으면 확인 필요(⚠️)로 센다."""
+    found, bare = {}, {}
+    for line in body.splitlines():
+        if RESULT.match(line):
+            continue
+        for m in FINDING_ID.finditer(line):
+            n = m.group(1)
+            rest = line[m.end():]
+            g = GRADE.search(rest)
+            if g and n not in found:
+                grade = "⚠️" if g.group(1) == "⚠" else g.group(1)
+                found[n] = f"{grade} {rest[g.end():].strip()}"[:200]
+            elif not g and n not in bare:
+                bare[n] = f"⚠️ {rest.strip()}"[:200]
+    for n, v in bare.items():
+        found.setdefault(n, v)
+    return found
+
+
 def git(cwd, *args):
     r = subprocess.run(["git", "-C", cwd] + list(args), capture_output=True, text=True, timeout=10)
     if r.returncode != 0:
@@ -71,8 +94,9 @@ def git(cwd, *args):
 
 
 def ledger_path(cwd):
-    p = git(cwd, "rev-parse", "--git-path", "claude-review.json")
-    return p if os.path.isabs(p) else os.path.join(cwd, p)
+    # worktree 공용 자리 — worktree 를 지우고 다시 만들어도 같은 브랜치의 앞 지적이 남는다
+    p = git(cwd, "rev-parse", "--git-common-dir")
+    return os.path.join(p if os.path.isabs(p) else os.path.join(cwd, p), "claude-review.json")
 
 
 def load(path):
@@ -114,7 +138,7 @@ def main():
         entry = book.get(branch) if isinstance(book.get(branch), dict) else {}
         before = entry.get("open") if isinstance(entry.get("open"), dict) else {}
         done = [] if resolved == "-" else [n for n in resolved.split(",") if n in before]
-        found = {n: f"{grade} {rest.strip()}"[:200] for n, grade, rest in FINDING.findall(body)}
+        found = findings(body)
         opened = {n: v for n, v in before.items() if n not in done}
         opened.update(found)
         reviews = entry.get("reviews") if isinstance(entry.get("reviews"), list) else []
@@ -127,7 +151,8 @@ def main():
         else:
             grades = [v.split(" ", 1)[0] for v in opened.values()]
             state = "failure"
-            desc = f"남은 지적 🔴 {grades.count('🔴')} · 🟡 {grades.count('🟡')} · 확인 필요 {grades.count('⚠️')}"
+            # GitHub 은 상태 설명의 4바이트 글자(이모지)를 거절한다 — 설명은 글로만 쓴다
+            desc = f"남은 지적 크리티컬 {grades.count('🔴')} · 경고 {grades.count('🟡')} · 확인 필요 {grades.count('⚠️')}"
         ok = post(cwd, sha, state, desc)
     if not ok:
         print(json.dumps({"systemMessage": POST_FAILED}, ensure_ascii=False))

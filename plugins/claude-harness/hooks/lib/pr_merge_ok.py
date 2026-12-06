@@ -162,7 +162,8 @@ def main():
     if int(risks[0]) > RISK_MAX:
         report(f"Risk Score {risks[0]} > {RISK_MAX}")
     checks = pr.get("statusCheckRollup") or []
-    reviews = [c for c in checks if (c.get("context") or c.get("name")) == REVIEW_CHECK]
+    # 리뷰 체크는 끝 훅이 올린 커밋 상태뿐이다 — 이름이 같은 CI 잡(체크 런)은 보통 CI 체크로 센다
+    reviews = [c for c in checks if c.get("__typename") == "StatusContext" and c.get("context") == REVIEW_CHECK]
     if not reviews:
         report("리뷰 체크 없음 — 새 맥락 code-reviewer를 PR 머리 커밋에서 부른다")
     for c in reviews:
