@@ -14,8 +14,10 @@
     {
       "step": 2,
       "name": "user-first",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "넘김 a5c6b61 · 구현 0f2dfce · 고침 355c895. 판정 둘 통과(333 · 0). 묶음 12,015자. 다섯 뜻 · PLAN · ④ 칸 「들어갈 때」 · 🙋 문구만 바뀜 · 애매하면 3→3",
+      "error_message": "되돌려 보냄 1회(판정 스크립트 아님, 글 대조): 사용자 지시 먼저 문단의 평소 질문 목록에 「저장 경로」가 🙋 칸 「따로 묻지 않음」과 부딪침. 원인 설계서 문구(22a8166에서 고침)"
     },
     {
       "step": 3,
