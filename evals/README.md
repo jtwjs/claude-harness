@@ -53,6 +53,8 @@ eval에는 `--plugin-dir` 같은 옵션이 없다. 대상(target)을 경로로 �
 
 - **돌리기 전에 덜기 문턱을 적는다.** `docs/outcome-eval-2026-11-26/RUNS.md`에 「있음 − 없음 Δ가 얼마 이하면 덜기 후보」를 적고, 결과를 본 뒤 바꾸지 않는다. 문턱은 덜기 후보 표시만 정하고, 최종 판정은 사람이 한다(ADR-018 판정 흐름). 근거와 대가는 ADR-020 「≈」 줄. (개념 출처: 공개 글 「에이전트용 글 감사 프롬프트」(2026-12-03)의 미리 정한 버리기 규칙. 문장은 옮기지 않았다)
 - **유료 eval 전에 허가 옵션.** case의 `allowed_tools`에 `Bash` · `Write` · `Edit` · `WebFetch` · `mcp__*`가 있으면 `claude plugin eval` 명령마다 같은 값을 `--allow-tools`(맨 끝)로 넘긴다. 빠지면 도구가 거부된 채 채점돼 그 실행의 돈을 버린다. 돈 쓰기 전에 case를 하나씩(`--case`) `--max-cost-usd 0`으로 돌려 출력마다 `Plugin under test: "claude-harness"`와 「cost ceiling $0 hit」이 있고 「not granted」가 없는지 본다. 여러 case를 한 번에 돌리면 경고가 다 나오지 않는다. 돌리는 틀은 `docs/outcome-eval-2026-11-26/RUNS.md` 「허가 옵션」. (outcome-eval #65 리뷰, 2026-11-26)
+- **eval 샌드박스 안 셸 제약.** Claude Code 2.1.337에서 Bash는 한 호출에 명령 하나만 허가된다(`$(…)` · `;` · `&&`로 묶으면 거부). git은 Command Line Tools · Homebrew 어느 쪽으로 이어도 돌지 않았다. git이 필요한 과제는 돈 쓰기 전에 `probe-env` case로 다시 본다. 출처: `docs/outcome-eval-2026-11-26/RUNS.md` 「환경 확인 결과」. (evl 환경 확인 1~4회차, 2026-12-06)
+- **`llm` 채점 기준은 파일럿 답에 한 번 대 본다.** 있음 · 없음 두 쪽이 같은 기준에서 함께 떨어지면, 기준이 기대한 해법 하나만 상정했는지 먼저 본다(지문이 허용하는 다른 해법). 고칠 때는 답을 본 적 없는 빈 세션이 쓰고 사람이 확정하며, 두 쪽에 같이 적용한다. (evl ㉮ 파일럿, 2026-12-06)
 
 ```bash
 OUT="$(mktemp -d)"   # 결과는 레포 밖에 둔다
