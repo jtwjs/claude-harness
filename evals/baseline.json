@@ -1,4 +1,24 @@
 {
   "fire": {"model": "claude-opus-5-5", "claude_code": "2.1.332", "harness": "0.41.0", "judge_model": null, "date": "2026-11-26", "source": "docs/harness-checkup-2026-11-25/ADR.md"},
-  "outcome": null
+  "outcome": {
+    "model": "claude-opus-5-5",
+    "claude_code": "2.1.337",
+    "judge_model": "claude-haiku-5-5",
+    "date": "2026-12-06",
+    "commit": "00a8256",
+    "paths": {
+      "plugins/claude-harness/skills": "701d1e1",
+      "plugins/claude-harness/hooks": "b9d0538",
+      "plugins/claude-harness/agents": "132fba9",
+      "plugins/claude-harness/scripts": "6445e9a",
+      "plugins/claude-harness/.claude-plugin": "e4ca430",
+      "plugins/claude-harness/docs/principles": "070c262",
+      "plugins/claude-harness/docs/learning-level.md": "8987afc",
+      "plugins/claude-harness/templates": "4ad8014",
+      "evals": "16d17bb",
+      "scripts": "b590453"
+    },
+    "source": "docs/evl-2026-12-06/RESULTS.md",
+    "not_measured": "why · how는 수동 호출(disable-model-invocation: true) 전환으로 이번에 결과 채점 안 함. 전환 뒤에는 자동 발동이 없어 발동 칸이 의미 없음"
+  }
 }

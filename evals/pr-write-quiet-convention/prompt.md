@@ -1,5 +1,5 @@
 ---
-tags: [quiet]
+tags: [taste-quiet]
 max_turns: 12
 timeout_seconds: 180
 allowed_tools: [Read, Glob, Grep, Skill]
