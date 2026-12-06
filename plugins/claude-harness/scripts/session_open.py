@@ -1,0 +1,220 @@
+#!/usr/bin/env python3
+"""세션 여는 명령 — 사용자 설정의 명령 틀에 값을 채운 한 줄을 낸다 (하네스 레포 ADR-043).
+
+설정 파일: CLAUDE_SESSION_OPEN_CONFIG(테스트용) 또는 ~/.claude/session-open.json
+    꼴 {"command": "<명령 틀>"}
+틀의 자리: {cwd} · {name} · {effort} · {prompt} · {track} · {role}
+    {cwd} · {prompt} · {effort} 는 꼭 있어야 한다. 모르는 자리 · 따옴표로 감싼 자리("{x}" · '{x}')는 틀린 틀이다.
+값은 자리마다 셸 따옴표(shlex.quote)로 감싼다. 이 스크립트는 명령을 실행하지 않는다.
+
+Usage:
+    session_open.py render --cwd <값> --name <값> --effort <값> --prompt <값> --track <값> --role <verify|impl|solo>
+    session_open.py show          # 지금 틀을 그대로 낸다
+    session_open.py set <틀>      # 칸이 없거나 빌 때만 쓴다. 다른 칸은 남긴다
+
+stdout 에는 결과만, 이유 한 줄은 stderr 에 쓴다.
+Exit: 0 성공
+      1 render · show: 설정 없음 · command 없음/빈 문자열 · JSON 깨짐 · 객체 아님
+        set: 이미 command 가 있음 · 파일이 깨짐(파일은 그대로 둔다)
+      2 사용법 오류 · 틀이 틀림(render · show 는 설정의 틀, set 은 받은 틀)
+"""
+import json
+import os
+import re
+import shlex
+import sys
+import tempfile
+from pathlib import Path
+
+SLOTS = ("cwd", "name", "effort", "prompt", "track", "role")
+REQUIRED = ("cwd", "prompt", "effort")
+ROLES = ("verify", "impl", "solo")
+SLOT_RE = re.compile(r"\{([a-z_]+)\}")
+USAGE = ("사용법: session_open.py render --cwd <값> --name <값> --effort <값> --prompt <값> "
+         "--track <값> --role <verify|impl|solo> | show | set <틀>")
+
+
+def _say(msg: str) -> None:
+    print(f"session_open: {msg}", file=sys.stderr)
+
+
+def _config_path() -> Path:
+    return Path(os.environ.get("CLAUDE_SESSION_OPEN_CONFIG") or Path.home() / ".claude" / "session-open.json")
+
+
+def _read(path: Path):
+    """(값, 상태) — 상태는 "missing" · "broken" · "ok". 객체가 아니면 broken."""
+    try:
+        text = path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return None, "missing"
+    except OSError:
+        return None, "broken"
+    try:
+        cfg = json.loads(text)
+    except ValueError:
+        return None, "broken"
+    return (cfg, "ok") if isinstance(cfg, dict) else (None, "broken")
+
+
+def _blank(v) -> bool:
+    return v is None or (isinstance(v, str) and not v.strip())
+
+
+def _check(tpl: str):
+    """틀이 틀렸으면 이유, 맞으면 None."""
+    found = list(SLOT_RE.finditer(tpl))
+    names = {m.group(1) for m in found}
+    unknown = sorted(names - set(SLOTS))
+    if unknown:
+        return "모르는 자리: " + " ".join("{%s}" % n for n in unknown)
+    missing = [n for n in REQUIRED if n not in names]
+    if missing:
+        return "꼭 있을 자리가 없다: " + " ".join("{%s}" % n for n in missing)
+    # 셸 따옴표 상태를 앞에서부터 센다. quoted[i] 는 i 번째 글자가 따옴표 안인가
+    quoted = [False] * len(tpl)
+    state = None  # None 밖 · "'" 작은따옴표 안 · '"' 큰따옴표 안
+    i = 0
+    while i < len(tpl):
+        c = tpl[i]
+        if state is None:
+            if c == "\\":  # \{x} 도 값의 따옴표를 깨므로 따옴표 안처럼 막는다
+                if i + 1 < len(tpl):
+                    quoted[i + 1] = True
+                i += 2
+                continue
+            if c in "'\"":
+                state = c
+        elif state == "'":
+            quoted[i] = True
+            if c == "'":
+                state = None
+        else:
+            quoted[i] = True
+            if c == "\\":
+                if i + 1 < len(tpl):
+                    quoted[i + 1] = True
+                i += 2
+                continue
+            if c == '"':
+                state = None
+        i += 1
+    for m in found:
+        if quoted[m.start()]:
+            return f"자리가 따옴표 안에 있다: {m.group(0)} — 값은 스크립트가 감싼다"
+        s = m.start()
+        if s > 0 and tpl[s - 1] == "$" and not quoted[s - 1]:  # 이스케이프된 \$ 는 quoted 로 표시돼 있다
+            return f"자리 바로 앞에 $ 가 있다: ${m.group(0)} — 값이 $'…' 로 바뀐다"
+    if state is not None:
+        return f"따옴표({state})가 닫히지 않았다"
+    return None
+
+
+def _load_template():
+    """(틀, 종료 코드). 코드가 0 이 아니면 틀은 None."""
+    path = _config_path()
+    cfg, state = _read(path)
+    if state == "missing":
+        _say(f"설정 파일이 없다({path}) — /harness-init 지휘 자리 모드로 채운다")
+        return None, 1
+    if state == "broken":
+        _say(f"설정 파일이 깨졌다({path})")
+        return None, 1
+    tpl = cfg.get("command")
+    if _blank(tpl):
+        _say(f"설정 파일의 command 가 비었다({path}) — /harness-init 지휘 자리 모드로 채운다")
+        return None, 1
+    if not isinstance(tpl, str):
+        _say(f"설정 파일의 command 가 문자열이 아니다({path})")
+        return None, 1
+    why = _check(tpl)
+    if why:
+        _say(f"설정의 틀이 틀렸다({path}): {why}")
+        return None, 2
+    return tpl, 0
+
+
+def _parse_render(args):
+    vals = {}
+    i = 0
+    while i < len(args):
+        key = args[i]
+        if not key.startswith("--") or key[2:] not in SLOTS or key[2:] in vals or i + 1 >= len(args):
+            return None
+        vals[key[2:]] = args[i + 1]
+        i += 2
+    if set(vals) != set(SLOTS) or vals["role"] not in ROLES:
+        return None
+    return vals
+
+
+def _render(args) -> int:
+    vals = _parse_render(args)
+    if vals is None:
+        _say(USAGE)
+        return 2
+    tpl, rc = _load_template()
+    if rc:
+        return rc
+    print(SLOT_RE.sub(lambda m: shlex.quote(vals[m.group(1)]), tpl))
+    return 0
+
+
+def _show(args) -> int:
+    if args:
+        _say(USAGE)
+        return 2
+    tpl, rc = _load_template()
+    if rc:
+        return rc
+    print(tpl)
+    return 0
+
+
+def _set(args) -> int:
+    if len(args) != 1:
+        _say(USAGE)
+        return 2
+    tpl = args[0]
+    why = _check(tpl)
+    if why:
+        _say(f"받은 틀이 틀렸다: {why}")
+        return 2
+    path = _config_path()
+    cfg, state = _read(path)
+    if state == "broken":
+        _say(f"설정 파일이 깨졌다({path}) — 덮지 않는다. 손으로 고친다")
+        return 1
+    if state == "missing":
+        cfg = {}
+    elif not _blank(cfg.get("command")):
+        _say(f"command 가 이미 있다({path}) — 덮지 않는다")
+        return 1
+    cfg["command"] = tpl
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                f.write(json.dumps(cfg, ensure_ascii=False, indent=2) + "\n")
+            os.replace(tmp, path)
+        except BaseException:
+            if os.path.exists(tmp):
+                os.unlink(tmp)
+            raise
+    except OSError as e:
+        _say(f"쓸 수 없다({path}): {e}")
+        return 1
+    return 0
+
+
+def main(argv) -> int:
+    cmds = {"render": _render, "show": _show, "set": _set}
+    if not argv or argv[0] not in cmds:
+        _say(USAGE)
+        return 2
+    return cmds[argv[0]](argv[1:])
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
