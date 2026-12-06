@@ -30,9 +30,9 @@
     {
       "step": 4,
       "name": "fix-target-repo-and-empty-model",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 df80f60"
+      "summary": "테스트 df80f60, 구현 7403d74. tests_unchanged.py 종료 0 · tests_pass.py 통과 81 · 실패 0. 손 확인: 빈 · 꼬리만 모델 ID → rc 2 확인 못 함 · 표지 없는 폴더(같은 이름 파일) → rc 0 해당 없음 · 실제 레포 5-6 → rc 1 · 5-5 → rc 0"
     }
   ],
   "reviews": [
