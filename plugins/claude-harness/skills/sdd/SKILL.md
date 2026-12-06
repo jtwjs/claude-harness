@@ -11,7 +11,7 @@ SDD 단계를 순서대로 이어 진행하는 오케스트레이터. 각 단계
 **원칙**: 판단 전에 `${CLAUDE_PLUGIN_ROOT}/docs/principles/INDEX.md`를 보고, 쓰는 원칙은 원문을 읽는다.
 
 > **한 줄 흐름**
-> **코어 트랙** — ① 계획: DESIGN(`references/design.md` — 왜부터 캐물어 → 설계서 → PRD·ARCHITECTURE·ADR → 🙋 Readiness) → PLAN(`sdd-plan` 분해 · 빈칸은 그 자리에서 → 🙋 step 승인) → ② **IMPLEMENT(step마다 테스트 먼저 → 구현 → 판정 스크립트 둘)** → ③ `sdd-review` → `code-reviewer` → ④ REFLECT(회고 1장 → 하네스 되돌림 → 지식 정리) → ⑤ 마무리(세 줄 요약 → `changeset` → `commit` → `pr-write` → 학습 카드)
+> **코어 트랙** — ① 계획: DESIGN(`references/interview.md` 인터뷰 — 왜부터 캐물어 → `references/design.md` 설계서 → PRD·ARCHITECTURE·ADR → 🙋 Readiness) → PLAN(`sdd-plan` 분해 · 빈칸은 그 자리에서 → 🙋 step 승인) → ② **IMPLEMENT(step마다 테스트 먼저 → 구현 → 판정 스크립트 둘)** → ③ `sdd-review` → `code-reviewer` → ④ REFLECT(회고 1장 → 하네스 되돌림 → 지식 정리) → ⑤ 마무리(세 줄 요약 → `changeset` → `commit` → `pr-write` → 학습 카드)
 > **디자인 트랙** — 위 흐름에 셋이 끼어든다: DESIGN에 `design-brief`(→ 레포 캔버스에 시안) → `design-critique`(시안 평가 루프), REVIEW에 `design-reconcile`. PLAN은 `sdd-plan`이 레포 캔버스를 읽는다
 
 ## 0. 트랙 판단
@@ -34,26 +34,9 @@ SDD 단계를 순서대로 이어 진행하는 오케스트레이터. 각 단계
 | 나눔 | 지휘가 검증 세션을 연 트랙. 구현 세션은 검증 세션이 연다 | 검증 세션: 설계서부터 ① 계획 · ③ REVIEW · ④ REFLECT · ⑤ 마무리 + step마다 테스트 + 구현 세션을 열고 닫는다. 구현 세션: ② IMPLEMENT의 구현만. 테스트는 실행하지 않는다 |
 | 하나 | 작은 작업(diff 한 문장) · 지휘 없이 혼자 도는 작업 | 한 세션이 ①~⑤를 이 흐름 그대로 |
 
-동시에 도는 phase가 없을 때, 나눔 모드의 두 세션은 같은 worktree · 같은 브랜치를 차례로 쓴다. 차례는 세션 간 메시지로 넘긴다(아래 「② IMPLEMENT」의 넘김 · 끝 메시지). 남의 차례에는 git을 만지지 않는다. 구현 세션은 테스트를 고치지 않는다 — 막히면 이유를 메시지로 남기고 멈추고, 검증 세션이 한 번 다시 판정하고, 그래도 갈리면 사람에게 간다.
-
-나눔 모드의 구현 세션은 테스트를 실행하지 않는다. 여기서 테스트는 테스트 명령(전체 `test` · 바뀐 부분 `$step.test`)과 판정 스크립트(`tests_unchanged.py` · `tests_pass.py`)다. 타입 검사 · 린트 · 빌드는 구현 세션도 돌린다. 테스트 실행과 판정은 검증 세션만 한다(하네스 레포 ADR-037(구현 세션은 테스트를 돌리지 않는다)).
+나눔 모드의 차례 · 테스트 실행 경계 · 병렬 갈래 · 구현 세션 열기는 `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/implement.md`에 있다.
 
 나눔 모드의 검증 세션은 사용자에게 직접 묻지 않는다. 질문은 설계서 「9. 열린 질문」 표에 적어 지휘에 보고한다. 구현 세션은 세션을 열지 않는다.
-
-#### 병렬 갈래 (나눔 모드)
-
-계획에 `after` 없는 phase가 둘 이상이면, 검증 세션은 그 phase들을 구현 세션 여럿으로 동시에 돌린다(하네스 레포 ADR-038(서로 기대지 않는 phase는 phase마다 worktree를 따로 두고 동시에 돌린다)). 한 검증 세션이 동시에 여는 구현 세션은 2개까지다(시험값, 하네스 레포 ADR-038 결정 7). 셋째 phase는 먼저 끝난 phase를 합친 뒤 연다. phase가 하나뿐이거나 모두 `after`로 이어져 있으면, 이 갈래를 쓰지 않고 위처럼 한 worktree · 구현 세션 하나로 돈다.
-
-1. 검증 세션이 트랙 worktree에서 계획을 커밋한다.
-2. 동시에 도는 phase마다, 검증 세션이 트랙 브랜치에서 worktree와 브랜치 `<트랙 브랜치>-<phase>`(트랙 브랜치 이름 뒤에 `-<phase>`)를 만든다. 지휘 현황이 트랙 표 없는 레포에서도 phase worktree를 같은 트랙으로 묶게 하려는 이름이다.
-3. phase 안 step은 지금 순서 그대로 간다. 테스트 커밋 · 넘김 · 구현 · 판정 둘은 그 phase의 worktree 안에서 한다. 구현 세션 하나가 phase 하나를 맡는다.
-4. 상태 파일(`phases/{task}/index.json`)은 검증 세션이 트랙 worktree에서만 고친다. phase worktree에서는 고치지 않는다.
-5. phase의 마지막 step이 통과하면, 검증 세션이 트랙 worktree에서 phase 브랜치를 트랙 브랜치로 합친다. 그다음 그 구현 세션을 닫고 phase worktree를 지운다.
-6. 합칠 때 충돌이 나면, 검증 세션은 충돌을 풀지 않는다. 멈추고 출력과 함께 지휘에 보고한다(재시도 0회). 충돌 횟수는 트랙 보고 판정 재료에 적는다.
-7. `after`가 있는 phase는 선행 phase가 트랙 브랜치에 합쳐진 뒤, 그 트랙 브랜치에서 시작한다.
-8. 실제 환경 step · ③ REVIEW · PR은 모든 phase가 합쳐진 뒤 트랙 worktree에서 한다.
-
-예: 계획이 phase `cp-name-create`와 `cp-tag-create`를 냈고, 둘 다 `after`가 없다. 검증 세션은 트랙 worktree에서 계획을 커밋한 뒤 worktree 둘(`<트랙 브랜치>-cp-name-create` · `<트랙 브랜치>-cp-tag-create`)을 만든다. 각 worktree에 첫 step 테스트를 커밋하고, 구현 세션 `-impl` · `-impl2`를 연다. 넘김 · 끝 메시지와 판정은 phase마다 따로 오간다. `cp-name-create`가 끝나면 트랙 브랜치로 합치고 `-impl`을 닫는다. 둘 다 합치면 트랙 worktree에서 실제 환경 step · 리뷰 · PR로 간다.
 
 ## 단계 → 스킬 · 체크포인트 (🤖 자동 위임 / 🙋 여기서만 승인 대기)
 
@@ -61,12 +44,12 @@ SDD 단계를 순서대로 이어 진행하는 오케스트레이터. 각 단계
 
 | 단계 | 맡는 것 | 🙋 체크포인트 |
 |---|---|---|
-| ① 계획 · DESIGN | `docs/{feature-YYYY-MM-DD}/`에 PRD·ARCHITECTURE·ADR이 없거나 과제가 막연하면 **`${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/design.md`를 읽고 그 절차대로** 만든다. 세 장이 이미 있으면 Readiness만 돈다. 나눔 모드도 같은 절차를 검증 세션이 돈다. 설계서는 `docs/{feature-YYYY-MM-DD}/DESIGN-DOC.md`에 처음부터 쓴다. 🎨 `${CLAUDE_PLUGIN_ROOT}/skills/design-brief/SKILL.md` → 레포 캔버스에 시안 → `${CLAUDE_PLUGIN_ROOT}/skills/design-critique/SKILL.md` | 설계서 검수 · 최종본 승인 · 세 장 저장 경로 · Readiness 착수 판단(AI 채점, 착수는 사람) · 🎨 브리프 승인 · 🎨 critique 결정 질문(회차당 ≤5) · 🎨 시안 `verdict`. 나눔 모드: 설계서 9칸 질문 · 최종본 승인은 지휘를 거쳐 사용자. Readiness ❌는 지휘 확인 |
+| ① 계획 · DESIGN | 들어갈 때 `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/interview.md`를 읽고 그 순서대로 묻는다. 설계서를 쓸 때 `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/design.md`를 읽는다. `docs/{feature-YYYY-MM-DD}/`에 PRD·ARCHITECTURE·ADR이 없거나 과제가 막연하면 **그 두 파일의 절차대로** 만든다. 세 장이 이미 있으면 Readiness만 돈다. 나눔 모드도 같은 절차를 검증 세션이 돈다. 설계서는 `docs/{feature-YYYY-MM-DD}/DESIGN-DOC.md`에 처음부터 쓴다. 🎨 `${CLAUDE_PLUGIN_ROOT}/skills/design-brief/SKILL.md` → 레포 캔버스에 시안 → `${CLAUDE_PLUGIN_ROOT}/skills/design-critique/SKILL.md` | 설계서 검수 · 최종본 승인 · 세 장 저장 경로 · Readiness 착수 판단(AI 채점, 착수는 사람) · 🎨 브리프 승인 · 🎨 critique 결정 질문(회차당 ≤5) · 🎨 시안 `verdict`. 나눔 모드: 설계서 9칸 질문 · 최종본 승인은 지휘를 거쳐 사용자. Readiness ❌는 지휘 확인 |
 | ① 계획 · PLAN | `${CLAUDE_PLUGIN_ROOT}/skills/sdd-plan/SKILL.md` — step 분해와 step마다 `tdd` 판정. step의 `⚠️`·`TBD`는 §2가 그 자리에서 캐묻는다. 세 장이 이미 있어 PLAN만 필요하면 바로 부른다. 🎨 §3-b가 캔버스 작업 탭을 읽는다 | 범위 합의 → step 계획 승인(미해결 `⚠️` 0개) · 🎨 DS 신규 컴포넌트 승인. 나눔 모드: step 계획은 지휘 확인(사람 아님) |
-| ② IMPLEMENT 🤖 | 아래 「② IMPLEMENT」 절 순서대로 step마다 테스트 먼저 → 구현 → 판정 스크립트 둘. 나눔 모드는 테스트 · 판정을 검증 세션이, 구현을 구현 세션이 쓴다 | 같은 판정이 2번 실패 · 파괴적 변경 · 구현 세션이 막힘을 알림(검증 세션 재판정이 먼저, 그래도 갈리면 사람) |
-| ③ REVIEW | `${CLAUDE_PLUGIN_ROOT}/skills/sdd-review/SKILL.md` 체크리스트 → `code-reviewer` 심층 🤖(부르는 조건은 그 파일 「위임」, 세션 하나 모드는 아래 「③ REVIEW」 절대로 늘 1회). 🎨 `${CLAUDE_PLUGIN_ROOT}/skills/design-reconcile/SKILL.md` | 최종 판정 · 3회차 뒤에도 위반이 남을 때 접근 재검토 · 🎨 reconcile 통과 판정(현행 반영) |
-| ④ REFLECT | 커밋 전, 사람이 자리에 있을 때 `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/reflect.md`를 읽고 그 순서대로 돈다 | 적중 판정 정정 · 게이트 보정 확정 · 「흘린 것」 diff 승인(종착지 판정 포함) · harness-gaps 승격 판정 · 출구 조건 확인. 나눔 모드: 적중 판정 · 게이트 보정 · 규칙 diff · 출구 조건은 PR에 실어 사람이 PR 검증 때 보고, harness-gaps 승격만 지휘에 결정 요청 |
-| ⑤ 마무리(SHIP) | 세 줄 요약 → `${CLAUDE_PLUGIN_ROOT}/skills/changeset/SKILL.md`(릴리스 도구가 있고 사용자 영향 시) → `commit` → `pr-write` → 학습 카드 | `pr-write` 생성(commit은 REVIEW 승인이 겸한다) |
+| ② IMPLEMENT 🤖 | 들어갈 때 `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/implement.md`를 읽고 그 순서대로 돈다(「구현 세션 열기」 · 「병렬 갈래」 · 「② IMPLEMENT」). 나눔 모드 구현 세션은 시작할 때 읽는다. 그 파일 「② IMPLEMENT」 절 순서대로 step마다 테스트 먼저 → 구현 → 판정 스크립트 둘. 나눔 모드는 테스트 · 판정을 검증 세션이, 구현을 구현 세션이 쓴다 | 같은 판정이 2번 실패 · 파괴적 변경 · 구현 세션이 막힘을 알림(검증 세션 재판정이 먼저, 그래도 갈리면 사람) |
+| ③ REVIEW | 들어갈 때 `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/review.md`(「③ REVIEW」)를 읽고 `${CLAUDE_PLUGIN_ROOT}/skills/sdd-review/SKILL.md` 체크리스트 → `code-reviewer` 심층 🤖(부르는 조건은 그 파일 「위임」, 세션 하나 모드는 review.md 「③ REVIEW」 절대로 늘 1회). 🎨 `${CLAUDE_PLUGIN_ROOT}/skills/design-reconcile/SKILL.md` | 최종 판정 · 3회차 뒤에도 위반이 남을 때 접근 재검토 · 🎨 reconcile 통과 판정(현행 반영) |
+| ④ REFLECT | 커밋 전, 사람이 자리에 있을 때 `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/reflect.md`를 읽고 그 순서대로 돈다. 출구 조건(「④ REFLECT — 출구 조건」)도 그 파일에 있다 | 적중 판정 정정 · 게이트 보정 확정 · 「흘린 것」 diff 승인(종착지 판정 포함) · harness-gaps 승격 판정 · 출구 조건 확인. 나눔 모드: 적중 판정 · 게이트 보정 · 규칙 diff · 출구 조건은 PR에 실어 사람이 PR 검증 때 보고, harness-gaps 승격만 지휘에 결정 요청 |
+| ⑤ 마무리(SHIP) | 들어갈 때 `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/ship.md`(「⑤ 마무리(SHIP)」)를 읽고 세 줄 요약 → `${CLAUDE_PLUGIN_ROOT}/skills/changeset/SKILL.md`(릴리스 도구가 있고 사용자 영향 시) → `commit` → `pr-write` → 학습 카드 | `pr-write` 생성(commit은 REVIEW 승인이 겸한다) |
 
 이 표 밖에서 멈췄다면 스킬 쪽이 틀린 것이다 — 표에 넣거나 스킬을 고친다.
 
@@ -76,75 +59,8 @@ DESIGN과 PLAN은 한 단계지만 게이트가 둘이다 — 묻는 것이 다�
 🔴 **절차를 건너뛰고 세 장을 바로 쓰지 않는다** — 질문 규칙(`${CLAUDE_PLUGIN_ROOT}/docs/principles/ask-questions.md`)과 Readiness가 빠진다.
 ⚠️ PRD의 **수용 조건**이 각 step의 **먼저 쓰는 테스트**의 입력이다. 여기가 비면 뒤가 전부 빈다.
 
-### 구현 세션 열기 (나눔 모드)
-
-나눔 모드의 검증 세션이 구현 세션을 여는 절차다(하네스 레포 ADR-031(검증 세션이 설계서를 레포에 쓰고 구현 세션을 연다)). 혼자 도는 sdd · 하나 모드는 이 절을 건너뛴다.
-
-- 때: 설계서 최종본 승인 · 세 장 · step 파일 · 첫 테스트 커밋이 끝난 뒤, 첫 넘김 메시지를 보내기 전에 연다.
-- 명령: 사용자 설정의 세션 여는 명령 틀에서 스크립트로 한 줄을 얻고, 그 줄을 Bash로 부른다. 종료 1(설정 없음 · 칸 빔 · 파일 깨짐)이나 2(틀이 틀림)면 열지 않고 출력과 함께 지휘에 묻는다. 기본 명령은 없다(하네스 레포 ADR-043(세션 여는 명령은 사용자 설정 칸 하나), 하네스 레포 ADR-036(트랙 세션은 사람이 보는 칸으로 열고, 하네스 글에는 여는 도구의 이름을 두지 않는다)).
-
-  ```bash
-  python3 "${CLAUDE_PLUGIN_ROOT}/scripts/session_open.py" render --role 'impl' --cwd '<그 구현 세션이 쓸 worktree>' --name '<아래 「이름」 줄의 이름>' --effort '<지시문 effort 칸의 구현 값>' --track '<레포>-<트랙>' --prompt '<지시문 파일 절대 경로>를 읽고 세션 역할: 구현으로 실행'
-  ```
-
-  지시문 파일 절대 경로는 이 검증 세션이 받은 지시문 파일의 경로다(자기 첫 입력에 있다). 지시문 본문을 고쳐 쓰거나 새 파일을 만들지 않는다(하네스 레포 ADR-043 결정 7).
-- 이름: `<레포>-<트랙>-impl`로 짓는다. 병렬 갈래에서 동시에 하나 더 열면 `<레포>-<트랙>-impl2`로 짓는다(하네스 레포 ADR-038 결정 8). 지휘 세션 끝 정리가 `<레포>-<트랙>-impl`로 시작하는 이름으로 남은 세션을 찾는다.
-- 폴더: 명령의 폴더 값은 그 구현 세션이 쓸 worktree다. 병렬 갈래면 그 phase의 worktree를 넣는다.
-- 실패: 명령이 실패하거나 폴더 신뢰로 거절되면 다시 시도하지 않는다(재시도 0회). 출력과 함께 지휘에 보고하고, 지휘가 연다.
-- 닫기: PR이 머지되면 검증 세션이 구현 세션을 닫고 지휘에 한 줄 보고한다. 병렬 갈래면 그 phase가 트랙 브랜치로 합쳐질 때 그 구현 세션을 닫는다. 닫는 방법이 지시문에 없으면 닫지 않고, 그 사실을 지휘에 한 줄 보고한다. 지휘가 세션 끝 정리에서 `<레포>-<트랙>-impl`로 시작하는 이름으로 찾아 닫는다.
-- 구현 세션은 세션을 열지 않는다. 열어야 한다고 보면 이유를 검증 세션에 보내고 멈춘다.
-- 불분명하면(때가 맞는지 모르면) 열지 않고 지휘에 묻는다.
-
-### ② IMPLEMENT
-
-step마다 이 순서로 돈다. 테스트 · 판정은 검증 세션, 구현은 구현 세션이 한다(하나 모드면 한 세션이 둘 다).
-
-1. 검증 세션이 step 파일의 「의도」 수용 조건과 엣지 5축 칸대로 테스트를 쓴다. 테스트 이름은 엣지 5축 칸의 이름을 그대로 쓴다. 칸이 비었으면 먼저 채운다.
-2. 검증 세션이 테스트를 돌려 실패를 확인하고, 테스트 파일만 커밋한다. 처음부터 통과하면 아무것도 안 잡는 테스트라 고친다. 엣지 5축 칸의 이름이 테스트에 다 있는지 대조한다.
-3. 검증 세션이 그 step의 `summary`에 `테스트 <sha>`를 적고(재개 · 새 세션이 sha를 커밋 제목으로 찾지 않게), (첫 step이면 「구현 세션 열기」 뒤) 구현 세션에 넘김 메시지를 보낸다: 테스트 커밋 sha 한 줄 + 실패 출력 끝 몇 줄.
-4. 구현 세션이 테스트 파일을 고치지 않고 구현해 커밋한다. 테스트를 돌리지 않고 커밋한다(타입 검사 · 린트 · 빌드는 돌려도 된다). 테스트 출력이 필요하다고 보면 돌리지 않고 이유를 검증 세션에 보내고 멈춘다. 검증 세션이 돌려 출력을 보낸다. 구현 세션이 `commit` 스킬로 커밋해도 `verify`의 `test`는 돌리지 않는다(타입 검사 · 린트 · 빌드만). 끝나면 끝 메시지를 보낸다. 테스트가 틀렸다고 보면 고치지 않고 이유를 메시지로 남기고 멈춘다.
-5. 검증 세션이 판정 스크립트 둘을 차례로 돌린다.
-   - `python3 "${CLAUDE_PLUGIN_ROOT}/skills/sdd/scripts/tests_unchanged.py" <테스트 커밋 sha>` — 종료 1이면 바뀐 테스트 파일 목록과 함께 구현 세션에 되돌려 보낸다
-   - `python3 "${CLAUDE_PLUGIN_ROOT}/skills/sdd/scripts/tests_pass.py"` — 종료 1이면 실패 출력과 함께 되돌려 보낸다
-   - 되돌려 보낼 때마다 그 step의 `error_message`에 한 줄(어느 판정 · 무엇)을 덧붙인다. status는 `pending` 그대로다
-   - 종료 2(커밋 · 설정 오류)면 판정하지 않고 출력과 함께 멈춘다
-   - 둘 다 0이면 그 step을 `completed` + `summary` 한 줄(`테스트 <sha>` 포함)로 적고 다음 step으로 간다
-   - 판정 범위: 모든 세션 모드(하나 모드 포함)에서 step마다 `verify."$step".test`(바뀐 부분)를 쓴다. 전체 `test`는 PR 직전 한 번이다(「⑤ 마무리」). `$step.test`가 비면 지금처럼 전체로 돈다. 이 빈칸은 `harness-doctor`가 보인다
-   - 트랙 안에서 `$step.test`를 채우면 검증 세션이 테스트 커밋에 같이 넣는다. 테스트 커밋 뒤에 `.claude/harness.json`이 바뀌면 `tests_unchanged.py`가 종료 1을 낸다
-6. 재판정: 구현 세션이 「테스트가 틀렸다」고 멈추면, 검증 세션은 무변경 판정을 먼저 돌린다. 테스트가 틀렸으면 고쳐 새 테스트 커밋을 만들고 새 sha로 3부터 다시 한다. 테스트가 맞으면 이유를 붙여 구현 세션에 돌려보낸다. 그래도 갈리면 사람(지휘)에게 간다.
-
-- `tdd: false` step은 1~2를 건너뛴다. 3에서 검증 세션은 지금 HEAD sha(기존 테스트 파일을 고칠 일이 있으면 직접 고친 그 커밋)를 넘기고, 5의 두 판정을 다 돈다 — 구현이 테스트를 못 고치는 것은 이 step에도 같다.
-- `kind: "measure"` step(실제 환경 step 포함)은 구현 세션에 넘기지 않고 검증 세션이 돈다. 실패를 찾으면 수정 step을 만든다.
-- 하나 모드는 넘김 · 끝 메시지 없이 한 세션이 1 · 2 · 4를 돌고, 판정 스크립트는 쓰지 않는다(같은 세션이 쓴 테스트를 같은 세션이 지키는 것이라 경계가 없다). 받치는 것은 머지 전 새 맥락 `code-reviewer` 1회다(아래 「③ REVIEW」, 하네스 레포 ADR-028 D1).
-- 재시도 상한: 같은 판정이 2번 실패하면 더 돌리지 않고 그 step을 `error` + `error_message`로 적고 출력과 함께 사람(지휘)에게 보고한다. 6에서 갈려 사람에게 가면 `blocked` + `blocked_reason`으로 적는다(지휘 현황 ⛔가 이 두 값을 본다). 애매하면 멈추고 묻는다.
-- step 사이에 한 줄씩 낸다: 무엇을 바꿨나 · 왜 · 어디가 위험한가/안 돌려 본 것.
-
-### ③ REVIEW
-
-리뷰는 **코드를 쓰지 않은 쪽**이 한다. 나눔 모드는 검증 세션이 `sdd-review`를 돈다. 세션 하나 모드(작은 작업 · 지휘 없이 혼자 도는 작업)는 `sdd-review` 뒤 새 맥락 `code-reviewer`를 1회 부른다 — 같은 세션이 자기 코드를 리뷰하는 것을 막는다.
-- `code-reviewer` 결과는 끝 훅이 커밋 상태 `code-review`로 올린다(하네스 레포 ADR-044(리뷰 결과는 끝 훅이 커밋 상태로 남긴다)). 결과 알림을 받기 전에 판정하지 않는다. 판정 재료에 결과 원문 첫 줄을 붙인다.
-- 상태는 리뷰한 커밋에만 붙는다. 머지 조건이 걸린 마지막 리뷰는 push 뒤 PR 머리에서 부른다. 리뷰 뒤 커밋을 올리면 고친 곳만 보는 리뷰를 다시 부른다(앞 지적은 장부가 든다).
-- 리뷰 체크는 손으로 올리지 않는다. 가드가 막는다.
-위반이 나오면 **수정 step을 하나 더 만들어 「② IMPLEMENT」 순서로 고치고(작은 수정은 `feature-builder`) `${CLAUDE_PLUGIN_ROOT}/skills/sdd-review/SKILL.md`를 다시 돈다** — REVIEW에서 IMPLEMENT로 돌아가는 유일한 경로.
-선택: `/no-comments` — 사람이 부르면 `sdd-review` 전에 diff의 주석을 걷는다(`comment-hunter`가 찾고 메인이 판정). 사람만 부르는 스킬이라 흐름은 이것을 기다리지 않는다.
-**루프는 수렴해야 한다** — 수렴 규칙 ①~③(회차 · 범위 · 지적 묶기)은 `${CLAUDE_PLUGIN_ROOT}/skills/sdd-review/SKILL.md` §2 · §4가 정본이다. ④ **3회차가 끝나도 위반이 남으면 수정 step을 더 만들지 않고 🙋 멈춘다** — "접근 방식 자체를 다시 볼까요?"(① 계획으로 / 이번 지적만 한 번 더 / 남은 지적은 후속 이슈로). 에이전트 작성자 × 에이전트 리뷰어는 서로를 끝없이 바쁘게 만든다.
-
-### ④ REFLECT — 출구 조건
-
-🔴 **출구 조건** — 셋 다 맞아야 ⑤로 간다. ① 회고 1장이 있다 ② 막힌 지점이 있으면 남긴 자산이 1개 이상이다(없으면 "안 남긴 이유" 한 줄이 있어야 통과) ③ 건너뛴 항목은 `REFLECT 건너뜀: <항목> — <이유>`로 적혀 있다. 건너뛰기는 허용, **말없이 넘어가는 것만 금지**다.
-
-### ⑤ 마무리(SHIP)
-
-작업이 **완전히 끝났을 때만** 돈다. 순서는 위 표 그대로다.
-
-- **세 줄 요약** — PR 전에 터미널에 무엇 · 왜 · `위험: … · 사람이 볼 것 N개`를 한 줄씩 낸다. 셋째 줄의 N은 `sdd-review` 「사람이 볼 것」(`👤` 수용 조건) 개수이고(없으면 0개), 항목 목록은 PR 본문 「사람이 볼 것」 절이 정본이다 — 위험과 사람 확인을 한 줄에 섞어 쓰면 둘이 갈리지 않는다. 입력을 받지 않고 바로 다음으로 간다. 같은 세 줄을 PR 본문 첫머리 · 학습 카드 「작업 요약」 · 지휘 보고가 그대로 쓴다 — 곳마다 새로 쓰면 세 곳이 서로 다른 말을 한다.
-- PR 전 전체 테스트 — 전체 `verify.test`는 PR CI가 한 번 돈다(하네스 레포 ADR-025). CI가 없는 레포면 PR을 열기 직전에 검증 세션(하나 모드면 그 세션)이 로컬에서 한 번 돌린다. 레포가 따로 정한 PR 전 검증이 있으면 그것을 따른다.
-- REFLECT 산출물(회고·규칙 한 줄·`observations.md`)을 구현과 **같은 PR**에 태운다 — 한 사이클 = 한 PR. PR 본문 끝에 회고 요약(막힌 지점 → 남긴 자산)과 `REFLECT 건너뜀` 줄을 그대로 둔다. `commit`은 REVIEW 최종 판정이 승인을 겸하므로 다시 묻지 않는다.
-- **학습 카드** — 마무리 보고에 한 장 싣는다. 레포에 쓰지 않는다. 항목: 작업 요약 · 목적 · 개념/키워드(`${CLAUDE_PLUGIN_ROOT}/docs/learning-level.md`의 기술 카드 형식) · 새로 알게 된 것 · 시행착오(막힌 곳 · 헛디딘 것 · 교훈, 없으면 「없음」) · 선택: 내 한 줄. 카드 재료는 `explain`(`${CLAUDE_PLUGIN_ROOT}/skills/explain/SKILL.md`)을 읽어 얻는다.
-- 마무리 보고 끝에 `쓴 원칙: <INDEX 이름|없음> · 바뀐 결정: <원칙을 읽고 달라진 판단 한 줄|없음>` 한 줄을 단다.
-
 ## 재개
 
-중단 지점(`phases/{task}/index.json`의 step status와 마지막 테스트 커밋)을 읽고 「② IMPLEMENT」의 그 자리부터 잇는다. 디버깅이 필요하면 `root-cause-debugger`. 원인이 확정되면 그 원인 한 줄이 ④ REFLECT 회고의 「막힌 지점」 첫 줄이 된다.
+중단 지점(`phases/{task}/index.json`의 step status와 마지막 테스트 커밋)을 읽고 `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/implement.md` 「② IMPLEMENT」의 그 자리부터 잇는다. 디버깅이 필요하면 `root-cause-debugger`. 원인이 확정되면 그 원인 한 줄이 ④ REFLECT 회고의 「막힌 지점」 첫 줄이 된다.
 
 이어 가기 전에 현황을 **recall 출력 계약**으로 낸다: 요약 ≤5줄 · step마다 상태 태그(`index.json`의 status 그대로) · 반복 문제 ≤5(같은 판정 실패가 되풀이된 것) · 다음 수 1개.
