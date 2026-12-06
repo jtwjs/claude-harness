@@ -30,7 +30,8 @@
       "step": 4,
       "name": "quote-aware-check",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 c868867"
     },
     {
       "step": 5,
