@@ -11,8 +11,8 @@ eval 대상은 `bash scripts/eval-variant.sh`가 만드는 사본이다(플러�
 | 거름 확인 haiku (ADR-020 ④-c) | 0.5 | 사용자(AI 추천 수용), 2026-11-26 지휘 전달(시작 신호 겸) | 0.05 | 10/10회 완료, 칸마다 30표. 오류 0 · 건너뛴 채점 0. PASS c3(확실 · 확인 필요) 4/30 · c4(먼저 할 일) 0/30, 둘 다 합격. exit 1은 두 채점기가 기대 FAIL |
 | 환경 확인 haiku (evl-outcome step 2) | 0.5 | 사용자(AI 추천 수용), 2026-12-06 Inbox 「돌린다 · 상한 $0.5」 지휘 전달(시작 신호 겸) | 0.03 | 1 case × 있음 · 없음 × 1회 완료, 30초, 오류 0. 환경이 아직 준비 안 됨: Bash 허가가 `$(…)` · `${…}` · `;`가 든 명령을 거부(dontAsk), git은 `/usr/bin/git`(xcrun 쉼)이 잡혀 실패, 가짜 gh는 먼저 잡힘, effort 전달은 모름(거부), 플러그인 폴더 읽기 거부(단계 문서 못 읽음), 과정 채점기는 돎(판정 3표). commit=5505bb6 · plugins/claude-harness/skills=701d1e1 · plugins/claude-harness/hooks=b9d0538 · plugins/claude-harness/agents=132fba9 · plugins/claude-harness/scripts=6445e9a · plugins/claude-harness/.claude-plugin=e4ca430 · plugins/claude-harness/docs/principles=070c262 · plugins/claude-harness/docs/learning-level.md=8987afc · plugins/claude-harness/templates=4ad8014 · evals=e5b858b · scripts=e1113d2 |
 | 환경 확인 haiku 2회차 (evl-outcome step 18) | 0.5 | 사용자(AI 추천 수용), 2026-12-06 Inbox 「돌린다 · 상한 $0.5」 지휘 전달(시작 신호 겸) | 0.05 | 2 case × 있음 · 없음 × 1회 완료, 54초, 오류 0. 허가 됨(한 줄에 명령 하나) · effort 전달됨(두 쪽 `high`) · zsh 시작 파일 적용됨(PATH 맨 앞이 Command Line Tools) · git 여전히 안 됨 · 스킬을 거친 단계 문서 읽기는 모름(haiku가 두 case 다 스킬을 안 부름). commit=a26575c · plugins/claude-harness/skills=701d1e1 · plugins/claude-harness/hooks=b9d0538 · plugins/claude-harness/agents=132fba9 · plugins/claude-harness/scripts=6445e9a · plugins/claude-harness/.claude-plugin=e4ca430 · plugins/claude-harness/docs/principles=070c262 · plugins/claude-harness/docs/learning-level.md=8987afc · plugins/claude-harness/templates=4ad8014 · evals=4887f59 · scripts=e1113d2 |
-| 환경 확인 haiku 3회차 git (evl-outcome step 20 ①) | 0.2 | 사용자(AI 추천 수용), 2026-12-06 Inbox 「둘 다 돌린다 · 상한 합 $1.2」 지휘 전달(시작 신호 겸) | 실행 중 | 실행 중 |
-| 단계 문서 읽기 opus (evl-outcome step 20 ②) | 1.0 | 사용자(AI 추천 수용), 2026-12-06 Inbox 「둘 다 돌린다 · 상한 합 $1.2」 지휘 전달(시작 신호 겸) | 실행 중 | 실행 중 |
+| 환경 확인 haiku 3회차 git (evl-outcome step 20 ①) | 0.2 | 사용자(AI 추천 수용), 2026-12-06 Inbox 「둘 다 돌린다 · 상한 합 $1.2」 지휘 전달(시작 신호 겸) | 0.03 | probe-env 있음 · 없음 × 1회 완료, 37초, 오류 0. TMPDIR을 임시 HOME 안으로 줘도 git은 같은 오류(xcrun 캐시를 바깥 사용자 임시 폴더에 쓰려다 거부, 종료 72). git 확인이 고친 뒤 2번 실패해서 멈춤. commit=b14fbc7 · plugins/claude-harness/skills=701d1e1 · plugins/claude-harness/hooks=b9d0538 · plugins/claude-harness/agents=132fba9 · plugins/claude-harness/scripts=6445e9a · plugins/claude-harness/.claude-plugin=e4ca430 · plugins/claude-harness/docs/principles=070c262 · plugins/claude-harness/docs/learning-level.md=8987afc · plugins/claude-harness/templates=4ad8014 · evals=6724237 · scripts=e1113d2 |
+| 단계 문서 읽기 opus (evl-outcome step 20 ②) | 1.0 | 사용자(AI 추천 수용), 2026-12-06 Inbox 「둘 다 돌린다 · 상한 합 $1.2」 지휘 전달(시작 신호 겸) | 0.37 | probe-stage-doc 스킬 있는 쪽만 × 1회 완료, 41초, 오류 0. 스킬 발동 1회 → 그 스킬의 `references/design.md` · 원칙 문서를 Read로 거부 없이 받음(실행 기록 확인). 과정 채점기(haiku)는 FAIL 3표 — 실행 기록과 반대인 거짓 FAIL. commit=b14fbc7 · plugins/claude-harness/skills=701d1e1 · plugins/claude-harness/hooks=b9d0538 · plugins/claude-harness/agents=132fba9 · plugins/claude-harness/scripts=6445e9a · plugins/claude-harness/.claude-plugin=e4ca430 · plugins/claude-harness/docs/principles=070c262 · plugins/claude-harness/docs/learning-level.md=8987afc · plugins/claude-harness/templates=4ad8014 · evals=6724237 · scripts=e1113d2 |
 
 명령(끌림 두 줄, 레포 루트에서, `<M>` · `<상한>`은 표의 끌림 두 줄: `claude-sonnet-5-5` · 2.0, `claude-haiku-5-5` · 0.5). 하나가 끝난 뒤 다음을 돌린다.
 
@@ -124,6 +124,15 @@ claude 2.1.337 · 작업 · 채점 `claude-haiku-5-5` · `CLAUDE_CODE_EFFORT_LEV
 | git | 안 됨 | PATH가 맞는데도 `command -v git` → `/usr/bin/git`, `git --version`은 xcrun 캐시 쓰기 거부로 종료 72. Command Line Tools 폴더와 그 링크를 실행 샌드박스가 못 보는 것으로 추정 |
 | 스킬을 거친 단계 문서 읽기 | 모름 | haiku는 두 case 다 스킬을 부르지 않았다(발동 0). 플러그인 폴더(`config/plugins`) Glob은 이번에도 거부 |
 | 기록 주의 | — | 실행 PATH에 바깥 홈의 경로가 그대로 들어온다. 실행 기록 · 결과 JSON을 커밋하지 않는 규칙을 지킨다 |
+
+
+3회차(evl-outcome step 20, 같은 날): git(haiku, scaffold에 TMPDIR) · 스킬을 거친 단계 문서 읽기(opus, 스킬 있는 쪽만).
+
+| 볼 것 | 됨 / 안 됨 | 본 것 |
+|---|---|---|
+| git | 안 됨(고친 뒤 2번 실패, 멈춤) | TMPDIR을 바꿔도 xcrun은 바깥 사용자 임시 폴더에 캐시를 쓰려다 거부. xcrun이 TMPDIR이 아닌 시스템 사용자 임시 폴더를 쓰는 것으로 추정 |
+| 스킬을 거친 단계 문서 읽기 | 됨 | 스킬이 알려 준 기준 폴더(eval 대상 사본)의 `references/design.md`를 Read로 받음. 막힌 것은 임시 실행 폴더의 `config/plugins`를 직접 찾을 때뿐이다 |
+| 과정 채점기 판정 | 믿을 수 없음(이 실행) | 같은 실행 기록에서 Read 성공이 보이는데 haiku 판정 3표 모두 FAIL. 기록 앞부분(훅 시작 줄)이 길어 판정이 뒤를 못 본 것으로 추정 |
 
 ## 상한에 넘기는 값 (본 실행부터)
 
