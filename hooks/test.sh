@@ -128,9 +128,11 @@ esac
 FAKEGH
 chmod +x "$_pm_d/bin/gh"
 _pm_json() { # $1 본문 Risk 부분 · $2 바뀐 파일(쉼표, 「새>옛」이면 이름 바꾸기) · $3 체크 결론(쉼표, ctx: 접두는 StatusContext, 빈 값이면 체크 없음) · $4 changedFiles(빈 값이면 파일 수) · $5 headRefOid(안 주면 abc1234def5678, 「-」면 키를 뺀다)
-  python3 - "$1" "$2" "$3" "${4:-}" "$_pm_d/pr.json" "$_pm_d/files.tsv" "${5-abc1234def5678}" <<'PMPY'
+  # 리뷰 체크(ADR-044): 셸 변수 PM_REVIEW 가 code-review 상태 값(기본 SUCCESS, none 이면 넣지 않음), PM_REVIEW_DESC 가 그 설명
+  python3 - "$1" "$2" "$3" "${4:-}" "$_pm_d/pr.json" "$_pm_d/files.tsv" "${5-abc1234def5678}" "${PM_REVIEW-SUCCESS}" "${PM_REVIEW_DESC-남은 지적 없음}" <<'PMPY'
 import json, sys
 risk, files, checks, cf, out, ftsv, head = sys.argv[1], [f for f in sys.argv[2].split(",") if f], [c for c in sys.argv[3].split(",") if c], sys.argv[4], sys.argv[5], sys.argv[6], sys.argv[7]
+review, review_desc = sys.argv[8], sys.argv[9]
 roll = []
 for i, c in enumerate(checks):
     if c.startswith("ctx:"):
@@ -138,6 +140,8 @@ for i, c in enumerate(checks):
     else:
         roll.append({"__typename": "CheckRun", "name": f"c{i}", "status": "IN_PROGRESS" if c == "PENDING" else "COMPLETED",
                      "conclusion": "" if c == "PENDING" else c})
+if review != "none":
+    roll.append({"__typename": "StatusContext", "context": "code-review", "state": review, "description": review_desc})
 pr = {"headRefOid": head, "body": f"## Summary\n- x\n\n{risk}\n\n본문", "changedFiles": int(cf) if cf else len(files), "statusCheckRollup": roll, "url": "https://github.com/o/r/pull/12"}
 if head == "-":
     del pr["headRefOid"]
@@ -234,6 +238,24 @@ _pmt_run "$TMP/none" "gh pr merge 12 -R o/r --squash --match-head-commit $_pmt_H
 _pmt_denied && printf '%s' "$_pmt_err" | grep -q '지휘에 보고' && ok "트랙 보고: Risk 31 은 지휘에 보고" || bad "트랙 Risk 31" "rc=$_pmt_rc [$_pmt_out] [$_pmt_err]"
 _pmt_run "$_pmt_seat" "gh pr merge 12 -R o/r --squash --match-head-commit $_pmt_H"
 printf '%s' "$_pmt_out" | grep -q '"permissionDecision":"ask"' && ok "지휘 자리: Risk 31 은 지금처럼 묻는다" || bad "지휘 자리 ask" "rc=$_pmt_rc [$_pmt_out] [$_pmt_err]"
+# 리뷰 체크(ADR-044): PR 머리 커밋에 성공한 code-review 상태가 있어야 넷째 조건을 채운다. 없거나 실패면 트랙 쪽은 지휘에 보고, 지휘 자리는 묻는다
+PM_REVIEW=none _pm_json "$_pm_R" 'a.sh' 'SUCCESS' '' "$_pmt_H"
+_pmt_run "$TMP/none" "gh pr merge 12 -R o/r --squash --match-head-commit $_pmt_H"
+_pmt_denied && printf '%s' "$_pmt_err" | grep -q '리뷰 체크 없음' && printf '%s' "$_pmt_err" | grep -q '지휘에 보고' && ! printf '%s' "$_pmt_err" | grep -q '다시 부른다' \
+  && ok "리뷰 체크 없음: 세 조건을 채워도 트랙 쪽은 지휘에 보고(#197 꼴)" || bad "리뷰 체크 없음" "rc=$_pmt_rc [$_pmt_out] [$_pmt_err]"
+_pmt_run "$_pmt_seat" "gh pr merge 12 -R o/r --squash --match-head-commit $_pmt_H"
+printf '%s' "$_pmt_out" | grep -q '"permissionDecision":"ask"' && printf '%s' "$_pmt_out" | grep -q '리뷰 체크 없음' \
+  && ok "지휘 자리: 리뷰 체크 없음은 묻고 이유에 적는다" || bad "지휘 자리 리뷰 체크 없음" "rc=$_pmt_rc [$_pmt_out] [$_pmt_err]"
+PM_REVIEW=FAILURE PM_REVIEW_DESC='남은 지적 🔴 0 · 🟡 1 · 확인 필요 0' _pm_json "$_pm_R" 'a.sh' 'SUCCESS' '' "$_pmt_H"
+_pmt_run "$TMP/none" "gh pr merge 12 -R o/r --squash --match-head-commit $_pmt_H"
+_pmt_denied && printf '%s' "$_pmt_err" | grep -q '리뷰 체크 🟡 남음' && printf '%s' "$_pmt_err" | grep -q '🟡 1' && printf '%s' "$_pmt_err" | grep -q '지휘에 보고' \
+  && ok "리뷰 체크 🟡 남음: 트랙 쪽은 지휘에 보고" || bad "리뷰 체크 🟡 남음" "rc=$_pmt_rc [$_pmt_out] [$_pmt_err]"
+PM_REVIEW=none _pm_json "$_pm_R" 'a.sh' 'SUCCESS' '' "$_pmt_H"
+_pmt_run "$TMP/none" "gh pr merge 12 -R o/r --squash --match-head-commit $_pmt_H"; _pmt_before=$_pmt_rc
+_pm_json "$_pm_R" 'a.sh' 'SUCCESS' '' "$_pmt_H"
+_pmt_run "$TMP/none" "gh pr merge 12 -R o/r --squash --match-head-commit $_pmt_H"
+[ "$_pmt_before" = 2 ] && [ "$_pmt_rc" = 0 ] && [ -z "$_pmt_out" ] \
+  && ok "리뷰 체크 성공: 트랙 쪽 바른 꼴은 통과" || bad "리뷰 체크 전후" "전 rc=$_pmt_before · 후 rc=$_pmt_rc [$_pmt_out] [$_pmt_err]"
 _pm_json "$_pm_R" 'a.sh' 'SUCCESS'
 _pm_ask "지휘 설정 없음: merge 방식은 조건을 채워도 묻는다" "gh pr merge 12 --merge $_pm_M"
 out=$(cd "$TMP/none" && python3 -c 'import json,sys; print(json.dumps({"tool_input":{"command":sys.argv[1]}}))' 'git commit -m "gh pr merge 문서"' | bash "$HOOKS/block-dangerous-bash.sh" 2>/dev/null)
