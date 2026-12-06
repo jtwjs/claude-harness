@@ -36,6 +36,7 @@ hooks/tests/*.sh	{self}
 hooks/tests/test_sdd_checks.py	tests/sdd-checks.sh
 hooks/tests/test_seat_setup.py	tests/seat-setup.sh tests/seat-check.sh
 hooks/tests/test_seat_check.py	tests/seat-check.sh
+hooks/tests/test_eval_baseline.py	tests/eval-baseline.sh
 
 # 훅 · 훅 라이브러리 — 본문 + 이름이 든 tests/ 파일 + 훅 문구를 보는 문서 정합
 plugins/claude-harness/hooks/*.sh	main {mentions}
