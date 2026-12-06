@@ -178,15 +178,17 @@
     {
       "step": 15,
       "name": "record-results",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 28d28b4, 구현 202c85f. tests_unchanged.py 종료 0 · tests_pass.py 통과 331 · 실패 0. baseline.json json.load OK · eval_baseline.py claude-opus-5-5 종료 0 「같음」. README 형식 확인 「2 arms × 9 cases (54 runs)」 실제 출력과 같음. why · how 수동 전환 줄 3곳 들어감"
     },
     {
       "step": 16,
       "name": "real-env-results",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "유료 실행 없음. `eval-tally.py --outcome --threshold 0.2 <레포 밖 본 실행 결과 JSON>` → conductor · sdd 18/24 · 15/24 +3 ≈, RESULTS.md 표와 같음. 커밋한 사본으로 돌려도 같음. `eval_baseline.py claude-opus-5-5`(이 세션 모델) → 종료 0 「같음」, 알림 없음. 결과표는 지휘를 거쳐 사람이 고를 칸(👤 AC-11)으로 넘김"
     }
   ]
 }
