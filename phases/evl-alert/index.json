@@ -16,7 +16,8 @@
       "step": 2,
       "name": "doctor-section",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "시작 1b62e07(tdd false)"
     },
     {
       "step": 3,
