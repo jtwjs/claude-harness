@@ -21,18 +21,24 @@
     {
       "step": 3,
       "name": "guard-direct-post-block",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 52633d41c133500d637c41fdbf26e3492faac57f"
+      "summary": "테스트 52633d41c133500d637c41fdbf26e3492faac57f, 구현 dbef3dd. tests_unchanged.py 종료 0 · tests_pass.py 전부 통과(통과 321 · 실패 0). 구현 세션이 찾은 넘치는 차단(파일 이름만 있어도 막음)은 수정 step 4"
     },
     {
       "step": 4,
+      "name": "guard-direct-post-narrow",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 5,
       "name": "review-docs-lines",
       "status": "pending",
       "tdd": false
     },
     {
-      "step": 5,
+      "step": 6,
       "name": "real-env-review-guard",
       "status": "pending",
       "tdd": false,

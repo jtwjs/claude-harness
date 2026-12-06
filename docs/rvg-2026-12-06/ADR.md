@@ -27,7 +27,7 @@
 4. 상태를 못 올리면(push 전 · 권한 · 시간 초과) 종료 0, 표준 출력 `systemMessage`로 「push 뒤 리뷰를 다시 부른다」를 알린다
 5. 판정기 `hooks/lib/pr_merge_ok.py` 조건은 넷이다: 규칙 파일 변경 0 · Risk 30 이하 · 리뷰 체크 성공 · CI 체크 전부 통과. 리뷰 체크가 없으면 「리뷰 체크 없음」, 성공이 아니면 「리뷰 체크 🟡 남음 — <설명>」으로 `report`다(D1)
 6. 판정기 `report`는 ADR-042대로 트랙 쪽 거절 · 지휘 자리 확인 창으로 간다. 지휘 자리 확인 창 이유에 위 문구가 그대로 보인다(D4)
-7. 위험 명령 훅은 명령에 `gh` · `statuses` · `code-review`가 다 있거나 `review_status.py`가 있으면 종료 2로 막는다(D3)
+7. 위험 명령 훅은 명령에 `gh` · `statuses` · `code-review`가 다 있거나 `review_status.py`를 실행하는 명령(조각 안에서 `python`이 앞에 있거나 조각 머리가 그 경로)이면 종료 2로 막는다. 그 파일을 인자로만 쓰는 `git add` · `cat`은 막지 않는다(D3)
 
 - 설계 문서 주제: review-where · review-head-bind · review-writer · conductor-seat · hook-register · result-line
 - 결정 주체: D1~D4 사용자(AI 추천 수용) · D5 지휘 · D6 트랙(ADR-026)

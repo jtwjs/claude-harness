@@ -193,7 +193,7 @@ flowchart TB
   - 이 검사는 Risk 검사 뒤, 체크 전부 통과 검사 앞이다. 꼴 틀림(`fix`)은 네 조건을 다 채웠을 때만이다
   - 머리 줄 주석 「조건 세 개」를 「조건 네 개(ADR-044)」로 바꾼다
 - 가드 `hooks/block-dangerous-bash.sh` 머지 부분 옆
-  - 명령 원문에 `gh` · `statuses` · `code-review`가 다 있거나 `review_status.py`가 있으면 종료 2: 「🚫 차단됨: 리뷰 체크는 리뷰가 끝날 때 훅이 올린다 — 직접 올리지 않는다 (ADR-044)」. 서브에이전트 안 호출도 같다
+  - 명령 원문에 `gh` · `statuses` · `code-review`가 다 있거나 `review_status.py`를 실행하는 명령(조각 안에서 `python`이 앞에 있거나 조각 머리가 그 경로)이면 종료 2(`git add` · `cat` 같은 인자는 막지 않는다): 「🚫 차단됨: 리뷰 체크는 리뷰가 끝날 때 훅이 올린다 — 직접 올리지 않는다 (ADR-044)」. 서브에이전트 안 호출도 같다
 - 글
   - `skills/sdd/SKILL.md` 「③ REVIEW」: 체크가 걸린 마지막 리뷰는 push 뒤 PR 머리에서 부른다. 다시 부를 때는 고친 곳만 본다. 결과는 끝 훅이 체크로 올리고, 결과 알림을 받기 전에 판정하지 않는다
   - `skills/pr-write/SKILL.md` 4.6단계: 심각도는 PR 머리의 `code-review` 체크 설명에서 읽는다. 머지 가드 조건에 리뷰 체크를 더한다
