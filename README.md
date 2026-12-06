@@ -45,7 +45,7 @@ flowchart TD
 
 ## 무엇이 들었나
 
-스킬 25개(자동 입구 8 · 나머지는 `/이름` 또는 `sdd`가 경로로 읽음) · 에이전트 5개 · 훅 8개.
+스킬 26개(자동 입구 8 · 나머지는 `/이름` 또는 `sdd`가 경로로 읽음) · 에이전트 5개 · 훅 8개.
 
 | 종류 | 이름 | 언제 | 부르는 법 |
 |---|---|---|---|
@@ -74,6 +74,7 @@ flowchart TD
 | 슬래시 입구 | [`reframe`](plugins/claude-harness/skills/reframe/SKILL.md) | 만드는 것을 그 분야 전문가의 말로 다시 볼 때 | `/reframe` |
 | 슬래시 입구 | [`sharpen`](plugins/claude-harness/skills/sharpen/SKILL.md) | 과제를 크게가 아니라 깊게 다시 쓸 때 | `/sharpen` |
 | 슬래시 입구 | [`absorb`](plugins/claude-harness/skills/absorb/SKILL.md) | 밖에서 온 자료를 지금 자리에 들일지 대조해 판정하고 고른 것만 들일 때 | `/absorb` |
+| 슬래시 입구 | [`tutorial`](plugins/claude-harness/skills/tutorial/SKILL.md) | 레포 하나 전체를 Why → What → How로 읽을 때. 학습용 · 포트폴리오용 HTML을 로컬 폴더에 쌓는다 | `/tutorial` · `/tutorial <레포 경로> 포트폴리오용` |
 
 | 에이전트 | 언제 |
 |---|---|

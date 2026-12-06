@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><!-- 채움: 튜토리얼 · 레포 이름 --></title>
+<!-- 모양 규칙 정본: explain/references/learn-look.md. 이 틀은 배치와 튜토리얼 부품만 둔다. 학습용 틀의 스타일 · 스크립트 사본은 두지 않는다 -->
+<!-- 채움: 학습용 틀 explain/assets/learn-template.html 의 <style> 첫 블록을 그대로 넣는다(<style> 태그 포함). 규칙은 learn-look.md -->
+<style>
+/* 튜토리얼에만 있는 부품. 색 · 글꼴은 learn-look.md 의 CSS 변수만 쓴다 */
+.mask-note { margin: 0 0 18px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--bad); background: var(--bad-soft); color: var(--bad); font-weight: 700; }
+.mask-note::before { content: "⚠ "; }
+.ch-meta { margin: 0 0 14px; color: var(--muted); font-size: .9rem; }
+.ch-link { margin: 0 0 16px; color: var(--muted); font-style: italic; }
+.problem { margin: 0 0 16px; padding: 14px 16px; border-radius: 14px; background: var(--surface-2); border-left: 4px solid var(--accent); }
+.problem::before { content: "이 장이 푸는 문제"; display: block; font-size: .72rem; font-weight: 800; color: var(--muted); }
+
+/* 아키텍처 지도: 띠 넷 */
+.bands { display: grid; gap: 8px; }
+.band { display: grid; grid-template-columns: 8.5em minmax(0, 1fr); gap: 10px; align-items: stretch; }
+.band-k { padding: 8px 10px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); font-size: .76rem; font-weight: 800; color: var(--muted); }
+.band-nodes { display: flex; flex-wrap: wrap; gap: 8px; padding: 6px; border: 1px dashed var(--line); border-radius: 10px; min-height: 2.6em; }
+.tnode { padding: 7px 10px; border-radius: 9px; background: var(--surface); border: 1px solid var(--line); font: 600 .8rem var(--mono); color: var(--text); }
+.band-none { color: var(--muted); font-size: .8rem; align-self: center; }
+
+/* 연결 표 */
+.links { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: .8rem; }
+.links th, .links td { padding: 6px 8px; border: 1px solid var(--line); text-align: left; overflow-wrap: anywhere; }
+.links th { background: var(--surface-2); color: var(--muted); font-weight: 750; }
+.links td code { font-family: var(--mono); }
+.links tr.claim td { border-style: dashed; color: var(--muted); }
+.links tr.claim td:last-child::before { content: "주장 · "; font-weight: 800; color: var(--accent); }
+.links tr.is-new td { background: var(--accent-soft); }
+.links tr.is-hl td { background: var(--bad-soft); border-color: var(--bad); color: var(--text); }
+.breaks { margin: 12px 0 0; padding-left: 1.2em; }
+.breaks li.is-hl { color: var(--bad); font-weight: 700; }
+
+/* 요청 추적 */
+.trace { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.trace > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 8px 10px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); }
+.trace .t-node { font: 700 .82rem var(--mono); }
+.trace .t-at { display: block; font: 500 .74rem var(--mono); color: var(--muted); }
+.tag { font-size: .7rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); }
+.tag.wait { color: var(--accent); background: var(--accent-soft); }
+.tag.queue { color: var(--ok); background: var(--ok-soft); }
+.tag.wait::before { content: "⏳ "; }
+.tag.queue::before { content: "↪ "; }
+.variant { margin-top: 10px; padding: 10px 12px; border-radius: 10px; border: 1px dashed var(--line); background: var(--surface-2); }
+.variant::before { content: "변형"; display: block; font-size: .7rem; font-weight: 800; color: var(--muted); }
+.risk { margin-top: 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); }
+.risk.is-hl { border-color: var(--bad); background: var(--bad-soft); }
+.risk::before { content: "✗ 실패 · 위조될 수 있는 단계"; display: block; font-size: .7rem; font-weight: 800; color: var(--bad); }
+
+/* 결정 카드 */
+.dcard { display: grid; gap: 8px; padding: 16px 18px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); }
+.dcard + .dcard { margin-top: 14px; }
+.dcard dl { margin: 0; display: grid; grid-template-columns: 5em minmax(0, 1fr); gap: 6px 12px; }
+.dcard dt { font-size: .74rem; font-weight: 800; color: var(--accent); }
+.dcard dd { margin: 0; }
+.dcard .no-record { color: var(--muted); }
+.dcard .no-record::before { content: "기록 없음 · "; font-weight: 800; color: var(--bad); }
+
+@media (max-width: 860px) {
+  .band { grid-template-columns: minmax(0, 1fr); }
+  .trace > li { grid-template-columns: minmax(0, 1fr); }
+  .dcard dl { grid-template-columns: minmax(0, 1fr); }
+}
+</style>
+</head>
+<body data-file="">
+<!-- 채움: body 의 data-file 에 저장 스크립트가 낸 경로의 파일 이름(이름만)을 넣는다 -->
+
+<div class="deck">
+<aside class="rail" aria-label="지도와 지금 위치"></aside>
+<main class="stage">
+
+<section id="cover">
+  <div class="slide narrow" data-title="표지">
+    <p class="eyebrow"><!-- 채움: 학습용 | 포트폴리오용 --> · <!-- 채움: YYYY-MM-DD --></p>
+    <!-- 채움: 포트폴리오용만 아래 줄을 둔다. 학습용이면 줄을 지운다 -->
+    <p class="mask-note">원본 코드 이름 · 경로가 들어 있다. 밖에 쓰기 전에 가린다.</p>
+    <h1><!-- 채움: 레포 이름 --></h1>
+    <p class="sub">대상: <code><!-- 채움: 레포 기준 범위(레포 전체면 .). 절대 경로 · 홈 경로는 쓰지 않는다 --></code> · 시작 커밋 <code><!-- 채움: 짧은 sha --></code></p>
+    <p class="promise"><b>다 읽으면</b><span><!-- 채움: 다 읽으면 답할 것 한 줄 --></span></p>
+  </div>
+</section>
+
+<section id="map">
+  <div class="slide" data-title="전체 지도">
+    <p class="slide-k">전체 지도</p>
+    <h2><!-- 채움: 이 레포를 읽는 순서 한 줄 --></h2>
+    <!-- 채움: 장 흐름 그림(멈춘 그림, data-steps 없음). 장마다 .mnode 하나, .badge 번호와 href 는 아래 지도 행과 같게 -->
+    <figure class="fig" id="fig-map">
+      <figcaption class="fig-title"><b>읽는 순서</b> · Why → What → How</figcaption>
+      <div class="fig-body">
+        <div class="mapfig">
+          <div class="mnode"><a class="badge" href="#ch-1">1</a><span class="node-k">Why</span><b><!-- 채움: 장 제목 --></b><span class="mq"><!-- 채움: 짧은 질문 --></span></div>
+          <div class="mlink"><svg class="arr" viewBox="0 0 36 16" aria-hidden="true"><path d="M2 8h29M25 2l7 6-7 6"/></svg><span><!-- 채움: 넘기는 것 --></span></div>
+          <div class="mnode"><a class="badge" href="#ch-2">2</a><span class="node-k">What</span><b><!-- 채움 --></b><span class="mq"><!-- 채움 --></span></div>
+          <div class="mlink"><svg class="arr" viewBox="0 0 36 16" aria-hidden="true"><path d="M2 8h29M25 2l7 6-7 6"/></svg><span><!-- 채움 --></span></div>
+          <div class="mnode"><a class="badge" href="#ch-3">3</a><span class="node-k">How</span><b><!-- 채움 --></b><span class="mq"><!-- 채움 --></span></div>
+        </div>
+      </div>
+    </figure>
+    <!-- 채움: 영역 행. 규칙은 explain/references/area-map.md, 모양은 learn-look.md 「지도 칸과 체크포인트」. 장 하나가 행 하나다. 행은 셋을 두고 장 수(3~5)에 맞춰 더하거나 뺀다. 행 링크는 장 칸 id(#ch-N) -->
+    <ol class="map">
+      <li><label><input type="checkbox"> <span class="map-q"><!-- 채움: 질문 --></span></label> <a href="#ch-1">1장 · Why</a></li>
+      <li><label><input type="checkbox"> <span class="map-q"><!-- 채움: 질문 --></span></label> <a href="#ch-2">2장 · What</a></li>
+      <li><label><input type="checkbox"> <span class="map-q"><!-- 채움: 질문 --></span></label> <a href="#ch-3">3장 · How</a></li>
+    </ol>
+  </div>
+</section>
+
+<!-- 채움: 장 칸은 셋(ch-1 Why · ch-2 What · ch-3 How)을 두고 3~5개로 더하거나 뺀다. 순서는 Why → What → How 를 깨지 않는다. 장 칸 안 화면 순서: 들어가기 → 중심 사례 → 안쪽 동작 → 결정 카드(포트폴리오용만) → 장 끝 -->
+
+<section id="ch-1" class="layer">
+  <div class="slide narrow" data-title="1장 · 들어가기">
+    <p class="layer-no">1장 / <!-- 채움: 장 수 --> · Why</p>
+    <h2 class="layer-h"><!-- 채움: 장 제목 --></h2>
+    <p class="ch-meta">답하는 지도 칸: <!-- 채움: 지도 행 질문 --></p>
+    <p class="ch-link"><!-- 채움: 첫 장은 레포 한 줄 소개 --></p>
+    <p class="problem"><!-- 채움: 이 장이 푸는 문제 --></p>
+    <!-- 채움: 학습용만 아래 12살 단락을 둔다. 포트폴리오용이면 줄을 지운다 -->
+    <p class="kid"><!-- 채움: 무엇을 왜 하는지, 없으면 무슨 일이 생기는지. 비유 대신 실제 이름 --></p>
+  </div>
+  <div class="slide" data-title="1장 · 중심 사례">
+    <p class="slide-k">중심 사례</p>
+    <!-- 채움: 코드 · 기록 한 곳(README · 설계 기록 · 첫 커밋 · 전환점 커밋). 멈춘 그림이고 data-steps 를 두지 않는다. 강조할 줄에만 data-hl="1" -->
+    <figure class="fig" id="fig-ch-1">
+      <figcaption class="fig-title"><b><!-- 채움: 이름 --></b> · <!-- 채움: 하는 일 --></figcaption>
+      <div class="fig-body">
+        <div class="code" aria-label="코드">
+          <p class="code-k"><!-- 채움: 파일 · 줄 범위 또는 커밋 --></p>
+          <span class="ln" data-n="1"><span class="t"><!-- 채움: 한 줄(이스케이프) --></span></span>
+          <span class="ln" data-n="2" data-hl="1"><span class="t"><!-- 채움: 강조할 줄 --></span></span>
+          <span class="ln" data-n="3"><span class="t"><!-- 채움 --></span></span>
+        </div>
+      </div>
+    </figure>
+    <div class="below"><p><!-- 채움: 이 사례가 말하는 것 한 문장 --></p></div>
+  </div>
+  <div class="slide narrow" data-title="1장 · 안쪽 동작">
+    <p class="slide-k">안쪽 동작</p>
+    <!-- 채움: 제품 의도와 git 역사(첫 커밋 · 큰 전환점 2~3개). git 레포가 아니면 「git 역사 없음」 -->
+    <ol>
+      <li><!-- 채움: 전환점 · 커밋 · 이유 --></li>
+    </ol>
+  </div>
+  <!-- 채움: 포트폴리오용만 결정 카드 화면을 둔다. 학습용이면 이 화면을 지운다. 카드는 장마다 1~2개 -->
+  <div class="slide narrow" data-title="1장 · 결정 카드">
+    <p class="slide-k">결정 카드</p>
+    <div class="dcard">
+      <dl>
+        <dt>결정</dt><dd><!-- 채움: 코드에 보이는 구조 · 라이브러리 · 경계 --></dd>
+        <dt>대안</dt><dd><!-- 채움: 기록에 적힌 버린 안. 없으면 <span class="no-record">사용자에게 묻는 질문 한 줄</span> --></dd>
+        <dt>근거</dt><dd><!-- 채움: 파일:줄 · 커밋 · PR --></dd>
+        <dt>검증</dt><dd><!-- 채움: 테스트 · 지표 · 운영 기록 · 리뷰. 없으면 <span class="no-record">질문 한 줄</span> --></dd>
+      </dl>
+    </div>
+  </div>
+  <div class="slide narrow" data-title="1장 · 끝">
+    <div class="checkpoint">
+      <p class="cp-k">1장 끝 · 지도 칸 체크</p>
+      <p class="cp-t">이 장이 답한 지도 칸을 체크하세요.</p>
+      <p><button type="button" class="cp-btn">체크하기</button></p>
+    </div>
+    <p class="back"><a href="#map">지도로 돌아가기</a> · 이 장에서 답한 영역에 체크하세요</p>
+    <p class="hint">출처: <!-- 채움: 이 장에서 읽은 파일:줄 · 커밋 · PR(레포 기준 상대 경로) --></p>
+  </div>
+</section>
+
+<section id="ch-2" class="layer">
+  <div class="slide narrow" data-title="2장 · 들어가기">
+    <p class="layer-no">2장 / <!-- 채움: 장 수 --> · What</p>
+    <h2 class="layer-h"><!-- 채움: 장 제목 --></h2>
+    <p class="ch-meta">답하는 지도 칸: <!-- 채움 --></p>
+    <p class="ch-link"><!-- 채움: 앞 장을 잇는 한 줄 --></p>
+    <p class="problem"><!-- 채움 --></p>
+    <!-- 채움: 학습용만 12살 단락 -->
+    <p class="kid"><!-- 채움 --></p>
+  </div>
+  <div class="slide" data-title="2장 · 중심 사례">
+    <p class="slide-k">중심 사례</p>
+    <!-- 채움: 스키마 · 인터페이스 한 곳(DB 스키마 · 타입 · API · CLI 명령 · 설정 키). 멈춘 그림 -->
+    <figure class="fig" id="fig-ch-2">
+      <figcaption class="fig-title"><b><!-- 채움 --></b> · <!-- 채움 --></figcaption>
+      <div class="fig-body">
+        <div class="code" aria-label="코드">
+          <p class="code-k"><!-- 채움: 파일 · 줄 범위 --></p>
+          <span class="ln" data-n="1"><span class="t"><!-- 채움 --></span></span>
+          <span class="ln" data-n="2" data-hl="1"><span class="t"><!-- 채움 --></span></span>
+        </div>
+      </div>
+    </figure>
+  </div>
+  <div class="slide" data-title="2장 · 아키텍처 지도">
+    <p class="slide-k">아키텍처 지도</p>
+    <!-- 채움: 규칙은 tutorial/references/arch-map.md. 그림이 자란다: 1 띠 넷 → 띠마다 노드 → 연결이 하나씩(연결 표 행이 같이 는다) → 끊기면 보이는 연결 강조. data-steps 와 data-on 숫자는 채울 때 정한다. 노드는 12개 이하. 띠에 노드가 없으면 <span class="band-none">없음</span> -->
+    <figure class="fig" id="fig-arch" data-steps="4">
+      <figcaption class="fig-title"><b>아키텍처 지도</b> · 노드가 놓인 띠와 연결</figcaption>
+      <div class="fig-body">
+        <!-- 채움: 자라는 단위 하나에만 .grow를 단다(겹치면 흐림이 곱해진다). 띠는 .grow 없이 두고 노드에만 단다 -->
+        <div class="bands">
+          <div class="band" data-on="1-"><span class="band-k">사용자 쪽</span><div class="band-nodes"><span class="tnode grow" data-on="2-"><!-- 채움: 노드 이름 --></span></div></div>
+          <div class="band" data-on="1-"><span class="band-k">들어오는 문</span><div class="band-nodes"><span class="tnode grow" data-on="2-"><!-- 채움 --></span></div></div>
+          <div class="band" data-on="1-"><span class="band-k">처리</span><div class="band-nodes"><span class="tnode grow" data-on="2-"><!-- 채움 --></span></div></div>
+          <div class="band" data-on="1-"><span class="band-k">저장과 바깥</span><div class="band-nodes"><span class="tnode grow" data-on="2-"><!-- 채움 --></span></div></div>
+        </div>
+        <!-- 채움: 연결마다 한 행. 설정에만 있는 연결은 tr 에 class="claim" 을 달고 증거 칸에 설정 위치. 끊기면 보이는 연결 행에는 data-hl="마지막 단계" -->
+        <table class="links">
+          <thead><tr><th>보내는 쪽</th><th>받는 쪽</th><th>동기/비동기</th><th>내부/공개</th><th>증거</th></tr></thead>
+          <tbody>
+            <tr data-on="3-" data-hl="4"><td><!-- 채움 --></td><td><!-- 채움 --></td><td><!-- 채움: 동기 | 비동기 --></td><td><!-- 채움: 내부 | 공개 --></td><td><code><!-- 채움: 파일:줄 --></code></td></tr>
+            <tr class="claim" data-on="3-"><td><!-- 채움 --></td><td><!-- 채움 --></td><td><!-- 채움 --></td><td><!-- 채움 --></td><td><code><!-- 채움: 설정 위치 --></code></td></tr>
+          </tbody>
+        </table>
+        <ol class="breaks" data-on="4">
+          <li data-hl="4"><!-- 채움: 끊기면 사용자에게 바로 보이는 연결 한 줄(1~2줄) --></li>
+        </ol>
+      </div>
+      <ol class="cap">
+        <li data-on="1">노드를 놓을 띠는 넷이다.</li>
+        <li data-on="2"><!-- 채움: 띠마다 놓인 노드 한 문장 --></li>
+        <li data-on="3"><!-- 채움: 연결 한 문장 --></li>
+        <li data-on="4"><!-- 채움: 끊기면 보이는 연결 한 문장 --></li>
+      </ol>
+      <div class="fig-ctrl"></div>
+    </figure>
+  </div>
+  <div class="slide narrow" data-title="2장 · 안쪽 동작">
+    <p class="slide-k">안쪽 동작</p>
+    <p><!-- 채움: 인터페이스 약속이 아키텍처 지도의 어느 연결에서 지켜지나 --></p>
+  </div>
+  <!-- 채움: 포트폴리오용만 결정 카드 화면. 꼴은 1장과 같다 -->
+  <div class="slide narrow" data-title="2장 · 결정 카드">
+    <p class="slide-k">결정 카드</p>
+    <div class="dcard">
+      <dl>
+        <dt>결정</dt><dd><!-- 채움 --></dd>
+        <dt>대안</dt><dd><!-- 채움 --></dd>
+        <dt>근거</dt><dd><!-- 채움 --></dd>
+        <dt>검증</dt><dd><!-- 채움 --></dd>
+      </dl>
+    </div>
+  </div>
+  <div class="slide narrow" data-title="2장 · 끝">
+    <div class="checkpoint">
+      <p class="cp-k">2장 끝 · 지도 칸 체크</p>
+      <p class="cp-t">이 장이 답한 지도 칸을 체크하세요.</p>
+      <p><button type="button" class="cp-btn">체크하기</button></p>
+    </div>
+    <p class="back"><a href="#map">지도로 돌아가기</a> · 이 장에서 답한 영역에 체크하세요</p>
+    <p class="hint">출처: <!-- 채움 --></p>
+  </div>
+</section>
+
+<section id="ch-3" class="layer">
+  <div class="slide narrow" data-title="3장 · 들어가기">
+    <p class="layer-no">3장 / <!-- 채움: 장 수 --> · How</p>
+    <h2 class="layer-h"><!-- 채움: 장 제목(핵심 요청 이름) --></h2>
+    <p class="ch-meta">답하는 지도 칸: <!-- 채움 --></p>
+    <p class="ch-link"><!-- 채움: 앞 장을 잇는 한 줄 --></p>
+    <p class="problem"><!-- 채움 --></p>
+    <!-- 채움: 학습용만 12살 단락 -->
+    <p class="kid"><!-- 채움 --></p>
+  </div>
+  <div class="slide" data-title="3장 · 요청 추적">
+    <p class="slide-k">요청 추적</p>
+    <!-- 채움: 핵심 요청 하나(Why 장의 중심 동작). 그림이 자란다: 단계마다 노드 하나 · 파일:줄 · 기다림/큐가 붙고 코드 칸의 그 줄이 켜진다 → 변형 → 실패 · 위조 질문 강조. 단계 수는 채울 때 정한다. 노드 이름은 아키텍처 지도와 같게. 기다림은 <span class="tag wait">기다림</span>, 큐는 <span class="tag queue">큐</span> -->
+    <figure class="fig" id="fig-trace" data-steps="5">
+      <figcaption class="fig-title"><b><!-- 채움: 요청 이름 --></b> · 요청이 지나는 노드와 줄</figcaption>
+      <div class="fig-body split">
+        <ol class="trace">
+          <li class="grow" data-on="1-"><span><span class="t-node"><!-- 채움: 노드 --></span><span class="t-at"><!-- 채움: 파일:줄 --></span></span><span class="tag wait">기다림</span></li>
+          <li class="grow" data-on="2-"><span><span class="t-node"><!-- 채움 --></span><span class="t-at"><!-- 채움 --></span></span><span class="tag wait">기다림</span></li>
+          <li class="grow" data-on="3-"><span><span class="t-node"><!-- 채움 --></span><span class="t-at"><!-- 채움 --></span></span><span class="tag queue">큐</span></li>
+        </ol>
+        <div class="code" aria-label="코드">
+          <p class="code-k"><!-- 채움: 단계 줄이 든 파일 --></p>
+          <span class="ln" data-n="1" data-hl="1"><span class="t"><!-- 채움: 1단계 줄(이스케이프) --></span></span>
+          <span class="ln" data-n="2" data-hl="2"><span class="t"><!-- 채움 --></span></span>
+          <span class="ln" data-n="3" data-hl="3"><span class="t"><!-- 채움 --></span></span>
+        </div>
+      </div>
+      <div class="variant grow" data-on="4-"><!-- 채움: 변형 1~2개(같은 요청의 실패 길 · 다른 입구), 파일:줄 --></div>
+      <div class="risk" data-on="5" data-hl="5"><!-- 채움: 실패하거나 위조될 수 있는 단계 1~2줄(질문 꼴) --></div>
+      <ol class="cap">
+        <li data-on="1"><!-- 채움: 한 문장 한 사실 --></li>
+        <li data-on="2"><!-- 채움 --></li>
+        <li data-on="3"><!-- 채움 --></li>
+        <li data-on="4"><!-- 채움: 변형 한 문장 --></li>
+        <li data-on="5"><!-- 채움: 실패 · 위조 질문 한 문장 --></li>
+      </ol>
+      <div class="fig-ctrl"></div>
+    </figure>
+  </div>
+  <div class="slide narrow" data-title="3장 · 안쪽 동작">
+    <p class="slide-k">안쪽 동작</p>
+    <p><!-- 채움: 경계(어느 모듈이 무엇을 맡고 무엇을 모르나) · 손대기 전 함정 --></p>
+  </div>
+  <!-- 채움: 포트폴리오용만 결정 카드 화면. 꼴은 1장과 같다 -->
+  <div class="slide narrow" data-title="3장 · 결정 카드">
+    <p class="slide-k">결정 카드</p>
+    <div class="dcard">
+      <dl>
+        <dt>결정</dt><dd><!-- 채움 --></dd>
+        <dt>대안</dt><dd><!-- 채움 --></dd>
+        <dt>근거</dt><dd><!-- 채움 --></dd>
+        <dt>검증</dt><dd><!-- 채움 --></dd>
+      </dl>
+    </div>
+  </div>
+  <div class="slide narrow" data-title="3장 · 끝">
+    <div class="checkpoint">
+      <p class="cp-k">3장 끝 · 지도 칸 체크</p>
+      <p class="cp-t">이 장이 답한 지도 칸을 체크하세요.</p>
+      <p><button type="button" class="cp-btn">체크하기</button></p>
+    </div>
+    <p class="back"><a href="#map">지도로 돌아가기</a> · 이 장에서 답한 영역에 체크하세요</p>
+    <p class="hint">출처: <!-- 채움 --></p>
+  </div>
+</section>
+
+<section id="unread">
+  <div class="slide narrow" data-title="안 읽은 곳">
+    <h2>안 읽은 곳</h2>
+    <!-- 채움: 규칙은 how/SKILL.md 「안 읽은 곳」. 한 줄 꼴 「경로 — 이유(범위 밖 · 생성물 · 일부만)」, 5줄까지. 다 읽었으면 「없음 — 찾은 관련 파일을 다 읽었다」 -->
+    <ul>
+      <li><code><!-- 채움: 경로 --></code> — <!-- 채움: 이유 --></li>
+    </ul>
+  </div>
+</section>
+
+<section id="sources">
+  <div class="slide narrow" data-title="출처">
+    <h2>출처</h2>
+    <!-- 채움: 읽은 파일:줄 · 커밋 · PR · ADR. 레포 기준 상대 경로. 홈 경로 · 사람 이름은 넣지 않는다 -->
+    <ul>
+      <li><code><!-- 채움 --></code></li>
+    </ul>
+  </div>
+</section>
+
+</main>
+<nav class="deck-ctrl" aria-label="장 넘기기">
+  <button type="button" class="prev">← 이전</button>
+  <span class="pos"></span>
+  <div class="pbar"><span></span></div>
+  <button type="button" class="all" aria-pressed="false">전체 보기</button>
+  <button type="button" class="next">다음 →</button>
+</nav>
+</div>
+
+<!-- 채움: 학습용 틀 explain/assets/learn-template.html 의 <script> 블록을 그대로 넣는다(태그 포함). 퀴즈 · 결과 줄 · 도착 표가 없으면 그 기능만 건너뛴다 -->
+</body>
+</html>

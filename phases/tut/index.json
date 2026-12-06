@@ -1,0 +1,68 @@
+{
+  "project": "claude-harness",
+  "phase": "tut",
+  "docs": "docs/tut-2026-12-06",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "skill-text",
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 883eea3(tdd false 시작 sha), 구현 29476a5. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 80 · 실패 0) · 가리키기 grep 넷 1 이상 · disable-model-invocation 1 · explain SKILL·assets·scripts diff 종료 0 · area-map 2줄. 구현 세션 트랙 결정 둘 수용: README 「스킬 25개」→26개 · Why 장 줄 내력은 git blame 대신 git log -L(git 명령 범위 지킴)"
+    },
+    {
+      "step": 2,
+      "name": "tutorial-template",
+      "status": "completed",
+      "tdd": false,
+      "summary": "시작 c8dfac8(tdd false), 구현 13073da. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 80 · 실패 0) · 주석 밖 script 0 · learn-template.html 2 · 외부 링크 0 · #색값 0 · SKILL.md learn-look.md 1 · explain diff 종료 0. 불변 규칙 대조: 외부 요청 0 · explain 그대로. 넘기기 · 그림 자라기 · 연결 표 행 is-off(자리 남음)는 step 3에서 본다"
+    },
+    {
+      "step": 3,
+      "name": "real-env-tutorial",
+      "status": "completed",
+      "tdd": false,
+      "kind": "measure",
+      "summary": "실제 환경(대상 = 이 레포 811f89c). 시작 전 · 두 장 쓴 뒤 git status 0줄 · HEAD 811f89c 같음(AC-1). learn_path.py new 둘 종료 0. 로컬 서버 127.0.0.1로 브라우저: 학습용 17화면 · 포트폴리오용 20화면, 왼쪽 지도 행 3 = 장 3, 장 끝 체크 단추 3개가 지도 칸을 체크(000→001→101, AC-2). → 키 · 다음 단추로 화면 하나씩, 아키텍처 지도 10단계(연결 표 행 0,0,1..7, 마지막 단계 강조) · 요청 추적 7단계(코드 줄 13→106 켜짐)가 다 자란 뒤 다음 화면, 전체 보기에서 17화면 펼침 · 그림 단추 보임 · 다시 누르면 보던 화면(AC-9). 학습용 12살 단락 3 · 포트폴리오용 0 · 결정 카드 3 · 기록 없음 3 · 가리기 안내 1(AC-3 · AC-6). 띠 넷 · 노드 11(12개 이하) · 연결 7 중 주장 2(AC-4). 요청 추적 단계마다 파일:줄 · 기다림 2 · 변형 · 실패/위조 질문(AC-5). 콘솔 오류 0 · 외부 요청 0. 안 읽은 곳 5줄 · 글자 65680 / 66397 · 읽은 파일 14개(비용 미측정). AC-7 · AC-8 글과 가리키는 경로 8개 있음. 시행착오: 처음 채울 때 연결 7개를 한 단계에 다 보여 틀 주석(연결이 하나씩)과 어긋남 → 채움을 고쳐 다시 만듦(틀 결함 아님). 폰 폭은 보지 않음"
+    },
+    {
+      "step": 4,
+      "name": "chapter-end-back-link",
+      "status": "completed",
+      "tdd": false,
+      "summary": "시작 72d9ee2(tdd false), 구현 228517e. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 80 · 실패 0) · back 링크 3 · SKILL.md 지도로 돌아가기 1 · 주석 밖 script 0 · learn-template.html 2 · 외부 링크 0 · #색값 0 · explain diff 종료 0"
+    },
+    {
+      "step": 5,
+      "name": "review-fixes",
+      "status": "completed",
+      "tdd": false,
+      "summary": "시작 01eea6f(tdd false), 구현 7378e72. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 80 · 실패 0) · band grow 0 · band data-on 4 · 커밋 메시지 · rev-parse · HTML 어디에도 각 1 · step 2 AC 그대로 · back 3 · explain diff 종료 0. 실제 환경 다시 보기: 아키텍처 지도 2단계 새 노드 조상 opacity 곱 1.00(고치기 전 0.45), 콘솔 오류 0"
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-06",
+      "head": "7c63154",
+      "issues": [
+        "area-map.md 규칙 7 「지도로 돌아가기」 링크가 튜토리얼 틀 장 끝 화면 셋 · SKILL.md 장 꼴 8번에 없음(step 2 계획 탓)"
+      ]
+    },
+    {
+      "at": "2026-12-06",
+      "head": "228517e",
+      "issues": []
+    },
+    {
+      "at": "2026-12-06",
+      "head": "2c25895",
+      "issues": [
+        "code-reviewer 🟡 아키텍처 지도 띠 .grow 안 노드 .grow — 부모 흐림이 곱해져 새 노드가 안 밝음(실제 결과물에서도)",
+        "code-reviewer 🟡 이스케이프 규칙이 코드 조각에만 — 커밋 제목 등은 규칙 밖",
+        "code-reviewer 🟡 「잡은 경로를 HTML 머리에」와 홈 경로 금지가 어긋남",
+        "code-reviewer 🟢 git 범위 rev-parse · 비밀 값 목록 · 장 꼴 순서"
+      ]
+    }
+  ]
+}
