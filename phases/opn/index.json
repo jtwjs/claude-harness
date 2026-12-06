@@ -21,9 +21,10 @@
     {
       "step": 3,
       "name": "real-env-open",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "`CLAUDE_SESSION_OPEN_CONFIG=<스크래치>/session-open.json` — `session_open.py show` 종료 1(없음) → `set \"<이 맥의 여는 명령 틀>\"` 종료 0 → `render --role verify --cwd <이 worktree> --name <레포>-<트랙>-probe --effort medium --track <레포>-<트랙>-probe --prompt \"아무것도 하지 말고 대기\"` 종료 0, 지시문 값은 작은따옴표로 감싸짐 → 그 줄을 Bash로 부름 rc 0 「<칸 이름> 띄움: <칸 번호>」. ListAgents에 <레포>-<트랙>-probe interactive. 지휘가 칸 화면에서 확인: 첫 입력이 한 덩어리로 들어가 세션이 「대기할게요」로 답함 · 상태 줄 effort medium(넣은 값 그대로). 칸은 지휘가 닫음. 사용자 설정 ~/.claude/session-open.json 시험 전후 모두 없음. 한계: 이 맥 명령은 역할 verify · impl만 받아 solo · -impl2 는 사용자 쪽 명령 몫(트랙 밖, 지휘가 사용자에게 전달)"
     }
   ]
 }
