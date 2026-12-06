@@ -1,0 +1,61 @@
+{
+  "project": "claude-harness",
+  "phase": "mrg",
+  "docs": "docs/mrg-2026-12-06",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "track-merge-deny",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 d1d5161, 구현 a846d08(서브에이전트) → 5138b03 cherry-pick. tests_unchanged.py 종료 0 · tests_pass.py 전부 통과(통과 286 · 실패 0)"
+    },
+    {
+      "step": 2,
+      "name": "skill-merge-lines",
+      "status": "completed",
+      "tdd": false,
+      "summary": "시작 5292bc8(tdd false), 구현 ee20490(서브에이전트) → cherry-pick. tests_unchanged.py 종료 0 · tests_pass.py 전부 통과(통과 286 · 실패 0). AC-10 두 줄 읽어 대조: pr-write 4.6단계 · track-brief 머지 칸에 트랙 쪽 거절 · 다시 부르기 · squash 꼴"
+    },
+    {
+      "step": 3,
+      "name": "real-env-merge-guard",
+      "status": "completed",
+      "tdd": false,
+      "kind": "measure",
+      "summary": "`python3 <스크래치>/realenv.py 193 192` — 훅만 부름, 머지 없음. 트랙 쪽(이 worktree, 진짜 지휘 설정): #193 꼴(head 없음 · merge) → rc 2 + 「다시 부른다: <번호> -R jtwjs/claude-harness --squash --match-head-commit <40자>」, 그 명령 다시 → rc 0 · 바른 꼴 → rc 0 · 머리 다름 → rc 2 「지휘에 보고」 · 번호 없음 → rc 2 꼴 틀. 지휘 자리(임시 seat): #193 꼴 → ask JSON · 바른 꼴 → rc 0. PR #193 · #192 둘 다 같음. 찾은 것: 번호 없음 꼴 틀 문구가 「조건은 채웠다」고 한다(조건을 보지 않았다) → 수정 step 4"
+    },
+    {
+      "step": 4,
+      "name": "template-wording",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 375cc76, 구현 8495cfc(서브에이전트) → cherry-pick. tests_unchanged.py 종료 0 · tests_pass.py 전부 통과(통과 287 · 실패 0)"
+    },
+    {
+      "step": 5,
+      "name": "text-not-merge",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 9d30e9c, 구현 2c87327(서브에이전트) → cherry-pick. tests_unchanged.py 종료 0 · tests_pass.py 전부 통과. 실제 환경 다시: 커밋 · PR 생성 heredoc 본문 머지 글자 → rc 2 「머지 명령이 아닌 글」 · 따옴표 없는 echo도 같은 문구 · PR #193 머지 꼴 7가지 결과 그대로"
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-06",
+      "head": "04294b24d69ae6c0df6ba68e1eaa3ab8fe2574c7",
+      "issues": [
+        "🟡 여러 줄 heredoc 커밋 메시지 · PR 본문의 머지 글자가 트랙 쪽에서 종료 2 + 머지 꼴 틀 문구(머지를 시킴) — 검증 세션 재현함",
+        "🟢 번호 isdigit 이 유니코드 숫자를 받아 고칠 명령에 옮김",
+        "🟢 형식이 틀린 head 값은 새 머리로 고친 명령(fix)",
+        "확인 필요: 지휘 세션이 cd 로 대상 레포에 들어가 부르면 트랙 쪽으로 판별(막는 쪽)"
+      ]
+    },
+    {
+      "at": "2026-12-06",
+      "head": "a0a06c279547416bc605e5fd5803f362ab37e065",
+      "issues": []
+    }
+  ]
+}

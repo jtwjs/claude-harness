@@ -138,7 +138,7 @@ for i, c in enumerate(checks):
     else:
         roll.append({"__typename": "CheckRun", "name": f"c{i}", "status": "IN_PROGRESS" if c == "PENDING" else "COMPLETED",
                      "conclusion": "" if c == "PENDING" else c})
-pr = {"headRefOid": head, "body": f"## Summary\n- x\n\n{risk}\n\n본문", "changedFiles": int(cf) if cf else len(files), "statusCheckRollup": roll}
+pr = {"headRefOid": head, "body": f"## Summary\n- x\n\n{risk}\n\n본문", "changedFiles": int(cf) if cf else len(files), "statusCheckRollup": roll, "url": "https://github.com/o/r/pull/12"}
 if head == "-":
     del pr["headRefOid"]
 open(out, "w").write(json.dumps(pr))
@@ -160,7 +160,7 @@ _pm_R='## ⚠️ Risk Score: 21/100 (낮음)'; _pm_M='--match-head-commit abc123
 _pm_json "$_pm_R" 'hooks/a.sh,docs/b.md' 'SUCCESS,ctx:SUCCESS'
 : > "$_pm_d/gh.log"
 _pm_pass "세 조건 통과(체크 둘 · 상태 하나)" 'gh pr merge 12 -R o/r --squash --match-head-commit abc1234'
-grep -qx 'pr view 12 -R o/r --json headRefOid,body,changedFiles,statusCheckRollup' "$_pm_d/gh.log" \
+grep -qx 'pr view 12 -R o/r --json headRefOid,body,changedFiles,statusCheckRollup,url' "$_pm_d/gh.log" \
   && grep -q '^api repos/o/r/pulls/12/files --paginate' "$_pm_d/gh.log" && ok "그 PR 번호 · 레포로 본문 · 파일 목록을 읽는다" || bad "읽기 인자" "[$(cat "$_pm_d/gh.log")]"
 # 조건 하나씩 못 채움
 _pm_json "$_pm_R" 'hooks/a.sh,.claude/rules/x.md' 'SUCCESS'; _pm_ask "rules 파일이 바뀐 PR" "gh pr merge 12 --squash $_pm_M"
@@ -188,6 +188,54 @@ for c in 'gh pr merge --squash' 'gh pr merge 12 --squash --match-head-commit abc
          'GH_REPO=other/repo gh pr merge 12 --squash'; do
   _pm_ask "단순한 머지 하나가 아님: $c" "$c $_pm_M"
 done
+# 트랙 쪽 머지(ADR-042): 지휘 설정이 있고 지금 폴더가 지휘 자리가 아니면 확인 창 대신 거절(종료 2).
+# 조건을 채우고 꼴만 틀리면 다시 부를 명령 전체를, 조건을 못 채우거나 못 읽으면 「지휘에 보고」를 준다. 지휘 자리 · 설정 없음은 지금처럼 묻는다
+_pmt_seat="$TMP/_pm_seat"; mkdir -p "$_pmt_seat"
+printf '{"seat":"%s","repos":[]}' "$_pmt_seat" > "$_pm_d/conductor.json"
+_pmt_H='abc1234def5678abc1234def5678abc1234def56'   # PR 머리 커밋 40자
+_pmt_run() { # $1 폴더 · $2 명령 → _pmt_out(표준 출력) · _pmt_err(표준 오류) · _pmt_rc(종료 코드). 지휘 설정은 seat=$_pmt_seat
+  : > "$_pm_d/gh.log"
+  _pmt_out=$(cd "$1" && python3 -c 'import json,sys; print(json.dumps({"tool_input":{"command":sys.argv[1]}}))' "$2" \
+    | env PATH="$_pm_d/bin:$PATH" PM_LOG="$_pm_d/gh.log" PM_JSON="$_pm_d/pr.json" PM_FILES="$_pm_d/files.tsv" CLAUDE_GH_ACCOUNTS="$_pm_d/none.txt" \
+      CLAUDE_CONDUCTOR_CONFIG="$_pm_d/conductor.json" bash "$HOOKS/block-dangerous-bash.sh" 2>"$_pm_d/err")
+  _pmt_rc=$?; _pmt_err=$(cat "$_pm_d/err")
+}
+_pmt_denied() { # 종료 2 · ask JSON 없음
+  [ "$_pmt_rc" = 2 ] && ! printf '%s' "$_pmt_out" | grep -q permissionDecision
+}
+_pm_json "$_pm_R" 'a.sh' 'SUCCESS' '' "$_pmt_H"
+_pmt_run "$TMP/none" 'gh pr merge 12 --merge'
+_pmt_fix=$(printf '%s' "$_pmt_err" | grep -o 'gh pr merge 12 -R o/r --squash --match-head-commit [0-9a-f]*' | head -1)
+_pmt_denied && [ "$_pmt_fix" = "gh pr merge 12 -R o/r --squash --match-head-commit $_pmt_H" ] && printf '%s' "$_pmt_err" | grep -q '다시 부른다' \
+  && printf '%s' "$_pmt_err" | grep -q '조건은 채웠다' \
+  && ok "트랙 고칠 꼴: head 옵션 없는 merge 방식(#193 꼴)은 바른 명령 전체로 거절" || bad "트랙 고칠 꼴" "rc=$_pmt_rc [$_pmt_out] [$_pmt_err]"
+_pmt_run "$TMP/none" "${_pmt_fix:-gh pr merge 12 --merge}"
+[ -n "$_pmt_fix" ] && [ "$_pmt_rc" = 0 ] && [ -z "$_pmt_out" ] && ok "트랙 고칠 꼴: 거절 문구의 명령을 다시 부르면 통과" || bad "다시 부른 명령" "rc=$_pmt_rc [$_pmt_out] [$_pmt_err]"
+_pmt_run "$TMP/none" "gh pr merge 12 -R o/r --squash --match-head-commit $_pmt_H"
+[ "$_pmt_rc" = 0 ] && [ -z "$_pmt_out" ] && ok "트랙 통과: 조건 충족 · 바른 꼴" || bad "트랙 바른 꼴" "rc=$_pmt_rc [$_pmt_out] [$_pmt_err]"
+_pmt_run "$TMP/none" 'gh pr merge 12 -R o/r --squash --match-head-commit 9999999'
+_pmt_denied && printf '%s' "$_pmt_err" | grep -q '지휘에 보고' && ! printf '%s' "$_pmt_err" | grep -q '다시 부른다' \
+  && ok "트랙 보고: 머리 커밋이 다르면 고친 명령 없이 보고" || bad "트랙 머리 다름" "rc=$_pmt_rc [$_pmt_out] [$_pmt_err]"
+_pmt_run "$TMP/none" 'gh pr merge --squash'
+_pmt_denied && printf '%s' "$_pmt_err" | grep -q '<PR 번호>' && [ ! -s "$_pm_d/gh.log" ] \
+  && ok "트랙 꼴 틀: 번호 없는 머지는 gh 없이 꼴 틀로 거절" || bad "트랙 번호 없음" "rc=$_pmt_rc [$_pmt_err] gh=[$(cat "$_pm_d/gh.log")]"
+_pmt_denied && ! printf '%s' "$_pmt_err" | grep -q '조건은 채웠다' && ok "트랙 꼴 틀: 번호 없는 머지 문구는 조건을 채웠다고 하지 않는다" || bad "꼴 틀 문구" "[$_pmt_err]"
+_pmt_run "$TMP/none" "gh pr merge 12 --squash --match-head-commit $_pmt_H && gh pr merge 13 --squash"
+_pmt_denied && printf '%s' "$_pmt_err" | grep -q '<PR 번호>' && [ ! -s "$_pm_d/gh.log" ] \
+  && ok "트랙 꼴 틀: 머지 명령 둘을 이으면 꼴 틀로 거절" || bad "트랙 명령 둘" "rc=$_pmt_rc [$_pmt_err] gh=[$(cat "$_pm_d/gh.log")]"
+# 실제로 겪은 꼴(REVIEW 1회차): 여러 줄 heredoc 커밋 메시지 본문에 머지 글자 — 머지를 시키지 않고 파일로 넘기라고 거절
+_pmt_run "$TMP/none" $'git commit -m "$(cat <<\'EOF\'\nfix: x\n\n트랙은 gh pr merge 12 --squash 꼴로 부른다\nEOF\n)"'
+_pmt_denied && printf '%s' "$_pmt_err" | grep -q '머지 명령이 아닌 글에 머지 글자가 있다' && ! printf '%s' "$_pmt_err" | grep -q '다시 부른다' && [ ! -s "$_pm_d/gh.log" ] \
+  && ok "트랙 글자만: 여러 줄 커밋 메시지의 머지 글자는 머지를 시키지 않고 파일로 넘기라고 거절" || bad "트랙 글자만" "rc=$_pmt_rc [$_pmt_out] [$_pmt_err]"
+PM_FAIL=1 _pmt_run "$TMP/none" "gh pr merge 12 -R o/r --squash --match-head-commit $_pmt_H"
+_pmt_denied && printf '%s' "$_pmt_err" | grep -q '지휘에 보고' && ok "트랙 보고: PR 을 못 읽으면 지휘에 보고" || bad "트랙 읽기 실패" "rc=$_pmt_rc [$_pmt_out] [$_pmt_err]"
+_pm_json '## ⚠️ Risk Score: 31/100 (보통)' 'a.sh' 'SUCCESS' '' "$_pmt_H"
+_pmt_run "$TMP/none" "gh pr merge 12 -R o/r --squash --match-head-commit $_pmt_H"
+_pmt_denied && printf '%s' "$_pmt_err" | grep -q '지휘에 보고' && ok "트랙 보고: Risk 31 은 지휘에 보고" || bad "트랙 Risk 31" "rc=$_pmt_rc [$_pmt_out] [$_pmt_err]"
+_pmt_run "$_pmt_seat" "gh pr merge 12 -R o/r --squash --match-head-commit $_pmt_H"
+printf '%s' "$_pmt_out" | grep -q '"permissionDecision":"ask"' && ok "지휘 자리: Risk 31 은 지금처럼 묻는다" || bad "지휘 자리 ask" "rc=$_pmt_rc [$_pmt_out] [$_pmt_err]"
+_pm_json "$_pm_R" 'a.sh' 'SUCCESS'
+_pm_ask "지휘 설정 없음: merge 방식은 조건을 채워도 묻는다" "gh pr merge 12 --merge $_pm_M"
 out=$(cd "$TMP/none" && python3 -c 'import json,sys; print(json.dumps({"tool_input":{"command":sys.argv[1]}}))' 'git commit -m "gh pr merge 문서"' | bash "$HOOKS/block-dangerous-bash.sh" 2>/dev/null)
 [ -z "$out" ] && ok "따옴표 안 gh pr merge 는 그냥 통과" || bad "오탐" "커밋 메시지에서 ask"
 
