@@ -1,0 +1,115 @@
+{
+  "project": "claude-harness",
+  "phase": "evl-outcome",
+  "docs": "docs/evl-2026-12-06",
+  "after": [
+    "evl-alert"
+  ],
+  "steps": [
+    {
+      "step": 1,
+      "name": "env-probe-case",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "env-probe-run",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    },
+    {
+      "step": 3,
+      "name": "tally-outcome",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "segment-cases",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "segment-criteria-draft",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    },
+    {
+      "step": 6,
+      "name": "segment-graders",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 7,
+      "name": "core-pilot",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    },
+    {
+      "step": 8,
+      "name": "core-run",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    },
+    {
+      "step": 9,
+      "name": "flow-cases",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 10,
+      "name": "flow-criteria-draft",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    },
+    {
+      "step": 11,
+      "name": "flow-graders",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 12,
+      "name": "flow-pilot",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    },
+    {
+      "step": 13,
+      "name": "flow-run",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    },
+    {
+      "step": 14,
+      "name": "why-how-run",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    },
+    {
+      "step": 15,
+      "name": "record-results",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 16,
+      "name": "real-env-results",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}

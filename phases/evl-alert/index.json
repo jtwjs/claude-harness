@@ -1,0 +1,11 @@
+{
+  "project": "claude-harness",
+  "phase": "evl-alert",
+  "docs": "docs/evl-2026-12-06",
+  "after": [],
+  "steps": [
+    { "step": 1, "name": "baseline-check", "status": "pending", "tdd": true },
+    { "step": 2, "name": "doctor-section", "status": "pending", "tdd": false },
+    { "step": 3, "name": "real-env-alert", "status": "pending", "tdd": false, "kind": "measure" }
+  ]
+}
