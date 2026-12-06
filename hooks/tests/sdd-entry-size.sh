@@ -1,6 +1,7 @@
 # sdd 첫 진입 묶음 크기 · references 연결(docs/slim-2026-12-06 ADR-046). test.sh 가 source 한다.
 # 첫 진입 묶음 = sdd SKILL.md · references/interview.md · 원칙 ask-questions.md · 원칙 INDEX.md. 상한은 UTF-8 글자 수 합 13000.
 # 연결: SKILL.md 가 ${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/<이름>.md 꼴로 가리킨 파일이 다 있고, 그 폴더의 .md 가 다 가리켜졌고, 묶음의 참고 문서도 가리켜졌다.
+# 진입: SKILL.md ① DESIGN 줄 「들어갈 때 … 읽고」의 참고 문서가 묶음의 참고 문서와 같다(진입 때 읽을 파일이 늘면 글자 합이 통과해도 실패).
 printf '\n[sdd-entry-size] sdd 첫 진입 묶음 글자 수 · references 연결\n'
 _es_dir="$TMP/es"; mkdir -p "$_es_dir"
 python3 - "$PLUGIN" >"$_es_dir/out" 2>"$_es_dir/err" <<'PY'
@@ -57,6 +58,15 @@ if problems:
     print("LINK\tbad\t" + " · ".join(problems))
 else:
     print("LINK\tok\t%d개" % len(pointed))
+
+# 묶음 목록이 SKILL.md 와 어긋나면(진입 때 읽을 파일을 늘리거나 옛 글로 되돌리면) 위 글자 합이 통과해도 실제로 더 읽힌다.
+row = next((line for line in text.split("\n") if line.startswith("| ① 계획 · DESIGN |")), "")
+seg = re.search(r"들어갈 때(.*?)읽고", row)
+entry = set(re.findall(r"skills/sdd/references/([A-Za-z0-9_-]+\.md)", seg.group(1))) if seg else set()
+if entry == need:
+    print("ENTRY\tok\t" + ", ".join(sorted(entry)))
+else:
+    print("ENTRY\tbad\t① DESIGN 줄 「들어갈 때 … 읽고」의 참고 문서 %s ≠ 묶음 %s" % (sorted(entry) or "없음", sorted(need)))
 PY
 _es_err=$(head -c 200 "$_es_dir/err")
 _es_size=$(grep '^SIZE' "$_es_dir/out" | cut -f2)
@@ -69,3 +79,8 @@ _es_link_d=$(grep '^LINK' "$_es_dir/out" | cut -f3)
 [ "$_es_link" = ok ] \
   && ok "sdd references 연결: 가리킨 파일이 다 있고 폴더의 .md가 다 가리켜졌다" \
   || bad "sdd references 연결: 가리킨 파일이 다 있고 폴더의 .md가 다 가리켜졌다" "${_es_link_d:-$_es_err}"
+_es_entry=$(grep '^ENTRY' "$_es_dir/out" | cut -f2)
+_es_entry_d=$(grep '^ENTRY' "$_es_dir/out" | cut -f3)
+[ "$_es_entry" = ok ] \
+  && ok "sdd 첫 진입 묶음의 참고 문서 = ① DESIGN 줄이 들어갈 때 읽으라는 파일" \
+  || bad "sdd 첫 진입 묶음의 참고 문서 = ① DESIGN 줄이 들어갈 때 읽으라는 파일" "${_es_entry_d:-$_es_err}"

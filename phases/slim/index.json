@@ -48,6 +48,12 @@
       "status": "completed",
       "tdd": false,
       "summary": "넘김 c04c02f · 구현 af0ad5d. 판정 둘 통과(333 · 0). reflect.md의 옛 출구 조건 가리킴 0줄"
+    },
+    {
+      "step": 7,
+      "name": "review-1-fixes",
+      "status": "pending",
+      "tdd": false
     }
   ],
   "reviews": [
