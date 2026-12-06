@@ -29,7 +29,8 @@
       "step": 4,
       "name": "guard-direct-post-narrow",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 845af71da0f69289aeb3cdc5eb08397df9ae0385"
     },
     {
       "step": 5,
