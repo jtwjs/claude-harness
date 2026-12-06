@@ -207,6 +207,7 @@ _pm_json "$_pm_R" 'a.sh' 'SUCCESS' '' "$_pmt_H"
 _pmt_run "$TMP/none" 'gh pr merge 12 --merge'
 _pmt_fix=$(printf '%s' "$_pmt_err" | grep -o 'gh pr merge 12 -R o/r --squash --match-head-commit [0-9a-f]*' | head -1)
 _pmt_denied && [ "$_pmt_fix" = "gh pr merge 12 -R o/r --squash --match-head-commit $_pmt_H" ] && printf '%s' "$_pmt_err" | grep -q '다시 부른다' \
+  && printf '%s' "$_pmt_err" | grep -q '조건은 채웠다' \
   && ok "트랙 고칠 꼴: head 옵션 없는 merge 방식(#193 꼴)은 바른 명령 전체로 거절" || bad "트랙 고칠 꼴" "rc=$_pmt_rc [$_pmt_out] [$_pmt_err]"
 _pmt_run "$TMP/none" "${_pmt_fix:-gh pr merge 12 --merge}"
 [ -n "$_pmt_fix" ] && [ "$_pmt_rc" = 0 ] && [ -z "$_pmt_out" ] && ok "트랙 고칠 꼴: 거절 문구의 명령을 다시 부르면 통과" || bad "다시 부른 명령" "rc=$_pmt_rc [$_pmt_out] [$_pmt_err]"
@@ -218,6 +219,7 @@ _pmt_denied && printf '%s' "$_pmt_err" | grep -q '지휘에 보고' && ! printf 
 _pmt_run "$TMP/none" 'gh pr merge --squash'
 _pmt_denied && printf '%s' "$_pmt_err" | grep -q '<PR 번호>' && [ ! -s "$_pm_d/gh.log" ] \
   && ok "트랙 꼴 틀: 번호 없는 머지는 gh 없이 꼴 틀로 거절" || bad "트랙 번호 없음" "rc=$_pmt_rc [$_pmt_err] gh=[$(cat "$_pm_d/gh.log")]"
+_pmt_denied && ! printf '%s' "$_pmt_err" | grep -q '조건은 채웠다' && ok "트랙 꼴 틀: 번호 없는 머지 문구는 조건을 채웠다고 하지 않는다" || bad "꼴 틀 문구" "[$_pmt_err]"
 _pmt_run "$TMP/none" "gh pr merge 12 --squash --match-head-commit $_pmt_H && gh pr merge 13 --squash"
 _pmt_denied && printf '%s' "$_pmt_err" | grep -q '<PR 번호>' && [ ! -s "$_pm_d/gh.log" ] \
   && ok "트랙 꼴 틀: 머지 명령 둘을 이으면 꼴 틀로 거절" || bad "트랙 명령 둘" "rc=$_pmt_rc [$_pmt_err] gh=[$(cat "$_pm_d/gh.log")]"
