@@ -49,5 +49,14 @@
       "tdd": false,
       "summary": "넘김 c04c02f · 구현 af0ad5d. 판정 둘 통과(333 · 0). reflect.md의 옛 출구 조건 가리킴 0줄"
     }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-06",
+      "head": "5e237c9",
+      "issues": [
+        "reflect.md 3줄이 옮긴 출구 조건의 옛 자리(SKILL.md ④)를 가리킴 — 수정 step 6(af0ad5d)에서 고침"
+      ]
+    }
   ]
 }
