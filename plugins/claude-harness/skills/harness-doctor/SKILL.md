@@ -81,7 +81,13 @@ disable-model-invocation: true
 
 ## 8. README 목차 ↔ 플러그인 `skills/`
 
-하네스 레포에서만 본다 — 레포에 `plugins/claude-harness/skills/`와 README 스킬 표가 없으면(하네스를 깐 대상 레포) 이 검사를 건너뛰고 "해당 없음"으로 적는다. 있으면 `bash hooks/test.sh`의 `[readme-index]` 결과를 옮겨 적는다. 규칙(스킬 표 링크 = `ls plugins/claude-harness/skills` · 에이전트 · 훅 개수 · 상대 링크)은 `hooks/tests/readme-index.sh`가 정본이다 — 여기서 다시 세지 않는다. 어긋나면 ⚠️ — README에 없는 스킬은 사람이 못 찾고, 없는 스킬을 가리키는 행은 거짓말이다.
+하네스 레포에서만 본다 — 레포에 `plugins/claude-harness/skills/`와 README 스킬 표가 없으면(하네스를 깐 대상 레포) 이 검사를 건너뛰고 "해당 없음"으로 적는다. 있으면 레포 루트에서 `[readme-index]` 묶음만 돌려 결과를 옮겨 적는다. 전체 `bash hooks/test.sh`는 돌리지 않는다(하네스 레포 `CLAUDE.md`: 전체 테스트는 사람이 시켰을 때만).
+
+```bash
+bash -c 'ROOT=$PWD; PLUGIN=$ROOT/plugins/claude-harness; HOOKS=$PLUGIN/hooks; ok(){ printf "  ✓ %s\n" "$1"; }; bad(){ printf "  🔴 %s — %s\n" "$1" "$2"; }; . hooks/tests/readme-index.sh'
+```
+
+규칙(스킬 표 링크 = `ls plugins/claude-harness/skills` · 에이전트 · 훅 개수 · 상대 링크)은 `hooks/tests/readme-index.sh`가 정본이다 — 여기서 다시 세지 않는다. 어긋나면 ⚠️ — README에 없는 스킬은 사람이 못 찾고, 없는 스킬을 가리키는 행은 거짓말이다.
 
 ## 9. 문서 품질 (세 축)
 
