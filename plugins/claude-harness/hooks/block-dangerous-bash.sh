@@ -145,7 +145,7 @@ if printf '%s' "$unq" | grep -Eq 'gh[[:space:]]+pr[[:space:]]+merge\b'; then
     [ -z "$why" ] && why="판정 실패"
     if python3 -c 'import os, sys; sys.path.insert(0, sys.argv[1]); import conductor; sys.exit(0 if conductor.seat() is not None and not conductor.is_seat(os.getcwd()) else 1)' "$SCRIPT_DIR/lib" 2>/dev/null; then
       if [ "$kind" = fix ] && [ -n "$fixcmd" ]; then
-        printf '🚫 차단됨: 머지 명령 꼴이 다르다 — 조건은 채웠다\n   이 명령을 혼자 한 번의 Bash 호출로 다시 부른다: %s\n' "$fixcmd" >&2
+        printf '🚫 차단됨: 머지 명령 꼴이 다르다 — %s\n   이 명령을 혼자 한 번의 Bash 호출로 다시 부른다: %s\n' "$why" "$fixcmd" >&2
         HOOK_RESULT=blocked HOOK_DETAIL=pr-merge-fix; exit 2
       fi
       printf '🚫 차단됨: 자동 머지 조건 미충족 — %s\n   머지하지 않고 판정 재료를 지휘에 보고한다 (ADR-042)\n' "$why" >&2

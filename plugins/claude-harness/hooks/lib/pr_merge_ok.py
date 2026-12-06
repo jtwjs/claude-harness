@@ -117,7 +117,7 @@ def main():
         report("쓰는 법: pr_merge_ok.py <명령>")
     got = target(sys.argv[1])
     if got is None:
-        fix("단순한 gh pr merge <번호> 명령 하나가 아니다", TEMPLATE)
+        fix("단순한 gh pr merge <번호> 명령 하나가 아니다 (조건은 아직 보지 않았다)", TEMPLATE)
     num, repo, head, flags = got
     try:
         view = gh(["pr", "view", num] + (["-R", repo] if repo else []) + ["--json", "headRefOid,body,changedFiles,statusCheckRollup,url"])
@@ -160,7 +160,7 @@ def main():
         m = PR_URL.fullmatch(str(pr.get("url") or ""))
         if not m or not re.fullmatch(r"[0-9a-f]{40}", oid):
             report(f"{why} — PR 응답에서 레포나 머리 커밋을 읽지 못해 고친 명령을 만들지 못했다")
-        fix(why, f"gh pr merge {num} -R {m.group(1)}/{m.group(2)} --squash --match-head-commit {oid}")
+        fix(f"{why} (조건은 채웠다)", f"gh pr merge {num} -R {m.group(1)}/{m.group(2)} --squash --match-head-commit {oid}")
     sys.exit(0)
 
 
