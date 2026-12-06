@@ -36,9 +36,9 @@
     {
       "step": 5,
       "name": "prompt-as-file",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "시작 c4084cf(tdd false)"
+      "summary": "시작 ea4277a(tdd false), 구현 5ad8fa8. tests_unchanged.py 종료 0 · tests_pass.py 전부 통과(통과 94 · 실패 0). 글 대조: dispatch 지시문 줄(파일 brief-<레포>-<트랙>.md · 경로 한 줄 · 이유) · dispatch · sdd 예시 값 작은따옴표 · sdd 경로 출처(자기 첫 입력) · harness-init set 작은따옴표"
     }
   ],
   "reviews": [
