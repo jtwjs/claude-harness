@@ -9,8 +9,9 @@
     {
       "step": 1,
       "name": "env-probe-case",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 b6667fb, 구현 dc77b8b. tests_unchanged.py 종료 0 · tests_pass.py 통과 80 · 실패 0. 돈 안 드는 형식 확인(RUNS.md 「허가 옵션」 틀, 사본 대상) `OK probe-env`. 모름: $0 상한이라 채점기 문법(regex target · tool_order · llm focus trace)은 실행 전에 파싱되는지 확인 못 함, 파이프 뒤 `wc` 허가 — step 2에서 본다"
     },
     {
       "step": 2,
