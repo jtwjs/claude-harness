@@ -31,7 +31,8 @@
       "step": 4,
       "name": "fix-target-repo-and-empty-model",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 df80f60"
     }
   ],
   "reviews": [
