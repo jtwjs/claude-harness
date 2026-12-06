@@ -127,7 +127,7 @@ flowchart LR
 | 한도 오류(`hit your 5-hour limit`) 1회 | 멈추고 그때까지 결과로 지휘에 보고 |
 | 진행 중 상한에 닿을 것 같다 | ADR-020 ⑤-1대로 `why` · `how` 과제를 줄이고, 그래도 넘으면 다시 묻는다 |
 | `sdd-fire-review` · code-reviewer 쓰는 case를 돌리기 전 | `rvg` 머지 여부를 지휘에 묻는다 |
-| 하네스를 깐 대상 레포에서 `harness-doctor` | `evals/baseline.json`이 없으므로 알림 줄을 「해당 없음」으로 둔다 |
+| 하네스를 깐 대상 레포에서 `harness-doctor` | 하네스 레포 표지(`plugins/claude-harness/.claude-plugin/plugin.json`)가 없으므로 알림 줄을 「해당 없음」으로 둔다(같은 이름 기준점 파일이 있어도) |
 | 기준점 파일이 깨졌다 · 칸이 없다 | 알림 대신 「확인 못 함」과 이유 |
 | 지금 모델 = 기준점 모델 | 알림 없음 |
 | 지금 모델 ≠ 기준점 모델 | 「덜기 점검을 돌릴 때」 한 줄(기준점 모델 · 지금 모델) |

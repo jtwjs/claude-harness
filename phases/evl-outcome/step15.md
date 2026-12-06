@@ -21,7 +21,7 @@
 ## 작업
 
 - 새 `docs/evl-2026-12-06/RESULTS.md`: 결과표(스킬 · 흐름 단계마다 있음 · 없음 통과 수 · 판정 · 경계 · 발동 표시 · 늘 드는 비용) · 사람이 고를 칸(유지 / 덜기 후보 / 모름, 비워 둠) · 「이 채점이 못 보는 것」(ADR-020 「대가」 + 세션 사이 넘김)
-- `evals/baseline.json`의 `outcome` 칸을 채운다: `model` · `claude_code` · `judge_model` · `date` · `commit` · `paths`(경로: 해시, `RUNS.md` 「잰 본문 기록」 값) · `source`. `fire` 칸은 고치지 않는다
+- `evals/baseline.json`의 `outcome` 칸을 채운다: `model` · `claude_code` · `judge_model` · `date`(`YYYY-MM-DD`, 하네스 레포 ADR-045 D4가 이 형식으로 최근 칸을 고른다) · `commit` · `paths`(경로: 해시, `RUNS.md` 「잰 본문 기록」 값) · `source`. `fire` 칸은 고치지 않는다
 - ADR-020 갱신 절에 결과 한 줄과 실제 비용 합계
 - 옛 step 17 몫: 취향 스킬 case 8개의 `tags` 줄을 `taste-fire` · `taste-quiet`로 바꾼다(과제 · 채점기는 안 고친다, ADR-020 ⑤-1b). `evals/README.md` 발동 점검 명령에 `--model claude-opus-5-5`를 넣고, 취향 스킬 발동 확인 명령 한 줄을 더한다
 
@@ -29,6 +29,7 @@
 
 - `verify."$step".test`(`bash hooks/test.sh --since {since}`) 통과 — 검증 세션이 판정한다
 - `python3 -c 'import json;json.load(open("evals/baseline.json"))'`
+- `python3 plugins/claude-harness/skills/harness-doctor/scripts/eval_baseline.py <outcome 칸의 작업 모델>` 종료 0(날짜 형식 · 최근 칸 계약 확인)
 
 ## 검증 절차
 
