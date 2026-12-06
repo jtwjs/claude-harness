@@ -41,9 +41,10 @@
     {
       "step": 19,
       "name": "env-probe-tmpdir",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "note": "step 18 뒤 · step 3 전에 돈다"
+      "note": "step 18 뒤 · step 3 전에 돈다",
+      "summary": "기준 1ba4cd2, 구현 6c5e10c. tests_unchanged.py 종료 0 · tests_pass.py 통과 · 형식 확인 `OK probe-env`"
     },
     {
       "step": 3,
