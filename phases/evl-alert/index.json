@@ -37,16 +37,17 @@
     {
       "step": 5,
       "name": "fix-latest-slot",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 da195db"
+      "summary": "테스트 da195db, 구현 a84c2b3. tests_unchanged.py 종료 0 · tests_pass.py 통과 81 · 실패 0(덜기 점검 알림 4 tests)"
     },
     {
       "step": 6,
       "name": "real-env-alert-after-fix",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "`eval_baseline.py` — 실제 레포 5-6 rc 1 · 5-5 rc 0 「같음」 · 빈 값 rc 2 · 임시 하네스 레포 fire 5-5(11-26)/outcome 5-6(12-10): 지금 5-6 rc 0 · 5-5 rc 1(기준점 outcome) · 같은 날짜 두 칸: 5-5 rc 1(outcome) · 5-6 rc 1(fire) · date 없음 rc 2 「확인 못 함」 · 표지 없는 폴더 rc 0 「해당 없음」 · §11 이 세션 모델 → 「같음」 = ✅. D1~D4와 같음, 수정 step 없음"
     }
   ],
   "reviews": [
