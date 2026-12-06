@@ -58,8 +58,9 @@
     {
       "step": 3,
       "name": "tally-outcome",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 3016f98, 구현 9491379. tests_unchanged.py 종료 0 · tests_pass.py 통과 331 · 실패 0 · py_compile 0. 가린 샘플 손 대조: sdd 5/6 · 4/8 · +0.33(율) · > 경계 · 발동 2/3, flow-verify-plan 2/2 · 1/2 · +1 · > 경계 · 1/1, 기존 출력 평균$ = costUsd − judgeCostUsd(0.08), --threshold 없으면 종료 2 = 손 계산과 같음. 해석 4건(묶음 키 · 뺄 채점기 · N 다를 때 율 · 발동 셈)은 구현이 정함"
     },
     {
       "step": 4,
