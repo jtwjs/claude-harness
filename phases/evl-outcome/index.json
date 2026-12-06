@@ -189,6 +189,25 @@
       "tdd": false,
       "kind": "measure",
       "summary": "유료 실행 없음. `eval-tally.py --outcome --threshold 0.2 <레포 밖 본 실행 결과 JSON>` → conductor · sdd 18/24 · 15/24 +3 ≈, RESULTS.md 표와 같음. 커밋한 사본으로 돌려도 같음. `eval_baseline.py claude-opus-5-5`(이 세션 모델) → 종료 0 「같음」, 알림 없음. 결과표는 지휘를 거쳐 사람이 고를 칸(👤 AC-11)으로 넘김"
+    },
+    {
+      "step": 24,
+      "name": "tally-rate-exact",
+      "status": "pending",
+      "tdd": false,
+      "note": "리뷰 🟡 수정, PR 전"
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-06",
+      "head": "d523a1ad4c5558d98336f2f30ae77b7ea1c26a9c",
+      "issues": [
+        "🟡 eval-tally 율 경로 float 경계 판정 → step 24",
+        "🟢 결과 사본에 passed · maxTurns 없음(안 고침)",
+        "🟢 RUNS 파일럿 줄 비용이 채점 포함(안 고침)",
+        "🟢 --threshold 범위 검사 없음(안 고침)"
+      ]
     }
   ]
 }
