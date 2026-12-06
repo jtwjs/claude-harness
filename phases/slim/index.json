@@ -1,0 +1,13 @@
+{
+  "project": "claude-harness",
+  "phase": "slim",
+  "docs": "docs/slim-2026-12-06",
+  "after": [],
+  "steps": [
+    { "step": 1, "name": "entry-split", "status": "pending", "tdd": true },
+    { "step": 2, "name": "user-first", "status": "pending", "tdd": false },
+    { "step": 3, "name": "rescore-script", "status": "pending", "tdd": false },
+    { "step": 4, "name": "rescore-run", "status": "pending", "tdd": false, "kind": "measure" },
+    { "step": 5, "name": "live-check", "status": "pending", "tdd": false, "kind": "measure" }
+  ]
+}
