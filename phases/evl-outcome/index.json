@@ -91,7 +91,8 @@
       "name": "segment-criteria-draft",
       "status": "pending",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "초안 8건 받음 · $0.13 · 오류 0 → CRITERIA.md. 사용자 확정 대기(지휘 경유)"
     },
     {
       "step": 6,
