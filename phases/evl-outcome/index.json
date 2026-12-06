@@ -39,6 +39,13 @@
       "summary": "`CLAUDE_CODE_EFFORT_LEVEL=high claude plugin eval <사본> --tag probe-env … --runs 1 -j 2 --max-cost-usd 0.5` → $0.05 · 54초 · 오류 0. 허가 · effort 전달 · 시작 파일 됨, git 안 됨(샌드박스 추정), 스킬 거친 단계 문서 읽기 모름(haiku 발동 0). RUNS.md 「환경 확인 결과」 2회차. 다음 수 지휘 보고"
     },
     {
+      "step": 19,
+      "name": "env-probe-tmpdir",
+      "status": "pending",
+      "tdd": false,
+      "note": "step 18 뒤 · step 3 전에 돈다"
+    },
+    {
       "step": 3,
       "name": "tally-outcome",
       "status": "pending",
