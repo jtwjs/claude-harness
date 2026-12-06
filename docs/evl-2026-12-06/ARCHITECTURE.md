@@ -27,7 +27,7 @@ flowchart TB
 
 | 층 | 책임 | 출처 |
 |---|---|---|
-| `harness-doctor` SKILL.md | 하네스 레포에서만 판정 스크립트를 세션 모델 ID와 함께 한 번 부르고 결과를 싣는다. 고치지 않는다 | (← 4. 고른 안과 버린 안) |
+| `harness-doctor` SKILL.md | 판정 스크립트를 세션 모델 ID와 함께 한 번 부르고 결과를 싣는다. 하네스 레포가 아니면 스크립트가 「해당 없음」을 낸다. 고치지 않는다 | (← 4. 고른 안과 버린 안) |
 | `eval_baseline.py` | 레포의 기준점 파일을 읽어 모델 ID를 글자로 비교하고 한 줄 + 종료 코드를 낸다. 읽기만 한다 | (← 4. 고른 안과 버린 안) |
 | `evals/baseline.json` | 점검 종류(`fire` · `outcome`)마다 기준점 값 | (← 맥락) |
 | `evals/outcome-*` | 결과 채점 case(지문 · scaffold · 채점기 · `READER.md`) | (← 6. 목표와 비목표) |

@@ -20,7 +20,7 @@
 
 - D1: 기준점의 모든 칸(`fire` · `outcome`, 비어 있지 않은 것) 중 하나라도 모델 ID가 지금 모델과 다르면 「덜기 점검을 돌릴 때」 한 줄을 낸다. 같으면 아무 줄도 없다. 하네스 · Claude Code 버전은 비교하지 않는다
 - D2: `harness-doctor`를 돌리는 세션이 자기 모델 ID를 인자로 넘긴다. 앞뒤 공백과 끝의 `[...]` 꼬리를 떼고 글자 그대로 비교한다. 같은 계열의 작은 갱신도 알린다
-- D3: 판정 스크립트(`plugins/claude-harness/skills/harness-doctor/scripts/eval_baseline.py`)는 지금 레포의 `evals/baseline.json`을 읽기만 한다. 파일이 없으면 「해당 없음」(종료 0), 같으면 종료 0, 다르면 종료 1, 깨졌거나 모델 칸이 없으면 「확인 못 함」(종료 2)이다. 불러오기(import · source)가 아니라서 의존 방향 규칙을 어기지 않고, 설치본에서는 늘 「해당 없음」이다
+- D3: 판정 스크립트(`plugins/claude-harness/skills/harness-doctor/scripts/eval_baseline.py`)는 지금 레포의 `evals/baseline.json`을 읽기만 한다. 하네스 레포 표지(`plugins/claude-harness/.claude-plugin/plugin.json`)나 기준점 파일이 없으면 「해당 없음」(종료 0), 같으면 종료 0, 다르면 종료 1, 깨졌거나 모델 칸이 없으면 「확인 못 함」(종료 2)이다. 지금 모델 ID가 비면 「확인 못 함」(종료 2)이다. 불러오기(import · source)가 아니라서 의존 방향 규칙을 어기지 않는다. 대상 레포에는 표지가 없어서, 같은 이름 파일이 있어도 「해당 없음」이다(2026-12-06 리뷰 W1 반영)
 
 ### 설계 문서 주제
 
