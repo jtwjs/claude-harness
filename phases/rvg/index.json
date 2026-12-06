@@ -14,9 +14,9 @@
     {
       "step": 2,
       "name": "review-status-hook",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 b68dbffb65b41e2cab9c83395f687d9b07b1de53"
+      "summary": "테스트 b68dbffb65b41e2cab9c83395f687d9b07b1de53, 구현 0c40d73. tests_unchanged.py 종료 0 · tests_pass.py 전부 통과(통과 317 · 실패 0)"
     },
     {
       "step": 3,
