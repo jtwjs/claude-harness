@@ -7,9 +7,9 @@
     {
       "step": 1,
       "name": "session-open-script",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 8d32b2a"
+      "summary": "테스트 8d32b2a, 구현 cd4607f. tests_unchanged.py 종료 0 · tests_pass.py 전부 통과(session-open 11 포함 통과 91 · 실패 0)"
     },
     {
       "step": 2,
