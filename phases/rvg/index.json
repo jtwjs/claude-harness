@@ -4,10 +4,37 @@
   "docs": "docs/rvg-2026-12-06",
   "after": [],
   "steps": [
-    { "step": 1, "name": "merge-judge-review-check", "status": "pending", "tdd": true },
-    { "step": 2, "name": "review-status-hook", "status": "pending", "tdd": true },
-    { "step": 3, "name": "guard-direct-post-block", "status": "pending", "tdd": true },
-    { "step": 4, "name": "review-docs-lines", "status": "pending", "tdd": false },
-    { "step": 5, "name": "real-env-review-guard", "status": "pending", "tdd": false, "kind": "measure" }
+    {
+      "step": 1,
+      "name": "merge-judge-review-check",
+      "status": "pending",
+      "tdd": true,
+      "summary": "테스트 f41ed6c2264f225cd923c7891a19f4f4c485ab99"
+    },
+    {
+      "step": 2,
+      "name": "review-status-hook",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 3,
+      "name": "guard-direct-post-block",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 4,
+      "name": "review-docs-lines",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "real-env-review-guard",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
   ]
 }
