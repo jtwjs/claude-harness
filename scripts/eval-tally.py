@@ -25,6 +25,7 @@ import json
 import re
 import subprocess
 import sys
+from fractions import Fraction
 from pathlib import Path
 
 MAX_TURNS_ERR = re.compile(r"max(imum)?[ _]?(number of )?turns", re.I)
@@ -112,8 +113,8 @@ def verdict(pw, nw, po, no, t):
         d, lim, n = pw - po, t * nw, nw
         shown = f"{d:+d}"
     else:
-        d, lim, n = pw / nw - po / no, t, min(nw, no)
-        shown = f"{d:+.2f}(율)"
+        d, lim, n = Fraction(pw, nw) - Fraction(po, no), Fraction(str(t)), min(nw, no)  # 율은 정확한 분수로 문턱과 비교한다
+        shown = f"{float(d):+.2f}(율)"
     mark = "≈" if abs(d) <= lim else ("<" if d < 0 else ">")
     near = abs(abs(d) - lim) * (1 if nw == no else n) <= 1
     return shown, mark + (" 경계" if near else "")
