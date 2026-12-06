@@ -126,7 +126,8 @@
       "name": "flow-criteria-draft",
       "status": "pending",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "초안 3건 받음 · $0.06 · 오류 0 → CRITERIA.md 「흐름 3건」. 사용자 확정 대기"
     },
     {
       "step": 11,
