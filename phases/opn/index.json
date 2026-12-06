@@ -43,16 +43,16 @@
     {
       "step": 6,
       "name": "dollar-slot-check",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 9e8a272"
+      "summary": "테스트 9e8a272, 구현 ba14e14. tests_unchanged.py 종료 0 · tests_pass.py 전부 통과(통과 96 · 실패 0). 리뷰 재현 틀(${prompt}) 종료 2 · 실제 틀 show 종료 0"
     },
     {
       "step": 7,
       "name": "brief-role-line",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "기준 9e8a272(tdd false, step 6 테스트 커밋과 같음)"
+      "summary": "기준 9e8a272(tdd false), 구현 bb934a5. 판정 둘 통과(step 6과 같은 회). track-brief 「세션 역할」 한 줄 diff · 새 문장 있음 · 옛 문장 없음. 소유 경로 밖 한 줄, 지휘 승인 §6"
     }
   ],
   "reviews": [
