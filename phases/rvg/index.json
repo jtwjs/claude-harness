@@ -35,9 +35,9 @@
     {
       "step": 5,
       "name": "review-docs-lines",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 62892a18ff78286294c07f8f4e696ff77895a7db(tdd false, 시작 머리)"
+      "summary": "시작 62892a1(tdd false), 구현 d1dda9b. tests_unchanged.py 종료 0 · tests_pass.py 전부 통과(통과 322 · 실패 0). AC-14 세 파일 읽어 대조: code-reviewer 절차 0 · 번호 줄 · 결과 줄 / sdd ③ REVIEW 결과 전 판정 금지 · push 뒤 마지막 리뷰 · 손으로 올리기 금지 / pr-write 4.6 심각도 · 가드 조건"
     },
     {
       "step": 6,
