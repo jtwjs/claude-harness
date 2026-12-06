@@ -120,9 +120,10 @@
     {
       "step": 8,
       "name": "core-run",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "`CLAUDE_CODE_EFFORT_LEVEL=high claude plugin eval <사본> --tag outcome-core --ablation with-without --model claude-opus-5-5 --judge-model claude-haiku-5-5 --runs 3 -j 2 --max-cost-usd 6.14` → $6.17 · 19분 · 오류 0. conductor 18/24 · 15/24 ≈, sdd 18/24 · 15/24 ≈, 발동 12/12. 원자료 evals/results/2026-12-06-outcome-core.json"
     },
     {
       "step": 9,
