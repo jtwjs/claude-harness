@@ -15,16 +15,17 @@
     {
       "step": 2,
       "name": "doctor-section",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "시작 1b62e07(tdd false)"
+      "summary": "시작 1b62e07(tdd false), 구현 78f33b7. tests_unchanged.py 종료 0 · tests_pass.py 통과 81 · 실패 0. 새 절 대조: 스크립트 경로 실재 · 종료 0/1/2가 ADR-045 D3과 같음 · 「하네스 레포에서만」 문장 있음"
     },
     {
       "step": 3,
       "name": "real-env-alert",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "`eval_baseline.py claude-opus-5-6` → rc 1 「⚠️ 덜기 점검을 돌릴 때 — 기준점 fire claude-opus-5-5 · 지금 claude-opus-5-6」 · `claude-opus-5-5` / `claude-opus-5-5[1m]` → rc 0 「같음」 · 깨진 JSON(`--root` 임시) → rc 2 「확인 못 함」 · 기준점 없음(`--root` 빈 임시) → rc 0 「해당 없음」 · §11대로 이 세션 모델 ID → 「같음」 = doctor ✅. 수정 step 없음"
     }
   ]
 }
