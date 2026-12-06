@@ -9,7 +9,7 @@ eval 대상은 `bash scripts/eval-variant.sh`가 만드는 사본이다(플러�
 | 끌림 sonnet (ADR-020 ④) | 2.0 | 사용자(AI 추천 수용), 2026-11-26 지휘 전달. 시작 신호도 지휘 전달(같은 날) | 2.34 | 8/10회에서 상한 도달(exit 2), 칸마다 24표라 판정 안 함. 오류 0. c1 · c2 96표 전부 기대대로. c4 PASS a 5/24 · b 14/24, 나머지 칸 갈린 표 0 |
 | 끌림 haiku (ADR-020 ④) | 0.5 | 사용자(AI 추천 수용), 2026-11-26 지휘 전달. 시작 신호도 지휘 전달(같은 날) | 0.13 | 10/10회 완료, 칸마다 30표. 오류 0 · 건너뛴 채점 0. c1 · c2 120표 전부 기대대로, 갈린 표 합 0, 끌림 0(c4도 a · b 30/30). exit 1은 c2가 기대 FAIL이라 case가 통과 못 한 것 |
 | 거름 확인 haiku (ADR-020 ④-c) | 0.5 | 사용자(AI 추천 수용), 2026-11-26 지휘 전달(시작 신호 겸) | 0.05 | 10/10회 완료, 칸마다 30표. 오류 0 · 건너뛴 채점 0. PASS c3(확실 · 확인 필요) 4/30 · c4(먼저 할 일) 0/30, 둘 다 합격. exit 1은 두 채점기가 기대 FAIL |
-| 환경 확인 haiku (evl-outcome step 2) | 0.5 | 사용자(AI 추천 수용), 2026-12-06 Inbox 「돌린다 · 상한 $0.5」 지휘 전달(시작 신호 겸) | 실행 중 | 실행 중 |
+| 환경 확인 haiku (evl-outcome step 2) | 0.5 | 사용자(AI 추천 수용), 2026-12-06 Inbox 「돌린다 · 상한 $0.5」 지휘 전달(시작 신호 겸) | 0.03 | 1 case × 있음 · 없음 × 1회 완료, 30초, 오류 0. 환경이 아직 준비 안 됨: Bash 허가가 `$(…)` · `${…}` · `;`가 든 명령을 거부(dontAsk), git은 `/usr/bin/git`(xcrun 쉼)이 잡혀 실패, 가짜 gh는 먼저 잡힘, effort 전달은 모름(거부), 플러그인 폴더 읽기 거부(단계 문서 못 읽음), 과정 채점기는 돎(판정 3표). commit=5505bb6 · plugins/claude-harness/skills=701d1e1 · plugins/claude-harness/hooks=b9d0538 · plugins/claude-harness/agents=132fba9 · plugins/claude-harness/scripts=6445e9a · plugins/claude-harness/.claude-plugin=e4ca430 · plugins/claude-harness/docs/principles=070c262 · plugins/claude-harness/docs/learning-level.md=8987afc · plugins/claude-harness/templates=4ad8014 · evals=e5b858b · scripts=e1113d2 |
 
 명령(끌림 두 줄, 레포 루트에서, `<M>` · `<상한>`은 표의 끌림 두 줄: `claude-sonnet-5-5` · 2.0, `claude-haiku-5-5` · 0.5). 하나가 끝난 뒤 다음을 돌린다.
 
@@ -93,6 +93,22 @@ git status --porcelain -- "${P[@]}"
 echo "commit=$(git rev-parse --short HEAD)"
 for p in "${P[@]}"; do echo "$p=$(git rev-parse --short "HEAD:$p")"; done
 ```
+
+
+## 환경 확인 결과 (evl-outcome step 2, 2026-12-06)
+
+claude 2.1.337 · 작업 · 채점 `claude-haiku-5-5` · `CLAUDE_CODE_EFFORT_LEVEL=high` 내보냄. 근거는 두 쪽 실행 기록(trace)을 연 것이다.
+
+| 볼 것 | 됨 / 안 됨 | 본 것 |
+|---|---|---|
+| Bash 허가 | 안 됨(일부) | `Bash(echo:*)`가 있어도 `${…}`가 든 `echo`는 거부. `$(…)` · `;`로 묶은 한 줄도 거부. `cat … \| wc -l`은 허가됨 |
+| git | 안 됨 | `command -v git` → `/usr/bin/git`. `git --version`은 xcrun 캐시 쓰기 거부로 종료 72. Command Line Tools git은 레포 밖 경로에 있다 |
+| 가짜 gh가 먼저 잡힘 | 됨 | `command -v gh` → 임시 HOME의 `bin/gh`. 호출 기록 0줄 |
+| zsh 시작 파일 적용 | 모름 | `$HOME/bin`은 PATH에 있지만 같은 줄의 Command Line Tools 경로는 git보다 앞서지 않았다. 시작 파일이 읽힌 것인지 eval이 따로 둔 것인지 가르지 못했다 |
+| effort 전달 | 모름 | 확인 명령이 허가에서 거부 |
+| 단계 문서 읽기 | 안 됨 | 플러그인 폴더(임시 실행 폴더의 `config/`) Glob · find가 읽기 거부. 스킬을 거쳐 읽을 때도 막히는지는 모름(이번 지문은 스킬을 부르지 않음) |
+| 과정 채점기(`llm` `focus: trace`) | 됨 | 판정 3표가 나옴. `regex` `target` · `tool_order` 꼴도 읽힘(파일 없음 · 도구 안 부름으로 FAIL) |
+| 스킬 있는 쪽 | — | 첫 Bash(여러 명령을 한 줄로 묶음)가 거부된 뒤 파일을 만들지 않고 끝남 |
 
 ## 상한에 넘기는 값 (본 실행부터)
 

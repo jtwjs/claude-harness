@@ -16,9 +16,10 @@
     {
       "step": 2,
       "name": "env-probe-run",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "`CLAUDE_CODE_EFFORT_LEVEL=high claude plugin eval <사본> --tag probe-env --ablation with-without --model claude-haiku-5-5 --judge-model claude-haiku-5-5 --runs 1 -j 2 --max-cost-usd 0.5 …` → $0.03 · 30초 · 오류 0. 환경 미준비: Bash 허가가 확장 · 묶은 명령 거부, git 실패(xcrun 쉼), 플러그인 폴더 읽기 거부, effort 모름. 가짜 gh 먼저 · 과정 채점기 됨. RUNS.md 「환경 확인 결과」. 수정 step 2a 필요(지휘 보고)"
     },
     {
       "step": 3,
