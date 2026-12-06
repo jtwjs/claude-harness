@@ -44,13 +44,15 @@
       "step": 6,
       "name": "dollar-slot-check",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 9e8a272"
     },
     {
       "step": 7,
       "name": "brief-role-line",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "기준 9e8a272(tdd false, step 6 테스트 커밋과 같음)"
     }
   ],
   "reviews": [
