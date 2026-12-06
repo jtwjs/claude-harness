@@ -2,7 +2,7 @@
 """덜기 점검 알림 판정(harness-doctor/scripts/eval_baseline.py) 테스트 — ADR-045. hooks/tests/eval-baseline.sh 가 부른다.
 
 #61 끝 조건: 기준점과 다른 모델이면 한 줄 알림, 같으면 없음.
-대상 레포(하네스 레포 표지 plugins/claude-harness/.claude-plugin/plugin.json 없음)는 같은 이름 파일이 있어도 「해당 없음」(리뷰 W1).
+대상 레포(하네스 레포 표지 plugins/claude-harness/.claude-plugin/plugin.json 없음)는 같은 이름 파일이 있어도 「해당 없음」(리뷰 W1). 칸이 여럿이면 날짜가 가장 늦은 칸만 비교한다(리뷰 W2, ADR-045 D4).
 """
 import json
 import subprocess
@@ -50,6 +50,12 @@ class EvalBaselineCase(unittest.TestCase):
     def test_same_model_with_context_suffix_is_quiet(self):
         self.write_base(BASE)
         r = self.run_check("claude-opus-5-5[1m]")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertNotIn("덜기 점검을 돌릴 때", r.stdout)
+
+    def test_only_latest_slot_is_compared(self):
+        self.write_base({"fire": BASE["fire"], "outcome": {"model": "claude-opus-5-6", "date": "2026-12-10"}})
+        r = self.run_check("claude-opus-5-6")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertNotIn("덜기 점검을 돌릴 때", r.stdout)
 
