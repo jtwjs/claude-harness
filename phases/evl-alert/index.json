@@ -9,7 +9,8 @@
       "name": "baseline-check",
       "status": "pending",
       "tdd": true,
-      "summary": "테스트 7ba79a0"
+      "summary": "테스트 7ba79a0",
+      "error_message": "tests_pass 1회 실패: adr-prefix AC-1 — eval_baseline.py:53 「하네스 레포」 없는 ADR-045(20b75a5)"
     },
     {
       "step": 2,
