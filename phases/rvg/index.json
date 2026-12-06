@@ -28,9 +28,9 @@
     {
       "step": 4,
       "name": "guard-direct-post-narrow",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 845af71da0f69289aeb3cdc5eb08397df9ae0385"
+      "summary": "테스트 845af71da0f69289aeb3cdc5eb08397df9ae0385, 구현 2a6ca4e. tests_unchanged.py 종료 0 · tests_pass.py 전부 통과(통과 322 · 실패 0)"
     },
     {
       "step": 5,
