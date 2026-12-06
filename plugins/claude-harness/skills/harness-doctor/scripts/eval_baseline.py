@@ -9,6 +9,7 @@ Usage:
 
     <root>/evals/baseline.json을 읽기만 한다. 파일을 쓰지 않고 네트워크를 쓰지 않는다.
     모델 ID는 앞뒤 공백과 끝의 [...] 꼬리(예: [1m])를 떼고 비교한다. 하네스 · Claude Code 버전 차이로는 알리지 않는다.
+    칸이 여럿이면 날짜가 가장 늦은 칸만 비교한다(하네스 레포 ADR-045 D4). 날짜가 같으면 그 칸들을 다 비교한다.
 """
 import argparse
 import json
@@ -18,6 +19,7 @@ from pathlib import Path
 
 SLOTS = ("fire", "outcome")
 SUFFIX = re.compile(r"\[[^\]]*\]$")
+DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 
 
 def norm(model: str) -> str:
@@ -47,7 +49,12 @@ def check(now: str, root: Path):
         model = value.get("model") if isinstance(value, dict) else None
         if not isinstance(model, str) or not norm(model):
             return 2, f"확인 못 함: {slot} 칸에 문자열 model이 없음"
-        models.append((slot, norm(model)))
+        date = value.get("date")
+        if not isinstance(date, str) or not DATE.fullmatch(date):
+            return 2, f"확인 못 함: {slot} 칸에 date(YYYY-MM-DD)가 없음"
+        models.append((slot, norm(model), date))
+    latest = max(d for _, _, d in models)
+    models = [(s, m) for s, m, d in models if d == latest]
     diff = [(s, m) for s, m in models if m != current]
     if not diff:
         return 0, f"같음: 기준점 모델 {models[0][1]}"
