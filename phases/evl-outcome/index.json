@@ -151,23 +151,29 @@
     {
       "step": 12,
       "name": "flow-pilot",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "skipped": true,
+      "summary": "뺌(실행 안 함): 범위를 ㉮ 구간 본 실행만으로 줄임. RUNS.md 「안 잼」. 주체: 사용자(AI 추천 수용, 2026-12-06 Inbox 지휘 전달)"
     },
     {
       "step": 13,
       "name": "flow-run",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "skipped": true,
+      "summary": "뺌(실행 안 함): 같은 이유. RUNS.md 「안 잼」. 주체: 사용자(AI 추천 수용, 2026-12-06 Inbox 지휘 전달)"
     },
     {
       "step": 14,
       "name": "why-how-run",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "skipped": true,
+      "summary": "뺌(실행 안 함): why · how는 재는 비용이 아낄 비용보다 큼. RUNS.md 「안 잼」. 주체: 사용자(AI 추천 수용, 2026-12-06 Inbox 지휘 전달)"
     },
     {
       "step": 15,
