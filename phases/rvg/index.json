@@ -42,7 +42,7 @@
     {
       "step": 6,
       "name": "real-env-review-guard",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
       "kind": "measure",
       "summary": "진행 중. `python3 <스크래치>/realenv.py <worktree> 197 198` → 둘 다 트랙 쪽 rc 2 「리뷰 체크 없음 … 지휘에 보고」 · 지휘 자리 ask 「리뷰 체크 없음」. #199(리뷰 전) 같음. 새 맥락 code-reviewer를 `claude -p --plugin-dir <worktree 플러그인>`로 부름 → 끝 훅이 돌아 장부에 지적 4건을 썼지만 상태는 안 올라감. 원인(확인함): GitHub 상태 설명이 4바이트 글자(이모지)를 거절 → 수정 step 7 · step 7 뒤 리뷰 2회차를 같은 길로 부름 → 끝 훅이 실제 GitHub에 code-review failure 「남은 지적 크리티컬 0 · 경고 1 · 확인 필요 0」을 올림(cdcc7b8). 판정기: 트랙 쪽 rc 2 「리뷰 체크 🟡 남음 — FAILURE」 · 지휘 자리 ask 같은 이유. gh statusCheckRollup은 상태 설명을 주지 않아 이유에 FAILURE만 보임(확인함)"
@@ -57,9 +57,9 @@
     {
       "step": 8,
       "name": "resolved-wins",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 88726f942389b279213c1b33cfc34219639b3067"
+      "summary": "테스트 88726f942389b279213c1b33cfc34219639b3067 · 구현 065fa72 · tests_unchanged 0 · tests_pass 통과 330 · 실패 0"
     }
   ],
   "reviews": [
