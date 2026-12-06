@@ -169,7 +169,7 @@ claude 2.1.337 · 작업 · 채점 `claude-haiku-5-5` · `CLAUDE_CODE_EFFORT_LEV
 | 흐름 · 검증 테스트 쓰기 (`outcome-flow-verify-tests`) | eval 실행 샌드박스에서 git이 안 된다. Command Line Tools git(xcrun 쉼 캐시 거부) · TMPDIR 변경 · Homebrew git 링크 모두 실패(환경 확인 1~4회차, 2026-12-06). 테스트만 커밋하는 단계라 git 없이 결과를 못 본다. 사용자 결정(흐름 단계 범위 A) |
 | 흐름 · 구현 한 단위 (`outcome-flow-impl-unit`) | 같은 이유(git 안 됨). 구현 커밋과 테스트 무변경 판정이 git에 기댄다. 사용자 결정(흐름 단계 범위 A) |
 | 흐름 · 검증 리뷰 (`outcome-flow-verify-review`) | 같은 이유(git 안 됨). 결함을 심은 브랜치와 diff가 git에 기댄다. 사용자 결정(흐름 단계 범위 A) |
-| 흐름 · 검증 계획 (`outcome-flow-verify-plan`) | 덜기 점검 범위를 ㉮ 구간 본 실행만으로 줄였다. ADR-020이 sdd · conductor 구간 결과를 덜기 근거로 쓰지 않는다고 적었고(③ 「덜기 후보」 대상 밖), 흐름 단계도 그 두 스킬 안이라 결과가 덜기 판단을 바꾸지 않는다. case · 채점 기준 · 채점기는 다음에 잴 자리로 남긴다. 주체: 사용자(AI 추천 수용, 2026-12-06 Inbox 지휘 전달) |
+| 흐름 · 검증 계획 (`outcome-flow-verify-plan`) | 덜기 점검 범위를 ㉮ 구간 본 실행만으로 줄였다. ADR-020 ①이 sdd · conductor 결과는 구간이든 단계로 끊은 흐름이든 스킬을 통째로 덜 근거가 아니라고 적어서, 흐름을 더 재도 덜기 판단이 바뀌지 않는다. case · 채점 기준 · 채점기는 다음에 잴 자리로 남긴다. 주체: 사용자(AI 추천 수용, 2026-12-06 Inbox 지휘 전달) |
 | 흐름 · 지휘 후속 이슈 (`outcome-flow-conductor-followups`) | 같은 이유(범위 축소). 주체: 사용자(AI 추천 수용, 2026-12-06 Inbox 지휘 전달) |
 | 흐름 · 지휘 다 닫힌 뒤 기록 (`outcome-flow-conductor-close`) | 같은 이유(범위 축소). 주체: 사용자(AI 추천 수용, 2026-12-06 Inbox 지휘 전달) |
 | why · how 4개 (`outcome-why-claim` · `outcome-why-proposal` · `outcome-how-flow` · `outcome-how-placement`) | 재는 비용(본 실행 예상 $5.1)이 덜어서 아낄 비용보다 크다고 봤다. 「자동으로 안 불리게 바꿀지」는 이 트랙 밖에서 사용자에게 따로 묻는다. case · 채점 기준 · 채점기는 남긴다. 주체: 사용자(AI 추천 수용, 2026-12-06 Inbox 지휘 전달) |
