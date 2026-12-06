@@ -223,6 +223,10 @@ _pmt_denied && ! printf '%s' "$_pmt_err" | grep -q '조건은 채웠다' && ok "
 _pmt_run "$TMP/none" "gh pr merge 12 --squash --match-head-commit $_pmt_H && gh pr merge 13 --squash"
 _pmt_denied && printf '%s' "$_pmt_err" | grep -q '<PR 번호>' && [ ! -s "$_pm_d/gh.log" ] \
   && ok "트랙 꼴 틀: 머지 명령 둘을 이으면 꼴 틀로 거절" || bad "트랙 명령 둘" "rc=$_pmt_rc [$_pmt_err] gh=[$(cat "$_pm_d/gh.log")]"
+# 실제로 겪은 꼴(REVIEW 1회차): 여러 줄 heredoc 커밋 메시지 본문에 머지 글자 — 머지를 시키지 않고 파일로 넘기라고 거절
+_pmt_run "$TMP/none" $'git commit -m "$(cat <<\'EOF\'\nfix: x\n\n트랙은 gh pr merge 12 --squash 꼴로 부른다\nEOF\n)"'
+_pmt_denied && printf '%s' "$_pmt_err" | grep -q '머지 명령이 아닌 글에 머지 글자가 있다' && ! printf '%s' "$_pmt_err" | grep -q '다시 부른다' && [ ! -s "$_pm_d/gh.log" ] \
+  && ok "트랙 글자만: 여러 줄 커밋 메시지의 머지 글자는 머지를 시키지 않고 파일로 넘기라고 거절" || bad "트랙 글자만" "rc=$_pmt_rc [$_pmt_out] [$_pmt_err]"
 PM_FAIL=1 _pmt_run "$TMP/none" "gh pr merge 12 -R o/r --squash --match-head-commit $_pmt_H"
 _pmt_denied && printf '%s' "$_pmt_err" | grep -q '지휘에 보고' && ok "트랙 보고: PR 을 못 읽으면 지휘에 보고" || bad "트랙 읽기 실패" "rc=$_pmt_rc [$_pmt_out] [$_pmt_err]"
 _pm_json '## ⚠️ Risk Score: 31/100 (보통)' 'a.sh' 'SUCCESS' '' "$_pmt_H"
