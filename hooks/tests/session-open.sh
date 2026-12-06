@@ -63,6 +63,21 @@ _so_cfg "$_so_d/quoted.json" "opener {cwd} --effort {effort} --prompt \"{prompt}
 _so_render "$_so_d/quoted.json"
 if [ -f "$_so_py" ] && [ "$_so_rc" = 2 ] && [ -z "$_so_out" ]; then ok "render_quoted_slot_exit2 — 따옴표로 감싼 자리 → 종료 2 · 출력 없음(겹친 따옴표 안에서 \$( )가 풀리지 않게)"
 else bad "render_quoted_slot_exit2" "rc=$_so_rc out=[$_so_out] err=[$_so_err]"; fi
+# 리뷰 1회차 🟡: 더 긴 큰따옴표 글 안의 자리 · 한쪽만 붙은 자리도 따옴표 안이다(값 속 $( )가 실행됐다)
+_so_cfg "$_so_d/inquote.json" "opener {cwd} --effort {effort} \"run {prompt}\""
+_so_render "$_so_d/inquote.json"
+if [ "$_so_rc" = 2 ] && [ -z "$_so_out" ]; then ok "render_slot_in_long_double_quote_exit2 — \"run {prompt}\" → 종료 2 · 출력 없음"
+else bad "render_slot_in_long_double_quote_exit2" "rc=$_so_rc out=[$_so_out] err=[$_so_err]"; fi
+_so_cfg "$_so_d/halfquote.json" "opener {cwd} --effort {effort} '--prompt={prompt}'"
+_so_render "$_so_d/halfquote.json"
+if [ "$_so_rc" = 2 ] && [ -z "$_so_out" ]; then ok "render_slot_half_quoted_exit2 — '--prompt={prompt}' → 종료 2 · 출력 없음"
+else bad "render_slot_half_quoted_exit2" "rc=$_so_rc out=[$_so_out] err=[$_so_err]"; fi
+# 통과시킬 입력: 자리 밖의 따옴표 글은 그대로 둔다
+_so_cfg "$_so_d/litquote.json" "opener --model 'm x' --note \"a b\" --cwd {cwd} --effort {effort} --prompt {prompt}"
+_so_render "$_so_d/litquote.json"
+if [ "$_so_rc" = 0 ] && [ "$_so_out" = "opener --model 'm x' --note \"a b\" --cwd /tmp/x --effort medium --prompt hello" ]; then
+  ok "render_quoted_literal_elsewhere_ok — 자리 밖 따옴표 글은 통과 · 그대로"
+else bad "render_quoted_literal_elsewhere_ok" "rc=$_so_rc out=[$_so_out] err=[$_so_err]"; fi
 
 # ── 있던 설정을 덮지 않는다 (AC-5) ──
 _so_cfg "$_so_d/keep.json" "mine {cwd} {prompt} {effort}"; cp "$_so_d/keep.json" "$_so_d/keep.bak"
