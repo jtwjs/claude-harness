@@ -15,6 +15,7 @@ fix = 조건은 다 채웠고 꼴만 틀림: head 옵션 없음 · head 값이 7
   `--merge`/`--rebase` 있음 · `--auto`. 셋째 줄은 PR 응답 값으로만 만든다:
   `gh pr merge <번호> -R <owner>/<repo> --squash --match-head-commit <headRefOid 40자>`.
   PR 번호를 뽑지 못하는 꼴(단순한 `gh pr merge <번호> …` 하나가 아님)은 gh 를 부르지 않고 자리표시 꼴 틀을 준다.
+text = 단순한 머지 명령이 아니고, 줄바꿈 · && · || · ; · | 로 나눈 조각 어느 머리도 gh pr merge 가 아님(글 안 머지 글자) — gh 를 부르지 않는다.
 조건은 사용자가 고른 이 셋뿐이다. 넓히거나 줄이지 않는다.
 
 쓰는 법: pr_merge_ok.py <명령 원문>   (시간 상한: CLAUDE_PR_MERGE_TIMEOUT 초, 기본 10 — gh 호출마다)
@@ -39,6 +40,9 @@ FLAGS = SQUASH | OTHER_WAY | {"-d", "--delete-branch", "--admin", "--disable-aut
 VALUE_FLAGS = {"-R", "--repo", "-t", "--subject", "-b", "--body", "-F", "--body-file", "--match-head-commit", "-A", "--author-email"}
 HEX = re.compile(r"[0-9a-f]{7,40}")
 PR_URL = re.compile(r"https://github\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)/pull/\d+")
+# 명령 조각을 나누는 글자와 조각 머리의 머지 명령 — 조각 머리가 하나도 머지가 아니면 글(커밋 메시지 · 본문) 안 글자다
+PIECES = re.compile(r"\n|&&|\|\||;|\|")
+MERGE_HEAD = re.compile(r"gh\s+pr\s+merge\b")
 TEMPLATE = "gh pr merge <PR 번호> -R <owner>/<repo> --squash --match-head-commit <PR 머리 커밋 40자>"
 
 
@@ -117,6 +121,10 @@ def main():
         report("쓰는 법: pr_merge_ok.py <명령>")
     got = target(sys.argv[1])
     if got is None:
+        if not any(MERGE_HEAD.match(p.lstrip()) for p in PIECES.split(sys.argv[1])):
+            print("text")
+            print("머지 명령이 아닌 글에 머지 글자가 있다")
+            sys.exit(1)
         fix("단순한 gh pr merge <번호> 명령 하나가 아니다 (조건은 아직 보지 않았다)", TEMPLATE)
     num, repo, head, flags = got
     try:

@@ -132,6 +132,7 @@ fi
 
 # PR 머지 — 훅이 그 PR 을 한 번 읽어 세 조건(규칙 파일 변경 0 · Risk Score 30 이하 · CI 체크 전부 통과)을 모두 채우면 확인 없이 통과(ADR-026 D5).
 # 통과 못 하면 판정기가 fix(조건은 채웠고 꼴만 틀림 + 다시 부를 명령) 또는 report(조건 미충족 · 못 읽음)를 낸다. 판정은 lib/pr_merge_ok.py.
+# text(머지 명령이 아닌 글 안 머지 글자)는 트랙 쪽에서 머지를 시키지 않고 긴 글을 파일로 넘기라고 차단한다.
 # 트랙 쪽(지휘 설정에 seat 가 있고 지금 폴더가 지휘 자리가 아님)은 확인 창 대신 차단(exit 2)한다 — 머지를 정하는 자리는 지휘 하나(ADR-042). 지휘 자리 · 설정 없음은 사람 확인(ask).
 unq=$(printf '%s' "$cmd" | sed -E "s/'[^']*'//g; s/\"[^\"]*\"//g")
 if printf '%s' "$unq" | grep -Eq 'gh[[:space:]]+pr[[:space:]]+merge\b'; then
@@ -144,6 +145,10 @@ if printf '%s' "$unq" | grep -Eq 'gh[[:space:]]+pr[[:space:]]+merge\b'; then
     fixcmd=$(printf '%s\n' "$verdict" | sed -n 3p | tr -d '\000-\037' | head -c 300)
     [ -z "$why" ] && why="판정 실패"
     if python3 -c 'import os, sys; sys.path.insert(0, sys.argv[1]); import conductor; sys.exit(0 if conductor.seat() is not None and not conductor.is_seat(os.getcwd()) else 1)' "$SCRIPT_DIR/lib" 2>/dev/null; then
+      if [ "$kind" = text ]; then
+        printf '🚫 차단됨: 머지 명령이 아닌 글에 머지 글자가 있다\n   긴 글은 파일(Write · -F/--body-file)로 넘긴다\n' >&2
+        HOOK_RESULT=blocked HOOK_DETAIL=pr-merge-text; exit 2
+      fi
       if [ "$kind" = fix ] && [ -n "$fixcmd" ]; then
         printf '🚫 차단됨: 머지 명령 꼴이 다르다 — %s\n   이 명령을 혼자 한 번의 Bash 호출로 다시 부른다: %s\n' "$why" "$fixcmd" >&2
         HOOK_RESULT=blocked HOOK_DETAIL=pr-merge-fix; exit 2
