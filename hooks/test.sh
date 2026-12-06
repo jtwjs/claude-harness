@@ -274,6 +274,14 @@ _rd_run 'gh api -X POST repos/o/r/statuses/abc1234 -f state=success -f context=c
 _rd_run 'gh api -X POST repos/o/r/statuses/abc1234 -f state=success -f context=local-test -f description=x'
 [ "$_rd_code" = 2 ] && [ "$_rd_rc" = 0 ] && ! printf '%s' "$_rd_err" | grep -q '직접 올리지 않는다' \
   && ok "리뷰 체크 직접 올리기: local-test 상태 올리기는 막지 않는다" || bad "local-test 오탐" "rc=$_rd_rc [$_rd_err]"
+# 실제로 겪은 꼴(step 3 구현 세션 보고): 파일 이름만 있어도 막으면 그 파일을 커밋 · 읽는 평범한 명령까지 막힌다. 실행만 막는다
+_rd_ok=1
+for _rd_c in 'git add plugins/claude-harness/hooks/lib/review_status.py' 'cat plugins/claude-harness/hooks/lib/review_status.py' \
+             'grep -n RESULT plugins/claude-harness/hooks/lib/review_status.py'; do
+  _rd_run "$_rd_c"; [ "$_rd_rc" = 0 ] || { _rd_ok=0; _rd_bad="$_rd_c rc=$_rd_rc"; }
+done
+_rd_run 'python3 plugins/claude-harness/hooks/lib/review_status.py < in.json'; [ "$_rd_rc" = 2 ] || { _rd_ok=0; _rd_bad="실행 rc=$_rd_rc"; }
+[ "$_rd_ok" = 1 ] && ok "리뷰 체크 직접 올리기: 끝 훅 파일을 git add · cat 하는 명령은 막지 않는다" || bad "끝 훅 파일 넘치는 차단" "$_rd_bad"
 _pm_json "$_pm_R" 'a.sh' 'SUCCESS'
 _pm_ask "지휘 설정 없음: merge 방식은 조건을 채워도 묻는다" "gh pr merge 12 --merge $_pm_M"
 out=$(cd "$TMP/none" && python3 -c 'import json,sys; print(json.dumps({"tool_input":{"command":sys.argv[1]}}))' 'git commit -m "gh pr merge 문서"' | bash "$HOOKS/block-dangerous-bash.sh" 2>/dev/null)
