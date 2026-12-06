@@ -40,7 +40,7 @@
       "status": "completed",
       "tdd": false,
       "kind": "measure",
-      "summary": "새 맥락 하위 에이전트에 바뀐 SKILL.md만 주고 「인터뷰가 끝나 설계서를 쓴다 · step 계획 승인 뒤 구현에 들어간다 · 구현 끝나 리뷰에 들어간다, 지금 무엇을 읽나」 → 답 첫 줄 「1: …/references/design.md」 「2: …/references/implement.md」 「3: …/references/review.md → …/sdd-review/SKILL.md」, 셋 다 통과. 첫 진입 묶음 `wc -c` · `wc -m` 56,592B · 29,064자 → 22,882B · 12,015자"
+      "summary": "새 맥락 하위 에이전트에 바뀐 SKILL.md만 주고 「인터뷰가 끝나 설계서를 쓴다 · step 계획 승인 뒤 구현에 들어간다 · 구현 끝나 리뷰에 들어간다, 지금 무엇을 읽나」 → 답 첫 줄 「1: …/references/design.md」 「2: …/references/implement.md」 「3: …/references/review.md → …/sdd-review/SKILL.md」, 셋 다 통과. 첫 진입 묶음 `wc -c` · `wc -m` 56,592B · 29,064자 → 22,882B · 12,015자 (step 7 뒤 22,991B · 12,078자)"
     },
     {
       "step": 6,
@@ -52,8 +52,9 @@
     {
       "step": 7,
       "name": "review-1-fixes",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "넘김 bc5f386(크기 시험 진입 파일 단언) · 구현 14a6179. 판정 둘 통과(334 · 0). 옛 ⑤ 경로 가리킴 0줄. 묶음 22,991B · 12,078자"
     }
   ],
   "reviews": [
