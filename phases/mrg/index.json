@@ -29,8 +29,9 @@
     {
       "step": 4,
       "name": "template-wording",
-      "status": "pending",
-      "tdd": true
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 375cc76, 구현 8495cfc(서브에이전트) → cherry-pick. tests_unchanged.py 종료 0 · tests_pass.py 전부 통과(통과 287 · 실패 0)"
     }
   ]
 }
