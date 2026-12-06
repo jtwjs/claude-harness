@@ -4,8 +4,25 @@
   "docs": "docs/opn-2026-12-06",
   "after": [],
   "steps": [
-    { "step": 1, "name": "session-open-script", "status": "pending", "tdd": true },
-    { "step": 2, "name": "open-texts", "status": "pending", "tdd": false },
-    { "step": 3, "name": "real-env-open", "status": "pending", "tdd": false, "kind": "measure" }
+    {
+      "step": 1,
+      "name": "session-open-script",
+      "status": "pending",
+      "tdd": true,
+      "summary": "테스트 8d32b2a"
+    },
+    {
+      "step": 2,
+      "name": "open-texts",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "real-env-open",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
   ]
 }
