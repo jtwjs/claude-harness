@@ -45,7 +45,7 @@
       "status": "pending",
       "tdd": false,
       "kind": "measure",
-      "summary": "진행 중. `python3 <스크래치>/realenv.py <worktree> 197 198` → 둘 다 트랙 쪽 rc 2 「리뷰 체크 없음 … 지휘에 보고」 · 지휘 자리 ask 「리뷰 체크 없음」. #199(리뷰 전) 같음. 새 맥락 code-reviewer를 `claude -p --plugin-dir <worktree 플러그인>`로 부름 → 끝 훅이 돌아 장부에 지적 4건을 썼지만 상태는 안 올라감. 원인(확인함): GitHub 상태 설명이 4바이트 글자(이모지)를 거절 → 수정 step 7"
+      "summary": "진행 중. `python3 <스크래치>/realenv.py <worktree> 197 198` → 둘 다 트랙 쪽 rc 2 「리뷰 체크 없음 … 지휘에 보고」 · 지휘 자리 ask 「리뷰 체크 없음」. #199(리뷰 전) 같음. 새 맥락 code-reviewer를 `claude -p --plugin-dir <worktree 플러그인>`로 부름 → 끝 훅이 돌아 장부에 지적 4건을 썼지만 상태는 안 올라감. 원인(확인함): GitHub 상태 설명이 4바이트 글자(이모지)를 거절 → 수정 step 7 · step 7 뒤 리뷰 2회차를 같은 길로 부름 → 끝 훅이 실제 GitHub에 code-review failure 「남은 지적 크리티컬 0 · 경고 1 · 확인 필요 0」을 올림(cdcc7b8). 판정기: 트랙 쪽 rc 2 「리뷰 체크 🟡 남음 — FAILURE」 · 지휘 자리 ask 같은 이유. gh statusCheckRollup은 상태 설명을 주지 않아 이유에 FAILURE만 보임(확인함)"
     },
     {
       "step": 7,
@@ -53,6 +53,13 @@
       "status": "completed",
       "tdd": true,
       "summary": "테스트 dcdae80e76f75157a00e2fa8cd2d5312b7232a76 · 구현 4260d46 · tests_unchanged 0 · tests_pass 통과 329 · 실패 0. 검증 세션이 code-reviewer.md 장부 경로 한 줄(git-path → git-common-dir)을 맞춤(구현 범위에서 빠진 글 한 줄, 결정 주체 트랙 ADR-026). 옛 worktree 장부를 공용 자리로 옮겨 앞 지적 4건을 이어 둠"
+    },
+    {
+      "step": 8,
+      "name": "resolved-wins",
+      "status": "pending",
+      "tdd": true,
+      "summary": "테스트 88726f942389b279213c1b33cfc34219639b3067"
     }
   ],
   "reviews": [
@@ -64,6 +71,19 @@
         "장부가 worktree마다라 다른 worktree에서 앞 지적이 사라짐(🟡)",
         "같은 이름 CI 체크 런을 리뷰 체크로 셈(🟡)",
         "위 셋의 회귀 테스트 없음(🟡)"
+      ]
+    },
+    {
+      "at": "2026-12-06T15:31",
+      "head": "cdcc7b85453dbe7215b86b8dbde94a6641132224",
+      "resolved": [
+        "8828918-1",
+        "8828918-2",
+        "8828918-3",
+        "8828918-4"
+      ],
+      "issues": [
+        "고친 앞 번호를 본문에서 대괄호로 다시 쓰면 다시 열림(🟡, step 7 회귀)"
       ]
     }
   ]
