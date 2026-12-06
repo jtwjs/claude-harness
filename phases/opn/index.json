@@ -39,6 +39,18 @@
       "status": "completed",
       "tdd": false,
       "summary": "시작 ea4277a(tdd false), 구현 5ad8fa8. tests_unchanged.py 종료 0 · tests_pass.py 전부 통과(통과 94 · 실패 0). 글 대조: dispatch 지시문 줄(파일 brief-<레포>-<트랙>.md · 경로 한 줄 · 이유) · dispatch · sdd 예시 값 작은따옴표 · sdd 경로 출처(자기 첫 입력) · harness-init set 작은따옴표"
+    },
+    {
+      "step": 6,
+      "name": "dollar-slot-check",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 7,
+      "name": "brief-role-line",
+      "status": "pending",
+      "tdd": false
     }
   ],
   "reviews": [
@@ -51,6 +63,17 @@
         "🟡 틀 검사가 자리 바로 앞뒤 따옴표만 봐 \"run {prompt}\"에서 값 속 $( )가 실행된다 — 검증 세션 재현 → step 4",
         "🟢 harness-init set \"<틀>\" 큰따옴표 → step 5",
         "🟢 set의 os.replace가 symlink 설정을 일반 파일로 바꾼다(남김: set은 칸이 빌 때만 쓴다)"
+      ]
+    },
+    {
+      "at": "2026-12-06",
+      "head": "c1d3833",
+      "issues": [
+        "🟡 track-brief 「세션 역할」 칸이 sdd 결정 7과 어긋남(소유 경로 밖, 지휘 승인 §6) → step 7",
+        "🟢→고침 자리 바로 앞 $ 가 값을 $'…'로 바꿔 $( ) 실행 — 검증 세션 재현 → step 6",
+        "🟢 따옴표 밖 \\ 분기를 지워도 테스트 통과 → step 6 지킴 테스트",
+        "🟢 harness-init 작은따옴표 든 틀의 다음 할 일 빠짐(남김)",
+        "🟢 레포 안 지휘의 지시문 파일 자리 빈칸(남김)"
       ]
     }
   ]
