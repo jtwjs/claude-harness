@@ -14,9 +14,9 @@
     {
       "step": 2,
       "name": "open-texts",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "시작 a8bf223(tdd false)"
+      "summary": "시작 6de93c3(tdd false), 구현 a362f31. tests_unchanged.py 종료 0 · tests_pass.py 전부 통과(통과 91 · 실패 0). AC-7 대조: plugins/ 안 「구현 세션 여는 법」 0건 · sdd · dispatch · harness-init 세 글이 session_open.py를 가리킴 · 더한 줄에 도구 이름 · 개인 경로 없음"
     },
     {
       "step": 3,
