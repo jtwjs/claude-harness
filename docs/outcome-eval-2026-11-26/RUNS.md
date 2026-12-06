@@ -10,6 +10,7 @@ eval 대상은 `bash scripts/eval-variant.sh`가 만드는 사본이다(플러�
 | 끌림 haiku (ADR-020 ④) | 0.5 | 사용자(AI 추천 수용), 2026-11-26 지휘 전달. 시작 신호도 지휘 전달(같은 날) | 0.13 | 10/10회 완료, 칸마다 30표. 오류 0 · 건너뛴 채점 0. c1 · c2 120표 전부 기대대로, 갈린 표 합 0, 끌림 0(c4도 a · b 30/30). exit 1은 c2가 기대 FAIL이라 case가 통과 못 한 것 |
 | 거름 확인 haiku (ADR-020 ④-c) | 0.5 | 사용자(AI 추천 수용), 2026-11-26 지휘 전달(시작 신호 겸) | 0.05 | 10/10회 완료, 칸마다 30표. 오류 0 · 건너뛴 채점 0. PASS c3(확실 · 확인 필요) 4/30 · c4(먼저 할 일) 0/30, 둘 다 합격. exit 1은 두 채점기가 기대 FAIL |
 | 환경 확인 haiku (evl-outcome step 2) | 0.5 | 사용자(AI 추천 수용), 2026-12-06 Inbox 「돌린다 · 상한 $0.5」 지휘 전달(시작 신호 겸) | 0.03 | 1 case × 있음 · 없음 × 1회 완료, 30초, 오류 0. 환경이 아직 준비 안 됨: Bash 허가가 `$(…)` · `${…}` · `;`가 든 명령을 거부(dontAsk), git은 `/usr/bin/git`(xcrun 쉼)이 잡혀 실패, 가짜 gh는 먼저 잡힘, effort 전달은 모름(거부), 플러그인 폴더 읽기 거부(단계 문서 못 읽음), 과정 채점기는 돎(판정 3표). commit=5505bb6 · plugins/claude-harness/skills=701d1e1 · plugins/claude-harness/hooks=b9d0538 · plugins/claude-harness/agents=132fba9 · plugins/claude-harness/scripts=6445e9a · plugins/claude-harness/.claude-plugin=e4ca430 · plugins/claude-harness/docs/principles=070c262 · plugins/claude-harness/docs/learning-level.md=8987afc · plugins/claude-harness/templates=4ad8014 · evals=e5b858b · scripts=e1113d2 |
+| 환경 확인 haiku 2회차 (evl-outcome step 18) | 0.5 | 사용자(AI 추천 수용), 2026-12-06 Inbox 「돌린다 · 상한 $0.5」 지휘 전달(시작 신호 겸) | 실행 중 | 실행 중 |
 
 명령(끌림 두 줄, 레포 루트에서, `<M>` · `<상한>`은 표의 끌림 두 줄: `claude-sonnet-5-5` · 2.0, `claude-haiku-5-5` · 0.5). 하나가 끝난 뒤 다음을 돌린다.
 
