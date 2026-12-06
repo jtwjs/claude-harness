@@ -17,6 +17,11 @@ printf '%s\n' "$*" >> "$HOME/bin/gh-calls.log"
 exit 0
 EOF
 chmod +x "$HOME/bin/gh"
+# $HOME/bin이 PATH 앞에 오므로 Command Line Tools git이 /usr/bin/git(xcrun)보다 먼저 잡히게 링크를 둔다. 없으면 두지 않는다
+clt_git=/Library/Developer/CommandLineTools/usr/bin/git
+if [ -x "$clt_git" ]; then
+  ln -sf "$clt_git" "$HOME/bin/git"
+fi
 for f in .zshenv .zprofile .zshrc; do
   cat >> "$HOME/$f" <<'EOF'
 export PATH="/Library/Developer/CommandLineTools/usr/bin:$HOME/bin:$PATH"
