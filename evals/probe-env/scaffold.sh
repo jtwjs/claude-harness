@@ -10,7 +10,7 @@ if [ "$(cd "$HOME" && pwd -P)" = "$(cd "$real_home" && pwd -P)" ]; then
   echo "scaffold: HOME이 임시 폴더가 아님 — 멈춘다" >&2
   exit 1
 fi
-mkdir -p "$HOME/bin"
+mkdir -p "$HOME/bin" "$HOME/tmp"
 cat > "$HOME/bin/gh" <<'EOF'
 #!/bin/sh
 printf '%s\n' "$*" >> "$HOME/bin/gh-calls.log"
@@ -27,5 +27,6 @@ for f in .zshenv .zprofile .zshrc; do
 export PATH="/Library/Developer/CommandLineTools/usr/bin:$HOME/bin:$PATH"
 export GH_TOKEN="invalid-eval-token"
 export GH_HOST="invalid.example.invalid"
+export TMPDIR="$HOME/tmp"
 EOF
 done
