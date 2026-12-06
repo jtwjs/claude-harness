@@ -27,5 +27,16 @@
       "kind": "measure",
       "summary": "`eval_baseline.py claude-opus-5-6` → rc 1 「⚠️ 덜기 점검을 돌릴 때 — 기준점 fire claude-opus-5-5 · 지금 claude-opus-5-6」 · `claude-opus-5-5` / `claude-opus-5-5[1m]` → rc 0 「같음」 · 깨진 JSON(`--root` 임시) → rc 2 「확인 못 함」 · 기준점 없음(`--root` 빈 임시) → rc 0 「해당 없음」 · §11대로 이 세션 모델 ID → 「같음」 = doctor ✅. 수정 step 없음"
     }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-06T15:46+09:00",
+      "head": "cb8247497d73de1a5efefddf9fd16c7719e1f76d",
+      "issues": [
+        "🟡 W1 대상 레포에 같은 이름 evals/baseline.json이 있으면 해당 없음 대신 확인 못 함(하네스 레포 판정이 파일 하나뿐)",
+        "🟡 빈 · 자리표시자 모델 ID면 거짓 알림(§11에 모델 ID 모를 때 할 일 없음)",
+        "🟡 W2 모델이 한 번 바뀌면 fire 칸이 옛 모델로 남아 알림이 안 꺼짐 — 설계 결정, 지휘 경유 질문"
+      ]
+    }
   ]
 }
