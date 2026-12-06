@@ -25,6 +25,31 @@
       "tdd": false,
       "kind": "measure",
       "summary": "`CLAUDE_SESSION_OPEN_CONFIG=<스크래치>/session-open.json` — `session_open.py show` 종료 1(없음) → `set \"<이 맥의 여는 명령 틀>\"` 종료 0 → `render --role verify --cwd <이 worktree> --name <레포>-<트랙>-probe --effort medium --track <레포>-<트랙>-probe --prompt \"아무것도 하지 말고 대기\"` 종료 0, 지시문 값은 작은따옴표로 감싸짐 → 그 줄을 Bash로 부름 rc 0 「<칸 이름> 띄움: <칸 번호>」. ListAgents에 <레포>-<트랙>-probe interactive. 지휘가 칸 화면에서 확인: 첫 입력이 한 덩어리로 들어가 세션이 「대기할게요」로 답함 · 상태 줄 effort medium(넣은 값 그대로). 칸은 지휘가 닫음. 사용자 설정 ~/.claude/session-open.json 시험 전후 모두 없음. 한계: 이 맥 명령은 역할 verify · impl만 받아 solo · -impl2 는 사용자 쪽 명령 몫(트랙 밖, 지휘가 사용자에게 전달)"
+    },
+    {
+      "step": 4,
+      "name": "quote-aware-check",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 5,
+      "name": "prompt-as-file",
+      "status": "pending",
+      "tdd": false
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-06",
+      "head": "b67113e",
+      "issues": [
+        "🟡 지휘 예시가 지시문 본문을 큰따옴표로 넘겨 백틱이 명령으로 돌고 글자가 빠진다 — 검증 세션 재현 → step 5",
+        "🟡 sdd 「지시문 경로」를 정하는 곳이 없다 → step 5(지휘 결정 A, ADR-043 결정 7)",
+        "🟡 틀 검사가 자리 바로 앞뒤 따옴표만 봐 \"run {prompt}\"에서 값 속 $( )가 실행된다 — 검증 세션 재현 → step 4",
+        "🟢 harness-init set \"<틀>\" 큰따옴표 → step 5",
+        "🟢 set의 os.replace가 symlink 설정을 일반 파일로 바꾼다(남김: set은 칸이 빌 때만 쓴다)"
+      ]
     }
   ]
 }
