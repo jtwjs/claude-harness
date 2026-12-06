@@ -137,8 +137,10 @@ def main():
         branch = git(cwd, "rev-parse", "--abbrev-ref", "HEAD")
         entry = book.get(branch) if isinstance(book.get(branch), dict) else {}
         before = entry.get("open") if isinstance(entry.get("open"), dict) else {}
-        done = [] if resolved == "-" else [n for n in resolved.split(",") if n in before]
-        found = findings(body)
+        claimed = [] if resolved == "-" else resolved.split(",")
+        done = [n for n in claimed if n in before]
+        # 고친 앞 번호를 본문에 다시 써도 resolved 가 이긴다. 커밋 접두로 거르지 않는다(접두를 틀리면 새 지적이 빠진다)
+        found = {n: v for n, v in findings(body).items() if n not in claimed}
         opened = {n: v for n, v in before.items() if n not in done}
         opened.update(found)
         reviews = entry.get("reviews") if isinstance(entry.get("reviews"), list) else []
