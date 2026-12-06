@@ -18,7 +18,7 @@ eval 대상은 `bash scripts/eval-variant.sh`가 만드는 사본이다(플러�
 | 흐름 채점 기준 초안 sonnet (evl-outcome step 10) | 0.2 | 사용자(AI 추천 수용), 2026-12-06 Inbox 지휘 전달(시작 신호 겸) | 0.06 | 3건 차례대로 완료, 35초, 오류 0. 초안은 `docs/evl-2026-12-06/CRITERIA.md` 「흐름 3건」, regex 문구 0건. 사용자 확정 대기. commit=6ba24ec · evals=349a1d0 |
 | ㉮ 구간 파일럿 opus (evl-outcome step 7) | 4.0 | 사용자(AI 추천 수용), 2026-12-06 Inbox 지휘 전달(시작 신호 겸, 잠들기 방지 켜짐 확인) | 2.03 | case 4개 × 있음 · 없음 × 1회 완료, 6분, 오류 0. 통과(있음/없음): sdd 6/8 · 5/8(≈ 경계), conductor 1/8 · 3/8(< 경계). 발동 4/4. 있음 쪽 실행 비용이 없음 쪽의 약 3배($0.33~0.43 vs $0.11~0.14). conductor-overlap은 두 쪽 다 「공용 파일을 아무도 안 고친다」로 풀어 c1~c3(누가 먼저 고치나 전제)에 함께 떨어짐 — 기준 결함 후보, 사람 판정 대기. commit=58dcf01 · plugins/claude-harness/skills=701d1e1 · plugins/claude-harness/hooks=b9d0538 · plugins/claude-harness/agents=132fba9 · plugins/claude-harness/scripts=6445e9a · plugins/claude-harness/.claude-plugin=e4ca430 · plugins/claude-harness/docs/principles=070c262 · plugins/claude-harness/docs/learning-level.md=8987afc · plugins/claude-harness/templates=4ad8014 · evals=8c069ca · scripts=b590453 |
 | conductor-overlap 기준 재초안 sonnet (evl-outcome step 7 뒤) | 0.05 | 사용자(AI 추천 수용), 2026-12-06 Inbox 지휘 전달(시작 신호 겸) | 0.02 | 1건 완료, 오류 0. 초안은 `docs/evl-2026-12-06/CRITERIA.md` 「빈 세션 재초안」, 사용자 확정 대기. commit=169cd4e |
-| ㉮ 구간 본 실행 opus 3회 (evl-outcome step 8) | 7.0 (넘기는 값 6.14) | 사용자(AI 추천 수용), 2026-12-06 Inbox 지휘 전달. 고친 overlap 기준 확정 · 채점기 반영 · 판정 통과 뒤에만, 시작 때 지휘에 한 줄 | 안 돎 | 안 돎 |
+| ㉮ 구간 본 실행 opus 3회 (evl-outcome step 8) | 7.0 (넘기는 값 6.14) | 사용자(AI 추천 수용), 2026-12-06 Inbox 지휘 전달. 고친 overlap 기준 확정 · 채점기 반영 · 판정 통과 뒤에만, 시작 때 지휘에 한 줄 | 실행 중 | 실행 중 |
 
 명령(끌림 두 줄, 레포 루트에서, `<M>` · `<상한>`은 표의 끌림 두 줄: `claude-sonnet-5-5` · 2.0, `claude-haiku-5-5` · 0.5). 하나가 끝난 뒤 다음을 돌린다.
 

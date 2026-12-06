@@ -112,9 +112,10 @@
     {
       "step": 23,
       "name": "overlap-graders-fix",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "note": "step 7 뒤 · step 8 전. 확정된 빈 세션 재초안으로 outcome-conductor-overlap c1~c4 교체"
+      "note": "step 7 뒤 · step 8 전. 확정된 빈 세션 재초안으로 outcome-conductor-overlap c1~c4 교체",
+      "summary": "기준 70d323d, 구현 0014c40. tests_unchanged.py 종료 0 · tests_pass.py 통과 331 · 실패 0. 채점기 4개가 확정본과 글자 그대로 같음 · check_outcome.py 실패 0 · 형식 확인 OK. 바뀐 파일은 overlap c1~c4뿐"
     },
     {
       "step": 8,
