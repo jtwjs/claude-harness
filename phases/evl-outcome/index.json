@@ -193,9 +193,10 @@
     {
       "step": 24,
       "name": "tally-rate-exact",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "note": "리뷰 🟡 수정, PR 전"
+      "note": "리뷰 🟡 수정, PR 전",
+      "summary": "기준 685ada1, 구현 9dc38db. tests_unchanged.py 종료 0 · tests_pass.py 통과 331 · 실패 0. 재현 (4,5,6,10)·(9,16,14,20) → 「≈ 경계」, 정수 경로 (18,24,15,24) 「≈」 · (1,8,3,8) 「< 경계」 그대로. 본 실행 · 파일럿 사본 tally 출력 바뀌지 않음"
     }
   ],
   "reviews": [
