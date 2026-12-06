@@ -16,6 +16,7 @@ eval 대상은 `bash scripts/eval-variant.sh`가 만드는 사본이다(플러�
 | 환경 확인 haiku 4회차 Homebrew git (evl-outcome step 22) | 0.2 | 사용자, 2026-12-06 채팅 「그 방법으로 한 번 더 시도해줘」 지휘 전달(시작 신호 겸) | 0.03 | probe-env 있음 · 없음 × 1회 완료, 36초, 오류 0. 임시 HOME의 `bin/git` 링크(Homebrew git 실제 경로)와 `GIT_EXEC_PATH` 줄은 만들어졌는데, 두 쪽 다 `command -v git` → `/usr/bin/git`, 같은 xcrun 오류. git 안 됨으로 확정. commit=4f54a4b · evals=f8e5a67 · scripts=b590453 · plugins/claude-harness/skills=701d1e1 |
 | 구간 채점 기준 초안 sonnet (evl-outcome step 5) | 0.6 | 사용자(AI 추천 수용), 2026-12-06 Inbox 「돌린다 · 상한 $0.6」 지휘 전달(시작 신호 겸) | 0.13 | 8건 차례대로 완료, 약 1분, 오류 0. 건당 $0.013~0.022. 초안은 `docs/evl-2026-12-06/CRITERIA.md`, regex 문구 0건. 사용자 확정 대기. commit=1f3a609 · evals=c6b7234 |
 | 흐름 채점 기준 초안 sonnet (evl-outcome step 10) | 0.2 | 사용자(AI 추천 수용), 2026-12-06 Inbox 지휘 전달(시작 신호 겸) | 0.06 | 3건 차례대로 완료, 35초, 오류 0. 초안은 `docs/evl-2026-12-06/CRITERIA.md` 「흐름 3건」, regex 문구 0건. 사용자 확정 대기. commit=6ba24ec · evals=349a1d0 |
+| ㉮ 구간 파일럿 opus (evl-outcome step 7) | 4.0 | 사용자(AI 추천 수용), 2026-12-06 Inbox 지휘 전달(시작 신호 겸, 잠들기 방지 켜짐 확인) | 실행 중 | 실행 중 |
 
 명령(끌림 두 줄, 레포 루트에서, `<M>` · `<상한>`은 표의 끌림 두 줄: `claude-sonnet-5-5` · 2.0, `claude-haiku-5-5` · 0.5). 하나가 끝난 뒤 다음을 돌린다.
 

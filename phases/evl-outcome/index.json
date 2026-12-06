@@ -125,10 +125,10 @@
     {
       "step": 10,
       "name": "flow-criteria-draft",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
       "kind": "measure",
-      "summary": "초안 3건 받음 · $0.06 · 오류 0 → CRITERIA.md 「흐름 3건」. 사용자 확정 대기"
+      "summary": "초안 3건 받음 · $0.06 · 오류 0 → CRITERIA.md 「흐름 3건」. 사용자 확정 2026-12-06(3건 그대로 + followups 3번 「앱 심사 3일」 뗌, 사용자(AI 추천 수용))"
     },
     {
       "step": 11,
