@@ -36,8 +36,9 @@
     {
       "step": 5,
       "name": "page-map-fix",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "page-map.md 네 곳(연관 찾기 5번 이름 단위 + import * as · 이동 증거 2번 코드 줄은 코드 증거, 주장은 설정 파일만 · 연관 칸 「외 N」 · 8번 「8할 이상」), 구현 f22f2f9. 덧붙임 0efffcb: 들어가기 표시 글자를 「거의 모든 페이지(8할 이상)가 부르는 API」로(page-map.md 한 줄 · 틀 hint 한 줄). 판정: 글자 검사 9개 모두 맞음 · 범위 page-map.md 하나(덧붙임은 틀 한 줄 더함, 검증 세션 지시) · 지운 줄 4 · tests_unchanged 09cd558 무변경 · 테스트 통과 83 · 실패 0. 지휘 합의: 기준 8할 유지, 연관 칸에 같이 부르는 API 이름이 보이게(마이 페이지 연관 대부분이 요금제 조회 API 둘로만 이어짐을 사람에게 짚음)"
     },
     {
       "step": 6,
