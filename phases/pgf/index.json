@@ -58,8 +58,9 @@
     {
       "step": 8,
       "name": "string-names",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "page-map.md 연관 찾기 5번 아래 한 줄: 주석과 문자열 속 글자는 이름으로 치지 않는다(85682bd). 판정: 문자열 속 1 · 주석과 문자열 1 · numstat page-map.md 1 0 · tests_unchanged 2c1f2b6 무변경 · 테스트 통과. 실제 환경 다시 돌리기는 안 함(step 6 에이전트가 이미 이 방식으로 셈, 글이 그 행동을 적은 것)"
     }
   ]
 }
