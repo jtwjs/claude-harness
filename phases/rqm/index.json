@@ -7,9 +7,9 @@
     {
       "step": 1,
       "name": "skill-text",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 1647873(tdd false 시작 sha)"
+      "summary": "테스트 1647873(tdd false 시작 sha), 구현 f915f3a. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 83 · 실패 0) · disable-model-invocation 1 · 설명 첫 줄 8낱말 모두 · 가리키는 경로 7개 모두 ${CLAUDE_PLUGIN_ROOT} 앞붙음 · 네 줄 4 · infra-map 1 · MIT 1 · 12항목 모두 · 지금 막는 코드 2 · 못 찾음 4 · 해당 없음: 이유 한 줄 2 · 장 넷 4 · ADR 줄 모두 「하네스 레포」 · 개인 경로 0 · README 1 · 바뀐 파일 둘. 설계서 8절 행마다 글 자리 대조함(연결 설정만 → 주장 · 서버 레포 없음 → 팀 질문 줄은 구현 세션이 단계 3에 옮김)"
     },
     {
       "step": 2,
