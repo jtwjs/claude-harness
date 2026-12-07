@@ -23,7 +23,8 @@
       "step": 3,
       "name": "real-env-fix",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 6030c77(tdd false 시작 sha)"
     }
   ]
 }
