@@ -14,8 +14,9 @@
     {
       "step": 2,
       "name": "skill-text",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 a0db172(tdd false 시작 sha), 구현 502a8c2. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 83 · 실패 0) · 앱 화면 없음 줄 1 · page-map.md 가리키기 1 · 페이지 지도 6 · ADR-050 1(하네스 레포) · 같은 API 1 · 페이지 흐름 그림 3 · frontmatter 바뀜 0 · 지운 줄 3(3번 마침표 · 4번 괄호 · 멈춘 그림 표 행, 셋 다 더하기) · 바뀐 파일 하나. 지운 줄 상한 때문에 끝 기준 · 기본값 문장을 다음 줄에 이어 씀(같은 문단으로 보임)"
     },
     {
       "step": 3,
