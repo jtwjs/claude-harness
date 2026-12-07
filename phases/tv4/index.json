@@ -1,0 +1,79 @@
+{
+  "project": "claude-harness",
+  "phase": "tv4",
+  "docs": "docs/tv4-2026-12-07",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "no-check",
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 844c85a(tdd false 시작 sha), 구현 1984414 · 5914f37. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 83 · 실패 0) · checkbox 0 · area-map 체크 0 · learn-look 체크 칸 0 · 도착 표 채우기 단추 3 · explain SKILL 지도 칸이 체크 0 · area-map ADR-047 1 · node --check 종료 0 · tutorial diff 종료 0. 구현 세션이 짚은 learn-look 폰 폭 줄 「번호 · ✓」→「번호」를 같은 step에서 고침"
+    },
+    {
+      "step": 2,
+      "name": "skill-text",
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 5914f37(tdd false 시작 sha), 구현 0922120. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 83 · 실패 0) · 설명 첫 문장 request-map 1 · 옛 꼴 0 · 레포 밖 4 · 끝 회수 2 · 기록 없음 질문 모음 1 · ADR-047 2 · ADR-048 1 · ↑ 전체 지도 1 · arch-map 클라이언트 2 · 모름 1 · 옛 띠 0 · ADR 줄 모두 「하네스 레포」 · 바뀐 파일 둘. 설계서 8절 행마다 글 자리 대조함"
+    },
+    {
+      "step": 3,
+      "name": "tutorial-template",
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 0922120(tdd false 시작 sha), 구현 787a611. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 83 · 실패 0) · 체크 · 장 끝 화면 0 · two 8 · ch-foot 4 · 전체 지도 링크 4 · fig-arch steps 0 · fig-trace steps 1 · slide wide 1 · bigmap 1 · 띠 셋 3 · 옛 띠 0 · chap-grid 1 · story 1 · recall 1 · no-record 1 · 장 칸 4 · 태그 짝 같음 · script 0 · 외부 주소 0 · 색 값 0 · 바뀐 파일 하나. 화면 순서가 설계서 10절과 같음. mapfig · mq · below CSS는 학습용 틀 블록에서 옴"
+    },
+    {
+      "step": 4,
+      "name": "real-env-tutorial",
+      "status": "completed",
+      "tdd": false,
+      "kind": "measure",
+      "summary": "새 맥락 에이전트가 바뀐 SKILL.md만 보고 견본 대상 레포(git 아님) + 제품 재료 사본 6개로 포트폴리오용을 만들고, 검증 세션이 로컬 서버 · 브라우저로 봄. 대상 레포 파일 2312개 전후 같음 · 시작 뒤 수정 0 · 재료 폴더 수정 0. AC-1 1장 순서(들어가기 → 누구의 어떤 문제 → 주요 기능과 코드 자리 → 중심 사례 → 안쪽 동작 → 결정 카드) · 2장 아키텍처 지도 한 화면(slide wide). AC-2 화면당 dcard 최대 1 · 2단 화면 13. AC-3 「· 끝」 화면 0 · 장 5개 모두 ch-foot 1 · 장 카드 → 그 장 들어가기 · 점선 한 줄 링크 → 전체 지도. AC-4 장 흐름 그림 · 한 줄 이야기 · 장 카드 5 보임 · ol.map display none · 왼쪽 지도 칸 행 5 = 장 5 · checkbox 0. AC-5 띠 셋(클라이언트 · 서버 · 외부) · 노드 12 · 연결 표 행마다 5칸. AC-6 끝 회수 질문 5 = 지도 행 5, 링크 #ch-1~5 · 기록 없음 모음 11 = 카드 안 no-record 11. AC-7 HTML 안 /Users · /home · ~/ 0 · 출처에 「레포 밖」 · 가리기 안내 끝 「레포 밖 재료도 들어 있다.」. AC-8 explain 틀 checkbox 0 · 단추 3개 「도착 표 채우기」 · 누르면 concept 줄만 filled just · 단추 「✓ 채웠다」 꺼짐 · 지도 칸 done 0 · 콘솔 오류 0. AC-11 400px 폭에서 two · bigmap · vs 한 단 · ch-foot column · 30장 모두 가로 넘침 0. AC-12 fig-arch · 전체 지도 그림 data-steps 없음(→ 한 번에 다음 장) · 1장 안쪽 동작(사용자 길)은 → 세 번 머문 뒤 다음 장 · 자라는 그림 6개 모두 flow.col · trace(순서). 공통 콘솔 오류 0 · 외부 src/href 0. 셈: 화면 30(v4 31) · 장 5(v4 5) · 결정 카드 8(v4 9) · 기록 없음 질문 11 · 글자 104353(v4 101482) · 노드 12 · 안 읽은 곳 6줄. AC-10은 사람 몫(결과 HTML 경로는 지휘 보고에). 에이전트가 짚은 스킬 글 빈칸 15개는 REVIEW 입력으로 넘김"
+    },
+    {
+      "step": 5,
+      "name": "review-fix",
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 e80fde6(tdd false 시작 sha), 구현 ebfb12a. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 83 · 실패 0) · 옛 외부 정의 0 · 네트워크 너머 1 · 4줄 두 파일 0 · 틀 4항목 4 · 옛 꼴 0 · checkbox/cp-btn 0 · 바뀐 파일 셋 · diff 여섯 자리 대조함"
+    },
+    {
+      "step": 6,
+      "name": "review-fix-2",
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 d5b14c6(tdd false 시작 sha), 구현 46ff626. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 83 · 실패 0) · .map (label|input) 0 · .map .map-q 1 · What 장이 없으면 1 · node --check 종료 0 · 바뀐 파일 둘. AC 「왼쪽 지도 칸 0」은 너무 넓게 썼다: 남은 1곳은 JS 주석(761줄, 데스크톱 rail을 가리켜 맞는 말)이라 안내 글 범위로 좁혀 판정(class=\"hint\" 안 0). 브라우저 1280px 비교(트랙 시작 틀 vs 지금, 질문 채움 #map 첫 행): 굵기 600 / 600 · 크기 15.2px / 15.2px · 링크 오른쪽 1213 / 1213 · 체크 칸 6 / 0"
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-07T14:43:55+09:00",
+      "head": "e80fde6",
+      "issues": [
+        "arch-map 외부 띠 정의(이 레포 코드가 아닌 것)가 「도는 곳으로 가른다」와 부딪침 — 브라우저에서 도는 패키지를 외부에 놓게 됨",
+        "SKILL 장 꼴 4번이 모든 장에 안쪽 동작을 두는 것처럼 읽힘 — 틀 · v4는 큰 그림 장에 없음",
+        "「오른쪽 글 4줄」이 목록 항목인지 화면 줄인지 모호(SKILL · 틀 주석)",
+        "장을 더할 때 그림 id(fig-trace) 겹침 규칙 없음",
+        "보고 형식 줄이 「대상 잡기」 6번(제품 재료 수)과 다름",
+        "주요 기능 표 짝 추정 안내가 일부 행만 추정인 경우를 못 다룸"
+      ]
+    },
+    {
+      "at": "2026-12-07T14:45:22+09:00",
+      "head": "ebfb12a",
+      "issues": []
+    },
+    {
+      "at": "2026-12-07T14:50:00+09:00",
+      "head": "d5b14c6",
+      "issues": [
+        "code-reviewer 🟡 explain 지도 행에서 <label>을 빼며 .map label 에 걸린 질문 글 모양(굵기 · 크기 · flex:1)이 풀림(headless 계산 스타일로 재현, 검증 세션이 CSS 확인)",
+        "code-reviewer 🟢 지도 안내 글 「왼쪽 지도 칸」이 폰 폭 위 띠와 안 맞음",
+        "code-reviewer 🟢 전체 지도 그림 제목이 What 장 없는 레포와 어긋날 수 있음"
+      ]
+    }
+  ]
+}
