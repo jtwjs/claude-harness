@@ -7,3 +7,4 @@
 - **셸 스크립트의 `$(...)` 안에서는 `case`를 쓰지 않는다.** macOS의 `/bin/bash` 3.2는 `case` 패턴의 `)`를 `$(...)`의 끝으로 읽고 멈춘다. `bash -n`은 이 오류를 잡지 못한다. 대신 `awk`를 쓴다. (#143 B1 리뷰 🔴, 2026-11-29)
 - **커밋하기 전에 더한 줄을 확인하고, 사람 이름 · 개인 컴퓨터의 실제 경로 · 실제 지휘 자리나 세컨드브레인의 내용을 뺀다.** 이 레포는 공개돼 있다. 나중에 파일에서 지워도, push한 브랜치의 앞 커밋에는 남는다. 이미 커밋했으면 push하지 말고 지휘에게 묻는다. 지휘가 없으면 사람에게 묻는다. (#112 작업 중 발견, 2026-11-29)
 - **머지 조건을 바꾸면 조건을 따로 적은 글도 같은 PR에서 고친다.** 판정 정본은 `plugins/claude-harness/hooks/lib/pr_merge_ok.py`인데, `conductor` SKILL · `conductor/references/decisions.md` · `conductor/references/seat.md` · 템플릿 `track-brief.md` · `block-dangerous-bash.sh` 주석이 조건 개수와 이름을 따로 적는다. 고친 뒤 `grep -rn '세 조건\|네 조건' plugins/ hooks/`로 남은 곳을 본다. (#199 뒤에도 그 글들이 「세 조건」이었다, dfx doc 점검 2026-12-06)
+- **지운 줄 수를 `git diff | grep -c '^-[^-]'` 로 세지 않는다.** 마크다운 목록 줄(`- `로 시작)을 지우면 diff에서 그 줄은 `--`로 시작해 이 패턴에 안 잡힌다. 그러면 step 수용 조건의 지운 줄 상한이 실제보다 적게 센다. `git diff --numstat` 의 둘째 열로 센다. (pgf step 7 구현 세션 짚음, 2026-12-07)
