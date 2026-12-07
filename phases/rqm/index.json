@@ -1,0 +1,10 @@
+{
+  "project": "claude-harness",
+  "phase": "rqm",
+  "docs": "docs/rqm-2026-12-07",
+  "after": [],
+  "steps": [
+    { "step": 1, "name": "skill-text", "status": "pending", "tdd": false },
+    { "step": 2, "name": "real-env-request-map", "status": "pending", "tdd": false, "kind": "measure" }
+  ]
+}
