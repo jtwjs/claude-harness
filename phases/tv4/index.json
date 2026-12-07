@@ -21,14 +21,14 @@
     {
       "step": 3,
       "name": "tutorial-template",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 0922120(tdd false 시작 sha)"
+      "summary": "테스트 0922120(tdd false 시작 sha), 구현 787a611. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 83 · 실패 0) · 체크 · 장 끝 화면 0 · two 8 · ch-foot 4 · 전체 지도 링크 4 · fig-arch steps 0 · fig-trace steps 1 · slide wide 1 · bigmap 1 · 띠 셋 3 · 옛 띠 0 · chap-grid 1 · story 1 · recall 1 · no-record 1 · 장 칸 4 · 태그 짝 같음 · script 0 · 외부 주소 0 · 색 값 0 · 바뀐 파일 하나. 화면 순서가 설계서 10절과 같음. mapfig · mq · below CSS는 학습용 틀 블록에서 옴"
     },
     {
       "step": 4,
       "name": "real-env-tutorial",
-      "status": "pending",
+      "status": "in_progress",
       "tdd": false,
       "kind": "measure"
     }
