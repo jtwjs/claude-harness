@@ -1,0 +1,12 @@
+{
+  "project": "claude-harness",
+  "phase": "pgf",
+  "docs": "docs/pgf-2026-12-07",
+  "after": [],
+  "steps": [
+    { "step": 1, "name": "page-map-rule", "status": "pending", "tdd": false },
+    { "step": 2, "name": "skill-text", "status": "pending", "tdd": false },
+    { "step": 3, "name": "tutorial-template", "status": "pending", "tdd": false },
+    { "step": 4, "name": "real-env-tutorial", "status": "pending", "tdd": false, "kind": "measure" }
+  ]
+}
