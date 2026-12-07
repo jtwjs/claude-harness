@@ -21,8 +21,9 @@
     {
       "step": 3,
       "name": "tutorial-template",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 e3ce598(tdd false 시작 sha), 구현 a161bb9. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 83 · 실패 0) · 장 칸 5 · ch-3 layer-no 페이지 지도 · fig-pages 1(data-steps 0) · pages 1 · pnode 8 · ptable 3 · ch-3 페이지 지도 링크 1 · ch-5 링크 3 · 빈칸 글 셋 각 1 · 페이지 지도 칸 주석 2 · 지운 class 0 · 새 class pages/pgroup/pnode/pnode-list/ptable · id 차이 ch-5 · fig-ch-3→4 · fig-pages뿐 · 더한 줄 색 값/http/script 0 · section 11/11 · div 130/130 · 바뀐 파일 하나. 단계 글과 다른 곳 둘(CSS 묶음을 @media 뒤에 두고 자기 @media · li/카드는 채움 주석으로 지우기 안내)은 덮어쓰기 순서 · 요소 하나라 맞음"
     },
     {
       "step": 4,
