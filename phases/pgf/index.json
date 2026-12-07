@@ -50,8 +50,9 @@
     {
       "step": 7,
       "name": "rqm-pointer",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "main(rqm #208) 받은 뒤 request-map 글이 지울 칸을 class `pages`(흐름 그림 안 부품 하나)로 가리키던 것을 고침. 지휘 고침으로 장 칸 id 대신 고정 표시: 틀 요소 7개(ch-3 section · 장 흐름 그림 .mlink · .mnode · 영역 행 li · 한 줄 이야기 svg.arr · .node · 장 카드 a.chap)에 data-part=\"page-map\"만 더함(dbea37d, 틀 바뀐 줄 7 · class 집합 같음). request-map 「틀과 저장」 2번: data-part 붙은 요소를 장 칸 세기 전에 지우고 남은 넷을 1~4장으로(7faaf40 → dbea37d). 사용자 결정 「.env.example 열기」(지휘 승인, 안전 줄 「값은 쓰지 않는다」는 지휘): 「지키는 것」 줄(d64d342) · 연결 증거 줄(02891de) 두 곳을 같은 뜻으로. 판정: (`pages`) 0 · data-part 1 · ch-3 0 · 같이 도는 다른 트랙 0 · .env.example 2 · 값은 쓰지 않는다 2 · 범위 틀 + request-map 둘 · request-map 3줄 바뀜(numstat; 목록 줄은 diff에서 `--`로 시작해 `^-[^-]` 패턴이 못 셈, 구현 세션 짚음) · tests_unchanged ba1e6d7 무변경 · 테스트 통과 83 · 실패 0"
     }
   ]
 }
