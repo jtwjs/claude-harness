@@ -33,7 +33,7 @@
 3. 사용자 결정(2026-12-07, 지휘 승인 — 같은 파일 · 한 줄): request-map SKILL.md 「지키는 것」의 `.env` 줄(지금 103행 「`.env`로 시작하는 파일은 열지 않는다. 이름과 위치만 쓴다. …」) 한 줄을 바꾼다
    - 바꿀 뜻: `.env.example`만 열 수 있다. 결과에는 키 이름만 쓰고 값은 쓰지 않는다. 그 밖의 `.env*`는 열지 않는다. 이름과 위치만 쓴다. 「안 읽은 곳」 글(「범위 밖(비밀값 파일이라 열지 않음)」)은 그 밖의 `.env*`에 그대로 둔다
    - 「값은 쓰지 않는다」는 지휘가 붙인 안전 줄이다(견본 파일에 실제 값이 든 레포가 있을 수 있음)
-   - 35행(연결 증거로 쓰지 않는다)은 고치지 않는다
+   - 35행(「`.env`로 시작하는 파일은 이름과 위치만 적고 연결 증거로 쓰지 않는다」)도 같은 결정으로 맞춘다(지휘 승인): `.env.example`의 키 이름은 연결 「주장」의 증거로 쓸 수 있다. 값은 쓰지 않는다. 그 밖의 `.env*`는 이름과 위치만 적고 증거로 쓰지 않는다. 「이 줄은 아키텍처 지도 규칙보다 앞선다」는 그대로 둔다
 
 ## Acceptance Criteria
 
@@ -41,8 +41,8 @@
 - `verify.$step.test` 통과(`bash hooks/test.sh --since {since}`) — 검증 세션이 판정한다
 - request-map SKILL.md에서 `grep -c '(\`pages\`)'` 가 0 · `grep -c 'data-part="page-map"'` 가 1 · `grep -c 'ch-3'` 가 0 · `grep -c '같이 도는 다른 트랙'` 가 0
 - 틀에서 `grep -c 'data-part="page-map"'` 가 7 · 그 7개가 위 목록 요소에 붙음(검증 세션이 DOM으로 대조) · `git diff <시작 sha> -- 틀 | grep -c '^-[^-]'` 가 7(속성 더한 줄만 바뀜) · class 이름 집합이 시작 sha와 같음
-- 범위: `git diff --name-only <step 7 시작 sha>` 가 틀과 request-map/SKILL.md 둘뿐이고, request-map 쪽 지운 줄이 2(지울 칸 줄 · `.env` 줄)
-- `.env` 줄: request-map SKILL.md에서 `grep -c '.env.example'` ≥ 1 · `grep -c '값은 쓰지 않는다'` ≥ 1 · `grep -c '열지 않는다'` ≥ 1
+- 범위: `git diff --name-only <step 7 시작 sha>` 가 틀과 request-map/SKILL.md 둘뿐이고, request-map 쪽 지운 줄이 3(지울 칸 줄 · `.env` 두 줄)
+- `.env` 줄: request-map SKILL.md에서 `grep -c '.env.example'` ≥ 1 · `grep -c '값은 쓰지 않는다'` ≥ 2(두 줄 모두) · `grep -c '열지 않는다'` ≥ 1
 - tdd: false 이유: 스킬 글 한 줄이고 「필요한 테스트」에 드는 동작이 없다
 
 ## 검증 절차
