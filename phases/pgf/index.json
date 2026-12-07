@@ -72,8 +72,9 @@
     {
       "step": 10,
       "name": "rqm-story-number",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "리뷰 2회차 🟡: request-map 번호 당기기 문장에 「한 줄 이야기의 「N · 」 번호」를 더함(86d8931). 판정: 글자 검사 셋 맞음 · numstat request-map 1 1 · tests_unchanged 199505c 무변경 · 테스트는 push 전 local-verify로 봄"
     }
   ],
   "reviews": [
