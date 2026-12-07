@@ -37,8 +37,9 @@
     {
       "step": 5,
       "name": "review-fix",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 3184d7d(tdd false 시작 sha), 구현 1d49c94. tests_unchanged.py 종료 0 · tests_pass.py 종료 0 · 설정 괄호의 .env 0 · 연결 증거로 쓰지 않는다 1 · 아키텍처 지도 규칙보다 앞선다 1 · 지키는 것 .env 줄 1 · 개인 경로 0 · 바뀐 파일 하나. diff 두 줄 더함 · 한 줄 뺌 대조함"
     }
   ],
   "reviews": [
