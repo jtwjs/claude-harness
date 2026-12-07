@@ -14,7 +14,8 @@ flowchart TB
   PM[tutorial/references/page-map.md<br/>새로: 세기 · 묶기 · 표 다섯 칸 · 화살표 · 연관 페이지]:::chg
   AM[tutorial/references/arch-map.md<br/>바뀌지 않음 · rqm과 같이 씀]
   AR[explain/references/area-map.md<br/>바뀌지 않음]
-  TT[tutorial/assets/tutorial-template.html<br/>페이지 지도 장 칸 더함]:::chg
+  TT[tutorial/assets/tutorial-template.html<br/>페이지 지도 장 칸 더함 · data-part 표시]:::chg
+  RM[request-map/SKILL.md<br/>틀을 같이 씀 · data-part로 페이지 지도 몫을 지움]:::chg
   LT[explain/assets/learn-template.html<br/>style 첫 블록 · script]
   LP[explain/scripts/learn_path.py]
   TS --> PM
@@ -24,11 +25,13 @@ flowchart TB
   TS --> TT
   TT -. 채울 때 넣음 .-> LT
   TS --> LP
+  RM -. 틀 복사 .-> TT
   classDef chg stroke-width:3px
 ```
 
 - 스킬 글: 앱 화면이 있을 때 페이지 지도 장을 둔다는 줄과 규칙 파일 가리키기만 더한다. 자세한 규칙은 규칙 파일에 둔다 (← 6. 목표와 비목표)
 - 페이지 지도 규칙: 이 장의 규칙 정본이다. 이동 화살표의 증거 · 「주장」은 아키텍처 지도 규칙을 가리켜 같은 뜻으로 쓴다. 그 파일은 고치지 않는다 (← 4. 고른 안과 버린 안)
+- request-map 글: 틀을 복사해 쓰는 다른 스킬이다. 지울 칸을 틀의 고정 표시 `data-part="page-map"`으로 가리키게 한 줄을 고쳤다(지휘 승인). 같은 파일의 `.env.example` 두 줄은 사용자 결정을 지휘가 이 트랙 PR에 실은 것이고 페이지 지도와 상관없다 (← 검증 세션)
 - 틀: 페이지 지도 장 칸과 그 CSS를 더한다. 있는 부품(`.two` · `.l` · `.r` · `.slide.wide` · `.ch-foot` · `.chap` · `.mnode` 등)은 그대로 쓰고 이름을 바꾸지 않는다 (← 우리 칸)
 
 ## 데이터 흐름
