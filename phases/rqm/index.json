@@ -22,9 +22,9 @@
     {
       "step": 3,
       "name": "real-env-fix",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 6030c77(tdd false 시작 sha)"
+      "summary": "테스트 6030c77(tdd false 시작 sha), 구현 db1d4ed. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 83 · 실패 0) · slide.wide 2 · 3장/4장 행 비교표 0 · 위험 칸 1 · 실패/위조 나눔 1 · (레포 안 받음) 2 · 모름 태그 1 · 표지 줄 1 · 페이지 지도 칸 1 · 1장 안쪽 동작 1 · 질문 분류 1 · .env 열지 않음 1 · 네 줄 4 · 개인 경로 0 · 바뀐 파일 하나. diff 아홉 곳 대조함"
     }
   ]
 }
