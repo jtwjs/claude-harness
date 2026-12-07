@@ -43,9 +43,9 @@
     {
       "step": 6,
       "name": "review-fix-2",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 d5b14c6(tdd false 시작 sha)"
+      "summary": "테스트 d5b14c6(tdd false 시작 sha), 구현 46ff626. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 83 · 실패 0) · .map (label|input) 0 · .map .map-q 1 · What 장이 없으면 1 · node --check 종료 0 · 바뀐 파일 둘. AC 「왼쪽 지도 칸 0」은 너무 넓게 썼다: 남은 1곳은 JS 주석(761줄, 데스크톱 rail을 가리켜 맞는 말)이라 안내 글 범위로 좁혀 판정(class=\"hint\" 안 0). 브라우저 1280px 비교(트랙 시작 틀 vs 지금, 질문 채움 #map 첫 행): 굵기 600 / 600 · 크기 15.2px / 15.2px · 링크 오른쪽 1213 / 1213 · 체크 칸 6 / 0"
     }
   ],
   "reviews": [
