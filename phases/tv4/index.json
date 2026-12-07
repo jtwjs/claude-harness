@@ -39,6 +39,13 @@
       "status": "completed",
       "tdd": false,
       "summary": "테스트 e80fde6(tdd false 시작 sha), 구현 ebfb12a. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 83 · 실패 0) · 옛 외부 정의 0 · 네트워크 너머 1 · 4줄 두 파일 0 · 틀 4항목 4 · 옛 꼴 0 · checkbox/cp-btn 0 · 바뀐 파일 셋 · diff 여섯 자리 대조함"
+    },
+    {
+      "step": 6,
+      "name": "review-fix-2",
+      "status": "pending",
+      "tdd": false,
+      "summary": "테스트 d5b14c6(tdd false 시작 sha)"
     }
   ],
   "reviews": [
@@ -58,6 +65,15 @@
       "at": "2026-12-07T14:45:22+09:00",
       "head": "ebfb12a",
       "issues": []
+    },
+    {
+      "at": "2026-12-07T14:50:00+09:00",
+      "head": "d5b14c6",
+      "issues": [
+        "code-reviewer 🟡 explain 지도 행에서 <label>을 빼며 .map label 에 걸린 질문 글 모양(굵기 · 크기 · flex:1)이 풀림(headless 계산 스타일로 재현, 검증 세션이 CSS 확인)",
+        "code-reviewer 🟢 지도 안내 글 「왼쪽 지도 칸」이 폰 폭 위 띠와 안 맞음",
+        "code-reviewer 🟢 전체 지도 그림 제목이 What 장 없는 레포와 어긋날 수 있음"
+      ]
     }
   ]
 }
