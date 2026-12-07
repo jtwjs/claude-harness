@@ -46,6 +46,12 @@
       "status": "pending",
       "tdd": false,
       "kind": "measure"
+    },
+    {
+      "step": 7,
+      "name": "rqm-pointer",
+      "status": "pending",
+      "tdd": false
     }
   ]
 }
