@@ -145,8 +145,7 @@ figure { margin: 0; }
 .map { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 8px; counter-reset: area; }
 .map li { counter-increment: area; display: flex; align-items: center; gap: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
 .map li::before { content: counter(area); flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; border: 2px solid var(--muted); color: var(--muted); font: 800 .74rem var(--sans); }
-.map label { display: flex; align-items: center; gap: 10px; flex: 1; cursor: pointer; font-weight: 600; font-size: .95rem; line-height: 1.5; }
-.map input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--ok); }
+.map .map-q { flex: 1; font-weight: 600; font-size: .95rem; line-height: 1.5; }
 .map a { font-size: .85rem; white-space: nowrap; }
 .arrive-wrap { overflow-x: auto; margin-top: 16px; }
 .arrive { width: 100%; min-width: 560px; border-collapse: separate; border-spacing: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; font-size: .88rem; line-height: 1.5; }
@@ -339,7 +338,7 @@ html.deck-on.deck-all .fig-ctrl .prev, html.deck-on.deck-all .fig-ctrl .next { d
         <div class="mnode"><a class="badge" href="#application">3</a><span class="node-k"><!-- 채움 --></span><b><!-- 채움 --></b><span class="mq"><!-- 채움 --></span></div>
       </div>
     </figure>
-    <p class="hint">층마다 답할 질문이에요. 왼쪽 지도 칸에서 지금 어느 층인지 보여요.</p>
+    <p class="hint">층마다 답할 질문이에요. 지도 칸에서 지금 어느 층인지 보여요.</p>
     <!-- 채움: 영역 행. 규칙은 references/area-map.md. 행은 3~5개로 더하거나 뺄 수 있다. 행마다 질문과 답하는 층 링크(#concept · #principle · #application 중 하나) -->
     <ol class="map">
       <li><span class="map-q"><!-- 채움: 질문 --></span> <a href="#concept">개념</a></li>
