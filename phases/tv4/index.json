@@ -36,9 +36,9 @@
     {
       "step": 5,
       "name": "review-fix",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 e80fde6(tdd false 시작 sha)"
+      "summary": "테스트 e80fde6(tdd false 시작 sha), 구현 ebfb12a. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 83 · 실패 0) · 옛 외부 정의 0 · 네트워크 너머 1 · 4줄 두 파일 0 · 틀 4항목 4 · 옛 꼴 0 · checkbox/cp-btn 0 · 바뀐 파일 셋 · diff 여섯 자리 대조함"
     }
   ],
   "reviews": [
@@ -53,6 +53,11 @@
         "보고 형식 줄이 「대상 잡기」 6번(제품 재료 수)과 다름",
         "주요 기능 표 짝 추정 안내가 일부 행만 추정인 경우를 못 다룸"
       ]
+    },
+    {
+      "at": "2026-12-07T14:45:22+09:00",
+      "head": "ebfb12a",
+      "issues": []
     }
   ]
 }
