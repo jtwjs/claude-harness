@@ -7,9 +7,9 @@
     {
       "step": 1,
       "name": "page-map-rule",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 5c856b207ad959ca4b42a81650dc864add6ea01d(tdd false 시작 sha)"
+      "summary": "테스트 efa9910(tdd false 시작 sha), 구현 017c405. tests_unchanged.py 종료 0 · tests_pass.py 통과 83 · 실패 0 · 절 7 · ADR-050 줄 2(모두 하네스 레포) · 레이아웃 1 · 배럴 1 · 주장 2 · 빈칸 글 셋 각 1 · 화면 조각 연관 아님 1 · 바뀐 파일 하나. 설계서 8절 행마다 글 자리 있음(범위 · 모노레포 · 학습용 행은 구현 세션이 더함)"
     },
     {
       "step": 2,
