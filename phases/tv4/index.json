@@ -7,15 +7,16 @@
     {
       "step": 1,
       "name": "no-check",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 844c85a(tdd false 시작 sha)"
+      "summary": "테스트 844c85a(tdd false 시작 sha), 구현 1984414 · 5914f37. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 83 · 실패 0) · checkbox 0 · area-map 체크 0 · learn-look 체크 칸 0 · 도착 표 채우기 단추 3 · explain SKILL 지도 칸이 체크 0 · area-map ADR-047 1 · node --check 종료 0 · tutorial diff 종료 0. 구현 세션이 짚은 learn-look 폰 폭 줄 「번호 · ✓」→「번호」를 같은 step에서 고침"
     },
     {
       "step": 2,
       "name": "skill-text",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 5914f37(tdd false 시작 sha)"
     },
     {
       "step": 3,
