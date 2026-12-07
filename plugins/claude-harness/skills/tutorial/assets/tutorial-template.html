@@ -106,6 +106,18 @@
   .trace > li { grid-template-columns: minmax(0, 1fr); }
   .dcard dl { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* 페이지 지도: 페이지 흐름 그림 · 페이지 표 */
+.pages { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; align-content: start; }
+.pnode { padding: 7px 10px; border-radius: 9px; background: var(--surface); border: 1px solid var(--line); font: 600 .8rem var(--mono); color: var(--text); }
+.pnode b { display: block; overflow-wrap: anywhere; }
+.pnode.pgroup { border-style: dashed; background: var(--surface-2); }
+.pnode-list { margin: 6px 0 0; padding-left: 1.1em; font-size: .72rem; font-weight: 500; color: var(--muted); }
+.ptable td:first-child { font-weight: 750; }
+.ptable td:last-child code { white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 860px) {
+  .pages { grid-template-columns: minmax(0, 1fr); }
+}
 </style>
 </head>
 <body data-file="">
@@ -130,52 +142,60 @@
   <div class="slide" data-title="전체 지도">
     <p class="slide-k">전체 지도</p>
     <h2><!-- 채움: 이 레포를 읽는 순서 한 줄 --></h2>
-    <!-- 채움: 장 흐름 그림(멈춘 그림, data-steps 없음). 넷을 두고 장 수만큼 .mnode 와 사이 .mlink 를 더하거나 뺀다. .badge 번호와 href 는 아래 지도 행과 같게. What 장이 없으면 아래 제목의 「What →」을 지운다. -->
+    <!-- 채움: 장 흐름 그림(멈춘 그림, data-steps 없음). 다섯을 두고 장 수만큼 .mnode 와 사이 .mlink 를 더하거나 뺀다. .badge 번호와 href 는 아래 지도 행과 같게. What 장이 없으면 아래 제목의 「What →」을 지운다. 앱 화면이 없으면 페이지 지도 칸을 지우고 제목의 「페이지 지도 →」을 지운다. -->
     <figure class="fig" id="fig-map">
-      <figcaption class="fig-title"><b>읽는 순서</b> · Why → 큰 그림 → What → How</figcaption>
+      <figcaption class="fig-title"><b>읽는 순서</b> · Why → 큰 그림 → 페이지 지도 → What → How</figcaption>
       <div class="fig-body">
         <div class="mapfig">
           <div class="mnode"><a class="badge" href="#ch-1">1</a><span class="node-k">Why</span><b><!-- 채움: 장 제목 --></b><span class="mq"><!-- 채움: 짧은 질문 --></span></div>
           <div class="mlink"><svg class="arr" viewBox="0 0 36 16" aria-hidden="true"><path d="M2 8h29M25 2l7 6-7 6"/></svg><span><!-- 채움: 넘기는 것 --></span></div>
           <div class="mnode"><a class="badge" href="#ch-2">2</a><span class="node-k">큰 그림</span><b><!-- 채움 --></b><span class="mq"><!-- 채움 --></span></div>
+          <!-- 페이지 지도 칸: 앱 화면이 없으면 이 줄부터 다음 .mnode 까지 지운다 -->
           <div class="mlink"><svg class="arr" viewBox="0 0 36 16" aria-hidden="true"><path d="M2 8h29M25 2l7 6-7 6"/></svg><span><!-- 채움 --></span></div>
-          <div class="mnode"><a class="badge" href="#ch-3">3</a><span class="node-k">What</span><b><!-- 채움 --></b><span class="mq"><!-- 채움 --></span></div>
+          <div class="mnode"><a class="badge" href="#ch-3">3</a><span class="node-k">페이지 지도</span><b><!-- 채움 --></b><span class="mq"><!-- 채움 --></span></div>
           <div class="mlink"><svg class="arr" viewBox="0 0 36 16" aria-hidden="true"><path d="M2 8h29M25 2l7 6-7 6"/></svg><span><!-- 채움 --></span></div>
-          <div class="mnode"><a class="badge" href="#ch-4">4</a><span class="node-k">How</span><b><!-- 채움 --></b><span class="mq"><!-- 채움 --></span></div>
+          <div class="mnode"><a class="badge" href="#ch-4">4</a><span class="node-k">What</span><b><!-- 채움 --></b><span class="mq"><!-- 채움 --></span></div>
+          <div class="mlink"><svg class="arr" viewBox="0 0 36 16" aria-hidden="true"><path d="M2 8h29M25 2l7 6-7 6"/></svg><span><!-- 채움 --></span></div>
+          <div class="mnode"><a class="badge" href="#ch-5">5</a><span class="node-k">How</span><b><!-- 채움 --></b><span class="mq"><!-- 채움 --></span></div>
         </div>
       </div>
     </figure>
-    <!-- 채움: 영역 행(화면에서는 CSS로 숨김, 왼쪽 지도 칸 재료). 규칙은 explain/references/area-map.md. 장 하나가 행 하나이고 장 수만큼 둔다. 행 링크는 장 칸 id(#ch-N) -->
+    <!-- 채움: 영역 행(화면에서는 CSS로 숨김, 왼쪽 지도 칸 재료). 규칙은 explain/references/area-map.md. 장 하나가 행 하나이고 장 수만큼 둔다. 행 링크는 장 칸 id(#ch-N). 앱 화면이 없으면 페이지 지도 행(li 하나)을 지운다 -->
     <ol class="map">
       <li><span class="map-q"><!-- 채움: 질문 --></span> <a href="#ch-1">1장 · Why</a></li>
       <li><span class="map-q"><!-- 채움: 질문 --></span> <a href="#ch-2">2장 · 큰 그림</a></li>
-      <li><span class="map-q"><!-- 채움: 질문 --></span> <a href="#ch-3">3장 · What</a></li>
-      <li><span class="map-q"><!-- 채움: 질문 --></span> <a href="#ch-4">4장 · How</a></li>
+      <li><span class="map-q"><!-- 채움: 질문 --></span> <a href="#ch-3">3장 · 페이지 지도</a></li>
+      <li><span class="map-q"><!-- 채움: 질문 --></span> <a href="#ch-4">4장 · What</a></li>
+      <li><span class="map-q"><!-- 채움: 질문 --></span> <a href="#ch-5">5장 · How</a></li>
     </ol>
-    <!-- 채움: 한 줄 이야기. 장마다 .node 하나(장의 한 문장), 사이에 화살표 -->
+    <!-- 채움: 한 줄 이야기. 장마다 .node 하나(장의 한 문장), 사이에 화살표. 앱 화면이 없으면 페이지 지도 칸을 지운다 -->
     <div class="story">
       <p class="story-k">한 줄 이야기</p>
       <div class="flow">
         <div class="node"><span class="node-k">1 · Why</span><b><!-- 채움: 장의 한 문장 --></b></div>
         <svg class="arr" viewBox="0 0 36 16" aria-hidden="true"><path d="M2 8h29M25 2l7 6-7 6"/></svg>
         <div class="node"><span class="node-k">2 · 큰 그림</span><b><!-- 채움 --></b></div>
+        <!-- 페이지 지도 칸: 앱 화면이 없으면 이 줄부터 다음 .node 까지 지운다 -->
         <svg class="arr" viewBox="0 0 36 16" aria-hidden="true"><path d="M2 8h29M25 2l7 6-7 6"/></svg>
-        <div class="node"><span class="node-k">3 · What</span><b><!-- 채움 --></b></div>
+        <div class="node"><span class="node-k">3 · 페이지 지도</span><b><!-- 채움 --></b></div>
         <svg class="arr" viewBox="0 0 36 16" aria-hidden="true"><path d="M2 8h29M25 2l7 6-7 6"/></svg>
-        <div class="node"><span class="node-k">4 · How</span><b><!-- 채움 --></b></div>
+        <div class="node"><span class="node-k">4 · What</span><b><!-- 채움 --></b></div>
+        <svg class="arr" viewBox="0 0 36 16" aria-hidden="true"><path d="M2 8h29M25 2l7 6-7 6"/></svg>
+        <div class="node"><span class="node-k">5 · How</span><b><!-- 채움 --></b></div>
       </div>
     </div>
-    <!-- 채움: 장 카드. 장마다 하나, 누르면 그 장. 학습용이면 .chap-d(결정) 줄을 지운다 -->
+    <!-- 채움: 장 카드. 장마다 하나, 누르면 그 장. 학습용이면 .chap-d(결정) 줄을 지운다. 앱 화면이 없으면 페이지 지도 카드(a.chap 하나)를 지운다 -->
     <div class="chap-grid">
       <a class="chap" href="#ch-1"><span class="chap-n">1장 · Why</span><b><!-- 채움: 장 제목 --></b><span><!-- 채움: 한 줄 --></span><span class="chap-f">핵심 코드 · <!-- 채움 --></span><span class="chap-d">결정 · <!-- 채움 --></span></a>
       <a class="chap" href="#ch-2"><span class="chap-n">2장 · 큰 그림</span><b><!-- 채움 --></b><span><!-- 채움 --></span><span class="chap-f">핵심 코드 · <!-- 채움 --></span><span class="chap-d">결정 · <!-- 채움 --></span></a>
-      <a class="chap" href="#ch-3"><span class="chap-n">3장 · What</span><b><!-- 채움 --></b><span><!-- 채움 --></span><span class="chap-f">핵심 코드 · <!-- 채움 --></span><span class="chap-d">결정 · <!-- 채움 --></span></a>
-      <a class="chap" href="#ch-4"><span class="chap-n">4장 · How</span><b><!-- 채움 --></b><span><!-- 채움 --></span><span class="chap-f">핵심 코드 · <!-- 채움 --></span><span class="chap-d">결정 · <!-- 채움 --></span></a>
+      <a class="chap" href="#ch-3"><span class="chap-n">3장 · 페이지 지도</span><b><!-- 채움 --></b><span><!-- 채움 --></span><span class="chap-f">핵심 코드 · <!-- 채움 --></span><span class="chap-d">결정 · <!-- 채움 --></span></a>
+      <a class="chap" href="#ch-4"><span class="chap-n">4장 · What</span><b><!-- 채움 --></b><span><!-- 채움 --></span><span class="chap-f">핵심 코드 · <!-- 채움 --></span><span class="chap-d">결정 · <!-- 채움 --></span></a>
+      <a class="chap" href="#ch-5"><span class="chap-n">5장 · How</span><b><!-- 채움 --></b><span><!-- 채움 --></span><span class="chap-f">핵심 코드 · <!-- 채움 --></span><span class="chap-d">결정 · <!-- 채움 --></span></a>
     </div>
   </div>
 </section>
 
-<!-- 채움: 장 칸은 넷(ch-1 Why · ch-2 큰 그림 · ch-3 What · ch-4 How)을 두고 장 수만큼(하한 3: Why · 큰 그림 · How) 더하거나 뺀다. 순서는 1장 Why → 2장 큰 그림 → What 0개 이상 → How 1개 이상이다.
+<!-- 채움: 장 칸은 다섯(ch-1 Why · ch-2 큰 그림 · ch-3 페이지 지도 · ch-4 What · ch-5 How)을 두고 장 수만큼(하한 3: Why · 큰 그림 · How) 더하거나 뺀다. 페이지 지도 칸은 앱 화면이 있을 때만 두고, 없으면 지우고 뒤 장 번호를 당긴다. 순서는 1장 Why → 2장 큰 그림 → What 0개 이상 → How 1개 이상이다.
      안쪽 동작 · 결정 카드는 화면 하나에 하나, 2단(왼쪽 그림 · 오른쪽 글)이다. 오른쪽 목록이 4항목을 넘으면 「안쪽 동작 1 / 2」처럼 화면을 나눈다.
      왼쪽 그림이 전체를 보이면 data-steps 를 두지 않고, 순서를 보이면 data-steps 를 둔다. 고르는 표는 SKILL.md 「장 꼴」.
      장 마지막 화면 안 맨 아래에 출처 · 전체 지도 점선 한 줄을 하나 둔다. 학습용이면 결정 카드 화면을 지우고 그 점선 한 줄을 그 장 마지막 화면으로 옮긴다 -->
@@ -353,50 +373,65 @@
 </section>
 
 <section id="ch-3" class="layer">
+  <!-- 채움: 페이지 지도 장. 앱 화면이 없으면 이 section 을 통째로 지우고 뒤 장 번호를 당긴다. 규칙은 tutorial/references/page-map.md -->
   <div class="slide narrow" data-title="3장 · 들어가기">
-    <p class="layer-no">3장 / <!-- 채움: 장 수 --> · What</p>
+    <p class="layer-no">3장 / <!-- 채움: 장 수 --> · 페이지 지도</p>
     <h2 class="layer-h"><!-- 채움: 장 제목 --></h2>
     <p class="ch-meta">답하는 지도 칸: <!-- 채움 --></p>
     <p class="ch-link"><!-- 채움: 앞 장을 잇는 한 줄 --></p>
     <p class="problem"><!-- 채움 --></p>
     <!-- 채움: 학습용만 12살 단락 -->
     <p class="kid"><!-- 채움 --></p>
+    <!-- 채움: 거의 모든 페이지가 부르는 API 가 없으면 아래 줄을 지운다 -->
+    <p class="hint">모든 페이지가 부르는 API: <!-- 채움: API 이름 --></p>
   </div>
-  <div class="slide" data-title="3장 · 중심 사례">
-    <p class="slide-k">중심 사례</p>
-    <!-- 채움: 스키마 · 인터페이스 한 곳(DB 스키마 · 타입 · API · CLI 명령 · 설정 키). 멈춘 그림 -->
-    <figure class="fig" id="fig-ch-3">
-      <figcaption class="fig-title"><b><!-- 채움 --></b> · <!-- 채움 --></figcaption>
+  <div class="slide wide" data-title="3장 · 페이지 흐름 그림">
+    <p class="slide-k">페이지 흐름 그림</p>
+    <!-- 채움: 멈춘 그림이다(data-steps · 단계 줄 · 넘김 단추 없음). 상자는 12개 이하. 셈에 드는 페이지가 12개를 넘으면 경로 앞머리로 묶은 .pnode.pgroup 상자 안 .pnode-list 에 페이지 이름을 모두 쓴다. 들어오고 나가는 곳을 못 찾은 페이지도 상자는 둔다.
+         이동 표는 행마다 보내는 페이지 · 받는 페이지 · 증거(이동을 부르는 줄 파일:줄). 이동이 설정에만 있으면 class="claim" 을 달고 증거 칸에 설정 위치 -->
+    <figure class="fig" id="fig-pages">
+      <figcaption class="fig-title"><b>페이지 흐름 그림</b> · 앱 화면과 화면 사이 이동</figcaption>
       <div class="fig-body">
-        <div class="code" aria-label="코드">
-          <p class="code-k"><!-- 채움: 파일 · 줄 범위 --></p>
-          <span class="ln" data-n="1"><span class="t"><!-- 채움 --></span></span>
-          <span class="ln" data-n="2" data-hl="1"><span class="t"><!-- 채움 --></span></span>
+        <div class="bigmap">
+          <div class="pages">
+            <div class="pnode"><b><!-- 채움: 페이지 경로 --></b></div>
+            <div class="pnode pgroup"><b><!-- 채움: 묶음 경로 앞머리 --></b>
+              <ul class="pnode-list">
+                <li><!-- 채움: 묶음 안 페이지 경로 --></li>
+              </ul>
+            </div>
+          </div>
+          <table class="links">
+            <thead><tr><th>보내는 페이지</th><th>받는 페이지</th><th>증거</th></tr></thead>
+            <tbody>
+              <tr><td><!-- 채움 --></td><td><!-- 채움 --></td><td><code><!-- 채움: 파일:줄 --></code></td></tr>
+              <tr class="claim"><td><!-- 채움 --></td><td><!-- 채움 --></td><td><code><!-- 채움: 설정 위치 --></code></td></tr>
+            </tbody>
+          </table>
         </div>
       </div>
     </figure>
+    <!-- 채움: 뺀 페이지(문서 틀 · 404 · 개발용)가 없으면 「뺀 페이지: 없음」 -->
+    <div class="below"><p>뺀 페이지: <!-- 채움: 이름 --></p></div>
   </div>
-  <div class="slide" data-title="3장 · 안쪽 동작">
-    <p class="slide-k">안쪽 동작</p>
+  <!-- 채움: 묶음 2단 화면. 묶음 수만큼 되풀이한다(묶지 않았으면 하나). data-title 의 묶음 번호를 올린다.
+       페이지 표는 페이지마다 한 행, 다섯 칸이다. 연관 페이지 칸 꼴은 「페이지 · API 이름 · <code>파일:줄</code>」.
+       빈칸은 정해진 글만 쓴다: 이어지는 곳을 못 찾으면 「코드에서 이동 못 찾음」, 같은 API를 부르는 다른 페이지가 없으면 「같은 API를 부르는 페이지 없음」, API 호출 줄을 못 찾으면 「API 호출 못 찾음」 -->
+  <div class="slide" data-title="3장 · 페이지 묶음 1">
+    <p class="slide-k">페이지 묶음 1 / <!-- 채움: 묶음 수 --> · <!-- 채움: 묶음 이름 --></p>
     <div class="two">
-      <div class="l">
-        <!-- 채움: 경계 · 층이면 위아래 스택(멈춘 그림, 예시) -->
-        <figure class="fig">
-          <figcaption class="fig-title"><b><!-- 채움: 그림 이름 --></b> · <!-- 채움: 하는 일 --></figcaption>
-          <div class="fig-body">
-            <div class="stack">
-              <div class="node"><span class="node-k"><!-- 채움: 층 이름 --></span><b><!-- 채움: 맡는 것 --></b></div>
-              <div class="node"><span class="node-k"><!-- 채움 --></span><b><!-- 채움 --></b></div>
-              <div class="node"><span class="node-k"><!-- 채움 --></span><b><!-- 채움 --></b></div>
-            </div>
-          </div>
-        </figure>
-      </div>
+      <div class="l"><!-- 채움: 묶음 그림 카드 하나. 고르는 표는 SKILL.md 「장 꼴」 --></div>
       <div class="r">
-        <!-- 채움: 4항목 이하. 인터페이스 약속이 아키텍처 지도의 어느 연결에서 지켜지나 -->
-        <ol>
-          <li><!-- 채움 --></li>
-        </ol>
+        <table class="links ptable">
+          <thead><tr><th>페이지</th><th>다루는 기능</th><th>이어지는 곳</th><th>불러 쓰는 코드</th><th>연관 페이지</th></tr></thead>
+          <tbody>
+            <tr><td><code><!-- 채움: 경로 --></code></td><td><!-- 채움: 사용자가 하는 일 --></td><td><!-- 채움: 들어오는 곳 · 나가는 곳, 증거 파일:줄 --></td><td><code><!-- 채움: 레포 기준 경로 --></code></td><td><!-- 채움: 페이지 · API 이름 · <code>파일:줄</code> --></td></tr>
+          </tbody>
+        </table>
+        <!-- 채움: 해당 없으면 지운다. 같은 묶음 페이지가 모두 같은 API를 부를 때 -->
+        <p class="hint">이 묶음은 모두 같은 API: <!-- 채움: API 이름 --></p>
+        <!-- 채움: 해당 없으면 지운다. 다루는 기능을 제품 재료 · 문서에서 못 찾았을 때 -->
+        <p class="hint">기능은 폴더 이름으로 한 추정</p>
       </div>
     </div>
   </div>
@@ -422,7 +457,75 @@
 
 <section id="ch-4" class="layer">
   <div class="slide narrow" data-title="4장 · 들어가기">
-    <p class="layer-no">4장 / <!-- 채움: 장 수 --> · How</p>
+    <p class="layer-no">4장 / <!-- 채움: 장 수 --> · What</p>
+    <h2 class="layer-h"><!-- 채움: 장 제목 --></h2>
+    <p class="ch-meta">답하는 지도 칸: <!-- 채움 --></p>
+    <p class="ch-link"><!-- 채움: 앞 장을 잇는 한 줄 --></p>
+    <p class="problem"><!-- 채움 --></p>
+    <!-- 채움: 학습용만 12살 단락 -->
+    <p class="kid"><!-- 채움 --></p>
+  </div>
+  <div class="slide" data-title="4장 · 중심 사례">
+    <p class="slide-k">중심 사례</p>
+    <!-- 채움: 스키마 · 인터페이스 한 곳(DB 스키마 · 타입 · API · CLI 명령 · 설정 키). 멈춘 그림 -->
+    <figure class="fig" id="fig-ch-4">
+      <figcaption class="fig-title"><b><!-- 채움 --></b> · <!-- 채움 --></figcaption>
+      <div class="fig-body">
+        <div class="code" aria-label="코드">
+          <p class="code-k"><!-- 채움: 파일 · 줄 범위 --></p>
+          <span class="ln" data-n="1"><span class="t"><!-- 채움 --></span></span>
+          <span class="ln" data-n="2" data-hl="1"><span class="t"><!-- 채움 --></span></span>
+        </div>
+      </div>
+    </figure>
+  </div>
+  <div class="slide" data-title="4장 · 안쪽 동작">
+    <p class="slide-k">안쪽 동작</p>
+    <div class="two">
+      <div class="l">
+        <!-- 채움: 경계 · 층이면 위아래 스택(멈춘 그림, 예시) -->
+        <figure class="fig">
+          <figcaption class="fig-title"><b><!-- 채움: 그림 이름 --></b> · <!-- 채움: 하는 일 --></figcaption>
+          <div class="fig-body">
+            <div class="stack">
+              <div class="node"><span class="node-k"><!-- 채움: 층 이름 --></span><b><!-- 채움: 맡는 것 --></b></div>
+              <div class="node"><span class="node-k"><!-- 채움 --></span><b><!-- 채움 --></b></div>
+              <div class="node"><span class="node-k"><!-- 채움 --></span><b><!-- 채움 --></b></div>
+            </div>
+          </div>
+        </figure>
+      </div>
+      <div class="r">
+        <!-- 채움: 4항목 이하. 인터페이스 약속이 아키텍처 지도의 어느 연결에서 지켜지나 -->
+        <ol>
+          <li><!-- 채움 --></li>
+        </ol>
+      </div>
+    </div>
+  </div>
+  <!-- 채움: 포트폴리오용만 결정 카드 화면. 꼴은 1장과 같다 -->
+  <div class="slide" data-title="4장 · 결정 카드 1">
+    <p class="slide-k">결정 카드 1 / <!-- 채움 --></p>
+    <div class="two">
+      <div class="l"><!-- 채움: 왼쪽 그림 카드 하나 --></div>
+      <div class="r">
+        <div class="dcard">
+          <dl>
+            <dt>결정</dt><dd><!-- 채움 --></dd>
+            <dt>대안</dt><dd><!-- 채움 --></dd>
+            <dt>근거</dt><dd><!-- 채움 --></dd>
+            <dt>검증</dt><dd><!-- 채움 --></dd>
+          </dl>
+        </div>
+      </div>
+    </div>
+    <div class="ch-foot"><p class="hint">출처: <!-- 채움 --></p><p class="back"><a href="#map">↑ 전체 지도</a></p></div>
+  </div>
+</section>
+
+<section id="ch-5" class="layer">
+  <div class="slide narrow" data-title="5장 · 들어가기">
+    <p class="layer-no">5장 / <!-- 채움: 장 수 --> · How</p>
     <h2 class="layer-h"><!-- 채움: 장 제목(핵심 요청 이름) --></h2>
     <p class="ch-meta">답하는 지도 칸: <!-- 채움 --></p>
     <p class="ch-link"><!-- 채움: 앞 장을 잇는 한 줄 --></p>
@@ -430,7 +533,7 @@
     <!-- 채움: 학습용만 12살 단락 -->
     <p class="kid"><!-- 채움 --></p>
   </div>
-  <div class="slide" data-title="4장 · 요청 추적">
+  <div class="slide" data-title="5장 · 요청 추적">
     <p class="slide-k">요청 추적</p>
     <!-- 채움: 핵심 요청 하나(Why 장의 중심 동작). 그림이 자란다: 단계마다 노드 하나 · 파일:줄 · 기다림/큐가 붙고 코드 칸의 그 줄이 켜진다 → 변형 → 실패 · 위조 질문 강조. 단계 수는 채울 때 정한다. 노드 이름은 아키텍처 지도와 같게. 기다림은 <span class="tag wait">기다림</span>, 큐는 <span class="tag queue">큐</span> -->
     <figure class="fig" id="fig-trace" data-steps="5">
@@ -460,7 +563,7 @@
       <div class="fig-ctrl"></div>
     </figure>
   </div>
-  <div class="slide" data-title="4장 · 안쪽 동작">
+  <div class="slide" data-title="5장 · 안쪽 동작">
     <p class="slide-k">안쪽 동작</p>
     <div class="two">
       <div class="l"><!-- 채움: 왼쪽 그림 카드 하나. 고르는 표는 SKILL.md 「장 꼴」 --></div>
@@ -473,7 +576,7 @@
     </div>
   </div>
   <!-- 채움: 포트폴리오용만 결정 카드 화면. 꼴은 1장과 같다 -->
-  <div class="slide" data-title="4장 · 결정 카드 1">
+  <div class="slide" data-title="5장 · 결정 카드 1">
     <p class="slide-k">결정 카드 1 / <!-- 채움 --></p>
     <div class="two">
       <div class="l"><!-- 채움: 왼쪽 그림 카드 하나 --></div>
