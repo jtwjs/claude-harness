@@ -14,15 +14,16 @@
     {
       "step": 2,
       "name": "skill-text",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 5914f37(tdd false 시작 sha)"
+      "summary": "테스트 5914f37(tdd false 시작 sha), 구현 0922120. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 83 · 실패 0) · 설명 첫 문장 request-map 1 · 옛 꼴 0 · 레포 밖 4 · 끝 회수 2 · 기록 없음 질문 모음 1 · ADR-047 2 · ADR-048 1 · ↑ 전체 지도 1 · arch-map 클라이언트 2 · 모름 1 · 옛 띠 0 · ADR 줄 모두 「하네스 레포」 · 바뀐 파일 둘. 설계서 8절 행마다 글 자리 대조함"
     },
     {
       "step": 3,
       "name": "tutorial-template",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 0922120(tdd false 시작 sha)"
     },
     {
       "step": 4,
