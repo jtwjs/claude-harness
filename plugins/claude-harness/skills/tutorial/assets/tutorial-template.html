@@ -151,8 +151,8 @@
           <div class="mlink"><svg class="arr" viewBox="0 0 36 16" aria-hidden="true"><path d="M2 8h29M25 2l7 6-7 6"/></svg><span><!-- 채움: 넘기는 것 --></span></div>
           <div class="mnode"><a class="badge" href="#ch-2">2</a><span class="node-k">큰 그림</span><b><!-- 채움 --></b><span class="mq"><!-- 채움 --></span></div>
           <!-- 페이지 지도 칸: 앱 화면이 없으면 이 줄부터 다음 .mnode 까지 지운다 -->
-          <div class="mlink"><svg class="arr" viewBox="0 0 36 16" aria-hidden="true"><path d="M2 8h29M25 2l7 6-7 6"/></svg><span><!-- 채움 --></span></div>
-          <div class="mnode"><a class="badge" href="#ch-3">3</a><span class="node-k">페이지 지도</span><b><!-- 채움 --></b><span class="mq"><!-- 채움 --></span></div>
+          <div class="mlink" data-part="page-map"><svg class="arr" viewBox="0 0 36 16" aria-hidden="true"><path d="M2 8h29M25 2l7 6-7 6"/></svg><span><!-- 채움 --></span></div>
+          <div class="mnode" data-part="page-map"><a class="badge" href="#ch-3">3</a><span class="node-k">페이지 지도</span><b><!-- 채움 --></b><span class="mq"><!-- 채움 --></span></div>
           <div class="mlink"><svg class="arr" viewBox="0 0 36 16" aria-hidden="true"><path d="M2 8h29M25 2l7 6-7 6"/></svg><span><!-- 채움 --></span></div>
           <div class="mnode"><a class="badge" href="#ch-4">4</a><span class="node-k">What</span><b><!-- 채움 --></b><span class="mq"><!-- 채움 --></span></div>
           <div class="mlink"><svg class="arr" viewBox="0 0 36 16" aria-hidden="true"><path d="M2 8h29M25 2l7 6-7 6"/></svg><span><!-- 채움 --></span></div>
@@ -164,7 +164,7 @@
     <ol class="map">
       <li><span class="map-q"><!-- 채움: 질문 --></span> <a href="#ch-1">1장 · Why</a></li>
       <li><span class="map-q"><!-- 채움: 질문 --></span> <a href="#ch-2">2장 · 큰 그림</a></li>
-      <li><span class="map-q"><!-- 채움: 질문 --></span> <a href="#ch-3">3장 · 페이지 지도</a></li>
+      <li data-part="page-map"><span class="map-q"><!-- 채움: 질문 --></span> <a href="#ch-3">3장 · 페이지 지도</a></li>
       <li><span class="map-q"><!-- 채움: 질문 --></span> <a href="#ch-4">4장 · What</a></li>
       <li><span class="map-q"><!-- 채움: 질문 --></span> <a href="#ch-5">5장 · How</a></li>
     </ol>
@@ -176,8 +176,8 @@
         <svg class="arr" viewBox="0 0 36 16" aria-hidden="true"><path d="M2 8h29M25 2l7 6-7 6"/></svg>
         <div class="node"><span class="node-k">2 · 큰 그림</span><b><!-- 채움 --></b></div>
         <!-- 페이지 지도 칸: 앱 화면이 없으면 이 줄부터 다음 .node 까지 지운다 -->
-        <svg class="arr" viewBox="0 0 36 16" aria-hidden="true"><path d="M2 8h29M25 2l7 6-7 6"/></svg>
-        <div class="node"><span class="node-k">3 · 페이지 지도</span><b><!-- 채움 --></b></div>
+        <svg class="arr" data-part="page-map" viewBox="0 0 36 16" aria-hidden="true"><path d="M2 8h29M25 2l7 6-7 6"/></svg>
+        <div class="node" data-part="page-map"><span class="node-k">3 · 페이지 지도</span><b><!-- 채움 --></b></div>
         <svg class="arr" viewBox="0 0 36 16" aria-hidden="true"><path d="M2 8h29M25 2l7 6-7 6"/></svg>
         <div class="node"><span class="node-k">4 · What</span><b><!-- 채움 --></b></div>
         <svg class="arr" viewBox="0 0 36 16" aria-hidden="true"><path d="M2 8h29M25 2l7 6-7 6"/></svg>
@@ -188,7 +188,7 @@
     <div class="chap-grid">
       <a class="chap" href="#ch-1"><span class="chap-n">1장 · Why</span><b><!-- 채움: 장 제목 --></b><span><!-- 채움: 한 줄 --></span><span class="chap-f">핵심 코드 · <!-- 채움 --></span><span class="chap-d">결정 · <!-- 채움 --></span></a>
       <a class="chap" href="#ch-2"><span class="chap-n">2장 · 큰 그림</span><b><!-- 채움 --></b><span><!-- 채움 --></span><span class="chap-f">핵심 코드 · <!-- 채움 --></span><span class="chap-d">결정 · <!-- 채움 --></span></a>
-      <a class="chap" href="#ch-3"><span class="chap-n">3장 · 페이지 지도</span><b><!-- 채움 --></b><span><!-- 채움 --></span><span class="chap-f">핵심 코드 · <!-- 채움 --></span><span class="chap-d">결정 · <!-- 채움 --></span></a>
+      <a class="chap" href="#ch-3" data-part="page-map"><span class="chap-n">3장 · 페이지 지도</span><b><!-- 채움 --></b><span><!-- 채움 --></span><span class="chap-f">핵심 코드 · <!-- 채움 --></span><span class="chap-d">결정 · <!-- 채움 --></span></a>
       <a class="chap" href="#ch-4"><span class="chap-n">4장 · What</span><b><!-- 채움 --></b><span><!-- 채움 --></span><span class="chap-f">핵심 코드 · <!-- 채움 --></span><span class="chap-d">결정 · <!-- 채움 --></span></a>
       <a class="chap" href="#ch-5"><span class="chap-n">5장 · How</span><b><!-- 채움 --></b><span><!-- 채움 --></span><span class="chap-f">핵심 코드 · <!-- 채움 --></span><span class="chap-d">결정 · <!-- 채움 --></span></a>
     </div>
@@ -372,7 +372,7 @@
   </div>
 </section>
 
-<section id="ch-3" class="layer">
+<section id="ch-3" class="layer" data-part="page-map">
   <!-- 채움: 페이지 지도 장. 앱 화면이 없으면 이 section 을 통째로 지우고 뒤 장 번호를 당긴다. 규칙은 tutorial/references/page-map.md -->
   <div class="slide narrow" data-title="3장 · 들어가기">
     <p class="layer-no">3장 / <!-- 채움: 장 수 --> · 페이지 지도</p>
