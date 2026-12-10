@@ -421,3 +421,33 @@ _pa_got="$(_pa_q '[names("src/pages/a.tsx"), names("src/pages/b.tsx")]')"
 if [ "$_pa_rc" = 0 ] && [ "$_pa_got" = "[[], ['getBar']]" ]; then
   ok "page_api_keyword_quote_is_string — case'getFoo' · return'getFoo' 속 이름은 따라가지 않고, case'a.' 뒤 진짜 호출은 잡는다"
 else bad "page_api_keyword_quote_is_string" "rc=$_pa_rc got=$_pa_got err=[$_pa_err]"; fi
+
+# ── 새 맥락 리뷰 3회차 [a43492e-1] JSX 글 속 영어 낱말 뒤 따옴표(someone else's · do's)는 문자열이 아니다 ──
+_pa_r="$_pa_d/r12"
+_pa_w "$_pa_r/src/api.ts" <<'EOF'
+export function getFoo() { return fetch('/foo'); }
+export function getBar() { return fetch('/bar'); }
+EOF
+_pa_w "$_pa_r/src/X.tsx" <<'EOF'
+import { getFoo } from './api';
+export function X() { getFoo(); return null; }
+EOF
+_pa_w "$_pa_r/src/Y.tsx" <<'EOF'
+import { getBar } from './api';
+export function Y() { getBar(); return null; }
+EOF
+_pa_w "$_pa_r/src/pages/b.tsx" <<'EOF'
+import { X } from '../X';
+import { Y } from '../Y';
+export default function B() {
+  return <div><p>someone else's post <X/> isn't yours</p><p>do's <Y/> don't</p></div>;
+}
+EOF
+_pa_w "$_pa_r/src/pages/c.tsx" <<'EOF'
+export default function C() { return null; }
+EOF
+_pa_run "$_pa_r" src/pages/b.tsx src/pages/c.tsx
+_pa_got="$(_pa_q 'names("src/pages/b.tsx")')"
+if [ "$_pa_rc" = 0 ] && [ "$_pa_got" = "['getBar', 'getFoo']" ]; then
+  ok "page_api_english_word_quote_not_string — JSX 글 someone else's · do's 뒤 따옴표를 문자열로 읽지 않아 X · Y 를 따라간다"
+else bad "page_api_english_word_quote_not_string" "rc=$_pa_rc got=$_pa_got err=[$_pa_err]"; fi
