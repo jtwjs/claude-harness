@@ -111,6 +111,7 @@ _lc_fail learn_check_cast_layer_missing_fails "s.split('<section id=\"principle\
 
 # ── stack (AC-6) ──
 _lc_fail learn_check_stack_sum_fails "s.replace('style=\"--w: 40\"', 'style=\"--w: 30\"')" stack 90
+_lc_fail learn_check_stack_unit_fails "s.replace('style=\"--w: 60\"', 'style=\"--w: 60%\"').replace('style=\"--w: 40\"', 'style=\"--w: 40%\"')" stack 단위
 
 # ── like (AC-7) ──
 _lc_fail learn_check_like_map_missing_fails "s.replace(' <span class=\"map-like\">~같다: 점원</span>', '')" like 지도

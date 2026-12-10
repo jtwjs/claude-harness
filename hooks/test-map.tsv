@@ -56,6 +56,7 @@ scripts/daily-hub/**	main
 scripts/*	{mentions}
 
 # 문서 · 템플릿 · 설정
+plugins/claude-harness/skills/explain/assets/learn-template.html	tests/explain-learn-check.sh
 plugins/claude-harness/skills/**	@docs
 plugins/claude-harness/agents/**	@docs
 plugins/claude-harness/templates/**	@docs
