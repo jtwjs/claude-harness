@@ -59,7 +59,8 @@
       "step": 8,
       "name": "measure-fixes",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 1da6e2e18c3db6dec3879bd4d833d22bd39539f1(tdd: false, 넘길 때 HEAD)"
     }
   ]
 }
