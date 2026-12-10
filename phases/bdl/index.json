@@ -9,7 +9,8 @@
       "name": "be-layout",
       "status": "pending",
       "tdd": true,
-      "summary": "테스트 ca31a4ec8ba253b48be7d8ced157ca3d275635b3"
+      "summary": "테스트 ca31a4ec8ba253b48be7d8ced157ca3d275635b3",
+      "error_message": "tests_pass 1회 실패: adr-prefix — templates/stacks/README.md:28 · :71 의 ADR-052 앞에 「하네스 레포」 없음(step 파일 지시가 빠뜨린 탓)"
     },
     {
       "step": 2,
