@@ -72,9 +72,9 @@
     {
       "step": 10,
       "name": "remeasure-fixes",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 a9471f227ea88a31319f8bfe0b805614fda1917f(tdd: false, 넘길 때 HEAD)"
+      "summary": "기준 a9471f227ea88a31319f8bfe0b805614fda1917f · 구현 352b9b5. backend.md Kotlin paths에 **/*Dtos.kt · checkpoints 인가 줄에 인증 없는 레포 꼬리. 테스트 무변경 · 전부 통과 · 되돌려 보냄 0회. backend.md 사본 꼴 3769바이트"
     }
   ]
 }
