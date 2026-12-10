@@ -30,7 +30,8 @@
       "step": 4,
       "name": "ledger-lenses",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 30aefd10ad2c2ad8fad5d34b6b7658b97af63fea(tdd: false, 넘길 때 HEAD)"
     },
     {
       "step": 5,
