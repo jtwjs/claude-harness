@@ -29,9 +29,9 @@
     {
       "step": 4,
       "name": "ledger-lenses",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 30aefd10ad2c2ad8fad5d34b6b7658b97af63fea(tdd: false, 넘길 때 HEAD)"
+      "summary": "기준 30aefd10ad2c2ad8fad5d34b6b7658b97af63fea · 구현 8635b6b. stacks/ledger-lenses.md(2749바이트, rules 밖 · paths 없음) 관점 10행 · README 한 줄. 테스트 무변경 · 전부 통과 · 되돌려 보냄 0회. 묶음 이름 참조 26개가 장부 틀 ## 제목과 어긋남 0(검증 세션 스크립트 대조). 프론트 「없음」 3줄(외부 연동 · 관측 · 비용과 복구)"
     },
     {
       "step": 5,
