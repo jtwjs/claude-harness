@@ -49,9 +49,9 @@
     {
       "step": 7,
       "name": "learn-template-lock",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "전 상태(헤드리스 Chrome): 전체 보기에서 링크로 정답 장 → 버튼 DDDD · 「안 풀었음」(재현됨)"
+      "summary": "기준 ba74f84 · 구현 e504829(tdd false). 헤드리스 Chrome: 전 상태 전체 보기 링크 → 버튼 DDDD · 「안 풀었음」 / 뒤 상태 전체 보기 → 버튼 EEEE · 안내 글, 고르면 「✗ 틀림 · 정답 1번」 / 한 장씩 보기는 그대로 DDDD(잠김 유지). 「짝 원본」 0 · 「원본 HTML」 0 · <script> 블록 1. tests_unchanged 0 · tests_pass 0(통과 116 · 실패 0)"
     },
     {
       "step": 8,
