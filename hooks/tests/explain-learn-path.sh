@@ -248,3 +248,27 @@ _el_want="$(printf 'wrong\t%s' "$_el_o/2000-01-01-a.wrong.md")"
 if [ "$_el_rc" = 0 ] && [ "$_el_out" = "$_el_want" ]; then
   ok "learn_review_skips_plain_wrong_with_linked_html — 번호 없는 틀린 목록도 짝 원본이 링크면 뺀다"
 else bad "learn_review_skips_plain_wrong_with_linked_html" "rc=$_el_rc out=[$_el_out] want=[$_el_want] err=[$_el_err]"; fi
+
+# ── elr: 복습 「틀렸던 문항」은 같은 갈래 학습용의 틀린 목록에서만 (「필요한 테스트」 (바) 실제로 겪은 문제) ──
+# 2026-12-10: 폴더의 틀린 목록이 갈래가 다른 한 장뿐이라 그날 학습용 네 장 모두 같은 엉뚱한 문항이 나왔다.
+# 갈래는 짝 HTML 의 <body data-area> 값이다. FE · BE · infra · 제품 · UX 만 짝을 맺는다(기타 · 값 없음은 맺지 않는다).
+_el_h="$_el_d/h-review-area"; _el_o="$_el_h/out"; mkdir -p "$_el_o"; _el_cfg "$_el_h/learn.json" "$_el_o"
+printf '<body data-file="x"><div class="q" data-n="1"></div>\n' > "$_el_o/2000-01-01-noarea.html"; printf '# 틀린 문항\n' > "$_el_o/2000-01-01-noarea.wrong.md"
+printf '<body data-file="x" data-area="FE"><div class="q" data-n="1"></div>\n' > "$_el_o/2000-01-02-fe.html"; printf '# 틀린 문항\n' > "$_el_o/2000-01-02-fe.wrong.md"
+printf '<body data-file="x" data-area="BE"><div class="q" data-n="1"></div>\n' > "$_el_o/2000-01-03-be.html"; printf '# 틀린 문항\n' > "$_el_o/2000-01-03-be.wrong.md"
+printf '<body data-file="x" data-area="기타"><div class="q" data-n="1"></div>\n' > "$_el_o/2000-01-04-harness.html"; printf '# 틀린 문항\n' > "$_el_o/2000-01-04-harness.wrong.md"
+_el_run "$_el_h" "$_el_h/learn.json" "$_el_d/none.json" review FE
+_el_want="$(printf 'wrong\t%s' "$_el_o/2000-01-02-fe.wrong.md")"
+if [ "$_el_rc" = 0 ] && [ "$_el_out" = "$_el_want" ]; then
+  ok "learn_review_area_same_only — review FE 는 더 최근인 BE · 기타 · 갈래 없는 목록을 두고 FE 짝 목록만 낸다"
+else bad "learn_review_area_same_only" "rc=$_el_rc out=[$_el_out] want=[$_el_want] err=[$_el_err]"; fi
+
+# 같은 갈래 목록이 없으면 wrong 줄을 내지 않는다(아무 목록이나 가져오지 않는다). 기타는 기타끼리도 맺지 않는다
+_el_bad=""
+for _el_a in UX 기타; do
+  _el_run "$_el_h" "$_el_h/learn.json" "$_el_d/none.json" review "$_el_a"
+  { [ "$_el_rc" = 0 ] && ! printf '%s\n' "$_el_out" | grep -q '^wrong'; } || _el_bad="$_el_bad [$_el_a rc=$_el_rc out=$_el_out err=$_el_err]"
+done
+if [ -z "$_el_bad" ]; then
+  ok "learn_review_area_none_no_wrong — 같은 갈래 목록이 없는 UX · 하네스용 기타는 wrong 줄 없이 종료 0"
+else bad "learn_review_area_none_no_wrong" "$_el_bad"; fi

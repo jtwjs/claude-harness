@@ -1,0 +1,25 @@
+{
+  "project": "claude-harness",
+  "phase": "elr",
+  "docs": "conductor brief (no design doc, one PR, deadline)",
+  "steps": [
+    {
+      "step": 1,
+      "name": "review-area",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 2,
+      "name": "result-save-and-think",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "version-0.66.0",
+      "status": "pending",
+      "tdd": false
+    }
+  ]
+}
