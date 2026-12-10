@@ -80,7 +80,8 @@
       "step": 11,
       "name": "review-fix-keyword-quote",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 b17b4d6"
     }
   ],
   "reviews": [
