@@ -216,3 +216,35 @@ _el_want="$(printf 'wrong\t%s' "$_el_o/2000-01-01-a.wrong.md")"
 if [ "$_el_rc" = 0 ] && [ "$_el_out" = "$_el_want" ]; then
   ok "learn_review_skips_wrong_with_linked_html — 짝 원본 HTML 이 링크인 틀린 목록은 복습 후보에서 뺀다"
 else bad "learn_review_skips_wrong_with_linked_html" "rc=$_el_rc out=[$_el_out] want=[$_el_want] err=[$_el_err]"; fi
+
+# ── elq 후속 (docs/elq2-2026-12-10 AC-1~3) ──
+# wrong: 저장 폴더의 HTML 이 링크면 목록 경로를 내지 않는다 — 결과 줄을 받은 세션이 그 HTML(세컨드브레인 글)을 읽는다 (「필요한 테스트」 볼트 약속)
+_el_h="$_el_d/h-wrong-link"; _el_o="$_el_h/out"; mkdir -p "$_el_o" "$_el_h/vault"; _el_cfg "$_el_h/learn.json" "$_el_o"
+printf '<div class="q" data-n="1"></div>\n' > "$_el_h/vault/note.html"
+ln -s "$_el_h/vault/note.html" "$_el_o/2026-12-05-x.html"
+_el_run "$_el_h" "$_el_h/learn.json" "$_el_d/none.json" wrong 2026-12-05-x.html
+if [ "$_el_rc" = 1 ] && [ -z "$_el_out" ] && [ -n "$_el_err" ]; then
+  ok "learn_wrong_rejects_symlink_html — 링크인 HTML 에는 틀린 목록 경로를 내지 않고 종료 1"
+else bad "learn_wrong_rejects_symlink_html" "rc=$_el_rc out=[$_el_out] err=[$_el_err]"; fi
+
+# review: 같은 HTML 의 틀린 목록은 번호가 큰 것이 최근이다(wrong 이 -2, -3 … 으로 새로 만든다)
+_el_h="$_el_d/h-review-suffix"; _el_o="$_el_h/out"; mkdir -p "$_el_o"; _el_cfg "$_el_h/learn.json" "$_el_o"
+printf '# 1\n' > "$_el_o/2026-12-01-x.wrong.md"; printf '# 2\n' > "$_el_o/2026-12-01-x.wrong-2.md"
+printf '# 9\n' > "$_el_o/2026-12-01-x.wrong-9.md"; printf '# 10\n' > "$_el_o/2026-12-01-x.wrong-10.md"
+_el_run "$_el_h" "$_el_h/learn.json" "$_el_d/none.json" review
+_el_want="$(printf 'wrong\t%s' "$_el_o/2026-12-01-x.wrong-10.md")"
+if [ "$_el_rc" = 0 ] && [ "$_el_out" = "$_el_want" ]; then
+  ok "learn_review_picks_latest_wrong_suffix — 같은 HTML 의 틀린 목록 중 번호가 가장 큰 것"
+else bad "learn_review_picks_latest_wrong_suffix" "rc=$_el_rc out=[$_el_out] want=[$_el_want] err=[$_el_err]"; fi
+
+# review: 번호 없는 틀린 목록(.wrong.md)도 짝 원본 HTML 이 링크면 뺀다 — 첫 틀린 목록은 늘 이 꼴이다
+_el_h="$_el_d/h-review-plainlink"; _el_o="$_el_h/out"; mkdir -p "$_el_o" "$_el_h/vault"; _el_cfg "$_el_h/learn.json" "$_el_o"
+printf '<div class="q" data-n="1"></div>\n' > "$_el_h/vault/note.html"
+ln -s "$_el_h/vault/note.html" "$_el_o/2999-01-01-z.html"
+printf '# 틀린 문항\n' > "$_el_o/2999-01-01-z.wrong.md"
+printf '# 틀린 문항\n' > "$_el_o/2000-01-01-a.wrong.md"
+_el_run "$_el_h" "$_el_h/learn.json" "$_el_d/none.json" review
+_el_want="$(printf 'wrong\t%s' "$_el_o/2000-01-01-a.wrong.md")"
+if [ "$_el_rc" = 0 ] && [ "$_el_out" = "$_el_want" ]; then
+  ok "learn_review_skips_plain_wrong_with_linked_html — 번호 없는 틀린 목록도 짝 원본이 링크면 뺀다"
+else bad "learn_review_skips_plain_wrong_with_linked_html" "rc=$_el_rc out=[$_el_out] want=[$_el_want] err=[$_el_err]"; fi

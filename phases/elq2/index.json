@@ -1,0 +1,22 @@
+{
+  "project": "claude-harness",
+  "phase": "elq2",
+  "docs": "docs/elq2-2026-12-10",
+  "after": [
+    "elq"
+  ],
+  "steps": [
+    {
+      "step": 1,
+      "name": "script-guards",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 2,
+      "name": "template-and-text",
+      "status": "pending",
+      "tdd": false
+    }
+  ]
+}
