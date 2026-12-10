@@ -9,8 +9,9 @@
     {
       "step": 1,
       "name": "script-guards",
-      "status": "pending",
-      "tdd": true
+      "status": "completed",
+      "tdd": true,
+      "summary": "넘김 9825aa2 · 구현 6bfad24. wrong 은 링크 HTML 이면 종료 1 · review 는 같은 HTML 틀린 목록 중 번호가 큰 것. 새 테스트 셋 통과 · 판정 둘 통과. 같은 날 이름이 앞부분 겹치는 두 HTML(x · x-a) 사이 순서는 이름 순과 갈릴 수 있음(둘 다 같은 날이라 최근 판단과 무관)"
     },
     {
       "step": 2,
