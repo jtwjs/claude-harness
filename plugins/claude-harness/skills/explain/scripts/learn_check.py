@@ -11,7 +11,7 @@ Usage:
     callback  figure[data-callback]이 앞 그림을 가리키는지, 원리 · 응용 층의 앞 그림 콜백
     anchor    목적지 앵커(#fig-anchor) · 층마다 앵커 콜백 · 종합 칸 회수 장
     analogy   큰 그림 칸의 비유 그림 · 이름표 · 말풍선, 글 비유 단락(.analogy) 없음
-    stack     띠(.fg-stack-bar) 칸 --w 합 100
+    stack     띠(.fg-stack-bar) 칸 --w 합 100, --w 는 단위 없는 숫자
     like      지도 행과 도착 표의 「~같다」
 셈 규칙의 정본은 하네스 레포 ADR-054 결정 1 · 2다.
 
@@ -30,7 +30,7 @@ LAYERS = ("concept", "principle", "application")
 BRANCHES = ("chars", "claim", "cast", "callback", "anchor", "analogy", "stack", "like")
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta",
         "param", "source", "track", "wbr"}
-W_RE = re.compile(r"--w\s*:\s*(-?[0-9]*\.?[0-9]+)")
+W_RE = re.compile(r"--w\s*:\s*(-?[0-9]*\.?[0-9]+)([^\s;]*)")
 
 
 class Node:
@@ -270,10 +270,12 @@ def check(root):
         fid = (fig.get("id") if fig is not None else None) or "(id 없음)"
         bar_k[fid] = bar_k.get(fid, 0) + 1
         total = 0.0
-        for seg in bar.find_all(lambda n: n.has("fg-seg")):
+        for j, seg in enumerate(bar.find_all(lambda n: n.has("fg-seg")), 1):
             m = W_RE.search(seg.get("style") or "")
             if m:
                 total += float(m.group(1))
+                if m.group(2):
+                    out["stack"].append(f"stack: {fid} · 띠 {bar_k[fid]}번째 {j}번째 칸 --w {m.group(1)}{m.group(2)} · 단위 없이 숫자만")
         if abs(total - 100) > 0.5:
             shown = int(total) if total == int(total) else round(total, 2)
             out["stack"].append(f"stack: {fid} · 띠 {bar_k[fid]}번째 합 {shown}(100)")
