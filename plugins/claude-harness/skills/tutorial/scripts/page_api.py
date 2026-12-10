@@ -40,8 +40,7 @@ NAME_RE = re.compile(r"[A-Za-z_$][\w$]*")
 CLOSE = {"(": ")", "[": "]", "{": "}"}
 
 
-QUOTE_KW = {"return", "case", "typeof", "void", "in", "of", "instanceof", "throw", "yield", "await",
-            "delete", "else", "do", "new"}
+QUOTE_KW = {"return", "case", "typeof", "void", "instanceof", "throw", "yield", "await", "delete"}
 
 
 def quote_opens(src, i):
