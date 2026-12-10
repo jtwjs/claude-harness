@@ -40,6 +40,19 @@ NAME_RE = re.compile(r"[A-Za-z_$][\w$]*")
 CLOSE = {"(": ")", "[": "]", "{": "}"}
 
 
+QUOTE_KW = {"return", "case", "typeof", "void", "in", "of", "instanceof", "throw", "yield", "await",
+            "delete", "else", "do", "new"}
+
+
+def quote_opens(src, i):
+    """src[i] 따옴표가 문자열 시작이면 참. 바로 앞이 이름 글자면, 그 낱말이 키워드일 때만 참."""
+    s = i - 1
+    while s >= 0 and (src[s].isalnum() or src[s] in "_$"):
+        s -= 1
+    word = src[s + 1:i]
+    return not word or word in QUOTE_KW
+
+
 def scan(src):
     """(t1, t2). t1: 주석을 빈칸으로. t2: 주석 · 문자열 글자까지 빈칸으로(`${…}` 안은 남김). 줄바꿈은 지킨다."""
     t1, t2 = list(src), list(src)
@@ -84,8 +97,8 @@ def scan(src):
             blank(t1, i, j)
             blank(t2, i, j)
             i = j
-        elif c in "'\"" and not (i > 0 and (src[i - 1].isalnum() or src[i - 1] in "_$")):
-            # 이름 글자 바로 뒤 따옴표(Don't)는 문자열 시작이 아니다. 줄 안에서 안 닫히면 문자열이 아니었던 것으로 본다
+        elif c in "'\"" and quote_opens(src, i):
+            # 이름 글자 바로 뒤 따옴표(Don't)는 문자열 시작이 아니다(키워드 뒤 return'x' 는 문자열). 줄 안에서 안 닫히면 문자열이 아니었던 것으로 본다
             j = i + 1
             while j < n and src[j] != c and src[j] != "\n":
                 j += 2 if src[j] == "\\" else 1
