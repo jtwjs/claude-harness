@@ -16,10 +16,10 @@ disable-model-invocation: true
 
 | kit | 모양 | 팩 |
 |---|---|---|
-| `kotlin-spring` | 단일 앱 | `kotlin-spring` |
+| `kotlin-spring` | 단일 앱 | `be/kotlin-spring` |
 | `nextjs` | 단일 앱 | `fe/nextjs` |
 | `react-vite` | 단일 앱(FE만 — React + Vite, 계약 스냅샷 `contracts/openapi.json` 포함) | `fe/react-vite` |
-| `fullstack` | 모노레포 `apps/api`(Kotlin Spring) + `apps/web`(React + Vite), 계약 파이프라인 포함(openapi.json → 생성 타입) | `kotlin-spring` + `fe/react-vite` |
+| `fullstack` | 모노레포 `apps/api`(Kotlin Spring) + `apps/web`(React + Vite), 계약 파이프라인 포함(openapi.json → 생성 타입) | `be/kotlin-spring` + `fe/react-vite` |
 
 ## 2. 복사
 
@@ -42,7 +42,7 @@ cd <대상 경로> && git init -q
 
 - `stacks.kitRef` ← §2의 값
 - `fullstack`이면 결과가 이렇게 나와야 한다. 다르면 판정을 다시 보고 보고한다:
-  - `stacks.packs`: `[{"pack": "kotlin-spring", "root": "apps/api"}, {"pack": "fe/react-vite", "root": "apps/web"}]`
+  - `stacks.packs`: `[{"pack": "be/kotlin-spring", "root": "apps/api"}, {"pack": "fe/react-vite", "root": "apps/web"}]`
   - `verify`: 앱별 형태 `{"apps/api": {…}, "apps/web": {…}}` — 값은 §3에서 통과한 명령
   - CI: `ci.yml` 앱별 형태(앱별 잡 + paths 필터 + `ci-gate`)
 

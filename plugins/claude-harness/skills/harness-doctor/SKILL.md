@@ -65,12 +65,13 @@ disable-model-invocation: true
 
 ## 7. 설정 ↔ 실재
 
-**7-a. 스택 팩**: `harness.json.stacks.packs` ↔ 실제 빌드 파일(`${CLAUDE_PLUGIN_ROOT}/templates/stacks/README.md` 판정표) ↔ `.claude/rules/`에 깔린 팩 규칙. 셋이 어긋나면 ⚠️ — 빌드 파일은 있는데 팩이 없거나, 팩은 적혀 있는데 규칙 파일이 없거나, 모노레포 팩 규칙의 `paths:`가 앱 디렉터리를 안 붙여 0개 파일에 매칭되는 경우. 프론트 팩은 아래도 본다(보고만 하고 파일은 쓰지 않는다):
+**7-a. 스택 팩**: `harness.json.stacks.packs` ↔ 실제 빌드 파일(`${CLAUDE_PLUGIN_ROOT}/templates/stacks/README.md` 판정표) ↔ `.claude/rules/`에 깔린 팩 규칙. 셋이 어긋나면 ⚠️ — 빌드 파일은 있는데 팩이 없거나, 팩은 적혀 있는데 규칙 파일이 없거나, 모노레포 팩 규칙의 `paths:`가 앱 디렉터리를 안 붙여 0개 파일에 매칭되는 경우. 층 팩(`fe/…` · `be/…`)은 아래도 본다(보고만 하고 파일은 쓰지 않는다):
 
 - `stacks.packs`에 `${CLAUDE_PLUGIN_ROOT}/templates/stacks/README.md` 「옮김표」의 옛 팩 id가 있으면 ⚠️ — `harness-init` 업그레이드 모드로 옮긴다
 - 프론트 팩(`fe/…`)인데 공통 층 `fe/rules/`의 규칙이 `.claude/rules/`에 없으면 ⚠️(빠진 파일 이름 목록). `fsd.md`는 FSD 레포만, `e2e.md`는 Playwright가 있을 때만 센다
-- 프론트 팩인데 `.claude/rules/frontend.md`(나눈 `frontend-*.md` 포함)가 없으면 ⚠️ 「장부 없음」
-- 장부가 있으면 결정 칸 「미정」 개수를 수치로 적는다(⚠️ 아님)
+- 백엔드 팩(`be/…`)인데 공통 층 `be/rules/`의 규칙이 `.claude/rules/`에 없으면 ⚠️(빠진 파일 이름 목록). 조건 없이 다 센다
+- 프론트 팩인데 `.claude/rules/frontend.md`(나눈 `frontend-*.md` 포함)가 없으면 ⚠️ 「장부 없음」. 백엔드 팩인데 `.claude/rules/backend*.md`가 하나도 없으면 ⚠️ 「장부 없음」
+- 장부가 있으면 결정 칸 「미정」 개수를 층마다 수치로 적는다(프론트 `frontend*.md` · 백엔드 `backend*.md`, ⚠️ 아님)
 - 레포 `.claude/rules/` 파일의 「린트가 막는 것 · 못 막는 것」 절에서 「막는다」로 적힌 규칙 이름이 레포 `eslint.config.*`에 없으면 ⚠️ 목록으로 낸다. 설정 파일은 고치지 않는다. `eslint.config.*`가 없으면 「린트 설정 없음 — 막는다고 적힌 줄은 리뷰로 본다」 한 줄만 적는다
 
 **7-b. 릴리스**: `release.tool`이 `"changesets"`인데 `.changeset/config.json`이 없거나, 반대로 `.changeset/`은 있는데 `release.tool`이 `null`이면 ⚠️ — `changeset` 스킬이 0단계에서 잘못 skip 하거나 잘못 돈다.

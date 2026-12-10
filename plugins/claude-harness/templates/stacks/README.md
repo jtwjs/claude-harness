@@ -13,34 +13,43 @@ ls build.gradle.kts build.gradle pom.xml package.json tsconfig.json next.config.
 
 | 있는 것 | 팩 | 비고 |
 |---|---|---|
-| `build.gradle.kts`·`build.gradle`·`pom.xml` + 본문에 `org.springframework.boot` | `kotlin-spring/` | Kotlin 소스(`src/main/kotlin`)가 없으면 팩을 적용하지 않고 묻는다 |
+| `build.gradle.kts`·`build.gradle`·`pom.xml` + 본문에 `org.springframework.boot` | `be/kotlin-spring` | 공통 층 `be/rules/` + 공통 `functional-programming`. Kotlin 소스(`src/main/kotlin`)가 없으면 팩을 적용하지 않고 묻는다 |
 | `package.json`의 dependencies에 `next` | `fe/nextjs` | TS 조건부 두 파일(`typescript` · `functional-programming`) + 공통 층 `fe/rules/` |
 | `vite.config.*` + dependencies에 `react` (`next` 없음) | `fe/react-vite` | TS 조건부 두 파일 + 공통 층 `fe/rules/`. `fsd.md`는 처음 레포는 기본, 기존 레포는 FSD일 때만(하네스 레포 ADR-032 D6). ESLint 설정 정본은 stack-kits `fullstack` kit의 `apps/web/eslint.config.*` |
-| `package.json`의 dependencies에 `@nestjs/core` | `nestjs/` | TS 조건부 두 파일도 같이. ⚠️ 미실측 팩(첫 레포에서 pack.md를 고친다) |
+| `package.json`의 dependencies에 `@nestjs/core` | `be/nestjs` | TS 조건부 두 파일 + 공통 층 `be/rules/`. ⚠️ 미실측 팩(첫 레포에서 pack.md를 고친다) |
 | `tsconfig.json`만 | (팩 없음) | 기존 TS 조건부 규칙만 |
 
 - ⛔ **스택을 추측하지 않는다.** 빌드 파일이 없거나 표에 없는 조합이면 사용자에게 묻는다.
 - **모노레포**면 앱 디렉터리마다 따로 판정한다(`apps/api`, `apps/web` …). 팩 규칙의 `paths:` 앞에 그 디렉터리를 붙여 복사한다. 예: `**/controller/**` → `apps/api/**/controller/**`.
-- 판정 결과는 `harness.json.stacks.packs`에 `[{ "pack": "kotlin-spring", "root": "apps/api" }, { "pack": "fe/react-vite", "root": "apps/web" }]` 형태로 남긴다. `harness-doctor`가 이 값으로 정합을 본다.
+- 판정 결과는 `harness.json.stacks.packs`에 `[{ "pack": "be/kotlin-spring", "root": "apps/api" }, { "pack": "fe/react-vite", "root": "apps/web" }]` 형태로 남긴다. `harness-doctor`가 이 값으로 정합을 본다.
 
 ## 팩 구성
 
-프론트 팩은 두 층이다(하네스 레포 ADR-032 D1). 스택 층 팩을 고르면 공통 층 `rules/`가 같이 복사된다.
+프론트 · 백엔드 팩은 두 층이다(하네스 레포 ADR-032 D1, 하네스 레포 ADR-052 D1 · D2). 스택 층 팩을 고르면 그 층의 공통 층 `rules/`가 같이 복사된다.
 
 ```
-fe/                 공통 층. pack.md 없음
+fe/                 프론트 공통 층. pack.md 없음
   rules/*.md        두 스택 공통 규칙
   ledger/           장부 틀(rules/ 밖에 둔다)
   <스택>/           스택 층(nextjs · react-vite). 팩 id 는 fe/<스택>
     pack.md         검증 명령 후보(실행해서 통과한 것만 verify 로) · test/tdd 제안 · CI 셋업 스텝
     rules/*.md      그 스택 고유 규칙
+be/                 백엔드 공통 층. pack.md 없음
+  rules/*.md        두 스택 공통 규칙(api · db · domain · service)
+  ledger/           장부 틀(rules/ 밖에 둔다)
+  <스택>/           스택 층(kotlin-spring · nestjs). 팩 id 는 be/<스택>
+    pack.md         fe/<스택>/pack.md 와 같은 칸
+    rules/*.md      그 스택 고유 규칙(프레임워크 글자)
 ```
 
-백엔드 팩(`kotlin-spring/` · `nestjs/`)은 다음 판까지 옛 꼴(`<pack>/pack.md` · `<pack>/rules/*.md`)이다. 어느 층이든 `rules/*.md`는 전부 `paths:` 필수이고 파일당 ≈4KB 이하다.
+공통 층 규칙에는 스택 이름 · 프레임워크 API를 쓰지 않는다. 그 글자가 든 줄은 스택 층 규칙에 둔다. 어느 층이든 `rules/*.md`는 전부 `paths:` 필수이고 파일당 ≈4KB 이하다.
 
 ## 장부
 
-장부는 레포의 프론트 구현 방법 결정이다. 레포 `.claude/rules/frontend.md`에 두고, `paths:`가 맞는 프론트 파일을 만질 때 실린다. 레포에 계속 두는 문서이고 작업마다 만들지 않는다. 틀은 `fe/ledger/frontend.md`, 다 쓴 뒤 돌리는 확인 포인트는 `fe/ledger/checkpoints.md`다(하네스 레포 ADR-032 D2).
+장부는 레포의 프론트 · 백엔드 구현 방법 결정이다. 레포 `.claude/rules/`에 두고, `paths:`가 맞는 파일을 만질 때 실린다. 레포에 계속 두는 문서이고 작업마다 만들지 않는다.
+
+- 프론트: 레포 `.claude/rules/frontend.md`. 틀은 `fe/ledger/frontend.md`, 다 쓴 뒤 돌리는 확인 포인트는 `fe/ledger/checkpoints.md`다(하네스 레포 ADR-032 D2)
+- 백엔드: 레포 `.claude/rules/backend.md` · `backend-data.md` · `backend-ops.md`. 틀은 `be/ledger/`의 같은 이름 세 파일, 확인 포인트는 `be/ledger/checkpoints.md`다(하네스 레포 ADR-052 D4)
 
 공통 원칙:
 
@@ -49,18 +58,29 @@ fe/                 공통 층. pack.md 없음
 - 결정만 짧게 쓴다. 개념 설명 · 원칙은 장부에 넣지 않는다
 - 결정이 바뀌면 ADR과 같은 PR에서 장부를 고친다
 
-작성 갈래(`harness-init`이 묻는다):
+작성 갈래(`harness-init`이 묻는다. 두 층 공통):
 
-- 처음 레포: 요구사항 · 구조 문서를 읽고 쓴다. 문서가 없으면 틀만 깔고 결정 칸을 「미정」으로 둔다. 스테이징도 미정이라 pages E2E는 피처 테스트다
-- 기존 레포: 코드에서 지금 쓰는 결정을 근거 경로와 함께 적는다. 근거를 못 찾았거나 방식이 섞여 있으면 「미정」과 찾은 것을 적는다. 새 결정을 만들지 않는다. FSD가 아니면 「화면 구조」에 지금 구조를 적는다
+- 처음 레포: 요구사항 · 구조 문서를 읽고 쓴다. 문서가 없으면 틀만 깔고 결정 칸을 「미정」으로 둔다
+- 기존 레포: 코드에서 지금 쓰는 결정을 근거 경로와 함께 적는다. 근거를 못 찾았거나 방식이 섞여 있으면 「미정」과 찾은 것을 적는다. 새 결정을 만들지 않는다
 
-나누기: 장부가 ≈4KB를 넘으면 「테스트와 확인」을 `frontend-testing.md`로 떼고 `paths:`를 테스트 · 스토리 · E2E 파일로 좁힌다. 그래도 넘으면 「서버 데이터와 폼」 · 「로그인과 보안」을 `frontend-data.md`로 뗀다. 나눈 파일마다 같은 머리 줄과 `paths:`를 둔다.
+층마다 다른 줄:
+
+- 프론트: 처음 레포는 스테이징도 미정이라 pages E2E는 피처 테스트다. 기존 레포가 FSD가 아니면 「화면 구조」에 지금 구조를 적는다
+- 백엔드: 「데이터」의 스키마 정본 자리에는 마이그레이션 경로를 적는다. 테이블 목록은 적지 않는다
+
+틀의 배우는 칸(`<!-- 안 정하면: … -->` 주석)은 「미정」 항목을 물을 때 같이 보이고, 레포 사본에서는 지운다.
+
+나누기: 백엔드 장부는 처음부터 세 파일이다(묶음이 많아 한 파일이면 ≈4KB를 넘는다). 장마다 `paths:`가 다르고, 넘어도 더 나누지 않고 바이트를 보고한다(하네스 레포 ADR-052 D6). 프론트 장부가 ≈4KB를 넘으면 「테스트와 확인」을 `frontend-testing.md`로 떼고 `paths:`를 테스트 · 스토리 · E2E 파일로 좁힌다. 「제품 계측」은 본 장부에 남긴다(이벤트를 보내는 앱 코드에 실려야 한다). 그래도 넘으면 「서버 데이터와 폼」 · 「로그인과 보안」을 `frontend-data.md`로 뗀다. 나눈 파일마다 같은 머리 줄과 `paths:`를 둔다.
 
 틀은 `rules/` 밖에 둔다. 업그레이드 모드는 `rules/` 폴더와 파일 이름으로 3방향 diff 대상을 고르므로, 틀이 그 안에 있으면 채운 장부가 빈 틀과 diff 된다. 업그레이드 모드는 장부를 3방향 diff 하지 않고, 틀에 새로 생긴 항목만 승인 뒤 「미정」으로 더한다.
+
+큰 틀 체크리스트(관점 → 장부 묶음 지도)는 `ledger-lenses.md`다. 레포에 복사하지 않는다(하네스 레포 ADR-052 D5).
 
 ## 옮김표
 
 업그레이드 모드가 이 표로 옛 팩 id와 옛 규칙 자리를 새 자리로 잇는다. 레포 `.claude/rules/`의 파일 이름은 그대로라 레포 사본은 옮기지 않는다. 바뀌는 것은 3방향 diff의 기준 판 · 새 판을 찾는 경로와 `stacks.packs` 값이다. 경로는 `templates/` 기준이다.
+
+한 옛 파일이 둘로 갈라지면 같은 「옛」으로 행을 여럿 쓴다(하네스 레포 ADR-052 D3). 같은 이름 행이 3방향 diff의 짝이고, 다른 이름 행은 새로 깔지 묻는다.
 
 | 종류 | 옛 | 새 |
 |---|---|---|
@@ -73,3 +93,18 @@ fe/                 공통 층. pack.md 없음
 | 규칙 | `stacks/react-vite/rules/testing-fe.md` | `stacks/fe/rules/testing-fe.md` |
 | 규칙 | `stacks/react-vite/rules/bundle.md` | `stacks/fe/react-vite/rules/bundle.md` |
 | 규칙 | `.claude/rules/react-components.md` | `stacks/fe/rules/react-components.md` |
+| 팩 id | `kotlin-spring` | `be/kotlin-spring` |
+| 팩 id | `nestjs` | `be/nestjs` |
+| 규칙 | `stacks/kotlin-spring/rules/api.md` | `stacks/be/rules/api.md` |
+| 규칙 | `stacks/kotlin-spring/rules/api.md` | `stacks/be/kotlin-spring/rules/spring-api.md` |
+| 규칙 | `stacks/kotlin-spring/rules/db.md` | `stacks/be/rules/db.md` |
+| 규칙 | `stacks/kotlin-spring/rules/db.md` | `stacks/be/kotlin-spring/rules/spring-data.md` |
+| 규칙 | `stacks/kotlin-spring/rules/service.md` | `stacks/be/rules/service.md` |
+| 규칙 | `stacks/kotlin-spring/rules/service.md` | `stacks/be/kotlin-spring/rules/spring-data.md` |
+| 규칙 | `stacks/kotlin-spring/rules/domain.md` | `stacks/be/rules/domain.md` |
+| 규칙 | `stacks/kotlin-spring/rules/domain.md` | `stacks/be/kotlin-spring/rules/spring-domain.md` |
+| 규칙 | `stacks/kotlin-spring/rules/kotlin.md` | `stacks/be/kotlin-spring/rules/kotlin.md` |
+| 규칙 | `stacks/kotlin-spring/rules/kotlin.md` | `stacks/be/rules/service.md` |
+| 규칙 | `stacks/kotlin-spring/rules/kotlin.md` | `stacks/be/rules/db.md` |
+| 규칙 | `stacks/nestjs/rules/domain.md` | `stacks/be/rules/domain.md` |
+| 규칙 | `stacks/nestjs/rules/domain.md` | `stacks/be/nestjs/rules/nestjs.md` |

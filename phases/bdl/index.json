@@ -1,0 +1,99 @@
+{
+  "project": "claude-harness",
+  "phase": "bdl",
+  "docs": "docs/bdl-2026-12-10",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "be-layout",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 ca31a4ec8ba253b48be7d8ced157ca3d275635b3 · 구현 d60faee + 136fa24. be/ 두 층(be/rules 넷 · spring-api · spring-data · spring-domain · kotlin · nestjs) · 옮김표 15행 · RULE-MAP. 테스트 무변경 · 통과 85/0 · 되돌려 보냄 1회(adr-prefix, step 파일 지시 누락 탓). 최대 be/rules/db.md 4081바이트. RULE-MAP 대조 통과",
+      "error_message": "tests_pass 1회 실패: adr-prefix — templates/stacks/README.md:28 · :71 의 ADR-052 앞에 「하네스 레포」 없음(step 파일 지시가 빠뜨린 탓)"
+    },
+    {
+      "step": 2,
+      "name": "be-ledger-template",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 5d640d092cb3eace82331cf40bbb9a92f3af7542 · 구현 01440e8. be/ledger 세 파일(주석 뺀 바이트 3552 · 2864 · 3943) · checkpoints 14줄 · README 장부 절 두 층. 테스트 무변경 · 통과 88/0 · 되돌려 보냄 0회. 묶음 · 항목이 설계서 「최종 장부 구성」과 맞음. 트랙 판단: FK 고르는 칸 선택지 「늘 건다 / 같은 모듈 안만」"
+    },
+    {
+      "step": 3,
+      "name": "fe-ledger-update",
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 dd65da8252b61ce400a5ce415cf43f5c755e03fe · 구현 077128b. frontend.md 5칸 표 · 규칙 따름 줄(글자 그대로) · 화면 계약 행 · 실제 백엔드 E2E · 「제품 계측」 6항목 · 배우는 칸 주석 · checkpoints 2줄 · README 나누기 구절. 테스트 무변경 · 전부 통과 · 되돌려 보냄 0회. 바이트(주석 뺀/전체) 5290/8260 — 4KB 넘음, step 7대로 틀은 그대로이고 레포 사본은 harness-init 나누기로 frontend-testing.md를 뗀다"
+    },
+    {
+      "step": 4,
+      "name": "ledger-lenses",
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 30aefd10ad2c2ad8fad5d34b6b7658b97af63fea · 구현 8635b6b. stacks/ledger-lenses.md(2749바이트, rules 밖 · paths 없음) 관점 10행 · README 한 줄. 테스트 무변경 · 전부 통과 · 되돌려 보냄 0회. 묶음 이름 참조 26개가 장부 틀 ## 제목과 어긋남 0(검증 세션 스크립트 대조). 프론트 「없음」 3줄(외부 연동 · 관측 · 비용과 복구)"
+    },
+    {
+      "step": 5,
+      "name": "install-flow",
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 2912367c69ee7ec6bd694c4d34fb9e2493a4744f · 구현 50d3401. harness-init 업그레이드 표 「옛 팩 id」 · 「스택 팩 규칙」 · 「장부」 행, §1-b · §4 두 층, 「장부」 절 10단계(처음/기존 · AGENTS.md 층마다 한 줄), project-new · harness.json 예. 테스트 무변경 · 전부 통과 · 되돌려 보냄 0회. 옛 id grep 남은 10줄: 옮김표 옛 칸 7 · kit 이름 2 · README 팩 구성 폴더 이름 1(같은 줄에 팩 id be/<스택>). 프론트 장부 나눔 실측(주석 뺀 바이트): frontend.md 3931 · frontend-testing.md 2651 — 둘 다 4096 아래"
+    },
+    {
+      "step": 6,
+      "name": "doctor-sdd",
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 c86ccfdb085d8c94b0e305cbacd0f903a38be15e · 구현 8bc08fc. harness-doctor 7-a 층 팩(be/rules 빠짐 ⚠️ · 백엔드 장부 없음 · 미정 수 층마다) · sdd interview.md 장부 줄(ledger-lenses로 관점 고르고 그 묶음 항목만 확인). 테스트 무변경 · 전부 통과 · 되돌려 보냄 0회. tpf 경로 겹침 없음"
+    },
+    {
+      "step": 7,
+      "name": "real-env",
+      "status": "completed",
+      "tdd": false,
+      "kind": "measure",
+      "summary": "검증 세션 실측(레포 밖 복사본, 커밋 없음 · git status 깨끗). 대상: 이 기계의 기존 Kotlin Spring 백엔드 하나(.kt 422 · 마이그레이션 38) 복사본. 새 맥락 general-purpose 에이전트 1회 — 넘긴 것: harness-init 「장부」 절 · README 「장부」 절 · be/ledger 틀 4장 · ledger-lenses.md 경로와 복사본 경로, 갈래 기존, 승인은 미리 승인. 걸린 시간 10분 23초(에이전트 실행 시간). 「미정」 18(backend 4 · data 5 · ops 9) + 행 안 부분 미정 1. 「해당 없음」 묶음 1(인증과 인가 — 결정을 해당 없음으로 줄인 오독). 미정 중 린트 · 테스트 · 리뷰로 못 찾았을 것 16/18(검증 세션 판정, 추정 등급: 찾을 수 있는 둘은 조건부 갱신 섞임 · 되돌리는 법 — db.md 규칙이 새 diff에서 잡는다). 레포 규칙과 다른 결정 4행 드러남(업무 거절 200 · 잘림 표시 없음 · DB 시각 타입 · 조건부 갱신). 바이트 9085 · 7765 · 11574(합 28424, 세 파일 paths 같음) — ≈4KB 크게 넘음 → 설계서 질문 8. 배우는 칸 주석 남음 0. 확인 포인트 ✅9 · ❌5. 글에서 막힌 곳 9(측정 꾸밈 탓 3: 규칙 사본 없음 · testing.md 범위 밖 · 고르기 질문을 승인으로 못 답함). 고칠 글 4: 해당 없음과 결정의 경계 · 미정 행 주체/짝 테스트 칸 · checkpoints 「구조 문서」 줄 조건 · lenses 성능 칸"
+    },
+    {
+      "step": 8,
+      "name": "measure-fixes",
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 1da6e2e18c3db6dec3879bd4d833d22bd39539f1 · 구현 a64fa63. 네 틀 「적는 법」에 같은 문장(일부러 안 한 것은 결정 · 미정 행 칸) · checkpoints 「구조 문서가 있으면」 두 곳 · lenses 성능 행에 첫 칸 다섯 질문. 구현 세션이 1회 멈춤(backend-ops.md 4096 초과) → 트랙 판단 A: 짧은 판 문장 + 예시 「인증 없음」 유지 + backend-ops.md 항목 이름 8개 줄임(뜻 그대로). 테스트 무변경 · 전부 통과. 주석 뺀 바이트 3815 · 3127 · 4093 · frontend 5553(빈 틀 1차 나눔 뒤 frontend.md 4194 · frontend-testing.md 2914 — 본 파일이 98바이트 넘어 README 2차 나눔(frontend-data.md) 대상. 채운 장부 크기는 질문 8과 같은 문제)"
+    },
+    {
+      "step": 9,
+      "name": "ledger-size",
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 e65a1bf9d46ea464518c12160b40d14f2df7f63c · 구현 972f391. 세 장 paths 서로 다름(본 장 API · 보안 / 데이터 마이그레이션 · 저장소 / 운영 설정 · 워커 · 테스트) · 네 틀 적는 법 근거 문장 · harness-init 7번(기존 레포면 장마다 걸리는지 보고 glob 고침) · 9번(백엔드는 안 나누고 바이트 보고) · README 한 줄. 테스트 무변경 · 전부 통과 · 되돌려 보냄 0회. 틀 사본 꼴 바이트 3754 · 3036 · 4060 · frontend 5371. 다시 잰 실측(같은 복사본, 새 맥락 에이전트 1회, 10분 17초, 커밋 없음 · git status 깨끗. 조건 차이 하나: 규칙 사본이 없으니 템플릿 규칙과 비교하라는 줄을 더함): 장 바이트 10489 · 8278 · 11458(합 30225, 1차 28424 — 장마다 크기는 줄지 않음, D6대로 나누지 않고 보고). 에이전트가 세 장 glob을 레포 폴더 이름으로 고침(controller→api 등). .kt 파일 하나 고칠 때 실리는 장부 합: src/main 240개 평균 28424 → 10119 · 최대 28424 → 19736. src/test 182개 0 → 평균 14743(운영 장 「테스트」 묶음이 이제 실림, D6 의도). 「미정」 21(6 · 4 · 11, 일부 미정 포함) · 「해당 없음」 묶음 0(1차 오독 고쳐짐) · 확인 포인트 ✅11 · ❌3. 막힌 곳 7 → 고칠 글 2개는 step 10(*Dtos.kt · 인증 없는 레포의 확인 포인트)"
+    },
+    {
+      "step": 10,
+      "name": "remeasure-fixes",
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 a9471f227ea88a31319f8bfe0b805614fda1917f · 구현 352b9b5. backend.md Kotlin paths에 **/*Dtos.kt · checkpoints 인가 줄에 인증 없는 레포 꼬리. 테스트 무변경 · 전부 통과 · 되돌려 보냄 0회. backend.md 사본 꼴 3769바이트"
+    },
+    {
+      "step": 11,
+      "name": "review-fixes",
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 e963229130c0fa5797e31c107104ec6d444c2ed8 · 구현 2f3f7dc. 리뷰 🟡 셋: kotlin.md 비밀값 로그 줄 되살림(3034바이트) + RULE-MAP · lenses 「구조와 API」 행 · README 「제품 계측」은 본 장부에 남김. 테스트 무변경 · 전부 통과 · 되돌려 보냄 0회. 장부 ## 묶음 전부 lenses가 가리킴(빠짐 0 · 없는 참조 0). 프론트 빈 틀 나눔: 1차 본 5069 · testing 2277 → 2차 본 3239 · data 3504(셋 다 4096 아래)"
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-10T17:59",
+      "head": "94273bf50be668333fe2e621e5150c599de43f6a",
+      "issues": [
+        "🟡 규칙 줄을 옮기며 받는 파일 paths가 좁아 비밀값 로그 줄이 필터 · 컨트롤러에서 빠짐(kotlin.md → service.md)",
+        "🟡 관점 지도가 장부 묶음 넷(API · 구조 · 역할과 페이지 · 화면 구조)을 안 가리켜 sdd 설계가 안 읽음",
+        "🟡 프론트 1차 나누기가 「제품 계측」을 테스트 paths 파일로 보내 앱 코드에 안 실림",
+        "🟢 7개 — PR 알려진 한계"
+      ]
+    }
+  ]
+}

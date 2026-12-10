@@ -1,4 +1,6 @@
-# kotlin-spring 팩
+# kotlin-spring 팩 (`be/kotlin-spring`)
+
+공통 층 `be/rules/`도 같이 복사한다. 이 팩은 그 위에 Kotlin · Spring 전용만 더한다.
 
 ## 검증 명령 후보 — 하나씩 실행해 통과한 것만 `verify`에
 
@@ -39,4 +41,4 @@
 
 ## 복사할 규칙
 
-`rules/kotlin.md` · `rules/db.md` · `rules/api.md` · `rules/service.md` · `rules/domain.md` (+ 공통 `rules/functional-programming.md` — 적재적소 표 · 함수 3층이 Kotlin에도 걸린다)
+이 팩 `rules/kotlin.md` · `rules/spring-api.md` · `rules/spring-data.md` · `rules/spring-domain.md` + 공통 층 `be/rules/` 전부(`api.md` · `db.md` · `domain.md` · `service.md`) + 공통 `rules/functional-programming.md`(적재적소 표 · 함수 3층이 Kotlin에도 걸린다)
