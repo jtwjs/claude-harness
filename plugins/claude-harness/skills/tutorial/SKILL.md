@@ -101,6 +101,7 @@ disable-model-invocation: true
    틀의 채움 자리 둘에 학습용 틀 `${CLAUDE_PLUGIN_ROOT}/skills/explain/assets/learn-template.html`의 `<style>` 첫 블록과 `<script>`를 그대로 읽어 넣는다. 규칙은 `${CLAUDE_PLUGIN_ROOT}/skills/explain/references/learn-look.md`다. 멈춤 · 자람은 위 「장 꼴」의 표대로 쓴다.
 2. 저장 경로는 `python3 "${CLAUDE_PLUGIN_ROOT}/skills/explain/scripts/learn_path.py" new tutorial-<레포 이름>-<learn|portfolio>`로 받는다. 표준 출력에 나온 경로에만 쓴다. 경로를 짓지 않는다. slug는 영문 소문자 · 숫자 · `-`로 짓는다.
 3. 오류 출력에 이유 한 줄이 있으면 대화에 그대로 옮긴다.
+4. 저장한 뒤 `python3 "${CLAUDE_PLUGIN_ROOT}/skills/tutorial/scripts/part_check.py" <경로>`를 부른다. 앱 화면이 없으면 끝에 `--drop page-map`을 붙인다. 이 스크립트는 틀과 결과의 고정 표시(`data-part`) 수를 이름별로 센다. 종료 1이면 틀에서 다시 복사해 한 번 다시 쓰고, 다시 부른다. 그래도 종료 1이면 파일은 그대로 두고, 결과 첫 줄에 「고정 표시 수 다름: <출력 줄>」을 쓴다. 세 번째로 쓰지 않는다.
 
 ## 지키는 것
 
@@ -114,7 +115,7 @@ disable-model-invocation: true
 
 보고 형식: 끝나면 대화에 잡은 대상 · 시작 커밋 · 렌즈 · 받은 제품 재료 수 한 줄, 그다음 `튜토리얼: <경로>` 한 줄을 낸다. 트랙 안이면 이 경로 줄을 검증 세션이 보고에 옮긴다.
 
-재시도 상한: 저장 스크립트가 0이 아닌 코드로 끝나면 다시 부르지 않는다(재시도 0회). 파일을 쓰지 않고 오류 한 줄을 알린다.
+재시도 상한: 저장 스크립트가 0이 아닌 코드로 끝나면 다시 부르지 않는다(재시도 0회). 파일을 쓰지 않고 오류 한 줄을 알린다. 연관 페이지 스크립트(`page_api.py`)도 다시 부르지 않는다(재시도 0회). 고정 표시 검사(`part_check.py`)가 다르다고 하면 다시 쓰기는 1회까지다.
 
 기본값(불분명할 때): 렌즈를 모르면 학습용으로 쓴다. 장 나누기가 애매하면 3장(Why · 큰 그림 · How)으로 쓴다. 그림이 전체인지 순서인지 애매하면 멈춘 그림으로 쓴다. 핵심 요청이 애매하면 Why 장이 말한 중심 동작을 따라간다.
 앱 화면이 있는지 애매하면(라우트 설정이 한 곳에 없다) 페이지 지도 장을 두지 않고 「안 읽은 곳」에 이유 한 줄을 쓴다.
