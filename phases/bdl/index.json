@@ -87,7 +87,8 @@
       "step": 12,
       "name": "followup-paths-observe",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 6da2eec0f90b65d4b7e7fb1c1f018f34c4a3d8c8(tdd: false, 넘길 때 HEAD)"
     }
   ],
   "reviews": [
