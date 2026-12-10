@@ -50,8 +50,9 @@
     {
       "step": 7,
       "name": "review-fix-2",
-      "status": "pending",
-      "tdd": true
+      "status": "completed",
+      "tdd": true,
+      "summary": "리뷰 2회차 🟡 하나 수정. 넘김 9d77192 · 구현 2360b87. 짝 원본 HTML이 링크인 틀린 목록을 복습 후보에서 뺌(learn_review_skips_wrong_with_linked_html 통과). 지운 줄 1 · 판정 둘 통과. 🟢 셋(learn-look.md · 틀 주석 글 · 하드 링크)은 알려진 한계"
     }
   ],
   "reviews": [
