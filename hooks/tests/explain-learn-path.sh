@@ -191,3 +191,16 @@ _el_want="$(printf 'past\t%s\nwrong\t%s' "$_el_o/$_el_d3-quiz.html" "$_el_o/$_el
 if [ "$_el_rc" = 0 ] && [ "$_el_out" = "$_el_want" ]; then
   ok "learn_review_picks_3day_and_wrong — 3일 전 퀴즈 든 HTML 과 이름 순 마지막 틀린 목록, 종료 0"
 else bad "learn_review_picks_3day_and_wrong" "rc=$_el_rc out=[$_el_out] want=[$_el_want] err=[$_el_err]"; fi
+
+# 복습 후보는 저장 폴더 안 링크를 건너뛴다 — 따라가면 링크 대상(세컨드브레인) 글을 읽어 문항으로 옮긴다 (elq 리뷰 🟡, 「필요한 테스트」 볼트 약속)
+_el_h="$_el_d/h-review-link"; _el_o="$_el_h/out"; mkdir -p "$_el_o" "$_el_h/vault"; _el_cfg "$_el_h/learn.json" "$_el_o"
+printf '<div class="q" data-n="1"></div>\n' > "$_el_h/vault/note.html"; printf '# 볼트\n' > "$_el_h/vault/note.md"
+ln -s "$_el_h/vault/note.html" "$_el_o/$_el_d3-a-link.html"
+printf '<div class="q" data-n="1"></div>\n' > "$_el_o/$_el_d3-b-real.html"
+printf '# 틀린 문항\n' > "$_el_o/2000-01-01-a.wrong.md"
+ln -s "$_el_h/vault/note.md" "$_el_o/2999-01-01-z.wrong.md"
+_el_run "$_el_h" "$_el_h/learn.json" "$_el_d/none.json" review
+_el_want="$(printf 'past\t%s\nwrong\t%s' "$_el_o/$_el_d3-b-real.html" "$_el_o/2000-01-01-a.wrong.md")"
+if [ "$_el_rc" = 0 ] && [ "$_el_out" = "$_el_want" ]; then
+  ok "learn_review_skips_symlink — 저장 폴더 안 링크(HTML · 틀린 목록)는 복습 후보에서 뺀다"
+else bad "learn_review_skips_symlink" "rc=$_el_rc out=[$_el_out] want=[$_el_want] err=[$_el_err]"; fi
