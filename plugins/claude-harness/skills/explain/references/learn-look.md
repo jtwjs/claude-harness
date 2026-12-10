@@ -30,8 +30,14 @@
 | `--ok-soft` | `rgba(74,222,128,.13)` | 맞음 옅은 바탕 |
 | `--bad-soft` | `rgba(248,113,113,.14)` | 고장 옅은 바탕 |
 | `--new` | `rgba(242,181,68,.28)` | 방금 채운 도착 표 줄 |
+| `--cast-1` | `#60a5fa` | 배역 1 |
+| `--cast-2` | `#c084fc` | 배역 2 |
+| `--cast-3` | `#22d3ee` | 배역 3 |
+| `--cast-4` | `#f472b6` | 배역 4 |
 
 - 틀은 이 표의 변수 밖에서 색 값을 쓰지 않는다.
+- 배역 색: 요소에 `data-cast="1"`~`"4"`를 달면 그 요소와 안쪽에서 `--cast`가 그 배역 색이 된다. 상자(`.node` · `.fg-b` · `.mnode` · `.meter`)는 왼쪽 띠, 이름 글자(`.who`)는 글자, 표 줄(`.mdt-row`)은 첫 칸 왼쪽 띠, 비유 얼굴(`.fg-face`)은 테두리, 띠 칸(`.fg-seg`) · 두 축 화살표는 바탕 · 선이 그 색이다. 상태 색(맞음 · 고장 · 새 상자)과 같이 보인다.
+- 같은 배역 색은 문서 전체에서 같은 개체에만 쓴다. 배역 색을 쓴 곳에는 이름 글자를 같이 둔다.
 
 글꼴은 두 변수로 쓴다.
 
@@ -82,13 +88,24 @@ figure.fig[data-steps=N]
 | `.fg-fish` (`.fg-fish-up` · `.fg-fish-spine` · `.fg-fish-down` · `.fg-fish-head`) | 피시본 | 결과 하나에 원인 후보가 여럿 |
 | `.fg-tree` (겹 `ul`) | 트리 | 위아래 · 포함 관계 |
 | `.fg-sankey` (인라인 SVG, 띠 `.fg-band`, 노드 `.fg-snode`) | 생키 | 양이 갈라지거나 모이는 흐름 |
+| `ul.cast > li[data-cast]` (이름 `.who`) | 배역표 | 끝까지 따라갈 주인공 개체 2~4개와 그 색 |
+| `.who` | 이름 글자 | 배역 이름. `data-cast`를 달면 글자가 그 배역 색이다 |
+| `h2.slide-claim` | 주장형 제목 | 그림 장 맨 위 주장 한 줄. 그림 제목(`figcaption`)과 따로 둔다 |
+| `.code .ln > .lb` | 층 배지 | 목적지 코드 줄 앞 층 번호(1 · 2 · 3). 줄이 켜지면(`is-hl`) 배지도 켜진다 |
+| `.fg-cast-row > .fg-char` (얼굴 `.fg-face`, 비유 이름 `.fg-role`, 실제 이름표 `.fg-tag`) + 말풍선 `.fg-say` | 비유 그림 | 비유 배역을 얼굴 단 캐릭터로 그리고 말풍선을 단계로 켤 때 |
+| `.mdt .c.fg-yes` · `.mdt .c.fg-no` · `.mdt-row.is-hl` | 격자 칸 | 표 줄에서 ✓ · ✗ 칸과 강조한 줄. 칸 안에 ✓ · ✗ 글자를 같이 둔다 |
+| `.fg-stack > .fg-stack-row` (이름 `.fg-stack-k`, 띠 `.fg-stack-bar`, 칸 `.fg-seg`, 칸 너비 `--w`) | 띠 | 합이 100%인 몫 |
+| `.fg-axes` (인라인 SVG, 축 `.fg-axis`, 축 이름 `.fg-ax-k`, 화살표 `g.fg-arrow`, 점 `.fg-pt`) | 두 축 | 이름 붙은 두 축 위에서 바뀜 · 자리 |
+| `.map .map-like` | 「~같다」 | explain 학습용 지도 행의 비유 → 개념 한 구절 |
 
 data 속성:
 
 | 속성 | 뜻 |
 |---|---|
 | `data-steps` | 카드의 단계 수 |
-| `data-kind` | 그림 종류. `flowchart` · `mindmap` · `swimlane` · `gantt` · `matrix` · `fishbone` · `tree` · `sankey` · `code` · `map` |
+| `data-kind` | 그림 종류. `flowchart` · `mindmap` · `swimlane` · `gantt` · `matrix` · `fishbone` · `tree` · `sankey` · `analogy` · `grid` · `stack` · `axes` · `code` · `map` |
+| `data-cast` | 배역 번호 `1`~`4`. 단 요소와 안쪽에 그 배역 색을 먹인다 |
+| `data-callback` | 그림 카드(`figure.fig`)에 단다. 값은 문서에서 이 카드보다 앞에 있는 그림 카드 id다. 그 그림을 같은 배치로 다시 부른 카드라는 표시다. 그림 제목 앞에 「↩ 앞 그림 다시」가 붙는다 |
 | `data-on` | 그 단계에 보인다. 꼴은 `3` · `2-4` · `4-` · `1,3` |
 | `data-hl` | 그 단계에 켠다. 코드 지금 줄 |
 | `data-strike` | 그 단계에 취소선을 긋는다. 닿지 않는 코드 줄 |
@@ -97,6 +114,7 @@ data 속성:
 
 - 범위 꼴(`data-on` · `data-hl` · `data-strike` · `data-bad`)에는 공백을 쓰지 않는다.
 - 그림 종류의 조각과 고르는 규칙은 `references/figure-kinds.md`에 있다. `fg-` 부품 상자에도 단계 엔진 속성과 `.grow`가 그대로 먹는다.
+- 인라인 SVG 안 `g` · `path`에도 단계 엔진 속성(`data-on` · `data-hl`)이 먹는다. 두 축 화살표처럼 SVG 조각을 단계로 켤 때 `g[data-on]`을 쓴다.
 
 틀 JS가 붙이는 클래스:
 
@@ -242,7 +260,7 @@ data 속성:
 
 도착 표:
 
-- 열은 「증상 → 더하는 것 → 새 대가」다.
+- 열은 「증상 → 더하는 것 → 새 대가 → ~같다」다. 「새 대가」 칸이 빨간 글씨다. 「~같다」 열은 explain 학습용만 둔다.
 - 처음에는 빈칸(`.blank`)이다. 체크포인트마다 한 줄 채워진다.
 
 없으면 건너뛴다. 오류를 내지 않는다.
