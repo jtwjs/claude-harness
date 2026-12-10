@@ -16,6 +16,17 @@ d=[json.loads(l) for l in open(sys.argv[1])][-1]
 assert d["intent"] is True and d["effort"] is False and d["verify"] is True, d
 ' "$_li_L" 2>/dev/null; then ok "선택 칸 있음 → intent · effort · verify 불리언으로 기록"; else bad "선택 칸 있음" "exit=$_li_c [$(cat "$_li_d/err")]"; fi
 
+# Inbox 답 칸 src(ADR-053) — 허용 값이면 줄에 남고, 허용 밖이면 exit 2 · 줄 안 늘어남
+_li_py append $_li_base src=inbox 2>"$_li_d/err"; _li_c=$?
+if [ "$_li_c" = "0" ] && python3 -c '
+import json,sys
+d=[json.loads(l) for l in open(sys.argv[1])][-1]
+assert d.get("src") == "inbox", d
+' "$_li_L" 2>/dev/null; then ok "src=inbox → 줄에 src 칸"; else bad "src=inbox" "exit=$_li_c [$(cat "$_li_d/err")]"; fi
+_li_n=$(wc -l < "$_li_L" | tr -d ' ')
+_li_py append $_li_base src=human 2>/dev/null; _li_c=$?
+if [ "$_li_c" = "2" ] && [ "$(wc -l < "$_li_L" | tr -d ' ')" = "$_li_n" ]; then ok "src 허용 밖 값 → exit 2 · 줄 안 늘어남"; else bad "src 허용 밖 값" "exit=$_li_c"; fi
+
 # ── 훅: 세션 간 메시지 턴 거르기 ──
 _li_run() { # $1 경우 · $2 프롬프트 → 종료 코드. 출력은 <경우>.out, 기록은 <경우>.tsv
   python3 -c 'import json,sys; print(json.dumps({"session_id":"s","hook_event_name":"UserPromptSubmit","prompt":sys.argv[1]}))' "$2" \
