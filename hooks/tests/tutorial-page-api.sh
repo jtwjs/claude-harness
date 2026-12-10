@@ -386,6 +386,9 @@ else bad "page_api_large_page_not_quadratic" "rc=$_pa_rc ${_pa_dt}초 err=[$_pa_
 
 # ── 새 맥락 리뷰 🟢 AC-4 「출력에 절대 경로 없음」: 절대 경로로 가져온 곳은 글자를 옮기지 않는다 ──
 _pa_r="$_pa_d/r10"
+_pa_w "$_pa_r/tsconfig.json" <<'EOF'
+{"compilerOptions": {"baseUrl": "."}}
+EOF
 _pa_w "$_pa_r/src/pages/p.tsx" <<'EOF'
 import { x } from '/etc/hosts.js';
 export default function P() { x(); return null; }
@@ -395,3 +398,26 @@ _pa_got="$(_pa_q 'd["unresolved"]')"
 if [ "$_pa_rc" = 0 ] && [ "$_pa_got" = "['src/pages/p.tsx: (절대 경로)']" ] && ! printf '%s' "$_pa_out" | grep -q '/etc'; then
   ok "page_api_absolute_import_hidden — 절대 경로 가져오기는 unresolved 에 「(절대 경로)」로만 낸다"
 else bad "page_api_absolute_import_hidden" "rc=$_pa_rc got=$_pa_got"; fi
+
+# ── 새 맥락 리뷰 2회차 [aa8ff6e-1] 키워드 바로 뒤 문자열(case'x' · return'x')은 문자열이다 ──
+_pa_r="$_pa_d/r11"
+_pa_w "$_pa_r/src/api.ts" <<'EOF'
+export function getFoo() { return fetch('/foo'); }
+export function getBar() { return fetch('/bar'); }
+EOF
+_pa_w "$_pa_r/src/pages/a.tsx" <<'EOF'
+import { getFoo } from '../api';
+export default function A(k) { switch (k) { case'getFoo': return null; } return'getFoo'; }
+EOF
+_pa_w "$_pa_r/src/pages/b.tsx" <<'EOF'
+import { getBar } from '../api';
+export default function B(k) { switch (k) { case'a.': getBar(); const s = 'z'; } return null; }
+EOF
+_pa_w "$_pa_r/src/pages/c.tsx" <<'EOF'
+export default function C() { return null; }
+EOF
+_pa_run "$_pa_r" src/pages/a.tsx src/pages/b.tsx src/pages/c.tsx
+_pa_got="$(_pa_q '[names("src/pages/a.tsx"), names("src/pages/b.tsx")]')"
+if [ "$_pa_rc" = 0 ] && [ "$_pa_got" = "[[], ['getBar']]" ]; then
+  ok "page_api_keyword_quote_is_string — case'getFoo' · return'getFoo' 속 이름은 따라가지 않고, case'a.' 뒤 진짜 호출은 잡는다"
+else bad "page_api_keyword_quote_is_string" "rc=$_pa_rc got=$_pa_got err=[$_pa_err]"; fi
