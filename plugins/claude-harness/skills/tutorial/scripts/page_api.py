@@ -8,7 +8,7 @@
 - 주석 · 문자열 속 글자는 이름이 아니다. `.` 뒤 이름은 따라가지 않는다(`import * as NS`의 `NS.이름`만 예외).
 - 요청 클라이언트 호출은 fetch · axios · ky · --client 이름, 또는 클라이언트로 판정된 정의를 `이름(` · `이름.메서드(`로
   부르는 자리다(사이에 타입 인자 `<…>` 가능). 정의 본문에 그 호출의 첫 인자가 글자 문자열('…' · "…" · `…`)인 것이
-  하나라도 있으면 그 정의가 API 함수이고 거기서 멈춘다. 호출은 있는데 첫 인자가 모두 글자가 아니면(변수 · 객체 ·
+  하나라도 있으면 그 정의가 API 함수다(본문은 더 따라가되 그 안에서는 감싸기로 들어가지 않는다). 호출은 있는데 첫 인자가 모두 글자가 아니면(변수 · 객체 ·
   빈 괄호) 클라이언트(감싸기)다: axios.create({…}) · 인스턴스 생성 함수 · 그 결과 상수 · 공용 get(url).
   클라이언트 안으로도 따라간다. --client 는 첫 인자가 글자가 아닌 감싸기를 클라이언트로 더 알려 줄 때 쓴다.
 - 두 페이지 이상이 부르고, 넘긴 페이지 수의 8할 이상이 부르는 API는 common으로 빼고 apis · related에 넣지 않는다.
@@ -84,12 +84,16 @@ def scan(src):
             blank(t1, i, j)
             blank(t2, i, j)
             i = j
-        elif c in "'\"":
+        elif c in "'\"" and not (i > 0 and (src[i - 1].isalnum() or src[i - 1] in "_$")):
+            # 이름 글자 바로 뒤 따옴표(Don't)는 문자열 시작이 아니다. 줄 안에서 안 닫히면 문자열이 아니었던 것으로 본다
             j = i + 1
             while j < n and src[j] != c and src[j] != "\n":
                 j += 2 if src[j] == "\\" else 1
-            blank(t2, i + 1, j)
-            i = j + 1
+            if j < n and src[j] == c:
+                blank(t2, i + 1, j)
+                i = j + 1
+            else:
+                i += 1
         elif c == "`":
             i = template(i + 1)
         else:
@@ -338,9 +342,12 @@ def occurrences(text, base, ns):
             j = k - 1
             while j >= 0 and text[j] in " \t\n":
                 j -= 1
-            pm = re.search(r"[\w$]+$", text[:j + 1])
-            if pm and pm.group(0) in ns and (pm.start() == 0 or text[pm.start() - 1] != "."):
-                out.append((m.group(0), base + m.start(), pm.group(0)))
+            s = j
+            while s >= 0 and (text[s].isalnum() or text[s] in "_$"):
+                s -= 1
+            prev = text[s + 1:j + 1]
+            if prev and prev in ns and (s < 0 or text[s] != "."):
+                out.append((m.group(0), base + m.start(), prev))
             continue
         out.append((m.group(0), base + m.start(), None))
     return out
@@ -443,6 +450,9 @@ class Repo:
     def resolve_spec(self, mod_real, spec):
         """가져온 곳 → 실제 파일 경로 또는 None. 레포 밖이면 unresolved에 적는다."""
         here = os.path.dirname(mod_real)
+        if spec.startswith("/"):
+            self.unresolved.add(f"{self.mods[mod_real].rel}: (절대 경로)")
+            return None
         if spec.startswith("."):
             bases = [os.path.normpath(os.path.join(here, spec))]
         else:
@@ -569,7 +579,8 @@ class Repo:
         apis = {}
         seen = set()
 
-        def walk(mod_real, occ):
+        def walk(mod_real, occ, in_api):
+            # API 함수 본문도 따라가 그 안의 다른 API를 잡는다. API 함수 안에서는 감싸기(client)로 들어가지 않는다
             mod = self.mods[mod_real]
             for nm, pos, ns in occ:
                 if nm in self.skip:
@@ -578,15 +589,15 @@ class Repo:
                 if not tg or tg in seen or tg[1] in self.skip:
                     continue
                 k = self.kind(tg)
-                if k == "api":
-                    if tg not in apis:
-                        apis[tg] = f"{mod.rel}:{mod.line(pos)}"
+                if in_api and k == "client":
                     continue
+                if k == "api" and tg not in apis:
+                    apis[tg] = f"{mod.rel}:{mod.line(pos)}"
                 seen.add(tg)
                 _, sub = self.def_occ(tg)
-                walk(tg[0], sub)
+                walk(tg[0], sub, in_api or k == "api")
 
-        walk(real, occurrences(m.body(0, len(t)), 0, m.ns))
+        walk(real, occurrences(m.body(0, len(t)), 0, m.ns), False)
         return apis
 
 
