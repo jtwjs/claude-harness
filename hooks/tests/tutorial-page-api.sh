@@ -207,3 +207,66 @@ case "$_pa_out" in *"$_pa_d"*) _pa_abs=1 ;; esac
 if [ "$_pa_rc" = 0 ] && [ "$_pa_got" = "[[], True, True]" ] && [ "$_pa_abs" = 0 ]; then
   ok "page_api_outside_root_not_read — 레포 밖 링크 · 별칭은 따라가지 않고 unresolved 에 낸다, 절대 경로 없음"
 else bad "page_api_outside_root_not_read" "rc=$_pa_rc got=$_pa_got abs=$_pa_abs err=[$_pa_err]"; fi
+
+# ── 감싸기 층(실제 환경 사전 확인에서 겪음): 인스턴스 생성 함수 → 공용 get/post → API 모듈 ──
+# 주소를 글자 그대로 넘기는 호출이 있는 정의가 API 함수다. 주소가 변수뿐이면 감싸기로 보고, 그래도 안으로는 따라간다
+_pa_r="$_pa_d/r5"
+_pa_w "$_pa_r/src/shared/axios.ts" <<'EOF'
+import axios from 'axios';
+const BASE = process.env.API;
+const createInstance = (baseURL: string) => {
+  const instance = axios.create({ baseURL });
+  return instance;
+};
+export const http = createInstance(BASE);
+EOF
+_pa_w "$_pa_r/src/shared/requests.ts" <<'EOF'
+import { http } from './axios';
+export const get = async <T>(url: string) => http.get<T>(url);
+export const post = async <T, B = undefined>(url: string, body?: B) => http.post<T>(url, body);
+EOF
+_pa_w "$_pa_r/src/shared/apis/users.ts" <<'EOF'
+import { get, post } from '../requests';
+export const fetchMe = async () => {
+  const res = await get<{ id: string }>('/users/me');
+  return res;
+};
+export const updateMe = (body: unknown) => post<{ id: string }, unknown>(`/users/me`, body);
+EOF
+_pa_w "$_pa_r/src/entities/useSignIn.ts" <<'EOF'
+import { updateMe } from '../shared/apis/users';
+export const useSignIn = () => {
+  const upload = async (putUrl: string) => {
+    await fetch(putUrl, { method: 'PUT' });
+  };
+  return {
+    mutate: async (url: string) => {
+      await upload(url);
+      return updateMe({});
+    },
+  };
+};
+EOF
+_pa_w "$_pa_r/src/pages/a.tsx" <<'EOF'
+import { fetchMe } from '../shared/apis/users';
+export default function A() { fetchMe(); return null; }
+EOF
+_pa_w "$_pa_r/src/pages/b.tsx" <<'EOF'
+import { useSignIn } from '../entities/useSignIn';
+export default function B() { useSignIn(); return null; }
+EOF
+_pa_w "$_pa_r/src/pages/c.tsx" <<'EOF'
+import { fetchMe, updateMe } from '../shared/apis/users';
+export default function C() { fetchMe(); updateMe({}); return null; }
+EOF
+_pa_run "$_pa_r" src/pages/a.tsx src/pages/b.tsx src/pages/c.tsx
+_pa_got="$(_pa_q '[
+  names("src/pages/a.tsx"), names("src/pages/b.tsx"), names("src/pages/c.tsx"),
+  [(r["page"], r["apis"]) for r in page("src/pages/a.tsx")["related"]],
+  [(r["page"], r["apis"]) for r in page("src/pages/b.tsx")["related"]],
+  [c["name"] for c in d["common"]],
+]')"
+_pa_want="[['fetchMe'], ['updateMe'], ['fetchMe', 'updateMe'], [('src/pages/c.tsx', ['fetchMe'])], [('src/pages/c.tsx', ['updateMe'])], []]"
+if [ "$_pa_rc" = 0 ] && [ "$_pa_got" = "$_pa_want" ]; then
+  ok "page_api_wrapper_layers_use_literal_url — 공용 get/post · 인스턴스 생성 함수는 API가 아니고, 주소를 글자로 넘기는 API 모듈 함수가 API다"
+else bad "page_api_wrapper_layers_use_literal_url" "rc=$_pa_rc got=$_pa_got want=$_pa_want err=[$_pa_err]"; fi
