@@ -22,7 +22,8 @@
       "step": 3,
       "name": "skill-text",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 720cdf3(tdd false 시작 sha)"
     },
     {
       "step": 4,
