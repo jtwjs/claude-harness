@@ -205,7 +205,7 @@ data 속성:
 | 위 꼴 + `data-pre` | 사전 시험 | 고르면 답만 기록하고 고른 보기에 `picked`만 단다. 판정과 해설은 숨긴다 |
 | `.pre-reveal[data-q=n]` | 사전 시험 정답 자리 | 이 자리가 든 장이 보이면 문항 n의 글 · 판정 · 해설을 이 자리에 보인다 |
 | `.q[data-kind="recall"]` > `textarea.recall-in` · `button.recall-open` · `.model[hidden]` · `.grade[hidden] > button[data-grade]` | 떠올려 쓰기 | 아래 「떠올려 쓰기」 |
-| `.q[data-from]` 위 `p.src` | 옮긴 문항(복습) | 객관식과 같다. `data-from`과 `.src`는 원본 파일 이름이다 |
+| `.q[data-from]` 위 `p.src` | 옮긴 문항(복습) | 원본 꼴(객관식 또는 떠올려 쓰기)과 같다. `data-from`과 `.src`는 원본 파일 이름이다 |
 
 사전 시험:
 
