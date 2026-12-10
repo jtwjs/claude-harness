@@ -32,6 +32,13 @@
       "tdd": false,
       "kind": "measure",
       "summary": "새 맥락 에이전트(바뀐 스킬 글만, 같은 주제, CLAUDE_EXPLAIN_LEARN_CONFIG 임시 폴더). learn_check 첫 실행 종료 0 · 콘솔 오류 0 · 저장 폴더 밖 쓰기 0 · 레포 변경 0. Before → After(efg-count.py · 그림 밖 셈): 장 38→49 · 400자 넘는 장 9/23→0/35 · 설명 글 중앙값 227→98(최대 934→302) · 그림 카드 9→17 · 셈 드는 종류 4→6 · 다시 부르기 0→8(앵커 6 · 그림 2) · 배역 색 그림 0→8 · 비유 그림 0→1 · 단계 글 중앙값 58.5→41자. AC-11: tutorial · request-map 결과 사본에 첫 style · script를 바꿔 넣어 장 셋씩 스크린샷 바이트 같음 · 오류 0 · 지도 칸 행 6=6. AC-12: figure-kinds 비유 · 두 축 조각 그대로, 말풍선 단계마다 is-new · 두 축 화살표 data-hl 단계 stroke 강조색. 빈칸 20(이번 트랙 글에서 생긴 것 9 · 전부터 있던 것 11), learn_check로 찾을 수 있던 것 0. 에이전트 602초 · 도구 19회. 그림이 이어져 보이나는 사람 몫(👤)"
+    },
+    {
+      "step": 5,
+      "name": "text-gaps",
+      "status": "pending",
+      "tdd": false,
+      "summary": ""
     }
   ]
 }
