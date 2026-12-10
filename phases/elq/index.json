@@ -21,8 +21,9 @@
     {
       "step": 3,
       "name": "template-quiz-flow",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "넘김 ba7e671 · 구현 f72e191. 새 칸 · 문항 11(복습 2 · 층 6 · 종합 3) · 사전 시험 숨김 → 정답 장에서 판정+해설 2줄 · 안 풀었음 · 떠올려 쓰기 놓침이 틀림에 듦 · 후설명 꼬리(공백만이면 없음) · 콘솔 오류 0. tutorial 결과 다시 감싸기: 장 17 · 화살표 2 · 지도 행 3 · 깨진 링크 0 · 오류 0 · 넘기기 바꾸기 전과 같음. 판정 둘 통과"
     },
     {
       "step": 4,
