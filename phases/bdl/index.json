@@ -7,16 +7,17 @@
     {
       "step": 1,
       "name": "be-layout",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 ca31a4ec8ba253b48be7d8ced157ca3d275635b3",
+      "summary": "테스트 ca31a4ec8ba253b48be7d8ced157ca3d275635b3 · 구현 d60faee + 136fa24. be/ 두 층(be/rules 넷 · spring-api · spring-data · spring-domain · kotlin · nestjs) · 옮김표 15행 · RULE-MAP. 테스트 무변경 · 통과 85/0 · 되돌려 보냄 1회(adr-prefix, step 파일 지시 누락 탓). 최대 be/rules/db.md 4081바이트. RULE-MAP 대조 통과",
       "error_message": "tests_pass 1회 실패: adr-prefix — templates/stacks/README.md:28 · :71 의 ADR-052 앞에 「하네스 레포」 없음(step 파일 지시가 빠뜨린 탓)"
     },
     {
       "step": 2,
       "name": "be-ledger-template",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 5d640d092cb3eace82331cf40bbb9a92f3af7542"
     },
     {
       "step": 3,
