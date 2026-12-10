@@ -1,0 +1,133 @@
+{
+  "project": "claude-harness",
+  "phase": "tpf",
+  "docs": "docs/tpf-2026-12-10",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "page-api-script",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 a622daa · 구현 50e1e58. tests_unchanged 종료 0 · tests_pass 종료 0(통과 87 · 실패 0). 구현이 정한 것: 8할 API는 「두 페이지 이상이 부르고 8할 이상」(한 페이지만 넘기면 모두 common이 되는 것 막음, 트랙 수용) · function 본문은 매개변수 괄호 뒤 첫 { · 상대 경로 못 풀면 unresolved. 알려진 한계: 정규식 리터럴 · JSX 글 속 따옴표는 그 줄의 문자열 처리를 흐릴 수 있음"
+    },
+    {
+      "step": 2,
+      "name": "part-check-script",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 35d38be · 구현 ae19094. tests_unchanged 종료 0 · tests_pass 종료 0(통과 90 · 실패 0). 다를 때 다른 이름만 한 줄씩 냄 · 결과에만 있는 이름은 안 셈(구현 해석, 수용)"
+    },
+    {
+      "step": 3,
+      "name": "page-api-wrapper",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 9284976 · 구현 de4dafa. tests_unchanged 종료 0 · tests_pass 종료 0(통과 91 · 실패 0). 견본 앱(15쪽)에 다시 돌림: 7초 · 시제품과 15쪽 모두 같음 · 지난 실제 환경 2회차와 연관 수 12/15쪽 같음 · 8할 API 없음 · unresolved 1. 옛 .create( 규칙은 새 규칙에 포함돼 지움. 알려진 한계: 타입 인자 안 => 는 부르는 자리로 못 잡을 수 있음"
+    },
+    {
+      "step": 4,
+      "name": "tutorial-text",
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 4d4f2d8 · 구현 e281ff1(tdd false, SKILL.md · page-map.md만). grep: page_api.py 1 · part_check.py 2 · 스크립트 오류 글 2 · 고정 표시 수 다름 1 · 한 쪽짜리 묶음 1 · 그 밖 1 · 외 N 2 · 다른 묶음 없음 글 1 · 흐름 그림 아래 1 · 레이아웃( 1 · 들어오는 곳 못 찾음 1 · 옛 「페이지 표 아래 … 뺀 페이지」 0. tests_unchanged 0 · tests_pass 0(통과 91). 한쪽만 없을 때 두 행으로 나눔(수용)"
+    },
+    {
+      "step": 5,
+      "name": "page-api-return-type",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 b86c2ef · 구현 a24cc2e. tests_unchanged 0 · tests_pass 0(통과 92 · 실패 0). 견본 앱 다시 돌림: 7초 · 시제품과 15쪽 같음 · 지난 실제 환경 2회차와 연관 수 13/15쪽 같음(다른 2쪽 로그인 콜백 · 소셜 연결은 주소를 변수에 담아 넘기는 API 한계, 지난 에이전트가 맞음)"
+    },
+    {
+      "step": 6,
+      "name": "request-map-text",
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 ba3c3d6 · 구현 14333d3(tdd false, request-map SKILL.md만). grep: fig-ch-N 1 · part_check.py 2 · --drop page-map 1 · 고정 표시 수 다름 1. tests_unchanged 0 · tests_pass 0(통과 92)"
+    },
+    {
+      "step": 7,
+      "name": "learn-template-lock",
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 ba74f84 · 구현 e504829(tdd false). 헤드리스 Chrome: 전 상태 전체 보기 링크 → 버튼 DDDD · 「안 풀었음」 / 뒤 상태 전체 보기 → 버튼 EEEE · 안내 글, 고르면 「✗ 틀림 · 정답 1번」 / 한 장씩 보기는 그대로 DDDD(잠김 유지). 「짝 원본」 0 · 「원본 HTML」 0 · <script> 블록 1. tests_unchanged 0 · tests_pass 0(통과 116 · 실패 0)"
+    },
+    {
+      "step": 8,
+      "name": "real-env-tutorial",
+      "status": "completed",
+      "tdd": false,
+      "kind": "measure",
+      "summary": "견본 앱으로 새 맥락 에이전트가 바뀐 tutorial 글만 보고 학습용 튜토리얼 작성, 임시 저장 폴더(CLAUDE_EXPLAIN_LEARN_CONFIG). 15:58 → 16:13(864초, 지난 2회차 1224초는 포트폴리오용 + 제품 재료 6개라 조건이 달라 맞대지 않음). 사전: 검증 세션이 page_api.py를 직접 돌림 — 15쪽 · 7초 · common 0 · unresolved 1, 지난 2회차 연관 수와 13/15쪽 같음(다른 2쪽 로그인 콜백 1↔2 · 소셜 연결 0↔1, 주소를 변수에 담아 넘기는 API 한계라 지난 에이전트가 맞음). 판정: 에이전트가 page_api.py 1회(종료 0) · part_check.py 종료 0(page-map 7 = 틀, 다시 쓰기 0) · 연관 칸용 새 스크립트 0(출력 JSON을 줄이는 python -c 한 줄 둘만), 작업 폴더 새 .py/.js 0 · 페이지 표 15행 모두 API 이름 + 파일:줄 또는 정해진 빈칸 글(API 호출 못 찾음 1 · 같은 API를 부르는 페이지 없음 1) · 증거 줄 6개 견본에서 열어 봄, 모두 API 함수 호출 있음 · 절대/홈 경로 0 · 견본 폴더 수정 0(1581 그대로). 에이전트 빈칸 17, 페이지 지도 체감 4할(이동 증거 모으기가 가장 큼). 다른 검사로는 못 찾았을 것 3: ① 연관 칸 「첫 API 줄 = 출력 line」인데 related 항목에 line이 없어 apis와 이어 붙여야 하고 「첫」 순서 정의 없음 ② 이동 표 보내는 쪽 꼴이 페이지 · 레이아웃뿐이라 공용 조각 · 미들웨어 · 전역 오류 처리를 이름 지어 씀 ③ learn-look 체크포인트 단추가 튜토리얼 틀 · SKILL에 없음"
+    },
+    {
+      "step": 9,
+      "name": "real-env-request-map",
+      "status": "completed",
+      "tdd": false,
+      "kind": "measure",
+      "summary": "견본 앱 기능 하나(프로필 이름 저장)로 새 맥락 에이전트가 바뀐 request-map 글만 보고 요청 지도 작성, 임시 저장 폴더(CLAUDE_EXPLAIN_LEARN_CONFIG). 15:59 → 16:10(678초). 판정: part_check --drop page-map 종료 0(1회에 통과, 다시 쓰기 0) · 깨진 페이지 안 링크 0(href 20) · 0장/ch-0/fig-ch-0 0 · 같은 id 0 · 장 id ch-1~ch-4 · data-part 0 · 헤드리스 Chrome 콘솔 오류 0(링크 20개 모두 눌러 봄, 화면 22) · 절대/홈 경로 0 · 견본 폴더 수정 0(1581 그대로). 에이전트 빈칸 16. 다른 검사로는 못 찾았을 것 3: ① 「틀과 저장」 2번의 「What 장은 없다」와 「남은 장 칸 넷」이 어긋남(전부터 있던 글, 에이전트는 What 칸=3장 · How 칸=4장으로 맞게 읽음) ② 장 이름이 채움 표시 없는 고정 글(장 흐름 그림 글 · 장 카드 등)이라 「채움 자리만」과 부딪힘 ③ 2장 화면 data-title이 옛 이름(아키텍처 지도)으로 남음. 새 스크립트 0(조립용 cat/sed 한 줄 · 태그 짝 읽기 검사 한 줄). 깨진 링크 0이라 비목표 다시 볼 조건 미충족"
+    },
+    {
+      "step": 10,
+      "name": "review-fix-page-api",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 bc92190 · 구현 888b37f · 테스트 고침 d1715bc. 구현 뒤 케이스 하나(page_api_api_def_inner_calls_followed)가 실패했는데 원인은 테스트 견본: 페이지가 둘뿐이라 두 쪽이 다 부르는 getBoard가 8할 API(common)로 빠짐(검증 세션 실수, 구현은 맞음). API 없는 페이지 하나를 더해 고침(구현 코드는 안 바뀜). tests_unchanged(d1715bc) 0 · tests_pass 0(통과 120 · 실패 0). 견본 앱 다시 돌림: 7초 → 4초 · 페이지마다 API · 연관 수 15쪽 모두 그대로 · common 0 · unresolved 1"
+    },
+    {
+      "step": 11,
+      "name": "review-fix-keyword-quote",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 b17b4d6 · 구현 09da755. tests_unchanged 0 · tests_pass 0(통과 121 · 실패 0). 견본 앱 다시 돌림: 4초 · 페이지마다 API · 연관 수 그대로 · common 0 · unresolved 1"
+    },
+    {
+      "step": 12,
+      "name": "review-fix-quote-keywords",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 925dd2d · 구현 b3e7768. tests_unchanged 0 · tests_pass 0(통과 122 · 실패 0). 견본 앱 다시 돌림: 페이지마다 API · 연관 수 그대로"
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-10T16:27",
+      "head": "c54f8d73e5b7433bbc34ed3942f89a809f5b40f8",
+      "issues": [
+        "page_api: JSX 글 속 작은따옴표를 문자열로 읽어 괄호 짝이 깨지고 뒤 정의가 사라짐(🟡, 재현)",
+        "page_api: occurrences 가 앞쪽 전체를 정규식으로 훑어 큰 페이지에서 시간이 제곱(85KB 32초, 🟡, 재현)",
+        "page_api: 글자 주소 호출이 있는 정의 안의 다른 API를 버림(🟡, 재현)",
+        "page_api: 절대 경로 가져오기 글자가 출력에 나올 수 있음(🟢, AC-4 문장과 어긋남)",
+        "learn_path.py 주석 「짝 HTML HTML」 겹말(🟢)"
+      ]
+    },
+    {
+      "at": "2026-12-10T16:36",
+      "head": "aa8ff6e67d684ec446c1fcbe1d2424d9c6a4f049",
+      "issues": [
+        "page_api: 1회차 지적 셋 해결 확인(resolved c54f8d7-1,2,3)",
+        "page_api: 따옴표 앞 이름 글자 규칙이 키워드 뒤 문자열(case'x' · return'x')을 놓침 — 회귀(🟡, 재현)",
+        "page_api: API 함수 안에서 감싸기를 건너뛰어 감싸기 안 API가 빠질 수 있음 — 한계 줄로(🟢)",
+        "테스트 r10: baseUrl 이 있어야 실제 경로 노출 길을 직접 잡음(🟢, 반영)"
+      ]
+    },
+    {
+      "at": "2026-12-10T17:37",
+      "head": "a43492e42183d78bde2f3d99501c251db746d389",
+      "issues": [
+        "page_api: 2회차 지적 해결 확인(resolved aa8ff6e-1)",
+        "page_api: 키워드 목록의 영어 낱말(else · do · in · of · new) 때문에 JSX 글 someone else's · do's 를 문자열로 읽어 컴포넌트를 놓침 — 회귀(🟡, 재현). 3회차라 수정 step을 더 만들지 않고 지휘에 물음"
+      ]
+    },
+    {
+      "at": "2026-12-10T17:42",
+      "head": "2ab9faf04cc945aafb40df9c89124d3afeadcd29",
+      "issues": [
+        "page_api: 3회차 지적 해결 확인(resolved a43492e-1). 🔴 · 🟡 없음",
+        "page_api: 남은 키워드 case · return 이 영어 소유격(case's · return's)과 겹침(🟢, 후속 후보로)"
+      ]
+    }
+  ]
+}

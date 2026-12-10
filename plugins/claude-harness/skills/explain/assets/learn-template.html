@@ -458,14 +458,14 @@ html.deck-on.deck-all .fig-ctrl .prev, html.deck-on.deck-all .fig-ctrl .next { d
   <div class="slide narrow" data-title="복습">
     <p class="slide-k">복습</p>
     <h2>지난 학습에서 하나씩 꺼내 보기</h2>
-    <!-- 채움: 문항 둘(지난 학습 · 틀렸던 문항). 원본 HTML의 보기 · 정답 · 해설을 그대로 옮기고, data-from 과 문항 위 .src 에 원본 파일 이름을 단다. 해설 안 「그림 보기」 링크는 「<원본 파일 이름>의 그림」 글로 바꾼다
+    <!-- 채움: 문항 둘(지난 학습 · 틀렸던 문항). 문항을 처음 낸 HTML의 보기 · 정답 · 해설을 그대로 옮기고, data-from 과 문항 위 .src 에 그 HTML 파일 이름을 단다. 해설 안 「그림 보기」 링크는 「<그 HTML 파일 이름>의 그림」 글로 바꾼다
     떠올려 쓰기 문항이면 보기 없이 떠올려 쓰기 꼴(질문 · 모범 답)로 옮긴다
     틀린 기록이 없어 지난 문항으로 대신하면 .src 아래에 이 줄을 둔다:
     <p class="stand-in">틀린 기록 없음 — 지난 문항으로 대신</p>
     후보가 하나도 없으면 문항 대신 이 줄만 둔다:
     <p class="none">3일 · 7일 전 학습 없음</p>
     -->
-    <p class="src"><!-- 채움: 원본 파일 이름 --></p>
+    <p class="src"><!-- 채움: 그 HTML 파일 이름 --></p>
     <div class="q" data-n="1" data-layer="복습" data-from="" data-answer="1">
       <p class="q-text"><!-- 채움: 문항 글 --></p>
       <div class="opts">
@@ -481,7 +481,7 @@ html.deck-on.deck-all .fig-ctrl .prev, html.deck-on.deck-all .fig-ctrl .next { d
         <p data-for="4"><!-- 채움: 왜 끌리는지 한 문장 · 틀린 이유 한 문장 --></p>
       </div>
     </div>
-    <p class="src"><!-- 채움: 원본 파일 이름 --></p>
+    <p class="src"><!-- 채움: 그 HTML 파일 이름 --></p>
     <div class="q" data-n="2" data-layer="복습" data-from="" data-answer="1">
       <p class="q-text"><!-- 채움: 문항 글 --></p>
       <div class="opts">
@@ -1270,7 +1270,7 @@ html.deck-on.deck-all .fig-ctrl .prev, html.deck-on.deck-all .fig-ctrl .next { d
         });
       }
     });
-    // 정답 장이 보이면 그 사전 시험의 판정 · 해설을 연다. 그 뒤에는 그 문항을 풀 수 없다
+    // 정답 장이 보이면 그 사전 시험의 판정 · 해설을 연다(그 뒤에는 못 푼다). 전체 보기에서 안 푼 문항은 잠그지 않고 안내 글을 둔다
     document.addEventListener('lrn:slide', function (e) {
       // 전체 보기로 바뀌면 이미 고른 사전 시험의 정답 자리를 연다. 안 고른 문항은 그대로 둔다
       if (!deckView()) Object.keys(pre).forEach(function (n) { if (pre[n].pick !== null && !pre[n].shown) reveal(n); });
@@ -1278,6 +1278,7 @@ html.deck-on.deck-all .fig-ctrl .prev, html.deck-on.deck-all .fig-ctrl .next { d
       if (!slide) return;
       each(slide.querySelectorAll('.pre-reveal[data-q]'), function (h) {
         var n = h.getAttribute('data-q');
+        if (!deckView() && pre[n] && pre[n].pick === null) return;
         if (pre[n] && !pre[n].shown) {
           each(pre[n].q.querySelectorAll('.opts button[data-opt]'), function (x) { x.disabled = true; });
           reveal(n);
