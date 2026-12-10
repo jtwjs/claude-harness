@@ -1,7 +1,7 @@
 ---
-paths: ["**/controller/**", "**/presentation/**", "**/security/**", "**/auth/**", "**/*Controller.kt", "**/*Dto.kt", "**/*Dtos.kt", "**/*Filter.kt"]
-# harness-init 이 팩에 맞춰 위 값을 쓰고 이 주석을 지운다. 이 장은 API · 보안 파일을 만질 때 실린다(장마다 paths 가 다르다).
-# be/kotlin-spring: ["**/controller/**", "**/presentation/**", "**/security/**", "**/auth/**", "**/*Controller.kt", "**/*Dto.kt", "**/*Dtos.kt", "**/*Filter.kt"] / be/nestjs: ["**/*.controller.ts", "**/*.dto.ts", "**/*.guard.ts", "**/*.interceptor.ts", "**/auth/**"]
+paths: ["**/controller/**", "**/presentation/**", "**/security/**", "**/auth/**", "**/*Controller.kt", "**/*Dto.kt", "**/*Dtos.kt", "**/*Filter.kt", "**/service/**", "**/application/**", "**/usecase/**", "**/domain/**", "**/*Service.kt"]
+# harness-init 이 팩에 맞춰 위 값을 쓰고 이 주석을 지운다. 이 장은 API · 보안 · 서비스 파일을 만질 때 실린다(장마다 paths 가 다르다).
+# be/kotlin-spring: ["**/controller/**", "**/presentation/**", "**/security/**", "**/auth/**", "**/*Controller.kt", "**/*Dto.kt", "**/*Dtos.kt", "**/*Filter.kt", "**/service/**", "**/application/**", "**/usecase/**", "**/domain/**", "**/*Service.kt"] / be/nestjs: ["**/*.controller.ts", "**/*.dto.ts", "**/*.guard.ts", "**/*.interceptor.ts", "**/auth/**", "**/*.service.ts", "**/domain/**"]
 # 기존 레포면 이 장 묶음이 다루는 파일이 실제로 걸리는지 보고, 안 걸리면 레포 폴더 이름으로 glob 을 고친다. 모노레포면 모든 glob 앞에 root 를 붙인다(예: "apps/api/**/controller/**").
 ---
 
