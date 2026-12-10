@@ -73,12 +73,22 @@ figure.fig[data-steps=N]
 | `.xb` (인라인 SVG) | 빨간 X | 고장 자리 |
 | `.zoom` | 확대 창 | 고장 자리를 크게 보일 때 |
 | `.cap` | 단계 글 | 단계마다 한 문장 한 사실 |
+| `.fg-b` (머리 글 `.fg-k`) | 그림 종류 부품 안 상자 | 아래 `fg-` 부품의 상자 |
+| `.fg-dec` (갈래 `.fg-branches`, 갈래 이름 `.fg-br`) | 플로차트 갈림 마름모 | `.flow` 안에서 조건 · 판정이 갈릴 때 |
+| `.fg-mind` (가운데 `.fg-mind-c`) | 마인드맵 | 한 개념에 딸린 부분 · 성질 |
+| `.fg-lane > .fg-lane-row` (이름 칸 `.fg-lane-who`, 빈 칸 `.fg-gap`, 열 수 `--cols`) | 스윔레인 | 여러 쪽이 차례로 일을 주고받을 때 |
+| `.fg-gantt > .fg-gantt-row` (막대 `.fg-bar`, 위치 `--s` · `--e`, 축 `.fg-gantt-axis`) | 간트 차트 | 시간 축 위 겹침 · 기다림 |
+| `.fg-quad` (축 이름 `.fg-quad-y` · `.fg-quad-x`) | 2x2 매트릭스 | 두 기준으로 선택지 넷을 가를 때 |
+| `.fg-fish` (`.fg-fish-up` · `.fg-fish-spine` · `.fg-fish-down` · `.fg-fish-head`) | 피시본 | 결과 하나에 원인 후보가 여럿 |
+| `.fg-tree` (겹 `ul`) | 트리 | 위아래 · 포함 관계 |
+| `.fg-sankey` (인라인 SVG, 띠 `.fg-band`, 노드 `.fg-snode`) | 생키 | 양이 갈라지거나 모이는 흐름 |
 
 data 속성:
 
 | 속성 | 뜻 |
 |---|---|
 | `data-steps` | 카드의 단계 수 |
+| `data-kind` | 그림 종류. `flowchart` · `mindmap` · `swimlane` · `gantt` · `matrix` · `fishbone` · `tree` · `sankey` · `code` · `map` |
 | `data-on` | 그 단계에 보인다. 꼴은 `3` · `2-4` · `4-` · `1,3` |
 | `data-hl` | 그 단계에 켠다. 코드 지금 줄 |
 | `data-strike` | 그 단계에 취소선을 긋는다. 닿지 않는 코드 줄 |
@@ -86,6 +96,7 @@ data 속성:
 | `data-vals` | `a\|b\|c` 꼴. 단계마다 계기판 값 |
 
 - 범위 꼴(`data-on` · `data-hl` · `data-strike` · `data-bad`)에는 공백을 쓰지 않는다.
+- 그림 종류의 조각과 고르는 규칙은 `references/figure-kinds.md`에 있다. `fg-` 부품 상자에도 단계 엔진 속성과 `.grow`가 그대로 먹는다.
 
 틀 JS가 붙이는 클래스:
 
