@@ -21,7 +21,7 @@ sealed interface Decision {
 fun decide(order: Order, command: CancelOrder, now: Instant): Decision = …   // 순수: 시각 · ID는 인자로
 ```
 
-- `domain/`은 Spring · JPA를 import 하지 않는다 — kit의 ArchUnit 테스트가 막는다. 돈이 나가는 호출의 입구 함수 우회도 ArchUnit 테스트로 막는다
+- `domain/`은 Spring · JPA를 import 하지 않는다 — kit의 ArchUnit 테스트가 막는다. 돈이 나가는 호출의 입구 함수 우회도 ArchUnit 테스트로 막는다. 단 이 규칙은 클래스 이름으로 잡는다(`*PaidClient`는 `*PaidGateway`만 쓸 수 있다). 돈이 나가는 클라이언트 · 입구에 이 이름을 붙여야 잡힌다
 - 엔티티는 JPA 사정대로 가변으로 둔다
 - 읽기 경로 조회는 `readOnly = true`
 - `@Transactional`은 예외에만 롤백한다 — `decide` 전에 업무 상태를 쓰면 `Rejected`를 값으로 돌려줘도 커밋된다
