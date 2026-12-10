@@ -23,7 +23,8 @@
       "step": 3,
       "name": "fe-ledger-update",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 dd65da8252b61ce400a5ce415cf43f5c755e03fe(tdd: false, 넘길 때 HEAD)"
     },
     {
       "step": 4,
