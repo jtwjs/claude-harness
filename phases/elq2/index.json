@@ -16,8 +16,9 @@
     {
       "step": 2,
       "name": "template-and-text",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 506f475 · 구현 1c561d8. 헤드리스 Chrome: 고른 직후 판정 0 · 전체 보기로 바꾸면 고른 문항 판정 1 · 안내 0, 안 고른 문항 판정 0 · 안내 1, 한 장씩 보기로 돌아와 정답 장 판정 1, 콘솔 오류 0. 지운 이름 0 · script 1개. grep 짝 1 · 객관식과 같다 0 · 주석 떠올려 1. 판정 둘 통과"
     }
   ]
 }
