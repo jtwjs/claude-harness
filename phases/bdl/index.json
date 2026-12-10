@@ -86,9 +86,9 @@
     {
       "step": 12,
       "name": "followup-paths-observe",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 6da2eec0f90b65d4b7e7fb1c1f018f34c4a3d8c8(tdd: false, 넘길 때 HEAD)"
+      "summary": "기준 6da2eec0f90b65d4b7e7fb1c1f018f34c4a3d8c8 · 구현 cac4c5b. backend.md paths에 서비스 glob(Kotlin service/ · application/ · usecase/ · domain/ · *Service.kt, Nest *.service.ts · domain/) · harness-init 「장부」 7번 본 장 「API · 보안 · 서비스」 · frontend.md 「성능 · 캐시 · 배포」에 화면 오류 수집 행 · lenses 관측 프론트 칸. 테스트 무변경 · 전부 통과 · 되돌려 보냄 0회. 사본 꼴 backend.md 3858 · frontend.md 5432(2차 나눔 뒤 본 3300 · data 3504 · testing 2277). lenses 빠짐 0 · 없는 참조 0. 실측 복사본(2차 장부에 서비스 glob을 더해 계산): 서비스 파일 70개 중 장부 0개 실리던 파일 42 → 0, 평균 3943 → 11524바이트. 대가: src/test 아래 같은 이름 폴더도 걸려 테스트 파일 중앙값 11458 → 22036"
     }
   ],
   "reviews": [
