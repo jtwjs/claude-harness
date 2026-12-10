@@ -22,9 +22,9 @@
     {
       "step": 3,
       "name": "fe-ledger-update",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 dd65da8252b61ce400a5ce415cf43f5c755e03fe(tdd: false, 넘길 때 HEAD)"
+      "summary": "기준 dd65da8252b61ce400a5ce415cf43f5c755e03fe · 구현 077128b. frontend.md 5칸 표 · 규칙 따름 줄(글자 그대로) · 화면 계약 행 · 실제 백엔드 E2E · 「제품 계측」 6항목 · 배우는 칸 주석 · checkpoints 2줄 · README 나누기 구절. 테스트 무변경 · 전부 통과 · 되돌려 보냄 0회. 바이트(주석 뺀/전체) 5290/8260 — 4KB 넘음, step 7대로 틀은 그대로이고 레포 사본은 harness-init 나누기로 frontend-testing.md를 뗀다"
     },
     {
       "step": 4,
