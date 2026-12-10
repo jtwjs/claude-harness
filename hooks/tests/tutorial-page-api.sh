@@ -358,7 +358,11 @@ _pa_w "$_pa_r/src/pages/q.tsx" <<'EOF'
 import { getBoard } from '../api';
 export default function Q() { getBoard(); return null; }
 EOF
-_pa_run "$_pa_r" src/pages/p.tsx src/pages/q.tsx
+_pa_w "$_pa_r/src/pages/r.tsx" <<'EOF'
+export default function R() { return null; }
+EOF
+# 페이지 셋: 둘만이면 두 쪽이 다 부르는 getBoard 가 8할 API(common)로 빠진다
+_pa_run "$_pa_r" src/pages/p.tsx src/pages/q.tsx src/pages/r.tsx
 _pa_got="$(_pa_q '["getBoard" in names("src/pages/p.tsx"), [(r["page"], r["apis"]) for r in page("src/pages/p.tsx").get("related", [])]]')"
 if [ "$_pa_rc" = 0 ] && [ "$_pa_got" = "[True, [('src/pages/q.tsx', ['getBoard'])]]" ]; then
   ok "page_api_api_def_inner_calls_followed — 글자 주소 호출이 있는 훅 안의 다른 API(getBoard)도 잡아 q 와 연관"
