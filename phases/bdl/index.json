@@ -4,12 +4,49 @@
   "docs": "docs/bdl-2026-12-10",
   "after": [],
   "steps": [
-    { "step": 1, "name": "be-layout", "status": "pending", "tdd": true },
-    { "step": 2, "name": "be-ledger-template", "status": "pending", "tdd": true },
-    { "step": 3, "name": "fe-ledger-update", "status": "pending", "tdd": false },
-    { "step": 4, "name": "ledger-lenses", "status": "pending", "tdd": false },
-    { "step": 5, "name": "install-flow", "status": "pending", "tdd": false },
-    { "step": 6, "name": "doctor-sdd", "status": "pending", "tdd": false },
-    { "step": 7, "name": "real-env", "status": "pending", "tdd": false, "kind": "measure" }
+    {
+      "step": 1,
+      "name": "be-layout",
+      "status": "pending",
+      "tdd": true,
+      "summary": "테스트 ca31a4ec8ba253b48be7d8ced157ca3d275635b3"
+    },
+    {
+      "step": 2,
+      "name": "be-ledger-template",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 3,
+      "name": "fe-ledger-update",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "ledger-lenses",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "install-flow",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 6,
+      "name": "doctor-sdd",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 7,
+      "name": "real-env",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
   ]
 }
