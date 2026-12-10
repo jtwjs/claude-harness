@@ -175,3 +175,44 @@ _el_run "$_el_h" "$_el_h/conf/learn.json" "$_el_h/conf/conductor.json" wrong 202
 if [ "$_el_new" = "rc=0 out=$_el_o/$_el_day-demo-2.html" ] && [ "$_el_rc" = 0 ] && [ "$_el_out" = "$_el_o/2026-12-01-x.wrong-2.md" ]; then
   ok "learn_dangling_link_not_free — 끊긴 링크가 있는 이름은 건너뛴다(new · wrong 둘 다)"
 else bad "learn_dangling_link_not_free" "new [$_el_new] wrong [rc=$_el_rc out=$_el_out]"; fi
+
+# ── 복습 후보: 3일 전 퀴즈 든 학습용 HTML · 이름 순 마지막 틀린 목록 (elq AC-11, 「필요한 테스트」 3 정상 작동 하나) ──
+_el_h="$_el_d/h-review"; _el_o="$_el_h/out"; mkdir -p "$_el_o"; _el_cfg "$_el_h/learn.json" "$_el_o"
+_el_d3="$(python3 -c 'import datetime;print(datetime.date.today()-datetime.timedelta(days=3))')"
+_el_d7="$(python3 -c 'import datetime;print(datetime.date.today()-datetime.timedelta(days=7))')"
+printf '<div class="q" data-n="1"></div>\n' > "$_el_o/$_el_day-today.html"
+printf '<div class="q" data-n="1"></div>\n' > "$_el_o/$_el_d3-quiz.html"
+printf '<p>퀴즈 없음</p>\n' > "$_el_o/$_el_d3-noquiz.html"
+printf '<div class="q" data-n="1"></div>\n' > "$_el_o/$_el_d7-quiz.html"
+printf '# 틀린 문항\n' > "$_el_o/2000-01-01-old.wrong.md"
+printf '# 틀린 문항\n' > "$_el_o/$_el_d3-quiz.wrong.md"
+_el_run "$_el_h" "$_el_h/learn.json" "$_el_d/none.json" review
+_el_want="$(printf 'past\t%s\nwrong\t%s' "$_el_o/$_el_d3-quiz.html" "$_el_o/$_el_d3-quiz.wrong.md")"
+if [ "$_el_rc" = 0 ] && [ "$_el_out" = "$_el_want" ]; then
+  ok "learn_review_picks_3day_and_wrong — 3일 전 퀴즈 든 HTML 과 이름 순 마지막 틀린 목록, 종료 0"
+else bad "learn_review_picks_3day_and_wrong" "rc=$_el_rc out=[$_el_out] want=[$_el_want] err=[$_el_err]"; fi
+
+# 복습 후보는 저장 폴더 안 링크를 건너뛴다 — 따라가면 링크 대상(세컨드브레인) 글을 읽어 문항으로 옮긴다 (elq 리뷰 🟡, 「필요한 테스트」 볼트 약속)
+_el_h="$_el_d/h-review-link"; _el_o="$_el_h/out"; mkdir -p "$_el_o" "$_el_h/vault"; _el_cfg "$_el_h/learn.json" "$_el_o"
+printf '<div class="q" data-n="1"></div>\n' > "$_el_h/vault/note.html"; printf '# 볼트\n' > "$_el_h/vault/note.md"
+ln -s "$_el_h/vault/note.html" "$_el_o/$_el_d3-a-link.html"
+printf '<div class="q" data-n="1"></div>\n' > "$_el_o/$_el_d3-b-real.html"
+printf '# 틀린 문항\n' > "$_el_o/2000-01-01-a.wrong.md"
+ln -s "$_el_h/vault/note.md" "$_el_o/2999-01-01-z.wrong.md"
+_el_run "$_el_h" "$_el_h/learn.json" "$_el_d/none.json" review
+_el_want="$(printf 'past\t%s\nwrong\t%s' "$_el_o/$_el_d3-b-real.html" "$_el_o/2000-01-01-a.wrong.md")"
+if [ "$_el_rc" = 0 ] && [ "$_el_out" = "$_el_want" ]; then
+  ok "learn_review_skips_symlink — 저장 폴더 안 링크(HTML · 틀린 목록)는 복습 후보에서 뺀다"
+else bad "learn_review_skips_symlink" "rc=$_el_rc out=[$_el_out] want=[$_el_want] err=[$_el_err]"; fi
+
+# 틀린 목록의 짝 원본 HTML 이 링크면 그 목록도 뺀다 — 세션이 원본을 찾아 읽을 때 링크를 따라간다 (elq 리뷰 2회차 🟡, 「필요한 테스트」 볼트 약속)
+_el_h="$_el_d/h-review-pairlink"; _el_o="$_el_h/out"; mkdir -p "$_el_o" "$_el_h/vault"; _el_cfg "$_el_h/learn.json" "$_el_o"
+printf '<div class="q" data-n="1"></div>\n' > "$_el_h/vault/note.html"
+ln -s "$_el_h/vault/note.html" "$_el_o/2999-01-01-z.html"
+printf '# 틀린 문항\n' > "$_el_o/2999-01-01-z.wrong-2.md"
+printf '# 틀린 문항\n' > "$_el_o/2000-01-01-a.wrong.md"
+_el_run "$_el_h" "$_el_h/learn.json" "$_el_d/none.json" review
+_el_want="$(printf 'wrong\t%s' "$_el_o/2000-01-01-a.wrong.md")"
+if [ "$_el_rc" = 0 ] && [ "$_el_out" = "$_el_want" ]; then
+  ok "learn_review_skips_wrong_with_linked_html — 짝 원본 HTML 이 링크인 틀린 목록은 복습 후보에서 뺀다"
+else bad "learn_review_skips_wrong_with_linked_html" "rc=$_el_rc out=[$_el_out] want=[$_el_want] err=[$_el_err]"; fi
