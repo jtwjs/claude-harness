@@ -9,7 +9,8 @@
       "name": "learn-check-script",
       "status": "pending",
       "tdd": true,
-      "summary": "테스트 00a99cd"
+      "summary": "테스트 00a99cd",
+      "error_message": "tests_pass 1회 실패: adr-prefix — learn_check.py:16 「하네스 레포」 없는 ADR-054"
     },
     {
       "step": 2,
