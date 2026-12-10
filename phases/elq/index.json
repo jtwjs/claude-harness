@@ -14,8 +14,9 @@
     {
       "step": 2,
       "name": "figure-kinds",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "넘김 abf55da · 구현 bb4b2e3. fg- 여덟 부품 · figure-kinds.md 여덟 조각 · learn-look 부품 절. 색 값 18→18 · tutorial 클래스 겹침 0 · 390px 쪽 넘침 0 · 상자 높이 0 없음 · 콘솔 오류 0 · 판정 둘 통과. 한계: 390px에서 플로차트 · 피시본 화살표 SVG가 그림 칸 밖으로 8px 나온다(쪽 넘침은 아님)"
     },
     {
       "step": 3,
