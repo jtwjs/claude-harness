@@ -306,3 +306,88 @@ _pa_got="$(_pa_q '[names("src/pages/x.tsx"), names("src/pages/y.tsx")]')"
 if [ "$_pa_rc" = 0 ] && [ "$_pa_got" = "[['saveName'], ['listItems']]" ]; then
   ok "page_api_return_type_annotation_skipped — 반환 타입 { … } · Promise<{ … }> 를 건너뛰고 본문에서 API를 찾는다"
 else bad "page_api_return_type_annotation_skipped" "rc=$_pa_rc got=$_pa_got err=[$_pa_err]"; fi
+
+# ── 새 맥락 리뷰 [c54f8d7-1] JSX 글 속 작은따옴표(Don't)를 문자열로 읽으면 괄호 짝이 깨져 뒤 정의가 사라진다 ──
+_pa_r="$_pa_d/r7"
+_pa_w "$_pa_r/src/api.ts" <<'EOF'
+export function getA() { return fetch('/a'); }
+export function getB() { return fetch('/b'); }
+EOF
+_pa_w "$_pa_r/src/Card.tsx" <<'EOF'
+import { getA, getB } from './api';
+export function Card({ items }) {
+  getA();
+  return <div>{items.map(i => <p key={i}>Don't {i}</p>)}</div>;
+}
+export function CardList() {
+  getB();
+  return null;
+}
+EOF
+_pa_w "$_pa_r/src/pages/one.tsx" <<'EOF'
+import { CardList } from '../Card';
+export default function One() { return <CardList />; }
+EOF
+_pa_w "$_pa_r/src/pages/two.tsx" <<'EOF'
+import { Card } from '../Card';
+export default function Two() { return <Card items={[]} />; }
+EOF
+_pa_run "$_pa_r" src/pages/one.tsx src/pages/two.tsx
+_pa_got="$(_pa_q '[names("src/pages/one.tsx"), names("src/pages/two.tsx")]')"
+if [ "$_pa_rc" = 0 ] && [ "$_pa_got" = "[['getB'], ['getA']]" ]; then
+  ok "page_api_jsx_apostrophe_not_string — JSX 글 속 Don't 를 문자열로 읽지 않아 뒤 정의 CardList 가 살아 있다"
+else bad "page_api_jsx_apostrophe_not_string" "rc=$_pa_rc got=$_pa_got err=[$_pa_err]"; fi
+
+# ── 새 맥락 리뷰 [c54f8d7-3] 주소를 글자로 부르는 정의가 다른 API도 부르면, 그 API도 잡아 연관을 낸다 ──
+_pa_r="$_pa_d/r8"
+_pa_w "$_pa_r/src/api.ts" <<'EOF'
+export function getBoard() { return fetch('/board'); }
+EOF
+_pa_w "$_pa_r/src/hooks.ts" <<'EOF'
+import { getBoard } from './api';
+export function useBoard() {
+  const log = () => fetch('/log', { method: 'POST' });
+  return getBoard();
+}
+EOF
+_pa_w "$_pa_r/src/pages/p.tsx" <<'EOF'
+import { useBoard } from '../hooks';
+export default function P() { useBoard(); return null; }
+EOF
+_pa_w "$_pa_r/src/pages/q.tsx" <<'EOF'
+import { getBoard } from '../api';
+export default function Q() { getBoard(); return null; }
+EOF
+_pa_run "$_pa_r" src/pages/p.tsx src/pages/q.tsx
+_pa_got="$(_pa_q '["getBoard" in names("src/pages/p.tsx"), [(r["page"], r["apis"]) for r in page("src/pages/p.tsx").get("related", [])]]')"
+if [ "$_pa_rc" = 0 ] && [ "$_pa_got" = "[True, [('src/pages/q.tsx', ['getBoard'])]]" ]; then
+  ok "page_api_api_def_inner_calls_followed — 글자 주소 호출이 있는 훅 안의 다른 API(getBoard)도 잡아 q 와 연관"
+else bad "page_api_api_def_inner_calls_followed" "rc=$_pa_rc got=$_pa_got err=[$_pa_err]"; fi
+
+# ── 새 맥락 리뷰 [c54f8d7-2] 큰 페이지(85KB)에서 시간이 제곱으로 늘지 않는다(고치기 전 32초) ──
+_pa_r="$_pa_d/r9"
+mkdir -p "$_pa_r/src/pages"
+python3 -c '
+lines = ["export default function P(props) {"]
+lines += ["  const v%d = props.item%d.value.label;" % (i, i) for i in range(2000)]
+lines += ["  return null;", "}"]
+open("'"$_pa_r"'/src/pages/p.tsx", "w").write("\n".join(lines) + "\n")
+'
+_pa_t0=$SECONDS
+_pa_run "$_pa_r" src/pages/p.tsx
+_pa_dt=$((SECONDS - _pa_t0))
+if [ "$_pa_rc" = 0 ] && [ "$_pa_dt" -le 10 ]; then
+  ok "page_api_large_page_not_quadratic — 85KB 페이지가 10초 안에 끝난다(${_pa_dt}초)"
+else bad "page_api_large_page_not_quadratic" "rc=$_pa_rc ${_pa_dt}초 err=[$_pa_err]"; fi
+
+# ── 새 맥락 리뷰 🟢 AC-4 「출력에 절대 경로 없음」: 절대 경로로 가져온 곳은 글자를 옮기지 않는다 ──
+_pa_r="$_pa_d/r10"
+_pa_w "$_pa_r/src/pages/p.tsx" <<'EOF'
+import { x } from '/etc/hosts.js';
+export default function P() { x(); return null; }
+EOF
+_pa_run "$_pa_r" src/pages/p.tsx
+_pa_got="$(_pa_q 'd["unresolved"]')"
+if [ "$_pa_rc" = 0 ] && [ "$_pa_got" = "['src/pages/p.tsx: (절대 경로)']" ] && ! printf '%s' "$_pa_out" | grep -q '/etc'; then
+  ok "page_api_absolute_import_hidden — 절대 경로 가져오기는 unresolved 에 「(절대 경로)」로만 낸다"
+else bad "page_api_absolute_import_hidden" "rc=$_pa_rc got=$_pa_got"; fi
