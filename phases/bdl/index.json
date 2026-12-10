@@ -61,6 +61,12 @@
       "status": "completed",
       "tdd": false,
       "summary": "기준 1da6e2e18c3db6dec3879bd4d833d22bd39539f1 · 구현 a64fa63. 네 틀 「적는 법」에 같은 문장(일부러 안 한 것은 결정 · 미정 행 칸) · checkpoints 「구조 문서가 있으면」 두 곳 · lenses 성능 행에 첫 칸 다섯 질문. 구현 세션이 1회 멈춤(backend-ops.md 4096 초과) → 트랙 판단 A: 짧은 판 문장 + 예시 「인증 없음」 유지 + backend-ops.md 항목 이름 8개 줄임(뜻 그대로). 테스트 무변경 · 전부 통과. 주석 뺀 바이트 3815 · 3127 · 4093 · frontend 5553(빈 틀 1차 나눔 뒤 frontend.md 4194 · frontend-testing.md 2914 — 본 파일이 98바이트 넘어 README 2차 나눔(frontend-data.md) 대상. 채운 장부 크기는 질문 8과 같은 문제)"
+    },
+    {
+      "step": 9,
+      "name": "ledger-size",
+      "status": "pending",
+      "tdd": false
     }
   ]
 }
