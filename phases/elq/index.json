@@ -7,9 +7,9 @@
     {
       "step": 1,
       "name": "learn-path-review",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 a99ef3d"
+      "summary": "테스트 a99ef3d · 구현 77d4e92. review가 3일 전 퀴즈 든 HTML · 마지막 틀린 목록을 냄. 판정 둘 통과(통과 102 · 실패 0), 실제 저장 폴더에서 tutorial · request-map 결과 빠짐 확인"
     },
     {
       "step": 2,
