@@ -126,3 +126,10 @@ _lc_run "$_lc_tpl"
 if [ "$_lc_rc" = 0 ] && [ "$_lc_out" = "학습용 검사 통과" ]; then
   ok "learn_check_template_ok — 학습용 틀을 그대로 넘기면 종료 0과 「학습용 검사 통과」"
 else bad "learn_check_template_ok" "rc=$_lc_rc out=[$_lc_out] err=[$(cat "$_lc_d/err")]"; fi
+
+# ── 파싱 · 검사 중 예외(깊은 중첩) → 종료 2와 stderr 한 줄 ──
+_lc_make deep "s.replace('<p class=\"core-line\">핵심</p>', '<p class=\"core-line\">' + '<span>' * 3000 + '핵심' + '</span>' * 3000 + '</p>', 1)"
+_lc_run "$_lc_d/deep.html"
+if [ "$_lc_rc" = 2 ] && [ -z "$_lc_out" ] && [ "$(wc -l < "$_lc_d/err" | tr -d ' ')" = 1 ] && ! grep -q Traceback "$_lc_d/err"; then
+  ok "learn_check_parse_error_exit_2 — 검사 중 예외는 종료 2와 stderr 한 줄(traceback 없음)"
+else bad "learn_check_parse_error_exit_2" "rc=$_lc_rc out=[$_lc_out] err=[$(head -c 300 "$_lc_d/err")]"; fi
