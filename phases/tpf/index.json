@@ -72,9 +72,9 @@
     {
       "step": 10,
       "name": "review-fix-page-api",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 bc92190"
+      "summary": "테스트 bc92190 · 구현 888b37f · 테스트 고침 d1715bc. 구현 뒤 케이스 하나(page_api_api_def_inner_calls_followed)가 실패했는데 원인은 테스트 견본: 페이지가 둘뿐이라 두 쪽이 다 부르는 getBoard가 8할 API(common)로 빠짐(검증 세션 실수, 구현은 맞음). API 없는 페이지 하나를 더해 고침(구현 코드는 안 바뀜). tests_unchanged(d1715bc) 0 · tests_pass 0(통과 120 · 실패 0). 견본 앱 다시 돌림: 7초 → 4초 · 페이지마다 API · 연관 수 15쪽 모두 그대로 · common 0 · unresolved 1"
     }
   ],
   "reviews": [
