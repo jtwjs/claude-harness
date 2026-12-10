@@ -15,7 +15,8 @@
       "step": 2,
       "name": "part-check-script",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 35d38be"
     },
     {
       "step": 3,
