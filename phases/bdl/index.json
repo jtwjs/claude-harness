@@ -44,7 +44,8 @@
       "step": 6,
       "name": "doctor-sdd",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 c86ccfdb085d8c94b0e305cbacd0f903a38be15e(tdd: false, 넘길 때 HEAD)"
     },
     {
       "step": 7,
