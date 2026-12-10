@@ -120,6 +120,14 @@
         "page_api: 2회차 지적 해결 확인(resolved aa8ff6e-1)",
         "page_api: 키워드 목록의 영어 낱말(else · do · in · of · new) 때문에 JSX 글 someone else's · do's 를 문자열로 읽어 컴포넌트를 놓침 — 회귀(🟡, 재현). 3회차라 수정 step을 더 만들지 않고 지휘에 물음"
       ]
+    },
+    {
+      "at": "2026-12-10T17:42",
+      "head": "2ab9faf04cc945aafb40df9c89124d3afeadcd29",
+      "issues": [
+        "page_api: 3회차 지적 해결 확인(resolved a43492e-1). 🔴 · 🟡 없음",
+        "page_api: 남은 키워드 case · return 이 영어 소유격(case's · return's)과 겹침(🟢, 후속 후보로)"
+      ]
     }
   ]
 }
