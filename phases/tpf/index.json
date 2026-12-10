@@ -42,14 +42,16 @@
     {
       "step": 6,
       "name": "request-map-text",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 ba3c3d6 · 구현 14333d3(tdd false, request-map SKILL.md만). grep: fig-ch-N 1 · part_check.py 2 · --drop page-map 1 · 고정 표시 수 다름 1. tests_unchanged 0 · tests_pass 0(통과 92)"
     },
     {
       "step": 7,
       "name": "learn-template-lock",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "전 상태(헤드리스 Chrome): 전체 보기에서 링크로 정답 장 → 버튼 DDDD · 「안 풀었음」(재현됨)"
     },
     {
       "step": 8,
