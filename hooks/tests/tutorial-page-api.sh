@@ -270,3 +270,39 @@ _pa_want="[['fetchMe'], ['updateMe'], ['fetchMe', 'updateMe'], [('src/pages/c.ts
 if [ "$_pa_rc" = 0 ] && [ "$_pa_got" = "$_pa_want" ]; then
   ok "page_api_wrapper_layers_use_literal_url — 공용 get/post · 인스턴스 생성 함수는 API가 아니고, 주소를 글자로 넘기는 API 모듈 함수가 API다"
 else bad "page_api_wrapper_layers_use_literal_url" "rc=$_pa_rc got=$_pa_got want=$_pa_want err=[$_pa_err]"; fi
+
+# ── 반환 타입이 객체 꼴인 function(실제 환경 사전 확인에서 겪음): `function f(): { … } {` 의 본문을 반환 타입으로 잡지 않는다 ──
+_pa_r="$_pa_d/r6"
+_pa_w "$_pa_r/src/api.ts" <<'EOF'
+export function saveName() { return fetch('/name', { method: 'POST' }); }
+export function listItems() { return fetch('/items'); }
+EOF
+_pa_w "$_pa_r/src/hooks.ts" <<'EOF'
+import { saveName, listItems } from './api';
+export function useProfile(fallback: string): {
+  save: () => Promise<void>
+  name: string
+} {
+  const save = async () => {
+    await saveName();
+  };
+  return { save, name: fallback };
+}
+export async function loadList(): Promise<{ items: string[] }> {
+  const res = await listItems();
+  return { items: [] };
+}
+EOF
+_pa_w "$_pa_r/src/pages/x.tsx" <<'EOF'
+import { useProfile } from '../hooks';
+export default function X() { useProfile('a'); return null; }
+EOF
+_pa_w "$_pa_r/src/pages/y.tsx" <<'EOF'
+import { loadList } from '../hooks';
+export default function Y() { loadList(); return null; }
+EOF
+_pa_run "$_pa_r" src/pages/x.tsx src/pages/y.tsx
+_pa_got="$(_pa_q '[names("src/pages/x.tsx"), names("src/pages/y.tsx")]')"
+if [ "$_pa_rc" = 0 ] && [ "$_pa_got" = "[['saveName'], ['listItems']]" ]; then
+  ok "page_api_return_type_annotation_skipped — 반환 타입 { … } · Promise<{ … }> 를 건너뛰고 본문에서 API를 찾는다"
+else bad "page_api_return_type_annotation_skipped" "rc=$_pa_rc got=$_pa_got err=[$_pa_err]"; fi
