@@ -4,9 +4,9 @@
 
 ## 고르는 규칙
 
-- 층(답하는 자리)마다 아래 여덟 종류 중 하나 이상을 그린다.
+- 층(답하는 자리)마다 아래 열두 종류 중 하나 이상을 그린다.
 - HTML 한 장 전체에서 서로 다른 종류를 3개 이상 쓴다. 같은 종류만 되풀이하지 않는다.
-- `code`(코드 패널) · `map`(지도 그림)은 셈에 들지 않는다. 써도 되지만 여덟 종류를 대신하지 않는다.
+- `code`(코드 패널) · `map`(지도 그림)은 셈에 들지 않는다. 써도 되지만 열두 종류를 대신하지 않는다.
 - 종류는 내용에 맞게 고른다. 아래 「언제 쓰나」가 맞지 않으면 다른 종류를 고른다.
 - 카드마다 `figure.fig`에 `data-kind`를 단다.
 - 애매하면 차례가 있는 내용은 `flowchart`, 부분이 여럿인 내용은 `tree`로 간다.
@@ -21,12 +21,18 @@
 | `fishbone` | 피시본 | 든다 |
 | `tree` | 트리 | 든다 |
 | `sankey` | 생키 | 든다 |
+| `analogy` | 비유 그림 | 든다 |
+| `grid` | 격자 | 든다 |
+| `stack` | 띠(합 100%) | 든다 |
+| `axes` | 두 축 | 든다 |
 | `code` | 코드 패널 | 안 든다 |
 | `map` | 지도 그림 | 안 든다 |
 
 조각 공통:
 
 - 상자는 `.fg-b`다. 작은 머리 글은 `.fg-k`다. 상자에 `.grow` · `data-on` · `data-hl` · `data-bad` · `.ok`를 그대로 단다. 고장 자리는 `.xb[data-bad]`를 상자 안에 둔다.
+- 배역표(`ul.cast`)의 개체를 그린 상자 · 표 줄 · 계기판 · 띠 칸에는 같은 `data-cast`를 달고 이름 글자를 같이 둔다.
+- 그림 장 맨 위(그림 카드 밖)에 주장형 제목 `h2.slide-claim` 한 줄을 둔다.
 - 단계가 하나면 `data-steps` · `data-on` · `.fig-ctrl`을 뺀다.
 - `<!-- 채움 -->` 자리만 바꾼다. 색 값을 쓰지 않는다.
 
@@ -262,3 +268,151 @@
 ```
 
 - 노드 사각형을 띠 뒤에 그려서 띠 끝이 사각형 밑으로 숨게 한다(위 조각처럼 `path`를 먼저, `rect`를 나중에 둔다).
+
+## 비유 그림 (`analogy`)
+
+- 언제 쓰나: 12살 비유를 그릴 때. 학습용 큰 그림 장에는 늘 하나 둔다. 층에는 머릿속에 그려지지 않는 개념일 때만 0~1개 둔다.
+- 쓰지 않을 때: 실제 이름만으로 그려지는 흐름이면 `flowchart` · `swimlane`을 쓴다. 비유를 글 단락(`p.analogy`)으로 쓰지 않는다.
+
+```html
+<figure class="fig" id="fig-analogy" data-kind="analogy" data-steps="3">
+  <figcaption class="fig-title"><b><!-- 채움: 장면 이름 --></b> · <!-- 채움: 무엇을 닮았나 --></figcaption>
+  <div class="fg-cast-row">
+    <div class="fg-char" data-cast="1"><span class="fg-face"></span><b class="fg-role"><!-- 채움: 비유 이름 --></b><span class="fg-tag"><!-- 채움: 실제 이름 --></span></div>
+    <div class="fg-char" data-cast="2"><span class="fg-face"></span><b class="fg-role"><!-- 채움: 비유 이름 --></b><span class="fg-tag"><!-- 채움: 실제 이름 --></span></div>
+  </div>
+  <p class="fg-say grow" data-cast="1" data-on="1-"><b class="who" data-cast="1"><!-- 채움: 비유 이름 --></b> <!-- 채움: 한 문장 --></p>
+  <p class="fg-say grow" data-cast="2" data-on="2-"><b class="who" data-cast="2"><!-- 채움: 비유 이름 --></b> <!-- 채움: 한 문장 --></p>
+  <p class="fg-say grow" data-cast="1" data-on="3-"><b class="who" data-cast="1"><!-- 채움: 비유 이름 --></b> <!-- 채움: 한 문장 --></p>
+  <div class="fig-ctrl"></div>
+</figure>
+```
+
+- 배역(`.fg-char`)은 2~4개다. 배역마다 이름표(`.fg-tag`)에 실제 이름을 쓴다. 이름표가 없는 배역은 검사에 걸린다.
+- 배역 색 `data-cast`는 배역표의 같은 개체와 같게 단다.
+- 말풍선(`.fg-say`)은 하나 이상이고, 단계마다 하나씩 켠다. 장면 하나를 끝까지 유지한다.
+- 비유 없는 핵심 한 줄(`p.core-line`)은 그림 카드 밖 바로 아래에 둔다.
+
+## 격자 (`grid`)
+
+- 언제 쓰나: 이름 붙은 줄 · 열로 맞음 · 틀림을 가를 때(조건마다 되나 안 되나, 요청마다 어느 칸이 바뀌나).
+- 쓰지 않을 때: 줄이 데이터 꼬임을 보이는 표면 코드 패널 옆 표 줄(`.mdt`, `data-kind="code"` 카드 안)로 둔다. 기준이 둘이고 칸이 넷이면 `matrix`를 쓴다.
+
+```html
+<figure class="fig" id="fig-grid" data-kind="grid" data-steps="2">
+  <figcaption class="fig-title"><b><!-- 채움: 이름 --></b> · <!-- 채움: 하는 일 --></figcaption>
+  <div class="fig-body">
+    <div class="mdt" style="--tpl: minmax(0, 1.2fr) repeat(2, minmax(0, 1fr))">
+      <div class="mdt-row"><span class="c h"></span><span class="c h"><!-- 채움: 열 이름 1 --></span><span class="c h"><!-- 채움: 열 이름 2 --></span></div>
+      <div class="mdt-row" data-cast="1" data-hl="1"><span class="c"><b class="who" data-cast="1"><!-- 채움: 줄 이름 --></b></span><span class="c fg-yes">✓ <!-- 채움 --></span><span class="c fg-no">✗ <!-- 채움 --></span></div>
+      <div class="mdt-row grow" data-cast="2" data-on="2-" data-hl="2"><span class="c"><b class="who" data-cast="2"><!-- 채움: 줄 이름 --></b></span><span class="c fg-yes">✓ <!-- 채움 --></span><span class="c fg-yes">✓ <!-- 채움 --></span></div>
+    </div>
+  </div>
+  <ol class="cap">
+    <li data-on="1"><!-- 채움 --></li>
+    <li data-on="2"><!-- 채움 --></li>
+  </ol>
+  <div class="fig-ctrl"></div>
+</figure>
+```
+
+- 칸은 색만으로 가르지 않는다. ✓ · ✗ 글자를 칸 안에 같이 쓴다.
+- 지금 보는 줄은 `.mdt-row`에 `data-hl`을 단다(켜지면 `is-hl`).
+
+## 띠 (`stack`)
+
+- 언제 쓰나: 전체 하나를 몫으로 나눈 비율을 보일 때(요청 시간 중 기다림 몫, 스레드 풀 중 쓰는 몫).
+- 쓰지 않을 때: 양이 갈라졌다 모이는 흐름이면 `sankey`, 시간 축 위 겹침이면 `gantt`를 쓴다.
+
+```html
+<figure class="fig" id="fig-stack" data-kind="stack" data-steps="2">
+  <figcaption class="fig-title"><b><!-- 채움: 이름 --></b> · <!-- 채움: 하는 일 --></figcaption>
+  <div class="fig-body">
+    <div class="fg-stack">
+      <div class="fg-stack-row"><span class="fg-stack-k"><!-- 채움: 줄 이름 --></span><div class="fg-stack-bar">
+        <span class="fg-seg" data-cast="1" style="--w: 70"><!-- 채움: 이름 70% --></span><span class="fg-seg" data-cast="2" style="--w: 30"><!-- 채움: 이름 30% --></span>
+      </div></div>
+      <div class="fg-stack-row grow" data-on="2-"><span class="fg-stack-k"><!-- 채움: 줄 이름 --></span><div class="fg-stack-bar">
+        <span class="fg-seg" data-cast="1" style="--w: 40"><!-- 채움 --></span><span class="fg-seg is-hl" data-cast="2" style="--w: 60"><!-- 채움 --></span>
+      </div></div>
+    </div>
+  </div>
+  <ol class="cap">
+    <li data-on="1"><!-- 채움 --></li>
+    <li data-on="2"><!-- 채움 --></li>
+  </ol>
+  <div class="fig-ctrl"></div>
+</figure>
+```
+
+- 띠(`.fg-stack-bar`) 하나 안 칸들의 `--w` 합은 100이어야 한다. 합이 100이 아니면 검사에 걸린다.
+- `--w`에는 단위 없이 숫자만 쓴다(`--w: 60`). 단위를 붙이면(`60%`) 칸이 접히고 검사에 걸린다. 칸 글의 「70%」 같은 표시는 칸 안 글이라 그대로 둔다.
+- 칸 글에 이름과 몫을 같이 쓴다. 칸이 좁아 글이 잘리면 줄 이름 칸이나 단계 글에 쓴다.
+- 숫자에 출처가 없으면 그림 제목에 「예시 숫자」를 붙인다.
+
+## 두 축 (`axes`)
+
+- 언제 쓰나: 이름 붙은 두 축(예: 동시 요청 수 × 응답 시간) 위에서 무엇이 어디서 어디로 옮겨 가는지 보일 때.
+- 쓰지 않을 때: 칸 넷으로 가르기만 하면 `matrix`, 시간 축 하나 위 겹침이면 `gantt`를 쓴다.
+
+```html
+<figure class="fig" id="fig-axes" data-kind="axes" data-steps="2">
+  <figcaption class="fig-title"><b><!-- 채움: 이름 --></b> · <!-- 채움: 하는 일 --></figcaption>
+  <div class="fig-body">
+    <div class="fg-axes">
+      <svg viewBox="0 0 600 260" role="img" aria-label="채움: 그림 한 줄">
+        <path class="fg-axis" d="M60 20 V220 H580"/>
+        <text class="fg-ax-k" x="60" y="12" text-anchor="middle"><!-- 채움: 세로 축 이름 --></text>
+        <text class="fg-ax-k" x="580" y="244" text-anchor="end"><!-- 채움: 가로 축 이름 --></text>
+        <g class="fg-arrow grow" data-cast="1" data-on="1-"><path d="M110 190 L290 120"/><path d="M276 118 L290 120 L282 132"/></g>
+        <g class="fg-arrow grow" data-cast="2" data-on="2-" data-hl="2"><path d="M290 120 L500 60"/><path d="M486 58 L500 60 L490 72"/></g>
+        <circle class="fg-pt" data-cast="1" cx="110" cy="190" r="6"/>
+        <text x="110" y="212" text-anchor="middle"><!-- 채움: 시작 자리 이름 --></text>
+        <text x="500" y="48" text-anchor="middle"><!-- 채움: 끝 자리 이름 --></text>
+      </svg>
+    </div>
+  </div>
+  <ol class="cap">
+    <li data-on="1"><!-- 채움 --></li>
+    <li data-on="2"><!-- 채움 --></li>
+  </ol>
+  <div class="fig-ctrl"></div>
+</figure>
+```
+
+- 화살표 하나는 `g.fg-arrow` 하나다. 몸통 `path`와 머리 `path`를 같이 넣는다. 단계는 `g`의 `data-on` · `data-hl`로 켠다.
+- 축 이름은 늘 쓴다. 눈금 숫자에 출처가 없으면 그림 제목에 「예시 숫자」를 붙인다.
+
+## 콜백 (앞 그림 다시 부르기)
+
+앞 그림을 같은 배치로 다시 불러, 바뀐 점만 단계로 켜는 카드다. 학습용은 원리 · 응용 층마다 하나 이상 둔다(앞 층 그림 · 표지 증상 그림). 층 첫 장의 목적지 앵커 조각과 종합 앞 회수 장도 같은 꼴이다(`data-callback="fig-anchor"`). 회수 장의 단계 수는 SKILL 「목적지와 회수」를 따른다.
+
+1. 앞 그림 카드를 통째로 복사한다.
+2. id만 새로 짓고, `figure`에 `data-callback="<앞 그림 id>"`를 단다. 앞 그림은 문서에서 이 카드보다 앞에 있어야 한다.
+3. 배치 · 상자 순서 · 상자 글 · 배역 색은 그대로 둔다. 바뀌지 않은 상자에서는 `data-on` · `.grow`를 뗀다(처음부터 보인다).
+4. 바뀐 상자 하나만 단계로 켠다.
+   - 상자를 바꾸면: 같은 자리에 `.alt` 상자 둘을 둔다. 옛 상자는 `data-on="1"`, 새 상자는 `data-on="2-"`와 `.grow`다.
+   - 상자를 더하면: 끝에 `.grow` 상자를 `data-on="2-"`로 더한다.
+5. 단계 글 1은 「앞에서 본 그림이다」, 단계 글 2는 바뀐 상자 하나만 짚는다.
+
+```html
+<figure class="fig" id="fig-principle-callback" data-kind="flowchart" data-callback="fig-concept" data-steps="2">
+  <figcaption class="fig-title"><b><!-- 채움: 앞 그림 이름 --></b> · <!-- 채움: 이 층에서 바뀐 점 --></figcaption>
+  <div class="fig-body">
+    <div class="flow">
+      <div class="node" data-cast="1"><span class="node-k"><!-- 채움: 앞 그림 그대로 --></span><b><!-- 채움 --></b></div>
+      <svg class="arr" viewBox="0 0 36 16" aria-hidden="true"><path d="M2 8h29M25 2l7 6-7 6"/></svg>
+      <div class="node alt" data-on="1"><span class="node-k"><!-- 채움: 앞 그림 그대로 --></span><b><!-- 채움 --></b></div>
+      <div class="node alt grow" data-on="2-" data-cast="2"><span class="node-k"><!-- 채움: 바뀐 상자 --></span><b><!-- 채움 --></b></div>
+    </div>
+  </div>
+  <ol class="cap">
+    <li data-on="1"><!-- 채움: 앞에서 본 그림이다 --></li>
+    <li data-on="2"><!-- 채움: 바뀐 상자 하나만 짚는다 --></li>
+  </ol>
+  <div class="fig-ctrl"></div>
+</figure>
+```
+
+- 그림 제목 앞에 「↩ 앞 그림 다시 · 」가 저절로 붙는다. 제목에 다시 쓰지 않는다.
+- 전체 보기 · 인쇄 · JS 꺼진 보기에서는 `.alt` 상자 둘(옛 상자 · 새 상자)이 나란히 같이 보인다. 다른 `.alt`와 같은 동작이다.
