@@ -4,13 +4,46 @@
   "docs": "docs/hgf-2026-12-10",
   "after": [],
   "steps": [
-    { "step": 1, "name": "ledger-src-field", "status": "completed", "tdd": true,
-      "summary": "테스트 da98533(src=inbox 줄에 남음 실패 확인), 구현 0aad4e3. 하나 모드라 판정 스크립트 없음. `bash hooks/test.sh --since HEAD~1` 통과 185 · 실패 0" },
-    { "step": 2, "name": "gate-filter-inbox", "status": "completed", "tdd": true,
-      "summary": "테스트 2c4998f(seat · Inbox 답 셋 · 사람 프롬프트 5개 실패 확인), 구현 6b6b50b. `bash hooks/test.sh --since HEAD~1` 통과 154 · 실패 0" },
-    { "step": 3, "name": "sdd-side-text", "status": "completed", "tdd": false,
-      "summary": "69c4083. SDD-SIDE diff 행 · src 칸 줄 · 거름 줄 · 지휘 자리 기록만 줄을 읽고 확인. `bash hooks/test.sh --since HEAD` 통과 83 · 실패 0" },
-    { "step": 4, "name": "real-env", "status": "completed", "tdd": false, "kind": "measure",
-      "summary": "레포 훅을 가짜 지휘 자리 · 임시 원장 · 임시 HOME으로 불러 여섯 꼴: 사람(지시 1 · 기록 off · src 없음) · Inbox 답 머리 줄 없음(지시 1 · inbox:raw · 줄에 src=inbox) · 승인 답 머리 줄 없음(지시 1 · inbox:raw · src=inbox) · Inbox 답 머리 줄 있음(지시 1 · inbox:header · src=inbox) · 세션 간(지시 0 · nonhuman) · seat 깨움(지시 0 · nonhuman). 임시 원장 4줄, 임시 HOME/.claude 0파일. 훅 시간 옛/새 20회 번갈아 중앙값 184/184ms" }
+    {
+      "step": 1,
+      "name": "ledger-src-field",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 da98533(src=inbox 줄에 남음 실패 확인), 구현 0aad4e3. 하나 모드라 판정 스크립트 없음. `bash hooks/test.sh --since HEAD~1` 통과 185 · 실패 0"
+    },
+    {
+      "step": 2,
+      "name": "gate-filter-inbox",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 2c4998f(seat · Inbox 답 셋 · 사람 프롬프트 5개 실패 확인), 구현 6b6b50b. `bash hooks/test.sh --since HEAD~1` 통과 154 · 실패 0"
+    },
+    {
+      "step": 3,
+      "name": "sdd-side-text",
+      "status": "completed",
+      "tdd": false,
+      "summary": "69c4083. SDD-SIDE diff 행 · src 칸 줄 · 거름 줄 · 지휘 자리 기록만 줄을 읽고 확인. `bash hooks/test.sh --since HEAD` 통과 83 · 실패 0"
+    },
+    {
+      "step": 4,
+      "name": "real-env",
+      "status": "completed",
+      "tdd": false,
+      "kind": "measure",
+      "summary": "레포 훅을 가짜 지휘 자리 · 임시 원장 · 임시 HOME으로 불러 여섯 꼴: 사람(지시 1 · 기록 off · src 없음) · Inbox 답 머리 줄 없음(지시 1 · inbox:raw · 줄에 src=inbox) · 승인 답 머리 줄 없음(지시 1 · inbox:raw · src=inbox) · Inbox 답 머리 줄 있음(지시 1 · inbox:header · src=inbox) · 세션 간(지시 0 · nonhuman) · seat 깨움(지시 0 · nonhuman). 임시 원장 4줄, 임시 HOME/.claude 0파일. 훅 시간 옛/새 20회 번갈아 중앙값 184/184ms"
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-10",
+      "head": "6d25ab0b778634f4364e6853335c93b0ab40f3b3",
+      "issues": [
+        "🟢 [seat] 정규식 긴 공백 줄 제곱 시간(알려진 한계)",
+        "🟢 첫 줄이 plannotator 꼴인 사람 글도 src=inbox 표시(설계 범위)",
+        "🟢 seat 아래 사람 글 테스트 없음(선택)",
+        "🟢 원래 있던 문제: 다른 플러그인 머리 줄 뒤 사람 글도 거름"
+      ]
+    }
   ]
 }
