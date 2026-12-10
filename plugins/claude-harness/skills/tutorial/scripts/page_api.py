@@ -121,6 +121,54 @@ def match_close(t, i):
     return j
 
 
+def skip_angle(t, j):
+    """t[j]가 `<`일 때 짝 `>` 다음 자리(`=>`의 `>`는 세지 않는다). 없으면 len(t)."""
+    depth = 0
+    n = len(t)
+    while j < n:
+        if t[j] == "<":
+            depth += 1
+        elif t[j] == ">" and t[j - 1] != "=":
+            depth -= 1
+            if depth == 0:
+                return j + 1
+        j += 1
+    return n
+
+
+def body_brace(t, j):
+    """매개변수 괄호 짝 다음 자리 j 에서 function 본문 `{` 자리. `:` 반환 타입은 건너뛴다. 없으면 -1."""
+    n = len(t)
+    while j < n and t[j] in " \t\n":
+        j += 1
+    if j >= n or t[j] != ":":
+        return t.find("{", j)
+    j += 1
+    expect = True  # 타입 조각을 기다린다
+    while j < n:
+        c = t[j]
+        if c in " \t\n":
+            j += 1
+        elif c == "{" and not expect:
+            return j
+        elif c in "{([":
+            j = match_close(t, j)
+            expect = False
+        elif c == "<":
+            j = skip_angle(t, j)
+            expect = False
+        elif c in "|&":
+            expect = True
+            j += 1
+        elif t.startswith("=>", j):
+            expect = True
+            j += 2
+        else:
+            expect = False
+            j += 1
+    return -1
+
+
 def stmt_end(t, i):
     """깊이 0의 `;` 또는 다음 최상위 문장 줄 앞까지."""
     depth = 0
@@ -245,7 +293,7 @@ class Mod:
             elif m.group("fn") is not None or "function" in m.group(0):
                 name = m.group("fn") or "default"
                 p = t2.find("(", m.end())
-                q = t2.find("{", match_close(t2, p) if p >= 0 else m.end())
+                q = body_brace(t2, match_close(t2, p)) if p >= 0 else t2.find("{", m.end())
                 end = match_close(t2, q) if q >= 0 else stmt_end(t2, m.end())
             elif m.group("cls") is not None or "class" in m.group(0):
                 name = m.group("cls") or "default"
