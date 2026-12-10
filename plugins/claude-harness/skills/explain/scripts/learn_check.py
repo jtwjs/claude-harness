@@ -17,7 +17,7 @@ Usage:
 
 인자로 받은 파일 하나만 읽는다. 어떤 파일도 쓰지 않는다.
 Exit: 0 통과(stdout 「학습용 검사 통과」) · 1 걸린 것 있음(stdout 에 걸린 것마다 「<갈래>: 」로 시작하는 줄)
-      · 2 인자 없음 · 파일 없음 · 못 읽음(stderr 한 줄, 파일 이름만)
+      · 2 인자 없음 · 파일 없음 · 못 읽음 · 검사 중 예외(stderr 한 줄, 파일 이름만. traceback 없음)
 """
 import os
 import re
@@ -318,10 +318,14 @@ def main(argv):
     except (OSError, UnicodeDecodeError):
         print(f"learn_check: {name}: 읽을 수 없음", file=sys.stderr)
         return 2
-    tb = TreeBuilder()
-    tb.feed(src)
-    tb.close()
-    lines = check(tb.root)
+    try:
+        tb = TreeBuilder()
+        tb.feed(src)
+        tb.close()
+        lines = check(tb.root)
+    except Exception as e:  # 깊은 중첩(RecursionError) 등. 종료 1(걸림)과 섞이지 않게 2로 끝낸다
+        print(f"learn_check: {name}: 검사 중 예외 {type(e).__name__}", file=sys.stderr)
+        return 2
     if not lines:
         print("학습용 검사 통과")
         return 0
