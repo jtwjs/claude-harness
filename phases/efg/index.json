@@ -43,9 +43,9 @@
     {
       "step": 6,
       "name": "review-fix",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 2b824e4"
+      "summary": "테스트 2b824e4, 구현 aaad4d2. tests_unchanged 0 · tests_pass 0(통과 106 · 실패 0). --w 숫자 뒤 단위면 stack 줄(칸마다) · figure-kinds 띠 절 한 줄"
     }
   ],
   "reviews": [
