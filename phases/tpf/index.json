@@ -7,9 +7,9 @@
     {
       "step": 1,
       "name": "page-api-script",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 a622daa"
+      "summary": "테스트 a622daa · 구현 50e1e58. tests_unchanged 종료 0 · tests_pass 종료 0(통과 87 · 실패 0). 구현이 정한 것: 8할 API는 「두 페이지 이상이 부르고 8할 이상」(한 페이지만 넘기면 모두 common이 되는 것 막음, 트랙 수용) · function 본문은 매개변수 괄호 뒤 첫 { · 상대 경로 못 풀면 unresolved. 알려진 한계: 정규식 리터럴 · JSX 글 속 따옴표는 그 줄의 문자열 처리를 흐릴 수 있음"
     },
     {
       "step": 2,
