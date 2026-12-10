@@ -12,9 +12,14 @@ Usage:
     learn_path.py new <slug>              # 새 HTML 절대 경로 한 줄. 폴더가 없으면 만든다(파일은 안 만든다)
     learn_path.py wrong <HTML 파일 이름>   # 같은 폴더의 짝 틀린 문항 목록 절대 경로 한 줄
     learn_path.py list                    # 저장 폴더의 학습용 파일 절대 경로, 한 줄에 하나, 이름 순
+    learn_path.py review                  # 복습 후보. 한 줄에 하나, 탭으로 나눔:
+                                          #   past\t<경로>  3일 전(없으면 7일 전) 퀴즈(class="q") 든 학습용 HTML, 이름 순
+                                          #   wrong\t<경로> 이름 순 마지막 틀린 목록
+                                          # 후보가 없으면 그 줄이 없다. 아무것도 만들지 않는다
 
 stdout 에는 경로만, 이유 한 줄은 stderr 에 쓴다.
 Exit: 0 성공 · 1 폴더를 만들 수 없음 / wrong 의 HTML 이 저장 폴더에 없음 / 기본 폴더까지 세컨드브레인 안
+      (review 는 후보 · 폴더가 없어도 0)
       · 2 사용법 오류 / slug · 파일 이름에 경로 문자(/ · \\ · ..)
 """
 import datetime
@@ -120,12 +125,41 @@ def _first_free(folder: Path, stem: str, suffix: str) -> Path:
     return p
 
 
+def _has_quiz(p: Path) -> bool:
+    try:
+        return 'class="q"' in p.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return False
+
+
+def _review(folder: Path) -> None:
+    """복습 후보를 stdout 에 쓴다. 읽기만 한다."""
+    if not folder.is_dir():
+        return
+    try:
+        names = [p for p in folder.iterdir() if p.is_file() and LEARN_RE.match(p.name)]
+    except OSError:
+        return
+    names.sort(key=lambda q: q.name)
+    today = datetime.date.today()
+    for days in (3, 7):
+        day = f"{today - datetime.timedelta(days=days):%Y-%m-%d}-"
+        past = [p for p in names if p.name.startswith(day) and p.name.endswith(".html") and _has_quiz(p)]
+        if past:
+            for p in past:
+                print(f"past\t{p}")
+            break
+    wrong = [p for p in names if p.name.endswith(".md")]
+    if wrong:
+        print(f"wrong\t{wrong[-1]}")
+
+
 def main(argv) -> int:
-    if not argv or argv[0] not in ("new", "wrong", "list"):
-        _say("사용법: learn_path.py new <slug> | wrong <HTML 파일 이름> | list")
+    if not argv or argv[0] not in ("new", "wrong", "list", "review"):
+        _say("사용법: learn_path.py new <slug> | wrong <HTML 파일 이름> | list | review")
         return 2
     mode, args = argv[0], argv[1:]
-    if len(args) != (0 if mode == "list" else 1):
+    if len(args) != (0 if mode in ("list", "review") else 1):
         _say(f"사용법: 인자 수가 틀렸다({mode})")
         return 2
     if args and _bad_name(args[0]):
@@ -141,6 +175,10 @@ def main(argv) -> int:
             for p in sorted(folder.iterdir(), key=lambda q: q.name):
                 if p.is_file() and LEARN_RE.match(p.name):
                     print(p)
+        return 0
+
+    if mode == "review":
+        _review(folder)
         return 0
 
     if mode == "wrong":
