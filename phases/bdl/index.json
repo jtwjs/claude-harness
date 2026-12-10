@@ -73,7 +73,8 @@
       "step": 10,
       "name": "remeasure-fixes",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 a9471f227ea88a31319f8bfe0b805614fda1917f(tdd: false, 넘길 때 HEAD)"
     }
   ]
 }
