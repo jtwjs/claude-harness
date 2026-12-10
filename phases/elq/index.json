@@ -43,8 +43,9 @@
     {
       "step": 6,
       "name": "review-fix",
-      "status": "pending",
-      "tdd": true
+      "status": "completed",
+      "tdd": true,
+      "summary": "리뷰 1회차 🟡 둘 수정. 넘김 d256bdd · 구현 9856461. 복습 후보에서 저장 폴더 안 링크를 뺌(learn_review_skips_symlink 통과) · 복습 장에 떠올려 쓰기 옮기는 꼴 한 문장. 지운 줄 2 · 판정 둘 통과. 남긴 🟡 둘(같은 HTML 틀린 목록 둘이면 옛것 · 전체 보기 전환 뒤 사전 시험 정답 미표시)은 알려진 한계"
     }
   ],
   "reviews": [
