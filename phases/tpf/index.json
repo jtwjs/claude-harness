@@ -35,9 +35,9 @@
     {
       "step": 5,
       "name": "page-api-return-type",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 b86c2ef"
+      "summary": "테스트 b86c2ef · 구현 a24cc2e. tests_unchanged 0 · tests_pass 0(통과 92 · 실패 0). 견본 앱 다시 돌림: 7초 · 시제품과 15쪽 같음 · 지난 실제 환경 2회차와 연관 수 13/15쪽 같음(다른 2쪽 로그인 콜백 · 소셜 연결은 주소를 변수에 담아 넘기는 API 한계, 지난 에이전트가 맞음)"
     },
     {
       "step": 6,
