@@ -80,7 +80,8 @@
       "step": 11,
       "name": "review-fixes",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 e963229130c0fa5797e31c107104ec6d444c2ed8(tdd: false, 넘길 때 HEAD)"
     }
   ],
   "reviews": [
