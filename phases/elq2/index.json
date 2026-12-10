@@ -23,8 +23,9 @@
     {
       "step": 3,
       "name": "review-text",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 373c816 · 구현 6be700b. 복습 장 줄: 원본 HTML에서 찾아 0 · 짝 HTML 3 · 열지 않는다 1. 독스트링 짝 HTML 이름 순. 판정 둘 통과"
     }
   ],
   "reviews": [
