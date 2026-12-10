@@ -28,30 +28,37 @@
     {
       "step": 4,
       "name": "tutorial-text",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 4d4f2d8 · 구현 e281ff1(tdd false, SKILL.md · page-map.md만). grep: page_api.py 1 · part_check.py 2 · 스크립트 오류 글 2 · 고정 표시 수 다름 1 · 한 쪽짜리 묶음 1 · 그 밖 1 · 외 N 2 · 다른 묶음 없음 글 1 · 흐름 그림 아래 1 · 레이아웃( 1 · 들어오는 곳 못 찾음 1 · 옛 「페이지 표 아래 … 뺀 페이지」 0. tests_unchanged 0 · tests_pass 0(통과 91). 한쪽만 없을 때 두 행으로 나눔(수용)"
     },
     {
       "step": 5,
+      "name": "page-api-return-type",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 6,
       "name": "request-map-text",
       "status": "pending",
       "tdd": false
     },
     {
-      "step": 6,
+      "step": 7,
       "name": "learn-template-lock",
       "status": "pending",
       "tdd": false
     },
     {
-      "step": 7,
+      "step": 8,
       "name": "real-env-tutorial",
       "status": "pending",
       "tdd": false,
       "kind": "measure"
     },
     {
-      "step": 8,
+      "step": 9,
       "name": "real-env-request-map",
       "status": "pending",
       "tdd": false,
