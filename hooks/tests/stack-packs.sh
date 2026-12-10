@@ -155,6 +155,21 @@ rule_names = set(common) | {p.name for p in all_rules}
 clash = [n for n in ledgers if n in rule_names]
 res(bool(ledgers) and not clash, "sp-ledger-name-unique fe/ledger/frontend*.md 이름이 공통 규칙 · 팩 규칙 이름과 안 겹친다",
     ("장부 틀 없음 · " if not ledgers else "") + "겹침: " + ", ".join(clash))
+# 백엔드 장부 틀 세 파일 — rules/ 안에 있으면 업그레이드 3방향 diff가 채운 장부를 빈 틀로 덮는다(ADR-052 D4).
+BE_LEDGERS = ("backend.md", "backend-data.md", "backend-ops.md")
+be_led = S / "be/ledger"
+be_miss = [n for n in BE_LEDGERS if not (be_led / n).is_file() or not has_paths(be_led / n)]
+res(not be_miss, "sp-be-ledger-template-exists be/ledger 장부 틀 세 파일이 있고 frontmatter에 paths: 자리가 있다",
+    "없거나 paths 없음: " + ", ".join(be_miss))
+be_in_rules = sorted(str(p.relative_to(T)) for p in T.glob("**/rules/backend*.md"))
+res((be_led / "backend.md").is_file() and not be_in_rules,
+    "sp-be-ledger-outside-rules 백엔드 장부 틀이 있고 어느 rules/ 폴더에도 backend*.md 가 없다",
+    ("장부 틀 없음 · " if not (be_led / "backend.md").is_file() else "") + "rules 안: " + ", ".join(be_in_rules))
+be_names = sorted(p.name for p in be_led.glob("backend*.md")) if be_led.is_dir() else []
+be_clash = [n for n in be_names if n in rule_names]
+res(bool(be_names) and not be_clash,
+    "sp-be-ledger-name-unique be/ledger/backend*.md 이름이 공통 규칙 · 팩 규칙 이름과 안 겹친다",
+    ("장부 틀 없음 · " if not be_names else "") + "겹침: " + ", ".join(be_clash))
 PY
 _sp_code=$?
 _sp_n=0
