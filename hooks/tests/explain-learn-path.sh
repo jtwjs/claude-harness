@@ -175,3 +175,19 @@ _el_run "$_el_h" "$_el_h/conf/learn.json" "$_el_h/conf/conductor.json" wrong 202
 if [ "$_el_new" = "rc=0 out=$_el_o/$_el_day-demo-2.html" ] && [ "$_el_rc" = 0 ] && [ "$_el_out" = "$_el_o/2026-12-01-x.wrong-2.md" ]; then
   ok "learn_dangling_link_not_free — 끊긴 링크가 있는 이름은 건너뛴다(new · wrong 둘 다)"
 else bad "learn_dangling_link_not_free" "new [$_el_new] wrong [rc=$_el_rc out=$_el_out]"; fi
+
+# ── 복습 후보: 3일 전 퀴즈 든 학습용 HTML · 이름 순 마지막 틀린 목록 (elq AC-11, 「필요한 테스트」 3 정상 작동 하나) ──
+_el_h="$_el_d/h-review"; _el_o="$_el_h/out"; mkdir -p "$_el_o"; _el_cfg "$_el_h/learn.json" "$_el_o"
+_el_d3="$(python3 -c 'import datetime;print(datetime.date.today()-datetime.timedelta(days=3))')"
+_el_d7="$(python3 -c 'import datetime;print(datetime.date.today()-datetime.timedelta(days=7))')"
+printf '<div class="q" data-n="1"></div>\n' > "$_el_o/$_el_day-today.html"
+printf '<div class="q" data-n="1"></div>\n' > "$_el_o/$_el_d3-quiz.html"
+printf '<p>퀴즈 없음</p>\n' > "$_el_o/$_el_d3-noquiz.html"
+printf '<div class="q" data-n="1"></div>\n' > "$_el_o/$_el_d7-quiz.html"
+printf '# 틀린 문항\n' > "$_el_o/2000-01-01-old.wrong.md"
+printf '# 틀린 문항\n' > "$_el_o/$_el_d3-quiz.wrong.md"
+_el_run "$_el_h" "$_el_h/learn.json" "$_el_d/none.json" review
+_el_want="$(printf 'past\t%s\nwrong\t%s' "$_el_o/$_el_d3-quiz.html" "$_el_o/$_el_d3-quiz.wrong.md")"
+if [ "$_el_rc" = 0 ] && [ "$_el_out" = "$_el_want" ]; then
+  ok "learn_review_picks_3day_and_wrong — 3일 전 퀴즈 든 HTML 과 이름 순 마지막 틀린 목록, 종료 0"
+else bad "learn_review_picks_3day_and_wrong" "rc=$_el_rc out=[$_el_out] want=[$_el_want] err=[$_el_err]"; fi
