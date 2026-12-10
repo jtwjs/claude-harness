@@ -36,9 +36,9 @@
     {
       "step": 5,
       "name": "install-flow",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 2912367c69ee7ec6bd694c4d34fb9e2493a4744f(tdd: false, 넘길 때 HEAD)"
+      "summary": "기준 2912367c69ee7ec6bd694c4d34fb9e2493a4744f · 구현 50d3401. harness-init 업그레이드 표 「옛 팩 id」 · 「스택 팩 규칙」 · 「장부」 행, §1-b · §4 두 층, 「장부」 절 10단계(처음/기존 · AGENTS.md 층마다 한 줄), project-new · harness.json 예. 테스트 무변경 · 전부 통과 · 되돌려 보냄 0회. 옛 id grep 남은 10줄: 옮김표 옛 칸 7 · kit 이름 2 · README 팩 구성 폴더 이름 1(같은 줄에 팩 id be/<스택>). 프론트 장부 나눔 실측(주석 뺀 바이트): frontend.md 3931 · frontend-testing.md 2651 — 둘 다 4096 아래"
     },
     {
       "step": 6,
