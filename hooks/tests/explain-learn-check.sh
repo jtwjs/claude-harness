@@ -119,3 +119,9 @@ _lc_fail learn_check_like_arrive_missing_fails "s.replace('<th>~같다</th>', ''
 # ── claim · analogy (AC-8) ──
 _lc_fail learn_check_claim_missing_fails "s.replace('<h2 class=\"slide-claim\">주장 concept</h2>', '')" claim 'concept · 그림'
 _lc_fail learn_check_analogy_missing_fails "s.replace('data-kind=\"analogy\"', 'data-kind=\"flowchart\"')" analogy '비유 그림'
+
+# ── 바뀐 학습용 틀(채움 자리 그대로)이 검사를 지난다 (AC-1) ──
+_lc_run "$_lc_tpl"
+if [ "$_lc_rc" = 0 ] && [ "$_lc_out" = "학습용 검사 통과" ]; then
+  ok "learn_check_template_ok — 학습용 틀을 그대로 넘기면 종료 0과 「학습용 검사 통과」"
+else bad "learn_check_template_ok" "rc=$_lc_rc out=[$_lc_out] err=[$(cat "$_lc_d/err")]"; fi
