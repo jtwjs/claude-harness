@@ -21,9 +21,9 @@
     {
       "step": 3,
       "name": "page-api-wrapper",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 9284976"
+      "summary": "테스트 9284976 · 구현 de4dafa. tests_unchanged 종료 0 · tests_pass 종료 0(통과 91 · 실패 0). 견본 앱(15쪽)에 다시 돌림: 7초 · 시제품과 15쪽 모두 같음 · 지난 실제 환경 2회차와 연관 수 12/15쪽 같음 · 8할 API 없음 · unresolved 1. 옛 .create( 규칙은 새 규칙에 포함돼 지움. 알려진 한계: 타입 인자 안 => 는 부르는 자리로 못 잡을 수 있음"
     },
     {
       "step": 4,
