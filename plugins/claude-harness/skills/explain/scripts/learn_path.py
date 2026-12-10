@@ -13,13 +13,15 @@ Usage:
     learn_path.py wrong <HTML 파일 이름>   # 같은 폴더의 짝 틀린 문항 목록 절대 경로 한 줄
                                           # 그 HTML 이 링크면 경로를 내지 않는다(종료 1)
     learn_path.py list                    # 저장 폴더의 학습용 파일 절대 경로, 한 줄에 하나, 이름 순
-    learn_path.py review                  # 복습 후보. 한 줄에 하나, 탭으로 나눔:
+    learn_path.py review [<갈래>]         # 복습 후보. 한 줄에 하나, 탭으로 나눔:
                                           #   past\t<경로>  3일 전(없으면 7일 전) 퀴즈(class="q") 든 학습용 HTML, 이름 순
                                           #   wrong\t<경로> 가장 최근 틀린 목록. 다른 HTML 끼리는 짝 HTML 이름 순,
                                           #                 같은 HTML 끼리는 번호 순(.wrong.md=1 · .wrong-N.md=N)
                                           # 후보가 없으면 그 줄이 없다. 아무것도 만들지 않는다
                                           # 저장 폴더 안 링크는 건너뛴다(따라가 읽지 않는다)
                                           # 짝 HTML(.wrong(-N).md → .html)이 링크인 틀린 목록도 뺀다
+                                          # <갈래>(FE · BE · infra · 제품 · UX · 기타)를 주면 wrong 은 짝 HTML 의
+                                          #   <body data-area> 가 같은 목록만. 기타 · 값 없음 · 짝 HTML 없음은 맺지 않는다
 
 stdout 에는 경로만, 이유 한 줄은 stderr 에 쓴다.
 Exit: 0 성공 · 1 폴더를 만들 수 없음 / wrong 의 HTML 이 저장 폴더에 없음 · 링크임 / 기본 폴더까지 세컨드브레인 안
@@ -33,6 +35,9 @@ import re
 import sys
 from pathlib import Path
 
+AREAS = ("FE", "BE", "infra", "제품", "UX")   # 짝을 맺는 갈래. 기타는 받되 맺지 않는다
+AREA_ARGS = AREAS + ("기타",)
+AREA_RE = re.compile(r"<body\b[^>]*\bdata-area=\"([^\"]*)\"")
 LEARN_RE = re.compile(r"^\d{4}-\d{2}-\d{2}-.+\.html$|^\d{4}-\d{2}-\d{2}-.+\.wrong(-\d+)?\.md$")
 
 
@@ -142,8 +147,19 @@ def _wrong_key(p: Path):
     return (p.name[:m.start()], int(m.group(1) or 1)) if m else (p.name, 0)
 
 
-def _review(folder: Path) -> None:
-    """복습 후보를 stdout 에 쓴다. 읽기만 한다."""
+def _area_of(html: Path):
+    """짝 HTML 의 <body data-area> 값. 링크 · 없음 · 못 읽음이면 None."""
+    if html.is_symlink() or not html.is_file():
+        return None
+    try:
+        m = AREA_RE.search(html.read_text(encoding="utf-8", errors="replace"))
+    except OSError:
+        return None
+    return m.group(1).strip() if m else None
+
+
+def _review(folder: Path, area=None) -> None:
+    """복습 후보를 stdout 에 쓴다. 읽기만 한다. area 를 주면 wrong 은 같은 갈래 짝 HTML 의 목록만."""
     if not folder.is_dir():
         return
     try:
@@ -162,19 +178,26 @@ def _review(folder: Path) -> None:
             break
     wrong = [p for p in names if p.name.endswith(".md")
              and not (folder / re.sub(r"\.wrong(-\d+)?\.md$", ".html", p.name)).is_symlink()]   # 짝 HTML이 링크면 뺀다
+    if area is not None:
+        wrong = [p for p in wrong if area in AREAS
+                 and _area_of(folder / re.sub(r"\.wrong(-\d+)?\.md$", ".html", p.name)) == area]
     if wrong:
         print(f"wrong\t{max(wrong, key=_wrong_key)}")
 
 
 def main(argv) -> int:
     if not argv or argv[0] not in ("new", "wrong", "list", "review"):
-        _say("사용법: learn_path.py new <slug> | wrong <HTML 파일 이름> | list | review")
+        _say("사용법: learn_path.py new <slug> | wrong <HTML 파일 이름> | list | review [<갈래>]")
         return 2
     mode, args = argv[0], argv[1:]
-    if len(args) != (0 if mode in ("list", "review") else 1):
+    if mode == "review":
+        if len(args) > 1 or (args and args[0] not in AREA_ARGS):
+            _say(f"사용법: review [<갈래>] — 갈래는 {' · '.join(AREA_ARGS)} 중 하나")
+            return 2
+    elif len(args) != (0 if mode == "list" else 1):
         _say(f"사용법: 인자 수가 틀렸다({mode})")
         return 2
-    if args and _bad_name(args[0]):
+    if args and mode != "review" and _bad_name(args[0]):
         _say(f"이름에 경로 문자가 있거나 비었다: {args[0]!r}")
         return 2
 
@@ -190,7 +213,7 @@ def main(argv) -> int:
         return 0
 
     if mode == "review":
-        _review(folder)
+        _review(folder, args[0] if args else None)
         return 0
 
     if mode == "wrong":

@@ -202,7 +202,7 @@ html.lrn-js .arrive tr:not(.filled) .fill { display: none; }
 
 /* 결과 줄 */
 #result-line { display: block; user-select: all; -webkit-user-select: all; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; white-space: pre-wrap; word-break: break-all; font-size: .85rem; margin-top: 10px; }
-#result-copy { font-size: .88rem; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; }
+#result-copy, #result-save { font-size: .88rem; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; }
 
 /* 틀 JS가 띄우는 것 */
 .toast { position: fixed; left: 50%; bottom: 76px; transform: translateX(-50%); background: var(--surface-2); border: 1px solid var(--line); padding: 8px 14px; border-radius: 10px; font-size: .85rem; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 5; }
@@ -465,9 +465,11 @@ h2.slide-claim { font-size: 1.45rem; line-height: 1.35; margin: 0 0 14px; }
 .model::before { content: "모범 답"; display: block; font-size: .7rem; font-weight: 800; color: var(--ok); }
 .model[hidden], .grade[hidden] { display: none; }
 .reflect-k { display: block; margin: 14px 0 6px; font-weight: 700; font-size: .95rem; }
+.think { margin: 6px 0 0; padding-left: 1.4em; display: grid; gap: 4px; color: var(--muted); font-size: .92rem; line-height: 1.6; }
 </style>
 </head>
-<body data-file="">
+<!-- 채움: data-area 는 대상의 갈래 하나 — FE · BE · infra · 제품 · UX. 하네스 스크립트 설명 · 튜토리얼 · 그 밖은 기타. 복습의 틀렸던 문항을 같은 갈래에서 고르는 데 쓴다 -->
+<body data-file="" data-area="">
 <!-- 채움: body 의 data-file 에 저장 스크립트가 낸 경로의 파일 이름(이름만)을 넣는다 -->
 <!-- 장 규칙: 칸(id가 있는 상자) 안에 .slide 를 하나 이상 둔다. 한 장에 그림 카드 하나 또는 글 한 덩어리. 장 제목은 data-title. 장은 더하거나 뺄 수 있고, 칸 id 와 순서는 바꾸지 않는다 -->
 <div class="deck">
@@ -564,8 +566,8 @@ h2.slide-claim { font-size: 1.45rem; line-height: 1.35; margin: 0 0 14px; }
     <h2>지난 학습에서 하나씩 꺼내 보기</h2>
     <!-- 채움: 문항 둘(지난 학습 · 틀렸던 문항). 문항을 처음 낸 HTML의 보기 · 정답 · 해설을 그대로 옮기고, data-from 과 문항 위 .src 에 그 HTML 파일 이름을 단다. 해설 안 「그림 보기」 링크는 「<그 HTML 파일 이름>의 그림」 글로 바꾼다
     떠올려 쓰기 문항이면 보기 없이 떠올려 쓰기 꼴(질문 · 모범 답)로 옮긴다
-    틀린 기록이 없어 지난 문항으로 대신하면 .src 아래에 이 줄을 둔다:
-    <p class="stand-in">틀린 기록 없음 — 지난 문항으로 대신</p>
+    둘째 문항(틀렸던 문항)은 learn_path.py review <이 HTML의 data-area> 의 wrong 줄에서만 고른다. wrong 줄이 없거나 짝 HTML에서 문항을 못 찾으면 둘째 문항(.src 와 .q 둘 다)을 지우고 그 자리에 이 줄만 둔다:
+    <p class="none">같은 갈래 틀린 기록 없음</p>
     후보가 하나도 없으면 문항 대신 이 줄만 둔다:
     <p class="none">3일 · 7일 전 학습 없음</p>
     -->
@@ -1207,10 +1209,17 @@ h2.slide-claim { font-size: 1.45rem; line-height: 1.35; margin: 0 0 14px; }
   <div class="slide narrow" data-title="결과 줄">
     <h2>결과 줄</h2>
     <p class="hint">이 줄을 대화에 붙이면 틀린 문항 목록이 남습니다.</p>
+    <p class="reflect-k">생각 거리</p>
+    <!-- 채움: 이 학습용 주제에 맞춘 질문 2~3개. 고정 문구를 복사하지 않는다. 결: 내가 겪은 장애 · 화면과 닿는 곳 / 동료에게 한 문장으로 / 아직 헷갈리는 한 곳 -->
+    <ul class="think">
+      <li><!-- 채움: 질문 --></li>
+      <li><!-- 채움: 질문 --></li>
+      <li><!-- 채움: 질문 --></li>
+    </ul>
     <label class="reflect-k" for="reflect">다 읽고 나서 — 내 말로 설명하거나 아는 것과 이어 보기</label>
     <textarea id="reflect" rows="4"></textarea>
     <code id="result-line"></code>
-    <p><button type="button" id="result-copy">복사</button> <span id="result-status" class="hint"></span></p>
+    <p><button type="button" id="result-copy">복사</button> <button type="button" id="result-save">결과 저장</button> <span id="result-status" class="hint"></span></p>
   </div>
 </section>
 
@@ -1549,6 +1558,17 @@ h2.slide-claim { font-size: 1.45rem; line-height: 1.35; margin: 0 0 14px; }
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(function () { say('복사했습니다.'); }, manual);
       } else { manual(); }
+    });
+    // 결과 저장: 결과 줄을 <HTML 이름에서 .html 을 뺀 것>.result.txt 로 내려받는다(지휘 쪽 루틴이 이 이름으로 줍는다)
+    var save = document.getElementById('result-save');
+    if (save && line) save.addEventListener('click', function () {
+      var name = fileName().replace(/\.html$/i, '') + '.result.txt';
+      var url = URL.createObjectURL(new Blob([line.textContent + '\n'], { type: 'text/plain;charset=utf-8' }));
+      var a = document.createElement('a');
+      a.href = url; a.download = name; a.style.display = 'none';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      if (status) status.textContent = '저장했습니다: ' + name + ' — 다시 저장하면 브라우저가 이름 뒤에 (1)을 붙입니다. 다시 저장하려면 앞 파일을 먼저 지우세요.';
     });
     updateResult();
   });

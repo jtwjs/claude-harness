@@ -1,0 +1,28 @@
+{
+  "project": "claude-harness",
+  "phase": "elr",
+  "docs": "conductor brief (no design doc, one PR, deadline)",
+  "steps": [
+    {
+      "step": 1,
+      "name": "review-area",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 b4ca05b · 구현 85e54ed. review <갈래> 는 같은 갈래 짝 HTML 의 틀린 목록만. 새 테스트 둘 통과(하나 모드라 판정 스크립트 없음)"
+    },
+    {
+      "step": 2,
+      "name": "result-save-and-think",
+      "status": "completed",
+      "tdd": false,
+      "summary": "구현 f7da937. 헤드리스 Chrome: 결과 저장 → 2026-12-10-elr-demo.result.txt 다운로드 · 내용 = 결과 줄 + 줄바꿈 · 마지막 장에서 생각 거리 3줄 · 저장 버튼 보임 · 콘솔 오류 0. learn_check 틀 통과"
+    },
+    {
+      "step": 3,
+      "name": "version-0.66.0",
+      "status": "completed",
+      "tdd": false,
+      "summary": "버전 세 곳 0.66.0 · docs/changes/0.66.0.md"
+    }
+  ]
+}
