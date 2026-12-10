@@ -17,6 +17,7 @@ Usage:
                                           #   wrong\t<경로> 이름 순 마지막 틀린 목록
                                           # 후보가 없으면 그 줄이 없다. 아무것도 만들지 않는다
                                           # 저장 폴더 안 링크는 건너뛴다(따라가 읽지 않는다)
+                                          # 짝 원본 HTML(.wrong(-N).md → .html)이 링크인 틀린 목록도 뺀다
 
 stdout 에는 경로만, 이유 한 줄은 stderr 에 쓴다.
 Exit: 0 성공 · 1 폴더를 만들 수 없음 / wrong 의 HTML 이 저장 폴더에 없음 / 기본 폴더까지 세컨드브레인 안
@@ -151,7 +152,8 @@ def _review(folder: Path) -> None:
             for p in past:
                 print(f"past\t{p}")
             break
-    wrong = [p for p in names if p.name.endswith(".md")]
+    wrong = [p for p in names if p.name.endswith(".md")
+             and not (folder / re.sub(r"\.wrong(-\d+)?\.md$", ".html", p.name)).is_symlink()]   # 짝 원본이 링크면 뺀다
     if wrong:
         print(f"wrong\t{wrong[-1]}")
 
