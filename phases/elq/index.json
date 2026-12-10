@@ -28,8 +28,9 @@
     {
       "step": 4,
       "name": "skill-learn-text",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "넘김 8fc3d5a · 구현 995b0a2. 학습용 절 안만 고침. 비유 대신 0 · 5문항 0 · 필수 낱말 14개 모두 1줄 이상 · 절 밖 비유 0→0 · 판정 둘 통과. 구현 선택: 틀린 목록 문항을 원본에서 못 찾으면 대신 문항(ARCHITECTURE의 떠올려 쓰기 대체 [추정] 줄보다 단순)"
     },
     {
       "step": 5,
