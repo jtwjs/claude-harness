@@ -73,7 +73,8 @@
       "step": 10,
       "name": "review-fix-page-api",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 bc92190"
     }
   ],
   "reviews": [
