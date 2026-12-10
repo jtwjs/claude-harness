@@ -6,8 +6,11 @@
 - 가져온 이름은 그 이름이 정의된 본문만 본다. 같은 파일의 다른 내보내기는 따라가지 않는다.
   같은 파일 안에서 그 본문이 부르는 최상위 도우미는 따라간다. 깊이를 끊지 않는다.
 - 주석 · 문자열 속 글자는 이름이 아니다. `.` 뒤 이름은 따라가지 않는다(`import * as NS`의 `NS.이름`만 예외).
-- 정의 본문에 요청 클라이언트 호출(`fetch(` · `axios.` · `axios(` · 클라이언트 인스턴스 · --client 이름)이
-  있으면 그 정의가 API 함수이고 거기서 멈춘다. 값이 `axios|ky|--client 이름 .create(…)`인 정의는 클라이언트 인스턴스다.
+- 요청 클라이언트 호출은 fetch · axios · ky · --client 이름, 또는 클라이언트로 판정된 정의를 `이름(` · `이름.메서드(`로
+  부르는 자리다(사이에 타입 인자 `<…>` 가능). 정의 본문에 그 호출의 첫 인자가 글자 문자열('…' · "…" · `…`)인 것이
+  하나라도 있으면 그 정의가 API 함수이고 거기서 멈춘다. 호출은 있는데 첫 인자가 모두 글자가 아니면(변수 · 객체 ·
+  빈 괄호) 클라이언트(감싸기)다: axios.create({…}) · 인스턴스 생성 함수 · 그 결과 상수 · 공용 get(url).
+  클라이언트 안으로도 따라간다. --client 는 첫 인자가 글자가 아닌 감싸기를 클라이언트로 더 알려 줄 때 쓴다.
 - 두 페이지 이상이 부르고, 넘긴 페이지 수의 8할 이상이 부르는 API는 common으로 빼고 apis · related에 넣지 않는다.
 안전: .ts .tsx .js .jsx .mjs .cjs 파일과 tsconfig.json · jsconfig.json만 연다. 레포 루트 밖(링크를 푼 실제 경로 기준)은
 열지 않고 unresolved에 낸다. 출력 경로는 모두 레포 기준 상대 경로다. 어떤 파일도 쓰지 않는다.
@@ -183,7 +186,7 @@ class Mod:
     def __init__(self, rel, src):
         self.rel = rel
         t1, t2 = scan(src)
-        self.t2 = t2
+        self.t1, self.t2 = t1, t2
         self.imports = {}    # 이 파일 이름 → (가져온 곳, 가져온 이름)
         self.ns = {}         # NS → 가져온 곳
         self.reexp = {}      # 내보내는 이름 → (가져온 곳, 그쪽 이름)
@@ -293,6 +296,44 @@ def occurrences(text, base, ns):
             continue
         out.append((m.group(0), base + m.start(), None))
     return out
+
+
+def call_arg(m, j, end):
+    """이름 끝 자리 j 에서 `.메서드` · `<타입 인자>` 를 건너뛰고 `(` 이면 첫 인자의 첫 글자(주석만 지운 글 기준).
+    부르는 꼴이 아니면 None. 빈 괄호는 빈 글자."""
+    t = m.t2
+    n = min(end, len(t))
+
+    def ws(k):
+        while k < n and t[k] in " \t\n":
+            k += 1
+        return k
+
+    j = ws(j)
+    if j < n and t[j] == ".":
+        mm = NAME_RE.match(t, ws(j + 1))
+        if not mm:
+            return None
+        j = ws(mm.end())
+    if j < n and t[j] == "<":
+        depth, k = 0, j
+        while k < n and k - j < 300 and t[k] != ";":
+            if t[k] == "<":
+                depth += 1
+            elif t[k] == ">" and t[k - 1] != "=":
+                depth -= 1
+                if depth == 0:
+                    break
+            k += 1
+        if depth != 0:
+            return None
+        j = ws(k + 1)
+    if j >= n or t[j] != "(":
+        return None
+    k = ws(j + 1)
+    if k >= n or t[k] == ")":
+        return ""
+    return m.t1[k]
 
 
 class Repo:
@@ -439,33 +480,36 @@ class Repo:
         return m, occurrences(m.body(a, b), a, m.ns)
 
     def kind(self, key):
-        """정의 → 'client' · 'api' · 'other'."""
+        """정의 → 'client' · 'api' · 'other'.
+
+        요청 클라이언트 호출(fetch · axios · --client 이름 · 판정이 client 인 정의를 `이름(` · `이름.메서드(`로 부름,
+        사이에 타입 인자 `<…>` 가능) 중 첫 인자가 글자 문자열인 것이 하나라도 있으면 api.
+        호출은 있는데 첫 인자가 모두 글자가 아니면 client(감싸기). 호출이 없으면 other.
+        """
         if key in self.kind_cache:
             return self.kind_cache[key]
         self.kind_cache[key] = "other"
         real, name = key
         m = self.mods[real]
         a, b = m.defs[name]
-        text = m.t2[a:b]
-        cm = re.search(r"=\s*([\w$]+)\s*\.\s*create\s*\(", text)
-        if cm and cm.group(1) in self.clients:
-            self.kind_cache[key] = "client"
-            return "client"
-        body = m.body(a, b)
         res = "other"
-        if re.search(r"(?<![\w$.])fetch\s*\(", body) or re.search(r"(?<![\w$.])axios\s*[.(]", body):
-            res = "api"
-        else:
-            for nm, _pos, ns in occurrences(body, a, m.ns):
-                if ns is None and nm in self.clients and nm != name:
-                    res = "api"
-                    break
-                if nm == name and ns is None:
-                    continue
+        for nm, pos, ns in occurrences(m.body(a, b), a, m.ns):
+            if nm == name and ns is None:
+                continue
+            if ns is None and (nm == "fetch" or nm in self.clients):
+                is_client = True
+            else:
                 t = self.target(real, nm, ns)
-                if t and t != key and self.kind(t) == "client":
-                    res = "api"
-                    break
+                is_client = bool(t) and t != key and self.kind(t) == "client"
+            if not is_client:
+                continue
+            arg = call_arg(m, pos + len(nm), b)
+            if arg is None:
+                continue
+            if arg and arg in "'\"`":
+                res = "api"
+                break
+            res = "client"
         self.kind_cache[key] = res
         return res
 
@@ -486,8 +530,6 @@ class Repo:
                 if not tg or tg in seen or tg[1] in self.skip:
                     continue
                 k = self.kind(tg)
-                if k == "client":
-                    continue
                 if k == "api":
                     if tg not in apis:
                         apis[tg] = f"{mod.rel}:{mod.line(pos)}"
