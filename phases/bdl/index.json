@@ -15,9 +15,9 @@
     {
       "step": 2,
       "name": "be-ledger-template",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 5d640d092cb3eace82331cf40bbb9a92f3af7542"
+      "summary": "테스트 5d640d092cb3eace82331cf40bbb9a92f3af7542 · 구현 01440e8. be/ledger 세 파일(주석 뺀 바이트 3552 · 2864 · 3943) · checkpoints 14줄 · README 장부 절 두 층. 테스트 무변경 · 통과 88/0 · 되돌려 보냄 0회. 묶음 · 항목이 설계서 「최종 장부 구성」과 맞음. 트랙 판단: FK 고르는 칸 선택지 「늘 건다 / 같은 모듈 안만」"
     },
     {
       "step": 3,
