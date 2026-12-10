@@ -37,7 +37,8 @@
       "step": 5,
       "name": "install-flow",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 2912367c69ee7ec6bd694c4d34fb9e2493a4744f(tdd: false, 넘길 때 HEAD)"
     },
     {
       "step": 6,
