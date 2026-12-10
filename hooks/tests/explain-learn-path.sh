@@ -204,3 +204,15 @@ _el_want="$(printf 'past\t%s\nwrong\t%s' "$_el_o/$_el_d3-b-real.html" "$_el_o/20
 if [ "$_el_rc" = 0 ] && [ "$_el_out" = "$_el_want" ]; then
   ok "learn_review_skips_symlink — 저장 폴더 안 링크(HTML · 틀린 목록)는 복습 후보에서 뺀다"
 else bad "learn_review_skips_symlink" "rc=$_el_rc out=[$_el_out] want=[$_el_want] err=[$_el_err]"; fi
+
+# 틀린 목록의 짝 원본 HTML 이 링크면 그 목록도 뺀다 — 세션이 원본을 찾아 읽을 때 링크를 따라간다 (elq 리뷰 2회차 🟡, 「필요한 테스트」 볼트 약속)
+_el_h="$_el_d/h-review-pairlink"; _el_o="$_el_h/out"; mkdir -p "$_el_o" "$_el_h/vault"; _el_cfg "$_el_h/learn.json" "$_el_o"
+printf '<div class="q" data-n="1"></div>\n' > "$_el_h/vault/note.html"
+ln -s "$_el_h/vault/note.html" "$_el_o/2999-01-01-z.html"
+printf '# 틀린 문항\n' > "$_el_o/2999-01-01-z.wrong-2.md"
+printf '# 틀린 문항\n' > "$_el_o/2000-01-01-a.wrong.md"
+_el_run "$_el_h" "$_el_h/learn.json" "$_el_d/none.json" review
+_el_want="$(printf 'wrong\t%s' "$_el_o/2000-01-01-a.wrong.md")"
+if [ "$_el_rc" = 0 ] && [ "$_el_out" = "$_el_want" ]; then
+  ok "learn_review_skips_wrong_with_linked_html — 짝 원본 HTML 이 링크인 틀린 목록은 복습 후보에서 뺀다"
+else bad "learn_review_skips_wrong_with_linked_html" "rc=$_el_rc out=[$_el_out] want=[$_el_want] err=[$_el_err]"; fi
