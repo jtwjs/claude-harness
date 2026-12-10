@@ -50,9 +50,9 @@
     {
       "step": 7,
       "name": "exit-code-fix",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 9699a9f"
+      "summary": "테스트 9699a9f, 구현 b7d0077. tests_unchanged 0 · tests_pass 0(통과 107 · 실패 0). 파싱 · 검사 중 예외는 stderr 한 줄과 종료 2"
     }
   ],
   "reviews": [
