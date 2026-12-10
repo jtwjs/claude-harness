@@ -39,6 +39,25 @@
       "status": "completed",
       "tdd": false,
       "summary": "테스트 45be752(tdd false 시작 sha), 구현 807cc37. tests_unchanged 0 · tests_pass 0(통과 105 · 실패 0). grep: SKILL 그림 장 2 · 회수 data-steps 줄 수 1 · p.kid 실제 이름 1 · learn-look · area-map 「비유 → 개념」 0. 바뀐 줄 SKILL 4/4 · area-map 1/1 · figure-kinds 1/1 · learn-look 1/1"
+    },
+    {
+      "step": 6,
+      "name": "review-fix",
+      "status": "pending",
+      "tdd": true,
+      "summary": "테스트 2b824e4"
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-10T19:51:07+09:00",
+      "head": "3ae82191af6b0563c416f8fce714813fe7e617e0",
+      "issues": [
+        "learn_check가 단위 붙은 --w(60%)를 통과시킴 — 틀 CSS에서 칸이 접힘(고침: step 6)",
+        "틀만 바꾼 커밋에서 explain-learn-check.sh가 안 돎(고침: test-map 한 줄, 검증 세션)",
+        "파서 예외 · 재귀 한도가 종료 2가 아니라 traceback 종료 1(알려진 한계)",
+        "learn_check 결과에 실제 학습 주제 이름 · 실측이 공개 레포에 있음(확인 필요 → 지휘)"
+      ]
     }
   ]
 }
