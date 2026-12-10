@@ -16,6 +16,7 @@ Usage:
                                           #   past\t<경로>  3일 전(없으면 7일 전) 퀴즈(class="q") 든 학습용 HTML, 이름 순
                                           #   wrong\t<경로> 이름 순 마지막 틀린 목록
                                           # 후보가 없으면 그 줄이 없다. 아무것도 만들지 않는다
+                                          # 저장 폴더 안 링크는 건너뛴다(따라가 읽지 않는다)
 
 stdout 에는 경로만, 이유 한 줄은 stderr 에 쓴다.
 Exit: 0 성공 · 1 폴더를 만들 수 없음 / wrong 의 HTML 이 저장 폴더에 없음 / 기본 폴더까지 세컨드브레인 안
@@ -137,7 +138,8 @@ def _review(folder: Path) -> None:
     if not folder.is_dir():
         return
     try:
-        names = [p for p in folder.iterdir() if p.is_file() and LEARN_RE.match(p.name)]
+        names = [p for p in folder.iterdir()
+                 if not p.is_symlink() and p.is_file() and LEARN_RE.match(p.name)]   # 링크는 따라가지 않는다
     except OSError:
         return
     names.sort(key=lambda q: q.name)
