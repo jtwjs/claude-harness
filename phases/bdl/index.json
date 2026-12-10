@@ -79,9 +79,9 @@
     {
       "step": 11,
       "name": "review-fixes",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 e963229130c0fa5797e31c107104ec6d444c2ed8(tdd: false, 넘길 때 HEAD)"
+      "summary": "기준 e963229130c0fa5797e31c107104ec6d444c2ed8 · 구현 2f3f7dc. 리뷰 🟡 셋: kotlin.md 비밀값 로그 줄 되살림(3034바이트) + RULE-MAP · lenses 「구조와 API」 행 · README 「제품 계측」은 본 장부에 남김. 테스트 무변경 · 전부 통과 · 되돌려 보냄 0회. 장부 ## 묶음 전부 lenses가 가리킴(빠짐 0 · 없는 참조 0). 프론트 빈 틀 나눔: 1차 본 5069 · testing 2277 → 2차 본 3239 · data 3504(셋 다 4096 아래)"
     }
   ],
   "reviews": [
