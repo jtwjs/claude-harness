@@ -75,6 +75,12 @@
       "status": "completed",
       "tdd": true,
       "summary": "테스트 bc92190 · 구현 888b37f · 테스트 고침 d1715bc. 구현 뒤 케이스 하나(page_api_api_def_inner_calls_followed)가 실패했는데 원인은 테스트 견본: 페이지가 둘뿐이라 두 쪽이 다 부르는 getBoard가 8할 API(common)로 빠짐(검증 세션 실수, 구현은 맞음). API 없는 페이지 하나를 더해 고침(구현 코드는 안 바뀜). tests_unchanged(d1715bc) 0 · tests_pass 0(통과 120 · 실패 0). 견본 앱 다시 돌림: 7초 → 4초 · 페이지마다 API · 연관 수 15쪽 모두 그대로 · common 0 · unresolved 1"
+    },
+    {
+      "step": 11,
+      "name": "review-fix-keyword-quote",
+      "status": "pending",
+      "tdd": true
     }
   ],
   "reviews": [
@@ -87,6 +93,16 @@
         "page_api: 글자 주소 호출이 있는 정의 안의 다른 API를 버림(🟡, 재현)",
         "page_api: 절대 경로 가져오기 글자가 출력에 나올 수 있음(🟢, AC-4 문장과 어긋남)",
         "learn_path.py 주석 「짝 HTML HTML」 겹말(🟢)"
+      ]
+    },
+    {
+      "at": "2026-12-10T16:36",
+      "head": "aa8ff6e67d684ec446c1fcbe1d2424d9c6a4f049",
+      "issues": [
+        "page_api: 1회차 지적 셋 해결 확인(resolved c54f8d7-1,2,3)",
+        "page_api: 따옴표 앞 이름 글자 규칙이 키워드 뒤 문자열(case'x' · return'x')을 놓침 — 회귀(🟡, 재현)",
+        "page_api: API 함수 안에서 감싸기를 건너뛰어 감싸기 안 API가 빠질 수 있음 — 한계 줄로(🟢)",
+        "테스트 r10: baseUrl 이 있어야 실제 경로 노출 길을 직접 잡음(🟢, 반영)"
       ]
     }
   ]
