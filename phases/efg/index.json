@@ -14,9 +14,9 @@
     {
       "step": 2,
       "name": "learn-template",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 6837eb6"
+      "summary": "테스트 6837eb6, 구현 bcda658. tests_unchanged 0 · tests_pass 0(통과 105 · 실패 0). script 블록 974d440과 같음 · 문항 11 · 지운 id 0 · 지운 CSS 클래스 0 · :root 밖 색 값 0 · 틀 92,461 → 113,200바이트. 콜백 바뀐 상자는 .alt 상자 단위(전체 보기에서 둘 다 보임)"
     },
     {
       "step": 3,
