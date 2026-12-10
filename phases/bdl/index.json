@@ -75,6 +75,24 @@
       "status": "completed",
       "tdd": false,
       "summary": "기준 a9471f227ea88a31319f8bfe0b805614fda1917f · 구현 352b9b5. backend.md Kotlin paths에 **/*Dtos.kt · checkpoints 인가 줄에 인증 없는 레포 꼬리. 테스트 무변경 · 전부 통과 · 되돌려 보냄 0회. backend.md 사본 꼴 3769바이트"
+    },
+    {
+      "step": 11,
+      "name": "review-fixes",
+      "status": "pending",
+      "tdd": false
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-10T17:59",
+      "head": "94273bf50be668333fe2e621e5150c599de43f6a",
+      "issues": [
+        "🟡 규칙 줄을 옮기며 받는 파일 paths가 좁아 비밀값 로그 줄이 필터 · 컨트롤러에서 빠짐(kotlin.md → service.md)",
+        "🟡 관점 지도가 장부 묶음 넷(API · 구조 · 역할과 페이지 · 화면 구조)을 안 가리켜 sdd 설계가 안 읽음",
+        "🟡 프론트 1차 나누기가 「제품 계측」을 테스트 paths 파일로 보내 앱 코드에 안 실림",
+        "🟢 7개 — PR 알려진 한계"
+      ]
     }
   ]
 }
