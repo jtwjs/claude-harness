@@ -1,0 +1,15 @@
+{
+  "project": "claude-harness",
+  "phase": "tpf",
+  "docs": "docs/tpf-2026-12-10",
+  "after": [],
+  "steps": [
+    { "step": 1, "name": "page-api-script", "status": "pending", "tdd": true },
+    { "step": 2, "name": "part-check-script", "status": "pending", "tdd": true },
+    { "step": 3, "name": "tutorial-text", "status": "pending", "tdd": false },
+    { "step": 4, "name": "request-map-text", "status": "pending", "tdd": false },
+    { "step": 5, "name": "learn-template-lock", "status": "pending", "tdd": false },
+    { "step": 6, "name": "real-env-tutorial", "status": "pending", "tdd": false, "kind": "measure" },
+    { "step": 7, "name": "real-env-request-map", "status": "pending", "tdd": false, "kind": "measure" }
+  ]
+}
