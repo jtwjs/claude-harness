@@ -12,7 +12,9 @@ paths: ["**/*.kt", "**/*.kts"]
 - 엔티티 → DTO 변환에서 **한 번만** 푼다: `id = requireNotNull(entity.id)`. `!!`를 흩뿌리지 않는다 — 실패 지점이 런타임 NPE로 흩어진다.
 - 응답 DTO의 `?`는 스펙(OpenAPI)으로 새어 나가 프론트가 null 분기를 떠안는다.
 - 예외: **요청 DTO**. non-null 필드가 JSON에서 빠지면 jackson-module-kotlin이 `@Valid`보다 먼저 400을 던져 검증 메시지가 안 나온다. 필수 입력은 `val email: String? = null` + `@NotBlank`(대상 규칙은 아래 줄)로 받는다.
-- 검증 어노테이션의 대상: 빌드 파일 `freeCompilerArgs`에 `-Xannotation-default-target=param-property`가 **있으면** `@NotBlank`만으로 필드까지 붙는다. **없으면** `@field:NotBlank`로 적어야 한다 — 안 적으면 생성자 파라미터에만 붙어 검증이 **에러 없이 빠진다**(2026-09-27 stack-kits 실측: 플래그 제거 시 400 테스트 실패).
+- 검증 어노테이션의 대상: 빌드의 Kotlin 버전을 먼저 본다.
+  - **2.4 이상**: 새 기본 규칙이 켜져 있어 `@NotBlank`만으로 필드까지 붙는다. 플래그 `-Xannotation-default-target=param-property`는 필요 없다(두면 컴파일러가 redundant 경고를 낸다). 단 빌드에 `-Xannotation-default-target=first-only`가 있으면 옛 규칙이라 `@field:NotBlank`로 적는다. 출처: Kotlin 2.4 호환성 가이드 KTLC-391(2.2.0 경고 · 2.4.0 새 규칙 켬), 2026-12 stack-kits 실측(2.4.21에서 플래그를 빼도 HTTP 400 검증 테스트 통과).
+  - **2.4 미만**: 빌드 파일 `freeCompilerArgs`에 위 `param-property` 플래그가 **있으면** `@NotBlank`만으로 된다. **없으면** `@field:NotBlank`로 적어야 한다 — 안 적으면 생성자 파라미터에만 붙어 검증이 **에러 없이 빠진다**(2026-09-27 stack-kits 실측: 플래그 제거 시 400 테스트 실패).
 
 ## 클래스
 
