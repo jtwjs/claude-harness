@@ -1,0 +1,121 @@
+# explain 학습용 검사 learn_check.py — 저장한 학습용 결과의 셀 수 있는 규칙을 센다(ADR-054). test.sh 가 source 한다.
+# 「필요한 테스트」 (바) 실제로 겪은 문제: 장 글자 1,118 · 1,280자(2026-12-10 학습용 결과)의 막을 입력 · 통과시킬 입력(AC-2).
+# 나머지 갈래는 갈래마다 걸릴 입력으로 정상 작동을 본다(AC-3~8). 정상 견본은 모든 갈래를 지나는 최소 꼴이다.
+printf '\n[explain-learn-check] 학습용 검사 — 장 설명 글 400자 · 콜백 · 앵커 · 배역 · 띠 · ~같다 · 주장형 제목 · 비유 그림\n'
+_lc_py="$PLUGIN/skills/explain/scripts/learn_check.py"
+_lc_tpl="$PLUGIN/skills/explain/assets/learn-template.html"
+_lc_d="$TMP/_lc_"
+rm -rf "$_lc_d"; mkdir -p "$_lc_d"
+
+# 정상 견본 + 바꾼 견본을 만든다. $1 이름 · $2 바꾸기(파이썬 식: s 를 받아 s 를 돌려줌, 빈 값이면 그대로)
+_lc_make() {
+  python3 - "$_lc_d/$1.html" "$2" <<'PYEOF'
+import sys
+out, edit = sys.argv[1], sys.argv[2]
+def anchor_lines(n):
+    return ''.join('<span class="ln" data-n="%d"><span class="lb">%d</span><span class="t">x%d</span></span>' % (i, (i - 1) % 3 + 1, i) for i in range(1, n + 1))
+def layer(lid, cb):
+    s = '<section id="%s" class="layer">' % lid
+    s += ('<div class="slide" data-title="%s · 목적지에서 이 조각"><h2 class="slide-claim">조각</h2>'
+          '<figure class="fig" id="fig-%s-anchor" data-callback="fig-anchor"><div class="code">%s</div></figure></div>') % (lid, lid, anchor_lines(1))
+    s += ('<div class="slide" data-title="%s · 그림"><h2 class="slide-claim">주장 %s</h2>'
+          '<figure class="fig" id="fig-%s" data-kind="flowchart"><div class="node" data-cast="1">요청 A</div>'
+          '%s</figure></div>') % (lid, lid, lid,
+          '<div class="fg-stack"><div class="fg-stack-row"><span class="fg-stack-k">몫</span><div class="fg-stack-bar">'
+          '<span class="fg-seg" data-cast="1" style="--w: 60">A 60</span><span class="fg-seg" data-cast="2" style="--w: 40">B 40</span>'
+          '</div></div></div>' if lid == 'concept' else '')
+    if cb:
+        s += ('<div class="slide" data-title="%s · 앞 그림 다시"><h2 class="slide-claim">다시</h2>'
+              '<figure class="fig" id="fig-%s-callback" data-callback="%s"><div class="node" data-cast="2">요청 B</div></figure></div>') % (lid, lid, cb)
+    s += '<div class="slide" data-title="%s · 사전 시험"><div class="q" data-n="1" data-layer="x">문항</div></div>' % lid
+    return s + '</section>'
+final_anchor = ''.join('<div class="slide" data-title="회수 %d"><figure class="fig" id="fig-final-anchor-%d" data-callback="fig-anchor"><div class="code">%s</div></figure></div>' % (i, i, anchor_lines(3)) for i in (1, 2, 3))
+s = ('<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><style>.x { color: red; }</style></head><body data-file="t.html">'
+     '<div class="deck"><aside class="rail"></aside><main class="stage">'
+     '<header class="cell"><div class="slide" data-title="표지"><h1>제목</h1>'
+     '<figure class="fig" id="fig-symptom"><div class="node">증상</div></figure></div></header>'
+     '<section id="big">'
+     '<div class="slide" data-title="큰 그림 · 비유"><h2 class="slide-claim">한 줄</h2>'
+     '<figure class="fig" id="fig-analogy" data-kind="analogy"><div class="fg-cast-row">'
+     '<div class="fg-char" data-cast="1"><span class="fg-face"></span><b class="fg-role">점원</b><span class="fg-tag">스레드</span></div>'
+     '</div><p class="fg-say grow" data-on="1-">말</p></figure><p class="core-line">핵심</p></div>'
+     '<div class="slide" data-title="배역과 장난감 입력"><ul class="cast"><li data-cast="1"><b class="who">요청 A</b></li><li data-cast="2"><b class="who">요청 B</b></li></ul></div>'
+     '<div class="slide" data-title="목적지"><h2 class="slide-claim">목적지</h2>'
+     '<figure class="fig" id="fig-anchor" data-kind="code"><div class="code">ANCHOR</div></figure></div>'
+     '</section>'
+     '<section id="map"><div class="slide" data-title="전체 지도"><ol class="map">'
+     '<li><span class="map-q">질문</span> <span class="map-like">~같다: 점원</span> <a href="#concept">개념</a></li></ol></div>'
+     '<div class="slide" data-title="도착 표"><table class="arrive"><thead><tr><th>층</th><th>증상</th><th>더하는 것</th><th>새 대가</th><th>~같다</th></tr></thead>'
+     '<tbody><tr data-row="concept"><th>개념</th><td>a</td><td>b</td><td>c</td><td>d</td></tr></tbody></table></div></section>'
+     + layer('concept', '') + layer('principle', 'fig-concept') + layer('application', 'fig-principle') +
+     '<section id="final">' + final_anchor + '<div class="slide" data-title="종합 · 1"><div class="q" data-n="9" data-layer="종합">문항</div></div></section>'
+     '<section id="sources"><div class="slide" data-title="출처"><p>' + '가' * 600 + '</p></div></section>'
+     '</main></div></body></html>').replace('ANCHOR', anchor_lines(3))
+if edit:
+    s = eval(edit, {'s': s, 'anchor_lines': anchor_lines})
+open(out, 'w', encoding='utf-8').write(s)
+PYEOF
+}
+_lc_run() { # $1 HTML → _lc_out · _lc_rc
+  _lc_out="$(python3 "$_lc_py" "$1" 2>"$_lc_d/err")"; _lc_rc=$?
+}
+_lc_fail() { # $1 테스트 이름 · $2 바꾸기 · $3 갈래 · $4 줄에 들어갈 글자(빈 값이면 갈래만 본다)
+  _lc_make "$1" "$2"; _lc_run "$_lc_d/$1.html"
+  if [ "$_lc_rc" = 1 ] && printf '%s\n' "$_lc_out" | grep "^$3: " | grep -qF -- "$4"; then
+    ok "$1 — 종료 1과 「$3: …$4…」 줄"
+  else bad "$1" "rc=$_lc_rc out=[$_lc_out] err=[$(cat "$_lc_d/err")] want=[$3: …$4…]"; fi
+}
+_lc_slide() { printf "s.replace('<section id=\"final\">', '%s<section id=\"final\">', 1)" "$1"; }   # 개념 층 뒤 · 종합 앞에 장 하나를 끼운다
+
+# ── 정상 견본 → 종료 0 ──
+_lc_make ok ""; _lc_run "$_lc_d/ok.html"
+if [ "$_lc_rc" = 0 ] && [ "$_lc_out" = "학습용 검사 통과" ]; then
+  ok "learn_check_fixture_ok — 모든 갈래를 지나는 견본은 종료 0과 「학습용 검사 통과」"
+else bad "learn_check_fixture_ok" "rc=$_lc_rc out=[$_lc_out] err=[$(cat "$_lc_d/err")]"; fi
+
+# ── chars: 그림 카드 밖 설명 글 400자는 지나고 401자는 걸린다 (AC-2, (바)) ──
+_lc_make c400 "$(_lc_slide "<div class=\"slide\" data-title=\"긴 장\"><p>$(printf '가%.0s' $(seq 1 400))</p></div>")"
+_lc_run "$_lc_d/c400.html"; _lc_rc400="$_lc_rc"
+_lc_make c401 "$(_lc_slide "<div class=\"slide\" data-title=\"긴 장\"><p>$(printf '가%.0s' $(seq 1 401))</p></div>")"
+_lc_run "$_lc_d/c401.html"
+if [ "$_lc_rc400" = 0 ] && [ "$_lc_rc" = 1 ] && printf '%s\n' "$_lc_out" | grep '^chars: ' | grep -F '긴 장' | grep -qF '401'; then
+  ok "learn_check_chars_401_fails — 설명 글 400자는 통과 · 401자는 종료 1과 「chars: 긴 장 · 401자」"
+else bad "learn_check_chars_401_fails" "rc400=$_lc_rc400 rc401=$_lc_rc out=[$_lc_out] err=[$(cat "$_lc_d/err")]"; fi
+
+# ── chars: 그림 카드 안 글은 세지 않는다 (AC-2) ──
+_lc_make cfig "$(_lc_slide "<div class=\"slide\" data-title=\"그림 장\"><h2 class=\"slide-claim\">주장</h2><figure class=\"fig\" id=\"fig-long\" data-kind=\"flowchart\"><div class=\"node\" data-cast=\"1\">$(printf '나%.0s' $(seq 1 300))</div><ol class=\"cap\"><li data-on=\"1\">$(printf '다%.0s' $(seq 1 300))</li></ol></figure><p>$(printf '라%.0s' $(seq 1 90))</p></div>")"
+_lc_run "$_lc_d/cfig.html"
+if [ "$_lc_rc" = 0 ]; then
+  ok "learn_check_figure_text_not_counted — 그림 안 600자 + 밖 100자 안쪽인 장은 통과"
+else bad "learn_check_figure_text_not_counted" "rc=$_lc_rc out=[$_lc_out] err=[$(cat "$_lc_d/err")]"; fi
+
+# ── chars: 문항이 든 장은 세지 않는다 (AC-2) ──
+_lc_make cq "$(_lc_slide "<div class=\"slide\" data-title=\"문항 장\"><div class=\"q\" data-n=\"20\" data-layer=\"x\"><p class=\"q-text\">$(printf '마%.0s' $(seq 1 600))</p></div></div>")"
+_lc_run "$_lc_d/cq.html"
+if [ "$_lc_rc" = 0 ]; then
+  ok "learn_check_quiz_slide_not_counted — 문항 장 600자는 통과"
+else bad "learn_check_quiz_slide_not_counted" "rc=$_lc_rc out=[$_lc_out] err=[$(cat "$_lc_d/err")]"; fi
+
+# ── callback (AC-3) ──
+_lc_fail learn_check_callback_missing_fails "s.replace('id=\"fig-principle-callback\" data-callback=\"fig-concept\"', 'id=\"fig-principle-callback\"')" callback principle
+_lc_fail learn_check_callback_dangling_fails "s.replace('data-callback=\"fig-principle\"', 'data-callback=\"fig-nope\"')" callback fig-nope
+
+# ── anchor (AC-4) ──
+_lc_fail learn_check_anchor_11_lines_fails "s.replace('id=\"fig-anchor\" data-kind=\"code\"><div class=\"code\">' + anchor_lines(3), 'id=\"fig-anchor\" data-kind=\"code\"><div class=\"code\">' + anchor_lines(11))" anchor 11
+_lc_fail learn_check_anchor_layer_missing_fails "s.replace('id=\"fig-application-anchor\" data-callback=\"fig-anchor\"', 'id=\"fig-application-anchor\"')" anchor application
+_lc_fail learn_check_anchor_final_missing_fails "s.replace(' data-callback=\"fig-anchor\"><div class=\"code\">' + anchor_lines(3), '><div class=\"code\">' + anchor_lines(3))" anchor 회수
+
+# ── cast (AC-5) ──
+_lc_fail learn_check_cast_one_item_fails "s.replace('<li data-cast=\"2\"><b class=\"who\">요청 B</b></li>', '')" cast 배역표
+_lc_fail learn_check_cast_layer_missing_fails "s.split('<section id=\"principle\"')[0] + '<section id=\"principle\"' + s.split('<section id=\"principle\"')[1].split('<section id=\"application\"')[0].replace(' data-cast=\"1\"', '').replace(' data-cast=\"2\"', '') + '<section id=\"application\"' + s.split('<section id=\"application\"')[1]" cast principle
+
+# ── stack (AC-6) ──
+_lc_fail learn_check_stack_sum_fails "s.replace('style=\"--w: 40\"', 'style=\"--w: 30\"')" stack 90
+
+# ── like (AC-7) ──
+_lc_fail learn_check_like_map_missing_fails "s.replace(' <span class=\"map-like\">~같다: 점원</span>', '')" like 지도
+_lc_fail learn_check_like_arrive_missing_fails "s.replace('<th>~같다</th>', '').replace('<td>d</td>', '')" like '도착 표'
+
+# ── claim · analogy (AC-8) ──
+_lc_fail learn_check_claim_missing_fails "s.replace('<h2 class=\"slide-claim\">주장 concept</h2>', '')" claim 'concept · 그림'
+_lc_fail learn_check_analogy_missing_fails "s.replace('data-kind=\"analogy\"', 'data-kind=\"flowchart\"')" analogy '비유 그림'
