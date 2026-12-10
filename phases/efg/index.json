@@ -7,10 +7,9 @@
     {
       "step": 1,
       "name": "learn-check-script",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 00a99cd",
-      "error_message": "tests_pass 1회 실패: adr-prefix — learn_check.py:16 「하네스 레포」 없는 ADR-054"
+      "summary": "테스트 00a99cd, 구현 2dc8966 · 6b386bb. tests_unchanged 0 · tests_pass 0(통과 104 · 실패 0, 1회 되돌림: adr-prefix). Before 결과(요청 스레드 동시성)에 돌려 chars 9건 · 0.04초. 알려진 한계: 층 section이 없으면 그 층 cast · callback · anchor 줄이 안 나옴"
     },
     {
       "step": 2,
