@@ -70,7 +70,7 @@ flowchart LR
 - 배역표와 장난감 입력은 큰 그림 칸에 장 하나로 둔다. 층이 바뀌어도 그림의 입력은 이 장난감 입력을 쓴다(글 규칙, 검사는 배역표만 센다).
 - 그림 콜백은 `figure[data-callback="<앞 그림 id>"]`로 표시한다. 원리 · 응용 층마다 1장 이상이다(지시문 「원리 · 응용 층 그림 1장 이상」을 층마다로 읽었다).
 - 목적지 앵커는 큰 그림 칸 끝 장(`#fig-anchor`)이다. 줄마다 층 번호 배지(`.lb`)를 단다. 층마다 첫 장에 앵커 콜백을 두고 그 층 줄만 켠다. 회수 장은 종합 칸(`#final`) 첫 장들이다. 칸 id와 순서는 바꾸지 않는다(`SKILL.md:58`).
-- 주장형 제목은 그림 장 맨 위 `h2.claim`이다. 그림 제목(`figcaption` 「이름 · 하는 일」)은 그대로 둔다.
+- 주장형 제목은 그림 장 맨 위 `h2.slide-claim`이다. 그림 제목(`figcaption` 「이름 · 하는 일」)은 그대로 둔다.
 - 비유는 모두 비유 그림(`data-kind="analogy"`)으로 그린다. 글 비유 단락(`p.analogy`)은 학습용 틀에서 뺀다. 실제 이름은 괄호 대신 그림의 이름표에 둔다. 핵심 한 줄(`p.core-line`)은 그대로다.
 - 「~같다」는 지도 행의 `span.map-like`와 도착 표 넷째 칸이다. area-map에는 「explain 학습용만 둔다」로 적어 tutorial 지도는 그대로 둔다.
 
@@ -153,7 +153,7 @@ flowchart LR
 | AC-5 | 배역표 항목이 1개인 결과 · 배역 색(`data-cast`)을 쓴 그림이 없는 층이 있는 결과 | 같다 | 둘 다 종료 1과 「cast」 줄 |
 | AC-6 | 칸 합이 90인 합 100% 띠가 든 결과 | 같다 | 종료 1과 「stack」 줄 |
 | AC-7 | `span.map-like`가 빠진 지도 행이 있는 결과 · 도착 표에 「~같다」 열이 없는 결과 | 같다 | 둘 다 종료 1과 「like」 줄 |
-| AC-8 | 그림 장에 `h2.claim`이 없는 결과 · 큰 그림 칸에 비유 그림이 없는 결과 | 같다 | 둘 다 종료 1과 「claim」 · 「analogy」 줄 |
+| AC-8 | 그림 장에 `h2.slide-claim`이 없는 결과 · 큰 그림 칸에 비유 그림이 없는 결과 | 같다 | 둘 다 종료 1과 「claim」 · 「analogy」 줄 |
 | AC-9 | 바뀐 explain 스킬 글 · learn-look · figure-kinds · area-map | 읽는다 | 일곱 가지 규칙 · 400자 세는 법 · 검사 부르기와 실패 동작 · 새 그림 종류 넷의 조각이 있다. area-map에 「~같다」는 explain 학습용만이라고 적혀 있다 |
 | AC-10 | 새 맥락 에이전트 · 바뀐 스킬 글만 · 임시 저장 폴더(`CLAUDE_EXPLAIN_LEARN_CONFIG`) | Before와 같은 주제(요청 스레드 동시성)로 학습용을 만든다 | 검사 종료 0. 지휘 셈으로 After를 내 Before와 맞댄다(장 · 그림 카드 · 장당 글자 중앙값과 최대 · 설명 글 400자 넘는 장 · 콜백 수 · 배역 색 쓴 그림 수 · 비유 그림 수). 콘솔 오류 0. 저장 폴더 밖 쓰기 0 👤 그림이 실제로 이어져 보이나 |
 | AC-11 | 이미 있는 tutorial 결과 하나에 바뀐 틀 첫 `<style>` · `<script>`를 넣은 사본 | headless Chrome으로 연다 | 콘솔 오류 0. 왼쪽 지도 칸 행 수가 바꾸기 전과 같다. 장 넘기기가 돈다 |
@@ -172,6 +172,63 @@ flowchart LR
 
 ### 10. 상세 설계
 
+이름 하나 바꿈(구현 전): 주장형 제목 클래스는 `claim` 대신 `slide-claim`이다. `claim`은 tutorial 틀이 이미 쓰는 클래스라, 틀 첫 `<style>`에 넣으면 tutorial 화면이 바뀐다(확인함: tutorial 틀 클래스 목록과 대조). (← 검증 세션)
+
+**검사 스크립트 `plugins/claude-harness/skills/explain/scripts/learn_check.py`(새로)**
+
+- 부르는 꼴: `learn_check.py <결과 HTML>`. 파이썬 표준 라이브러리(`html.parser`)만 쓴다. 인자로 받은 파일 하나만 읽는다.
+- 종료: 0 통과(stdout 한 줄 「학습용 검사 통과」) · 1 걸린 것 있음(stdout에 걸린 것마다 한 줄, 줄은 갈래 이름과 `: `로 시작) · 2 인자 없음 · 파일 없음 · 못 읽음(stderr 한 줄, 파일 이름만).
+- 층: `section.layer`의 id `concept` · `principle` · `application`. 장: `.slide`. 장 제목: `data-title`, 없으면 장 안 첫 `h1` · `h2` 글, 없으면 「장 N」(문서 순서 1부터).
+- 갈래(ADR-054 결정 1 · 2):
+
+| 갈래 | 센다 | 걸린 줄 꼴 |
+|---|---|---|
+| `chars` | 장마다 그림 카드(`figure.fig`) 밖 글자. `<script>` · `<style>` 빼고, 글 덩어리마다 앞뒤 공백 뗀 수를 더한다. `.q` · `.pre-reveal`이 든 장, `#sources` · `#result` 안 장은 세지 않는다. 400 초과면 걸림 | `chars: <장 제목> · <N>자(상한 400)` |
+| `claim` | `#big` · 층 안 장 가운데 `figure.fig`가 든 장은 그림 밖에 `h2.slide-claim`이 있다 | `claim: <장 제목> · 주장형 제목(h2.slide-claim) 없음` |
+| `cast` | 첫 `ul.cast`의 `li[data-cast]`가 2~4개, 값은 1~4 안에서 서로 다르다. 층마다 `figure.fig` 안에 `[data-cast]`가 하나 이상 | `cast: 배역표(ul.cast) 없음` · `cast: 배역표 항목 <N>개(2~4개)` · `cast: 배역표 값 <v> 틀림 · 겹침` · `cast: <층 id> 층에 배역 색(data-cast)을 쓴 그림 없음` |
+| `callback` | `figure[data-callback]`마다 값이 문서에서 그보다 앞에 있는 `figure.fig`의 id다. `principle` · `application` 층마다 `data-callback`이 `fig-anchor`가 아닌 그림이 하나 이상 | `callback: <id> · 가리키는 그림 <값> 없음` · `callback: <id> · 가리키는 그림 <값>이 뒤에 있음` · `callback: <층 id> 층에 앞 그림 콜백 없음` |
+| `anchor` | `#big` 안에 `figure#fig-anchor`. 그 안 `.ln`이 1~10줄이고 줄마다 `.lb` 글이 1 · 2 · 3 중 하나. 층마다 `figure[data-callback="fig-anchor"]` 하나 이상. `#final` 안 첫 `.q` 앞에 `figure[data-callback="fig-anchor"]` 3개 이상 | `anchor: 목적지 앵커(#fig-anchor) 없음` · `anchor: 앵커 <N>줄(10줄 이하)` · `anchor: 앵커 <n>번째 줄 층 배지(.lb) 없음 · 틀림` · `anchor: <층 id> 층에 앵커 콜백 없음` · `anchor: 종합 칸 회수 장 <N>개(3개)` |
+| `analogy` | `#big` 안에 `figure[data-kind="analogy"]` 하나 이상. 비유 그림마다 `.fg-char`가 하나 이상이고 모두 `.fg-tag`를 품으며, `.fg-say`가 하나 이상. 문서에 `.analogy` 요소 0개 | `analogy: 큰 그림 칸에 비유 그림 없음` · `analogy: <id> · 이름표(.fg-tag) 없는 배역 <N>개` · `analogy: <id> · 말풍선(.fg-say) 없음` · `analogy: 글 비유 단락(.analogy) <N>개 · 비유 그림으로` |
+| `stack` | `.fg-stack-bar`마다 안 `.fg-seg`의 `style` `--w` 값 합이 100(±0.5) | `stack: <그림 id> · 띠 <k>번째 합 <N>(100)` |
+| `like` | `#map ol.map > li`마다 `.map-like`. `table.arrive`가 있으면 머리에 글이 「~같다」인 칸이 있고 본문 줄마다 `td` 4개 | `like: 지도 <n>번째 행에 「~같다」(span.map-like) 없음` · `like: 도착 표에 「~같다」 열 없음` · `like: 도착 표 <data-row> 줄 칸 <N>개(4개)` |
+
+**학습용 틀 `plugins/claude-harness/skills/explain/assets/learn-template.html`**
+
+- 첫 `<style>`에 더한다(기존 규칙은 그대로, 아래 한 곳만 선택자 바꿈):
+  - 두 번째 `:root`에 `--cast-1: #60a5fa; --cast-2: #c084fc; --cast-3: #22d3ee; --cast-4: #f472b6;`. `[data-cast="1~4"] { --cast: var(--cast-N); }`.
+  - 배역 색 먹이기: `.node` · `.fg-b` · `.mnode` · `.meter` · `.fg-char .fg-face`에 `[data-cast]`면 테두리 `var(--cast)`. `.who`(굵게)와 `.who[data-cast]`(글자 `var(--cast)`). `.mdt-row[data-cast] > .c:first-child` 왼쪽 띠. `ul.cast > li[data-cast]` 앞 색 점.
+  - `h2.slide-claim`(그림 장 주장 한 줄). `.fig[data-callback] > .fig-title::before`에 「↩ 앞 그림 다시 · 」. `.code .lb`(줄 앞 층 배지).
+  - 비유 그림: `.fg-cast-row` · `.fg-char` · `.fg-face`(가상 요소로 눈 둘 · 입) · `.fg-role`(비유 이름) · `.fg-tag`(실제 이름, 고정폭) · `.fg-say`(말풍선 꼬리).
+  - 격자: `.mdt .c.fg-yes` · `.mdt .c.fg-no`(✓ · ✗ 글자를 같이 둔다) · `.mdt-row.is-hl .c`.
+  - 띠: `.fg-stack` · `.fg-stack-row` · `.fg-stack-k` · `.fg-stack-bar` · `.fg-seg`(너비 `calc(var(--w) * 1%)`, 바탕 `var(--cast, var(--surface-2))`) · `.fg-seg.is-hl`.
+  - 두 축: `.fg-axes svg` · `.fg-axis` · `.fg-ax-k` · `.fg-arrow path`(선 `var(--cast, var(--text))`) · `.fg-arrow.is-hl path`(선 `var(--accent)`) · `.fg-pt`.
+  - 「~같다」: `.map .map-like`. 도착 표 「새 대가」 빨간 글씨는 `td:nth-of-type(3)`. 폰 폭 열 이름에 `td:nth-of-type(4)::before { content: "~같다"; }`.
+- 본문 장 뼈대(칸 id · 순서 그대로):
+  - `#big`: 「큰 그림 · 비유」(`h2.slide-claim` + `figure#fig-analogy[data-kind="analogy"][data-steps="3"]` 배역 둘 · 말풍선 셋 + 그림 아래 `p.core-line`) → 「큰 그림 · 핵심」(`ol.core`) → 「배역과 장난감 입력」(`ul.cast` 항목 둘 + `code.raw`) → 「목적지」(`h2.slide-claim` + `figure#fig-anchor[data-kind="code"]` 줄 셋, 줄마다 `.lb` 1 · 2 · 3).
+  - 지도 행: `.map-q`와 링크 사이에 `span.map-like`. 도착 표: 머리 「~같다」 · 줄마다 넷째 칸.
+  - 층마다 `#<층>-explain` 첫 장 「<층> · 목적지에서 이 조각」: `h2.slide-claim` + `figure#fig-<층>-anchor[data-callback="fig-anchor"]`(앵커 줄 그대로, 그 층 줄만 `data-hl="1"`). 개념 층 들어가기에서 글 비유 주석을 지우고 「층 비유는 비유 그림 장 하나(0~1)」 주석으로 바꾼다.
+  - 그림 장마다 `h2.slide-claim`, 그림 상자에 `data-cast` 자리.
+  - 원리 층 그림 칸 끝에 「원리 · 앞 그림 다시」: `figure#fig-principle-callback[data-callback="fig-concept"]`(개념 그림과 같은 `.flow` 배치 + 바뀐 상자 하나 `.grow`). 응용 층 그림 칸 끝에 「응용 · 처음 그림 다시」: `figure#fig-application-callback[data-callback="fig-symptom"]`(표지 증상 그림과 같은 배치, 마지막 단계가 고친 결과 `.ok`).
+  - 층마다 면접 칸을 「면접용 설명」(`p.interview`) · 「예상 반론 · 단점」(`p.objection` · `p.answer` · `p.weak`) 두 장으로.
+  - `#final` 첫 장들: 「종합 앞 · 회수 1 · 2 · 3」, 장마다 `figure#fig-final-anchor-N[data-callback="fig-anchor"]`(앵커 줄 그대로, 그 층 줄 `data-hl`, 줄 풀이는 단계 글).
+- 틀 `<script>`는 바꾸지 않는다.
+
+**규칙 글**
+
+- `SKILL.md` 「틀과 층」 5번 첫 장들 순서에 배역표 · 목적지 장을 넣는다. 「칸 채우기」에 배역 · 장난감 입력 · 콜백 · 목적지와 회수 · 장 밀도(주장 한 줄 + 그림 하나 + 2문장 이하, 설명 글 400자, 세는 법은 ADR-054 결정 2) · 비유 그림 · 「~같다」를 한 줄씩 더하고, 「12살 비유」 줄의 「괄호에 실제 이름」을 「이름표에 실제 이름」으로 바꾼다. 「저장과 결과 줄」에 검사 부르기와 실패 동작(ADR-054 결정 3). 재시도 상한 줄에 검사(고침 1번). 기본값에 「배역 2~4개」 · 「~같다 비유 없음」.
+- `learn-look.md`: 색 표에 `--cast-1~4`, 부품 표에 새 부품 일곱, data 속성 표에 `data-cast` · `data-callback`, 도착 표 열 넷.
+- `figure-kinds.md`: 종류 표에 `analogy` · `grid` · `stack` · `axes`(셈에 든다), 조각 넷. 「콜백」 절: 앞 그림을 복사해 id만 바꾸고 `data-callback`을 단다. 배치 · 상자 순서는 그대로 두고, 바뀐 상자만 `.grow` · `data-on`으로 켠다.
+- `area-map.md` 「HTML 꼴」에 `span.map-like` 한 줄과 「explain 학습용만 둔다. 튜토리얼 · request-map은 두지 않는다」.
+
 ### 11. 공통 관심사
 
+- 보안 · 비밀값: 검사 스크립트는 받은 HTML 하나만 읽고 쓰지 않는다. 출력에는 장 제목 · id · 갈래 · 수만 나온다.
+- 세컨드브레인: 검사는 저장 폴더를 고르지 않는다(저장 경로는 지금처럼 `learn_path.py`). 실제 환경은 `CLAUDE_EXPLAIN_LEARN_CONFIG`로 임시 폴더에 쓴다.
+- 공용 블록: 첫 `<style>`이 커진다. tutorial · request-map 결과에도 실린다(크기 미측정: 바뀐 틀에서 잰다 / step 2). 새 클래스는 tutorial 틀 클래스와 겹치지 않는다(`claim` 겹침을 `slide-claim`으로 피함).
+- 접근성: 배역은 색과 이름 글자를 같이 둔다. 격자 칸은 ✓ · ✗ 글자를 같이 둔다(`learn-look.md:44`).
+- 비용: 에이전트가 검사를 1~2번 부른다. 장이 늘어 결과 HTML이 커진다(미측정: 실제 환경에서 잰다 / step 4).
+
 ### 12. 배포와 롤백
+
+- 배포: 이 PR 머지 뒤 다음 플러그인 릴리스에 실린다. 버전은 이 PR에서 올리지 않는다.
+- 롤백: PR 하나를 되돌린다. 검사 스크립트는 새 파일이고 explain 글만 부른다. 틀 CSS는 더하기만 해서 tutorial · request-map 결과는 되돌려도 그대로다. 이미 만든 새 꼴 학습용 결과는 옛 틀로는 새 부품 꾸밈만 빠진다.
