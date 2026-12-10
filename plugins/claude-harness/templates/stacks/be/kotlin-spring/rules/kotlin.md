@@ -22,7 +22,8 @@ paths: ["**/*.kt", "**/*.kts"]
 
 ## 로그
 
-- 로그 원칙(로거 하나 · 요청 ID · 비밀값 · 레벨)은 `service.md` 「로그」에 있다. 여기는 Kotlin 글자만.
+- 나머지 로그 원칙(로거 하나 · 요청 ID · 레벨)은 `service.md` 「로그」에 있다. 여기는 Kotlin 글자와 아래 비밀값 줄만.
+- 시크릿 · 토큰 · 개인정보는 찍지 않는다(필터 · 컨트롤러에서도).
 - `println` 금지. 로거는 `LoggerFactory.getLogger(javaClass)` 또는 kotlin-logging.
 - 요청 ID는 MDC로 모든 줄에 붙인다.
 

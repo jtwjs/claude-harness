@@ -102,8 +102,8 @@
 | `ks/kotlin.md:2` paths | `ks/kotlin.md:2` | 그대로 | |
 | `ks/kotlin.md:9-13` nullable 다섯 줄 | `ks/kotlin.md` 「nullable」 | 그대로 | 질문 재료 2 나머지 그대로 |
 | `ks/kotlin.md:17-19` 클래스 세 줄 | `ks/kotlin.md` 「클래스」 | 그대로 | 〃 |
-| `ks/kotlin.md:23` `println` 금지 · 로거 하나 | `be/service.md` 「로그」 1 · `ks/kotlin.md` 「로그」 2 | 갈라짐: `println` · `LoggerFactory` · kotlin-logging은 스택 | 질문 재료 2 로그 원칙 → 공통 |
-| `ks/kotlin.md:24` 요청 ID(MDC) · 비밀값 안 찍기 | `be/service.md` 「로그」 2 · `ks/kotlin.md` 「로그」 3 | 갈라짐: MDC는 스택 | 〃 |
+| `ks/kotlin.md:23` `println` 금지 · 로거 하나 | `be/service.md` 「로그」 1 · `ks/kotlin.md` 「로그」 3 | 갈라짐: `println` · `LoggerFactory` · kotlin-logging은 스택 | 질문 재료 2 로그 원칙 → 공통 |
+| `ks/kotlin.md:24` 요청 ID(MDC) · 비밀값 안 찍기 | `be/service.md` 「로그」 2 · `ks/kotlin.md` 「로그」 2 · 4 | 갈라짐: MDC는 스택. 비밀값 줄은 `kotlin.md`에도 남김(실리는 범위 유지) | 〃 · 리뷰 1회차 |
 | `ks/kotlin.md:25` 로그 레벨 | `be/service.md` 「로그」 3 | 그대로 | 〃 |
 | `ks/kotlin.md:29` 정규식 `\b` | `ks/kotlin.md` 「정규식」 | 그대로 | 질문 재료 2 나머지 그대로 |
 | `ks/kotlin.md:33` JUnit 5 · 짝 | `ks/kotlin.md` 「테스트」 1 | 그대로 | 〃 |
@@ -137,7 +137,7 @@
 | `stacks/be/rules/db.md` | 4081 |
 | `stacks/be/rules/domain.md` | 3514 |
 | `stacks/be/rules/service.md` | 1963 |
-| `stacks/be/kotlin-spring/rules/kotlin.md` | 2921 |
+| `stacks/be/kotlin-spring/rules/kotlin.md` | 3034 |
 | `stacks/be/kotlin-spring/rules/spring-api.md` | 1753 |
 | `stacks/be/kotlin-spring/rules/spring-data.md` | 1899 |
 | `stacks/be/kotlin-spring/rules/spring-domain.md` | 1535 |

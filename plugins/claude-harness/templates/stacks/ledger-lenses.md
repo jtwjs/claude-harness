@@ -9,6 +9,7 @@
 | 관점 | 묻는 것 | 프론트 장부 묶음 | 백엔드 장부 묶음 |
 |---|---|---|---|
 | 사용자 행동 분석 | 이 변경이 쓰이는지 무엇으로 아나? | `frontend.md` 「제품 계측」 | `backend-ops.md` 「운영」 |
+| 구조와 API | 이 변경이 페이지 · 모듈 · API 꼴을 새로 만들거나 바꾸나? | `frontend.md` 「역할과 페이지」 · `frontend.md` 「화면 구조」 | `backend.md` 「API」 · `backend.md` 「구조」 |
 | 보안 | 누가 할 수 있고, 무엇이 밖으로 새나? | `frontend.md` 「로그인과 보안」 | `backend.md` 「인증과 인가」 · `backend-data.md` 「서비스 사이」 · `backend-ops.md` 「설정과 작업」 · `backend-ops.md` 「경계와 운영 기동」 |
 | 성능 | 느려졌는지 판단할 숫자 목표가 있나? | `frontend.md` 「성능 · 캐시 · 배포」 | `backend.md` 「첫 칸 다섯 질문」 · `backend-data.md` 「데이터」 · `backend-ops.md` 「설정과 작업」 |
 | 데이터 정합성 | 두 번 처리되거나 동시에 바뀌어도 데이터가 맞나? | `frontend.md` 「서버 데이터와 폼」 | `backend-data.md` 「데이터」 · `backend-data.md` 「시간과 데이터 흐름」 |
