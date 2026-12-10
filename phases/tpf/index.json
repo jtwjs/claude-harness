@@ -86,8 +86,9 @@
     {
       "step": 12,
       "name": "review-fix-quote-keywords",
-      "status": "pending",
-      "tdd": true
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 925dd2d · 구현 b3e7768. tests_unchanged 0 · tests_pass 0(통과 122 · 실패 0). 견본 앱 다시 돌림: 페이지마다 API · 연관 수 그대로"
     }
   ],
   "reviews": [
