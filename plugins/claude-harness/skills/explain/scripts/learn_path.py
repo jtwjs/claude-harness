@@ -15,7 +15,7 @@ Usage:
     learn_path.py list                    # 저장 폴더의 학습용 파일 절대 경로, 한 줄에 하나, 이름 순
     learn_path.py review                  # 복습 후보. 한 줄에 하나, 탭으로 나눔:
                                           #   past\t<경로>  3일 전(없으면 7일 전) 퀴즈(class="q") 든 학습용 HTML, 이름 순
-                                          #   wrong\t<경로> 가장 최근 틀린 목록. 다른 HTML 끼리는 이름 순,
+                                          #   wrong\t<경로> 가장 최근 틀린 목록. 다른 HTML 끼리는 짝 HTML 이름 순,
                                           #                 같은 HTML 끼리는 번호 순(.wrong.md=1 · .wrong-N.md=N)
                                           # 후보가 없으면 그 줄이 없다. 아무것도 만들지 않는다
                                           # 저장 폴더 안 링크는 건너뛴다(따라가 읽지 않는다)
