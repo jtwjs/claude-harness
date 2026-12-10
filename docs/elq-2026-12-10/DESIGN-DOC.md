@@ -1,6 +1,6 @@
 # explain 학습용 — 쉬운 설명 · 다양한 그림 · 더 많은 퀴즈 설계 문서 (elq)
 
-> 트랙 `elq` · 이슈 없음(승인된 할 일) · 시작점 main 2b6d2a5 · 2026-12-10 · 쓴 쪽: 검증 세션(나눔 모드). 상태: 최종본 후보(3판). 「정할 것」 0개(9. 열린 질문 1~3 사용자 Inbox 답, 셋 다 AI 추천 수용). 기술 결정은 ADR-051(지휘 발급).
+> 트랙 `elq` · 이슈 없음(승인된 할 일) · 시작점 main 2b6d2a5 · 2026-12-10 · 쓴 쪽: 검증 세션(나눔 모드). 상태: 최종본(사용자 승인 2026-12-10, 9212889) + 아주 자세히 3칸. 「정할 것」 0개(9. 열린 질문 1~3 사용자 Inbox 답, 셋 다 AI 추천 수용). 기술 결정은 ADR-051(지휘 발급).
 
 ## 가설
 
@@ -189,8 +189,76 @@ flowchart TB
 
 ### 10. 상세 설계
 
+세 장(PRD · ARCHITECTURE · ADR-051)을 쓴 뒤 다시 쓴 것이다. 경로는 `plugins/claude-harness/skills/explain/` 기준.
+
+장 순서(틀 본문):
+
+```text
+#cover 표지
+#big 큰 그림        p.analogy(비유 단락, 부분마다 괄호 실제 이름) · p.core-line(비유 없는 핵심 한 줄) · ol.core > li ≤5(a href="#<층 id>")
+#review 복습        .q[data-layer="복습"][data-from="<원본 파일 이름>"] ×2 · 대신 문항이면 p.stand-in · 없으면 p.none
+#map 전체 지도 · 도착 표 (그대로)
+#concept · #principle · #application 층마다:
+  #<층>-pre          .q[data-pre] 객관식 1 (새 칸)
+  #<층>-explain      설명 (어려운 개념이면 p.analogy)
+  #<층>-figure       figure.fig[data-kind] 1개 이상
+  #<층>-pre-answer   .pre-reveal[data-q="<사전 시험 번호>"] (새 칸)
+  #<층>-quiz         .q[data-kind="recall"] 떠올려 쓰기 1 (id 그대로, 내용이 바뀜)
+  #<층>-interview    면접용 설명 · 층 끝 (그대로)
+#final 종합         .q[data-layer="종합"] ×3 (새 칸)
+#sources 출처 (그대로)
+#result 결과 줄      textarea#reflect 더함 · #result-line · #result-copy (그대로)
+```
+
+떠올려 쓰기 문항 꼴:
+
+```text
+.q[data-n][data-layer][data-kind="recall"]
+  p.q-text            문항 글
+  textarea.recall-in  한 문장
+  button.recall-open  「펼쳐서 대조」
+  .model[hidden]      모범 답
+  .grade[hidden] > button[data-grade="ok"] 「맞게 말했다」 · button[data-grade="miss"] 「놓쳤다」
+```
+
+JS(지금 `run('quiz', ...)` 블록 안, ADR-051):
+
+1. 객관식 `.q[data-pre]`를 고르면 답을 기록하고 고른 보기에 표시만 단다. 판정 · 해설은 숨긴다
+2. `.pre-reveal[data-q=n]`가 든 장이 보이면(`lrn:slide`) 그 문항의 판정(안 풀었으면 「안 풀었음」)과 정답 · 고른 보기의 해설을 그 자리에 보인다
+3. `.recall-open`을 누르면 `.model` · `.grade`가 보인다. 쓴 글은 그대로 남는다. `data-grade`를 누르면 맞음(`ok`) · 틀림(`miss`)으로 기록하고 단추를 끈다
+4. 결과 줄은 모든 `.q[data-n]`을 센다. `#reflect`에 글이 있으면 꼬리 ` · 후설명: <글>`을 붙인다. 줄바꿈 · 연속 공백은 공백 하나로 바꾼다. 입력할 때마다 결과 줄을 다시 쓴다
+
+그림 부품(첫 `<style>`, `fg-` 이름, 조각은 `references/figure-kinds.md`):
+
+| `data-kind` | 부품 | 언제 |
+|---|---|---|
+| `flowchart` | `.flow`(있음) + `.fg-dec`(갈림 마름모) | 차례 · 갈림이 있는 일 |
+| `mindmap` | `.fg-mind` 가운데 + 가지 | 한 개념에 딸린 것 펼치기 |
+| `swimlane` | `.fg-lane` 줄마다 맡는 쪽 | 여러 쪽이 주고받는 차례 |
+| `gantt` | `.fg-gantt` 막대(`--s` · `--e`) | 시간 · 겹침 · 기다림 |
+| `matrix` | `.fg-quad` 2x2 + 축 이름 | 두 기준으로 고르기 |
+| `fishbone` | `.fg-fish` 뼈대 SVG + 원인 칸 | 한 결과의 원인 갈래 |
+| `tree` | `.fg-tree` 겹 목록 + 잇는 선 | 위계 · 포함 |
+| `sankey` | `.fg-sankey` 인라인 SVG 띠 | 양이 갈라지고 합쳐짐 |
+| `code` · `map` | 코드 패널 · 지도 그림(있음) | 셈에 들지 않음 |
+
+`learn_path.py review`:
+
+```text
+learn_path.py review
+  stdout: past\t<절대 경로>   # 오늘-3일 날짜의 퀴즈 든 학습용 HTML, 이름 순. 없으면 오늘-7일
+          wrong\t<절대 경로>  # 저장 폴더 틀린 목록 중 이름 순 마지막. 없으면 줄 없음
+  exit:   0 (후보가 없어도) · 1 저장 폴더를 못 정함 · 2 인자가 있음
+```
+
 ### 11. 공통 관심사
+
+- 보안 · 개인정보: 지난 HTML · 틀린 목록은 저장 폴더(세컨드브레인 밖)에서 읽기만 한다. 옮긴 문항 글은 이미 이스케이프된 HTML 조각이라 그대로 옮기고, 해설의 안쪽 링크만 글로 바꾼다. 끝 입력칸 글은 저장하지 않고 결과 줄에만 실린다
+- 운영: 헤드리스 실행에서 묻는 자리가 나오면 기본값으로 간다. 저장 스크립트가 0이 아니면 재시도 0회(지금 규칙 그대로)
+- 비용: 문항 · 장이 늘어 한 번 실행의 출력이 커진다. 미측정: 실제 환경 step의 걸린 시간 / 이번 트랙 안
+- 공용 부분: tutorial · request-map 결과에 새 CSS · JS가 실리지만 새 요소가 없어 화면이 그대로다(AC-12로 본다)
 
 ### 12. 배포와 롤백
 
+- 배포: PR 머지 → 다음 릴리스에 플러그인 설치본으로 간다. 롤백: PR을 되돌린다. 저장 데이터 · 설정이 없다. 이미 만든 새 꼴 HTML은 자기완결이라 그대로 열린다
 - 바뀌는 소비 계약(볼트 주간 학습노트 · 하루 정리가 따라 고칠 것): 문항 수 5 → 층마다 2 + 종합 3 = 9(+복습 2) · 결과 줄은 앞부분 `explain 학습용 결과 · <파일> · <맞은 수>/<문항 수> · 틀림 ...` 그대로, 끝 입력이 있으면 꼬리 ` · 후설명: <글>`이 붙고 틀림 목록의 층 이름에 「복습」 · 「종합」이 더해진다 · 첫 장 순서 표지 → 큰 그림 → 복습 → 전체 지도 → 도착 표. 머지 뒤 지휘가 볼트 세션에 이 줄을 넘긴다

@@ -1,0 +1,13 @@
+{
+  "project": "claude-harness",
+  "phase": "elq",
+  "docs": "docs/elq-2026-12-10",
+  "after": [],
+  "steps": [
+    { "step": 1, "name": "learn-path-review", "status": "pending", "tdd": true },
+    { "step": 2, "name": "figure-kinds", "status": "pending", "tdd": false },
+    { "step": 3, "name": "template-quiz-flow", "status": "pending", "tdd": false },
+    { "step": 4, "name": "skill-learn-text", "status": "pending", "tdd": false },
+    { "step": 5, "name": "field-test", "status": "pending", "tdd": false, "kind": "measure" }
+  ]
+}
