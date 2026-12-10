@@ -36,9 +36,9 @@
     {
       "step": 5,
       "name": "text-gaps",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 45be752(tdd false 시작 sha)"
+      "summary": "테스트 45be752(tdd false 시작 sha), 구현 807cc37. tests_unchanged 0 · tests_pass 0(통과 105 · 실패 0). grep: SKILL 그림 장 2 · 회수 data-steps 줄 수 1 · p.kid 실제 이름 1 · learn-look · area-map 「비유 → 개념」 0. 바뀐 줄 SKILL 4/4 · area-map 1/1 · figure-kinds 1/1 · learn-look 1/1"
     }
   ]
 }
