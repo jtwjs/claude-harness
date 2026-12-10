@@ -21,9 +21,9 @@
     {
       "step": 3,
       "name": "skill-text",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 720cdf3(tdd false 시작 sha)"
+      "summary": "테스트 720cdf3(tdd false 시작 sha), 구현 7a7367b. tests_unchanged 0 · tests_pass 0(통과 105 · 실패 0). AC-9 grep: SKILL learn_check.py 1 · 학습용 검사 남음 1 · ADR-054 2(모두 하네스 레포) · data-callback 2 · fig-anchor 1 · 예상 반론 · 단점 1 · 400 1 · data-cast 1 · map-like 1 · 괄호에 실제 이름 0 · figure-kinds 새 종류 조각 4 · area-map explain 학습용만 1. 바뀐 줄 SKILL 21/12 · area-map 9/0 · figure-kinds 155/2 · learn-look 20/2"
     },
     {
       "step": 4,
