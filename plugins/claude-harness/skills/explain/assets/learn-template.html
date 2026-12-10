@@ -1568,7 +1568,7 @@ h2.slide-claim { font-size: 1.45rem; line-height: 1.35; margin: 0 0 14px; }
       a.href = url; a.download = name; a.style.display = 'none';
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-      if (status) status.textContent = '저장했습니다: ' + name;
+      if (status) status.textContent = '저장했습니다: ' + name + ' — 다시 저장하면 브라우저가 이름 뒤에 (1)을 붙입니다. 다시 저장하려면 앞 파일을 먼저 지우세요.';
     });
     updateResult();
   });
