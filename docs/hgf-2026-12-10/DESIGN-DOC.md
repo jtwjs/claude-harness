@@ -143,6 +143,21 @@ flowchart TD
 
 ### 10. 상세 설계
 
+- 거름 파이썬(`hooks/hypothesis-gate.sh`)의 종료 코드: 0 거름 · 1 사람 · 3 plannotator 답(머리 줄 없음) · 4 plannotator 답(머리 줄 있음)
+- plannotator 답 본문 꼴(첫 줄): `Plannotator Inbox: <제목> (<id>)` 또는 `Plannotator: <이름> (pn-<hex>) …`
+- 머리 줄 꼴: `The <이름> plugin sent a message:` + 줄바꿈. 이름이 `plannotator`이고 본문 첫 줄이 위 꼴이면 4, 그 밖은 0
+- `[seat]` 꼴: `\[seat\] [a-z]+ [^\n]*` 줄만으로 된 입력이면 0
+- 3 · 4면 판정 지시의 append 명령 끝에 ` src=inbox`를 붙이고, `HOOK_DETAIL`을 `inbox:raw` · `inbox:header`로 둔다(원장 쓰기 실패 상세가 있으면 그쪽이 앞선다)
+- `ledger.py`: `SRCS = ("inbox",)`. `src`는 선택 칸이고, 있으면 값이 `SRCS` 안이어야 한다. 빠지면 줄에 쓰지 않는다
+- diff 문구: 「diff: 가설을 맞히기 어려운 정도. hyp=true 면 gate 값과 상관없이 easy · mid · hard 중 하나: …(기준 그대로)… hyp=false 면 null」
+
 ### 11. 공통 관심사
 
+- 개인정보: 훅 기록 상세에는 꼴 이름만 쓰고 프롬프트 원문은 쓰지 않는다. 테스트 입력은 가린 가짜 글이다
+- 운영: 훅 기록에서 지휘 자리 `hypothesis-gate` 줄의 상세 `inbox:raw` · `inbox:header` 수로 실제 입력 꼴을 확인한다
+- 비용: 파이썬 호출 수는 그대로다
+
 ### 12. 배포와 롤백
+
+- 다음 릴리스로 설치본이 바뀐다. 이미 연 세션은 옛 훅 문구를 쓴다. `src`가 선택 칸이라 옛 문구 append도 거부되지 않는다
+- 되돌리기: 이 PR을 되돌린다. 원장에 남은 `src` 칸 줄은 옛 `ledger.py` 읽기 명령이 무시한다
