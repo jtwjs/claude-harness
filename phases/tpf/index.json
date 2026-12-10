@@ -36,7 +36,8 @@
       "step": 5,
       "name": "page-api-return-type",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 b86c2ef"
     },
     {
       "step": 6,
