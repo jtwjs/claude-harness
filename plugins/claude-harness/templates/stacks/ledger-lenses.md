@@ -10,7 +10,7 @@
 |---|---|---|---|
 | 사용자 행동 분석 | 이 변경이 쓰이는지 무엇으로 아나? | `frontend.md` 「제품 계측」 | `backend-ops.md` 「운영」 |
 | 보안 | 누가 할 수 있고, 무엇이 밖으로 새나? | `frontend.md` 「로그인과 보안」 | `backend.md` 「인증과 인가」 · `backend-data.md` 「서비스 사이」 · `backend-ops.md` 「설정과 작업」 · `backend-ops.md` 「경계와 운영 기동」 |
-| 성능 | 느려졌는지 판단할 숫자 목표가 있나? | `frontend.md` 「성능 · 캐시 · 배포」 | `backend-data.md` 「데이터」 · `backend-ops.md` 「설정과 작업」 |
+| 성능 | 느려졌는지 판단할 숫자 목표가 있나? | `frontend.md` 「성능 · 캐시 · 배포」 | `backend.md` 「첫 칸 다섯 질문」 · `backend-data.md` 「데이터」 · `backend-ops.md` 「설정과 작업」 |
 | 데이터 정합성 | 두 번 처리되거나 동시에 바뀌어도 데이터가 맞나? | `frontend.md` 「서버 데이터와 폼」 | `backend-data.md` 「데이터」 · `backend-data.md` 「시간과 데이터 흐름」 |
 | 오류와 실패 | 실패가 실패로 보이고, 화면은 그때 무엇을 보이나? | `frontend.md` 「서버 데이터와 폼」 | `backend.md` 「공통 처리」 · `backend.md` 「화면과의 계약」 · `backend-ops.md` 「실패를 실패로」 |
 | 외부 연동 | 바깥 호출이 느리거나 실패하거나 결과를 모를 때 어떻게 되나? | 없음 | `backend-data.md` 「서비스 사이」 · `backend-ops.md` 「설정과 작업」 |
