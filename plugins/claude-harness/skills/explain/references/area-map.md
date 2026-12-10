@@ -26,7 +26,7 @@
 </section>
 ```
 
-explain 학습용 지도 행에는 질문과 링크 사이에 「~같다」(비유 → 개념) 한 구절을 둔다:
+explain 학습용 지도 행에는 질문과 링크 사이에 `~같다: <비유 한 구절>` 하나를 둔다(예: 「~같다: 종업원마다 주문 하나」):
 
 ```html
 <li><span class="map-q">질문</span> <span class="map-like">~같다: 비유 한 구절</span> <a href="#자리-id">자리 이름</a></li>

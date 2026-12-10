@@ -96,7 +96,7 @@ figure.fig[data-steps=N]
 | `.mdt .c.fg-yes` · `.mdt .c.fg-no` · `.mdt-row.is-hl` | 격자 칸 | 표 줄에서 ✓ · ✗ 칸과 강조한 줄. 칸 안에 ✓ · ✗ 글자를 같이 둔다 |
 | `.fg-stack > .fg-stack-row` (이름 `.fg-stack-k`, 띠 `.fg-stack-bar`, 칸 `.fg-seg`, 칸 너비 `--w`) | 띠 | 합이 100%인 몫 |
 | `.fg-axes` (인라인 SVG, 축 `.fg-axis`, 축 이름 `.fg-ax-k`, 화살표 `g.fg-arrow`, 점 `.fg-pt`) | 두 축 | 이름 붙은 두 축 위에서 바뀜 · 자리 |
-| `.map .map-like` | 「~같다」 | explain 학습용 지도 행의 비유 → 개념 한 구절 |
+| `.map .map-like` | 「~같다」 | explain 학습용 지도 행의 `~같다: <비유 한 구절>` |
 
 data 속성:
 
