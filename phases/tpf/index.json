@@ -14,37 +14,43 @@
     {
       "step": 2,
       "name": "part-check-script",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 35d38be"
+      "summary": "테스트 35d38be · 구현 ae19094. tests_unchanged 종료 0 · tests_pass 종료 0(통과 90 · 실패 0). 다를 때 다른 이름만 한 줄씩 냄 · 결과에만 있는 이름은 안 셈(구현 해석, 수용)"
     },
     {
       "step": 3,
+      "name": "page-api-wrapper",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 4,
       "name": "tutorial-text",
       "status": "pending",
       "tdd": false
     },
     {
-      "step": 4,
+      "step": 5,
       "name": "request-map-text",
       "status": "pending",
       "tdd": false
     },
     {
-      "step": 5,
+      "step": 6,
       "name": "learn-template-lock",
       "status": "pending",
       "tdd": false
     },
     {
-      "step": 6,
+      "step": 7,
       "name": "real-env-tutorial",
       "status": "pending",
       "tdd": false,
       "kind": "measure"
     },
     {
-      "step": 7,
+      "step": 8,
       "name": "real-env-request-map",
       "status": "pending",
       "tdd": false,
