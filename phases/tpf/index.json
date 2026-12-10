@@ -79,9 +79,9 @@
     {
       "step": 11,
       "name": "review-fix-keyword-quote",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 b17b4d6"
+      "summary": "테스트 b17b4d6 · 구현 09da755. tests_unchanged 0 · tests_pass 0(통과 121 · 실패 0). 견본 앱 다시 돌림: 4초 · 페이지마다 API · 연관 수 그대로 · common 0 · unresolved 1"
     }
   ],
   "reviews": [
