@@ -46,6 +46,13 @@
       "status": "completed",
       "tdd": true,
       "summary": "테스트 2b824e4, 구현 aaad4d2. tests_unchanged 0 · tests_pass 0(통과 106 · 실패 0). --w 숫자 뒤 단위면 stack 줄(칸마다) · figure-kinds 띠 절 한 줄"
+    },
+    {
+      "step": 7,
+      "name": "exit-code-fix",
+      "status": "pending",
+      "tdd": true,
+      "summary": "테스트 9699a9f"
     }
   ],
   "reviews": [
@@ -57,6 +64,13 @@
         "틀만 바꾼 커밋에서 explain-learn-check.sh가 안 돎(고침: test-map 한 줄, 검증 세션)",
         "파서 예외 · 재귀 한도가 종료 2가 아니라 traceback 종료 1(알려진 한계)",
         "learn_check 결과에 실제 학습 주제 이름 · 실측이 공개 레포에 있음(확인 필요 → 지휘)"
+      ]
+    },
+    {
+      "at": "2026-12-10",
+      "head": "bde211e6218a64f57671023724563c9a5665a3ff",
+      "issues": [
+        "(새 지적 없음) 앞 지적 단위 띠 · 테스트 표 줄 resolved. 남은 파서 예외 → step 7(지휘 판정 A)"
       ]
     }
   ]
