@@ -66,7 +66,8 @@
       "step": 9,
       "name": "ledger-size",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 e65a1bf9d46ea464518c12160b40d14f2df7f63c(tdd: false, 넘길 때 HEAD)"
     }
   ]
 }
