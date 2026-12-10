@@ -376,6 +376,29 @@ html.deck-on.deck-all .fig-ctrl .prev, html.deck-on.deck-all .fig-ctrl .next { d
   .fg-fish-up, .fg-fish-down { grid-column: auto; grid-row: auto; grid-auto-flow: row; padding-right: 0; }
   .fg-fish-spine, .fg-fish-up > .fg-b::after, .fg-fish-down > .fg-b::before { display: none; }
 }
+/* 큰 그림 · 복습 · 사전 시험 · 떠올려 쓰기 · 끝 입력칸 */
+.analogy { margin: 0 0 12px; padding: 14px 16px; border-radius: 14px; font-size: 1.05rem; line-height: 1.75; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--accent); }
+.analogy::before { content: "비유"; display: inline-block; font-size: .7rem; font-weight: 800; border-radius: 6px; padding: 1px 7px; margin-right: 8px; vertical-align: 2px; color: var(--accent); background: var(--accent-soft); }
+.core-line { margin: 0 0 16px; font-weight: 750; font-size: 1.08rem; }
+.core { margin: 0; padding-left: 1.4em; display: grid; gap: 6px; }
+.core a { font-size: .85rem; margin-left: 6px; white-space: nowrap; }
+.src { margin: 18px 0 -6px; font: 600 .78rem var(--mono); color: var(--muted); }
+.stand-in, .none { margin: 8px 0 0; font-size: .88rem; color: var(--muted); border: 1px dashed var(--line); border-radius: 10px; padding: 6px 10px; }
+.opts button.picked { border-color: var(--accent); background: var(--accent-soft); opacity: 1; }
+.opts button.picked::before { background: var(--accent); color: var(--on-accent); }
+.pre-reveal { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; }
+.pre-reveal:empty { display: none; }
+.pre-reveal .q-text { margin-bottom: 0; }
+.recall-in, #reflect { display: block; width: 100%; font: inherit; font-size: .95rem; line-height: 1.6; color: var(--text); background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; resize: vertical; }
+.recall-in:focus, #reflect:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+.recall-open, .grade button { font-size: .9rem; font-weight: 700; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); cursor: pointer; }
+.recall-open:disabled, .grade button:disabled { opacity: .45; cursor: default; }
+.grade button[data-grade="ok"] { border-color: var(--ok); }
+.grade button[data-grade="miss"] { border-color: var(--bad); }
+.model { margin: 4px 0 10px; padding: 10px 12px; border-radius: 10px; background: var(--ok-soft); border-left: 3px solid var(--ok); font-size: .95rem; line-height: 1.6; }
+.model::before { content: "모범 답"; display: block; font-size: .7rem; font-weight: 800; color: var(--ok); }
+.model[hidden], .grade[hidden] { display: none; }
+.reflect-k { display: block; margin: 14px 0 6px; font-weight: 700; font-size: .95rem; }
 </style>
 </head>
 <body data-file="">
@@ -413,6 +436,68 @@ html.deck-on.deck-all .fig-ctrl .prev, html.deck-on.deck-all .fig-ctrl .next { d
     <p class="promise"><b>다 읽으면</b><span><!-- 채움: 약속 한 줄. 다 읽으면 무엇을 말할 수 있나 --></span></p>
   </div>
 </header>
+
+<section id="big">
+  <div class="slide narrow" data-title="큰 그림">
+    <p class="slide-k">큰 그림</p>
+    <h2><!-- 채움: 이 주제를 한 줄로 --></h2>
+    <!-- 채움: 12살 비유 단락. 장면 하나를 끝까지 유지하고, 장면의 각 부분 바로 뒤 괄호에 실제 이름을 붙인다 -->
+    <p class="analogy"><!-- 채움: 비유 단락 --></p>
+    <!-- 채움: 비유 없는 핵심 한 줄 -->
+    <p class="core-line"><!-- 채움: 핵심 한 줄 --></p>
+    <!-- 채움: 핵심 목록 5개 이하. 항목마다 그 핵심을 가르치는 층 링크(#concept · #principle · #application 중 하나) -->
+    <ol class="core">
+      <li><!-- 채움: 핵심 1 --> <a href="#concept">개념</a></li>
+      <li><!-- 채움: 핵심 2 --> <a href="#principle">원리</a></li>
+      <li><!-- 채움: 핵심 3 --> <a href="#application">응용</a></li>
+    </ol>
+  </div>
+</section>
+
+<section id="review">
+  <div class="slide narrow" data-title="복습">
+    <p class="slide-k">복습</p>
+    <h2>지난 학습에서 하나씩 꺼내 보기</h2>
+    <!-- 채움: 문항 둘(지난 학습 · 틀렸던 문항). 원본 HTML의 보기 · 정답 · 해설을 그대로 옮기고, data-from 과 문항 위 .src 에 원본 파일 이름을 단다. 해설 안 「그림 보기」 링크는 「<원본 파일 이름>의 그림」 글로 바꾼다
+    틀린 기록이 없어 지난 문항으로 대신하면 .src 아래에 이 줄을 둔다:
+    <p class="stand-in">틀린 기록 없음 — 지난 문항으로 대신</p>
+    후보가 하나도 없으면 문항 대신 이 줄만 둔다:
+    <p class="none">3일 · 7일 전 학습 없음</p>
+    -->
+    <p class="src"><!-- 채움: 원본 파일 이름 --></p>
+    <div class="q" data-n="1" data-layer="복습" data-from="" data-answer="1">
+      <p class="q-text"><!-- 채움: 문항 글 --></p>
+      <div class="opts">
+        <button type="button" data-opt="1"><!-- 채움: 보기 1 --></button>
+        <button type="button" data-opt="2"><!-- 채움: 보기 2 --></button>
+        <button type="button" data-opt="3"><!-- 채움: 보기 3 --></button>
+        <button type="button" data-opt="4"><!-- 채움: 보기 4 --></button>
+      </div>
+      <div class="feedback" hidden>
+        <p data-for="1"><!-- 채움: 정답 해설 --></p>
+        <p data-for="2"><!-- 채움: 왜 끌리는지 한 문장 · 틀린 이유 한 문장 --></p>
+        <p data-for="3"><!-- 채움: 왜 끌리는지 한 문장 · 틀린 이유 한 문장 --></p>
+        <p data-for="4"><!-- 채움: 왜 끌리는지 한 문장 · 틀린 이유 한 문장 --></p>
+      </div>
+    </div>
+    <p class="src"><!-- 채움: 원본 파일 이름 --></p>
+    <div class="q" data-n="2" data-layer="복습" data-from="" data-answer="1">
+      <p class="q-text"><!-- 채움: 문항 글 --></p>
+      <div class="opts">
+        <button type="button" data-opt="1"><!-- 채움: 보기 1 --></button>
+        <button type="button" data-opt="2"><!-- 채움: 보기 2 --></button>
+        <button type="button" data-opt="3"><!-- 채움: 보기 3 --></button>
+        <button type="button" data-opt="4"><!-- 채움: 보기 4 --></button>
+      </div>
+      <div class="feedback" hidden>
+        <p data-for="1"><!-- 채움: 정답 해설 --></p>
+        <p data-for="2"><!-- 채움: 왜 끌리는지 한 문장 · 틀린 이유 한 문장 --></p>
+        <p data-for="3"><!-- 채움: 왜 끌리는지 한 문장 · 틀린 이유 한 문장 --></p>
+        <p data-for="4"><!-- 채움: 왜 끌리는지 한 문장 · 틀린 이유 한 문장 --></p>
+      </div>
+    </div>
+  </div>
+</section>
 
 <section id="map">
   <div class="slide" data-title="전체 지도">
@@ -458,6 +543,29 @@ html.deck-on.deck-all .fig-ctrl .prev, html.deck-on.deck-all .fig-ctrl .next { d
 
 <section id="concept" class="layer">
 
+  <div id="concept-pre">
+    <div class="slide narrow" data-title="개념 · 사전 시험">
+      <p class="slide-k">사전 시험</p>
+      <p class="hint">먼저 짐작해 보세요. 정답은 그림 뒤에 나와요</p>
+      <!-- 채움: 객관식 1. 이 층 본문을 읽기 전에 짐작하는 문항. 꼴은 아래 종합 문항과 같다 -->
+      <div class="q" data-n="3" data-layer="개념" data-answer="1" data-pre>
+        <p class="q-text"><!-- 채움: 문항 글 --></p>
+        <div class="opts">
+          <button type="button" data-opt="1"><!-- 채움: 보기 1 --></button>
+          <button type="button" data-opt="2"><!-- 채움: 보기 2 --></button>
+          <button type="button" data-opt="3"><!-- 채움: 보기 3 --></button>
+          <button type="button" data-opt="4"><!-- 채움: 보기 4 --></button>
+        </div>
+        <div class="feedback" hidden>
+          <p data-for="1"><!-- 채움: 정답 해설 --> <a href="#fig-concept">그림 보기</a></p>
+          <p data-for="2"><!-- 채움: 왜 끌리는지 한 문장 · 틀린 이유 한 문장 --> <a href="#fig-concept">그림 보기</a></p>
+          <p data-for="3"><!-- 채움: 왜 끌리는지 한 문장 · 틀린 이유 한 문장 --> <a href="#fig-concept">그림 보기</a></p>
+          <p data-for="4"><!-- 채움: 왜 끌리는지 한 문장 · 틀린 이유 한 문장 --> <a href="#fig-concept">그림 보기</a></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="concept-explain">
     <div class="slide narrow" data-title="개념 · 들어가기">
       <p class="layer-no">층 1 / 3 · 개념</p>
@@ -465,6 +573,10 @@ html.deck-on.deck-all .fig-ctrl .prev, html.deck-on.deck-all .fig-ctrl .next { d
       <p class="lead-q"><!-- 채움: 대상 자체를 묻는 질문 한 줄 --></p>
       <p class="scene"><!-- 채움: 고장 장면 한두 문장. 표지 증상 그림을 가리킨다 --> <a href="#fig-symptom">표지 그림 다시 보기</a></p>
       <p class="kid"><!-- 채움: 12살 단락 — 무엇을 왜 하는지, 없거나 다르게 했으면 무슨 일이 생기는지 --></p>
+      <!-- 채움(어려운 개념일 때만, 층마다 0~1): 머릿속에 그려지지 않는 개념이면 비유 단락과 핵심 한 줄을 둔다
+      <p class="analogy">장면 하나 비유. 부분마다 괄호에 실제 이름</p>
+      <p class="core-line">비유 없는 핵심 한 줄</p>
+      -->
       <!-- 채움: 짧은 연결 글. 기술 문장은 그림 카드 단계 글로 옮긴다 -->
     </div>
   </div>
@@ -474,7 +586,8 @@ html.deck-on.deck-all .fig-ctrl .prev, html.deck-on.deck-all .fig-ctrl .next { d
     <div class="slide narrow"><p>그림 없음: <이유 한 줄></p></div>
     -->
     <div class="slide" data-title="개념 · 그림">
-      <figure class="fig" id="fig-concept" data-steps="3">
+      <!-- 채움: data-kind 는 references/figure-kinds.md 에서 내용에 맞게 바꾼다 -->
+      <figure class="fig" id="fig-concept" data-kind="flowchart" data-steps="3">
         <figcaption class="fig-title"><b><!-- 채움: 이름 --></b> · <!-- 채움: 하는 일 --></figcaption>
         <div class="fig-body">
           <div class="flow">
@@ -496,24 +609,23 @@ html.deck-on.deck-all .fig-ctrl .prev, html.deck-on.deck-all .fig-ctrl .next { d
     </div>
   </div>
 
+  <div id="concept-pre-answer">
+    <div class="slide narrow" data-title="개념 · 사전 시험 정답">
+      <p class="slide-k">사전 시험 정답</p>
+      <div class="pre-reveal" data-q="3"></div>
+    </div>
+  </div>
+
   <div id="concept-quiz">
-    <!-- 채움: 문항(개념 1개). 문항마다 .slide 하나. 틀린 보기마다 해설과 그 내용을 그린 그림 카드 링크를 단다 -->
-    <div class="slide narrow" data-title="개념 · 퀴즈">
-      <p class="slide-k">퀴즈</p>
-      <div class="q" data-n="1" data-layer="개념" data-answer="1">
-        <p class="q-text"><!-- 채움: 문항 글 --></p>
-        <div class="opts">
-          <button type="button" data-opt="1"><!-- 채움: 보기 1 --></button>
-          <button type="button" data-opt="2"><!-- 채움: 보기 2 --></button>
-          <button type="button" data-opt="3"><!-- 채움: 보기 3 --></button>
-          <button type="button" data-opt="4"><!-- 채움: 보기 4 --></button>
-        </div>
-        <div class="feedback" hidden>
-          <p data-for="1"><!-- 채움: 정답 해설 --> <a href="#fig-concept">그림 보기</a></p>
-          <p data-for="2"><!-- 채움: 왜 끌리는지 한 문장 · 틀린 이유 한 문장 --> <a href="#fig-concept">그림 보기</a></p>
-          <p data-for="3"><!-- 채움: 왜 끌리는지 한 문장 · 틀린 이유 한 문장 --> <a href="#fig-concept">그림 보기</a></p>
-          <p data-for="4"><!-- 채움: 왜 끌리는지 한 문장 · 틀린 이유 한 문장 --> <a href="#fig-concept">그림 보기</a></p>
-        </div>
+    <!-- 채움: 떠올려 쓰기 1. 한 문장으로 답할 질문 · 모범 답 1~3문장 -->
+    <div class="slide narrow" data-title="개념 · 떠올려 쓰기">
+      <p class="slide-k">떠올려 쓰기</p>
+      <div class="q" data-n="4" data-layer="개념" data-kind="recall">
+        <p class="q-text"><!-- 채움: 한 문장으로 답할 질문 --></p>
+        <textarea class="recall-in" rows="3" placeholder="먼저 한 문장으로 말해 보세요"></textarea>
+        <p><button type="button" class="recall-open">펼쳐서 대조</button></p>
+        <div class="model" hidden><!-- 채움: 모범 답 1~3문장 --></div>
+        <div class="grade" hidden><button type="button" data-grade="ok">맞게 말했다</button> <button type="button" data-grade="miss">놓쳤다</button></div>
       </div>
     </div>
   </div>
@@ -539,12 +651,36 @@ html.deck-on.deck-all .fig-ctrl .prev, html.deck-on.deck-all .fig-ctrl .next { d
 
 <section id="principle" class="layer">
 
+  <div id="principle-pre">
+    <div class="slide narrow" data-title="원리 · 사전 시험">
+      <p class="slide-k">사전 시험</p>
+      <p class="hint">먼저 짐작해 보세요. 정답은 그림 뒤에 나와요</p>
+      <!-- 채움: 객관식 1. 이 층 본문을 읽기 전에 짐작하는 문항. 꼴은 아래 종합 문항과 같다 -->
+      <div class="q" data-n="5" data-layer="원리" data-answer="1" data-pre>
+        <p class="q-text"><!-- 채움: 문항 글 --></p>
+        <div class="opts">
+          <button type="button" data-opt="1"><!-- 채움: 보기 1 --></button>
+          <button type="button" data-opt="2"><!-- 채움: 보기 2 --></button>
+          <button type="button" data-opt="3"><!-- 채움: 보기 3 --></button>
+          <button type="button" data-opt="4"><!-- 채움: 보기 4 --></button>
+        </div>
+        <div class="feedback" hidden>
+          <p data-for="1"><!-- 채움: 정답 해설 --> <a href="#fig-principle">그림 보기</a></p>
+          <p data-for="2"><!-- 채움: 왜 끌리는지 한 문장 · 틀린 이유 한 문장 --> <a href="#fig-principle">그림 보기</a></p>
+          <p data-for="3"><!-- 채움: 왜 끌리는지 한 문장 · 틀린 이유 한 문장 --> <a href="#fig-principle">그림 보기</a></p>
+          <p data-for="4"><!-- 채움: 왜 끌리는지 한 문장 · 틀린 이유 한 문장 --> <a href="#fig-principle">그림 보기</a></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="principle-explain">
     <div class="slide narrow" data-title="원리 · 들어가기">
       <p class="layer-no">층 2 / 3 · 원리</p>
       <h2 class="layer-h"><!-- 채움: 내용 제목 --></h2>
       <p class="lead-q"><!-- 채움: 앞 층 단점에서 이어지는 질문 한 줄 --></p>
       <p class="kid"><!-- 채움: 12살 단락 --></p>
+      <!-- 채움(어려운 개념일 때만, 층마다 0~1): <p class="analogy">비유 단락</p> <p class="core-line">핵심 한 줄</p> -->
       <!-- 채움: 짧은 연결 글 — 그럴듯한 첫 해법 → 깨지는 입력 → 고친 방법. 작은 수로 센 뒤 키운다. 단계는 그림 카드로 -->
     </div>
   </div>
@@ -552,7 +688,8 @@ html.deck-on.deck-all .fig-ctrl .prev, html.deck-on.deck-all .fig-ctrl .next { d
   <div id="principle-figure">
     <!-- 채움: 기본 그림은 코드 패널과 그림이 한 카드에 있고 단계마다 자라는 카드. 마지막 단계가 고장(빨간 X · 확대 창 · 취소선). 코드가 없는 대상이면 코드 패널 대신 표 줄 · 흐름 상자. 빼려면 「그림 없음: <이유 한 줄>」 -->
     <div class="slide" data-title="원리 · 그림">
-      <figure class="fig" id="fig-principle" data-steps="4">
+      <!-- 채움: data-kind 는 references/figure-kinds.md 에서 내용에 맞게 바꾼다 -->
+      <figure class="fig" id="fig-principle" data-kind="code" data-steps="4">
         <figcaption class="fig-title"><b><!-- 채움: 이름 --></b> · <!-- 채움: 하는 일 --></figcaption>
         <div class="dash">
           <span class="meter"><!-- 채움: 셀 것 이름 --> <b data-vals="0|1|1|2">0</b></span>
@@ -587,24 +724,23 @@ html.deck-on.deck-all .fig-ctrl .prev, html.deck-on.deck-all .fig-ctrl .next { d
     </div>
   </div>
 
+  <div id="principle-pre-answer">
+    <div class="slide narrow" data-title="원리 · 사전 시험 정답">
+      <p class="slide-k">사전 시험 정답</p>
+      <div class="pre-reveal" data-q="5"></div>
+    </div>
+  </div>
+
   <div id="principle-quiz">
-    <!-- 채움: 문항(원리 2개). 문항마다 .slide 하나. 문항 꼴은 개념 층과 같다 -->
-    <div class="slide narrow" data-title="원리 · 퀴즈">
-      <p class="slide-k">퀴즈</p>
-      <div class="q" data-n="2" data-layer="원리" data-answer="1">
-        <p class="q-text"><!-- 채움: 문항 글 --></p>
-        <div class="opts">
-          <button type="button" data-opt="1"><!-- 채움: 보기 1 --></button>
-          <button type="button" data-opt="2"><!-- 채움: 보기 2 --></button>
-          <button type="button" data-opt="3"><!-- 채움: 보기 3 --></button>
-          <button type="button" data-opt="4"><!-- 채움: 보기 4 --></button>
-        </div>
-        <div class="feedback" hidden>
-          <p data-for="1"><!-- 채움: 정답 해설 --> <a href="#fig-principle">그림 보기</a></p>
-          <p data-for="2"><!-- 채움: 왜 끌리는지 한 문장 · 틀린 이유 한 문장 --> <a href="#fig-principle">그림 보기</a></p>
-          <p data-for="3"><!-- 채움: 왜 끌리는지 한 문장 · 틀린 이유 한 문장 --> <a href="#fig-principle">그림 보기</a></p>
-          <p data-for="4"><!-- 채움: 왜 끌리는지 한 문장 · 틀린 이유 한 문장 --> <a href="#fig-principle">그림 보기</a></p>
-        </div>
+    <!-- 채움: 떠올려 쓰기 1. 한 문장으로 답할 질문 · 모범 답 1~3문장 -->
+    <div class="slide narrow" data-title="원리 · 떠올려 쓰기">
+      <p class="slide-k">떠올려 쓰기</p>
+      <div class="q" data-n="6" data-layer="원리" data-kind="recall">
+        <p class="q-text"><!-- 채움: 한 문장으로 답할 질문 --></p>
+        <textarea class="recall-in" rows="3" placeholder="먼저 한 문장으로 말해 보세요"></textarea>
+        <p><button type="button" class="recall-open">펼쳐서 대조</button></p>
+        <div class="model" hidden><!-- 채움: 모범 답 1~3문장 --></div>
+        <div class="grade" hidden><button type="button" data-grade="ok">맞게 말했다</button> <button type="button" data-grade="miss">놓쳤다</button></div>
       </div>
     </div>
   </div>
@@ -630,12 +766,36 @@ html.deck-on.deck-all .fig-ctrl .prev, html.deck-on.deck-all .fig-ctrl .next { d
 
 <section id="application" class="layer">
 
+  <div id="application-pre">
+    <div class="slide narrow" data-title="응용 · 사전 시험">
+      <p class="slide-k">사전 시험</p>
+      <p class="hint">먼저 짐작해 보세요. 정답은 그림 뒤에 나와요</p>
+      <!-- 채움: 객관식 1. 이 층 본문을 읽기 전에 짐작하는 문항. 꼴은 아래 종합 문항과 같다 -->
+      <div class="q" data-n="7" data-layer="응용" data-answer="1" data-pre>
+        <p class="q-text"><!-- 채움: 문항 글 --></p>
+        <div class="opts">
+          <button type="button" data-opt="1"><!-- 채움: 보기 1 --></button>
+          <button type="button" data-opt="2"><!-- 채움: 보기 2 --></button>
+          <button type="button" data-opt="3"><!-- 채움: 보기 3 --></button>
+          <button type="button" data-opt="4"><!-- 채움: 보기 4 --></button>
+        </div>
+        <div class="feedback" hidden>
+          <p data-for="1"><!-- 채움: 정답 해설 --> <a href="#fig-application">그림 보기</a></p>
+          <p data-for="2"><!-- 채움: 왜 끌리는지 한 문장 · 틀린 이유 한 문장 --> <a href="#fig-application">그림 보기</a></p>
+          <p data-for="3"><!-- 채움: 왜 끌리는지 한 문장 · 틀린 이유 한 문장 --> <a href="#fig-application">그림 보기</a></p>
+          <p data-for="4"><!-- 채움: 왜 끌리는지 한 문장 · 틀린 이유 한 문장 --> <a href="#fig-application">그림 보기</a></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="application-explain">
     <div class="slide narrow" data-title="응용 · 들어가기">
       <p class="layer-no">층 3 / 3 · 응용</p>
       <h2 class="layer-h"><!-- 채움: 내용 제목 --></h2>
       <p class="lead-q"><!-- 채움: 앞 층 단점에서 이어지는 질문 한 줄 --></p>
       <p class="kid"><!-- 채움: 12살 단락 --></p>
+      <!-- 채움(어려운 개념일 때만, 층마다 0~1): <p class="analogy">비유 단락</p> <p class="core-line">핵심 한 줄</p> -->
       <!-- 채움: 짧은 연결 글 — 개념 층 장면의 같은 입력을 되감아 두 방법으로 돌린다. 되감기는 그림 카드로 -->
     </div>
   </div>
@@ -643,7 +803,8 @@ html.deck-on.deck-all .fig-ctrl .prev, html.deck-on.deck-all .fig-ctrl .next { d
   <div id="application-figure">
     <!-- 채움: 같은 입력을 두 방법으로 되감는 카드. .alt 로 같은 자리를 바꿔 보인다. 빼려면 「그림 없음: <이유 한 줄>」 -->
     <div class="slide" data-title="응용 · 되감기">
-      <figure class="fig" id="fig-application" data-steps="4">
+      <!-- 채움: data-kind 는 references/figure-kinds.md 에서 내용에 맞게 바꾼다 -->
+      <figure class="fig" id="fig-application" data-kind="flowchart" data-steps="4">
         <figcaption class="fig-title"><b><!-- 채움: 이름 --></b> · <!-- 채움: 같은 입력을 두 방법으로 --></figcaption>
         <div class="dash">
           <span class="meter">방법 <b data-vals="A|A|B|B">A</b></span>
@@ -683,24 +844,23 @@ html.deck-on.deck-all .fig-ctrl .prev, html.deck-on.deck-all .fig-ctrl .next { d
     </div>
   </div>
 
+  <div id="application-pre-answer">
+    <div class="slide narrow" data-title="응용 · 사전 시험 정답">
+      <p class="slide-k">사전 시험 정답</p>
+      <div class="pre-reveal" data-q="7"></div>
+    </div>
+  </div>
+
   <div id="application-quiz">
-    <!-- 채움: 문항(응용 2개). 문항마다 .slide 하나. 실무 상황 · 조건을 주고 「이럴 때 어떻게 쓰나」를 묻는다 -->
-    <div class="slide narrow" data-title="응용 · 퀴즈">
-      <p class="slide-k">퀴즈</p>
-      <div class="q" data-n="4" data-layer="응용" data-answer="1">
-        <p class="q-text"><!-- 채움: 상황 · 조건과 문항 글 --></p>
-        <div class="opts">
-          <button type="button" data-opt="1"><!-- 채움: 보기 1 --></button>
-          <button type="button" data-opt="2"><!-- 채움: 보기 2 --></button>
-          <button type="button" data-opt="3"><!-- 채움: 보기 3 --></button>
-          <button type="button" data-opt="4"><!-- 채움: 보기 4 --></button>
-        </div>
-        <div class="feedback" hidden>
-          <p data-for="1"><!-- 채움: 정답 해설 --> <a href="#fig-application">그림 보기</a></p>
-          <p data-for="2"><!-- 채움: 왜 끌리는지 한 문장 · 틀린 이유 한 문장 --> <a href="#fig-application">그림 보기</a></p>
-          <p data-for="3"><!-- 채움: 왜 끌리는지 한 문장 · 틀린 이유 한 문장 --> <a href="#fig-application">그림 보기</a></p>
-          <p data-for="4"><!-- 채움: 왜 끌리는지 한 문장 · 틀린 이유 한 문장 --> <a href="#fig-application">그림 보기</a></p>
-        </div>
+    <!-- 채움: 떠올려 쓰기 1. 한 문장으로 답할 질문 · 모범 답 1~3문장 -->
+    <div class="slide narrow" data-title="응용 · 떠올려 쓰기">
+      <p class="slide-k">떠올려 쓰기</p>
+      <div class="q" data-n="8" data-layer="응용" data-kind="recall">
+        <p class="q-text"><!-- 채움: 한 문장으로 답할 질문 --></p>
+        <textarea class="recall-in" rows="3" placeholder="먼저 한 문장으로 말해 보세요"></textarea>
+        <p><button type="button" class="recall-open">펼쳐서 대조</button></p>
+        <div class="model" hidden><!-- 채움: 모범 답 1~3문장 --></div>
+        <div class="grade" hidden><button type="button" data-grade="ok">맞게 말했다</button> <button type="button" data-grade="miss">놓쳤다</button></div>
       </div>
     </div>
   </div>
@@ -728,6 +888,64 @@ html.deck-on.deck-all .fig-ctrl .prev, html.deck-on.deck-all .fig-ctrl .next { d
   </div>
 </section>
 
+<section id="final">
+  <!-- 채움: 종합 객관식 3. 층 둘 이상을 섞어 묻는다. 문항마다 .slide 하나. 해설 링크는 그 내용을 그린 그림 카드로 -->
+  <div class="slide narrow" data-title="종합 · 1">
+    <p class="slide-k">종합 퀴즈</p>
+    <div class="q" data-n="9" data-layer="종합" data-answer="1">
+      <p class="q-text"><!-- 채움: 문항 글 --></p>
+      <div class="opts">
+        <button type="button" data-opt="1"><!-- 채움: 보기 1 --></button>
+        <button type="button" data-opt="2"><!-- 채움: 보기 2 --></button>
+        <button type="button" data-opt="3"><!-- 채움: 보기 3 --></button>
+        <button type="button" data-opt="4"><!-- 채움: 보기 4 --></button>
+      </div>
+      <div class="feedback" hidden>
+        <p data-for="1"><!-- 채움: 정답 해설 --> <a href="#fig-concept">그림 보기</a></p>
+        <p data-for="2"><!-- 채움: 왜 끌리는지 한 문장 · 틀린 이유 한 문장 --> <a href="#fig-concept">그림 보기</a></p>
+        <p data-for="3"><!-- 채움: 왜 끌리는지 한 문장 · 틀린 이유 한 문장 --> <a href="#fig-concept">그림 보기</a></p>
+        <p data-for="4"><!-- 채움: 왜 끌리는지 한 문장 · 틀린 이유 한 문장 --> <a href="#fig-concept">그림 보기</a></p>
+      </div>
+    </div>
+  </div>
+  <div class="slide narrow" data-title="종합 · 2">
+    <p class="slide-k">종합 퀴즈</p>
+    <div class="q" data-n="10" data-layer="종합" data-answer="1">
+      <p class="q-text"><!-- 채움: 문항 글 --></p>
+      <div class="opts">
+        <button type="button" data-opt="1"><!-- 채움: 보기 1 --></button>
+        <button type="button" data-opt="2"><!-- 채움: 보기 2 --></button>
+        <button type="button" data-opt="3"><!-- 채움: 보기 3 --></button>
+        <button type="button" data-opt="4"><!-- 채움: 보기 4 --></button>
+      </div>
+      <div class="feedback" hidden>
+        <p data-for="1"><!-- 채움: 정답 해설 --> <a href="#fig-principle">그림 보기</a></p>
+        <p data-for="2"><!-- 채움: 왜 끌리는지 한 문장 · 틀린 이유 한 문장 --> <a href="#fig-principle">그림 보기</a></p>
+        <p data-for="3"><!-- 채움: 왜 끌리는지 한 문장 · 틀린 이유 한 문장 --> <a href="#fig-principle">그림 보기</a></p>
+        <p data-for="4"><!-- 채움: 왜 끌리는지 한 문장 · 틀린 이유 한 문장 --> <a href="#fig-principle">그림 보기</a></p>
+      </div>
+    </div>
+  </div>
+  <div class="slide narrow" data-title="종합 · 3">
+    <p class="slide-k">종합 퀴즈</p>
+    <div class="q" data-n="11" data-layer="종합" data-answer="1">
+      <p class="q-text"><!-- 채움: 문항 글 --></p>
+      <div class="opts">
+        <button type="button" data-opt="1"><!-- 채움: 보기 1 --></button>
+        <button type="button" data-opt="2"><!-- 채움: 보기 2 --></button>
+        <button type="button" data-opt="3"><!-- 채움: 보기 3 --></button>
+        <button type="button" data-opt="4"><!-- 채움: 보기 4 --></button>
+      </div>
+      <div class="feedback" hidden>
+        <p data-for="1"><!-- 채움: 정답 해설 --> <a href="#fig-application">그림 보기</a></p>
+        <p data-for="2"><!-- 채움: 왜 끌리는지 한 문장 · 틀린 이유 한 문장 --> <a href="#fig-application">그림 보기</a></p>
+        <p data-for="3"><!-- 채움: 왜 끌리는지 한 문장 · 틀린 이유 한 문장 --> <a href="#fig-application">그림 보기</a></p>
+        <p data-for="4"><!-- 채움: 왜 끌리는지 한 문장 · 틀린 이유 한 문장 --> <a href="#fig-application">그림 보기</a></p>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section id="sources">
   <div class="slide narrow" data-title="출처">
     <h2>출처</h2>
@@ -742,6 +960,8 @@ html.deck-on.deck-all .fig-ctrl .prev, html.deck-on.deck-all .fig-ctrl .next { d
   <div class="slide narrow" data-title="결과 줄">
     <h2>결과 줄</h2>
     <p class="hint">이 줄을 대화에 붙이면 틀린 문항 목록이 남습니다.</p>
+    <label class="reflect-k" for="reflect">다 읽고 나서 — 내 말로 설명하거나 아는 것과 이어 보기</label>
+    <textarea id="reflect" rows="4"></textarea>
     <code id="result-line"></code>
     <p><button type="button" id="result-copy">복사</button> <span id="result-status" class="hint"></span></p>
   </div>
@@ -946,42 +1166,130 @@ html.deck-on.deck-all .fig-ctrl .prev, html.deck-on.deck-all .fig-ctrl .next { d
         if (r === undefined) return;
         if (r) right++; else wrong.push(q.getAttribute('data-n') + '(' + q.getAttribute('data-layer') + ')');
       });
+      var tail = '';
+      if (reflect) {
+        var said = reflect.value.replace(/\s+/g, ' ').trim();
+        if (said) tail = ' · 후설명: ' + said;
+      }
       line.textContent = 'explain 학습용 결과 · ' + fileName() + ' · ' + right + '/' + questions.length +
-        ' · ' + (wrong.length ? '틀림 ' + wrong.join(' ') : '틀림 없음');
+        ' · ' + (wrong.length ? '틀림 ' + wrong.join(' ') : '틀림 없음') + tail;
     }
-    questions.forEach(function (q) {
+    // 판정 · 해설을 보인다. 사전 시험은 정답 장(host)에, 나머지는 문항 안에
+    function showFeedback(q, pick, host) {
       var answer = q.getAttribute('data-answer');
       var buttons = arr(q.querySelectorAll('.opts button[data-opt]'));
       var feedback = q.querySelector('.feedback');
+      var ok = pick === answer;
+      buttons.forEach(function (x) {
+        x.disabled = true;
+        x.classList.remove('picked');
+        var o = x.getAttribute('data-opt');
+        if (o === answer) x.classList.add('right'); else if (o !== pick) x.classList.add('dim');
+        else x.classList.add('wrong');
+      });
+      var v = document.createElement('p');
+      v.className = 'verdict ' + (pick === null ? 'no' : ok ? 'ok' : 'no');
+      v.textContent = pick === null ? '안 풀었음 · 정답 ' + answer + '번' : ok ? '✓ 맞음' : '✗ 틀림 · 정답 ' + answer + '번';
+      var fb = feedback;
+      if (host) {
+        var t = q.querySelector('.q-text');
+        if (t) { var c = t.cloneNode(true); host.appendChild(c); }
+        host.appendChild(v);
+        fb = feedback ? feedback.cloneNode(true) : null;
+        if (fb) host.appendChild(fb);
+      } else {
+        q.insertBefore(v, feedback);
+      }
+      if (fb) {
+        fb.hidden = false;
+        each(fb.querySelectorAll('[data-for]'), function (p) {
+          var f = p.getAttribute('data-for');
+          p.hidden = !(f === pick || f === answer);
+          p.classList.toggle('fb-right', f === answer);
+          p.classList.toggle('fb-wrong', f !== answer);
+        });
+      }
+    }
+    var reflect = document.getElementById('reflect');
+    var pre = {};   // 사전 시험 번호 → { q, pick, shown }
+    function deckView() { return root.classList.contains('deck-on') && !root.classList.contains('deck-all'); }
+    function reveal(n) {
+      var p = pre[n];
+      if (!p || p.shown) return;
+      var hosts = arr(document.querySelectorAll('.pre-reveal[data-q="' + n + '"]'));
+      if (!hosts.length) return;
+      p.shown = true;
+      hosts.forEach(function (h) { h.textContent = ''; });
+      showFeedback(p.q, p.pick, hosts[0]);
+    }
+    questions.forEach(function (q) {
+      var n = q.getAttribute('data-n');
+      var answer = q.getAttribute('data-answer');
+      var buttons = arr(q.querySelectorAll('.opts button[data-opt]'));
+      var isPre = q.dataset.pre !== undefined;   // 사전 시험 문항
+      if (isPre) pre[n] = { q: q, pick: null, shown: false };
       buttons.forEach(function (b) {
         b.addEventListener('click', function () {
-          if (answered[q.getAttribute('data-n')] !== undefined) return;
+          if (answered[n] !== undefined) return;
           var pick = b.getAttribute('data-opt');
-          var ok = pick === answer;
-          answered[q.getAttribute('data-n')] = ok;
-          buttons.forEach(function (x) {
-            x.disabled = true;
-            var o = x.getAttribute('data-opt');
-            if (o === answer) x.classList.add('right'); else if (o !== pick) x.classList.add('dim');
-          });
-          if (!ok) b.classList.add('wrong');
-          var v = document.createElement('p');
-          v.className = 'verdict ' + (ok ? 'ok' : 'no');
-          v.textContent = ok ? '✓ 맞음' : '✗ 틀림 · 정답 ' + answer + '번';
-          q.insertBefore(v, feedback);
-          if (feedback) {
-            feedback.hidden = false;
-            each(feedback.querySelectorAll('[data-for]'), function (p) {
-              var f = p.getAttribute('data-for');
-              p.hidden = !(f === pick || f === answer);
-              p.classList.toggle('fb-right', f === answer);
-              p.classList.toggle('fb-wrong', f !== answer);
-            });
+          answered[n] = pick === answer;
+          if (isPre) {
+            // 판정은 숨긴다. 고른 보기에 표시만 단다
+            pre[n].pick = pick;
+            buttons.forEach(function (x) { x.disabled = true; });
+            b.classList.add('picked');
+            if (!deckView()) reveal(n);   // 한 장씩 보는 화면이 아니면 정답 자리가 이미 보인다
+          } else {
+            showFeedback(q, pick, null);
           }
           updateResult();
         });
       });
+      if (q.getAttribute('data-kind') === 'recall') {
+        var open = q.querySelector('.recall-open');
+        var model = q.querySelector('.model');
+        var grade = q.querySelector('.grade');
+        if (open) open.addEventListener('click', function () {
+          if (model) model.hidden = false;
+          if (grade) grade.hidden = false;
+          open.disabled = true;
+        });
+        if (grade) each(grade.querySelectorAll('button[data-grade]'), function (g) {
+          g.addEventListener('click', function () {
+            if (answered[n] !== undefined) return;
+            var ok = g.getAttribute('data-grade') === 'ok';
+            answered[n] = ok;
+            each(grade.querySelectorAll('button'), function (x) { x.disabled = true; });
+            var v = document.createElement('p');
+            v.className = 'verdict ' + (ok ? 'ok' : 'no');
+            v.textContent = ok ? '✓ 맞게 말함' : '✗ 놓침';
+            grade.parentNode.insertBefore(v, grade.nextSibling);
+            updateResult();
+          });
+        });
+      }
     });
+    // 정답 장이 보이면 그 사전 시험의 판정 · 해설을 연다. 그 뒤에는 그 문항을 풀 수 없다
+    document.addEventListener('lrn:slide', function (e) {
+      var slide = e.detail && e.detail.slide;
+      if (!slide) return;
+      each(slide.querySelectorAll('.pre-reveal[data-q]'), function (h) {
+        var n = h.getAttribute('data-q');
+        if (pre[n] && !pre[n].shown) {
+          each(pre[n].q.querySelectorAll('.opts button[data-opt]'), function (x) { x.disabled = true; });
+          reveal(n);
+        }
+      });
+    });
+    // 장 넘기기가 꺼진 보기에서는 풀기 전 정답 자리에 안내를 둔다
+    each(document.querySelectorAll('.pre-reveal[data-q]'), function (h) {
+      if (pre[h.getAttribute('data-q')] && !h.childNodes.length) {
+        var hint = document.createElement('p'); hint.className = 'hint';
+        hint.textContent = '위 사전 시험을 풀면 여기에 판정과 해설이 나와요.';
+        h.appendChild(hint);
+      }
+    });
+    if (reflect) reflect.addEventListener('input', updateResult);
     var copy = document.getElementById('result-copy');
     var status = document.getElementById('result-status');
     if (copy && line) copy.addEventListener('click', function () {
