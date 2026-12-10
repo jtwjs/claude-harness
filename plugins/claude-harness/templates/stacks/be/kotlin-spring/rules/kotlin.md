@@ -4,6 +4,8 @@ paths: ["**/*.kt", "**/*.kts"]
 
 # Kotlin 규칙
 
+> 백엔드 공통 줄은 `api.md` · `db.md` · `domain.md` · `service.md`에 있다. 여기는 Kotlin 글자만.
+
 ## nullable — 엔티티의 `?`와 DTO의 `?`는 따로 판단한다
 
 - 엔티티의 `?`는 JPA 사정이다(저장 전에는 PK가 없다: `val id: Long? = null`). **DTO에는 이 사정이 없다.** DTO 필드는 "비즈니스상 비어 있을 수 있다"일 때만 `?`를 붙인다.
@@ -20,9 +22,9 @@ paths: ["**/*.kt", "**/*.kts"]
 
 ## 로그
 
-- `println` 금지. 로거는 클래스마다 하나(`LoggerFactory.getLogger(javaClass)` 또는 kotlin-logging).
-- 요청 ID(MDC)가 모든 줄에 붙어야 한 요청을 끝까지 따라간다. 시크릿·토큰·개인정보는 찍지 않는다.
-- 레벨: 사용자 영향 ERROR · 재시도로 넘긴 것 WARN · 흐름 INFO · 값 덤프 DEBUG.
+- 로그 원칙(로거 하나 · 요청 ID · 비밀값 · 레벨)은 `service.md` 「로그」에 있다. 여기는 Kotlin 글자만.
+- `println` 금지. 로거는 `LoggerFactory.getLogger(javaClass)` 또는 kotlin-logging.
+- 요청 ID는 MDC로 모든 줄에 붙인다.
 
 ## 정규식
 
