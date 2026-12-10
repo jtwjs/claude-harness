@@ -43,9 +43,9 @@
     {
       "step": 6,
       "name": "doctor-sdd",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 c86ccfdb085d8c94b0e305cbacd0f903a38be15e(tdd: false, 넘길 때 HEAD)"
+      "summary": "기준 c86ccfdb085d8c94b0e305cbacd0f903a38be15e · 구현 8bc08fc. harness-doctor 7-a 층 팩(be/rules 빠짐 ⚠️ · 백엔드 장부 없음 · 미정 수 층마다) · sdd interview.md 장부 줄(ledger-lenses로 관점 고르고 그 묶음 항목만 확인). 테스트 무변경 · 전부 통과 · 되돌려 보냄 0회. tpf 경로 겹침 없음"
     },
     {
       "step": 7,
