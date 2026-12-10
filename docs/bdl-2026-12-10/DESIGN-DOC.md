@@ -329,6 +329,32 @@ A~N이 들어갈 자리(질문 5 답 뒤): A · C는 새 묶음 「화면과의 
 
 ### 10. 상세 설계
 
+- 템플릿 배치(새 · 옮김 · 바뀜은 `ARCHITECTURE.md` 「코드 지도」가 정본):
+  ```
+  templates/stacks/
+    ledger-lenses.md            새: 큰 틀 체크리스트(두 층 공통, 레포에 복사 안 함)
+    fe/ledger/frontend.md       바뀜: 표 꼴 · 배우는 칸 주석 · A · C · D · 제품 계측
+    be/rules/                   새: api · db · domain · service (pack.md 없음)
+    be/ledger/                  새: backend · backend-data · backend-ops · checkpoints
+    be/kotlin-spring/           옮김: pack.md · rules/kotlin.md · rules/spring-*.md
+    be/nestjs/                  옮김: pack.md · rules/nestjs.md
+  ```
+- 팩 id: `be/kotlin-spring` · `be/nestjs`. `stacks.packs` 예: `[{"pack": "be/kotlin-spring", "root": "apps/api"}, {"pack": "fe/react-vite", "root": "apps/web"}]`
+- 옮김표 더할 행: 팩 id 두 행(`kotlin-spring` → `be/kotlin-spring`, `nestjs` → `be/nestjs`). 규칙은 옛 여섯 경로마다 같은 이름 짝 한 행 + 갈라져 나간 스택 파일마다 한 행(줄 지도 `RULE-MAP.md`가 정한 파일)
+- 장부 표 머리: `| 항목 | 결정 | 이유 · 버린 안 | 주체 | 짝 테스트 |`. 「규칙 따름」은 묶음 끝 `규칙 따름: <파일>(<항목>)` 한 줄. 해당 없는 묶음은 `## <묶음> — 해당 없음: <이유>` 한 줄. 배우는 칸은 묶음 표 아래 `<!-- 안 정하면: … -->`
+- 장부 `paths:`: Kotlin Spring `["src/main/kotlin/**", "src/main/resources/**"]`, NestJS `["src/**/*.ts"]`. 모노레포면 `root` 접두
+- `harness-init` 「장부」 절 순서: 갈래 한 번 → 층마다 틀 읽기 → 결정 칸 채우기(처음 · 기존) → 배우는 칸 주석 지우기 → 확인 포인트 → 🙋 승인 → 쓰기 → 크기 확인 → AGENTS.md 한 줄
+- `sdd` 설계 줄: 프론트 · 백엔드 과제면 `ledger-lenses.md`를 훑어 건드리는 관점을 고르고, 장부(`frontend*.md` · `backend*.md`)의 그 묶음만 확인한다
+
 ### 11. 공통 관심사
 
+- 보안 · 개인정보: 장부에는 계정 · 토큰 · 비밀값을 적지 않는다(지금 프론트 장부 머리 규칙과 같다). 제품 계측 묶음은 개인정보를 이벤트 속성으로 보내지 않는다를 확인 포인트에 둔다
+- 공개 레포: 틀 · 체크리스트 · 설계 문서에 근거 사례 · 사람 이름 · 개인 경로 · 견본 레포 이름을 쓰지 않는다. 실측 결과는 레포 밖에 둔다
+- 비용(작업 때 읽는 양): 레포 사본 파일마다 ≈4KB 이하. 체크리스트 · 확인 포인트 · 배우는 칸은 레포에 들어가지 않는다. 실측 장부 바이트는 AC-10에서 잰다
+- 운영: `harness-doctor` 7-a가 옛 id · 빠진 공통 층 규칙 · 장부 없음을 ⚠️로, 「미정」 수를 숫자로 보인다
+
 ### 12. 배포와 롤백
+
+- 배포: 플러그인 버전에 실린다. 깐 레포는 업그레이드 모드를 돌리기 전까지 옛 규칙 사본으로 돈다. 훅이 팩 id를 읽지 않아 옛 `stacks.packs`로 깨지는 곳이 없다
+- 옮기는 순서: `harness-doctor`가 옛 id를 ⚠️로 알린다 → 사용자가 업그레이드 모드를 돌린다 → 옮김표로 3방향 diff → 🙋 승인 → 쓰기 · `stacks.packs` 바꿈
+- 되돌리기: PR을 되돌리면 템플릿이 옛 배치로 돌아간다. 그 사이 업그레이드한 레포는 역방향 옮김표가 없어 `harness-doctor`가 「판정표에 없는 팩」으로 알리고 손으로 되돌린다
