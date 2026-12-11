@@ -36,9 +36,9 @@
     {
       "step": 5,
       "name": "review-fix-2",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "기준 bb79f49998473757c3c9e86e675067c21c44bd2f (tdd 아님, 테스트 격리 한 줄은 검증 세션 커밋)"
+      "summary": "기준 e724255 · 구현 0bf3ecb. SKILL 「검토」 절에 대상 레포 절대 경로 한 줄(1 insertion). 테스트 격리(GIT_CEILING_DIRECTORIES)는 검증 세션 커밋 bb79f49 — git 레포 안 임시 폴더에서 격리 없음 3/4 → 있음 7/0. 테스트 무변경 0 · 테스트 통과 · always-on 1964 그대로. 되돌려 보냄 0회"
     }
   ],
   "reviews": [
