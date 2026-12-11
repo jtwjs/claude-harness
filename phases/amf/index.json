@@ -1,0 +1,36 @@
+{
+  "project": "claude-harness",
+  "phase": "amf",
+  "docs": "docs/amf-2026-12-11/DESIGN-DOC.md · PRD.md",
+  "steps": [
+    {
+      "step": 1,
+      "name": "analogy-check-and-template",
+      "status": "pending",
+      "tdd": true,
+      "summary": ""
+    },
+    {
+      "step": 2,
+      "name": "skill-text",
+      "status": "pending",
+      "tdd": false,
+      "summary": ""
+    },
+    {
+      "step": 3,
+      "name": "samples-and-measure",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure",
+      "summary": ""
+    },
+    {
+      "step": 4,
+      "name": "version-0.67.0",
+      "status": "pending",
+      "tdd": false,
+      "summary": ""
+    }
+  ]
+}
