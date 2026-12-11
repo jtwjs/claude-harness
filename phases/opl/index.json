@@ -43,8 +43,9 @@
     {
       "step": 6,
       "name": "doctor-sdd",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 cd9ea144eba37100ce17cafe8ce0b70cd0fa9701 · 구현 06b2a64. harness-doctor 7-a 운영 장부 없음 ⚠️ · 「배포 전」 따로 셈 · design.md 재검토 ledger-reviewer 한 문장 · interview.md 운영 장부(+28자, 첫 진입 묶음 상한 안). 테스트 무변경 · 통과 91/0(sdd-entry-size · design-doc-check 포함) · 되돌려 보냄 0회"
     },
     {
       "step": 7,
