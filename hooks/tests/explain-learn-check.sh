@@ -1,7 +1,7 @@
 # explain 학습용 검사 learn_check.py — 저장한 학습용 결과의 셀 수 있는 규칙을 센다(ADR-054). test.sh 가 source 한다.
 # 「필요한 테스트」 (바) 실제로 겪은 문제: 장 글자 1,118 · 1,280자(2026-12-10 학습용 결과)의 막을 입력 · 통과시킬 입력(AC-2).
 # 나머지 갈래는 갈래마다 걸릴 입력으로 정상 작동을 본다(AC-3~8). 정상 견본은 모든 갈래를 지나는 최소 꼴이다.
-printf '\n[explain-learn-check] 학습용 검사 — 장 설명 글 400자 · 콜백 · 앵커 · 배역 · 띠 · ~같다 · 주장형 제목 · 비유 그림\n'
+printf '\n[explain-learn-check] 학습용 검사 — 장 설명 글 400자 · 콜백 · 앵커 · 배역 · 띠 · ~같다 · 주장형 제목 · 비유 그림 · 용어 부록 표 금지\n'
 _lc_py="$PLUGIN/skills/explain/scripts/learn_check.py"
 _lc_tpl="$PLUGIN/skills/explain/assets/learn-template.html"
 _lc_d="$TMP/_lc_"
