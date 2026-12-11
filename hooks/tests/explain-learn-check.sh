@@ -127,6 +127,12 @@ if [ "$_lc_rc" = 0 ] && [ "$_lc_out" = "학습용 검사 통과" ]; then
   ok "learn_check_template_ok — 학습용 틀을 그대로 넘기면 종료 0과 「학습용 검사 통과」"
 else bad "learn_check_template_ok" "rc=$_lc_rc out=[$_lc_out] err=[$(cat "$_lc_d/err")]"; fi
 
+# ── 2x2 세로 축 이름: rotate(180deg) 꼼수는 text-orientation: sideways 가 있어야 한글이 뒤집히지 않는다(qya, 2026-12-11 스크린샷) ──
+_lc_qy="$(grep '^[[:space:]]*\.fg-quad-y {' "$_lc_tpl" | grep 'rotate(180deg)')"
+if [ -z "$_lc_qy" ] || ! printf '%s\n' "$_lc_qy" | grep -qv 'text-orientation: sideways'; then
+  ok "learn_template_quad_y_sideways — .fg-quad-y 를 180도 돌리는 규칙마다 text-orientation: sideways 가 같이 있다"
+else bad "learn_template_quad_y_sideways" "rotate 줄=[$_lc_qy]"; fi
+
 # ── 파싱 · 검사 중 예외(깊은 중첩) → 종료 2와 stderr 한 줄 ──
 _lc_make deep "s.replace('<p class=\"core-line\">핵심</p>', '<p class=\"core-line\">' + '<span>' * 3000 + '핵심' + '</span>' * 3000 + '</p>', 1)"
 _lc_run "$_lc_d/deep.html"
