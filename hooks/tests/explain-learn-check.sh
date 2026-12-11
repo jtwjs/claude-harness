@@ -127,6 +127,20 @@ if [ "$_lc_rc" = 0 ] && [ "$_lc_out" = "학습용 검사 통과" ]; then
   ok "learn_check_template_ok — 학습용 틀을 그대로 넘기면 종료 0과 「학습용 검사 통과」"
 else bad "learn_check_template_ok" "rc=$_lc_rc out=[$_lc_out] err=[$(cat "$_lc_d/err")]"; fi
 
+# ── 2x2 세로 축 이름: rotate(180deg) 꼼수는 text-orientation: sideways 가 있어야 한글이 뒤집히지 않는다(qya, 2026-12-11 스크린샷) ──
+# 선언 블록 단위로 본다: 세로 쓰기(vertical-rl) .fg-quad-y 블록이 하나 이상이고, 그 블록마다 마지막 text-orientation 값이 sideways. 못 찾으면 실패
+_lc_qy="$(python3 - "$_lc_tpl" <<'PYEOF'
+import re, sys
+css = open(sys.argv[1], encoding='utf-8').read()
+blocks = [b for sel, b in re.findall(r'([^{}]+)\{([^{}]*)\}', css) if '.fg-quad-y' in sel and 'vertical-rl' in b]
+last = [(re.findall(r'text-orientation\s*:\s*([a-z-]+)', b) or ['없음'])[-1] for b in blocks]
+print('ok' if blocks and all(v == 'sideways' for v in last) else 'blocks=%d last=%s' % (len(blocks), last))
+PYEOF
+)"
+if [ "$_lc_qy" = ok ]; then
+  ok "learn_template_quad_y_sideways — 세로 쓰기 .fg-quad-y 블록마다 마지막 text-orientation 이 sideways"
+else bad "learn_template_quad_y_sideways" "$_lc_qy"; fi
+
 # ── 파싱 · 검사 중 예외(깊은 중첩) → 종료 2와 stderr 한 줄 ──
 _lc_make deep "s.replace('<p class=\"core-line\">핵심</p>', '<p class=\"core-line\">' + '<span>' * 3000 + '핵심' + '</span>' * 3000 + '</p>', 1)"
 _lc_run "$_lc_d/deep.html"
