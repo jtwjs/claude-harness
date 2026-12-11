@@ -7,9 +7,9 @@
     {
       "step": 1,
       "name": "audit-path-script",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 d12b84832bfff0e8b8c15414938a0952da568d66"
+      "summary": "테스트 d12b84832bfff0e8b8c15414938a0952da568d66 · 구현 1fb550e. 새 테스트 5/5 통과(기본 폴더 · 레포 안 거절 · 옆 폴더 통과 · -2 · 세컨드브레인 거절), 테스트 무변경 0. tests_pass 종료 1은 readme-index 하나(README 스킬 표 ≠ ls skills: ledger-audit)뿐이고 step 2 AC-7 몫이라 받아들임 — 계획이 스킬 폴더(step 1)와 README 줄(step 2)을 나눈 순서 탓. 통과 95 · 실패 1. 되돌려 보냄 0회"
     },
     {
       "step": 2,
