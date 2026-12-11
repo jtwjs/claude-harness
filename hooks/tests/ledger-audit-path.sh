@@ -1,0 +1,62 @@
+# ledger-audit 저장 경로 스크립트 audit_path.py — 대상 레포 안 · 세컨드브레인 안이면 경로를 내지 않는다 · 있던 파일을 덮지 않는다(ADR-056 D2 · D4). test.sh 가 source 한다.
+# 「필요한 테스트」 (나) 있던 파일을 덮는 문제 · (라) 세컨드브레인 약속 · 대상 레포에 쓰지 않는 약속 + 정상 하나(AC-1).
+# 세컨드브레인 판정은 explain 의 learn_path.py 함수를 불러 쓴다 — learn_path.py 가 바뀌어도 이 파일이 고른 테스트에 든다.
+# HOME · 대상 레포 · 지휘 설정은 모두 임시 폴더다. 실제 ~/.claude 와 실제 저장 폴더를 읽지 않는다.
+printf '\n[ledger-audit-path] 장부 파악 저장 경로 — 대상 레포 안 · 세컨드브레인 안 막기 · 덮어쓰기 막기\n'
+_la_py="$PLUGIN/skills/ledger-audit/scripts/audit_path.py"
+_la_d="$(cd "$TMP" && pwd -P)/_la_"   # macOS 의 /var → /private/var 링크를 미리 푼 경로. 출력 경로와 글자로 비교한다
+rm -rf "$_la_d"; mkdir -p "$_la_d"
+_la_day="$(date +%F)"
+
+_la_run() { # $1 HOME · $2 지휘 설정 · 나머지는 스크립트 인자 → _la_out · _la_err · _la_rc
+  local h="$1" cc="$2"; shift 2
+  _la_out="$(env HOME="$h" CLAUDE_CONDUCTOR_CONFIG="$cc" python3 "$_la_py" "$@" 2>"$_la_d/err")"; _la_rc=$?
+  _la_err="$(cat "$_la_d/err")"
+}
+_la_case() { # $1 이름 → 새 폴더(HOME · 그 안 대상 레포 app · 세컨드브레인 ~/wiki · 지휘 설정은 ~/wiki 를 가리킨다)
+  local c="$_la_d/$1"
+  mkdir -p "$c/app/src" "$c/wiki" "$c/conf"
+  printf 'code\n' > "$c/app/src/main.txt"
+  printf 'keep\n' > "$c/wiki/note.md"
+  printf '{"secondBrain":{"path":"~/wiki"}}' > "$c/conf/conductor.json"
+  printf '%s' "$c"
+}
+_la_snap() { (cd "$1" && find . | LC_ALL=C sort); }   # 폴더 안 목록 — 새로 생긴 것이 있는지 본다
+
+# ── 정상: 저장 폴더를 안 주면 기본 폴더 ──
+_la_c="$(_la_case default)"
+_la_run "$_la_c" "$_la_c/conf/conductor.json" "$_la_c/app"
+_la_want="$_la_c/.local/share/claude-harness/ledger-audit/$_la_day-app.md"
+if [ "$_la_rc" = 0 ] && [ "$_la_out" = "$_la_want" ] && [ -d "${_la_want%/*}" ] && [ ! -e "$_la_want" ]; then
+  ok "la-path-default-dir — 저장 폴더 없음 → 기본 폴더 안 날짜-레포.md, 폴더만 만든다"
+else bad "la-path-default-dir" "rc=$_la_rc out=[$_la_out] want=[$_la_want] err=[$_la_err]"; fi
+
+# ── 실패 경로: 대상 레포 안 저장 폴더는 거절, 대상 레포에 아무것도 안 생긴다 ──
+_la_c="$(_la_case inside)"; _la_before="$(_la_snap "$_la_c/app")"
+_la_run "$_la_c" "$_la_c/conf/conductor.json" "$_la_c/app" "$_la_c/app/notes"
+if [ "$_la_rc" = 1 ] && [ -z "$_la_out" ] && [ -n "$_la_err" ] && [ "$(_la_snap "$_la_c/app")" = "$_la_before" ]; then
+  ok "la-path-inside-repo-refused — 대상 레포 안 → 종료 1 · 경로 없음 · 대상 레포에 새 파일 · 폴더 없음"
+else bad "la-path-inside-repo-refused" "rc=$_la_rc out=[$_la_out] err=[$_la_err] app=[$(_la_snap "$_la_c/app" | tr '\n' ' ')]"; fi
+
+# ── 경계: 대상 레포 이름으로 시작하는 옆 폴더는 레포 밖이다 ──
+_la_c="$(_la_case sibling)"
+_la_run "$_la_c" "$_la_c/conf/conductor.json" "$_la_c/app" "$_la_c/app-notes"
+_la_want="$_la_c/app-notes/$_la_day-app.md"
+if [ "$_la_rc" = 0 ] && [ "$_la_out" = "$_la_want" ] && [ ! -e "$_la_want" ]; then
+  ok "la-path-sibling-prefix-ok — app 옆 app-notes 는 레포 밖 → 경로 한 줄"
+else bad "la-path-sibling-prefix-ok" "rc=$_la_rc out=[$_la_out] want=[$_la_want] err=[$_la_err]"; fi
+
+# ── 중복: 같은 이름 파일이 있으면 -2, 있던 파일은 그대로 ──
+_la_c="$(_la_case dup)"; mkdir -p "$_la_c/out"; printf 'old\n' > "$_la_c/out/$_la_day-app.md"
+_la_run "$_la_c" "$_la_c/conf/conductor.json" "$_la_c/app" "$_la_c/out"
+_la_want="$_la_c/out/$_la_day-app-2.md"
+if [ "$_la_rc" = 0 ] && [ "$_la_out" = "$_la_want" ] && [ "$(cat "$_la_c/out/$_la_day-app.md")" = "old" ] && [ ! -e "$_la_want" ]; then
+  ok "la-path-existing-gets-suffix — 같은 이름이 있으면 -2 경로, 있던 파일 그대로"
+else bad "la-path-existing-gets-suffix" "rc=$_la_rc out=[$_la_out] want=[$_la_want] err=[$_la_err]"; fi
+
+# ── 세컨드브레인: 안이면 거절, 세컨드브레인에 아무것도 안 생긴다 ──
+_la_c="$(_la_case sb)"; _la_before="$(_la_snap "$_la_c/wiki")"
+_la_run "$_la_c" "$_la_c/conf/conductor.json" "$_la_c/app" "$_la_c/wiki/audit"
+if [ "$_la_rc" = 1 ] && [ -z "$_la_out" ] && [ -n "$_la_err" ] && [ "$(_la_snap "$_la_c/wiki")" = "$_la_before" ]; then
+  ok "la-path-second-brain-refused — ~/wiki/audit → 종료 1 · 경로 없음 · 세컨드브레인에 새 파일 · 폴더 없음"
+else bad "la-path-second-brain-refused" "rc=$_la_rc out=[$_la_out] err=[$_la_err] wiki=[$(_la_snap "$_la_c/wiki" | tr '\n' ' ')]"; fi
