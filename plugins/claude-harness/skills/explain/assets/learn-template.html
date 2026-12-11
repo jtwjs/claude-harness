@@ -165,6 +165,18 @@ html.lrn-js .arrive tr:not(.filled) .fill { display: none; }
 .choose th, .choose td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
 .choose th { background: var(--surface-2); }
 
+/* 용어 카드 그리드(용어 부록). 카드 하나 = 작은 그림 + 이름 + 한 줄. 열 수는 폭에 맞춰 바뀐다 */
+.terms { list-style: none; padding: 0; margin: 14px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 12px; }
+.terms > li { display: flex; flex-direction: column; gap: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px 10px 12px; }
+.terms svg { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; margin-bottom: 4px; background: var(--surface-2); border-radius: 10px; }
+.terms svg .w { fill: none; stroke: var(--muted); stroke-width: 1.5; }
+.terms svg .g { fill: var(--line); stroke: none; }
+.terms svg text { fill: var(--muted); font: 10px var(--sans); }
+.terms svg .hi { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+.terms svg text.hi { fill: var(--accent); stroke: none; font-weight: 700; }
+.terms b { font-size: .98rem; }
+.terms p { margin: 0; font-size: .84rem; line-height: 1.5; color: var(--muted); }
+
 /* 퀴즈 */
 .q { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; margin: 14px 0; }
 .q-text { font-weight: 700; margin: 0 0 12px; line-height: 1.6; }
@@ -441,6 +453,7 @@ h2.slide-claim { font-size: 1.45rem; line-height: 1.35; margin: 0 0 14px; }
   .fg-stack-row { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .map li { flex-wrap: wrap; }
   .map .map-like { max-width: none; }
+  .terms { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 }
 /* 큰 그림 · 복습 · 사전 시험 · 떠올려 쓰기 · 끝 입력칸 */
 .analogy { margin: 0 0 12px; padding: 14px 16px; border-radius: 14px; font-size: 1.05rem; line-height: 1.75; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--accent); }
@@ -1194,6 +1207,29 @@ h2.slide-claim { font-size: 1.45rem; line-height: 1.35; margin: 0 0 14px; }
     </div>
   </div>
 </section>
+
+<!-- 채움: 용어 부록. 「용어 부록」 · 「부록으로 ~ 용어 설명」을 받았을 때만 아래 꼴을 주석 밖으로 꺼내 이 자리(종합 칸 뒤)에 둔다. 안 받았으면 두지 않는다.
+  표(table)로 쓰지 않고 용어 카드 그리드(ul.terms)로 쓴다. 장마다 카드 7개 안팎, 넘으면 장을 더한다.
+  카드 하나 = 그림 + 이름(b) + 한 줄(p). 그림은 인라인 SVG(viewBox 0 0 160 100). UX 갈래면 그 화면 부품을 회색 와이어(.w 테두리 · .g 회색 면 · text 흐린 글)로 그리고,
+  그 용어가 가리키는 자리 하나만 .hi 로 짚는다. 그 밖 갈래면 그 개념을 상자 · 화살표 그림으로 그리고 같은 방법으로 짚는다. aria-label 에 그림이 보이는 것 한 구절.
+  꼴은 references/learn-look.md 「용어 카드」
+
+<section id="appendix">
+  <div class="slide" data-title="부록 · 용어 1">
+    <p class="slide-k">부록 · 묶음 이름(예: UI 용어 · 화면 부품)</p>
+    <ul class="terms">
+      <li>
+        <svg viewBox="0 0 160 100" role="img" aria-label="그림이 보이는 것 한 구절">
+          <rect class="w" x="16" y="38" width="128" height="26" rx="4"/>
+          <rect class="hi" x="22" y="45" width="60" height="12" rx="2"/>
+        </svg>
+        <b>용어</b>
+        <p>뜻 한 줄</p>
+      </li>
+    </ul>
+  </div>
+</section>
+-->
 
 <section id="sources">
   <div class="slide narrow" data-title="출처">
