@@ -183,6 +183,22 @@ if [ "$_lc_qy" = ok ]; then
   ok "learn_template_quad_y_sideways — 세로 쓰기 .fg-quad-y 블록마다 마지막 text-orientation 이 sideways"
 else bad "learn_template_quad_y_sideways" "$_lc_qy"; fi
 
+# ── 끝 입력칸 세 칸: 개념 · 원리 · 응용 차례로 있고, 결과 줄 꼬리는 「후(층) 글」로 잇는다(tri, 2026-12-12 한 칸 후설명을 층별로 나눔) ──
+_lc_rf="$(python3 - "$_lc_tpl" <<'PYEOF'
+import re, sys
+s = open(sys.argv[1], encoding='utf-8').read()
+layers = re.findall(r'<textarea[^>]*class="reflect-in"[^>]*data-layer="([^"]+)"', s)
+errs = []
+if layers != ['개념', '원리', '응용']: errs.append('layers=%s' % layers)
+if "'후(' + t.getAttribute('data-layer') + ') '" not in s: errs.append('후(층) 꼬리 없음')
+if '후설명:' in s: errs.append('옛 후설명: 꼬리 남음')
+print('ok' if not errs else ' '.join(errs))
+PYEOF
+)"
+if [ "$_lc_rf" = ok ]; then
+  ok "learn_template_reflect_three_layers — 끝 입력칸은 개념 · 원리 · 응용 세 칸, 꼬리는 「후(층) 글」"
+else bad "learn_template_reflect_three_layers" "$_lc_rf"; fi
+
 # ── 파싱 · 검사 중 예외(깊은 중첩) → 종료 2와 stderr 한 줄 ──
 _lc_make deep "s.replace('<p class=\"core-line\">핵심</p>', '<p class=\"core-line\">' + '<span>' * 3000 + '핵심' + '</span>' * 3000 + '</p>', 1)"
 _lc_run "$_lc_d/deep.html"
