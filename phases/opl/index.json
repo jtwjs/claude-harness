@@ -65,8 +65,9 @@
     {
       "step": 9,
       "name": "review-fixes-2",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "리뷰 2회차 지적 다섯을 글로 고쳤다: sdd 재검토의 틀 경로에 플러그인 폴더 접두 · 하네스 점검 근거 ADR-055 D2 · D8 · 초기 설정 8번 승인 순서 말 두 곳 · 검토 에이전트 LEDGER 설명(레포 밖 초안 경로) · 운영 장부 「되돌리는 법」 배우는 칸을 옛 BE 줄로. 판정: 테스트 무변경 통과 · 테스트 통과 400 · 실패 0 · 접두 없는 templates/ 경로는 옛 배치 설명 한 곳만"
     }
   ],
   "reviews": [
