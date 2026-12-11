@@ -49,7 +49,7 @@ disable-model-invocation: true
 | **상시 로드량** | `paths:` frontmatter가 **없는** `rules/*.md`의 **합계 바이트** | ≈10KB | `paths:`를 안 붙인 파일을 지목 |
 | **매칭 폭탄** | `rules/*.md` **개별 파일** 크기 | ≈10KB | **`references/`로 내리라고 권고** |
 
-장부(`frontend*.md` · `backend*.md` · `operations.md`)는 이 권고에서 빼고 바이트만 적는다. 장부를 `references/`로 옮기면 `paths:` 자동 실림과 코드 리뷰 멈춤 절이 꺼진다(하네스 레포 ADR-052 D6 · 하네스 레포 ADR-055 D6).
+장부(`frontend*.md` · `backend*.md` · `operations.md`)는 이 권고에서 빼고 바이트만 적는다. 장부를 `references/`로 옮기면 `paths:` 자동 실림과 코드 리뷰 멈춤 절이 꺼진다(하네스 레포 ADR-052 D6 · 하네스 레포 ADR-055 D2 · D8).
 
 > ⚠️ **두 번째 축이 핵심이다.** `paths:`를 붙였다고 안심하면 안 된다 — **매칭되면 그 파일은 통째로** 들어온다. 조건부는 *빈도*를 줄이지 *크기*를 줄이지 않는다.
 

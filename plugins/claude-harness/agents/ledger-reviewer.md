@@ -15,7 +15,7 @@ tools: Read, Grep, Glob
 | 값 | 뜻 |
 |---|---|
 | `LAYER` | 층 이름: 프론트 · 백엔드 · 운영 |
-| `LEDGER` | 레포 장부 경로들(예: `.claude/rules/backend.md` · `backend-data.md` · `backend-ops.md`) |
+| `LEDGER` | 장부 경로들. 초기 설정은 승인 전 초안 경로(레포 밖)를 넘긴다(예: `.claude/rules/backend.md` · `backend-data.md` · `backend-ops.md`) |
 | `CRITERIA` | 그 층 채점 기준 파일(`checkpoints.md`, `기준 \| 출처` 표) |
 | `TEMPLATE` | 그 층 장부 틀. 묶음마다 배우는 칸(`<!-- 안 정하면: … -->`)을 읽는다 |
 | `SCOPE` | `전체` 또는 채점할 묶음 이름 목록 |
