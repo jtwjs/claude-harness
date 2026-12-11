@@ -14,8 +14,9 @@
     {
       "step": 2,
       "name": "ledger-audit-skill",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 9653e58 · 구현 d9b3432. SKILL.md(frontmatter 값 · 절 순서 step 파일 그대로, 결과 문서 꼴 블록 옮김) + README 스킬 표 한 행. 테스트 무변경 0 · 통과 96 · 실패 0(readme-index 회복). always-on.py 합계 1964 그대로(AC-8). 고치지 않을 파일 diff 0. 구현이 짚은 것: 설계서 10절 allowed-tools에 Edit 빠짐 → 설계서를 step 파일 값으로 바로잡음. 되돌려 보냄 0회"
     },
     {
       "step": 3,

@@ -231,7 +231,7 @@ audit_path.py <대상 레포> [<저장 폴더>]
 
 | 절 | 담는 것 |
 |---|---|
-| frontmatter | `name: ledger-audit` · 설명(부를 때만, `harness-init` · `tutorial`과 가름) · `argument-hint: [레포 경로] [범위] [저장 폴더]` · `allowed-tools: [Read, Glob, Grep, Bash, Write, Agent]` · `disable-model-invocation: true` |
+| frontmatter | `name: ledger-audit` · 설명(부를 때만, `harness-init` · `tutorial`과 가름) · `argument-hint: [레포 경로] [범위] [저장 폴더]` · `allowed-tools: [Read, Glob, Grep, Bash, Write, Edit, Agent]`(Edit은 검토 뒤 같은 결과 문서를 채우려고 둔다. 구현 중 검증 세션이 바로잡음) · `disable-model-invocation: true` |
 | 대상 잡기 | 시작 시각 재기 · 인자 셋 · 저장 경로 스크립트 부르기(종료 0이 아니면 쓰지 않고 끝) · 층 판정 · 범위 확인 |
 | 읽기 | 정본 가리킴(틀 「적는 법」 · 스택 README 「장부」 절 · 초기 설정 「배포 흔적」) · 층마다 틀 · 채점 기준 경로 표 · 칸 적는 꼴(지금 상태 · 근거 경로 · 짝 테스트 · 「미정: 찾은 것」 · 「해당 없음: 이유」 · 「미정: 배포 전」 · 「해당 없음: 다른 레포 — 단서 경로」) · 「규칙 따름」 줄은 칸이 아니다 |
 | 멈춤 위반 | 범위 층 틀 「멈춤」 줄마다 지금 코드에 걸린 곳 · 찾은 줄(파일 찾기 · 글자 찾기) · 수 |
