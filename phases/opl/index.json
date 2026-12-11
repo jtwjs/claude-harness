@@ -15,9 +15,9 @@
     {
       "step": 2,
       "name": "ops-ledger-template",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 e5f422122f302bfb89a994f055c412ec57715914"
+      "summary": "테스트 e5f422122f302bfb89a994f055c412ec57715914 · 구현 73df23f. ops/ledger operations.md(8묶음 순서 · 배우는 칸 8 · 멈춤 5줄 · 머리 넷째 줄 글자 그대로 · 「상황에 따라」 0) · checkpoints.md(기준 · 출처 11줄) · stacks README 운영 층. 테스트 무변경 · 통과 91/0 · 되돌려 보냄 0회. 바이트(전체/주석 뺀 레포 사본 꼴) 8390/4707 — 빈 틀부터 4KB 넘음, ADR-055 대로 나누지 않고 실측 때 채운 값을 보고. 구현 판단: 「적는 법」의 금지 문구를 「때에 따라」 예로 바꿈 · 처음 값 숫자는 지시문 예만(되돌리는 기준은 알아차리기 오류율을 같이 쓴다)"
     },
     {
       "step": 3,
