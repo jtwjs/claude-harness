@@ -1,0 +1,66 @@
+{
+  "project": "claude-harness",
+  "phase": "rdl",
+  "docs": "docs/rdl-2026-12-11",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "audit-path-script",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 d12b84832bfff0e8b8c15414938a0952da568d66 · 구현 1fb550e. 새 테스트 5/5 통과(기본 폴더 · 레포 안 거절 · 옆 폴더 통과 · -2 · 세컨드브레인 거절), 테스트 무변경 0. tests_pass 종료 1은 readme-index 하나(README 스킬 표 ≠ ls skills: ledger-audit)뿐이고 step 2 AC-7 몫이라 받아들임 — 계획이 스킬 폴더(step 1)와 README 줄(step 2)을 나눈 순서 탓. 통과 95 · 실패 1. 되돌려 보냄 0회"
+    },
+    {
+      "step": 2,
+      "name": "ledger-audit-skill",
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 9653e58 · 구현 d9b3432. SKILL.md(frontmatter 값 · 절 순서 step 파일 그대로, 결과 문서 꼴 블록 옮김) + README 스킬 표 한 행. 테스트 무변경 0 · 통과 96 · 실패 0(readme-index 회복). always-on.py 합계 1964 그대로(AC-8). 고치지 않을 파일 diff 0. 구현이 짚은 것: 설계서 10절 allowed-tools에 Edit 빠짐 → 설계서를 step 파일 값으로 바로잡음. 되돌려 보냄 0회"
+    },
+    {
+      "step": 3,
+      "name": "real-run",
+      "status": "completed",
+      "tdd": false,
+      "kind": "measure",
+      "summary": "복사본 실측 2회(새 맥락 서브에이전트, 검토는 검증 세션이 층마다 ledger-reviewer 호출). 전체: 1243초(검토 대기 포함) · 칸 118(프론트 26 · 백엔드 62 · 운영 30) · 미정 29(배포 전 0) · 다른 레포 2 · 멈춤 위반 2 · 검토 ❌ 37(미정 25 / 결정이 막지 못함 12) · 개선 후보 12(Before 숫자 12, 미측정 0) · 문서 54361바이트 · as-is 운영 절 7255바이트. 묶음 하나(운영 되돌리기): 352초 · 칸 5 · 미정 1 · 후보 1 · 문서 5729바이트 · as-is 운영 절 2048바이트. 원본 파일 목록 해시 · 복사본 내용 해시 전후 같음. 코드 블록 0 · 절대 경로 0. 후보 3개(상태 확인 · 멱등 키 · 테스트 DB) 근거 경로를 열어 맞음. 찾은 것: ① 같은 날 같은 레포 두 실행이 같은 경로를 받아 뒤 실행 첫 쓰기가 앞 결과를 덮음(앞 결과는 미리 떠 둠) ② 스킬 「규칙 따름」 줄이 틀 「적는 법」과 부딪쳐 레포가 다른 곳 하나를 버림 ③ ledger-reviewer가 백엔드에서만 미정 칸을 판정하지 않아 층마다 「검토 ❌ 미정」 수를 견줄 수 없음(후보 수는 영향 없음). ①②는 수정 step으로"
+    },
+    {
+      "step": 4,
+      "name": "review-fix-1",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 a519aff · 구현 e0e7953. 빈 파일 배타 생성으로 자리 잡기 · git 최상위 기준 레포 안 판정 · 저장 경로를 범위 확인 뒤로 · 빈 파일 Read 뒤 쓰기 · 앱 둘 이상 · 규칙 따름 다른 곳은 행으로. 테스트 무변경 0 · 통과 98 · 실패 0 · always-on 1964 그대로. 빈 파일 Read → Write가 실제 도구에서 통과함(검증 세션 확인). 구현이 짚은 것(자름): 대상 폴더가 git 아니고 그 위(예: 홈)가 git이면 기본 저장 폴더도 거절될 수 있음 — 쓰지 않는 쪽으로 실패하고 이유 줄에 기준 경로가 나옴. 되돌려 보냄 0회"
+    },
+    {
+      "step": 5,
+      "name": "review-fix-2",
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 e724255 · 구현 0bf3ecb. SKILL 「검토」 절에 대상 레포 절대 경로 한 줄(1 insertion). 테스트 격리(GIT_CEILING_DIRECTORIES)는 검증 세션 커밋 bb79f49 — git 레포 안 임시 폴더에서 격리 없음 3/4 → 있음 7/0. 테스트 무변경 0 · 테스트 통과 · always-on 1964 그대로. 되돌려 보냄 0회"
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-12T00:34:32+09:00",
+      "head": "cc2dcf4",
+      "issues": [
+        "같은 날 같은 레포 두 실행이 같은 경로를 받아 결과를 덮음(실측, 손실)",
+        "스킬 「규칙 따름」 줄이 틀 「적는 법」과 부딪침(실측, ADR-056 D5)",
+        "모노레포 하위 폴더 대상이면 같은 git 레포 옆 폴더가 레포 밖으로 통과(code-reviewer f05e87c-1, 재현)",
+        "실제 경로로 풀어 판정하는 동작을 지키는 테스트 없음(code-reviewer f05e87c-2, 변이 재현)",
+        "같은 층 앱이 정확히 둘일 때 규칙 없음(code-reviewer f05e87c-4 · 실측 에이전트)"
+      ]
+    },
+    {
+      "at": "2026-12-12T00:48:32+09:00",
+      "head": "9c194e1",
+      "issues": [
+        "f05e87c-3(검토 에이전트에 대상 레포 경로 없음)을 잘랐더니 머리 커밋 code-review 체크가 열린 지적 1로 실패 — 한 줄로 닫는다",
+        "테스트 임시 폴더가 git 작업 폴더 안이면 4건 실패(제안, GIT_CEILING_DIRECTORIES)",
+        "설계서 종료 1 설명이 docstring과 다름(제안)"
+      ]
+    }
+  ]
+}
