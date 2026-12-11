@@ -14,17 +14,17 @@ import sys
 out, edit = sys.argv[1], sys.argv[2]
 def anchor_lines(n):
     return ''.join('<span class="ln" data-n="%d"><span class="lb">%d</span><span class="t">x%d</span></span>' % (i, (i - 1) % 3 + 1, i) for i in range(1, n + 1))
-# 비유 장면: 사물(g.prop[data-real]) 둘 + 다리(ul.bridge). 셋의 장면 뼈대(태그 · 클래스 차례)가 서로 다르다
+# 비유 장면: 사물(g.fg-prop[data-real]) 둘 + 다리(ul.fg-bridge). 셋의 장면 뼈대(태그 · 클래스 차례)가 서로 다르다
 SCENES = {
-    'big': ('<svg class="scene" viewBox="0 0 640 320"><g class="prop" data-real="스레드" data-cast="1"><rect class="paper"/><path class="ink"/></g>'
-            '<g class="prop" data-real="요청 큐" data-cast="2"><circle class="soft"/></g></svg>'
-            '<ul class="bridge"><li><b>점원</b> → <code>스레드</code></li><li><b>줄</b> → <code>요청 큐</code></li></ul>'),
-    'concept': ('<svg class="scene" viewBox="0 0 640 320"><g class="prop" data-real="캐시 항목"><polygon class="soft"/><text class="lb">가격표</text></g>'
-                '<g class="prop" data-real="DB 원본"><rect class="paper"/><rect class="ink"/></g></svg>'
-                '<ul class="bridge"><li><b>가격표</b> → <code>캐시 항목</code></li><li><b>주방</b> → <code>DB 원본</code></li></ul>'),
-    'principle': ('<svg class="scene" viewBox="0 0 640 320"><g class="prop" data-real="TTL"><circle class="paper"/><path class="ink"/><path class="hot"/></g>'
-                  '<g class="prop" data-real="재검증"><ellipse class="soft"/></g></svg>'
-                  '<ul class="bridge"><li><b>유통기한</b> → <code>TTL</code></li><li><b>다시 채우기</b> → <code>재검증</code></li></ul>'),
+    'big': ('<svg class="fg-scene" viewBox="0 0 640 320"><g class="fg-prop" data-real="스레드" data-cast="1"><rect class="paper"/><path class="ink"/></g>'
+            '<g class="fg-prop" data-real="요청 큐" data-cast="2"><circle class="soft"/></g></svg>'
+            '<ul class="fg-bridge"><li><b>점원</b> → <code>스레드</code></li><li><b>줄</b> → <code>요청 큐</code></li></ul>'),
+    'concept': ('<svg class="fg-scene" viewBox="0 0 640 320"><g class="fg-prop" data-real="캐시 항목"><polygon class="soft"/><text>가격표</text></g>'
+                '<g class="fg-prop" data-real="DB 원본"><rect class="paper"/><rect class="ink"/></g></svg>'
+                '<ul class="fg-bridge"><li><b>가격표</b> → <code>캐시 항목</code></li><li><b>주방</b> → <code>DB 원본</code></li></ul>'),
+    'principle': ('<svg class="fg-scene" viewBox="0 0 640 320"><g class="fg-prop" data-real="TTL"><circle class="paper"/><path class="ink"/><path class="hot"/></g>'
+                  '<g class="fg-prop" data-real="재검증"><ellipse class="soft"/></g></svg>'
+                  '<ul class="fg-bridge"><li><b>유통기한</b> → <code>TTL</code></li><li><b>다시 채우기</b> → <code>재검증</code></li></ul>'),
 }
 def layer(lid, cb):
     s = '<section id="%s" class="layer">' % lid
@@ -137,8 +137,8 @@ _lc_fail learn_check_analogy_missing_fails "s.replace('id=\"fig-analogy\" data-k
 # ── analogy 장면 (amf AC-2~6): 옛 틀 · 사물 수 · 다리 · 층 비유 · 같은 뼈대 ──
 # 실제로 겪은 문제: 2026-12-10 학습용 4장의 비유 그림이 주제와 상관없이 모두 얼굴 줄 + 말풍선 꼴이었고, 층 비유 그림은 4장 모두 0개였다
 _lc_fail learn_check_analogy_face_frame_fails "s.replace('<figure class=\"fig\" id=\"fig-analogy\" data-kind=\"analogy\">', '<figure class=\"fig\" id=\"fig-analogy\" data-kind=\"analogy\"><div class=\"fg-cast-row\"><div class=\"fg-char\" data-cast=\"1\"><span class=\"fg-face\"></span></div></div><p class=\"fg-say\">말</p>', 1)" analogy 'fig-analogy · 옛 틀'
-_lc_fail learn_check_analogy_one_prop_fails "s.replace('<g class=\"prop\" data-real=\"요청 큐\" data-cast=\"2\"><circle class=\"soft\"/></g>', '', 1)" analogy 'fig-analogy · 사물 1개'
-_lc_fail learn_check_analogy_bridge_missing_name_fails "s.replace('<code>스레드</code>', '<code>쓰레드</code>', 1)" analogy '다리(ul.bridge)에 없는 실제 이름 스레드'
+_lc_fail learn_check_analogy_one_prop_fails "s.replace('<g class=\"fg-prop\" data-real=\"요청 큐\" data-cast=\"2\"><circle class=\"soft\"/></g>', '', 1)" analogy 'fig-analogy · 사물 1개'
+_lc_fail learn_check_analogy_bridge_missing_name_fails "s.replace('<code>스레드</code>', '<code>쓰레드</code>', 1)" analogy '다리(ul.fg-bridge)에 없는 실제 이름 스레드'
 _lc_fail learn_check_analogy_layer_missing_fails "s.replace('id=\"fig-principle-analogy\" data-kind=\"analogy\"', 'id=\"fig-principle-analogy\" data-kind=\"flowchart\"')" analogy 'principle 층에 비유 그림 없음'
 
 # 같은 뼈대: 개념 층 장면을 큰 그림 장면 뼈대로 바꾸고 글 · 실제 이름만 다르게 두면 걸린다. 큰 그림을 콜백으로 다시 부른 그림은 비교에서 빠진다
