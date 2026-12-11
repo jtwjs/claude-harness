@@ -397,7 +397,6 @@ html.deck-on.deck-all .fig-ctrl .prev, html.deck-on.deck-all .fig-ctrl .next { d
 [data-cast="3"] { --cast: var(--cast-3); }
 [data-cast="4"] { --cast: var(--cast-4); }
 .node[data-cast], .fg-b[data-cast], .mnode[data-cast], .meter[data-cast] { border-left: 4px solid var(--cast); }
-.fg-char[data-cast] .fg-face { border-color: var(--cast); }
 .who { font-weight: 750; }
 .who[data-cast] { color: var(--cast); }
 .mdt-row[data-cast] > .c:first-child { box-shadow: inset 4px 0 0 var(--cast); }
@@ -411,17 +410,26 @@ h2.slide-claim { font-size: 1.45rem; line-height: 1.35; margin: 0 0 14px; }
 .code .lb { flex: none; align-self: center; width: 1.7em; height: 1.7em; margin-right: .7em; border-radius: 50%; display: grid; place-items: center; font: 800 .7rem/1 var(--sans); background: var(--surface-2); border: 1px solid var(--line); color: var(--muted); }
 .code .ln.is-hl .lb { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 
-/* 비유 그림: 얼굴 단 배역 + 비유 이름 + 실제 이름표 + 말풍선(단계로 켬) */
-.fg-cast-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px 28px; margin: 4px 0 6px; }
-.fg-char { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 7em; text-align: center; }
-.fg-face { position: relative; width: 64px; height: 64px; border-radius: 50%; background: var(--surface-2); border: 3px solid var(--line); }
-.fg-face::before { content: ""; position: absolute; top: 20px; left: 15px; width: 7px; height: 7px; border-radius: 50%; background: var(--text); box-shadow: 21px 0 0 var(--text); }
-.fg-face::after { content: ""; position: absolute; top: 33px; left: 17px; width: 24px; height: 11px; border: 3px solid var(--text); border-top: 0; border-radius: 0 0 14px 14px; }
-.fg-role { font-size: .95rem; font-weight: 750; }
-.fg-tag { font: 600 .74rem var(--mono); color: var(--muted); border: 1px dashed var(--line); border-radius: 6px; padding: 0 6px; }
-.fg-say { position: relative; max-width: 36em; margin: 14px auto 0; padding: 10px 14px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--line); font-size: .95rem; line-height: 1.55; }
-.fg-say::before { content: ""; position: absolute; top: -8px; left: 28px; width: 14px; height: 14px; background: var(--surface-2); border-left: 1px solid var(--line); border-top: 1px solid var(--line); transform: rotate(45deg); }
-.fg-say[data-cast], .fg-say[data-cast]::before { border-color: var(--cast); }
+/* 비유 장면: 개념마다 새로 그리는 인라인 SVG(그리는 법은 references/figure-kinds.md 「비유 그림」). 칠은 클래스로만 고르고 색 값을 쓰지 않는다. 단계 엔진이 g[data-on] · data-hl · data-bad 에도 먹는다 */
+.fg-scene { display: block; width: 100%; height: auto; max-height: 60vh; margin: 2px 0; overflow: visible; }
+.fg-scene .ink { fill: none; stroke: var(--text); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.fg-scene .paper { fill: var(--surface); stroke: var(--text); stroke-width: 2; stroke-linejoin: round; }
+.fg-scene .soft { fill: var(--surface-2); stroke: var(--muted); stroke-width: 1.5; stroke-linejoin: round; }
+.fg-scene .cast { fill: var(--cast, var(--accent)); stroke: none; }
+.fg-scene .hot { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2.5; }
+.fg-scene .bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2.5; }
+.fg-scene .ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2.5; }
+.fg-scene text { fill: var(--text); font: 650 15px var(--sans); }
+.fg-scene text.sub { fill: var(--muted); font: 600 12px var(--mono); }
+.fg-scene .is-hl .paper, .fg-scene .is-hl .soft { stroke: var(--accent); stroke-width: 3; }
+.fg-scene .is-bad .paper, .fg-scene .is-bad .soft { fill: var(--bad-soft); stroke: var(--bad); }
+/* 다리: 비유 사물 → 실제 이름 · 코드. 장면 바로 아래, 그림 카드 안 */
+.fg-bridge { list-style: none; margin: 14px 0 0; padding: 12px 0 0; border-top: 1px dashed var(--line); display: flex; flex-wrap: wrap; gap: 8px 10px; }
+.fg-bridge::before { content: "실제 이름으로"; flex-basis: 100%; font-size: .72rem; font-weight: 800; color: var(--muted); }
+.fg-bridge > li { display: inline-flex; align-items: baseline; gap: 6px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); font-size: .9rem; line-height: 1.45; }
+.fg-bridge > li[data-cast] { border-left: 4px solid var(--cast); }
+.fg-bridge > li > b::after { content: " →"; color: var(--muted); font-weight: 600; }
+.fg-bridge code { font: 600 .82rem var(--mono); }
 
 /* 격자: 표 칸(.mdt)에 ✓ · ✗ 칸과 줄 강조. ✓ · ✗ 글자를 칸 안에 같이 둔다 */
 .mdt .c.fg-yes { border-color: var(--ok); background: var(--ok-soft); color: var(--ok); font-weight: 650; }
@@ -519,19 +527,25 @@ h2.slide-claim { font-size: 1.45rem; line-height: 1.35; margin: 0 0 14px; }
 </header>
 
 <section id="big">
-  <div class="slide narrow" data-title="큰 그림 · 비유">
+  <div class="slide" data-title="큰 그림 · 비유">
     <p class="slide-k">큰 그림</p>
     <h2 class="slide-claim"><!-- 채움: 이 주제를 주장 한 줄로 --></h2>
-    <!-- 채움: 12살 비유 그림. 장면 하나를 끝까지 유지한다. 배역(.fg-char)은 2~4개이고, 배역마다 얼굴(.fg-face) · 비유 이름(.fg-role) · 실제 이름표(.fg-tag)를 둔다. 배역 색 data-cast 는 아래 배역표의 같은 개체와 같다. 말풍선(.fg-say)은 단계마다 하나씩 켠다(data-steps 와 같은 수) -->
+    <!-- 채움: 12살 비유 장면. references/figure-kinds.md 「비유 그림」의 그리는 법대로 이 주제 전체의 이야기를 장면 하나로 새로 그린다. 얼굴 줄 · 말풍선 · 상자-화살표 줄 · 다른 장면 복사는 쓰지 않는다. 사물마다 g.fg-prop 하나(data-real 에 실제 이름, 배역표 개체면 같은 data-cast). 장면이 비어 있으면 검사에 걸린다 -->
     <figure class="fig" id="fig-analogy" data-kind="analogy" data-steps="3">
       <figcaption class="fig-title"><b><!-- 채움: 장면 이름 --></b> · <!-- 채움: 무엇을 닮았나 --></figcaption>
-      <div class="fg-cast-row">
-        <div class="fg-char" data-cast="1"><span class="fg-face"></span><b class="fg-role"><!-- 채움: 비유 이름 --></b><span class="fg-tag"><!-- 채움: 실제 이름 --></span></div>
-        <div class="fg-char" data-cast="2"><span class="fg-face"></span><b class="fg-role"><!-- 채움: 비유 이름 --></b><span class="fg-tag"><!-- 채움: 실제 이름 --></span></div>
-      </div>
-      <p class="fg-say grow" data-cast="1" data-on="1-"><b class="who" data-cast="1"><!-- 채움: 비유 이름 --></b> <!-- 채움: 한 문장 --></p>
-      <p class="fg-say grow" data-cast="2" data-on="2-"><b class="who" data-cast="2"><!-- 채움: 비유 이름 --></b> <!-- 채움: 한 문장 --></p>
-      <p class="fg-say grow" data-cast="1" data-on="3-"><b class="who" data-cast="1"><!-- 채움: 비유 이름 --></b> <!-- 채움: 한 문장 --></p>
+      <svg class="fg-scene" viewBox="0 0 640 320" role="img" aria-label="채움: 장면 한 줄">
+        <!-- 채움: 장면. 사물(g.fg-prop) 2개 이상. 단계 변화는 g 의 data-on · data-hl · data-bad 로 켠다 -->
+      </svg>
+      <ol class="cap">
+        <li data-on="1"><!-- 채움: 1단계 한 문장 --></li>
+        <li data-on="2"><!-- 채움 --></li>
+        <li data-on="3"><!-- 채움 --></li>
+      </ol>
+      <!-- 채움: 다리. 사물마다 한 줄(비유 이름 → 실제 이름 · 코드). data-real 글자를 그대로 쓴다. data-on 은 마지막 단계 번호 -->
+      <ul class="fg-bridge" data-on="3-">
+        <li data-cast="1"><b><!-- 채움: 비유 이름 --></b><code><!-- 채움: 실제 이름 --></code></li>
+        <li data-cast="2"><b><!-- 채움: 비유 이름 --></b><code><!-- 채움: 실제 이름 --></code></li>
+      </ul>
       <div class="fig-ctrl"></div>
     </figure>
     <!-- 채움: 비유 없는 핵심 한 줄 -->
@@ -707,12 +721,33 @@ h2.slide-claim { font-size: 1.45rem; line-height: 1.35; margin: 0 0 14px; }
       <p class="lead-q"><!-- 채움: 대상 자체를 묻는 질문 한 줄 --></p>
       <p class="scene"><!-- 채움: 고장 장면 한두 문장. 표지 증상 그림을 가리킨다 --> <a href="#fig-symptom">표지 그림 다시 보기</a></p>
       <p class="kid"><!-- 채움: 12살 단락 — 무엇을 왜 하는지, 없거나 다르게 했으면 무슨 일이 생기는지 --></p>
-      <!-- 채움(어려운 개념일 때만): 층 비유는 비유 그림 장 하나(0~1). 큰 그림의 비유 그림(#fig-analogy) 꼴로 그림 칸에 장을 더한다 -->
+      <!-- 층 비유는 그림 칸 첫 장(#fig-concept-analogy)에 둔다. 설명 칸에는 비유 이름을 쓰지 않는다 -->
       <!-- 채움: 짧은 연결 글. 기술 문장은 그림 카드 단계 글로 옮긴다 -->
     </div>
   </div>
 
   <div id="concept-figure">
+    <div class="slide" data-title="개념 · 비유">
+      <h2 class="slide-claim"><!-- 채움: 이 비유가 보이는 것을 주장 한 줄로 --></h2>
+      <!-- 채움: 이 층에서 처음 나오는 어려운 개념 하나(무엇 · 왜)의 비유 장면. references/figure-kinds.md 「비유 그림」의 그리는 법대로 새로 그린다. 큰 그림 장면(#fig-analogy)의 장소 · 배치를 다시 쓰지 않는다. 장면이 비어 있으면 검사에 걸린다 -->
+      <figure class="fig" id="fig-concept-analogy" data-kind="analogy" data-steps="3">
+        <figcaption class="fig-title"><b><!-- 채움: 장면 이름 --></b> · <!-- 채움: 무엇을 닮았나 --></figcaption>
+        <svg class="fg-scene" viewBox="0 0 640 320" role="img" aria-label="채움: 장면 한 줄">
+          <!-- 채움: 장면. 사물(g.fg-prop) 2개 이상 -->
+        </svg>
+        <ol class="cap">
+          <li data-on="1"><!-- 채움: 1단계 한 문장 --></li>
+          <li data-on="2"><!-- 채움 --></li>
+          <li data-on="3"><!-- 채움 --></li>
+        </ol>
+        <ul class="fg-bridge" data-on="3-">
+          <li><b><!-- 채움: 비유 이름 --></b><code><!-- 채움: 실제 이름 --></code></li>
+          <li><b><!-- 채움: 비유 이름 --></b><code><!-- 채움: 실제 이름 --></code></li>
+        </ul>
+        <div class="fig-ctrl"></div>
+      </figure>
+      <p class="core-line"><!-- 채움: 비유 없는 핵심 한 줄 --></p>
+    </div>
     <!-- 채움: 그림 카드 하나에 장 하나. 층마다 1개 이상. 빼려면 이 칸에 장 하나와 아래 줄만 둔다
     <div class="slide narrow"><p>그림 없음: <이유 한 줄></p></div>
     -->
@@ -828,12 +863,33 @@ h2.slide-claim { font-size: 1.45rem; line-height: 1.35; margin: 0 0 14px; }
       <h2 class="layer-h"><!-- 채움: 내용 제목 --></h2>
       <p class="lead-q"><!-- 채움: 앞 층 단점에서 이어지는 질문 한 줄 --></p>
       <p class="kid"><!-- 채움: 12살 단락 --></p>
-      <!-- 채움(어려운 개념일 때만): 층 비유는 비유 그림 장 하나(0~1) -->
+      <!-- 층 비유는 그림 칸 첫 장(#fig-principle-analogy)에 둔다 -->
       <!-- 채움: 짧은 연결 글 — 그럴듯한 첫 해법 → 깨지는 입력 → 고친 방법. 작은 수로 센 뒤 키운다. 단계는 그림 카드로 -->
     </div>
   </div>
 
   <div id="principle-figure">
+    <div class="slide" data-title="원리 · 비유">
+      <h2 class="slide-claim"><!-- 채움: 이 비유가 보이는 것을 주장 한 줄로 --></h2>
+      <!-- 채움: 이 층의 어려운 동작 하나(어떻게 도나)의 비유 장면. references/figure-kinds.md 「비유 그림」의 그리는 법대로 새로 그린다. 큰 그림 장면(#fig-analogy)의 장소 · 배치를 다시 쓰지 않는다. 장면이 비어 있으면 검사에 걸린다 -->
+      <figure class="fig" id="fig-principle-analogy" data-kind="analogy" data-steps="3">
+        <figcaption class="fig-title"><b><!-- 채움: 장면 이름 --></b> · <!-- 채움: 무엇을 닮았나 --></figcaption>
+        <svg class="fg-scene" viewBox="0 0 640 320" role="img" aria-label="채움: 장면 한 줄">
+          <!-- 채움: 장면. 사물(g.fg-prop) 2개 이상 -->
+        </svg>
+        <ol class="cap">
+          <li data-on="1"><!-- 채움: 1단계 한 문장 --></li>
+          <li data-on="2"><!-- 채움 --></li>
+          <li data-on="3"><!-- 채움 --></li>
+        </ol>
+        <ul class="fg-bridge" data-on="3-">
+          <li><b><!-- 채움: 비유 이름 --></b><code><!-- 채움: 실제 이름 --></code></li>
+          <li><b><!-- 채움: 비유 이름 --></b><code><!-- 채움: 실제 이름 --></code></li>
+        </ul>
+        <div class="fig-ctrl"></div>
+      </figure>
+      <p class="core-line"><!-- 채움: 비유 없는 핵심 한 줄 --></p>
+    </div>
     <!-- 채움: 기본 그림은 코드 패널과 그림이 한 카드에 있고 단계마다 자라는 카드. 마지막 단계가 고장(빨간 X · 확대 창 · 취소선). 코드가 없는 대상이면 코드 패널 대신 표 줄 · 흐름 상자. 빼려면 「그림 없음: <이유 한 줄>」 -->
     <div class="slide" data-title="원리 · 그림">
       <h2 class="slide-claim"><!-- 채움: 이 그림이 보이는 것을 주장 한 줄로 --></h2>
@@ -982,7 +1038,7 @@ h2.slide-claim { font-size: 1.45rem; line-height: 1.35; margin: 0 0 14px; }
       <h2 class="layer-h"><!-- 채움: 내용 제목 --></h2>
       <p class="lead-q"><!-- 채움: 앞 층 단점에서 이어지는 질문 한 줄 --></p>
       <p class="kid"><!-- 채움: 12살 단락 --></p>
-      <!-- 채움(어려운 개념일 때만): 층 비유는 비유 그림 장 하나(0~1) -->
+      <!-- 채움(고르는 데 비유가 꼭 필요할 때만): 응용 층 비유는 0~1. 그림 칸에 개념 · 원리 층 비유 장과 같은 겉으로 장을 더하고, 앞 장면들과 다른 장소 · 배치로 그린다 -->
       <!-- 채움: 짧은 연결 글 — 개념 층 장면의 같은 입력을 되감아 두 방법으로 돌린다. 되감기는 그림 카드로 -->
     </div>
   </div>

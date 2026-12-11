@@ -10,11 +10,14 @@ Usage:
     cast      배역표(ul.cast)와 층마다 배역 색(data-cast)을 쓴 그림
     callback  figure[data-callback]이 앞 그림을 가리키는지, 원리 · 응용 층의 앞 그림 콜백
     anchor    목적지 앵커(#fig-anchor) · 층마다 앵커 콜백 · 종합 칸 회수 장
-    analogy   큰 그림 칸의 비유 그림 · 이름표 · 말풍선, 글 비유 단락(.analogy) 없음
+    analogy   비유 그림 자리(큰 그림 · 개념 층 · 원리 층) · 장면(svg.fg-scene) 사물(.fg-prop) 2개 이상과 실제 이름(data-real)
+              · 다리(ul.fg-bridge)에 실제 이름 · 옛 틀(얼굴 · 말풍선) 없음 · 한 장 안 장면 뼈대가 서로 다름(콜백 제외)
+              · 글 비유 단락(.analogy) 없음
     stack     띠(.fg-stack-bar) 칸 --w 합 100, --w 는 단위 없는 숫자
     like      지도 행과 도착 표의 「~같다」
     terms     용어 부록(#appendix)은 카드 그리드(ul.terms)로 쓴다. 표(table) 없음
 셈 규칙의 정본은 하네스 레포 ADR-054 결정 1 · 2다. terms 는 그 뒤(0.66.2)에 더했고, 정본은 explain SKILL.md 「용어 부록」 줄이다.
+analogy 장면 규칙(0.67.0)의 정본은 explain references/figure-kinds.md 「비유 그림」이다(하네스 레포 docs/amf-2026-12-11).
 
 인자로 받은 파일 하나만 읽는다. 어떤 파일도 쓰지 않는다.
 Exit: 0 통과(stdout 「학습용 검사 통과」) · 1 걸린 것 있음(stdout 에 걸린 것마다 「<갈래>: 」로 시작하는 줄)
@@ -31,6 +34,8 @@ LAYERS = ("concept", "principle", "application")
 BRANCHES = ("chars", "claim", "cast", "callback", "anchor", "analogy", "stack", "like", "terms")
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta",
         "param", "source", "track", "wbr"}
+ANALOGY_LAYERS = ("concept", "principle")
+OLD_FRAME = {"fg-char", "fg-face", "fg-say"}
 W_RE = re.compile(r"--w\s*:\s*(-?[0-9]*\.?[0-9]+)([^\s;]*)")
 
 
@@ -246,20 +251,38 @@ def check(root):
     if recalls < 3:
         out["anchor"].append(f"anchor: 종합 칸 회수 장 {recalls}개(3개)")
 
-    # analogy
+    # analogy: 개념마다 새로 그린 장면(svg.fg-scene > .fg-prop[data-real]) + 실제 이름 다리(ul.fg-bridge)
     analogies = [n for n in nodes if n.tag == "figure" and n.get("data-kind") == "analogy"]
     if not any(in_section(a, "big") for a in analogies):
         out["analogy"].append("analogy: 큰 그림 칸에 비유 그림 없음")
+    for ly in layers:
+        if ly.get("id") in ANALOGY_LAYERS and not any(
+                "data-callback" not in a.attrs for a in ly.find_all(lambda n: n in analogies)):
+            out["analogy"].append(f"analogy: {ly.get('id')} 층에 비유 그림 없음")
+    skeletons = []
     for a in analogies:
         aid = a.get("id") or "(id 없음)"
-        chars = a.find_all(lambda n: n.has("fg-char"))
-        if not chars:
-            out["analogy"].append(f"analogy: {aid} · 배역(.fg-char) 없음")
-        untagged = sum(1 for c in chars if c.find(lambda n: n.has("fg-tag")) is None)
-        if untagged:
-            out["analogy"].append(f"analogy: {aid} · 이름표(.fg-tag) 없는 배역 {untagged}개")
-        if a.find(lambda n: n.has("fg-say")) is None:
-            out["analogy"].append(f"analogy: {aid} · 말풍선(.fg-say) 없음")
+        if a.find(lambda n: n.classes & OLD_FRAME) is not None:
+            out["analogy"].append(f"analogy: {aid} · 옛 틀(얼굴 · 말풍선) · 장면(svg.fg-scene)으로")
+        scene = a.find(lambda n: n.tag == "svg" and n.has("fg-scene"))
+        props = scene.find_all(lambda n: n.has("fg-prop")) if scene is not None else []
+        if len(props) < 2:
+            out["analogy"].append(f"analogy: {aid} · 사물 {len(props)}개(2개 이상)")
+        unnamed = sum(1 for p in props if not (p.get("data-real") or "").strip())
+        if unnamed:
+            out["analogy"].append(f"analogy: {aid} · 실제 이름(data-real) 없는 사물 {unnamed}개")
+        bridge = a.find(lambda n: n.tag == "ul" and n.has("fg-bridge"))
+        said = " ".join(bridge.text().split()) if bridge is not None else ""
+        for p in props:
+            real = " ".join((p.get("data-real") or "").split())
+            if real and real not in said:
+                out["analogy"].append(f"analogy: {aid} · 다리(ul.fg-bridge)에 없는 실제 이름 {real}")
+        if props and "data-callback" not in a.attrs:
+            skeletons.append((aid, [(n.tag, tuple(sorted(n.classes))) for n in scene.walk()]))
+    for i, (aid, sk) in enumerate(skeletons):
+        for bid, other in skeletons[:i]:
+            if sk == other:
+                out["analogy"].append(f"analogy: {bid} · {aid} · 장면 뼈대가 같음 · 개념에 맞게 다시 그린다")
     para = sum(1 for n in nodes if n.has("analogy"))
     if para:
         out["analogy"].append(f"analogy: 글 비유 단락(.analogy) {para}개 · 비유 그림으로")
