@@ -11,7 +11,8 @@ _la_day="$(date +%F)"
 
 _la_run() { # $1 HOME · $2 지휘 설정 · 나머지는 스크립트 인자 → _la_out · _la_err · _la_rc
   local h="$1" cc="$2"; shift 2
-  _la_out="$(env HOME="$h" CLAUDE_CONDUCTOR_CONFIG="$cc" python3 "$_la_py" "$@" 2>"$_la_d/err")"; _la_rc=$?
+  # GIT_CEILING_DIRECTORIES: 임시 폴더가 git 작업 폴더 안이어도 그 위 레포를 대상 레포 최상위로 잡지 않게 한다
+  _la_out="$(env HOME="$h" CLAUDE_CONDUCTOR_CONFIG="$cc" GIT_CEILING_DIRECTORIES="$_la_d" python3 "$_la_py" "$@" 2>"$_la_d/err")"; _la_rc=$?
   _la_err="$(cat "$_la_d/err")"
 }
 _la_case() { # $1 이름 → 새 폴더(HOME · 그 안 대상 레포 app · 세컨드브레인 ~/wiki · 지휘 설정은 ~/wiki 를 가리킨다)
