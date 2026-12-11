@@ -22,8 +22,9 @@
     {
       "step": 3,
       "name": "move-cells-stop",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 efb98c8d7058bf1e0f4eff09504121b9ce0b9e8f · 구현 f9ce364. 칸 6곳 → 「규칙 따름」(가리킨 묶음 · 항목 operations.md 실재 대조 0 어긋남) · 남길 칸 넷 그대로 · 멈춤 절 셋 · BE · FE checkpoints 기준 · 출처 표(출처 꼴 어긋남 0, 빠진 줄은 BE 복구 줄 하나뿐 · 운영 기준으로 옮김) · lenses 운영 열(참조 37개 제목과 어긋남 0). 테스트 무변경 · 통과 91/0 · 되돌려 보냄 0회. stacks README 「확인 포인트」 두 곳은 step 4 작업 5로 넘김"
     },
     {
       "step": 4,

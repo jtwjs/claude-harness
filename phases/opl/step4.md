@@ -4,7 +4,7 @@
 
 - 루트 `CLAUDE.md`, `docs/opl-2026-12-11/{DESIGN-DOC,PRD,ARCHITECTURE,ADR}.md`(설계서 「10. 상세 설계」의 「장부 검토 에이전트 계약」 · 「코드 리뷰 멈춤 절 줄」이 이 step의 정본이다)
 - 따를 꼴: `plugins/claude-harness/agents/root-cause-debugger.md`(읽기 전용 에이전트 frontmatter · 절 구성)
-- 고칠 파일: `plugins/claude-harness/agents/code-reviewer.md`(절차 3 「컨텍스트」 · 「🔴 등급 재조정」) · 하네스 레포 `README.md`(「무엇이 들었나」 개수 줄 · 에이전트 표)
+- 고칠 파일: `plugins/claude-harness/templates/stacks/README.md` 「장부」 절(작업 5) · `plugins/claude-harness/agents/code-reviewer.md`(절차 3 「컨텍스트」 · 「🔴 등급 재조정」) · 하네스 레포 `README.md`(「무엇이 들었나」 개수 줄 · 에이전트 표)
 - step 2 · 3이 만든 채점 기준 `plugins/claude-harness/templates/stacks/{fe,be,ops}/ledger/checkpoints.md`(입력 꼴)
 - `hooks/tests/readme-index.sh`(README 에이전트 목록 = `ls agents`. 고치지 않는다)
 - `plugins/claude-harness/docs/principles/write-for-agents.md`
@@ -27,6 +27,7 @@
    - 다른 절(증명 규칙 · 출력 형식 · 결과 줄)은 고치지 않는다
 3. 하네스 레포 `README.md`: 「무엇이 들었나」의 「에이전트 5개」를 6개로, 에이전트 표에 `ledger-reviewer` 행(언제: 초기 설정 마무리 확인 · sdd 설계 재검토 때 층마다 장부를 채점할 때)을 더한다
 4. 세션마다 실리는 설명 바이트를 잰다. 전과 같은 재는 법이다: `awk -F'description: ' '/^description:/{s+=length($2)} END{print s}' plugins/claude-harness/agents/*.md`. 끝 메시지에 합을 적는다(이전 1015)
+5. (step 3 판정에서 더함) `plugins/claude-harness/templates/stacks/README.md` 「장부」 절: 첫 문장 「프론트 · 백엔드 구현 방법 결정」에 운영(배포 · 운영)을 더하고, 프론트 · 백엔드 줄의 「확인 포인트」를 「채점 기준」으로 바꾼다(step 3에서 checkpoints.md가 채점 기준 표가 됐다). 다른 줄은 고치지 않는다
 
 ## Acceptance Criteria
 
