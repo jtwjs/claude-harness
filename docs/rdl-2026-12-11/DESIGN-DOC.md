@@ -224,7 +224,7 @@ audit_path.py <대상 레포> [<저장 폴더>]
   거절    저장 폴더(실제 경로로 푼 뒤)가 대상 레포 안 · 세컨드브레인(지휘 설정 secondBrain.path) 안이면
           (대상 레포가 git 안이면 「안」은 git 최상위 기준. REVIEW 1회차에 더함)
           폴더도 만들지 않고 이유 한 줄을 stderr, 종료 1
-  종료    0 성공 · 1 거절 / 폴더를 못 만듦 · 2 사용법 오류(인자 수 · 대상 레포가 폴더가 아님)
+  종료    0 성공 · 1 거절 / 폴더 · 파일을 못 만듦 · 2 사용법 오류(인자 수 · 대상 레포가 폴더가 아님)
   같이 씀  skills/explain/scripts/learn_path.py 의 _second_brain · _under · _first_free
 ```
 
@@ -265,7 +265,7 @@ audit_path.py <대상 레포> [<저장 폴더>]
 ## 안 읽은 곳
 ```
 
-**검토 에이전트 부르는 글**(층마다 하나, 나란히): `LAYER` 층 이름 · `LEDGER` 결과 문서 경로 · `CRITERIA` `templates/stacks/<층>/ledger/checkpoints.md` · `TEMPLATE` 그 층 틀 · `SCOPE` 「전체」 또는 묶음 이름. 그리고 한 줄: 「LEDGER는 장부 파악 문서 한 장이다. `## as-is` 아래 `### <층>` 절의 묶음이 그 층 장부 묶음이고, 「지금 상태」 칸이 결정 칸이다」
+**검토 에이전트 부르는 글**(층마다 하나, 나란히): `LAYER` 층 이름 · `LEDGER` 결과 문서 경로 · `CRITERIA` `templates/stacks/<층>/ledger/checkpoints.md` · `TEMPLATE` 그 층 틀 · `SCOPE` 「전체」 또는 묶음 이름. 그리고 대상 레포 한 줄(「대상 레포: <절대 경로>. 결과 문서의 근거 경로는 이 레포 기준이다」, REVIEW 2회차에 더함)과 한 줄: 「LEDGER는 장부 파악 문서 한 장이다. `## as-is` 아래 `### <층>` 절의 묶음이 그 층 장부 묶음이고, 「지금 상태」 칸이 결정 칸이다」
 
 ### 11. 공통 관심사
 
