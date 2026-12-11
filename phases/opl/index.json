@@ -1,0 +1,104 @@
+{
+  "project": "claude-harness",
+  "phase": "opl",
+  "docs": "docs/opl-2026-12-11",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "paths-glob-measure",
+      "status": "completed",
+      "tdd": false,
+      "kind": "measure",
+      "summary": "신뢰한 폴더 아래 시험 레포 2회, `claude -p … --disallowedTools Bash Glob Grep --permission-mode acceptEdits`, 대화 기록 nested_memory 대조. 새 파일 첫 쓰기 직후 실림: `Dockerfile*`→Dockerfile.prod · api/Dockerfile(슬래시 없는 꼴은 하위 폴더 이름에도 맞음) · `**/Dockerfile*`→Dockerfile.prod · api/Dockerfile · `docker-compose*.yml`→docker-compose.dev.yml · `compose*.yml`→compose.yml · `.github/workflows/**`→workflows/deploy.yml. 안 실린 꼴 없음. step 2: `**/Dockerfile*`는 겹쳐서 빼고 `.yaml` 꼴을 더한다. 시험 폴더는 스크래치로 옮김"
+    },
+    {
+      "step": 2,
+      "name": "ops-ledger-template",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 e5f422122f302bfb89a994f055c412ec57715914 · 구현 73df23f. ops/ledger operations.md(8묶음 순서 · 배우는 칸 8 · 멈춤 5줄 · 머리 넷째 줄 글자 그대로 · 「상황에 따라」 0) · checkpoints.md(기준 · 출처 11줄) · stacks README 운영 층. 테스트 무변경 · 통과 91/0 · 되돌려 보냄 0회. 바이트(전체/주석 뺀 레포 사본 꼴) 8390/4707 — 빈 틀부터 4KB 넘음, ADR-055 대로 나누지 않고 실측 때 채운 값을 보고. 구현 판단: 「적는 법」의 금지 문구를 「때에 따라」 예로 바꿈 · 처음 값 숫자는 지시문 예만(되돌리는 기준은 알아차리기 오류율을 같이 쓴다)"
+    },
+    {
+      "step": 3,
+      "name": "move-cells-stop",
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 efb98c8d7058bf1e0f4eff09504121b9ce0b9e8f · 구현 f9ce364. 칸 6곳 → 「규칙 따름」(가리킨 묶음 · 항목 operations.md 실재 대조 0 어긋남) · 남길 칸 넷 그대로 · 멈춤 절 셋 · BE · FE checkpoints 기준 · 출처 표(출처 꼴 어긋남 0, 빠진 줄은 BE 복구 줄 하나뿐 · 운영 기준으로 옮김) · lenses 운영 열(참조 37개 제목과 어긋남 0). 테스트 무변경 · 통과 91/0 · 되돌려 보냄 0회. stacks README 「확인 포인트」 두 곳은 step 4 작업 5로 넘김"
+    },
+    {
+      "step": 4,
+      "name": "agents",
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 3d8e8d9dc5d0ee3bf9c4602978f7168d5deae078 · 구현 fa8cf0c. ledger-reviewer(Read · Grep · Glob · sonnet · 입력 5 · 출력 표 · ❌ 수 · 「배포 전」 수) · code-reviewer 멈춤 절 줄 + 재조정 한 줄(다른 절 diff 0) · README 에이전트 6개 · stacks README 「채점 기준」. 테스트 무변경 · 통과 91/0(readme-index 포함) · 되돌려 보냄 0회. 상시 에이전트 설명 합 `awk -F'description: ' '/^description:/{s+=length($2)} END{print s}' plugins/claude-harness/agents/*.md` 1015 → 1199(+184)"
+    },
+    {
+      "step": 5,
+      "name": "install-flow",
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 a64cdb37e66af96f700f8adfb28f670ef01efe1a · 구현 98f7396. harness-init: allowed-tools Agent · §4 장부(운영 행 · 0. 배포 흔적 · 4/7/8/9/10 운영 줄, 8번 ledger-reviewer 층마다 나란히 · 입력 다섯) · §0 장부 행(운영 장부 묻기 · 옮긴 칸 승인 뒤) · §7 빈 칸. AC-4 여섯 요소 대조 통과. 테스트 무변경 · 통과 91/0(secret-scan · fill-ci 포함) · 되돌려 보냄 0회"
+    },
+    {
+      "step": 6,
+      "name": "doctor-sdd",
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 cd9ea144eba37100ce17cafe8ce0b70cd0fa9701 · 구현 06b2a64. harness-doctor 7-a 운영 장부 없음 ⚠️ · 「배포 전」 따로 셈 · design.md 재검토 ledger-reviewer 한 문장 · interview.md 운영 장부(+28자, 첫 진입 묶음 상한 안). 테스트 무변경 · 통과 91/0(sdd-entry-size · design-doc-check 포함) · 되돌려 보냄 0회"
+    },
+    {
+      "step": 7,
+      "name": "real-env",
+      "status": "completed",
+      "tdd": false,
+      "kind": "measure",
+      "summary": "예전 실무 프로젝트 하나(백엔드 + 프론트, Dockerfile · compose · 이미지 빌드 워크플로, 옛 하네스 깔림)의 스크래치 복사본. 새 맥락 에이전트 셋이 이 브랜치 글만 받아 돎(설치된 0.67.0엔 새 에이전트 정의가 없어 일반 에이전트에 에이전트 글을 넘김). ① 운영 장부 깔기(기존 갈래, 약 5.5분): 결정 칸 30 · 채움 7 · 「미정」 23 · 「미정: 배포 전」 0 · 채운 장부 11349바이트. ② 검토 에이전트(약 2.4분): ❌ 29(공통 23 = 미정 칸 23 + 다른 기준 6, 모두 미정 칸), 「배포 전」 0. 첫 실행(❌ 32)은 검증 세션이 리뷰용 diff를 같은 복사본에 먼저 커밋해 오염돼 버리고, 장부만 커밋한 시점에서 다시 잼. ③ 코드 리뷰(약 3.1분): 배포 diff(멈춤 걸림 2 · 안 걸림 2)에 멈춤 🔴 2 — 맞음 2 · 틀림 0 · 놓침 0, 결정표 안 읽음. 원본 파일 목록 지문 전후 같음(shasum) · 복사본 지움. 틀린 신호(미정 0 · 틀림>맞음) 없음 → 수정 step 없음. 남은 모호함(범위 밖, 후속 후보): 인프라 설정이 다른 레포에 있는 칸을 「미정」/「해당 없음」 어느 쪽으로 볼지 깔기 · 검토 에이전트 둘 다 물음"
+    },
+    {
+      "step": 8,
+      "name": "review-fixes",
+      "status": "completed",
+      "tdd": false,
+      "summary": "리뷰 1회차 지적 여덟 곳을 글로 고쳤다: 초기 설정 장부 초안을 레포 밖에 먼저 쓰고 승인 뒤에만 레포에 씀(7 · 8번) · sdd 재검토의 검토 에이전트 입력 다섯 · 하네스 점검 크기 권고에서 장부 제외 · 운영 장부 줄을 팩 조건 밖으로 · 코드 리뷰 paths: 일치 규칙 · 업그레이드 장부 행(설치본에서 읽히는 자리 · 멈춤 절 더하기) · 운영 장부 배우는 칸 한 줄. 판정: 테스트 무변경 통과(기준은 step 8을 넘긴 계획 커밋. 테스트 커밋 기준은 검증 세션의 버전 올림이 하네스 설정 파일을 바꿔 실패로 나옴) · 테스트 통과 400 · 실패 0"
+    },
+    {
+      "step": 9,
+      "name": "review-fixes-2",
+      "status": "completed",
+      "tdd": false,
+      "summary": "리뷰 2회차 지적 다섯을 글로 고쳤다: sdd 재검토의 틀 경로에 플러그인 폴더 접두 · 하네스 점검 근거 ADR-055 D2 · D8 · 초기 설정 8번 승인 순서 말 두 곳 · 검토 에이전트 LEDGER 설명(레포 밖 초안 경로) · 운영 장부 「되돌리는 법」 배우는 칸을 옛 BE 줄로. 판정: 테스트 무변경 통과 · 테스트 통과 400 · 실패 0 · 접두 없는 templates/ 경로는 옛 배치 설명 한 곳만"
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-11T22:31:19+09:00",
+      "head": "73e8fa6a23b882febf5c0c1602d647f9f1daa619",
+      "issues": []
+    },
+    {
+      "at": "2026-12-11",
+      "head": "99ad3768b0793f04069d7bf15ca213b29ca61c6f",
+      "issues": [
+        "code-reviewer 🟡 harness-init 8번: 승인 전 쓰기 금지와 ledger-reviewer LEDGER 경로가 부딪힘",
+        "code-reviewer 🟡 sdd design.md: ledger-reviewer 입력 CRITERIA · TEMPLATE 누락",
+        "code-reviewer 🟡 harness-doctor 매칭 폭탄 10KB 권고가 장부를 references로 내리라고 함",
+        "code-reviewer 확인 필요: 도구마다 슬래시 없는 paths: 꼴 뜻이 달라 멈춤 절을 건너뛸 수 있음",
+        "code-reviewer 🟢(실제 환경): doctor 7-a 운영 줄이 팩 조건 안 · 업그레이드 행이 설치본에 없는 ADR을 가리킴 · 멈춤 절 업그레이드 없음 · 옮기며 빠진 배우는 칸 한 줄"
+      ]
+    },
+    {
+      "at": "2026-12-11",
+      "head": "fe6ffee46f68073c8ea018c8c0b077ff8b609159",
+      "issues": [
+        "code-reviewer 🟡 sdd design.md: ledger-reviewer 틀 경로에 ${CLAUDE_PLUGIN_ROOT}/ 접두가 빠져 열리지 않음",
+        "code-reviewer 🟢: doctor 근거 ADR-055 D6 → D2 · D8 · harness-init 8번 「깐 층마다」 「다 쓴 뒤」가 승인 순서와 어긋남 · ledger-reviewer LEDGER 설명이 레포 경로만 말함 · 운영 장부 「되돌리는 법」 배우는 칸이 옮기며 바뀜"
+      ]
+    },
+    {
+      "at": "2026-12-11",
+      "head": "12ee7c17720d8cb7956cec955cf8ff956432baa3",
+      "issues": []
+    }
+  ]
+}

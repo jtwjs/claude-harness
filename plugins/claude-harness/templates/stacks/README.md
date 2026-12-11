@@ -40,16 +40,19 @@ be/                 백엔드 공통 층. pack.md 없음
   <스택>/           스택 층(kotlin-spring · nestjs). 팩 id 는 be/<스택>
     pack.md         fe/<스택>/pack.md 와 같은 칸
     rules/*.md      그 스택 고유 규칙(프레임워크 글자)
+ops/                운영 층. 팩 · pack.md · rules/ 없음
+  ledger/           운영 장부 틀 · 채점 기준만(rules/ 밖에 둔다)
 ```
 
 공통 층 규칙에는 스택 이름 · 프레임워크 API를 쓰지 않는다. 그 글자가 든 줄은 스택 층 규칙에 둔다. 어느 층이든 `rules/*.md`는 전부 `paths:` 필수이고 파일당 ≈4KB 이하다.
 
 ## 장부
 
-장부는 레포의 프론트 · 백엔드 구현 방법 결정이다. 레포 `.claude/rules/`에 두고, `paths:`가 맞는 파일을 만질 때 실린다. 레포에 계속 두는 문서이고 작업마다 만들지 않는다.
+장부는 레포의 프론트 · 백엔드 구현 방법과 배포 · 운영 결정이다. 레포 `.claude/rules/`에 두고, `paths:`가 맞는 파일을 만질 때 실린다. 레포에 계속 두는 문서이고 작업마다 만들지 않는다.
 
-- 프론트: 레포 `.claude/rules/frontend.md`. 틀은 `fe/ledger/frontend.md`, 다 쓴 뒤 돌리는 확인 포인트는 `fe/ledger/checkpoints.md`다(하네스 레포 ADR-032 D2)
-- 백엔드: 레포 `.claude/rules/backend.md` · `backend-data.md` · `backend-ops.md`. 틀은 `be/ledger/`의 같은 이름 세 파일, 확인 포인트는 `be/ledger/checkpoints.md`다(하네스 레포 ADR-052 D4)
+- 프론트: 레포 `.claude/rules/frontend.md`. 틀은 `fe/ledger/frontend.md`, 다 쓴 뒤 돌리는 채점 기준은 `fe/ledger/checkpoints.md`다(하네스 레포 ADR-032 D2)
+- 백엔드: 레포 `.claude/rules/backend.md` · `backend-data.md` · `backend-ops.md`. 틀은 `be/ledger/`의 같은 이름 세 파일, 채점 기준은 `be/ledger/checkpoints.md`다(하네스 레포 ADR-052 D4)
+- 운영: 레포 `.claude/rules/operations.md`. 틀은 `ops/ledger/operations.md`, 채점 기준은 `ops/ledger/checkpoints.md`다. 팩과 상관없이 모든 레포에 깐다. 배포 흔적이 없으면 결정 칸이 「미정: 배포 전」이다(하네스 레포 ADR-055 D1 · D6)
 
 공통 원칙:
 

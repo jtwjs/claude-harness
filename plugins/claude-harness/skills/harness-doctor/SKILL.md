@@ -49,6 +49,8 @@ disable-model-invocation: true
 | **상시 로드량** | `paths:` frontmatter가 **없는** `rules/*.md`의 **합계 바이트** | ≈10KB | `paths:`를 안 붙인 파일을 지목 |
 | **매칭 폭탄** | `rules/*.md` **개별 파일** 크기 | ≈10KB | **`references/`로 내리라고 권고** |
 
+장부(`frontend*.md` · `backend*.md` · `operations.md`)는 이 권고에서 빼고 바이트만 적는다. 장부를 `references/`로 옮기면 `paths:` 자동 실림과 코드 리뷰 멈춤 절이 꺼진다(하네스 레포 ADR-052 D6 · 하네스 레포 ADR-055 D2 · D8).
+
 > ⚠️ **두 번째 축이 핵심이다.** `paths:`를 붙였다고 안심하면 안 된다 — **매칭되면 그 파일은 통째로** 들어온다. 조건부는 *빈도*를 줄이지 *크기*를 줄이지 않는다.
 
 줄 수도 같이 적는다: `CLAUDE.md` 줄 수, `.claude/rules/` 아래 `*.md` 합계 줄 수. 임계는 `${CLAUDE_PLUGIN_ROOT}/hooks/cadence-reminder.sh`의 `CLAUDE_MAX_LINES` · `RULES_MAX_LINES` 값을 읽어 쓴다. 숫자를 여기 옮겨 적지 않는다(원천은 그 훅 하나다). 넘으면 ⚠️로 적고 줄 수와 임계를 나란히 쓴다.
@@ -73,6 +75,9 @@ disable-model-invocation: true
 - 프론트 팩인데 `.claude/rules/frontend.md`(나눈 `frontend-*.md` 포함)가 없으면 ⚠️ 「장부 없음」. 백엔드 팩인데 `.claude/rules/backend*.md`가 하나도 없으면 ⚠️ 「장부 없음」
 - 장부가 있으면 결정 칸 「미정」 개수를 층마다 수치로 적는다(프론트 `frontend*.md` · 백엔드 `backend*.md`, ⚠️ 아님)
 - 레포 `.claude/rules/` 파일의 「린트가 막는 것 · 못 막는 것」 절에서 「막는다」로 적힌 규칙 이름이 레포 `eslint.config.*`에 없으면 ⚠️ 목록으로 낸다. 설정 파일은 고치지 않는다. `eslint.config.*`가 없으면 「린트 설정 없음 — 막는다고 적힌 줄은 리뷰로 본다」 한 줄만 적는다
+
+팩과 상관없이(팩 없는 레포 포함) `.claude/rules/operations.md`가 없으면 ⚠️ 「장부 없음」(운영).
+팩과 상관없이(팩 없는 레포 포함) 운영 장부가 있으면 결정 칸 「미정」 수와 「배포 전」 수를 따로 적는다(⚠️ 아님). 「미정: 배포 전」은 「미정」 수에 넣지 않는다.
 
 **7-b. 릴리스**: `release.tool`이 `"changesets"`인데 `.changeset/config.json`이 없거나, 반대로 `.changeset/`은 있는데 `release.tool`이 `null`이면 ⚠️ — `changeset` 스킬이 0단계에서 잘못 skip 하거나 잘못 돈다.
 
