@@ -479,8 +479,8 @@ h2.slide-claim { font-size: 1.45rem; line-height: 1.35; margin: 0 0 14px; }
 .pre-reveal { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; }
 .pre-reveal:empty { display: none; }
 .pre-reveal .q-text { margin-bottom: 0; }
-.recall-in, #reflect { display: block; width: 100%; font: inherit; font-size: .95rem; line-height: 1.6; color: var(--text); background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; resize: vertical; }
-.recall-in:focus, #reflect:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+.recall-in, .reflect-in { display: block; width: 100%; font: inherit; font-size: .95rem; line-height: 1.6; color: var(--text); background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; resize: vertical; }
+.recall-in:focus, .reflect-in:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
 .recall-open, .grade button { font-size: .9rem; font-weight: 700; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); cursor: pointer; }
 .recall-open:disabled, .grade button:disabled { opacity: .45; cursor: default; }
 .grade button[data-grade="ok"] { border-color: var(--ok); }
@@ -489,6 +489,8 @@ h2.slide-claim { font-size: 1.45rem; line-height: 1.35; margin: 0 0 14px; }
 .model::before { content: "모범 답"; display: block; font-size: .7rem; font-weight: 800; color: var(--ok); }
 .model[hidden], .grade[hidden] { display: none; }
 .reflect-k { display: block; margin: 14px 0 6px; font-weight: 700; font-size: .95rem; }
+.reflect-q { display: block; margin: 10px 0 4px; font-size: .9rem; color: var(--muted); }
+.reflect-q b { color: var(--text); margin-right: 6px; }
 .think { margin: 6px 0 0; padding-left: 1.4em; display: grid; gap: 4px; color: var(--muted); font-size: .92rem; line-height: 1.6; }
 </style>
 </head>
@@ -1311,8 +1313,13 @@ h2.slide-claim { font-size: 1.45rem; line-height: 1.35; margin: 0 0 14px; }
       <li><!-- 채움: 질문 --></li>
       <li><!-- 채움: 질문 --></li>
     </ul>
-    <label class="reflect-k" for="reflect">다 읽고 나서 — 내 말로 설명하거나 아는 것과 이어 보기</label>
-    <textarea id="reflect" rows="4"></textarea>
+    <p class="reflect-k">다 읽고 나서 — 내 말로 설명하기</p>
+    <label class="reflect-q" for="reflect-concept"><b>개념</b>무엇이고 왜?</label>
+    <textarea id="reflect-concept" class="reflect-in" data-layer="개념" rows="3"></textarea>
+    <label class="reflect-q" for="reflect-principle"><b>원리</b>어떻게 도나?</label>
+    <textarea id="reflect-principle" class="reflect-in" data-layer="원리" rows="3"></textarea>
+    <label class="reflect-q" for="reflect-apply"><b>응용</b>이 조건이면 무엇을 고르나?</label>
+    <textarea id="reflect-apply" class="reflect-in" data-layer="응용" rows="3"></textarea>
     <code id="result-line"></code>
     <p><button type="button" id="result-copy">복사</button> <button type="button" id="result-save">결과 저장</button> <span id="result-status" class="hint"></span></p>
   </div>
@@ -1517,11 +1524,12 @@ h2.slide-claim { font-size: 1.45rem; line-height: 1.35; margin: 0 0 14px; }
         if (r === undefined) return;
         if (r) right++; else wrong.push(q.getAttribute('data-n') + '(' + q.getAttribute('data-layer') + ')');
       });
-      var tail = '';
-      if (reflect) {
-        var said = reflect.value.replace(/\s+/g, ' ').trim();
-        if (said) tail = ' · 후설명: ' + said;
-      }
+      // 후설명 세 칸: 글이 있는 칸만 「후(층) 글」로 잇는다. 다 비면 꼬리가 없다
+      var said = reflects.map(function (t) {
+        var v = t.value.replace(/\s+/g, ' ').trim();
+        return v ? '후(' + t.getAttribute('data-layer') + ') ' + v : '';
+      }).filter(Boolean);
+      var tail = said.length ? ' · ' + said.join(' · ') : '';
       line.textContent = 'explain 학습용 결과 · ' + fileName() + ' · ' + right + '/' + questions.length +
         ' · ' + (wrong.length ? '틀림 ' + wrong.join(' ') : '틀림 없음') + tail;
     }
@@ -1561,7 +1569,7 @@ h2.slide-claim { font-size: 1.45rem; line-height: 1.35; margin: 0 0 14px; }
         });
       }
     }
-    var reflect = document.getElementById('reflect');
+    var reflects = arr(document.querySelectorAll('textarea.reflect-in[data-layer]'));
     var pre = {};   // 사전 시험 번호 → { q, pick, shown }
     function deckView() { return root.classList.contains('deck-on') && !root.classList.contains('deck-all'); }
     function reveal(n) {
@@ -1643,7 +1651,7 @@ h2.slide-claim { font-size: 1.45rem; line-height: 1.35; margin: 0 0 14px; }
         h.appendChild(hint);
       }
     });
-    if (reflect) reflect.addEventListener('input', updateResult);
+    reflects.forEach(function (t) { t.addEventListener('input', updateResult); });
     var copy = document.getElementById('result-copy');
     var status = document.getElementById('result-status');
     if (copy && line) copy.addEventListener('click', function () {
