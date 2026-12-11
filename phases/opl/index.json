@@ -16,7 +16,8 @@
       "step": 2,
       "name": "ops-ledger-template",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 e5f422122f302bfb89a994f055c412ec57715914"
     },
     {
       "step": 3,
