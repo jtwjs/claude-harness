@@ -6,31 +6,31 @@
     {
       "step": 1,
       "name": "analogy-check-and-template",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": ""
+      "summary": "테스트 2326f62(클래스 이름 fg- 접두 29d3aed) · 구현 bc9b5ac. 하나 모드(구현 세션 안 엶), 받침은 새 맥락 code-reviewer 1회(🔴 0 · 🟡 3 모두 고침)"
     },
     {
       "step": 2,
       "name": "skill-text",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": ""
+      "summary": "구현 0ffaf31 + 리뷰 고침(비유 그림은 설명 그림 셈 밖 · 단계 g 에 transform 금지 · 장면 단계 애니메이션 opacity 만)"
     },
     {
       "step": 3,
       "name": "samples-and-measure",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
       "kind": "measure",
-      "summary": ""
+      "summary": "견본 넷(비포 0.66.2 둘 · 애프터 둘) 스크래치에만. 애프터 둘 learn_check 종료 0 · 비유 장면 3개씩 · 장면 여섯 장소 · 배치 모두 다름(스크린샷). 시간 · 출력 토큰 비포 474초 56,107 / 441초 49,728 → 애프터 649초 72,445 / 807초 90,065"
     },
     {
       "step": 4,
       "name": "version-0.67.0",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": ""
+      "summary": "버전 세 곳 0.67.0 · docs/changes/0.67.0.md"
     }
   ]
 }
