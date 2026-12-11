@@ -94,6 +94,11 @@
         "code-reviewer 🟡 sdd design.md: ledger-reviewer 틀 경로에 ${CLAUDE_PLUGIN_ROOT}/ 접두가 빠져 열리지 않음",
         "code-reviewer 🟢: doctor 근거 ADR-055 D6 → D2 · D8 · harness-init 8번 「깐 층마다」 「다 쓴 뒤」가 승인 순서와 어긋남 · ledger-reviewer LEDGER 설명이 레포 경로만 말함 · 운영 장부 「되돌리는 법」 배우는 칸이 옮기며 바뀜"
       ]
+    },
+    {
+      "at": "2026-12-11",
+      "head": "12ee7c17720d8cb7956cec955cf8ff956432baa3",
+      "issues": []
     }
   ]
 }
