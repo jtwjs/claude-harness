@@ -4,12 +4,50 @@
   "docs": "docs/opl-2026-12-11",
   "after": [],
   "steps": [
-    { "step": 1, "name": "paths-glob-measure", "status": "pending", "tdd": false, "kind": "measure" },
-    { "step": 2, "name": "ops-ledger-template", "status": "pending", "tdd": true },
-    { "step": 3, "name": "move-cells-stop", "status": "pending", "tdd": false },
-    { "step": 4, "name": "agents", "status": "pending", "tdd": false },
-    { "step": 5, "name": "install-flow", "status": "pending", "tdd": false },
-    { "step": 6, "name": "doctor-sdd", "status": "pending", "tdd": false },
-    { "step": 7, "name": "real-env", "status": "pending", "tdd": false, "kind": "measure" }
+    {
+      "step": 1,
+      "name": "paths-glob-measure",
+      "status": "completed",
+      "tdd": false,
+      "kind": "measure",
+      "summary": "신뢰한 폴더 아래 시험 레포 2회, `claude -p … --disallowedTools Bash Glob Grep --permission-mode acceptEdits`, 대화 기록 nested_memory 대조. 새 파일 첫 쓰기 직후 실림: `Dockerfile*`→Dockerfile.prod · api/Dockerfile(슬래시 없는 꼴은 하위 폴더 이름에도 맞음) · `**/Dockerfile*`→Dockerfile.prod · api/Dockerfile · `docker-compose*.yml`→docker-compose.dev.yml · `compose*.yml`→compose.yml · `.github/workflows/**`→workflows/deploy.yml. 안 실린 꼴 없음. step 2: `**/Dockerfile*`는 겹쳐서 빼고 `.yaml` 꼴을 더한다. 시험 폴더는 스크래치로 옮김"
+    },
+    {
+      "step": 2,
+      "name": "ops-ledger-template",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 3,
+      "name": "move-cells-stop",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "agents",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "install-flow",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 6,
+      "name": "doctor-sdd",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 7,
+      "name": "real-env",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
   ]
 }

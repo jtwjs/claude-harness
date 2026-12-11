@@ -18,7 +18,7 @@
 경로는 `plugins/claude-harness/templates/stacks/` 아래다.
 
 1. `ops/ledger/operations.md`를 새로 만든다.
-   - frontmatter `paths:` 기본값은 배포 흔적 목록이다: `Dockerfile*` · `**/Dockerfile*` · `docker-compose*.yml` · `compose*.yml` · `.github/workflows/**` · `**/*.tf` · `k8s/**` · `helm/**` · `deploy/**` · `infra/**` · `fly.toml` · `vercel.json` · `netlify.toml` · `render.yaml` · `Procfile` · `app.yaml` · `wrangler.toml` · `serverless.yml`. step 1 결과에서 안 실린 꼴은 풀어 쓴다(검증 세션이 넘김 메시지에 적는다)
+   - frontmatter `paths:` 기본값은 배포 흔적 목록이다: `Dockerfile*` · `docker-compose*.yml` · `docker-compose*.yaml` · `compose*.yml` · `compose*.yaml` · `.github/workflows/**` · `**/*.tf` · `k8s/**` · `helm/**` · `deploy/**` · `infra/**` · `fly.toml` · `vercel.json` · `netlify.toml` · `render.yaml` · `Procfile` · `app.yaml` · `wrangler.toml` · `serverless.yml`. step 1 시험으로 확인한 것: 슬래시 없는 꼴은 하위 폴더의 같은 이름 파일에도 맞는다(`Dockerfile*`가 `api/Dockerfile`에 실림). 그래서 `**/Dockerfile*`는 쓰지 않는다
    - frontmatter 아래 `#` 주석 줄: harness-init이 레포에서 찾은 배포 파일에 맞춰 값을 고치고 주석을 지운다 · 이 장부는 배포 파일을 만질 때 실린다 · 모노레포면 glob 앞에 root
    - 제목 `# 운영 장부`. 머리 줄은 BE 장부와 같은 꼴 셋(이 레포의 배포 · 운영 결정이다, 건드리는 항목만 읽는다 / 결정을 바꾸려면 ADR과 같은 PR, 「미정」은 정하기 전에 묻는다 / 테스트 · 배포를 통과시키려고 여기 적힌 권한 · 비밀값 · 되돌리기 결정을 지우지 않는다)에 넷째 줄을 글자 그대로 더한다: 「이 장부가 방금 실렸으면 방금 쓴 파일이 「미정」 칸을 정해 버렸는지 보고, 그랬으면 다음 걸음 전에 묻는다」
    - 「적는 법」 문단은 BE 장부 문단을 따르고, 한 줄을 더한다: 배포 흔적이 없는 레포는 결정 칸을 「미정: 배포 전」으로 둔다. 이 칸은 배포 파일을 처음 만질 때 묻는다
