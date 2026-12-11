@@ -29,8 +29,9 @@
     {
       "step": 4,
       "name": "agents",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 3d8e8d9dc5d0ee3bf9c4602978f7168d5deae078 · 구현 fa8cf0c. ledger-reviewer(Read · Grep · Glob · sonnet · 입력 5 · 출력 표 · ❌ 수 · 「배포 전」 수) · code-reviewer 멈춤 절 줄 + 재조정 한 줄(다른 절 diff 0) · README 에이전트 6개 · stacks README 「채점 기준」. 테스트 무변경 · 통과 91/0(readme-index 포함) · 되돌려 보냄 0회. 상시 에이전트 설명 합 `awk -F'description: ' '/^description:/{s+=length($2)} END{print s}' plugins/claude-harness/agents/*.md` 1015 → 1199(+184)"
     },
     {
       "step": 5,
