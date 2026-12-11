@@ -1,0 +1,15 @@
+{
+  "project": "claude-harness",
+  "phase": "opl",
+  "docs": "docs/opl-2026-12-11",
+  "after": [],
+  "steps": [
+    { "step": 1, "name": "paths-glob-measure", "status": "pending", "tdd": false, "kind": "measure" },
+    { "step": 2, "name": "ops-ledger-template", "status": "pending", "tdd": true },
+    { "step": 3, "name": "move-cells-stop", "status": "pending", "tdd": false },
+    { "step": 4, "name": "agents", "status": "pending", "tdd": false },
+    { "step": 5, "name": "install-flow", "status": "pending", "tdd": false },
+    { "step": 6, "name": "doctor-sdd", "status": "pending", "tdd": false },
+    { "step": 7, "name": "real-env", "status": "pending", "tdd": false, "kind": "measure" }
+  ]
+}
