@@ -121,6 +121,16 @@ _lc_fail learn_check_like_arrive_missing_fails "s.replace('<th>~같다</th>', ''
 _lc_fail learn_check_claim_missing_fails "s.replace('<h2 class=\"slide-claim\">주장 concept</h2>', '')" claim 'concept · 그림'
 _lc_fail learn_check_analogy_missing_fails "s.replace('data-kind=\"analogy\"', 'data-kind=\"flowchart\"')" analogy '비유 그림'
 
+# ── terms: 용어 부록을 표로 그리면 걸리고, 카드 그리드면 지난다 (utc, 2026-12-10 UX 학습용 부록이 table.choose 였다) ──
+_lc_apx() { printf "s.replace('<section id=\"sources\">', '<section id=\"appendix\"><div class=\"slide\" data-title=\"부록 · 용어 1\">%s</div></section><section id=\"sources\">', 1)" "$1"; }
+_lc_make tcard "$(_lc_apx '<ul class=\"terms\"><li><svg viewBox=\"0 0 160 100\"><rect class=\"hi\" x=\"0\" y=\"0\" width=\"9\" height=\"9\"/></svg><b>토스트</b><p>잠깐 떴다 사라지는 알림</p></li></ul>')"
+_lc_run "$_lc_d/tcard.html"; _lc_rccard="$_lc_rc"
+_lc_make ttable "$(_lc_apx '<table class=\"choose\"><tr><td>토스트</td><td>잠깐 떴다 사라지는 알림</td></tr></table>')"
+_lc_run "$_lc_d/ttable.html"
+if [ "$_lc_rccard" = 0 ] && [ "$_lc_rc" = 1 ] && printf '%s\n' "$_lc_out" | grep '^terms: ' | grep -qF '부록 · 용어 1'; then
+  ok "learn_check_terms_table_fails — 용어 부록 카드 그리드는 통과 · 표는 종료 1과 「terms: 부록 · 용어 1 · 표」"
+else bad "learn_check_terms_table_fails" "rc_card=$_lc_rccard rc_table=$_lc_rc out=[$_lc_out] err=[$(cat "$_lc_d/err")]"; fi
+
 # ── 바뀐 학습용 틀(채움 자리 그대로)이 검사를 지난다 (AC-1) ──
 _lc_run "$_lc_tpl"
 if [ "$_lc_rc" = 0 ] && [ "$_lc_out" = "학습용 검사 통과" ]; then

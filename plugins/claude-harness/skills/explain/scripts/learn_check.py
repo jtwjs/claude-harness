@@ -13,6 +13,7 @@ Usage:
     analogy   큰 그림 칸의 비유 그림 · 이름표 · 말풍선, 글 비유 단락(.analogy) 없음
     stack     띠(.fg-stack-bar) 칸 --w 합 100, --w 는 단위 없는 숫자
     like      지도 행과 도착 표의 「~같다」
+    terms     용어 부록(#appendix)은 카드 그리드(ul.terms)로 쓴다. 표(table) 없음
 셈 규칙의 정본은 하네스 레포 ADR-054 결정 1 · 2다.
 
 인자로 받은 파일 하나만 읽는다. 어떤 파일도 쓰지 않는다.
@@ -27,7 +28,7 @@ from html.parser import HTMLParser
 CHAR_LIMIT = 400
 ANCHOR_MAX = 10
 LAYERS = ("concept", "principle", "application")
-BRANCHES = ("chars", "claim", "cast", "callback", "anchor", "analogy", "stack", "like")
+BRANCHES = ("chars", "claim", "cast", "callback", "anchor", "analogy", "stack", "like", "terms")
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta",
         "param", "source", "track", "wbr"}
 W_RE = re.compile(r"--w\s*:\s*(-?[0-9]*\.?[0-9]+)([^\s;]*)")
@@ -300,6 +301,13 @@ def check(root):
                 if len(tds) != 4:
                     row = tr.get("data-row") or "(data-row 없음)"
                     out["like"].append(f"like: 도착 표 {row} 줄 칸 {len(tds)}개(4개)")
+
+    # terms
+    appendix = by_id.get("appendix")
+    if appendix is not None:
+        for idx, sl in enumerate(slides, 1):
+            if in_section(sl, "appendix") and sl.find(lambda n: n.tag == "table") is not None:
+                out["terms"].append(f"terms: {slide_title(sl, idx)} · 표(table) · 카드 그리드(ul.terms)로")
 
     return [line for b in BRANCHES for line in out[b]]
 
