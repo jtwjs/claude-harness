@@ -423,6 +423,9 @@ h2.slide-claim { font-size: 1.45rem; line-height: 1.35; margin: 0 0 14px; }
 .fg-scene text.sub { fill: var(--muted); font: 600 12px var(--mono); }
 .fg-scene .is-hl .paper, .fg-scene .is-hl .soft { stroke: var(--accent); stroke-width: 3; }
 .fg-scene .is-bad .paper, .fg-scene .is-bad .soft { fill: var(--bad-soft); stroke: var(--bad); }
+/* 장면 안 단계 애니메이션은 opacity 만 바꾼다. lrn-in 의 transform 이 g 의 transform 속성을 덮어 사물이 원점으로 가는 것을 막는다(amf 리뷰) */
+.fg-scene .is-new { animation-name: lrn-fade; }
+@keyframes lrn-fade { from { opacity: 0; } to { opacity: 1; } }
 /* 다리: 비유 사물 → 실제 이름 · 코드. 장면 바로 아래, 그림 카드 안 */
 .fg-bridge { list-style: none; margin: 14px 0 0; padding: 12px 0 0; border-top: 1px dashed var(--line); display: flex; flex-wrap: wrap; gap: 8px 10px; }
 .fg-bridge::before { content: "실제 이름으로"; flex-basis: 100%; font-size: .72rem; font-weight: 800; color: var(--muted); }
@@ -748,7 +751,7 @@ h2.slide-claim { font-size: 1.45rem; line-height: 1.35; margin: 0 0 14px; }
       </figure>
       <p class="core-line"><!-- 채움: 비유 없는 핵심 한 줄 --></p>
     </div>
-    <!-- 채움: 그림 카드 하나에 장 하나. 층마다 1개 이상. 빼려면 이 칸에 장 하나와 아래 줄만 둔다
+    <!-- 채움: 설명 그림 카드 하나에 장 하나. 층마다 1개 이상(비유 장은 셈에 들지 않는다). 설명 그림을 빼려면 비유 장은 두고 설명 그림 장 자리에 장 하나와 아래 줄만 둔다
     <div class="slide narrow"><p>그림 없음: <이유 한 줄></p></div>
     -->
     <div class="slide" data-title="개념 · 그림">

@@ -134,7 +134,7 @@ flowchart LR
 ### 10. 상세 설계
 
 - 마크업: `figure.fig[data-kind="analogy"]` > `figcaption.fig-title` · `svg.fg-scene[viewBox][role="img"][aria-label]` > `g.fg-prop[data-real][data-cast?]`(사물 하나) · `ol.cap`(단계 글) · `ul.fg-bridge > li`(`b` 비유 이름 → `code` 실제 이름) · `.fig-ctrl`
-- 칠 클래스(장면 안만): `.ink`(선) · `.paper`(바탕 칠) · `.soft`(옅은 칠) · `.cast`(배역 색 칠, 가장 가까운 `data-cast`) · `.hot`(강조 칠) · `.bad`(고장 칠) · `text.lb`(장면 안 짧은 글). 색 값은 쓰지 않는다
+- 칠 클래스(장면 안만): `.ink`(선) · `.paper`(바탕 칠) · `.soft`(옅은 칠) · `.cast`(배역 색 칠, 가장 가까운 `data-cast`) · `.hot`(강조 칠) · `.bad` · `.ok`(고장 · 맞음 칠) · `text` · `text.sub`(장면 안 짧은 글). 색 값은 쓰지 않는다
 - 검사 뼈대: 장면 `svg.fg-scene` 아래 모든 요소의 `(태그, 정렬한 클래스)` 차례. 콜백(`data-callback`) 그림은 비교에서 뺀다
 - 틀: 큰 그림 · 개념 층 · 원리 층 그림 칸에 비유 그림 장 하나씩. 장면 속은 주석(그리는 법 가리킴)만. 응용 층은 지금 주석(0~1) 그대로
 - 지우는 CSS: `.fg-cast-row` · `.fg-char` · `.fg-face` · `.fg-role` · `.fg-tag` · `.fg-say` · `.fg-char[data-cast] .fg-face`
