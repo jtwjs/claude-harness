@@ -140,6 +140,8 @@ _lc_fail learn_check_analogy_face_frame_fails "s.replace('<figure class=\"fig\" 
 _lc_fail learn_check_analogy_one_prop_fails "s.replace('<g class=\"fg-prop\" data-real=\"요청 큐\" data-cast=\"2\"><circle class=\"soft\"/></g>', '', 1)" analogy 'fig-analogy · 사물 1개'
 _lc_fail learn_check_analogy_bridge_missing_name_fails "s.replace('<code>스레드</code>', '<code>쓰레드</code>', 1)" analogy '다리(ul.fg-bridge)에 없는 실제 이름 스레드'
 _lc_fail learn_check_analogy_layer_missing_fails "s.replace('id=\"fig-principle-analogy\" data-kind=\"analogy\"', 'id=\"fig-principle-analogy\" data-kind=\"flowchart\"')" analogy 'principle 층에 비유 그림 없음'
+# 콜백으로 큰 그림 장면만 다시 부른 층은 그 층 비유가 없는 것이다(amf 리뷰 0ffaf31-3)
+_lc_fail learn_check_analogy_layer_callback_only_fails "s.replace('id=\"fig-concept-analogy\" data-kind=\"analogy\"', 'id=\"fig-concept-analogy\" data-kind=\"analogy\" data-callback=\"fig-analogy\"')" analogy 'concept 층에 비유 그림 없음'
 
 # 같은 뼈대: 개념 층 장면을 큰 그림 장면 뼈대로 바꾸고 글 · 실제 이름만 다르게 두면 걸린다. 큰 그림을 콜백으로 다시 부른 그림은 비교에서 빠진다
 _lc_same="s.replace(SCENES['concept'], SCENES['big'].replace('스레드', '캐시 항목').replace('요청 큐', 'DB 원본'), 1)"
@@ -163,7 +165,7 @@ else bad "learn_check_terms_table_fails" "rc_card=$_lc_rccard rc_table=$_lc_rc o
 # ── 학습용 틀(채움 자리 그대로)은 비유 장면이 비어 analogy 줄만 나온다 (amf AC-7). 그리지 않은 장면은 통과하지 못하고, 다른 갈래는 틀 그대로 지난다 ──
 _lc_run "$_lc_tpl"
 if [ "$_lc_rc" = 1 ] && [ -n "$_lc_out" ] && ! printf '%s\n' "$_lc_out" | grep -qv '^analogy: ' \
-   && printf '%s\n' "$_lc_out" | grep -qF 'fig-concept-analogy · 사물 0개' && printf '%s\n' "$_lc_out" | grep -qF 'fig-principle-analogy · 사물 0개'; then
+   && printf '%s\n' "$_lc_out" | grep -qF 'fig-analogy · 사물 0개' && printf '%s\n' "$_lc_out" | grep -qF 'fig-concept-analogy · 사물 0개' && printf '%s\n' "$_lc_out" | grep -qF 'fig-principle-analogy · 사물 0개'; then
   ok "learn_check_template_only_analogy — 학습용 틀을 그대로 넘기면 종료 1과 analogy 줄만(큰 그림 · 개념 · 원리 장면 사물 0개)"
 else bad "learn_check_template_only_analogy" "rc=$_lc_rc out=[$_lc_out] err=[$(cat "$_lc_d/err")]"; fi
 
