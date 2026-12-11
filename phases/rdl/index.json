@@ -4,8 +4,25 @@
   "docs": "docs/rdl-2026-12-11",
   "after": [],
   "steps": [
-    { "step": 1, "name": "audit-path-script", "status": "pending", "tdd": true },
-    { "step": 2, "name": "ledger-audit-skill", "status": "pending", "tdd": false },
-    { "step": 3, "name": "real-run", "status": "pending", "tdd": false, "kind": "measure" }
+    {
+      "step": 1,
+      "name": "audit-path-script",
+      "status": "pending",
+      "tdd": true,
+      "summary": "테스트 d12b84832bfff0e8b8c15414938a0952da568d66"
+    },
+    {
+      "step": 2,
+      "name": "ledger-audit-skill",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "real-run",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
   ]
 }
