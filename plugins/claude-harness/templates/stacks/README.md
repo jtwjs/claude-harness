@@ -48,10 +48,10 @@ ops/                운영 층. 팩 · pack.md · rules/ 없음
 
 ## 장부
 
-장부는 레포의 프론트 · 백엔드 구현 방법 결정이다. 레포 `.claude/rules/`에 두고, `paths:`가 맞는 파일을 만질 때 실린다. 레포에 계속 두는 문서이고 작업마다 만들지 않는다.
+장부는 레포의 프론트 · 백엔드 구현 방법과 배포 · 운영 결정이다. 레포 `.claude/rules/`에 두고, `paths:`가 맞는 파일을 만질 때 실린다. 레포에 계속 두는 문서이고 작업마다 만들지 않는다.
 
-- 프론트: 레포 `.claude/rules/frontend.md`. 틀은 `fe/ledger/frontend.md`, 다 쓴 뒤 돌리는 확인 포인트는 `fe/ledger/checkpoints.md`다(하네스 레포 ADR-032 D2)
-- 백엔드: 레포 `.claude/rules/backend.md` · `backend-data.md` · `backend-ops.md`. 틀은 `be/ledger/`의 같은 이름 세 파일, 확인 포인트는 `be/ledger/checkpoints.md`다(하네스 레포 ADR-052 D4)
+- 프론트: 레포 `.claude/rules/frontend.md`. 틀은 `fe/ledger/frontend.md`, 다 쓴 뒤 돌리는 채점 기준은 `fe/ledger/checkpoints.md`다(하네스 레포 ADR-032 D2)
+- 백엔드: 레포 `.claude/rules/backend.md` · `backend-data.md` · `backend-ops.md`. 틀은 `be/ledger/`의 같은 이름 세 파일, 채점 기준은 `be/ledger/checkpoints.md`다(하네스 레포 ADR-052 D4)
 - 운영: 레포 `.claude/rules/operations.md`. 틀은 `ops/ledger/operations.md`, 채점 기준은 `ops/ledger/checkpoints.md`다. 팩과 상관없이 모든 레포에 깐다. 배포 흔적이 없으면 결정 칸이 「미정: 배포 전」이다(하네스 레포 ADR-055 D1 · D6)
 
 공통 원칙:

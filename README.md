@@ -45,7 +45,7 @@ flowchart TD
 
 ## 무엇이 들었나
 
-스킬 26개(자동 입구 6 · 나머지는 `/이름` 또는 `sdd`가 경로로 읽음) · 에이전트 5개 · 훅 8개.
+스킬 26개(자동 입구 6 · 나머지는 `/이름` 또는 `sdd`가 경로로 읽음) · 에이전트 6개 · 훅 8개.
 
 | 종류 | 이름 | 언제 | 부르는 법 |
 |---|---|---|---|
@@ -84,6 +84,7 @@ flowchart TD
 | [`code-reviewer`](plugins/claude-harness/agents/code-reviewer.md) | `sdd-review`가 넘기거나 체크리스트 밖 판단이 필요할 때 |
 | [`root-cause-debugger`](plugins/claude-harness/agents/root-cause-debugger.md) | 원인 모를 버그 · 간헐적 실패의 근본 원인을 찾을 때 |
 | [`comment-hunter`](plugins/claude-harness/agents/comment-hunter.md) | `/no-comments`가 범위 안 주석을 걷을 때만 |
+| [`ledger-reviewer`](plugins/claude-harness/agents/ledger-reviewer.md) | 초기 설정 마무리 확인 · sdd 설계 재검토 때 층마다 장부를 채점할 때 |
 
 구현 단계의 판정 스크립트는 [`plugins/claude-harness/skills/sdd/scripts/`](plugins/claude-harness/skills/sdd/scripts/)에 있다 — 테스트 무변경 · 테스트 통과 · 구현 시작 관문(ADR-028).
 
