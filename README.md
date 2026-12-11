@@ -76,6 +76,7 @@ flowchart TD
 | 슬래시 입구 | [`absorb`](plugins/claude-harness/skills/absorb/SKILL.md) | 밖에서 온 자료를 지금 자리에 들일지 대조해 판정하고 고른 것만 들일 때 | `/absorb` |
 | 슬래시 입구 | [`tutorial`](plugins/claude-harness/skills/tutorial/SKILL.md) | 레포 하나 전체를 Why → What → How로 읽을 때. 학습용 · 포트폴리오용 HTML을 로컬 폴더에 쌓는다 | `/tutorial` · `/tutorial <레포 경로> 포트폴리오용` |
 | 슬래시 입구 | [`request-map`](plugins/claude-harness/skills/request-map/SKILL.md) | 기능 하나를 맡아 손대기 전에 요청 길 · 실패 · 위조 단계 · 먼저 알아야 할 것을 볼 때. HTML을 로컬 폴더에 쌓는다 | `/request-map <기능 한 줄> <레포 경로>` |
+| 슬래시 입구 | [`ledger-audit`](plugins/claude-harness/skills/ledger-audit/SKILL.md) | 새로 맡은 기존 레포를 장부 칸마다 지금 상태 · 개선할 것으로 파악할 때. 레포에는 쓰지 않고 마크다운 한 장을 로컬 폴더에 쌓는다 | `/ledger-audit [레포 경로] [범위] [저장 폴더]` |
 
 | 에이전트 | 언제 |
 |---|---|
