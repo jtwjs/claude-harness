@@ -1,0 +1,11 @@
+{
+  "project": "claude-harness",
+  "phase": "rdl",
+  "docs": "docs/rdl-2026-12-11",
+  "after": [],
+  "steps": [
+    { "step": 1, "name": "audit-path-script", "status": "pending", "tdd": true },
+    { "step": 2, "name": "ledger-audit-skill", "status": "pending", "tdd": false },
+    { "step": 3, "name": "real-run", "status": "pending", "tdd": false, "kind": "measure" }
+  ]
+}
