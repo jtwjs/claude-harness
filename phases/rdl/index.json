@@ -38,7 +38,7 @@
       "name": "review-fix-2",
       "status": "pending",
       "tdd": false,
-      "summary": ""
+      "summary": "기준 bb79f49998473757c3c9e86e675067c21c44bd2f (tdd 아님, 테스트 격리 한 줄은 검증 세션 커밋)"
     }
   ],
   "reviews": [
