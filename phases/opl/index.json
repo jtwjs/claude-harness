@@ -36,8 +36,9 @@
     {
       "step": 5,
       "name": "install-flow",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 a64cdb37e66af96f700f8adfb28f670ef01efe1a · 구현 98f7396. harness-init: allowed-tools Agent · §4 장부(운영 행 · 0. 배포 흔적 · 4/7/8/9/10 운영 줄, 8번 ledger-reviewer 층마다 나란히 · 입력 다섯) · §0 장부 행(운영 장부 묻기 · 옮긴 칸 승인 뒤) · §7 빈 칸. AC-4 여섯 요소 대조 통과. 테스트 무변경 · 통과 91/0(secret-scan · fill-ci 포함) · 되돌려 보냄 0회"
     },
     {
       "step": 6,
