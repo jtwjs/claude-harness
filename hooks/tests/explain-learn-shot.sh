@@ -9,7 +9,8 @@ _ls_d="$TMP/_ls_"
 rm -rf "$_ls_d"; mkdir -p "$_ls_d/t3" "$_ls_d/tf" "$_ls_d/t0" "$_ls_d/tl" "$_ls_d/tc"
 cp "$_ls_tpl" "$_ls_d/in.html"
 _ls_sha() { python3 -c 'import hashlib, sys; print(hashlib.sha256(open(sys.argv[1], "rb").read()).hexdigest())' "$1"; }
-_ls_pngh() { python3 -c 'import struct, sys; print(struct.unpack(">I", open(sys.argv[1], "rb").read()[20:24])[0])' "$1"; }
+# PNG 높이를 CSS px로 낸다. 창 폭이 800 CSS px라 PNG 폭 / 800 이 화면 배율이다(Aside는 배율 2)
+_ls_pngh() { python3 -c 'import struct, sys; w, h = struct.unpack(">II", open(sys.argv[1], "rb").read()[16:24]); print(h * 800 // w)' "$1"; }
 
 # ── Aside 없음 → 종료 3 · 「렌더 점검 못 함」 · PNG 0개 (AC-5) ──
 _ls_out="$(TMPDIR="$_ls_d/t3" CLAUDE_EXPLAIN_SHOT_ASIDE="$_ls_d/no-aside" python3 "$_ls_py" "$_ls_d/in.html" 2>"$_ls_d/err3")"; _ls_rc=$?
@@ -51,7 +52,7 @@ fi
 
 # ── 잘린 PNG를 통과로 내지 않기 (anl 리뷰 🟡) ──
 # 실제로 겪은 문제: 창 높이를 단계 수로만 정해 마지막 단계(다리 · 깨지는 곳)가 잘린 PNG가 종료 0으로 나왔다
-# 큰 그림 비유의 깨지는 곳 줄을 길게 채운다. 줄 글만 3000px을 넘으니 PNG 높이가 3000 아래면 잘린 것이다
+# 큰 그림 비유의 깨지는 곳 줄을 길게 채운다(상자 높이 약 5~6천 CSS px, 상한 8000 아래). 옛 창 높이 식(2420)보다 한참 기니 4000 아래면 잘린 것이다
 _ls_long() { python3 - "$_ls_tpl" "$2" "$1" <<'EOF_PY'
 import sys
 s = open(sys.argv[1], encoding="utf-8").read()
@@ -60,15 +61,15 @@ i = s.index(tag) + len(tag)
 open(sys.argv[2], "w", encoding="utf-8").write(s[:i] + "가나다라마바사아자차" * int(sys.argv[3]) + s[i:])
 EOF_PY
 }
-_ls_long 1200 "$_ls_d/long.html"
+_ls_long 300 "$_ls_d/long.html"
 _ls_out="$(env -u CLAUDE_EXPLAIN_SHOT_ASIDE TMPDIR="$_ls_d/tl" python3 "$_ls_py" "$_ls_d/long.html" 2>"$_ls_d/errl")"; _ls_rc=$?
 if [ "$_ls_rc" = 3 ]; then
   printf '  - learn_shot_long_figure_not_cut — Aside 연결 안 됨, 건너뜀(통과로 세지 않음)\n'
 else
   _ls_first="$(printf '%s\n' "$_ls_out" | head -1)"
   _ls_h=$( [ -s "$_ls_first" ] && _ls_pngh "$_ls_first" || echo 0 )
-  if [ "$_ls_rc" = 0 ] && [ "$_ls_h" -ge 3000 ]; then
-    ok "learn_shot_long_figure_not_cut — 마지막 단계 글이 길어도 PNG가 그 끝까지 담긴다(높이 $_ls_h)"
+  if [ "$_ls_rc" = 0 ] && [ "$_ls_h" -ge 4000 ]; then
+    ok "learn_shot_long_figure_not_cut — 마지막 단계 글이 길어도 PNG가 그 끝까지 담긴다(CSS 높이 $_ls_h)"
   else bad "learn_shot_long_figure_not_cut" "rc=$_ls_rc h=$_ls_h out=[$(printf '%s' "$_ls_out" | head -c 300)] err=[$(head -c 300 "$_ls_d/errl")]"; fi
 fi
 _ls_long 12000 "$_ls_d/huge.html"
