@@ -38,21 +38,21 @@ if b[:8] == b"\x89PNG\r\n\x1a\n" and b[-8:-4] == b"IEND": print("png")
 elif b[:3] == b"\xff\xd8\xff" and b[-2:] == b"\xff\xd9": print("jpg")
 else: print("bad")' "$1"; }
 
-# ── Aside 없음 → 종료 3 · 「렌더 점검 못 함」 · PNG 0개 (AC-5) ──
+# ── Aside 없음 → 종료 3 · 「렌더 점검 못 함」 · 그림 0개 (AC-5) ──
 _ls_out="$(TMPDIR="$_ls_d/t3" CLAUDE_EXPLAIN_SHOT_ASIDE="$_ls_d/no-aside" python3 "$_ls_py" "$_ls_d/in.html" 2>"$_ls_d/err3")"; _ls_rc=$?
 _ls_png=$(_ls_imgs "$_ls_d/t3")
 if [ "$_ls_rc" = 3 ] && printf '%s\n' "$_ls_out" | grep -qF '렌더 점검 못 함' && [ "$_ls_png" = 0 ]; then
-  ok "learn_shot_no_aside_exit3 — Aside가 없으면 종료 3과 「렌더 점검 못 함」, PNG 0개"
+  ok "learn_shot_no_aside_exit3 — Aside가 없으면 종료 3과 「렌더 점검 못 함」, 그림 0개"
 else bad "learn_shot_no_aside_exit3" "rc=$_ls_rc out=[$_ls_out] png=$_ls_png err=[$(cat "$_ls_d/err3")]"; fi
 
-# ── Aside 호출 실패(프로필 연결 안 됨) → 종료 3 · 「렌더 점검 못 함」 · PNG 0개 (AC-5) ──
+# ── Aside 호출 실패(프로필 연결 안 됨) → 종료 3 · 「렌더 점검 못 함」 · 그림 0개 (AC-5) ──
 # 실제로 겪은 문제: Aside 앱 프로필이 연결 안 된 컴퓨터에서 `aside repl` 이 종료 1로 끝났다(anl step 4)
 printf '#!/bin/sh\necho "Error: Aside Browser profile for account u0 is not connected to the daemon." >&2\nexit 1\n' > "$_ls_d/aside-down"
 chmod +x "$_ls_d/aside-down"
 _ls_out="$(TMPDIR="$_ls_d/tf" CLAUDE_EXPLAIN_SHOT_ASIDE="$_ls_d/aside-down" python3 "$_ls_py" "$_ls_d/in.html" 2>"$_ls_d/errf")"; _ls_rc=$?
 _ls_png=$(_ls_imgs "$_ls_d/tf")
 if [ "$_ls_rc" = 3 ] && printf '%s\n' "$_ls_out" | grep -qF '렌더 점검 못 함' && [ "$_ls_png" = 0 ]; then
-  ok "learn_shot_aside_fails_exit3 — Aside 호출이 실패하면 종료 3과 「렌더 점검 못 함」, PNG 0개"
+  ok "learn_shot_aside_fails_exit3 — Aside 호출이 실패하면 종료 3과 「렌더 점검 못 함」, 그림 0개"
 else bad "learn_shot_aside_fails_exit3" "rc=$_ls_rc out=[$_ls_out] png=$_ls_png err=[$(cat "$_ls_d/errf")]"; fi
 
 # ── 깨진 그림 → 종료 3 · 「렌더 점검 못 함」 · 그림 0개 (elf AC-1) ──
@@ -84,7 +84,7 @@ _ls_skip() {
   return 0
 }
 
-# ── 정상: 학습용 틀(콜백 아닌 비유 그림 셋) → 종료 0 · 그림마다 PNG 하나 · 입력 그대로 (AC-6) ──
+# ── 정상: 학습용 틀(콜백 아닌 비유 그림 셋) → 종료 0 · 비유 그림마다 한 장 · 입력 그대로 (AC-6) ──
 _ls_h0="$(_ls_sha "$_ls_d/in.html")"
 _ls_out="$(env -u CLAUDE_EXPLAIN_SHOT_ASIDE TMPDIR="$_ls_d/t0" python3 "$_ls_py" "$_ls_d/in.html" 2>"$_ls_d/err0")"; _ls_rc=$?
 if _ls_skip learn_shot_renders_png_per_analogy "$_ls_rc" "$_ls_out"; then :
@@ -100,7 +100,7 @@ $_ls_out
 EOF_LS
   _ls_png=$(_ls_imgs "$_ls_d/t0")   # 임시 폴더(TMPDIR 아래)에만 썼다
   if [ "$_ls_rc" = 0 ] && [ "$_ls_n" = 3 ] && [ "$_ls_png" = 3 ] && [ "$_ls_okf" = 1 ] && [ "$(_ls_sha "$_ls_d/in.html")" = "$_ls_h0" ]; then
-    ok "learn_shot_renders_png_per_analogy — 틀의 비유 그림 셋마다 임시 폴더에 PNG 하나 · 종료 0 · 입력 그대로"
+    ok "learn_shot_renders_png_per_analogy — 틀의 비유 그림 셋마다 임시 폴더에 그림 하나 · 종료 0 · 입력 그대로"
   else bad "learn_shot_renders_png_per_analogy" "rc=$_ls_rc n=$_ls_n png=$_ls_png okf=$_ls_okf out=[$(printf '%s' "$_ls_out" | head -c 300)] err=[$(head -c 300 "$_ls_d/err0")]"; fi
 fi
 
@@ -122,7 +122,7 @@ else
   _ls_first="$(printf '%s\n' "$_ls_out" | head -1)"
   _ls_h=$( [ -s "$_ls_first" ] && _ls_imgh "$_ls_first" || echo 0 )
   if [ "$_ls_rc" = 0 ] && [ "$_ls_h" -ge 4000 ]; then
-    ok "learn_shot_long_figure_not_cut — 마지막 단계 글이 길어도 PNG가 그 끝까지 담긴다(CSS 높이 $_ls_h)"
+    ok "learn_shot_long_figure_not_cut — 마지막 단계 글이 길어도 그림이 그 끝까지 담긴다(CSS 높이 $_ls_h)"
   else bad "learn_shot_long_figure_not_cut" "rc=$_ls_rc h=$_ls_h out=[$(printf '%s' "$_ls_out" | head -c 300)] err=[$(head -c 300 "$_ls_d/errl")]"; fi
 fi
 _ls_long 12000 "$_ls_d/huge.html"
