@@ -44,9 +44,9 @@
     {
       "step": 6,
       "name": "layout-line-ref",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": ""
+      "summary": "테스트 25ca234 · 구현 5d3634a · 판정 둘 통과(전체 통과 416 · 실패 0) · 한 줄이 step6.md와 같음(numstat 1 · 1)"
     }
   ],
   "reviews": [
