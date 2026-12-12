@@ -14,9 +14,9 @@
     {
       "step": 2,
       "name": "skill-text",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 8c25547"
+      "summary": "테스트 8c25547 · 구현 fea2a80 · 판정 둘 통과(부분 실행 통과 97 · 실패 0) · 아홉 자리 글이 step2.md와 같음(diff 대조)"
     },
     {
       "step": 3,
