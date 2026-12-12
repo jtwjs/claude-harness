@@ -1,6 +1,6 @@
 # explain 학습용 후속 묶음 설계 문서 (elf)
 
-> 트랙 `elf` · 시작점 main 9ebf667(0.70.0) · 2026-12-12 · 쓴 쪽: 검증 세션. 결정 기록 번호: 쓰지 않음(아래 결정이 ADR 문턱을 넘지 않는다. 지휘가 준 ADR-058은 쓰지 않는다). 상태: 초안. 「정할 것」 0개 — 지시문이 네 항목의 판정(고침 · 자름 · 넘김)을 트랙에 맡겼다.
+> 트랙 `elf` · 시작점 main 9ebf667(0.70.0) · 2026-12-12 · 쓴 쪽: 검증 세션. 결정 기록 번호: 쓰지 않음(아래 결정이 ADR 문턱을 넘지 않는다. 지휘가 준 ADR-058은 쓰지 않는다). 상태: 최종본(2026-12-12 지휘를 거쳐 사용자 승인, AI 추천 수용). 「정할 것」 0개 — 지시문이 네 항목의 판정(고침 · 자름 · 넘김)을 트랙에 맡겼다.
 
 ## 가설
 
@@ -140,6 +140,25 @@ flowchart LR
 
 ### 10. 상세 설계
 
+- `learn_shot.py`
+  - `image_kind(data)`: PNG 머리 `89 50 4E 47 0D 0A 1A 0A`로 시작하고 `data[-8:-4] == b"IEND"`면 `png`, JPEG 머리 `FF D8 FF`로 시작하고 `data[-2:] == b"\xff\xd9"`면 `jpg`, 아니면 `None`
+  - 결과 쓰기를 두 바퀴로: (1) 모두 풀고 형식을 본다. base64가 깨지면 「그림 <id> 그림 글이 깨짐」, 형식이 `None`이면 「그림 <id> 깨짐」으로 `cannot`(종료 3, 파일 없음) (2) 모두 통과하면 `<NN>-<id>.<kind>`로 쓰고 경로를 낸다
+  - REPL 표지 `ANLPNG`와 `page.screenshot({ type: 'png' })`는 계약 이름이라 그대로 둔다
+- `hooks/tests/explain-learn-shot.sh`
+  - `_ls_imgs <폴더>`: `.png` · `.jpg` 수
+  - `_ls_imgh <그림>`: PNG IHDR 또는 JPEG SOFn(C0-C3 · C5-C7 · C9-CB · CD-CF)에서 폭 · 높이를 읽어 `높이 × 800 // 폭`, 못 읽으면 0
+  - `_ls_kind <그림>`: 머리 · 끝이 온전하면 `png` · `jpg`, 아니면 `bad`
+  - `learn_shot_broken_image_exit3`: 가짜 Aside가 `ANLPNG 0 <온전 JPEG>` · `ANLPNG 1 <끝 잘린 JPEG>` · `ANLPNG 2 <온전 JPEG>`를 낸다 → 종료 3 · 「렌더 점검 못 함」 · 그림 0개
+  - `learn_shot_renders_png_per_analogy`: 경로마다 `_ls_kind` 값이 이름 끝과 같다
+- 스킬 글 줄: `phases/elf/step2.md` 「작업」이 바꿀 글 그대로다
+
 ### 11. 공통 관심사
 
+- 보안 · 개인정보: 바뀌지 않는다. 그림 · 복사본은 임시 폴더에만, 서버는 127.0.0.1에만(anl 그대로)
+- 운영: 렌더 그림 이름 끝이 `.jpg`가 된다. 모델은 Read로 읽으니 영향 없다(`.png` 이름 JPEG도 읽힘, 확인함)
+- 비용: 새 판 측정 한 번(새 맥락 에이전트). anl은 약 28분 · 토큰 101,088이었다(anl step 4 기록)
+
 ### 12. 배포와 롤백
+
+- 패치 0.70.1. 버전 파일(`plugins/claude-harness/.claude-plugin/plugin.json` · `.claude-plugin/marketplace.json` · `.claude/harness.json`)과 `docs/changes/0.70.1.md`를 같이 올리고, PR 전 전체 테스트를 로컬에서 돌린다
+- 되돌리기: PR revert 하나. 그림 이름 끝이 `.png`로 돌아가고 스킬 글 줄이 빠진다. 데이터 옮기기 없음
