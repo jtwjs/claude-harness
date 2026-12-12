@@ -539,7 +539,7 @@ python3 "$VB" match "$TMP/vb-true" 'ls || true' && bad "match TRIVIAL" "ls || tr
 printf '\n[7-c] block-dangerous-bash — 지휘 자리 -R · cd/git -C 대상 레포\n'
 printf '{"seat":"%s","repos":["%s"]}' "$TMP/seat" "$TMP/prod" > "$CLAUDE_CONDUCTOR_CONFIG"
 [ "$(bdb "$TMP/seat" 'gh issue comment 3 --body hi')" = 2 ] && ok "지휘 자리에서 -R 없는 gh 쓰기 → 차단" || bad "지휘 -R 없음" "통과"
-[ "$(bdb "$TMP/seat" 'gh issue comment 3 -R sellermill/x --body hi')" = 0 ] && ok "지휘 자리 + -R → 통과(계정 목록 없음)" || bad "지휘 -R 있음" "차단"
+[ "$(bdb "$TMP/seat" 'gh issue comment 3 -R acme/x --body hi')" = 0 ] && ok "지휘 자리 + -R → 통과(계정 목록 없음)" || bad "지휘 -R 있음" "차단"
 [ "$(bdb "$TMP/none" 'gh issue comment 3 --body hi')" = 0 ] && ok "지휘 자리 아니면 지금 동작" || bad "지휘 아님" "차단"
 [ "$(bdb "$TMP/seat" "cd $TMP/prod && mysql -h prod-db.example.com -e \"DELETE FROM users\"")" = 2 ] && ok "cd <레포> && → 그 레포 prodDb 로 차단" || bad "cd 대상" "통과"
 [ "$(bdb "$TMP/seat" "cd $TMP/prod && mysql -h prod-db.example.com -e \"SELECT 1\"")" = 0 ] && ok "대상 레포 조회는 통과" || bad "cd 조회" "차단"
