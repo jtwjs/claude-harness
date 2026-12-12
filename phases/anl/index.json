@@ -21,8 +21,9 @@
     {
       "step": 3,
       "name": "skill-text",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 40fe148 · 구현 f37f6e7 · 판정 통과 124/0 · 대조 grep(kid-echo · fg-limit · learn_shot · 큰 그림 · 쉬운 말) 자리마다 있음"
     },
     {
       "step": 4,
