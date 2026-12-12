@@ -33,6 +33,22 @@
       "tdd": false,
       "kind": "measure",
       "summary": "재현 안 됨: 렌더 테스트 파일만 8회(바꾸기 전 5 · 바꾼 뒤 3) 모두 실패 0, 28~30초 · 렌더 테스트를 포함한 부분 실행 4회 모두 설명 안 되는 실패 0(첫 회는 RED 2건만) · Aside 앱을 껐다 켠 직후 첫 호출은 재지 않음(사용자 브라우저)"
+    },
+    {
+      "step": 5,
+      "name": "layout-line-same-rule",
+      "status": "pending",
+      "tdd": false,
+      "summary": ""
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-12",
+      "head": "a1432d5",
+      "issues": [
+        "figure-kinds 배치 점검 두 줄(그리기 전 3 · 렌더 뒤 4)의 「같다」 기준이 다름 🟡"
+      ]
     }
   ]
 }
