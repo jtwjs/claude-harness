@@ -1,7 +1,7 @@
 # explain 렌더 점검 learn_shot.py — 저장한 학습용의 비유 그림을 Aside(`aside repl`)로 단계마다 펼쳐 찍는다(ADR-057). test.sh 가 source 한다.
 # learn_shot.py 는 learn_check.py 의 파서를 가져다 쓰고, 학습용 틀(learn-template.html)의 LRN.setStep 으로 단계를 바꾼다.
 # 「필요한 테스트」 (마) 실패를 통과로 판정하지 않기: Aside가 없거나 호출이 실패하면 종료 3 · PNG 0개(AC-5),
-# 잘린 PNG · 높이 상한 넘김(리뷰 🟡). 나머지는 정상 하나(AC-6). Aside가 연결 안 된 컴퓨터에서는 실제 렌더 케이스를 건너뛴다.
+# 잘린 PNG · 높이 상한 넘김(리뷰 🟡). 나머지는 정상 하나(AC-6). Aside를 따로 찔러 봐서 안 되는 컴퓨터에서만 실제 렌더 케이스를 건너뛴다.
 printf '\n[explain-learn-shot] 렌더 점검 — Aside 없음 · 실패는 종료 3 · 비유 그림마다 PNG 하나 · 잘라 찍지 않음\n'
 _ls_py="$PLUGIN/skills/explain/scripts/learn_shot.py"
 _ls_tpl="$PLUGIN/skills/explain/assets/learn-template.html"
@@ -29,12 +29,26 @@ if [ "$_ls_rc" = 3 ] && printf '%s\n' "$_ls_out" | grep -qF '렌더 점검 못 �
   ok "learn_shot_aside_fails_exit3 — Aside 호출이 실패하면 종료 3과 「렌더 점검 못 함」, PNG 0개"
 else bad "learn_shot_aside_fails_exit3" "rc=$_ls_rc out=[$_ls_out] png=$_ls_png err=[$(cat "$_ls_d/errf")]"; fi
 
+# ── 실제 렌더 케이스의 건너뜀은 Aside를 따로 한 번 찔러 본 결과로 정한다 ──
+# 실제로 겪은 문제: learn_shot 의 종료 3에는 우리 REPL 스크립트 오류도 든다. 종료 3만 보고 건너뛰면
+# 렌더 코드가 망가져도 「실패 0」이 됐다(anl 리뷰 2회차 🟡, `page.screenshot` 오타 변이로 재현)
+_ls_aside=""
+if command -v aside >/dev/null 2>&1; then _ls_aside="$(command -v aside)"
+elif [ -x "$HOME/.local/bin/aside" ]; then _ls_aside="$HOME/.local/bin/aside"; fi
+_ls_live=0
+if [ -n "$_ls_aside" ] && "$_ls_aside" repl --agent claude-code --title "explain 렌더 테스트 확인" "console.log('anl-probe-ok')" 2>/dev/null | grep -qF anl-probe-ok; then _ls_live=1; fi
+# 종료 3이고 Aside가 안 되는 컴퓨터면 건너뜀 한 줄(통과로 세지 않음)을 찍고 0. Aside가 되는데 종료 3이면 1(판정으로 간다)
+_ls_skip() {
+  [ "$2" = 3 ] || return 1
+  [ "$_ls_live" = 1 ] && return 1
+  printf '  - %s — Aside 연결 안 됨, 건너뜀(통과로 세지 않음): %s\n' "$1" "$3"
+  return 0
+}
+
 # ── 정상: 학습용 틀(콜백 아닌 비유 그림 셋) → 종료 0 · 그림마다 PNG 하나 · 입력 그대로 (AC-6) ──
-# Aside가 없거나 연결 안 된 컴퓨터면(종료 3) 통과로 세지 않고 건너뜀 한 줄만 찍는다
 _ls_h0="$(_ls_sha "$_ls_d/in.html")"
 _ls_out="$(env -u CLAUDE_EXPLAIN_SHOT_ASIDE TMPDIR="$_ls_d/t0" python3 "$_ls_py" "$_ls_d/in.html" 2>"$_ls_d/err0")"; _ls_rc=$?
-if [ "$_ls_rc" = 3 ]; then
-  printf '  - learn_shot_renders_png_per_analogy — Aside 연결 안 됨, 건너뜀(통과로 세지 않음): %s\n' "$_ls_out"
+if _ls_skip learn_shot_renders_png_per_analogy "$_ls_rc" "$_ls_out"; then :
 else
   _ls_n=0; _ls_okf=1
   while IFS= read -r _ls_f; do
@@ -63,8 +77,7 @@ EOF_PY
 }
 _ls_long 300 "$_ls_d/long.html"
 _ls_out="$(env -u CLAUDE_EXPLAIN_SHOT_ASIDE TMPDIR="$_ls_d/tl" python3 "$_ls_py" "$_ls_d/long.html" 2>"$_ls_d/errl")"; _ls_rc=$?
-if [ "$_ls_rc" = 3 ]; then
-  printf '  - learn_shot_long_figure_not_cut — Aside 연결 안 됨, 건너뜀(통과로 세지 않음)\n'
+if _ls_skip learn_shot_long_figure_not_cut "$_ls_rc" "$_ls_out"; then :
 else
   _ls_first="$(printf '%s\n' "$_ls_out" | head -1)"
   _ls_h=$( [ -s "$_ls_first" ] && _ls_pngh "$_ls_first" || echo 0 )
@@ -74,8 +87,7 @@ else
 fi
 _ls_long 12000 "$_ls_d/huge.html"
 _ls_out="$(env -u CLAUDE_EXPLAIN_SHOT_ASIDE TMPDIR="$_ls_d/tc" python3 "$_ls_py" "$_ls_d/huge.html" 2>"$_ls_d/errc")"; _ls_rc=$?
-if [ "$_ls_rc" = 3 ]; then
-  printf '  - learn_shot_over_height_cap_exit2 — Aside 연결 안 됨, 건너뜀(통과로 세지 않음)\n'
+if _ls_skip learn_shot_over_height_cap_exit2 "$_ls_rc" "$_ls_out"; then :
 else
   if [ "$_ls_rc" = 2 ] && grep -qF '높이' "$_ls_d/errc" && [ -z "$_ls_out" ]; then
     ok "learn_shot_over_height_cap_exit2 — 높이 상한을 넘는 그림은 잘라 찍지 않고 종료 2 「높이」"
