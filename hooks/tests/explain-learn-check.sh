@@ -1,7 +1,7 @@
 # explain 학습용 검사 learn_check.py — 저장한 학습용 결과의 셀 수 있는 규칙을 센다(ADR-054). test.sh 가 source 한다.
 # 「필요한 테스트」 (바) 실제로 겪은 문제: 장 글자 1,118 · 1,280자(2026-12-10 학습용 결과)의 막을 입력 · 통과시킬 입력(AC-2).
 # 나머지 갈래는 갈래마다 걸릴 입력으로 정상 작동을 본다(AC-3~8). 정상 견본은 모든 갈래를 지나는 최소 꼴이다.
-printf '\n[explain-learn-check] 학습용 검사 — 장 설명 글 400자 · 콜백 · 앵커 · 배역 · 띠 · ~같다 · 주장형 제목 · 비유 장면 · 용어 부록 표 금지\n'
+printf '\n[explain-learn-check] 학습용 검사 — 장 설명 글 400자 · 콜백 · 앵커 · 배역 · 띠 · ~같다 · 주장형 제목 · 비유 장면 · 깨지는 곳 · 쉬운 말 조각 · 용어 부록 표 금지\n'
 _lc_py="$PLUGIN/skills/explain/scripts/learn_check.py"
 _lc_tpl="$PLUGIN/skills/explain/assets/learn-template.html"
 _lc_d="$TMP/_lc_"
@@ -26,13 +26,26 @@ SCENES = {
                   '<g class="fg-prop" data-real="재검증"><ellipse class="soft"/></g></svg>'
                   '<ul class="fg-bridge"><li><b>유통기한</b> → <code>TTL</code></li><li><b>다시 채우기</b> → <code>재검증</code></li></ul>'),
 }
+# 비유 그림 단계 글: 비유 문장 + 쉬운 말 조각(span.kid-echo). 조각을 이으면 같은 칸 12살 단락(p.kid)이다(ADR-057)
+ECHO = {
+    'big': ['손님이 오면 스레드가 요청을 받는다.', '스레드가 모자라면 요청 큐가 길어진다.'],
+    'concept': ['캐시 항목은 DB 원본을 베껴 둔 값이다.', 'DB 원본이 바뀌어도 캐시 항목은 그대로다.'],
+    'principle': ['TTL이 지나면 캐시 항목을 버린다.', '다음 요청이 오면 재검증으로 DB에 다시 묻는다.'],
+}
+KIDS = {k: ' '.join(v) for k, v in ECHO.items()}
+def caps(lid, echoes=None):
+    return '<ol class="cap">' + ''.join('<li data-on="%d">비유 %s %d<span class="kid-echo">%s</span></li>' % (i + 1, lid, i + 1, e)
+                                       for i, e in enumerate(echoes or ECHO[lid])) + '</ol>'
+CAPS = {k: caps(k) for k in ECHO}
+LIMITS = {k: '<p class="fg-limit">%s 비유는 여기서 실제와 다르다.</p>' % k for k in ECHO}
 def layer(lid, cb):
     s = '<section id="%s" class="layer">' % lid
     s += ('<div class="slide" data-title="%s · 목적지에서 이 조각"><h2 class="slide-claim">조각</h2>'
           '<figure class="fig" id="fig-%s-anchor" data-callback="fig-anchor"><div class="code">%s</div></figure></div>') % (lid, lid, anchor_lines(1))
     if lid in SCENES:
+        s += '<div class="slide" data-title="%s · 들어가기"><p class="kid">%s</p></div>' % (lid, KIDS[lid])
         s += ('<div class="slide" data-title="%s · 비유"><h2 class="slide-claim">비유 %s</h2>'
-              '<figure class="fig" id="fig-%s-analogy" data-kind="analogy">%s</figure><p class="core-line">핵심 %s</p></div>') % (lid, lid, lid, SCENES[lid], lid)
+              '<figure class="fig" id="fig-%s-analogy" data-kind="analogy">%s</figure><p class="core-line">핵심 %s</p></div>') % (lid, lid, lid, SCENES[lid] + CAPS[lid] + LIMITS[lid], lid)
     s += ('<div class="slide" data-title="%s · 그림"><h2 class="slide-claim">주장 %s</h2>'
           '<figure class="fig" id="fig-%s" data-kind="flowchart"><div class="node" data-cast="1">요청 A</div>'
           '%s</figure></div>') % (lid, lid, lid,
@@ -50,8 +63,9 @@ s = ('<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><style>.x { col
      '<header class="cell"><div class="slide" data-title="표지"><h1>제목</h1>'
      '<figure class="fig" id="fig-symptom"><div class="node">증상</div></figure></div></header>'
      '<section id="big">'
+     '<div class="slide" data-title="큰 그림 · 쉬운 말"><p class="kid">' + KIDS['big'] + '</p></div>'
      '<div class="slide" data-title="큰 그림 · 비유"><h2 class="slide-claim">한 줄</h2>'
-     '<figure class="fig" id="fig-analogy" data-kind="analogy">' + SCENES['big'] + '</figure><p class="core-line">핵심</p></div>'
+     '<figure class="fig" id="fig-analogy" data-kind="analogy">' + SCENES['big'] + CAPS['big'] + LIMITS['big'] + '</figure><p class="core-line">핵심</p></div>'
      '<div class="slide" data-title="배역과 장난감 입력"><ul class="cast"><li data-cast="1"><b class="who">요청 A</b></li><li data-cast="2"><b class="who">요청 B</b></li></ul></div>'
      '<div class="slide" data-title="목적지"><h2 class="slide-claim">목적지</h2>'
      '<figure class="fig" id="fig-anchor" data-kind="code"><div class="code">ANCHOR</div></figure></div>'
@@ -65,7 +79,7 @@ s = ('<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><style>.x { col
      '<section id="sources"><div class="slide" data-title="출처"><p>' + '가' * 600 + '</p></div></section>'
      '</main></div></body></html>').replace('ANCHOR', anchor_lines(3))
 if edit:
-    s = eval(edit, {'s': s, 'anchor_lines': anchor_lines, 'SCENES': SCENES})
+    s = eval(edit, {'s': s, 'anchor_lines': anchor_lines, 'SCENES': SCENES, 'ECHO': ECHO, 'CAPS': CAPS, 'LIMITS': LIMITS, 'caps': caps})
 open(out, 'w', encoding='utf-8').write(s)
 PYEOF
 }
@@ -143,6 +157,11 @@ _lc_fail learn_check_analogy_layer_missing_fails "s.replace('id=\"fig-principle-
 # 콜백으로 큰 그림 장면만 다시 부른 층은 그 층 비유가 없는 것이다(amf 리뷰 0ffaf31-3)
 _lc_fail learn_check_analogy_layer_callback_only_fails "s.replace('id=\"fig-concept-analogy\" data-kind=\"analogy\"', 'id=\"fig-concept-analogy\" data-kind=\"analogy\" data-callback=\"fig-analogy\"')" analogy 'concept 층에 비유 그림 없음'
 
+# ── analogy 깨지는 곳 · 쉬운 말 조각 (anl AC-1 · AC-2, ADR-057) ──
+# 실제로 겪은 문제: 2026-12-12 학습용의 비유 장면 셋 모두 깨지는 곳 줄이 0개였고, 12살 단락과 같은 차례인 장면은 1개였다
+_lc_fail learn_check_analogy_limit_missing_fails "s.replace(LIMITS['concept'], '', 1)" analogy 'fig-concept-analogy · 깨지는 곳'
+_lc_fail learn_check_analogy_kid_order_fails "s.replace(CAPS['principle'], caps('principle', ECHO['principle'][::-1]), 1)" analogy 'fig-principle-analogy · 쉬운 말 조각을 이으면 12살 단락과 다름'
+
 # 같은 뼈대: 개념 층 장면을 큰 그림 장면 뼈대로 바꾸고 글 · 실제 이름만 다르게 두면 걸린다. 큰 그림을 콜백으로 다시 부른 그림은 비교에서 빠진다
 _lc_same="s.replace(SCENES['concept'], SCENES['big'].replace('스레드', '캐시 항목').replace('요청 큐', 'DB 원본'), 1)"
 _lc_fail learn_check_analogy_same_skeleton_fails "$_lc_same" analogy 'fig-analogy · fig-concept-analogy · 장면 뼈대가 같음'
@@ -165,8 +184,10 @@ else bad "learn_check_terms_table_fails" "rc_card=$_lc_rccard rc_table=$_lc_rc o
 # ── 학습용 틀(채움 자리 그대로)은 비유 장면이 비어 analogy 줄만 나온다 (amf AC-7). 그리지 않은 장면은 통과하지 못하고, 다른 갈래는 틀 그대로 지난다 ──
 _lc_run "$_lc_tpl"
 if [ "$_lc_rc" = 1 ] && [ -n "$_lc_out" ] && ! printf '%s\n' "$_lc_out" | grep -qv '^analogy: ' \
-   && printf '%s\n' "$_lc_out" | grep -qF 'fig-analogy · 사물 0개' && printf '%s\n' "$_lc_out" | grep -qF 'fig-concept-analogy · 사물 0개' && printf '%s\n' "$_lc_out" | grep -qF 'fig-principle-analogy · 사물 0개'; then
-  ok "learn_check_template_only_analogy — 학습용 틀을 그대로 넘기면 종료 1과 analogy 줄만(큰 그림 · 개념 · 원리 장면 사물 0개)"
+   && printf '%s\n' "$_lc_out" | grep -qF 'fig-analogy · 사물 0개' && printf '%s\n' "$_lc_out" | grep -qF 'fig-concept-analogy · 사물 0개' && printf '%s\n' "$_lc_out" | grep -qF 'fig-principle-analogy · 사물 0개' \
+   && printf '%s\n' "$_lc_out" | grep -qF 'fig-concept-analogy · 깨지는 곳' && printf '%s\n' "$_lc_out" | grep -qF 'fig-principle-analogy · 쉬운 말 조각' \
+   && ! printf '%s\n' "$_lc_out" | grep -qF '같은 칸에 12살 단락'; then
+  ok "learn_check_template_only_analogy — 학습용 틀을 그대로 넘기면 종료 1과 analogy 줄만(장면 사물 0개 · 깨지는 곳 · 쉬운 말 조각 빈 자리, 칸마다 12살 단락 자리는 있음)"
 else bad "learn_check_template_only_analogy" "rc=$_lc_rc out=[$_lc_out] err=[$(cat "$_lc_d/err")]"; fi
 
 # ── 2x2 세로 축 이름: rotate(180deg) 꼼수는 text-orientation: sideways 가 있어야 한글이 뒤집히지 않는다(qya, 2026-12-11 스크린샷) ──

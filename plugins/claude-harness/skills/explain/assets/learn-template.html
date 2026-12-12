@@ -433,6 +433,10 @@ h2.slide-claim { font-size: 1.45rem; line-height: 1.35; margin: 0 0 14px; }
 .fg-bridge > li[data-cast] { border-left: 4px solid var(--cast); }
 .fg-bridge > li > b::after { content: " →"; color: var(--muted); font-weight: 600; }
 .fg-bridge code { font: 600 .82rem var(--mono); }
+.kid-echo { display: block; margin: 4px 0 0; font-size: .84rem; color: var(--muted); line-height: 1.5; }
+.kid-echo::before { content: "쉬운 말"; display: inline-block; font-size: .7rem; font-weight: 800; border-radius: 6px; padding: 1px 7px; margin-right: 8px; vertical-align: 1px; color: var(--accent); background: var(--accent-soft); }
+.fg-limit { margin: 10px 0 0; font-size: .9rem; color: var(--muted); line-height: 1.5; }
+.fg-limit::before { content: "여기서 다르다"; display: inline-block; font-size: .7rem; font-weight: 800; border-radius: 6px; padding: 1px 7px; margin-right: 8px; vertical-align: 1px; color: var(--bad); background: var(--bad-soft); }
 
 /* 격자: 표 칸(.mdt)에 ✓ · ✗ 칸과 줄 강조. ✓ · ✗ 글자를 칸 안에 같이 둔다 */
 .mdt .c.fg-yes { border-color: var(--ok); background: var(--ok-soft); color: var(--ok); font-weight: 650; }
@@ -532,6 +536,7 @@ h2.slide-claim { font-size: 1.45rem; line-height: 1.35; margin: 0 0 14px; }
 </header>
 
 <section id="big">
+  <div class="slide narrow" data-title="큰 그림 · 쉬운 말"><p class="slide-k">큰 그림 · 쉬운 말</p><p class="kid"><!-- 채움: 주제 전체 12살 단락 — 무엇을 왜 하는지, 없거나 다르게 했으면 무슨 일이 생기는지. 실제 이름으로. 이 단락을 다음 장 비유 그림 단계 수만큼 조각낸다 --></p></div>
   <div class="slide" data-title="큰 그림 · 비유">
     <p class="slide-k">큰 그림</p>
     <h2 class="slide-claim"><!-- 채움: 이 주제를 주장 한 줄로 --></h2>
@@ -542,15 +547,16 @@ h2.slide-claim { font-size: 1.45rem; line-height: 1.35; margin: 0 0 14px; }
         <!-- 채움: 장면. 사물(g.fg-prop) 2개 이상. 단계 변화는 g 의 data-on · data-hl · data-bad 로 켠다 -->
       </svg>
       <ol class="cap">
-        <li data-on="1"><!-- 채움: 1단계 한 문장 --></li>
-        <li data-on="2"><!-- 채움 --></li>
-        <li data-on="3"><!-- 채움 --></li>
+        <li data-on="1"><!-- 채움: 비유 문장 한 문장 --><span class="kid-echo"><!-- 채움: 같은 칸 12살 단락 조각 1 원문 --></span></li>
+        <li data-on="2"><!-- 채움: 비유 문장 한 문장 --><span class="kid-echo"><!-- 채움: 같은 칸 12살 단락 조각 2 원문 --></span></li>
+        <li data-on="3"><!-- 채움: 비유 문장 한 문장 --><span class="kid-echo"><!-- 채움: 같은 칸 12살 단락 조각 3 원문 --></span></li>
       </ol>
       <!-- 채움: 다리. 사물마다 한 줄(비유 이름 → 실제 이름 · 코드). data-real 글자를 그대로 쓴다. data-on 은 마지막 단계 번호 -->
       <ul class="fg-bridge" data-on="3-">
         <li data-cast="1"><b><!-- 채움: 비유 이름 --></b><code><!-- 채움: 실제 이름 --></code></li>
         <li data-cast="2"><b><!-- 채움: 비유 이름 --></b><code><!-- 채움: 실제 이름 --></code></li>
       </ul>
+      <p class="fg-limit" data-on="3-"><!-- 채움: <비유 사물>은 …지만, <실제 이름>은 … 한 문장 --></p>
       <div class="fig-ctrl"></div>
     </figure>
     <!-- 채움: 비유 없는 핵심 한 줄 -->
@@ -741,14 +747,15 @@ h2.slide-claim { font-size: 1.45rem; line-height: 1.35; margin: 0 0 14px; }
           <!-- 채움: 장면. 사물(g.fg-prop) 2개 이상 -->
         </svg>
         <ol class="cap">
-          <li data-on="1"><!-- 채움: 1단계 한 문장 --></li>
-          <li data-on="2"><!-- 채움 --></li>
-          <li data-on="3"><!-- 채움 --></li>
+          <li data-on="1"><!-- 채움: 비유 문장 한 문장 --><span class="kid-echo"><!-- 채움: 같은 칸 12살 단락 조각 1 원문 --></span></li>
+          <li data-on="2"><!-- 채움: 비유 문장 한 문장 --><span class="kid-echo"><!-- 채움: 같은 칸 12살 단락 조각 2 원문 --></span></li>
+          <li data-on="3"><!-- 채움: 비유 문장 한 문장 --><span class="kid-echo"><!-- 채움: 같은 칸 12살 단락 조각 3 원문 --></span></li>
         </ol>
         <ul class="fg-bridge" data-on="3-">
           <li><b><!-- 채움: 비유 이름 --></b><code><!-- 채움: 실제 이름 --></code></li>
           <li><b><!-- 채움: 비유 이름 --></b><code><!-- 채움: 실제 이름 --></code></li>
         </ul>
+        <p class="fg-limit" data-on="3-"><!-- 채움: <비유 사물>은 …지만, <실제 이름>은 … 한 문장 --></p>
         <div class="fig-ctrl"></div>
       </figure>
       <p class="core-line"><!-- 채움: 비유 없는 핵심 한 줄 --></p>
@@ -883,14 +890,15 @@ h2.slide-claim { font-size: 1.45rem; line-height: 1.35; margin: 0 0 14px; }
           <!-- 채움: 장면. 사물(g.fg-prop) 2개 이상 -->
         </svg>
         <ol class="cap">
-          <li data-on="1"><!-- 채움: 1단계 한 문장 --></li>
-          <li data-on="2"><!-- 채움 --></li>
-          <li data-on="3"><!-- 채움 --></li>
+          <li data-on="1"><!-- 채움: 비유 문장 한 문장 --><span class="kid-echo"><!-- 채움: 같은 칸 12살 단락 조각 1 원문 --></span></li>
+          <li data-on="2"><!-- 채움: 비유 문장 한 문장 --><span class="kid-echo"><!-- 채움: 같은 칸 12살 단락 조각 2 원문 --></span></li>
+          <li data-on="3"><!-- 채움: 비유 문장 한 문장 --><span class="kid-echo"><!-- 채움: 같은 칸 12살 단락 조각 3 원문 --></span></li>
         </ol>
         <ul class="fg-bridge" data-on="3-">
           <li><b><!-- 채움: 비유 이름 --></b><code><!-- 채움: 실제 이름 --></code></li>
           <li><b><!-- 채움: 비유 이름 --></b><code><!-- 채움: 실제 이름 --></code></li>
         </ul>
+        <p class="fg-limit" data-on="3-"><!-- 채움: <비유 사물>은 …지만, <실제 이름>은 … 한 문장 --></p>
         <div class="fig-ctrl"></div>
       </figure>
       <p class="core-line"><!-- 채움: 비유 없는 핵심 한 줄 --></p>

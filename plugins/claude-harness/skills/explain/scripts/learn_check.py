@@ -12,12 +12,14 @@ Usage:
     anchor    목적지 앵커(#fig-anchor) · 층마다 앵커 콜백 · 종합 칸 회수 장
     analogy   비유 그림 자리(큰 그림 · 개념 층 · 원리 층) · 장면(svg.fg-scene) 사물(.fg-prop) 2개 이상과 실제 이름(data-real)
               · 다리(ul.fg-bridge)에 실제 이름 · 옛 틀(얼굴 · 말풍선) 없음 · 한 장 안 장면 뼈대가 서로 다름(콜백 제외)
-              · 글 비유 단락(.analogy) 없음
+              · 글 비유 단락(.analogy) 없음 · 깨지는 곳(p.fg-limit) · 단계마다 쉬운 말 조각(span.kid-echo)을 이으면
+              같은 칸 12살 단락(p.kid)
     stack     띠(.fg-stack-bar) 칸 --w 합 100, --w 는 단위 없는 숫자
     like      지도 행과 도착 표의 「~같다」
     terms     용어 부록(#appendix)은 카드 그리드(ul.terms)로 쓴다. 표(table) 없음
 셈 규칙의 정본은 하네스 레포 ADR-054 결정 1 · 2다. terms 는 그 뒤(0.66.2)에 더했고, 정본은 explain SKILL.md 「용어 부록」 줄이다.
 analogy 장면 규칙(0.67.0)의 정본은 explain references/figure-kinds.md 「비유 그림」이다(하네스 레포 docs/amf-2026-12-11).
+깨지는 곳 · 쉬운 말 조각 줄의 정본은 하네스 레포 ADR-057(0.70.0)이다.
 
 인자로 받은 파일 하나만 읽는다. 어떤 파일도 쓰지 않는다.
 Exit: 0 통과(stdout 「학습용 검사 통과」) · 1 걸린 것 있음(stdout 에 걸린 것마다 「<갈래>: 」로 시작하는 줄)
@@ -130,6 +132,41 @@ def layer_of(n):
         if a.has("layer") and a.get("id") in LAYERS:
             return a.get("id")
     return None
+
+
+def squash(n):
+    return re.sub(r"\s", "", n.text())
+
+
+def kid_lines(a, aid, by_id):
+    """비유 그림 하나의 깨지는 곳 · 쉬운 말 조각 줄(하네스 레포 ADR-057)."""
+    lines = []
+    limits = a.find_all(lambda n: n.tag == "p" and n.has("fg-limit"))
+    if not any(squash(n) for n in limits):
+        lines.append(f"analogy: {aid} · 깨지는 곳(p.fg-limit) 없음")
+    cell = by_id.get("big") if in_section(a, "big") else next(
+        (x for x in a.ancestors() if x.tag == "section" and x.has("layer") and x.get("id") in LAYERS), None)
+    kid = None
+    if cell is not None:
+        kid = cell.find(lambda n: n.tag == "p" and n.has("kid")
+                        and not any(is_fig(x) for x in n.ancestors()))
+    cap = a.find(lambda n: n.tag == "ol" and n.has("cap"))
+    steps = [c for c in cap.children if isinstance(c, Node) and c.tag == "li"] if cap is not None else []
+    echoes = []
+    missing = 0
+    for li in steps:
+        spans = li.find_all(lambda n: n.tag == "span" and n.has("kid-echo"))
+        if any(squash(e) for e in spans):
+            echoes.append(squash(spans[0]))
+        else:
+            missing += 1
+    if missing:
+        lines.append(f"analogy: {aid} · 쉬운 말 조각(span.kid-echo) 없는 단계 {missing}개")
+    if kid is None:
+        lines.append(f"analogy: {aid} · 같은 칸에 12살 단락(p.kid) 없음")
+    elif not missing and "".join(echoes) != squash(kid):
+        lines.append(f"analogy: {aid} · 쉬운 말 조각을 이으면 12살 단락과 다름")
+    return lines
 
 
 def slide_title(slide, index):
@@ -279,6 +316,8 @@ def check(root):
                 out["analogy"].append(f"analogy: {aid} · 다리(ul.fg-bridge)에 없는 실제 이름 {real}")
         if props and "data-callback" not in a.attrs:
             skeletons.append((aid, [(n.tag, tuple(sorted(n.classes))) for n in scene.walk()]))
+        if "data-callback" not in a.attrs:
+            out["analogy"].extend(kid_lines(a, aid, by_id))
     for i, (aid, sk) in enumerate(skeletons):
         for bid, other in skeletons[:i]:
             if sk == other:

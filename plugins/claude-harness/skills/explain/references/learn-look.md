@@ -92,7 +92,7 @@ figure.fig[data-steps=N]
 | `.who` | 이름 글자 | 배역 이름. `data-cast`를 달면 글자가 그 배역 색이다 |
 | `h2.slide-claim` | 주장형 제목 | 그림 장 맨 위 주장 한 줄. 그림 제목(`figcaption`)과 따로 둔다 |
 | `.code .ln > .lb` | 층 배지 | 목적지 코드 줄 앞 층 번호(1 · 2 · 3). 줄이 켜지면(`is-hl`) 배지도 켜진다 |
-| `svg.fg-scene` (사물 `g.fg-prop[data-real]`, 칠 `.ink` · `.paper` · `.soft` · `.cast` · `.hot` · `.bad` · `.ok`) + 다리 `ul.fg-bridge` | 비유 그림 | 개념마다 새로 그린 장면과 그 아래 비유 → 실제 이름 다리. 그리는 법은 `figure-kinds.md` 「비유 그림」 |
+| `svg.fg-scene` (사물 `g.fg-prop[data-real]`, 칠 `.ink` · `.paper` · `.soft` · `.cast` · `.hot` · `.bad` · `.ok`) + 다리 `ul.fg-bridge` + 단계 글 안 쉬운 말 조각 `span.kid-echo` + 다리 아래 깨지는 곳 `p.fg-limit` | 비유 그림 | 개념마다 새로 그린 장면과 그 아래 비유 → 실제 이름 다리. 단계 글마다 같은 칸 12살 단락 조각, 다리 아래 비유가 실제와 다른 곳 한 줄. 그리는 법은 `figure-kinds.md` 「비유 그림」 |
 | `.mdt .c.fg-yes` · `.mdt .c.fg-no` · `.mdt-row.is-hl` | 격자 칸 | 표 줄에서 ✓ · ✗ 칸과 강조한 줄. 칸 안에 ✓ · ✗ 글자를 같이 둔다 |
 | `.fg-stack > .fg-stack-row` (이름 `.fg-stack-k`, 띠 `.fg-stack-bar`, 칸 `.fg-seg`, 칸 너비 `--w`) | 띠 | 합이 100%인 몫 |
 | `.fg-axes` (인라인 SVG, 축 `.fg-axis`, 축 이름 `.fg-ax-k`, 화살표 `g.fg-arrow`, 점 `.fg-pt`) | 두 축 | 이름 붙은 두 축 위에서 바뀜 · 자리 |

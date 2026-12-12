@@ -26,6 +26,9 @@
 | 회수 장 | explain 학습용 종합 퀴즈 앞에서 목적지 앵커 줄을 층마다 다 풀어 주는 장 | efg |
 | 설명 글 | 학습용 장 안 글 가운데 그림 카드(`figure.fig`) 밖 글. 장 글자 상한 400자가 세는 글(ADR-054) | efg |
 | 주장형 제목 | 학습용 그림 장 맨 위 한 줄 주장(`h2.slide-claim`). 그림 제목(「이름 · 하는 일」)과 다르다 | efg |
+| 쉬운 말 조각 | explain 학습용 비유 그림 단계 글 안 `span.kid-echo`. 같은 칸 12살 단락(`p.kid`)을 단계 수만큼 나눈 조각 하나를 원문 그대로 싣는다. 조각을 이으면 단락 전체다(ADR-057) | anl |
+| 깨지는 곳 줄 | explain 학습용 비유 그림 카드 안 다리 바로 아래 `p.fg-limit` 한 문장. 그 비유가 실제와 다른 곳을 쓴다(ADR-057) | anl |
+| 렌더 점검 | explain 학습용을 저장한 뒤 `learn_shot.py`가 Aside로 비유 그림마다 찍은 PNG를 모델이 보고 점검 목록으로 판정하는 일. Aside가 없거나 실패하면 「렌더 점검 못 함」(ADR-057) | anl |
 | 장부 | 레포의 구현 방법 결정을 적은 규칙 파일(`.claude/rules/`, `paths:`가 맞는 파일을 만질 때 실림). 프론트 `frontend*.md` · 백엔드 `backend*.md` · 운영 `operations.md`. 틀은 플러그인 `templates/stacks/<층>/ledger/`(ADR-032 · ADR-052 · ADR-055) | opl |
 | 운영 장부 | 배포와 운영의 결정표 8묶음 + 「멈춤」 절을 담은 장부 `.claude/rules/operations.md`. 모든 레포에 깔린다. 백엔드 장부 `backend-ops.md`(백엔드 장부 — 운영)와 다른 파일이다(ADR-055) | opl |
 | 멈춤 절 | 층 장부 안 「멈춤」 절. 걸리면 AI가 멈추고 묻고, 코드 리뷰가 🔴로 내는 변경 목록. 결정표와 따로 둔다(ADR-055) | opl |
