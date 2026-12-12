@@ -14,9 +14,9 @@
     {
       "step": 2,
       "name": "learn-shot-script",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 7786ba2"
+      "summary": "테스트 7786ba2 · 구현 d7c1ec5 · 판정 통과 124/0 · 비포 복사본 렌더 PNG 3장 약 2.6초(눈으로 봄)"
     },
     {
       "step": 3,
