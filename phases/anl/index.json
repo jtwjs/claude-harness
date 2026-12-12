@@ -7,9 +7,9 @@
     {
       "step": 1,
       "name": "analogy-kid-limit-check",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 15ab013"
+      "summary": "테스트 15ab013 · 구현 1b2b10c ee98d44 · 판정 통과 122/0(1회 되돌림: adr-prefix, 독스트링 ADR 번호 접두어)"
     },
     {
       "step": 2,
