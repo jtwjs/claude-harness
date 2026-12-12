@@ -27,7 +27,7 @@
   - REPL 스크립트 `<임시 폴더>/shot.js`를 쓴다. 비유 그림 i마다(0부터) 차례로, 한 그림의 실패가 다음 그림을 막지 않게 `try`로 감싼다:
     1. `openTab('http://127.0.0.1:<포트>/sheet.html#anl-shot=' + i)` → `setViewportSize({ width: 800, height: 1000 })` → `sleep(800)`
     2. `evaluate`로 세 속성을 읽는다. 속성이 없거나 복제 수가 1보다 작거나 단계 수와 다르면 `console.log('ANLFAIL ' + i + ' unfold')`
-    3. 아니면 높이 = 아래 끝 + 40. 16000을 넘으면 `console.log('ANLFAIL ' + i + ' height ' + 높이)`
+    3. 아니면 높이 = 아래 끝 + 40. 8000을 넘으면 `console.log('ANLFAIL ' + i + ' height ' + 높이)`
     4. 아니면 `setViewportSize({ width: 800, height: 높이 })` → `sleep(500)` → `const b = await page.screenshot({ type: 'png' })` → `console.log('ANLPNG ' + i + ' ' + b.toString('base64'))`
     5. `closeTab`. 예외가 나면 `console.log('ANLERR ' + i + ' ' + 한 줄 메시지)`
     - REPL은 `const`/`let`이 호출 사이에 남으니 그림마다 블록 안에 이름을 둔다
@@ -35,7 +35,7 @@
   - 결과 판정(이 차례로):
     - `OSError` · 시간 초과 · 종료 코드 0 아님 → stdout `렌더 점검 못 함: Aside 실패 · <stderr 또는 stdout 첫 줄, 120자까지 | 180초 넘김>` · 종료 3
     - `ANLERR` 줄이 있거나, 어떤 그림 i에 `ANLPNG` · `ANLFAIL` 줄이 하나도 없으면 → stdout `렌더 점검 못 함: Aside 실패 · <ANLERR 메시지 또는 「그림 <id> 결과 없음」>` · 종료 3
-    - 그림 차례로 첫 `ANLFAIL`이 있으면 → stderr `learn_shot: <파일 이름>: 렌더 실패 <그림 id> · 그림을 단계마다 펼치지 못함` 또는 `… · 높이 <높이>px가 상한 16000px를 넘음` · 종료 2. stdout에는 아무것도 내지 않는다
+    - 그림 차례로 첫 `ANLFAIL`이 있으면 → stderr `learn_shot: <파일 이름>: 렌더 실패 <그림 id> · 그림을 단계마다 펼치지 못함` 또는 `… · 높이 <높이>px가 상한 8000px를 넘음` · 종료 2. stdout에는 아무것도 내지 않는다
     - 모두 `ANLPNG`면 base64를 풀어 `<임시 폴더>/<NN>-<그림 id 또는 analogy>.png`로 쓰고 절대 경로를 한 줄씩 stdout · 종료 0
   - 독스트링: Aside로 렌더한다 · Aside 찾는 차례 · 임시 폴더를 렌더하는 동안만 127.0.0.1에 띄운다 · 종료 코드(0 PNG 경로 / 2 인자 · 파일 오류 · 렌더 실패(펼치지 못함 · 높이 상한) / 3 렌더 점검 못 함(Aside 없음 · 실패)) · 「Aside가 안 되면 다른 브라우저로 넘어가지 않는다」 · 정본은 하네스 레포 ADR-057
 - `SKILL.md` 「저장과 결과 줄」
