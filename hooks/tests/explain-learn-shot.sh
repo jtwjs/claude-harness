@@ -1,33 +1,72 @@
 # explain 렌더 점검 learn_shot.py — 저장한 학습용의 비유 그림을 Aside(`aside repl`)로 단계마다 펼쳐 찍는다(ADR-057). test.sh 가 source 한다.
 # learn_shot.py 는 learn_check.py 의 파서를 가져다 쓰고, 학습용 틀(learn-template.html)의 LRN.setStep 으로 단계를 바꾼다.
-# 「필요한 테스트」 (마) 실패를 통과로 판정하지 않기: Aside가 없거나 호출이 실패하면 종료 3 · PNG 0개(AC-5),
-# 잘린 PNG · 높이 상한 넘김(리뷰 🟡). 나머지는 정상 하나(AC-6). Aside를 따로 찔러 봐서 안 되는 컴퓨터에서만 실제 렌더 케이스를 건너뛴다.
-printf '\n[explain-learn-shot] 렌더 점검 — Aside 없음 · 실패는 종료 3 · 비유 그림마다 PNG 하나 · 잘라 찍지 않음\n'
+# 「필요한 테스트」 (마) 실패를 통과로 판정하지 않기: Aside가 없거나 호출이 실패하면 종료 3 · 그림 0개(AC-5),
+# 잘린 그림 · 높이 상한 넘김(리뷰 🟡) · 깨진 그림(elf). 나머지는 정상 하나(AC-6). Aside를 따로 찔러 봐서 안 되는 컴퓨터에서만 실제 렌더 케이스를 건너뛴다.
+printf '\n[explain-learn-shot] 렌더 점검 — Aside 없음 · 실패는 종료 3 · 비유 그림마다 그림 하나 · 잘라 찍지 않음\n'
 _ls_py="$PLUGIN/skills/explain/scripts/learn_shot.py"
 _ls_tpl="$PLUGIN/skills/explain/assets/learn-template.html"
 _ls_d="$TMP/_ls_"
-rm -rf "$_ls_d"; mkdir -p "$_ls_d/t3" "$_ls_d/tf" "$_ls_d/t0" "$_ls_d/tl" "$_ls_d/tc"
+rm -rf "$_ls_d"; mkdir -p "$_ls_d/t3" "$_ls_d/tf" "$_ls_d/tb" "$_ls_d/t0" "$_ls_d/tl" "$_ls_d/tc"
 cp "$_ls_tpl" "$_ls_d/in.html"
 _ls_sha() { python3 -c 'import hashlib, sys; print(hashlib.sha256(open(sys.argv[1], "rb").read()).hexdigest())' "$1"; }
-# PNG 높이를 CSS px로 낸다. 창 폭이 800 CSS px라 PNG 폭 / 800 이 화면 배율이다(Aside는 배율 2)
-_ls_pngh() { python3 -c 'import struct, sys; w, h = struct.unpack(">II", open(sys.argv[1], "rb").read()[16:24]); print(h * 800 // w)' "$1"; }
+# 임시 폴더 안 그림 파일 수(.png · .jpg)
+_ls_imgs() { find "$1" \( -name '*.png' -o -name '*.jpg' \) | wc -l | tr -d ' '; }
+# 그림 높이를 CSS px로 낸다. 창 폭이 800 CSS px라 그림 폭 / 800 이 화면 배율이다(Aside는 배율 2).
+# Aside는 type png 에도 JPEG를 준다(elf, 2026-12-12 확인). PNG는 IHDR, JPEG는 SOF 에서 읽고, 둘 다 아니면 0
+_ls_imgh() { python3 - "$1" <<'EOF_PY'
+import struct, sys
+b = open(sys.argv[1], "rb").read()
+w = h = 0
+if b[:8] == b"\x89PNG\r\n\x1a\n" and b[12:16] == b"IHDR":
+    w, h = struct.unpack(">II", b[16:24])
+elif b[:3] == b"\xff\xd8\xff":
+    i = 2
+    while i + 9 <= len(b) and b[i] == 0xFF:
+        m = b[i + 1]
+        if m in (0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF):
+            h, w = struct.unpack(">HH", b[i + 5:i + 9])
+            break
+        i += 2 + struct.unpack(">H", b[i + 2:i + 4])[0]
+print(h * 800 // w if w else 0)
+EOF_PY
+}
+# 그림 내용 형식: 머리와 끝이 온전한 PNG면 png, JPEG면 jpg, 아니면 bad
+_ls_kind() { python3 -c '
+import sys
+b = open(sys.argv[1], "rb").read()
+if b[:8] == b"\x89PNG\r\n\x1a\n" and b[-8:-4] == b"IEND": print("png")
+elif b[:3] == b"\xff\xd8\xff" and b[-2:] == b"\xff\xd9": print("jpg")
+else: print("bad")' "$1"; }
 
-# ── Aside 없음 → 종료 3 · 「렌더 점검 못 함」 · PNG 0개 (AC-5) ──
+# ── Aside 없음 → 종료 3 · 「렌더 점검 못 함」 · 그림 0개 (AC-5) ──
 _ls_out="$(TMPDIR="$_ls_d/t3" CLAUDE_EXPLAIN_SHOT_ASIDE="$_ls_d/no-aside" python3 "$_ls_py" "$_ls_d/in.html" 2>"$_ls_d/err3")"; _ls_rc=$?
-_ls_png=$(find "$_ls_d/t3" -name '*.png' | wc -l | tr -d ' ')
+_ls_png=$(_ls_imgs "$_ls_d/t3")
 if [ "$_ls_rc" = 3 ] && printf '%s\n' "$_ls_out" | grep -qF '렌더 점검 못 함' && [ "$_ls_png" = 0 ]; then
-  ok "learn_shot_no_aside_exit3 — Aside가 없으면 종료 3과 「렌더 점검 못 함」, PNG 0개"
+  ok "learn_shot_no_aside_exit3 — Aside가 없으면 종료 3과 「렌더 점검 못 함」, 그림 0개"
 else bad "learn_shot_no_aside_exit3" "rc=$_ls_rc out=[$_ls_out] png=$_ls_png err=[$(cat "$_ls_d/err3")]"; fi
 
-# ── Aside 호출 실패(프로필 연결 안 됨) → 종료 3 · 「렌더 점검 못 함」 · PNG 0개 (AC-5) ──
+# ── Aside 호출 실패(프로필 연결 안 됨) → 종료 3 · 「렌더 점검 못 함」 · 그림 0개 (AC-5) ──
 # 실제로 겪은 문제: Aside 앱 프로필이 연결 안 된 컴퓨터에서 `aside repl` 이 종료 1로 끝났다(anl step 4)
 printf '#!/bin/sh\necho "Error: Aside Browser profile for account u0 is not connected to the daemon." >&2\nexit 1\n' > "$_ls_d/aside-down"
 chmod +x "$_ls_d/aside-down"
 _ls_out="$(TMPDIR="$_ls_d/tf" CLAUDE_EXPLAIN_SHOT_ASIDE="$_ls_d/aside-down" python3 "$_ls_py" "$_ls_d/in.html" 2>"$_ls_d/errf")"; _ls_rc=$?
-_ls_png=$(find "$_ls_d/tf" -name '*.png' | wc -l | tr -d ' ')
+_ls_png=$(_ls_imgs "$_ls_d/tf")
 if [ "$_ls_rc" = 3 ] && printf '%s\n' "$_ls_out" | grep -qF '렌더 점검 못 함' && [ "$_ls_png" = 0 ]; then
-  ok "learn_shot_aside_fails_exit3 — Aside 호출이 실패하면 종료 3과 「렌더 점검 못 함」, PNG 0개"
+  ok "learn_shot_aside_fails_exit3 — Aside 호출이 실패하면 종료 3과 「렌더 점검 못 함」, 그림 0개"
 else bad "learn_shot_aside_fails_exit3" "rc=$_ls_rc out=[$_ls_out] png=$_ls_png err=[$(cat "$_ls_d/errf")]"; fi
+
+# ── 깨진 그림 → 종료 3 · 「렌더 점검 못 함」 · 그림 0개 (elf AC-1) ──
+# 실제로 겪은 문제: Aside는 type png 에도 JPEG를 주는데 learn_shot 은 형식 · 끝을 보지 않고 .png 로 썼다.
+# 가짜 Aside가 그림 셋 중 둘째만 끝(ffd9)이 잘린 JPEG를 준다. 하나라도 깨지면 그림을 하나도 쓰지 않는다
+_ls_jpg_ok="$(python3 -c 'import base64; print(base64.b64encode(bytes.fromhex("ffd8ffe0") + bytes(40) + bytes.fromhex("ffd9")).decode())')"
+_ls_jpg_cut="$(python3 -c 'import base64; print(base64.b64encode(bytes.fromhex("ffd8ffe0") + bytes(40)).decode())')"
+printf '#!/bin/sh\necho "ANLPNG 0 %s"\necho "ANLPNG 1 %s"\necho "ANLPNG 2 %s"\n' "$_ls_jpg_ok" "$_ls_jpg_cut" "$_ls_jpg_ok" > "$_ls_d/aside-cut"
+chmod +x "$_ls_d/aside-cut"
+_ls_out="$(TMPDIR="$_ls_d/tb" CLAUDE_EXPLAIN_SHOT_ASIDE="$_ls_d/aside-cut" python3 "$_ls_py" "$_ls_d/in.html" 2>"$_ls_d/errb")"; _ls_rc=$?
+_ls_png=$(_ls_imgs "$_ls_d/tb")
+if [ "$_ls_rc" = 3 ] && printf '%s\n' "$_ls_out" | grep -qF '렌더 점검 못 함' && printf '%s\n' "$_ls_out" | grep -qF '그림 fig-concept-analogy 깨짐' && [ "$_ls_png" = 0 ]; then
+  ok "learn_shot_broken_image_exit3 — 그림 하나라도 머리 · 끝이 안 맞으면 종료 3과 「렌더 점검 못 함 … 그림 <id> 깨짐」, 그림 0개"
+else bad "learn_shot_broken_image_exit3" "rc=$_ls_rc out=[$_ls_out] img=$_ls_png err=[$(cat "$_ls_d/errb")]"; fi
 
 # ── 실제 렌더 케이스의 건너뜀은 Aside를 따로 한 번 찔러 본 결과로 정한다 ──
 # 실제로 겪은 문제: learn_shot 의 종료 3에는 우리 REPL 스크립트 오류도 든다. 종료 3만 보고 건너뛰면
@@ -45,7 +84,7 @@ _ls_skip() {
   return 0
 }
 
-# ── 정상: 학습용 틀(콜백 아닌 비유 그림 셋) → 종료 0 · 그림마다 PNG 하나 · 입력 그대로 (AC-6) ──
+# ── 정상: 학습용 틀(콜백 아닌 비유 그림 셋) → 종료 0 · 비유 그림마다 한 장 · 입력 그대로 (AC-6) ──
 _ls_h0="$(_ls_sha "$_ls_d/in.html")"
 _ls_out="$(env -u CLAUDE_EXPLAIN_SHOT_ASIDE TMPDIR="$_ls_d/t0" python3 "$_ls_py" "$_ls_d/in.html" 2>"$_ls_d/err0")"; _ls_rc=$?
 if _ls_skip learn_shot_renders_png_per_analogy "$_ls_rc" "$_ls_out"; then :
@@ -54,18 +93,19 @@ else
   while IFS= read -r _ls_f; do
     [ -n "$_ls_f" ] || continue
     _ls_n=$((_ls_n+1))
-    [ -s "$_ls_f" ] || _ls_okf=0
+    # 이름 끝이 내용 형식과 같고 머리 · 끝이 온전하다(Aside는 JPEG를 준다, elf)
+    [ -s "$_ls_f" ] && [ "$(_ls_kind "$_ls_f")" = "${_ls_f##*.}" ] || _ls_okf=0
   done <<EOF_LS
 $_ls_out
 EOF_LS
-  _ls_png=$(find "$_ls_d/t0" -name '*.png' | wc -l | tr -d ' ')   # 임시 폴더(TMPDIR 아래)에만 썼다
+  _ls_png=$(_ls_imgs "$_ls_d/t0")   # 임시 폴더(TMPDIR 아래)에만 썼다
   if [ "$_ls_rc" = 0 ] && [ "$_ls_n" = 3 ] && [ "$_ls_png" = 3 ] && [ "$_ls_okf" = 1 ] && [ "$(_ls_sha "$_ls_d/in.html")" = "$_ls_h0" ]; then
-    ok "learn_shot_renders_png_per_analogy — 틀의 비유 그림 셋마다 임시 폴더에 PNG 하나 · 종료 0 · 입력 그대로"
+    ok "learn_shot_renders_png_per_analogy — 틀의 비유 그림 셋마다 임시 폴더에 그림 하나 · 종료 0 · 입력 그대로"
   else bad "learn_shot_renders_png_per_analogy" "rc=$_ls_rc n=$_ls_n png=$_ls_png okf=$_ls_okf out=[$(printf '%s' "$_ls_out" | head -c 300)] err=[$(head -c 300 "$_ls_d/err0")]"; fi
 fi
 
-# ── 잘린 PNG를 통과로 내지 않기 (anl 리뷰 🟡) ──
-# 실제로 겪은 문제: 창 높이를 단계 수로만 정해 마지막 단계(다리 · 깨지는 곳)가 잘린 PNG가 종료 0으로 나왔다
+# ── 잘린 그림을 통과로 내지 않기 (anl 리뷰 🟡) ──
+# 실제로 겪은 문제: 창 높이를 단계 수로만 정해 마지막 단계(다리 · 깨지는 곳)가 잘린 그림이 종료 0으로 나왔다
 # 큰 그림 비유의 깨지는 곳 줄을 길게 채운다(상자 높이 약 5~6천 CSS px, 상한 8000 아래). 옛 창 높이 식(2420)보다 한참 기니 4000 아래면 잘린 것이다
 _ls_long() { python3 - "$_ls_tpl" "$2" "$1" <<'EOF_PY'
 import sys
@@ -80,9 +120,9 @@ _ls_out="$(env -u CLAUDE_EXPLAIN_SHOT_ASIDE TMPDIR="$_ls_d/tl" python3 "$_ls_py"
 if _ls_skip learn_shot_long_figure_not_cut "$_ls_rc" "$_ls_out"; then :
 else
   _ls_first="$(printf '%s\n' "$_ls_out" | head -1)"
-  _ls_h=$( [ -s "$_ls_first" ] && _ls_pngh "$_ls_first" || echo 0 )
+  _ls_h=$( [ -s "$_ls_first" ] && _ls_imgh "$_ls_first" || echo 0 )
   if [ "$_ls_rc" = 0 ] && [ "$_ls_h" -ge 4000 ]; then
-    ok "learn_shot_long_figure_not_cut — 마지막 단계 글이 길어도 PNG가 그 끝까지 담긴다(CSS 높이 $_ls_h)"
+    ok "learn_shot_long_figure_not_cut — 마지막 단계 글이 길어도 그림이 그 끝까지 담긴다(CSS 높이 $_ls_h)"
   else bad "learn_shot_long_figure_not_cut" "rc=$_ls_rc h=$_ls_h out=[$(printf '%s' "$_ls_out" | head -c 300)] err=[$(head -c 300 "$_ls_d/errl")]"; fi
 fi
 _ls_long 12000 "$_ls_d/huge.html"

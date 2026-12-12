@@ -1,0 +1,71 @@
+{
+  "project": "claude-harness",
+  "phase": "elf",
+  "docs": "docs/elf-2026-12-12",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "learn-shot-image-kind",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 94d4a8f · 구현 05d4db2 · 판정 둘 통과(부분 실행 통과 97 · 실패 0) · 창 높이 1000 변이는 잘림 테스트에서 실패(h=1000)"
+    },
+    {
+      "step": 2,
+      "name": "skill-text",
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 8c25547 · 구현 fea2a80 · 판정 둘 통과(부분 실행 통과 97 · 실패 0) · 아홉 자리 글이 step2.md와 같음(diff 대조)"
+    },
+    {
+      "step": 3,
+      "name": "new-sample",
+      "status": "completed",
+      "tdd": false,
+      "kind": "measure",
+      "summary": "새 판(NAT · 포트 포워딩, 스크래치) — (가) 헷갈림 넷 다시 나옴 0/4(비포 4/4). 단 「코드 없음」은 에이전트가 git grep 출력에서 PRD 줄을 스쳐 봄 · (나) 장면 셋 배치 아파트(왼쪽 건물 · 오른쪽 트럭) · 학교(위 교실 띠 · 아래 왼쪽 우체통 · 오른쪽 교문) · 푸드코트(가운데 카운터 · 아래 양쪽 손님)로 서로 다름. 첫 렌더에서 학교 · 푸드코트가 닮아 렌더 뒤 점검 4로 한 번 고침 · (다) learn_check 통과 · learn_shot 종료 0 그림 셋(.jpg), 검증 세션 재실행 같음, 잘림 · 겹침 없음(눈으로 봄) · 넷 밖 망설임 11건은 손실 · 실제 환경 깨짐이 아니라 후속 후보로 넘김"
+    },
+    {
+      "step": 4,
+      "name": "render-repeat",
+      "status": "completed",
+      "tdd": false,
+      "kind": "measure",
+      "summary": "재현 안 됨: 렌더 테스트 파일만 8회(바꾸기 전 5 · 바꾼 뒤 3) 모두 실패 0, 28~30초 · 렌더 테스트를 포함한 부분 실행 4회 모두 설명 안 되는 실패 0(첫 회는 RED 2건만) · Aside 앱을 껐다 켠 직후 첫 호출은 재지 않음(사용자 브라우저)"
+    },
+    {
+      "step": 5,
+      "name": "layout-line-same-rule",
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 010988a · 구현 1f4dedd · 판정 둘 통과(전체 통과 416 · 실패 0) · 두 줄이 step5.md와 같음(numstat 2 · 2)"
+    },
+    {
+      "step": 6,
+      "name": "layout-line-ref",
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 25ca234 · 구현 5d3634a · 판정 둘 통과(전체 통과 416 · 실패 0) · 한 줄이 step6.md와 같음(numstat 1 · 1)"
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-12",
+      "head": "a1432d5",
+      "issues": [
+        "figure-kinds 배치 점검 두 줄(그리기 전 3 · 렌더 뒤 4)의 「같다」 기준이 다름 🟡"
+      ]
+    },
+    {
+      "at": "2026-12-12",
+      "head": "6891011",
+      "issues": [
+        "렌더 뒤 점검 4의 「3번」이 같은 절 두 3번 중 어느 쪽인지 갈림 🟢(고침)",
+        "0.70.1 실측 배치 쌍이 리뷰 수정 전 글로 잰 값 🟢",
+        "ADR-057 갱신 줄 주체 없음 🟢",
+        "테스트 절 주석 잘린 PNG 🟢"
+      ]
+    }
+  ]
+}
