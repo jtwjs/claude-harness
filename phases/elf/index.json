@@ -40,6 +40,13 @@
       "status": "completed",
       "tdd": false,
       "summary": "테스트 010988a · 구현 1f4dedd · 판정 둘 통과(전체 통과 416 · 실패 0) · 두 줄이 step5.md와 같음(numstat 2 · 2)"
+    },
+    {
+      "step": 6,
+      "name": "layout-line-ref",
+      "status": "pending",
+      "tdd": false,
+      "summary": ""
     }
   ],
   "reviews": [
@@ -48,6 +55,16 @@
       "head": "a1432d5",
       "issues": [
         "figure-kinds 배치 점검 두 줄(그리기 전 3 · 렌더 뒤 4)의 「같다」 기준이 다름 🟡"
+      ]
+    },
+    {
+      "at": "2026-12-12",
+      "head": "6891011",
+      "issues": [
+        "렌더 뒤 점검 4의 「3번」이 같은 절 두 3번 중 어느 쪽인지 갈림 🟢(고침)",
+        "0.70.1 실측 배치 쌍이 리뷰 수정 전 글로 잰 값 🟢",
+        "ADR-057 갱신 줄 주체 없음 🟢",
+        "테스트 절 주석 잘린 PNG 🟢"
       ]
     }
   ]

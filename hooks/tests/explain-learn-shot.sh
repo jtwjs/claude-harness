@@ -104,8 +104,8 @@ EOF_LS
   else bad "learn_shot_renders_png_per_analogy" "rc=$_ls_rc n=$_ls_n png=$_ls_png okf=$_ls_okf out=[$(printf '%s' "$_ls_out" | head -c 300)] err=[$(head -c 300 "$_ls_d/err0")]"; fi
 fi
 
-# ── 잘린 PNG를 통과로 내지 않기 (anl 리뷰 🟡) ──
-# 실제로 겪은 문제: 창 높이를 단계 수로만 정해 마지막 단계(다리 · 깨지는 곳)가 잘린 PNG가 종료 0으로 나왔다
+# ── 잘린 그림을 통과로 내지 않기 (anl 리뷰 🟡) ──
+# 실제로 겪은 문제: 창 높이를 단계 수로만 정해 마지막 단계(다리 · 깨지는 곳)가 잘린 그림이 종료 0으로 나왔다
 # 큰 그림 비유의 깨지는 곳 줄을 길게 채운다(상자 높이 약 5~6천 CSS px, 상한 8000 아래). 옛 창 높이 식(2420)보다 한참 기니 4000 아래면 잘린 것이다
 _ls_long() { python3 - "$_ls_tpl" "$2" "$1" <<'EOF_PY'
 import sys
