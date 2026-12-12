@@ -139,7 +139,7 @@ def squash(n):
 
 
 def kid_lines(a, aid, by_id):
-    """비유 그림 하나의 깨지는 곳 · 쉬운 말 조각 줄(ADR-057)."""
+    """비유 그림 하나의 깨지는 곳 · 쉬운 말 조각 줄(하네스 레포 ADR-057)."""
     lines = []
     limits = a.find_all(lambda n: n.tag == "p" and n.has("fg-limit"))
     if not any(squash(n) for n in limits):
