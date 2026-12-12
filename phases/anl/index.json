@@ -35,10 +35,10 @@
     },
     {
       "step": 5,
-      "name": "learn-shot-self-check",
+      "name": "learn-shot-aside",
       "status": "pending",
       "tdd": true,
-      "summary": "테스트 4252ef5 · 수정 step(리뷰 1회차 🟡 두 건: 잘린 PNG 종료 0 · 그림 못 펼쳐도 종료 0)"
+      "summary": "테스트 08fcb0b(첫 테스트 4252ef5를 Aside로 다시 씀) · 수정 step: 리뷰 1회차 🟡 두 건 + 사용자 결정으로 렌더를 Aside로"
     }
   ],
   "reviews": [
