@@ -36,9 +36,9 @@
     {
       "step": 5,
       "name": "learn-shot-aside",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 08fcb0b(첫 테스트 4252ef5를 Aside로 다시 씀) · 수정 step: 리뷰 1회차 🟡 두 건 + 사용자 결정으로 렌더를 Aside로"
+      "summary": "테스트 08fcb0b → 25ee860(Aside 배율 2라 CSS px로 판정 · 상한 8000) · 구현 54493f9 · 판정 통과 415/0 · 리뷰 변이(그림 번호 어긋남)를 렌더 테스트가 종료 2로 잡음 · 새 판 Aside 렌더 PNG 3장 약 10초(잘림 없음, 눈으로 봄)"
     }
   ],
   "reviews": [
