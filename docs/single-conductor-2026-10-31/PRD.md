@@ -115,7 +115,7 @@ flowchart TB
 - [ ] AC1 `tracks_status.py`를 대상 레포 목록 설정과 함께 vault 폴더(트랙 표 없는 폴더)에서 돌리면 레포마다 트랙 행이 나온다. 목록이 없으면 지금처럼 cwd 레포 하나. 목록의 경로가 없거나 git이 아니면 그 레포만 `(경로 없음)` 한 줄, 설정 파일이 깨졌으면 목록이 없는 것으로 본다
 - [ ] AC2 `--compact` 출력에 `끝`이 없다. 모든 worktree의 SDD step이 끝났으면 빈 출력이다
 - [ ] AC3 `--compact`의 겹침은 진행 중(…·⛔·💤) worktree끼리만 센다. 끝난 worktree 둘이 같은 파일을 바꿨으면 겹침 0
-- [ ] AC4 `block-dangerous-bash.sh`: 하네스 없는 폴더에서 `-R` 없는 `gh issue|pr … create|comment|edit|close` → 차단(exit 2) + `-R <owner>/<repo>` 안내. `-R sellermill/x`면 계정 목록의 `sellermill` 계정으로 판정
+- [ ] AC4 `block-dangerous-bash.sh`: 하네스 없는 폴더에서 `-R` 없는 `gh issue|pr … create|comment|edit|close` → 차단(exit 2) + `-R <owner>/<repo>` 안내. `-R acme/x`면 계정 목록의 `acme` 계정으로 판정
 - [ ] AC5 `block-dangerous-bash.sh` 운영 DB 절: `git -C <레포>` 또는 `cd <레포> &&`로 시작하는 명령은 cwd가 아니라 그 레포의 `harness.json` `guard.prodDb`로 판정한다
 - [ ] AC6 `conductor` §0: 세션 이름 `conductor` 또는 `<레포>-conductor`면 진행. 둘 다 아니면 `/rename conductor` 안내 후 멈춤
 - [ ] AC7 `conductor` 스킬의 gh·git 예시 명령이 전부 `-R`·`git -C`를 쓴다(grep으로 cwd 기준 `gh issue`·`gh label`·`gh pr` 0건)
