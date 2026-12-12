@@ -1,7 +1,7 @@
 # explain 렌더 점검 learn_shot.py — 저장한 학습용의 비유 그림을 Aside(`aside repl`)로 단계마다 펼쳐 찍는다(ADR-057). test.sh 가 source 한다.
 # learn_shot.py 는 learn_check.py 의 파서를 가져다 쓰고, 학습용 틀(learn-template.html)의 LRN.setStep 으로 단계를 바꾼다.
-# 「필요한 테스트」 (마) 실패를 통과로 판정하지 않기: Aside가 없거나 호출이 실패하면 종료 3 · PNG 0개(AC-5),
-# 잘린 PNG · 높이 상한 넘김(리뷰 🟡) · 깨진 그림(elf). 나머지는 정상 하나(AC-6). Aside를 따로 찔러 봐서 안 되는 컴퓨터에서만 실제 렌더 케이스를 건너뛴다.
+# 「필요한 테스트」 (마) 실패를 통과로 판정하지 않기: Aside가 없거나 호출이 실패하면 종료 3 · 그림 0개(AC-5),
+# 잘린 그림 · 높이 상한 넘김(리뷰 🟡) · 깨진 그림(elf). 나머지는 정상 하나(AC-6). Aside를 따로 찔러 봐서 안 되는 컴퓨터에서만 실제 렌더 케이스를 건너뛴다.
 printf '\n[explain-learn-shot] 렌더 점검 — Aside 없음 · 실패는 종료 3 · 비유 그림마다 그림 하나 · 잘라 찍지 않음\n'
 _ls_py="$PLUGIN/skills/explain/scripts/learn_shot.py"
 _ls_tpl="$PLUGIN/skills/explain/assets/learn-template.html"
@@ -64,8 +64,8 @@ printf '#!/bin/sh\necho "ANLPNG 0 %s"\necho "ANLPNG 1 %s"\necho "ANLPNG 2 %s"\n'
 chmod +x "$_ls_d/aside-cut"
 _ls_out="$(TMPDIR="$_ls_d/tb" CLAUDE_EXPLAIN_SHOT_ASIDE="$_ls_d/aside-cut" python3 "$_ls_py" "$_ls_d/in.html" 2>"$_ls_d/errb")"; _ls_rc=$?
 _ls_png=$(_ls_imgs "$_ls_d/tb")
-if [ "$_ls_rc" = 3 ] && printf '%s\n' "$_ls_out" | grep -qF '렌더 점검 못 함' && [ "$_ls_png" = 0 ]; then
-  ok "learn_shot_broken_image_exit3 — 그림 하나라도 머리 · 끝이 안 맞으면 종료 3과 「렌더 점검 못 함」, 그림 0개"
+if [ "$_ls_rc" = 3 ] && printf '%s\n' "$_ls_out" | grep -qF '렌더 점검 못 함' && printf '%s\n' "$_ls_out" | grep -qF '그림 fig-concept-analogy 깨짐' && [ "$_ls_png" = 0 ]; then
+  ok "learn_shot_broken_image_exit3 — 그림 하나라도 머리 · 끝이 안 맞으면 종료 3과 「렌더 점검 못 함 … 그림 <id> 깨짐」, 그림 0개"
 else bad "learn_shot_broken_image_exit3" "rc=$_ls_rc out=[$_ls_out] img=$_ls_png err=[$(cat "$_ls_d/errb")]"; fi
 
 # ── 실제 렌더 케이스의 건너뜀은 Aside를 따로 한 번 찔러 본 결과로 정한다 ──
