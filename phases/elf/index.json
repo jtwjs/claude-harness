@@ -7,9 +7,9 @@
     {
       "step": 1,
       "name": "learn-shot-image-kind",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 94d4a8f"
+      "summary": "테스트 94d4a8f · 구현 05d4db2 · 판정 둘 통과(부분 실행 통과 97 · 실패 0) · 창 높이 1000 변이는 잘림 테스트에서 실패(h=1000)"
     },
     {
       "step": 2,
