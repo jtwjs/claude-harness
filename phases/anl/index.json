@@ -15,7 +15,8 @@
       "step": 2,
       "name": "learn-shot-script",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 7786ba2"
     },
     {
       "step": 3,
