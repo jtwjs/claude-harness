@@ -37,9 +37,9 @@
     {
       "step": 5,
       "name": "layout-line-same-rule",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": ""
+      "summary": "테스트 010988a · 구현 1f4dedd · 판정 둘 통과(전체 통과 416 · 실패 0) · 두 줄이 step5.md와 같음(numstat 2 · 2)"
     }
   ],
   "reviews": [
