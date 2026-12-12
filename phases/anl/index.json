@@ -1,0 +1,12 @@
+{
+  "project": "claude-harness",
+  "phase": "anl",
+  "docs": "docs/anl-2026-12-12",
+  "after": [],
+  "steps": [
+    { "step": 1, "name": "analogy-kid-limit-check", "status": "pending", "tdd": true },
+    { "step": 2, "name": "learn-shot-script", "status": "pending", "tdd": true },
+    { "step": 3, "name": "skill-text", "status": "pending", "tdd": false },
+    { "step": 4, "name": "real-run-new-sample", "status": "pending", "tdd": false, "kind": "measure" }
+  ]
+}
