@@ -23,7 +23,8 @@
       "step": 3,
       "name": "template-text",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 771e7a3"
     },
     {
       "step": 4,
