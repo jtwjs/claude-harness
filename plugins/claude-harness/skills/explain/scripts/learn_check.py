@@ -446,6 +446,7 @@ def load_topics(path):
         wrong = t.get("wrong", [])
         if not all(isinstance(v, str) for v in (area, name, after, confused)) or not isinstance(wrong, list):
             raise TopicsError(f"꼴이 다름(주제 {i}의 값 종류)")
+        area = unicodedata.normalize("NFC", area)   # macOS 파일 이름 등 NFD 로 온 「내프로젝트」도 같은 값으로
         if area not in WEEKLY_AREAS:
             raise TopicsError(f"모르는 갈래 {area!r}(주제 {i})")
         key = norm(name)
