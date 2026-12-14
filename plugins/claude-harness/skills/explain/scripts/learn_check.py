@@ -35,6 +35,7 @@ import json
 import os
 import re
 import sys
+import unicodedata
 from html.parser import HTMLParser
 
 CHAR_LIMIT = 400
@@ -407,7 +408,8 @@ def check(root):
 
 
 def norm(t):
-    return " ".join((t or "").split())
+    """주간 꼴 주제 이름 · 후 줄 맞춤. NFC로 맞춘 뒤 공백을 하나로 줄이고 앞뒤를 뗀다(macOS 파일 이름은 NFD로 올 수 있다)."""
+    return " ".join(unicodedata.normalize("NFC", t or "").split())
 
 
 class TopicsError(Exception):
