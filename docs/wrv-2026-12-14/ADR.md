@@ -27,6 +27,7 @@
 3. 검사 `title` 갈래(두 꼴): `<title>` 요소가 있는데 글이 비었거나 「채움」이 들면 `title: <title> 비었거나 채움 글이 남음` 한 줄. 학습용 틀의 `<title>` 자리 글은 `<h1>` 자리 글과 다른 글로 바꾼다 (← 4. 고른 안과 버린 안 · title-check)
 4. 주간 꼴 검사는 학습용 갈래 `cast` · `callback` · `anchor` · `analogy` · `like` · `claim`을 돌지 않고 `chars` · `title` · `topics` · `core` · `quiz` · `figs` · `order`를 이 순서로 돈다(D5 · D6) (← 4. 고른 안과 버린 안)
    - `chars`는 두 꼴이 같은 장당 400자 상한을 쓰되, 주간 꼴의 이번 주 표 장(`section#table`)은 세지 않는다. 표 길이는 목록 주제 수와 이름으로 정해져 채우는 쪽이 줄일 수 없다. 2026-12-14 W50 실측에서 17개 주제 표가 407자로 걸렸다 (← step 6 실측, 검증 세션)
+   - 주제 이름 · 후 줄은 공백을 정리하기 전에 유니코드 NFC로 맞춘 뒤 비교한다. 목록이 NFD(macOS 파일 이름)로 와도 같은 주제로 본다 (← 새 맥락 리뷰 확인 필요, 지휘 판정 2026-12-14)
    - `topics`: 목록 주제마다 머리 표 `table.wk-table` 안 `a.wk-t[data-topic]`가 정확히 하나, 주제 카드 `.slide.wk-card[data-topic]`가 정확히 하나. 카드는 그 주제 `area`와 같은 `section.wk-area[data-area]` 안에 있다. 목록에 없는 주제 카드 · 표 칸도 걸린다. 표 칸 링크 `href`는 그 카드 `id`를 가리킨다
    - `core`: 카드마다 비지 않은 `p.wk-core` 1~2개 · `p.wk-confused` 0~1개. 목록 `after`가 비지 않으면 어느 `p.wk-core`의 글(공백을 줄인 것)이 그 원문을 담는다
    - `quiz`: 목록 주제마다 `.q[data-topic]`가 정확히 2개. 문항마다 `data-layer`가 그 주제 `area`와 같다. 문항마다 보기 `button[data-opt]` 4개와 `data-answer`가 있다(객관식, D4). `data-kind="recall"` 문항은 걸린다
