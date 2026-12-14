@@ -26,14 +26,14 @@
 </section>
 ```
 
-explain 학습용 지도 행에는 질문과 링크 사이에 `~같다: <비유 한 구절>` 하나를 둔다(예: 「~같다: 종업원마다 주문 하나」):
+explain 학습용 지도 행에는 질문과 링크 사이에 `장면: <실제 이름 한 구절>` 하나를 둔다(예: 「장면: useQuery 캐시의 todos가 staleTime 뒤 다시 받힘」):
 
 ```html
-<li><span class="map-q">질문</span> <span class="map-like">~같다: 비유 한 구절</span> <a href="#자리-id">자리 이름</a></li>
+<li><span class="map-q">질문</span> <span class="map-like">장면: 실제 이름 한 구절</span> <a href="#자리-id">자리 이름</a></li>
 ```
 
-- 「~같다」는 explain 학습용만 둔다. 튜토리얼 · request-map은 두지 않는다.
-- 그 영역에 쓸 비유가 없으면 「~같다: 비유 없음」을 쓴다. 칸은 비우지 않는다.
+- 「한 장면」은 explain 학습용만 둔다. 튜토리얼 · request-map은 두지 않는다.
+- 구절은 그 행이 가리키는 층의 실물 단계 그림에서 따온다(응용 층은 그 층 대표 그림). 비유 이름은 쓰지 않는다. 칸은 비우지 않는다.
 
 답하는 자리 끝:
 

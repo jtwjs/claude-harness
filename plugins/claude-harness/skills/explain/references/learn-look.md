@@ -92,11 +92,12 @@ figure.fig[data-steps=N]
 | `.who` | 이름 글자 | 배역 이름. `data-cast`를 달면 글자가 그 배역 색이다 |
 | `h2.slide-claim` | 주장형 제목 | 그림 장 맨 위 주장 한 줄. 그림 제목(`figcaption`)과 따로 둔다 |
 | `.code .ln > .lb` | 층 배지 | 목적지 코드 줄 앞 층 번호(1 · 2 · 3). 줄이 켜지면(`is-hl`) 배지도 켜진다 |
-| `svg.fg-scene` (사물 `g.fg-prop[data-real]`, 칠 `.ink` · `.paper` · `.soft` · `.cast` · `.hot` · `.bad` · `.ok`) + 다리 `ul.fg-bridge` + 단계 글 안 쉬운 말 조각 `span.kid-echo` + 다리 아래 깨지는 곳 `p.fg-limit` | 비유 그림 | 개념마다 새로 그린 장면과 그 아래 비유 → 실제 이름 다리. 단계 글마다 같은 칸 12살 단락 조각, 다리 아래 비유가 실제와 다른 곳 한 줄. 그리는 법은 `figure-kinds.md` 「비유 그림」 |
+| `.fig-body.split` 안 `.code .ln` + `.tr-zones > .tr-zone[data-zone]` (머리 `.tr-zone-k`, 값 조각 `.tr-tok`) | 실물 단계 그림 | 왼쪽 코드 · 지금 줄, 오른쪽 실제 이름 영역 상자. 단계마다 값 조각이 어느 상자로 옮겨 가는지. 꼴은 `figure-kinds.md` 「실물 단계 그림」 |
+| `svg.fg-scene` (사물 `g.fg-prop[data-real]`, 칠 `.ink` · `.paper` · `.soft` · `.cast` · `.hot` · `.bad` · `.ok`) + 다리 `ul.fg-bridge` + 다리 아래 깨지는 곳 `p.fg-limit` | 비유 그림(선택) | 개념마다 새로 그린 장면과 그 아래 비유 → 실제 이름 다리, 다리 아래 비유가 실제와 다른 곳 한 줄. 그림 머리에 이유 표시 `data-why` · 돕는 실물 그림 `data-for`. 두는 기준 · 그리는 법은 `figure-kinds.md` 「비유 그림」 |
 | `.mdt .c.fg-yes` · `.mdt .c.fg-no` · `.mdt-row.is-hl` | 격자 칸 | 표 줄에서 ✓ · ✗ 칸과 강조한 줄. 칸 안에 ✓ · ✗ 글자를 같이 둔다 |
 | `.fg-stack > .fg-stack-row` (이름 `.fg-stack-k`, 띠 `.fg-stack-bar`, 칸 `.fg-seg`, 칸 너비 `--w`) | 띠 | 합이 100%인 몫 |
 | `.fg-axes` (인라인 SVG, 축 `.fg-axis`, 축 이름 `.fg-ax-k`, 화살표 `g.fg-arrow`, 점 `.fg-pt`) | 두 축 | 이름 붙은 두 축 위에서 바뀜 · 자리 |
-| `.map .map-like` | 「~같다」 | explain 학습용 지도 행의 `~같다: <비유 한 구절>` |
+| `.map .map-like` | 「한 장면」 | explain 학습용 지도 행의 `장면: <실제 이름 한 구절>` |
 | `ul.terms > li` (그림 `svg`, 이름 `b`, 한 줄 `p`) | 용어 카드 그리드 | 용어 부록. 아래 「용어 카드」 |
 
 data 속성:
@@ -104,9 +105,12 @@ data 속성:
 | 속성 | 뜻 |
 |---|---|
 | `data-steps` | 카드의 단계 수 |
-| `data-kind` | 그림 종류. `flowchart` · `mindmap` · `swimlane` · `gantt` · `matrix` · `fishbone` · `tree` · `sankey` · `analogy` · `grid` · `stack` · `axes` · `code` · `map` |
+| `data-kind` | 그림 종류. `flowchart` · `mindmap` · `swimlane` · `gantt` · `matrix` · `fishbone` · `tree` · `sankey` · `trace` · `analogy` · `grid` · `stack` · `axes` · `code` · `map` |
 | `data-cast` | 배역 번호 `1`~`4`. 단 요소와 안쪽에 그 배역 색을 먹인다 |
 | `data-callback` | 그림 카드(`figure.fig`)에 단다. 값은 문서에서 이 카드보다 앞에 있는 그림 카드 id다. 그 그림을 같은 배치로 다시 부른 카드라는 표시다. 그림 제목 앞에 「↩ 앞 그림 다시」가 붙는다 |
+| `data-zone` | 실물 단계 그림의 영역 상자(`.tr-zone`)에 단다. 값은 그 상자의 실제 이름이고, 머리 `.tr-zone-k` 글과 같다 |
+| `data-why` | 비유 그림 카드에 단다. 비유를 둔 이유 `scale`(크기 감각) · `invisible`(보이지 않는 성질) · `asked`(사용자 요청). 그림 제목 뒤에 「비유를 둔 이유: …」가 붙는다 |
+| `data-for` | 비유 그림 카드에 단다. 값은 문서에서 이 카드보다 앞에 있는, 이 비유가 돕는 실물 단계 그림 id다(문항 해설 `p[data-for]`와는 다른 쓰임) |
 | `data-on` | 그 단계에 보인다. 꼴은 `3` · `2-4` · `4-` · `1,3` |
 | `data-hl` | 그 단계에 켠다. 코드 지금 줄 |
 | `data-strike` | 그 단계에 취소선을 긋는다. 닿지 않는 코드 줄 |
@@ -292,7 +296,7 @@ data 속성:
 
 도착 표:
 
-- 열은 「증상 → 더하는 것 → 새 대가 → ~같다」다. 「새 대가」 칸이 빨간 글씨다. 「~같다」 열은 explain 학습용만 둔다.
+- 열은 「증상 → 더하는 것 → 새 대가 → 한 장면」이다. 「새 대가」 칸이 빨간 글씨다. 「한 장면」 열은 explain 학습용만 둔다.
 - 처음에는 빈칸(`.blank`)이다. 체크포인트마다 한 줄 채워진다.
 
 없으면 건너뛴다. 오류를 내지 않는다.

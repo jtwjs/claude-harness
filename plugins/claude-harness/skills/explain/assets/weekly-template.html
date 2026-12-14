@@ -438,6 +438,20 @@ h2.slide-claim { font-size: 1.45rem; line-height: 1.35; margin: 0 0 14px; }
 .fg-limit { margin: 10px 0 0; font-size: .9rem; color: var(--muted); line-height: 1.5; }
 .fg-limit::before { content: "여기서 다르다"; display: inline-block; font-size: .7rem; font-weight: 800; border-radius: 6px; padding: 1px 7px; margin-right: 8px; vertical-align: 1px; color: var(--bad); background: var(--bad-soft); }
 
+/* 실물 단계 그림(trace): 왼쪽 코드 · 지금 줄, 오른쪽 실제 이름 영역 상자. 값 조각(.tr-tok)이 단계마다 상자 사이를 옮겨 간다(references/figure-kinds.md 「실물 단계 그림」) */
+.tr-zones { display: grid; gap: 10px; align-content: start; }
+.tr-zone { min-height: 64px; padding: 8px 10px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px; }
+.tr-zone-k { flex-basis: 100%; margin: 0 0 2px; font: 700 .74rem var(--mono); color: var(--muted); letter-spacing: .02em; }
+.tr-tok { display: inline-flex; align-items: center; padding: 3px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); font: 600 .82rem var(--mono); line-height: 1.4; }
+.tr-tok[data-cast] { border-left: 4px solid var(--cast); }
+.tr-tok.is-new { border-color: var(--accent); background: var(--new); }
+@media (max-width: 860px) {
+  .tr-zones { grid-template-columns: minmax(0, 1fr); }
+}
+.fig[data-why="scale"] > .fig-title::after { content: " · 비유를 둔 이유: 크기 감각"; color: var(--accent); font-weight: 700; }
+.fig[data-why="invisible"] > .fig-title::after { content: " · 비유를 둔 이유: 보이지 않는 성질"; color: var(--accent); font-weight: 700; }
+.fig[data-why="asked"] > .fig-title::after { content: " · 비유를 둔 이유: 사용자 요청"; color: var(--accent); font-weight: 700; }
+
 /* 격자: 표 칸(.mdt)에 ✓ · ✗ 칸과 줄 강조. ✓ · ✗ 글자를 칸 안에 같이 둔다 */
 .mdt .c.fg-yes { border-color: var(--ok); background: var(--ok-soft); color: var(--ok); font-weight: 650; }
 .mdt .c.fg-no { border-color: var(--bad); background: var(--bad-soft); color: var(--bad); font-weight: 650; }
