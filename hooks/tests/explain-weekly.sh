@@ -124,6 +124,23 @@ if [ "$_wk_rc" = 0 ] && [ "$_wk_out" = "학습용 검사 통과" ]; then
   ok "learn_check_weekly_nfd_topics_pass — NFD 목록과 NFC HTML 은 같은 주제로 맞춰 종료 0"
 else bad "learn_check_weekly_nfd_topics_pass" "rc=$_wk_rc out=[$_wk_out] err=[$_wk_err]"; fi
 
+# 갈래 값도 같다: NFD 목록의 「내프로젝트」 갈래 · NFC HTML → 종료 0 (ADR-058 결정 4, wrv 재리뷰 재현)
+_wk_make nfd_area "s.replace('data-area=\"UX\"', 'data-area=\"내프로젝트\"').replace('data-layer=\"UX\"', 'data-layer=\"내프로젝트\"')"
+python3 - "$_wk_d/topics.json" "$_wk_d/nfd_area.json" <<'PYEOF2'
+import json, sys, unicodedata
+d = json.load(open(sys.argv[1], encoding='utf-8'))
+for t in d['topics']:
+    if t['area'] == 'UX':
+        t['area'] = '내프로젝트'
+    t['area'] = unicodedata.normalize('NFD', t['area'])
+assert any(unicodedata.normalize('NFC', t['area']) != t['area'] for t in d['topics'])
+json.dump(d, open(sys.argv[2], 'w', encoding='utf-8'), ensure_ascii=False)
+PYEOF2
+_wk_run "$_wk_d/nfd_area.html" --topics "$_wk_d/nfd_area.json"
+if [ "$_wk_rc" = 0 ] && [ "$_wk_out" = "학습용 검사 통과" ]; then
+  ok "learn_check_weekly_nfd_area_pass — NFD 목록의 한글 갈래 값도 NFC HTML 과 맞춰 종료 0"
+else bad "learn_check_weekly_nfd_area_pass" "rc=$_wk_rc out=[$_wk_out] err=[$_wk_err]"; fi
+
 # ── 목록 파일 오류 → 종료 2, stderr 에 목록 파일 이름 (AC-8) ──
 printf '{"week": "2000-W01", "topics": [' > "$_wk_d/broken.json"
 printf '{"week": "2000-W01", "topics": [{"area": "백엔드", "name": "x"}]}' > "$_wk_d/badarea.json"
