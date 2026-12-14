@@ -53,6 +53,13 @@
       "status": "completed",
       "tdd": true,
       "summary": "테스트 d8a84e8, 구현 3cb9614. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(전체 통과 440 · 실패 0). 구현 세션 판단: 표 장 건너뛰기를 주간 꼴에만 건다(학습용 셈 불변)"
+    },
+    {
+      "step": 8,
+      "name": "name-nfc",
+      "status": "pending",
+      "tdd": true,
+      "summary": "테스트 5512825"
     }
   ],
   "reviews": [
