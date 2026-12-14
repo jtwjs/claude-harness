@@ -22,9 +22,9 @@
     {
       "step": 3,
       "name": "template-text",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 771e7a3 → 재판정 뒤 45fced9",
+      "summary": "테스트 771e7a3 → 45fced9(검증 세션 테스트 실수 고침), 구현 a09f662 + 06c636a(주간 틀 옛 CSS 지움). tests_unchanged.py 45fced9 종료 0 · tests_pass.py 종료 0(통과 461 · 실패 0)",
       "error_message": "판정 1회(a09f662): tests_unchanged 종료 1 — .claude/harness.json(버전 줄만, 계획이 구현에 버전 올림을 맡긴 검증 세션 실수) · tests_pass 1건 learn_shot_long_figure_not_cut h=3745(테스트 글 길이가 비유 꼴 기준, 검증 세션 테스트 실수 → 45fced9에서 고침)"
     },
     {
