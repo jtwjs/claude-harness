@@ -64,9 +64,9 @@
     {
       "step": 9,
       "name": "area-nfc",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 ed830ef"
+      "summary": "테스트 ed830ef, 구현 6981bdf. tests_unchanged.py 종료 0 · explain 테스트 통과 153 · 실패 0, 전체는 local-verify. HTML 쪽 data-area · data-layer는 NFC로 안 맞춤(모델이 쓴 HTML, 구현 세션이 짚음 → 🟢로 남김)"
     }
   ],
   "reviews": [
