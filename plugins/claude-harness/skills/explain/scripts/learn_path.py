@@ -20,7 +20,7 @@ Usage:
                                           # 후보가 없으면 그 줄이 없다. 아무것도 만들지 않는다
                                           # 저장 폴더 안 링크는 건너뛴다(따라가 읽지 않는다)
                                           # 짝 HTML(.wrong(-N).md → .html)이 링크인 틀린 목록도 뺀다
-                                          # <갈래>(FE · BE · infra · 제품 · UX · 기타)를 주면 wrong 은 짝 HTML 의
+                                          # <갈래>(FE · BE · infra · 제품 · UX · 복습 · 기타)를 주면 wrong 은 짝 HTML 의
                                           #   <body data-area> 가 같은 목록만. 기타 · 값 없음 · 짝 HTML 없음은 맺지 않는다
 
 stdout 에는 경로만, 이유 한 줄은 stderr 에 쓴다.
@@ -35,7 +35,7 @@ import re
 import sys
 from pathlib import Path
 
-AREAS = ("FE", "BE", "infra", "제품", "UX")   # 짝을 맺는 갈래. 기타는 받되 맺지 않는다
+AREAS = ("FE", "BE", "infra", "제품", "UX", "복습")   # 짝을 맺는 갈래(복습은 주간 복습). 기타는 받되 맺지 않는다
 AREA_ARGS = AREAS + ("기타",)
 AREA_RE = re.compile(r"<body\b[^>]*\bdata-area=\"([^\"]*)\"")
 LEARN_RE = re.compile(r"^\d{4}-\d{2}-\d{2}-.+\.html$|^\d{4}-\d{2}-\d{2}-.+\.wrong(-\d+)?\.md$")

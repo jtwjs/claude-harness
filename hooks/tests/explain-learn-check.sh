@@ -181,14 +181,23 @@ if [ "$_lc_rccard" = 0 ] && [ "$_lc_rc" = 1 ] && printf '%s\n' "$_lc_out" | grep
   ok "learn_check_terms_table_fails — 용어 부록 카드 그리드는 통과 · 표는 종료 1과 「terms: 부록 · 용어 1 · 표」"
 else bad "learn_check_terms_table_fails" "rc_card=$_lc_rccard rc_table=$_lc_rc out=[$_lc_out] err=[$(cat "$_lc_d/err")]"; fi
 
-# ── 학습용 틀(채움 자리 그대로)은 비유 장면이 비어 analogy 줄만 나온다 (amf AC-7). 그리지 않은 장면은 통과하지 못하고, 다른 갈래는 틀 그대로 지난다 ──
+# ── 학습용 틀(채움 자리 그대로)은 비유 장면이 비어 analogy 줄과, 채움 글이 남은 제목의 title 줄만 나온다 (amf AC-7 · wrv AC-6). 그리지 않은 장면은 통과하지 못하고, 다른 갈래는 틀 그대로 지난다 ──
 _lc_run "$_lc_tpl"
-if [ "$_lc_rc" = 1 ] && [ -n "$_lc_out" ] && ! printf '%s\n' "$_lc_out" | grep -qv '^analogy: ' \
+if [ "$_lc_rc" = 1 ] && [ -n "$_lc_out" ] && ! printf '%s\n' "$_lc_out" | grep -qvE '^(analogy|title): ' \
+   && printf '%s\n' "$_lc_out" | grep -q '^title: ' && ! grep -qF '<title><!--' "$_lc_tpl" \
    && printf '%s\n' "$_lc_out" | grep -qF 'fig-analogy · 사물 0개' && printf '%s\n' "$_lc_out" | grep -qF 'fig-concept-analogy · 사물 0개' && printf '%s\n' "$_lc_out" | grep -qF 'fig-principle-analogy · 사물 0개' \
    && printf '%s\n' "$_lc_out" | grep -qF 'fig-concept-analogy · 깨지는 곳' && printf '%s\n' "$_lc_out" | grep -qF 'fig-principle-analogy · 쉬운 말 조각' \
    && ! printf '%s\n' "$_lc_out" | grep -qF '같은 칸에 12살 단락'; then
-  ok "learn_check_template_only_analogy — 학습용 틀을 그대로 넘기면 종료 1과 analogy 줄만(장면 사물 0개 · 깨지는 곳 · 쉬운 말 조각 빈 자리, 칸마다 12살 단락 자리는 있음)"
+  ok "learn_check_template_only_analogy — 학습용 틀을 그대로 넘기면 종료 1과 analogy 줄(장면 사물 0개 · 깨지는 곳 · 쉬운 말 조각 빈 자리, 칸마다 12살 단락 자리는 있음) · title 줄만, 틀 제목 자리는 주석 꼴이 아님"
 else bad "learn_check_template_only_analogy" "rc=$_lc_rc out=[$_lc_out] err=[$(cat "$_lc_d/err")]"; fi
+
+# ── title: 탭 제목에 채움 글이 남거나 비면 걸린다 (wrv AC-6, (바) 2026-12-13 W50 학습용 두 파일의 실제 꼴) · 채운 제목은 지난다 ──
+_lc_fail learn_check_title_placeholder_fails "s.replace('<head>', '<head><title><!-- 채움: 제목 --></title>', 1)" title '채움'
+_lc_fail learn_check_title_empty_fails "s.replace('<head>', '<head><title>  </title>', 1)" title '비었거나'
+_lc_make title_ok "s.replace('<head>', '<head><title>NAT와 포트 포워딩</title>', 1)"; _lc_run "$_lc_d/title_ok.html"
+if [ "$_lc_rc" = 0 ] && [ "$_lc_out" = "학습용 검사 통과" ]; then
+  ok "learn_check_title_filled_passes — 채운 제목은 종료 0(제목 요소가 없는 견본은 learn_check_fixture_ok 가 본다)"
+else bad "learn_check_title_filled_passes" "rc=$_lc_rc out=[$_lc_out] err=[$(cat "$_lc_d/err")]"; fi
 
 # ── 2x2 세로 축 이름: rotate(180deg) 꼼수는 text-orientation: sideways 가 있어야 한글이 뒤집히지 않는다(qya, 2026-12-11 스크린샷) ──
 # 선언 블록 단위로 본다: 세로 쓰기(vertical-rl) .fg-quad-y 블록이 하나 이상이고, 그 블록마다 마지막 text-orientation 값이 sideways. 못 찾으면 실패

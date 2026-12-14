@@ -2,9 +2,14 @@
 """explain 학습용 검사 — 저장한 학습용 결과 HTML 하나의 셀 수 있는 규칙을 센다 (하네스 레포 ADR-054).
 
 Usage:
-    learn_check.py <결과 HTML>
+    learn_check.py <결과 HTML> [--topics <주제 목록 파일>]
 
-갈래(이 순서로 내고, 갈래 안에서는 문서 순서):
+꼴 두 개: <body data-form="weekly"> 면 주간 복습 꼴(--topics 가 꼭 있어야 한다), 없으면 학습용 꼴(--topics 를 주면 사용법 오류).
+주간 꼴은 학습용 갈래 대신 chars · title · topics · core · quiz · figs · order 를 이 순서로 돈다. 주간 chars 는 이번 주 표(section#table) 장을 세지 않는다.
+주간 꼴 셈 규칙과 목록 파일 꼴의 정본은 하네스 레포 ADR-058 결정 1 · 2 · 4다.
+
+학습용 갈래(이 순서로 내고, 갈래 안에서는 문서 순서):
+    title     탭 제목(<title>)이 비었거나 「채움」 글이 남음. <title> 요소가 없으면 보지 않는다
     chars     장(.slide)마다 그림 카드 밖 설명 글자 수 상한
     claim     그림이 든 장의 주장형 제목(h2.slide-claim)
     cast      배역표(ul.cast)와 층마다 배역 색(data-cast)을 쓴 그림
@@ -21,19 +26,24 @@ Usage:
 analogy 장면 규칙(0.67.0)의 정본은 explain references/figure-kinds.md 「비유 그림」이다(하네스 레포 docs/amf-2026-12-11).
 깨지는 곳 · 쉬운 말 조각 줄의 정본은 하네스 레포 ADR-057(0.70.0)이다.
 
-인자로 받은 파일 하나만 읽는다. 어떤 파일도 쓰지 않는다.
+인자로 받은 파일(HTML · 목록 파일)만 읽는다. 어떤 파일도 쓰지 않는다.
 Exit: 0 통과(stdout 「학습용 검사 통과」) · 1 걸린 것 있음(stdout 에 걸린 것마다 「<갈래>: 」로 시작하는 줄)
-      · 2 인자 없음 · 파일 없음 · 못 읽음 · 검사 중 예외(stderr 한 줄, 파일 이름만. traceback 없음)
+      · 2 인자 없음 · 파일 없음 · 못 읽음 · 검사 중 예외 · 꼴과 --topics 가 안 맞음 · 목록 파일 오류
+        (stderr 한 줄, 파일 이름과 이유만. traceback 없음)
 """
+import json
 import os
 import re
 import sys
+import unicodedata
 from html.parser import HTMLParser
 
 CHAR_LIMIT = 400
 ANCHOR_MAX = 10
 LAYERS = ("concept", "principle", "application")
-BRANCHES = ("chars", "claim", "cast", "callback", "anchor", "analogy", "stack", "like", "terms")
+WEEKLY_BRANCHES = ("chars", "title", "topics", "core", "quiz", "figs", "order")
+WEEKLY_AREAS = ("FE", "BE", "infra", "UX", "내프로젝트")
+BRANCHES = ("title", "chars", "claim", "cast", "callback", "anchor", "analogy", "stack", "like", "terms")
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta",
         "param", "source", "track", "wbr"}
 ANALOGY_LAYERS = ("concept", "principle")
@@ -191,6 +201,29 @@ def count_chars(node):
     return total
 
 
+def title_lines(nodes):
+    """두 꼴 공통. <title> 안 주석은 Python 버전에 따라 글로 오거나(3.14+) 버려져 빈 글이 된다. 줄 하나가 두 경우를 다 덮는다."""
+    head_title = next((n for n in nodes if n.tag == "title"
+                       and not any(a.tag == "svg" for a in n.ancestors())), None)
+    if head_title is not None:
+        t = head_title.text().strip()
+        if not t or "채움" in t:
+            return ["title: <title> 비었거나 채움 글이 남음"]
+    return []
+
+
+def chars_line(sl, idx, weekly=False):
+    """두 꼴 공통. 문항 장 · sources · result 칸은 세지 않는다. 주간 꼴은 이번 주 표(section#table) 장도 세지 않는다(표 길이는 받은 목록이 정한다)."""
+    quiz = sl.find(lambda n: n.has("q") or n.has("pre-reveal")) is not None
+    if weekly and in_section(sl, "table"):
+        return None
+    if not quiz and not in_section(sl, "sources") and not in_section(sl, "result"):
+        n = count_chars(sl)
+        if n > CHAR_LIMIT:
+            return f"chars: {slide_title(sl, idx)} · {n}자(상한 {CHAR_LIMIT})"
+    return None
+
+
 def check(root):
     out = {b: [] for b in BRANCHES}
     nodes = list(root.walk())
@@ -204,14 +237,14 @@ def check(root):
     big = by_id.get("big")
     figs = [n for n in nodes if is_fig(n)]
 
+    out["title"] = title_lines(nodes)
+
     # chars · claim
     for idx, sl in enumerate(slides, 1):
         title = slide_title(sl, idx)
-        quiz = sl.find(lambda n: n.has("q") or n.has("pre-reveal")) is not None
-        if not quiz and not in_section(sl, "sources") and not in_section(sl, "result"):
-            n = count_chars(sl)
-            if n > CHAR_LIMIT:
-                out["chars"].append(f"chars: {title} · {n}자(상한 {CHAR_LIMIT})")
+        line = chars_line(sl, idx)
+        if line:
+            out["chars"].append(line)
         in_scope = in_section(sl, "big") or layer_of(sl) is not None
         if in_scope and sl.find(is_fig) is not None:
             claim = sl.find(lambda n: n.tag == "h2" and n.has("slide-claim")
@@ -374,9 +407,164 @@ def check(root):
     return [line for b in BRANCHES for line in out[b]]
 
 
+def norm(t):
+    """주간 꼴 주제 이름 · 후 줄 맞춤. NFC로 맞춘 뒤 공백을 하나로 줄이고 앞뒤를 뗀다(macOS 파일 이름은 NFD로 올 수 있다)."""
+    return " ".join(unicodedata.normalize("NFC", t or "").split())
+
+
+class TopicsError(Exception):
+    pass
+
+
+def load_topics(path):
+    """주제 목록 파일(하네스 레포 ADR-058 결정 1)을 읽는다. 틀리면 TopicsError(이유)."""
+    try:
+        with open(path, encoding="utf-8") as fh:
+            raw = fh.read()
+    except FileNotFoundError:
+        raise TopicsError("파일 없음")
+    except (OSError, UnicodeDecodeError):
+        raise TopicsError("읽을 수 없음")
+    try:
+        data = json.loads(raw)
+    except ValueError:
+        raise TopicsError("JSON 아님")
+    if not isinstance(data, dict):
+        raise TopicsError("꼴이 다름(최상위가 객체가 아님)")
+    topics = data.get("topics", [])
+    if not isinstance(topics, list):
+        raise TopicsError("꼴이 다름(topics 가 배열이 아님)")
+    out = []
+    seen = set()
+    for i, t in enumerate(topics, 1):
+        if not isinstance(t, dict):
+            raise TopicsError(f"꼴이 다름(주제 {i}이 객체가 아님)")
+        area = t.get("area", "")
+        name = t.get("name", "")
+        after = t.get("after", "")
+        confused = t.get("confused", "")
+        wrong = t.get("wrong", [])
+        if not all(isinstance(v, str) for v in (area, name, after, confused)) or not isinstance(wrong, list):
+            raise TopicsError(f"꼴이 다름(주제 {i}의 값 종류)")
+        area = unicodedata.normalize("NFC", area)   # macOS 파일 이름 등 NFD 로 온 「내프로젝트」도 같은 값으로
+        if area not in WEEKLY_AREAS:
+            raise TopicsError(f"모르는 갈래 {area!r}(주제 {i})")
+        key = norm(name)
+        if not key:
+            raise TopicsError(f"빈 이름(주제 {i})")
+        if key in seen:
+            raise TopicsError(f"겹친 이름 {key!r}")
+        seen.add(key)
+        out.append({"area": area, "name": key, "after": norm(after)})
+    return out
+
+
+def check_weekly(root, topics):
+    """주간 꼴 검사(하네스 레포 ADR-058 결정 4). 갈래 순서는 WEEKLY_BRANCHES."""
+    out = {b: [] for b in WEEKLY_BRANCHES}
+    nodes = list(root.walk())
+    slides = [n for n in nodes if n.has("slide")]
+    by_name = {t["name"]: t for t in topics}
+
+    out["title"] = title_lines(nodes)
+    for idx, sl in enumerate(slides, 1):
+        line = chars_line(sl, idx, weekly=True)
+        if line:
+            out["chars"].append(line)
+
+    table = next((n for n in nodes if n.tag == "table" and n.has("wk-table")), None)
+    cells = table.find_all(lambda n: n.tag == "a" and n.has("wk-t") and n.get("data-topic") is not None) if table is not None else []
+    cards = [n for n in slides if n.has("wk-card") and n.get("data-topic") is not None]
+    qs = [n for n in nodes if n.has("q")]
+
+    # topics
+    if table is None:
+        out["topics"].append("topics: 머리 표(table.wk-table) 없음")
+    for t in topics:
+        name = t["name"]
+        my_cells = [c for c in cells if norm(c.get("data-topic")) == name]
+        my_cards = [c for c in cards if norm(c.get("data-topic")) == name]
+        if table is not None and len(my_cells) != 1:
+            out["topics"].append(f"topics: {name} · 머리 표 칸 {len(my_cells)}개(1개)")
+        if len(my_cards) != 1:
+            out["topics"].append(f"topics: {name} · 카드(.wk-card) {len(my_cards)}개(1개)")
+        if len(my_cards) == 1:
+            card = my_cards[0]
+            sec = next((a for a in card.ancestors() if a.tag == "section" and a.has("wk-area")), None)
+            if sec is None or sec.get("data-area") != t["area"]:
+                out["topics"].append(f"topics: {name} · 카드가 {t['area']} 갈래 칸(section.wk-area) 밖")
+            if len(my_cells) == 1 and (not card.get("id") or my_cells[0].get("href") != "#" + card.get("id")):
+                out["topics"].append(f"topics: {name} · 표 칸 링크가 카드를 가리키지 않음")
+    for c in cells:
+        if norm(c.get("data-topic")) not in by_name:
+            out["topics"].append(f"topics: {norm(c.get('data-topic'))} · 목록에 없는 표 칸")
+    for c in cards:
+        if norm(c.get("data-topic")) not in by_name:
+            out["topics"].append(f"topics: {norm(c.get('data-topic'))} · 목록에 없는 카드")
+
+    # core · figs
+    for card in cards:
+        name = norm(card.get("data-topic"))
+        cores = card.find_all(lambda n: n.tag == "p" and n.has("wk-core"))
+        filled = [norm(c.text()) for c in cores if norm(c.text())]
+        if len(filled) != len(cores) or not 1 <= len(filled) <= 2:
+            out["core"].append(f"core: {name} · 비지 않은 핵심 줄(p.wk-core) {len(filled)}개 · 빈 것 {len(cores) - len(filled)}개(1~2개 · 빈 것 0)")
+        confused = card.find_all(lambda n: n.tag == "p" and n.has("wk-confused"))
+        if len(confused) > 1:
+            out["core"].append(f"core: {name} · 헷갈린 곳(p.wk-confused) {len(confused)}개(0~1개)")
+        t = by_name.get(name)
+        if t and t["after"] and not any(t["after"] in f for f in filled):
+            out["core"].append(f"core: {name} · 후 줄 원문이 핵심 줄에 없음")
+        figs = card.find_all(is_fig)
+        if len(figs) > 1:
+            out["figs"].append(f"figs: {name} · 그림 {len(figs)}장(0~1장)")
+        for f in figs:
+            if f.get("data-kind") == "analogy":
+                out["figs"].append(f"figs: {name} · 비유 그림(data-kind=analogy)")
+
+    # quiz
+    for t in topics:
+        mine = [q for q in qs if norm(q.get("data-topic")) == t["name"]]
+        if len(mine) != 2:
+            out["quiz"].append(f"quiz: {t['name']} · 문항 {len(mine)}개(2개)")
+    for i, q in enumerate(qs, 1):
+        label = q.get("data-n") or str(i)
+        name = norm(q.get("data-topic"))
+        t = by_name.get(name)
+        if t is None:
+            out["quiz"].append(f"quiz: 문항 {label} · 목록에 없는 주제 {name!r}")
+            continue
+        if q.get("data-layer") != t["area"]:
+            out["quiz"].append(f"quiz: {name} · 문항 {label} data-layer {q.get('data-layer')!r}(갈래 {t['area']})")
+        if q.get("data-kind") == "recall":
+            out["quiz"].append(f"quiz: {name} · 문항 {label} 떠올려 쓰기(recall)는 쓰지 않음")
+        opts = q.find_all(lambda n: n.tag == "button" and n.get("data-opt") is not None)
+        if len(opts) != 4 or not (q.get("data-answer") or "").strip():
+            out["quiz"].append(f"quiz: {name} · 문항 {label} 보기 {len(opts)}개 · 정답 {'있음' if (q.get('data-answer') or '').strip() else '없음'}(보기 4개 · 정답 있음)")
+
+    # order
+    if table is not None and cards and table.order > cards[0].order:
+        out["order"].append("order: 머리 표가 첫 카드보다 뒤")
+    if cards and qs and cards[-1].order > qs[0].order:
+        out["order"].append("order: 첫 문항이 마지막 카드보다 앞(표 → 카드 → 퀴즈)")
+    if any(n.tag == "textarea" and n.has("reflect-in") for n in nodes):
+        out["order"].append("order: 끝 입력칸(textarea.reflect-in)은 주간 꼴에 두지 않음")
+
+    return [line for b in WEEKLY_BRANCHES for line in out[b]]
+
+
+def is_weekly(root):
+    body = root.find(lambda n: n.tag == "body")
+    return body is not None and body.get("data-form") == "weekly"
+
+
 def main(argv):
-    if len(argv) != 2:
-        print("learn_check: 사용법: learn_check.py <결과 HTML>", file=sys.stderr)
+    if len(argv) == 2:
+        topics_path = None
+    elif len(argv) == 4 and argv[2] == "--topics":
+        topics_path = argv[3]
+    else:
+        print("learn_check: 사용법: learn_check.py <결과 HTML> [--topics <목록 파일>]", file=sys.stderr)
         return 2
     name = os.path.basename(argv[1])
     try:
@@ -392,7 +580,22 @@ def main(argv):
         tb = TreeBuilder()
         tb.feed(src)
         tb.close()
-        lines = check(tb.root)
+        weekly = is_weekly(tb.root)
+        if weekly and topics_path is None:
+            print(f"learn_check: {name}: 주간 꼴(data-form=weekly)은 --topics <목록 파일>이 있어야 함", file=sys.stderr)
+            return 2
+        if not weekly and topics_path is not None:
+            print(f"learn_check: {name}: 학습용 꼴에는 --topics 를 주지 않음", file=sys.stderr)
+            return 2
+        if weekly:
+            try:
+                topics = load_topics(topics_path)
+            except TopicsError as e:
+                print(f"learn_check: {os.path.basename(topics_path)}: {e}", file=sys.stderr)
+                return 2
+            lines = check_weekly(tb.root, topics)
+        else:
+            lines = check(tb.root)
     except Exception as e:  # 깊은 중첩(RecursionError) 등. 종료 1(걸림)과 섞이지 않게 2로 끝낸다
         print(f"learn_check: {name}: 검사 중 예외 {type(e).__name__}", file=sys.stderr)
         return 2
