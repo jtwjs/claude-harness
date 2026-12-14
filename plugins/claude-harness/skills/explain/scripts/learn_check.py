@@ -15,16 +15,21 @@ Usage:
     cast      배역표(ul.cast)와 층마다 배역 색(data-cast)을 쓴 그림
     callback  figure[data-callback]이 앞 그림을 가리키는지, 원리 · 응용 층의 앞 그림 콜백
     anchor    목적지 앵커(#fig-anchor) · 층마다 앵커 콜백 · 종합 칸 회수 장
-    analogy   비유 그림 자리(큰 그림 · 개념 층 · 원리 층) · 장면(svg.fg-scene) 사물(.fg-prop) 2개 이상과 실제 이름(data-real)
-              · 다리(ul.fg-bridge)에 실제 이름 · 옛 틀(얼굴 · 말풍선) 없음 · 한 장 안 장면 뼈대가 서로 다름(콜백 제외)
-              · 글 비유 단락(.analogy) 없음 · 깨지는 곳(p.fg-limit) · 단계마다 쉬운 말 조각(span.kid-echo)을 이으면
-              같은 칸 12살 단락(p.kid)
+    trace     실물 단계 그림(figure[data-kind=trace], 콜백 제외) 자리(큰 그림 · 개념 층 · 원리 층)와 꼴:
+              영역 상자(.tr-zone) 2개 이상 · 상자마다 이름(data-zone = .tr-zone-k 글) · 줄(.code .ln) 2개 이상
+              · data-steps 2 이상 · 단계마다 켜진 줄(.ln[data-hl]) · 단계로 켜지는 값(.tr-zone .tr-tok[data-on])
+    analogy   비유 그림은 선택이다. 콜백 아닌 비유마다 이유 표시(data-why = scale · invisible · asked)
+              · 돕는 실물 그림(data-for → 앞에 있는 trace 그림) · 깨지는 곳(p.fg-limit)
+              · 장면(svg.fg-scene) 사물(.fg-prop) 2개 이상과 실제 이름(data-real) · 다리(ul.fg-bridge)에 실제 이름
+              · 옛 틀(얼굴 · 말풍선) 없음 · 한 장 안 장면 뼈대가 서로 다름 · 글 비유 단락(.analogy) 없음
     stack     띠(.fg-stack-bar) 칸 --w 합 100, --w 는 단위 없는 숫자
-    like      지도 행과 도착 표의 「~같다」
+    like      지도 행의 「장면:」(span.map-like)과 도착 표의 「한 장면」 열
+    reflect   끝 입력칸(textarea.reflect-in[data-layer])마다 같은 층의 주제 질문(ul.reflect-ask) · 글 있는 질문 2~3개 · 「채움」 글 없음
     terms     용어 부록(#appendix)은 카드 그리드(ul.terms)로 쓴다. 표(table) 없음
 셈 규칙의 정본은 하네스 레포 ADR-054 결정 1 · 2다. terms 는 그 뒤(0.66.2)에 더했고, 정본은 explain SKILL.md 「용어 부록」 줄이다.
 analogy 장면 규칙(0.67.0)의 정본은 explain references/figure-kinds.md 「비유 그림」이다(하네스 레포 docs/amf-2026-12-11).
-깨지는 곳 · 쉬운 말 조각 줄의 정본은 하네스 레포 ADR-057(0.70.0)이다.
+깨지는 곳 줄의 정본은 하네스 레포 ADR-057(0.70.0)이다. 그 ADR의 쉬운 말 조각 줄은 하네스 레포 ADR-059가 지웠다.
+실물 단계 그림 · 비유 이유 표시 · 짝 · 한 장면은 하네스 레포 ADR-059(0.72.0)다. 끝 입력칸 주제 질문(reflect)은 하네스 레포 ADR-059 결정 9다.
 
 인자로 받은 파일(HTML · 목록 파일)만 읽는다. 어떤 파일도 쓰지 않는다.
 Exit: 0 통과(stdout 「학습용 검사 통과」) · 1 걸린 것 있음(stdout 에 걸린 것마다 「<갈래>: 」로 시작하는 줄)
@@ -43,10 +48,11 @@ ANCHOR_MAX = 10
 LAYERS = ("concept", "principle", "application")
 WEEKLY_BRANCHES = ("chars", "title", "topics", "core", "quiz", "figs", "order")
 WEEKLY_AREAS = ("FE", "BE", "infra", "UX", "내프로젝트")
-BRANCHES = ("title", "chars", "claim", "cast", "callback", "anchor", "analogy", "stack", "like", "terms")
+BRANCHES = ("title", "chars", "claim", "cast", "callback", "anchor", "trace", "analogy", "stack", "like", "reflect", "terms")
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta",
         "param", "source", "track", "wbr"}
-ANALOGY_LAYERS = ("concept", "principle")
+TRACE_LAYERS = ("concept", "principle")
+ANALOGY_WHY = ("scale", "invisible", "asked")
 OLD_FRAME = {"fg-char", "fg-face", "fg-say"}
 W_RE = re.compile(r"--w\s*:\s*(-?[0-9]*\.?[0-9]+)([^\s;]*)")
 
@@ -148,34 +154,77 @@ def squash(n):
     return re.sub(r"\s", "", n.text())
 
 
-def kid_lines(a, aid, by_id):
-    """비유 그림 하나의 깨지는 곳 · 쉬운 말 조각 줄(하네스 레포 ADR-057)."""
+RANGE_RE = re.compile(r"([0-9]+)(?:(-)([0-9]*))?")
+
+
+def covers(spec, k):
+    """단계 범위 꼴(3 · 2-4 · 4- · 1,3)이 단계 k를 덮으면 참. 공백 · 숫자 아님은 거짓(references/learn-look.md)."""
+    for piece in (spec or "").split(","):
+        m = RANGE_RE.fullmatch(piece)
+        if not m:
+            continue
+        a = int(m.group(1))
+        if m.group(2) is None:
+            if k == a:
+                return True
+        elif m.group(3) == "":
+            if k >= a:
+                return True
+        elif a <= k <= int(m.group(3)):
+            return True
+    return False
+
+
+def trace_lines(f):
+    """실물 단계 그림 하나의 꼴 줄(하네스 레포 ADR-059 결정 3)."""
+    fid = f.get("id") or "(id 없음)"
     lines = []
+    zones = f.find_all(lambda n: n.has("tr-zone"))
+    if len(zones) < 2:
+        lines.append(f"trace: {fid} · 영역 상자(.tr-zone) {len(zones)}개(2개 이상)")
+    unnamed = 0
+    for z in zones:
+        name = (z.get("data-zone") or "").strip()
+        head = z.find(lambda n: n.has("tr-zone-k"))
+        label = " ".join(head.text().split()) if head is not None else ""
+        if not name or label != name:
+            unnamed += 1
+    if unnamed:
+        lines.append(f"trace: {fid} · 이름 없는 영역 상자 {unnamed}개")
+    lns = [n for n in f.walk() if n.has("ln") and any(a.has("code") for a in n.ancestors())]
+    if len(lns) < 2:
+        lines.append(f"trace: {fid} · 줄(.ln) {len(lns)}개(2개 이상)")
+    raw = (f.get("data-steps") or "").strip()
+    steps = int(raw) if re.fullmatch(r"[0-9]+", raw) else None
+    if steps is None or steps < 2:
+        lines.append(f"trace: {fid} · 단계(data-steps) {raw or '없음'}(2 이상)")
+    else:
+        for k in range(1, steps + 1):
+            if not any(covers(n.get("data-hl"), k) for n in lns):
+                lines.append(f"trace: {fid} · 단계 {k}에 켜진 줄(.ln[data-hl]) 없음")
+    toks = [t for z in zones for t in z.walk() if t.has("tr-tok") and "data-on" in t.attrs]
+    if not toks:
+        lines.append(f"trace: {fid} · 단계로 켜지는 값(.tr-tok[data-on]) 없음")
+    return lines
+
+
+def analogy_lines(a, aid, figs):
+    """콜백 아닌 비유 그림 하나의 이유 표시 · 짝(하네스 레포 ADR-059 결정 5) · 깨지는 곳(하네스 레포 ADR-057) 줄."""
+    lines = []
+    if (a.get("data-why") or "").strip() not in ANALOGY_WHY:
+        lines.append(f"analogy: {aid} · 이유 표시(data-why) 없음 · 틀림(scale · invisible · asked)")
+    want = (a.get("data-for") or "").strip()
+    if not want:
+        lines.append(f"analogy: {aid} · 돕는 실물 그림(data-for) 없음")
+    else:
+        target = next((g for g in figs if g.get("id") == want), None)
+        if target is None or target.get("data-kind") != "trace":
+            lines.append(f"analogy: {aid} · data-for {want}이 실물 단계 그림이 아님")
+        elif target.order > a.order:
+            lines.append(f"analogy: {aid} · 돕는 실물 그림 {want}이 뒤에 있음")
     limits = a.find_all(lambda n: n.tag == "p" and n.has("fg-limit"))
     if not any(squash(n) for n in limits):
         lines.append(f"analogy: {aid} · 깨지는 곳(p.fg-limit) 없음")
-    cell = by_id.get("big") if in_section(a, "big") else next(
-        (x for x in a.ancestors() if x.tag == "section" and x.has("layer") and x.get("id") in LAYERS), None)
-    kid = None
-    if cell is not None:
-        kid = cell.find(lambda n: n.tag == "p" and n.has("kid")
-                        and not any(is_fig(x) for x in n.ancestors()))
-    cap = a.find(lambda n: n.tag == "ol" and n.has("cap"))
-    steps = [c for c in cap.children if isinstance(c, Node) and c.tag == "li"] if cap is not None else []
-    echoes = []
-    missing = 0
-    for li in steps:
-        spans = li.find_all(lambda n: n.tag == "span" and n.has("kid-echo"))
-        if any(squash(e) for e in spans):
-            echoes.append(squash(spans[0]))
-        else:
-            missing += 1
-    if missing:
-        lines.append(f"analogy: {aid} · 쉬운 말 조각(span.kid-echo) 없는 단계 {missing}개")
-    if kid is None:
-        lines.append(f"analogy: {aid} · 같은 칸에 12살 단락(p.kid) 없음")
-    elif not missing and "".join(echoes) != squash(kid):
-        lines.append(f"analogy: {aid} · 쉬운 말 조각을 이으면 12살 단락과 다름")
     return lines
 
 
@@ -321,14 +370,18 @@ def check(root):
     if recalls < 3:
         out["anchor"].append(f"anchor: 종합 칸 회수 장 {recalls}개(3개)")
 
-    # analogy: 개념마다 새로 그린 장면(svg.fg-scene > .fg-prop[data-real]) + 실제 이름 다리(ul.fg-bridge)
-    analogies = [n for n in nodes if n.tag == "figure" and n.get("data-kind") == "analogy"]
-    if not any(in_section(a, "big") for a in analogies):
-        out["analogy"].append("analogy: 큰 그림 칸에 비유 그림 없음")
+    # trace: 세 자리(큰 그림 · 개념 층 · 원리 층)에 실물 단계 그림(콜백 제외) + 그림마다 꼴
+    traces = [f for f in figs if f.get("data-kind") == "trace" and "data-callback" not in f.attrs]
+    if not any(in_section(f, "big") for f in traces):
+        out["trace"].append("trace: 큰 그림 칸에 실물 단계 그림(data-kind=trace) 없음")
     for ly in layers:
-        if ly.get("id") in ANALOGY_LAYERS and not any(
-                "data-callback" not in a.attrs for a in ly.find_all(lambda n: n in analogies)):
-            out["analogy"].append(f"analogy: {ly.get('id')} 층에 비유 그림 없음")
+        if ly.get("id") in TRACE_LAYERS and not any(f in traces for f in ly.find_all(is_fig)):
+            out["trace"].append(f"trace: {ly.get('id')} 층에 실물 단계 그림 없음")
+    for f in traces:
+        out["trace"].extend(trace_lines(f))
+
+    # analogy(선택): 개념마다 새로 그린 장면(svg.fg-scene > .fg-prop[data-real]) + 실제 이름 다리(ul.fg-bridge)
+    analogies = [n for n in nodes if n.tag == "figure" and n.get("data-kind") == "analogy"]
     skeletons = []
     for a in analogies:
         aid = a.get("id") or "(id 없음)"
@@ -350,7 +403,7 @@ def check(root):
         if props and "data-callback" not in a.attrs:
             skeletons.append((aid, [(n.tag, tuple(sorted(n.classes))) for n in scene.walk()]))
         if "data-callback" not in a.attrs:
-            out["analogy"].extend(kid_lines(a, aid, by_id))
+            out["analogy"].extend(analogy_lines(a, aid, figs))
     for i, (aid, sk) in enumerate(skeletons):
         for bid, other in skeletons[:i]:
             if sk == other:
@@ -382,20 +435,35 @@ def check(root):
         for ol in mp.find_all(lambda n: n.tag == "ol" and n.has("map")):
             rows = [c for c in ol.children if isinstance(c, Node) and c.tag == "li"]
             for i, li in enumerate(rows, 1):
-                if li.find(lambda n: n.tag == "span" and n.has("map-like")) is None:
-                    out["like"].append(f"like: 지도 {i}번째 행에 「~같다」(span.map-like) 없음")
+                spans = li.find_all(lambda n: n.tag == "span" and n.has("map-like"))
+                if not any(s.text().strip().startswith("장면:") for s in spans):
+                    out["like"].append(f"like: 지도 {i}번째 행에 「한 장면」(span.map-like 「장면:」) 없음")
     arrive = next((n for n in nodes if n.tag == "table" and n.has("arrive")), None)
     if arrive is not None:
         thead = arrive.find(lambda n: n.tag == "thead")
         head_cells = (thead.find_all(lambda n: n.tag in ("th", "td")) if thead is not None else [])
-        if not any(c.text().strip() == "~같다" for c in head_cells):
-            out["like"].append("like: 도착 표에 「~같다」 열 없음")
+        if not any(c.text().strip() == "한 장면" for c in head_cells):
+            out["like"].append("like: 도착 표에 「한 장면」 열 없음")
         for tb in arrive.find_all(lambda n: n.tag == "tbody"):
             for tr in tb.find_all(lambda n: n.tag == "tr"):
                 tds = [c for c in tr.children if isinstance(c, Node) and c.tag == "td"]
                 if len(tds) != 4:
                     row = tr.get("data-row") or "(data-row 없음)"
                     out["like"].append(f"like: 도착 표 {row} 줄 칸 {len(tds)}개(4개)")
+
+    # reflect: 끝 입력칸 칸마다 주제 질문 묶음(하네스 레포 ADR-059 결정 9)
+    asks = [n for n in nodes if n.tag == "ul" and n.has("reflect-ask")]
+    for ta in (n for n in nodes if n.tag == "textarea" and n.has("reflect-in") and "data-layer" in n.attrs):
+        ly = ta.get("data-layer").strip()
+        ul = next((u for u in asks if (u.get("data-layer") or "").strip() == ly), None)
+        if ul is None:
+            out["reflect"].append(f"reflect: {ly} 칸에 주제 질문(ul.reflect-ask) 없음")
+            continue
+        items = [c for c in ul.children if isinstance(c, Node) and c.tag == "li" and c.text().strip()]
+        if not 2 <= len(items) <= 3:
+            out["reflect"].append(f"reflect: {ly} 칸 주제 질문 {len(items)}개(2~3개)")
+        if any("채움" in c.text() for c in items):
+            out["reflect"].append(f"reflect: {ly} 칸 주제 질문에 채움 글이 남음")
 
     # terms
     appendix = by_id.get("appendix")

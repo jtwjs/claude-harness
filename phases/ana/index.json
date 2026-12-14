@@ -1,0 +1,63 @@
+{
+  "project": "claude-harness",
+  "phase": "ana",
+  "docs": "docs/ana-2026-12-14",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "check-trace",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 5ac0419, 구현 ed5b74b → 수정 590d0f7. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 167 · 실패 0). 첫 판정은 adr-prefix 1건으로 되돌림",
+      "error_message": "tests_pass 1회 실패(ed5b74b): adr-prefix AC-1 — learn_check.py:30 · :211 ADR 번호 앞 「하네스 레포」 없음"
+    },
+    {
+      "step": 2,
+      "name": "shot-trace",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 587130e, 구현 20dc5a9. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 168 · 실패 0, 실제 Aside 렌더 케이스 포함)"
+    },
+    {
+      "step": 3,
+      "name": "template-text",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 771e7a3 → 45fced9(검증 세션 테스트 실수 고침), 구현 a09f662 + 06c636a(주간 틀 옛 CSS 지움). tests_unchanged.py 45fced9 종료 0 · tests_pass.py 종료 0(통과 461 · 실패 0)",
+      "error_message": "판정 1회(a09f662): tests_unchanged 종료 1 — .claude/harness.json(버전 줄만, 계획이 구현에 버전 올림을 맡긴 검증 세션 실수) · tests_pass 1건 learn_shot_long_figure_not_cut h=3745(테스트 글 길이가 비유 꼴 기준, 검증 세션 테스트 실수 → 45fced9에서 고침)"
+    },
+    {
+      "step": 4,
+      "name": "real-env-compare",
+      "status": "completed",
+      "tdd": false,
+      "kind": "measure",
+      "summary": "비교 장 2026-12-14-fe-server-client-state-trace.html(저장 폴더, 레포 밖. 옛 장은 읽기만). learn_check.py 종료 0 「학습용 검사 통과」(0.05초, 첫 부르기). learn_shot.py 종료 0 · 그림 3(fig-trace · fig-concept-trace · fig-principle-trace). 렌더 뒤 점검(겹침 · 잘림 · 줄과 값): 남음 0건. 세 자리 실물 그림 3/3(비포 0/3). 비유 그림 0(세 자리가 실물로 그려져 이유 셋 중 맞는 것 없음). 깨지는 곳이 핵심과 반대되는 비유 0(비포 2). 가정 확인: Aside 렌더의 단계별 그림에서 값 조각이 서버 → 캐시로 옮겨 감을 봄. 관찰: 같은 상자 안 상태가 바뀌는 조각(fresh → stale → fresh)은 꺼진 조각 자리가 남아 오른쪽으로 계단처럼 밀린다(잘림 · 겹침은 아님)"
+    },
+    {
+      "step": 5,
+      "name": "reflect-ask",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 efd8442, 구현 c4273de. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 467 · 실패 0). 실제 장: 2026-12-14-fe-server-client-state-reflect.html(저장 폴더, 새 이름 — 실물 그림 비교 장은 덮어쓰지 않음)에 세 칸 질문 2 · 3 · 2개, learn_check.py 종료 0 「학습용 검사 통과」 · learn_shot.py 종료 0 · 그림 3. Aside 1280px로 결과 줄 칸을 찍어 칸 안내 아래 질문 목록 · 입력칸 · 결과 줄을 봄"
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-14T19:26+09:00",
+      "head": "d9223af",
+      "issues": [
+        "테스트 빈틈: 렌더 점검 정상 케이스 입력에 비유 그림 없음(AC-12) — d9223af에서 고침"
+      ]
+    },
+    {
+      "at": "2026-12-14",
+      "head": "4fa4e24",
+      "issues": [
+        "code-reviewer 🔴 · 🟡 0, 확인 필요 1(4fa4e24-1: 렌더 점검 화면 폭 800이 860px 좁은 구간이라 실물 그림을 위아래 배치로만 찍음) — 검증 세션이 Aside 1280px로 원리 층 실물 그림을 찍어 좌우 배치 · 겹침 없음 · 가로 넘침 없음(scrollWidth = clientWidth)을 확인. 렌더 점검의 넓은 화면 빈틈은 회고 다음 후보",
+        "🟢 3(빈 「장면:」 통과 · 개념 · 원리 실물 장 core-line 없음과 SKILL 줄 차이 · data-on이 단계 밖) — 트랙 기준 밖이라 고치지 않음"
+      ]
+    }
+  ]
+}

@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""explain 렌더 점검 — 저장한 학습용 결과 HTML의 비유 그림을 Aside로 단계마다 펼쳐 찍는다 (하네스 레포 ADR-057).
+"""explain 렌더 점검 — 저장한 학습용 결과 HTML의 실물 단계 그림 · 비유 그림을 Aside로 단계마다 펼쳐 찍는다 (하네스 레포 ADR-057).
 
 Usage:
     learn_shot.py <결과 HTML>
 
-비유 그림(figure.fig[data-kind="analogy"], data-callback 없는 것)마다 그림 하나를 만든다.
+실물 단계 그림(figure.fig[data-kind="trace"])과 비유 그림(figure.fig[data-kind="analogy"]) 중 data-callback 없는 것마다,
+문서 차례로 그림 하나를 만든다(찍는 대상의 정본은 하네스 레포 ADR-059 결정 6).
 그림 한 장에는 같은 칸 12살 단락(p.kid)과, 그 그림을 단계마다 하나씩 펼친 복제가 위에서 아래로 들어간다.
 렌더는 Aside(`aside repl --file`)로 한다. Aside 찾기: CLAUDE_EXPLAIN_SHOT_ASIDE 값이 있으면 그 경로만
 → PATH 의 aside → ~/.local/bin/aside. Aside가 안 되면 다른 브라우저로 넘어가지 않는다.
@@ -14,7 +15,7 @@ Aside는 type png 에도 JPEG를 준다. 이름 끝은 실제 형식(.png · .jp
 입력 파일은 읽기만 하고, 쓰는 곳은 임시 폴더 하나(tempfile.mkdtemp, prefix explain-shot-)다.
 Aside가 file:// 주소를 열지 않아서, 렌더하는 동안만 그 임시 폴더를 127.0.0.1 에 띄운다.
 임시 폴더는 지우지 않는다(시스템 정리에 맡긴다).
-Exit: 0 그림 절대 경로를 한 줄씩(비유 그림이 없으면 「찍을 비유 그림 없음」 한 줄)
+Exit: 0 그림 절대 경로를 한 줄씩(찍을 그림이 없으면 「찍을 그림 없음」 한 줄)
       · 2 인자 · 파일 오류 · 렌더 실패: 그림을 단계마다 펼치지 못함 · 높이 상한(8000px) 넘음
         (stderr 한 줄, stdout 빈 값, traceback 없음)
       · 3 렌더 점검 못 함: Aside 없음 · Aside 실패 · 그림이 깨짐(그림을 하나도 쓰지 않는다, stdout 「렌더 점검 못 함: …」 한 줄)
@@ -55,7 +56,7 @@ html.anl-shot .anl-shot-h { margin: 18px 0 8px; font-size: .8rem; font-weight: 8
   'use strict';
   var m = /anl-shot=(\\d+)/.exec(location.hash || '');
   if (!m) return;
-  var figs = document.querySelectorAll('figure.fig[data-kind="analogy"]:not([data-callback])');
+  var figs = document.querySelectorAll('figure.fig[data-kind="trace"]:not([data-callback]), figure.fig[data-kind="analogy"]:not([data-callback])');
   var fig = figs[+m[1]];
   if (!fig) return;
   var root = document.documentElement;
@@ -70,7 +71,7 @@ html.anl-shot .anl-shot-h { margin: 18px 0 8px; font-size: .8rem; font-weight: 8
       if (!kids[j].closest('figure.fig')) { box.appendChild(kids[j].cloneNode(true)); break; }
     }
   }
-  var id = fig.id || 'analogy';
+  var id = fig.id || 'figure';
   var L = window.LRN;
   var n = L ? L.steps(fig) : 1;
   var clones = [];
@@ -166,12 +167,12 @@ def find_aside():
     return str(home) if home.is_file() and os.access(home, os.X_OK) else None
 
 
-def analogy_figures(html):
+def shot_figures(html):
     b = TreeBuilder()
     b.feed(html)
     b.close()
     return [n for n in b.root.walk()
-            if n.tag == "figure" and n.has("fig") and n.get("data-kind") == "analogy"
+            if n.tag == "figure" and n.has("fig") and n.get("data-kind") in ("trace", "analogy")
             and "data-callback" not in n.attrs]
 
 
@@ -230,11 +231,11 @@ def main(argv):
         return cannot("Aside 없음")
 
     try:
-        figs = analogy_figures(html)
+        figs = shot_figures(html)
     except Exception:
         return fail(f"{name}: 읽을 수 없음")
     if not figs:
-        print("찍을 비유 그림 없음")
+        print("찍을 그림 없음")
         return 0
 
     tmp = tempfile.mkdtemp(prefix="explain-shot-")
@@ -255,7 +256,7 @@ def main(argv):
         if kind == "ANLERR":
             return cannot(f"Aside 실패 · {first_line(rest) or '오류'}")
         got.setdefault(i, (kind, rest))
-    ids = [fig.get("id") or "analogy" for fig in figs]
+    ids = [fig.get("id") or "figure" for fig in figs]
     for i, fid in enumerate(ids):
         if i not in got:
             return cannot(f"Aside 실패 · 그림 {fid} 결과 없음")

@@ -287,7 +287,6 @@ html.deck-on.deck-all .fig-ctrl .prev, html.deck-on.deck-all .fig-ctrl .next { d
   .arrive td:nth-of-type(1)::before { content: "증상"; }
   .arrive td:nth-of-type(2)::before { content: "더하는 것"; }
   .arrive td:nth-of-type(3)::before { content: "새 대가"; }
-  .arrive td:nth-of-type(4)::before { content: "~같다"; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -433,10 +432,22 @@ h2.slide-claim { font-size: 1.45rem; line-height: 1.35; margin: 0 0 14px; }
 .fg-bridge > li[data-cast] { border-left: 4px solid var(--cast); }
 .fg-bridge > li > b::after { content: " →"; color: var(--muted); font-weight: 600; }
 .fg-bridge code { font: 600 .82rem var(--mono); }
-.kid-echo { display: block; margin: 4px 0 0; font-size: .84rem; color: var(--muted); line-height: 1.5; }
-.kid-echo::before { content: "쉬운 말"; display: inline-block; font-size: .7rem; font-weight: 800; border-radius: 6px; padding: 1px 7px; margin-right: 8px; vertical-align: 1px; color: var(--accent); background: var(--accent-soft); }
 .fg-limit { margin: 10px 0 0; font-size: .9rem; color: var(--muted); line-height: 1.5; }
 .fg-limit::before { content: "여기서 다르다"; display: inline-block; font-size: .7rem; font-weight: 800; border-radius: 6px; padding: 1px 7px; margin-right: 8px; vertical-align: 1px; color: var(--bad); background: var(--bad-soft); }
+
+/* 실물 단계 그림(trace): 왼쪽 코드 · 지금 줄, 오른쪽 실제 이름 영역 상자. 값 조각(.tr-tok)이 단계마다 상자 사이를 옮겨 간다(references/figure-kinds.md 「실물 단계 그림」) */
+.tr-zones { display: grid; gap: 10px; align-content: start; }
+.tr-zone { min-height: 64px; padding: 8px 10px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px; }
+.tr-zone-k { flex-basis: 100%; margin: 0 0 2px; font: 700 .74rem var(--mono); color: var(--muted); letter-spacing: .02em; }
+.tr-tok { display: inline-flex; align-items: center; padding: 3px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); font: 600 .82rem var(--mono); line-height: 1.4; }
+.tr-tok[data-cast] { border-left: 4px solid var(--cast); }
+.tr-tok.is-new { border-color: var(--accent); background: var(--new); }
+@media (max-width: 860px) {
+  .tr-zones { grid-template-columns: minmax(0, 1fr); }
+}
+.fig[data-why="scale"] > .fig-title::after { content: " · 비유를 둔 이유: 크기 감각"; color: var(--accent); font-weight: 700; }
+.fig[data-why="invisible"] > .fig-title::after { content: " · 비유를 둔 이유: 보이지 않는 성질"; color: var(--accent); font-weight: 700; }
+.fig[data-why="asked"] > .fig-title::after { content: " · 비유를 둔 이유: 사용자 요청"; color: var(--accent); font-weight: 700; }
 
 /* 격자: 표 칸(.mdt)에 ✓ · ✗ 칸과 줄 강조. ✓ · ✗ 글자를 칸 안에 같이 둔다 */
 .mdt .c.fg-yes { border-color: var(--ok); background: var(--ok-soft); color: var(--ok); font-weight: 650; }
@@ -462,12 +473,9 @@ h2.slide-claim { font-size: 1.45rem; line-height: 1.35; margin: 0 0 14px; }
 .fg-axes .fg-pt { fill: var(--cast, var(--text)); }
 .fg-axes text { fill: var(--text); font: 600 12px var(--sans); }
 
-/* 지도 행 「~같다」(explain 학습용만) */
-.map .map-like { flex: none; max-width: 38%; font-size: .8rem; line-height: 1.4; color: var(--muted); border: 1px dashed var(--line); border-radius: 8px; padding: 2px 8px; }
 @media (max-width: 860px) {
   .fg-stack-row { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .map li { flex-wrap: wrap; }
-  .map .map-like { max-width: none; }
   .terms { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 }
 /* 큰 그림 · 복습 · 사전 시험 · 떠올려 쓰기 · 끝 입력칸 */
