@@ -1,0 +1,27 @@
+{
+  "project": "claude-harness",
+  "phase": "rvp",
+  "docs": "docs/rvp-2026-12-14",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "solved-and-past-filter",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 2,
+      "name": "skill-text",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "real-env-review",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
