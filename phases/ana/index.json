@@ -1,0 +1,12 @@
+{
+  "project": "claude-harness",
+  "phase": "ana",
+  "docs": "docs/ana-2026-12-14",
+  "after": [],
+  "steps": [
+    { "step": 1, "name": "check-trace", "status": "pending", "tdd": true },
+    { "step": 2, "name": "shot-trace", "status": "pending", "tdd": true },
+    { "step": 3, "name": "template-text", "status": "pending", "tdd": true },
+    { "step": 4, "name": "real-env-compare", "status": "pending", "tdd": false, "kind": "measure" }
+  ]
+}

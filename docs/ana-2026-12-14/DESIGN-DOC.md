@@ -1,6 +1,6 @@
 # explain 학습용의 필수 그림을 비유 그림에서 실물 단계 그림으로 바꾸는 설계 문서 (ana)
 
-> 트랙 `ana` · 시작점 main f1a6dad(0.71.1) · 2026-12-14 · 쓴 쪽: 검증 세션. 상태: 2판(최종본 후보). 「정할 것」 0개 — 5개 모두 사용자(2026-12-14, Inbox, AI 추천 수용, 지휘가 받아 전달). 결정 기록 번호는 ADR-059(지휘 발급)이고, ADR-057(비유 그림은 12살 단락을 조각으로 따라 그린다)을 뒤집는다.
+> 트랙 `ana` · 시작점 main f1a6dad(0.71.1) · 2026-12-14 · 쓴 쪽: 검증 세션. 상태: 최종본(2판, 사용자 2026-12-14 승인) + 아주 자세히 3칸. 「정할 것」 0개 — 5개 모두 사용자(2026-12-14, Inbox, AI 추천 수용, 지휘가 받아 전달). 결정 기록 번호는 ADR-059(지휘 발급)이고, ADR-057(비유 그림은 12살 단락을 조각으로 따라 그린다)을 뒤집는다.
 
 ## 가설
 
@@ -163,6 +163,50 @@ flowchart LR
 
 ### 10. 상세 설계
 
+- 실물 단계 그림 조각(ADR-059 결정 2):
+
+  ```html
+  <figure class="fig" id="fig-principle-trace" data-kind="trace" data-steps="2">
+    <figcaption class="fig-title"><b>이름</b> · 하는 일</figcaption>
+    <div class="fig-body split">
+      <div class="code" aria-label="코드">
+        <p class="code-k">파일 · 줄 범위</p>
+        <span class="ln" data-n="1" data-hl="1"><span class="t">queryClient.setQueryData(['todos'], next)</span></span>
+        <span class="ln" data-n="2" data-hl="2"><span class="t">await api.post(todo)</span></span>
+      </div>
+      <div class="tr-zones">
+        <div class="tr-zone" data-zone="useQuery 캐시"><p class="tr-zone-k">useQuery 캐시</p>
+          <span class="tr-tok grow" data-on="1-" data-cast="1">todos 3개</span></div>
+        <div class="tr-zone" data-zone="서버"><p class="tr-zone-k">서버</p>
+          <span class="tr-tok grow" data-on="2-" data-cast="2">POST todo</span></div>
+      </div>
+    </div>
+    <ol class="cap"><li data-on="1">…</li><li data-on="2">…</li></ol>
+    <div class="fig-ctrl"></div>
+  </figure>
+  ```
+
+  - 값이 옮겨 가면 같은 글의 `.tr-tok`을 앞 상자에 `data-on="1-2"`, 뒤 상자에 `data-on="3-"`로 둔다
+  - 코드가 없는 대상은 `.ln` 한 줄에 동작 하나(순서 줄)를 쓴다
+- 비유 그림(선택) 머리: `<figure class="fig" id="fig-…-analogy" data-kind="analogy" data-why="scale|invisible|asked" data-for="<앞 trace id>" …>`. 안은 장면 · 단계 글(비유 문장만) · 다리 · 깨지는 곳이다
+- 검사 줄 꼴(ADR-059 결정 3 · 5 · 7)
+  - `trace: 큰 그림 칸에 실물 단계 그림(data-kind=trace) 없음` · `trace: <층 id> 층에 실물 단계 그림 없음`
+  - `trace: <id> · 영역 상자(.tr-zone) N개(2개 이상)` · `trace: <id> · 이름 없는 영역 상자 N개` · `trace: <id> · 줄(.ln) N개(2개 이상)` · `trace: <id> · 단계(data-steps) N(2 이상)` · `trace: <id> · 단계 k에 켜진 줄(.ln[data-hl]) 없음` · `trace: <id> · 단계로 켜지는 값(.tr-tok[data-on]) 없음`
+  - `analogy: <id> · 이유 표시(data-why) 없음 · 틀림(scale · invisible · asked)` · `analogy: <id> · 돕는 실물 그림(data-for) 없음` · `analogy: <id> · data-for <값>이 실물 단계 그림이 아님` · `analogy: <id> · 돕는 실물 그림 <값>이 뒤에 있음`
+  - `like: 지도 i번째 행에 「한 장면」(span.map-like 「장면:」) 없음` · `like: 도착 표에 「한 장면」 열 없음`
+  - 갈래 차례: `title` · `chars` · `claim` · `cast` · `callback` · `anchor` · `trace` · `analogy` · `stack` · `like` · `terms`
+- 범위 꼴 읽기: `data-hl` · `data-on`의 `3` · `2-4` · `4-` · `1,3`을 단계 엔진과 같게 읽는다(`references/learn-look.md:110`)
+- 렌더 점검: `figure.fig[data-kind="trace"]:not([data-callback]), figure.fig[data-kind="analogy"]:not([data-callback])`를 문서 차례로 찍는다. 없으면 「찍을 그림 없음」
+- 버전: 0.71.1 → 0.72.0(새 그림 종류 · 규칙 변경)
+
 ### 11. 공통 관심사
 
+- 보안 · 개인정보: 새 입력이 없다. 검사 · 렌더 점검은 받은 HTML 하나를 읽기만 하고, 렌더 점검은 지금처럼 임시 폴더에만 쓴다
+- 비용: 렌더 점검 그림이 장마다 3장 이상으로 는다(지금은 비유 3장). Aside 그림 하나 약 3~4초[가정: ADR-057 시험값]. 모델이 읽는 그림도 같은 수만큼이다
+- 운영: 옛 장은 새 검사로 다시 검사하지 않는다. 옛 장에 검사를 돌리면 `trace:` · `analogy:` · `like:` 줄로 걸리는 것이 정상이다
+- 비기능: 검사 1초 이하는 가정(우리 칸). 실제 환경 step에서 비교 장으로 잰다
+
 ### 12. 배포와 롤백
+
+- 배포: PR 머지 → 지휘가 릴리스 · 설치를 정한다. 설치가 바뀌기 전 세션은 옛 규칙(비유 필수)으로 만든다
+- 롤백: PR 되돌리기 하나. 새 꼴로 만든 학습 HTML은 옛 검사에서 비유 자리 줄로 걸리지만 자기완결 HTML이라 읽기는 된다
