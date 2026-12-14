@@ -7,9 +7,9 @@
     {
       "step": 1,
       "name": "solved-and-past-filter",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 9ef5e66"
+      "summary": "테스트 9ef5e66, 구현 ed53771. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 132 · 실패 0). 구현 세션 판단: wrong 후보를 .wrong(-N).md만(WRONG_RE)으로 좁힘. list는 링크를 건너뛰지 않음(이전부터, 범위 밖 🟢)"
     },
     {
       "step": 2,
