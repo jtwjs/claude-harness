@@ -39,6 +39,12 @@ def analogy(fid, scene='concept', why='invisible', for_='fig-concept-trace', lim
 def with_analogy(s, fig):   # 개념 층 실물 그림 장 바로 뒤에 비유 장 하나를 끼운다
     tag = '<div class="slide" data-title="concept · 그림">'
     return s.replace(tag, '<div class="slide" data-title="concept · 비유"><h2 class="slide-claim">비유</h2>' + fig + '</div>' + tag, 1)
+def ASK(ly, n=2):   # 끝 입력칸 한 칸의 주제 질문 묶음(ana 범위 추가)
+    return '<ul class="reflect-ask" data-layer="%s">%s</ul>' % (ly, ''.join('<li>%s 질문 %d?</li>' % (ly, i) for i in range(1, n + 1)))
+REFLECT = ('<section id="result"><div class="slide" data-title="결과 줄"><p class="reflect-k">다 읽고 나서</p>'
+           + ''.join('<label class="reflect-q" for="r-%d"><b>%s</b>안내</label>%s<textarea id="r-%d" class="reflect-in" data-layer="%s"></textarea>'
+                     % (i, ly, ASK(ly), i, ly) for i, ly in enumerate(('개념', '원리', '응용')))
+           + '</div></section>')
 def layer(lid, cb):
     s = '<section id="%s" class="layer">' % lid
     s += ('<div class="slide" data-title="%s · 목적지에서 이 조각"><h2 class="slide-claim">조각</h2>'
@@ -76,9 +82,9 @@ s = ('<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><style>.x { col
      + layer('concept', '') + layer('principle', 'fig-concept') + layer('application', 'fig-principle') +
      '<section id="final">' + final_anchor + '<div class="slide" data-title="종합 · 1"><div class="q" data-n="9" data-layer="종합">문항</div></div></section>'
      '<section id="sources"><div class="slide" data-title="출처"><p>' + '가' * 600 + '</p></div></section>'
-     '</main></div></body></html>').replace('ANCHOR', anchor_lines(3))
+     + REFLECT + '</main></div></body></html>').replace('ANCHOR', anchor_lines(3))
 if edit:
-    s = eval(edit, {'s': s, 'anchor_lines': anchor_lines, 'trace': trace, 'analogy': analogy, 'with_analogy': with_analogy, 'SCENES': SCENES, 'CAPS': CAPS, 'LIMIT': LIMIT})
+    s = eval(edit, {'s': s, 'anchor_lines': anchor_lines, 'trace': trace, 'analogy': analogy, 'with_analogy': with_analogy, 'SCENES': SCENES, 'CAPS': CAPS, 'LIMIT': LIMIT, 'ASK': ASK})
 open(out, 'w', encoding='utf-8').write(s)
 PYEOF
 }
@@ -98,6 +104,16 @@ _lc_make ok ""; _lc_run "$_lc_d/ok.html"
 if [ "$_lc_rc" = 0 ] && [ "$_lc_out" = "학습용 검사 통과" ]; then
   ok "learn_check_fixture_ok — 모든 갈래를 지나는 견본은 종료 0과 「학습용 검사 통과」"
 else bad "learn_check_fixture_ok" "rc=$_lc_rc out=[$_lc_out] err=[$(cat "$_lc_d/err")]"; fi
+
+# ── 끝 입력칸 주제 질문(ana 범위 추가, PRD AC-15): 칸마다 ul.reflect-ask 묶음 · 글 있는 질문 2~3개 · 「채움」 글 없음 ──
+_lc_fail reflect_ask_missing_fails "s.replace(ASK('원리'), '', 1)" reflect "원리 칸에 주제 질문(ul.reflect-ask) 없음"
+_lc_fail reflect_ask_one_fails "s.replace(ASK('개념'), ASK('개념', 1), 1)" reflect "개념 칸 주제 질문 1개(2~3개)"
+_lc_fail reflect_ask_four_fails "s.replace(ASK('응용'), ASK('응용', 4), 1)" reflect "응용 칸 주제 질문 4개(2~3개)"
+_lc_fail reflect_ask_fill_left_fails "s.replace('<li>개념 질문 1?</li>', '<li>채움: 질문</li>', 1)" reflect "개념 칸 주제 질문에 채움 글이 남음"
+_lc_fail reflect_ask_empty_item_fails "s.replace('<li>원리 질문 1?</li>', '<li><!-- 채움: 질문 --></li>', 1)" reflect "원리 칸 주제 질문 1개(2~3개)"
+_lc_make reflect_ask_three "s.replace(ASK('원리'), ASK('원리', 3), 1)"; _lc_run "$_lc_d/reflect_ask_three.html"
+if [ "$_lc_rc" = 0 ]; then ok "reflect_ask_three_ok — 질문 셋도 통과"
+else bad "reflect_ask_three_ok" "rc=$_lc_rc out=[$_lc_out]"; fi
 
 # ── chars: 그림 카드 밖 설명 글 400자는 지나고 401자는 걸린다 (AC-2, (바)) ──
 _lc_make c400 "$(_lc_slide "<div class=\"slide\" data-title=\"긴 장\"><p>$(printf '가%.0s' $(seq 1 400))</p></div>")"
@@ -205,10 +221,11 @@ else bad "learn_check_terms_table_fails" "rc_card=$_lc_rccard rc_table=$_lc_rc o
 
 # ── 학습용 틀(채움 자리 그대로)은 실물 그림 영역 상자 이름이 비어 trace 줄과, 채움 글이 남은 제목의 title 줄만 나온다 (ana AC-11 · wrv AC-6). 채우지 않은 틀은 통과하지 못하고, 다른 갈래는 틀 그대로 지난다 ──
 _lc_run "$_lc_tpl"
-if [ "$_lc_rc" = 1 ] && [ -n "$_lc_out" ] && ! printf '%s\n' "$_lc_out" | grep -qvE '^(trace|title): ' \
+if [ "$_lc_rc" = 1 ] && [ -n "$_lc_out" ] && ! printf '%s\n' "$_lc_out" | grep -qvE '^(trace|title|reflect): ' \
+   && printf '%s\n' "$_lc_out" | grep -q '^reflect: 개념 칸' && printf '%s\n' "$_lc_out" | grep -q '^reflect: 원리 칸' && printf '%s\n' "$_lc_out" | grep -q '^reflect: 응용 칸' \
    && printf '%s\n' "$_lc_out" | grep -q '^title: ' && ! grep -qF '<title><!--' "$_lc_tpl" \
    && printf '%s\n' "$_lc_out" | grep -qF 'trace: fig-trace · ' && printf '%s\n' "$_lc_out" | grep -qF 'trace: fig-concept-trace · ' && printf '%s\n' "$_lc_out" | grep -qF 'trace: fig-principle-trace · '; then
-  ok "learn_check_template_only_trace — 학습용 틀을 그대로 넘기면 종료 1과 세 자리 실물 그림의 trace 줄 · title 줄만(비유 · 한 장면 · 다른 갈래 줄 없음)"
+  ok "learn_check_template_only_trace — 학습용 틀을 그대로 넘기면 종료 1과 세 자리 실물 그림의 trace 줄 · 세 칸 주제 질문의 reflect 줄 · title 줄만(비유 · 한 장면 · 다른 갈래 줄 없음)"
 else bad "learn_check_template_only_trace" "rc=$_lc_rc out=[$_lc_out] err=[$(cat "$_lc_d/err")]"; fi
 
 # ── 학습용 틀의 그림 자리: 실물 그림 셋(큰 그림 · 개념 · 원리, 콜백 아님) · 비유 0 · 쉬운 말 조각 · 「~같다」 0 · 두 틀에 실물 그림 CSS (ana AC-11, ADR-059 결정 1 · 5 · 7) ──
@@ -273,11 +290,17 @@ errs = []
 if layers != ['개념', '원리', '응용']: errs.append('layers=%s' % layers)
 if "'후(' + t.getAttribute('data-layer') + ') '" not in s: errs.append('후(층) 꼬리 없음')
 if '후설명:' in s: errs.append('옛 후설명: 꼬리 남음')
+body = s[s.index('<body'):]
+for ly, guide in (('개념', '무엇이고 왜?'), ('원리', '어떻게 도나?'), ('응용', '이 조건이면 무엇을 고르나?')):
+    m = re.search(r'<label class="reflect-q"[^>]*><b>%s</b>([^<]*)</label>\s*(?:<!--.*?-->\s*)*<ul class="reflect-ask" data-layer="%s">(.*?)</ul>\s*<textarea[^>]*data-layer="%s"' % (ly, ly, ly), body, re.S)
+    if not m: errs.append('%s 칸 주제 질문 묶음 자리 없음' % ly)
+    elif m.group(1) != guide: errs.append('%s 칸 안내 바뀜' % ly)
+    elif len(re.findall(r'<li>', m.group(2))) not in (2, 3): errs.append('%s 칸 질문 자리 수' % ly)
 print('ok' if not errs else ' '.join(errs))
 PYEOF
 )"
 if [ "$_lc_rf" = ok ]; then
-  ok "learn_template_reflect_three_layers — 끝 입력칸은 개념 · 원리 · 응용 세 칸, 꼬리는 「후(층) 글」"
+  ok "learn_template_reflect_three_layers — 끝 입력칸은 개념 · 원리 · 응용 세 칸, 꼬리는 「후(층) 글」, 칸마다 안내 그대로 · 그 아래 주제 질문 묶음 자리(ul.reflect-ask) 2~3개"
 else bad "learn_template_reflect_three_layers" "$_lc_rf"; fi
 
 # ── 파싱 · 검사 중 예외(깊은 중첩) → 종료 2와 stderr 한 줄 ──
