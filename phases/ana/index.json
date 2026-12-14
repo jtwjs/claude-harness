@@ -34,6 +34,13 @@
       "tdd": false,
       "kind": "measure",
       "summary": "비교 장 2026-12-14-fe-server-client-state-trace.html(저장 폴더, 레포 밖. 옛 장은 읽기만). learn_check.py 종료 0 「학습용 검사 통과」(0.05초, 첫 부르기). learn_shot.py 종료 0 · 그림 3(fig-trace · fig-concept-trace · fig-principle-trace). 렌더 뒤 점검(겹침 · 잘림 · 줄과 값): 남음 0건. 세 자리 실물 그림 3/3(비포 0/3). 비유 그림 0(세 자리가 실물로 그려져 이유 셋 중 맞는 것 없음). 깨지는 곳이 핵심과 반대되는 비유 0(비포 2). 가정 확인: Aside 렌더의 단계별 그림에서 값 조각이 서버 → 캐시로 옮겨 감을 봄. 관찰: 같은 상자 안 상태가 바뀌는 조각(fresh → stale → fresh)은 꺼진 조각 자리가 남아 오른쪽으로 계단처럼 밀린다(잘림 · 겹침은 아님)"
+    },
+    {
+      "step": 5,
+      "name": "reflect-ask",
+      "status": "pending",
+      "tdd": true,
+      "summary": "테스트 efd8442"
     }
   ],
   "reviews": [
