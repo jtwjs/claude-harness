@@ -65,6 +65,7 @@ flowchart LR
 - analogy-pair(9칸 2): 비유마다 `data-for="<실물 그림 id>"`로 돕는 실물 그림과 짝을 짓는다. 짝이 없거나, 짝이 `trace`가 아니거나, 짝이 비유보다 뒤에 있으면 걸린다. 이유: 「보조로 두고 대신하지 않는다」가 짝 단위로 글자에 남는다. 주체: 사용자(2026-12-14, AI 추천 수용). 버린 안: 같은 칸 안 차례(어느 실물 그림을 돕는지 안 남는다) · HTML 한 장 안 차례(큰 그림 실물 그림이 늘 맨 앞이라 사실상 안 걸린다)
 - analogy-parts(9칸 3): 비유에는 다리(`ul.fg-bridge`)와 깨지는 곳(`p.fg-limit`)만 꼭 둔다. 쉬운 말 조각(`span.kid-echo`)은 규칙 · 틀 · 검사에서 지운다. 이유: 깨지는 곳은 기준 3 판정 재료이고, 쉬운 말 조각은 비유가 12살 단락을 대신하던 때의 장치다. 주체: 사용자(2026-12-14, AI 추천 수용). 버린 안: 셋 다 남김(실물 그림과 12살 단락 몫이 겹친다) · 쉬운 말 조각을 실물 그림으로 옮김(단계 글이 두 겹이 된다)
 - one-scene(9칸 4): 「~같다」 칸을 「한 장면」 칸으로 바꾼다. 그 층 실물 그림에서 실제 이름 한 구절을 쓴다. 지도 행 꼴은 `장면: <한 구절>`, 도착 표 열 머리는 「한 장면」. 이유: 실제 이름 기본 원칙이 지도 · 도착 표까지 한 결로 간다. 주체: 사용자(2026-12-14, AI 추천 수용). 버린 안: 그대로 두기(대부분 행이 「비유 없음」) · 칸 없애기(층마다 기억할 한 구절이 사라진다)
+- reflect-ask(범위 추가): 끝 입력칸 세 칸마다 주제에 붙인 질문 2~3개를 칸 안내 아래 `ul.reflect-ask[data-layer]`로 둔다. 실제 이름 · 답을 품지 않음 · 그 층 본문이 가르친 것만. 검사 `reflect` 갈래가 묶음 · 수(2~3) · 남은 「채움」을 센다. 주체: 사용자(2026-12-14, 지휘 전달 범위 추가), 꼴 · 이름은 검증 세션. 버린 안: 칸 안내 글(`label`)을 주제 질문으로 바꾸기(라벨은 결과 줄 꼬리 층 이름과 짝이라 고정 글로 둔다) · 생각 거리(`ul.think`)에 합치기(칸마다 무엇을 쓸지가 안 갈린다)
 - shot-trace(9칸 5): 렌더 점검이 실물 그림(콜백 제외)과 비유 그림(콜백 제외)을 찍는다. 점검 목록에 실물 그림 줄을 더한다. 이유: 새 필수 그림은 코드 패널과 상자 여럿이 한 카드에 서서 겹침 · 잘림 자리가 많다[추정]. 주체: 사용자(2026-12-14, AI 추천 수용). 버린 안: 비유만 찍기(대부분 장에서 빈 동작)
 
 ### 5. 트레이드오프
@@ -194,7 +195,8 @@ flowchart LR
   - `trace: <id> · 영역 상자(.tr-zone) N개(2개 이상)` · `trace: <id> · 이름 없는 영역 상자 N개` · `trace: <id> · 줄(.ln) N개(2개 이상)` · `trace: <id> · 단계(data-steps) N(2 이상)` · `trace: <id> · 단계 k에 켜진 줄(.ln[data-hl]) 없음` · `trace: <id> · 단계로 켜지는 값(.tr-tok[data-on]) 없음`
   - `analogy: <id> · 이유 표시(data-why) 없음 · 틀림(scale · invisible · asked)` · `analogy: <id> · 돕는 실물 그림(data-for) 없음` · `analogy: <id> · data-for <값>이 실물 단계 그림이 아님` · `analogy: <id> · 돕는 실물 그림 <값>이 뒤에 있음`
   - `like: 지도 i번째 행에 「한 장면」(span.map-like 「장면:」) 없음` · `like: 도착 표에 「한 장면」 열 없음`
-  - 갈래 차례: `title` · `chars` · `claim` · `cast` · `callback` · `anchor` · `trace` · `analogy` · `stack` · `like` · `terms`
+  - `reflect: <층> 칸에 주제 질문(ul.reflect-ask) 없음` · `reflect: <층> 칸 주제 질문 N개(2~3개)` · `reflect: <층> 칸 주제 질문에 채움 글이 남음` (범위 추가, `<층>`은 칸의 `data-layer` 값)
+  - 갈래 차례: `title` · `chars` · `claim` · `cast` · `callback` · `anchor` · `trace` · `analogy` · `stack` · `like` · `reflect` · `terms`
 - 범위 꼴 읽기: `data-hl` · `data-on`의 `3` · `2-4` · `4-` · `1,3`을 단계 엔진과 같게 읽는다(`references/learn-look.md:110`)
 - 렌더 점검: `figure.fig[data-kind="trace"]:not([data-callback]), figure.fig[data-kind="analogy"]:not([data-callback])`를 문서 차례로 찍는다. 없으면 「찍을 그림 없음」
 - 버전: 0.71.1 → 0.72.0(새 그림 종류 · 규칙 변경)
