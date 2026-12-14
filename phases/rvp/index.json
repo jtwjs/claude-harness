@@ -14,15 +14,17 @@
     {
       "step": 2,
       "name": "skill-text",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "시작 79c65ee, 구현 a224a9b(SKILL.md · track-brief.md). tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 132 · 실패 0). 지시문 틀 한 줄은 지휘가 더한 범위(사용자 승인 2026-12-15)"
     },
     {
       "step": 3,
       "name": "real-env-review",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "실제 저장 폴더 읽기만(73개, 전후 목록·시각 같음). 오늘(12-15) 기준 review BE · FE · 갈래 없음 · 기타: 0.72.0은 past 6줄(12-12) → 새 스크립트 0줄. 12-14로 날짜만 고정(scratchpad 감싸개, learn_path.main 호출): review BE 0.72.0 past 5줄(12-11 BE 넷 · FE 하나) → 새 0줄, review 기타 0줄. 폴더에 풀이 기록 · 틀린 목록이 0개라 0줄이 기대값"
     }
   ]
 }
