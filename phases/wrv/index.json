@@ -60,6 +60,13 @@
       "status": "completed",
       "tdd": true,
       "summary": "테스트 5512825, 구현 1979fc6. tests_unchanged.py 종료 0 · explain 테스트 통과 152 · 실패 0, 전체는 local-verify가 돈다. W50 실측 HTML 종료 0 그대로"
+    },
+    {
+      "step": 9,
+      "name": "area-nfc",
+      "status": "pending",
+      "tdd": true,
+      "summary": "테스트 ed830ef"
     }
   ],
   "reviews": [
@@ -77,6 +84,15 @@
       "head": "5acf3d0d2354fd46d6a632c13cec4eaebd5a0b83",
       "issues": [
         "8c030d3-1 해결(변이 둘이 각각 테스트 하나로 걸림), 새 지적 없음"
+      ]
+    },
+    {
+      "at": "2026-12-14",
+      "head": "dc55a03ccf8bf5cd9413f67ef454dd0a3f3bb3c7",
+      "issues": [
+        "8c030d3-2 해결(이름 NFC)",
+        "🟡 갈래 값(area)은 NFC로 안 맞춰 NFD 「내프로젝트」 목록이 종료 2 → step 9",
+        "🟢 NFD 테스트가 confused도 바꾸지만 검사는 confused를 비교하지 않음"
       ]
     }
   ]
