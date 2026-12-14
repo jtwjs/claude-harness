@@ -197,6 +197,7 @@ _el_h="$_el_d/h-review-link"; _el_o="$_el_h/out"; mkdir -p "$_el_o" "$_el_h/vaul
 printf '<div class="q" data-n="1"></div>\n' > "$_el_h/vault/note.html"; printf '# 볼트\n' > "$_el_h/vault/note.md"
 ln -s "$_el_h/vault/note.html" "$_el_o/$_el_d3-a-link.html"
 printf '<div class="q" data-n="1"></div>\n' > "$_el_o/$_el_d3-b-real.html"
+printf 'x\n' > "$_el_o/$_el_d3-a-link.solved.md"; printf 'x\n' > "$_el_o/$_el_d3-b-real.solved.md"   # 둘 다 푼 학습이다 — 링크만 빠지는지 본다(ADR-060)
 printf '# 틀린 문항\n' > "$_el_o/2000-01-01-a.wrong.md"
 ln -s "$_el_h/vault/note.md" "$_el_o/2999-01-01-z.wrong.md"
 _el_run "$_el_h" "$_el_h/learn.json" "$_el_d/none.json" review
@@ -298,3 +299,59 @@ _el_want="$(printf 'wrong\t%s' "$_el_o/2000-01-03-weekly-review-2000-w01.wrong.m
 if [ "$_el_rc" = 0 ] && [ "$_el_out" = "$_el_want" ]; then
   ok "learn_path_review_no_area_unchanged — 갈래 없는 review 는 지금처럼 이름 순 마지막 틀린 목록"
 else bad "learn_path_review_no_area_unchanged" "rc=$_el_rc out=[$_el_out] want=[$_el_want] err=[$_el_err]"; fi
+
+# ── rvp: 복습 past 는 푼(풀이 기록 · 틀린 목록이 있는) 같은 갈래 학습만 (ADR-060, 「필요한 테스트」 (바) 실제로 겪은 문제) ──
+# 2026-12-14: 만들기만 하고 안 푼 학습용이 past 로 나와 그날 복습 1번에 들어갔다. 같은 review BE 에 FE 파일도 섞였다.
+_el_h="$_el_d/h-review-solved"; _el_o="$_el_h/out"; mkdir -p "$_el_o"; _el_cfg "$_el_h/learn.json" "$_el_o"
+printf '<div class="q" data-n="1"></div>\n' > "$_el_o/$_el_d3-a-solved.html"; printf 'explain 학습용 결과 · x · 1/1\n' > "$_el_o/$_el_d3-a-solved.solved.md"
+printf '<div class="q" data-n="1"></div>\n' > "$_el_o/$_el_d3-b-unsolved.html"
+printf '<div class="q" data-n="1"></div>\n' > "$_el_o/$_el_d7-c-solved.html"; printf 'x\n' > "$_el_o/$_el_d7-c-solved.solved.md"
+_el_run "$_el_h" "$_el_h/learn.json" "$_el_d/none.json" review
+_el_want="$(printf 'past\t%s' "$_el_o/$_el_d3-a-solved.html")"
+if [ "$_el_rc" = 0 ] && [ "$_el_out" = "$_el_want" ]; then
+  ok "learn_review_past_needs_solved — 3일 전 안 푼 HTML 은 past 가 아니고, 풀이 기록은 wrong 줄로 나오지 않는다"
+else bad "learn_review_past_needs_solved" "rc=$_el_rc out=[$_el_out] want=[$_el_want] err=[$_el_err]"; fi
+
+# 3일 전 후보가 모두 안 푼 것이면 7일 전 푼 학습으로 넘어간다. 번호 붙은 풀이 기록(.solved-2.md)도 흔적이다
+_el_h="$_el_d/h-review-fall"; _el_o="$_el_h/out"; mkdir -p "$_el_o"; _el_cfg "$_el_h/learn.json" "$_el_o"
+printf '<div class="q" data-n="1"></div>\n' > "$_el_o/$_el_d3-a-unsolved.html"
+printf '<div class="q" data-n="1"></div>\n' > "$_el_o/$_el_d7-b.html"; printf 'x\n' > "$_el_o/$_el_d7-b.solved-2.md"
+_el_run "$_el_h" "$_el_h/learn.json" "$_el_d/none.json" review
+_el_want="$(printf 'past\t%s' "$_el_o/$_el_d7-b.html")"
+if [ "$_el_rc" = 0 ] && [ "$_el_out" = "$_el_want" ]; then
+  ok "learn_review_past_falls_to_7day_when_3day_unsolved — 3일 전이 다 안 풀었으면 7일 전 푼 HTML"
+else bad "learn_review_past_falls_to_7day_when_3day_unsolved" "rc=$_el_rc out=[$_el_out] want=[$_el_want] err=[$_el_err]"; fi
+
+# 갈래를 주면 past 도 같은 data-area 만. 기타는 past 도 맺지 않는다(wrong 과 같은 규칙)
+_el_h="$_el_d/h-review-past-area"; _el_o="$_el_h/out"; mkdir -p "$_el_o"; _el_cfg "$_el_h/learn.json" "$_el_o"
+for _el_x in BE:be FE:fe 기타:etc; do
+  printf '<body data-file="x" data-area="%s"><div class="q" data-n="1"></div>\n' "${_el_x%%:*}" > "$_el_o/$_el_d3-${_el_x#*:}.html"
+  printf 'x\n' > "$_el_o/$_el_d3-${_el_x#*:}.solved.md"
+done
+printf '<body data-file="x"><div class="q" data-n="1"></div>\n' > "$_el_o/$_el_d3-noarea.html"; printf 'x\n' > "$_el_o/$_el_d3-noarea.solved.md"
+_el_run "$_el_h" "$_el_h/learn.json" "$_el_d/none.json" review BE
+_el_be="rc=$_el_rc out=[$_el_out] err=[$_el_err]"
+_el_run "$_el_h" "$_el_h/learn.json" "$_el_d/none.json" review 기타
+_el_etc="rc=$_el_rc out=[$_el_out] err=[$_el_err]"
+_el_want="$(printf 'past\t%s' "$_el_o/$_el_d3-be.html")"
+if [ "$_el_be" = "rc=0 out=[$_el_want] err=[]" ] && [ "$_el_etc" = "rc=0 out=[] err=[]" ]; then
+  ok "learn_review_past_area_same_only — review BE 의 past 는 BE 만, review 기타 는 past 없음"
+else bad "learn_review_past_area_same_only" "BE $_el_be / 기타 $_el_etc / want=[$_el_want]"; fi
+
+# ── rvp: 풀이 기록 경로 — 덮어쓰기 막기(「필요한 테스트」 (나) 파일을 잃는 문제) ──
+_el_h="$_el_d/h-solved"; _el_o="$_el_h/out"; mkdir -p "$_el_o"; _el_cfg "$_el_h/learn.json" "$_el_o"
+printf '<div class="q" data-n="1"></div>\n' > "$_el_o/2026-12-05-x.html"; printf 'old-solved\n' > "$_el_o/2026-12-05-x.solved.md"
+_el_run "$_el_h" "$_el_h/learn.json" "$_el_d/none.json" solved 2026-12-05-x.html
+if [ "$_el_rc" = 0 ] && [ "$_el_out" = "$_el_o/2026-12-05-x.solved-2.md" ] && [ "$(cat "$_el_o/2026-12-05-x.solved.md")" = "old-solved" ] \
+  && [ ! -e "$_el_o/2026-12-05-x.solved-2.md" ]; then
+  ok "learn_solved_no_overwrite — X.solved.md 가 있으면 X.solved-2.md 경로만 내고, 있던 내용 그대로"
+else bad "learn_solved_no_overwrite" "rc=$_el_rc out=[$_el_out] err=[$_el_err]"; fi
+
+# ── rvp: 목록에 풀이 기록도 — 세컨드브레인 세션이 HTML · 틀린 목록 · 풀이 기록을 한 묶음으로 옮긴다(ADR-060 결정 2) ──
+_el_h="$_el_d/h-list-solved"; _el_o="$_el_h/out"; mkdir -p "$_el_o"; _el_cfg "$_el_h/learn.json" "$_el_o"
+for _el_f in 2026-12-01-a.html 2026-12-01-a.solved.md 2026-12-01-a.wrong.md; do printf 'x\n' > "$_el_o/$_el_f"; done
+_el_run "$_el_h" "$_el_h/learn.json" "$_el_d/none.json" list
+_el_want="$(printf '%s\n' "$_el_o/2026-12-01-a.html" "$_el_o/2026-12-01-a.solved.md" "$_el_o/2026-12-01-a.wrong.md" | LC_ALL=C sort)"
+if [ "$_el_rc" = 0 ] && [ "$(printf '%s\n' "$_el_out" | LC_ALL=C sort)" = "$_el_want" ]; then
+  ok "learn_list_includes_solved — list 는 HTML · 풀이 기록 · 틀린 목록 셋을 낸다"
+else bad "learn_list_includes_solved" "rc=$_el_rc out=[$_el_out] err=[$_el_err]"; fi
