@@ -15,9 +15,9 @@
     {
       "step": 2,
       "name": "shot-trace",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 587130e"
+      "summary": "테스트 587130e, 구현 20dc5a9. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 168 · 실패 0, 실제 Aside 렌더 케이스 포함)"
     },
     {
       "step": 3,
