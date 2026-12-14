@@ -79,9 +79,11 @@ else bad "learn_check_weekly_fixture_ok" "rc=$_wk_rc out=[$_wk_out] err=[$_wk_er
 
 # ── topics: 목록 주제의 카드가 빠지면 그 주제 이름으로 걸린다 (AC-2, (바)) ──
 _wk_fail learn_check_weekly_topic_missing_fails "s.replace(s[s.index('<section class=\"wk-area\" data-area=\"UX\">'):s.index('<section id=\"quiz\">')], '', 1)" topics '폼 오류를 언제 보여 주나'
+_wk_fail learn_check_weekly_table_cell_missing_fails "s.replace('<a class=\"wk-t\" data-topic=\"' + e(B) + '\" href=\"#topic-2\">' + e(B) + '</a>', '이번 주 없음', 1)" topics '폼 오류를 언제 보여 주나 · 머리 표 칸 0개'
 
 # ── quiz: 주제 문항이 2개가 아니면 걸린다 (AC-3, (바)) · 문항 data-layer 가 그 주제 갈래가 아니면 걸린다 (AC-12) ──
 _wk_fail learn_check_weekly_quiz_count_fails "s.replace(q(4, 'UX', B, 'topic-2'), '', 1)" quiz '폼 오류를 언제 보여 주나'
+_wk_fail learn_check_weekly_quiz_three_fails "s.replace(q(4, 'UX', B, 'topic-2'), q(4, 'UX', B, 'topic-2') + q(5, 'UX', B, 'topic-2'), 1)" quiz '폼 오류를 언제 보여 주나 · 문항 3개'
 _wk_fail learn_check_weekly_quiz_layer_fails "s.replace('data-n=\"1\" data-layer=\"FE\"', 'data-n=\"1\" data-layer=\"개념\"', 1)" quiz 'Next.js App Router'
 
 # ── core: 목록에 후 줄이 있는데 카드에 그 원문이 없으면 걸린다 (AC-5) ──
