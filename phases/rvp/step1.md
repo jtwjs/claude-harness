@@ -6,7 +6,7 @@
 - `plugins/claude-harness/skills/explain/scripts/learn_path.py` 전부(240줄). 특히 `LEARN_RE`(41줄) · `_first_free`(128줄) · `_area_of`(150줄) · `_review`(161줄) · `main`의 `wrong` 갈래(219-228줄)
 - `plugins/claude-harness/skills/ledger-audit/scripts/audit_path.py` 24줄 — `_first_free` · `_second_brain` · `_under`를 불러 쓴다. 세 함수 이름과 동작을 바꾸지 않는다
 - 테스트: `hooks/tests/explain-learn-path.sh` (이 step 테스트는 검증 세션이 여기에 더한다)
-- 옛 테스트: 같은 파일의 `learn_review_picks_3day_and_wrong` — 3일 전 HTML에 틀린 목록만 있다. 「틀린 목록도 풀이 흔적」이라 바뀌지 않고 통과해야 한다. `learn_list_only_learning_files` — `list`가 학습용 이름 꼴만 낸다. 이 step 테스트가 `.solved.md`를 더한 견본으로 따로 본다
+- 옛 테스트: 같은 파일의 `learn_review_picks_3day_and_wrong` — 3일 전 HTML에 틀린 목록만 있다. 「틀린 목록도 풀이 흔적」이라 바뀌지 않고 통과해야 한다. `learn_list_only_learning_files` — `list`가 학습용 이름 꼴만 낸다. 이 step 테스트가 `.solved.md`를 더한 견본으로 따로 본다. `learn_review_skips_symlink` — 3일 전 HTML 둘(링크 하나 · 진짜 하나)에 풀이 흔적이 없어 새 규칙에서 past가 비게 된다. 검증 세션이 이 step 테스트 커밋에서 두 HTML에 `.solved.md`를 더해, 링크만 빠지는지 그대로 보게 고쳤다
 
 ## 의도
 
