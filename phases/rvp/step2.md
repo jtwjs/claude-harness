@@ -5,6 +5,7 @@
 - CLAUDE.md, docs/rvp-2026-12-14/{PRD,ARCHITECTURE,ADR}.md (ADR-060 결정 1~4) · `docs/rvp-2026-12-14/DESIGN-DOC.md` 「10. 상세 설계」의 `SKILL.md` 묶음
 - `plugins/claude-harness/skills/explain/SKILL.md` — 복습 장 줄(104줄) · 「저장과 결과 줄」 2 · 4 · 5(116-119줄) · 학습용 범위 줄(130줄) · 주간 복습 8(149줄) · 주간 범위 줄(153줄)
 - `plugins/claude-harness/skills/explain/scripts/learn_path.py` — step 1이 더한 `solved` 모드와 `review` docstring(글을 맞춘다)
+- `plugins/claude-harness/templates/.claude/references/track-brief.md` 18줄(「세션 역할」 칸) — 범위 추가(지휘 전달, 사용자 승인 2026-12-15)
 
 ## 의도
 
@@ -18,6 +19,7 @@
 - 범위 줄 둘(학습용 130줄 · 주간 153줄): 「결과 줄을 받았을 때 그 짝 목록 하나뿐」을 「결과 줄을 받았을 때 풀이 기록 하나와, 틀린 문항이 있으면 짝 목록 하나뿐」으로
 - 주간 8(149줄)은 「저장과 결과 줄 4 · 5와 같다」를 가리키므로 글을 바꾸지 않아도 되면 그대로 둔다
 - 「저장과 결과 줄」 8 `list` 줄: 학습용 이름 꼴에 풀이 기록이 든다는 것이 필요하면 한 구절
+- 트랙 지시문 틀(`track-brief.md`) 「세션 역할」 칸 끝에 한 문장을 더한다: 나눔 모드에서는 버전 올리기를 검증 세션이 맡는다. 이유: 나눔 모드에서 두 세션이 둘 다 버전 줄을 건드려 되돌림이 생겼다(지휘 전달). 틀은 모든 레포가 쓰는 범용 틀이라 파일 이름(`plugin.json` 등)을 넣지 않는다. 그 칸의 다른 글과 다른 칸은 건드리지 않는다
 - 스킬 글 규칙: 강조어 대신 평범한 문장으로 쓴다. 바꾼 줄 밖은 건드리지 않는다
 
 ## Acceptance Criteria
