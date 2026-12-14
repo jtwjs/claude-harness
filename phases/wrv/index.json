@@ -1,0 +1,58 @@
+{
+  "project": "claude-harness",
+  "phase": "wrv",
+  "docs": "docs/wrv-2026-12-14",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "title-check",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 6dd81ad, 구현 f1b03b6. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 131 · 실패 0). svg 안 <title>은 빼고 문서 <title>만 본다(구현 세션 판단)"
+    },
+    {
+      "step": 2,
+      "name": "review-area",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 d25d9aa, 구현 434fcf8. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 167 · 실패 0)"
+    },
+    {
+      "step": 3,
+      "name": "weekly-check",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 e0f1a8f, 구현 248e971. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 181 · 실패 0). ADR 밖 세부(구현 세션): 빈 p.wk-core도 core 줄 · 목록 밖 주제 문항도 quiz 줄 · 머리 표 없으면 topics 줄 하나"
+    },
+    {
+      "step": 4,
+      "name": "weekly-template",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 cae78d7 → 재판정 뒤 a099ef2(뼈대 테스트가 학습용과 같은 JS 안 reflect-in 셀렉터를 끝 입력칸으로 셌다. 구현 세션이 짚음, 검증 세션 테스트 실수), 구현 c6a1f09. tests_unchanged.py 종료 0 · tests_pass.py 종료 0. 고친 테스트가 textarea.reflect-in 넣은 틀을 잡는지 복사본으로 확인함"
+    },
+    {
+      "step": 5,
+      "name": "skill-text",
+      "status": "completed",
+      "tdd": false,
+      "summary": "시작 2575ae2, 구현 34f563e. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(전체 통과 438 · 실패 0). marketplace.json · harness.json 버전 줄은 검증 세션이 올림(지휘 허락)"
+    },
+    {
+      "step": 6,
+      "name": "real-env-weekly",
+      "status": "completed",
+      "tdd": false,
+      "kind": "measure",
+      "summary": "W50 주제 17개(후 줄 · 틀린 기록 빈 값, 노트 저장소 안 읽음)로 weekly-review-2026-w50-check 저장. 첫 검사 종료 1(이번 주 표 407자) → step 7 뒤 종료 0. 애프터: 장 59(덱 화면) · 문항 34 · 그림 0 · 자기 카드 17/17(비포 0/17) · 문항 2개 이상 17/17(비포 3/17) · 문항 0개 0(비포 12). Aside: 표 링크 → 카드 이동, 문항 채점, 결과 줄 「… · 1/34 · 틀림 1(FE)」 꼬리 없음, 390px 폭에서 표가 세로로 접힘. 후 줄 원문 대조는 빈 값이라 미측정"
+    },
+    {
+      "step": 7,
+      "name": "weekly-table-chars",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 d8a84e8, 구현 3cb9614. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(전체 통과 440 · 실패 0). 구현 세션 판단: 표 장 건너뛰기를 주간 꼴에만 건다(학습용 셈 불변)"
+    }
+  ]
+}
