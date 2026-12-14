@@ -272,3 +272,29 @@ done
 if [ -z "$_el_bad" ]; then
   ok "learn_review_area_none_no_wrong — 같은 갈래 목록이 없는 UX · 하네스용 기타는 wrong 줄 없이 종료 0"
 else bad "learn_review_area_none_no_wrong" "$_el_bad"; fi
+
+# ── wrv: 주간 복습(data-area="복습")의 틀린 목록은 주간끼리만 짝을 맺고, 기존 갈래 · 갈래 없는 review 는 그대로다 (ADR-058 결정 6, AC-11) ──
+# 「필요한 테스트」 (바): 2026-12-10 갈래가 다른 틀린 목록이 학습용 복습에 끌려온 문제가 「복습」 값으로 다시 생기지 않게 한다.
+_el_h="$_el_d/h-review-bokseup"; _el_o="$_el_h/out"; mkdir -p "$_el_o"; _el_cfg "$_el_h/learn.json" "$_el_o"
+printf '<body data-file="x" data-area="FE"><div class="q" data-n="1"></div>\n' > "$_el_o/2000-01-02-fe.html"; printf '# 틀린 문항\n' > "$_el_o/2000-01-02-fe.wrong.md"
+printf '<body data-file="x" data-area="복습" data-form="weekly"><div class="q" data-n="1"></div>\n' > "$_el_o/2000-01-03-weekly-review-2000-w01.html"; printf '# 틀린 문항\n' > "$_el_o/2000-01-03-weekly-review-2000-w01.wrong.md"
+printf '<body data-file="x" data-area="기타"><div class="q" data-n="1"></div>\n' > "$_el_o/2000-01-01-harness.html"; printf '# 틀린 문항\n' > "$_el_o/2000-01-01-harness.wrong.md"
+
+_el_run "$_el_h" "$_el_h/learn.json" "$_el_d/none.json" review 복습
+_el_want="$(printf 'wrong\t%s' "$_el_o/2000-01-03-weekly-review-2000-w01.wrong.md")"
+if [ "$_el_rc" = 0 ] && [ "$_el_out" = "$_el_want" ]; then
+  ok "learn_path_review_bokseup_pairs_only_bokseup — review 복습 은 복습 HTML 의 틀린 목록만 낸다"
+else bad "learn_path_review_bokseup_pairs_only_bokseup" "rc=$_el_rc out=[$_el_out] want=[$_el_want] err=[$_el_err]"; fi
+
+_el_run "$_el_h" "$_el_h/learn.json" "$_el_d/none.json" review FE
+_el_want="$(printf 'wrong\t%s' "$_el_o/2000-01-02-fe.wrong.md")"
+if [ "$_el_rc" = 0 ] && [ "$_el_out" = "$_el_want" ]; then
+  ok "learn_path_review_fe_ignores_bokseup — review FE 는 더 최근인 복습 목록을 두고 FE 짝 목록만 낸다"
+else bad "learn_path_review_fe_ignores_bokseup" "rc=$_el_rc out=[$_el_out] want=[$_el_want] err=[$_el_err]"; fi
+
+# 갈래 없는 review 는 갈래를 가리지 않는 지금 규칙(짝 HTML 이름 순 마지막) 그대로다
+_el_run "$_el_h" "$_el_h/learn.json" "$_el_d/none.json" review
+_el_want="$(printf 'wrong\t%s' "$_el_o/2000-01-03-weekly-review-2000-w01.wrong.md")"
+if [ "$_el_rc" = 0 ] && [ "$_el_out" = "$_el_want" ]; then
+  ok "learn_path_review_no_area_unchanged — 갈래 없는 review 는 지금처럼 이름 순 마지막 틀린 목록"
+else bad "learn_path_review_no_area_unchanged" "rc=$_el_rc out=[$_el_out] want=[$_el_want] err=[$_el_err]"; fi
