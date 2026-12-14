@@ -203,7 +203,44 @@ if [ "$_lc_rccard" = 0 ] && [ "$_lc_rc" = 1 ] && printf '%s\n' "$_lc_out" | grep
   ok "learn_check_terms_table_fails — 용어 부록 카드 그리드는 통과 · 표는 종료 1과 「terms: 부록 · 용어 1 · 표」"
 else bad "learn_check_terms_table_fails" "rc_card=$_lc_rccard rc_table=$_lc_rc out=[$_lc_out] err=[$(cat "$_lc_d/err")]"; fi
 
-# 학습용 틀(채움 자리 그대로) 테스트는 틀이 바뀌는 step(ana step 3)에서 새 꼴로 다시 둔다
+# ── 학습용 틀(채움 자리 그대로)은 실물 그림 영역 상자 이름이 비어 trace 줄과, 채움 글이 남은 제목의 title 줄만 나온다 (ana AC-11 · wrv AC-6). 채우지 않은 틀은 통과하지 못하고, 다른 갈래는 틀 그대로 지난다 ──
+_lc_run "$_lc_tpl"
+if [ "$_lc_rc" = 1 ] && [ -n "$_lc_out" ] && ! printf '%s\n' "$_lc_out" | grep -qvE '^(trace|title): ' \
+   && printf '%s\n' "$_lc_out" | grep -q '^title: ' && ! grep -qF '<title><!--' "$_lc_tpl" \
+   && printf '%s\n' "$_lc_out" | grep -qF 'trace: fig-trace · ' && printf '%s\n' "$_lc_out" | grep -qF 'trace: fig-concept-trace · ' && printf '%s\n' "$_lc_out" | grep -qF 'trace: fig-principle-trace · '; then
+  ok "learn_check_template_only_trace — 학습용 틀을 그대로 넘기면 종료 1과 세 자리 실물 그림의 trace 줄 · title 줄만(비유 · 한 장면 · 다른 갈래 줄 없음)"
+else bad "learn_check_template_only_trace" "rc=$_lc_rc out=[$_lc_out] err=[$(cat "$_lc_d/err")]"; fi
+
+# ── 학습용 틀의 그림 자리: 실물 그림 셋(큰 그림 · 개념 · 원리, 콜백 아님) · 비유 0 · 쉬운 말 조각 · 「~같다」 0 · 두 틀에 실물 그림 CSS (ana AC-11, ADR-059 결정 1 · 5 · 7) ──
+_lc_ts="$(python3 - "$_lc_tpl" "$PLUGIN/skills/explain/assets/weekly-template.html" <<'PYEOF'
+import re, sys
+s = open(sys.argv[1], encoding='utf-8').read()
+w = open(sys.argv[2], encoding='utf-8').read()
+body = s[s.index('<body'):]
+errs = []
+figs = re.findall(r'<figure\b[^>]*>', body)
+def attr(tag, name):
+    m = re.search(r'\s%s="([^"]*)"' % name, tag)
+    return m.group(1) if m else None
+traces = [attr(t, 'id') for t in figs if attr(t, 'data-kind') == 'trace' and attr(t, 'data-callback') is None]
+if traces != ['fig-trace', 'fig-concept-trace', 'fig-principle-trace']: errs.append('traces=%s' % traces)
+if any(attr(t, 'data-kind') == 'analogy' for t in figs): errs.append('비유 그림 남음')
+for sid, fid in (('big', 'fig-trace'), ('concept', 'fig-concept-trace'), ('principle', 'fig-principle-trace')):
+    a = body.find('<section id="%s"' % sid); b = body.find('id="%s"' % fid)
+    nxt = body.find('<section', a + 1)
+    if not (0 <= a < b and (nxt < 0 or b < nxt)): errs.append('%s 자리 밖' % fid)
+for word in ('kid-echo', '~같다'):
+    if word in s: errs.append('%s 남음' % word)
+for name, t in (('learn', s), ('weekly', w)):
+    css = t[:t.index('</style>')]
+    for sel in ('.tr-zones', '.tr-zone', '.tr-zone-k', '.tr-tok'):
+        if not re.search(re.escape(sel) + r'[\s{,:.]', css): errs.append('%s CSS에 %s 없음' % (name, sel))
+print('ok' if not errs else ' '.join(errs))
+PYEOF
+)"
+if [ "$_lc_ts" = ok ]; then
+  ok "learn_template_trace_slots — 틀에 실물 그림 셋(큰 그림 · 개념 · 원리) · 비유 0 · 쉬운 말 조각 · 「~같다」 없음 · 두 틀에 실물 그림 CSS"
+else bad "learn_template_trace_slots" "$_lc_ts"; fi
 
 # ── title: 탭 제목에 채움 글이 남거나 비면 걸린다 (wrv AC-6, (바) 2026-12-13 W50 학습용 두 파일의 실제 꼴) · 채운 제목은 지난다 ──
 _lc_fail learn_check_title_placeholder_fails "s.replace('<head>', '<head><title><!-- 채움: 제목 --></title>', 1)" title '채움'
