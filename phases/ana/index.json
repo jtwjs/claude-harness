@@ -40,7 +40,7 @@
       "name": "reflect-ask",
       "status": "completed",
       "tdd": true,
-      "summary": "테스트 efd8442, 구현 c4273de. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 467 · 실패 0)"
+      "summary": "테스트 efd8442, 구현 c4273de. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 467 · 실패 0). 실제 장: 2026-12-14-fe-server-client-state-reflect.html(저장 폴더, 새 이름 — 실물 그림 비교 장은 덮어쓰지 않음)에 세 칸 질문 2 · 3 · 2개, learn_check.py 종료 0 「학습용 검사 통과」 · learn_shot.py 종료 0 · 그림 3. Aside 1280px로 결과 줄 칸을 찍어 칸 안내 아래 질문 목록 · 입력칸 · 결과 줄을 봄"
     }
   ],
   "reviews": [
@@ -49,6 +49,14 @@
       "head": "d9223af",
       "issues": [
         "테스트 빈틈: 렌더 점검 정상 케이스 입력에 비유 그림 없음(AC-12) — d9223af에서 고침"
+      ]
+    },
+    {
+      "at": "2026-12-14",
+      "head": "4fa4e24",
+      "issues": [
+        "code-reviewer 🔴 · 🟡 0, 확인 필요 1(4fa4e24-1: 렌더 점검 화면 폭 800이 860px 좁은 구간이라 실물 그림을 위아래 배치로만 찍음) — 검증 세션이 Aside 1280px로 원리 층 실물 그림을 찍어 좌우 배치 · 겹침 없음 · 가로 넘침 없음(scrollWidth = clientWidth)을 확인. 렌더 점검의 넓은 화면 빈틈은 회고 다음 후보",
+        "🟢 3(빈 「장면:」 통과 · 개념 · 원리 실물 장 core-line 없음과 SKILL 줄 차이 · data-on이 단계 밖) — 트랙 기준 밖이라 고치지 않음"
       ]
     }
   ]
