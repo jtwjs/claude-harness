@@ -7,9 +7,10 @@
     {
       "step": 1,
       "name": "check-trace",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 5ac0419"
+      "summary": "테스트 5ac0419, 구현 ed5b74b → 수정 590d0f7. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 167 · 실패 0). 첫 판정은 adr-prefix 1건으로 되돌림",
+      "error_message": "tests_pass 1회 실패(ed5b74b): adr-prefix AC-1 — learn_check.py:30 · :211 ADR 번호 앞 「하네스 레포」 없음"
     },
     {
       "step": 2,
