@@ -108,6 +108,22 @@ if [ "$_wk_rc" = 0 ] && [ "$_wk_out" = "학습용 검사 통과" ]; then
 else bad "learn_check_weekly_table_long_passes" "rc=$_wk_rc out=[$_wk_out] err=[$_wk_err]"; fi
 _wk_fail learn_check_weekly_card_long_fails "s.replace('<p class=\"wk-core\">칸을 떠날 때 검사한다.</p>', '<p class=\"wk-core\">' + '가' * 500 + '</p>', 1)" chars '자(상한 400)'
 
+# ── 이름 맞추기는 유니코드 정규화와 상관없다: NFD 목록(macOS 파일 이름에서 뽑은 한글) · NFC HTML → 종료 0 (ADR-058 결정 4) ──
+# 「필요한 테스트」 (나) 실제 환경 깨짐: 정규화가 다르면 모든 주제가 「카드 0개」로 걸린다(wrv 새 맥락 리뷰 재현)
+python3 - "$_wk_d/topics.json" "$_wk_d/nfd.json" <<'PYEOF2'
+import json, sys, unicodedata
+d = json.load(open(sys.argv[1], encoding='utf-8'))
+for t in d['topics']:
+    for k in ('name', 'after', 'confused'):
+        t[k] = unicodedata.normalize('NFD', t[k])
+assert any(unicodedata.normalize('NFC', t['name']) != t['name'] for t in d['topics'])
+json.dump(d, open(sys.argv[2], 'w', encoding='utf-8'), ensure_ascii=False)
+PYEOF2
+_wk_run "$_wk_d/ok.html" --topics "$_wk_d/nfd.json"
+if [ "$_wk_rc" = 0 ] && [ "$_wk_out" = "학습용 검사 통과" ]; then
+  ok "learn_check_weekly_nfd_topics_pass — NFD 목록과 NFC HTML 은 같은 주제로 맞춰 종료 0"
+else bad "learn_check_weekly_nfd_topics_pass" "rc=$_wk_rc out=[$_wk_out] err=[$_wk_err]"; fi
+
 # ── 목록 파일 오류 → 종료 2, stderr 에 목록 파일 이름 (AC-8) ──
 printf '{"week": "2000-W01", "topics": [' > "$_wk_d/broken.json"
 printf '{"week": "2000-W01", "topics": [{"area": "백엔드", "name": "x"}]}' > "$_wk_d/badarea.json"
