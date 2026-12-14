@@ -8,7 +8,8 @@
       "step": 1,
       "name": "solved-and-past-filter",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 9ef5e66"
     },
     {
       "step": 2,
