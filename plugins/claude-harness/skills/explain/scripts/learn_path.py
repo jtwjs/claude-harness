@@ -12,19 +12,22 @@ Usage:
     learn_path.py new <slug>              # 새 HTML 절대 경로 한 줄. 폴더가 없으면 만든다(파일은 안 만든다)
     learn_path.py wrong <HTML 파일 이름>   # 같은 폴더의 짝 틀린 문항 목록 절대 경로 한 줄
                                           # 그 HTML 이 링크면 경로를 내지 않는다(종료 1)
-    learn_path.py list                    # 저장 폴더의 학습용 파일 절대 경로, 한 줄에 하나, 이름 순
+    learn_path.py solved <HTML 파일 이름>  # 같은 폴더의 짝 풀이 기록(.solved(-N).md) 절대 경로 한 줄. wrong 과 같은 검사
+    learn_path.py list                    # 저장 폴더의 학습용 파일(HTML · 틀린 목록 · 풀이 기록) 절대 경로, 한 줄에 하나, 이름 순
     learn_path.py review [<갈래>]         # 복습 후보. 한 줄에 하나, 탭으로 나눔:
-                                          #   past\t<경로>  3일 전(없으면 7일 전) 퀴즈(class="q") 든 학습용 HTML, 이름 순
+                                          #   past\t<경로>  3일 전(없으면 7일 전) 퀴즈(class="q") 든 학습용 HTML 가운데
+                                          #                 풀이 흔적(링크 아닌 .solved(-N).md 또는 .wrong(-N).md)이 있는 것, 이름 순.
+                                          #                 3일 전이 거름에 다 걸리면 7일 전을 본다
                                           #   wrong\t<경로> 가장 최근 틀린 목록. 다른 HTML 끼리는 짝 HTML 이름 순,
                                           #                 같은 HTML 끼리는 번호 순(.wrong.md=1 · .wrong-N.md=N)
                                           # 후보가 없으면 그 줄이 없다. 아무것도 만들지 않는다
                                           # 저장 폴더 안 링크는 건너뛴다(따라가 읽지 않는다)
                                           # 짝 HTML(.wrong(-N).md → .html)이 링크인 틀린 목록도 뺀다
-                                          # <갈래>(FE · BE · infra · 제품 · UX · 복습 · 기타)를 주면 wrong 은 짝 HTML 의
-                                          #   <body data-area> 가 같은 목록만. 기타 · 값 없음 · 짝 HTML 없음은 맺지 않는다
+                                          # <갈래>(FE · BE · infra · 제품 · UX · 복습 · 기타)를 주면 past 는 HTML 의, wrong 은 짝 HTML 의
+                                          #   <body data-area> 가 같은 것만. 기타 · 값 없음 · 짝 HTML 없음은 맺지 않는다
 
 stdout 에는 경로만, 이유 한 줄은 stderr 에 쓴다.
-Exit: 0 성공 · 1 폴더를 만들 수 없음 / wrong 의 HTML 이 저장 폴더에 없음 · 링크임 / 기본 폴더까지 세컨드브레인 안
+Exit: 0 성공 · 1 폴더를 만들 수 없음 / wrong · solved 의 HTML 이 저장 폴더에 없음 · 링크임 / 기본 폴더까지 세컨드브레인 안
       (review 는 후보 · 폴더가 없어도 0)
       · 2 사용법 오류 / slug · 파일 이름에 경로 문자(/ · \\ · ..)
 """
@@ -38,7 +41,10 @@ from pathlib import Path
 AREAS = ("FE", "BE", "infra", "제품", "UX", "복습")   # 짝을 맺는 갈래(복습은 주간 복습). 기타는 받되 맺지 않는다
 AREA_ARGS = AREAS + ("기타",)
 AREA_RE = re.compile(r"<body\b[^>]*\bdata-area=\"([^\"]*)\"")
-LEARN_RE = re.compile(r"^\d{4}-\d{2}-\d{2}-.+\.html$|^\d{4}-\d{2}-\d{2}-.+\.wrong(-\d+)?\.md$")
+LEARN_RE = re.compile(r"^\d{4}-\d{2}-\d{2}-.+\.html$|^\d{4}-\d{2}-\d{2}-.+\.wrong(-\d+)?\.md$"
+                      r"|^\d{4}-\d{2}-\d{2}-.+\.solved(-\d+)?\.md$")
+WRONG_RE = re.compile(r"\.wrong(-\d+)?\.md$")
+TRACE_RE = re.compile(r"\.(?:wrong|solved)(?:-\d+)?\.md$")   # 풀이 흔적: 틀린 목록 · 풀이 기록
 
 
 def _say(msg: str) -> None:
@@ -159,7 +165,7 @@ def _area_of(html: Path):
 
 
 def _review(folder: Path, area=None) -> None:
-    """복습 후보를 stdout 에 쓴다. 읽기만 한다. area 를 주면 wrong 은 같은 갈래 짝 HTML 의 목록만."""
+    """복습 후보를 stdout 에 쓴다. 읽기만 한다. area 를 주면 past · wrong 은 같은 갈래 HTML 의 것만."""
     if not folder.is_dir():
         return
     try:
@@ -168,26 +174,29 @@ def _review(folder: Path, area=None) -> None:
     except OSError:
         return
     names.sort(key=lambda q: q.name)
+    traced = {TRACE_RE.sub("", p.name) for p in names if TRACE_RE.search(p.name)}   # 풀이 흔적이 있는 HTML 이름(.html 뺌)
     today = datetime.date.today()
     for days in (3, 7):
         day = f"{today - datetime.timedelta(days=days):%Y-%m-%d}-"
-        past = [p for p in names if p.name.startswith(day) and p.name.endswith(".html") and _has_quiz(p)]
+        past = [p for p in names if p.name.startswith(day) and p.name.endswith(".html")
+                and p.name[:-len(".html")] in traced and _has_quiz(p)
+                and (area is None or (area in AREAS and _area_of(p) == area))]
         if past:
             for p in past:
                 print(f"past\t{p}")
             break
-    wrong = [p for p in names if p.name.endswith(".md")
-             and not (folder / re.sub(r"\.wrong(-\d+)?\.md$", ".html", p.name)).is_symlink()]   # 짝 HTML이 링크면 뺀다
+    wrong = [p for p in names if WRONG_RE.search(p.name)
+             and not (folder / WRONG_RE.sub(".html", p.name)).is_symlink()]   # 짝 HTML이 링크면 뺀다
     if area is not None:
         wrong = [p for p in wrong if area in AREAS
-                 and _area_of(folder / re.sub(r"\.wrong(-\d+)?\.md$", ".html", p.name)) == area]
+                 and _area_of(folder / WRONG_RE.sub(".html", p.name)) == area]
     if wrong:
         print(f"wrong\t{max(wrong, key=_wrong_key)}")
 
 
 def main(argv) -> int:
-    if not argv or argv[0] not in ("new", "wrong", "list", "review"):
-        _say("사용법: learn_path.py new <slug> | wrong <HTML 파일 이름> | list | review [<갈래>]")
+    if not argv or argv[0] not in ("new", "wrong", "solved", "list", "review"):
+        _say("사용법: learn_path.py new <slug> | wrong <HTML 파일 이름> | solved <HTML 파일 이름> | list | review [<갈래>]")
         return 2
     mode, args = argv[0], argv[1:]
     if mode == "review":
@@ -216,7 +225,7 @@ def main(argv) -> int:
         _review(folder, args[0] if args else None)
         return 0
 
-    if mode == "wrong":
+    if mode in ("wrong", "solved"):
         html = args[0]
         if not html.endswith(".html") or not (folder / html).is_file():
             _say(f"저장 폴더({folder})에 {html} 이 없다")
@@ -224,7 +233,7 @@ def main(argv) -> int:
         if (folder / html).is_symlink():
             _say(f"저장 폴더({folder})의 {html} 이 링크다 — 경로를 내지 않는다")
             return 1
-        print(_first_free(folder, f"{html[:-len('.html')]}.wrong", ".md"))
+        print(_first_free(folder, f"{html[:-len('.html')]}.{mode}", ".md"))
         return 0
 
     try:
