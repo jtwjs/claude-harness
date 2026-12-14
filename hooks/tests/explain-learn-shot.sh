@@ -137,7 +137,7 @@ fi
 
 # ── 잘린 그림을 통과로 내지 않기 (anl 리뷰 🟡) ──
 # 실제로 겪은 문제: 창 높이를 단계 수로만 정해 마지막 단계(다리 · 깨지는 곳)가 잘린 그림이 종료 0으로 나왔다
-# 큰 그림 칸 첫 찍을 그림의 마지막 단계 글을 길게 채운다(상자 높이 약 5~6천 CSS px, 상한 8000 아래). 옛 창 높이 식(2420)보다 한참 기니 4000 아래면 잘린 것이다
+# 큰 그림 칸 첫 찍을 그림의 마지막 단계 글을 길게 채운다(실물 그림 상자 높이 약 5~6천 CSS px, 상한 8000 아래). 옛 창 높이 식(2420)보다 한참 기니 4000 아래면 잘린 것이다
 _ls_long() { python3 - "$_ls_tpl" "$2" "$1" <<'EOF_PY'
 import sys
 s = open(sys.argv[1], encoding="utf-8").read()
@@ -146,7 +146,7 @@ i = s.index(tag, s.index('<section id="big">')) + len(tag)
 open(sys.argv[2], "w", encoding="utf-8").write(s[:i] + "가나다라마바사아자차 " * int(sys.argv[3]) + s[i:])
 EOF_PY
 }
-_ls_long 400 "$_ls_d/long.html"
+_ls_long 600 "$_ls_d/long.html"
 _ls_out="$(env -u CLAUDE_EXPLAIN_SHOT_ASIDE TMPDIR="$_ls_d/tl" python3 "$_ls_py" "$_ls_d/long.html" 2>"$_ls_d/errl")"; _ls_rc=$?
 if _ls_skip learn_shot_long_figure_not_cut "$_ls_rc" "$_ls_out"; then :
 else
