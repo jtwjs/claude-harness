@@ -27,7 +27,7 @@ Usage:
     terms     용어 부록(#appendix)은 카드 그리드(ul.terms)로 쓴다. 표(table) 없음
 셈 규칙의 정본은 하네스 레포 ADR-054 결정 1 · 2다. terms 는 그 뒤(0.66.2)에 더했고, 정본은 explain SKILL.md 「용어 부록」 줄이다.
 analogy 장면 규칙(0.67.0)의 정본은 explain references/figure-kinds.md 「비유 그림」이다(하네스 레포 docs/amf-2026-12-11).
-깨지는 곳 줄의 정본은 하네스 레포 ADR-057(0.70.0)이다. 그 ADR의 쉬운 말 조각 줄은 ADR-059가 지웠다.
+깨지는 곳 줄의 정본은 하네스 레포 ADR-057(0.70.0)이다. 그 ADR의 쉬운 말 조각 줄은 하네스 레포 ADR-059가 지웠다.
 실물 단계 그림 · 비유 이유 표시 · 짝 · 한 장면은 하네스 레포 ADR-059(0.72.0)다.
 
 인자로 받은 파일(HTML · 목록 파일)만 읽는다. 어떤 파일도 쓰지 않는다.
@@ -208,7 +208,7 @@ def trace_lines(f):
 
 
 def analogy_lines(a, aid, figs):
-    """콜백 아닌 비유 그림 하나의 이유 표시 · 짝(하네스 레포 ADR-059 결정 5) · 깨지는 곳(ADR-057) 줄."""
+    """콜백 아닌 비유 그림 하나의 이유 표시 · 짝(하네스 레포 ADR-059 결정 5) · 깨지는 곳(하네스 레포 ADR-057) 줄."""
     lines = []
     if (a.get("data-why") or "").strip() not in ANALOGY_WHY:
         lines.append(f"analogy: {aid} · 이유 표시(data-why) 없음 · 틀림(scale · invisible · asked)")
