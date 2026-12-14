@@ -38,9 +38,9 @@
     {
       "step": 5,
       "name": "reflect-ask",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 efd8442"
+      "summary": "테스트 efd8442, 구현 c4273de. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 467 · 실패 0)"
     }
   ],
   "reviews": [
