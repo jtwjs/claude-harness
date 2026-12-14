@@ -505,6 +505,8 @@ h2.slide-claim { font-size: 1.45rem; line-height: 1.35; margin: 0 0 14px; }
 .reflect-k { display: block; margin: 14px 0 6px; font-weight: 700; font-size: .95rem; }
 .reflect-q { display: block; margin: 10px 0 4px; font-size: .9rem; color: var(--muted); }
 .reflect-q b { color: var(--text); margin-right: 6px; }
+.reflect-ask { margin: 0 0 6px; padding-left: 1.3em; font-size: .85rem; line-height: 1.5; color: var(--muted); }
+.reflect-ask li + li { margin-top: 2px; }
 .think { margin: 6px 0 0; padding-left: 1.4em; display: grid; gap: 4px; color: var(--muted); font-size: .92rem; line-height: 1.6; }
 </style>
 </head>
@@ -1348,10 +1350,16 @@ h2.slide-claim { font-size: 1.45rem; line-height: 1.35; margin: 0 0 14px; }
     </ul>
     <p class="reflect-k">다 읽고 나서 — 내 말로 설명하기</p>
     <label class="reflect-q" for="reflect-concept"><b>개념</b>무엇이고 왜?</label>
+    <!-- 채움: 이 칸에서 스스로 답해 볼 주제 질문 2~3개. 실제 이름으로 쓴다 · 답을 품지 않는다 · 그 층 본문이 가르친 것만 묻는다 -->
+    <ul class="reflect-ask" data-layer="개념"><li><!-- 채움: 질문 --></li><li><!-- 채움: 질문 --></li><li><!-- 채움: 질문 --></li></ul>
     <textarea id="reflect-concept" class="reflect-in" data-layer="개념" rows="3"></textarea>
     <label class="reflect-q" for="reflect-principle"><b>원리</b>어떻게 도나?</label>
+    <!-- 채움: 이 칸에서 스스로 답해 볼 주제 질문 2~3개. 실제 이름으로 쓴다 · 답을 품지 않는다 · 그 층 본문이 가르친 것만 묻는다 -->
+    <ul class="reflect-ask" data-layer="원리"><li><!-- 채움: 질문 --></li><li><!-- 채움: 질문 --></li><li><!-- 채움: 질문 --></li></ul>
     <textarea id="reflect-principle" class="reflect-in" data-layer="원리" rows="3"></textarea>
     <label class="reflect-q" for="reflect-apply"><b>응용</b>이 조건이면 무엇을 고르나?</label>
+    <!-- 채움: 이 칸에서 스스로 답해 볼 주제 질문 2~3개. 실제 이름으로 쓴다 · 답을 품지 않는다 · 그 층 본문이 가르친 것만 묻는다 -->
+    <ul class="reflect-ask" data-layer="응용"><li><!-- 채움: 질문 --></li><li><!-- 채움: 질문 --></li><li><!-- 채움: 질문 --></li></ul>
     <textarea id="reflect-apply" class="reflect-in" data-layer="응용" rows="3"></textarea>
     <code id="result-line"></code>
     <p><button type="button" id="result-copy">복사</button> <button type="button" id="result-save">결과 저장</button> <span id="result-status" class="hint"></span></p>

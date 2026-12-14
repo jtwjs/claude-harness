@@ -24,11 +24,12 @@ Usage:
               · 옛 틀(얼굴 · 말풍선) 없음 · 한 장 안 장면 뼈대가 서로 다름 · 글 비유 단락(.analogy) 없음
     stack     띠(.fg-stack-bar) 칸 --w 합 100, --w 는 단위 없는 숫자
     like      지도 행의 「장면:」(span.map-like)과 도착 표의 「한 장면」 열
+    reflect   끝 입력칸(textarea.reflect-in[data-layer])마다 같은 층의 주제 질문(ul.reflect-ask) · 글 있는 질문 2~3개 · 「채움」 글 없음
     terms     용어 부록(#appendix)은 카드 그리드(ul.terms)로 쓴다. 표(table) 없음
 셈 규칙의 정본은 하네스 레포 ADR-054 결정 1 · 2다. terms 는 그 뒤(0.66.2)에 더했고, 정본은 explain SKILL.md 「용어 부록」 줄이다.
 analogy 장면 규칙(0.67.0)의 정본은 explain references/figure-kinds.md 「비유 그림」이다(하네스 레포 docs/amf-2026-12-11).
 깨지는 곳 줄의 정본은 하네스 레포 ADR-057(0.70.0)이다. 그 ADR의 쉬운 말 조각 줄은 하네스 레포 ADR-059가 지웠다.
-실물 단계 그림 · 비유 이유 표시 · 짝 · 한 장면은 하네스 레포 ADR-059(0.72.0)다.
+실물 단계 그림 · 비유 이유 표시 · 짝 · 한 장면은 하네스 레포 ADR-059(0.72.0)다. 끝 입력칸 주제 질문(reflect)은 하네스 레포 ADR-059 결정 9다.
 
 인자로 받은 파일(HTML · 목록 파일)만 읽는다. 어떤 파일도 쓰지 않는다.
 Exit: 0 통과(stdout 「학습용 검사 통과」) · 1 걸린 것 있음(stdout 에 걸린 것마다 「<갈래>: 」로 시작하는 줄)
@@ -47,7 +48,7 @@ ANCHOR_MAX = 10
 LAYERS = ("concept", "principle", "application")
 WEEKLY_BRANCHES = ("chars", "title", "topics", "core", "quiz", "figs", "order")
 WEEKLY_AREAS = ("FE", "BE", "infra", "UX", "내프로젝트")
-BRANCHES = ("title", "chars", "claim", "cast", "callback", "anchor", "trace", "analogy", "stack", "like", "terms")
+BRANCHES = ("title", "chars", "claim", "cast", "callback", "anchor", "trace", "analogy", "stack", "like", "reflect", "terms")
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta",
         "param", "source", "track", "wbr"}
 TRACE_LAYERS = ("concept", "principle")
@@ -449,6 +450,20 @@ def check(root):
                 if len(tds) != 4:
                     row = tr.get("data-row") or "(data-row 없음)"
                     out["like"].append(f"like: 도착 표 {row} 줄 칸 {len(tds)}개(4개)")
+
+    # reflect: 끝 입력칸 칸마다 주제 질문 묶음(하네스 레포 ADR-059 결정 9)
+    asks = [n for n in nodes if n.tag == "ul" and n.has("reflect-ask")]
+    for ta in (n for n in nodes if n.tag == "textarea" and n.has("reflect-in") and "data-layer" in n.attrs):
+        ly = ta.get("data-layer").strip()
+        ul = next((u for u in asks if (u.get("data-layer") or "").strip() == ly), None)
+        if ul is None:
+            out["reflect"].append(f"reflect: {ly} 칸에 주제 질문(ul.reflect-ask) 없음")
+            continue
+        items = [c for c in ul.children if isinstance(c, Node) and c.tag == "li" and c.text().strip()]
+        if not 2 <= len(items) <= 3:
+            out["reflect"].append(f"reflect: {ly} 칸 주제 질문 {len(items)}개(2~3개)")
+        if any("채움" in c.text() for c in items):
+            out["reflect"].append(f"reflect: {ly} 칸 주제 질문에 채움 글이 남음")
 
     # terms
     appendix = by_id.get("appendix")
