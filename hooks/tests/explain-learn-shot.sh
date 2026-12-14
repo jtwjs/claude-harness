@@ -7,19 +7,19 @@ _ls_py="$PLUGIN/skills/explain/scripts/learn_shot.py"
 _ls_tpl="$PLUGIN/skills/explain/assets/learn-template.html"
 _ls_d="$TMP/_ls_"
 rm -rf "$_ls_d"; mkdir -p "$_ls_d/t3" "$_ls_d/tf" "$_ls_d/tb" "$_ls_d/t0" "$_ls_d/tl" "$_ls_d/tc"
-# 입력: 학습용 틀 + 종합 앞에 실물 단계 그림 하나 · 그 그림을 다시 부른 콜백 하나(콜백은 찍지 않는다).
+# 입력: 학습용 틀 + 종합 앞에 비유 그림 하나 · 틀의 큰 그림 실물 그림을 다시 부른 콜백 하나(콜백은 찍지 않는다).
 # 틀의 찍을 그림(콜백 제외 실물 · 비유)은 셋이라 찍을 그림은 넷이다
 _ls_mk() { python3 - "$_ls_tpl" "$1" <<'EOF_PY'
 import sys
 s = open(sys.argv[1], encoding="utf-8").read()
-fig = ('<div class="slide" data-title="실물 더"><h2 class="slide-claim">더</h2>'
-       '<figure class="fig" id="fig-extra-trace" data-kind="trace" data-steps="2"><div class="fig-body split"><div class="code">'
+fig = ('<div class="slide" data-title="비유 더"><h2 class="slide-claim">더</h2>'
+       '<figure class="fig" id="fig-extra-analogy" data-kind="analogy" data-why="scale" data-for="fig-trace" data-steps="2"><div class="fig-body split"><div class="code">'
        '<span class="ln" data-n="1" data-hl="1"><span class="t">a()</span></span><span class="ln" data-n="2" data-hl="2"><span class="t">b()</span></span></div>'
        '<div class="tr-zones"><div class="tr-zone" data-zone="Call Stack"><p class="tr-zone-k">Call Stack</p><span class="tr-tok grow" data-on="1">a</span></div>'
        '<div class="tr-zone" data-zone="Web API"><p class="tr-zone-k">Web API</p><span class="tr-tok grow" data-on="2-">a</span></div></div></div>'
        '<ol class="cap"><li data-on="1">하나</li><li data-on="2">둘</li></ol><div class="fig-ctrl"></div></figure></div>'
        '<div class="slide" data-title="실물 다시"><h2 class="slide-claim">다시</h2>'
-       '<figure class="fig" id="fig-extra-again" data-kind="trace" data-callback="fig-extra-trace"><div class="tr-zones"><div class="tr-zone" data-zone="Call Stack"><p class="tr-zone-k">Call Stack</p></div></div></figure></div>')
+       '<figure class="fig" id="fig-extra-again" data-kind="trace" data-callback="fig-trace"><div class="tr-zones"><div class="tr-zone" data-zone="Call Stack"><p class="tr-zone-k">Call Stack</p></div></div></figure></div>')
 tag = '<section id="final">'
 assert s.count(tag) == 1
 open(sys.argv[2], "w", encoding="utf-8").write(s.replace(tag, fig + tag))
@@ -115,7 +115,7 @@ _ls_skip() {
   return 0
 }
 
-# ── 정상: 학습용 틀 + 실물 그림 하나 + 콜백 하나 → 종료 0 · 찍을 그림(콜백 제외 실물 · 비유)마다 한 장 · 입력 그대로 (anl AC-6 · ana AC-12) ──
+# ── 정상: 학습용 틀(실물 셋) + 비유 그림 하나 + 콜백 하나 → 종료 0 · 찍을 그림(콜백 제외 실물 · 비유)마다 문서 차례로 한 장 · 입력 그대로 (anl AC-6 · ana AC-12) ──
 _ls_h0="$(_ls_sha "$_ls_d/in.html")"
 _ls_out="$(env -u CLAUDE_EXPLAIN_SHOT_ASIDE TMPDIR="$_ls_d/t0" python3 "$_ls_py" "$_ls_d/in.html" 2>"$_ls_d/err0")"; _ls_rc=$?
 if _ls_skip learn_shot_renders_trace_and_analogy "$_ls_rc" "$_ls_out"; then :
@@ -130,8 +130,9 @@ else
 $_ls_out
 EOF_LS
   _ls_png=$(_ls_imgs "$_ls_d/t0")   # 임시 폴더(TMPDIR 아래)에만 썼다
-  if [ "$_ls_rc" = 0 ] && [ "$_ls_n" = 4 ] && [ "$_ls_png" = 4 ] && [ "$_ls_okf" = 1 ] && [ "$(_ls_sha "$_ls_d/in.html")" = "$_ls_h0" ]; then
-    ok "learn_shot_renders_trace_and_analogy — 콜백을 뺀 실물 · 비유 그림 넷마다 임시 폴더에 그림 하나 · 종료 0 · 입력 그대로"
+  if [ "$_ls_rc" = 0 ] && [ "$_ls_n" = 4 ] && [ "$_ls_png" = 4 ] && [ "$_ls_okf" = 1 ] \
+     && [ "$(printf '%s\n' "$_ls_out" | sed 's|.*/||; s|\.[a-z]*$||' | tr '\n' ' ')" = "01-fig-trace 02-fig-concept-trace 03-fig-principle-trace 04-fig-extra-analogy " ] && [ "$(_ls_sha "$_ls_d/in.html")" = "$_ls_h0" ]; then
+    ok "learn_shot_renders_trace_and_analogy — 콜백을 뺀 실물 셋 · 비유 하나를 문서 차례로 임시 폴더에 그림 하나 · 종료 0 · 입력 그대로"
   else bad "learn_shot_renders_trace_and_analogy" "rc=$_ls_rc n=$_ls_n png=$_ls_png okf=$_ls_okf out=[$(printf '%s' "$_ls_out" | head -c 300)] err=[$(head -c 300 "$_ls_d/err0")]"; fi
 fi
 
