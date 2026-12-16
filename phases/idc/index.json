@@ -31,7 +31,8 @@
       "step": 4,
       "name": "leak-fixes",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 62894a9"
     }
   ],
   "reviews": [
