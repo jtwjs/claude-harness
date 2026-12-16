@@ -11,6 +11,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import worktree_session as ws  # noqa: E402
 
 FIXED_TEMP = ["/tmp", "/private/tmp", "/var/folders", "/private/var/folders"]
+# git 쓰기 하위 명령(ARCHITECTURE 「ADR 문턱을 못 넘은 기술 결정」). push · fetch · branch · tag · worktree 는 판정하지 않는다
+GIT_WRITE = {"add", "am", "apply", "checkout", "cherry-pick", "clean", "commit", "merge", "mv", "pull",
+             "rebase", "reset", "restore", "revert", "rm", "stash", "switch"}
 
 
 def exempt_roots():
@@ -54,6 +57,125 @@ def check_write_tool(data, root):
     return block("write-tool", target, root)
 
 
+def _nonopts(args, takes_value=()):
+    """옵션(-x · --x)을 뺀 인자. takes_value 의 옵션은 다음 낱말까지 뺀다. -- 뒤는 모두 인자다."""
+    out, i, n = [], 0, len(args)
+    while i < n:
+        a = args[i]
+        if a == "--":
+            out.extend(args[i + 1:])
+            break
+        if a.startswith("-") and a != "-":
+            i += 2 if a in takes_value else 1
+            continue
+        out.append(a)
+        i += 1
+    return out
+
+
+def _has_i_flag(args):
+    """sed · perl 의 제자리 고치기 옵션(-i · -i.bak · -pi · --in-place)이 있나."""
+    for a in args:
+        if a == "--in-place" or a.startswith("--in-place="):
+            return True
+        if a.startswith("-") and not a.startswith("--") and not a.startswith(("-M", "-m", "-e", "-E")) and "i" in a[1:]:
+            return True
+    return False
+
+
+def write_targets(words):
+    """조각 낱말 → [(종류, 쓰기 대상 낱말)]. 읽기 명령은 빈 목록."""
+    if not words:
+        return []
+    cmd, args = os.path.basename(words[0]), words[1:]
+    if cmd == "tee":
+        return [("tee", a) for a in _nonopts(args)]
+    if cmd in ("cp", "mv", "install", "rsync"):
+        for i, a in enumerate(args):
+            if a in ("-t", "--target-directory") and i + 1 < len(args):
+                return [("copy", args[i + 1])]
+            if a.startswith("--target-directory="):
+                return [("copy", a.split("=", 1)[1])]
+        rest = _nonopts(args, ("-e", "-S", "-o", "-g", "-m") if cmd in ("install", "rsync") else ())
+        if cmd == "install" and "-d" in args:
+            return [("copy", a) for a in rest]
+        return [("copy", rest[-1])] if len(rest) >= 2 else []
+    if cmd == "ln":
+        rest = _nonopts(args)
+        return [("copy", rest[-1])] if len(rest) >= 2 else []
+    if cmd in ("rm", "rmdir", "mkdir", "touch", "truncate"):
+        takes = {"mkdir": ("-m",), "truncate": ("-s", "-r")}.get(cmd, ())
+        return [("remove", a) for a in _nonopts(args, takes)]
+    if cmd in ("chmod", "chown"):
+        return [("remove", a) for a in _nonopts(args)[1:]]
+    if cmd == "sed" and _has_i_flag(args):
+        files, script_given, i = [], False, 0
+        while i < len(args):
+            a = args[i]
+            if a in ("-e", "-f", "--expression", "--file") and i + 1 < len(args):
+                script_given = True
+                i += 2
+                continue
+            if a.startswith(("--expression=", "--file=")):
+                script_given = True
+            elif a == "" or a.startswith("-"):
+                pass  # -i '' 의 빈 낱말 · 다른 옵션
+            else:
+                files.append(a)
+            i += 1
+        return [("sed-i", f) for f in (files if script_given else files[1:])]
+    if cmd == "perl" and _has_i_flag(args):
+        files, script_given, i = [], False, 0
+        while i < len(args):
+            a = args[i]
+            if a in ("-e", "-E") and i + 1 < len(args):
+                script_given = True
+                i += 2
+                continue
+            if not a.startswith("-") and a:
+                files.append(a)
+            elif a.startswith("-") and a[-1:] in ("e", "E") and not a.startswith("--") and i + 1 < len(args):
+                script_given = True  # -pie 'script' 처럼 붙은 꼴
+                i += 2
+                continue
+            i += 1
+        return [("sed-i", f) for f in (files if script_given else files[1:])]
+    return []
+
+
+def check_bash(data, root):
+    tool_input = data.get("tool_input")
+    if not isinstance(tool_input, dict):
+        return 0
+    cwd = data.get("cwd")
+    cwd = cwd if isinstance(cwd, str) and os.path.isabs(cwd) else root
+    ps = ws.pieces(tool_input.get("command"), cwd)
+    if not ps:
+        return 0
+    inside, exempt = ws.inside_roots(root), exempt_roots()
+
+    def outside(word, base):
+        t = ws.resolve(word, base)
+        if t is None or ws.under(t, inside) or ws.under(t, exempt):
+            return None
+        return t
+
+    for p in ps:
+        cands = [("redirect", r) for r in p.redirects] + write_targets(p.words)
+        for kind, word in cands:
+            t = outside(word, p.base)
+            if t is not None:
+                return block(kind, t, root)
+        g = ws.ic.git_sub(p.words)
+        if g is not None:
+            cdir, k = g
+            if k < len(p.words) and p.words[k] in GIT_WRITE:
+                t = outside(cdir if cdir is not None else ".", p.base)
+                if t is not None:
+                    return block("git", t, root)
+    return 0
+
+
 def main():
     data = json.load(sys.stdin)
     if not isinstance(data, dict):
@@ -64,6 +186,8 @@ def main():
     tool = data.get("tool_name")
     if tool in ("Write", "Edit"):
         return check_write_tool(data, root)
+    if tool == "Bash":
+        return check_bash(data, root)
     return 0
 
 

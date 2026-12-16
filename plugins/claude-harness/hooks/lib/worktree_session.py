@@ -3,7 +3,18 @@
 표준 라이브러리만 쓴다. git 이 실패하면 None · 빈 목록을 돌려주고, 부르는 쪽이 통과시킨다(결정 9).
 """
 import os
+import re
+import shlex
 import subprocess
+import sys
+from collections import namedtuple
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import identifier_check as ic  # noqa: E402  mask_quotes · _heredoc_delim · strip_prefix 를 가져다 쓴다(고치지 않는다)
+
+# 명령 조각: 기준 폴더 · 낱말(앞말 뗌) · 리다이렉트 쓰기 대상 · 뒤 구분자
+Piece = namedtuple("Piece", "base words redirects sep")
+UNRESOLVED = "$?"  # 따옴표를 못 푼 낱말 자리. resolve 가 None 을 돌려준다
 
 
 def _git(args, cwd):
@@ -81,3 +92,125 @@ def under(path, roots):
         if path == r or path.startswith(r.rstrip(os.sep) + os.sep):
             return True
     return False
+
+
+def _unquote(w):
+    """원문 낱말 하나 → 따옴표를 푼 글. 낱말이 둘로 갈리거나 못 풀면 UNRESOLVED."""
+    try:
+        t = shlex.split(w, comments=False, posix=True)
+    except ValueError:
+        return UNRESOLVED
+    if len(t) == 1:
+        return t[0]
+    return "" if not t else UNRESOLVED
+
+
+def _split(m):
+    """가린 글에서 && · || · ; · | · & · 줄바꿈 자리 → [(시작, 끝, 구분자)]. >| · &> · >& · <& 는 구분자가 아니다."""
+    out, start, i, n = [], 0, 0, len(m)
+    while i < n:
+        c = m[i]
+        w = 0
+        if m.startswith("&&", i) or m.startswith("||", i):
+            w = 2
+        elif c in ";\n":
+            w = 1
+        elif c == "|":
+            if not (i > 0 and m[i - 1] == ">"):
+                w = 2 if m.startswith("|&", i) else 1
+        elif c == "&":
+            if not ((i + 1 < n and m[i + 1] == ">") or (i > 0 and m[i - 1] in "<>")):
+                w = 1
+        if w:
+            out.append((start, i, m[i:i + w]))
+            i += w
+            start = i
+        else:
+            i += 1
+    out.append((start, n, ""))
+    return out
+
+
+def _scan(o, m):
+    """조각 원문 o · 가린 조각 m(같은 길이) → (낱말 목록, 리다이렉트 쓰기 대상 목록)."""
+    words, redirs, cur, i, n = [], [], None, 0, len(m)
+    while i < n:
+        c = m[i]
+        if c in " \t\n":
+            if cur is not None:
+                words.append(o[cur:i])
+                cur = None
+            i += 1
+            continue
+        if c in "<>" or (c == "&" and i + 1 < n and m[i + 1] == ">"):
+            if cur is not None:
+                w = o[cur:i]
+                if not w.isdigit():  # 2> 의 2 는 낱말이 아니다
+                    words.append(w)
+                cur = None
+            if c == "&":
+                op = "&>>" if m.startswith("&>>", i) else "&>"
+            elif c == ">":
+                op = next(x for x in (">>", ">|", ">&", ">") if m.startswith(x, i))
+            else:
+                op = next(x for x in ("<<<", "<<", "<>", "<&", "<") if m.startswith(x, i))
+            i += len(op)
+            if op == "<<":
+                d = ic._heredoc_delim(o, i)
+                if d is not None:
+                    i = d[2]
+                    continue
+            while i < n and m[i] in " \t":
+                i += 1
+            s = i
+            while i < n and m[i] not in " \t\n<>":
+                i += 1
+            target = o[s:i]
+            if not target:
+                continue
+            if op in (">", ">>", ">|", "&>", "&>>") or (op == ">&" and not target.isdigit() and target != "-"):
+                redirs.append(_unquote(target))
+            continue
+        if cur is None:
+            cur = i
+        i += 1
+    if cur is not None:
+        words.append(o[cur:])
+    return [_unquote(w) for w in words], redirs
+
+
+def _unclosed_heredoc(cmd, masked):
+    """가려지지 않은 자리의 <<끝표시 마다 끝표시 줄이 뒤에 없으면 True."""
+    for mt in re.finditer(r"<<", cmd):
+        k = mt.start()
+        if masked[k] == "Q" or (k > 0 and cmd[k - 1] == "<") or cmd.startswith("<<<", k):
+            continue
+        d = ic._heredoc_delim(cmd, mt.end())
+        if d is None:
+            continue
+        delim, _dash, end = d
+        lines = cmd[end:].split("\n")[1:]
+        if not any(l.lstrip("\t") == delim or l.lstrip("\t").startswith(delim + ")") for l in lines):
+            return True
+    return False
+
+
+def pieces(cmd, cwd):
+    """명령 → 조각 목록. 끝 표시를 못 찾은 heredoc 이 있으면 None(그 명령은 판정하지 않는다)."""
+    if not isinstance(cmd, str):
+        return None
+    masked = ic.mask_quotes(cmd)
+    if len(masked) != len(cmd) or _unclosed_heredoc(cmd, masked):
+        return None
+    out, base = [], cwd
+    for s, e, sep in _split(masked):
+        if not masked[s:e].strip():
+            continue
+        words, redirs = _scan(cmd[s:e], masked[s:e])
+        words = ic.strip_prefix(words)
+        out.append(Piece(base, words, redirs, sep))
+        if len(words) >= 2 and words[0] == "cd" and not words[1].startswith("-"):
+            nb = resolve(words[1], base)
+            if nb is not None:
+                base = nb
+    return out
