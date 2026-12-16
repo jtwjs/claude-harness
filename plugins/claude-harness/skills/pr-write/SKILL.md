@@ -10,7 +10,7 @@ disable-model-invocation: false
 
 ## 1단계: 변경 내용 수집
 
-기준 브랜치: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/base-branch.sh"` 출력 = `<base>`. exit 2면 사람에게 묻는다.
+기준 브랜치: `bash "$(claude-harness root)/scripts/base-branch.sh"` 출력 = `<base>`. exit 2면 사람에게 묻는다.
 
 ```bash
 git log <base>..HEAD --oneline          # 커밋 목록
@@ -36,7 +36,7 @@ git push -u origin HEAD
 PR CI가 없는 레포는 머지 가드의 「CI 체크 전부 통과」를 채우지 못한다. 이 단계는 레포 `verify`의 lint · test가 통과한 머리 커밋에 `local-test` 상태를 올려 그 체크를 채운다(하네스 레포 ADR-039).
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/local_verify.py"
+python3 "$(claude-harness root)/scripts/local_verify.py"
 ```
 
 - 종료 0이면 5단계 「모델이 검증한 것」에 「로컬 검증 통과 → `local-test` 상태」 한 줄을 쓴다

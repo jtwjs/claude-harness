@@ -26,7 +26,7 @@ disable-model-invocation: true
 2. 세션 여는 명령 칸을 본다(하네스 레포 ADR-043(세션 여는 명령은 사용자 설정 칸 하나)).
 
    ```bash
-   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/session_open.py" show
+   python3 "$(claude-harness root)/scripts/session_open.py" show
    ```
 
    | 종료 | 할 일 |
@@ -36,11 +36,11 @@ disable-model-invocation: true
    | 2 | 설정의 틀이 틀렸다. 이유를 알리고 파일은 사용자가 고치게 한다. 덮어쓰지 않는다. 3번으로 간다 |
 
    - 같이 보일 것: 사람이 보는 칸에 Claude 세션을 여는 명령이다 · 자리는 `{cwd}` · `{name}` · `{effort}` · `{prompt}` · `{track}` · `{role}` 여섯이고 `{cwd}` · `{prompt}` · `{effort}`는 꼭 있어야 한다(하네스 레포 ADR-043) · 자리를 따옴표로 감싸지 않는다(값은 스크립트가 감싼다)
-   - 쓰기: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/session_open.py" set '<틀>'`. 틀에 작은따옴표가 들어 있으면 셸 인자로 넘기지 않고 사용자에게 알린다(틀 안의 자리는 따옴표로 감싸지 않으므로 보통은 없다). 종료 2면 이유를 알리고 다시 묻는다. 종료 1이면 그 사이 칸이 생겼거나 파일이 깨졌다. 쓰지 않고 이유를 알린다
+   - 쓰기: `python3 "$(claude-harness root)/scripts/session_open.py" set '<틀>'`. 틀에 작은따옴표가 들어 있으면 셸 인자로 넘기지 않고 사용자에게 알린다(틀 안의 자리는 따옴표로 감싸지 않으므로 보통은 없다). 종료 2면 이유를 알리고 다시 묻는다. 종료 1이면 그 사이 칸이 생겼거나 파일이 깨졌다. 쓰지 않고 이유를 알린다
 3. 계획을 낸다. 경로마다 따옴표로 감싼다. `plan`은 파일을 쓰지 않는다.
 
    ```bash
-   python3 "${CLAUDE_PLUGIN_ROOT}/skills/harness-init/scripts/seat_setup.py" plan --seat "<지휘 폴더>" [--repo "<더할 레포>"]... [--second-brain "<폴더>" | --no-second-brain]
+   python3 "$(claude-harness root)/skills/harness-init/scripts/seat_setup.py" plan --seat "<지휘 폴더>" [--repo "<더할 레포>"]... [--second-brain "<폴더>" | --no-second-brain]
    ```
 
    | 종료 | 할 일 |
@@ -53,7 +53,7 @@ disable-model-invocation: true
 5. 승인받은 계획과 같은 인자에 그 계획의 확인값을 붙여 쓴다.
 
    ```bash
-   python3 "${CLAUDE_PLUGIN_ROOT}/skills/harness-init/scripts/seat_setup.py" apply <승인받은 plan과 같은 인자> --plan <확인값>
+   python3 "$(claude-harness root)/skills/harness-init/scripts/seat_setup.py" apply <승인받은 plan과 같은 인자> --plan <확인값>
    ```
 
    | 종료 | 할 일 |
@@ -130,7 +130,7 @@ disable-model-invocation: true
 - **앱이 둘 이상**(모노레포 · `stacks.packs`에 root가 여럿)이면 앱별 형태로 적는다: `{"apps/api": {"test": "…"}, "apps/web": {…}}`. 키는 `stacks.packs[].root`와 같은 값이고, 명령은 **그 폴더에서** 실행해 본다(`cd <root> && …`). 앱별이면 단일 앱 키(`format`·`lint`…)는 지운다. `harness-doctor`와 검사 상한(`hooks/lib/verify_busy.py`)이 두 형태를 다 읽는다
 - `verify.format`에는 **읽기 전용(`--check` 계열)만** 넣는다. 포맷 적용은 `auto-format` 훅이 편집 직후에 한다.
 - 없는 키는 **비워 둔다.** 지어내지 않는다.
-- `git.baseBranch` ← `bash "${CLAUDE_PLUGIN_ROOT}/scripts/base-branch.sh"` 출력(harness.json이 비어 있으면 `origin/HEAD`로 떨어진다). exit 2면 사람에게 묻는다. `git.commitScope`는 기존 커밋 이력에 `type(scope):`가 쓰이는지 보고 제안한다. `verify.test`가 있으면 `$step.test`(영향받은 테스트만, `{since}`=브랜치 시작점 — 예 `vitest run --changed {since}`)를 늘 제안한다. 앱별이면 앱마다 제안한다. 제안한 명령은 그 레포(앱별이면 그 폴더)에서 한 번 돌려 통과한 것만 적는다. 비우면 step 판정마다 전체 test가 돈다. 그래서 비울 때는 이유 한 줄(예: 고르는 명령이 없는 스택)을 마지막 「비어 있는 칸」 보고에 남긴다(하네스 레포 ADR-037(`$step.test` 빈칸은 설치 · 점검에서 잡는다))
+- `git.baseBranch` ← `bash "$(claude-harness root)/scripts/base-branch.sh"` 출력(harness.json이 비어 있으면 `origin/HEAD`로 떨어진다). exit 2면 사람에게 묻는다. `git.commitScope`는 기존 커밋 이력에 `type(scope):`가 쓰이는지 보고 제안한다. `verify.test`가 있으면 `$step.test`(영향받은 테스트만, `{since}`=브랜치 시작점 — 예 `vitest run --changed {since}`)를 늘 제안한다. 앱별이면 앱마다 제안한다. 제안한 명령은 그 레포(앱별이면 그 폴더)에서 한 번 돌려 통과한 것만 적는다. 비우면 step 판정마다 전체 test가 돈다. 그래서 비울 때는 이유 한 줄(예: 고르는 명령이 없는 스택)을 마지막 「비어 있는 칸」 보고에 남긴다(하네스 레포 ADR-037(`$step.test` 빈칸은 설치 · 점검에서 잡는다))
 - `packageManager` ← lock 파일로 판정한다: `pnpm-lock.yaml`→`pnpm` · `yarn.lock`→`yarn` · `package-lock.json`→`npm` · `bun.lockb`→`bun` · JVM은 `gradlew`/`mvnw` 유무. 둘 이상이면 묻는다. §6 릴리스 세팅이 이 값을 읽는다.
 
 **2-b. 테스트 러너·BDD 별칭 탐지** → `test.runner` · `test.bddAlias`.
@@ -197,7 +197,7 @@ disable-model-invocation: true
 **CI 워크플로 플레이스홀더** — 복사한 `.github/workflows/ci.yml`을 스크립트로 채운다. 하나라도 남기면 `run:`이 빈 스텝이 되어 GitHub Actions가 워크플로 자체를 거부한다. 팩이 있으면 `{{SETUP_STEPS}}`부터 위 「스택 팩」대로 채운 뒤 부른다.
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/skills/harness-init/scripts/fill_ci.py" .claude/harness.json .github/workflows/ci.yml
+python3 "$(claude-harness root)/skills/harness-init/scripts/fill_ci.py" .claude/harness.json .github/workflows/ci.yml
 ```
 
 - exit 0이 될 때까지 끝난 것이 아니다. exit 1이면 stderr에 남은 플레이스홀더와 이유가 나온다 — 기준 브랜치를 못 정했으면 사람에게 묻고, 나머지는 이유대로 고친 뒤 다시 돌린다.
@@ -221,7 +221,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/skills/harness-init/scripts/fill_ci.py" .claude/h
 | 단계 | 하는 일 | 자동 추출 |
 |---|---|---|
 | 의존성 | `@changesets/cli` + changelog 플러그인 | 패키지 매니저는 `harness.json` |
-| init·패치 | `.changeset/config.json` 생성 후 수정 | `repo` ← `git remote get-url origin`<br>`baseBranch` ← `bash "${CLAUDE_PLUGIN_ROOT}/scripts/base-branch.sh"` 출력<br>`access` ← private면 restricted<br>`ignore` ← private 워크스페이스 |
+| init·패치 | `.changeset/config.json` 생성 후 수정 | `repo` ← `git remote get-url origin`<br>`baseBranch` ← `bash "$(claude-harness root)/scripts/base-branch.sh"` 출력<br>`access` ← private면 restricted<br>`ignore` ← private 워크스페이스 |
 | scripts | `package.json`에 2줄 | — |
 | CI | PR에 changeset 추가가 있는지 검사 | 🔴 **없으면 exit 1로 차단**한다. 코멘트만 남기는 게이트는 없느니만 못하다. 우회는 `skip-changeset` 라벨 |
 
@@ -232,7 +232,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/skills/harness-init/scripts/fill_ci.py" .claude/h
 이어서 이 레포의 허브(세컨드브레인에서 이 프로젝트를 맡는 파일)가 있는지 본다. 허브 파일은 열지 않고 스크립트의 결과만 쓴다. 레포에 세컨드브레인 경로를 적지 않는다.
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/skills/harness-init/scripts/seat_check.py" hub "<레포 폴더>"
+python3 "$(claude-harness root)/skills/harness-init/scripts/seat_check.py" hub "<레포 폴더>"
 ```
 
 | 종료 | 할 일 |

@@ -53,7 +53,7 @@ disable-model-invocation: true
 
 > ⚠️ **두 번째 축이 핵심이다.** `paths:`를 붙였다고 안심하면 안 된다 — **매칭되면 그 파일은 통째로** 들어온다. 조건부는 *빈도*를 줄이지 *크기*를 줄이지 않는다.
 
-줄 수도 같이 적는다: `CLAUDE.md` 줄 수, `.claude/rules/` 아래 `*.md` 합계 줄 수. 임계는 `${CLAUDE_PLUGIN_ROOT}/hooks/cadence-reminder.sh`의 `CLAUDE_MAX_LINES` · `RULES_MAX_LINES` 값을 읽어 쓴다. 숫자를 여기 옮겨 적지 않는다(원천은 그 훅 하나다). 넘으면 ⚠️로 적고 줄 수와 임계를 나란히 쓴다.
+줄 수도 같이 적는다: `CLAUDE.md` 줄 수, `.claude/rules/` 아래 `*.md` 합계 줄 수. 임계는 `$(claude-harness root)/hooks/cadence-reminder.sh`의 `CLAUDE_MAX_LINES` · `RULES_MAX_LINES` 값을 읽어 쓴다. 숫자를 여기 옮겨 적지 않는다(원천은 그 훅 하나다). 넘으면 ⚠️로 적고 줄 수와 임계를 나란히 쓴다.
 
 **교차 확인**: `claude plugin details <plugin>`의 `Always-on` 값도 함께 보고한다. **컴포넌트당 ≤180토큰**(하네스 레포 `docs/design-notes.md` §3)을 넘으면 ⚠️ — 넘긴 컴포넌트를 `always-on` 내림차순 상위부터 지목한다. always-on을 키우는 것은 본문이 아니라 **`description` 길이**뿐이므로, 지목 대상은 description이다.
 
@@ -117,7 +117,7 @@ bash -c 'ROOT=$PWD; PLUGIN=$ROOT/plugins/claude-harness; HOOKS=$PLUGIN/hooks; ok
 지휘 자리와 세컨드브레인(사용자의 개인 지식 저장소)의 연결이 끊겼는지 본다. 지휘 자리면 이 검사는 보드를 한 번 실행한다. 돌리기 전에 그렇다고 한 줄로 알린다. 훅은 보드가 실패해도 세션을 막지 않아서, 직접 돌려 봐야 실패를 알 수 있다.
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/skills/harness-init/scripts/seat_check.py" links
+python3 "$(claude-harness root)/skills/harness-init/scripts/seat_check.py" links
 ```
 
 | 결과 | 적을 것 |
@@ -134,7 +134,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/skills/harness-init/scripts/seat_check.py" links
 하네스 레포에서만 본다. 하네스 레포(`plugins/claude-harness/`가 있는 레포)가 아니거나 `evals/baseline.json`(하네스 레포의 덜기 점검 기준점, 하네스 레포 ADR-045)이 없으면 스크립트가 「해당 없음」을 낸다. 세션 안내에 적힌 정확한 모델 ID를 넣어 한 번 돌린다. 지금 모델 ID를 모르면 스크립트를 돌리지 않고 「확인 못 함 — 모델 ID 모름」으로 적는다. 추측한 값을 넣지 않는다.
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/skills/harness-doctor/scripts/eval_baseline.py" "<지금 모델 ID>"
+python3 "$(claude-harness root)/skills/harness-doctor/scripts/eval_baseline.py" "<지금 모델 ID>"
 ```
 
 | 결과 | 적을 것 |
