@@ -21,9 +21,10 @@
     {
       "step": 3,
       "name": "real-env-plugin-dir",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "원격 없는 임시 레포에서 `claude -p --model haiku --plugin-dir <worktree>/plugins/claude-harness --allowedTools Bash` 로 `claude-harness root; bash \"$(claude-harness root)/scripts/base-branch.sh\"` 를 그대로 부름 → worktree 플러그인 폴더 한 줄 · main · exit=0. 비용 $0.0069(유료 실측 2회째). 사용자 범위 0.73.0 설치본도 켜진 세션이었다(0.73.0엔 bin/ 없음)"
     }
   ]
 }
