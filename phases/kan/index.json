@@ -4,7 +4,19 @@
   "docs": "docs/kan-2026-12-16",
   "after": [],
   "steps": [
-    { "step": 1, "name": "kid-analogy-text", "status": "pending", "tdd": false },
-    { "step": 2, "name": "real-env-learn-html", "status": "pending", "tdd": false, "kind": "measure" }
+    {
+      "step": 1,
+      "name": "kid-analogy-text",
+      "status": "pending",
+      "tdd": false,
+      "summary": "시작 3047dcd"
+    },
+    {
+      "step": 2,
+      "name": "real-env-learn-html",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
   ]
 }
