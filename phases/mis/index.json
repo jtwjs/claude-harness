@@ -43,9 +43,9 @@
     {
       "step": 6,
       "name": "denied-commands",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 da00731"
+      "summary": "테스트 da00731, 구현 97365a1. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 98 · 실패 0, unittest 21 OK). 구현 판단 넷 수용(이유는 쓰기 꼴 조각 원문 · 읽기 N건은 명령 수 · 쓰기 시도와 부작용 이유 둘 다 · 짝 없는 거부는 뺌)"
     },
     {
       "step": 7,
