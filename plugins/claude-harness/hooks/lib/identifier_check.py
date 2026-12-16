@@ -1,0 +1,404 @@
+"""내보내기 전 식별자 검사 본체(ADR-061). identifier-check.sh 가 부른다.
+
+입력: 표준 입력 훅 JSON {"tool_input": {"command": ...}, "cwd": ...}, argv[1] = 목록 파일 경로.
+출력: 걸리면 stderr 알림 · stdout 걸린 개수 · 종료 2. 통과면 종료 0, 출력 없음.
+알림에는 낱말 원문을 쓰지 않는다(자리와 「목록 N째 줄」 · 「홈 경로」만). 표준 라이브러리만 쓴다.
+"""
+import json
+import os
+import re
+import shlex
+import subprocess
+import sys
+import unicodedata
+
+MAX_SHOWN = 20
+HOME_TAIL_OK = re.compile(r"[A-Za-z0-9._-]")  # 홈 경로 바로 뒤가 이 글자면 다른 경로다
+ENV_ASSIGN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
+PREFIX_WORDS = {"command", "exec", "time", "nohup"}
+COMMIT_MARK = "\x01IDC "
+MSG_END = "\x01IDCEND"
+HUNK = re.compile(r"^@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
+
+
+class ListUnreadable(Exception):
+    pass
+
+
+def norm(s):
+    return unicodedata.normalize("NFC", s).casefold()
+
+
+def read_words(path):
+    """목록 파일 → [(실제 줄 번호, 낱말)]. 빈 줄 · # 줄은 뺀다."""
+    try:
+        with open(path, encoding="utf-8-sig") as f:
+            text = f.read()
+    except (OSError, UnicodeDecodeError) as e:
+        raise ListUnreadable() from e
+    words = []
+    for i, line in enumerate(text.splitlines(), 1):
+        w = line.strip()
+        if w and not w.startswith("#"):
+            words.append((i, norm(w)))
+    return words
+
+
+class Checker:
+    def __init__(self, words, home):
+        self.words = words
+        home = unicodedata.normalize("NFC", home or "").rstrip("/")
+        self.home = home  # 비었으면(원래 비었거나 "/") 홈 경로는 보지 않는다
+        self.hits = []  # (자리 글, 종류 글)
+
+    def check(self, place, text):
+        low = norm(text)
+        for n, w in self.words:
+            if w in low:
+                self.hits.append((place, f"목록 {n}째 줄"))
+        if self.home and self.has_home(unicodedata.normalize("NFC", text)):
+            self.hits.append((place, "홈 경로"))
+
+    def has_home(self, text):
+        start = 0
+        while True:
+            i = text.find(self.home, start)
+            if i < 0:
+                return False
+            j = i + len(self.home)
+            if j >= len(text) or not HOME_TAIL_OK.match(text[j]):
+                return True
+            start = i + 1
+
+
+# ── 명령 고르기 ──
+
+def mask_quotes(cmd):
+    """따옴표 안 글자 · 역슬래시로 막은 글자를 Q 로 바꾼 같은 길이 글. 따옴표 자체는 둔다."""
+    out = []
+    i, n = 0, len(cmd)
+    q = None
+    while i < n:
+        c = cmd[i]
+        if q == "'":
+            if c == "'":
+                q = None
+                out.append(c)
+            else:
+                out.append("Q")
+        elif q == '"':
+            if c == "\\" and i + 1 < n:
+                out.append("QQ")
+                i += 2
+                continue
+            if c == '"':
+                q = None
+                out.append(c)
+            else:
+                out.append("Q")
+        else:
+            if c == "\\" and i + 1 < n:
+                out.append("QQ")
+                i += 2
+                continue
+            if c in ("'", '"'):
+                q = c
+            out.append(c)
+        i += 1
+    return "".join(out)
+
+
+def segments(cmd):
+    """&& · || · ; · | · & · 줄바꿈으로 나눈 (원래 조각, 가린 조각) 목록. 따옴표 안에서는 나누지 않는다."""
+    masked = mask_quotes(cmd)
+    segs, start = [], 0
+    for m in re.finditer(r"&&|\|\||[;|&\n]", masked):
+        segs.append((cmd[start:m.start()], masked[start:m.start()]))
+        start = m.end()
+    segs.append((cmd[start:], masked[start:]))
+    return [(o, m) for o, m in segs if m.strip()]
+
+
+def words_of(seg):
+    try:
+        return shlex.split(seg, comments=False, posix=True)
+    except ValueError:
+        return [t.strip("'\"") for t in seg.split()]
+
+
+def strip_prefix(toks):
+    i = 0
+    while i < len(toks) and (ENV_ASSIGN.match(toks[i]) or toks[i] in PREFIX_WORDS):
+        i += 1
+    toks = toks[i:]
+    if toks and toks[0].startswith(("(", "{")):
+        toks = [toks[0].lstrip("({")] + toks[1:]
+        if not toks[0]:
+            toks = toks[1:]
+    return toks
+
+
+def git_sub(toks):
+    """git 토큰 → (-C 폴더 또는 None, 하위 명령 위치). git 이 아니면 None."""
+    if not toks or toks[0] != "git":
+        return None
+    i, cdir = 1, None
+    while i < len(toks) and toks[i].startswith("-"):
+        if toks[i] in ("-C", "-c") and i + 1 < len(toks):
+            if toks[i] == "-C":
+                cdir = toks[i + 1] if cdir is None else os.path.join(cdir, toks[i + 1])
+            i += 2
+        else:
+            i += 1
+    return cdir, i
+
+
+def resolve(base, d):
+    d = os.path.expanduser(d)
+    return os.path.normpath(os.path.join(base, d))
+
+
+# ── push ──
+
+GH_OBJECTS = {"pr", "issue"}
+GH_ACTIONS = {"create", "edit", "comment"}
+# 값 글자를 지울 옵션: 경로 · 레포 이름은 내보내지 않는다. 앞은 줄 처음 · 공백 · 구분 기호, 값은 따옴표로 싼 것 포함
+VALUE_OPT = re.compile(
+    r"((?:^|(?<=[\s;&|(]))(?:--body-file|-F|-C|-R|--repo|cd)(?:=|[ \t]+))"
+    r"('[^']*'|\"(?:[^\"\\]|\\.)*\"|[^\s;&|)]+)",
+    re.M,
+)
+
+PUSH_VALUE_OPTS ={"-o", "--push-option", "--repo", "--receive-pack", "--exec"}
+
+
+def push_targets(args):
+    """push 인자 → rev-list 대상 목록. 검사할 것이 없으면 []."""
+    pos, all_br, tags_only = [], False, False
+    i = 0
+    while i < len(args):
+        a = args[i]
+        if a in PUSH_VALUE_OPTS:
+            i += 2
+            continue
+        if a in ("--all", "--mirror", "--branches"):
+            all_br = True
+        elif a == "--tags":
+            tags_only = True
+        elif not a.startswith("-"):
+            pos.append(a)
+        i += 1
+    if all_br:
+        return ["--branches"]
+    refspecs = pos[1:]
+    if not refspecs:
+        return [] if tags_only else ["HEAD"]
+    out = []
+    for r in refspecs:
+        src = r.lstrip("+").split(":", 1)[0]
+        if src:
+            out.append(src)
+    return out
+
+
+def run_git(repo, args):
+    return subprocess.run(["git", "-C", repo] + args, capture_output=True)
+
+
+def check_push(chk, repo, targets):
+    if not targets:
+        return
+    if run_git(repo, ["rev-parse", "--git-dir"]).returncode != 0:
+        return  # 레포가 아니면 push 도 실패한다 — 내보낼 것이 없다
+    p = run_git(repo, [
+        "-c", "core.quotePath=false", "log", "--no-renames", "--no-color", "--no-ext-diff",
+        "--src-prefix=a/", "--dst-prefix=b/", "-p",
+        f"--format={COMMIT_MARK}%H%n%B%n{MSG_END}",
+    ] + targets + ["--not", "--remotes", "--"])
+    if p.returncode != 0:
+        raise RuntimeError("git log 실패")
+    scan_log(chk, p.stdout.decode("utf-8", errors="replace"))
+
+
+def unquote_path(s):
+    if len(s) >= 2 and s[0] == '"' and s[-1] == '"':
+        s = s[1:-1]
+    return s
+
+
+def scan_log(chk, text):
+    sha = None
+    in_msg = False
+    new_file = False
+    path = None
+    old_left = new_left = 0
+    lineno = 0
+    for line in text.split("\n"):
+        if line.startswith(COMMIT_MARK):
+            sha = line[len(COMMIT_MARK):].strip()[:7]
+            in_msg, path, old_left, new_left = True, None, 0, 0
+            continue
+        if in_msg:
+            if line == MSG_END:
+                in_msg = False
+            else:
+                chk.check(f"{sha} 커밋 메시지", line)
+            continue
+        if old_left > 0 or new_left > 0:  # hunk 안 — 줄 수로 세서 「+++」로 시작하는 더한 줄도 놓치지 않는다
+            if line.startswith("\\"):
+                continue
+            tag, body = line[:1], line[1:]
+            if tag == "+":
+                if path is not None:
+                    chk.check(f"{sha} {path}:{lineno}", body)
+                lineno += 1
+                new_left -= 1
+            elif tag == "-":
+                old_left -= 1
+            else:
+                lineno += 1
+                old_left -= 1
+                new_left -= 1
+            continue
+        if line.startswith("diff --git "):
+            new_file, path = False, None
+        elif line.startswith("--- "):
+            new_file = line == "--- /dev/null"
+        elif line.startswith("+++ "):
+            rest = unquote_path(line[4:])
+            if rest == "/dev/null":
+                path = None
+            else:
+                path = rest[2:] if rest.startswith("b/") else rest
+                if new_file:
+                    chk.check(f"{sha} {path} (파일 경로)", path)
+        else:
+            m = HUNK.match(line)
+            if m:
+                old_left = int(m.group(1)) if m.group(1) is not None else 1
+                lineno = int(m.group(2))
+                new_left = int(m.group(3)) if m.group(3) is not None else 1
+
+
+# ── 본체 ──
+
+def is_gh_write(toks):
+    return len(toks) >= 3 and toks[0] == "gh" and toks[1] in GH_OBJECTS and toks[2] in GH_ACTIONS
+
+
+def body_files(toks):
+    """gh 쓰기 토큰 → --body-file · -F 값 목록(「-」 표준 입력은 뺀다)."""
+    out = []
+    for i, t in enumerate(toks):
+        if t in ("--body-file", "-F") and i + 1 < len(toks):
+            v = toks[i + 1]
+        elif t.startswith("--body-file="):
+            v = t.split("=", 1)[1]
+        else:
+            continue
+        if v and v != "-":
+            out.append(v)
+    return out
+
+
+def check_gh_text(chk, cmd):
+    """명령 글자 전체를 줄마다 본다. 내보내지 않는 경로 값(--body-file · -F · cd · -C · -R · --repo)은 지운다.
+    옵션은 따옴표 밖에서만 찾는다(본문 안 「cd 낱말」 같은 글자를 지우지 않게). 값은 같은 길이 공백으로 바꿔
+    줄바꿈 · 명령 줄 번호를 그대로 둔다."""
+    chars = list(cmd)
+    for m in VALUE_OPT.finditer(mask_quotes(cmd)):
+        for i in range(m.start(2), m.end(2)):
+            if chars[i] != "\n":
+                chars[i] = " "
+    text = "".join(chars)
+    for n, line in enumerate(text.split("\n"), 1):
+        chk.check(f"명령 {n}째 줄", line)
+
+
+def check_body_file(chk, path):
+    try:
+        with open(path, encoding="utf-8-sig") as f:
+            body = f.read()
+    except (OSError, UnicodeDecodeError):
+        chk.hits.append(("본문 파일을 읽지 못했다", None))  # 내보낼 글을 못 본 채 통과시키지 않는다
+        return
+    for n, line in enumerate(body.split("\n"), 1):
+        chk.check(f"본문 파일 {n}째 줄", line)
+
+
+def scan_command(chk, cmd, cwd):
+    cur = cwd
+    gh_write = False
+    for orig, masked in segments(cmd):
+        mtoks = strip_prefix(masked.split())
+        if not mtoks:
+            continue
+        toks = strip_prefix(words_of(orig))
+        if mtoks[0] == "cd":
+            if len(toks) >= 2:
+                cur = resolve(cur, toks[1])
+            continue
+        if is_gh_write(mtoks):
+            gh_write = True
+            for p in body_files(toks):
+                check_body_file(chk, resolve(cur, p))
+            continue
+        g = git_sub(mtoks)
+        if g is None:
+            continue
+        _, msub = g
+        if msub >= len(mtoks) or mtoks[msub] != "push":
+            continue
+        tg = git_sub(toks)
+        if tg is None:
+            continue
+        cdir, sub = tg
+        repo = resolve(cur, cdir) if cdir else cur
+        check_push(chk, repo, push_targets(toks[sub + 1:]))
+    if gh_write:
+        check_gh_text(chk, cmd)
+
+
+def report(chk, list_path):
+    hits = chk.hits
+    lines = [f"🚫 차단됨: 내보낼 글에 개인 식별자가 있다(목록: {list_path})"]
+    for place, kind in hits[:MAX_SHOWN]:
+        lines.append(f"- {place} — {kind}" if kind else f"- {place}")
+    if len(hits) > MAX_SHOWN:
+        lines.append(f"… 외 {len(hits) - MAX_SHOWN}개")
+    lines.append("걸린 줄을 고친 뒤 다시 부른다. 오탐이면 우회하지 말고 사람에게 알린다 — 사람이 목록 파일을 고치거나 직접 push한다")
+    sys.stderr.write("\n".join(lines) + "\n")
+    print(len(hits))
+
+
+def main():
+    list_path = sys.argv[1]
+    try:
+        words = read_words(list_path)
+    except ListUnreadable:
+        sys.stderr.write(f"🚫 차단됨: 목록 파일을 읽지 못했다({list_path})\n")
+        return 2
+    raw = sys.stdin.read()
+    data = json.loads(raw) if raw.strip() else {}
+    cmd = (data.get("tool_input") or {}).get("command") or ""
+    if not cmd.strip():
+        return 0
+    cwd = data.get("cwd") or ""
+    if not os.path.isdir(cwd):
+        cwd = os.getcwd()
+    chk = Checker(words, os.environ.get("HOME", ""))
+    scan_command(chk, cmd, cwd)
+    if not chk.hits:
+        return 0
+    report(chk, list_path)
+    return 2
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except SystemExit:
+        raise
+    except Exception as e:  # 사용자가 켠 검사라 조용히 통과시키지 않는다. 메시지 원문은 낱말을 담을 수 있어 종류만 쓴다
+        sys.stderr.write(f"🚫 차단됨: identifier-check 오류({type(e).__name__}) — 오류면 우회하지 말고 사람에게 알린다\n")
+        sys.exit(2)
