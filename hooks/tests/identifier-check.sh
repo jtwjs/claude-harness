@@ -226,3 +226,33 @@ c2=$(_ic_run cmtsplit2 'git push -u origin HEAD' "$r")
 [ "$c1" = 0 ] && [ "$c2" = 0 ] \
   && ok "idc-commit-then-push-split-pass — 커밋과 push를 따로 부르면 깨끗한 커밋은 통과한다" \
   || bad "idc-commit-then-push-split-pass" "commit=$c1 push=$c2 err=[$(_ic_errline cmtsplit2)]"
+
+# ── step 6: 2회차 리뷰가 찾은 새는 길(code-reviewer d2fd341) — 명령 고르기용 가림이 뒤 push를 지우지 않는다 ──
+printf '\n[identifier-check] 가림이 뒤 push를 지우지 않는다 — $(…) 안 「EOF)」 · 산술 << · cd $(…)\n'
+r=$(_ic_mkrepo eofparen)
+_ic_eofp="git commit -m \"\$(cat <<'EOF'
+feat: clean
+EOF)\" && git push"
+c=$(_ic_run eofparen "$_ic_eofp" "$r")
+[ "$c" = 2 ] && _ic_has eofparen '커밋과 push를 나눠 부른다' \
+  && ok "idc-heredoc-eof-paren-push-seen — \$(…) 안 「EOF)」로 끝나는 heredoc 뒤 push도 고른다" \
+  || bad "idc-heredoc-eof-paren-push-seen" "exit=$c err=[$(_ic_errline eofparen)]"
+
+r=$(_ic_mkrepo arith); _ic_commit "$r" d.txt "zorblat\n" "add d"
+c=$(_ic_run arith 'n=$((1<<2))
+git push' "$r")
+[ "$c" = 2 ] && _ic_has arith '목록 2째 줄' \
+  && ok "idc-arith-shift-push-seen — 산술 「<<」를 heredoc으로 읽지 않아 다음 줄 push를 본다" \
+  || bad "idc-arith-shift-push-seen" "exit=$c err=[$(_ic_errline arith)]"
+
+r=$(_ic_mkrepo cdsubst); _ic_commit "$r" d.txt "zorblat\n" "add d"
+c=$(_ic_run cdsubst 'cd "$(git rev-parse --show-toplevel)" && git push' "$r")
+[ "$c" = 2 ] && _ic_has cdsubst '목록 2째 줄' \
+  && ok "idc-cd-subst-push-seen — 풀 수 없는 cd 값(\$(…))은 지금 폴더로 보고 그 레포 push를 본다" \
+  || bad "idc-cd-subst-push-seen" "exit=$c err=[$(_ic_errline cdsubst)]"
+
+r=$(_ic_mkrepo pushfirst)
+c=$(_ic_run pushfirst 'git push -u origin HEAD && git commit -m "clean"' "$r")
+[ "$c" = 0 ] \
+  && ok "idc-push-then-commit-pass — push 뒤 커밋은 「나눠 부른다」 멈춤에 걸리지 않는다" \
+  || bad "idc-push-then-commit-pass" "exit=$c err=[$(_ic_errline pushfirst)]"
