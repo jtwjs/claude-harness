@@ -21,15 +21,16 @@
     {
       "step": 3,
       "name": "run-judge-tally",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 a1ad442"
+      "summary": "테스트 a1ad442, 구현 cf6e4c5. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 98 · 실패 0, unittest 19개 OK). 구현 판단 다섯 수용(기본값 상수 + 출처 주석 · 이어받기 실패만 연속으로 셈 · 참조는 부르는 쪽 git 환경으로 읽기만 · cost 못 읽는 줄 건너뜀 · tally 순서 none→rule). 미측정: 실제 --output-format json 꼴은 step 5에서"
     },
     {
       "step": 4,
       "name": "readme-section",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "시작 HEAD(tdd false)"
     },
     {
       "step": 5,
