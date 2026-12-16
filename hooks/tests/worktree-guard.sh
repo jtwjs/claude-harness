@@ -201,3 +201,17 @@ c=$(_wg_bash ucdabs "cd $_wg_main && git log -1 && cd - && echo x > $_wg_main/b.
 [ "$c" = 2 ] \
   && ok "wg-bash-unresolvable-cd-abs-block — 풀 수 없는 cd 뒤라도 본 클론 절대 경로 쓰기는 종료 2" \
   || bad "wg-bash-unresolvable-cd-abs-block" "exit=$c err=[$(_wg_errline ucdabs)]"
+
+# ── step 7: 새 맥락 리뷰 2회차 수정 — 옵션 붙은 cd · 인자 없는 cd ──
+mkdir -p "$_wg_wt/sub"
+c1=$(_wg_bash cdopt1 "cd -P sub && rm ../a.txt" "$_wg_wt")
+c2=$(_wg_bash cdopt2 "cd -P $_wg_main && rm b.txt" "$_wg_wt")
+c3=$(_wg_bash cdopt3 "cd -- $_wg_main && rm b.txt" "$_wg_wt")
+[ "$c1" = 0 ] && [ "$c2" = 2 ] && [ "$c3" = 2 ] \
+  && ok "wg-bash-cd-option-forms — cd -P · cd -- 는 옵션을 건너뛰고 폴더를 따른다(안 0 · 본 클론 2 · 2)" \
+  || bad "wg-bash-cd-option-forms" "in=$c1 P=$c2 dd=$c3 err=[$(_wg_errline cdopt1)]"
+
+c=$(_wg_bash cdnoarg "cd && rm b.txt" "$_wg_wt")
+[ "$c" = 2 ] \
+  && ok "wg-bash-cd-no-arg-home — 인자 없는 cd 뒤 상대 경로 쓰기는 HOME 기준이라 밖, 종료 2" \
+  || bad "wg-bash-cd-no-arg-home" "exit=$c err=[$(_wg_errline cdnoarg)]"

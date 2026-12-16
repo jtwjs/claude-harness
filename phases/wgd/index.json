@@ -47,6 +47,13 @@
       "status": "completed",
       "tdd": true,
       "summary": "테스트 b6d21b5, 구현 453d5ba. tests_pass.py 종료 0(통과 537 · 실패 0). tests_unchanged.py 종료 1은 .claude/harness.json 한 파일 — 검증 세션의 0.77.0 버전 줄 커밋(6517b32)이고 구현 커밋 453d5ba는 구현 파일 둘만 바꿈(확인함). 구현 선택: resolve(path, None)는 상대 경로에 None · cd -, ~-, 풀 수 없는 cd 뒤 기준 폴더 None · 뒤 cd <절대 경로>로 다시 기준"
+    },
+    {
+      "step": 7,
+      "name": "review-fix-2",
+      "status": "pending",
+      "tdd": true,
+      "summary": ""
     }
   ],
   "reviews": [
@@ -57,6 +64,18 @@
         "🔴 플랜 모드 플랜 파일(~/.claude/plans) Write·Edit가 예외 밖이라 막힘",
         "🟡 풀 수 없는 cd(-, ~-, $ 든 낱말) 뒤 기준 폴더를 밖 그대로 둬 안 쓰기를 막음",
         "🟢 주석 속 글자 판정 · touch -r 값 · perl -I 를 -i 로 읽음 · sudo/env 앞말 뒤 샘 · 본 클론을 가리키는 링크 지우기 막힘 — 알려진 한계"
+      ]
+    },
+    {
+      "at": "2026-12-17",
+      "head": "2aeac2295c82e9634d1b0d0e72ab4a9d58fa7388",
+      "issues": [
+        "🟡 옵션 붙은 cd(-P · --)와 인자 없는 cd가 기준 폴더를 앞 값 그대로 둠(양쪽으로 틀림)",
+        "🟢 sed -Ei 샘 · pushd 안 봄 · 대소문자만 다른 경로 오탐 · 워크트리 호출당 약 80ms — 알려진 한계"
+      ],
+      "resolved": [
+        "3a33671-1",
+        "3a33671-2"
       ]
     }
   ]
