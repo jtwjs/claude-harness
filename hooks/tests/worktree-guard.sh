@@ -1,0 +1,91 @@
+# 워크트리 경계 가드(ADR-064) — worktree-guard.sh 훅. test.sh 가 source 한다.
+# 본 클론 · 링크된 워크트리 둘 · git 아닌 폴더 · 가짜 HOME · 가짜 TMPDIR 은 전부 $TMP 안이다. 실제 ~/.claude 를 읽지 않는다.
+# 고정 임시 폴더(/tmp · /var/folders …)는 CLAUDE_WORKTREE_GUARD_TEMP 로 없는 폴더로 바꾼다 — 픽스처가 macOS 임시 폴더 안이라서.
+printf '\n[worktree-guard] 워크트리 경계 가드 — 워크트리 판별 · Write/Edit · Bash 쓰기 꼴 · 훅 등록\n'
+_wg_d="$TMP/_wg_"; rm -rf "$_wg_d"; mkdir -p "$_wg_d/nogit" "$_wg_d/home/.claude/projects/p/memory" \
+  "$_wg_d/home/.local/share/claude-harness" "$_wg_d/tmpdir"
+_wg_main="$_wg_d/main"; _wg_wt="$_wg_d/wt"; _wg_wt2="$_wg_d/wt2"; _wg_home="$_wg_d/home"
+(git init -q "$_wg_main" && cd "$_wg_main" && printf 'base\n' > a.txt && git add a.txt \
+  && git -c user.email=t@t -c user.name=t commit -q -m base \
+  && git worktree add -q "$_wg_wt" -b wg-wt && git worktree add -q "$_wg_wt2" -b wg-wt2) >/dev/null 2>&1
+
+_wg_input() { # $1 도구 $2 tool_input JSON $3 cwd → 훅 입력 JSON(Claude Code PreToolUse 꼴)
+  python3 -c 'import json,sys; print(json.dumps({"session_id":"00000000-0000-0000-0000-000000000000","transcript_path":"/nonexistent/t.jsonl","cwd":sys.argv[3],"permission_mode":"default","hook_event_name":"PreToolUse","tool_name":sys.argv[1],"tool_input":json.loads(sys.argv[2])}))' "$1" "$2" "$3"
+}
+_wg_run() { # $1 경우 $2 도구 $3 tool_input JSON $4 세션 폴더 → 종료 코드. stderr 는 $_wg_d/<경우>.err
+  _wg_input "$2" "$3" "$4" > "$_wg_d/$1.in"
+  (cd "$4" && env HOME="$_wg_home" TMPDIR="$_wg_d/tmpdir" CLAUDE_PROJECT_DIR="$4" \
+    CLAUDE_WORKTREE_GUARD_TEMP="/nonexistent-wg-temp" CLAUDE_HARNESS_HOOK_LOG="$_wg_d/hook-log.tsv" \
+    GIT_CEILING_DIRECTORIES="$_wg_d" \
+    bash "$HOOKS/worktree-guard.sh" <"$_wg_d/$1.in" >"$_wg_d/$1.out" 2>"$_wg_d/$1.err"); echo $?
+}
+_wg_write() { # $1 경우 $2 file_path $3 세션 폴더
+  _wg_run "$1" Write "$(python3 -c 'import json,sys; print(json.dumps({"file_path":sys.argv[1],"content":"x"}))' "$2")" "$3"
+}
+_wg_bash() { # $1 경우 $2 명령 $3 세션 폴더
+  _wg_run "$1" Bash "$(python3 -c 'import json,sys; print(json.dumps({"command":sys.argv[1],"description":"x"}))' "$2")" "$3"
+}
+_wg_has() { grep -qF -- "$2" "$_wg_d/$1.err"; }
+_wg_errline() { head -c 300 "$_wg_d/$1.err" | LC_ALL=C tr '\n' ' '; }
+
+# ── step 1: 워크트리 판별 · Write/Edit ──
+# 빈 값 · 경계
+c1=$(_wg_write in1 "$_wg_wt/a.txt" "$_wg_wt")
+c2=$(_wg_run in2 Edit "{\"file_path\":\"$_wg_wt/sub/b.txt\",\"old_string\":\"a\",\"new_string\":\"b\"}" "$_wg_wt")
+[ "$c1" = 0 ] && [ "$c2" = 0 ] \
+  && ok "wg-write-inside-pass — 워크트리 세션의 Write · Edit 대상이 워크트리 안이면 종료 0(AC-2)" \
+  || bad "wg-write-inside-pass" "write=$c1 edit=$c2 err=[$(_wg_errline in1)]"
+
+c=$(_wg_write mainsess "$_wg_d/nogit/x.txt" "$_wg_main")
+[ "$c" = 0 ] && [ ! -s "$_wg_d/mainsess.err" ] \
+  && ok "wg-notworktree-main-clone-pass — 본 클론 세션의 밖 쓰기는 종료 0 · stderr 없음(AC-7, 볼트 · 본 클론)" \
+  || bad "wg-notworktree-main-clone-pass" "exit=$c err=[$(_wg_errline mainsess)]"
+
+c=$(_wg_write nogitsess "$_wg_main/a.txt" "$_wg_d/nogit")
+[ "$c" = 0 ] && [ ! -s "$_wg_d/nogitsess.err" ] \
+  && ok "wg-notworktree-nogit-pass — git 아닌 폴더 세션의 밖 쓰기는 종료 0 · stderr 없음(AC-7, 지휘 자리)" \
+  || bad "wg-notworktree-nogit-pass" "exit=$c err=[$(_wg_errline nogitsess)]"
+
+# 비정상 입력 — 예외 폴더
+_wg_ex_fail=""
+for _wg_p in "$_wg_d/tmpdir/scratch/x.txt" "/dev/null" "$_wg_home/.local/share/claude-harness/x.json" \
+             "$_wg_home/.claude/projects/p/memory/a.md"; do
+  c=$(_wg_write exempt "$_wg_p" "$_wg_wt")
+  [ "$c" = 0 ] || _wg_ex_fail="$_wg_ex_fail ${_wg_p#$_wg_d/}=$c"
+done
+[ -z "$_wg_ex_fail" ] \
+  && ok "wg-exempt-paths-pass — 임시 폴더 · /dev/null · 하네스 데이터 폴더 · ~/.claude/projects 는 밖이어도 종료 0(AC-6)" \
+  || bad "wg-exempt-paths-pass" "$_wg_ex_fail err=[$(_wg_errline exempt)]"
+
+c=$(_wg_write settings "$_wg_home/.claude/settings.json" "$_wg_wt")
+[ "$c" = 2 ] && _wg_has settings '차단됨' \
+  && ok "wg-claude-settings-block — ~/.claude/settings.json 쓰기는 종료 2(AC-6, 질문 3)" \
+  || bad "wg-claude-settings-block" "exit=$c err=[$(_wg_errline settings)]"
+
+# 실패 경로
+c=$(_wg_write mainfile "$_wg_main/a.txt" "$_wg_wt")
+[ "$c" = 2 ] && _wg_has mainfile '워크트리 밖' && _wg_has mainfile '지휘에 보고' && _wg_has mainfile "$_wg_main" \
+  && ok "wg-write-main-clone-block — 워크트리 세션의 Write 대상이 본 클론이면 종료 2 · 대상 경로 · 지휘 보고 안내(AC-1)" \
+  || bad "wg-write-main-clone-block" "exit=$c err=[$(_wg_errline mainfile)]"
+
+c=$(_wg_write dotdot "$_wg_wt/../main/b.txt" "$_wg_wt")
+[ "$c" = 2 ] \
+  && ok "wg-dotdot-outside-block — 「워크트리/../본 클론」 꼴도 풀어서 종료 2" \
+  || bad "wg-dotdot-outside-block" "exit=$c err=[$(_wg_errline dotdot)]"
+
+# 상태 전이 — 같은 레포의 다른 링크된 워크트리(병렬 갈래 phase 워크트리)
+c=$(_wg_write sibling "$_wg_wt2/a.txt" "$_wg_wt")
+[ "$c" = 0 ] \
+  && ok "wg-sibling-worktree-pass — 같은 레포의 다른 링크된 워크트리 쓰기는 종료 0(AC-9, 질문 2)" \
+  || bad "wg-sibling-worktree-pass" "exit=$c err=[$(_wg_errline sibling)]"
+
+# 훅 등록
+python3 - "$HOOKS/hooks.json" <<'PY' >/dev/null 2>&1 \
+  && ok "wg-hooks-json-registered — hooks.json PreToolUse Bash · Write|Edit 에 worktree-guard.sh(AC-16)" \
+  || bad "wg-hooks-json-registered" "PreToolUse Bash · Write|Edit 중 등록이 빠졌다"
+import json, sys
+pre = json.load(open(sys.argv[1], encoding="utf-8"))["hooks"]["PreToolUse"]
+def has(m):
+    return any(e.get("matcher") == m and any("worktree-guard.sh" in h.get("command", "") for h in e.get("hooks", [])) for e in pre)
+sys.exit(0 if has("Bash") and has("Write|Edit") else 1)
+PY

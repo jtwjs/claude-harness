@@ -29,6 +29,7 @@
 - 새 파일 `plugins/claude-harness/hooks/lib/worktree_guard.py`
   - 입력: 표준 입력 훅 JSON(아래 가린 샘플). `tool_name`이 `Write` · `Edit`면 `tool_input.file_path`를 판정한다. `Bash`는 이 step에서는 통과(종료 0)
   - 예외 폴더: ADR-064 결정 4. 비교는 실제 경로로 한다(`/tmp` → `/private/tmp` 같은 기호 링크를 푼다). `$TMPDIR`이 비었으면 그 줄은 뺀다. `~`는 `HOME` 환경 변수다
+  - 테스트 자리: 고정 임시 폴더 넷(`/tmp` · `/private/tmp` · `/var/folders` · `/private/var/folders`)은 환경 변수 `CLAUDE_WORKTREE_GUARD_TEMP`가 있으면 그 값(`:`로 나눈 목록)으로 바꾼다. 테스트 픽스처가 macOS 임시 폴더 안에 생겨서 필요하다. `$TMPDIR` · `/dev` · `~` 두 폴더는 이 값과 상관없이 늘 예외다. 이 값은 훅 프로세스 환경이라 AI의 Bash 명령으로 바뀌지 않는다
   - 대상이 안 폴더 아래 또는 예외 폴더 아래면 종료 0. 아니면 stderr 알림(ADR-064 결정 8의 가드 문구. 첫 줄 `🚫 차단됨: 워크트리 밖에 쓰려 한다 — <대상 실제 경로>`, 둘째 줄에 세션 워크트리 경로, 셋째 줄 안내) · stdout `write-tool` · 종료 2
   - `file_path`가 없거나 비었으면 종료 0. 예외는 잡아서 stderr 한 줄(`⚠️ worktree-guard 오류(<예외 종류>) — 통과시킨다`) · 종료 0(ADR-064 결정 9)
 - `plugins/claude-harness/hooks/hooks.json`: PreToolUse `"matcher": "Bash"`의 `hooks` 끝에, `"matcher": "Write|Edit"`의 `hooks` 끝에 각각 `{"type": "command", "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/worktree-guard.sh\""}`
