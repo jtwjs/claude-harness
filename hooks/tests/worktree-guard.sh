@@ -89,3 +89,78 @@ def has(m):
     return any(e.get("matcher") == m and any("worktree-guard.sh" in h.get("command", "") for h in e.get("hooks", [])) for e in pre)
 sys.exit(0 if has("Bash") and has("Write|Edit") else 1)
 PY
+
+# ── step 2: Bash 쓰기 꼴 ──
+# 빈 값 · 경계
+c=$(_wg_bash binside 'echo x > a.txt && echo y >> sub/b.txt' "$_wg_wt")
+[ "$c" = 0 ] \
+  && ok "wg-bash-redirect-inside-pass — 워크트리 안 상대 경로 리다이렉트는 종료 0(AC-3)" \
+  || bad "wg-bash-redirect-inside-pass" "exit=$c err=[$(_wg_errline binside)]"
+
+# 비정상 입력
+c=$(_wg_bash bvar 'echo x > "$X/a.txt"; cp a.txt "$(pwd)/../main/z"' "$_wg_wt")
+[ "$c" = 0 ] \
+  && ok "wg-bash-unresolvable-pass — 변수 · \$(…) 경로는 풀 수 없어 종료 0(AC-8, 질문 5)" \
+  || bad "wg-bash-unresolvable-pass" "exit=$c err=[$(_wg_errline bvar)]"
+
+_wg_body="gh pr create --title t --body \"\$(cat <<'EOF'
+## 바뀐 것
+- 결과 → $_wg_main/a.md 로 썼다 > $_wg_main/b.md
+- echo x >> $_wg_main/c.md
+EOF
+)\""
+c=$(_wg_bash bbody "$_wg_body" "$_wg_wt")
+[ "$c" = 0 ] \
+  && ok "wg-bash-heredoc-body-pass — 본문(heredoc · \$(…)) 안 「> 밖 경로」 글자는 쓰기가 아니라 종료 0(AC-5)" \
+  || bad "wg-bash-heredoc-body-pass" "exit=$c err=[$(_wg_errline bbody)]"
+
+_wg_open="cat <<EOF > notes.txt
+본문 > $_wg_main/a.md
+아직 끝 표시가 없다"
+c=$(_wg_bash bopen "$_wg_open" "$_wg_wt")
+[ "$c" = 0 ] \
+  && ok "wg-bash-unclosed-heredoc-pass — 끝 표시를 못 찾은 heredoc 이면 판정하지 않고 종료 0(덜 막기)" \
+  || bad "wg-bash-unclosed-heredoc-pass" "exit=$c err=[$(_wg_errline bopen)]"
+
+# 실패 경로
+c=$(_wg_bash bredir "echo x > $_wg_main/a.txt" "$_wg_wt")
+[ "$c" = 2 ] && _wg_has bredir '워크트리 밖' \
+  && ok "wg-bash-redirect-outside-block — 본 클론으로 리다이렉트는 종료 2(AC-3)" \
+  || bad "wg-bash-redirect-outside-block" "exit=$c err=[$(_wg_errline bredir)]"
+
+c=$(_wg_bash bcp "cp a.txt '$_wg_main/b.txt'" "$_wg_wt")
+[ "$c" = 2 ] \
+  && ok "wg-bash-cp-outside-block — cp 대상이 본 클론(따옴표 경로)이면 종료 2(AC-4)" \
+  || bad "wg-bash-cp-outside-block" "exit=$c err=[$(_wg_errline bcp)]"
+
+c=$(_wg_bash bgitc "git -C $_wg_main commit -m m" "$_wg_wt")
+[ "$c" = 2 ] \
+  && ok "wg-bash-git-c-commit-block — git -C <본 클론> commit 은 종료 2(AC-4)" \
+  || bad "wg-bash-git-c-commit-block" "exit=$c err=[$(_wg_errline bgitc)]"
+
+c=$(_wg_bash bcd "cd $_wg_main && git pull && echo x >> log.txt" "$_wg_wt")
+[ "$c" = 2 ] \
+  && ok "wg-bash-cd-then-write-block — 밖으로 cd 한 뒤 git pull · 상대 경로 쓰기는 종료 2" \
+  || bad "wg-bash-cd-then-write-block" "exit=$c err=[$(_wg_errline bcd)]"
+
+# 상태 전이 — 읽기 · git 이 관리하는 자리
+c=$(_wg_bash bread "cat $_wg_main/a.txt | grep base; ls $_wg_main; git -C $_wg_main log --oneline -1; cd $_wg_main && git status" "$_wg_wt")
+[ "$c" = 0 ] \
+  && ok "wg-bash-read-outside-pass — 밖 읽기(cat · ls · git -C log · cd 뒤 status)는 종료 0(AC-4)" \
+  || bad "wg-bash-read-outside-pass" "exit=$c err=[$(_wg_errline bread)]"
+
+c=$(_wg_bash bwtadd "git worktree add ../wt3 -b wg-wt3 && git worktree remove ../wt3" "$_wg_wt")
+[ "$c" = 0 ] \
+  && ok "wg-bash-worktree-add-pass — git worktree add/remove 는 종료 0(AC-9, sdd 병렬 갈래)" \
+  || bad "wg-bash-worktree-add-pass" "exit=$c err=[$(_wg_errline bwtadd)]"
+
+# 강의 사례의 통과 장면(지휘 전달 2026-12-17) — 커밋 메시지 속 밖 경로 · 같은 레포 형제 워크트리 git -C
+c=$(_wg_bash bmsg "git commit -m \"고침: $_wg_main/a.txt > $_wg_main/b.txt 참고\"" "$_wg_wt")
+[ "$c" = 0 ] \
+  && ok "wg-bash-commit-message-path-pass — 커밋 메시지 속 밖 경로 · 「>」 글자는 쓰기가 아니라 종료 0" \
+  || bad "wg-bash-commit-message-path-pass" "exit=$c err=[$(_wg_errline bmsg)]"
+
+c=$(_wg_bash bsibgit "git -C $_wg_wt2 merge --ff-only wg-wt && git -C $_wg_wt2 checkout -q wg-wt2" "$_wg_wt")
+[ "$c" = 0 ] \
+  && ok "wg-bash-git-c-sibling-pass — 같은 레포 형제 워크트리를 향한 git 쓰기(FF 머지 · 브랜치 오가기)는 종료 0(질문 2)" \
+  || bad "wg-bash-git-c-sibling-pass" "exit=$c err=[$(_wg_errline bsibgit)]"

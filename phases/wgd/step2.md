@@ -40,7 +40,8 @@
   - 빈 값·경계: `wg-bash-redirect-inside-pass`
   - 비정상 입력: `wg-bash-unresolvable-pass` · `wg-bash-heredoc-body-pass` · `wg-bash-unclosed-heredoc-pass`
   - 실패 경로: `wg-bash-redirect-outside-block` · `wg-bash-cp-outside-block` · `wg-bash-git-c-commit-block` · `wg-bash-cd-then-write-block`
-  - 상태 전이: `wg-bash-read-outside-pass` · `wg-bash-worktree-add-pass`
+  - 상태 전이: `wg-bash-read-outside-pass` · `wg-bash-worktree-add-pass` · `wg-bash-git-c-sibling-pass`
+  - (강의 사례 통과 장면, 지휘 전달) `wg-bash-commit-message-path-pass`
   - 동시성: 해당 없음: 상태를 쓰지 않는다
 
 ## 검증 절차

@@ -7,9 +7,9 @@
     {
       "step": 1,
       "name": "guard-write-tool",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 fd94495"
+      "summary": "테스트 fd94495, 구현 aa347b9. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 521 · 실패 0). 구현 선택: Write/Edit 상대 file_path는 세션 워크트리 꼭대기 기준 · README 48행 훅 개수 어긋남(8 vs 9)을 hooks.json 고유 스크립트 수 10으로 맞춤"
     },
     {
       "step": 2,
