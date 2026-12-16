@@ -14,9 +14,9 @@
     {
       "step": 2,
       "name": "guard-bash",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 c8cb44f, 구현 767f4f3 판정 통과(통과 533 · 실패 0) 뒤 재판정 테스트 08309c3",
+      "summary": "테스트 c8cb44f · 재판정 테스트 08309c3, 구현 767f4f3 · 42da5b8. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 534 · 실패 0). 판정 뒤 실제 꼴 19개 찔러보기: 서브셸 cd 오탐 1건을 재판정으로 고침. 구현 선택: identifier_check의 mask_quotes · _heredoc_delim · strip_prefix · git_sub를 가져다 씀(그 파일 무변경) · 서브셸 괄호마다 기준 폴더를 쌓고 되돌림 · perl -i 판별은 근사",
       "error_message": "판정 뒤 실제 꼴 찔러보기: 「(cd 밖 && …); echo x > a.txt」가 막힘(서브셸 cd가 괄호 밖으로 샘, 덜 막기 결정과 반대) — 테스트 하나 더해 되돌림"
     },
     {
