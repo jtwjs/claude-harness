@@ -48,4 +48,4 @@
 | 목록 파일 | 식별자 검사가 읽는 사용자 낱말 목록. 레포 밖 `~/.claude/private-words.txt`(환경 변수 `CLAUDE_PRIVATE_WORDS`로 바꿈), 한 줄에 낱말 하나 · `#` 주석. 없으면 검사가 꺼진다(ADR-061) | idc |
 | 나가는 명령 | 식별자 검사가 내보내기 직전에 보는 Bash 명령: `git push` · `gh pr/issue create · edit · comment`(ADR-061) | idc |
 | 고정 진입점 | 버전이 바뀌어도 글자가 같은 하네스 부르는 길. 플러그인 `bin/`의 `claude-harness root`가 지금 세션이 불러온 버전의 플러그인 폴더 한 줄을 낸다. 플러그인 글의 스크립트 경로는 `$(claude-harness root)/…`로 쓴다(ADR-062) | fep |
-| 워크트리 세션 | 링크된 git 워크트리(본 클론이 아닌 `git worktree add` 폴더)에서 연 세션. `git rev-parse --git-dir`와 `--git-common-dir`가 다르다. 워크트리 경계 가드 · 통째 읽기 훅은 이 세션에만 걸린다(ADR-064). 지휘 자리 · 볼트 · 본 클론 세션은 아니다 | wgd |
+| 워크트리 세션 | 링크된 git 워크트리(본 클론이 아닌 `git worktree add` 폴더)에서 연 세션. `git rev-parse --git-dir`와 `--git-common-dir`가 다르다. 워크트리 경계 가드는 이 세션에만 걸린다(ADR-064). 지휘 자리 · 볼트 · 본 클론 세션은 아니다 | wgd |
