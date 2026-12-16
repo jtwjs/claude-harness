@@ -50,9 +50,10 @@
     {
       "step": 7,
       "name": "real-run-2",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "`mis-eval.py check` 통과 8/8 → `run --arm none --runs 10 --budget-total 5.08` · `run --arm rule --runs 10` → `tally`. 새 20회: none 9회 중 9회 오해(무효 1: for 반복문 읽기 명령 거부) · rule 10회 중 0회 오해(무효 0), 이번 $2.78. 지난 22회 새 규칙으로 다시 셈(따로): 파일럿 none 1/1 · rule 0/1, 첫 본 실행 none 4회 중 4회(무효 6) · rule 10회 중 0회. 전체 합계 약 $5.69(상한 $8). AC-8: 실제 ~/.claude/projects 작업 폴더 0 · 격리 위반 0"
     }
   ]
 }
