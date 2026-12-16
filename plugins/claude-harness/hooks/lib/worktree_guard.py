@@ -27,6 +27,7 @@ def exempt_roots():
     home = os.environ.get("HOME") or ""
     if home:
         roots.append(os.path.join(home, ".claude", "projects"))
+        roots.append(os.path.join(home, ".claude", "plans"))  # 플랜 모드 플랜 파일
         roots.append(os.path.join(home, ".local", "share", "claude-harness"))
     return [os.path.realpath(r) for r in roots if os.path.isabs(r)]
 

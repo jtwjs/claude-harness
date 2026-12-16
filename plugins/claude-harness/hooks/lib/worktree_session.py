@@ -1,4 +1,4 @@
-"""워크트리 세션 판별 · 안 폴더 · 경로 풀기(ADR-064). worktree_guard.py · whole_read.py 가 같이 쓴다.
+"""워크트리 세션 판별 · 안 폴더 · 경로 풀기 · 명령 조각(ADR-064). worktree_guard.py 가 쓴다.
 
 표준 라이브러리만 쓴다. git 이 실패하면 None · 빈 목록을 돌려주고, 부르는 쪽이 통과시킨다(결정 9).
 """
@@ -12,7 +12,7 @@ from collections import namedtuple
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import identifier_check as ic  # noqa: E402  mask_quotes · _heredoc_delim · strip_prefix 를 가져다 쓴다(고치지 않는다)
 
-# 명령 조각: 기준 폴더 · 낱말(앞말 뗌) · 리다이렉트 쓰기 대상 · 뒤 구분자
+# 명령 조각: 기준 폴더(풀 수 없는 cd 뒤면 None) · 낱말(앞말 뗌) · 리다이렉트 쓰기 대상 · 뒤 구분자
 Piece = namedtuple("Piece", "base words redirects sep")
 UNRESOLVED = "$?"  # 따옴표를 못 푼 낱말 자리. resolve 가 None 을 돌려준다
 
@@ -69,7 +69,8 @@ def inside_roots(root):
 
 
 def resolve(path, base):
-    """~ 펼침 → base 기준 이음 → 정규화 → 실제 경로. $ · 백틱이 든 낱말은 풀 수 없어 None."""
+    """~ 펼침 → base 기준 이음 → 정규화 → 실제 경로. $ · 백틱이 든 낱말은 풀 수 없어 None.
+    base 가 None(기준 폴더 모름)이면 상대 경로도 None 이다."""
     if not isinstance(path, str) or not path or "$" in path or "`" in path:
         return None
     if path == "~" or path.startswith("~/"):
@@ -80,6 +81,8 @@ def resolve(path, base):
     elif path.startswith("~"):
         return None
     if not os.path.isabs(path):
+        if base is None:
+            return None
         path = os.path.join(base, path)
     return os.path.realpath(os.path.normpath(path))
 
@@ -236,10 +239,12 @@ def pieces(cmd, cwd):
         words, redirs = _scan(cmd[s:e], m2[s:e])
         words = ic.strip_prefix(words)
         out.append(Piece(base, words, redirs, sep))
-        if paired and len(words) >= 2 and words[0] == "cd" and not words[1].startswith("-"):
-            nb = resolve(words[1], base)
-            if nb is not None:
-                base = nb
+        if paired and len(words) >= 2 and words[0] == "cd":
+            # cd - · cd ~- · $ 든 낱말처럼 풀 수 없는 cd 뒤는 기준 폴더를 모른다(상대 경로를 판정하지 않는다)
+            if words[1] in ("-", "~-"):
+                base = None
+            elif not words[1].startswith("-"):
+                base = resolve(words[1], base)
         for _ in range(n_close):
             base = saved.pop() if saved else cwd
     return out
