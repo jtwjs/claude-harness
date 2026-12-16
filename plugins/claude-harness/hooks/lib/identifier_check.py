@@ -59,6 +59,31 @@ class Checker:
         if self.home and self.has_home(unicodedata.normalize("NFC", text)):
             self.hits.append((place, "홈 경로"))
 
+    def redact(self, text):
+        """알림에 쓸 자리 글(파일 경로)에서 목록 낱말 · 홈 경로 구간을 「…」로 가린다(리뷰 반영, ADR-061 결정 7)."""
+        text = unicodedata.normalize("NFC", text)
+        if self.home:
+            text = text.replace(self.home, "…")
+        low = text.casefold()
+        if len(low) != len(text):  # casefold 가 길이를 바꾸면 자리를 맞출 수 없다 — 낱말이 있으면 통째로 가린다
+            return "…" if any(w in low for _, w in self.words) else text
+        cover = [False] * len(text)
+        for _, w in self.words:
+            start = low.find(w)
+            while start >= 0:
+                for k in range(start, start + len(w)):
+                    cover[k] = True
+                start = low.find(w, start + 1)
+        out, prev = [], False
+        for ch, hid in zip(text, cover):
+            if hid:
+                if not prev:
+                    out.append("…")
+            else:
+                out.append(ch)
+            prev = hid
+        return "".join(out)
+
     def has_home(self, text):
         start = 0
         while True:
@@ -73,37 +98,130 @@ class Checker:
 
 # ── 명령 고르기 ──
 
+HEREDOC_WORD = re.compile(r"[^\s;&|<>()]+")
+
+
+def _heredoc_delim(cmd, i):
+    """cmd[i:] 가 「<<」 뒤일 때 → (끝 표시 낱말, 탭 떼기 여부, 다음 위치). 아니면 None."""
+    n = len(cmd)
+    if i < n and cmd[i] == "<":  # <<< 는 here-string
+        return None
+    dash = i < n and cmd[i] == "-"
+    if dash:
+        i += 1
+    while i < n and cmd[i] in " \t":
+        i += 1
+    if i < n and cmd[i] in ("'", '"'):
+        q = cmd[i]
+        e = cmd.find(q, i + 1)
+        if e < 0:
+            return None
+        return cmd[i + 1:e], dash, e + 1
+    m = HEREDOC_WORD.match(cmd, i)
+    if not m:
+        return None
+    return m.group(0).replace("\\", ""), dash, m.end()
+
+
 def mask_quotes(cmd):
-    """따옴표 안 글자 · 역슬래시로 막은 글자를 Q 로 바꾼 같은 길이 글. 따옴표 자체는 둔다."""
-    out = []
-    i, n = 0, len(cmd)
-    q = None
+    """따옴표 · $(…) · heredoc 본문 안 글자와 역슬래시로 막은 글자를 Q 로 바꾼 같은 길이 글.
+    가장 바깥 따옴표 · $( · ) 글자 자체는 둔다. "$(cat <<'EOF' … EOF)" 안의 따옴표를 바깥 따옴표가
+    닫힌 것으로 읽지 않게 겹침을 쌓아 센다(리뷰 반영, ADR-061 결정 5)."""
+    n = len(cmd)
+    out = list(cmd)
+    stack = []  # "sq" · "dq" · "sub"
+    pending = []  # 이 줄이 끝나면 읽을 heredoc 끝 표시
+    i = 0
+
     while i < n:
         c = cmd[i]
-        if q == "'":
+        top = stack[-1] if stack else None
+        if top == "sq":
             if c == "'":
-                q = None
-                out.append(c)
+                stack.pop()
+                if stack:
+                    out[i] = "Q"
             else:
-                out.append("Q")
-        elif q == '"':
-            if c == "\\" and i + 1 < n:
-                out.append("QQ")
-                i += 2
-                continue
+                out[i] = "Q"
+            i += 1
+            continue
+        if c == "\\" and i + 1 < n:
+            out[i] = "Q"
+            out[i + 1] = "Q"  # 줄 이음 줄바꿈도 가려 조각을 나누지 않는다
+            i += 2
+            continue
+        if top == "dq":
             if c == '"':
-                q = None
-                out.append(c)
-            else:
-                out.append("Q")
-        else:
-            if c == "\\" and i + 1 < n:
-                out.append("QQ")
+                stack.pop()
+                if stack:
+                    out[i] = "Q"
+            elif c == "$" and i + 1 < n and cmd[i + 1] == "(":
+                out[i] = out[i + 1] = "Q"
+                stack.append("sub")
                 i += 2
                 continue
-            if c in ("'", '"'):
-                q = c
-            out.append(c)
+            else:
+                out[i] = "Q"
+            i += 1
+            continue
+        # 따옴표 밖(맨 위 또는 $(…) 안)
+        inside = bool(stack)
+        if c == "\n" and pending:
+            if inside:
+                out[i] = "Q"
+            j = i + 1
+            for delim, dash in pending:
+                while j < n:
+                    e = cmd.find("\n", j)
+                    if e < 0:
+                        e = n
+                    line = cmd[j:e]
+                    for k in range(j, e):
+                        out[k] = "Q"
+                    if (line.lstrip("\t") if dash else line) == delim:
+                        j = e
+                        break
+                    if e < n:
+                        out[e] = "Q"
+                    j = e + 1
+            pending = []
+            i = j
+            continue
+        if c == "<" and i + 1 < n and cmd[i + 1] == "<":
+            d = _heredoc_delim(cmd, i + 2)
+            if d is not None:
+                delim, dash, end = d
+                pending.append((delim, dash))
+                if inside:
+                    for k in range(i, end):
+                        out[k] = "Q"
+                i = end
+                continue
+        if c == "$" and i + 1 < n and cmd[i + 1] == "(":
+            if inside:
+                out[i] = out[i + 1] = "Q"
+            stack.append("sub")
+            i += 2
+            continue
+        if inside and c == "(":
+            out[i] = "Q"
+            stack.append("sub")
+            i += 1
+            continue
+        if inside and c == ")":
+            stack.pop()
+            if stack:
+                out[i] = "Q"
+            i += 1
+            continue
+        if c in ("'", '"'):
+            if inside:
+                out[i] = "Q"
+            stack.append("sq" if c == "'" else "dq")
+            i += 1
+            continue
+        if inside:
+            out[i] = "Q"
         i += 1
     return "".join(out)
 
@@ -173,8 +291,9 @@ PUSH_VALUE_OPTS ={"-o", "--push-option", "--repo", "--receive-pack", "--exec"}
 
 
 def push_targets(args):
-    """push 인자 → rev-list 대상 목록. 검사할 것이 없으면 []."""
-    pos, all_br, tags_only = [], False, False
+    """push 인자 → rev-list 대상 목록. 검사할 것이 없으면 [].
+    --tags 가 있으면 대상에 --tags 를 더한다 — 태그가 가리키는 안 올라간 커밋도 나간다(리뷰 반영, ADR-061 결정 4)."""
+    pos, all_br, tags = [], False, False
     i = 0
     while i < len(args):
         a = args[i]
@@ -184,21 +303,22 @@ def push_targets(args):
         if a in ("--all", "--mirror", "--branches"):
             all_br = True
         elif a == "--tags":
-            tags_only = True
+            tags = True
         elif not a.startswith("-"):
             pos.append(a)
         i += 1
+    extra = ["--tags"] if tags else []
     if all_br:
-        return ["--branches"]
+        return ["--branches"] + extra
     refspecs = pos[1:]
     if not refspecs:
-        return [] if tags_only else ["HEAD"]
+        return extra if tags else ["HEAD"]
     out = []
     for r in refspecs:
         src = r.lstrip("+").split(":", 1)[0]
         if src:
             out.append(src)
-    return out
+    return out + extra
 
 
 def run_git(repo, args):
@@ -250,7 +370,7 @@ def scan_log(chk, text):
             tag, body = line[:1], line[1:]
             if tag == "+":
                 if path is not None:
-                    chk.check(f"{sha} {path}:{lineno}", body)
+                    chk.check(f"{sha} {chk.redact(path)}:{lineno}", body)
                 lineno += 1
                 new_left -= 1
             elif tag == "-":
@@ -271,7 +391,7 @@ def scan_log(chk, text):
             else:
                 path = rest[2:] if rest.startswith("b/") else rest
                 if new_file:
-                    chk.check(f"{sha} {path} (파일 경로)", path)
+                    chk.check(f"{sha} {chk.redact(path)} (파일 경로)", path)
         else:
             m = HUNK.match(line)
             if m:
