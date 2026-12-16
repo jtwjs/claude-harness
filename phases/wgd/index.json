@@ -16,7 +16,8 @@
       "name": "guard-bash",
       "status": "pending",
       "tdd": true,
-      "summary": "테스트 c8cb44f"
+      "summary": "테스트 c8cb44f, 구현 767f4f3 판정 통과(통과 533 · 실패 0) 뒤 재판정 테스트 08309c3",
+      "error_message": "판정 뒤 실제 꼴 찔러보기: 「(cd 밖 && …); echo x > a.txt」가 막힘(서브셸 cd가 괄호 밖으로 샘, 덜 막기 결정과 반대) — 테스트 하나 더해 되돌림"
     },
     {
       "step": 3,
