@@ -35,7 +35,7 @@ disable-model-invocation: true
 ### 1. Python 스크립트로 자동 채점
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/skills/harness-score/scripts/score.py" <repo-path> \
+python3 "$(claude-harness root)/skills/harness-score/scripts/score.py" <repo-path> \
   --json <output-path>/ai-readiness-score.json
 ```
 

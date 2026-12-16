@@ -99,9 +99,9 @@ disable-model-invocation: true
 
 1. `${CLAUDE_PLUGIN_ROOT}/skills/tutorial/assets/tutorial-template.html`을 복사해 `<!-- 채움: ... -->` 자리만 채운다. 처음부터 쓰지 않는다. 장 칸은 장 수만큼 더하거나 뺀다. 더한 장은 장 칸 id(`ch-N`)와 그 안 그림 id(`fig-trace-N` 처럼)에 장 번호를 붙여 겹치지 않게 한다.
    틀의 채움 자리 둘에 학습용 틀 `${CLAUDE_PLUGIN_ROOT}/skills/explain/assets/learn-template.html`의 `<style>` 첫 블록과 `<script>`를 그대로 읽어 넣는다. 규칙은 `${CLAUDE_PLUGIN_ROOT}/skills/explain/references/learn-look.md`다. 멈춤 · 자람은 위 「장 꼴」의 표대로 쓴다.
-2. 저장 경로는 `python3 "${CLAUDE_PLUGIN_ROOT}/skills/explain/scripts/learn_path.py" new tutorial-<레포 이름>-<learn|portfolio>`로 받는다. 표준 출력에 나온 경로에만 쓴다. 경로를 짓지 않는다. slug는 영문 소문자 · 숫자 · `-`로 짓는다.
+2. 저장 경로는 `python3 "$(claude-harness root)/skills/explain/scripts/learn_path.py" new tutorial-<레포 이름>-<learn|portfolio>`로 받는다. 표준 출력에 나온 경로에만 쓴다. 경로를 짓지 않는다. slug는 영문 소문자 · 숫자 · `-`로 짓는다.
 3. 오류 출력에 이유 한 줄이 있으면 대화에 그대로 옮긴다.
-4. 저장한 뒤 `python3 "${CLAUDE_PLUGIN_ROOT}/skills/tutorial/scripts/part_check.py" <경로>`를 부른다. 앱 화면이 없으면 끝에 `--drop page-map`을 붙인다. 이 스크립트는 틀과 결과의 고정 표시(`data-part`) 수를 이름별로 센다. 종료 1이면 틀에서 다시 복사해 한 번 다시 쓰고, 다시 부른다. 그래도 종료 1이면 파일은 그대로 두고, 결과 첫 줄에 「고정 표시 수 다름: <출력 줄>」을 쓴다. 세 번째로 쓰지 않는다.
+4. 저장한 뒤 `python3 "$(claude-harness root)/skills/tutorial/scripts/part_check.py" <경로>`를 부른다. 앱 화면이 없으면 끝에 `--drop page-map`을 붙인다. 이 스크립트는 틀과 결과의 고정 표시(`data-part`) 수를 이름별로 센다. 종료 1이면 틀에서 다시 복사해 한 번 다시 쓰고, 다시 부른다. 그래도 종료 1이면 파일은 그대로 두고, 결과 첫 줄에 「고정 표시 수 다름: <출력 줄>」을 쓴다. 세 번째로 쓰지 않는다.
 
 ## 지키는 것
 

@@ -31,7 +31,7 @@
 - 명령: 사용자 설정의 세션 여는 명령 틀에서 스크립트로 한 줄을 얻고, 그 줄을 Bash로 부른다. 종료 1(설정 없음 · 칸 빔 · 파일 깨짐)이나 2(틀이 틀림)면 열지 않고 출력과 함께 지휘에 묻는다. 기본 명령은 없다(하네스 레포 ADR-043(세션 여는 명령은 사용자 설정 칸 하나), 하네스 레포 ADR-036(트랙 세션은 사람이 보는 칸으로 열고, 하네스 글에는 여는 도구의 이름을 두지 않는다)).
 
   ```bash
-  python3 "${CLAUDE_PLUGIN_ROOT}/scripts/session_open.py" render --role 'impl' --cwd '<그 구현 세션이 쓸 worktree>' --name '<아래 「이름」 줄의 이름>' --effort '<지시문 effort 칸의 구현 값>' --track '<레포>-<트랙>' --prompt '<지시문 파일 절대 경로>를 읽고 세션 역할: 구현으로 실행'
+  python3 "$(claude-harness root)/scripts/session_open.py" render --role 'impl' --cwd '<그 구현 세션이 쓸 worktree>' --name '<아래 「이름」 줄의 이름>' --effort '<지시문 effort 칸의 구현 값>' --track '<레포>-<트랙>' --prompt '<지시문 파일 절대 경로>를 읽고 세션 역할: 구현으로 실행'
   ```
 
   지시문 파일 절대 경로는 이 검증 세션이 받은 지시문 파일의 경로다(자기 첫 입력에 있다). 지시문 본문을 고쳐 쓰거나 새 파일을 만들지 않는다(하네스 레포 ADR-043 결정 7).
@@ -51,8 +51,8 @@ step마다 이 순서로 돈다. 테스트 · 판정은 검증 세션, 구현은
 3. 검증 세션이 그 step의 `summary`에 `테스트 <sha>`를 적고(재개 · 새 세션이 sha를 커밋 제목으로 찾지 않게), (첫 step이면 「구현 세션 열기」 뒤) 구현 세션에 넘김 메시지를 보낸다: 테스트 커밋 sha 한 줄 + 실패 출력 끝 몇 줄.
 4. 구현 세션이 테스트 파일을 고치지 않고 구현해 커밋한다. 테스트를 돌리지 않고 커밋한다(타입 검사 · 린트 · 빌드는 돌려도 된다). 테스트 출력이 필요하다고 보면 돌리지 않고 이유를 검증 세션에 보내고 멈춘다. 검증 세션이 돌려 출력을 보낸다. 구현 세션이 `commit` 스킬로 커밋해도 `verify`의 `test`는 돌리지 않는다(타입 검사 · 린트 · 빌드만). 끝나면 끝 메시지를 보낸다. 테스트가 틀렸다고 보면 고치지 않고 이유를 메시지로 남기고 멈춘다.
 5. 검증 세션이 판정 스크립트 둘을 차례로 돌린다.
-   - `python3 "${CLAUDE_PLUGIN_ROOT}/skills/sdd/scripts/tests_unchanged.py" <테스트 커밋 sha>` — 종료 1이면 바뀐 테스트 파일 목록과 함께 구현 세션에 되돌려 보낸다
-   - `python3 "${CLAUDE_PLUGIN_ROOT}/skills/sdd/scripts/tests_pass.py"` — 종료 1이면 실패 출력과 함께 되돌려 보낸다
+   - `python3 "$(claude-harness root)/skills/sdd/scripts/tests_unchanged.py" <테스트 커밋 sha>` — 종료 1이면 바뀐 테스트 파일 목록과 함께 구현 세션에 되돌려 보낸다
+   - `python3 "$(claude-harness root)/skills/sdd/scripts/tests_pass.py"` — 종료 1이면 실패 출력과 함께 되돌려 보낸다
    - 되돌려 보낼 때마다 그 step의 `error_message`에 한 줄(어느 판정 · 무엇)을 덧붙인다. status는 `pending` 그대로다
    - 종료 2(커밋 · 설정 오류)면 판정하지 않고 출력과 함께 멈춘다
    - 둘 다 0이면 그 step을 `completed` + `summary` 한 줄(`테스트 <sha>` 포함)로 적고 다음 step으로 간다
