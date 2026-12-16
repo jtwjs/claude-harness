@@ -30,9 +30,9 @@
     {
       "step": 4,
       "name": "leak-fixes",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 62894a9"
+      "summary": "테스트 62894a9, 구현 125eca7. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 496 · 실패 0). 리뷰 재현 셋(태그 push · heredoc 안 따옴표 경로 · 알림 경로 낱말) 다시 돌려 막힘 확인. 구현 선택: 따옴표 · $(…) 겹침 스택 · heredoc 본문 가림 · casefold 길이 바뀌면 경로 통째로 「…」. 한계: 백틱 명령 치환"
     }
   ],
   "reviews": [
