@@ -51,9 +51,9 @@
     {
       "step": 7,
       "name": "safety-net",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 d048a81"
+      "summary": "테스트 d048a81, 구현 8375d00. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 512 · 실패 0). 1 · 2 · 3회차 재현 꼴 11개 다시 돌려 모두 종료 2. 구현 선택: 원문 낱말은 공백 · 셸 구분 글자로만 나눔(따옴표로는 안 나눔) · 산술 못 닫히면 그 칸 「산술 아님」으로 다시 읽음. 한계: 본문에 「git push」 글자만 있는 gh 명령도 cwd push 검사를 돈다(덜 새는 쪽)"
     }
   ],
   "reviews": [
