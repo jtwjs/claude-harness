@@ -146,6 +146,24 @@ def mask_quotes(cmd):
                 out[i] = "Q"
             i += 1
             continue
+        if top in ("arith", "apar"):  # ((…)) · $((…)) 산술 안 — 「<<」는 shift 라 heredoc 으로 읽지 않는다
+            if c == "(":
+                out[i] = "Q"
+                stack.append("apar")
+                i += 1
+            elif c == ")" and top == "apar":
+                stack.pop()
+                out[i] = "Q"
+                i += 1
+            elif c == ")" and i + 1 < n and cmd[i + 1] == ")":
+                stack.pop()
+                if stack:
+                    out[i] = out[i + 1] = "Q"
+                i += 2
+            else:
+                out[i] = "Q"
+                i += 1
+            continue
         if c == "\\" and i + 1 < n:
             out[i] = "Q"
             out[i + 1] = "Q"  # 줄 이음 줄바꿈도 가려 조각을 나누지 않는다
@@ -156,6 +174,11 @@ def mask_quotes(cmd):
                 stack.pop()
                 if stack:
                     out[i] = "Q"
+            elif cmd.startswith("$((", i):
+                out[i] = out[i + 1] = out[i + 2] = "Q"
+                stack.append("arith")
+                i += 3
+                continue
             elif c == "$" and i + 1 < n and cmd[i + 1] == "(":
                 out[i] = out[i + 1] = "Q"
                 stack.append("sub")
@@ -168,36 +191,65 @@ def mask_quotes(cmd):
         # 따옴표 밖(맨 위 또는 $(…) 안)
         inside = bool(stack)
         if c == "\n" and pending:
+            # 가림은 덜 가리는 쪽으로 틀린다(ADR-061 결정 3) — 끝 표시를 끝까지 못 찾으면 본문을 가리지 않는다
+            saved = out[:]
             if inside:
                 out[i] = "Q"
             j = i + 1
-            for delim, dash in pending:
+            found = True
+            for delim, dash, in_sub in pending:
+                found = False
                 while j < n:
                     e = cmd.find("\n", j)
                     if e < 0:
                         e = n
                     line = cmd[j:e]
-                    for k in range(j, e):
+                    body = line.lstrip("\t") if dash else line
+                    lead = len(line) - len(body)
+                    if body == delim:
+                        stop = e
+                    elif in_sub and body.startswith(delim + ")"):  # $(…) 안에서는 「EOF)」도 끝(bash 동작)
+                        stop = j + lead + len(delim)
+                    else:
+                        stop = None
+                    for k in range(j, e if stop is None else stop):
                         out[k] = "Q"
-                    if (line.lstrip("\t") if dash else line) == delim:
-                        j = e
+                    if stop is not None:
+                        j = stop
+                        found = True
                         break
                     if e < n:
                         out[e] = "Q"
                     j = e + 1
+                if not found:
+                    break
             pending = []
+            if not found:
+                out = saved
+                if inside:
+                    out[i] = "Q"
+                i += 1
+                continue
             i = j
             continue
         if c == "<" and i + 1 < n and cmd[i + 1] == "<":
             d = _heredoc_delim(cmd, i + 2)
             if d is not None:
                 delim, dash, end = d
-                pending.append((delim, dash))
+                pending.append((delim, dash, top == "sub"))
                 if inside:
                     for k in range(i, end):
                         out[k] = "Q"
                 i = end
                 continue
+        if cmd.startswith("$((", i) or cmd.startswith("((", i):
+            w = 3 if c == "$" else 2
+            if inside:
+                for k in range(i, i + w):
+                    out[k] = "Q"
+            stack.append("arith")
+            i += w
+            continue
         if c == "$" and i + 1 < n and cmd[i + 1] == "(":
             if inside:
                 out[i] = out[i + 1] = "Q"
@@ -458,7 +510,7 @@ def scan_command(chk, cmd, cwd):
             continue
         toks = strip_prefix(words_of(orig))
         if mtoks[0] == "cd":
-            if len(toks) >= 2:
+            if len(toks) >= 2 and "$" not in toks[1] and "`" not in toks[1]:  # 풀 수 없는 값이면 폴더를 바꾸지 않는다(결정 4)
                 cur = resolve(cur, toks[1])
             continue
         if is_gh_write(mtoks):
