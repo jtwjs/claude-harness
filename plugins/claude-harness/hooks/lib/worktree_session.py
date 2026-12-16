@@ -195,6 +195,25 @@ def _unclosed_heredoc(cmd, masked):
     return False
 
 
+def _subshell_parens(masked):
+    """가린 글의 맨 위 서브셸 괄호 자리 → (여는 자리 집합, 닫는 자리 집합, 짝이 맞나).
+    $( · $(( 의 괄호는 서브셸로 치지 않는다(안쪽은 이미 가려져 있다)."""
+    opens, closes, stack = set(), set(), []
+    for i, c in enumerate(masked):
+        if c == "(":
+            # $( · $(( 의 둘째 괄호는 서브셸이 아니다
+            sub = i > 0 and (masked[i - 1] == "$" or (masked[i - 1] == "(" and bool(stack) and stack[-1] == (i - 1, True)))
+            stack.append((i, sub))
+        elif c == ")":
+            if not stack:
+                return opens, closes, False
+            j, sub = stack.pop()
+            if not sub:
+                opens.add(j)
+                closes.add(i)
+    return opens, closes, not stack
+
+
 def pieces(cmd, cwd):
     """명령 → 조각 목록. 끝 표시를 못 찾은 heredoc 이 있으면 None(그 명령은 판정하지 않는다)."""
     if not isinstance(cmd, str):
@@ -202,15 +221,25 @@ def pieces(cmd, cwd):
     masked = ic.mask_quotes(cmd)
     if len(masked) != len(cmd) or _unclosed_heredoc(cmd, masked):
         return None
-    out, base = [], cwd
-    for s, e, sep in _split(masked):
-        if not masked[s:e].strip():
+    # ( … ) 안의 cd 는 닫는 괄호에서 끝난다. 괄호 짝을 못 맞추면 cd 를 따르지 않는다(덜 막기)
+    opens, closes, paired = _subshell_parens(masked)
+    m2 = "".join(" " if (i in opens or i in closes) else c for i, c in enumerate(masked))
+    out, base, saved = [], cwd, []
+    for s, e, sep in _split(m2):
+        n_open = sum(1 for i in range(s, e) if i in opens)
+        n_close = sum(1 for i in range(s, e) if i in closes)
+        saved.extend([base] * n_open)
+        if not m2[s:e].strip():
+            for _ in range(n_close):
+                base = saved.pop() if saved else cwd
             continue
-        words, redirs = _scan(cmd[s:e], masked[s:e])
+        words, redirs = _scan(cmd[s:e], m2[s:e])
         words = ic.strip_prefix(words)
         out.append(Piece(base, words, redirs, sep))
-        if len(words) >= 2 and words[0] == "cd" and not words[1].startswith("-"):
+        if paired and len(words) >= 2 and words[0] == "cd" and not words[1].startswith("-"):
             nb = resolve(words[1], base)
             if nb is not None:
                 base = nb
+        for _ in range(n_close):
+            base = saved.pop() if saved else cwd
     return out
