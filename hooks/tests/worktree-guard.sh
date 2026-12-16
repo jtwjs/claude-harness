@@ -215,3 +215,28 @@ c=$(_wg_bash cdnoarg "cd && rm b.txt" "$_wg_wt")
 [ "$c" = 2 ] \
   && ok "wg-bash-cd-no-arg-home — 인자 없는 cd 뒤 상대 경로 쓰기는 HOME 기준이라 밖, 종료 2" \
   || bad "wg-bash-cd-no-arg-home" "exit=$c err=[$(_wg_errline cdnoarg)]"
+
+# ── step 8: 셸 제어 구조 뒤 명령 ──
+_wg_kw_fail=""
+_wg_i=0
+for _wg_c in "if true; then rm $_wg_main/x.txt; fi" \
+             "for f in a b; do cp \$f $_wg_main/; done" \
+             "! rm $_wg_main/x.txt" \
+             "case x in x) rm $_wg_main/z.txt ;; esac"; do
+  _wg_i=$((_wg_i + 1))
+  c=$(_wg_bash "kw$_wg_i" "$_wg_c" "$_wg_wt")
+  [ "$c" = 2 ] || _wg_kw_fail="$_wg_kw_fail #$_wg_i=$c"
+done
+[ -z "$_wg_kw_fail" ] \
+  && ok "wg-bash-control-keywords-block — then · do · ! · case 패턴 뒤의 본 클론 쓰기 명령은 종료 2" \
+  || bad "wg-bash-control-keywords-block" "$_wg_kw_fail"
+
+c=$(_wg_bash kwfor "for f in $_wg_main/a $_wg_main/b; do echo \$f; done" "$_wg_wt")
+[ "$c" = 0 ] \
+  && ok "wg-bash-for-list-pass — for 목록의 밖 경로는 쓰기가 아니라 종료 0" \
+  || bad "wg-bash-for-list-pass" "exit=$c err=[$(_wg_errline kwfor)]"
+
+c=$(_wg_bash kwcd "if true; then cd $_wg_main; fi; echo x > a.txt" "$_wg_wt")
+[ "$c" = 2 ] \
+  && ok "wg-bash-then-cd-block — then 뒤 cd 도 기준 폴더를 바꿔, 뒤의 상대 경로 쓰기는 본 클론이라 종료 2" \
+  || bad "wg-bash-then-cd-block" "exit=$c err=[$(_wg_errline kwcd)]"

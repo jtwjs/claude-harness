@@ -51,9 +51,16 @@
     {
       "step": 7,
       "name": "review-fix-2",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 2c48170, 구현 ac2b12a. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 539 · 실패 0). 구현 선택: _cd_target이 -로 시작하는 낱말(- 하나 제외)을 옵션으로 건너뛰고 --에서 멈춤 · 비옵션 없으면 ~"
+    },
+    {
+      "step": 8,
+      "name": "control-keywords",
       "status": "pending",
       "tdd": true,
-      "summary": "테스트 2c48170"
+      "summary": ""
     }
   ],
   "reviews": [
