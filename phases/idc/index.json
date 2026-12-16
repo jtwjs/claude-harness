@@ -47,6 +47,12 @@
       "status": "completed",
       "tdd": true,
       "summary": "테스트 1395325, 구현 799e886. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 502 · 실패 0). 2회차 재현 셋(EOF) · 산술 << · cd $(…)) 과 1회차 재현 넷 다시 돌려 모두 종료 2. 구현 선택: 못 찾은 heredoc 되돌림 · $(…) 안 「끝표시)」 · 산술 칸 · cd 값 $/백틱이면 폴더 유지"
+    },
+    {
+      "step": 7,
+      "name": "safety-net",
+      "status": "pending",
+      "tdd": true
     }
   ],
   "reviews": [
