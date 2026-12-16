@@ -28,9 +28,9 @@
     {
       "step": 4,
       "name": "readme-section",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "시작 HEAD(tdd false)"
+      "summary": "시작 a1b0880(tdd false), 구현 08e9c84. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 98 · 실패 0). README 절의 명령 · 종료 코드 0~5가 코드와 같음(대조함). 더한 줄 개인 경로 0"
     },
     {
       "step": 5,
