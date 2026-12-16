@@ -171,3 +171,33 @@ c2=$(_wg_bash bsubblock "(cd $_wg_main && echo x > a.txt)" "$_wg_wt")
 [ "$c" = 0 ] && [ "$c2" = 2 ] \
   && ok "wg-bash-subshell-cd-scoped — 「(cd 밖 && …)」 뒤의 상대 경로 쓰기는 워크트리 안이라 종료 0, 괄호 안 쓰기는 밖이라 종료 2" \
   || bad "wg-bash-subshell-cd-scoped" "after=$c inside=$c2 err=[$(_wg_errline bsubpass)]"
+
+# ── step 6: 새 맥락 리뷰 1회차 수정 ──
+# 플랜 모드 플랜 파일(~/.claude/plans)은 밖이어도 통과, ~/.claude 의 다른 곳은 그대로 막는다
+mkdir -p "$_wg_home/.claude/plans"
+c1=$(_wg_write plan1 "$_wg_home/.claude/plans/some-plan.md" "$_wg_wt")
+c2=$(_wg_run plan2 Edit "{\"file_path\":\"$_wg_home/.claude/plans/some-plan.md\",\"old_string\":\"a\",\"new_string\":\"b\"}" "$_wg_wt")
+c3=$(_wg_write plan3 "$_wg_home/.claude/settings.json" "$_wg_wt")
+[ "$c1" = 0 ] && [ "$c2" = 0 ] && [ "$c3" = 2 ] \
+  && ok "wg-plan-file-pass — 플랜 파일(~/.claude/plans) Write · Edit 는 종료 0, 같은 세션 ~/.claude/settings.json 은 종료 2" \
+  || bad "wg-plan-file-pass" "write=$c1 edit=$c2 settings=$c3 err=[$(_wg_errline plan1)]"
+
+# 풀 수 없는 cd(cd - · cd ~- · cd "$OLDPWD" · cd "$CLAUDE_PROJECT_DIR") 뒤의 상대 경로 쓰기는 판정하지 않는다
+_wg_cd_fail=""
+_wg_i=0
+for _wg_c in "cd $_wg_main && git log -1 && cd - && echo x > a.txt" \
+             "cd $_wg_main; git log -1; cd ~-; echo x > a.txt" \
+             "cd $_wg_main && git log -1; cd \"\$OLDPWD\" && echo x > a.txt" \
+             "cd $_wg_main && git log -1; cd \"\$CLAUDE_PROJECT_DIR\" && npm test > out.log"; do
+  _wg_i=$((_wg_i + 1))
+  c=$(_wg_bash "ucd$_wg_i" "$_wg_c" "$_wg_wt")
+  [ "$c" = 0 ] || _wg_cd_fail="$_wg_cd_fail #$_wg_i=$c[$(_wg_errline "ucd$_wg_i")]"
+done
+[ -z "$_wg_cd_fail" ] \
+  && ok "wg-bash-unresolvable-cd-pass — 밖으로 cd 한 뒤 풀 수 없는 cd 로 돌아오면 뒤의 상대 경로 쓰기는 종료 0(결정 7)" \
+  || bad "wg-bash-unresolvable-cd-pass" "$_wg_cd_fail"
+
+c=$(_wg_bash ucdabs "cd $_wg_main && git log -1 && cd - && echo x > $_wg_main/b.txt" "$_wg_wt")
+[ "$c" = 2 ] \
+  && ok "wg-bash-unresolvable-cd-abs-block — 풀 수 없는 cd 뒤라도 본 클론 절대 경로 쓰기는 종료 2" \
+  || bad "wg-bash-unresolvable-cd-abs-block" "exit=$c err=[$(_wg_errline ucdabs)]"

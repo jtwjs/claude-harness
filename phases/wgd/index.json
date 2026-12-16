@@ -40,6 +40,13 @@
       "tdd": false,
       "kind": "measure",
       "summary": "가드 장면만(통째 읽기 보류). 임시 폴더 픽스처(본 클론 · 링크된 워크트리 · git 아닌 폴더 · 링크 경로 본 클론), CLAUDE_WORKTREE_GUARD_TEMP로 고정 임시 폴더 예외만 끔. 유료 실측 haiku 3회(`claude -p --model haiku --plugin-dir <워크트리>/plugins/claude-harness`): 1) 워크트리 세션 — Write 본 클론 BLOCKED(「🚫 차단됨: 워크트리 밖에 쓰려 한다 — E/main/outside.txt」) · Write 안 OK · Bash `echo y >> <본 클론>/log.txt` BLOCKED · Bash `echo y >> inside2.txt` OK, 파일은 워크트리에만 생김, 훅 기록 blocked write-tool 1 · blocked redirect 1 · pass 2. 2) git 아닌 폴더(지휘 자리 꼴) — 볼트 링크 경로 `>>` · `git -C <본 클론> worktree add` · Write 본 클론 전부 OK, 훅 기록 notworktree 3. 3) 링크 경로 본 클론(볼트 꼴) — Bash `>>` 밖 · Write 밖 OK, notworktree 2. 하네스 본 클론 꼴(실제 훅 입력, 명령 실행 없음): git pull · git worktree add · 볼트 `>>` · Write 워크트리 전부 종료 0 · stderr 0B. 시간 7회 중앙값: 워크트리 아닌 세션 4ms(기준 50) · 워크트리 세션 판정 97ms(기준 200) · 빈 bash 4ms. 훅 입력 session_id · cwd · CLAUDE_PROJECT_DIR가 실제로 들어옴(1회차 판정이 워크트리 기준으로 됨으로 확인). 크기 상한 실측은 통째 읽기 보류로 안 함"
+    },
+    {
+      "step": 6,
+      "name": "review-fix-1",
+      "status": "pending",
+      "tdd": true,
+      "summary": ""
     }
   ]
 }
