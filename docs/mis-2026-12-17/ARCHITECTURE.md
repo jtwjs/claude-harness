@@ -77,7 +77,7 @@ flowchart LR
 | `evals/misread/develop-checkout/scene.json` | 새로. 앞 대화 두 차례 · 쪽 둘의 지시 글 · 브랜치 이름 · 고정 날짜 | (← 2. 문제 · 10. 상세 설계) |
 | `evals/misread/develop-checkout/repo.sh` | 새로. 인자 두 개(작업 레포 · origin 경로)로 `main` · `develop` · `fix/order-date`(develop보다 커밋 2개 앞섬)를 만들고 bare origin에 올린다 | (← 10. 상세 설계) |
 | `scripts/mis-eval.py` | 새로. `check` · `run` · `tally` | (← 10. 상세 설계) |
-| `hooks/tests/mis-eval.sh` | 새로. AC-1 ~ AC-7 | (← 테스트 계획) |
+| `hooks/tests/mis-eval.sh` · `hooks/tests/test_mis_eval.py` | 새로. 셸 입구(`test.sh`가 source)와 unittest 본문. AC-1 ~ AC-7 | (← 테스트 계획) |
 | `hooks/test-map.tsv` | `scripts/mis-eval.py` · `evals/misread/**` → `tests/mis-eval.sh` 줄을 더한다 | (← 10. 상세 설계) |
 | `evals/README.md` | 「지시 오해 eval」 절 하나를 더한다: 돌리는 법 · 첫 로그인 · 비용 상한 | (← 검증 세션) |
 
