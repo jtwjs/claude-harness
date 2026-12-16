@@ -32,7 +32,7 @@ _ic_run() { # $1 경우 $2 명령 $3 cwd [$4 목록 경로] → 종료 코드. s
     bash "$HOOKS/identifier-check.sh" <"$_ic_d/$1.in" >"$_ic_d/$1.out" 2>"$_ic_d/$1.err"); echo $?
 }
 _ic_has() { grep -qF -- "$2" "$_ic_d/$1.err"; }   # $1 경우 $2 글자
-_ic_errline() { head -c 300 "$_ic_d/$1.err" | tr '\n' ' '; }
+_ic_errline() { head -c 300 "$_ic_d/$1.err" | LC_ALL=C tr '\n' ' '; }   # 300바이트에서 잘린 한글이 tr 오류를 내지 않게
 
 # ── 빈 값 · 경계 ──
 r=$(_ic_mkrepo missing); _ic_commit "$r" docs/a.md "zorblat\n$_ic_home/x\n" "add"
@@ -183,3 +183,30 @@ c=$(_ic_run ghquoted "echo 'gh pr create --body zorblat'" "$r")
 [ "$c" = 0 ] \
   && ok "idc-gh-quoted-command-not-selected — 따옴표 안 「gh pr create」 글자는 나가는 명령으로 고르지 않는다" \
   || bad "idc-gh-quoted-command-not-selected" "exit=$c err=[$(_ic_errline ghquoted)]"
+
+# ── step 4: 리뷰가 찾은 새는 길(code-reviewer 009af26) ──
+printf '\n[identifier-check] 새는 길 — 태그 push · heredoc 안 따옴표 경로 · 알림의 경로 낱말\n'
+r=$(_ic_mkrepo tags); _ic_commit "$r" t.txt "clean\n" "zorblat in msg"; git -C "$r" tag v9
+c=$(_ic_run tags 'git push origin --tags' "$r")
+[ "$c" = 2 ] && _ic_has tags '커밋 메시지' \
+  && ok "idc-push-tags — 태그가 가리키는 안 올라간 커밋도 본다" \
+  || bad "idc-push-tags" "exit=$c err=[$(_ic_errline tags)]"
+
+r=$(_ic_mkrepo ghquotedpath)
+_ic_gh_qp="gh pr create --title t --body \"\$(cat <<'EOF'
+## 모델이 검증한 것
+- 돌린 명령: \"git -C $_ic_home/project log\" 통과
+EOF
+)\""
+c=$(_ic_run ghquotedpath "$_ic_gh_qp" "$r")
+[ "$c" = 2 ] && _ic_has ghquotedpath '홈 경로' \
+  && ok "idc-gh-quoted-path-in-heredoc — heredoc 본문 안 따옴표로 싼 「git -C 경로」도 지우지 않고 본다" \
+  || bad "idc-gh-quoted-path-in-heredoc" "exit=$c err=[$(_ic_errline ghquotedpath)]"
+
+r=$(_ic_mkrepo pathword); _ic_commit "$r" docs/Zorblat-notes.md "clean\n" "add notes"
+c=$(_ic_run pathword 'git push -u origin HEAD' "$r")
+if [ "$c" = 2 ] && _ic_has pathword '파일 경로' && ! grep -qi 'zorblat' "$_ic_d/pathword.err"; then
+  ok "idc-push-path-word-not-in-stderr — 경로에 든 낱말도 알림에 원문으로 나오지 않는다"
+else
+  bad "idc-push-path-word-not-in-stderr" "exit=$c err=[$(_ic_errline pathword)]"
+fi
