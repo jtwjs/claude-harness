@@ -75,6 +75,15 @@
         "판정: gh 읽기 목록 밖 읽기 호출이 쓰기로 셈(🟡, 알려진 한계)",
         "🟢 따옴표 안 나눔 · tag push · timeout · 동기화 스킬(알려진 한계)"
       ]
+    },
+    {
+      "at": "2026-12-17",
+      "head": "ba777e3790d849e3f903cdfc76af67c15dd16f30",
+      "issues": [
+        "1회차 격리 둘 · 판정 순서 · SHELL 해결(resolved)",
+        "🟢 check가 core.askPass · http.extraHeader · ~/.netrc를 못 봄(알려진 한계)",
+        "🟢 zsh 층 unset · is_error 순서 테스트 없음(알려진 한계)"
+      ]
     }
   ]
 }
