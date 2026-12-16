@@ -1,0 +1,15 @@
+{
+  "project": "claude-harness",
+  "phase": "hks",
+  "docs": "docs/hks-2026-12-17",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "hook-standard-doc",
+      "status": "completed",
+      "tdd": false,
+      "summary": "문서만 바꾸는 step(테스트 없음, 레포 「필요한 테스트」 기준). docs/hook-authoring.md · CLAUDE.md 「구조」 한 줄 · docs/hks-2026-12-17/hook-audit.md. 판정은 AC-1 ~ AC-5 대조와 local-verify"
+    }
+  ]
+}
