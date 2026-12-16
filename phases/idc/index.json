@@ -38,7 +38,8 @@
       "step": 5,
       "name": "commit-and-push",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 e2c3b85"
     }
   ],
   "reviews": [
