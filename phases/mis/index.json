@@ -14,9 +14,9 @@
     {
       "step": 2,
       "name": "isolation-check",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 d6e3dd4"
+      "summary": "테스트 d6e3dd4, 구현 0ace9ed. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 98 · 실패 0). 실제 환경 미리보기: prepare + check 통과 8/8, 실제 gh auth status 격리 환경에서 종료 1(0.4초). 구현 판단 둘 수용: .zprofile · .zshrc는 .zshenv를 다시 읽음 · check 명령마다 unset HISTFILE"
     },
     {
       "step": 3,
