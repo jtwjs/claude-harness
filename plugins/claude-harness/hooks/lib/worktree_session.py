@@ -217,6 +217,31 @@ def _subshell_parens(masked):
     return opens, closes, not stack
 
 
+KEYWORDS = {"if", "then", "else", "elif", "do", "while", "until", "!", "{"}
+
+
+def _command_words(words, after_dsemi):
+    """앞의 셸 예약어 · case 패턴을 뗀 명령 낱말. for · select 조각은 명령이 아니라 빈 목록이다.
+    after_dsemi: 조각이 「;;」 바로 뒤라 첫 낱말이 「…)」면 다음 case 패턴이다."""
+    if after_dsemi and words and words[0].endswith(")"):
+        words = words[1:]
+    while True:
+        before = words
+        while words and words[0] in KEYWORDS:
+            words = words[1:]
+        words = ic.strip_prefix(words)
+        if words and words[0] in ("for", "select"):
+            return []
+        if words and words[0] == "case":
+            k = next((i for i, w in enumerate(words) if w == "in"), None)
+            if k is None:
+                return []
+            p = next((i for i in range(k + 1, len(words)) if words[i].endswith(")")), None)
+            words = words[p + 1:] if p is not None else []
+        if words == before:
+            return words
+
+
 def _cd_target(args, base):
     """cd 인자 → 옮긴 뒤 기준 폴더. 옵션(-L · -P · -e · -@ 묶음, --)은 건너뛰고 첫 비옵션 낱말이 대상이다.
     대상이 없으면 ~(HOME). cd - · cd ~- · $ 든 낱말처럼 풀 수 없으면 None(모름, 상대 경로를 판정하지 않는다)."""
@@ -251,7 +276,7 @@ def pieces(cmd, cwd):
                 base = saved.pop() if saved else cwd
             continue
         words, redirs = _scan(cmd[s:e], m2[s:e])
-        words = ic.strip_prefix(words)
+        words = _command_words(ic.strip_prefix(words), s >= 2 and m2[s - 2:s] == ";;")
         out.append(Piece(base, words, redirs, sep))
         if paired and words and words[0] == "cd":
             base = _cd_target(words[1:], base)
