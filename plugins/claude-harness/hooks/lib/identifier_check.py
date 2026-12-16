@@ -127,10 +127,23 @@ def _heredoc_delim(cmd, i):
 def mask_quotes(cmd):
     """따옴표 · $(…) · heredoc 본문 안 글자와 역슬래시로 막은 글자를 Q 로 바꾼 같은 길이 글.
     가장 바깥 따옴표 · $( · ) 글자 자체는 둔다. "$(cat <<'EOF' … EOF)" 안의 따옴표를 바깥 따옴표가
-    닫힌 것으로 읽지 않게 겹침을 쌓아 센다(리뷰 반영, ADR-061 결정 5)."""
+    닫힌 것으로 읽지 않게 겹침을 쌓아 센다(리뷰 반영, ADR-061 결정 5).
+    닫는 「))」를 끝까지 못 찾은 산술 칸은 그 자리를 산술로 보지 않고 처음부터 다시 읽는다 —
+    가림은 덜 가리는 쪽으로 틀린다(리뷰 반영 3회차, ADR-061 결정 11)."""
+    no_arith = set()
+    while True:
+        out, unclosed = _mask(cmd, no_arith)
+        if unclosed is None:
+            return out
+        no_arith.add(unclosed)
+
+
+def _mask(cmd, no_arith):
+    """mask_quotes 한 번 읽기 → (가린 글, 닫히지 않은 가장 앞 산술 칸의 연 자리 또는 None)."""
     n = len(cmd)
     out = list(cmd)
-    stack = []  # "sq" · "dq" · "sub"
+    stack = []  # "sq" · "dq" · "sub" · "arith" · "apar"
+    arith_starts = []  # 쌓인 산술 칸의 연 자리
     pending = []  # 이 줄이 끝나면 읽을 heredoc 끝 표시
     i = 0
 
@@ -157,6 +170,7 @@ def mask_quotes(cmd):
                 i += 1
             elif c == ")" and i + 1 < n and cmd[i + 1] == ")":
                 stack.pop()
+                arith_starts.pop()
                 if stack:
                     out[i] = out[i + 1] = "Q"
                 i += 2
@@ -174,9 +188,10 @@ def mask_quotes(cmd):
                 stack.pop()
                 if stack:
                     out[i] = "Q"
-            elif cmd.startswith("$((", i):
+            elif cmd.startswith("$((", i) and i not in no_arith:
                 out[i] = out[i + 1] = out[i + 2] = "Q"
                 stack.append("arith")
+                arith_starts.append(i)
                 i += 3
                 continue
             elif c == "$" and i + 1 < n and cmd[i + 1] == "(":
@@ -242,12 +257,13 @@ def mask_quotes(cmd):
                         out[k] = "Q"
                 i = end
                 continue
-        if cmd.startswith("$((", i) or cmd.startswith("((", i):
+        if (cmd.startswith("$((", i) or cmd.startswith("((", i)) and i not in no_arith:
             w = 3 if c == "$" else 2
             if inside:
                 for k in range(i, i + w):
                     out[k] = "Q"
             stack.append("arith")
+            arith_starts.append(i)
             i += w
             continue
         if c == "$" and i + 1 < n and cmd[i + 1] == "(":
@@ -276,7 +292,7 @@ def mask_quotes(cmd):
         if inside:
             out[i] = "Q"
         i += 1
-    return "".join(out)
+    return "".join(out), (arith_starts[0] if arith_starts else None)
 
 
 def segments(cmd):
@@ -500,8 +516,28 @@ def check_body_file(chk, path):
         chk.check(f"본문 파일 {n}째 줄", line)
 
 
+# 원문 낱말 나누기: 공백 · 셸 구분 글자로만 나눈다. 따옴표에 붙은 글자(「"git」)는 따로 선 낱말이 아니다
+RAW_SPLIT = re.compile(r"[\s;&|()<>`]+")
+
+
 def scan_command(chk, cmd, cwd):
+    """명령을 조각으로 나눠 고른 출구를 검사한다. 가림이 어떤 꼴에서 틀려 출구를 못 골라도
+    원문 낱말로 안전망 검사를 한다(ADR-061 결정 11). 안전망은 「나눠 부른다」 멈춤에는 쓰지 않는다."""
+    picked_push, gh_write = scan_segments(chk, cmd, cwd)
+    raw = set(RAW_SPLIT.split(cmd))
+    if not picked_push and {"git", "push"} <= raw:
+        check_push(chk, cwd, ["HEAD"])
+    if gh_write:
+        check_gh_text(chk, cmd)
+    elif "gh" in raw and raw & GH_OBJECTS and raw & GH_ACTIONS:
+        for n, line in enumerate(cmd.split("\n"), 1):  # 값 지우기 없이 원문 그대로
+            chk.check(f"명령 {n}째 줄", line)
+
+
+def scan_segments(chk, cmd, cwd):
+    """조각마다 고른 출구를 검사한다 → (push 조각을 골랐나, gh 쓰기 조각을 골랐나)."""
     cur = cwd
+    picked_push = False
     gh_write = False
     made_commit = False  # 앞 조각에 커밋을 만드는 git 명령이 있었나
     for orig, masked in segments(cmd):
@@ -529,6 +565,7 @@ def scan_command(chk, cmd, cwd):
             continue
         if mtoks[msub] != "push":
             continue
+        picked_push = True
         if made_commit:
             chk.commit_then_push = True  # 그 새 커밋은 명령이 돌기 전이라 아직 없다 — 아래 검사는 이미 있는 커밋만 본다
         tg = git_sub(toks)
@@ -537,8 +574,7 @@ def scan_command(chk, cmd, cwd):
         cdir, sub = tg
         repo = resolve(cur, cdir) if cdir else cur
         check_push(chk, repo, push_targets(toks[sub + 1:]))
-    if gh_write:
-        check_gh_text(chk, cmd)
+    return picked_push, gh_write
 
 
 def report(chk, list_path):
