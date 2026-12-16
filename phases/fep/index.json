@@ -7,9 +7,9 @@
     {
       "step": 1,
       "name": "entry-command",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 a106e3d"
+      "summary": "테스트 a106e3d, 구현 0fdacd2. tests_unchanged.py 종료 0 · tests_pass.py 통과 476 · 실패 0(2분 19초). 구현 세션 판단: unset CDPATH(cd 가 경로를 찍어 두 줄이 되는 것을 막음, 수용)"
     },
     {
       "step": 2,
