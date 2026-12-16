@@ -1,0 +1,185 @@
+# 내보내기 전 식별자 검사(ADR-061) — identifier-check.sh 훅. test.sh 가 source 한다.
+# 낱말은 지어낸 것(zorblat · 퀠빈)만 쓴다. HOME · 목록 파일 · 훅 기록은 전부 $TMP 안 가짜다 — 실제 ~/.claude 를 읽지 않는다.
+# push 는 하지 않는다: 훅에 명령 글자만 넣고 종료 코드 · stderr 를 본다. 원격은 임시 bare 레포다.
+printf '\n[identifier-check] 내보내기 전 식별자 검사 — push 출구 · 목록 파일 · 훅 등록\n'
+_ic_d="$TMP/_ic_"; rm -rf "$_ic_d"; mkdir -p "$_ic_d/Users/qelvin" "$_ic_d/elsewhere"
+_ic_home="$_ic_d/Users/qelvin"          # 가짜 HOME — 홈 경로 검사가 찾는 글자
+_ic_list="$_ic_d/words.txt"             # 기본 목록: 2째 줄이 zorblat
+printf '# 지어낸 낱말\nzorblat\n' > "$_ic_list"
+_ic_clist="$_ic_d/comment-only.txt"     # 주석뿐인 목록
+printf '# 비었음\n\n' > "$_ic_clist"
+
+_ic_git() { git -c user.email=t@t -c user.name=t "$@"; }
+_ic_mkrepo() { # $1 이름 → 레포 경로. bare 원격 origin 에 첫 커밋(a.txt)을 밀어 둔다. $2 가 있으면 a.txt 내용
+  local r="$_ic_d/$1"; rm -rf "$r" "$r.git"
+  git init -q --bare "$r.git" && git init -q "$r"
+  (cd "$r" && git remote add origin "$r.git" && printf '%s\n' "${2:-base}" > a.txt && git add a.txt \
+    && _ic_git commit -q -m base && git push -q origin HEAD:refs/heads/main 2>/dev/null && git fetch -q origin) >/dev/null 2>&1
+  printf '%s' "$r"
+}
+_ic_commit() { # $1 레포 $2 파일 $3 내용(printf %b) $4 메시지
+  (cd "$1" && mkdir -p "$(dirname "$2")" && printf '%b' "$3" > "$2" && git add -A && _ic_git commit -q -m "$4") >/dev/null 2>&1
+}
+_ic_input() { # $1 명령 $2 cwd → 훅 입력 JSON(Claude Code PreToolUse 꼴)
+  python3 -c 'import json,sys; print(json.dumps({"session_id":"00000000-0000-0000-0000-000000000000","hook_event_name":"PreToolUse","tool_name":"Bash","cwd":sys.argv[2],"tool_input":{"command":sys.argv[1],"description":"x"}}))' "$1" "$2"
+}
+_ic_run() { # $1 경우 $2 명령 $3 cwd [$4 목록 경로] → 종료 코드. stderr 는 $_ic_d/<경우>.err
+  local list="${4:-$_ic_list}"
+  # 입력은 파일로 넘긴다 — 훅이 표준 입력을 안 읽고 끝나면 파이프의 쓰는 쪽이 깨져 pipefail 아래 종료 코드가 바뀐다
+  _ic_input "$2" "$3" > "$_ic_d/$1.in"
+  (cd "$3" && env HOME="$_ic_home" CLAUDE_PRIVATE_WORDS="$list" \
+    CLAUDE_HARNESS_HOOK_LOG="$_ic_d/hook-log.tsv" GIT_CEILING_DIRECTORIES="$_ic_d" \
+    bash "$HOOKS/identifier-check.sh" <"$_ic_d/$1.in" >"$_ic_d/$1.out" 2>"$_ic_d/$1.err"); echo $?
+}
+_ic_has() { grep -qF -- "$2" "$_ic_d/$1.err"; }   # $1 경우 $2 글자
+_ic_errline() { head -c 300 "$_ic_d/$1.err" | tr '\n' ' '; }
+
+# ── 빈 값 · 경계 ──
+r=$(_ic_mkrepo missing); _ic_commit "$r" docs/a.md "zorblat\n$_ic_home/x\n" "add"
+c=$(_ic_run missing 'git push' "$r" "$_ic_d/no-such-list.txt")
+[ "$c" = 0 ] && [ ! -s "$_ic_d/missing.err" ] \
+  && ok "idc-list-missing-pass — 목록 파일이 없으면 낱말 · 홈 경로가 있어도 종료 0 · stderr 없음(AC-7)" \
+  || bad "idc-list-missing-pass" "exit=$c err=[$(_ic_errline missing)]"
+
+r=$(_ic_mkrepo homeonly); _ic_commit "$r" notes.txt "path: $_ic_home/project/x\n" "add path"
+c=$(_ic_run homeonly 'git push origin HEAD' "$r" "$_ic_clist")
+[ "$c" = 2 ] && _ic_has homeonly '홈 경로' \
+  && ok "idc-list-comment-only-home — 목록이 주석뿐이어도 더한 줄의 홈 경로에 멈춘다(AC-6)" \
+  || bad "idc-list-comment-only-home" "exit=$c err=[$(_ic_errline homeonly)]"
+
+r=$(_ic_mkrepo homeprefix); _ic_commit "$r" notes.txt "path: ${_ic_home}x/other\n" "add other path"
+c=$(_ic_run homeprefix 'git push' "$r" "$_ic_clist")
+[ "$c" = 0 ] \
+  && ok "idc-home-prefix-other-pass — 홈 경로 바로 뒤에 글자가 붙은 다른 경로는 통과" \
+  || bad "idc-home-prefix-other-pass" "exit=$c err=[$(_ic_errline homeprefix)]"
+
+r=$(_ic_mkrepo nothing)
+c=$(_ic_run nothing 'git push' "$r")
+[ "$c" = 0 ] \
+  && ok "idc-push-nothing-new — push할 커밋이 없으면(전부 원격에 있음) 통과" \
+  || bad "idc-push-nothing-new" "exit=$c err=[$(_ic_errline nothing)]"
+
+# ── 비정상 입력 ──
+mkdir -p "$_ic_d/locked"; printf 'zorblat\n' > "$_ic_d/locked/words.txt"; chmod 000 "$_ic_d/locked/words.txt"
+r=$(_ic_mkrepo unreadable); _ic_commit "$r" a.txt "clean\n" "clean"
+c=$(_ic_run unreadable 'git push' "$r" "$_ic_d/locked/words.txt")
+chmod 600 "$_ic_d/locked/words.txt"
+[ "$c" = 2 ] && _ic_has unreadable '목록 파일을 읽지 못했다' \
+  && ok "idc-list-unreadable-block — 목록 파일을 읽지 못하면 종료 2(AC-9)" \
+  || bad "idc-list-unreadable-block" "exit=$c err=[$(_ic_errline unreadable)]"
+
+r=$(_ic_mkrepo notout); _ic_commit "$r" a.txt "zorblat\n" "zorblat"
+c=$(_ic_run notout 'ls -la' "$r")
+[ "$c" = 0 ] && [ ! -s "$_ic_d/notout.err" ] \
+  && ok "idc-not-outbound-pass — 나가는 명령이 아니면 종료 0(AC-10)" \
+  || bad "idc-not-outbound-pass" "exit=$c err=[$(_ic_errline notout)]"
+
+c=$(_ic_run quoted 'echo "git push origin main"' "$r")
+[ "$c" = 0 ] \
+  && ok "idc-push-quoted-not-selected — 따옴표 안 「git push」 글자는 나가는 명령으로 고르지 않는다" \
+  || bad "idc-push-quoted-not-selected" "exit=$c err=[$(_ic_errline quoted)]"
+
+# ── 실패 경로(걸려야 하는 것) ──
+r=$(_ic_mkrepo added); _ic_commit "$r" docs/a.md "first\nsecond\nhello zorblat world\n" "add doc"
+_ic_sha=$(git -C "$r" rev-parse --short=7 HEAD)
+c=$(_ic_run added 'git push -u origin HEAD' "$r"); _ic_added_code=$c
+[ "$c" = 2 ] && _ic_has added "$_ic_sha" && _ic_has added 'docs/a.md:3' && _ic_has added '목록 2째 줄' \
+  && ok "idc-push-added-line — 더한 줄의 낱말에 멈추고 커밋 · 파일:줄 · 목록 줄을 알린다(AC-1)" \
+  || bad "idc-push-added-line" "exit=$c sha=$_ic_sha err=[$(_ic_errline added)]"
+
+if grep -qi 'zorblat' "$_ic_d/added.err"; then
+  bad "idc-push-no-word-in-stderr" "알림에 낱말 원문이 있다: [$(_ic_errline added)]"
+else
+  [ "$_ic_added_code" = 2 ] && [ -s "$_ic_d/added.err" ] && ok "idc-push-no-word-in-stderr — 알림에 낱말 원문이 없다(AC-12)" \
+    || bad "idc-push-no-word-in-stderr" "멈추지 않았거나 알림이 비었다(exit=$_ic_added_code)"
+fi
+
+r=$(_ic_mkrepo addrm); _ic_commit "$r" b.txt "zorblat here\n" "add b"
+_ic_sha=$(git -C "$r" rev-parse --short=7 HEAD); _ic_commit "$r" b.txt "clean here\n" "clean b"
+c=$(_ic_run addrm 'git push' "$r")
+[ "$c" = 2 ] && _ic_has addrm "$_ic_sha" \
+  && ok "idc-push-added-then-removed — 앞 커밋이 더하고 뒤 커밋이 지운 낱말도 앞 커밋에서 걸린다(AC-2)" \
+  || bad "idc-push-added-then-removed" "exit=$c sha=$_ic_sha err=[$(_ic_errline addrm)]"
+
+r=$(_ic_mkrepo msg); _ic_commit "$r" c.txt "clean\n" "fix ZorBlat typo"
+c=$(_ic_run msg 'git push' "$r")
+[ "$c" = 2 ] && _ic_has msg '커밋 메시지' \
+  && ok "idc-push-commit-message — 커밋 메시지에만 있는 낱말(대소문자 다름)에 멈춘다(AC-3)" \
+  || bad "idc-push-commit-message" "exit=$c err=[$(_ic_errline msg)]"
+
+r=$(_ic_mkrepo newpath); _ic_commit "$r" notes/zorblat-notes.txt "clean\n" "add notes"
+c=$(_ic_run newpath 'git push' "$r")
+[ "$c" = 2 ] && _ic_has newpath '파일 경로' \
+  && ok "idc-push-new-path — 새 파일 경로의 낱말에 멈춘다" \
+  || bad "idc-push-new-path" "exit=$c err=[$(_ic_errline newpath)]"
+
+printf '# 한글 낱말\n%s\n' "$(python3 -c 'import unicodedata; print(unicodedata.normalize("NFC", "퀠빈"))')" > "$_ic_d/ko.txt"
+r=$(_ic_mkrepo nfd); _ic_commit "$r" k.txt "$(python3 -c 'import unicodedata; print(unicodedata.normalize("NFD", "안녕 퀠빈님"))')\n" "add k"
+c=$(_ic_run nfd 'git push' "$r" "$_ic_d/ko.txt")
+[ "$c" = 2 ] \
+  && ok "idc-nfd-word-block — 자모가 풀린(NFD) 한글 낱말도 걸린다" \
+  || bad "idc-nfd-word-block" "exit=$c err=[$(_ic_errline nfd)]"
+
+r=$(_ic_mkrepo cddir); _ic_commit "$r" a.txt "zorblat\n" "add"
+c=$(_ic_run cddir "cd '$r' && git push" "$_ic_d/elsewhere")
+[ "$c" = 2 ] \
+  && ok "idc-push-cd-dir — 같은 명령 앞 cd 폴더의 레포를 본다" \
+  || bad "idc-push-cd-dir" "exit=$c err=[$(_ic_errline cddir)]"
+
+# ── 상태 전이 ──
+r=$(_ic_mkrepo removed "keep zorblat line"); _ic_commit "$r" a.txt "clean\n" "remove word"
+c=$(_ic_run removed 'git push' "$r")
+[ "$c" = 0 ] \
+  && ok "idc-push-removed-line-pass — 원격에 있던 낱말을 지우는 커밋은 통과(AC-8)" \
+  || bad "idc-push-removed-line-pass" "exit=$c err=[$(_ic_errline removed)]"
+
+# ── 훅 등록 ──
+if python3 - "$HOOKS/hooks.json" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1], encoding="utf-8"))
+cmds = [h.get("command", "") for e in d.get("hooks", {}).get("PreToolUse", []) if e.get("matcher") == "Bash" for h in e.get("hooks", [])]
+sys.exit(0 if any("hooks/identifier-check.sh" in c for c in cmds) else 1)
+PY
+then ok "idc-hooks-json-registered — hooks.json PreToolUse Bash 에 identifier-check.sh(AC-13)"
+else bad "idc-hooks-json-registered" "PreToolUse Bash 에 등록 없음"; fi
+
+# ── step 2: gh pr/issue 쓰기 출구(ADR-061 결정 3 · 5) ──
+printf '\n[identifier-check] gh 쓰기 출구 — 명령 글자 · --body-file\n'
+r=$(_ic_mkrepo ghrepo)
+_ic_gh_heredoc="gh pr create \\
+  --base main \\
+  --title \"feat: 예시\" \\
+  --body \"\$(cat <<'EOF'
+## 요약
+첫 줄
+여기에 ZORBLAT 이 있다
+EOF
+)\""
+c=$(_ic_run ghheredoc "$_ic_gh_heredoc" "$r"); _ic_gh_code=$c
+[ "$c" = 2 ] && _ic_has ghheredoc '명령 7째 줄' \
+  && ok "idc-gh-heredoc-body-upper — gh pr create heredoc 본문의 대문자 낱말에 멈추고 명령 줄을 알린다(AC-4)" \
+  || bad "idc-gh-heredoc-body-upper" "exit=$c err=[$(_ic_errline ghheredoc)]"
+
+if grep -qi 'zorblat' "$_ic_d/ghheredoc.err"; then
+  bad "idc-gh-no-word-in-stderr" "알림에 낱말 원문이 있다: [$(_ic_errline ghheredoc)]"
+else
+  [ "$_ic_gh_code" = 2 ] && [ -s "$_ic_d/ghheredoc.err" ] && ok "idc-gh-no-word-in-stderr — gh 알림에 낱말 원문이 없다(AC-12)" \
+    || bad "idc-gh-no-word-in-stderr" "멈추지 않았거나 알림이 비었다(exit=$_ic_gh_code)"
+fi
+
+printf '첫 줄\nzorblat 둘째 줄\n' > "$_ic_d/body.md"
+c=$(_ic_run ghbodyfile "gh issue comment 1 --body-file '$_ic_d/body.md'" "$r")
+[ "$c" = 2 ] && _ic_has ghbodyfile '본문 파일 2째 줄' \
+  && ok "idc-gh-body-file-word — --body-file 파일 안 낱말에 멈춘다(AC-5)" \
+  || bad "idc-gh-body-file-word" "exit=$c err=[$(_ic_errline ghbodyfile)]"
+
+mkdir -p "$_ic_home/drafts"; printf '깨끗한 본문\n' > "$_ic_home/drafts/pr.md"
+c=$(_ic_run ghhomepath "gh pr create --title t --body-file '$_ic_home/drafts/pr.md'" "$r")
+[ "$c" = 0 ] \
+  && ok "idc-gh-body-file-path-home-pass — --body-file 경로가 홈 아래여도 파일 안이 깨끗하면 통과(AC-11)" \
+  || bad "idc-gh-body-file-path-home-pass" "exit=$c err=[$(_ic_errline ghhomepath)]"
+
+c=$(_ic_run ghquoted "echo 'gh pr create --body zorblat'" "$r")
+[ "$c" = 0 ] \
+  && ok "idc-gh-quoted-command-not-selected — 따옴표 안 「gh pr create」 글자는 나가는 명령으로 고르지 않는다" \
+  || bad "idc-gh-quoted-command-not-selected" "exit=$c err=[$(_ic_errline ghquoted)]"
