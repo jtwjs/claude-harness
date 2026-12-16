@@ -76,10 +76,11 @@ flowchart LR
 ### 우리 칸
 
 - 제약: 바꿀 파일은 소유 경로(`plugins/claude-harness/**` · `hooks/tests/**` · `hooks/test-map.tsv` · 이 폴더 · 버전 파일 · `docs/changes/` · `docs/retro/` · `phases/fep/`) 안. 같은 시각에 트랙 `idc`가 `pr-write` · `commit` 스킬 글을 고칠 수 있다. 겹치면 나중에 머지하는 쪽이 기준 브랜치를 다시 받아 맞춘다. 셸은 macOS `/bin/bash` 3.2에서 돈다. 릴리스 · 설치는 이 트랙이 하지 않는다
-- 가정: 마켓 설치본의 `bin/`도 `--plugin-dir`과 같이 PATH에 오른다 — 확인 방법: 머지 · 설치 뒤 새 세션에서 `command -v claude-harness`(👤 사람이 볼 것과 같이)
+- 가정: 마켓 설치본의 `bin/`도 `--plugin-dir`과 같이 PATH에 오른다 — 확인 방법: 릴리스 · 설치 뒤 새 세션에서 `command -v claude-harness`(아래 사람이 볼 것 둘째 줄)
 - 가정: 세션은 플러그인 글에 적힌 실행 줄을 그대로 복사해 쓴다 — 확인 방법: 위 2주 불편 원장 세기
 - 비기능 수치: `claude-harness root` 한 번 0.1초 이하[가정: 셸 하나가 `cd` · `pwd`만 한다]
 - 사람이 볼 것: 👤 설치 뒤 하네스가 아닌 레포 세션(볼트 · stack-kits 등)에서 `claude-harness root`를 거친 줄로 하네스 스크립트 하나를 불러 돈다
+- 사람이 볼 것: 👤 릴리스 · 마켓 설치 뒤 새 세션에서 `command -v claude-harness`가 캐시 버전 폴더의 `bin/`을 가리킨다(실측은 `--plugin-dir`로만 했다, 지휘 요청 2026-12-16)
 
 ## 자세히
 
