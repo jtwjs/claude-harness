@@ -7,9 +7,9 @@
     {
       "step": 1,
       "name": "kid-analogy-text",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "시작 3047dcd"
+      "summary": "시작 3779296, 구현 5caab1b(SKILL.md · learn-template.html 주석). tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 182 · 실패 0). explain scripts · references diff 0"
     },
     {
       "step": 2,
