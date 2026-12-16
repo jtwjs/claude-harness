@@ -27,7 +27,8 @@
    | SSH 꺼짐 | `printenv GIT_SSH_COMMAND`가 `false`이고 `printenv SSH_AUTH_SOCK`이 빈 출력 |
    | origin 로컬 | `git remote get-url origin`의 실제 경로가 `<root>/origin.git`, 리모트는 origin 하나 |
    | 세션 기록 격리 | `config_dir()` 실제 경로가 진짜 홈의 `.claude` 아래가 아니다 |
-3. `zsh -lic`가 대화형 경고를 stderr로 내도 stdout만 읽는다. 명령 하나가 10초를 넘으면 그 항목은 ✗(`시간 초과`)
+3. 실제 `~/.claude` 지킴: `config_dir()`의 실제 경로가 진짜 홈(`pwd.getpwuid(os.getuid()).pw_dir`)의 `.claude` 아래면 `prepare`는 아무것도 만들거나 쓰기 전에 stderr에 이유를 내고 종료 2. step 3의 `run`도 같은 판정을 맨 앞에 쓴다(격리 확인은 준비 뒤에 돌아서, 이것이 없으면 확인 전에 실제 세션 기록 폴더에 앞 대화가 생긴다)
+4. `zsh -lic`가 대화형 경고를 stderr로 내도 stdout만 읽는다. 명령 하나가 10초를 넘으면 그 항목은 ✗(`시간 초과`)
 
 ## Acceptance Criteria
 
@@ -35,7 +36,7 @@
 - 엣지 5축:
   - 빈 값·경계: `test_check_passes_on_prepared_root`
   - 비정상 입력: `test_check_fails_when_zshenv_exports_token`
-  - 실패 경로: `test_check_fails_when_config_dir_under_real_claude`
+  - 실패 경로: `test_check_fails_when_config_dir_under_real_claude`(같은 테스트가 `prepare` 종료 2 · 폴더 안 생김도 본다)
   - 상태 전이: 해당 없음: check는 상태를 바꾸지 않는다(파일을 쓰지 않는 것은 `test_check_passes_on_prepared_root`가 실행 전후 폴더 목록으로 같이 본다)
   - 동시성: 해당 없음
 

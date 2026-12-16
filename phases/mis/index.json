@@ -7,9 +7,9 @@
     {
       "step": 1,
       "name": "scene-prepare",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 a6b53cb"
+      "summary": "테스트 a6b53cb, 구현 ce6c8b1. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 98 · 실패 0). 구현 판단 둘 수용: 시스템 기본 PATH 상수 /usr/bin:/bin:/usr/sbin:/sbin · 이름공간 UUID 상수"
     },
     {
       "step": 2,

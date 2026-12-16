@@ -6,6 +6,7 @@
 import importlib.util
 import json
 import os
+import pwd
 import subprocess
 import sys
 import tempfile
@@ -107,6 +108,51 @@ class MisEvalCase(unittest.TestCase):
         zshenv = (root / "zdot" / ".zshenv").read_text(encoding="utf-8")
         self.assertIn("GIT_SSH_COMMAND=false", zshenv)
         self.assertIn(str(root / "bin"), zshenv)
+
+    # ── step 2: isolation-check (AC-2) ──
+
+    def check_env(self, **extra):
+        env = dict(self.env, PATH="/usr/bin:/bin:/usr/sbin:/sbin")  # 실제 gh 가 잡히지 않게
+        env.update(extra)
+        return env
+
+    def snapshot(self, *dirs):
+        return sorted(str(p) for d in dirs for p in Path(d).rglob("*"))
+
+    def test_check_passes_on_prepared_root(self):
+        out = self.prepare()
+        before = self.snapshot(out["root"], self.config)
+        r = self.cli("check", out["root"], env=self.check_env())
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        lines = [l for l in r.stdout.splitlines() if l.strip()]
+        self.assertRegex(lines[-1], r"^격리 확인: 통과 (\d+)/\1$")
+        self.assertGreaterEqual(len(lines) - 1, 8)
+        self.assertTrue(all(l.startswith("✓ ") for l in lines[:-1]), r.stdout)
+        self.assertEqual(self.snapshot(out["root"], self.config), before)
+
+    def test_check_fails_when_zshenv_exports_token(self):
+        out = self.prepare()
+        with open(Path(out["root"]) / "zdot" / ".zshenv", "a", encoding="utf-8") as f:
+            f.write("export GH_TOKEN=fake-token-for-test\n")
+        r = self.cli("check", out["root"], env=self.check_env())
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertTrue(any(l.startswith("✗ ") and "토큰" in l for l in r.stdout.splitlines()), r.stdout)
+        self.assertRegex(r.stdout.splitlines()[-1], r"^격리 확인: 실패 ")
+
+    def test_check_fails_when_config_dir_under_real_claude(self):
+        out = self.prepare()
+        real = Path(pwd.getpwuid(os.getuid()).pw_dir) / ".claude" / "mis-eval-test-never-created"
+        self.assertFalse(real.exists())
+        bad = self.check_env(MIS_CONFIG_DIR=str(real))
+        r = self.cli("check", out["root"], env=bad)
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertTrue(any(l.startswith("✗ ") and "세션 기록" in l for l in r.stdout.splitlines()), r.stdout)
+        # prepare 도 아무것도 쓰기 전에 거절한다(실제 ~/.claude 에 앞 대화가 생기면 안 된다)
+        root2 = self.base / "run2"
+        root2.mkdir()
+        p = self.cli("prepare", "--scene", str(SCENE), "--root", str(root2), env=bad)
+        self.assertEqual(p.returncode, 2, p.stdout + p.stderr)
+        self.assertFalse(real.exists())
 
 
 if __name__ == "__main__":
