@@ -4,7 +4,7 @@
 모두 통과하고 그동안 머리 커밋 · 트리가 그대로면 머리 커밋에 local-test 성공 상태를 올린다.
 실패 · 변경 남음 · 검증 중 머리 바뀜이면 상태를 올리지 않는다. 그러면 머지 가드가 확인 창으로 보낸다.
 
-쓰는 법: python3 "${CLAUDE_PLUGIN_ROOT}/scripts/local_verify.py"   (인자 없음. PR 브랜치를 push 한 뒤 돌린다)
+쓰는 법: python3 "$(claude-harness root)/scripts/local_verify.py"   (인자 없음. PR 브랜치를 push 한 뒤 돌린다)
 종료 코드: 0 올렸다 · 1 안 올렸다 · 3 PR CI 가 있어 건너뛰었다
 근거: 하네스 레포 ADR-039
 """
@@ -75,7 +75,7 @@ def tail(text: str, n: int = 10) -> str:
 
 def main() -> int:
     if len(sys.argv) > 1:
-        print('쓰는 법: python3 "${CLAUDE_PLUGIN_ROOT}/scripts/local_verify.py"   (인자 없음)', file=sys.stderr)
+        print('쓰는 법: python3 "$(claude-harness root)/scripts/local_verify.py"   (인자 없음)', file=sys.stderr)
         return 1
 
     # 1. 레포 루트

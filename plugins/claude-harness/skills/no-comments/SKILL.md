@@ -10,7 +10,7 @@ disable-model-invocation: true
 
 ## 범위
 
-부른 사람이 준 파일 · diff. 없으면 기준 브랜치 대비 지금 diff(작업 트리 포함). `<base>`는 `bash "${CLAUDE_PLUGIN_ROOT}/scripts/base-branch.sh"` 출력이고, exit 2면 사람에게 묻는다.
+부른 사람이 준 파일 · diff. 없으면 기준 브랜치 대비 지금 diff(작업 트리 포함). `<base>`는 `bash "$(claude-harness root)/scripts/base-branch.sh"` 출력이고, exit 2면 사람에게 묻는다.
 
 ## 순서
 

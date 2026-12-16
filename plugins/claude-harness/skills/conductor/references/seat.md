@@ -6,7 +6,7 @@
 
 지휘 설정 `~/.claude/conductor.json`(`{"seat": "<지휘 자리>", "repos": [<대상 레포>…], "secondBrain": {"path": "<세컨드브레인>"}}`)이 있으면 지휘는 대상 레포 밖, 지휘 자리 폴더에서 돈다. 설정이 없으면 지금처럼 레포 안 기준 worktree에서 레포 하나를 맡는다.
 
-- 대상 레포 목록은 `python3 "${CLAUDE_PLUGIN_ROOT}/hooks/lib/conductor.py" repos`로 읽는다. 목록을 지어내지 않는다
+- 대상 레포 목록은 `python3 "$(claude-harness root)/hooks/lib/conductor.py" repos`로 읽는다. 목록을 지어내지 않는다
 - `secondBrain.path`는 세컨드브레인(사용자의 개인 지식 저장소) 폴더다. 이 칸이 없으면 세컨드브레인 연결만 쓰지 않고, 나머지는 똑같이 동작한다
 - 연결 목록은 `<세컨드브레인>/.claude/conductor-seat.json`이다(정본은 하네스 레포 ADR-029). 네 칸의 값은 모두 세컨드브레인 기준 상대 경로이고, 쓰지 않는 칸은 뺀다: `imports`(지휘 자리 `CLAUDE.md`가 가져올 문서 목록) · `skills`(연결할 스킬 폴더 목록) · `board`(세션을 시작할 때 돌릴 스크립트) · `hubs`(프로젝트 허브 폴더). 하네스는 이 파일을 읽기만 한다
 - 지휘 자리는 사용자가 `/harness-init`의 지휘 자리 모드로 깐다. 연결 목록을 고치면 이 모드를 다시 돌려야 바뀐 연결이 들어간다. 목록에서 뺀 연결은 자동으로 지우지 않고 알리기만 한다. 끊긴 연결은 지휘 자리에서 `/harness-doctor`로 찾는다

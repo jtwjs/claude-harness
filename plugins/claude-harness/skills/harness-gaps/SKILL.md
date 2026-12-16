@@ -103,7 +103,7 @@ observations.md(범위=전역 후보) ─┘→ gaps.py gather → 재료 JSON
 ```
 
 - **개인 설정** `~/.claude/harness-gaps.json`: `{"ledger": "<원장 index.md 경로>"}` (예: `{"ledger": "~/vault/friction/index.md"}`). **없으면 이 절 전체가 꺼진다** — 헤드리스는 "원장 설정 없음" 한 줄로 끝나고, harness-gaps는 레포 `observations.md`만 쓴다.
-- **실행**: `${CLAUDE_PLUGIN_ROOT}/skills/harness-gaps/scripts/weekly.sh [--dry-run]` — `--dry-run`은 원장 · 월별 파일을 쓰지 않고 쓸 행 · 항목을 stdout에 낸다. 마지막 줄에 후보 수 · 쓴 행 · 소요 시간.
+- **실행**: `$(claude-harness root)/skills/harness-gaps/scripts/weekly.sh [--dry-run]` — `--dry-run`은 원장 · 월별 파일을 쓰지 않고 쓸 행 · 항목을 stdout에 낸다. 마지막 줄에 후보 수 · 쓴 행 · 소요 시간.
 - **상태는 늘 `후보`.** `열림`(이때부터 셈) · `버림`은 사람이 원장 쪽에서 고른다. 모델이 잘못 묶은 행이 확인 없이 `열림`으로 들어오면 3회가 가짜로 찬다.
 - 모든 쓰기는 `gaps.py append` 한 곳. 모델은 후보 JSON만 낸다.
 - **스케줄 등록**(launchd · cron 등)은 개인 설정이라 플러그인 밖이다.

@@ -50,5 +50,5 @@ _fc_y="$_fc_d/.github/workflows/ci.yml"
   && grep -qF '앱별' "$TMP/fc.err" && ok "앱별 verify → VERIFY_* 그대로 · exit 1 · stderr 에 앱별" || bad "앱별" "exit=$_fc_code err=[$(cat "$TMP/fc.err")]"
 
 # ⑨ harness-init 은 표 대신 스크립트를 부른다
-grep -qF 'python3 "${CLAUDE_PLUGIN_ROOT}/skills/harness-init/scripts/fill_ci.py"' "$_fc_skill" \
+grep -qF 'python3 "$(claude-harness root)/skills/harness-init/scripts/fill_ci.py"' "$_fc_skill" \
   && ok "harness-init 이 fill_ci.py 를 부른다" || bad "harness-init 에 fill_ci.py 호출 없음" "$_fc_skill"

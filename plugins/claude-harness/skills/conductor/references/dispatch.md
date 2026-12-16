@@ -54,7 +54,7 @@
 2. 사용자 설정의 세션 여는 명령 틀에서 스크립트로 명령 한 줄을 얻는다. 아래 넘길 값을 인자로 준다(하네스 레포 ADR-043(세션 여는 명령은 사용자 설정 칸 하나)).
 
    ```bash
-   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/session_open.py" render --cwd '<폴더>' --name '<세션 이름>' --effort '<effort>' --prompt '<지시문 파일 절대 경로>를 읽고 세션 역할: 검증으로 실행' --track '<레포>-<트랙>' --role '<verify|solo>'
+   python3 "$(claude-harness root)/scripts/session_open.py" render --cwd '<폴더>' --name '<세션 이름>' --effort '<effort>' --prompt '<지시문 파일 절대 경로>를 읽고 세션 역할: 검증으로 실행' --track '<레포>-<트랙>' --role '<verify|solo>'
    ```
 
 3. 2에서 얻은 줄을 Bash로 불러 사람이 보는 칸을 연다.

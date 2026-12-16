@@ -8,7 +8,7 @@
 
 ## 0. 회고 앞 두 단계 (가설 원장)
 
-산출물 셋 앞에서 먼저 돈다. `repo`는 git toplevel 폴더 이름, `task`는 이 작업의 `phases/` 폴더 이름이고 `L="${CLAUDE_PLUGIN_ROOT}/hooks/lib/ledger.py"`다. `task=null`(sdd 밖) 작업은 두 단계 모두 대상이 아니다.
+산출물 셋 앞에서 먼저 돈다. `repo`는 git toplevel 폴더 이름, `task`는 이 작업의 `phases/` 폴더 이름이고 `L="$(claude-harness root)/hooks/lib/ledger.py"`다. `task=null`(sdd 밖) 작업은 두 단계 모두 대상이 아니다.
 
 - **적중 판정** — `python3 "$L" pending-hits <repo> <task>`로 대상 `ts`를 모은다. 모델이 줄마다 `right|partial|wrong`을 제안하고, 사람이 정정하면 `python3 "$L" hit <ts> <값> finn`, 그대로 두면 `python3 "$L" hit <ts> <값> model`로 쓴다. 대상이 없으면 "적중 판정 대상 없음" 한 줄 보고하고 넘어간다.
 - **게이트 보정** — `python3 "$L" pending-gates <repo> <task>`로 대상 `ts`를 모은다. 모델이 이번 diff와 대조해 `schema|api|error|delete|security` 후보를 보이고, **사람이 확정한 것만** `python3 "$L" gate-fix <ts> <gate>`로 쓴다. 원장에는 프롬프트 원문이 없어서, 줄을 프롬프트에 대응시킬 수 없으면(세션 압축 등) 그 줄은 건너뛰고 한 줄 보고한다. 대상이 없으면 "게이트 보정 대상 없음" 한 줄 보고하고 넘어간다.
