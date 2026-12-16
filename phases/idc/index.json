@@ -40,6 +40,12 @@
       "status": "completed",
       "tdd": true,
       "summary": "테스트 e2c3b85, 구현 3e860be. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 498 · 실패 0). 리뷰 재현 c2 꼴(커밋 && push) 다시 돌려 종료 2 · 「커밋과 push를 나눠 부른다」 확인. 구현 선택: 따옴표 밖 조각만 셈 · 기존 push 검사도 같이 함 · 낱말 없으면 전용 첫 줄"
+    },
+    {
+      "step": 6,
+      "name": "mask-under",
+      "status": "pending",
+      "tdd": true
     }
   ],
   "reviews": [
