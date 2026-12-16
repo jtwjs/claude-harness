@@ -22,7 +22,8 @@
       "step": 3,
       "name": "run-judge-tally",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 a1ad442"
     },
     {
       "step": 4,
