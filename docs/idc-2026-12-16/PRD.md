@@ -114,6 +114,7 @@ flowchart TD
 - [ ] AC-11 `--body-file` 경로 자체가 홈 아래여도 파일 안이 깨끗하면 종료 0 (← 테스트 계획)
 - [ ] AC-12 알림 stderr에 낱말 원문이 없다 (← 테스트 계획)
 - [ ] AC-13 `hooks.json` PreToolUse `Bash` matcher에 이 훅이 등록돼 있다 (← 테스트 계획)
+- [ ] AC-14 한 Bash 명령에서 `git push` 조각 앞에 커밋을 만드는 git 명령(`commit` · `merge` · `cherry-pick` · `revert` · `am` · `rebase` · `pull`)이 있으면, 커밋 내용이 깨끗해도 종료 2로 멈추고 알림에 「커밋과 push를 나눠 부른다」가 있다. 커밋과 push를 따로 부르면 push 검사가 그 커밋을 보고 깨끗하면 통과한다 (← 테스트 계획, 리뷰 반영 2026-12-16)
 
 ## 남은 ⚠️
 

@@ -131,6 +131,7 @@ flowchart LR
 | 본문(따옴표 · `$(…)` · heredoc) 안에 `"git -C <경로>"` 같은 글이 있다 | 지우지 않고 본다(본문은 내보내는 글이다, 리뷰 반영) |
 | `git push --tags` · `git push origin --tags` | 태그가 가리키는 안 올라간 커밋도 본다(리뷰 반영) |
 | 걸린 파일 경로에 낱말 · 홈 경로가 든다 | 알림의 자리 글에서 그 구간을 `…`로 가린다(리뷰 반영) |
+| 한 명령에서 커밋을 만든 뒤 push한다(`git commit … && git push`) | 목록 파일이 있으면 종료 2, 「커밋과 push를 나눠 부른다」. 훅이 명령 전에 돌아 새 커밋을 볼 수 없다(리뷰 반영, 사용자 AI 추천 수용) |
 | `--body-file -`(표준 입력) | 파일을 못 읽는다. 명령 글자만 본다(알려진 한계) |
 | 대소문자만 다르게 씀 | 걸린다(대소문자를 가리지 않는다) |
 | 한글 자모가 풀린 꼴(NFD)로 들어옴 | 걸린다(양쪽을 NFC로 맞춘 뒤 비교한다) |
@@ -159,6 +160,7 @@ flowchart LR
 | AC-11 | `--body-file` 경로가 가짜 HOME 아래, 파일 안은 깨끗 | `gh pr create … --body-file <경로>` 입력 | 종료 0 |
 | AC-12 | 알림 글 | AC-1 · AC-4의 stderr | 낱말 원문 `zorblat` · `ZORBLAT`이 stderr에 없다 |
 | AC-13 | 플러그인 훅 등록 | `hooks.json` 읽기 | PreToolUse `Bash` matcher에 이 훅이 있다 |
+| AC-14 | 한 명령 안 커밋 + push | `git commit -m <깨끗한 글> && git push` / 커밋 뒤 따로 `git push` | 앞은 종료 2 · 「커밋과 push를 나눠 부른다」, 뒤는 종료 0 |
 
 ### 9. 열린 질문과 누가 정하나
 
