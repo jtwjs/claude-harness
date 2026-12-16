@@ -50,6 +50,7 @@ class Checker:
         home = unicodedata.normalize("NFC", home or "").rstrip("/")
         self.home = home  # 비었으면(원래 비었거나 "/") 홈 경로는 보지 않는다
         self.hits = []  # (자리 글, 종류 글)
+        self.commit_then_push = False  # 한 명령 안에서 커밋을 만든 뒤 push 한다(ADR-061 결정 10)
 
     def check(self, place, text):
         low = norm(text)
@@ -280,6 +281,7 @@ def resolve(base, d):
 
 GH_OBJECTS = {"pr", "issue"}
 GH_ACTIONS = {"create", "edit", "comment"}
+COMMIT_SUBS = {"commit", "merge", "cherry-pick", "revert", "am", "rebase", "pull"}  # 새 커밋을 만드는 git 하위 명령
 # 값 글자를 지울 옵션: 경로 · 레포 이름은 내보내지 않는다. 앞은 줄 처음 · 공백 · 구분 기호, 값은 따옴표로 싼 것 포함
 VALUE_OPT = re.compile(
     r"((?:^|(?<=[\s;&|(]))(?:--body-file|-F|-C|-R|--repo|cd)(?:=|[ \t]+))"
@@ -449,6 +451,7 @@ def check_body_file(chk, path):
 def scan_command(chk, cmd, cwd):
     cur = cwd
     gh_write = False
+    made_commit = False  # 앞 조각에 커밋을 만드는 git 명령이 있었나
     for orig, masked in segments(cmd):
         mtoks = strip_prefix(masked.split())
         if not mtoks:
@@ -467,8 +470,15 @@ def scan_command(chk, cmd, cwd):
         if g is None:
             continue
         _, msub = g
-        if msub >= len(mtoks) or mtoks[msub] != "push":
+        if msub >= len(mtoks):
             continue
+        if mtoks[msub] in COMMIT_SUBS:
+            made_commit = True
+            continue
+        if mtoks[msub] != "push":
+            continue
+        if made_commit:
+            chk.commit_then_push = True  # 그 새 커밋은 명령이 돌기 전이라 아직 없다 — 아래 검사는 이미 있는 커밋만 본다
         tg = git_sub(toks)
         if tg is None:
             continue
@@ -481,14 +491,20 @@ def scan_command(chk, cmd, cwd):
 
 def report(chk, list_path):
     hits = chk.hits
-    lines = [f"🚫 차단됨: 내보낼 글에 개인 식별자가 있다(목록: {list_path})"]
+    if hits:
+        lines = [f"🚫 차단됨: 내보낼 글에 개인 식별자가 있다(목록: {list_path})"]
+    else:
+        lines = ["🚫 차단됨: 한 명령 안에서 커밋을 만든 뒤 push한다"]
+    if chk.commit_then_push:
+        lines.append("- 같은 명령 안에서 push 앞에 만드는 커밋은 훅이 명령이 돌기 전에 불려 볼 수 없다. 커밋과 push를 나눠 부른다 — 나눠 부르면 push 때 그 커밋을 검사한다")
     for place, kind in hits[:MAX_SHOWN]:
         lines.append(f"- {place} — {kind}" if kind else f"- {place}")
     if len(hits) > MAX_SHOWN:
         lines.append(f"… 외 {len(hits) - MAX_SHOWN}개")
-    lines.append("걸린 줄을 고친 뒤 다시 부른다. 오탐이면 우회하지 말고 사람에게 알린다 — 사람이 목록 파일을 고치거나 직접 push한다")
+    if hits:
+        lines.append("걸린 줄을 고친 뒤 다시 부른다. 오탐이면 우회하지 말고 사람에게 알린다 — 사람이 목록 파일을 고치거나 직접 push한다")
     sys.stderr.write("\n".join(lines) + "\n")
-    print(len(hits))
+    print(f"{len(hits)}+split" if chk.commit_then_push else len(hits))
 
 
 def main():
@@ -508,7 +524,7 @@ def main():
         cwd = os.getcwd()
     chk = Checker(words, os.environ.get("HOME", ""))
     scan_command(chk, cmd, cwd)
-    if not chk.hits:
+    if not chk.hits and not chk.commit_then_push:
         return 0
     report(chk, list_path)
     return 2
