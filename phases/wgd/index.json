@@ -58,9 +58,9 @@
     {
       "step": 8,
       "name": "control-keywords",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 33a77ad"
+      "summary": "테스트 33a77ad, 구현 5e22c82. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 542 · 실패 0). 판정 뒤 흔한 반복문 · 조건문 읽기 꼴 6개 종료 0 확인. 구현 선택: _command_words가 예약어와 strip_prefix를 번갈아 뗌 · case 짝 없는 「)」로 그 명령은 cd를 따르지 않음(덜 막기)"
     }
   ],
   "reviews": [
