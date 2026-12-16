@@ -26,6 +26,12 @@
       "tdd": false,
       "kind": "measure",
       "summary": "스크래치 임시 레포 · bare 원격 · 지어낸 목록으로 worktree 훅(`plugins/claude-harness/hooks/identifier-check.sh`)에 실제 훅 입력 꼴을 흘림. 깨끗한 `git push -u origin HEAD` 종료 0 → 실제 push가 bare 원격에 나감. 더한 줄 낱말 push 종료 2(「- <7자> c.txt:2 — 목록 2째 줄」). `gh pr create` heredoc 본문(대소문자 다름) 종료 2(「명령 6째 줄 — 목록 2째 줄」). 목록 없음 종료 0 · 출력 없음. 알림에 낱말 원문 없음. 훅 기록 pass · blocked hits=1 · nolist. 시간 중앙값(5회): 목록 없음 33ms(기준 50) · 목록 있고 `ls` 74ms(기준 200) · push 30커밋 97ms(기준 2초). 빈 bash 한 번 24ms. 실제 목록 파일로 걸리는지는 사람 몫(AC-1 👤) — 미확인"
+    },
+    {
+      "step": 4,
+      "name": "leak-fixes",
+      "status": "pending",
+      "tdd": true
     }
   ],
   "reviews": [
