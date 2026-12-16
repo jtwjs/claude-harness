@@ -45,7 +45,8 @@
       "step": 6,
       "name": "mask-under",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 1395325"
     }
   ],
   "reviews": [
