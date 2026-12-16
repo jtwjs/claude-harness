@@ -29,7 +29,7 @@
   - 공통 함수 후보는 `identifier_check.py`의 가림 함수와 `worktree-guard`의 조각 · cd 추적이다. 이번엔 자리만 적는다
 - 코드에서 확인한 사실
   - 등록된 훅은 11개다: PreToolUse 4개(`block-dangerous-bash` · `identifier-check` · `worktree-guard` · `tdd-guard`), PostToolUse 1개(`auto-format`), SessionStart 4개(`cadence-reminder` · `weekly-readiness-check` · `prod-db-check` · `conductor-context`), UserPromptSubmit 1개(`hypothesis-gate`), SubagentStop 1개(`lib/review_status.py`) (`plugins/claude-harness/hooks/hooks.json`)
-  - 공통 함수는 이미 일부 같이 쓴다. `worktree_session.py`가 `identifier_check.py`의 `mask_quotes` · `strip_prefix`를 가져다 쓴다(`plugins/claude-harness/hooks/lib/worktree_session.py:13`). `block-dangerous-bash`는 따로 정규식으로 본다
+  - 공통 함수는 이미 일부 같이 쓴다. `worktree_session.py`가 `identifier_check.py`의 `mask_quotes` · `_heredoc_delim` · `strip_prefix`를 가져다 쓴다(`plugins/claude-harness/hooks/lib/worktree_session.py:13`). `block-dangerous-bash`는 따로 정규식으로 본다
   - 식별자 검사의 「오류면 막음」 이유는 설계서에만 있고 ADR 결정 8에는 이유 문장이 없다(`docs/idc-2026-12-16/DESIGN-DOC.md:200` · `docs/idc-2026-12-16/ADR.md` 결정 8)
   - 이 레포 `.claude/rules/`에는 `paths:` 규칙이 없다. `non-obvious-patterns.md` 하나가 늘 실린다
   - 레포 `CLAUDE.md:24`에 「실제 훅은 `plugins/claude-harness/hooks/`에서 고친다」가 있다. 읽는 줄을 붙일 자리다

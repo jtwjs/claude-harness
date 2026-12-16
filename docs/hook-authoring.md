@@ -22,7 +22,7 @@
 4. 셸 꼴은 끝이 없어서 판정은 어느 쪽으로든 틀린다. 방향을 먼저 정하지 않으면 리뷰 회차마다 꼴 하나씩 고치다 샌다(식별자 검사 · 워크트리 가드 트랙의 경험). 상수가 흩어져 있으면 무엇을 막는지 한눈에 안 보인다.
 5. Bash를 해석하는 훅이 저마다 따옴표 · heredoc 가림을 짜면 같은 꼴이 훅마다 다르게 샌다. 한 곳을 고치면 모든 훅이 같이 고쳐진다.
 6. 훅은 모든 세션의 모든 호출에 걸린다. 훅 오류로 막히면 일이 선다. 막는 쪽으로 틀리는 편이 낫다고 정한 훅(예: 사용자가 켠 검사)은 그 이유를 ADR에 남겨야 다음 사람이 「왜 오류인데 막나」에 답할 수 있다. 외부 패키지는 설치한 곳에 없을 수 있다.
-7. 테스트 통과는 동작 확인이 아니다. 커밋 메시지 · heredoc 본문에 든 경로 글자는 셸 해석 훅이 가장 자주 잘못 막는 꼴이다.
+7. 테스트 통과는 동작 확인이 아니다. 커밋 메시지 · heredoc 본문에 든 글자는 셸 해석 훅이 가장 자주 잘못 판정하는 꼴이다. 그 글자를 막아야 하는지 통과시켜야 하는지는 그 훅 ADR이 정한다(식별자 검사는 본다, ADR-061). 어느 쪽이든 그 장면을 둔다.
 
 ## 머리 주석 틀
 
@@ -43,4 +43,4 @@
 
 - 지금 훅은 이 기준 전에 만들었다. 어긋난 칸은 대조 표에 있다
 - 훅을 고치면 고치는 줄에 걸린 기준만 맞춘다. 고치지 않는 줄은 같이 고치지 않는다
-- 공통 함수는 지금 `hooks/lib/identifier_check.py`(`mask_quotes` · `_heredoc_delim` · `segments` · `strip_prefix`)와 `hooks/lib/worktree_session.py`(`pieces` · `_cd_target`)에 있다. `worktree_session.py`는 `identifier_check.py`의 함수를 가져다 쓴다. 공통 모듈로 옮기는 일은 따로 한다
+- 공통 함수는 지금 `plugins/claude-harness/hooks/lib/identifier_check.py`(`mask_quotes` · `_heredoc_delim` · `segments` · `strip_prefix`)와 `plugins/claude-harness/hooks/lib/worktree_session.py`(`pieces` · `_cd_target`)에 있다. `worktree_session.py`는 `identifier_check.py`의 함수를 가져다 쓴다. 공통 모듈로 옮기는 일은 따로 한다
