@@ -256,3 +256,37 @@ c=$(_ic_run pushfirst 'git push -u origin HEAD && git commit -m "clean"' "$r")
 [ "$c" = 0 ] \
   && ok "idc-push-then-commit-pass — push 뒤 커밋은 「나눠 부른다」 멈춤에 걸리지 않는다" \
   || bad "idc-push-then-commit-pass" "exit=$c err=[$(_ic_errline pushfirst)]"
+
+# ── step 7: 3회차 리뷰(code-reviewer ef9b3c5) — 가림이 어떤 꼴에서 틀려도 검사는 빠지지 않는다 ──
+printf '\n[identifier-check] 가림이 틀려도 검사는 빠지지 않는다 — 닫히지 않은 (( · 주석 안 따옴표\n'
+r=$(_ic_mkrepo cmtparen); _ic_commit "$r" d.txt "zorblat\n" "add d"
+c=$(_ic_run cmtparen 'true # :((
+git push' "$r")
+[ "$c" = 2 ] && _ic_has cmtparen '목록 2째 줄' \
+  && ok "idc-unclosed-arith-push-seen — 닫히지 않은 「((」 뒤 줄의 push도 본다" \
+  || bad "idc-unclosed-arith-push-seen" "exit=$c err=[$(_ic_errline cmtparen)]"
+
+r=$(_ic_mkrepo cmtquote); _ic_commit "$r" d.txt "zorblat\n" "add d"
+c=$(_ic_run cmtquote "echo hi # don't
+git push" "$r")
+[ "$c" = 2 ] && _ic_has cmtquote '목록 2째 줄' \
+  && ok "idc-comment-quote-push-seen — 주석 안 홑따옴표 뒤 줄의 push도 본다" \
+  || bad "idc-comment-quote-push-seen" "exit=$c err=[$(_ic_errline cmtquote)]"
+
+r=$(_ic_mkrepo ghparen)
+c=$(_ic_run ghparen 'true # :((
+gh pr create --title t --body "hello zorblat"' "$r")
+[ "$c" = 2 ] && _ic_has ghparen '목록 2째 줄' \
+  && ok "idc-unclosed-arith-gh-seen — 닫히지 않은 「((」 뒤 gh 쓰기도 본다" \
+  || bad "idc-unclosed-arith-gh-seen" "exit=$c err=[$(_ic_errline ghparen)]"
+
+r=$(_ic_mkrepo ghsplittext); _ic_commit "$r" n.txt "clean\n" "clean note"
+_ic_gh_st="gh pr create --title t --body \"\$(cat <<'EOF'
+## 모델이 검증한 것
+- 커밋과 push: \`git commit -m x && git push\` 대신 나눠 불렀다
+EOF
+)\""
+c=$(_ic_run ghsplittext "$_ic_gh_st" "$r")
+[ "$c" = 0 ] && ! _ic_has ghsplittext '나눠 부른다' \
+  && ok "idc-safety-net-no-split-stop — 본문에 「git commit && git push」 글자가 있는 깨끗한 PR은 통과한다(안전망은 「나눠 부르라」 멈춤에 쓰지 않는다)" \
+  || bad "idc-safety-net-no-split-stop" "exit=$c err=[$(_ic_errline ghsplittext)]"
