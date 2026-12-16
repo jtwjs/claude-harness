@@ -14,9 +14,9 @@
     {
       "step": 2,
       "name": "rewrite-script-paths",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 72da492"
+      "summary": "테스트 72da492, 구현 6d3ff8e(23파일 +48 −48, 47줄은 경로 글자만 · sdd:45 한 문장). 1회차 tests_pass 실패 1: 옛 테스트 fill-ci.sh ⑨가 옛 표기 글자를 찾음(계획의 옛 테스트 찾기 누락, 검증 세션 몫) → 테스트 고침 f33f19a. 재판정 tests_unchanged 0 · tests_pass 통과 478 · 실패 0. 구현 세션 되돌림 0"
     },
     {
       "step": 3,
