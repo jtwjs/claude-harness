@@ -45,3 +45,16 @@ for _pe_args in "nope" "root extra" "ROOT"; do
   fi
 done
 [ "$_pe_ok" = 1 ] && ok "entry_usage_on_unknown_arg" || bad "entry_usage_on_unknown_arg" "$_pe_why"
+
+# AC-4: 플러그인 글의 스크립트 경로는 $(claude-harness root) 를 거친다 — ${CLAUDE_PLUGIN_ROOT} 는 경로로 읽은 글 · 셸에서
+# 치환되지 않아 세션이 버전 경로를 손으로 적게 된다. hooks/ 아래는 Claude Code 가 치환하는 훅 등록 · 훅 스크립트라 뺀다
+_pe_left=$(cd "$PLUGIN" && grep -rnE '\$\{CLAUDE_PLUGIN_ROOT\}/[^ `")]*\.(py|sh)' --exclude-dir=hooks . 2>/dev/null || true)
+_pe_judge=$(grep -cF 'python3 "$(claude-harness root)/skills/sdd/scripts/tests_pass.py"' "$PLUGIN/skills/sdd/references/implement.md" 2>/dev/null)
+[ -z "$_pe_left" ] && [ "${_pe_judge:-0}" -ge 1 ] && ok "entry_no_plugin_root_script_paths" \
+  || bad "entry_no_plugin_root_script_paths" "남은 줄 $(printf '%s\n' "$_pe_left" | grep -c .)개: $(printf '%s\n' "$_pe_left" | head -3 | cut -c1-160) · 판정 줄 새 꼴 ${_pe_judge:-0}개"
+
+# AC-5: sdd 는 버전 경로로 손 치환을 시키지 않고 claude-harness root 출력으로 바꿔 읽게 한다
+_pe_sdd="$PLUGIN/skills/sdd/SKILL.md"
+! grep -qF '명령에도 이 값을 넣는다' "$_pe_sdd" && grep -qF '`claude-harness root` 출력으로 바꿔 읽는다' "$_pe_sdd" \
+  && ok "entry_sdd_no_manual_version_path" \
+  || bad "entry_sdd_no_manual_version_path" "$(grep -nF 'CLAUDE_PLUGIN_ROOT` 변수 자리' "$_pe_sdd" | cut -c1-200)"
