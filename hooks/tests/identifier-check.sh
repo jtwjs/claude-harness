@@ -210,3 +210,19 @@ if [ "$c" = 2 ] && _ic_has pathword '파일 경로' && ! grep -qi 'zorblat' "$_i
 else
   bad "idc-push-path-word-not-in-stderr" "exit=$c err=[$(_ic_errline pathword)]"
 fi
+
+# ── step 5: 한 명령 안 커밋 + push(code-reviewer 009af26-1, ADR-061 결정 10) ──
+printf '\n[identifier-check] 한 명령 안 커밋 + push — 멈추고 나눠 부르라고 알린다\n'
+r=$(_ic_mkrepo cmtpush); (cd "$r" && echo clean > n.txt && git add n.txt)
+c=$(_ic_run cmtpush 'git commit -m "clean note" && git push -u origin HEAD' "$r")
+[ "$c" = 2 ] && _ic_has cmtpush '커밋과 push를 나눠 부른다' \
+  && ok "idc-commit-and-push-one-call — 깨끗한 커밋이어도 한 명령 안 커밋 + push는 멈추고 나눠 부르라고 알린다" \
+  || bad "idc-commit-and-push-one-call" "exit=$c err=[$(_ic_errline cmtpush)]"
+
+r=$(_ic_mkrepo cmtsplit); (cd "$r" && echo clean > n.txt && git add n.txt)
+c1=$(_ic_run cmtsplit1 'git commit -m "clean note"' "$r")
+(cd "$r" && _ic_git commit -q -m "clean note") >/dev/null 2>&1
+c2=$(_ic_run cmtsplit2 'git push -u origin HEAD' "$r")
+[ "$c1" = 0 ] && [ "$c2" = 0 ] \
+  && ok "idc-commit-then-push-split-pass — 커밋과 push를 따로 부르면 깨끗한 커밋은 통과한다" \
+  || bad "idc-commit-then-push-split-pass" "commit=$c1 push=$c2 err=[$(_ic_errline cmtsplit2)]"
