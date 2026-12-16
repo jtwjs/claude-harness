@@ -1,0 +1,70 @@
+{
+  "project": "claude-harness",
+  "phase": "idc",
+  "docs": "docs/idc-2026-12-16",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "push-check",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 34ddad9 → 재판정 뒤 e9498e5(훅 입력을 파이프로 넘겨 pipefail 아래 종료 120으로 오판, 검증 세션 테스트 실수), 구현 74b7f0e. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 488 · 실패 0). 구현 선택: 레포 아닌 폴더 push는 통과 · 예외 알림은 예외 종류만 · hunk 안 「+++」 줄도 더한 줄로 셈 · 훅 기록 hits=<개수>",
+      "error_message": "tests_pass: idc-list-missing-pass 종료 120(테스트 쪽 원인, 재판정으로 테스트 고침)"
+    },
+    {
+      "step": 2,
+      "name": "gh-write-check",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 28dd472, 구현 a4aa7fc. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 493 · 실패 0). 통과 쪽 테스트 둘(홈 아래 body-file 경로 · 따옴표 안 gh)은 구현 전에도 통과 — 과잉 차단 막기용. 구현 선택: 값 지우기는 따옴표 밖에서만 · 같은 길이 공백으로 줄 번호 유지 · --body-file=<경로> 꼴도 읽음 · 본문 파일 못 읽음 알림에 경로 안 씀"
+    },
+    {
+      "step": 3,
+      "name": "real-env-hook",
+      "status": "completed",
+      "tdd": false,
+      "kind": "measure",
+      "summary": "스크래치 임시 레포 · bare 원격 · 지어낸 목록으로 worktree 훅(`plugins/claude-harness/hooks/identifier-check.sh`)에 실제 훅 입력 꼴을 흘림. 깨끗한 `git push -u origin HEAD` 종료 0 → 실제 push가 bare 원격에 나감. 더한 줄 낱말 push 종료 2(「- <7자> c.txt:2 — 목록 2째 줄」). `gh pr create` heredoc 본문(대소문자 다름) 종료 2(「명령 6째 줄 — 목록 2째 줄」). 목록 없음 종료 0 · 출력 없음. 알림에 낱말 원문 없음. 훅 기록 pass · blocked hits=1 · nolist. 시간 중앙값(5회): 목록 없음 33ms(기준 50) · 목록 있고 `ls` 74ms(기준 200) · push 30커밋 97ms(기준 2초). 빈 bash 한 번 24ms. 실제 목록 파일로 걸리는지는 사람 몫(AC-1 👤) — 미확인"
+    },
+    {
+      "step": 4,
+      "name": "leak-fixes",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 62894a9, 구현 125eca7. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 496 · 실패 0). 리뷰 재현 셋(태그 push · heredoc 안 따옴표 경로 · 알림 경로 낱말) 다시 돌려 막힘 확인. 구현 선택: 따옴표 · $(…) 겹침 스택 · heredoc 본문 가림 · casefold 길이 바뀌면 경로 통째로 「…」. 한계: 백틱 명령 치환"
+    },
+    {
+      "step": 5,
+      "name": "commit-and-push",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 e2c3b85, 구현 3e860be. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 498 · 실패 0). 리뷰 재현 c2 꼴(커밋 && push) 다시 돌려 종료 2 · 「커밋과 push를 나눠 부른다」 확인. 구현 선택: 따옴표 밖 조각만 셈 · 기존 push 검사도 같이 함 · 낱말 없으면 전용 첫 줄"
+    },
+    {
+      "step": 6,
+      "name": "mask-under",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 1395325, 구현 799e886. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 502 · 실패 0). 2회차 재현 셋(EOF) · 산술 << · cd $(…)) 과 1회차 재현 넷 다시 돌려 모두 종료 2. 구현 선택: 못 찾은 heredoc 되돌림 · $(…) 안 「끝표시)」 · 산술 칸 · cd 값 $/백틱이면 폴더 유지"
+    },
+    {
+      "step": 7,
+      "name": "safety-net",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 d048a81, 구현 8375d00. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 512 · 실패 0). 1 · 2 · 3회차 재현 꼴 11개 다시 돌려 모두 종료 2. 구현 선택: 원문 낱말은 공백 · 셸 구분 글자로만 나눔(따옴표로는 안 나눔) · 산술 못 닫히면 그 칸 「산술 아님」으로 다시 읽음. 한계: 본문에 「git push」 글자만 있는 gh 명령도 cwd push 검사를 돈다(덜 새는 쪽)"
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-16",
+      "head": "f8d0acd2976ec5cc42cb1da4f31734f3a863fcaf",
+      "issues": [
+        "sdd-review 1회차: 아키텍처 · ADR-061 · 수용 조건 13개(테스트 위치 있음) · 빌드·테스트(통과 493 · 실패 0, 부분) · 실제 동작(step 3) 모두 통과",
+        "🟢 앞 커밋에 걸린 낱말이면 「걸린 줄을 고친 뒤 다시 부른다」만으로는 풀리지 않는다(기록을 새로 써야 함). AI가 고침 커밋 뒤 다시 막히면 사람에게 간다 — 범위 규칙 밖이라 알려진 한계로 둠",
+        "🟢 따옴표로 싼 경로(탭 · 따옴표 든 파일 이름)는 escape를 풀지 않고 본다 — 알려진 한계"
+      ]
+    }
+  ]
+}
