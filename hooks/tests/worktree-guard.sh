@@ -164,3 +164,10 @@ c=$(_wg_bash bsibgit "git -C $_wg_wt2 merge --ff-only wg-wt && git -C $_wg_wt2 c
 [ "$c" = 0 ] \
   && ok "wg-bash-git-c-sibling-pass — 같은 레포 형제 워크트리를 향한 git 쓰기(FF 머지 · 브랜치 오가기)는 종료 0(질문 2)" \
   || bad "wg-bash-git-c-sibling-pass" "exit=$c err=[$(_wg_errline bsibgit)]"
+
+# 서브셸 안 cd 는 괄호 밖으로 새지 않는다(step 2 판정 때 재현, 정상 명령을 막는 문제)
+c=$(_wg_bash bsubpass "(cd $_wg_main && git log -1); echo x > a.txt" "$_wg_wt")
+c2=$(_wg_bash bsubblock "(cd $_wg_main && echo x > a.txt)" "$_wg_wt")
+[ "$c" = 0 ] && [ "$c2" = 2 ] \
+  && ok "wg-bash-subshell-cd-scoped — 「(cd 밖 && …)」 뒤의 상대 경로 쓰기는 워크트리 안이라 종료 0, 괄호 안 쓰기는 밖이라 종료 2" \
+  || bad "wg-bash-subshell-cd-scoped" "after=$c inside=$c2 err=[$(_wg_errline bsubpass)]"
