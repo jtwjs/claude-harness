@@ -52,7 +52,8 @@
       "step": 7,
       "name": "safety-net",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 d048a81"
     }
   ],
   "reviews": [
