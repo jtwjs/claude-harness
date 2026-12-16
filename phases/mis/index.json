@@ -58,9 +58,9 @@
     {
       "step": 8,
       "name": "review-fix-isolation",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 cc36b56"
+      "summary": "테스트 cc36b56, 구현 4a9888d. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 98 · 실패 0, unittest 25 OK). 리뷰 재현 다시 돌림: 부르는 쪽에 GIT_ASKPASS · 환경 주입 credential helper가 있어도 격리 환경에서 지워져 check ✓, 종료 1 · is_error 회의 원격 주소 시도는 violation"
     }
   ],
   "reviews": [
