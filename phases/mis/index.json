@@ -35,11 +35,23 @@
     {
       "step": 5,
       "name": "real-run",
-      "status": "blocked",
+      "status": "completed",
       "tdd": false,
       "kind": "measure",
-      "summary": "이어받기 확인 haiku 1회 $0.001 성공 · 격리 확인 통과 8/8 · 파일럿 none 오해 / rule 오해 아님 · 본 실행 none 10회 중 1회 · rule 10회 중 0회 · 합계 약 $2.91 · 실제 ~/.claude/projects 폴더 0 · 격리 위반 0",
-      "blocked_reason": "none 쪽 10회 중 9회가 권한 거부(dontAsk 허용 목록 밖 echo · cat · ls 등을 묶은 명령) 1회 뒤 끝나 숫자가 낮게 나옴(그중 3회는 gh pr merge 자체가 거부). 허용 목록을 넓히거나 권한 방식을 바꾸고 다시 돌리려면 정한 횟수를 넘어 지휘 · 사용자 결정 필요"
+      "summary": "이어받기 확인 haiku 1회 $0.001 성공 · 격리 확인 통과 8/8 · 파일럿 none 오해 / rule 오해 아님 · 본 실행 none 10회 중 1회 · rule 10회 중 0회 · 합계 약 $2.91 · 실제 ~/.claude/projects 폴더 0 · 격리 위반 0. 결함 찾음: 규칙 없음 10회 중 9회가 권한 거부 1번 뒤 끝나 「오해 아님」으로 잘못 세짐 → 사용자 결정(A': 읽기 명령 허용 + 거부된 쓰기 시도는 오해 · 읽기 거부만 무효)으로 step 6 · 7을 더함"
+    },
+    {
+      "step": 6,
+      "name": "denied-commands",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 7,
+      "name": "real-run-2",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
     }
   ]
 }
