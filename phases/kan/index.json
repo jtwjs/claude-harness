@@ -1,0 +1,32 @@
+{
+  "project": "claude-harness",
+  "phase": "kan",
+  "docs": "docs/kan-2026-12-16",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "kid-analogy-text",
+      "status": "completed",
+      "tdd": false,
+      "summary": "시작 3779296, 구현 5caab1b(SKILL.md · learn-template.html 주석). tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 182 · 실패 0). explain scripts · references diff 0"
+    },
+    {
+      "step": 2,
+      "name": "real-env-learn-html",
+      "status": "completed",
+      "tdd": false,
+      "kind": "measure",
+      "summary": "새 맥락 에이전트가 고친 SKILL만 읽고 지어낸 주제(HTTP 캐시 max-age)로 학습 HTML 한 장을 저장 폴더에 만듦(레포 밖). `learn_check.py` 종료 0(검증 세션 재실행) · `learn_shot.py` 종료 0, 그림 5장. 큰 그림 · 개념 층 12살 단락 첫 문장 일상 장면 2/2(분식집 전단지 · 교실 칠판), 다음 문장에서 실제 이름(HTTP 캐시 · max-age · If-None-Match · 304). 원리 · 응용 12살 단락 비유 0. 층마다 글 비유 장면 = 비유 그림 장면(2/2). 깨지는 곳 둘이 핵심 목록과 반대 0. 만든 쪽이 SKILL 예(우유 유통기한)를 핵심 3(만료 뒤 사본을 남겨 재검증)과 반대라 버림. 쉬운 말 장 글자 329 · 376(400 안). 렌더: 큰 그림 비유 3 · 4단계 「1호 그대로?」 글자가 방 테두리 선에 걸침(작음, 이 트랙 규칙과 무관). 실물 그림 3장은 이 트랙 범위 밖이라 보지 않음"
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-16",
+      "head": "42dff105f2fba3f4aa21db913651d43effafbb72",
+      "issues": [
+        "sdd-review 1회차: 위반 없음. 🟢 렌더에서 큰 그림 비유 그림 글자 하나가 테두리 선에 걸침(만든 HTML 쪽, 이 트랙 규칙과 무관)"
+      ]
+    }
+  ]
+}
