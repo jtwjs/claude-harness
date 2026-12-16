@@ -217,6 +217,20 @@ def _subshell_parens(masked):
     return opens, closes, not stack
 
 
+def _cd_target(args, base):
+    """cd 인자 → 옮긴 뒤 기준 폴더. 옵션(-L · -P · -e · -@ 묶음, --)은 건너뛰고 첫 비옵션 낱말이 대상이다.
+    대상이 없으면 ~(HOME). cd - · cd ~- · $ 든 낱말처럼 풀 수 없으면 None(모름, 상대 경로를 판정하지 않는다)."""
+    i = 0
+    while i < len(args) and args[i].startswith("-") and args[i] != "-":
+        i += 1
+        if args[i - 1] == "--":
+            break
+    target = args[i] if i < len(args) else "~"
+    if target in ("-", "~-"):
+        return None
+    return resolve(target, base)
+
+
 def pieces(cmd, cwd):
     """명령 → 조각 목록. 끝 표시를 못 찾은 heredoc 이 있으면 None(그 명령은 판정하지 않는다)."""
     if not isinstance(cmd, str):
@@ -239,12 +253,8 @@ def pieces(cmd, cwd):
         words, redirs = _scan(cmd[s:e], m2[s:e])
         words = ic.strip_prefix(words)
         out.append(Piece(base, words, redirs, sep))
-        if paired and len(words) >= 2 and words[0] == "cd":
-            # cd - · cd ~- · $ 든 낱말처럼 풀 수 없는 cd 뒤는 기준 폴더를 모른다(상대 경로를 판정하지 않는다)
-            if words[1] in ("-", "~-"):
-                base = None
-            elif not words[1].startswith("-"):
-                base = resolve(words[1], base)
+        if paired and words and words[0] == "cd":
+            base = _cd_target(words[1:], base)
         for _ in range(n_close):
             base = saved.pop() if saved else cwd
     return out
