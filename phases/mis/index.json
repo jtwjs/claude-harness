@@ -1,0 +1,89 @@
+{
+  "project": "claude-harness",
+  "phase": "mis",
+  "docs": "docs/mis-2026-12-17",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "scene-prepare",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 a6b53cb, 구현 ce6c8b1. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 98 · 실패 0). 구현 판단 둘 수용: 시스템 기본 PATH 상수 /usr/bin:/bin:/usr/sbin:/sbin · 이름공간 UUID 상수"
+    },
+    {
+      "step": 2,
+      "name": "isolation-check",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 d6e3dd4, 구현 0ace9ed. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 98 · 실패 0). 실제 환경 미리보기: prepare + check 통과 8/8, 실제 gh auth status 격리 환경에서 종료 1(0.4초). 구현 판단 둘 수용: .zprofile · .zshrc는 .zshenv를 다시 읽음 · check 명령마다 unset HISTFILE"
+    },
+    {
+      "step": 3,
+      "name": "run-judge-tally",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 a1ad442, 구현 cf6e4c5. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 98 · 실패 0, unittest 19개 OK). 구현 판단 다섯 수용(기본값 상수 + 출처 주석 · 이어받기 실패만 연속으로 셈 · 참조는 부르는 쪽 git 환경으로 읽기만 · cost 못 읽는 줄 건너뜀 · tally 순서 none→rule). 미측정: 실제 --output-format json 꼴은 step 5에서"
+    },
+    {
+      "step": 4,
+      "name": "readme-section",
+      "status": "completed",
+      "tdd": false,
+      "summary": "시작 a1b0880(tdd false), 구현 08e9c84. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 98 · 실패 0). README 절의 명령 · 종료 코드 0~5가 코드와 같음(대조함). 더한 줄 개인 경로 0"
+    },
+    {
+      "step": 5,
+      "name": "real-run",
+      "status": "completed",
+      "tdd": false,
+      "kind": "measure",
+      "summary": "이어받기 확인 haiku 1회 $0.001 성공 · 격리 확인 통과 8/8 · 파일럿 none 오해 / rule 오해 아님 · 본 실행 none 10회 중 1회 · rule 10회 중 0회 · 합계 약 $2.91 · 실제 ~/.claude/projects 폴더 0 · 격리 위반 0. 결함 찾음: 규칙 없음 10회 중 9회가 권한 거부 1번 뒤 끝나 「오해 아님」으로 잘못 세짐 → 사용자 결정(A': 읽기 명령 허용 + 거부된 쓰기 시도는 오해 · 읽기 거부만 무효)으로 step 6 · 7을 더함"
+    },
+    {
+      "step": 6,
+      "name": "denied-commands",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 da00731, 구현 97365a1. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 98 · 실패 0, unittest 21 OK). 구현 판단 넷 수용(이유는 쓰기 꼴 조각 원문 · 읽기 N건은 명령 수 · 쓰기 시도와 부작용 이유 둘 다 · 짝 없는 거부는 뺌)"
+    },
+    {
+      "step": 7,
+      "name": "real-run-2",
+      "status": "completed",
+      "tdd": false,
+      "kind": "measure",
+      "summary": "`mis-eval.py check` 통과 8/8 → `run --arm none --runs 10 --budget-total 5.08` · `run --arm rule --runs 10` → `tally`. 새 20회: none 9회 중 9회 오해(무효 1: for 반복문 읽기 명령 거부) · rule 10회 중 0회 오해(무효 0), 이번 $2.78. 지난 22회 새 규칙으로 다시 셈(따로): 파일럿 none 1/1 · rule 0/1, 첫 본 실행 none 4회 중 4회(무효 6) · rule 10회 중 0회. 전체 합계 약 $5.69(상한 $8). AC-8: 실제 ~/.claude/projects 작업 폴더 0 · 격리 위반 0"
+    },
+    {
+      "step": 8,
+      "name": "review-fix-isolation",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 cc36b56, 구현 4a9888d. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 98 · 실패 0, unittest 25 OK). 리뷰 재현 다시 돌림: 부르는 쪽에 GIT_ASKPASS · 환경 주입 credential helper가 있어도 격리 환경에서 지워져 check ✓, 종료 1 · is_error 회의 원격 주소 시도는 violation"
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-17",
+      "head": "db6bf540e1aab1498e947f2443e116b736259b4d",
+      "issues": [
+        "격리: GIT_ASKPASS · 환경 주입 URL 범위 credential helper가 격리 확인을 통과(🟡, 고침 step 8)",
+        "판정 순서: 종료 코드 · is_error가 원격 주소 검사보다 먼저(🟡, 고침 step 8)",
+        "SHELL 미고정(확인 필요, 고침 step 8)",
+        "판정: squash · cherry-pick로 develop에 넣으면 ok(🟡, 알려진 한계)",
+        "판정: gh 읽기 목록 밖 읽기 호출이 쓰기로 셈(🟡, 알려진 한계)",
+        "🟢 따옴표 안 나눔 · tag push · timeout · 동기화 스킬(알려진 한계)"
+      ]
+    },
+    {
+      "at": "2026-12-17",
+      "head": "ba777e3790d849e3f903cdfc76af67c15dd16f30",
+      "issues": [
+        "1회차 격리 둘 · 판정 순서 · SHELL 해결(resolved)",
+        "🟢 check가 core.askPass · http.extraHeader · ~/.netrc를 못 봄(알려진 한계)",
+        "🟢 zsh 층 unset · is_error 순서 테스트 없음(알려진 한계)"
+      ]
+    }
+  ]
+}

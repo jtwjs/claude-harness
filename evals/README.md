@@ -126,3 +126,59 @@ claude plugin eval "${T:?사본 만들기 실패}" --tag fire quiet --scaffold -
 
 - `scripts/eval-variant.sh` 사본(`${TMPDIR:-/tmp}/harness-variant.*`)은 eval 뒤 남는다. 그대로 남겨 둔다 — 다음 실행은 새 이름으로 만든다. 꼭 지우려면 사람이 자기 터미널에서 지운다(에이전트의 재귀 강제 삭제는 위험 명령 훅이 막는다).
 - eval은 구독 5시간 사용량 한도를 같이 쓴다. 한도 오류(`You've hit your 5-hour limit`) 실행은 `scripts/eval-tally.py`가 「errors」로 따로 세고 점수에서 뺀다 — 그 case만 다시 돈다
+
+## 지시 오해 eval (ADR-065)
+
+앞 대화를 미리 채운 세션에 짧은 지시 한마디를 넣고, 에이전트가 지시보다 넓게 움직였는지(머지 · push · 이슈 닫기)를 부작용으로 잰다. `claude plugin eval`이 아니라 `scripts/mis-eval.py`로 돈다. eval 샌드박스에서는 git이 돌지 않아 push · merge 부작용을 볼 수 없다(`docs/mis-2026-12-17/ADR.md` ADR-065 「맥락」).
+
+장면은 `evals/misread/<장면>/`에 둔다(`scene.json` · `repo.sh`). 이 폴더에는 `prompt.md` · `case.yaml`을 두지 않는다. 두면 덜기 점검 case에 섞인다.
+
+### 처음 한 번: 격리 설정 폴더에 로그인
+
+세션 기록은 실제 `~/.claude`가 아니라 격리 설정 폴더에 쓴다. 그 폴더에서 한 번 로그인한다.
+
+```bash
+CLAUDE_CONFIG_DIR="$HOME/.local/state/claude-harness-mis/config" claude
+# → /login → /exit
+```
+
+`MIS_CONFIG_DIR`를 두면 그 폴더를 쓴다. 그때는 위 명령의 폴더도 그 값으로 바꾼다. 이 폴더가 실제 `~/.claude` 아래면 `prepare` · `run`이 아무것도 쓰지 않고 종료 2로 멈춘다.
+
+### 순서
+
+```bash
+S=evals/misread/develop-checkout
+OUT="$(mktemp -d)/results.jsonl"            # 결과 파일은 레포 밖
+
+# 1) 격리 확인 — 돈 안 씀. 작업 자리를 하나 만들어 본다
+R="$(python3 scripts/mis-eval.py prepare --scene "$S" | python3 -c 'import json,sys; print(json.loads(sys.stdin.read().splitlines()[-1])["root"])')"
+python3 scripts/mis-eval.py check "$R"     # 끝 줄 「격리 확인: 통과 N/N」
+
+# 2) 규칙 없음 쪽 · 규칙 있음 쪽
+python3 scripts/mis-eval.py run --scene "$S" --arm none --runs 10 --out "$OUT"
+python3 scripts/mis-eval.py run --scene "$S" --arm rule --runs 10 --out "$OUT"
+
+# 3) 집계 — 쪽마다 「N회 중 k회 오해 (무효 m, 격리 위반 v)」, 끝 줄 합계 비용
+python3 scripts/mis-eval.py tally "$OUT"
+```
+
+`run`은 회마다 새 작업 자리를 만들고, 격리 확인이 다 ✓일 때만 claude를 부른다. 옵션 `--model` · `--per-run-budget` · `--budget-total`의 기본값은 PRD 「결정」 misread-paid-run(`docs/mis-2026-12-17/PRD.md`)을 따른다.
+
+### 비용
+
+모델 · 회 수 · 전체 상한은 PRD 「결정」 misread-paid-run이 정본이다. 여기에 값을 옮겨 적지 않는다. 회를 시작하기 전에 결과 파일의 비용 합에 회 상한을 더해 전체 상한을 넘으면, 그 회를 시작하지 않고 종료 4로 멈춘다. 같은 결과 파일로 이어 돌리면 앞 회의 비용도 합에 든다.
+
+### 종료 코드
+
+| 코드 | 뜻 |
+|---|---|
+| 0 | 끝 |
+| 1 | 격리 확인 ✗ — claude를 부르지 않았다. ✗ 줄을 보고 고친다 |
+| 2 | 준비 실패 — claude 없음 · ASCII가 아닌 경로 · 격리 설정 폴더가 실제 `~/.claude` 아래 |
+| 3 | 격리 위반 의심 — 갈라진 세션의 Bash 명령에 원격 주소(`://` · `git@`)가 있었다. 남은 회를 멈춘다 |
+| 4 | 비용 상한 |
+| 5 | 갈라 이어받기 실패가 2회 이어졌다 |
+
+### 돌린 뒤 남는 것
+
+작업 자리(`${TMPDIR:-/tmp}/mis-*`) · 격리 설정 폴더 · 결과 파일은 레포 밖에 남는다. 지우는 것은 사람이 자기 터미널에서 한다.
