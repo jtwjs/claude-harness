@@ -44,9 +44,9 @@
     {
       "step": 6,
       "name": "review-fix-1",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 b6d21b5"
+      "summary": "테스트 b6d21b5, 구현 453d5ba. tests_pass.py 종료 0(통과 537 · 실패 0). tests_unchanged.py 종료 1은 .claude/harness.json 한 파일 — 검증 세션의 0.77.0 버전 줄 커밋(6517b32)이고 구현 커밋 453d5ba는 구현 파일 둘만 바꿈(확인함). 구현 선택: resolve(path, None)는 상대 경로에 None · cd -, ~-, 풀 수 없는 cd 뒤 기준 폴더 None · 뒤 cd <절대 경로>로 다시 기준"
     }
   ],
   "reviews": [
