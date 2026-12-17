@@ -37,7 +37,8 @@ REQUIRED_KEYS = {
 SLUG_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 TECH_RE = re.compile(r"^(.+?) \[(.+)\]$")
 SAME_ABOVE = ("위와 같", "위 세 줄", "위 요약")
-FIELDS = ("slug", "tech", "area", "keywords")
+FIELDS = ("slug", "form", "tech", "area", "keywords")
+FORMS = ("지식", "패턴")
 
 
 def _die(code: int, msg: str):
@@ -163,6 +164,9 @@ def check(src: str) -> int:
         slug = b.get("slug", "")
         if slug and not SLUG_RE.match(slug):
             errs.append(f"{tag}: slug 꼴이 틀림 ({slug})")
+        form = b.get("form", "")
+        if form and form not in FORMS:
+            errs.append(f"{tag}: form 은 {' · '.join(FORMS)} 중 하나 ({form})")
         techs, cats = [], []
         for item in _split(b.get("tech", "")):
             m = TECH_RE.match(item)
@@ -185,7 +189,7 @@ def check(src: str) -> int:
         kw = _split(b.get("keywords", ""))
         if b.get("keywords") and not kw:
             errs.append(f"{tag}: keywords 값 없음")
-        concepts.append({"name": b["name"], "slug": slug, "tech": techs, "category": cats,
+        concepts.append({"name": b["name"], "slug": slug, "form": form, "tech": techs, "category": cats,
                          "area": area, "keywords": kw})
     out["concepts"] = concepts
 
