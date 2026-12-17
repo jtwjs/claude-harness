@@ -5,7 +5,7 @@
   "after": [],
   "steps": [
     { "step": 1, "name": "check-form", "status": "completed", "tdd": true, "summary": "테스트 e3ba72b, 구현 ec0d933. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 118 · 실패 0)" },
-    { "step": 2, "name": "names-command", "status": "pending", "tdd": true, "summary": "테스트 4db5f53" },
+    { "step": 2, "name": "names-command", "status": "completed", "tdd": true, "summary": "테스트 4db5f53, 구현 f87e702. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 122 · 실패 0)" },
     { "step": 3, "name": "card-docs", "status": "pending", "tdd": false },
     { "step": 4, "name": "version-0-81-0", "status": "pending", "tdd": false },
     { "step": 5, "name": "real-env", "status": "pending", "tdd": false, "kind": "measure" }
