@@ -37,8 +37,9 @@
     {
       "step": 5,
       "name": "fix-track-brief-cards",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 27d2b8d, 구현 21605cc. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 561 · 실패 0). numstat 1 1 · grep 입구 카드 1줄"
     }
   ],
   "reviews": [
