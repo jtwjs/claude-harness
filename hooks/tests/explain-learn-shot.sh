@@ -157,6 +157,30 @@ else
     ok "learn_shot_long_figure_not_cut — 마지막 단계 글이 길어도 그림이 그 끝까지 담긴다(CSS 높이 $_ls_h)"
   else bad "learn_shot_long_figure_not_cut" "rc=$_ls_rc h=$_ls_h out=[$(printf '%s' "$_ls_out" | head -c 300)] err=[$(head -c 300 "$_ls_d/errl")]"; fi
 fi
+# 실제로 겪은 문제: 넓은 탭(1440px, 코드와 상자가 나란히)에서 잰 높이로 800px 폭(위아래로 쌓임)을 찍어, 8단계 그림이 6단계에서 잘리고 종료 0이었다(efg, 2026-12-17)
+# 틀의 큰 그림 실물 그림을 8단계 · 줄 여덟 · 상자 넷으로 늘린다. 800px 폭에서 다 담으면 약 5660 CSS px, 넓은 탭 높이로 자르면 약 4040이라 5000으로 가른다
+python3 - "$_ls_tpl" "$_ls_d/steps8.html" <<'EOF_PY'
+import sys
+s = open(sys.argv[1], encoding="utf-8").read()
+i = s.index('<figure class="fig" id="fig-trace"'); j = s.index('</figure>', i)
+f = s[i:j].replace('data-steps="3"', 'data-steps="8"', 1)
+ln = "".join('<span class="ln" data-n="%d" data-hl="%d"><span class="t">이벤트 루프: 동작 %d</span></span>' % (k, k, k) for k in range(4, 9))
+zone = "".join('<div class="tr-zone" data-zone="%s"><p class="tr-zone-k">%s</p></div>' % (z, z) for z in ("Web API", "Task Queue"))
+cap = "".join('<li data-on="%d">%d단계</li>' % (k, k) for k in range(4, 9))
+f = f.replace('</div>\n        <div class="tr-zones">', ln + '</div>\n        <div class="tr-zones">' + zone, 1).replace('</ol>', cap + '</ol>', 1)
+assert f.count('class="ln"') == 8 and f.count('<li ') == 8 and f.count('class="tr-zone"') == 4
+open(sys.argv[2], "w", encoding="utf-8").write(s[:i] + f + s[j:])
+EOF_PY
+mkdir -p "$_ls_d/t8"
+_ls_out="$(env -u CLAUDE_EXPLAIN_SHOT_ASIDE TMPDIR="$_ls_d/t8" python3 "$_ls_py" "$_ls_d/steps8.html" 2>"$_ls_d/err8")"; _ls_rc=$?
+if _ls_skip learn_shot_stacked_figure_not_cut "$_ls_rc" "$_ls_out"; then :
+else
+  _ls_first="$(printf '%s\n' "$_ls_out" | head -1)"
+  _ls_h=$( [ -s "$_ls_first" ] && _ls_imgh "$_ls_first" || echo 0 )
+  if [ "$_ls_rc" = 0 ] && [ "$_ls_h" -ge 5000 ]; then
+    ok "learn_shot_stacked_figure_not_cut — 넓은 탭에서 나란한 8단계 실물 그림도 찍는 폭에서 잰 높이로 마지막 단계까지 담긴다(CSS 높이 $_ls_h)"
+  else bad "learn_shot_stacked_figure_not_cut" "rc=$_ls_rc h=$_ls_h out=[$(printf '%s' "$_ls_out" | head -c 300)] err=[$(head -c 300 "$_ls_d/err8")]"; fi
+fi
 _ls_long 12000 "$_ls_d/huge.html"
 _ls_out="$(env -u CLAUDE_EXPLAIN_SHOT_ASIDE TMPDIR="$_ls_d/tc" python3 "$_ls_py" "$_ls_d/huge.html" 2>"$_ls_d/errc")"; _ls_rc=$?
 if _ls_skip learn_shot_over_height_cap_exit2 "$_ls_rc" "$_ls_out"; then :
