@@ -28,8 +28,9 @@
     {
       "step": 4,
       "name": "review-fix-1",
-      "status": "pending",
-      "tdd": true
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 a92dd97, 구현 a3ba065. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(catalog-card 14개 통과). 리뷰어 재현 입력 A · B · R4 · R5 모두 종료 1로 바뀜(돌림)"
     }
   ],
   "reviews": [
