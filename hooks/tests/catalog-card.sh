@@ -13,6 +13,7 @@ keys = {"source_kind": "sdd", "repo": "acme/widget", "pr": "12", "issue": "-",
         "session": "widget-abc-verify", "date": "2026-12-17", "harness": "0.78.0", "model": "model-x"}
 summary = ["무엇: 위젯 저장을 바꿨다", "왜: 저장이 두 번 됐다", "위험: 낮음 · 사람이 볼 것 0개"]
 my_line = "내 한 줄"
+subs = []
 for e in edits:
     k, _, v = e.partition("=")
     if k == "-key":
@@ -21,6 +22,8 @@ for e in edits:
         summary = v.split("|")
     elif k == "myline":
         my_line = v
+    elif k == "sub":   # sub=<바꿀 줄 글자 그대로>|<새 줄>
+        subs.append(tuple(v.split("|", 1)))
     else:
         keys[k] = v
 fence = "`" * 3
@@ -43,6 +46,9 @@ lines = ["보고 앞 글", fence + "text",
          "시행착오 없음",
          my_line,
          fence, "보고 뒤 글"]
+for old, new in subs:
+    assert lines.count(old) == 1, old
+    lines[lines.index(old)] = new
 open(out, "w", encoding="utf-8").write("\n".join(lines) + "\n")
 PY
 }
@@ -85,6 +91,12 @@ c=$(_cc_check noowner)
   && ok "cc-repo-no-owner — repo가 owner/name 꼴이 아니면 종료 1, card: 줄에 repo(AC-2)" \
   || bad "cc-repo-no-owner" "exit=$c [$(_cc_line noowner)]"
 
+_cc_make sshrepo "repo=git@github.com:acme/widget"
+c=$(_cc_check sshrepo)
+[ "$c" = 1 ] && grep -q '^card: .*repo' "$_cc_d/sshrepo.out" \
+  && ok "cc-repo-ssh-form — SSH 원격 주소 꼴 repo(git@github.com:acme/widget)는 종료 1, card: 줄에 repo(리뷰 fc07928-2)" \
+  || bad "cc-repo-ssh-form" "exit=$c [$(_cc_line sshrepo)]"
+
 _cc_make nosrc -key=source_kind
 c=$(_cc_check nosrc)
 [ "$c" = 1 ] && grep -q '^card: .*source_kind' "$_cc_d/nosrc.out" \
@@ -109,6 +121,19 @@ c=$(_cc_check myline)
 [ "$c" = 1 ] && grep -q '^card: .*내 한 줄' "$_cc_d/myline.out" \
   && ok "cc-my-line-filled — 「내 한 줄」이 채워져 있으면 종료 1, card: 줄에 내 한 줄(AC-4)" \
   || bad "cc-my-line-filled" "exit=$c [$(_cc_line myline)]"
+
+# 실패를 통과로: 둘째 개념의 name 줄이 빠지면 뒤 칸이 앞 개념을 덮는다(리뷰 fc07928-1)
+_cc_make noname2 "sub=name      큐 재시도|이름      큐 재시도"
+c=$(_cc_check noname2)
+[ "$c" = 1 ] && grep -q '^card: .*slug' "$_cc_d/noname2.out" \
+  && ok "cc-block-field-twice — name 줄이 빠져 한 개념 블록에 slug · tech 칸이 두 번 나오면 종료 1, card: 줄에 slug(리뷰 fc07928-1)" \
+  || bad "cc-block-field-twice" "exit=$c [$(_cc_line noname2)]"
+
+_cc_make emptyname "sub=name      멱등 저장|name" "sub=tech      PostgreSQL [저장소], React [프레임워크 · 라이브러리/FE]|tech      ,"
+c=$(_cc_check emptyname)
+[ "$c" = 1 ] && grep -q '^card: .*name' "$_cc_d/emptyname.out" && grep -q '^card: .*tech' "$_cc_d/emptyname.out" \
+  && ok "cc-empty-name-tech — name 값이 비거나 tech가 쉼표뿐이면 종료 1, card: 줄에 name · tech(리뷰 fc07928-1)" \
+  || bad "cc-empty-name-tech" "exit=$c [$(_cc_line emptyname)]"
 
 # ── 빈 값 · 경계: 분석 스킬 카드 ──
 _cc_make tut source_kind=tutorial pr=- issue=- "summary=레포 widget · 시작 커밋 abc1234 · 학습용 · 제품 재료 0"
