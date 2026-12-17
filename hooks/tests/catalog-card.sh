@@ -166,6 +166,18 @@ c=$(_cc_check bug)
   && ok "cc-unknown-source-kind-new — 목록 밖 source_kind(bug-cause)는 종료 0, new.source_kind에 그 값(AC-6)" \
   || bad "cc-unknown-source-kind-new" "exit=$c [$(_cc_line bug)]"
 
+# ── 정상: 입구 카드 source_kind 다섯은 목록에 있다(ADR-067, cin AC-1) ──
+_cc_fail=""
+for _cc_k in review design adr pitfall root-cause; do
+  _cc_make "entry-$_cc_k" "source_kind=$_cc_k" "summary=입구 카드 작업 요약 한 줄"
+  c=$(_cc_check "entry-$_cc_k")
+  [ "$c" = 0 ] && python3 -c 'import json,sys; d=json.load(open(sys.argv[1],encoding="utf-8")); assert d["new"]["source_kind"]==[], d["new"]' "$_cc_d/entry-$_cc_k.out" 2>/dev/null \
+    || _cc_fail="$_cc_fail $_cc_k(exit=$c)"
+done
+[ -z "$_cc_fail" ] \
+  && ok "cc-entry-source-kinds-known — 입구 source_kind 다섯(review · design · adr · pitfall · root-cause)은 작업 요약 한 줄 카드가 종료 0, new.source_kind가 비었다(cin AC-1)" \
+  || bad "cc-entry-source-kinds-known" "$_cc_fail"
+
 # ── 설정 칸 읽기(to) ──
 printf '{"seat": "x", "secondBrain": {"path": "y", "session": "store-a"}}\n' > "$_cc_d/conf-ok.json"
 o=$(CLAUDE_CONDUCTOR_CONFIG="$_cc_d/conf-ok.json" python3 "$_cc_py" to 2>"$_cc_d/to-ok.err"); c=$?
