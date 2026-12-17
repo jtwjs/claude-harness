@@ -97,6 +97,12 @@ c=$(_cc_check sshrepo)
   && ok "cc-repo-ssh-form — SSH 원격 주소 꼴 repo(git@github.com:acme/widget)는 종료 1, card: 줄에 repo(리뷰 fc07928-2)" \
   || bad "cc-repo-ssh-form" "exit=$c [$(_cc_line sshrepo)]"
 
+_cc_make dotgit "repo=acme/widget.git"
+c=$(_cc_check dotgit)
+[ "$c" = 1 ] && grep -q '^card: .*repo' "$_cc_d/dotgit.out" \
+  && ok "cc-repo-dot-git — repo 끝이 .git이면 종료 1, card: 줄에 repo(리뷰 e3868fb 🟢)" \
+  || bad "cc-repo-dot-git" "exit=$c [$(_cc_line dotgit)]"
+
 _cc_make nosrc -key=source_kind
 c=$(_cc_check nosrc)
 [ "$c" = 1 ] && grep -q '^card: .*source_kind' "$_cc_d/nosrc.out" \
@@ -128,6 +134,12 @@ c=$(_cc_check noname2)
 [ "$c" = 1 ] && grep -q '^card: .*slug' "$_cc_d/noname2.out" \
   && ok "cc-block-field-twice — name 줄이 빠져 한 개념 블록에 slug · tech 칸이 두 번 나오면 종료 1, card: 줄에 slug(리뷰 fc07928-1)" \
   || bad "cc-block-field-twice" "exit=$c [$(_cc_line noname2)]"
+
+_cc_make noname1 "sub=name      멱등 저장|이름      멱등 저장"
+c=$(_cc_check noname1)
+[ "$c" = 1 ] && grep -q '^card: .*name' "$_cc_d/noname1.out" \
+  && ok "cc-first-block-no-name — 첫 개념의 name 줄이 빠져 블록 앞에 칸이 나오면 종료 1, card: 줄에 name(리뷰 e3868fb-1)" \
+  || bad "cc-first-block-no-name" "exit=$c [$(_cc_line noname1)]"
 
 _cc_make emptyname "sub=name      멱등 저장|name" "sub=tech      PostgreSQL [저장소], React [프레임워크 · 라이브러리/FE]|tech      ,"
 c=$(_cc_check emptyname)
