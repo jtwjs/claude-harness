@@ -1,37 +1,34 @@
-# Step 4: real-env
+# Step 4: real-env-event-loop-html
 
 ## 읽어야 할 파일
 
-- CLAUDE.md, `docs/efg-2026-12-10/PRD.md`(AC-10 · AC-11 · AC-12 · 성공지표) · `DESIGN-DOC.md` 「맥락」(Before 숫자) · 트랙 지시문 「공통 규칙」의 실제 환경 줄
+- docs/efg-2026-12-17/{PRD,ARCHITECTURE}.md · step 1 · 2가 고친 `plugins/claude-harness/skills/explain/` 파일
 
 ## 의도
 
-- 채우는 수용 조건: AC-10 · AC-11 · AC-12 — 바뀐 글만 받은 새 맥락 에이전트가 실제로 이어지는 그림을 만드는지, 끼워 쓰는 tutorial이 안 깨지는지, SVG 단계가 먹는지 본다
-- tdd: false · kind: measure — 바꿀 파일이 없다. 검증 세션이 돌린다
+- 채우는 수용 조건: AC-5(와 AC-6의 실제 HTML 확인) — 고친 글만 읽은 에이전트가 정석 배치와 루프 한 바퀴를 그리는지 화면으로 본다
 
 ## 작업
 
-1. 임시 폴더를 만들고 `CLAUDE_EXPLAIN_LEARN_CONFIG`가 그 폴더를 가리키는 설정 파일을 둔다(세컨드브레인에 쓰지 않는다).
-2. 새 맥락 에이전트에게 바뀐 explain 스킬 글(SKILL.md · references 셋 · 틀 · 스크립트 경로)만 주고, Before와 같은 주제 「요청 스레드 동시성」으로 학습용을 헤드리스로 만들게 한다. 걸린 시간 · 검사 첫 실행 결과 · 고친 뒤 결과 · 에이전트가 짚은 글 빈칸을 받는다.
-3. 같은 지휘 셈 스크립트(지휘 자리 사본, 읽어 쓰기만)와 `learn_check.py`로 After를 센다: 장 · 그림 카드 · 장당 전체 글자 중앙값과 최대 · 설명 글 400자 넘는 장 · 콜백 수 · 배역 색 쓴 그림 수 · 비유 그림 수 · 그림 종류. Before와 표로 맞댄다.
-4. headless Chrome으로 결과를 열어 콘솔 오류 · 비유 그림 말풍선과 두 축 화살표(있으면)의 단계별 `is-new` · `is-hl` computed style을 센다(AC-12). 두 축 그림이 결과에 없으면 작은 견본 장에 틀 첫 `<style>` · `<script>`를 넣어 센다.
-5. 이미 있는 tutorial 결과 하나의 사본에 바뀐 틀 첫 `<style>` · `<script>`를 바꿔 넣고, headless Chrome으로 콘솔 오류 · 왼쪽 지도 칸 행 수(바꾸기 전과 대조) · 장 넘기기를 본다(AC-11). 원본은 건드리지 않는다.
-6. 저장 폴더 밖 새 파일 0을 확인한다. 결과 HTML 경로는 지휘 보고에만 쓰고 커밋하지 않는다.
-7. `summary`에 실행한 명령과 숫자, 찾은 빈칸 수 · 다른 검사로 못 찾았을 것 수 · 걸린 시간을 쓴다. 깨진 것을 찾으면 수정 step을 만든다.
+- 검증 세션이 맡는다. 바꿀 레포 파일이 없다
+- 새 맥락 에이전트 하나에 이 worktree의 고친 `SKILL.md`를 읽고 「자바스크립트 이벤트 루프」 학습용 HTML 한 장을 만들게 한다. 정석 배치 · 상자 이름 · 순서 줄을 프롬프트로 알려 주지 않는다. 알려 주면 글이 일하는지 볼 수 없다
+- 저장 경로는 이 worktree의 `learn_path.py new <slug>`가 낸 경로에만 쓴다
+- 검증 세션이 `learn_check.py` · `learn_shot.py`를 다시 돌리고 그림을 읽는다. Aside로 HTML을 넓은 창에서 열어 큰 그림 실물 장을 마지막 단계까지 넘겨 찍는다
+- summary에 남길 것: 명령과 종료 코드 · 큰 그림 상자 이름 · 마지막 코드 줄 뒤 단계 수(비포 0) · 큐를 비우는 단계와 다시 도는 단계의 글 · 스크린샷 파일 이름 · 본 것
 
 ## Acceptance Criteria
 
-- AC-10: 검사 종료 0 · After 표 · 콘솔 오류 0 · 저장 폴더 밖 쓰기 0. 「그림이 이어져 보이나」는 사람 몫(👤)
-- AC-11: 콘솔 오류 0 · 지도 칸 행 수 같음 · 장 넘기기 돔
-- AC-12: 말풍선 · 화살표가 그 단계에 `is-new`, `data-hl` 단계에 칠해짐
+- `learn_check.py` 종료 0 · `learn_shot.py` 종료 0(3이면 Aside 화면으로 대신)
+- 큰 그림에 Call Stack · Web API · Task Queue · Microtask Queue 상자가 있고, 큐를 비우는 단계와 다시 도는 단계가 화면에 보인다
+- tdd: false — 이유: 측정 전용 실제 환경 step이다
 
 ## 검증 절차
 
-1. 검증 세션이 위 명령을 돌리고 출력을 `summary`에 남긴다.
-2. 결과는 `phases/efg/index.json` step 4에 적는다.
+1. 검증 세션이 위 명령을 돌리고 화면을 본다.
+2. 결과를 `phases/efg/index.json` step 4 `summary`에 적는다. HTML과 스크린샷은 레포에 넣지 않는다.
 
 ## 금지사항
 
-- 레포 파일을 고치지 않는다(측정 step). 결과 HTML · 지휘 셈 스크립트를 레포에 넣지 않는다.
-- 실제 저장 폴더 · 세컨드브레인에 쓰지 않는다. tutorial 원본 결과를 고치지 않는다.
-- `~/.claude` 아래(대화 기록 · 원장 · 설정)를 읽지 않는다.
+- 저장 폴더의 기존 파일을 고치거나 지우지 않는다. 레포 파일을 고치지 않는다.
+- Chrome 확장 · 헤드리스 Chrome을 쓰지 않는다.
+- 정석 배치가 안 나오면 프롬프트로 채우지 않는다. 글을 고치는 step을 만든다.
