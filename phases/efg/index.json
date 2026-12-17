@@ -4,7 +4,7 @@
   "docs": "docs/efg-2026-12-17",
   "after": [],
   "steps": [
-    { "step": 1, "name": "shot-height-after-resize", "status": "pending", "tdd": true, "summary": "테스트 7949bdb" },
+    { "step": 1, "name": "shot-height-after-resize", "status": "completed", "tdd": true, "summary": "테스트 7949bdb, 구현 22cad88. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 105 · 실패 0). 견본 높이 4039 → 5660 CSS px" },
     { "step": 2, "name": "canon-layout-text", "status": "pending", "tdd": false },
     { "step": 3, "name": "version-0-80-0", "status": "pending", "tdd": false },
     { "step": 4, "name": "real-env-event-loop-html", "status": "pending", "tdd": false, "kind": "measure" }
