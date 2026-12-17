@@ -39,3 +39,8 @@
 - tutorial — 학습용 분석 스킬
 - request-map — 요청 지도 분석 스킬
 - ledger-audit — 장부 점검 분석 스킬
+- review — 리뷰 지적 카드(`sdd` ③ REVIEW에서 고친 🔴 · 🟡)
+- design — 설계 카드(설계서 「고른 안과 버린 안」)
+- adr — ADR 카드(ADR 블록)
+- pitfall — 비명백 함정 카드(`non-obvious-patterns.md`에 더한 줄)
+- root-cause — 버그 원인 카드(`root-cause-debugger`가 확정한 원인)
