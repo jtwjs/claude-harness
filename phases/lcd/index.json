@@ -39,6 +39,12 @@
       "status": "completed",
       "tdd": true,
       "summary": "테스트 5095048, 구현 70d4cc7. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(catalog-card 16개 통과). 2회차 재현 입력 P1 · P5 · P2 · P3 모두 종료 1, 이 트랙 카드는 그대로 종료 0(돌림)"
+    },
+    {
+      "step": 6,
+      "name": "review-fix-3",
+      "status": "pending",
+      "tdd": true
     }
   ],
   "reviews": [
@@ -61,6 +67,14 @@
         "1회차 4건 resolved(재현 입력 A · B · R4 · R5 종료 1)",
         "🟡 첫 개념의 name 줄이 빠지면 칸이 버려지고 통과(재현함, 원래 있던 구멍)",
         "🟢 repo 끝 .git · ./.. 통과(재현함) · repo 없음 길 결과 줄 둘로 갈림 · 첫 레포 기준 없음 · 이름 둘 거절 재시도 줄 범위"
+      ]
+    },
+    {
+      "at": "2026-12-17",
+      "head": "86c35d77d79a61e1e83f49d03120dd763a060749",
+      "issues": [
+        "2회차 e3868fb-1 · 🟢 넷 resolved(재현 입력 P1 · P5 · P2 · P3 종료 1)",
+        "🟡 step 5의 name 줄 없이 검사가 작업 요약 줄까지 훑어 맞는 카드를 거절(회귀, 재현함)"
       ]
     }
   ]
