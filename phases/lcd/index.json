@@ -32,6 +32,12 @@
       "status": "completed",
       "tdd": true,
       "summary": "테스트 a92dd97, 구현 a3ba065. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(catalog-card 14개 통과). 리뷰어 재현 입력 A · B · R4 · R5 모두 종료 1로 바뀜(돌림)"
+    },
+    {
+      "step": 5,
+      "name": "review-fix-2",
+      "status": "pending",
+      "tdd": true
     }
   ],
   "reviews": [
@@ -45,6 +51,15 @@
         "⚠️ 세션 이름에 빈칸이 있으면 열쇠 줄이 깨짐(ListAgents에 빈칸 든 이름이 실제로 있음, 확인함)",
         "🟢 종료 2 재시도 상한 없음 · offline 한 줄이면 그대로 보냄 · track-brief 지금 쓰는 길에 보내기 없음",
         "🟢 「위와 같음」 목록 밖 문구(상동 등) 통과 · 카드 앞 다른 코드 블록 테스트 없음 — 알려진 한계"
+      ]
+    },
+    {
+      "at": "2026-12-17",
+      "head": "e3868fbc15e3cd63066d8866ce89d2f395010219",
+      "issues": [
+        "1회차 4건 resolved(재현 입력 A · B · R4 · R5 종료 1)",
+        "🟡 첫 개념의 name 줄이 빠지면 칸이 버려지고 통과(재현함, 원래 있던 구멍)",
+        "🟢 repo 끝 .git · ./.. 통과(재현함) · repo 없음 길 결과 줄 둘로 갈림 · 첫 레포 기준 없음 · 이름 둘 거절 재시도 줄 범위"
       ]
     }
   ]
