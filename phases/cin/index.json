@@ -14,8 +14,9 @@
     {
       "step": 2,
       "name": "entry-card-docs",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 25a990b, 구현 9880b96. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 115 · 실패 0). 구현 선택: 입구 카드 절 끝에 「애매할 때: 내지 않고 「<source_kind> 카드 안 냄: <이유>」 한 줄」(글 규칙 애매할 때 기본값) · code-reviewer 결과 줄은 7로 번호만 밀림"
     },
     {
       "step": 3,
