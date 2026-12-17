@@ -31,7 +31,7 @@ keywords  fail-open, 종료 코드 2
 
 - 열쇠 줄: `열쇠 ` 뒤에 `키=값`을 빈칸으로 나눠 쓴다. 값에는 빈칸이 없다. 여덟 키가 꼭 있다. 모르는 키는 검사를 통과하고 출력에 그대로 실린다.
   - `source_kind`: 영문 소문자 · 숫자 · `-`. 목록 밖 값도 쓸 수 있다
-  - `repo`: `owner/name`. `gh repo view --json nameWithOwner -q .nameWithOwner` 출력을 쓴다. 안 되면 `git remote get-url origin`을 `:`와 `/`로 나눈 끝 두 마디를 쓴다(`.git`은 뺀다). 레포가 여럿이면 첫 레포를 쓴다. 원격이 없거나 git이 아니면 `repo`를 지어내지 않는다. 카드는 결과에만 싣고 「카드 저장소로 못 보냄: repo 없음」을 단다
+  - `repo`: `owner/name`. `gh repo view --json nameWithOwner -q .nameWithOwner` 출력을 쓴다. 안 되면 `git remote get-url origin`을 `:`와 `/`로 나눈 끝 두 마디를 쓴다(`.git`은 뺀다). 레포가 여럿이면 작업 지시(또는 스킬 인자)에 처음 나온 레포를 쓴다. 원격이 없거나 git이 아니면 `repo`를 지어내지 않는다. 카드를 검사하지도 보내지도 않고 결과에만 싣는다. 결과 줄은 「카드 저장소로 못 보냄: repo 없음」 하나다
   - `pr`: 숫자 또는 `-`
   - `issue`: 숫자(여럿이면 `,`로 잇는다) 또는 `-`
   - `session`: `ListAgents` 첫 줄의 자기 이름. 이름에 빈칸이 있으면 빈칸을 `-`로 바꿔 쓴다
@@ -78,4 +78,4 @@ keywords  롤백, 원자성
 2. `python3 "$(claude-harness root)/scripts/catalog_card.py" to`로 받는 세션 이름을 읽는다(지휘 설정 칸 `secondBrain.session`). 종료 1이면 보내지 않고 「카드 저장소로 못 보냄: <이유>」를 단다.
 3. `ListAgents`에서 그 이름 줄을 본다. 줄 수와 상관없이 `offline`이 아닌 줄이 정확히 하나일 때만 보낸다. 줄이 하나뿐이면 이름으로, 둘 이상이면 `이름 [ref]`로 보낸다. 그 밖이면 못 보냄이다.
 4. `SendMessage` 본문은 첫 줄 「학습 카드 — <source_kind> <repo> pr <pr>」와 카드 코드 블록 그대로다.
-5. 카드 아래에 결과 한 줄을 단다: 「카드 저장소로 보냄」 또는 「카드 저장소로 못 보냄: <이유>」. 보류 · 거절 알림도 못 보냄이다. 이름이 둘이라 거절됐을 때 `[ref]`로 한 번 다시 보내는 것 말고는 다시 보내지 않는다.
+5. 카드 아래에 결과 한 줄을 단다: 「카드 저장소로 보냄」 또는 「카드 저장소로 못 보냄: <이유>」. 보류 · 거절 알림도 못 보냄이다. `ListAgents`를 본 뒤 상태가 바뀌어 이름이 둘이라 거절됐을 때만 `[ref]`로 한 번 다시 보낸다. 그 밖에는 다시 보내지 않는다.

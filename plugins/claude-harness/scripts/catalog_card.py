@@ -101,7 +101,8 @@ def check(src: str) -> int:
     for k, rx in REQUIRED_KEYS.items():
         if k not in out:
             errs.append(f"열쇠 줄: {k} 없음")
-        elif not rx.match(out[k]):
+        elif not rx.match(out[k]) or (k == "repo" and (
+                out[k].endswith(".git") or any(p in (".", "..") for p in out[k].split("/")))):
             errs.append(f"열쇠 줄: {k} 꼴이 틀림 ({out[k]})")
 
     rest = card[1:]
@@ -126,14 +127,19 @@ def check(src: str) -> int:
 
     # 개념 블록
     blocks = []
+    orphan = None
     for ln in rest:
         head, _, val = ln.partition(" ")
         if head == "name":
             blocks.append({"name": val.strip(), "_twice": []})
+        elif head in FIELDS and not blocks:
+            orphan = orphan or head
         elif blocks and head in FIELDS:
             if head in blocks[-1] and head not in blocks[-1]["_twice"]:
                 blocks[-1]["_twice"].append(head)
             blocks[-1][head] = val.strip()
+    if orphan:
+        errs.append(f"개념 블록: name 줄 없이 {orphan}")
     if not 1 <= len(blocks) <= 3:
         errs.append(f"개념 블록: 1 ~ 3개여야 함 ({len(blocks)}개)")
     new = {"source_kind": [], "category": [], "area": []}
