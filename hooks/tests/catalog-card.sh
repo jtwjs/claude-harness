@@ -1,0 +1,138 @@
+# 학습 카드 검사(ADR-066) — plugins/claude-harness/scripts/catalog_card.py 의 check · to. test.sh 가 source 한다.
+# 카드 파일 · 가짜 지휘 설정은 전부 $TMP 안이다. 실제 ~/.claude 를 읽지 않는다(CLAUDE_CONDUCTOR_CONFIG 로 돌린다).
+printf '\n[catalog-card] 학습 카드 검사 — 열쇠 줄 · 작업 요약 · 개념 블록 · 내 한 줄 · 설정 칸 읽기\n'
+_cc_d="$TMP/_cc_"; rm -rf "$_cc_d"; mkdir -p "$_cc_d"
+_cc_py="$PLUGIN/scripts/catalog_card.py"
+
+# 카드 파일 만들기: $1 경우 이름, 나머지는 바꿀 것(key=value 또는 줄 바꾸기 지시). 기본 카드는 꼴대로 쓴 sdd 카드다.
+_cc_make() {
+  python3 - "$_cc_d/$1.md" "${@:2}" <<'PY'
+import sys
+out, edits = sys.argv[1], sys.argv[2:]
+keys = {"source_kind": "sdd", "repo": "acme/widget", "pr": "12", "issue": "-",
+        "session": "widget-abc-verify", "date": "2026-12-17", "harness": "0.78.0", "model": "model-x"}
+summary = ["무엇: 위젯 저장을 바꿨다", "왜: 저장이 두 번 됐다", "위험: 낮음 · 사람이 볼 것 0개"]
+my_line = "내 한 줄"
+for e in edits:
+    k, _, v = e.partition("=")
+    if k == "-key":
+        keys.pop(v)
+    elif k == "summary":
+        summary = v.split("|")
+    elif k == "myline":
+        my_line = v
+    else:
+        keys[k] = v
+fence = "`" * 3
+lines = ["보고 앞 글", fence + "text",
+         "열쇠 " + " ".join(f"{k}={v}" for k, v in keys.items()),
+         "작업 요약", *summary,
+         "목적 저장을 한 번만",
+         "name      멱등 저장",
+         "slug      idempotent-write",
+         "tech      PostgreSQL [저장소], React [프레임워크 · 라이브러리/FE]",
+         "area      데이터, 장애 처리",
+         "keywords  upsert, 중복 요청",
+         "쉬운 말    같은 요청을 두 번 받아도 한 번만 저장",
+         "name      큐 재시도",
+         "slug      queue-retry",
+         "tech      Kafka [메시징 큐]",
+         "area      운영",
+         "keywords  재시도",
+         "새로 알게 된 것 없음",
+         "시행착오 없음",
+         my_line,
+         fence, "보고 뒤 글"]
+open(out, "w", encoding="utf-8").write("\n".join(lines) + "\n")
+PY
+}
+_cc_check() { # $1 경우 → 종료 코드. stdout · stderr 는 $_cc_d/<경우>.out · .err
+  python3 "$_cc_py" check "$_cc_d/$1.md" >"$_cc_d/$1.out" 2>"$_cc_d/$1.err"; echo $?
+}
+_cc_line() { cat "$_cc_d/$1.out" "$_cc_d/$1.err" 2>/dev/null | head -c 300 | LC_ALL=C tr '\n' ' '; }
+
+# ── 정상: 꼴대로 쓴 카드 → JSON ──
+_cc_make valid
+c=$(_cc_check valid)
+_cc_j=1
+[ "$c" = 0 ] && python3 - "$_cc_d/valid.out" <<'PY' && _cc_j=0
+import json, sys
+d = json.load(open(sys.argv[1], encoding="utf-8"))
+assert all(d[k] for k in ("source_kind", "repo", "pr", "issue", "session", "date", "harness", "model")), d
+assert d["repo"] == "acme/widget" and d["pr"] == "12" and d["issue"] == "-"
+assert d["summary"] == ["무엇: 위젯 저장을 바꿨다", "왜: 저장이 두 번 됐다", "위험: 낮음 · 사람이 볼 것 0개"], d["summary"]
+c1, c2 = d["concepts"]
+assert c1["name"] == "멱등 저장" and c1["slug"] == "idempotent-write", c1
+assert c1["tech"] == ["PostgreSQL", "React"] and c1["category"] == ["저장소", "프레임워크 · 라이브러리/FE"], c1
+assert c1["area"] == ["데이터", "장애 처리"] and c1["keywords"] == ["upsert", "중복 요청"], c1
+assert c2["tech"] == ["Kafka"] and c2["category"] == ["메시징 큐"], c2
+assert d["new"]["category"] == ["메시징 큐"] and d["new"]["area"] == [] and d["new"]["source_kind"] == [], d["new"]
+PY
+[ "$c" = 0 ] && [ "$_cc_j" = 0 ] \
+  && ok "cc-valid-card-json — 꼴대로 쓴 카드는 종료 0, JSON에 열쇠 · 작업 요약 · 개념 블록(tech · category 짝) · 목록 밖 카테고리가 new에(AC-1)" \
+  || bad "cc-valid-card-json" "exit=$c [$(_cc_line valid)]"
+
+# ── 비정상 입력: 열쇠 줄 ──
+_cc_make nomodel -key=model
+c=$(_cc_check nomodel)
+[ "$c" = 1 ] && grep -q '^card: .*model' "$_cc_d/nomodel.out" \
+  && ok "cc-missing-key-model — 열쇠 줄에 model이 없으면 종료 1, card: 줄에 model(AC-2)" \
+  || bad "cc-missing-key-model" "exit=$c [$(_cc_line nomodel)]"
+
+_cc_make noowner repo=widget
+c=$(_cc_check noowner)
+[ "$c" = 1 ] && grep -q '^card: .*repo' "$_cc_d/noowner.out" \
+  && ok "cc-repo-no-owner — repo가 owner/name 꼴이 아니면 종료 1, card: 줄에 repo(AC-2)" \
+  || bad "cc-repo-no-owner" "exit=$c [$(_cc_line noowner)]"
+
+_cc_make nosrc -key=source_kind
+c=$(_cc_check nosrc)
+[ "$c" = 1 ] && grep -q '^card: .*source_kind' "$_cc_d/nosrc.out" \
+  && ok "cc-missing-source-kind — source_kind가 없으면 종료 1, card: 줄에 source_kind(AC-6)" \
+  || bad "cc-missing-source-kind" "exit=$c [$(_cc_line nosrc)]"
+
+printf '보고만 있고 카드는 없다\n```text\n카드 아님\n```\n' > "$_cc_d/nocard.md"
+c=$(_cc_check nocard)
+[ "$c" = 2 ] && [ "$(wc -l < "$_cc_d/nocard.err" | tr -d ' ')" = 1 ] && grep -q '카드' "$_cc_d/nocard.err" \
+  && ok "cc-no-card-exit2 — 첫 줄이 「열쇠 」인 코드 블록이 없으면 종료 2와 「카드」가 든 stderr 한 줄" \
+  || bad "cc-no-card-exit2" "exit=$c [$(_cc_line nocard)]"
+
+# ── 실패 경로: 조사 트랙이 본 실제 어긋남 ──
+_cc_make sameabove "summary=위 세 줄 그대로"
+c=$(_cc_check sameabove)
+[ "$c" = 1 ] && grep -q '^card: .*작업 요약' "$_cc_d/sameabove.out" \
+  && ok "cc-summary-same-as-above — 작업 요약이 「위 세 줄 그대로」면 종료 1, card: 줄에 작업 요약(AC-3)" \
+  || bad "cc-summary-same-as-above" "exit=$c [$(_cc_line sameabove)]"
+
+_cc_make myline "myline=내 한 줄 이건 AI가 채움"
+c=$(_cc_check myline)
+[ "$c" = 1 ] && grep -q '^card: .*내 한 줄' "$_cc_d/myline.out" \
+  && ok "cc-my-line-filled — 「내 한 줄」이 채워져 있으면 종료 1, card: 줄에 내 한 줄(AC-4)" \
+  || bad "cc-my-line-filled" "exit=$c [$(_cc_line myline)]"
+
+# ── 빈 값 · 경계: 분석 스킬 카드 ──
+_cc_make tut source_kind=tutorial pr=- issue=- "summary=레포 widget · 시작 커밋 abc1234 · 학습용 · 제품 재료 0"
+c=$(_cc_check tut)
+[ "$c" = 0 ] \
+  && ok "cc-analysis-card-dash-pass — source_kind=tutorial · pr=- · issue=- · 작업 요약 한 줄이면 종료 0(AC-6)" \
+  || bad "cc-analysis-card-dash-pass" "exit=$c [$(_cc_line tut)]"
+
+_cc_make bug source_kind=bug-cause pr=- "summary=원인 한 줄"
+c=$(_cc_check bug)
+[ "$c" = 0 ] && python3 -c 'import json,sys; d=json.load(open(sys.argv[1],encoding="utf-8")); assert d["new"]["source_kind"]==["bug-cause"], d["new"]' "$_cc_d/bug.out" \
+  && ok "cc-unknown-source-kind-new — 목록 밖 source_kind(bug-cause)는 종료 0, new.source_kind에 그 값(AC-6)" \
+  || bad "cc-unknown-source-kind-new" "exit=$c [$(_cc_line bug)]"
+
+# ── 설정 칸 읽기(to) ──
+printf '{"seat": "x", "secondBrain": {"path": "y", "session": "store-a"}}\n' > "$_cc_d/conf-ok.json"
+o=$(CLAUDE_CONDUCTOR_CONFIG="$_cc_d/conf-ok.json" python3 "$_cc_py" to 2>"$_cc_d/to-ok.err"); c=$?
+[ "$c" = 0 ] && [ "$o" = "store-a" ] \
+  && ok "cc-to-reads-setting — 설정에 secondBrain.session이 있으면 그 이름 한 줄과 종료 0(AC-9)" \
+  || bad "cc-to-reads-setting" "exit=$c out=[$o]"
+
+printf '{"seat": "x", "secondBrain": {"path": "y"}}\n' > "$_cc_d/conf-no.json"
+CLAUDE_CONDUCTOR_CONFIG="$_cc_d/conf-no.json" python3 "$_cc_py" to >"$_cc_d/to-no.out" 2>"$_cc_d/to-no.err"; c1=$?
+CLAUDE_CONDUCTOR_CONFIG="$_cc_d/없는-설정.json" python3 "$_cc_py" to >"$_cc_d/to-none.out" 2>"$_cc_d/to-none.err"; c2=$?
+[ "$c1" = 1 ] && [ -s "$_cc_d/to-no.err" ] && [ ! -s "$_cc_d/to-no.out" ] && [ "$c2" = 1 ] && [ -s "$_cc_d/to-none.err" ] \
+  && ok "cc-to-no-setting — 칸이 없거나 설정 파일이 없으면 종료 1과 stderr 이유 한 줄, stdout 비었음(AC-9)" \
+  || bad "cc-to-no-setting" "칸 없음=$c1 파일 없음=$c2 err=[$(head -c 200 "$_cc_d/to-no.err")]"

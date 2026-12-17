@@ -78,3 +78,4 @@ plugins/claude-harness/skills/explain/assets/*.html	tests/explain-weekly.sh
 scripts/mis-eval.py	tests/mis-eval.sh
 evals/misread/**	tests/mis-eval.sh
 hooks/tests/test_mis_eval.py	tests/mis-eval.sh
+plugins/claude-harness/docs/learning-lists.md	tests/catalog-card.sh
