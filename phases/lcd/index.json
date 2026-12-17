@@ -1,0 +1,11 @@
+{
+  "project": "claude-harness",
+  "phase": "lcd",
+  "docs": "docs/lcd-2026-12-17",
+  "after": [],
+  "steps": [
+    { "step": 1, "name": "catalog-card-script", "status": "pending", "tdd": true },
+    { "step": 2, "name": "card-format-docs", "status": "pending", "tdd": false },
+    { "step": 3, "name": "real-env-send", "status": "pending", "tdd": false, "kind": "measure" }
+  ]
+}
