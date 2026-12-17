@@ -51,3 +51,5 @@
 | 워크트리 세션 | 링크된 git 워크트리(본 클론이 아닌 `git worktree add` 폴더)에서 연 세션. `git rev-parse --git-dir`와 `--git-common-dir`가 다르다. 워크트리 경계 가드는 이 세션에만 걸린다(ADR-064). 지휘 자리 · 볼트 · 본 클론 세션은 아니다 | wgd |
 | 입구 카드 | 입구(리뷰 지적 · 설계 · ADR · 비명백 함정 · 버그 원인)가 내는 학습 카드. `source_kind`가 `review` · `design` · `adr` · `pitfall` · `root-cause` 중 하나다. 한 입구는 한 번에 한 장, 확정된 것만 낸다. 정본은 플러그인 `docs/learning-level.md` 「입구 카드」(ADR-067) | cin |
 | 카드 재료 | `code-reviewer` · `root-cause-debugger` 보고 끝 칸. 개념 후보마다 이름 · `파일:줄` · 안 쓰면 생기는 일 한 줄. 대괄호 번호를 쓰지 않는다. 카드는 에이전트를 부른 메인 세션이 쓰고 보낸다(ADR-067) | cin |
+| 개념 종류 | 학습 카드 개념 블록의 `form` 칸. `지식`(무엇인지 설명하는 일반 개념) 또는 `패턴`(「~하기」로 이름 붙여 다른 레포에서 그대로 따라 할 수 있는 작업 방식). 입구(`source_kind`)로 가르지 않는다. 정본은 플러그인 `docs/learning-level.md` 「기술 카드」(ADR-068) | ckp |
+| 이름 목록 | 지식 저장소 카탈로그 카드의 머리말에 이미 쓰인 개념의 `slug`와 표시 이름. `catalog_card.py names`가 낸다. 카드를 쓰는 세션이 같은 개념이면 그 `slug`를 다시 쓴다(ADR-068) | ckp |
