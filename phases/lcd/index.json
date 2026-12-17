@@ -7,9 +7,9 @@
     {
       "step": 1,
       "name": "catalog-card-script",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 3d70949"
+      "summary": "테스트 3d70949, 구현 0293c67. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 108 · 실패 0, 부분 실행). 구현 선택: 개념 블록 줄 머리는 첫 빈칸으로 가른다(탭 구분은 못 읽음, 글 규칙으로 빈칸) · 목록 밖 카테고리는 대괄호 안 전체를 new에"
     },
     {
       "step": 2,
