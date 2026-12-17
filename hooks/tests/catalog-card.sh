@@ -212,3 +212,61 @@ CLAUDE_CONDUCTOR_CONFIG="$_cc_d/없는-설정.json" python3 "$_cc_py" to >"$_cc_
 [ "$c1" = 1 ] && [ -s "$_cc_d/to-no.err" ] && [ ! -s "$_cc_d/to-no.out" ] && [ "$c2" = 1 ] && [ -s "$_cc_d/to-none.err" ] \
   && ok "cc-to-no-setting — 칸이 없거나 설정 파일이 없으면 종료 1과 stderr 이유 한 줄, stdout 비었음(AC-9)" \
   || bad "cc-to-no-setting" "칸 없음=$c1 파일 없음=$c2 err=[$(head -c 200 "$_cc_d/to-no.err")]"
+
+# ── 이미 쓰인 개념 이름(names, ADR-068) ──
+# 가짜 저장소: 깊이가 다른 허브 둘의 catalog/ 와, 나오면 안 되는 자리들. 이름 no-* 는 하나도 나오면 안 된다
+_cc_st="$_cc_d/store"; mkdir -p "$_cc_st/hubs/a/catalog/mine" "$_cc_st/hubs/group/b/catalog" "$_cc_st/hubs/a/notes" "$_cc_st/other/catalog" "$_cc_d/outside/catalog"
+_cc_entry() { # $1 파일  $2 tags 줄(들)  $3 slug  $4 표시 이름 → 개념 하나짜리 카드. 본문에도 slug 줄을 둔다
+  printf -- '---\n%s\nsource_kind: sdd\nrepo: acme/widget\nconcepts:\n  - name: %s\n    slug: %s\n    tech: [PostgreSQL]\n    area: [데이터]\ndate: 2026-12-17\n---\nconcepts:\n  - name: 본문 개념\n    slug: no-body\n' "$2" "$4" "$3" > "$1"
+}
+_cc_entry "$_cc_st/hubs/a/catalog/one.md" 'tags: [kind/catalog-entry, topic/x]' queue-retry '큐 재시도'
+printf -- '---\ntags:\n  - topic/y\n  - kind/catalog-entry\nconcepts:\n  - name: "멱등 저장"\n    slug: idempotent-write\n    tech: [PostgreSQL]\n  - name: 큐 다시 넣기\n    slug: queue-retry\n    tech: [Kafka]\n---\n본문\n' > "$_cc_st/hubs/group/b/catalog/two.md"
+_cc_entry "$_cc_st/hubs/a/catalog/index.md" 'tags: [kind/rule]' no-tag '태그 없음'
+_cc_entry "$_cc_st/hubs/a/catalog/mine/sub.md" 'tags: [kind/catalog-entry]' no-subfolder '하위 폴더'
+_cc_entry "$_cc_st/hubs/a/notes/note.md" 'tags: [kind/catalog-entry]' no-other-folder '다른 폴더'
+_cc_entry "$_cc_st/other/catalog/o.md" 'tags: [kind/catalog-entry]' no-outside-pattern '패턴 밖'
+_cc_entry "$_cc_d/outside/catalog/x.md" 'tags: [kind/catalog-entry]' no-outside-store '저장소 밖'
+_cc_names() { # $1 경우  $2 secondBrain JSON → 종료 코드
+  printf '{"seat": "x", "secondBrain": %s}\n' "$2" > "$_cc_d/nm-$1.json"
+  CLAUDE_CONDUCTOR_CONFIG="$_cc_d/nm-$1.json" python3 "$_cc_py" names >"$_cc_d/$1.out" 2>"$_cc_d/$1.err"; echo $?
+}
+_cc_quiet_fail() { # $1 경우  $2 종료 코드 → 종료 1 · stdout 빔 · stderr 한 줄 · 저장소 경로 없음
+  [ "$2" = 1 ] && [ ! -s "$_cc_d/$1.out" ] && [ "$(wc -l < "$_cc_d/$1.err" | tr -d ' ')" = 1 ] && ! grep -qF "$_cc_d" "$_cc_d/$1.err"
+}
+
+c=$(_cc_names nm-ok "{\"path\": \"$_cc_st\", \"catalog\": \"hubs/**/catalog\"}")
+python3 - "$_cc_d/nm-ok.out" <<'PY' && _cc_j=0 || _cc_j=1
+import sys
+got = open(sys.argv[1], encoding="utf-8").read().splitlines()
+assert [l.split("\t")[0] for l in got] == ["idempotent-write", "queue-retry"], got
+assert got[0] == "idempotent-write\t멱등 저장", got
+assert got[1].split("\t")[1] in ("큐 재시도", "큐 다시 넣기"), got
+PY
+[ "$c" = 0 ] && [ "$_cc_j" = 0 ] \
+  && ok "cc-names-lists-concepts — 깊이가 다른 두 카탈로그의 카드 머리말 개념만 slug<탭>이름으로 겹치지 않게 나온다. 본문 · 태그 없는 파일 · 하위 폴더 · 패턴 밖은 없다(ckp AC-3)" \
+  || bad "cc-names-lists-concepts" "exit=$c [$(_cc_line nm-ok)]"
+
+mkdir -p "$_cc_d/store0/hubs/a/catalog"; _cc_entry "$_cc_d/store0/hubs/a/catalog/index.md" 'tags: [kind/rule]' no-tag '태그 없음'
+c=$(_cc_names nm-empty "{\"path\": \"$_cc_d/store0\", \"catalog\": \"hubs/**/catalog\"}")
+_cc_quiet_fail nm-empty "$c" \
+  && ok "cc-names-empty-exit1 — 카드가 없어 이름이 0개면 종료 1, stderr 이유 한 줄, stdout 비었다(ckp AC-4)" \
+  || bad "cc-names-empty-exit1" "exit=$c [$(_cc_line nm-empty)]"
+
+# 저장소 밖: 절대 경로 · `..` · 밖을 가리키는 링크 폴더와 링크 카드
+mkdir -p "$_cc_d/store1/hubs/a" "$_cc_d/store1/hubs/b/catalog"
+ln -s "$_cc_d/outside/catalog" "$_cc_d/store1/hubs/a/catalog"
+ln -s "$_cc_d/outside/catalog/x.md" "$_cc_d/store1/hubs/b/catalog/x.md"
+c1=$(_cc_names nm-abs "{\"path\": \"$_cc_d/store1\", \"catalog\": \"$_cc_d/outside/catalog\"}")
+c2=$(_cc_names nm-up "{\"path\": \"$_cc_d/store1\", \"catalog\": \"../outside/catalog\"}")
+c3=$(_cc_names nm-link "{\"path\": \"$_cc_d/store1\", \"catalog\": \"hubs/*/catalog\"}")
+_cc_quiet_fail nm-abs "$c1" && _cc_quiet_fail nm-up "$c2" && _cc_quiet_fail nm-link "$c3" \
+  && ok "cc-names-outside-store — 절대 경로 · .. 패턴과 저장소 밖을 가리키는 링크 폴더 · 링크 카드는 읽지 않고 종료 1(ckp AC-4)" \
+  || bad "cc-names-outside-store" "절대=$c1 위로=$c2 링크=$c3 [$(_cc_line nm-link)]"
+
+c1=$(_cc_names nm-nokey "{\"path\": \"$_cc_st\", \"session\": \"store-a\"}")
+c2=$(_cc_names nm-nodir "{\"path\": \"$_cc_st\", \"catalog\": \"hubs/**/없는-폴더\"}")
+c3=$(_cc_names nm-nostore "{\"path\": \"$_cc_d/없는-저장소\", \"catalog\": \"hubs/**/catalog\"}")
+CLAUDE_CONDUCTOR_CONFIG="$_cc_d/없는-설정.json" python3 "$_cc_py" names >"$_cc_d/nm-nofile.out" 2>"$_cc_d/nm-nofile.err"; c4=$?
+_cc_quiet_fail nm-nokey "$c1" && _cc_quiet_fail nm-nodir "$c2" && _cc_quiet_fail nm-nostore "$c3" && _cc_quiet_fail nm-nofile "$c4" \
+  && ok "cc-names-no-setting — catalog 칸 · 맞는 폴더 · 저장소 폴더 · 설정 파일이 없으면 종료 1, stderr 이유 한 줄에 경로 없음, stdout 비었다(ckp AC-4)" \
+  || bad "cc-names-no-setting" "칸=$c1 폴더=$c2 저장소=$c3 파일=$c4 err=[$(head -c 200 "$_cc_d/nm-nofile.err")]"
