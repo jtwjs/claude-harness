@@ -126,9 +126,13 @@ def check(src: str) -> int:
     out["summary"] = summary
 
     # 개념 블록
+    # 개념 칸은 목적 줄 다음부터 읽는다. 작업 요약 · 목적 줄의 낱말을 칸으로 읽지 않게 한다
+    after = [ln.strip() for ln in rest].index("작업 요약") + 1 if "작업 요약" in [ln.strip() for ln in rest] else 0
+    purpose = next((i for i in range(after, len(rest)) if rest[i].startswith("목적")), None)
+    body = rest[purpose + 1:] if purpose is not None else rest
     blocks = []
     orphan = None
-    for ln in rest:
+    for ln in body:
         head, _, val = ln.partition(" ")
         if head == "name":
             blocks.append({"name": val.strip(), "_twice": []})
