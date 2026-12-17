@@ -1,0 +1,12 @@
+{
+  "project": "claude-harness",
+  "phase": "cin",
+  "docs": "docs/cin-2026-12-17",
+  "after": [],
+  "steps": [
+    { "step": 1, "name": "entry-source-kinds", "status": "pending", "tdd": true },
+    { "step": 2, "name": "entry-card-docs", "status": "pending", "tdd": false },
+    { "step": 3, "name": "version-0-79-0", "status": "pending", "tdd": false },
+    { "step": 4, "name": "real-env", "status": "pending", "tdd": false, "kind": "measure" }
+  ]
+}
