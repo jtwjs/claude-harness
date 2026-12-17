@@ -33,12 +33,14 @@ lines = ["보고 앞 글", fence + "text",
          "목적 저장을 한 번만",
          "name      멱등 저장",
          "slug      idempotent-write",
+         "form      지식",
          "tech      PostgreSQL [저장소], React [프레임워크 · 라이브러리/FE]",
          "area      데이터, 장애 처리",
          "keywords  upsert, 중복 요청",
          "쉬운 말    같은 요청을 두 번 받아도 한 번만 저장",
          "name      큐 재시도",
          "slug      queue-retry",
+         "form      패턴",
          "tech      Kafka [메시징 큐]",
          "area      운영",
          "keywords  재시도",
@@ -177,6 +179,25 @@ done
 [ -z "$_cc_fail" ] \
   && ok "cc-entry-source-kinds-known — 입구 source_kind 다섯(review · design · adr · pitfall · root-cause)은 작업 요약 한 줄 카드가 종료 0, new.source_kind가 비었다(cin AC-1)" \
   || bad "cc-entry-source-kinds-known" "$_cc_fail"
+
+# ── 개념 종류(ADR-068) ──
+_cc_make formok
+c=$(_cc_check formok)
+[ "$c" = 0 ] && python3 -c 'import json,sys; d=json.load(open(sys.argv[1],encoding="utf-8")); assert [x.get("form") for x in d["concepts"]]==["지식","패턴"], d["concepts"]' "$_cc_d/formok.out" 2>/dev/null \
+  && ok "cc-form-in-json — form이 지식 · 패턴인 카드는 종료 0, JSON의 개념마다 그 값이 있다(ckp AC-1)" \
+  || bad "cc-form-in-json" "exit=$c [$(_cc_line formok)]"
+
+_cc_make noform "sub=form      패턴|쉬운 말    실패하면 다시 넣는다"
+c=$(_cc_check noform)
+[ "$c" = 1 ] && grep -q '^card: .*큐 재시도.*form' "$_cc_d/noform.out" \
+  && ok "cc-form-missing — form 줄이 없는 개념이 있으면 종료 1, card: 줄에 그 개념과 form(ckp AC-2)" \
+  || bad "cc-form-missing" "exit=$c [$(_cc_line noform)]"
+
+_cc_make badform "sub=form      지식|form      기술"
+c=$(_cc_check badform)
+[ "$c" = 1 ] && grep -q '^card: .*멱등 저장.*form' "$_cc_d/badform.out" \
+  && ok "cc-form-unknown-value — form 값이 지식 · 패턴 밖이면 종료 1, card: 줄에 그 개념과 form(ckp AC-2)" \
+  || bad "cc-form-unknown-value" "exit=$c [$(_cc_line badform)]"
 
 # ── 설정 칸 읽기(to) ──
 printf '{"seat": "x", "secondBrain": {"path": "y", "session": "store-a"}}\n' > "$_cc_d/conf-ok.json"
