@@ -36,8 +36,9 @@
     {
       "step": 5,
       "name": "review-fix-2",
-      "status": "pending",
-      "tdd": true
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 5095048, 구현 70d4cc7. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(catalog-card 16개 통과). 2회차 재현 입력 P1 · P5 · P2 · P3 모두 종료 1, 이 트랙 카드는 그대로 종료 0(돌림)"
     }
   ],
   "reviews": [
