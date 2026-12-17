@@ -14,8 +14,9 @@
     {
       "step": 2,
       "name": "card-format-docs",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 2594032, 구현 b827ccc. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 108 · 실패 0). grep AC 4개 구현 세션 보고대로. 구현 선택: 분석 스킬 셋은 「보고 형식」 줄 뒤에 「학습 카드:」 단락을 따로 둠 · 카드 꼴 예시의 session · model은 자리 표시(그대로 check하면 걸림)"
     },
     {
       "step": 3,
