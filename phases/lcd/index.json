@@ -21,9 +21,10 @@
     {
       "step": 3,
       "name": "real-env-send",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "PR 243 카드로 실제 환경 1회(돌림). check 종료 0(new 비어 있음) · to 종료 0(설정 칸 값 읽힘). AC-7: 같은 이름 두 줄(살아 있는 줄 하나 · offline 줄 하나) → offline 아닌 줄의 ref로 SendMessage 1회, 결과 success(받은 편지함 도착, 보류 · 거절 알림 없음). AC-8(꺼짐 · 보류 · 거절): 실제로 만들지 않음 — 미확인. learning-level.md 「보내기」 4 · 5와 대조만 함. 실제 세션 이름은 레포에 적지 않음"
     },
     {
       "step": 4,
