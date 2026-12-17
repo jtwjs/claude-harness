@@ -29,9 +29,10 @@
     {
       "step": 4,
       "name": "real-env",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "가린 샘플 보고 둘(지적 [0000000-1] 🟡 하나 + REVIEW-RESULT, 하나는 그 사이 「카드 재료」 두 줄)을 review_status.findings · RESULT에 흘림. 출력 same: True — 지적 목록 · 결과 줄 같음. gh 안 부름. 설치본 에이전트는 0.78.0이라 실제 보고의 카드 재료 칸은 머지 뒤 첫 리뷰에서 드러남"
     }
   ]
 }

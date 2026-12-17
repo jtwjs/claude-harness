@@ -49,3 +49,5 @@
 | 나가는 명령 | 식별자 검사가 내보내기 직전에 보는 Bash 명령: `git push` · `gh pr/issue create · edit · comment`(ADR-061) | idc |
 | 고정 진입점 | 버전이 바뀌어도 글자가 같은 하네스 부르는 길. 플러그인 `bin/`의 `claude-harness root`가 지금 세션이 불러온 버전의 플러그인 폴더 한 줄을 낸다. 플러그인 글의 스크립트 경로는 `$(claude-harness root)/…`로 쓴다(ADR-062) | fep |
 | 워크트리 세션 | 링크된 git 워크트리(본 클론이 아닌 `git worktree add` 폴더)에서 연 세션. `git rev-parse --git-dir`와 `--git-common-dir`가 다르다. 워크트리 경계 가드는 이 세션에만 걸린다(ADR-064). 지휘 자리 · 볼트 · 본 클론 세션은 아니다 | wgd |
+| 입구 카드 | 입구(리뷰 지적 · 설계 · ADR · 비명백 함정 · 버그 원인)가 내는 학습 카드. `source_kind`가 `review` · `design` · `adr` · `pitfall` · `root-cause` 중 하나다. 한 입구는 한 번에 한 장, 확정된 것만 낸다. 정본은 플러그인 `docs/learning-level.md` 「입구 카드」(ADR-067) | cin |
+| 카드 재료 | `code-reviewer` · `root-cause-debugger` 보고 끝 칸. 개념 후보마다 이름 · `파일:줄` · 안 쓰면 생기는 일 한 줄. 대괄호 번호를 쓰지 않는다. 카드는 에이전트를 부른 메인 세션이 쓰고 보낸다(ADR-067) | cin |
