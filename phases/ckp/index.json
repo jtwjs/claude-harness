@@ -1,0 +1,13 @@
+{
+  "project": "claude-harness",
+  "phase": "ckp",
+  "docs": "docs/ckp-2026-12-17",
+  "after": [],
+  "steps": [
+    { "step": 1, "name": "check-form", "status": "pending", "tdd": true },
+    { "step": 2, "name": "names-command", "status": "pending", "tdd": true },
+    { "step": 3, "name": "card-docs", "status": "pending", "tdd": false },
+    { "step": 4, "name": "version-0-81-0", "status": "pending", "tdd": false },
+    { "step": 5, "name": "real-env", "status": "pending", "tdd": false, "kind": "measure" }
+  ]
+}
