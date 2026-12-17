@@ -7,9 +7,9 @@
     {
       "step": 1,
       "name": "entry-source-kinds",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 3af7157"
+      "summary": "테스트 3af7157, 구현 0376502. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 115 · 실패 0)"
     },
     {
       "step": 2,
