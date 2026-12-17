@@ -7,7 +7,7 @@
     { "step": 1, "name": "check-form", "status": "completed", "tdd": true, "summary": "테스트 e3ba72b, 구현 ec0d933. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 118 · 실패 0)" },
     { "step": 2, "name": "names-command", "status": "completed", "tdd": true, "summary": "테스트 4db5f53, 구현 f87e702. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 122 · 실패 0)" },
     { "step": 3, "name": "card-docs", "status": "completed", "tdd": false, "summary": "기준 65ee4fe, 구현 5aabe34. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 122 · 실패 0). 「입구 카드」부터 끝까지 시작점과 diff 없음 · 「### 이름 고르기」 1줄 · 「^form 」 2줄" },
-    { "step": 4, "name": "version-0-81-0", "status": "pending", "tdd": false },
-    { "step": 5, "name": "real-env", "status": "pending", "tdd": false, "kind": "measure" }
+    { "step": 4, "name": "version-0-81-0", "status": "completed", "tdd": false, "summary": "기준 95594ea, 구현 b1fb321. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(전체 통과 569 · 실패 0, plugin.json이 바뀌어 전체가 돎). 버전 세 곳 0.81.0 확인" },
+    { "step": 5, "name": "real-env", "status": "completed", "tdd": false, "kind": "measure", "summary": "실제 지휘 설정으로 `python3 plugins/claude-harness/scripts/catalog_card.py names` 1회: 종료 0 · 13줄 · 435자 · 0.04초. 지휘가 따로 센 값(카드 9장, 겹침 뺀 slug 13개)과 목록까지 같음. 새 정본대로 쓴 카드 초안 `catalog_card.py check` 종료 0(개념 둘: 이미 쓰인 이름 다시 쓰기 1 · 새 이름 1, form 지식 1 · 패턴 1). 저장소 파일은 직접 열지 않음" }
   ]
 }
