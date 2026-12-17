@@ -9,7 +9,7 @@ Usage:
 그림 한 장에는 같은 칸 12살 단락(p.kid)과, 그 그림을 단계마다 하나씩 펼친 복제가 위에서 아래로 들어간다.
 렌더는 Aside(`aside repl --file`)로 한다. Aside 찾기: CLAUDE_EXPLAIN_SHOT_ASIDE 값이 있으면 그 경로만
 → PATH 의 aside → ~/.local/bin/aside. Aside가 안 되면 다른 브라우저로 넘어가지 않는다.
-그림마다 펼친 상자 높이를 먼저 재고, 창을 그 높이로 키운 뒤 찍는다(잘라 찍지 않는다).
+그림마다 창 폭을 찍는 폭(800px)으로 맞춘 뒤 펼친 상자 높이를 재고, 창을 그 높이로 키워 찍는다(잘라 찍지 않는다).
 Aside는 type png 에도 JPEG를 준다. 이름 끝은 실제 형식(.png · .jpg)이다.
 
 입력 파일은 읽기만 하고, 쓰는 곳은 임시 폴더 하나(tempfile.mkdtemp, prefix explain-shot-)다.
@@ -92,7 +92,6 @@ html.anl-shot .anl-shot-h { margin: 18px 0 8px; font-size: .8rem; font-weight: 8
   document.body.insertBefore(box, document.body.firstChild);
   window.scrollTo(0, 0);
   if (L) clones.forEach(function (p) { L.setStep(p[0], p[1]); });
-  root.setAttribute('data-anl-shot-bottom', String(Math.ceil(box.getBoundingClientRect().bottom + window.scrollY)));
   root.setAttribute('data-anl-shot-clones', String(clones.length));
   root.setAttribute('data-anl-shot-steps', String(n));
 })();
@@ -109,10 +108,11 @@ SHOT_JS = """await (async () => {
       await sleep(800);
       const a = await page.evaluate(() => {
         const r = document.documentElement;
-        return [r.getAttribute('data-anl-shot-bottom'), r.getAttribute('data-anl-shot-clones'),
+        const box = document.querySelector('.anl-shot-box');
+        return [box ? Math.ceil(box.getBoundingClientRect().bottom + window.scrollY) : null, r.getAttribute('data-anl-shot-clones'),
                 r.getAttribute('data-anl-shot-steps')];
       });
-      const bottom = a[0] === null ? NaN : Number(a[0]);
+      const bottom = a[0] === null ? NaN : a[0];
       const clones = a[1] === null ? NaN : Number(a[1]);
       const steps = a[2] === null ? NaN : Number(a[2]);
       if (!(bottom >= 0) || !(clones >= 1) || clones !== steps) {
