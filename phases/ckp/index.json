@@ -43,8 +43,9 @@
     {
       "step": 6,
       "name": "fix-name-list-wording",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 8c87fde, 구현 358884c. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(전체 통과 569 · 실패 0). numstat 2 2"
     }
   ],
   "reviews": [
