@@ -26,7 +26,7 @@ USAGE = "사용법: catalog_card.py check <파일|-> | to"
 LISTS = Path(__file__).resolve().parent.parent / "docs" / "learning-lists.md"
 REQUIRED_KEYS = {
     "source_kind": re.compile(r"^[a-z0-9-]+$"),
-    "repo": re.compile(r"^[^/\s]+/[^/\s]+$"),
+    "repo": re.compile(r"^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$"),
     "pr": re.compile(r"^(\d+|-)$"),
     "issue": re.compile(r"^(\d+(,\d+)*|-)$"),
     "session": re.compile(r"^\S+$"),
@@ -129,8 +129,10 @@ def check(src: str) -> int:
     for ln in rest:
         head, _, val = ln.partition(" ")
         if head == "name":
-            blocks.append({"name": val.strip()})
+            blocks.append({"name": val.strip(), "_twice": []})
         elif blocks and head in FIELDS:
+            if head in blocks[-1] and head not in blocks[-1]["_twice"]:
+                blocks[-1]["_twice"].append(head)
             blocks[-1][head] = val.strip()
     if not 1 <= len(blocks) <= 3:
         errs.append(f"개념 블록: 1 ~ 3개여야 함 ({len(blocks)}개)")
@@ -140,6 +142,11 @@ def check(src: str) -> int:
     areas_known = lists.get("문제 분야", [])
     for n, b in enumerate(blocks, 1):
         tag = f"개념 {n}({b['name']})"
+        if not b["name"]:
+            tag = f"개념 {n}"
+            errs.append(f"{tag}: name 값 없음")
+        for f in b["_twice"]:
+            errs.append(f"{tag}: {f} 칸이 두 번 — name 줄이 빠졌나")
         for f in FIELDS:
             if not b.get(f):
                 errs.append(f"{tag}: {f} 없음")
@@ -157,6 +164,8 @@ def check(src: str) -> int:
             base = m.group(2).split("/", 1)[0].strip()
             if base not in cats_known and m.group(2).strip() not in new["category"]:
                 new["category"].append(m.group(2).strip())
+        if b.get("tech") and not _split(b["tech"]):
+            errs.append(f"{tag}: tech 값 없음")
         area = _split(b.get("area", ""))
         for a in area:
             if a not in areas_known and a not in new["area"]:
