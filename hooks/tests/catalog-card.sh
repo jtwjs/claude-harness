@@ -141,6 +141,12 @@ c=$(_cc_check noname1)
   && ok "cc-first-block-no-name — 첫 개념의 name 줄이 빠져 블록 앞에 칸이 나오면 종료 1, card: 줄에 name(리뷰 e3868fb-1)" \
   || bad "cc-first-block-no-name" "exit=$c [$(_cc_line noname1)]"
 
+_cc_make sumhead "summary=slug 꼴이 틀린 카드를 검사가 거른다|tech 칸 꼬리표를 받게 했다|위험: 낮음 · 사람이 볼 것 0개"
+c=$(_cc_check sumhead)
+[ "$c" = 0 ] \
+  && ok "cc-summary-field-word-pass — 작업 요약 줄이 slug · tech 낱말로 시작해도 맞는 카드는 종료 0(리뷰 86c35d7-1)" \
+  || bad "cc-summary-field-word-pass" "exit=$c [$(_cc_line sumhead)]"
+
 _cc_make emptyname "sub=name      멱등 저장|name" "sub=tech      PostgreSQL [저장소], React [프레임워크 · 라이브러리/FE]|tech      ,"
 c=$(_cc_check emptyname)
 [ "$c" = 1 ] && grep -q '^card: .*name' "$_cc_d/emptyname.out" && grep -q '^card: .*tech' "$_cc_d/emptyname.out" \
