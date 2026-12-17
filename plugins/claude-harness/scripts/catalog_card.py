@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""학습 카드 검사 · 저장소 세션 이름 읽기 (하네스 레포 ADR-066).
+"""학습 카드 검사 · 저장소 세션 이름 읽기 · 이미 쓰인 개념 이름 읽기 (하네스 레포 ADR-066 · ADR-068).
 
 카드 꼴 정본: docs/learning-level.md. 목록 정본: docs/learning-lists.md(이 스크립트 위치 기준).
 카드: 글 안에서 첫째 줄이 「열쇠 」로 시작하는 첫 코드 블록(``` 로 열고 닫음).
@@ -7,13 +7,15 @@
 Usage:
     catalog_card.py check <파일>   # 카드 검사. 「-」면 stdin
     catalog_card.py to             # 지휘 설정의 secondBrain.session 을 한 줄로 낸다
+    catalog_card.py names          # 저장소 카탈로그 카드의 머리말에서 개념마다 「slug<탭>name」 한 줄
 
 설정: CLAUDE_CONDUCTOR_CONFIG(테스트용) 또는 ~/.claude/conductor.json
 읽기만 한다. 파일을 쓰지 않고, 네트워크 · git 을 부르지 않는다.
 
-Exit: 0 check: stdout JSON 하나 / to: stdout 세션 이름 한 줄
+Exit: 0 check: stdout JSON 하나 / to: stdout 세션 이름 한 줄 / names: 이름이 하나 이상
       1 check: 걸린 것마다 stdout 「card: <무엇>」 한 줄
         to: 설정 없음 · 깨짐 · 칸 없음 · 문자열 아님 · 빈 값. stderr 이유 한 줄
+        names: 설정 · 저장소 · 맞는 폴더 · 이름이 없음. stderr 이유 한 줄(경로 · 파일 이름은 넣지 않는다)
       2 카드 없음 · 파일 못 읽음 · 목록 문서 못 읽음 · 사용법 틀림. stderr 한 줄
 """
 import json
@@ -22,7 +24,7 @@ import re
 import sys
 from pathlib import Path
 
-USAGE = "사용법: catalog_card.py check <파일|-> | to"
+USAGE = "사용법: catalog_card.py check <파일|-> | to | names"
 LISTS = Path(__file__).resolve().parent.parent / "docs" / "learning-lists.md"
 REQUIRED_KEYS = {
     "source_kind": re.compile(r"^[a-z0-9-]+$"),
@@ -39,6 +41,7 @@ TECH_RE = re.compile(r"^(.+?) \[(.+)\]$")
 SAME_ABOVE = ("위와 같", "위 세 줄", "위 요약")
 FIELDS = ("slug", "form", "tech", "area", "keywords")
 FORMS = ("지식", "패턴")
+ENTRY_TAG = "kind/catalog-entry"
 
 
 def _die(code: int, msg: str):
@@ -233,11 +236,156 @@ def to() -> int:
     return 0
 
 
+def _unquote(v: str) -> str:
+    m = re.fullmatch(r"""(["'])(.*?)\1\s*(?:#.*)?""", v.strip())
+    return m[2] if m else re.sub(r"(?:^|\s)#.*", "", v).strip()
+
+
+def _front_matter(path: Path) -> list:
+    """머리말 줄들. 닫는 --- 가 없으면 머리말이 없는 것이다. 본문은 풀어 읽지 않는다."""
+    lines = []
+    with open(path, "rb") as f:
+        if f.readline().decode("utf-8-sig").rstrip() != "---":
+            return []
+        for raw in f:
+            line = raw.decode("utf-8").rstrip()
+            if line == "---":
+                return lines
+            lines.append(line)
+    return []
+
+
+def _section(lines: list, key: str) -> tuple:
+    """맨 위 칸 하나의 (같은 줄 값, 아래 줄들). 들여쓰지 않은 「- 」 줄도 그 칸의 것이다."""
+    value, below = "", None
+    for line in lines:
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        if line[0] not in " -":
+            if below is not None:
+                break
+            head, sep, rest = line.partition(":")
+            if sep and head.strip() == key:
+                value, below = rest.strip(), []
+        elif below is not None:
+            below.append(line)
+    return value, below or []
+
+
+def _tags(lines: list) -> list:
+    value, below = _section(lines, "tags")
+    m = re.match(r"\[(.*?)\]", value)
+    if m:
+        return [_unquote(x) for x in m[1].split(",")]
+    return [_unquote(ln.strip()[2:]) for ln in below if ln.strip().startswith("- ")]
+
+
+def _concepts(lines: list) -> list:
+    """concepts 항목마다 slug · name. 항목 안 하위 목록 · 하위 칸은 들여쓰기로 가려 읽지 않는다."""
+    items = []
+    item_col = key_col = None
+    for line in _section(lines, "concepts")[1]:
+        col = len(line) - len(line.lstrip(" "))
+        text = line[col:]
+        if item_col is None:
+            item_col = col
+        if col == item_col and re.match(r"-(\s|$)", text):
+            items.append({})
+            rest = text[1:].lstrip()
+            key_col = len(line) - len(rest) if rest else None
+            col, text = key_col, rest
+        elif items and key_col is None:
+            key_col = col
+        m = re.match(r"(slug|name):(?:\s+(.*))?$", text)
+        if m and items and col == key_col:
+            items[-1][m[1]] = _unquote(m[2] or "")
+    return items
+
+
+def _catalog_dirs(store: Path, pattern: str) -> list:
+    """저장소 안에서 패턴에 맞는 폴더. 링크를 풀었을 때 저장소 밖이면 뺀다."""
+    root = store.resolve()
+    dirs = []
+    for d in sorted(store.glob(pattern)):
+        try:
+            real = d.resolve()
+            if d.is_dir() and (real == root or root in real.parents):
+                dirs.append(d)
+        except (OSError, RuntimeError):
+            continue
+    return dirs
+
+
+def names() -> int:
+    path = Path(os.environ.get("CLAUDE_CONDUCTOR_CONFIG") or Path.home() / ".claude" / "conductor.json")
+    try:
+        cfg = json.loads(path.read_text(encoding="utf-8"))
+    except OSError:
+        _die(1, "지휘 설정 없음")
+    except ValueError:
+        _die(1, "지휘 설정이 깨짐")
+    sb = cfg.get("secondBrain") if isinstance(cfg, dict) else None
+    vals = []
+    for key in ("path", "catalog"):
+        v = sb.get(key) if isinstance(sb, dict) else None
+        if v is None:
+            _die(1, f"지휘 설정에 secondBrain.{key} 칸이 없음")
+        if not isinstance(v, str):
+            _die(1, f"secondBrain.{key} 이 문자열이 아님")
+        if not v.strip():
+            _die(1, f"secondBrain.{key} 이 비었음")
+        vals.append(v.strip())
+    pattern = vals[1]
+    if pattern.startswith(("/", "~")) or ".." in pattern.split("/"):
+        _die(1, "secondBrain.catalog 는 저장소 기준 폴더 패턴이어야 함")
+    try:
+        store = Path(vals[0]).expanduser()
+        found = store.is_dir()
+    except (OSError, ValueError, RuntimeError):
+        found = False
+    if not found:
+        _die(1, "저장소 폴더 없음")
+    try:
+        dirs = _catalog_dirs(store, pattern)
+    except (OSError, ValueError, NotImplementedError, IndexError, RuntimeError):
+        _die(1, "secondBrain.catalog 패턴이 틀림")
+    if not dirs:
+        _die(1, "secondBrain.catalog 에 맞는 폴더 없음")
+
+    used = {}
+    for d in dirs:
+        try:
+            files = sorted(d.glob("*.md"))
+        except OSError:
+            continue
+        for f in files:
+            try:
+                if f.is_symlink() or not f.is_file():
+                    continue
+                front = _front_matter(f)
+            except (OSError, UnicodeDecodeError):
+                continue
+            if ENTRY_TAG not in _tags(front):
+                continue
+            for c in _concepts(front):
+                slug = c.get("slug", "")
+                if SLUG_RE.match(slug) and not used.get(slug):
+                    name = re.sub(r"[\x00-\x1f\x7f-\x9f\u2028\u2029]", " ", c.get("name", ""))
+                    used[slug] = name.strip()
+    if not used:
+        _die(1, "카탈로그에 이미 쓰인 개념 이름이 없음")
+    for slug in sorted(used):
+        print(f"{slug}\t{used[slug]}")
+    return 0
+
+
 def main(argv: list) -> int:
     if len(argv) == 2 and argv[0] == "check":
         return check(argv[1])
     if argv == ["to"]:
         return to()
+    if argv == ["names"]:
+        return names()
     _die(2, USAGE)
 
 
