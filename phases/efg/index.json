@@ -5,8 +5,8 @@
   "after": [],
   "steps": [
     { "step": 1, "name": "shot-height-after-resize", "status": "completed", "tdd": true, "summary": "테스트 7949bdb, 구현 22cad88. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 105 · 실패 0). 견본 높이 4039 → 5660 CSS px" },
-    { "step": 2, "name": "canon-layout-text", "status": "pending", "tdd": false },
-    { "step": 3, "name": "version-0-80-0", "status": "pending", "tdd": false },
+    { "step": 2, "name": "canon-layout-text", "status": "completed", "tdd": false, "summary": "시작 423dda0, 구현 1aa4e16. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 183 · 실패 0). scripts diff 0. 순서 줄을 이은 사본은 learn_check.py 종료 0, 줄 없이 단계만 늘린 대조는 종료 1" },
+    { "step": 3, "name": "version-0-80-0", "status": "completed", "tdd": false, "summary": "버전 파일 셋 0.80.0 · docs/changes/0.80.0.md. 전체 테스트는 PR 전 local-verify.sh가 돈다" },
     { "step": 4, "name": "real-env-event-loop-html", "status": "pending", "tdd": false, "kind": "measure" }
   ]
 }
