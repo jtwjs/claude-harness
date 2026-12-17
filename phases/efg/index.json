@@ -7,6 +7,13 @@
     { "step": 1, "name": "shot-height-after-resize", "status": "completed", "tdd": true, "summary": "테스트 7949bdb, 구현 22cad88. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 105 · 실패 0). 견본 높이 4039 → 5660 CSS px" },
     { "step": 2, "name": "canon-layout-text", "status": "completed", "tdd": false, "summary": "시작 423dda0, 구현 1aa4e16. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 183 · 실패 0). scripts diff 0. 순서 줄을 이은 사본은 learn_check.py 종료 0, 줄 없이 단계만 늘린 대조는 종료 1" },
     { "step": 3, "name": "version-0-80-0", "status": "completed", "tdd": false, "summary": "버전 파일 셋 0.80.0 · docs/changes/0.80.0.md. 전체 테스트는 PR 전 local-verify.sh가 돈다" },
-    { "step": 4, "name": "real-env-event-loop-html", "status": "pending", "tdd": false, "kind": "measure" }
+    { "step": 4, "name": "real-env-event-loop-html", "status": "completed", "tdd": false, "kind": "measure", "summary": "새 맥락 에이전트가 이 브랜치의 스킬 글만 읽고(정석 배치 힌트 없음) 이벤트 루프 학습 HTML 한 장을 저장 폴더에 만듦(레포 밖, 2026-12-17-js-event-loop-one-turn.html). 검증 세션 재실행: `learn_check.py` 종료 0 · `learn_shot.py` 종료 0, 그림 3장, 큰 그림 9단계가 끝까지 담김. 큰 그림 상자 Call Stack · Web API / Microtask Queue · Task Queue 2열. 마지막 코드 줄(5) 뒤 단계 4개(비포 0): 6 Web API가 save를 Task Queue에 · 7 Microtask Queue를 다 비운다 · 8 Task Queue에서 하나만 꺼낸다 · 9 Call Stack이 비면 7번 줄로 돌아간다. Aside에서 「다음」을 눌러 1440px · 390px 폭으로 2 · 6 · 9단계를 찍음(efg-big-wide2 · 6 · 9, efg-big-phone2 · 6 · 9): 두 폭 모두 2열 유지, 상자 밖으로 나간 조각 0, 가로 넘침 0. 넓은 폭 2단계의 긴 조각은 두 줄로 꺾이지만 상자 안이다" }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-17",
+      "head": "5213919",
+      "issues": ["sdd-review 1회차: 위반 없음. gatePaths(hooks/**)에 닿아 새 맥락 code-reviewer를 부른다"]
+    }
   ]
 }
