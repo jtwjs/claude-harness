@@ -115,6 +115,14 @@
         "a7cd876-2 skipRepos 항목 꼴 검사가 카드 repo 보다 느슨(.git · ..) → 조용히 안 걸러짐(검증 세션 재현함) → step 7",
         "🟢 skipRepos null · seat.md 꼴 틀림 문구 · ARCHITECTURE 개요(고침)"
       ]
+    },
+    {
+      "at": "2026-12-18",
+      "head": "f6671f0bc08abb75999bea30ca8969071193ff70",
+      "issues": [
+        "a7cd876-1 · a7cd876-2 해결",
+        "🟢만: to docstring 종료 1 목록 · check 열쇠 겹침(후속 후보) · dup 테스트 이름 없음 단언"
+      ]
     }
   ]
 }
