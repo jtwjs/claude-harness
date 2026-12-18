@@ -50,7 +50,7 @@ flowchart LR
 
 ## 범위
 
-- 포함: 식별자 검사 훅의 리다이렉트 · 변수 풀기, 차단 훅의 heredoc 데이터 비우기, `catalog_card.py to <파일>`의 `skipRepos` 거르기, 보내기 절 · 지휘 설정 글 (← 6. 목표와 비목표)
+- 포함: 식별자 검사 훅의 리다이렉트, (변수 풀기 · heredoc 데이터 비우기는 후속으로 미룸 — 2026-12-18 리뷰 3회 뒤 결정, 주체: 사용자(AI 추천 수용) — 지휘 경유) `catalog_card.py to <파일>`의 `skipRepos` 거르기, 보내기 절 · 지휘 설정 글 (← 6. 목표와 비목표)
 - 하지 않을 것: `bash -c "cat .env"` 같은 기존 놓침 · 여러 줄 따옴표 본문 막힘 · 못 푸는 변수 통과 · 한 명령 안 커밋 + push 통과 · 목록 값 정하기 · 저장소 쪽 정리 (← 6. 목표와 비목표)
 
 ## 비기능
@@ -76,11 +76,11 @@ flowchart LR
 - [ ] AC-1 식별자 없는 커밋을 `2>&1` · `2>/dev/null` · `> out.log` · `&> out.log` · `2>&1 | tail -3`을 붙여 push하면 훅이 종료 0 (← 테스트 계획)
 - [ ] AC-2 목록 낱말이 든 커밋을 AC-1 꼴로 push하면 종료 2 · 「개인 식별자」 알림 · 오류 알림 아님 (← 테스트 계획)
 - [ ] AC-3 커밋 heredoc 다음 줄 `git push … 2>&1 | tail -3`은 종료 2 · 「커밋과 push를 나눠 부른다」 · RuntimeError 아님 (← 테스트 계획)
-- [ ] AC-4 식별자 없는 본문 파일을 `B=<경로> && … --body-file $B` · `"$B"` · `${B}` · `S=<폴더>; … $S/body.md`로 넘기면 종료 0 (← 테스트 계획)
-- [ ] AC-5 목록 낱말이 든 본문 파일을 AC-4 꼴로 넘기면 종료 2 · 「본문 파일 N째 줄」 (← 테스트 계획)
-- [ ] AC-6 `B=$(mktemp)` · 넣지 않은 `$B` · 두 번 넣은 `B` · `for B in …`는 종료 2 · 「본문 파일 경로를 풀 수 없다」 (← 테스트 계획)
-- [ ] AC-7 차단 훅: heredoc 본문 줄 처음 `cat .env` · 본문의 `` `cat .env` `` · 본문 `rm -rf x`는 종료 0(명령이 데이터 목록 안일 때). `python3 - <<PY` 본문은 막힘(2026-12-18 지휘 조임) (← 테스트 계획)
-- [ ] AC-8 차단 훅: 진짜 읽기(`cat .env` · `cd` 뒤 · 파이프 뒤 · heredoc 끝난 뒤 줄 · heredoc 첫 줄 `&&` 뒤) · 셸이 받는 본문(`bash <<EOF` · `ssh h <<EOF` · `sudo bash <<EOF` · `cat <<EOF | bash` · 쓴 뒤 `bash x.sh` · 쓴 뒤 `./x.sh` · `$(cat <<EOF` 명령 자리) · 끝 표시 없는 heredoc은 종료 2 (← 테스트 계획)
+- [ ] AC-4 식별자 없는 본문 파일을 `B=<경로> && … --body-file $B` · `"$B"` · `${B}` · `S=<폴더>; … $S/body.md`로 넘기면 종료 0 (← 테스트 계획) — 후속으로 미룸 — 이 PR은 막힘(`idc-bodyvar-not-resolved`)
+- [ ] AC-5 목록 낱말이 든 본문 파일을 AC-4 꼴로 넘기면 종료 2 · 「본문 파일 N째 줄」 (← 테스트 계획) — 고치기 전 동작으로 성립(변수 경로는 늘 막힘)
+- [ ] AC-6 `B=$(mktemp)` · 넣지 않은 `$B` · 두 번 넣은 `B` · `for B in …`는 종료 2 · 「본문 파일 경로를 풀 수 없다」 (← 테스트 계획) — 고치기 전 동작으로 성립(「본문 파일을 읽지 못했다」로 막힘)
+- [ ] AC-7 차단 훅: heredoc 본문 줄 처음 `cat .env` · 본문의 `` `cat .env` `` · 본문 `rm -rf x`는 종료 0(명령이 데이터 목록 안일 때). `python3 - <<PY` 본문은 막힘(2026-12-18 지휘 조임) (← 테스트 계획) — 후속으로 미룸 — 이 PR은 막힘(`rm-recursive-force.sh` heredoc 본문 줄)
+- [ ] AC-8 차단 훅: 진짜 읽기(`cat .env` · `cd` 뒤 · 파이프 뒤 · heredoc 끝난 뒤 줄 · heredoc 첫 줄 `&&` 뒤) · 셸이 받는 본문(`bash <<EOF` · `ssh h <<EOF` · `sudo bash <<EOF` · `cat <<EOF | bash` · 쓴 뒤 `bash x.sh` · 쓴 뒤 `./x.sh` · `$(cat <<EOF` 명령 자리) · 끝 표시 없는 heredoc은 종료 2 (← 테스트 계획) — 고치기 전 동작으로 성립(heredoc 본문을 비우지 않음)
 - [ ] AC-9 `skipRepos: ["acme/dotfiles"]` · 카드 `repo=Acme/Dotfiles`면 `to <카드>`가 종료 1 · stderr 「모으지 않는 레포」 · stdout 빔 (← 테스트 계획)
 - [ ] AC-10 `skipRepos` 없음 · `[]` · 다른 레포만이면 `to <카드>`가 종료 0 · 세션 이름 (← 테스트 계획)
 - [ ] AC-11 `skipRepos`가 문자열 · `[1]` · `["dotfiles"]`(owner 없음)면 종료 1 · 「secondBrain.skipRepos 꼴이 틀림」 (← 테스트 계획 · 10. 상세 설계)
