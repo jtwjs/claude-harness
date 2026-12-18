@@ -34,6 +34,13 @@
       "status": "completed",
       "tdd": true,
       "summary": "테스트 4c90360. 결정: 사용자(AI 추천 수용) — 재현 1 · 3 · 5만 내보내고 2 · 4는 고치기 전 동작으로 되돌림. 구현 6d17595. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 587 · 실패 0). 훅 코드는 step 1 구현 2a5034a와 차이 0줄(`git diff 2a5034a HEAD -- identifier_check.py`), 차단 훅 · yaml은 브랜치 시작점과 같음. 실제 꼴 real_env.py: 재현 1 · 3 · 5 · 진짜 위험 둘 맞음, 재현 2 · 4는 결정대로 막힘(2)"
+    },
+    {
+      "step": 5,
+      "name": "redirect-all-branches",
+      "status": "pending",
+      "tdd": true,
+      "summary": "테스트 f02f548"
     }
   ],
   "reviews": [
@@ -66,6 +73,15 @@
         "82d2ac6-3 따옴표로 가린 read · printf -v 'B' 를 못 푸는 이름으로 안 셈",
         "🟢 제목 백틱 데이터 꼴이 다시 막힘 · SOURCE_LIKE 가 git add . 도 잡음(더 막는 쪽 오탐)",
         "3회차 끝, 위반 남음 → 수정 step 안 만들고 지휘에 접근 재검토 요청"
+      ]
+    },
+    {
+      "at": "2026-12-18",
+      "head": "3fa981f1bed2c83613843311ea821e71b53ad351",
+      "issues": [
+        "되돌림 리뷰: 82d2ac6-1~3 해결(코드 없어짐)",
+        "3fa981f-1 리다이렉트 떼기가 push 갈래에만 — cd 폴더&>/dev/null 뒤 push 가 검사를 건너뜀(main 2 → 0) → step 5",
+        "🟢 gh -F 파일&>log 가 새로 막힘(step 5 가 같이 풂) · ARCHITECTURE.md 에 heredoc-data.sh 남음"
       ]
     }
   ]

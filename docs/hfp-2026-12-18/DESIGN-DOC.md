@@ -238,7 +238,7 @@ flowchart LR
 **테스트**
 
 - `hooks/tests/identifier-check.sh`: AC-1 ~ AC-6 케이스
-- 새 파일 `hooks/tests/heredoc-data.sh`: AC-7 · AC-8 케이스(`check_deny`를 쓴다). `hooks/test-map.tsv`의 `block-dangerous-bash.sh` · `deny-patterns.yaml` 줄과 `@hooks`에 더하고, `lib/identifier_check.py` 줄에도 더한다(차단 훅이 그 파일을 불러온다)
+- (후속으로 미뤄 지움) 새 파일 `hooks/tests/heredoc-data.sh`: AC-7 · AC-8 케이스(`check_deny`를 쓴다). `hooks/test-map.tsv`의 `block-dangerous-bash.sh` · `deny-patterns.yaml` 줄과 `@hooks`에 더하고, `lib/identifier_check.py` 줄에도 더한다(차단 훅이 그 파일을 불러온다)
 - `hooks/tests/catalog-card.sh`: AC-9 ~ AC-12. 기존 `to` 케이스는 `to <카드>`로 바꾼다
 
 ### 11. 공통 관심사
