@@ -19,6 +19,13 @@
       "status": "completed",
       "tdd": true,
       "summary": "테스트 72505ed · 고친 테스트 f5b33ad, 구현 4c15d31. 판정 1회차 tests_pass 실패 1(hd-unknown-runner-still-block의 node 케이스) — 원인은 테스트: `// cat .env` 글자는 비우지 않아도 차단 패턴에 안 걸림(고치기 전 훅도 0). 입력을 `// (cat .env)`로 고쳐 2회차 tests_unchanged 0 · tests_pass 0(통과 603 · 실패 0). 리뷰 재현 bd.py 10꼴 old 2 new 2(데이터 대조군만 0), 실제 꼴 real_env.py 11/11. 구현 선택: .git/ · .husky/ 글자가 어디든 있으면 안 비움 · git -C dir 은 막는 쪽. 이름 빼기 rebase(지휘 승인) 뒤 새 sha로 재판정: tests_pass 0(통과 603 · 실패 0). tests_unchanged f5b33ad는 1 — 걸린 파일은 검증 세션의 버전 커밋 95621da의 .claude/harness.json뿐(구현 커밋 아님). 테스트 커밋 72505ed..구현 4c15d31 사이 테스트 파일 변경 0(`git diff --no-renames --name-only`)"
+    },
+    {
+      "step": 3,
+      "name": "hidden-runners",
+      "status": "pending",
+      "tdd": true,
+      "summary": "테스트 e71b0bf"
     }
   ],
   "reviews": [
@@ -29,6 +36,17 @@
         "76404f8-1 heredoc 읽기가 bash와 갈림(# 주석 · 끝 표시 가운데 따옴표) → step 1",
         "76404f8-2 셸 낱말 목록 밖 실행기가 받는 본문을 비움 → 결정(9칸 4) 뒤 step 2",
         "76404f8-3 += · 배열 원소 · eval · source 로 바뀐 변수를 옛 값으로 검사 → step 1"
+      ]
+    },
+    {
+      "at": "2026-12-18",
+      "head": "e1b39f488dc53aac6793ab83eecdf982b848be06",
+      "issues": [
+        "e1b39f4-1 인자 자리 백틱 안 명령을 명령 자리로 안 봄 → step 3",
+        "e1b39f4-2 훅 자리를 .git/ 글자로만 봄(cd .git · .githooks · hooksPath) → step 3",
+        "e1b39f4-3 목록 명령이 스스로 셸을 띄움(앞 대입 GIT_EDITOR · gh alias) → step 3",
+        "e1b39f4-4 then · builtin · 역슬래시 · 따옴표 뒤 source/. · printf -vB 를 못 셈 → step 3",
+        "🟢 따옴표 안 << 도 misread 로 봄(더 막는 쪽 오탐) — 이번엔 안 고침"
       ]
     }
   ]
