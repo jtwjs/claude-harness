@@ -17,9 +17,9 @@ Claude Code 플러그인을 만드는 레포다. 마켓플레이스는 `plugins/
 진입점
 
 - 플러그인: `plugins/claude-harness/hooks/hooks.json`(훅 등록) · `plugins/claude-harness/skills/*/SKILL.md`(스킬) · `plugins/claude-harness/agents/*.md`(에이전트)
-- 개발 쪽: `hooks/test.sh`(테스트) · `scripts/release.sh`(릴리스) · `evals/README.md`(eval 실행법)
+- 개발 쪽: `scripts/syntax-check.sh`(문법 검사, 테스트 없음 · ADR-072) · `scripts/release.sh`(릴리스) · `evals/README.md`(eval 실행법)
 - 설치 범위: `.claude-plugin/marketplace.json`의 `source`
 
-루트 `hooks/`에는 테스트만 있다. 실제 훅은 `plugins/claude-harness/hooks/`에서 고친다. 훅을 만들거나 고치면 먼저 [훅 작성 기준](docs/hook-authoring.md)을 읽는다.
+실제 훅은 `plugins/claude-harness/hooks/`에서 고친다. 훅을 만들거나 고치면 먼저 [훅 작성 기준](docs/hook-authoring.md)을 읽는다.
 
 의존 방향: 개발 쪽 → 플러그인. 개발 쪽은 플러그인 파일을 읽고 실행한다. 플러그인의 훅과 스크립트는 개발 쪽 파일을 불러오지 않는다(import · source). 설치본에는 개발 쪽 파일이 없어서 그 파일에 기대면 설치한 곳에서 깨진다. 플러그인 글에서 개발 쪽 파일을 가리킬 때는 앞에 「하네스 레포」를 붙인다.

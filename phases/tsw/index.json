@@ -7,9 +7,9 @@
     {
       "step": 1,
       "name": "syntax-check-replaces-tests",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 c9c1646(넘김: 테스트 61파일 삭제 · harness.json verify.test=문법 검사 · CLAUDE.md, 검증 세션)"
+      "summary": "테스트 c9c1646 → 구현 7041ff7. 테스트 무변경 종료 0. 통과 판정 `tests_pass.py` 종료 0: 문법 검사 파일 159개 · 실패 0, real 3.6초. 판정 실패 0. 넘김 커밋 뒤 판정은 `scripts/syntax-check.sh` 없음으로 실패였다. 구현 세션이 찾은 남은 곳 둘: CLAUDE.md 구조 칸(검증 세션이 고침) · harness-doctor §8(step 2로)"
     },
     {
       "step": 2,
