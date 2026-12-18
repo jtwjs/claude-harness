@@ -74,7 +74,7 @@ else:
     m = re.search(r"^on:[ \t]*\n(.*?)^jobs:", y, re.S | re.M)
     on = "\n".join(l.split("#", 1)[0] for l in m.group(1).splitlines()) if m else ""
     ok = ("pull_request" not in y and re.search(r"^\s+push:", on, re.M) is not None
-          and re.search(r"^\s+paths:\s*\[", on, re.M) is not None and "paths-ignore" not in on
+          and re.search(r"^\s+paths:\s*\[", on, re.M) is not None and "paths-ignore" not in on and "!" not in on
           and "kits/**" in on and ".github/workflows/kits.yml" in on
           and re.search(r"branches:\s*\[\s*[\"']\*\*[\"']\s*\]", on) is not None and "tags" not in on)
     res(ok, "kits-yml-push-trigger — kit CI는 kits/** · kits.yml 을 바꾼 브랜치 push 에서만 돌고 pull_request 글자가 없다",
