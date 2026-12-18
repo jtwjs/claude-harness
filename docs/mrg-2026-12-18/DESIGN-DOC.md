@@ -1,6 +1,7 @@
 # 세 레포 합치기(home · kits) 설계 문서 (mrg)
 
 > 트랙 `mrg` · 시작점 main fe60fe5(0.83.0) · 2026-12-18 · 쓴 쪽: 세션 하나 모드(지휘가 연 트랙). 상태: 최종본(2판). 「정할 것」 0개 — 1 ~ 6 · 8은 사용자(AI 추천 수용, 2026-12-18), 지휘 경유. 7은 지휘(2026-12-18, A). 결정 기록 번호: ADR-071(지휘 발급 2026-12-18).
+> 구현 트랙 `mrgi`(나눔 모드 검증 세션, 2026-12-18): 세 장 · 「아주 자세히」 세 칸을 채웠다. 9번 표에 9를 더했다(열림, seat 이전 PR 전에 답이 필요하다. 경로 계약 · kits PR은 막지 않는다).
 > 같은 이름 `mrg`의 2026-12-06 폴더는 머지 가드 트랙이다. 이 폴더와 상관없다.
 >
 > 이 레포는 공개 레포다. 사람 이름 · 개인 컴퓨터의 실제 경로 · 회사 식별자 · 지식 저장소 이름을 쓰지 않는다. 사용자는 「사용자」로 쓴다.
@@ -229,57 +230,127 @@ flowchart LR
 | 6 | home에 남는 사람 이름 | A 본문 14곳은 「사용자」로 바꾸고, 말투 파일 이름은 설정 키라 그대로 둔다(예외 한 줄을 규칙에) / B 말투 이름까지 바꾼다: 설정 · 전역 지침 · 다른 자리의 말투 이름도 같이 / C 그대로 둔다: home만 이 레포 규칙의 예외 | A: 이 레포 규칙은 사람 이름을 안 넣는다 → 본문은 바꿔도 뜻이 같다 → 말투 이름은 여러 자리가 이름으로 부르는 키라 바꾸면 깨지는 곳이 늘어난다 → 궁극: 규칙을 지키면서 합치기의 깨지는 곳을 늘리지 않는다 | `.claude/rules/non-obvious-patterns.md` · INVENTORY B13 | 없음 || 사용자(AI 추천 수용, 2026-12-18) |
 | 7 | dotfiles 프로젝트 설정(`.claude/` · `CLAUDE.md`)을 어디에 | A 규칙은 루트 `.claude/rules/`로 옮기고 `paths:`를 `home/**`로, `CLAUDE.md`는 `home/CLAUDE.md`로, `harness.json` 검증은 루트 테스트 표로 / B `home/.claude/` 그대로: 실리지 않을 수 있음(추정) | A: 규칙은 실려야 쓸모가 있다 → 루트에 두고 `paths:`로 home 파일에만 싣는다 → 검증은 테스트 표 한 곳에서 고른다 → 궁극: home을 고치는 세션이 옛 레포에서 받던 규칙을 그대로 받는다 | INVENTORY B10 · `hooks/test-map.tsv` | 없음 | 지휘(2026-12-18, A) |
 | 8 | home 작업의 학습 카드 | A 경로가 `home/`인 작업 카드는 거른다(hfp의 레포 거르기 옆에 경로 거르기, 후속 트랙) / B 그대로 모은다: dotfiles 카드를 안 모으기로 한 결정이 바뀐다 | A: 지식 저장소는 dotfiles 일을 모으지 않기로 했다 → 합친 뒤 레포 이름으로는 못 거른다 → 경로로 거르면 결정이 그대로 산다 → 궁극: 카드가 「쌓인 것처럼 읽히는데 안 쌓이는」 일이 다시 안 생긴다 | hfp `skipRepos`(main fe60fe5) · `docs/hfp-2026-12-18/DESIGN-DOC.md` 「2. 문제」 | 지휘가 넘긴 사실: 저장소는 dotfiles 레포를 모으지 않기로 했다(hfp) || 사용자(AI 추천 수용, 2026-12-18) |
+| 9 | harness-studio로 옮기는 seat 코드 · 기록의 사람 이름(구현 트랙 mrgi가 더함, 2026-12-18) | A 옮기면서 「사용자」로 바꾼다: 화면 글자 「<이름> N」이 「내 차례 N」 꼴로 바뀌고 모델 키 이름도 바뀐다(비목표 「seat 기능 변경」에 작은 예외 하나) · 테스트 기대 글자도 같이 / B 그대로 옮긴다: harness-studio만 「레포에 사람 이름을 쓰지 않는다」의 예외 / C 코드는 그대로, 설계 기록(`docs/` · `phases/`)만 바꾼다 | A: harness-studio도 공개 레포다 → 트랙 지시문은 push 전 사람 이름 grep 0건을 요구한다 → 화면 글자 하나 · 키 이름 하나라 seat 동작(무엇을 언제 보이나)은 그대로다 → 궁극: 공개 레포 셋 모두 같은 규칙으로 남고, 옮기는 김에 이름이 퍼지지 않는다 | dotfiles `herdr/seat/seat.py:857` · `:2647`(화면 글자) · 이름이 든 파일: seat 코드 · 테스트 10파일 69곳, `docs/` · `phases/` 29파일 146곳(seat 아닌 기록 포함, 대소문자 무시 grep, dotfiles main a566241) | 없음 | |
 
 ## 아주 자세히
 
-### 10. 상세 설계
+> 구현 트랙(mrgi, 검증 세션)이 세 장(PRD · ARCHITECTURE · ADR-071)을 쓴 뒤 채웠다(2026-12-18). 설계서에 없던 세부는 ARCHITECTURE 「ADR 문턱을 넘지 않은 결정」에 주체와 같이 있다.
 
-(최종본 승인 뒤 채운다. 아래는 초안 재료다.)
+### 10. 상세 설계
 
 **구현 단계 — PR 단위**
 
-| PR | 레포 | 무엇 | 끝 기준 | 재는 법(before) |
-|---|---|---|---|---|
-| PR-1 경로 계약 | claude-harness | `plugins/claude-harness/paths.json` · 읽는 함수(`hooks/lib/paths.py`, 셸은 그 CLI) · project-new(B1) · 템플릿 예시(B2) · 식별자 검사 목록 경로(B8, 옛 폴더 읽기 포함)를 계약에서 읽게. kit 주소는 아직 stack-kits 값 | AC-1 ~ AC-3 통과 · 동작이 같다(project-new가 stack-kits를 그대로 받음) | 박힌 자리: kit 주소 7자리(B1 4 + B2 3) · 비공개 목록 경로 7자리(B8). 머지 뒤 계약 밖 박힌 자리 수를 `grep`으로 다시 센다 |
-| PR-2 kits | claude-harness(+ stack-kits 안내 PR) | stack-kits main 출발 커밋을 `kits/`로 복사 · `.github/workflows/kits.yml`(경로 필터) · `dependabot.yml` 경로 · 테스트 표에 `kits/**` 줄 · 계약 kit 주소를 새 값으로 · 규칙 인용 9줄(B3)을 버전 없는 `kits/` 경로 인용으로 · 태그 `kits-v0.7.0` · stack-kits README에 옮김 안내 후 보관(사람) | AC-4 · AC-10 통과 · kit CI `ci-gate` 초록 · 임시 폴더에 새 주소로 degit 4 kit 성공 | kit 버전 인용 9줄(최신과 다른 줄 9) → 0줄. 인용은 `kits/<kit>/<파일>` 경로로 |
-| PR-3 seat 이전 | harness-studio + claude-dotfiles | harness-studio에 `seat.py` · seat 테스트 · seat 설계 기록을 옮기고 설치 스크립트 하나. dotfiles는 `herdr/seat/`를 지우고 sync 테스트 5파일을 `tests/`로, `CONFIG_FILES`에서 seat 줄을 뺀다 | harness-studio 테스트 통과 · dotfiles 테스트(sync 5파일) 통과 · 이 맥 `~/.config/herdr/seat/seat.py`가 새 설치 길로 같은 파일 | dotfiles 사람 이름 34파일 143곳 → home에 남을 3파일 14곳 |
-| PR-4 home | claude-harness | dotfiles main 출발 커밋(PR-3 뒤)을 `home/`로 복사 · `home/.gitignore`(허용 목록, B7) · `home/docs/`(B14) · 규칙 루트로(정할 것 7) · `sync.sh` 받기 clone 확인 · main · 깨끗함 확인(B6) · `sync-auto.sh` 경로 · launchd 라벨 `local.claude-harness.home-sync`(B11) · 상태줄 경로를 계약에서(X1) · `cleanupPeriodDays` · 사람 이름 본문 14곳을 「사용자」로(정할 것 6) · 테스트 표에 `home/**` 줄 | AC-5 ~ AC-9 · AC-11 통과 | 깨지는 곳 16종 중 남은 수(목표: B12 · B15 · B16만 남음 — 맥 · 후속 · 해당 없음) |
-| 맥 전환 | (맥마다, 사람) | 받기 clone 만들기 → `home/sync.sh --first` → 새 plist 올림 → 옛 plist 내림 → `conductor.json` · 자동화 `repos.txt` · 비공개 환경 레포 목록 고침(B12) → dotfiles 보관 | 새 잡 기록 1회 성공 · 옛 잡 없음 · `~/.claude` export 차이 0 | 맥 수(미측정: 사용자가 쓰는 맥 수 / 전환 전) |
-| PR-5 사본 정리 | claude-harness | 「세 레포의 관계」 셋을 루트 README 한 곳으로(C1) · 옛 비공개 폴더 읽기 걷기 · 옛 clone · plist 안내 걷기 · 사본 다시 세기 | AC-12 통과 | 세 레포 안 사본 16자리 → 1자리 |
+| PR | 구현 phase | 레포 | 무엇 | 끝 기준 | 재는 법(before) |
+|---|---|---|---|---|---|
+| PR-1 경로 계약 | `mrgi-paths` | claude-harness | `plugins/claude-harness/paths.json` · 읽는 함수 `hooks/lib/paths.py`(셸은 그 CLI) · project-new kit 고르기 스크립트(B1) · 템플릿 예시(B2) · 식별자 검사 목록 경로(B8, 옛 폴더 읽기 포함). kit 주소는 아직 stack-kits 값 | AC-1 ~ AC-3 통과 · 동작이 같다(project-new가 stack-kits를 그대로 받음) | 박힌 자리: kit 주소 7자리(B1 4 + B2 3) · 비공개 목록 경로 7자리(B8 중 하네스 5). 머지 뒤 계약 밖 박힌 자리 수를 `grep`으로 다시 센다 |
+| PR-2 kits | `mrgi-kits` | claude-harness(+ stack-kits 안내 PR) | stack-kits main 출발 커밋을 `kits/`로 복사 · `.github/workflows/kits.yml`(경로 필터) · `dependabot.yml` 경로 · 테스트 표에 `kits/**` 줄과 그 묶음 · 계약 kit 주소를 새 값으로 · 규칙 인용 9줄(B3)을 버전 없는 `kits/` 경로 인용으로 · stack-kits README에 옮김 안내 | AC-4 · AC-10 통과 · kit CI `ci-gate` 초록 · 임시 폴더에 브랜치 ref로 degit 4 kit 성공. 태그 `kits-v0.7.0`은 머지 뒤 지휘 승인으로 만들고 태그 ref로 한 번 더 받는다 | kit 버전 인용 9줄 → 0줄 |
+| PR-3 seat 이전 | `mrgi-seat` | harness-studio + claude-dotfiles | harness-studio에 `seat/`(seat.py · seat 테스트 · 고르기 스크립트) · seat 설계 기록 · 설치 스크립트 `install.sh`. dotfiles는 `herdr/seat/`를 지우고 sync 테스트 5파일(과 그것이 기대는 도움 파일)을 `tests/`로, `CONFIG_FILES`에서 seat 줄을 빼고 `verify`를 고친다. 사람 이름은 열린 질문 9의 답대로 | harness-studio 테스트 통과 · dotfiles 테스트(sync 5파일) 통과 · 임시 HOME에 `install.sh`로 깐 seat.py가 이 맥 `~/.config/herdr/seat/seat.py`와 같은 파일 | dotfiles 사람 이름(대소문자 무시) 44파일 234곳(a566241) → home에 남을 파일 수 · 곳 수 |
+| PR-4 home | `mrgi-home` | claude-harness | dotfiles main 출발 커밋(PR-3 뒤)을 `home/`로 복사 · `home/.gitignore`(허용 목록, B7) · `home/docs/`(B14) · 규칙 루트로(9번 표 7) · `sync.sh` 받기 clone · main · 깨끗함 확인(B6) · 목록 경로를 계약에서(B8) · `sync-auto.sh` 경로 · launchd 라벨 `local.claude-harness.home-sync`(B11) · 상태줄 · daily-hub가 `machine.json`을 닻으로(X1 · C6) · `cleanupPeriodDays` · 사람 이름 본문을 「사용자」로(9번 표 6) · 테스트 표에 `home/**` 줄 · 맥 전환 절차 문서 | AC-5 ~ AC-9 · AC-11 통과 | 깨지는 곳 16종 중 남은 수(목표: B12 · B15 · B16만 남음 — 맥 · 후속 · 해당 없음) |
+| 맥 전환 | (사람, 지휘 승인) | 맥마다 | 받기 clone 만들기 → `home/sync.sh --first` → 새 plist 올림 → 옛 plist 내림 → `conductor.json` · 자동화 `repos.txt` · 비공개 환경 레포 목록 고침(B12) → dotfiles · stack-kits 보관 | 새 잡 기록 1회 성공 · 옛 잡 없음 · `~/.claude` export 차이 0 | 맥 수(미측정: 사용자가 쓰는 맥 수 / 전환 전) |
+| PR-5 사본 정리 | `mrgi-copies` | claude-harness | 「세 레포의 관계」 셋을 루트 README 한 곳으로(C1 · C5) · 옛 비공개 폴더 읽기 걷기 · 옛 clone · plist 안내 걷기 · 사본 다시 세기 | AC-12 통과 | 세 레포 안 사본 16자리 → 1자리 |
 
-**`paths.json` 꼴(초안)**
+**`paths.json` 꼴** — 읽는 쪽이 있는 키만 둔다(ARCHITECTURE 「ADR 문턱을 넘지 않은 결정」)
 
 ```json
 {
   "version": 1,
-  "repo": "jtwjs/claude-harness",
-  "marketplace": { "name": "jtwjs-plugins", "plugin": "claude-harness" },
-  "layout": { "plugin": "plugins/claude-harness", "home": "home", "kits": "kits" },
-  "kits": { "repoPath": "jtwjs/claude-harness/kits", "tagPrefix": "kits-v", "legacyRepo": "jtwjs/stack-kits" },
-  "local": { "dir": "~/.config/claude-harness", "machine": "machine.json", "privatePatterns": "company-patterns" }
+  "kits": { "repoPath": "jtwjs/stack-kits", "tagPrefix": "v" },
+  "local": {
+    "dir": "~/.config/claude-harness",
+    "machine": "machine.json",
+    "privatePatterns": "company-patterns",
+    "legacyDir": "~/.config/claude-dotfiles"
+  },
+  "machineDefaults": { "syncCheckout": "", "vault": "" }
 }
 ```
 
-**`machine.json` 꼴(초안, 레포 밖, `sync.sh --first`가 만든다)**
+- PR-1은 `kits`를 stack-kits 값으로 둔다(동작이 같다). PR-2가 `{"repoPath": "jtwjs/claude-harness/kits", "tagPrefix": "kits-v"}`로 바꾼다
+- `kits.repoPath`의 앞 두 마디는 GitHub 레포, 나머지는 레포 안 폴더(비면 최상위)다
+- `local.legacyDir`는 PR-5에서 지운다
+
+**`machine.json` 꼴**(레포 밖, `home/sync.sh --first`가 만든다)
 
 ```json
 { "version": 1, "syncCheckout": "~/<받기 clone>", "vault": "~/<지식 저장소>" }
 ```
 
+**읽는 함수 `plugins/claude-harness/hooks/lib/paths.py`**
+
+| CLI | 함수 | 돌려주는 것 | 종료 |
+|---|---|---|---|
+| `paths.py get <점 키>` | `get(key)` | `paths.json`의 그 값(글자면 그대로, 객체 · 배열이면 JSON 한 줄) | 0 · 없는 키 1 · 계약 파일을 못 읽음 2 |
+| `paths.py machine <키>` | `machine(key)` | `machine.json`의 그 값, `~`는 홈으로 편다. 파일 · 키가 없으면 `machineDefaults`의 값 | 0 · `machineDefaults`에도 없는 키 1 |
+| `paths.py private-list` | `private_list()` | 비공개 목록 파일 경로. 새 폴더에 있으면 그 경로, 없고 옛 폴더에 있으면 옛 경로 + stderr 안내 한 줄, 둘 다 없으면 출력 없음 | 0 |
+
+- 테스트가 다른 파일을 읽게 하는 환경 변수: `CLAUDE_HARNESS_PATHS`(계약 파일). `machine.json`은 `HOME`으로 바꾼다
+- 표준 라이브러리만 쓴다. 이 파일은 개발 쪽 파일을 불러오지 않는다
+
 **읽는 쪽**
 
-| 읽는 쪽 | 무엇을 | 어떻게 |
-|---|---|---|
-| project-new 스킬 | `kits.*` | `python3 "$(claude-harness root)/hooks/lib/paths.py" get kits.repoPath` |
-| 식별자 검사 훅 | `local.*` | 같은 함수(파이썬 import) |
-| 상태줄 · daily-hub(설치본, `~/.claude/`) | `machine.json` `syncCheckout` → 그 clone의 `plugins/claude-harness/...` · `scripts/daily-hub/` | `machine.json`을 바로 읽는다(플러그인 위치를 모르는 쪽이라 이 맥 파일이 닻이다) |
-| `home/sync.sh` · `sync-auto.sh` | `machine.json` | 같은 방법. 없으면 `--first`가 만든다 |
-| 자동화 잡(세 레포 밖) | `machine.json` | 비공개 환경 레포가 고친다(비목표) |
+| 읽는 쪽 | 무엇을 | 어떻게 | PR |
+|---|---|---|---|
+| project-new 스킬 | `kits.*` | `python3 "$(claude-harness root)/skills/project-new/scripts/kit_source.py" list \| tags \| ref <kit> <tag>`(안에서 `paths.py`를 import) | PR-1 |
+| 식별자 검사 훅 | `local.*` | `CLAUDE_PRIVATE_WORDS`가 없으면 `paths.py private-list` | PR-1 |
+| `home/sync.sh` | `local.*` · `machine.json` | 같은 레포 `plugins/claude-harness/hooks/lib/paths.py`를 실행 | PR-4 |
+| 상태줄 · daily-hub(설치본) | `machine.json` `syncCheckout` | `machine.json`을 바로 읽고, 그 clone의 `.claude-plugin/marketplace.json`에서 `claude-harness`의 `source`로 플러그인 폴더를 찾는다. 없으면 상태줄은 트랙 줄을 건너뛰고 daily-hub는 종료 1 | PR-4 |
+| daily-hub 설정(`daily-hub.json`) | `machine.json` `vault` | PR-4 step에서 정한다(지금 설정은 지식 저장소 경로를 글자로 갖는다) | PR-4 |
+| 자동화 잡(세 레포 밖) | `machine.json` | 비공개 환경 레포가 고친다(비목표) | — |
+
+**`home/sync.sh` 앞머리 확인 순서**(PR-4)
+
+1. `TOP` = `git -C <sync.sh 폴더> rev-parse --show-toplevel`
+2. `--first`이고 `machine.json`이 없으면 `syncCheckout`을 `TOP`(홈 아래면 `~/…` 꼴)으로 적어 만든다
+3. `machine.json`의 `syncCheckout`이 `TOP`과 다르면 「받기 clone은 <경로>」를 알리고 종료 1(AC-6)
+4. 브랜치가 main이 아니면 종료 1(AC-5). 레포 어디든 안 올린 변경이 있으면 종료 1(AC-7). 둘 다 export 전에 본다
+5. 그다음은 지금 순서(export → 변경 검사 → pull → import)
+
+**kit CI `kits.yml`**(PR-2) — stack-kits `ci.yml`의 잡 6개 + `ci-gate`를 그대로 옮기고 `working-directory` · 캐시 경로 앞에 `kits/`를 붙인다. 트리거는 `pull_request` · `push: main`에 `paths: ["kits/**", ".github/workflows/kits.yml"]`
+
+**테스트 표 줄**(PR-2 · PR-4)
+
+```
+kits/**	tests/kits-layout.sh
+home/**	tests/home.sh
+plugins/claude-harness/paths.json	@docs tests/kits-layout.sh tests/home.sh tests/identifier-check.sh
+```
+
+- `tests/kits-layout.sh`: kit 4개 폴더 · 계약 kit 주소 · `kits.yml` 잡이 kit마다 있는지 본다. kit 빌드는 돌리지 않는다
+- `tests/home.sh`: `home/tests/`의 unittest와 home lint(옛 dotfiles `verify.lint`)를 돈다
 
 ### 11. 공통 관심사
 
-(최종본 승인 뒤 채운다.)
+- 보안 · 개인정보
+  - 공개 레포 넷(claude-harness · claude-dotfiles · stack-kits · harness-studio)에 사람 이름 · 홈 절대 경로 · 회사 식별자를 쓰지 않는다. PR마다 push 전에 그 브랜치가 더한 줄을 `grep`해 0건을 본다
+  - 이 맥 값은 레포 밖 `machine.json`에만 둔다. 비공개 목록 낱말은 레포에 쓰지 않고, 식별자 검사 알림에도 원문을 쓰지 않는다(지금 그대로)
+  - 비공개 목록이 새 폴더 · 옛 폴더 둘 다 없으면 식별자 검사는 꺼진다(지금과 같다). 옛 폴더만 있으면 검사는 돌고 안내 한 줄을 낸다. 꺼지는 쪽으로 바뀌지 않는다
+  - 받기 clone에서만 pull 한다. 개발 checkout의 안 올린 변경을 자동 받기가 덮지 않는다
+- 운영
+  - 맥 전환 중 자동 받기 멈춤: 한 맥에 15분 주기 1회 이하(가정)
+  - 자동 받기 기록 파일 이름이 바뀐다(`~/Library/Logs/` 아래 `claude-harness-home-sync.log`). 옛 기록은 지우지 않는다
+  - 식별자 검사 훅이 Bash 호출마다 python을 한 번 더 띄울 수 있다(목록이 없는 맥). 실측 10회 0.25초(2026-12-18 이 맥)
+- 비용
+  - kit CI는 ubuntu 러너만 쓰고 `kits/**` PR · main push에만 돈다. 플러그인 PR에는 돌지 않는다
+  - 마켓플레이스 clone 크기: stack-kits 묶음 약 1.9MB가 는다. dotfiles 묶음: 미측정 / PR-4 전
+  - 로컬 검증: home · kits만 고친 PR은 하네스 전체 테스트를 돌지 않는다(AC-10 · AC-11)
 
 ### 12. 배포와 롤백
 
-(최종본 승인 뒤 채운다. 재료: PR-1 · PR-2는 되돌리기 PR 하나. PR-4는 맥 전환 전까지 옛 dotfiles 잡이 그대로 돌아 되돌리기 PR 하나. 맥 전환은 옛 plist를 다시 올리면 되돌린다. 보관 레포는 GitHub에서 보관을 풀 수 있다.)
+**순서**
+
+1. PR-1 머지 → 플러그인 릴리스(지휘). project-new · 식별자 검사가 계약을 읽는다. 동작은 그대로다
+2. PR-2 머지 → 지휘 승인으로 태그 `kits-v0.7.0` → 태그 ref로 degit 확인 → 플러그인 릴리스. stack-kits README 옮김 안내 PR
+3. PR-3: harness-studio PR → dotfiles PR. dotfiles 머지는 이 맥 자동 받기가 받는다(바뀌는 것: seat.py를 더 깔지 않음, 깔린 파일은 그대로)
+4. PR-4 머지. 이 맥은 아직 옛 dotfiles 잡이 돈다
+5. 맥 전환(맥마다, 사람). 절차 문서는 PR-4가 `home/README.md`에 둔다. 지휘가 사용자에게 보인다
+6. 모든 맥 전환 뒤 PR-5 머지 · 옛 레포 보관(지휘 승인)
+
+**되돌리기**
+
+| 단계 | 되돌리는 법 | 남는 것 |
+|---|---|---|
+| PR-1 · PR-2 · PR-5 | 되돌림 PR 하나 + 패치 릴리스 | 만든 태그는 남는다(옛 project-new는 접두가 달라 안 고른다) |
+| PR-3 | harness-studio · dotfiles 되돌림 PR 각각 | 이 맥 seat.py는 같은 파일이라 그대로 돈다 |
+| PR-4 | 되돌림 PR 하나. 맥 전환 전이면 옛 잡이 그대로 돈다 | 없음 |
+| 맥 전환 | 새 plist를 내리고 옛 plist를 다시 올린다. 옛 clone · plist는 PR-5 전까지 지우지 않는다 | 받기 clone · `machine.json`(옛 잡은 읽지 않는다) |
+| 레포 보관 | GitHub에서 보관을 푼다 | 없음 |

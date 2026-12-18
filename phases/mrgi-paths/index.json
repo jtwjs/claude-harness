@@ -1,0 +1,12 @@
+{
+  "project": "claude-harness",
+  "phase": "mrgi-paths",
+  "docs": "docs/mrg-2026-12-18",
+  "after": [],
+  "steps": [
+    { "step": 1, "name": "paths-contract", "status": "pending", "tdd": true },
+    { "step": 2, "name": "kit-source", "status": "pending", "tdd": true },
+    { "step": 3, "name": "identifier-list-path", "status": "pending", "tdd": true },
+    { "step": 4, "name": "live-paths", "status": "pending", "tdd": false, "kind": "measure" }
+  ]
+}
