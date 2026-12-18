@@ -21,9 +21,10 @@
     {
       "step": 3,
       "name": "measure-real",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "각 1회(머리 19c2d0f). AC-1 `git ls-files`: kits 밖 테스트 패턴 0 · hooks 0 · kits 안 147. AC-2 `tests_pass.py` 종료 0(문법 검사 159 · 실패 0, real 3.6초). AC-3 임시 복제본에 `scripts/깨진 셸.sh`(`if then`) → `✗ scripts/깨진 셸.sh` + syntax error 줄, 종료 1. AC-4 `paths.json`을 `{\"a\":`로 → `✗ plugins/claude-harness/paths.json` + JSONDecodeError, 종료 1. 되돌린 뒤 종료 0. AC-6 임시 복제본 main에서 가짜 gh(원격 main = 머리)로 `release.sh --dry-run` 종료 0, 「(dry-run) 문법 검사(bash scripts/syntax-check.sh)를 로컬에서 돌린다」 · 「문법 검사 dry-run 안 돌림」. AC-7 grep: docs · phases · kits · observations 밖 0줄. AC-8~10 가짜 gh로 `pr_merge_ok.py 'gh pr merge 12 -R o/r --squash --match-head-commit a×40'`(리뷰 체크 없음 · local-test 성공 · Risk 10 · 규칙 파일 0), 작업 폴더 harness.json은 requireReviewCheck false: 기준 브랜치 off → 종료 0 · 출력 없음 / nokey → 종료 1 「리뷰 체크 없음」(= AC-10, 작업 폴더만 false) / true → 종료 1 같음 / contents 404 → 종료 1 같음. 네 경우 모두 contents 호출 1번. AC-5는 PR 직전"
     }
   ]
 }
