@@ -7,9 +7,9 @@
     {
       "step": 1,
       "name": "kits-import",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 2e2ea8a"
+      "summary": "테스트 2e2ea8a · 구현 0aa3b15. 무변경 판정 종료 1 — 옮겨 온 kits/ 자기 테스트 147파일을 이름으로 셈(오탐). 다섯 조건(147파일 전부 kits/ · stack-kits 3d46034와 blob 대조 차이 README 둘뿐 · hooks/tests · test.sh · harness.json diff 0 · 통과 판정 종료 0 · 구현 커밋이 step 범위 안)으로 통과, 주체 지휘(옮겨 온 kit 테스트 이름 오탐). 통과 판정 572/0(전부, 173초)"
     },
     {
       "step": 2,
