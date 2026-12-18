@@ -84,7 +84,7 @@ def ere_to_py(pat):
 
 
 def read_words(path):
-    """목록 파일 → [(실제 줄 번호, 컴파일한 정규식)]. 한 줄에 정규식 하나(dotfiles sync 의 company-patterns 와 같은 꼴).
+    """목록 파일 → [(실제 줄 번호, 컴파일한 정규식)]. 한 줄에 정규식 하나. 목록 자리는 ~/.config/claude-harness/company-patterns(플러그인 paths.json local.*). 옛 자리 ~/.config/claude-dotfiles/company-patterns만 있으면 그 목록을 읽고 옮기라고 알린다.
     빈 줄 · # 줄은 뺀다. 대소문자는 가리지 않는다(덜 막는 쪽보다 더 막는 쪽으로 틀린다). 문법이 틀린 줄은 BadPattern."""
     try:
         with open(path, encoding="utf-8-sig") as f:
