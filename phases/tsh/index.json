@@ -14,8 +14,9 @@
     {
       "step": 2,
       "name": "same-commit-record",
-      "status": "pending",
-      "tdd": true
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 2baf8e8 → 구현 0904bd9. 테스트 무변경 종료 0. 통과 판정 `tests_pass.py` 종료 0: 통과 590 · 실패 0(전부 돎 — test_pick.py가 브랜치에서 바뀜). 판정 실패 0"
     },
     {
       "step": 3,
