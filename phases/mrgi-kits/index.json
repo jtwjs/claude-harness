@@ -36,9 +36,9 @@
     {
       "step": 5,
       "name": "review-fix-2",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 fbd6c4a"
+      "summary": "테스트 fbd6c4a · 구현 bac9fbc(CLAUDE.md:8 한 문장, 구현 세션이 사용자 확인). 무변경 0 · 통과 572/0(전부)"
     }
   ],
   "reviews": [
