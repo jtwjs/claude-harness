@@ -1,0 +1,18 @@
+node_modules
+dist
+*.tsbuildinfo
+.env*
+!.env.example
+
+# playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+
+# storybook
+/storybook-static/
+*storybook.log
+
+# TanStack Router 플러그인 임시 폴더
+/.tanstack/

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "kits": { "repoPath": "jtwjs/stack-kits", "tagPrefix": "v" },
+  "kits": { "repoPath": "jtwjs/claude-harness/kits", "tagPrefix": "kits-v" },
   "local": {
     "dir": "~/.config/claude-harness",
     "machine": "machine.json",

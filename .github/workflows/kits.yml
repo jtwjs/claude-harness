@@ -1,0 +1,155 @@
+# kit 마다 스스로 초록이어야 한다. 모든 kit 잡은 ci-gate 하나로 모인다. main 브랜치 보호는 걸려 있지 않아, 태그를 올리기 전에 ci-gate 가 초록인지 직접 본다.
+# 트리거에 PR 이벤트를 쓰지 않는다. 그 이벤트 이름이 든 워크플로가 있으면 로컬 검증 스크립트가 PR CI가 있다고 보고 local-test 를 안 올린다(하네스 레포 ADR-071 결정 5).
+name: kits
+
+on:
+  push:
+    branches: ["**"]
+    paths: ["kits/**", ".github/workflows/kits.yml"]
+
+jobs:
+  kotlin-spring:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: kits/kotlin-spring
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: same guards as fullstack/apps/api # 두 백엔드 kit 의 장치 · 픽스처는 바이트 단위로 같다
+        working-directory: kits
+        run: |
+          diff -r kotlin-spring/src/test/kotlin/archfixtures fullstack/apps/api/src/test/kotlin/archfixtures
+          for f in ArchRules ArchitectureTest ArchRulesTest ConventionFiles ConventionFilesTest; do
+            cmp "kotlin-spring/src/test/kotlin/dev/stackkits/app/$f.kt" "fullstack/apps/api/src/test/kotlin/dev/stackkits/app/$f.kt"
+          done
+      - name: format
+        run: ./gradlew ktlintCheck
+      - name: test # Testcontainers(MySQL) · 계약 스냅샷(contracts/openapi.json) 포함
+        run: ./gradlew test
+      - name: build
+        run: ./gradlew build -x test
+
+  nextjs:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: kits/nextjs
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { package_json_file: kits/nextjs/package.json }
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: kits/nextjs/.nvmrc
+          cache: pnpm
+          cache-dependency-path: kits/nextjs/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - name: format
+        run: pnpm format:check
+      - name: lint
+        run: pnpm lint
+      - name: typecheck
+        run: pnpm typecheck
+      - name: test
+        run: pnpm test
+      - name: build # 빌드는 백엔드를 부르지 않는다. env 검사만 통과하면 된다(src/shared/config/env.ts)
+        run: pnpm build
+        env: { API_BASE_URL: "http://localhost:8080" }
+
+  nextjs-e2e:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: kits/nextjs
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { package_json_file: kits/nextjs/package.json }
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: kits/nextjs/.nvmrc
+          cache: pnpm
+          cache-dependency-path: kits/nextjs/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: e2e
+        run: pnpm test:e2e
+
+  fullstack-api:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: kits/fullstack/apps/api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" } # fullstack/apps/api/build.gradle.kts toolchain 과 같게
+      - uses: gradle/actions/setup-gradle@v4
+      - name: format
+        run: ./gradlew ktlintCheck
+      - name: test # Testcontainers(MySQL) · 계약 스냅샷 포함
+        run: ./gradlew test
+      - name: build
+        run: ./gradlew build -x test
+
+  fullstack-web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: kits/fullstack/apps/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { package_json_file: kits/fullstack/apps/web/package.json }
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: kits/fullstack/apps/web/.nvmrc
+          cache: pnpm
+          cache-dependency-path: kits/fullstack/apps/web/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - name: contract # 계약 스냅샷 → 생성 타입이 커밋본과 같다
+        run: pnpm gen:api && git diff --exit-code src/shared/api/generated.ts
+      - name: verify # format:check → lint → typecheck → test → build
+        run: pnpm verify
+      - name: route tree # typecheck 가 src/routes/ 로 다시 만든 생성 트리가 커밋본과 같다. 다르면 pnpm exec tsr generate 후 커밋
+        run: git diff --exit-code src/routeTree.gen.ts
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: stories # Storybook 스토리를 chromium 에서 렌더 + play
+        run: pnpm test:stories:all
+
+  react-vite:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: kits/react-vite
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { package_json_file: kits/react-vite/package.json }
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: kits/react-vite/.nvmrc
+          cache: pnpm
+          cache-dependency-path: kits/react-vite/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - name: contract # 계약 스냅샷 → 생성 타입이 커밋본과 같다
+        run: pnpm gen:api && git diff --exit-code src/shared/api/generated.ts
+      - name: verify # format:check → lint → typecheck → test → build
+        run: pnpm verify
+      - name: route tree # typecheck 가 src/routes/ 로 다시 만든 생성 트리가 커밋본과 같다. 다르면 pnpm exec tsr generate 후 커밋
+        run: git diff --exit-code src/routeTree.gen.ts
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: stories # Storybook 스토리를 chromium 에서 렌더 + play
+        run: pnpm test:stories:all
+
+  ci-gate:
+    if: always()
+    needs: [kotlin-spring, nextjs, nextjs-e2e, fullstack-api, fullstack-web, react-vite]
+    runs-on: ubuntu-latest
+    steps:
+      - name: 모든 kit 잡이 성공해야 통과 (skipped·cancelled 도 실패로 친다)
+        run: |
+          echo '${{ toJSON(needs) }}' | jq -e 'to_entries | all(.value.result == "success")'

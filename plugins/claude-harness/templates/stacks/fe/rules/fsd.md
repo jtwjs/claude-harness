@@ -4,7 +4,7 @@ paths: ["src/**"]
 
 # FSD 레이어 규칙
 
-> FSD(Feature-Sliced Design)는 처음 레포의 기본이고, 기존 레포는 이미 FSD일 때만 이 파일을 둔다(하네스 레포 ADR-032 D6). 막는 장치의 정본은 `eslint.config.*`다 — stack-kits `fullstack` kit `apps/web/eslint.config.*`에서 가져온다.
+> FSD(Feature-Sliced Design)는 처음 레포의 기본이고, 기존 레포는 이미 FSD일 때만 이 파일을 둔다(하네스 레포 ADR-032 D6). 막는 장치의 정본은 `eslint.config.*`다 — 하네스 레포 `kits/fullstack/apps/web/eslint.config.*`에서 가져온다.
 
 ## 1. 레이어와 방향
 
@@ -62,7 +62,7 @@ React(Vite) 레포의 `app/` 안은 세그먼트 폴더로 나눈다. Next는 �
 
 ## 5. 린트가 막는 것 · 못 막는 것
 
-막는다(기준: stack-kits v0.5.0 `react-vite/eslint.config.js`): 레이어 역방향 · 본문 코드의 픽스처 · MSW 핸들러 import · `model` → `ui` import(깊이 무관) · `@/` 경로로 public API를 건너뛴 깊은 경로 · 생성 파일 직접 import(`no-restricted-imports`) · 슬라이스를 벗어나는 상대 경로 · 이웃 모듈의 안쪽 파일(`local/relative-import`) · 같은 레이어 슬라이스 import · `@x` 슬롯 허용 정책 · 허용 정책에 없는 레이어 사이 import(`boundaries/dependencies`, `default: disallow`) · 순환 import(`import-x/no-cycle`) · `export default` · `export *`(`no-restricted-syntax`) · 파일당 export 컴포넌트 하나(`local/one-exported-component`) · 폴더 · 파일 이름 kebab-case(`check-file/filename-naming-convention` · `check-file/folder-naming-convention`) · 테스트 · 스토리가 대상 옆에 있는지(`local/colocated-test`) · `shared/config/env.ts` 밖에서 `import.meta.env` 읽기(`no-restricted-syntax`, `app/main.tsx`의 `import.meta.env.DEV`만 예외. §1의 MSW 시작 자리라서). `src/routes/**`는 kebab-case · 경계 린트에서 빼고, `src/routeTree.gen.ts`는 린트 대상에서 뺀다. kit 설정이 없는 레포는 이 목록을 리뷰로 본다. 레포 `eslint.config.*`가 더 막으면 그쪽이 정본이다 — 막는다고 믿기 전에 거기서 확인한다.
+막는다(기준: 하네스 레포 `kits/react-vite/eslint.config.js`): 레이어 역방향 · 본문 코드의 픽스처 · MSW 핸들러 import · `model` → `ui` import(깊이 무관) · `@/` 경로로 public API를 건너뛴 깊은 경로 · 생성 파일 직접 import(`no-restricted-imports`) · 슬라이스를 벗어나는 상대 경로 · 이웃 모듈의 안쪽 파일(`local/relative-import`) · 같은 레이어 슬라이스 import · `@x` 슬롯 허용 정책 · 허용 정책에 없는 레이어 사이 import(`boundaries/dependencies`, `default: disallow`) · 순환 import(`import-x/no-cycle`) · `export default` · `export *`(`no-restricted-syntax`) · 파일당 export 컴포넌트 하나(`local/one-exported-component`) · 폴더 · 파일 이름 kebab-case(`check-file/filename-naming-convention` · `check-file/folder-naming-convention`) · 테스트 · 스토리가 대상 옆에 있는지(`local/colocated-test`) · `shared/config/env.ts` 밖에서 `import.meta.env` 읽기(`no-restricted-syntax`, `app/main.tsx`의 `import.meta.env.DEV`만 예외. §1의 MSW 시작 자리라서). `src/routes/**`는 kebab-case · 경계 린트에서 빼고, `src/routeTree.gen.ts`는 린트 대상에서 뺀다. kit 설정이 없는 레포는 이 목록을 리뷰로 본다. 레포 `eslint.config.*`가 더 막으면 그쪽이 정본이다 — 막는다고 믿기 전에 거기서 확인한다.
 
 못 막는다(리뷰로 본다): 판단이 드는 것 — feature 이름의 뜻 · `shared`의 도메인 로직 · 화면 파일의 섹션 본문. 쓰는 곳 수를 못 세는 것 — 재사용 임계. 정적 import만 보는 것 — 동적 `import()`.
 

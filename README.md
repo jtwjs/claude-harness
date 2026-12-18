@@ -152,7 +152,7 @@ claude plugin disable claude-harness@jtwjs-plugins                              
 ## 더 보기
 
 - 변경 이력: [`docs/changes/`](docs/changes/) · 설계 근거: [`docs/design-notes.md`](docs/design-notes.md)
-- 함께 쓰는 레포: [claude-dotfiles](https://github.com/jtwjs/claude-dotfiles)(맥의 `~/.claude` 설정 · 플러그인 자동 설치) · [stack-kits](https://github.com/jtwjs/stack-kits)(`/project-new`가 쓰는 코드 뼈대)
+- 함께 쓰는 레포: [claude-dotfiles](https://github.com/jtwjs/claude-dotfiles)(맥의 `~/.claude` 설정 · 플러그인 자동 설치) · 코드 뼈대는 이 레포 `kits/`(`/project-new`가 쓴다)
 - 가져온 것: `how` · `no-comments`(+ `comment-hunter`) · `reframe` · `sharpen` · `statechart`는 PStack(MIT)을 고쳐 썼다. 저작권 표기는 각 SKILL.md 끝에 있다.
 
 <details>
@@ -163,7 +163,7 @@ claude plugin disable claude-harness@jtwjs-plugins                              
 bash hooks/test.sh             # 훅 회귀 + 스크립트 단위 테스트 전부
 bash hooks/test.sh --since "$(git merge-base HEAD origin/main)"   # 바꾼 부분만(표 hooks/test-map.tsv, ADR-025)
 bash scripts/local-verify.sh      # PR 전 평소 검증 → 통과하면 머리 커밋에 local-test 체크
-gh workflow run full.yml --ref <브랜치>   # 전체 테스트(수동 전용 workflow). PR · main push CI는 없다(로컬 검증 체크, ADR-034)
+gh workflow run full.yml --ref <브랜치>   # 전체 테스트(수동 전용 workflow). PR · main push CI는 없다(로컬 검증 체크, ADR-034. `kits/**` push의 kit CI 빼고, ADR-071)
 scripts/release.sh --dry-run   # 할 일만 보여 준다
 scripts/release.sh             # push → 마켓플레이스 · 플러그인 갱신 → 설치본 확인
 ```

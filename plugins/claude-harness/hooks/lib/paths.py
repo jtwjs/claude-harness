@@ -9,6 +9,7 @@ CLI:
   paths.py machine <키>    종료 0 · machineDefaults 에도 없는 키 1 · 계약 파일을 못 읽음 2
   paths.py private-list    비공개 목록 경로 한 줄(없으면 출력 없음) · 종료 0. 계약 파일을 못 읽음 2
 계약 값의 타입이 틀려도(local · machineDefaults 가 객체가 아님, local.* 가 글자가 아님) 계약 파일을 못 읽음으로 본다.
+private-list 는 목록 자리를 풀 키(local · local.dir · local.privatePatterns)가 없거나 비어도 못 읽음(2)으로 본다. local.legacyDir 는 없어도 된다.
 """
 import json
 import os

@@ -1,0 +1,14 @@
+dist
+node_modules
+pnpm-lock.yaml
+playwright-report
+test-results
+storybook-static
+# 백엔드 계약 스냅샷(백엔드가 만든 그대로 둔다)
+contracts/openapi.json
+# 생성물. 정본은 contracts/openapi.json 이고 pnpm gen:api 가 다시 쓴다
+src/shared/api/generated.ts
+# TanStack Router 가 src/routes/ 를 읽어 다시 쓴다
+src/routeTree.gen.ts
+# MSW 워커 스크립트. msw 를 설치할 때 package.json 의 msw.workerDirectory 자리에 다시 복사된다
+public/mockServiceWorker.js

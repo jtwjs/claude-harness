@@ -1,0 +1,5 @@
+@import "tailwindcss";
+
+/* 디자인 시스템 토큰(--color-* · --spacing-* · --text-* 같은 이름공간 변수)은 이 블록에 둔다. 변수가 같은 이름의 유틸리티 클래스를 만든다 */
+@theme {
+}
