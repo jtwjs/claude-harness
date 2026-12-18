@@ -23,9 +23,9 @@
     {
       "step": 3,
       "name": "hidden-runners",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 e71b0bf"
+      "summary": "테스트 e71b0bf, 구현 bb79c60. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 608 · 실패 0). 리뷰 2회차 재현(probe · probe2 · probe3 · icprobe) main 2 → new 2 전부, 데이터 대조군만 0. 1회차 재현 bd.py · 찔러보기 · 실제 꼴 11/11 그대로. 구현 선택: 판단용 DATA_SPLIT(CMD_SPLIT + 백틱) 따로 · gh는 하위 명령 목록 · SOURCE_LIKE 원문 검사(` . ` 가 있으면 본문 변수를 안 푸는 더 막는 쪽 부작용)"
     }
   ],
   "reviews": [
