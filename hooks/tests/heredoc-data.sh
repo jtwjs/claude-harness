@@ -46,3 +46,16 @@ _hd "hd-shell-fed-still-block — 셸 · ssh 가 받는 본문 · 셸로 파이�
   $'cat > /tmp/hd-x.sh <<\'EOF\'\ncat .env\nEOF\nbash /tmp/hd-x.sh' \
   $'cat > hd-x.sh <<\'EOF\'\ncat .env\nEOF\n./hd-x.sh' \
   $'$(cat <<\'EOF\'\ncat .env\nEOF\n)'
+
+# ── 재판정(검증 세션 찔러보기): 셸 낱말이 낱말 꼴이 아니어도 비우지 않는다 ──
+_hd "hd-shell-hidden-still-block — 괄호 · \$( · 붙은 << · 따옴표 · 역슬래시로 가린 셸, sudo · env 뒤 경로 명령도 막는다" 2 \
+  $'(bash <<\'EOF\'\ncat .env\nEOF\n)' \
+  $'echo "$(bash <<\'EOF\'\ncat .env\nEOF\n)"' \
+  $'x=$(bash <<\'EOF\'\ncat .env\nEOF\n)' \
+  $'bash<<\'EOF\'\ncat .env\nEOF' \
+  $'"bash" <<\'EOF\'\ncat .env\nEOF' \
+  $'\\bash <<\'EOF\'\ncat .env\nEOF' \
+  $'cat > hd-x.sh <<\'EOF\'\ncat .env\nEOF\nchmod +x hd-x.sh && sudo ./hd-x.sh' \
+  $'cat > /tmp/hd-x.sh <<\'EOF\'\ncat .env\nEOF\nenv /tmp/hd-x.sh'
+_hd "hd-data-shell-word-in-body-pass — 본문 안의 셸 낱말 글자는 비우기를 막지 않는다" 0 \
+  $'cat > /tmp/hd-n.md <<\'EOF\'\nbash x.sh 뒤 cat .env 는 막힌다\nEOF'
