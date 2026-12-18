@@ -50,7 +50,7 @@ ver="$(python3 -c 'import json;print(json.load(open("'"$PLUGIN_DIR"'/.claude-plu
 mver="$(python3 -c 'import json;d=json.load(open(".claude-plugin/marketplace.json"));print(next(p["version"] for p in d["plugins"] if p["name"]=="'"$PLUGIN"'"))')"
 [ "$ver" = "$mver" ] || die "버전 불일치: plugin.json $ver · marketplace.json $mver"
 skills=$(ls -d "$PLUGIN_DIR"/skills/*/ | wc -l | tr -d ' ')
-# 전체 테스트는 main 머리에서 로컬로 돌린다(ADR-034 결정 6). PR · main push CI 는 없다.
+# 문법 검사는 main 머리에서 로컬로 돌린다. 이 레포는 테스트를 두지 않는다(ADR-072 결정 3). PR · main push CI 는 없다.
 # 그 전에 로컬 main 이 원격 main 과 같은지 본다 — push 안 된 커밋을 릴리스하지 않게
 head_sha="$(git rev-parse HEAD)"
 gh_ci() { gh api "$@" 2>/dev/null || die "원격 main 을 못 읽었다 — gh 계정이 이 레포를 못 보면 $RELEASE_GH_USER 로 로그인한 뒤 다시"; }
@@ -58,20 +58,20 @@ remote_sha="$(gh_ci "repos/{owner}/{repo}/commits/main" -q .sha)"
 [ "$remote_sha" = "$head_sha" ] || die "main 머리 커밋 ${head_sha:0:7} 이 원격 main(${remote_sha:0:7})과 다르다 — push 안 된 커밋이면 PR 로 넣는다"
 full_res=""
 if [ "$DRY" = 1 ]; then
-  printf '  (dry-run) 전체 테스트(bash hooks/test.sh)를 로컬에서 돌린다\n'
+  printf '  (dry-run) 문법 검사(bash scripts/syntax-check.sh)를 로컬에서 돌린다\n'
   full_res="dry-run 안 돌림"
 else
   full_out="$(mktemp)"
-  if ! bash hooks/test.sh >"$full_out" 2>&1; then
+  if ! bash scripts/syntax-check.sh >"$full_out" 2>&1; then
     tail -n 20 "$full_out" >&2
     rm -f "$full_out"
-    die "전체 테스트 실패 — 먼저 고친다"
+    die "문법 검사 실패 — 먼저 고친다"
   fi
   full_res="$(tail -n 1 "$full_out")"
   rm -f "$full_out"
 fi
 ahead=$(git rev-list --count '@{u}..HEAD' 2>/dev/null || echo '?')
-printf '  버전 %s · 스킬 %s개 · push 할 커밋 %s건 · 전체 테스트 %s\n' "$ver" "$skills" "$ahead" "$full_res"
+printf '  버전 %s · 스킬 %s개 · push 할 커밋 %s건 · 문법 검사 %s\n' "$ver" "$skills" "$ahead" "$full_res"
 
 # ── 1. 계정 전환 — 어떤 이유로 끝나든 원래 계정으로 되돌린다 ─────────────────
 step "gh 계정 → $RELEASE_GH_USER"
