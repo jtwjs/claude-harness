@@ -48,6 +48,13 @@
       "status": "completed",
       "tdd": true,
       "summary": "테스트 315d056, 구현 fab1434. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 584 · 실패 0). 플러그인 훅 파일은 브랜치 시작점과 차이 0. 실제 꼴: 진짜 위험 둘 막힘, 재현 5 맞음, 재현 1 · 2 · 3 · 4는 고치기 전 동작(후속으로 미룸)"
+    },
+    {
+      "step": 7,
+      "name": "card-filter-gaps",
+      "status": "pending",
+      "tdd": true,
+      "summary": "테스트 8259056"
     }
   ],
   "reviews": [
@@ -97,6 +104,16 @@
       "issues": [
         "3fa981f-1 해결",
         "bc8df03-1 strip_redirects 가 <( 의 < 를 지워 gh --body-file=<(cat 파일) 의 본문 검사가 빠짐(main 2 → 0, 검증 세션 재현함) → 지휘 멈출 선: 리다이렉트 고침도 되돌림 → step 6"
+      ]
+    },
+    {
+      "at": "2026-12-18",
+      "head": "a7cd87633e4c9c6c68c4d85a88b7fab6ec05f760",
+      "issues": [
+        "bc8df03-1 해결(훅 되돌림)",
+        "a7cd876-1 열쇠 줄 repo 두 번이면 to 첫 값 · check 마지막 값 → 거르기 비켜 감(검증 세션 재현함)",
+        "a7cd876-2 skipRepos 항목 꼴 검사가 카드 repo 보다 느슨(.git · ..) → 조용히 안 걸러짐(검증 세션 재현함) → step 7",
+        "🟢 skipRepos null · seat.md 꼴 틀림 문구 · ARCHITECTURE 개요(고침)"
       ]
     }
   ]
