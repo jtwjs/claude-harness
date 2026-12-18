@@ -7,15 +7,16 @@
     {
       "step": 1,
       "name": "paths-contract",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 2b02335"
+      "summary": "테스트 2b02335 → 구현 df1a761. 테스트 무변경 종료 0. 통과 판정 `tests_pass.py` 종료 0: 통과 360 · 실패 0(부분 실행, real 62.49초). 판정 실패 0"
     },
     {
       "step": 2,
       "name": "kit-source",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": ""
     },
     {
       "step": 3,
