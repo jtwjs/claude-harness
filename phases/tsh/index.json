@@ -78,9 +78,9 @@
     {
       "step": 6,
       "name": "group-row-narrow",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 a929302"
+      "summary": "테스트 a929302 → 구현 c924612. 테스트 무변경: a929302 기준 종료 1(hooks/test_pick.py 하나, 이름 오탐) — 예외 주체: 지휘(step 5와 같은 예외, 미리 승인, 조건 ①~⑤ 확인: 나온 파일 하나 · tests/ · test.sh · harness.json diff 0 · test-map은 주석만 · 추적 전 파일 0 · 구현 커밋은 지시서의 두 파일). 통과 판정 `tests_pass.py` 종료 0: 통과 538 · 실패 0(전부 돎). 테스트 커밋 전 새 테스트만 실패(통과 101 · 실패 1), 스크래치 시제품에서 11개 통과. 실제 표에서 @hooks 빼기 + lib/hook-log.sh 고침은 all, @hooks 더하기는 pick, 보안 훅 줄 지움 + 훅 고침은 all. 판정 실패 0"
     }
   ]
 }
