@@ -11,6 +11,7 @@ import shlex
 import subprocess
 import sys
 import unicodedata
+import warnings
 
 MAX_SHOWN = 20
 HOME_TAIL_OK = re.compile(r"[A-Za-z0-9._-]")  # 홈 경로 바로 뒤가 이 글자면 다른 경로다
@@ -31,6 +32,23 @@ class BadPattern(Exception):
         self.lineno = lineno
 
 
+# grep -E(ERE)에만 있는 꼴 → Python re. 옮기지 않으면 오류 없이 다른 뜻이 되어 조용히 놓친다(fac 리뷰 🟡)
+ERE_CLASSES = {
+    "[:alpha:]": "^\\W\\d_", "[:digit:]": "0-9", "[:alnum:]": "^\\W_", "[:space:]": "\\s",
+    "[:upper:]": "A-Z", "[:lower:]": "a-z", "[:punct:]": "!-/:-@\\[-`{-~", "[:xdigit:]": "0-9A-Fa-f",
+}
+
+
+def ere_to_py(pat):
+    pat = pat.replace("\\<", "\\b").replace("\\>", "\\b")
+    for k, v in ERE_CLASSES.items():
+        if v.startswith("^"):  # 부정 꼴은 그 괄호에 그 클래스 하나뿐일 때만 옮긴다
+            pat = pat.replace(f"[{k}]", f"[{v}]")
+        else:
+            pat = pat.replace(k, v)
+    return pat
+
+
 def read_words(path):
     """목록 파일 → [(실제 줄 번호, 컴파일한 정규식)]. 한 줄에 정규식 하나(dotfiles sync 의 company-patterns 와 같은 꼴).
     빈 줄 · # 줄은 뺀다. 대소문자는 가리지 않는다(덜 막는 쪽보다 더 막는 쪽으로 틀린다). 문법이 틀린 줄은 BadPattern."""
@@ -44,8 +62,10 @@ def read_words(path):
         w = line.strip()
         if w and not w.startswith("#"):
             try:
-                words.append((i, re.compile(unicodedata.normalize("NFC", w), re.IGNORECASE)))
-            except re.error as e:
+                with warnings.catch_warnings():
+                    warnings.simplefilter("error")  # 남은 「[[:」 등은 FutureWarning 뿐이고 뜻이 달라진다 — 멈춘다
+                    words.append((i, re.compile(ere_to_py(unicodedata.normalize("NFC", w)), re.IGNORECASE)))
+            except (re.error, FutureWarning) as e:
                 raise BadPattern(i) from e
     return words
 

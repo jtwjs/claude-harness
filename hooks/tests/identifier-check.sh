@@ -135,6 +135,21 @@ c=$(_ic_run badre 'git push' "$r" "$_ic_d/badre.txt")
   && ok "idc-list-bad-regex-block — 문법이 틀린 줄이 있으면 줄 원문 없이 종료 2" \
   || bad "idc-list-bad-regex-block" "exit=$c err=[$(_ic_errline badre)]"
 
+# grep -E 에만 있는 꼴(\< \> · [[:alpha:]])은 옮겨 읽고, 못 옮기는 꼴은 멈춘다 — 오류 없이 다른 뜻이 되면 조용히 놓친다
+printf '\\<zorb[[:alpha:]]+t\\>\n' > "$_ic_d/ere.txt"
+r=$(_ic_mkrepo ere); _ic_commit "$r" e.txt "see zorblat here\n" "add e"
+c=$(_ic_run ere 'git push' "$r" "$_ic_d/ere.txt")
+[ "$c" = 2 ] && _ic_has ere 'e.txt' && ! _ic_has ere '정규식' \
+  && ok "idc-list-ere-syntax — ERE 단어 경계 · 문자 클래스 줄도 grep -E 처럼 걸린다" \
+  || bad "idc-list-ere-syntax" "exit=$c err=[$(_ic_errline ere)]"
+
+printf 'zorb[[:alpha:]_]at\n' > "$_ic_d/ere2.txt"
+r=$(_ic_mkrepo ere2); _ic_commit "$r" a.txt "clean\n" "clean"
+c=$(_ic_run ere2 'git push' "$r" "$_ic_d/ere2.txt")
+[ "$c" = 2 ] && _ic_has ere2 '목록 1째 줄 정규식' \
+  && ok "idc-list-ere-untranslated-block — 옮기지 못한 ERE 꼴은 다른 뜻으로 읽지 않고 멈춘다" \
+  || bad "idc-list-ere-untranslated-block" "exit=$c err=[$(_ic_errline ere2)]"
+
 # 기본 목록 자리: CLAUDE_PRIVATE_WORDS 가 없으면 HOME/.config/claude-dotfiles/company-patterns 를 읽는다
 mkdir -p "$_ic_home/.config/claude-dotfiles"; printf 'zorblat\n' > "$_ic_home/.config/claude-dotfiles/company-patterns"
 r=$(_ic_mkrepo deflist); _ic_commit "$r" a.txt "zorblat\n" "add"
