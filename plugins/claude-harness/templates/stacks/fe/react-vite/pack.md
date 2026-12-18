@@ -6,7 +6,7 @@ TS 프로젝트이므로 기존 조건부 규칙 `rules/{typescript,functional-p
 
 - `vite.config.*`가 있고 `package.json` dependencies에 `react`가 있다
 - **`next`가 없다** — 있으면 `nextjs` 팩이다
-- 코드 뼈대는 stack-kits 단독 `react-vite` kit(FE만) 또는 `fullstack` kit의 `apps/web`(같은 뼈대 — 두 곳을 같이 고친다). ESLint 설정(FSD 경계 · 인라인 핸들러 · 300줄)의 정본은 kit의 `eslint.config.*`이고, 공통 층 `fe/rules/fsd.md`는 판정만 옮긴다
+- 코드 뼈대는 kit 레포의 단독 `react-vite` kit(FE만) 또는 `fullstack` kit의 `apps/web`(같은 뼈대 — 두 곳을 같이 고친다). ESLint 설정(FSD 경계 · 인라인 핸들러 · 300줄)의 정본은 kit의 `eslint.config.*`이고, 공통 층 `fe/rules/fsd.md`는 판정만 옮긴다
 
 ## 검증 명령 후보 — 하나씩 실행해 통과한 것만 `verify`에
 
