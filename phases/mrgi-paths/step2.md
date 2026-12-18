@@ -24,13 +24,14 @@
   - `gh`가 0이 아닌 종료로 끝나면 그 stderr 끝 줄을 붙여 stderr 한 줄 · 종료 1. `gh`를 못 찾아도 종료 1
   - 인자가 틀리면 쓰는 법 한 줄 · 종료 2
 - `plugins/claude-harness/skills/project-new/SKILL.md`
-  - §1 kit 목록 · 태그 줄의 `gh api repos/jtwjs/stack-kits/...` 명령을 `python3 "${CLAUDE_PLUGIN_ROOT}/skills/project-new/scripts/kit_source.py" list` · `tags`로 바꾼다(첫 줄이 최신 태그)
-  - §2 degit 줄은 `npx --yes degit "$(python3 "${CLAUDE_PLUGIN_ROOT}/skills/project-new/scripts/kit_source.py" ref <kit> <ref>)" <대상 경로>` 꼴로, kitRef 설명은 「`ref` 출력 그대로」로 바꾼다
+  - §1 kit 목록 · 태그 줄의 `gh api repos/jtwjs/stack-kits/...` 명령을 `python3 "$(claude-harness root)/skills/project-new/scripts/kit_source.py" list` · `tags`로 바꾼다(첫 줄이 최신 태그)
+  - §2 degit 줄은 `npx --yes degit "$(python3 "$(claude-harness root)/skills/project-new/scripts/kit_source.py" ref <kit> <ref>)" <대상 경로>` 꼴로, kitRef 설명은 「`ref` 출력 그대로」로 바꾼다
   - 머리 줄(「코드 뼈대는 `jtwjs/stack-kits`」)과 description의 `stack-kits`는 「kit 레포(주소는 플러그인 `paths.json`의 `kits.repoPath`)」 · 「kit 보일러플레이트」로 바꾼다
   - 같은 스킬의 다른 줄(§1 표 · §3 · §4 · §5)은 고치지 않는다
 - 템플릿 셋(B2)과 `README.md:69`: `jtwjs/stack-kits` · 「stack-kits」 레포 주소 글자를 「kit 레포(주소는 플러그인 `paths.json`의 `kits.repoPath`)」 · 「kit」으로 바꾼다. `harness.json:10`의 kitRef 예시는 `"<kits.repoPath>/fullstack#<태그>"` 꼴로 쓴다. 「stack-kits 실측」처럼 측정 출처를 적은 다른 줄은 고치지 않는다
 - CRITICAL: 플러그인 스크립트는 개발 쪽 파일을 불러오지 않는다(레포 `CLAUDE.md` 「구조」). 표준 라이브러리만 쓴다
-- CRITICAL: 스킬 안 플러그인 경로는 `${CLAUDE_PLUGIN_ROOT}/…` 꼴로 쓴다(`hooks/tests/plugin-paths.sh`가 보는 꼴과 같다)
+- CRITICAL: 스킬 안에서 부르는 스크립트 경로는 `$(claude-harness root)/…` 꼴로 쓴다. `${CLAUDE_PLUGIN_ROOT}/…py`는 쓰지 않는다(하네스 레포 ADR-062, `hooks/tests/plugin-entry.sh` `entry_no_plugin_root_script_paths`가 본다). (2026-12-18 고침: 처음 판은 반대로 적었다 — 검증 세션 실수)
+- CRITICAL: 플러그인 파일(스크립트 docstring · 스킬 글)에서 이 레포 ADR을 가리키면 「하네스 레포 ADR-071」 꼴로 쓴다(`hooks/tests/adr-prefix.sh` AC-1이 본다)
 
 ## Acceptance Criteria
 

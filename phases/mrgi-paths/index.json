@@ -16,7 +16,8 @@
       "name": "kit-source",
       "status": "pending",
       "tdd": true,
-      "summary": "테스트 a4d186c"
+      "summary": "테스트 a4d186c",
+      "error_message": "판정 1회 실패(통과 판정): plugin-entry entry_no_plugin_root_script_paths(SKILL.md에 ${CLAUDE_PLUGIN_ROOT}/…py 3줄) · adr-prefix AC-1(kit_source.py:1 「하네스 레포」 없는 ADR-071). 원인: step 파일 지시가 틀림(검증 세션) — step2.md 고침"
     },
     {
       "step": 3,
