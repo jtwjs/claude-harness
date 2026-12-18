@@ -1,0 +1,128 @@
+{
+  "project": "claude-harness",
+  "phase": "hfp-fix",
+  "docs": "docs/hfp-2026-12-18",
+  "after": [
+    "hfp-real"
+  ],
+  "steps": [
+    {
+      "step": 1,
+      "name": "review-tighten",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 bf14368, 구현 b2190bd. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 601 · 실패 0). 리뷰 재현(bd.py · ic.py) 주석 << · 끝 표시 따옴표 · B+= · B[0]= · eval · source 모두 old 2 new 2. 구현 선택: misread_heredoc을 runs_something과 OR · VALUE_RUNNERS면 표 전체 안 풂"
+    },
+    {
+      "step": 2,
+      "name": "data-only-allowlist",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 72505ed · 고친 테스트 f5b33ad, 구현 4c15d31. 판정 1회차 tests_pass 실패 1(hd-unknown-runner-still-block의 node 케이스) — 원인은 테스트: `// cat .env` 글자는 비우지 않아도 차단 패턴에 안 걸림(고치기 전 훅도 0). 입력을 `// (cat .env)`로 고쳐 2회차 tests_unchanged 0 · tests_pass 0(통과 603 · 실패 0). 리뷰 재현 bd.py 10꼴 old 2 new 2(데이터 대조군만 0), 실제 꼴 real_env.py 11/11. 구현 선택: .git/ · .husky/ 글자가 어디든 있으면 안 비움 · git -C dir 은 막는 쪽. 이름 빼기 rebase(지휘 승인) 뒤 새 sha로 재판정: tests_pass 0(통과 603 · 실패 0). tests_unchanged f5b33ad는 1 — 걸린 파일은 검증 세션의 버전 커밋 95621da의 .claude/harness.json뿐(구현 커밋 아님). 테스트 커밋 72505ed..구현 4c15d31 사이 테스트 파일 변경 0(`git diff --no-renames --name-only`)"
+    },
+    {
+      "step": 3,
+      "name": "hidden-runners",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 e71b0bf, 구현 bb79c60. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 608 · 실패 0). 리뷰 2회차 재현(probe · probe2 · probe3 · icprobe) main 2 → new 2 전부, 데이터 대조군만 0. 1회차 재현 bd.py · 찔러보기 · 실제 꼴 11/11 그대로. 구현 선택: 판단용 DATA_SPLIT(CMD_SPLIT + 백틱) 따로 · gh는 하위 명령 목록 · SOURCE_LIKE 원문 검사(` . ` 가 있으면 본문 변수를 안 푸는 더 막는 쪽 부작용)",
+      "error_message": "리뷰 3회차 🟡 3 남음(모두 main은 막고 HEAD는 통과, 검증 세션 재현함). 3회차 끝이라 멈춤 — 지휘 결정 대기"
+    },
+    {
+      "step": 4,
+      "name": "revert-loosening",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 4c90360. 결정: 사용자(AI 추천 수용) — 재현 1 · 3 · 5만 내보내고 2 · 4는 고치기 전 동작으로 되돌림. 구현 6d17595. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 587 · 실패 0). 훅 코드는 step 1 구현 2a5034a와 차이 0줄(`git diff 2a5034a HEAD -- identifier_check.py`), 차단 훅 · yaml은 브랜치 시작점과 같음. 실제 꼴 real_env.py: 재현 1 · 3 · 5 · 진짜 위험 둘 맞음, 재현 2 · 4는 결정대로 막힘(2)"
+    },
+    {
+      "step": 5,
+      "name": "redirect-all-branches",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 f02f548, 구현 b20831e. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 589 · 실패 0). 리뷰 재현 repro.py 21꼴: main 2 → new 0 인 꼴 0개, main 0 → new 2 둘(cd r>/dev/null · git -C r&>/dev/null). 실제 꼴 real_env.py 재현 1 · 3 · 5 · 진짜 위험 둘 맞음(2 · 4는 미룸대로 막힘)"
+    },
+    {
+      "step": 6,
+      "name": "revert-redirect",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 315d056, 구현 fab1434. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 584 · 실패 0). 플러그인 훅 파일은 브랜치 시작점과 차이 0. 실제 꼴: 진짜 위험 둘 막힘, 재현 5 맞음, 재현 1 · 2 · 3 · 4는 고치기 전 동작(후속으로 미룸)"
+    },
+    {
+      "step": 7,
+      "name": "card-filter-gaps",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 8259056, 구현 665559a. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 586 · 실패 0). 플러그인 훅 차이 0"
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-18",
+      "head": "76404f83a17ce8cd36fb9d26605e80c2f292a4a3",
+      "issues": [
+        "76404f8-1 heredoc 읽기가 bash와 갈림(# 주석 · 끝 표시 가운데 따옴표) → step 1",
+        "76404f8-2 셸 낱말 목록 밖 실행기가 받는 본문을 비움 → 결정(9칸 4) 뒤 step 2",
+        "76404f8-3 += · 배열 원소 · eval · source 로 바뀐 변수를 옛 값으로 검사 → step 1"
+      ]
+    },
+    {
+      "at": "2026-12-18",
+      "head": "e1b39f488dc53aac6793ab83eecdf982b848be06",
+      "issues": [
+        "e1b39f4-1 인자 자리 백틱 안 명령을 명령 자리로 안 봄 → step 3",
+        "e1b39f4-2 훅 자리를 .git/ 글자로만 봄(cd .git · .githooks · hooksPath) → step 3",
+        "e1b39f4-3 목록 명령이 스스로 셸을 띄움(앞 대입 GIT_EDITOR · gh alias) → step 3",
+        "e1b39f4-4 then · builtin · 역슬래시 · 따옴표 뒤 source/. · printf -vB 를 못 셈 → step 3",
+        "🟢 따옴표 안 << 도 misread 로 봄(더 막는 쪽 오탐) — 이번엔 안 고침"
+      ]
+    },
+    {
+      "at": "2026-12-18",
+      "head": "82d2ac65ea3b8d936afd41efd9079467cee971fc",
+      "issues": [
+        "82d2ac6-1 훅 자리 경계 글자가 좁음(cat >.git/… · cd .git; · cd .git&&) — >. 꼴은 이번 변경이 새로 연 우회",
+        "82d2ac6-2 대입 값 안 $( · 백틱으로 나뉜 GIT_EDITOR=\"…\" 를 대입만 있는 조각으로 건너뜀 — 백틱 꼴은 이번 DATA_SPLIT이 새로 연 우회",
+        "82d2ac6-3 따옴표로 가린 read · printf -v 'B' 를 못 푸는 이름으로 안 셈",
+        "🟢 제목 백틱 데이터 꼴이 다시 막힘 · SOURCE_LIKE 가 git add . 도 잡음(더 막는 쪽 오탐)",
+        "3회차 끝, 위반 남음 → 수정 step 안 만들고 지휘에 접근 재검토 요청"
+      ]
+    },
+    {
+      "at": "2026-12-18",
+      "head": "3fa981f1bed2c83613843311ea821e71b53ad351",
+      "issues": [
+        "되돌림 리뷰: 82d2ac6-1~3 해결(코드 없어짐)",
+        "3fa981f-1 리다이렉트 떼기가 push 갈래에만 — cd 폴더&>/dev/null 뒤 push 가 검사를 건너뜀(main 2 → 0) → step 5",
+        "🟢 gh -F 파일&>log 가 새로 막힘(step 5 가 같이 풂) · ARCHITECTURE.md 에 heredoc-data.sh 남음"
+      ]
+    },
+    {
+      "at": "2026-12-18",
+      "head": "bc8df0398f8525326cc6f7840ad61f62b1fcb028",
+      "issues": [
+        "3fa981f-1 해결",
+        "bc8df03-1 strip_redirects 가 <( 의 < 를 지워 gh --body-file=<(cat 파일) 의 본문 검사가 빠짐(main 2 → 0, 검증 세션 재현함) → 지휘 멈출 선: 리다이렉트 고침도 되돌림 → step 6"
+      ]
+    },
+    {
+      "at": "2026-12-18",
+      "head": "a7cd87633e4c9c6c68c4d85a88b7fab6ec05f760",
+      "issues": [
+        "bc8df03-1 해결(훅 되돌림)",
+        "a7cd876-1 열쇠 줄 repo 두 번이면 to 첫 값 · check 마지막 값 → 거르기 비켜 감(검증 세션 재현함)",
+        "a7cd876-2 skipRepos 항목 꼴 검사가 카드 repo 보다 느슨(.git · ..) → 조용히 안 걸러짐(검증 세션 재현함) → step 7",
+        "🟢 skipRepos null · seat.md 꼴 틀림 문구 · ARCHITECTURE 개요(고침)"
+      ]
+    },
+    {
+      "at": "2026-12-18",
+      "head": "f6671f0bc08abb75999bea30ca8969071193ff70",
+      "issues": [
+        "a7cd876-1 · a7cd876-2 해결",
+        "🟢만: to docstring 종료 1 목록 · check 열쇠 겹침(후속 후보) · dup 테스트 이름 없음 단언"
+      ]
+    }
+  ]
+}

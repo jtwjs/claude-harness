@@ -71,7 +71,7 @@ phases/**	@docs
 .claude/**	@docs
 .claude-plugin/**	@docs
 plugins/claude-harness/hooks/lib/review_status.py	tests/review-status.sh
-plugins/claude-harness/hooks/lib/identifier_check.py	tests/identifier-check.sh
+plugins/claude-harness/hooks/lib/identifier_check.py	tests/identifier-check.sh tests/worktree-guard.sh
 plugins/claude-harness/skills/explain/assets/*.html	tests/explain-weekly.sh
 
 # 지시 오해 eval(ADR-065)

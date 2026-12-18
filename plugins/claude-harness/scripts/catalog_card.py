@@ -6,7 +6,7 @@
 
 Usage:
     catalog_card.py check <파일>   # 카드 검사. 「-」면 stdin
-    catalog_card.py to             # 지휘 설정의 secondBrain.session 을 한 줄로 낸다
+    catalog_card.py to <파일>      # 카드 repo 가 secondBrain.skipRepos 에 없으면 secondBrain.session 을 한 줄로 낸다. 「-」면 stdin
     catalog_card.py names          # 저장소 카탈로그 카드의 머리말에서 개념마다 「slug<탭>name」 한 줄
 
 설정: CLAUDE_CONDUCTOR_CONFIG(테스트용) 또는 ~/.claude/conductor.json
@@ -14,7 +14,7 @@ Usage:
 
 Exit: 0 check: stdout JSON 하나 / to: stdout 세션 이름 한 줄 / names: 이름이 하나 이상
       1 check: 걸린 것마다 stdout 「card: <무엇>」 한 줄
-        to: 설정 없음 · 깨짐 · 칸 없음 · 문자열 아님 · 빈 값. stderr 이유 한 줄
+        to: 카드에 repo 없음 · 설정 없음 · 깨짐 · 칸 없음 · 문자열 아님 · 빈 값 · skipRepos 꼴이 틀림 · 모으지 않는 레포. stderr 이유 한 줄
         names: 설정 · 저장소 · 맞는 폴더 · 이름이 없음. stderr 이유 한 줄(경로 · 파일 이름은 넣지 않는다)
       2 카드 없음 · 파일 못 읽음 · 목록 문서 못 읽음 · 사용법 틀림. stderr 한 줄
 """
@@ -24,7 +24,7 @@ import re
 import sys
 from pathlib import Path
 
-USAGE = "사용법: catalog_card.py check <파일|-> | to | names"
+USAGE = "사용법: catalog_card.py check <파일|-> | to <파일|-> | names"
 LISTS = Path(__file__).resolve().parent.parent / "docs" / "learning-lists.md"
 REQUIRED_KEYS = {
     "source_kind": re.compile(r"^[a-z0-9-]+$"),
@@ -80,6 +80,12 @@ def _find_card(text: str):
     return None
 
 
+def _repo_ok(v: str) -> bool:
+    """owner/name 꼴인가. .git 꼬리 · . · .. 조각은 꼴이 틀림이다(check 의 카드 repo · to 의 skipRepos 항목이 같이 쓴다)."""
+    return bool(REQUIRED_KEYS["repo"].match(v)) and not v.endswith(".git") \
+        and not any(p in (".", "..") for p in v.split("/"))
+
+
 def _split(v: str) -> list:
     return [x.strip() for x in v.split(",") if x.strip()]
 
@@ -105,8 +111,7 @@ def check(src: str) -> int:
     for k, rx in REQUIRED_KEYS.items():
         if k not in out:
             errs.append(f"열쇠 줄: {k} 없음")
-        elif not rx.match(out[k]) or (k == "repo" and (
-                out[k].endswith(".git") or any(p in (".", "..") for p in out[k].split("/")))):
+        elif not (_repo_ok(out[k]) if k == "repo" else rx.match(out[k])):
             errs.append(f"열쇠 줄: {k} 꼴이 틀림 ({out[k]})")
 
     rest = card[1:]
@@ -216,7 +221,24 @@ def check(src: str) -> int:
     return 0
 
 
-def to() -> int:
+def to(src: str) -> int:
+    try:
+        text = sys.stdin.read() if src == "-" else Path(src).read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as e:
+        _die(2, f"파일을 못 읽음: {e}")
+    card = _find_card(text)
+    if card is None:
+        _die(2, "카드 없음: 첫 줄이 「열쇠 」인 코드 블록이 없다")
+    repos = []
+    for pair in card[0][len("열쇠 "):].split():
+        k, sep, v = pair.partition("=")
+        if sep and k == "repo":
+            repos.append(v)
+    if len(repos) > 1:  # 어느 쪽을 읽어도 거르기를 비켜 갈 수 있다 — 보내지 않는다. 이유에 레포 이름을 넣지 않는다
+        _die(1, "카드에 repo 열쇠가 둘 이상")
+    repo = repos[0] if repos else None
+    if not repo:
+        _die(1, "카드에 repo 열쇠가 없음")
     path = Path(os.environ.get("CLAUDE_CONDUCTOR_CONFIG") or Path.home() / ".claude" / "conductor.json")
     try:
         cfg = json.loads(path.read_text(encoding="utf-8"))
@@ -232,6 +254,14 @@ def to() -> int:
         _die(1, "secondBrain.session 이 문자열이 아님")
     if not name.strip():
         _die(1, "secondBrain.session 이 비었음")
+    # 모으지 않는 레포(하네스 레포 ADR-069 결정 5). 칸이 없으면 거르지 않는다. 이유에 레포 이름을 넣지 않는다
+    skip = sb.get("skipRepos")
+    if skip is not None:
+        if not isinstance(skip, list) or not all(
+                isinstance(r, str) and _repo_ok(r.strip()) for r in skip):
+            _die(1, "secondBrain.skipRepos 꼴이 틀림")
+        if repo.lower() in {r.strip().lower() for r in skip}:
+            _die(1, "모으지 않는 레포")
     print(name.strip())
     return 0
 
@@ -382,8 +412,8 @@ def names() -> int:
 def main(argv: list) -> int:
     if len(argv) == 2 and argv[0] == "check":
         return check(argv[1])
-    if argv == ["to"]:
-        return to()
+    if len(argv) == 2 and argv[0] == "to":
+        return to(argv[1])
     if argv == ["names"]:
         return names()
     _die(2, USAGE)

@@ -352,3 +352,17 @@ c=$(_ic_run ghsplittext "$_ic_gh_st" "$r")
 [ "$c" = 0 ] && ! _ic_has ghsplittext '나눠 부른다' \
   && ok "idc-safety-net-no-split-stop — 본문에 「git commit && git push」 글자가 있는 깨끗한 PR은 통과한다(안전망은 「나눠 부르라」 멈춤에 쓰지 않는다)" \
   || bad "idc-safety-net-no-split-stop" "exit=$c err=[$(_ic_errline ghsplittext)]"
+
+# ── hfp 되돌림: --body-file 변수는 풀지 않는다 · push 뒤 리다이렉트는 떼지 않는다(하네스 레포 ADR-069 결정 1 · 2 후속으로 미룸) ──
+printf '\n[identifier-check] hfp 되돌림 — --body-file 변수 · push 뒤 리다이렉트는 고치기 전처럼 막는다\n'
+mkdir -p "$_ic_d/bv"; printf 'clean body\n' > "$_ic_d/bv/body.md"
+r=$(_ic_mkrepo bodyvarrev)
+c=$(_ic_run bvrev "B=$_ic_d/bv/body.md && gh pr create --title t --body-file \$B" "$r")
+[ "$c" = 2 ] && _ic_has bvrev '본문 파일을 읽지 못했다' \
+  && ok "idc-bodyvar-not-resolved — 같은 명령 앞에서 글자로 넣은 변수여도 --body-file \$B 는 풀지 않고 막는다(후속으로 미룸)" \
+  || bad "idc-bodyvar-not-resolved" "exit=$c err=[$(_ic_errline bvrev)]"
+r=$(_ic_mkrepo rdrev); _ic_commit "$r" n.txt "clean\n" "clean note"
+c=$(_ic_run rdrev 'git push -u origin HEAD 2>&1' "$r")
+[ "$c" = 2 ] \
+  && ok "idc-redirect-not-stripped — push 뒤 「2>&1」은 떼지 않아 고치기 전처럼 막힌다(후속으로 미룸)" \
+  || bad "idc-redirect-not-stripped" "exit=$c err=[$(_ic_errline rdrev)]"
