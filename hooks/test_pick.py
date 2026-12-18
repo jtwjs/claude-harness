@@ -51,7 +51,8 @@ def read_table(path):
 
 
 def changed_lines(since, path, table):
-    """<커밋>의 표(path)와 지금 표를 줄 단위로 맞춰, (지금 표에서 맞지 않는 줄들(더함 · 고침 · 옮김), 지금 표 줄들). 읽을 수 없으면 None."""
+    """<커밋>의 표(path)와 지금 표를 줄 단위로 맞춰, (지금 표에서 맞지 않는 줄들(더함 · 고침 · 옮김), 지금 표 줄들,
+    옛 표에서 맞지 않는 줄들(지움 · 고치기 전)). 읽을 수 없으면 None."""
     r = subprocess.run(["git", "show", f"{since}:{path}"], capture_output=True)
     if r.returncode != 0:
         return None
@@ -64,7 +65,9 @@ def changed_lines(since, path, table):
     except (OSError, UnicodeDecodeError):
         return None
     sm = difflib.SequenceMatcher(None, old, new, autojunk=False)
-    return [line for op, _, _, j1, j2 in sm.get_opcodes() if op in ("replace", "insert") for line in new[j1:j2]], new
+    ops = sm.get_opcodes()
+    return ([line for op, _, _, j1, j2 in ops if op in ("replace", "insert") for line in new[j1:j2]], new,
+            [line for op, i1, i2, _, _ in ops if op in ("replace", "delete") for line in old[i1:i2]])
 
 
 def main(argv):
@@ -91,7 +94,22 @@ def main(argv):
         if got is None:
             print("all\t바뀌기 전 표나 지금 표를 읽을 수 없다")
             return 0
-        changed_rows, new_lines = got
+        changed_rows, new_lines, old_rows = got
+        # 지운 줄 · 고치기 전 줄의 파일이 같이 바뀌었는데 그 묶음이 지금 표의 같은 경로 줄에 다 남지 않으면,
+        # 그 파일은 남은 넓은 줄의 묶음만 돌아 옛 줄의 테스트가 빠진다(ADR-070 결정 1의 「다만」)
+        now = {}
+        for x in new_lines:
+            pat, tab, toks = x.partition("\t")
+            if tab and x.strip() and not x.startswith("#") and not pat.startswith("@"):
+                now.setdefault(pat, set()).update(toks.split())
+        for x in old_rows:
+            pat, tab, toks = x.partition("\t")
+            if not tab or not x.strip() or x.startswith("#") or pat.startswith("@"):
+                continue
+            rx = glob_re(pat)
+            if any(rx.match(f) for f in changed) and not set(toks.split()) <= now.get(pat, set()):
+                print(f"all\t표에서 지우거나 고친 줄의 파일이 같이 바뀌었다: {pat}")
+                return 0
         rc, known = git("ls-files", "-c", "-z")
         if rc != 0:
             print("all\t지금 있는 파일을 읽을 수 없다")
