@@ -193,8 +193,21 @@ def mask_quotes(cmd):
         no_arith.add(unclosed)
 
 
-def _mask(cmd, no_arith):
-    """mask_quotes 한 번 읽기 → (가린 글, 닫히지 않은 가장 앞 산술 칸의 연 자리 또는 None)."""
+def heredoc_spans(cmd):
+    """heredoc 본문 구간 [시작, 끝) 목록(ADR-069 결정 4). 끝 표시 줄은 넣지 않는다.
+    읽기 규칙은 mask_quotes 와 같다 — 끝 표시를 끝까지 못 찾은 heredoc 은 구간을 내지 않는다."""
+    no_arith = set()
+    while True:
+        spans = []
+        _, unclosed = _mask(cmd, no_arith, spans)
+        if unclosed is None:
+            return spans
+        no_arith.add(unclosed)
+
+
+def _mask(cmd, no_arith, spans=None):
+    """mask_quotes 한 번 읽기 → (가린 글, 닫히지 않은 가장 앞 산술 칸의 연 자리 또는 None).
+    spans 목록을 넘기면 끝 표시를 찾은 heredoc 본문 구간을 더한다(가린 글은 바뀌지 않는다)."""
     n = len(cmd)
     out = list(cmd)
     stack = []  # "sq" · "dq" · "sub" · "arith" · "apar"
@@ -267,8 +280,10 @@ def _mask(cmd, no_arith):
                 out[i] = "Q"
             j = i + 1
             found = True
+            batch = []
             for delim, dash, in_sub in pending:
                 found = False
+                body_start = j
                 while j < n:
                     e = cmd.find("\n", j)
                     if e < 0:
@@ -285,6 +300,7 @@ def _mask(cmd, no_arith):
                     for k in range(j, e if stop is None else stop):
                         out[k] = "Q"
                     if stop is not None:
+                        batch.append((body_start, j))
                         j = stop
                         found = True
                         break
@@ -294,6 +310,8 @@ def _mask(cmd, no_arith):
                 if not found:
                     break
             pending = []
+            if found and spans is not None:
+                spans.extend(batch)
             if not found:
                 out = saved
                 if inside:

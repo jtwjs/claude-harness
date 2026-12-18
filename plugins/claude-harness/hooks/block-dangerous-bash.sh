@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # PreToolUse(Bash) — ① 같은 폴더 deny-patterns.yaml 의 사고 패턴 차단 ② owner별 gh 쓰기 계정 확인(~/.claude/gh-accounts.txt)
 #   ③ gh pr merge 는 자동 머지 조건(ADR-026 D5)을 못 채우면 트랙 쪽은 차단(꼴만 틀리면 바른 명령 · 아니면 지휘에 보고, ADR-042), 지휘 자리 · 설정 없음은 사람 확인(ask) ④ harness.json guard.prodDb 운영 DB 조회 밖 SQL·운영 프로필 실행 차단
+#   ①은 heredoc 본문(데이터 줄)을 비우고 맞춘다. 셸 낱말이나 경로로 부르는 명령이 있으면 비우지 않는다(ADR-069)
 # stdin: { tool_input: { command: "..." } }
 # exit 2 = 차단 (Claude가 stderr 메시지를 deny 사유로 인식)
 set -uo pipefail
@@ -27,11 +28,41 @@ YAML="$SCRIPT_DIR/deny-patterns.yaml"
 
 # python3 로 YAML 파싱 후, 명령에 매칭되는 첫 패턴을 stdout에 (id|title|reason) 한 줄로 출력.
 # PyYAML 없이 표준 라이브러리만 사용: 단순 키-값 YAML이라 정규식으로 추출.
-matched=$(CMD="$cmd" YAML_PATH="$YAML" python3 <<'PY'
+matched=$(CMD="$cmd" YAML_PATH="$YAML" LIB_DIR="$SCRIPT_DIR/lib" python3 <<'PY'
 import os, re, sys
 
 cmd = os.environ["CMD"]
 text = open(os.environ["YAML_PATH"], encoding="utf-8").read()
+
+SHELL_WORDS = {"sh", "bash", "zsh", "dash", "ksh", "ssh", "source", ".", "eval", "exec", "xargs"}
+
+
+def blank_heredoc_data(cmd):
+    """heredoc 본문(실행되지 않는 데이터 줄)을 비운 명령(ADR-069 결정 4). 줄 수는 그대로 둔다.
+    셸이 본문을 받거나 쓴 파일을 실행할 수 있는 꼴(셸 낱말 · 경로로 부르는 명령)이면 비우지 않는다.
+    불러오기 · 읽기에서 예외가 나면 비우지 않는다 — 덜 비우는 쪽으로 틀린다."""
+    try:
+        sys.path[:] = [p for p in sys.path if p not in ("", ".")]
+        sys.path.insert(0, os.environ["LIB_DIR"])
+        import identifier_check as ic
+        for _, masked in ic.segments(cmd):
+            words = masked.split()
+            if any(os.path.basename(w) in SHELL_WORDS for w in words):
+                return cmd
+            head = ic.strip_prefix(words)
+            if head and head[0].startswith(("/", "./", "../", "~/", "$", "\x60")):
+                return cmd
+        chars = list(cmd)
+        for s, e in ic.heredoc_spans(cmd):
+            for k in range(s, e):
+                if chars[k] != "\n":
+                    chars[k] = " "
+        return "".join(chars)
+    except Exception:
+        return cmd
+
+
+data_cmd = blank_heredoc_data(cmd)
 
 # 패턴 블록 분리: 각 entry는 "- id:" 로 시작
 entries = re.split(r'(?m)^\s*-\s+id:\s*', text)[1:]
@@ -60,9 +91,9 @@ for entry in entries:
         continue
 
     # ignore_quoted: 따옴표 안 문자열을 비우고 매칭 (커밋 메시지·printf 인자 속 "-n" 오탐 방지)
-    target = cmd
+    target = data_cmd
     if field("ignore_quoted").lower() == "true":
-        target = re.sub(r"'[^']*'|\"[^\"]*\"", "''", cmd)
+        target = re.sub(r"'[^']*'|\"[^\"]*\"", "''", data_cmd)
 
     if not grep_match(pattern, target):
         continue
