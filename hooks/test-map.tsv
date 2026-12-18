@@ -83,3 +83,6 @@ scripts/mis-eval.py	tests/mis-eval.sh
 evals/misread/**	tests/mis-eval.sh
 hooks/tests/test_mis_eval.py	tests/mis-eval.sh
 plugins/claude-harness/docs/learning-lists.md	tests/catalog-card.sh
+
+# kit 폴더 — kit 빌드는 kit CI(kits.yml) 몫이라 여기서는 배치만 본다(ADR-071)
+kits/**	tests/kits-layout.sh
