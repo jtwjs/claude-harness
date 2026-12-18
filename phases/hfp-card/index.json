@@ -4,6 +4,12 @@
   "docs": "docs/hfp-2026-12-18",
   "after": [],
   "steps": [
-    { "step": 1, "name": "card-skip-repos", "status": "pending", "tdd": true }
+    {
+      "step": 1,
+      "name": "card-skip-repos",
+      "status": "pending",
+      "tdd": true,
+      "summary": "테스트 a9004d7"
+    }
   ]
 }
