@@ -79,7 +79,8 @@
       "step": 6,
       "name": "group-row-narrow",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 a929302"
     }
   ]
 }
