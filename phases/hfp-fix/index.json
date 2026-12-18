@@ -2,14 +2,23 @@
   "project": "claude-harness",
   "phase": "hfp-fix",
   "docs": "docs/hfp-2026-12-18",
-  "after": ["hfp-real"],
+  "after": [
+    "hfp-real"
+  ],
   "steps": [
     {
       "step": 1,
       "name": "review-tighten",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 bf14368, 구현 b2190bd. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 601 · 실패 0). 리뷰 재현(bd.py · ic.py) 주석 << · 끝 표시 따옴표 · B+= · B[0]= · eval · source 모두 old 2 new 2. 구현 선택: misread_heredoc을 runs_something과 OR · VALUE_RUNNERS면 표 전체 안 풂"
+    },
+    {
+      "step": 2,
+      "name": "data-only-allowlist",
       "status": "pending",
       "tdd": true,
-      "summary": "테스트 bf14368"
+      "summary": "테스트 72505ed(hd-python-comment-pass를 지우고 python3 - 를 막힘 쪽으로 옮김 — 지휘 조임)"
     }
   ]
 }
