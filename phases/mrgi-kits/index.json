@@ -29,9 +29,9 @@
     {
       "step": 4,
       "name": "review-fix-1",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 6877b5b"
+      "summary": "테스트 6877b5b · 구현 1ffde15 · a9307ed(CLAUDE.md:8, 구현 세션이 사용자에게 직접 확인받음). 표 일곱 줄만 바뀜(6파일 +7 −7). 무변경 0 · 통과 572/0(전부)"
     }
   ],
   "reviews": [
