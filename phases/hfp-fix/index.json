@@ -45,9 +45,9 @@
     {
       "step": 6,
       "name": "revert-redirect",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 315d056"
+      "summary": "테스트 315d056, 구현 fab1434. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 584 · 실패 0). 플러그인 훅 파일은 브랜치 시작점과 차이 0. 실제 꼴: 진짜 위험 둘 막힘, 재현 5 맞음, 재현 1 · 2 · 3 · 4는 고치기 전 동작(후속으로 미룸)"
     }
   ],
   "reviews": [

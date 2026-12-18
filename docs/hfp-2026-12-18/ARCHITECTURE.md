@@ -62,7 +62,7 @@ flowchart LR
 | `plugins/claude-harness/scripts/catalog_card.py` | `to <파일>` · `skipRepos` | 10. 상세 설계 |
 | `plugins/claude-harness/docs/learning-level.md` | 「보내기」 2 | 10. 상세 설계 |
 | `plugins/claude-harness/skills/conductor/references/seat.md` | 설정 꼴 · 뜻 줄 | 10. 상세 설계 |
-| `hooks/tests/identifier-check.sh` · `hooks/tests/rm-recursive-force.sh` · `hooks/tests/catalog-card.sh` · `hooks/test-map.tsv` | 수용 조건 테스트 · 표 | 10. 상세 설계 |
+| `hooks/tests/identifier-check.sh`(되돌림 테스트) · `hooks/tests/rm-recursive-force.sh` · `hooks/tests/catalog-card.sh` · `hooks/test-map.tsv` | 수용 조건 테스트 · 표 | 10. 상세 설계 |
 | 버전 파일 넷 | 0.83.0 | 12. 배포와 롤백 |
 
 ## 요청 하나 따라가기
