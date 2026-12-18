@@ -4,8 +4,10 @@
 Usage: test_pick.py <커밋> <표 파일> <tests 폴더>
 출력 첫 줄: `pick<TAB>이유` 면 둘째 줄부터 묶음(main · tests/<파일>), `all<TAB>이유` 면 전부 돈다.
 바뀐 파일 = <커밋> 과 작업 트리의 차이 + 안 올린 새 파일. 표 꼴은 표 파일 머리 주석이 정본이다.
-표에 줄을 더하기만 했으면 표 파일에 걸린 all 을 빼고 더한 줄의 묶음을 더한다. 판단할 수 없으면 전부 돈다.
+표가 바뀌었으면 표 파일에 걸린 all 을 빼고 바뀐 줄(더함 · 고침 · 옮김)의 묶음을 더한다(ADR-070).
+지운 줄은 고르지 않는다. 판단할 수 없으면 전부 돈다.
 """
+import difflib
 import fnmatch
 import os
 import re
@@ -48,8 +50,8 @@ def read_table(path):
     return groups, rows
 
 
-def added_lines(since, path, table):
-    """<커밋>의 표(path)에 있던 줄이 지금 표에 순서대로 다 있으면 더한 줄들, 아니거나 읽을 수 없으면 None."""
+def changed_lines(since, path, table):
+    """<커밋>의 표(path)와 지금 표를 줄 단위로 맞춰, (지금 표에서 맞지 않는 줄들(더함 · 고침 · 옮김), 지금 표 줄들). 읽을 수 없으면 None."""
     r = subprocess.run(["git", "show", f"{since}:{path}"], capture_output=True)
     if r.returncode != 0:
         return None
@@ -61,13 +63,8 @@ def added_lines(since, path, table):
         old, new = ((t[:-1] if t.endswith("\n") else t).split("\n") for t in (r.stdout.decode("utf-8"), raw.decode("utf-8")))
     except (OSError, UnicodeDecodeError):
         return None
-    added, i = [], 0
-    for line in new:
-        if i < len(old) and line == old[i]:
-            i += 1
-        else:
-            added.append(line)
-    return added if i == len(old) else None
+    sm = difflib.SequenceMatcher(None, old, new, autojunk=False)
+    return [line for op, _, _, j1, j2 in sm.get_opcodes() if op in ("replace", "insert") for line in new[j1:j2]], new
 
 
 def main(argv):
@@ -88,12 +85,13 @@ def main(argv):
     # 표의 경로를 레포 루트 기준으로 — 임시 폴더처럼 링크를 거친 경로도 맞게 폴더를 먼저 푼다
     map_path = os.path.relpath(os.path.join(os.path.realpath(os.path.dirname(table)), os.path.basename(table)),
                                os.path.realpath("."))
-    added, files = [], []
+    changed_rows, new_lines, files = [], [], []
     if map_path in changed:
-        added = added_lines(since, map_path, table)
-        if added is None:
-            print("all\t표에 줄을 더하기만 한 것이 아니거나 표를 읽을 수 없다")
+        got = changed_lines(since, map_path, table)
+        if got is None:
+            print("all\t바뀌기 전 표나 지금 표를 읽을 수 없다")
             return 0
+        changed_rows, new_lines = got
         rc, known = git("ls-files", "-c", "-z")
         if rc != 0:
             print("all\t지금 있는 파일을 읽을 수 없다")
@@ -107,6 +105,8 @@ def main(argv):
         pass
 
     def expand(tok, f, seen=()):
+        if f is None and tok in ("{self}", "{mentions}"):
+            raise Typo(f"표에서 바뀐 @ 줄의 묶음에 {tok} 가 있다")
         if tok.startswith("@"):
             if tok not in groups:
                 raise Typo(f"표의 모르는 묶음: {tok}")
@@ -142,27 +142,34 @@ def main(argv):
             print(f"all\t묶음이 비는 파일: {f}")
             return 0
         if f == map_path:
-            got.discard("all")   # 더한 줄에서 나온 all 은 아래에서 다시 더한다
+            got.discard("all")   # 바뀐 줄에서 나온 all 은 아래에서 다시 더한다
         picked |= got
-    for line in added:
+    for line in changed_rows:
         if not line.strip() or line.startswith("#"):
             continue
         pat, _, toks = line.partition("\t")
-        if pat.startswith("@") or not toks.split():
-            print(f"all\t표에 더한 줄이 @ 줄이거나 탭 · 묶음이 없다: {pat}")
+        if not toks.split():
+            print(f"all\t표에서 바뀐 줄에 탭 · 묶음이 없다: {pat}")
             return 0
-        rx = glob_re(pat)
-        hits = [f for f in files if rx.match(f)]
-        if not hits:
-            print(f"all\t표에 더한 줄이 아무 파일에도 안 맞는다: {pat}")
-            return 0
+        if pat.startswith("@"):
+            # 같은 이름 @ 줄이 둘이면 앞 정의가 덮여 무엇이 빠졌는지 모른다
+            if sum(1 for x in new_lines if x.partition("\t")[0] == pat) > 1:
+                print(f"all\t표에 같은 이름 @ 줄이 둘 이상이다: {pat}")
+                return 0
+            hits = [None]
+        else:
+            rx = glob_re(pat)
+            hits = [f for f in files if rx.match(f)]
+            if not hits:
+                print(f"all\t표에서 바뀐 줄이 아무 파일에도 안 맞는다: {pat}")
+                return 0
         try:
             got = {x for f in hits for t in toks.split() for x in expand(t, f)}
         except Typo as e:
             print(f"all\t{e}")
             return 0
         if not got:
-            print(f"all\t표에 더한 줄의 묶음이 빈다: {pat}")
+            print(f"all\t표에서 바뀐 줄의 묶음이 빈다: {pat}")
             return 0
         picked |= got
     if not picked:
