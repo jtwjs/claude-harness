@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # PreToolUse(Bash) — ① 같은 폴더 deny-patterns.yaml 의 사고 패턴 차단 ② owner별 gh 쓰기 계정 확인(~/.claude/gh-accounts.txt)
 #   ③ gh pr merge 는 자동 머지 조건(ADR-026 D5)을 못 채우면 트랙 쪽은 차단(꼴만 틀리면 바른 명령 · 아니면 지휘에 보고, ADR-042), 지휘 자리 · 설정 없음은 사람 확인(ask) ④ harness.json guard.prodDb 운영 DB 조회 밖 SQL·운영 프로필 실행 차단
-#   ①은 heredoc 본문(데이터 줄)을 비우고 맞춘다. 셸 낱말이나 경로로 부르는 명령이 있으면 비우지 않는다(ADR-069)
+#   ①은 명령 자리가 모두 데이터 명령(cat · tee · git add/commit/push … · gh 등)일 때만 heredoc 본문(데이터 줄)을 비우고 맞춘다(ADR-069)
 # stdin: { tool_input: { command: "..." } }
 # exit 2 = 차단 (Claude가 stderr 메시지를 deny 사유로 인식)
 set -uo pipefail
@@ -101,9 +101,49 @@ def misread_heredoc(blanked):
         i = k if k > i + 2 else i + 2
 
 
+# 데이터만 다루는 명령 목록(ADR-069 결정 4, 리뷰 76404f8-2 뒤 좁힘). 인터프리터는 넣지 않는다.
+# 명령 안 모든 명령 자리가 이 목록이거나 NAME=값 일 때만 본문을 비운다. 앞 낱말(sudo · env …)은 목록 밖이다
+DATA_COMMANDS = {"cat", "tee", "echo", "printf", "mkdir", "cd", "true", "ls", "wc", "head", "tail", "gh"}
+DATA_GIT_SUBS = {"add", "commit", "push", "status", "diff", "log", "show", "rev-parse"}
+HOOK_DIRS = (".git/", ".husky/")
+
+
+def only_data_commands(text):
+    """본문과 끝 표시 줄을 비운 명령 → 모든 명령 자리가 데이터 목록이면 True. git 훅 자리 경로가 있으면 False."""
+    if any(d in text for d in HOOK_DIRS):
+        return False
+    for chunk in CMD_SPLIT.split(text):
+        toks = [t.lstrip(LEAD_QUOTES) for t in chunk.split()]
+        toks = [t for t in toks if t]
+        while toks and ENV_NAME.match(toks[0]):
+            toks = toks[1:]
+        if not toks:
+            continue
+        head = toks[0]
+        if head == "git":
+            sub = next((t for t in toks[1:] if not t.startswith("-")), None)
+            if sub not in DATA_GIT_SUBS:
+                return False
+        elif head not in DATA_COMMANDS:
+            return False
+    return True
+
+
+def blank_terminators(chars, cmd, spans):
+    """판단용: heredoc 끝 표시 줄의 끝 표시 낱말(앞 탭 포함, 「)」 앞까지)도 비운다."""
+    for _, e in spans:
+        end = cmd.find("\n", e)
+        if end < 0:
+            end = len(cmd)
+        close = cmd.find("\x29", e, end)
+        for k in range(e, end if close < 0 else close):
+            chars[k] = " "
+
+
 def blank_heredoc_data(cmd):
     """heredoc 본문(실행되지 않는 데이터 줄)을 비운 명령(ADR-069 결정 4). 줄 수는 그대로 둔다.
     셸이 본문을 받거나 쓴 파일을 실행할 수 있는 꼴(셸 낱말 · 경로로 부르는 명령)이면 비우지 않는다.
+    명령 자리가 모두 데이터 명령 목록일 때만 비운다(목록 밖 실행기 · 인터프리터 · git 훅 자리면 비우지 않는다).
     판단은 본문만 비운 글로 한다(본문 안 글자는 판단에 넣지 않는다).
     불러오기 · 읽기에서 예외가 나면 비우지 않는다 — 덜 비우는 쪽으로 틀린다."""
     try:
@@ -111,12 +151,17 @@ def blank_heredoc_data(cmd):
         sys.path.insert(0, os.environ["LIB_DIR"])
         import identifier_check as ic
         chars = list(cmd)
-        for s, e in ic.heredoc_spans(cmd):
+        spans = ic.heredoc_spans(cmd)
+        for s, e in spans:
             for k in range(s, e):
                 if chars[k] != "\n":
                     chars[k] = " "
         blanked = "".join(chars)
-        return cmd if runs_something(blanked) or misread_heredoc(blanked) else blanked
+        if runs_something(blanked) or misread_heredoc(blanked):
+            return cmd
+        bare = chars[:]
+        blank_terminators(bare, cmd, spans)
+        return blanked if only_data_commands("".join(bare)) else cmd
     except Exception:
         return cmd
 
