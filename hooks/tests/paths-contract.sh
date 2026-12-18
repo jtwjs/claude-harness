@@ -29,9 +29,11 @@ c=$(_pc_run get 'get' 'kits.repoPath')
 
 _pc_r1=$(env -u CLAUDE_HARNESS_PATHS python3 "$_pc_py" get kits.repoPath 2>/dev/null); _pc_c1=$?
 _pc_r2=$(env -u CLAUDE_HARNESS_PATHS python3 "$_pc_py" get local.dir 2>/dev/null); _pc_c2=$?
-[ "$_pc_c1" = 0 ] && [ "$_pc_r1" = "jtwjs/stack-kits" ] && [ "$_pc_c2" = 0 ] && [ "$_pc_r2" = "~/.config/claude-harness" ] \
-  && ok "paths-get-real-contract — 플러그인 계약 파일: kit 주소는 아직 stack-kits, 레포 밖 폴더는 ~/.config/claude-harness" \
-  || bad "paths-get-real-contract" "kits=$_pc_c1[$_pc_r1] local=$_pc_c2[$_pc_r2]"
+_pc_r3=$(env -u CLAUDE_HARNESS_PATHS python3 "$_pc_py" get kits.tagPrefix 2>/dev/null); _pc_c3=$?
+[ "$_pc_c1" = 0 ] && [ "$_pc_r1" = "jtwjs/claude-harness/kits" ] && [ "$_pc_c3" = 0 ] && [ "$_pc_r3" = "kits-v" ] \
+  && [ "$_pc_c2" = 0 ] && [ "$_pc_r2" = "~/.config/claude-harness" ] \
+  && ok "paths-get-real-contract — 플러그인 계약 파일: kit 주소는 이 레포 kits/ · 태그 접두 kits-v, 레포 밖 폴더는 ~/.config/claude-harness" \
+  || bad "paths-get-real-contract" "kits=$_pc_c1[$_pc_r1] prefix=$_pc_c3[$_pc_r3] local=$_pc_c2[$_pc_r2]"
 
 # ── 비정상 입력 ──
 c=$(_pc_run nokey 'get' 'kits.nope')
