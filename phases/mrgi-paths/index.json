@@ -36,9 +36,9 @@
     {
       "step": 5,
       "name": "review-fix-1",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 52aa288"
+      "summary": "테스트 52aa288 → 구현 b97c894. 테스트 무변경 종료 0. 통과 판정 `tests_pass.py` 종료 0: 통과 566 · 실패 0(표가 전부를 고름, real 174.69초). 테스트 커밋 전 새 테스트 4 실패 · 1 통과(idc-env-list-wins-over-contract: 회귀 지킴). 판정 실패 0. 실제 HOME(옛 자리 목록) 손 확인: ls · 깨끗한 push 종료 0 · stderr 0바이트 · 기록 pass, 깨진 계약 push 종료 2 · 기록 error · 「🚫 차단됨: 경로 계약 파일을 못 읽어 …」"
     }
   ],
   "reviews": [
