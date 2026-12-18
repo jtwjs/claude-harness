@@ -1,0 +1,12 @@
+{
+  "project": "claude-harness",
+  "phase": "tsh",
+  "docs": "docs/tsh-2026-12-18",
+  "after": [],
+  "steps": [
+    { "step": 1, "name": "pick-changed-rows", "status": "pending", "tdd": true },
+    { "step": 2, "name": "same-commit-record", "status": "pending", "tdd": true },
+    { "step": 3, "name": "trim-tests", "status": "pending", "tdd": false },
+    { "step": 4, "name": "measure-after-real", "status": "pending", "tdd": false, "kind": "measure" }
+  ]
+}

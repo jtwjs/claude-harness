@@ -1,6 +1,6 @@
 # 테스트 대기 줄이기 설계 문서 (tsh)
 
-> 트랙 `tsh` · 시작점 main fe60fe5(0.83.0) · 2026-12-18 · 쓴 쪽: 검증 세션. 상태: 1판(초안). 「정할 것」 5개(1 · 2 · 3은 사용자, 4 · 5는 지휘). 테스트 거르기 목록은 감사 중이라 2판에 싣는다(그 결과에 기대는 질문도 2판).
+> 트랙 `tsh` · 시작점 main fe60fe5(0.83.0) · 2026-12-18 · 쓴 쪽: 검증 세션. 상태: 2판(최종본). 「정할 것」 0개 — 1 · 2 · 3은 사용자(2026-12-18, 지휘 경유, AI 추천 수용), 4 · 5는 지휘(2026-12-18). 결정 기록 번호: ADR-070(지휘 발급). 테스트 거르기 결과 애매 4개(10개 이하)라 지휘 지시(2026-12-18 「애매가 10개 이하면 최종본을 쓰고 진행」)대로 최종본으로 쓴다.
 >
 > 이 레포는 공개 레포다. 사람 이름 · 개인 컴퓨터의 실제 경로 · 지식 저장소의 이름을 쓰지 않는다.
 
@@ -55,9 +55,11 @@ flowchart LR
 
 ### 4. 고른 안과 버린 안
 
-- changed-rows-only(질문 1) — 옛 표와 새 표를 줄 단위로 비교해, 새 표에서 옛 표와 맞지 않는 줄(더함 · 고침 · 옮김)의 묶음을 고른다. 지운 줄은 고르지 않는다. 바뀐 줄 검사(탭 · 묶음 · 파일에 맞음 · 묶음 이름 · 빈 묶음)는 지금 더한 줄 검사를 그대로 쓴다. 이유: (질문 1 답 뒤 채움). 버린 안: (질문 1 답 뒤 채움). 주체: (질문 1)
-- group-row-edit(질문 2) — `@` 묶음 줄을 고치면 그 묶음 전부를 고른다. 표에 같은 `@` 이름이 둘이면 전부, 묶음 안에 `{self}` · `{mentions}`가 있으면 전부. 주체: (질문 2)
-- same-commit-record(질문 3) — 판정 스크립트가 모든 명령이 통과한 판정을 git 폴더 안 기록 파일에 남긴다. 다음 판정에서 머리 커밋 · 명령 목록이 같고 트리가 깨끗하면 돌리지 않는다. 주체: (질문 3)
+- changed-rows-only(질문 1) — 옛 표와 새 표를 줄 단위로 비교해, 새 표에서 옛 표와 맞지 않는 줄(더함 · 고침 · 옮김)의 묶음을 고른다. 지운 줄은 고르지 않는다. 바뀐 줄 검사(탭 · 묶음 · 파일에 맞음 · 묶음 이름 · 빈 묶음)는 지금 더한 줄 검사를 그대로 쓴다. 이유: 지금 「더한 줄」 검사를 「바뀐 줄」로 넓히기만 해서 오타는 지금처럼 전부로 떨어지고, 지운 줄은 테스트 결과를 바꾸지 못한다. 버린 안: 지운 줄의 옛 묶음도 고르기(지운 테스트를 가리키면 오타로 걸려 전부가 돈다) · 묶음 차이만(옮김 · 여러 줄 고침에서 옛 줄과 새 줄 짝이 갈린다). 주체: 사용자(2026-12-18, 지휘 경유, AI 추천 수용)
+- group-row-edit(질문 2) — `@` 묶음 줄을 고치면 그 묶음 전부를 고른다. 표에 같은 `@` 이름이 둘이면 전부, 묶음 안에 `{self}` · `{mentions}`가 있으면 전부. 이유: 표 머리 설명이 새 테스트 파일을 `@docs` · `@hooks`에 넣으라고 해서, 새 테스트를 더하는 흔한 단계가 `@` 줄을 고친다. 버린 안: 지금처럼 전부(그 단계마다 전부가 돈다). 주체: 사용자(2026-12-18, 지휘 경유, AI 추천 수용)
+- same-commit-record(질문 3) — 판정 스크립트가 모든 명령이 통과한 판정을 git 폴더 안 기록 파일에 남긴다. 다음 판정에서 머리 커밋 · 명령 목록이 같고 트리가 깨끗하면 돌리지 않는다. 이유: 끝 기준이 「같은 커밋 두 번째 판정」이고, 기록은 모든 명령이 통과했을 때만 남아 실패를 통과로 바꿀 길이 좁다. 버린 안: 테스트 명령이 테스트 파일 단위로 기억(이 레포만 · 소유 경로 밖) · 둘 다. 주체: 사용자(2026-12-18, 지휘 경유, AI 추천 수용)
+- trim-by-verifier(트랙) — 승인된 목록의 테스트는 검증 세션이 지운다. 지운 뒤 목록과 테스트 출력 이름을 스크립트로 맞추고, 새 맥락 리뷰가 그 대조를 다시 본다. 이유: 나눔 모드에서 테스트는 검증 세션 몫이라 테스트 무변경 판정에 예외를 두지 않아도 된다. 버린 안: 구현 세션이 지우고 검증 세션이 대조(ADR-030 T7 꼴, 테스트 무변경 판정에 예외가 다시 필요하다). 주체: 트랙(검증 세션, 지휘 지시로 진행 — 지휘가 바꿀 수 있다)
+- trim-mutate-targeted(트랙) — 지운 테스트 가운데 큰 피해 동작((가) ~ (마))을 보던 것만, 그 테스트가 잡는 꼴로 대상 코드를 임시 복사본에서 한 곳씩 망가뜨려 남는 테스트가 실패하는지 본다. 못 잡으면 그 테스트를 지우지 않는다. 이유: 남는 대표가 같은 동작을 잡는다는 판단은 코드 읽기뿐이고, 지난 거르기(ADR-030)에서 같은 판단이 한 번 틀렸다(「코드를 망가뜨려 본 결과」 100번). 버린 안: 망가뜨리지 않기(그 틀림을 못 찾는다) · 지운 71개 전부(시간이 이 트랙 목적과 어긋난다). 주체: 트랙(검증 세션, 지휘 지시로 진행 — 지휘가 바꿀 수 있다)
 - trim-again(사용자 결정, 지시문) — 「필요한 테스트」 기준으로 지금 테스트를 다시 거른다. 보안 훅 테스트는 감사에서 뺀다. 주체: 사용자(2026-12-18)
 - security-bypass-kept(사용자 결정, 지시문) — 기준에 한 줄: 보안 훅에서는 리뷰가 찾은 우회 입력을 「비슷한 변형」으로 보지 않고 남긴다. 이유: 리뷰가 찾은 우회는 서로 다른 구멍이라, 지우면 같은 구멍이 다시 열려도 테스트가 못 잡는다. 주체: 사용자(AI 추천 수용, 2026-12-18)
 
@@ -154,16 +156,148 @@ flowchart LR
 
 | # | 정할 것 | 선택지(고르면 생기는 일) | 추천 + 이유 체인 | 근거 파일:줄 | 개인 기록 관련 사실 | 주체 · 이유 |
 |---|---|---|---|---|---|---|
-| 1 | 표의 있던 줄을 고쳤을 때 무엇을 고르나 | A 새 표에서 바뀐 줄(더함 · 고침 · 옮김)의 묶음 전부. 지운 줄은 안 고른다(지난 트랙 꼴: 묶음 둘) / B A + 지운 줄의 옛 묶음(지운 줄이 지운 테스트를 가리키면 오타로 걸려 전부가 돈다) / C 옛 줄과 새 줄의 묶음 차이만(가장 적게 돌지만 옛 줄 · 새 줄 짝짓기가 옮김 · 여러 줄 고침에서 갈린다) | A: 지금 「더한 줄」 검사를 「바뀐 줄」로 넓히기만 한다 → 검사 규칙이 하나라 오타는 지금처럼 전부로 떨어진다 → 지운 줄은 테스트 결과를 바꾸지 못해 돌려도 얻는 것이 없다 → 궁극: 지시문 말 「고친 그 줄의 테스트만」과 맞고, 단계 판정이 전체 대신 그 줄만 돈다 | `hooks/test_pick.py:51-72` · `:147-167` | 없음 | |
-| 2 | `@` 묶음 줄을 고쳤을 때 | A 그 묶음 전부를 고른다. 같은 이름이 둘이거나 `{self}` · `{mentions}`가 들면 전부 / B 지금처럼 전부 | A: 표 머리 설명이 새 테스트 파일을 `@docs` · `@hooks`에 넣으라고 한다 → 새 테스트를 더하는 흔한 단계가 `@` 줄을 고친다 → B면 그 단계마다 전부가 돈다 → 궁극: 지난 트랙의 13번 전부 돌기가 `@` 줄 고침으로 다시 생긴다 | `hooks/test-map.tsv:17-18` · `:21-23` · `hooks/test_pick.py:151` | 없음 | |
-| 3 | 같은 커밋에서 이미 통과한 것을 어디서 기억하나 | A 판정 스크립트가 판정 단위로(머리 커밋 + 명령 목록 + 깨끗한 트리, git 폴더 안 기록 파일). 플러그인이라 다른 하네스 레포의 판정도 덕을 본다. 소유 경로 안 / B 테스트 명령(`hooks/test.sh`)이 테스트 파일 단위로. 판정 · 직접 부른 `test.sh` · PR 전 로컬 검증 모두 덕을 보고, 일부만 실패한 뒤 다시 돌 때 실패한 파일만 돈다. 이 레포만 · 소유 경로 밖 / C 둘 다 | A: 끝 기준이 「같은 커밋 두 번째 판정」이다 → 판정 스크립트 하나만 고치면 닿는다 → 기록은 모든 명령이 통과했을 때만 남아 실패를 통과로 바꿀 길이 좁다 → 궁극: 판정이 다시 돌지 않으면서 「실패를 통과로 판정」(기준 (마)) 위험을 늘리지 않는다 | `tests_pass.py:71-80` | 없음 | |
-| 4 | 소유 경로에 고르는 코드를 더하나(범위) | A `hooks/test_pick.py`를 더한다(1 · 2의 코드가 여기 있다) / B 더하지 않는다(할 일 1을 할 수 없다) | A: 할 일 1의 동작은 이 파일 안에 있다 → 표 · 판정 스크립트만으로는 고를 수 없다 → 궁극: 끝 기준 1을 채운다. 질문 3이 B · C면 `hooks/test.sh`도 더한다 | `hooks/test.sh:61-71` · `hooks/test_pick.py:93-96` | 없음 | 지휘 |
-| 5 | 결정 기록 번호와 ADR-030 갱신 줄 수(범위) | A 1 · 2 · 3을 새 ADR(번호 발급)에 적고, ADR-030에는 할 일 4의 줄 + 머리 「갱신:」 줄(새 ADR이 「표에 줄만 더했을 때」를 바꾼다) 두 줄 / B 새 ADR만, ADR-030은 할 일 4의 한 줄만(ADR-030을 읽는 사람이 고르기 규칙이 바뀐 것을 모른다) | A: ADR-030 머리에 이미 「갱신: ADR-034」 꼴이 있다 → 같은 꼴로 한 줄 더하면 옛 규칙을 읽는 사람이 새 ADR로 간다 → 궁극: 고르기 규칙의 정본이 둘로 갈려 다음 트랙이 옛 규칙대로 표를 고치는 일을 막는다 | `docs/test-trim-2026-11-30/ADR.md:7` | 없음 | 지휘 |
+| 1 | 표의 있던 줄을 고쳤을 때 무엇을 고르나 | A 새 표에서 바뀐 줄(더함 · 고침 · 옮김)의 묶음 전부. 지운 줄은 안 고른다(지난 트랙 꼴: 묶음 둘) / B A + 지운 줄의 옛 묶음(지운 줄이 지운 테스트를 가리키면 오타로 걸려 전부가 돈다) / C 옛 줄과 새 줄의 묶음 차이만(가장 적게 돌지만 옛 줄 · 새 줄 짝짓기가 옮김 · 여러 줄 고침에서 갈린다) | A: 지금 「더한 줄」 검사를 「바뀐 줄」로 넓히기만 한다 → 검사 규칙이 하나라 오타는 지금처럼 전부로 떨어진다 → 지운 줄은 테스트 결과를 바꾸지 못해 돌려도 얻는 것이 없다 → 궁극: 지시문 말 「고친 그 줄의 테스트만」과 맞고, 단계 판정이 전체 대신 그 줄만 돈다 | `hooks/test_pick.py:51-72` · `:147-167` | 없음 | 사용자(2026-12-18, 지휘 경유, AI 추천 수용) |
+| 2 | `@` 묶음 줄을 고쳤을 때 | A 그 묶음 전부를 고른다. 같은 이름이 둘이거나 `{self}` · `{mentions}`가 들면 전부 / B 지금처럼 전부 | A: 표 머리 설명이 새 테스트 파일을 `@docs` · `@hooks`에 넣으라고 한다 → 새 테스트를 더하는 흔한 단계가 `@` 줄을 고친다 → B면 그 단계마다 전부가 돈다 → 궁극: 지난 트랙의 13번 전부 돌기가 `@` 줄 고침으로 다시 생긴다 | `hooks/test-map.tsv:17-18` · `:21-23` · `hooks/test_pick.py:151` | 없음 | 사용자(2026-12-18, 지휘 경유, AI 추천 수용) |
+| 3 | 같은 커밋에서 이미 통과한 것을 어디서 기억하나 | A 판정 스크립트가 판정 단위로(머리 커밋 + 명령 목록 + 깨끗한 트리, git 폴더 안 기록 파일). 플러그인이라 다른 하네스 레포의 판정도 덕을 본다. 소유 경로 안 / B 테스트 명령(`hooks/test.sh`)이 테스트 파일 단위로. 판정 · 직접 부른 `test.sh` · PR 전 로컬 검증 모두 덕을 보고, 일부만 실패한 뒤 다시 돌 때 실패한 파일만 돈다. 이 레포만 · 소유 경로 밖 / C 둘 다 | A: 끝 기준이 「같은 커밋 두 번째 판정」이다 → 판정 스크립트 하나만 고치면 닿는다 → 기록은 모든 명령이 통과했을 때만 남아 실패를 통과로 바꿀 길이 좁다 → 궁극: 판정이 다시 돌지 않으면서 「실패를 통과로 판정」(기준 (마)) 위험을 늘리지 않는다 | `tests_pass.py:71-80` | 없음 | 사용자(2026-12-18, 지휘 경유, AI 추천 수용) |
+| 4 | 소유 경로에 고르는 코드를 더하나(범위) | A `hooks/test_pick.py`를 더한다(1 · 2의 코드가 여기 있다) / B 더하지 않는다(할 일 1을 할 수 없다) | A: 할 일 1의 동작은 이 파일 안에 있다 → 표 · 판정 스크립트만으로는 고를 수 없다 → 궁극: 끝 기준 1을 채운다. 질문 3이 B · C면 `hooks/test.sh`도 더한다 | `hooks/test.sh:61-71` · `hooks/test_pick.py:93-96` | 없음 | 지휘(2026-12-18, A). 질문 3이 B · C면 `hooks/test.sh`도 더한다 |
+| 5 | 결정 기록 번호와 ADR-030 갱신 줄 수(범위) | A 1 · 2 · 3을 새 ADR(번호 발급)에 적고, ADR-030에는 할 일 4의 줄 + 머리 「갱신:」 줄(새 ADR이 「표에 줄만 더했을 때」를 바꾼다) 두 줄 / B 새 ADR만, ADR-030은 할 일 4의 한 줄만(ADR-030을 읽는 사람이 고르기 규칙이 바뀐 것을 모른다) | A: ADR-030 머리에 이미 「갱신: ADR-034」 꼴이 있다 → 같은 꼴로 한 줄 더하면 옛 규칙을 읽는 사람이 새 ADR로 간다 → 궁극: 고르기 규칙의 정본이 둘로 갈려 다음 트랙이 옛 규칙대로 표를 고치는 일을 막는다 | `docs/test-trim-2026-11-30/ADR.md:7` | 없음 | 지휘(2026-12-18, A). 새 ADR 번호 ADR-070(지휘 발급) |
+
+### 테스트 거르기 결과
+
+검증 세션이 감사 에이전트 넷에 묶음을 나눠 맡기고(테스트 코드와 대상 코드를 읽고 판정, 실행하지 않음), 지움 · 애매 행을 다시 봤다. 기준 원문은 ADR-030 「필요한 테스트」다.
+
+| 묶음 | 테스트 수 | 남김 | 지움 |
+|---|---|---|---|
+| 보안 훅 구역(감사 밖) | 195 | 195 | 0 |
+| 학습용 · 튜토리얼 검사 | 135 | 105 | 30 |
+| 카드 · 릴리스 · 문서 검사 · 세션 열기 | 132 | 102 | 30 |
+| 장부 · 불편 원장 · 본문 보안 밖 구역 · 테스트 장치 | 119 | 110 | 9 |
+| unittest 다섯 파일 안(출력은 파일당 1줄) | 77 | 75 | 2 |
+| 합 | 658 | 587 | 71 |
+
+- 기준별 지움: 2(비슷한 변형) 36 · 3(드문 입력 · 정상 작동 하나만) 35
+- 테스트 출력 줄 수: 586 → 517. unittest 안 지움 2개는 출력 줄 수를 바꾸지 않는다
+- 큰 피해 동작((가) ~ (마))은 지운 뒤에도 동작마다 대표가 남는다. 남는 대표의 이름은 아래 목록의 마지막 칸이고, 이름이 테스트 출력에 그대로 있는지 스크립트로 맞춰 봤다(71개 모두 있음)
+- 학습용 검사 스크립트는 조건 줄(다른 if · 다른 문구)마다 동작 하나로 봤다(`deny-patterns.yaml`의 「id 하나 = 동작 하나」와 같은 읽기). 검사 스크립트 하나를 기능 하나로 읽으면 최대 46개가 더 지움 후보다(계산, 이번에 지우지 않음)
+
+**애매해서 남긴 것(4개, 「확실하지 않으면 남긴다」)**
+
+| 테스트 | 감사 판정 | 남긴 이유 |
+|---|---|---|
+| `render_slot_in_long_double_quote_exit2`(세션 열기) | 애매 | 리뷰가 값 속 `$( )`가 실제로 실행되는 것을 재현한 우회 입력이다. 훅은 아니지만 명령을 만들어 실행하는 스크립트라 「보안 우회 입력은 남긴다」와 같은 위험이다 |
+| `learn_second_brain_root_symlink_blocked`(학습용 저장 경로) | 지움 | 세컨드브레인 경로 자체가 링크인 경우다. 남는 링크 테스트는 저장 후보 쪽 링크만 본다. 뿌리 쪽 링크 풀기를 빼는 변경은 이것만 잡을 수 있다((라)) |
+| `plugin_lv_pr_ci_skips`(로컬 검증) | 지움 | PR CI가 있는 레포에서 CI 체크가 붙기 전에 local-test만 올라가면 머지 가드가 CI 없이 통과시킬 수 있다(확인 안 함, (마)) |
+| `test_no_harness_json_exits_2`(판정 스크립트) | 지움 | 설정 파일 읽기 실패 갈래를 지나는 유일한 테스트다. 그 갈래가 종료 0으로 바뀌면 남는 테스트로는 못 잡는다((마)) |
+
+**지울 테스트 목록(71개)**
+
+| # | 구역 | 지운 테스트 | 기준 | 이유 | 같은 동작을 지키는 남는 테스트 |
+|---|---|---|---|---|---|
+| 1 | explain-learn-check | `reflect_ask_four_fails` | 3 | 같은 조건 줄(2~3개). 틀 자리가 3개라 4개는 드묾 | `reflect_ask_one_fails` |
+| 2 | explain-learn-check | `reflect_ask_empty_item_fails` | 2 | 틀의 `<li><!-- 채움: 질문 --></li>` 세 칸이 같은 거름(L462)으로 질문 0개 줄을 내고 template_only_trace가 그 줄을 단언 | `learn_check_template_only_trace` |
+| 3 | explain-learn-check | `learn_check_like_old_header_fails` | 2 | 「~같다」를 따로 보는 코드 없음. 같은 조건 줄(「한 장면」 머리 없음) | `learn_check_like_arrive_missing_fails` |
+| 4 | explain-learn-check | `learn_check_like_old_map_fails` | 2 | 같은 조건 줄(「장면:」으로 시작 안 함), span을 지우나 글을 바꾸나의 차이 | `learn_check_like_map_missing_fails` |
+| 5 | explain-learn-check | `learn_check_trace_slot_principle_callback_fails` | 2 | 층 자리 조건(L377-379)은 slot_concept와 같고, 콜백 빼기(L374)는 callback_skipped_ok가 지킴 | `learn_check_trace_slot_concept_fails` · `learn_check_trace_callback_skipped_ok` |
+| 6 | explain-learn-check | `learn_check_trace_zone_name_empty_fails` | 2 | `not name` 쪽은 틀의 data-zone="" 상자가 같은 줄을 내고 template_only_trace가 세 그림의 trace 줄을 단언 | `learn_check_template_only_trace` |
+| 7 | explain-learn-check | `learn_check_analogy_ok` | 2 | callback_same_skeleton_ok가 같은 기본 비유 analogy('fig-concept-analogy')를 넣고 종료 0을 단언 | `learn_check_analogy_callback_same_skeleton_ok` |
+| 8 | explain-learn-check | `learn_check_analogy_why_bad_fails` | 2 | 같은 조건 줄 · 같은 문구(없음 · 틀림) | `learn_check_analogy_why_missing_fails` |
+| 9 | explain-learn-check | `learn_check_analogy_for_dangling_fails` | 2 | 같은 조건 줄(`target is None or kind != trace`) · 같은 문구 | `learn_check_analogy_for_not_trace_fails` |
+| 10 | explain-learn-check | `learn_check_title_filled_passes` | 2 | 주간 견본이 채운 <title>로 같은 title_lines를 지나 종료 0을 단언 | `learn_check_weekly_fixture_ok` |
+| 11 | explain-learn-path | `learn_wrong_second_brain_blocked` | 2 | 모든 모드가 main의 save_dir() 한 번(L213)을 거침. 모드만 다른 입력 | `learn_second_brain_blocked` |
+| 12 | explain-learn-path | `learn_wrong_suffix_no_clash` | 2 | 같은 줄(L236 · _first_free). 이름 꼴 X.wrong-2.md는 wrong_no_overwrite가 단언하고, 스크립트는 경로만 내 있던 파일을 쓰지 않음 | `learn_wrong_no_overwrite` |
+| 13 | explain-learn-path | `learn_review_skips_plain_wrong_with_linked_html` | 2 | 같은 줄(L189), WRONG_RE가 두 꼴을 함께 받음. elq2 ⑤는 테스트가 덮는 꼴을 넓힌 것(리뷰) | `learn_review_skips_wrong_with_linked_html` |
+| 14 | explain-learn-path | `learn_path_review_fe_ignores_bokseup` | 2 | area_same_only와 같은 줄, 다른 갈래 값만 「복습」으로 바꾼 입력 | `learn_review_area_same_only` |
+| 15 | explain-learn-path | `learn_path_review_no_area_unchanged` | 3 | 스킬은 늘 `review <갈래>`로 부름(SKILL.md:105). 이름 순 마지막 고르기는 남는 대표가 지킴 | `learn_review_picks_3day_and_wrong` |
+| 16 | explain-learn-path | `learn_review_past_falls_to_7day_when_3day_unsolved` | 3 | 3일 전 후보가 모두 안 푼 경우 · 번호 붙은 풀이 기록. 지우면 7일 넘어감은 남는 테스트가 못 봄 | `learn_review_past_needs_solved` |
+| 17 | explain-learn-path | `learn_solved_no_overwrite` | 2 | wrong과 같은 줄(L236), 모드 글자만 다름 | `learn_wrong_no_overwrite` |
+| 18 | explain-learn-path | `learn_list_includes_solved` | 2 | 같은 LEARN_RE의 다른 파일 꼴. 빠져도 파일은 저장 폴더에 남아 잃지 않음 | `learn_list_only_learning_files` |
+| 19 | explain-weekly | `learn_check_weekly_quiz_three_fails` | 2 | 같은 조건 줄(`!= 2`), 위쪽만 바꾼 입력 | `learn_check_weekly_quiz_count_fails` |
+| 20 | explain-weekly | `learn_check_weekly_nfd_area_pass` | 2 | 294와 같은 정규화 걱정을 갈래 칸으로 옮긴 입력(wrv 재리뷰 재현). 294를 지우면 이것도 지움(기준 3) | `learn_check_weekly_nfd_topics_pass` |
+| 21 | explain-weekly | `learn_check_weekly_topics_bad_exit2 — 종료 2와 stderr 한 줄 「learn_check: broken.json: JSON 아님」` | 2 | 같은 동작(목록 파일 오류 → 종료 2 한 줄), 오류 종류만 다름 | `learn_check_weekly_topics_bad_exit2` |
+| 22 | explain-weekly | `learn_check_weekly_topics_bad_exit2 — 종료 2와 stderr 한 줄 「learn_check: badarea.json: 모르는 갈래 ` | 3 | 목록 값 검증 오류 | `learn_check_weekly_topics_bad_exit2` |
+| 23 | explain-weekly | `learn_check_weekly_args_exit2 — 종료 2와 stderr 한 줄 「learn_check: learn.html: 학습용 꼴에는 --topic` | 2 | 같은 규칙(ADR-058 결정 2)의 반대 방향 | `learn_check_weekly_args_exit2` |
+| 24 | explain-learn-shot | `learn_shot_no_figures_line` | 3 | 스킬은 검사 종료 0일 때만 렌더하고 검사가 실물 그림 셋을 요구해 흐름에서 거의 안 옴 | `learn_shot_renders_trace_and_analogy` |
+| 25 | tutorial-page-api | `page_api_api_def_inner_calls_followed` | 3 | 리뷰 [c54f8d7-3]에서 만든 입력(한 훅이 글자 주소 fetch와 다른 API를 함께 부름) | `page_api_wrapper_layers_use_literal_url` |
+| 26 | tutorial-page-api | `page_api_large_page_not_quadratic` | 3 | 리뷰 [c54f8d7-2], 큰 피해 아님. 지우면 속도는 남는 테스트가 못 봄 | `page_api_alias_barrel_namespace_common_layout` |
+| 27 | tutorial-page-api | `page_api_absolute_import_hidden` | 3 | 리뷰 🟢, 절대 경로 import는 드묾. 레포 밖을 읽지 않는 것은 inside()(L485)가 막고 남는 대표가 지킴 | `page_api_outside_root_not_read` |
+| 28 | tutorial-page-api | `page_api_keyword_quote_is_string` | 3 | 리뷰 2회차, 키워드 뒤 붙여 쓴 따옴표는 포매터를 거친 코드에 드묾. 문자열 속 이름 안 따라가기는 남는 대표가 지킴 | `page_api_string_comment_names_ignored` |
+| 29 | tutorial-page-api | `page_api_english_word_quote_not_string` | 2 | jsx_apostrophe와 같은 함수(quote_opens), 따옴표 앞 낱말만 바꾼 입력(리뷰 3회차) | `page_api_jsx_apostrophe_not_string` |
+| 30 | conductor-learn-line | `learn_line_script_missing` | 2 | 없음 · 실패 모두 run()의 returncode≠0 → None 한 갈래. 실패 쪽(출력까지 있음)이 더 강하게 봄 | `learn_line_script_fails` |
+| 31 | catalog-card | `cc-repo-ssh-form` | 2 | cc-repo-no-owner 와 같은 정규식 갈래(REQUIRED_KEYS repo)에서 걸린다. 리뷰 입력 | `cc-repo-no-owner` |
+| 32 | catalog-card | `cc-missing-source-kind` | 2 | cc-missing-key-model 과 같은 REQUIRED_KEYS 루프 「키 없음」 갈래 | `cc-missing-key-model` |
+| 33 | catalog-card | `cc-no-card-exit2` | 3 | 해 없음(보내지 않을 뿐) | `cc-to-needs-card` |
+| 34 | catalog-card | `cc-block-field-twice` | 3 | (리뷰 fc07928-1). 주석은 「실패를 통과로」라 하지만 (마)는 머지 · sdd · 릴리스 판정이고 카드 검사는 밖 | `cc-valid-card-json` |
+| 35 | catalog-card | `cc-first-block-no-name` | 3 | (리뷰 e3868fb-1) | `cc-valid-card-json` |
+| 36 | catalog-card | `cc-summary-field-word-pass` | 3 | 통과 쪽 드문 입력(리뷰 86c35d7-1). 깨지면 거절 쪽(통과로 새지 않음) | `cc-valid-card-json` |
+| 37 | catalog-card | `cc-empty-name-tech` | 3 | (리뷰 fc07928-1) | `cc-valid-card-json` |
+| 38 | catalog-card | `cc-unknown-source-kind-new` | 3 | 목록 밖 값을 new 로 알리는 것은 cc-valid-card-json 의 category new 와 같은 알림 | `cc-valid-card-json` |
+| 39 | catalog-card | `cc-form-missing` | 3 |  | `cc-form-in-json` |
+| 40 | catalog-card | `cc-form-unknown-value` | 3 |  | `cc-form-in-json` |
+| 41 | catalog-card | `cc-to-no-setting` | 3 | 해 없음(보내지 않을 뿐) | `cc-to-reads-setting` |
+| 42 | catalog-card | `cc-names-empty-exit1` | 3 |  | `cc-names-outside-store` |
+| 43 | catalog-card | `cc-names-no-setting` | 3 |  | `cc-names-outside-store` |
+| 44 | stack-packs | `sp-old-folders-gone 옛 프론트 · 백엔드 팩 폴더 · 공통 react-components.md 가 없다` | 3 | 이전 끝 상태 확인. 옛 폴더가 남아도 판정표에 없어 깔리지 않는다(앞 거르기가 fill-ci 「harness-init 본문에 플레이스홀더 표 없음」을 같은 꼴로 지움) | `sp-judge-table-packs 판정표 팩마다 pack.md · rules/, 프론트 fe/nextj…` |
+| 45 | stack-packs | `sp-be-paths-frontmatter be/rules 공통 규칙과 be 스택 층 규칙이 1개 이상이고 공통 규칙에 pa…` | 2 | paths: 는 sp-paths-frontmatter 가 모든 팩 규칙(**/rules/*.md)으로 이미 본다. be 공통 rules · 스택 층 있음은 sp-name-unique(빠진 층) · sp-judge-t… | `sp-paths-frontmatter fe/ 아래 규칙이 1개 이상이고 모든 팩 규칙에 paths: 가 있다` |
+| 46 | session-open | `render_missing_config_exit1` | 3 | (파일 머리가 이 구역 위험을 (가) · (나) + 정상 하나로 적음) | `render_fills_all_slots` |
+| 47 | session-open | `render_empty_command_exit1` | 3 | (같은 「설정 못 씀 → 종료 1」) | `render_fills_all_slots` |
+| 48 | session-open | `render_broken_json_exit1` | 3 |  | `render_fills_all_slots` |
+| 49 | session-open | `render_unknown_slot_exit2` | 3 | 틀린 틀 — 명령 실행 위험이 아님 | `render_quoted_slot_exit2` |
+| 50 | session-open | `render_required_slot_missing_exit2` | 3 | 틀린 틀 — 명령 실행 위험이 아님 | `render_quoted_slot_exit2` |
+| 51 | review-status | `넘김 도구 없음: 마지막 글에서 결과 줄` | 3 | 옛 판 대비 갈래. 깨지면 failure 쪽(통과로 새지 않음). 실측은 넘김 도구에 보고가 있다 | `지적 없음: success 한 번(결과 줄 커밋)` |
+| 52 | review-status | `확인 필요 하나: failure` | 2 | 등급을 못 읽어도 번호만 있는 줄과 같은 ⚠️ 로 세어 결과가 같다(같은 failure 갈래) | `번호만 있고 등급이 없으면 확인 필요로 센다` |
+| 53 | review-status | `resolved 에 적은 앞 번호를 본문에 다시 써도 지운다` | 2 | 앞 🟡 고침의 통과 쪽 변형(리뷰 2회차). 에이전트 글은 본문에서 앞 번호를 대괄호 없이 쓰라 한다. 깨지면 failure 쪽 | `앞 🟡 고침: success · 장부 비움` |
+| 54 | review-status | `굵은 등급 · VS16 없는 ⚠ 도 센다` | 2 | 같은 🔴(지적 줄 꼴)의 다른 꼴. 지금은 등급을 못 읽어도 번호만 있으면 확인 필요로 세어 failure 가 유지된다 — 이 테스트가 더 잡는 것은 설명 글 개수뿐 | `들여쓴 지적 줄도 센다` |
+| 55 | review-status | `번호가 다시 나와도 처음 등급을 쓴다` | 3 | 깨져도 상태는 failure 그대로이고 설명 글의 등급 개수만 틀린다 | `🟡 하나: failure` |
+| 56 | plugin-local-verify | `plugin_lv_untracked_hidden_no_run` | 2 | plugin_lv_dirty_tree_no_run 의 git 설정 변형(리뷰 🟢) | `plugin_lv_dirty_tree_no_run` |
+| 57 | local-verify | `local_verify_dirty_tree_no_run` | 2 | 껍데기는 exec 만 하고 같은 검사(local_verify.py)를 plugin_lv_dirty_tree_no_run 이 본다 | `plugin_lv_dirty_tree_no_run` |
+| 58 | plugin-entry | `entry_root_via_symlink` | 3 | 드문 부름(설계서 엣지 축 입력). bin/ 은 버전 폴더째 PATH 에 오른다 | `entry_root_from_other_cwd` |
+| 59 | plugin-entry | `entry_usage_without_args` | 3 | 사용법 오류(앞 거르기도 fill-ci 「인자 없음 → exit 2 · usage」를 지움) | `entry_root_from_other_cwd` |
+| 60 | plugin-entry | `entry_usage_on_unknown_arg` | 3 | 사용법 오류 | `entry_root_from_other_cwd` |
+| 61 | 2-g | `--compact 에 겹침 수` | 2 |  | `레포별 트랙 한 줄 + 열린 지휘 이슈` |
+| 62 | 2-g | `겹침: phase 브랜치는 트랙 브랜치와 겹침으로 세지 않음` | 2 |  | `겹침: 트랙 표가 없어도 phase 브랜치는 트랙 브랜치와 같은 트랙` |
+| 63 | 2-g | `겹침: 다른 트랙끼리는 같은 트랙 worktree가 있어도 셈` | 3 |  | `겹침: 같은 트랙이라도 별개 PR끼리는 셈` |
+| 64 | 2-g | `겹침: 트랙 표가 없을 때 앞부분만 같은 다른 브랜치끼리는 셈` | 3 |  | `겹침: 같은 트랙이라도 별개 PR끼리는 셈` |
+| 65 | 2-g | `겹침: 끝난 worktree 브랜치로는 묶지 않음` | 3 |  | `겹침: 같은 트랙이라도 별개 PR끼리는 셈` |
+| 66 | 3-b | `통과: src/test/kotlin/app/order/PayServiceTest.kt` | 2 |  | `통과: src/other/b.ts` |
+| 67 | harness-gaps-append | `append --dry-run: 원장 · 월별 무변경 · stdout 에 행과 항목` | 2 |  | `weekly --dry-run: 원장 · 월별 무변경 · 쓸 행을 stdout(AC10)` |
+| 68 | ledger-audit-path | `la-path-sibling-prefix-ok` | 2 |  | `la-path-default-dir` |
+| 69 | ledger-intent | `src 허용 밖 값 → exit 2 · 줄 안 늘어남` | 2 |  | `거부: 허용 밖 area` |
+| 70 | seat-setup | `BadInput.test_broken_conductor_json_stops_with_position` | 2 | (같은 read_json을 거친다. 덮어쓰지 않기는 남는 대표의 settings.json 「{깨짐」 · conductor.json 칸 종류 케이스가 지키고, 이 테스트만의 몫은 위치 글자) | `BadInput.test_wrong_shapes_stop` |
+| 71 | mis-eval | `MisEvalCase.test_project_dir_name_rejects_non_ascii` | 3 | (작업 자리는 mkdtemp ASCII 경로이고, prepare · run이 비ASCII 자리를 따로 거절한다. 틀려도 이어받기 실패로 무효가 되어 드러난다) | `MisEvalCase.test_project_dir_name_replaces_non_alnum` |
 
 ## 아주 자세히
 
 ### 10. 상세 설계
 
+**테스트 고르기 `hooks/test_pick.py`**
+
+- `added_lines(since, path, table)`를 `changed_lines(…)`로 바꾼다. `difflib.SequenceMatcher(None, old, new, autojunk=False)`의 `replace` · `insert` 구간에서 새 표 쪽 줄을 돌려준다. 옛 표를 못 읽거나 `\r`이 있으면 `None` → 전부
+- 바뀐 줄마다(주석 · 빈 줄은 건너뜀):
+  - `@` 줄: 지금 표에서 같은 이름의 `@` 줄이 둘 이상이면 전부. 묶음 안에 `{self}` · `{mentions}`가 있으면 전부. 아니면 묶음을 펼친다(오타 · 빈 묶음은 지금처럼 전부)
+  - 다른 줄: 지금 더한 줄 검사 그대로(탭 · 묶음 없음, 아무 파일에도 안 맞음, 모르는 묶음, 빈 묶음 → 전부)
+- 표 파일 자신이 낸 `all`을 빼는 자리(`:145`)는 그대로다. 「더하기만 했으면」 조건이 「바뀐 줄을 읽을 수 있으면」으로 바뀐다
+- 표 머리 설명(`hooks/test-map.tsv:14-16`)을 새 규칙으로 고친다
+
+**판정 스크립트 `tests_pass.py`**
+
+- 기록 파일: `git rev-parse --git-path claude-harness/tests-pass.json`(worktree마다 따로). 꼴: `{"head": "<sha>", "cmds": [["<폴더>", "<명령>"], …], "at": "<ISO 시각>"}`. 마지막 통과 하나만 둔다
+- 판정 앞: `git status --porcelain --untracked-files=all`이 비었고 기록의 `head` · `cmds`가 지금과 같으면 명령을 부르지 않고 `테스트 통과: 이미 통과 — 커밋 <sha7> · <at>에 같은 명령이 통과했다` + 종료 0
+- 판정 뒤: 모두 통과했고, 판정 앞뒤 트리가 깨끗하고 머리 커밋이 그대로면 기록을 쓴다. 못 쓰면 stderr에 경고 한 줄, 종료 코드는 판정 그대로
+- 명령 글자는 `{since}`를 넣은 뒤의 글자라, 브랜치 시작점이 바뀌면 기록과 맞지 않는다
+
+**테스트 다시 거르기**
+
+- 검증 세션이 승인된 목록대로 지운다. 지운 뒤 목록과 diff를 스크립트로 맞춰 본다(목록의 이름이 출력에서 빠졌고, 목록 밖 이름은 그대로인지). 새 맥락 리뷰가 그 대조를 다시 본다
+
 ### 11. 공통 관심사
 
+- 보안: 같은 커밋 기록은 같은 worktree의 다른 프로세스(구현 세션 포함)도 쓸 수 있다. 판정 스크립트는 이것을 막지 않는다(테스트 무변경 판정도 같은 환경에서 돈다). 건너뛸 때 기록 시각을 보여 검증 세션이 자기가 판정한 커밋인지 알 수 있게 한다. 머지 조건이 읽는 체크(로컬 검증)는 기록을 읽지 않는다
+- 개인정보: 기록에는 커밋 sha · 명령 글자 · 시각만 있다. 커밋하지 않는 git 폴더 안 파일이다
+- 운영: worktree를 지우면 기록도 같이 지워진다. 다시 돌리고 싶으면 기록 파일을 지운다
+- 비용: 판정마다 git 명령 서너 번이 는다(미측정: step 2 판정 때)
+
 ### 12. 배포와 롤백
+
+- 개발 쪽(`test_pick.py` · 표 · 테스트 지우기)은 머지하면 바로 쓴다. 되돌리기: 되돌림 커밋
+- `tests_pass.py`는 플러그인이라 부 버전을 올린다(0.83.0 → 0.84.0). 사용자는 다음 릴리스 업데이트에서 받는다. 되돌리기: 되돌림 커밋 + 패치 릴리스. 남은 기록 파일은 옛 판정이 읽지 않아 해가 없다
+- 버전 파일이 바뀌면 표가 전부를 고른다. PR 직전 전체 1회는 로컬 검증 스크립트가 돈다
