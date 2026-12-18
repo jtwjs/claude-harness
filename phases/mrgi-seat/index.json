@@ -1,0 +1,29 @@
+{
+  "project": "claude-harness",
+  "phase": "mrgi-seat",
+  "docs": "docs/mrg-2026-12-18",
+  "after": ["mrgi-kits"],
+  "steps": [
+    {
+      "step": 1,
+      "name": "studio-move",
+      "status": "completed",
+      "tdd": false,
+      "summary": "tdd false 사유: ADR-072(하네스 테스트 없음) · ADR-071 결정 9(seat 테스트 안 옮김). harness-studio PR #1 머지 5c7b156(구현 세션 커밋 4: seat.py · 기록 · install.sh · HERDR-CHECK.md · decisions.md). 확인: 이름 grep 0 · seat.py 문법 · 임시 HOME install.sh cmp 같음 · 이 맥 설치본과 14줄 차이(모두 이름 줄). 본 clone main 복귀 · 로컬 브랜치 삭제 확인"
+    },
+    {
+      "step": 2,
+      "name": "dotfiles-remove",
+      "status": "pending",
+      "tdd": false,
+      "summary": "tdd false 사유: ADR-072. dotfiles worktree(지휘가 만듦), 커밋 5: seat 지움 · sync.sh CONFIG_FILES · 가리키는 글 · test_sync 5개 tests/로(결정 10) · verify"
+    },
+    {
+      "step": 3,
+      "name": "harness-record",
+      "status": "pending",
+      "tdd": false,
+      "summary": "tdd false 사유: ADR-072. ADR-071 결정 9 · 10 · 결정 7 적용 줄, 설계서 PR-3 끝 기준 고침, 이 phase, 회고"
+    }
+  ]
+}
