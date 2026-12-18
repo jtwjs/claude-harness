@@ -352,3 +352,46 @@ c=$(_ic_run ghsplittext "$_ic_gh_st" "$r")
 [ "$c" = 0 ] && ! _ic_has ghsplittext '나눠 부른다' \
   && ok "idc-safety-net-no-split-stop — 본문에 「git commit && git push」 글자가 있는 깨끗한 PR은 통과한다(안전망은 「나눠 부르라」 멈춤에 쓰지 않는다)" \
   || bad "idc-safety-net-no-split-stop" "exit=$c err=[$(_ic_errline ghsplittext)]"
+
+# ── hfp step 1: 리다이렉트는 push 대상이 아니다(ADR-069 결정 1 · 3) ──
+printf '\n[identifier-check] hfp 리다이렉트 — push 뒤 리다이렉트 · 커밋 heredoc 뒤 push\n'
+r=$(_ic_mkrepo rdclean); _ic_commit "$r" n.txt "clean\n" "clean note"
+c1=$(_ic_run rddup1 'git push -u origin HEAD 2>&1' "$r")
+c2=$(_ic_run rddup2 'git push -u origin HEAD 2>&1 | tail -3' "$r")
+[ "$c1" = 0 ] && [ "$c2" = 0 ] \
+  && ok "idc-redirect-dup-pass — push 뒤 「2>&1」 · 「2>&1 | tail」은 대상이 아니라 깨끗한 커밋은 통과한다(AC-1)" \
+  || bad "idc-redirect-dup-pass" "2>&1=$c1 tail=$c2 err=[$(_ic_errline rddup1)]"
+
+c1=$(_ic_run rdglue1 'git push origin HEAD>out.log' "$r")
+c2=$(_ic_run rdglue2 'git push origin HEAD 2>/dev/null' "$r")
+c3=$(_ic_run rdglue3 'git push origin HEAD &> out.log' "$r")
+c4=$(_ic_run rdglue4 'git push origin HEAD > out.log' "$r")
+[ "$c1" = 0 ] && [ "$c2" = 0 ] && [ "$c3" = 0 ] && [ "$c4" = 0 ] \
+  && ok "idc-redirect-glued-pass — 붙은 「>파일」 · 「2>/dev/null」 · 「&> 파일」 · 「> 파일」도 대상이 아니다(AC-1)" \
+  || bad "idc-redirect-glued-pass" "붙음=$c1 null=$c2 and=$c3 공백=$c4 err=[$(_ic_errline rdglue1)]"
+
+r=$(_ic_mkrepo rdword); _ic_commit "$r" docs/a.md "hello zorblat\n" "add doc"
+_ic_rdw=0
+for k in 1 2 3 4; do
+  case $k in
+    1) cmd='git push -u origin HEAD 2>&1 | tail -3' ;;
+    2) cmd='git push origin HEAD>out.log' ;;
+    3) cmd='git push origin HEAD 2>/dev/null' ;;
+    4) cmd='git push origin HEAD &> out.log' ;;
+  esac
+  c=$(_ic_run "rdword$k" "$cmd" "$r")
+  { [ "$c" = 2 ] && _ic_has "rdword$k" '목록 2째 줄' && ! _ic_has "rdword$k" '오류'; } || _ic_rdw=$k
+done
+[ "$_ic_rdw" = 0 ] \
+  && ok "idc-redirect-word-still-block — 리다이렉트를 붙여도 낱말 든 커밋은 「개인 식별자」로 멈춘다(오류 아님)(AC-2)" \
+  || bad "idc-redirect-word-still-block" "꼴 $_ic_rdw err=[$(_ic_errline "rdword$_ic_rdw")]"
+
+r=$(_ic_mkrepo rdsplit); (cd "$r" && echo clean > n.txt && git add n.txt)
+_ic_rds="git add -A ; git commit -q -F - <<'EOF'
+clean note
+EOF
+git push -q -u origin HEAD 2>&1 | tail -3; git rev-parse HEAD"
+c=$(_ic_run rdsplit "$_ic_rds" "$r")
+[ "$c" = 2 ] && _ic_has rdsplit '나눠 부른다' && ! _ic_has rdsplit '오류' \
+  && ok "idc-redirect-commit-then-push-split — 커밋 heredoc 다음 줄 push + 「2>&1 | tail」은 오류가 아니라 「나눠 부른다」로 멈춘다(AC-3)" \
+  || bad "idc-redirect-commit-then-push-split" "exit=$c err=[$(_ic_errline rdsplit)]"
