@@ -21,16 +21,17 @@
     {
       "step": 3,
       "name": "identifier-list-path",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 577c7af"
+      "summary": "테스트 577c7af → 구현 980b5cc. 테스트 무변경 종료 0. 통과 판정 `tests_pass.py` 종료 0: 통과 372 · 실패 0(부분 실행, real 64.49초). 테스트 커밋 전 새 테스트 3 실패 · 1 통과(idc-no-list-anywhere-pass: 꺼진 상태가 조용한지 지키는 줄). 판정 실패 0"
     },
     {
       "step": 4,
       "name": "live-paths",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "실제 환경(머리 980b5cc, 2026-12-18). ① `python3 plugins/claude-harness/hooks/lib/paths.py get kits.repoPath` → jtwjs/stack-kits 종료 0. ② `kit_source.py list` → docs fullstack kotlin-spring nextjs react-vite 종료 0 — docs가 kit처럼 섞인다(stack-kits 최상위 설계 기록 폴더. 옛 스킬 명령 `select(.type==\"dir\" and (.name|startswith(\".\")|not))`도 같았다, 이번 변경 탓 아님 → kits PR에서 그 기록을 kits/ 밖에 둔다). `tags` → v0.6.0 v0.5.0 v0.4.0 v0.3.0 v0.2.1 v0.2.0(ls-remote 최신 v0.6.0과 같음). `ref nextjs v0.6.0` → jtwjs/stack-kits/nextjs#v0.6.0. ③ `npx --yes degit jtwjs/stack-kits/nextjs#v0.6.0 <스크래치>` 종료 0 · 파일 54(Node 18 EBADENGINE 경고). ④ 이 맥 목록은 옛 자리에만 있음. 레포 훅에 스크래치 레포 push 입력(낱말 없는 커밋) → 종료 0 · stderr 「ℹ️ 비공개 목록을 옛 자리(~/.config/claude-dotfiles/company-patterns)에서 읽었습니다. ~/.config/claude-harness/company-patterns로 옮기세요」 · 훅 기록 pass. ⑤ 박힌 자리 after: kit 주소 8줄 → 0줄(plugins/ 안, paths.json 빼고). 비공개 목록 자리를 코드로 읽는 줄 1(훅 :11) → 0, 옛 자리를 「옛 자리」로 설명하는 글 3줄(README:98 · identifier_check.py:87 · glossary:48)은 사본 정리 PR에서 옛 자리 읽기와 같이 걷는다"
     }
   ]
 }
