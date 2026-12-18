@@ -52,9 +52,9 @@
     {
       "step": 7,
       "name": "card-filter-gaps",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 8259056"
+      "summary": "테스트 8259056, 구현 665559a. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 586 · 실패 0). 플러그인 훅 차이 0"
     }
   ],
   "reviews": [
