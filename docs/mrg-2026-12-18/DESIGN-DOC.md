@@ -93,7 +93,7 @@ flowchart LR
 | `sync-checkout` | 받기 전용 clone(main 고정) | 개발 checkout에서 받기 · 마켓플레이스 clone에서 받기 | 자동 받기가 개발 중인 브랜치 · 안 올린 변경 위에서 pull 하지 않는다 | 사용자(AI 추천 수용, 2026-12-18) |
 | `path-contract` | 플러그인 안 `paths.json`(공개 계약) + 레포 밖 `machine.json`(이 맥 값) | settings.json 환경 변수 · 레포 루트 파일 | 설치된 플러그인이 읽을 수 있는 자리는 플러그인 폴더뿐이다 | 사용자(AI 추천 수용, 2026-12-18) |
 | `kit-tag` | kit 전체에 태그 하나 `kits-vX.Y.Z`(v0.7.0부터) | kit마다 태그 · 플러그인 버전에 묶기 | 지금처럼 kit 넷이 한 번에 움직이고, 플러그인 릴리스와 섞이지 않는다 | 사용자(AI 추천 수용, 2026-12-18) |
-| `kit-ci` | `kits/**` 경로 필터 워크플로(ubuntu)를 PR · main에 돌린다 | 로컬 검증에 kit 검증 넣기 · 수동 발동만 | kit은 「스스로 초록」이 정본 조건이고(`docs/design-notes.md:64`), Gradle · Testcontainers를 맥에서 매번 돌리기 무겁다 | 사용자(AI 추천 수용, 2026-12-18) |
+| `kit-ci` | `kits/**` 경로 필터 워크플로(ubuntu)를 `kits/**`를 바꾼 브랜치 push(main 포함)에 돌린다. PR에는 같은 커밋의 체크로 붙는다(트리거 꼴은 지휘 판정, 2026-12-19, ADR-071 결정 5) | 로컬 검증에 kit 검증 넣기 · 수동 발동만 | kit은 「스스로 초록」이 정본 조건이고(`docs/design-notes.md:64`), Gradle · Testcontainers를 맥에서 매번 돌리기 무겁다 | 사용자(AI 추천 수용, 2026-12-18) |
 
 그 밖의 결정: home 본문의 사람 이름은 「사용자」로 바꾸고 말투 파일 이름은 둔다(9번 표 6, 사용자(AI 추천 수용, 2026-12-18)) · dotfiles 규칙은 루트 `.claude/rules/`에 `paths: home/**`로(9번 표 7, 지휘) · `home/` 경로 작업의 학습 카드는 거른다(9번 표 8, 사용자(AI 추천 수용, 2026-12-18), 후속 트랙). · harness-studio로 옮기는 seat 코드 · 기록의 사람 이름은 「사용자」로(9번 표 9, 사용자(결정 6 적용, 지휘 판정, 2026-12-18))
 
@@ -306,7 +306,7 @@ flowchart LR
 4. 브랜치가 main이 아니면 종료 1(AC-5). 레포 어디든 안 올린 변경이 있으면 종료 1(AC-7). 둘 다 export 전에 본다
 5. 그다음은 지금 순서(export → 변경 검사 → pull → import)
 
-**kit CI `kits.yml`**(PR-2) — stack-kits `ci.yml`의 잡 6개 + `ci-gate`를 그대로 옮기고 `working-directory` · 캐시 경로 앞에 `kits/`를 붙인다. 트리거는 `pull_request` · `push: main`에 `paths: ["kits/**", ".github/workflows/kits.yml"]`
+**kit CI `kits.yml`**(PR-2) — stack-kits `ci.yml`의 잡 6개 + `ci-gate`를 그대로 옮기고 `working-directory` · 캐시 경로 앞에 `kits/`를 붙인다. 트리거는 `push`(`branches: ["**"]`)에 `paths: ["kits/**", ".github/workflows/kits.yml"]` 하나다. `pull_request`는 파일 어디에도 쓰지 않는다 — `local_verify.py`가 그 글자로 PR CI를 가려 `local-test`를 안 올린다(ADR-071 결정 5, 2026-12-19 고침)
 
 **테스트 표 줄**(PR-2 · PR-4)
 

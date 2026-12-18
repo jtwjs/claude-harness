@@ -1,0 +1,30 @@
+{
+  "project": "claude-harness",
+  "phase": "mrgi-kits",
+  "docs": "docs/mrg-2026-12-18",
+  "after": ["mrgi-paths"],
+  "steps": [
+    {
+      "step": 1,
+      "name": "kits-import",
+      "status": "pending",
+      "tdd": true,
+      "summary": ""
+    },
+    {
+      "step": 2,
+      "name": "contract-switch",
+      "status": "pending",
+      "tdd": true,
+      "summary": ""
+    },
+    {
+      "step": 3,
+      "name": "live-kits",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure",
+      "summary": ""
+    }
+  ]
+}
