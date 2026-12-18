@@ -7,9 +7,9 @@
     {
       "step": 1,
       "name": "pick-changed-rows",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 3086b48"
+      "summary": "테스트 3086b48 → 구현 ec33e7e → 테스트 고침 0db2574. 판정 실패 1(원인: 검증 세션 테스트의 bash 치환 / 오류, 구현 무관 — `${변수/찾을 글/바꿀 글}`이 찾을 글 안의 /를 구분자로 읽어 고친 줄 · @ 줄 · 지운 줄 입력이 엉뚱했다. 표를 줄마다 만드는 꼴로 고침). 테스트 무변경: 3086b48 기준 종료 1(hooks/test_pick.py 하나, 이름 오탐) — 예외 주체: 지휘(ADR-030 T10과 같은 예외, 조건 ①~⑤ 확인). 0db2574 기준 종료 0. 통과 판정 `tests_pass.py` 종료 0: 통과 590 · 실패 0(전부 돎 — test_pick.py가 바뀜)"
     },
     {
       "step": 2,
