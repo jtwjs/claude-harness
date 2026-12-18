@@ -412,6 +412,26 @@ class TestsPassTest(RepoCase):
         self.assertEqual(self.runs(), 2, "실패한 판정은 기록하지 않아 같은 커밋에서도 다시 돈다\n" + self.out)
         self.assertEqual(p.returncode, 1, self.out)
 
+    def test_dirty_after_run_not_recorded(self):
+        # 판정 중에 트리가 바뀌면(파일을 남김) 돌린 것이 그 커밋의 결과라고 할 수 없다
+        self.cfg({"test": "sh check.sh full"})
+        self.write("check.sh", 'printf "%s\\n" "$*" >> "$LOG_FILE"\necho x > leftover.txt\n')
+        commit(self.repo, "feat: 판정이 파일을 남긴다")
+        self.assertEqual(self.passes().returncode, 0, self.out)
+        (self.repo / "leftover.txt").unlink()
+        self.passes()
+        self.assertEqual(self.runs(), 2, "판정 뒤 트리가 더러웠으면 기록하지 않아, 치운 뒤 같은 커밋에서도 다시 돈다\n" + self.out)
+
+    def test_changed_command_runs_again(self):
+        self.cfg({"test": "sh check.sh full", "$step": {"test": "sh check.sh since {since}"}})
+        self.write("src/a.txt", "hello")
+        commit(self.repo, "feat: a")
+        self.assertEqual(self.passes().returncode, 0, self.out)
+        git(self.repo, "branch", "-f", "main", "HEAD")   # 시작점이 머리로 따라와 같은 커밋에서 전체 명령이 된다
+        self.passes()
+        self.assertEqual(self.runs(), 2, "머리 커밋이 같아도 명령이 바뀌면 다시 돈다\n" + self.out)
+        self.assertEqual(self.log.read_text().splitlines()[-1], "full", self.out)
+
 
 if __name__ == "__main__":
     unittest.main()

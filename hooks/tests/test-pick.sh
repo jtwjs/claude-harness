@@ -46,3 +46,18 @@ out=$(_tp_pick "$_tp_old"$'\nbb.txt\ttests/b.sh')
 case "$out" in $'all\t'*) true ;; *) false ;; esac && ok "더한 줄에 오타가 있으면 전부 고른다" || bad "더한 줄에 오타가 있는데 전부 고르지 않음" "[$out]"
 out=$(_tp_pick "$(_tp_tbl "$_tp_G" "$_tp_M" "$_tp_A" $'cc.txt\t@g')")
 case "$out" in $'all\t'*) true ;; *) false ;; esac && ok "고친 줄에 오타가 있으면 전부 고른다" || bad "고친 줄에 오타가 있는데 전부 고르지 않음" "[$out]"
+
+# 지운 줄 · 고치기 전 줄의 경로가 같은 diff에서 바뀐 파일에 맞고 그 묶음이 지금 표에 다 남지 않으면 전부 — 아니면 그 파일이 넓은 줄에도 맞을 때 넓은 줄의 묶음만
+# 남아 옛 줄의 테스트가 빠진다(리뷰 재현: 표에서 `block-dangerous-bash.sh → tests/rm-recursive-force.sh` 줄을 지우고
+# 같은 diff에서 그 훅을 고치면 `hooks/*.sh → main {mentions}` 줄만 남아 보안 훅 테스트를 안 골랐다, ADR-070 결정 1)
+_tp_W=$'*.txt\tmain'
+printf '%s\n' "$(_tp_tbl "$_tp_G" "$_tp_M" "$_tp_W" "$_tp_A" "$_tp_C")" > "$_tp_d/hooks/test-map.tsv"
+(cd "$_tp_d" && git add -A && git -c user.email=t@t -c user.name=t commit -q -m wide)
+printf 'y\n' > "$_tp_d/a.txt"
+out=$(_tp_pick "$(_tp_tbl "$_tp_G" "$_tp_M" "$_tp_W" "$_tp_C")")
+case "$out" in $'all\t'*) true ;; *) false ;; esac && ok "지운 줄의 경로가 같이 바뀐 파일에 맞으면 전부 고른다" || bad "지운 줄의 파일도 바뀌었는데 전부 고르지 않음" "[$out]"
+out=$(_tp_pick "$(_tp_tbl "$_tp_G" "$_tp_M" "$_tp_W" $'a.txt\ttests/b.sh' "$_tp_C")")
+case "$out" in $'all\t'*) true ;; *) false ;; esac && ok "고치기 전 줄의 경로가 같이 바뀐 파일에 맞으면 전부 고른다" || bad "고치기 전 줄의 파일도 바뀌었는데 전부 고르지 않음" "[$out]"
+# 묶음에 테스트를 더하기만 했으면 빠지는 테스트가 없다 — 그 줄의 파일이 같이 바뀌어도 전부가 아니다(학습 틀 줄에 테스트를 더하며 틀도 고친 꼴)
+out=$(_tp_pick "$(_tp_tbl "$_tp_G" "$_tp_M" "$_tp_W" $'a.txt\ttests/a.sh tests/b.sh' "$_tp_C")")
+_tp_is_pick "$out" $'main\ntests/a.sh\ntests/b.sh' && ok "고친 줄이 옛 묶음을 다 품으면 같이 바뀐 파일이 있어도 그 줄만 고른다" || bad "고친 줄이 옛 묶음을 다 품는데 그 줄만 고르지 않음" "[$out]"

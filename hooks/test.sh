@@ -413,8 +413,10 @@ mkdir -p "$TMP/tr4" && (cd "$TMP/tr4" && git init -q -b main && git -c user.emai
 (cd "$TMP/tr4" && git worktree add -q "$TMP/tr4-zed" -b feature/zed && git worktree add -q "$TMP/tr4-zph" -b feature/zed-ph && git worktree add -q "$TMP/tr4-zx" -b feature/zedx) 2>/dev/null
 for w in zed:zed zph:zed-ph zx:zedx; do d="$TMP/tr4-${w%%:*}/phases/${w#*:}"; mkdir -p "$d"; echo '{"steps":[{"step":1,"name":"s1","status":"pending"}]}' > "$d/index.json"; done
 for w in zed zph; do echo s > "$TMP/tr4-$w/same4.txt"; done
+for w in zph zx; do echo c > "$TMP/tr4-$w/cross4.txt"; done
 out=$(cd "$TMP/tr4" && python3 "$TS" --no-gh)
 ! printf '%s' "$out" | grep -qF '`same4.txt`' && ok "겹침: 트랙 표가 없어도 phase 브랜치는 트랙 브랜치와 같은 트랙" || bad "tracks_status 트랙 표 없는 같은 트랙 겹침" "$out"
+printf '%s' "$out" | grep -qF -- '- `cross4.txt` —' && ok "겹침: 트랙 표가 없을 때 앞부분만 같은 다른 브랜치끼리는 셈" || bad "tracks_status 트랙 표 없는 다른 브랜치 겹침" "$out"
 
 # ── 케이스 2-h: daily-hub — 사람 요청만 · 헤드리스 제외 · 심볼릭 링크 중복 제거 · 오늘 학습 카드 (2026-10-18) ──
 printf '\n[2-h] daily_hub — 세션·학습 카드 집계\n'
