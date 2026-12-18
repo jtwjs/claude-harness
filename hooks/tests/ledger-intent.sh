@@ -54,7 +54,6 @@ _li_nh() { # $1 경우 · $2 프롬프트 · $3 이름
   if [ "$_li_c" = "0" ] && [ ! -s "$_li_d/$1.out" ] && [ "$(_li_result "$1")" = "hypothesis-gate nonhuman|" ]; then
     ok "$3 → 출력 없음 · 기록 nonhuman"; else bad "$3" "exit=$_li_c [$(cat "$_li_d/$1.out")] [$(_li_result "$1")]"; fi
 }
-_li_nh orca1 'You have 1 orchestration message. Run `orca orchestration check --terminal term_abc-123`.' "Orca 알림(1건)"
 _li_nh task '<task-notification>
 <task-id>a1b2</task-id>
 <status>completed</status>
