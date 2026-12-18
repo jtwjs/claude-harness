@@ -16,9 +16,20 @@
     {
       "step": 2,
       "name": "data-only-allowlist",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 72505ed(hd-python-comment-pass를 지우고 python3 - 를 막힘 쪽으로 옮김 — 지휘 조임)"
+      "summary": "테스트 72505ed · 고친 테스트 c2bf84e, 구현 67125fb. 판정 1회차 tests_pass 실패 1(hd-unknown-runner-still-block의 node 케이스) — 원인은 테스트: `// cat .env` 글자는 비우지 않아도 차단 패턴에 안 걸림(고치기 전 훅도 0). 입력을 `// (cat .env)`로 고쳐 2회차 tests_unchanged 0 · tests_pass 0(통과 603 · 실패 0). 리뷰 재현 bd.py 10꼴 old 2 new 2(데이터 대조군만 0), 실제 꼴 real_env.py 11/11. 구현 선택: .git/ · .husky/ 글자가 어디든 있으면 안 비움 · git -C dir 은 막는 쪽"
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-18",
+      "head": "76404f83a17ce8cd36fb9d26605e80c2f292a4a3",
+      "issues": [
+        "76404f8-1 heredoc 읽기가 bash와 갈림(# 주석 · 끝 표시 가운데 따옴표) → step 1",
+        "76404f8-2 셸 낱말 목록 밖 실행기가 받는 본문을 비움 → 결정(9칸 4) 뒤 step 2",
+        "76404f8-3 += · 배열 원소 · eval · source 로 바뀐 변수를 옛 값으로 검사 → step 1"
+      ]
     }
   ]
 }
