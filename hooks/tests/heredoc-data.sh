@@ -1,0 +1,61 @@
+# heredoc 데이터 — 차단 훅은 실행되지 않는 heredoc 본문 줄을 명령으로 읽지 않는다(hfp ADR-069 결정 4). test.sh 가 source 한다.
+# 셸 낱말(sh · bash · zsh · dash · ksh · ssh · source · . · eval · exec · xargs)이나 경로 명령이 명령에 있으면 지금처럼 막는다.
+# 명령은 문자열로만 넘긴다 — 실제로 읽거나 지우지 않는다.
+printf '\n[heredoc-data] heredoc 데이터 — 본문 글자는 통과 · 실행되는 꼴은 그대로 막힘\n'
+
+_hd() { # $1 이름  $2 기대 종료(0|2)  $3… 명령들 — 모두 기대와 같아야 통과
+  local name="$1" want="$2" fails="" c code; shift 2
+  [ -d "$TMP/none/.git" ] || { mkdir -p "$TMP/none/src" && (cd "$TMP/none" && git init -q); }
+  for c in "$@"; do
+    (cd "$TMP/none" && printf '%s' "$c" | python3 -c 'import json,sys; print(json.dumps({"tool_input":{"command":sys.stdin.read()}}))' \
+      | bash "$HOOKS/block-dangerous-bash.sh" >/dev/null 2>&1); code=$?
+    [ "$code" = "$want" ] || fails="$fails [exit $code: $(printf '%s' "$c" | head -c 60 | tr '\n' '/')]"
+  done
+  if [ -z "$fails" ]; then ok "$name"; else bad "$name" "$fails"; fi
+}
+
+# ── 빈 값 · 경계: 데이터 줄은 통과(AC-7) ──
+_hd "hd-data-line-start-pass — heredoc 본문 줄 처음의 읽기 글자는 데이터다" 0 \
+  $'cat > /tmp/hd-n.md <<\'EOF\'\ncat .env 는 막힌다\nEOF'
+_hd "hd-data-backtick-pass — heredoc 본문의 백틱 속 읽기 글자는 데이터다" 0 \
+  $'cat > /tmp/hd-n.md <<\'EOF\'\n- 예: `cat .env` 는 막힌다\nEOF'
+_hd "hd-data-rm-pass — heredoc 본문의 재귀 강제 삭제 글자는 데이터다" 0 \
+  $'cat > /tmp/hd-n.md <<\'EOF\'\nrm -rf build 는 막힌다\nEOF' \
+  $'git commit -q -F - <<\'EOF\'\nfix: (rm -rf) 오탐\nEOF'
+_hd "hd-python-comment-pass — python heredoc 본문 주석의 읽기 글자는 데이터다" 0 \
+  $'python3 - <<\'PY\'\ns = \'x\'\n# (cat .env) 예시\nPY'
+
+# ── 비정상 입력: 끝 표시가 없으면 비우지 않는다 ──
+_hd "hd-unclosed-still-block — 끝 표시 없는 heredoc 본문은 비우지 않고 막는다" 2 \
+  $'cat > /tmp/hd-n.md <<\'EOF\'\ncat .env'
+
+# ── 실패 경로: 진짜 읽기는 그대로 막힌다(AC-8) ──
+_hd "hd-real-read-still-block — 명령 자리의 진짜 읽기 · heredoc 앞뒤 줄의 읽기는 막는다" 2 \
+  'cat .env' \
+  'cd /tmp && cat .env' \
+  'echo x | head .env' \
+  $'cat > /tmp/hd-n.md <<\'EOF\'\nhello\nEOF\ncat .env' \
+  $'cat > /tmp/hd-n.md <<\'EOF\' && cat .env\nhello\nEOF'
+
+# ── 상태 전이: 본문이 셸로 가거나 실행될 수 있으면 비우지 않는다(AC-8) ──
+_hd "hd-shell-fed-still-block — 셸 · ssh 가 받는 본문 · 셸로 파이프한 본문 · 쓴 뒤 실행 · 명령 자리 \$( 는 막는다" 2 \
+  $'bash <<\'EOF\'\ncat .env\nEOF' \
+  $'ssh h <<\'EOF\'\ncat .env\nEOF' \
+  $'sudo bash <<\'EOF\'\nrm -rf /x\nEOF' \
+  $'cat <<\'EOF\' | bash\ncat .env\nEOF' \
+  $'cat > /tmp/hd-x.sh <<\'EOF\'\ncat .env\nEOF\nbash /tmp/hd-x.sh' \
+  $'cat > hd-x.sh <<\'EOF\'\ncat .env\nEOF\n./hd-x.sh' \
+  $'$(cat <<\'EOF\'\ncat .env\nEOF\n)'
+
+# ── 재판정(검증 세션 찔러보기): 셸 낱말이 낱말 꼴이 아니어도 비우지 않는다 ──
+_hd "hd-shell-hidden-still-block — 괄호 · \$( · 붙은 << · 따옴표 · 역슬래시로 가린 셸, sudo · env 뒤 경로 명령도 막는다" 2 \
+  $'(bash <<\'EOF\'\ncat .env\nEOF\n)' \
+  $'echo "$(bash <<\'EOF\'\ncat .env\nEOF\n)"' \
+  $'x=$(bash <<\'EOF\'\ncat .env\nEOF\n)' \
+  $'bash<<\'EOF\'\ncat .env\nEOF' \
+  $'"bash" <<\'EOF\'\ncat .env\nEOF' \
+  $'\\bash <<\'EOF\'\ncat .env\nEOF' \
+  $'cat > hd-x.sh <<\'EOF\'\ncat .env\nEOF\nchmod +x hd-x.sh && sudo ./hd-x.sh' \
+  $'cat > /tmp/hd-x.sh <<\'EOF\'\ncat .env\nEOF\nenv /tmp/hd-x.sh'
+_hd "hd-data-shell-word-in-body-pass — 본문 안의 셸 낱말 글자는 비우기를 막지 않는다" 0 \
+  $'cat > /tmp/hd-n.md <<\'EOF\'\nbash x.sh 뒤 cat .env 는 막힌다\nEOF'

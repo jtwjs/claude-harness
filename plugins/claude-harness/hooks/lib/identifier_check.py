@@ -193,8 +193,21 @@ def mask_quotes(cmd):
         no_arith.add(unclosed)
 
 
-def _mask(cmd, no_arith):
-    """mask_quotes 한 번 읽기 → (가린 글, 닫히지 않은 가장 앞 산술 칸의 연 자리 또는 None)."""
+def heredoc_spans(cmd):
+    """heredoc 본문 구간 [시작, 끝) 목록(ADR-069 결정 4). 끝 표시 줄은 넣지 않는다.
+    읽기 규칙은 mask_quotes 와 같다 — 끝 표시를 끝까지 못 찾은 heredoc 은 구간을 내지 않는다."""
+    no_arith = set()
+    while True:
+        spans = []
+        _, unclosed = _mask(cmd, no_arith, spans)
+        if unclosed is None:
+            return spans
+        no_arith.add(unclosed)
+
+
+def _mask(cmd, no_arith, spans=None):
+    """mask_quotes 한 번 읽기 → (가린 글, 닫히지 않은 가장 앞 산술 칸의 연 자리 또는 None).
+    spans 목록을 넘기면 끝 표시를 찾은 heredoc 본문 구간을 더한다(가린 글은 바뀌지 않는다)."""
     n = len(cmd)
     out = list(cmd)
     stack = []  # "sq" · "dq" · "sub" · "arith" · "apar"
@@ -267,8 +280,10 @@ def _mask(cmd, no_arith):
                 out[i] = "Q"
             j = i + 1
             found = True
+            batch = []
             for delim, dash, in_sub in pending:
                 found = False
+                body_start = j
                 while j < n:
                     e = cmd.find("\n", j)
                     if e < 0:
@@ -285,6 +300,7 @@ def _mask(cmd, no_arith):
                     for k in range(j, e if stop is None else stop):
                         out[k] = "Q"
                     if stop is not None:
+                        batch.append((body_start, j))
                         j = stop
                         found = True
                         break
@@ -294,6 +310,8 @@ def _mask(cmd, no_arith):
                 if not found:
                     break
             pending = []
+            if found and spans is not None:
+                spans.extend(batch)
             if not found:
                 out = saved
                 if inside:
@@ -350,15 +368,61 @@ def _mask(cmd, no_arith):
     return "".join(out), (arith_starts[0] if arith_starts else None)
 
 
+# 리다이렉트 안의 「&」(2>&1 · <&3 · &> · &>>)는 구분자가 아니다(ADR-069 결정 1)
+SEG_SPLIT = re.compile(r"&&|\|\||[;|\n]|(?<![<>])&(?!>)")
+
+
 def segments(cmd):
     """&& · || · ; · | · & · 줄바꿈으로 나눈 (원래 조각, 가린 조각) 목록. 따옴표 안에서는 나누지 않는다."""
     masked = mask_quotes(cmd)
     segs, start = [], 0
-    for m in re.finditer(r"&&|\|\||[;|&\n]", masked):
+    for m in SEG_SPLIT.finditer(masked):
         segs.append((cmd[start:m.start()], masked[start:m.start()]))
         start = m.end()
     segs.append((cmd[start:], masked[start:]))
     return [(o, m) for o, m in segs if m.strip()]
+
+
+REDIR_OP = re.compile(r"&>>|&>|>>|>\||<>|>&|<&|>|<")
+REDIR_DUP = re.compile(r"\d+|-")
+
+
+def strip_redirects(orig, masked):
+    """같은 길이 (원래 조각, 가린 조각) → 리다이렉트 구간을 같은 길이 공백으로 바꾼 원래 조각.
+    리다이렉트는 가린 조각에서 찾는다(따옴표 안 「>」는 Q 라 찾지 않는다). 「<<」 · 「<<<」는 리다이렉트가 아니다.
+    앞 숫자(2>)는 낱말 처음일 때만 리다이렉트 숫자다(ADR-069 결정 1)."""
+    out = list(orig)
+    n = len(masked)
+    i = 0
+    while i < n:
+        if masked.startswith("<<", i):
+            while i < n and masked[i] == "<":
+                i += 1
+            continue
+        m = REDIR_OP.match(masked, i)
+        if not m:
+            i += 1
+            continue
+        s, e = m.start(), m.end()
+        k = s
+        while k > 0 and masked[k - 1].isdigit():
+            k -= 1
+        if k < s and (k == 0 or masked[k - 1].isspace()):
+            s = k
+        d = REDIR_DUP.match(masked, e) if m.group(0) in (">&", "<&") else None
+        if d:
+            e = d.end()
+        else:
+            while e < n and masked[e] in " \t":
+                e += 1
+            w = HEREDOC_WORD.match(masked, e)
+            if w:
+                e = w.end()
+        for j in range(s, e):
+            if out[j] != "\n":
+                out[j] = " "
+        i = e
+    return "".join(out)
 
 
 def words_of(seg):
@@ -589,13 +653,77 @@ def scan_command(chk, cmd, cwd):
             chk.check(f"명령 {n}째 줄", line)
 
 
+VAR_REF = re.compile(r"\$(?:\{([A-Za-z_][A-Za-z0-9_]*)\}|([A-Za-z_][A-Za-z0-9_]*))")
+NAME_WORD = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)(?:=.*)?$")
+# 뒤에 오는 이름에 값을 넣는 셸 낱말 — 글자 대입 말고도 값이 바뀌므로 그 이름은 풀지 않는다
+NAME_SETTERS = re.compile(
+    r"(?:^|(?<=[\s;&|(]))(?:for|select|read|local|declare|typeset|readonly|mapfile|readarray|getopts|let|unset)"
+    r"(?=\s)([^;&|\n]*)"
+)
+PRINTF_V = re.compile(r"(?:^|(?<=[\s;&|(]))printf\s+-v\s+([A-Za-z_][A-Za-z0-9_]*)")
+
+
+def unresolvable_names(cmd):
+    """명령 원문 전체에서 글자 대입만으로 값을 정할 수 없는 이름 모음(ADR-069 결정 2)."""
+    names = set()
+    counts = {}
+    for m in re.finditer(r"(?<![A-Za-z0-9_$])([A-Za-z_][A-Za-z0-9_]*)=", cmd):
+        counts[m.group(1)] = counts.get(m.group(1), 0) + 1
+    names.update(n for n, k in counts.items() if k >= 2)
+    for m in NAME_SETTERS.finditer(cmd):
+        for w in m.group(1).split():
+            if w.startswith("-"):
+                continue
+            nm = NAME_WORD.match(w)
+            if nm:
+                names.add(nm.group(1))
+    names.update(m.group(1) for m in PRINTF_V.finditer(cmd))
+    return names
+
+
+def assign_segment(orig):
+    """대입만 있는 조각(맨 앞 export 하나는 허용) → [(이름, 값)]. 아니면 None."""
+    words = words_of(orig)
+    if words and words[0] == "export":
+        words = words[1:]
+    if not words or not all(ENV_ASSIGN.match(w) for w in words):
+        return None
+    return [tuple(w.split("=", 1)) for w in words]
+
+
+def expand_vars(value, table, bad):
+    """값 안 $NAME · ${NAME} 을 표의 글자 값으로 바꾼다. 못 풀면 None."""
+    miss = []
+
+    def sub(m):
+        name = m.group(1) or m.group(2)
+        if name in bad or name not in table:
+            miss.append(name)
+            return ""
+        return table[name]
+
+    out = VAR_REF.sub(sub, value)
+    if miss or "$" in out or "`" in out:
+        return None
+    return out
+
+
 def scan_segments(chk, cmd, cwd):
     """조각마다 고른 출구를 검사한다 → (push 조각을 골랐나, gh 쓰기 조각을 골랐나)."""
     cur = cwd
     picked_push = False
     gh_write = False
     made_commit = False  # 앞 조각에 커밋을 만드는 git 명령이 있었나
+    table = {}  # 같은 명령 앞 조각에서 글자 값으로 넣은 변수(ADR-069 결정 2). 훅 환경 변수로는 풀지 않는다
+    bad = unresolvable_names(cmd)
     for orig, masked in segments(cmd):
+        pairs = assign_segment(orig)
+        if pairs is not None:
+            if "$" in orig or "`" in orig:
+                bad.update(name for name, _ in pairs)
+            else:
+                table.update(pairs)
+            continue
         mtoks = strip_prefix(masked.split())
         if not mtoks:
             continue
@@ -607,6 +735,11 @@ def scan_segments(chk, cmd, cwd):
         if is_gh_write(mtoks):
             gh_write = True
             for p in body_files(toks):
+                if "$" in p or "`" in p:
+                    p = expand_vars(p, table, bad)
+                    if p is None:  # 못 본 글을 내보내지 않는다. 알림에 이름 · 값 · 경로를 쓰지 않는다
+                        chk.hits.append(("본문 파일 경로를 풀 수 없다 — 경로를 글자로 넘긴다", None))
+                        continue
                 check_body_file(chk, resolve(cur, p))
             continue
         g = git_sub(mtoks)
@@ -623,12 +756,13 @@ def scan_segments(chk, cmd, cwd):
         picked_push = True
         if made_commit:
             chk.commit_then_push = True  # 그 새 커밋은 명령이 돌기 전이라 아직 없다 — 아래 검사는 이미 있는 커밋만 본다
-        tg = git_sub(toks)
+        ptoks = strip_prefix(words_of(strip_redirects(orig, masked)))  # 리다이렉트는 push 대상이 아니다(ADR-069 결정 1)
+        tg = git_sub(ptoks)
         if tg is None:
             continue
         cdir, sub = tg
         repo = resolve(cur, cdir) if cdir else cur
-        check_push(chk, repo, push_targets(toks[sub + 1:]))
+        check_push(chk, repo, push_targets(ptoks[sub + 1:]))
     return picked_push, gh_write
 
 

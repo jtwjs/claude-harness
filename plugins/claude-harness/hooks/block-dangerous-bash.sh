@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # PreToolUse(Bash) — ① 같은 폴더 deny-patterns.yaml 의 사고 패턴 차단 ② owner별 gh 쓰기 계정 확인(~/.claude/gh-accounts.txt)
 #   ③ gh pr merge 는 자동 머지 조건(ADR-026 D5)을 못 채우면 트랙 쪽은 차단(꼴만 틀리면 바른 명령 · 아니면 지휘에 보고, ADR-042), 지휘 자리 · 설정 없음은 사람 확인(ask) ④ harness.json guard.prodDb 운영 DB 조회 밖 SQL·운영 프로필 실행 차단
+#   ①은 heredoc 본문(데이터 줄)을 비우고 맞춘다. 셸 낱말이나 경로로 부르는 명령이 있으면 비우지 않는다(ADR-069)
 # stdin: { tool_input: { command: "..." } }
 # exit 2 = 차단 (Claude가 stderr 메시지를 deny 사유로 인식)
 set -uo pipefail
@@ -27,11 +28,68 @@ YAML="$SCRIPT_DIR/deny-patterns.yaml"
 
 # python3 로 YAML 파싱 후, 명령에 매칭되는 첫 패턴을 stdout에 (id|title|reason) 한 줄로 출력.
 # PyYAML 없이 표준 라이브러리만 사용: 단순 키-값 YAML이라 정규식으로 추출.
-matched=$(CMD="$cmd" YAML_PATH="$YAML" python3 <<'PY'
+matched=$(CMD="$cmd" YAML_PATH="$YAML" LIB_DIR="$SCRIPT_DIR/lib" python3 <<'PY'
 import os, re, sys
 
 cmd = os.environ["CMD"]
 text = open(os.environ["YAML_PATH"], encoding="utf-8").read()
+
+# 셸 낱말은 글자 경계로 어디서든 찾는다 — 따옴표 · $( · 괄호 · 역슬래시 · 붙은 << 안에 있어도 본다(hfp 재판정)
+SHELL_RE = re.compile(r"(?<![A-Za-z0-9_.-])(?:sh|bash|zsh|dash|ksh|ssh|source|eval|exec|xargs)(?![A-Za-z0-9_.-])")
+# 명령 자리를 가르는 글자: 줄바꿈 ; & | 괄호 중괄호. 백틱 · $ 는 낱말 첫 글자로 남겨 명령 자리 검사에 걸리게 한다
+CMD_SPLIT = re.compile("[;&|\n\x28\x29{}]")
+CMD_PREFIX = {"sudo", "env", "nohup", "time", "command", "nice", "exec", "xargs", "timeout", "do", "then", "else", "elif", "!"}
+PATH_HEADS = ("/", "./", "../", "~/", "$", "\x60")
+LEAD_QUOTES = "\x22\x27\x5c"
+
+
+def runs_something(text):
+    """heredoc 본문을 비운 명령 → 셸이 본문을 받거나 경로 명령을 부를 수 있으면 True."""
+    if SHELL_RE.search(text):
+        return True
+    for chunk in CMD_SPLIT.split(text):
+        saw_prefix = False
+        first = True
+        for tok in chunk.split():
+            t = tok.lstrip(LEAD_QUOTES)
+            if first and (ENV_NAME.match(t) or t in CMD_PREFIX):
+                saw_prefix = saw_prefix or t in CMD_PREFIX
+                continue
+            if first:
+                first = False
+                if t == "." or t.startswith(PATH_HEADS):
+                    return True
+                if not saw_prefix:
+                    break
+            elif t.startswith(PATH_HEADS):  # 앞 낱말(sudo · env …) 뒤에서는 옵션 값까지 다 본다 — 더 막는 쪽
+                return True
+    return False
+
+
+ENV_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
+
+
+def blank_heredoc_data(cmd):
+    """heredoc 본문(실행되지 않는 데이터 줄)을 비운 명령(ADR-069 결정 4). 줄 수는 그대로 둔다.
+    셸이 본문을 받거나 쓴 파일을 실행할 수 있는 꼴(셸 낱말 · 경로로 부르는 명령)이면 비우지 않는다.
+    판단은 본문만 비운 글로 한다(본문 안 글자는 판단에 넣지 않는다).
+    불러오기 · 읽기에서 예외가 나면 비우지 않는다 — 덜 비우는 쪽으로 틀린다."""
+    try:
+        sys.path[:] = [p for p in sys.path if p not in ("", ".")]
+        sys.path.insert(0, os.environ["LIB_DIR"])
+        import identifier_check as ic
+        chars = list(cmd)
+        for s, e in ic.heredoc_spans(cmd):
+            for k in range(s, e):
+                if chars[k] != "\n":
+                    chars[k] = " "
+        blanked = "".join(chars)
+        return cmd if runs_something(blanked) else blanked
+    except Exception:
+        return cmd
+
+
+data_cmd = blank_heredoc_data(cmd)
 
 # 패턴 블록 분리: 각 entry는 "- id:" 로 시작
 entries = re.split(r'(?m)^\s*-\s+id:\s*', text)[1:]
@@ -60,9 +118,9 @@ for entry in entries:
         continue
 
     # ignore_quoted: 따옴표 안 문자열을 비우고 매칭 (커밋 메시지·printf 인자 속 "-n" 오탐 방지)
-    target = cmd
+    target = data_cmd
     if field("ignore_quoted").lower() == "true":
-        target = re.sub(r"'[^']*'|\"[^\"]*\"", "''", cmd)
+        target = re.sub(r"'[^']*'|\"[^\"]*\"", "''", data_cmd)
 
     if not grep_match(pattern, target):
         continue
