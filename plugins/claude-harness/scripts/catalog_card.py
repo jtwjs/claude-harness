@@ -80,6 +80,12 @@ def _find_card(text: str):
     return None
 
 
+def _repo_ok(v: str) -> bool:
+    """owner/name 꼴인가. .git 꼬리 · . · .. 조각은 꼴이 틀림이다(check 의 카드 repo · to 의 skipRepos 항목이 같이 쓴다)."""
+    return bool(REQUIRED_KEYS["repo"].match(v)) and not v.endswith(".git") \
+        and not any(p in (".", "..") for p in v.split("/"))
+
+
 def _split(v: str) -> list:
     return [x.strip() for x in v.split(",") if x.strip()]
 
@@ -105,8 +111,7 @@ def check(src: str) -> int:
     for k, rx in REQUIRED_KEYS.items():
         if k not in out:
             errs.append(f"열쇠 줄: {k} 없음")
-        elif not rx.match(out[k]) or (k == "repo" and (
-                out[k].endswith(".git") or any(p in (".", "..") for p in out[k].split("/")))):
+        elif not (_repo_ok(out[k]) if k == "repo" else rx.match(out[k])):
             errs.append(f"열쇠 줄: {k} 꼴이 틀림 ({out[k]})")
 
     rest = card[1:]
@@ -224,12 +229,14 @@ def to(src: str) -> int:
     card = _find_card(text)
     if card is None:
         _die(2, "카드 없음: 첫 줄이 「열쇠 」인 코드 블록이 없다")
-    repo = None
+    repos = []
     for pair in card[0][len("열쇠 "):].split():
         k, sep, v = pair.partition("=")
         if sep and k == "repo":
-            repo = v
-            break
+            repos.append(v)
+    if len(repos) > 1:  # 어느 쪽을 읽어도 거르기를 비켜 갈 수 있다 — 보내지 않는다. 이유에 레포 이름을 넣지 않는다
+        _die(1, "카드에 repo 열쇠가 둘 이상")
+    repo = repos[0] if repos else None
     if not repo:
         _die(1, "카드에 repo 열쇠가 없음")
     path = Path(os.environ.get("CLAUDE_CONDUCTOR_CONFIG") or Path.home() / ".claude" / "conductor.json")
@@ -251,7 +258,7 @@ def to(src: str) -> int:
     skip = sb.get("skipRepos")
     if skip is not None:
         if not isinstance(skip, list) or not all(
-                isinstance(r, str) and REQUIRED_KEYS["repo"].match(r.strip()) for r in skip):
+                isinstance(r, str) and _repo_ok(r.strip()) for r in skip):
             _die(1, "secondBrain.skipRepos 꼴이 틀림")
         if repo.lower() in {r.strip().lower() for r in skip}:
             _die(1, "모으지 않는 레포")
