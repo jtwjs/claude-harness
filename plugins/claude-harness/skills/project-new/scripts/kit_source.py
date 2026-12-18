@@ -57,7 +57,9 @@ def kit_list():
         raise Fail("gh 출력이 JSON 이 아니다")
     names = []
     for it in items if isinstance(items, list) else []:
-        name = it.get("name") if isinstance(it, dict) else None
+        if not isinstance(it, dict):
+            continue
+        name = it.get("name")
         if it.get("type") == "dir" and isinstance(name, str) and not name.startswith("."):
             names.append(name)
     if not names:
@@ -84,8 +86,8 @@ def kit_tags():
 
 def kit_ref(kit, tag):
     _, _, full, prefix = _source()
-    if not tag.startswith(prefix):
-        raise Fail(f"ref {tag} 가 접두 {prefix}로 시작하지 않는다. 태그만 받는다")
+    if not (tag.startswith(prefix) and SEMVER.match(tag[len(prefix):])):
+        raise Fail(f"ref {tag} 가 접두 {prefix} + X.Y.Z 태그가 아니다. 태그만 받는다")
     return f"{full}/{kit}#{tag}"
 
 

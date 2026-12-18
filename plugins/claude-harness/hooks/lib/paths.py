@@ -7,7 +7,8 @@
 CLI:
   paths.py get <점 키>     종료 0 · 없는 키 1 · 계약 파일을 못 읽음 2
   paths.py machine <키>    종료 0 · machineDefaults 에도 없는 키 1 · 계약 파일을 못 읽음 2
-  paths.py private-list    비공개 목록 경로 한 줄(없으면 출력 없음). 늘 종료 0
+  paths.py private-list    비공개 목록 경로 한 줄(없으면 출력 없음) · 종료 0. 계약 파일을 못 읽음 2
+계약 값의 타입이 틀려도(local · machineDefaults 가 객체가 아님, local.* 가 글자가 아님) 계약 파일을 못 읽음으로 본다.
 """
 import json
 import os
@@ -49,6 +50,26 @@ def _lookup(data, key):
     return node
 
 
+LOCAL_KEYS = ("dir", "machine", "privatePatterns", "legacyDir")
+
+
+def _local(data):
+    local = data.get("local", {})
+    if not isinstance(local, dict):
+        raise ContractUnreadable("local 이 객체가 아니다")
+    for k in LOCAL_KEYS:
+        if k in local and not isinstance(local[k], str):
+            raise ContractUnreadable(f"local.{k} 가 글자가 아니다")
+    return local
+
+
+def _defaults(data):
+    defaults = data.get("machineDefaults", {})
+    if not isinstance(defaults, dict):
+        raise ContractUnreadable("machineDefaults 가 객체가 아니다")
+    return defaults
+
+
 def get(key):
     """paths.json 의 점 키 값. 없으면 KeyError."""
     value = _lookup(_contract(), key)
@@ -70,9 +91,10 @@ def _join_tilde(base, name):
 def machine(key):
     """machine.json 의 그 키(~ 는 홈으로 편다). 파일 · 키가 없으면 machineDefaults 값. 둘 다 없으면 KeyError."""
     data = _contract()
-    local = data.get("local") or {}
+    local = _local(data)
+    defaults = _defaults(data)
     path = None
-    if isinstance(local, dict) and local.get("dir") and local.get("machine"):
+    if local.get("dir") and local.get("machine"):
         path = os.path.expanduser(_join_tilde(local["dir"], local["machine"]))
     if path:
         try:
@@ -82,17 +104,14 @@ def machine(key):
                 return _expand(mach[key])
         except (OSError, ValueError):
             pass
-    defaults = data.get("machineDefaults") or {}
-    if isinstance(defaults, dict) and key in defaults:
+    if key in defaults:
         return _expand(defaults[key])
     raise KeyError(key)
 
 
 def private_list():
     """비공개 목록 파일 경로. 새 자리 → 옛 자리(stderr 안내) → None."""
-    local = _contract().get("local") or {}
-    if not isinstance(local, dict):
-        return None
+    local = _local(_contract())
     name = local.get("privatePatterns")
     if not name:
         return None
@@ -136,11 +155,7 @@ def main(argv):
                 return 1
             return 0
         if cmd == "private-list" and not args:
-            try:
-                found = private_list()
-            except ContractUnreadable as e:
-                sys.stderr.write(f"paths: 계약 파일을 못 읽음 ({e})\n")
-                return 0
+            found = private_list()
             if found:
                 print(found)
             return 0

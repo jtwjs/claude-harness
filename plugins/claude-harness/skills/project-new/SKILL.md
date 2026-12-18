@@ -24,7 +24,8 @@ disable-model-invocation: true
 ## 2. 복사
 
 ```bash
-npx --yes degit "$(python3 "$(claude-harness root)/skills/project-new/scripts/kit_source.py" ref <kit> <ref>)" <대상 경로>    # ref 고정 — 태그만 받는다
+src=$(python3 "$(claude-harness root)/skills/project-new/scripts/kit_source.py" ref <kit> <ref>) || { echo "ref 실패 — degit 하지 않고 멈춘다"; exit 1; }
+npx --yes degit "$src" <대상 경로>    # ref 고정 — 태그만 받는다
 cd <대상 경로> && git init -q
 ```
 
