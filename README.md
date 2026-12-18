@@ -152,7 +152,7 @@ claude plugin disable claude-harness@jtwjs-plugins                              
 ## 더 보기
 
 - 변경 이력: [`docs/changes/`](docs/changes/) · 설계 근거: [`docs/design-notes.md`](docs/design-notes.md)
-- 함께 쓰는 레포: [claude-dotfiles](https://github.com/jtwjs/claude-dotfiles)(맥의 `~/.claude` 설정 · 플러그인 자동 설치) · [stack-kits](https://github.com/jtwjs/stack-kits)(`/project-new`가 쓰는 코드 뼈대)
+- 함께 쓰는 레포: [claude-dotfiles](https://github.com/jtwjs/claude-dotfiles)(맥의 `~/.claude` 설정 · 플러그인 자동 설치) · 코드 뼈대는 이 레포 `kits/`(`/project-new`가 쓴다)
 - 가져온 것: `how` · `no-comments`(+ `comment-hunter`) · `reframe` · `sharpen` · `statechart`는 PStack(MIT)을 고쳐 썼다. 저작권 표기는 각 SKILL.md 끝에 있다.
 
 <details>

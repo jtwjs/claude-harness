@@ -8,7 +8,7 @@ TS 프로젝트이므로 기존 조건부 규칙 `rules/{typescript,functional-p
 |---|---|---|
 | format | `<pm> exec prettier --check .` · `<pm> exec biome format .` | 읽기 전용만 |
 | lint | `package.json`의 `lint` 스크립트 · `<pm> exec eslint .` | **Next 16에서 `next lint`는 제거됐고 `next build`도 린트를 돌리지 않는다.** `next lint`가 스크립트에 남아 있으면 실패하므로 적지 않고 보고한다(코드모드 `npx @next/codemod@canary next-lint-to-eslint-cli .`) |
-| typecheck | `<pm> exec next typegen && <pm> exec tsc --noEmit` | `LayoutProps`·`PageProps` 같은 전역 타입은 Next가 `.next/types`에 **생성**한다. `tsc`만 돌리면 `.next`가 없는 CI에서 `TS2304`로 실패하고, 로컬은 앞선 build 덕에 통과해 **로컬만 초록**이 된다(stack-kits 실측) |
+| typecheck | `<pm> exec next typegen && <pm> exec tsc --noEmit` | `LayoutProps`·`PageProps` 같은 전역 타입은 Next가 `.next/types`에 **생성**한다. `tsc`만 돌리면 `.next`가 없는 CI에서 `TS2304`로 실패하고, 로컬은 앞선 build 덕에 통과해 **로컬만 초록**이 된다(kit 실측(하네스 레포 `kits/nextjs`)) |
 | test | `package.json`의 `test` 스크립트 (보통 `vitest run`) | E2E(Playwright)는 verify에 넣지 않고 CI 별도 잡으로 |
 | build | `<pm> build` | |
 
