@@ -71,6 +71,20 @@ c=$(_pc_run pnone 'private-list')
   && ok "paths-private-list-none — 새 자리 · 옛 자리 둘 다 없으면 출력 없이 종료 0" \
   || bad "paths-private-list-none" "exit=$c out=[$(_pc_out pnone)] err=[$(cat "$_pc_d/pnone.err")]"
 
+# 계약을 못 읽으면 private-list 도 종료 2 — 종료 0 이면 훅이 「목록 없음」과 가르지 못한다. 값의 타입이 틀린 계약도 같다(트레이스백 없이)(PR-1 리뷰 🟡)
+printf '{"version": 1, "local": {"dir": 1, "privatePatterns": "company-patterns"}}\n' > "$_pc_d/badtype.json"
+_pc_bad=""
+for _pc_f in broken badtype; do
+  env HOME="$_pc_home" CLAUDE_HARNESS_PATHS="$_pc_d/$_pc_f.json" python3 "$_pc_py" private-list >"$_pc_d/pl-$_pc_f.out" 2>"$_pc_d/pl-$_pc_f.err"
+  _pc_rc=$?
+  [ "$_pc_rc" = 2 ] && [ ! -s "$_pc_d/pl-$_pc_f.out" ] && ! grep -q 'Traceback' "$_pc_d/pl-$_pc_f.err" && grep -qF '계약' "$_pc_d/pl-$_pc_f.err" \
+    || _pc_bad="$_pc_bad $_pc_f:exit=$_pc_rc:$(tail -1 "$_pc_d/pl-$_pc_f.err")"
+done
+c=$(_pc_run pgood 'private-list')
+[ -z "$_pc_bad" ] && [ "$c" = 0 ] \
+  && ok "paths-private-list-unreadable-exit2 — 계약이 JSON 이 아니거나 값 타입이 틀리면 종료 2 · 출력 없음 · 계약을 못 읽었다는 한 줄" \
+  || bad "paths-private-list-unreadable-exit2" "[$_pc_bad ] good=$c"
+
 # ── 상태 전이 ──
 _pc_mach '{"version": 1, "syncCheckout": "~/sync-clone"}'
 c=$(_pc_run mval 'machine' 'syncCheckout')

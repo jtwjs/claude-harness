@@ -172,9 +172,9 @@ c=$(_ic_run ere5 'git push' "$r" "$_ic_d/ere5.txt")
   || bad "idc-list-ere-literal-bracket-block" "exit=$c err=[$(_ic_errline ere5)]"
 
 # 기본 목록 자리: CLAUDE_PRIVATE_WORDS 가 없으면 플러그인 계약(paths.json local.*)의 자리 — 새 자리 → 옛 자리 순(ADR-071)
-_ic_defrun() { # $1 경우 $2 레포 → 종료 코드. 환경 변수 없이 가짜 HOME 으로 돈다. stderr 는 $_ic_d/<경우>.err
-  _ic_input 'git push' "$2" > "$_ic_d/$1.in"
-  (cd "$2" && env -u CLAUDE_PRIVATE_WORDS -u CLAUDE_HARNESS_PATHS HOME="$_ic_home" CLAUDE_HARNESS_HOOK_LOG="$_ic_d/hook-log.tsv" \
+_ic_defrun() { # $1 경우 $2 레포 [$3 명령, 기본 git push] → 종료 코드. 환경 변수 없이 가짜 HOME 으로 돈다. stderr 는 $_ic_d/<경우>.err
+  _ic_input "${3:-git push}" "$2" > "$_ic_d/$1.in"
+  (cd "$2" && env -u CLAUDE_PRIVATE_WORDS -u CLAUDE_HARNESS_PATHS ${_ic_paths:+CLAUDE_HARNESS_PATHS="$_ic_paths"} HOME="$_ic_home" CLAUDE_HARNESS_HOOK_LOG="$_ic_d/hook-log.tsv" \
     GIT_CEILING_DIRECTORIES="$_ic_d" bash "$HOOKS/identifier-check.sh" <"$_ic_d/$1.in" >/dev/null 2>"$_ic_d/$1.err"); echo $?
 }
 _ic_newl="$_ic_home/.config/claude-harness"; _ic_oldl="$_ic_home/.config/claude-dotfiles"
@@ -204,6 +204,42 @@ c=$(_ic_defrun defboth "$r")
 [ "$c" = 0 ] && ! _ic_has defboth 'claude-dotfiles' \
   && ok "idc-new-list-wins-over-legacy — 둘 다 있으면 새 자리 목록만 읽고 안내도 없다" \
   || bad "idc-new-list-wins-over-legacy" "exit=$c err=[$(_ic_errline defboth)]"
+
+# 옛 자리 안내는 막을 때만 낸다 — 훅은 Bash 호출마다 돌아서, 내보내지 않는 명령 · 걸린 것 없는 push 에 안내를 내면 매 호출 소음이다(PR-1 리뷰 🟡)
+rm -rf "$_ic_home/.config"; mkdir -p "$_ic_oldl"; printf 'zorblat\n' > "$_ic_oldl/company-patterns"
+c=$(_ic_defrun deflegls "$r" 'ls')
+_ic_rcl=$(_ic_mkrepo defclean); _ic_commit "$_ic_rcl" a.txt "hello\n" "add"
+_ic_c2=$(_ic_defrun deflegclean "$_ic_rcl")
+[ "$c" = 0 ] && [ ! -s "$_ic_d/deflegls.err" ] && [ "$_ic_c2" = 0 ] && [ ! -s "$_ic_d/deflegclean.err" ] \
+  && ok "idc-legacy-notice-only-when-blocked — 옛 자리 목록이어도 다른 Bash · 걸린 것 없는 push 에는 출력이 없다" \
+  || bad "idc-legacy-notice-only-when-blocked" "ls exit=$c err=[$(_ic_errline deflegls)] · 깨끗한 push exit=$_ic_c2 err=[$(_ic_errline deflegclean)]"
+
+# CLAUDE_PRIVATE_WORDS 는 계약 자리보다 앞선다 — 환경 변수 목록(주석뿐)이 있으면 새 자리 목록의 낱말로 막지 않는다
+rm -rf "$_ic_home/.config"; mkdir -p "$_ic_newl"; printf 'zorblat\n' > "$_ic_newl/company-patterns"
+printf '# 비었음\n' > "$_ic_d/envlist"
+_ic_input 'git push' "$r" > "$_ic_d/envwin.in"
+c=$(cd "$r" && env -u CLAUDE_HARNESS_PATHS HOME="$_ic_home" CLAUDE_PRIVATE_WORDS="$_ic_d/envlist" CLAUDE_HARNESS_HOOK_LOG="$_ic_d/hook-log.tsv" \
+  GIT_CEILING_DIRECTORIES="$_ic_d" bash "$HOOKS/identifier-check.sh" <"$_ic_d/envwin.in" >/dev/null 2>"$_ic_d/envwin.err"; echo $?)
+[ "$c" = 0 ] && [ ! -s "$_ic_d/envwin.err" ] \
+  && ok "idc-env-list-wins-over-contract — 환경 변수 목록이 있으면 계약 자리 목록을 읽지 않는다" \
+  || bad "idc-env-list-wins-over-contract" "exit=$c err=[$(_ic_errline envwin)]"
+
+# 계약 파일을 못 읽으면 내보내는 명령만 막고 다른 Bash 는 통과, 기록은 error(ADR-071 결정 8 · AC-13)
+# 목록 자리를 모르니 목록이 없어도, 걸린 낱말이 없어도 push 는 막힌다
+_ic_last() { awk -F'\t' 'END{print $4}' "$_ic_d/hook-log.tsv" 2>/dev/null; }
+printf '{bad' > "$_ic_d/badcontract.json"
+rm -rf "$_ic_home/.config"; mkdir -p "$_ic_newl"; printf 'zorblat\n' > "$_ic_newl/company-patterns"
+_ic_paths="$_ic_d/badcontract.json"
+c=$(_ic_defrun cbpush "$r"); _ic_l1=$(_ic_last)
+rm -rf "$_ic_home/.config"
+_ic_c2=$(_ic_defrun cbclean "$_ic_rcl"); _ic_l2=$(_ic_last)
+_ic_c3=$(_ic_defrun cbls "$r" 'ls'); _ic_l3=$(_ic_last)
+_ic_paths=""
+[ "$c" = 2 ] && _ic_has cbpush '계약' && ! _ic_has cbpush 'zorblat' && [ "$_ic_l1" = error ] \
+  && [ "$_ic_c2" = 2 ] && _ic_has cbclean '계약' && [ "$_ic_l2" = error ] \
+  && [ "$_ic_c3" = 0 ] && [ "$_ic_l3" = error ] \
+  && ok "idc-contract-unreadable-blocks-outgoing-only — 계약을 못 읽으면 push 는 막고(목록 · 걸린 낱말과 무관) ls 는 통과, 기록은 error" \
+  || bad "idc-contract-unreadable-blocks-outgoing-only" "push=$c/$_ic_l1 err=[$(_ic_errline cbpush)] · 깨끗한 push=$_ic_c2/$_ic_l2 · ls=$_ic_c3/$_ic_l3"
 rm -rf "$_ic_home/.config"
 
 r=$(_ic_mkrepo cddir); _ic_commit "$r" a.txt "zorblat\n" "add"

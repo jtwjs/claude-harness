@@ -72,6 +72,15 @@ c=$(_ks_run rforeign ref nextjs main)
   && ok "kit-source-ref-foreign-tag-exit1 — 접두로 시작하지 않는 ref(브랜치 이름)는 종료 1" \
   || bad "kit-source-ref-foreign-tag-exit1" "exit=$c out=[$(_ks_out rforeign)]"
 
+# 접두 뒤가 X.Y.Z 가 아니면 태그가 아니다 — tags 가 내는 꼴만 받는다(PR-1 리뷰 🟢: 접두만 보면 vnext · v1.2 · v0.6.0#x 가 통과했다)
+_ks_bad=""
+for _ks_t in vnext v1.2 'v0.6.0#x'; do
+  [ "$(_ks_run rsem ref nextjs "$_ks_t")" = 1 ] && [ ! -s "$_ks_d/rsem.out" ] || _ks_bad="$_ks_bad $_ks_t"
+done
+[ -z "$_ks_bad" ] && [ "$_ks_g" = 0 ] \
+  && ok "kit-source-ref-non-semver-exit1 — 접두 + X.Y.Z 가 아닌 ref 는 종료 1(바른 v0.6.0 은 0)" \
+  || bad "kit-source-ref-non-semver-exit1" "통과해 버린 ref:[$_ks_bad] good=$_ks_g"
+
 # ── 실패 경로 ──
 touch "$_ks_d/fail"
 c=$(_ks_run gfail list)
