@@ -61,9 +61,9 @@
     {
       "step": 5,
       "name": "review-fix",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 32b9519"
+      "summary": "테스트 32b9519 → 구현 a290d8e. 테스트 무변경: 32b9519 기준 종료 1(hooks/test_pick.py 하나, 이름 오탐 세 번째) — 예외 주체: 지휘(step 1과 같은 예외, 미리 승인, 조건 ①~⑤ 확인: 나온 파일 하나 · tests/ · test.sh · harness.json diff 0 · test-map은 주석만 · 추적 전 파일 0 · 구현 커밋 파일 셋). 통과 판정 `tests_pass.py` 종료 0: 통과 537 · 실패 0(전부 돎). 테스트 커밋 전 지금 구현에서 새 test-pick 둘만 실패(통과 535 · 실패 2). 스크래치 시제품에서 「늘 전부」(A)는 「더하기만」 테스트에서 실패, A'는 셋 통과. 리뷰 재현 꼴(보안 훅 줄 지움 + 훅 고침)은 a290d8e에서 all, 학습 틀 줄에 테스트 더함 + 틀 고침은 pick. 판정 실패 0"
     }
   ]
 }
