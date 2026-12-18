@@ -462,3 +462,22 @@ done
 [ -z "$_ic_bvf" ] \
   && ok "idc-bodyvar-mutated-block — += · 배열 원소 · eval · source · . 로 값이 바뀔 수 있으면 막고 「경로를 풀 수 없다」를 알린다(리뷰 76404f8-3)" \
   || bad "idc-bodyvar-mutated-block" "꼴:종료 =$_ic_bvf err=[$(_ic_errline bvmut1)]"
+
+# ── 리뷰 2회차 e1b39f4-4: then · builtin · 역슬래시 · 따옴표 뒤 source/. 와 붙은 printf -vNAME ──
+printf '\n[identifier-check] hfp 본문 변수 — 가린 source · . · printf -vNAME 뒤에도 풀지 않는다\n'
+r=$(_ic_mkrepo bodyvarhid)
+_ic_bvf=""
+for k in 1 2 3 4 5; do
+  case $k in
+    1) cmd="B=$_ic_d/bv/body.md; if true; then . $_ic_d/bv/set.sh; fi; gh pr create --title t --body-file \$B" ;;
+    2) cmd="B=$_ic_d/bv/body.md; builtin source $_ic_d/bv/set.sh; gh pr create --title t --body-file \$B" ;;
+    3) cmd="B=$_ic_d/bv/body.md; \\. $_ic_d/bv/set.sh; gh pr create --title t --body-file \$B" ;;
+    4) cmd="B=$_ic_d/bv/body.md; \"source\" $_ic_d/bv/set.sh; gh pr create --title t --body-file \$B" ;;
+    5) cmd="B=$_ic_d/bv/body.md; printf -vB %s $_ic_d/bv/bad.md; gh pr create --title t --body-file \$B" ;;
+  esac
+  c=$(_ic_run "bvhid$k" "$cmd" "$r")
+  { [ "$c" = 2 ] && _ic_has "bvhid$k" '본문 파일 경로를 풀 수 없다'; } || _ic_bvf="$_ic_bvf $k:$c"
+done
+[ -z "$_ic_bvf" ] \
+  && ok "idc-bodyvar-hidden-runner-block — then · builtin · 역슬래시 · 따옴표 뒤 source/. · printf -vB 면 막고 「경로를 풀 수 없다」를 알린다(리뷰 e1b39f4-4)" \
+  || bad "idc-bodyvar-hidden-runner-block" "꼴:종료 =$_ic_bvf err=[$(_ic_errline bvhid1)]"

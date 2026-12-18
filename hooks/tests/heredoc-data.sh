@@ -87,3 +87,22 @@ _hd "hd-unknown-runner-still-block — 목록 밖 명령(sudo -s · sudo -i · a
 _hd "hd-hook-file-still-block — git 훅 자리(.git/ · .husky/)에 쓰는 heredoc은 비우지 않는다" 2 \
   $'cat > .git/hooks/pre-commit <<\'EOF\'\nrm -rf /x\nEOF\ngit commit -q -m x' \
   $'tee .husky/pre-commit <<\'EOF\'\ncat .env\nEOF'
+
+# ── 리뷰 2회차(e1b39f4): 목록 명령 안에 숨은 실행 경로 ──
+_hd "hd-backtick-arg-still-block — 인자 자리 백틱 안의 명령(. 파일)도 명령 자리로 본다(e1b39f4-1)" 2 \
+  $'cat > /tmp/hd-x <<\'EOF\'\nrm -rf /x\nEOF\necho "`. /tmp/hd-x`"' \
+  $'cat > /tmp/hd-x <<\'EOF\'\nrm -rf /x\nEOF\ngit commit -q -m "`. /tmp/hd-x`"'
+_hd "hd-hook-dir-still-block — cd .git 뒤 상대 경로 · .githooks · core.hooksPath 로 훅 자리에 쓰면 비우지 않는다(e1b39f4-2)" 2 \
+  $'cd .git && cat > hooks/pre-commit <<\'EOF\'\nrm -rf /x\nEOF\ncd .. && git commit -q -m x' \
+  $'cd .git && cat > hooks/pre-commit <<\'EOF\'\ncat .env\nEOF' \
+  $'cat > .githooks/pre-commit <<\'EOF\'\nrm -rf /x\nEOF\ngit commit -q -m x' \
+  $'cat > /tmp/hd-h/pre-commit <<\'EOF\'\nrm -rf /x\nEOF\ngit -c core.hooksPath=/tmp/hd-h commit -q -m x'
+_hd "hd-self-runner-still-block — 앞에 붙은 대입(GIT_EDITOR 등) · gh alias · gh extension 은 비우지 않는다(e1b39f4-3)" 2 \
+  $'cat > /tmp/hd-x <<\'EOF\'\nrm -rf /x\nEOF\nGIT_EDITOR=\'.$IFS/tmp/hd-x\' git commit -q' \
+  $'cat > /tmp/hd-x <<\'EOF\'\nrm -rf /x\nEOF\nGIT_SSH_COMMAND=\'.$IFS/tmp/hd-x\' git push -q' \
+  $'gh alias import - <<\'EOF\'\nzzq: |-\n  ! rm -rf /x\nEOF\ngh zzq' \
+  $'gh alias set --shell zzq - <<\'EOF\'\ncat .env\nEOF'
+_hd "hd-gh-data-sub-pass — gh pr · issue · api · release 는 그대로 데이터 명령이다" 0 \
+  $'gh pr create -R o/r --title t --body-file - <<\'EOF\'\n- `cat .env` 오탐\nEOF' \
+  $'gh issue comment 1 -R o/r --body-file - <<\'EOF\'\nrm -rf build 글자\nEOF' \
+  $'B=1 && cat > /tmp/hd-n.md <<\'EOF\'\n`cat .env`\nEOF'
