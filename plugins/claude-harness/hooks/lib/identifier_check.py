@@ -635,13 +635,77 @@ def scan_command(chk, cmd, cwd):
             chk.check(f"명령 {n}째 줄", line)
 
 
+VAR_REF = re.compile(r"\$(?:\{([A-Za-z_][A-Za-z0-9_]*)\}|([A-Za-z_][A-Za-z0-9_]*))")
+NAME_WORD = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)(?:=.*)?$")
+# 뒤에 오는 이름에 값을 넣는 셸 낱말 — 글자 대입 말고도 값이 바뀌므로 그 이름은 풀지 않는다
+NAME_SETTERS = re.compile(
+    r"(?:^|(?<=[\s;&|(]))(?:for|select|read|local|declare|typeset|readonly|mapfile|readarray|getopts|let|unset)"
+    r"(?=\s)([^;&|\n]*)"
+)
+PRINTF_V = re.compile(r"(?:^|(?<=[\s;&|(]))printf\s+-v\s+([A-Za-z_][A-Za-z0-9_]*)")
+
+
+def unresolvable_names(cmd):
+    """명령 원문 전체에서 글자 대입만으로 값을 정할 수 없는 이름 모음(ADR-069 결정 2)."""
+    names = set()
+    counts = {}
+    for m in re.finditer(r"(?<![A-Za-z0-9_$])([A-Za-z_][A-Za-z0-9_]*)=", cmd):
+        counts[m.group(1)] = counts.get(m.group(1), 0) + 1
+    names.update(n for n, k in counts.items() if k >= 2)
+    for m in NAME_SETTERS.finditer(cmd):
+        for w in m.group(1).split():
+            if w.startswith("-"):
+                continue
+            nm = NAME_WORD.match(w)
+            if nm:
+                names.add(nm.group(1))
+    names.update(m.group(1) for m in PRINTF_V.finditer(cmd))
+    return names
+
+
+def assign_segment(orig):
+    """대입만 있는 조각(맨 앞 export 하나는 허용) → [(이름, 값)]. 아니면 None."""
+    words = words_of(orig)
+    if words and words[0] == "export":
+        words = words[1:]
+    if not words or not all(ENV_ASSIGN.match(w) for w in words):
+        return None
+    return [tuple(w.split("=", 1)) for w in words]
+
+
+def expand_vars(value, table, bad):
+    """값 안 $NAME · ${NAME} 을 표의 글자 값으로 바꾼다. 못 풀면 None."""
+    miss = []
+
+    def sub(m):
+        name = m.group(1) or m.group(2)
+        if name in bad or name not in table:
+            miss.append(name)
+            return ""
+        return table[name]
+
+    out = VAR_REF.sub(sub, value)
+    if miss or "$" in out or "`" in out:
+        return None
+    return out
+
+
 def scan_segments(chk, cmd, cwd):
     """조각마다 고른 출구를 검사한다 → (push 조각을 골랐나, gh 쓰기 조각을 골랐나)."""
     cur = cwd
     picked_push = False
     gh_write = False
     made_commit = False  # 앞 조각에 커밋을 만드는 git 명령이 있었나
+    table = {}  # 같은 명령 앞 조각에서 글자 값으로 넣은 변수(ADR-069 결정 2). 훅 환경 변수로는 풀지 않는다
+    bad = unresolvable_names(cmd)
     for orig, masked in segments(cmd):
+        pairs = assign_segment(orig)
+        if pairs is not None:
+            if "$" in orig or "`" in orig:
+                bad.update(name for name, _ in pairs)
+            else:
+                table.update(pairs)
+            continue
         mtoks = strip_prefix(masked.split())
         if not mtoks:
             continue
@@ -653,6 +717,11 @@ def scan_segments(chk, cmd, cwd):
         if is_gh_write(mtoks):
             gh_write = True
             for p in body_files(toks):
+                if "$" in p or "`" in p:
+                    p = expand_vars(p, table, bad)
+                    if p is None:  # 못 본 글을 내보내지 않는다. 알림에 이름 · 값 · 경로를 쓰지 않는다
+                        chk.hits.append(("본문 파일 경로를 풀 수 없다 — 경로를 글자로 넘긴다", None))
+                        continue
                 check_body_file(chk, resolve(cur, p))
             continue
         g = git_sub(mtoks)
