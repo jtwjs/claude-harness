@@ -1,4 +1,4 @@
-"""project-new kit 고르기(ADR-071 결정 3 · 4).
+"""project-new kit 고르기(하네스 레포 ADR-071 결정 3 · 4).
 
 kit 주소 · 태그 접두는 플러그인 paths.json 의 kits.repoPath · kits.tagPrefix 에서 읽는다(hooks/lib/paths.py).
 kits.repoPath 의 앞 두 마디는 GitHub 레포, 나머지는 레포 안 폴더(비면 최상위)다. 표준 라이브러리만 쓴다.
