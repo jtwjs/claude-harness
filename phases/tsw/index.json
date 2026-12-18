@@ -1,0 +1,11 @@
+{
+  "project": "claude-harness",
+  "phase": "tsw",
+  "docs": "docs/tsw-2026-12-19",
+  "after": [],
+  "steps": [
+    { "step": 1, "name": "syntax-check-replaces-tests", "status": "pending", "tdd": false },
+    { "step": 2, "name": "merge-guard-repo-key", "status": "pending", "tdd": false },
+    { "step": 3, "name": "measure-real", "status": "pending", "tdd": false, "kind": "measure" }
+  ]
+}
