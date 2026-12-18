@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # PreToolUse(Bash) — ① 같은 폴더 deny-patterns.yaml 의 사고 패턴 차단 ② owner별 gh 쓰기 계정 확인(~/.claude/gh-accounts.txt)
 #   ③ gh pr merge 는 자동 머지 조건(ADR-026 D5)을 못 채우면 트랙 쪽은 차단(꼴만 틀리면 바른 명령 · 아니면 지휘에 보고, ADR-042), 지휘 자리 · 설정 없음은 사람 확인(ask) ④ harness.json guard.prodDb 운영 DB 조회 밖 SQL·운영 프로필 실행 차단
-#   ①은 명령 자리가 모두 데이터 명령(cat · tee · git add/commit/push … · gh 등)일 때만 heredoc 본문(데이터 줄)을 비우고 맞춘다(ADR-069)
+#   ①은 명령 자리가 모두 데이터 명령(cat · tee · git add/commit/push … · gh pr/issue … 등)일 때만 heredoc 본문(데이터 줄)을 비우고 맞춘다(ADR-069)
 # stdin: { tool_input: { command: "..." } }
 # exit 2 = 차단 (Claude가 stderr 메시지를 deny 사유로 인식)
 set -uo pipefail
@@ -102,27 +102,34 @@ def misread_heredoc(blanked):
 
 
 # 데이터만 다루는 명령 목록(ADR-069 결정 4, 리뷰 76404f8-2 뒤 좁힘). 인터프리터는 넣지 않는다.
-# 명령 안 모든 명령 자리가 이 목록이거나 NAME=값 일 때만 본문을 비운다. 앞 낱말(sudo · env …)은 목록 밖이다
-DATA_COMMANDS = {"cat", "tee", "echo", "printf", "mkdir", "cd", "true", "ls", "wc", "head", "tail", "gh"}
+# 명령 안 모든 명령 자리가 이 목록이거나 대입만 있는 조각일 때만 본문을 비운다. 앞 낱말(sudo · env …) · 앞에 붙은 대입은 목록 밖이다
+DATA_COMMANDS = {"cat", "tee", "echo", "printf", "mkdir", "cd", "true", "ls", "wc", "head", "tail"}
 DATA_GIT_SUBS = {"add", "commit", "push", "status", "diff", "log", "show", "rev-parse"}
-HOOK_DIRS = (".git/", ".husky/")
+DATA_GH_SUBS = {"pr", "issue", "api", "release", "repo", "run", "label", "search"}  # alias · extension 은 스스로 셸을 띄운다(리뷰 e1b39f4-3)
+# 판단용 명령 자리 나누기: 백틱도 나눈다 — 인자 자리 백틱 안 명령도 목록에 있어야 한다(리뷰 e1b39f4-1)
+DATA_SPLIT = re.compile("[;&|\n\x28\x29{}\x60]")
+# git 훅 자리: 경로 조각 .git · .githooks · .husky 또는 hooksPath 글자(리뷰 e1b39f4-2)
+HOOK_PLACE = re.compile(r"(?m)(?:^|(?<=[\s/=\x22\x27]))\.(?:git|githooks|husky)(?=$|[\s/\x22\x27])|hooksPath")
+SUB_CHECKED = {"git": DATA_GIT_SUBS, "gh": DATA_GH_SUBS}
 
 
 def only_data_commands(text):
-    """본문과 끝 표시 줄을 비운 명령 → 모든 명령 자리가 데이터 목록이면 True. git 훅 자리 경로가 있으면 False."""
-    if any(d in text for d in HOOK_DIRS):
+    """본문과 끝 표시 줄을 비운 명령 → 모든 명령 자리가 데이터 목록이면 True. git 훅 자리가 있으면 False."""
+    if HOOK_PLACE.search(text):
         return False
-    for chunk in CMD_SPLIT.split(text):
+    for chunk in DATA_SPLIT.split(text):
         toks = [t.lstrip(LEAD_QUOTES) for t in chunk.split()]
         toks = [t for t in toks if t]
-        while toks and ENV_NAME.match(toks[0]):
-            toks = toks[1:]
         if not toks:
             continue
+        if ENV_NAME.match(toks[0]):
+            if all(ENV_NAME.match(t) for t in toks):
+                continue  # 대입만 있는 조각
+            return False  # 앞에 붙은 대입(GIT_EDITOR=… git …)은 명령이 그 값을 실행할 수 있다
         head = toks[0]
-        if head == "git":
+        if head in SUB_CHECKED:
             sub = next((t for t in toks[1:] if not t.startswith("-")), None)
-            if sub not in DATA_GIT_SUBS:
+            if sub not in SUB_CHECKED[head]:
                 return False
         elif head not in DATA_COMMANDS:
             return False

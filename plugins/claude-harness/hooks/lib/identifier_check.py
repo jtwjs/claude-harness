@@ -660,10 +660,12 @@ NAME_SETTERS = re.compile(
     r"(?:^|(?<=[\s;&|(]))(?:for|select|read|local|declare|typeset|readonly|mapfile|readarray|getopts|let|unset)"
     r"(?=\s)([^;&|\n]*)"
 )
-PRINTF_V = re.compile(r"(?:^|(?<=[\s;&|(]))printf\s+-v\s+([A-Za-z_][A-Za-z0-9_]*)")
+PRINTF_V = re.compile(r"(?:^|(?<=[\s;&|(]))printf\s+-v\s*([A-Za-z_][A-Za-z0-9_]*)")  # 붙은 -vNAME 도(리뷰 e1b39f4-4)
 
 
 VALUE_RUNNERS = {"eval", "source", "."}
+# 원문 어디든 source · . 가 명령으로 쓰일 수 있는 꼴(then · builtin · 역슬래시 · 따옴표 뒤 포함, 리뷰 e1b39f4-4). 더 막는 쪽으로 틀린다
+SOURCE_LIKE = re.compile(r"(?m)(?:^|(?<=[\s;&|(){}`\"'\\]))(?:source|\.)(?=[\s\"'])")
 
 
 def unresolvable_names(cmd):
@@ -720,7 +722,8 @@ def scan_segments(chk, cmd, cwd):
     table = {}  # 같은 명령 앞 조각에서 글자 값으로 넣은 변수(ADR-069 결정 2). 훅 환경 변수로는 풀지 않는다
     bad = unresolvable_names(cmd)
     # eval · source · . 는 어떤 이름의 값이든 바꿀 수 있다 — 명령 자리에 있으면 표 전체를 풀지 않는다(리뷰 76404f8-3)
-    no_table = any((strip_prefix(m.split()) or [""])[0] in VALUE_RUNNERS for _, m in segments(cmd))
+    no_table = (any((strip_prefix(m.split()) or [""])[0] in VALUE_RUNNERS for _, m in segments(cmd))
+                or bool(SOURCE_LIKE.search(cmd)))
     for orig, masked in segments(cmd):
         pairs = assign_segment(orig)
         if pairs is not None:
