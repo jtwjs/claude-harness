@@ -93,7 +93,7 @@ flowchart LR
 | `sync-checkout` | 받기 전용 clone(main 고정) | 개발 checkout에서 받기 · 마켓플레이스 clone에서 받기 | 자동 받기가 개발 중인 브랜치 · 안 올린 변경 위에서 pull 하지 않는다 | 사용자(AI 추천 수용, 2026-12-18) |
 | `path-contract` | 플러그인 안 `paths.json`(공개 계약) + 레포 밖 `machine.json`(이 맥 값) | settings.json 환경 변수 · 레포 루트 파일 | 설치된 플러그인이 읽을 수 있는 자리는 플러그인 폴더뿐이다 | 사용자(AI 추천 수용, 2026-12-18) |
 | `kit-tag` | kit 전체에 태그 하나 `kits-vX.Y.Z`(v0.7.0부터) | kit마다 태그 · 플러그인 버전에 묶기 | 지금처럼 kit 넷이 한 번에 움직이고, 플러그인 릴리스와 섞이지 않는다 | 사용자(AI 추천 수용, 2026-12-18) |
-| `kit-ci` | `kits/**` 경로 필터 워크플로(ubuntu)를 `kits/**`를 바꾼 브랜치 push(main 포함)에 돌린다. 체크는 `kits/`를 바꾼 push의 커밋에 붙는다 — PR 머리가 kits 밖 커밋이면 없다(트리거 꼴은 지휘 판정, 2026-12-19, ADR-071 결정 5) | 로컬 검증에 kit 검증 넣기 · 수동 발동만 | kit은 「스스로 초록」이 정본 조건이고(`docs/design-notes.md:64`), Gradle · Testcontainers를 맥에서 매번 돌리기 무겁다 | 사용자(AI 추천 수용, 2026-12-18) |
+| `kit-ci` | `kits/**` 경로 필터 워크플로(ubuntu)를 `kits/**`를 바꾼 브랜치 push(main 포함)에 돌린다. 체크는 kits 변경이 든 push의 머리 커밋에 붙는다 — 그 뒤 kits 변경 없는 push로 PR 머리가 바뀌면 없다(트리거 꼴은 지휘 판정, 2026-12-19, ADR-071 결정 5) | 로컬 검증에 kit 검증 넣기 · 수동 발동만 | kit은 「스스로 초록」이 정본 조건이고(`docs/design-notes.md:64`), Gradle · Testcontainers를 맥에서 매번 돌리기 무겁다 | 사용자(AI 추천 수용, 2026-12-18) |
 
 그 밖의 결정: home 본문의 사람 이름은 「사용자」로 바꾸고 말투 파일 이름은 둔다(9번 표 6, 사용자(AI 추천 수용, 2026-12-18)) · dotfiles 규칙은 루트 `.claude/rules/`에 `paths: home/**`로(9번 표 7, 지휘) · `home/` 경로 작업의 학습 카드는 거른다(9번 표 8, 사용자(AI 추천 수용, 2026-12-18), 후속 트랙). · harness-studio로 옮기는 seat 코드 · 기록의 사람 이름은 「사용자」로(9번 표 9, 사용자(결정 6 적용, 지휘 판정, 2026-12-18))
 
@@ -193,7 +193,7 @@ flowchart LR
 | 비공개 목록이 새 폴더에 없고 옛 폴더에 있음 | 전환 기간에는 옛 폴더를 읽고 옮기라는 안내 한 줄. PR-5에서 옛 폴더 읽기를 걷는다 |
 | `/project-new`가 kit을 받음 | `paths.json`의 kit 주소 · 태그 접두로 목록 · 최신 태그를 읽고 `kits/<kit>#kits-vX.Y.Z`를 받는다 |
 | 옛 kitRef(`jtwjs/stack-kits/...`)가 있는 레포 | 손대지 않는다. 보관 레포에서 그대로 받아진다 |
-| `kits/**`가 바뀐 PR | `kits/`를 바꾼 push마다 kit CI가 돌고 그 커밋에 `ci-gate`가 체크로 붙는다(머리가 kits 밖 커밋이면 머리에는 없다, 2026-12-19 고침). 로컬 검증은 하네스 테스트를 돌지 않는다 |
+| `kits/**`가 바뀐 PR | kits 변경이 든 push마다 kit CI가 돌고 그 push의 머리 커밋에 `ci-gate`가 체크로 붙는다(그 뒤 kits 변경 없는 push로 머리가 바뀌면 머리에는 없다, 2026-12-19 고침). 로컬 검증은 하네스 테스트를 돌지 않는다 |
 | `home/**`만 바뀐 PR | 로컬 검증이 home 테스트 묶음만 돈다 |
 | dotfiles가 전환 전에 새 커밋을 받음 | PR-4가 들인 출발 커밋과 dotfiles main이 다르면 전환을 멈추고 차이를 다시 들인다 |
 | 전환한 맥에서 새 잡이 실패 | 옛 잡을 다시 올린다(옛 clone · plist는 PR-5 전까지 지우지 않는다) |

@@ -32,6 +32,13 @@
       "status": "completed",
       "tdd": false,
       "summary": "테스트 6877b5b · 구현 1ffde15 · a9307ed(CLAUDE.md:8, 구현 세션이 사용자에게 직접 확인받음). 표 일곱 줄만 바뀜(6파일 +7 −7). 무변경 0 · 통과 572/0(전부)"
+    },
+    {
+      "step": 5,
+      "name": "review-fix-2",
+      "status": "pending",
+      "tdd": false,
+      "summary": ""
     }
   ],
   "reviews": [
@@ -56,6 +63,18 @@
         "🟢 kits-layout.sh 가 paths-ignore 변이 · 결과 줄 수를 안 본다 — 테스트 조임",
         "🟢 템플릿 실측 출처 괄호 겹침 — step 4",
         "🟢 kits/README 관계 표 빈 열 — home PR 몫"
+      ]
+    },
+    {
+      "at": "2026-12-19",
+      "head": "cfc3261",
+      "by": "code-reviewer",
+      "issues": [
+        "1회차 🟡 셋 닫힘(resolved 8286a7a-1 · 2 · 3)",
+        "🟡 새 문장이 실측과 반대: kit 체크는 kits 변경이 든 push의 머리 커밋에 붙는다(0aa3b15 체크 0 · 23aeee1 7, 검증 세션 재확인) — ADR-071 · DESIGN-DOC · ADR-034 갱신 줄은 검증 세션, CLAUDE.md:8은 step 5",
+        "🟢 kits-layout 이 paths 부정 패턴(!kits/**)을 통과시킨다 — 테스트 조임",
+        "🟢 scripts/release.sh:53 주석 「PR · main push CI 는 없다」 — 남김(1회차 목록 밖, 릴리스 스크립트 동작 무관)",
+        "🟢 pack.md:10 「Kotlin 2.3」 vs kit README 「2.4」 — main부터 있던 차이, 남김"
       ]
     }
   ]
