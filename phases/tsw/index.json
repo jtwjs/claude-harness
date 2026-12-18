@@ -14,9 +14,9 @@
     {
       "step": 2,
       "name": "merge-guard-repo-key",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 328b387(넘김, tdd: false — 지금 머리)"
+      "summary": "테스트 328b387 → 구현 e970c6c. 테스트 무변경 종료 0. 통과 판정 `tests_pass.py` 종료 0: 문법 검사 159개 · 실패 0. 판정 실패 0. step 글과 다른 점 둘(설정 읽기만 subprocess 직접 · ref를 quote) 수용. 「다섯 조건」을 가리키기만 하는 글 셋(track-brief 70 · tracks.md 88 · pr-write 69)은 안 고침"
     },
     {
       "step": 3,
