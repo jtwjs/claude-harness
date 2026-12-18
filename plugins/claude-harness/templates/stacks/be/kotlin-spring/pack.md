@@ -7,7 +7,7 @@
 | 키 | 후보 (위에서부터 시도) | 비고 |
 |---|---|---|
 | format | `./gradlew ktlintCheck` · `./gradlew spotlessCheck` | 읽기 전용만. 플러그인이 없으면 비운다 |
-| lint | — | ktlint 하나만 쓴다(format 칸의 `ktlintCheck`가 겸한다). detekt는 Kotlin 2.3 안정판 미지원이라 후보에서 뺐다(하네스 레포 `kits/README.md`) |
+| lint | — | ktlint 하나만 쓴다(format 칸의 `ktlintCheck`가 겸한다). detekt는 Kotlin 2.3 안정판 미지원이라 후보에서 뺐다(하네스 레포 `kits/kotlin-spring/README.md`) |
 | typecheck | `./gradlew compileKotlin compileTestKotlin` | Kotlin은 컴파일이 타입 검사다 |
 | test | `./gradlew test` | Testcontainers를 쓰면 Docker가 떠 있어야 통과한다. 실패 원인이 Docker면 그렇게 보고한다 |
 | build | `./gradlew build -x test` | |
