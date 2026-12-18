@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # PreToolUse(Bash) — 내보내기 전 식별자 검사(ADR-061). 나가는 명령(git push)이 내보낼 글에
 #   사용자 목록 파일의 낱말 · 지금 홈 경로가 있으면 멈춘다(종료 2). 목록 파일이 없으면 아무것도 안 한다.
-# 목록 파일: CLAUDE_PRIVATE_WORDS 가 있으면 그 경로, 없으면 ~/.claude/private-words.txt (레포 밖, 공개 레포에 낱말을 두지 않는다)
+# 목록 파일: CLAUDE_PRIVATE_WORDS 가 있으면 그 경로, 없으면 ~/.config/claude-dotfiles/company-patterns (레포 밖, 공개 레포에 낱말을 두지 않는다)
+#   dotfiles sync 가 읽는 파일과 같은 파일 · 같은 꼴(한 줄에 정규식 하나)이다. 대소문자는 가리지 않는다
 # 검사 본체는 lib/identifier_check.py. 알림에 낱말 원문을 쓰지 않고, 훅 기록에는 걸린 개수만 남긴다.
 set -uo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/lib/hook-log.sh" 2>/dev/null || hook_log_on_exit() { :; }
 hook_log_on_exit identifier-check   # nolist · nopython · pass · blocked · error
 
-list="${CLAUDE_PRIVATE_WORDS:-$HOME/.claude/private-words.txt}"
+list="${CLAUDE_PRIVATE_WORDS:-$HOME/.config/claude-dotfiles/company-patterns}"
 # 목록 파일이 없으면 0.73.0 과 같다 — python 을 띄우지 않고 출력도 없다
 [ -e "$list" ] || { HOOK_RESULT=nolist; exit 0; }
 
