@@ -24,7 +24,14 @@
       "status": "completed",
       "tdd": false,
       "kind": "measure",
-      "summary": "머리 23aeee1: kit CI(push, run 50330565425) 잡 6 + ci-gate success · 브랜치 ref degit 4 kit 종료 0, 파일 수 · 내용이 레포와 같음 · kits/ 399파일 blob 대조 차이 README 2 · PR #252 체크 목록에 kit 잡 7개 + local-test · 머지 가드는 statusCheckRollup 의 모든 체크를 본다(코드) — 실제 실행은 첫 조건에서 멈춤: kits/nextjs/CLAUDE.md 를 규칙 파일로 셈. 태그 ref 확인은 머지 · 태그 뒤 지휘 보고로"
+      "summary": "머리 23aeee1 → 8286a7a: kit CI(push, run 50330565425) 잡 6 + ci-gate success · 브랜치 ref degit 4 kit 종료 0, 파일 수 · 내용이 레포와 같음 · kits/ 399파일 blob 대조 차이 README 2 · PR #252 체크 목록에 kit 잡 7개 + local-test · 머지 가드는 statusCheckRollup 의 모든 체크를 본다(코드) — 실제 실행은 첫 조건에서 멈춤: kits/nextjs/CLAUDE.md 를 규칙 파일로 셈. 태그 ref 확인은 머지 · 태그 뒤 지휘 보고로. kits 밖 커밋 8286a7a를 push하니 kit CI가 안 돌고 PR 체크 0개(확인함) — 지휘 판정 A(기록만)"
+    },
+    {
+      "step": 4,
+      "name": "review-fix-1",
+      "status": "pending",
+      "tdd": false,
+      "summary": ""
     }
   ],
   "reviews": [
@@ -36,6 +43,19 @@
         "관찰: 머지 가드가 kit 안 CLAUDE.md 를 규칙 파일로 센다 — 트랙 머지 불가, 지휘 보고",
         "관찰: push 트리거라 kit 체크는 kits/ 를 바꾼 push 커밋에만 붙는다(추정)",
         "🟢 kits.yml 에 permissions 블록이 없다(레포 기본 read라 지금은 같음)"
+      ]
+    },
+    {
+      "at": "2026-12-19",
+      "head": "8286a7a",
+      "by": "code-reviewer",
+      "issues": [
+        "🟡 push + paths 트리거라 kit 체크가 kits/ 를 바꾼 push 커밋에만 붙는다 — 지휘 판정 A(기록만): ADR-071 결정 5 · 결과 문장을 실측대로 고침",
+        "🟡 CLAUDE.md:8 · README.md:166 · full.yml:4 · ADR-034 머리가 kit CI 예외를 모른다 — 지휘 승인(소유 경로 밖), step 4 · ADR-034 갱신 줄",
+        "🟡 be/kotlin-spring/pack.md:10 detekt 출처가 그 사실이 없는 kits/README.md — step 4",
+        "🟢 kits-layout.sh 가 paths-ignore 변이 · 결과 줄 수를 안 본다 — 테스트 조임",
+        "🟢 템플릿 실측 출처 괄호 겹침 — step 4",
+        "🟢 kits/README 관계 표 빈 열 — home PR 몫"
       ]
     }
   ]

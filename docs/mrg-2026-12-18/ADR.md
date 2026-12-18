@@ -7,7 +7,7 @@
 
 - 상태: 결정 (2026-12-18)
 - 맥락: 같은 사실이 세 레포(claude-harness · claude-dotfiles · stack-kits)에 따로 있어 한쪽만 고치면 조용히 낡는다. 플러그인을 `plugins/claude-harness/` 아래로 옮긴 뒤 dotfiles의 상태줄이 옛 경로를 봐서 트랙 요약이 안 나온다(X1). 합치면 깨지는 곳은 16종이고, 세 레포 안 사본은 16자리다 (← 문제 · 맥락)
-- 갱신: ADR-034(PR · main push CI를 끄고 로컬 검증 체크를 올린다)에 예외 하나를 더한다. `kits/**`가 바뀐 PR · main push는 GitHub의 kit CI가 돈다(결정 5) (← 고른 안과 버린 안)
+- 갱신: ADR-034(PR · main push CI를 끄고 로컬 검증 체크를 올린다)에 예외 하나를 더한다. `kits/**`를 바꾼 브랜치 push(main 포함)는 GitHub의 kit CI가 돈다(결정 5) (← 고른 안과 버린 안)
 - ADR 조건(`design.md` 「끝」 3번): 되돌리기 비싸다(레포 셋 · 이 맥 잡 · 다른 맥까지 고친다) · 코드만 보면 왜 히스토리가 없는지 · 왜 clone이 둘인지 모른다 · 버린 방법이 있다 (← 검증 세션)
 
 ### 결정할 것
@@ -29,7 +29,7 @@
 2. 자동 받기(launchd 라벨 `local.claude-harness.home-sync`)는 main에 고정한 받기 전용 clone에서 `home/launchd/sync-auto.sh`를 부른다. `home/sync.sh`는 지금 레포 최상위가 `machine.json`의 `syncCheckout`과 다르면 멈추고 그 경로를 알린다. 받기 clone이 main이 아니거나 레포 어디든 안 올린 변경이 있으면 pull 하지 않는다 (← 고른 안과 버린 안 · 상황별 동작)
 3. 공개 값(kit 주소 · 태그 접두 · 레포 밖 폴더 이름 · 이 맥 값의 기본값)은 `plugins/claude-harness/paths.json`, 이 맥 값(받기 clone 경로 · 지식 저장소 경로)은 `~/.config/claude-harness/machine.json`에 둔다. 읽는 함수는 `plugins/claude-harness/hooks/lib/paths.py` 하나다. 설치본(상태줄 · daily-hub)은 `machine.json`을 바로 읽고, 받기 clone의 마켓플레이스 파일 `source`로 플러그인 폴더를 찾는다 (← 고른 안과 버린 안 · 상세 설계)
 4. kit 태그는 kit 넷에 한 번에 `kits-vX.Y.Z`를 붙인다. 첫 태그는 `kits-v0.7.0`이다. project-new는 `kits.tagPrefix`로 거른 태그 중 가장 높은 버전을 제안한다 (← 고른 안과 버린 안)
-5. kit CI는 `.github/workflows/kits.yml` 하나다. `kits/**`를 바꾼 브랜치 push(main 포함)에서 ubuntu 러너로 kit마다 잡을 돌고 `ci-gate`로 묶는다. PR 화면에는 같은 커밋의 체크로 붙는다. 트리거에 `pull_request`를 쓰지 않는다 — 로컬 검증 스크립트(`plugins/claude-harness/scripts/local_verify.py`)는 그 글자가 든 워크플로가 하나라도 있으면 PR CI가 있다고 보고 `local-test`를 올리지 않아, 모든 하네스 PR이 머지 조건 「PR CI 통과」를 잃는다. 태그 push에서는 돌지 않는다(`branches: ["**"]`). 로컬 검증(`hooks/test.sh`)은 kit 빌드를 돌리지 않는다 (← 고른 안과 버린 안. 트리거 꼴: 사용자 결정 5, 트리거 꼴은 지휘 판정(local-test 조건과의 충돌), 2026-12-19)
+5. kit CI는 `.github/workflows/kits.yml` 하나다. `kits/**`를 바꾼 브랜치 push(main 포함)에서 ubuntu 러너로 kit마다 잡을 돌고 `ci-gate`로 묶는다. kit 체크는 `kits/`를 바꾼 push의 커밋에 붙는다. PR 머리가 `kits/` 밖만 바꾼 커밋이면 머리에 kit 체크가 없어 머지 가드가 kit CI를 못 본다 — 머지 전에 `kits/`를 마지막으로 바꾼 커밋의 `ci-gate`를 본다(지휘 판정, 2026-12-19. PR-2 실측: kits를 바꾼 머리 23aeee1에 kit 체크 7개, 그 뒤 kits 밖 머리 8286a7a에 0개). 트리거에 `pull_request`를 쓰지 않는다 — 로컬 검증 스크립트(`plugins/claude-harness/scripts/local_verify.py`)는 그 글자가 든 워크플로가 하나라도 있으면 PR CI가 있다고 보고 `local-test`를 올리지 않아, 모든 하네스 PR이 머지 조건 「PR CI 통과」를 잃는다. 태그 push에서는 돌지 않는다(`branches: ["**"]`). 로컬 검증(`hooks/test.sh`)은 kit 빌드를 돌리지 않는다 (← 고른 안과 버린 안. 트리거 꼴: 사용자 결정 5, 트리거 꼴은 지휘 판정(local-test 조건과의 충돌), 2026-12-19)
 6. dotfiles의 프로젝트 규칙은 루트 `.claude/rules/`로 옮기고 `paths:`를 `home/**`로 단다. dotfiles `CLAUDE.md`는 `home/CLAUDE.md`, 검증 명령은 루트 테스트 표(`hooks/test-map.tsv`)의 `home/**` 줄로 옮긴다 (← 열린 질문 7)
 7. harness-studio로 옮기는 seat 코드 · 테스트 · 설계 기록의 사람 이름은 「사용자」로 바꾼다. 여러 설정이 이름으로 부르는 키는 그대로 두고 예외 한 줄을 둔다(PRD 결정 `home-person-name`과 같은 기준). harness-studio에 push 하기 전에 그 브랜치의 이름 grep 0건(예외 키 빼고) (← 열린 질문 9)
 8. 식별자 검사 훅이 경로 계약 파일을 못 읽으면(JSON이 아님 · 값 타입이 틀림 · 파일 없음 · 목록 자리를 풀 키(`local` · `local.dir` · `local.privatePatterns`)가 없거나 빔 — 마지막 갈래는 PR-1 리뷰 2회차에서 「못 읽음」에 넣음: 사용자 결정 8의 적용, 지휘 판정, 2026-12-19) 내보내는 명령(`git push` · `gh` PR · 이슈 본문)만 종료 2로 막고, 다른 Bash는 통과시킨다. 막을 때 알림은 계약을 못 읽었다는 사실과 고치는 길을 쓴다. 훅 기록은 `nolist`가 아니라 `error`다. 목록 자리를 모르니 목록을 안 쓰는 사람의 push도 막힌다 — 계약이 깨지는 길(설치 손상 · `CLAUDE_HARNESS_PATHS`)은 드물고, 설계 「검사가 꺼지는 쪽으로 바뀌지 않는다」를 지킨다. ADR-061 결정 8(목록을 못 읽으면 모든 Bash 종료 2)과 달리 내보내는 명령만 막는 것은, 목록을 켠 사람인지 알 수 없어서 모든 사용자의 세션을 멈추지 않기 위해서다 (← 열린 질문 10, PR-1 새 맥락 리뷰 🟡)
@@ -51,5 +51,5 @@
 
 ### 결과
 
-- 얻는 것: 머지 가드 · squash 흐름을 그대로 쓴다. 개발과 받기가 서로 안 건드린다. 공개 레포에 이 맥 경로가 안 들어가고, 경로가 바뀌면 고칠 곳이 계약 파일 한 곳이다. kit PR에 기계 신호가 생긴다 (← 트레이드오프)
-- 잃는 것: `home/` · `kits/` 파일의 `git blame`은 합친 커밋에서 멈춘다. 같은 레포 clone이 맥에 둘이 되고, 이 맥 설정을 내보낸 변경은 받기 clone에서 브랜치 · PR로 올린다. 읽는 쪽이 파일 둘을 합쳐 읽는 함수가 하나 생긴다. kit 하나만 고쳐도 네 kit이 새 태그를 받는다. ADR-034의 「PR CI 없음」에 예외가 하나 생긴다 (← 트레이드오프)
+- 얻는 것: 머지 가드 · squash 흐름을 그대로 쓴다. 개발과 받기가 서로 안 건드린다. 공개 레포에 이 맥 경로가 안 들어가고, 경로가 바뀌면 고칠 곳이 계약 파일 한 곳이다. kit을 바꾼 push에 기계 신호가 생긴다(PR 머리에 늘 붙지는 않는다, 결정 5) (← 트레이드오프)
+- 잃는 것: `home/` · `kits/` 파일의 `git blame`은 합친 커밋에서 멈춘다. 같은 레포 clone이 맥에 둘이 되고, 이 맥 설정을 내보낸 변경은 받기 clone에서 브랜치 · PR로 올린다. 읽는 쪽이 파일 둘을 합쳐 읽는 함수가 하나 생긴다. kit 하나만 고쳐도 네 kit이 새 태그를 받는다. ADR-034의 「PR CI 없음」에 예외가 하나 생긴다. kit을 고친 PR의 머리가 `kits/` 밖 커밋이면 머지 가드가 kit CI를 못 봐서, 머지 전에 사람이 `kits/`를 마지막으로 바꾼 커밋의 `ci-gate`를 본다(2026-12-19 고침) (← 트레이드오프)
