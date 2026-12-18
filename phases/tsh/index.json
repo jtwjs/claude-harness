@@ -62,7 +62,8 @@
       "step": 5,
       "name": "review-fix",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 32b9519"
     }
   ]
 }
