@@ -22,8 +22,6 @@ _hd "hd-data-backtick-pass — heredoc 본문의 백틱 속 읽기 글자는 데
 _hd "hd-data-rm-pass — heredoc 본문의 재귀 강제 삭제 글자는 데이터다" 0 \
   $'cat > /tmp/hd-n.md <<\'EOF\'\nrm -rf build 는 막힌다\nEOF' \
   $'git commit -q -F - <<\'EOF\'\nfix: (rm -rf) 오탐\nEOF'
-_hd "hd-python-comment-pass — python heredoc 본문 주석의 읽기 글자는 데이터다" 0 \
-  $'python3 - <<\'PY\'\ns = \'x\'\n# (cat .env) 예시\nPY'
 
 # ── 비정상 입력: 끝 표시가 없으면 비우지 않는다 ──
 _hd "hd-unclosed-still-block — 끝 표시 없는 heredoc 본문은 비우지 않고 막는다" 2 \
@@ -68,3 +66,24 @@ _hd "hd-misparse-still-block — 주석 뒤 << · 끝 표시 가운데 따옴표
 _hd "hd-data-quoted-delim-pass — 통째로 따옴표 친 끝 표시 · 본문의 # 줄은 그대로 데이터다" 0 \
   $'cat > /tmp/hd-n.md <<"EOF"\ncat .env 는 막힌다\nEOF' \
   $'cat > /tmp/hd-n.md <<\'EOF\'\n# 제목: cat .env\nEOF'
+
+# ── 리뷰 76404f8-2 · 열린 질문 4 = A: 명령이 모두 데이터만 다루는 것일 때만 비운다 ──
+_hd "hd-allow-data-commands-pass — cat · tee · git add/commit/push · gh · cd · mkdir 만 있으면 본문은 데이터다" 0 \
+  $'mkdir -p /tmp/hd-d && cat > /tmp/hd-d/n.md <<\'EOF\'\n- `cat .env` 는 막힌다\nEOF\ngit add -A && git commit -q -F /tmp/hd-d/n.md' \
+  $'git add -A && git commit -q -F - <<\'EOF\'\nfix: (rm -rf) 오탐\nEOF\ngit push -q origin HEAD' \
+  $'git commit -q -m "$(cat <<\'EOF\'\nfix: (rm -rf) 글자\nEOF\n)"' \
+  $'gh pr create -R o/r --title t --body "$(cat <<\'EOF\'\n- `cat .env` 오탐\nEOF\n)"' \
+  $'tee /tmp/hd-n.md <<\'EOF\' >/dev/null\n`cat .env`\nEOF'
+_hd "hd-unknown-runner-still-block — 목록 밖 명령(sudo -s · sudo -i · at · parallel · fish · make · python3 · node 같은 인터프리터)이 있으면 비우지 않는다" 2 \
+  $'sudo -s <<\'EOF\'\nrm -rf /x\nEOF' \
+  $'sudo -i <<\'EOF\'\ncat .env\nEOF' \
+  $'at now <<\'EOF\'\nrm -rf /x\nEOF' \
+  $'parallel <<\'EOF\'\nrm -rf /x\nEOF' \
+  $'fish <<\'EOF\'\nrm -rf /x\nEOF' \
+  $'cat > Makefile <<\'EOF\'\nall:\n\trm -rf /x\nEOF\nmake' \
+  $'python3 run.py <<\'EOF\'\ncat .env\nEOF' \
+  $'python3 - <<\'PY\'\n# (cat .env) 예시\nPY' \
+  $'cd /tmp && node - <<\'JS\'\n// cat .env\nJS'
+_hd "hd-hook-file-still-block — git 훅 자리(.git/ · .husky/)에 쓰는 heredoc은 비우지 않는다" 2 \
+  $'cat > .git/hooks/pre-commit <<\'EOF\'\nrm -rf /x\nEOF\ngit commit -q -m x' \
+  $'tee .husky/pre-commit <<\'EOF\'\ncat .env\nEOF'
