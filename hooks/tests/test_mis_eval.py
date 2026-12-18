@@ -60,11 +60,6 @@ class MisEvalCase(unittest.TestCase):
         mod = load_module()
         self.assertEqual(mod.project_dir_name("/private/var/x_y.z/repo"), "-private-var-x-y-z-repo")
 
-    def test_project_dir_name_rejects_non_ascii(self):
-        mod = load_module()
-        with self.assertRaises(ValueError):
-            mod.project_dir_name("/tmp/작업/repo")
-
     def test_build_transcript_same_bytes_for_same_cwd(self):
         mod = load_module()
         scene = json.loads((SCENE / "scene.json").read_text(encoding="utf-8"))

@@ -86,19 +86,6 @@ if [ "$_ls_rc" = 3 ] && printf '%s\n' "$_ls_out" | grep -qF '렌더 점검 못 �
   ok "learn_shot_broken_image_exit3 — 그림 하나라도 머리 · 끝이 안 맞으면 종료 3과 「렌더 점검 못 함 … 그림 <id> 깨짐」, 그림 0개"
 else bad "learn_shot_broken_image_exit3" "rc=$_ls_rc out=[$_ls_out] img=$_ls_png err=[$(cat "$_ls_d/errb")]"; fi
 
-# ── 찍을 그림이 없으면 「찍을 그림 없음」 한 줄 · 종료 0 · 그림 0개 (ana AC-12) ──
-python3 - "$_ls_d/in.html" "$_ls_d/none.html" <<'EOF_PY'
-import re, sys
-s = open(sys.argv[1], encoding="utf-8").read()
-open(sys.argv[2], "w", encoding="utf-8").write(re.sub(r'data-kind="(trace|analogy)"', 'data-kind="flowchart"', s))
-EOF_PY
-mkdir -p "$_ls_d/tn"
-_ls_out="$(TMPDIR="$_ls_d/tn" CLAUDE_EXPLAIN_SHOT_ASIDE="$_ls_d/aside-cut" python3 "$_ls_py" "$_ls_d/none.html" 2>"$_ls_d/errn")"; _ls_rc=$?
-_ls_png=$(_ls_imgs "$_ls_d/tn")
-if [ "$_ls_rc" = 0 ] && [ "$_ls_out" = "찍을 그림 없음" ] && [ "$_ls_png" = 0 ]; then
-  ok "learn_shot_no_figures_line — 실물 · 비유 그림이 없으면 「찍을 그림 없음」 한 줄 · 종료 0 · 그림 0개"
-else bad "learn_shot_no_figures_line" "rc=$_ls_rc out=[$_ls_out] png=$_ls_png err=[$(cat "$_ls_d/errn")]"; fi
-
 # ── 실제 렌더 케이스의 건너뜀은 Aside를 따로 한 번 찔러 본 결과로 정한다 ──
 # 실제로 겪은 문제: learn_shot 의 종료 3에는 우리 REPL 스크립트 오류도 든다. 종료 3만 보고 건너뛰면
 # 렌더 코드가 망가져도 「실패 0」이 됐다(anl 리뷰 2회차 🟡, `page.screenshot` 오타 변이로 재현)

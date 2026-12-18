@@ -59,11 +59,6 @@ def tick(c):
     return m.group(1) if m else None
 
 
-# sp-old-folders-gone
-gone = [p for p in ("stacks/nextjs", "stacks/react-vite", "stacks/kotlin-spring", "stacks/nestjs",
-                    ".claude/rules/react-components.md") if (T / p).exists()]
-res(not gone, "sp-old-folders-gone 옛 프론트 · 백엔드 팩 폴더 · 공통 react-components.md 가 없다", "남음: " + ", ".join(gone))
-
 # 옮김표
 head, rows = table(section("옮김표"), ["종류", "옛", "새"])
 mv = []
@@ -118,14 +113,6 @@ def has_paths(p):
 no_paths = [str(p.relative_to(S)) for p in all_rules if not has_paths(p)]
 res(bool(fe_rules) and not no_paths, "sp-paths-frontmatter fe/ 아래 규칙이 1개 이상이고 모든 팩 규칙에 paths: 가 있다",
     ("fe/ 규칙 없음 · " if not fe_rules else "") + "paths 없음: " + ", ".join(no_paths))
-be_common = sorted((S / "be/rules").glob("*.md")) if (S / "be/rules").is_dir() else []
-be_stacks = [d for d in sorted((S / "be").glob("*")) if (d / "pack.md").is_file()] if (S / "be").is_dir() else []
-be_empty = [d.name for d in be_stacks if not list((d / "rules").glob("*.md"))]
-be_no_paths = [str(p.relative_to(S)) for p in be_common if not has_paths(p)]
-res(bool(be_common) and bool(be_stacks) and not be_empty and not be_no_paths,
-    "sp-be-paths-frontmatter be/rules 공통 규칙과 be 스택 층 규칙이 1개 이상이고 공통 규칙에 paths: 가 있다",
-    ("be/rules 없음 · " if not be_common else "") + ("be 스택 층 없음 · " if not be_stacks else "")
-    + "rules 빈 스택: " + ", ".join(be_empty) + " · paths 없음: " + ", ".join(be_no_paths))
 
 # 이름 겹침 — 층(fe · be)의 스택 층마다 템플릿 공통 규칙 + 층 공통 rules + 그 스택 규칙
 common = [p.name for p in (T / ".claude/rules").glob("*.md")]

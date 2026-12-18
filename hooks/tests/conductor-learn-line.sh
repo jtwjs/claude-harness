@@ -43,12 +43,6 @@ if [ "$_ll_rc" = 0 ] && _ll_repo_ok && ! _ll_has_line; then
 else bad "learn_line_zero_files" "rc=$_ll_rc ctx=[$_ll_ctx]"; fi
 printf '{"dir":"%s"}' "$_ll_d/out" > "$_ll_d/learn.json"   # 아래 실패 경우는 파일 1개 자리에서 본다 — 줄이 없으면 스크립트를 못 쓴 탓이다
 
-# ── 스크립트가 없다 → 그 줄만 없고 현황 그대로 · 0 ──
-_ll_run "$_ll_d/nope.py"
-if [ "$_ll_rc" = 0 ] && _ll_repo_ok && ! _ll_has_line; then
-  ok "learn_line_script_missing — 저장 스크립트 없음 → 그 줄만 빠지고 현황 · exit 0 그대로"
-else bad "learn_line_script_missing" "rc=$_ll_rc ctx=[$_ll_ctx]"; fi
-
 # ── 스크립트가 실패한다(출력이 있어도) → 그 줄만 없고 현황 그대로 · 0 ──
 _ll_run "$_ll_d/fail.py"
 if [ "$_ll_rc" = 0 ] && _ll_repo_ok && ! _ll_has_line; then

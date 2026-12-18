@@ -53,6 +53,7 @@ step마다 이 순서로 돈다. 테스트 · 판정은 검증 세션, 구현은
 5. 검증 세션이 판정 스크립트 둘을 차례로 돌린다.
    - `python3 "$(claude-harness root)/skills/sdd/scripts/tests_unchanged.py" <테스트 커밋 sha>` — 종료 1이면 바뀐 테스트 파일 목록과 함께 구현 세션에 되돌려 보낸다
    - `python3 "$(claude-harness root)/skills/sdd/scripts/tests_pass.py"` — 종료 1이면 실패 출력과 함께 되돌려 보낸다
+   - 그 커밋을 처음 판정하는데 「이미 통과」가 나오면 기록 파일(`git rev-parse --git-path claude-harness/tests-pass.json`)을 지우고 다시 돈다. 두 세션이 같은 worktree를 써서 다른 세션이 쓴 기록일 수 있다
    - 되돌려 보낼 때마다 그 step의 `error_message`에 한 줄(어느 판정 · 무엇)을 덧붙인다. status는 `pending` 그대로다
    - 종료 2(커밋 · 설정 오류)면 판정하지 않고 출력과 함께 멈춘다
    - 둘 다 0이면 그 step을 `completed` + `summary` 한 줄(`테스트 <sha>` 포함)로 적고 다음 step으로 간다

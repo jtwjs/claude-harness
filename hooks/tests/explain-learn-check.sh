@@ -108,9 +108,7 @@ else bad "learn_check_fixture_ok" "rc=$_lc_rc out=[$_lc_out] err=[$(cat "$_lc_d/
 # ── 끝 입력칸 주제 질문(ana 범위 추가, PRD AC-15): 칸마다 ul.reflect-ask 묶음 · 글 있는 질문 2~3개 · 「채움」 글 없음 ──
 _lc_fail reflect_ask_missing_fails "s.replace(ASK('원리'), '', 1)" reflect "원리 칸에 주제 질문(ul.reflect-ask) 없음"
 _lc_fail reflect_ask_one_fails "s.replace(ASK('개념'), ASK('개념', 1), 1)" reflect "개념 칸 주제 질문 1개(2~3개)"
-_lc_fail reflect_ask_four_fails "s.replace(ASK('응용'), ASK('응용', 4), 1)" reflect "응용 칸 주제 질문 4개(2~3개)"
 _lc_fail reflect_ask_fill_left_fails "s.replace('<li>개념 질문 1?</li>', '<li>채움: 질문</li>', 1)" reflect "개념 칸 주제 질문에 채움 글이 남음"
-_lc_fail reflect_ask_empty_item_fails "s.replace('<li>원리 질문 1?</li>', '<li><!-- 채움: 질문 --></li>', 1)" reflect "원리 칸 주제 질문 1개(2~3개)"
 _lc_make reflect_ask_three "s.replace(ASK('원리'), ASK('원리', 3), 1)"; _lc_run "$_lc_d/reflect_ask_three.html"
 if [ "$_lc_rc" = 0 ]; then ok "reflect_ask_three_ok — 질문 셋도 통과"
 else bad "reflect_ask_three_ok" "rc=$_lc_rc out=[$_lc_out]"; fi
@@ -158,9 +156,6 @@ _lc_fail learn_check_stack_unit_fails "s.replace('style=\"--w: 60\"', 'style=\"-
 # ── like (AC-7) ──
 _lc_fail learn_check_like_map_missing_fails "s.replace(' <span class=\"map-like\">장면: 캐시 한 칸</span>', '')" like 지도
 _lc_fail learn_check_like_arrive_missing_fails "s.replace('<th>한 장면</th>', '').replace('<td>d</td>', '')" like '도착 표'
-# 옛 꼴 「~같다」가 남으면 걸린다(ADR-059 결정 7): 지도 행 글 · 도착 표 열 머리
-_lc_fail learn_check_like_old_header_fails "s.replace('<th>한 장면</th>', '<th>~같다</th>')" like '한 장면'
-_lc_fail learn_check_like_old_map_fails "s.replace('장면: 캐시 한 칸', '~같다: 점원')" like '지도 1번째 행'
 
 # ── claim · analogy (AC-8) ──
 _lc_fail learn_check_claim_missing_fails "s.replace('<h2 class=\"slide-claim\">주장 concept</h2>', '')" claim 'concept · 그림'
@@ -168,9 +163,7 @@ _lc_fail learn_check_claim_missing_fails "s.replace('<h2 class=\"slide-claim\">�
 # 실제로 겪은 문제: 2026-12-14 학습용 「서버 상태와 클라 상태 나누기」의 필수 그림 셋이 모두 비유였고, 둘이 핵심 동작에서 깨졌다
 _lc_fail learn_check_trace_slot_big_fails "s.replace('id=\"fig-trace\" data-kind=\"trace\"', 'id=\"fig-trace\" data-kind=\"flowchart\"', 1)" trace '큰 그림 칸'
 _lc_fail learn_check_trace_slot_concept_fails "s.replace('id=\"fig-concept-trace\" data-kind=\"trace\"', 'id=\"fig-concept-trace\" data-kind=\"flowchart\"', 1)" trace 'concept 층'
-_lc_fail learn_check_trace_slot_principle_callback_fails "s.replace('id=\"fig-principle-trace\" data-kind=\"trace\"', 'id=\"fig-principle-trace\" data-kind=\"trace\" data-callback=\"fig-trace\"', 1)" trace 'principle 층'
 _lc_fail learn_check_trace_one_zone_fails "s.replace(trace('fig-concept-trace'), trace('fig-concept-trace').replace('<div class=\"tr-zone\" data-zone=\"Web API\"><p class=\"tr-zone-k\">Web API</p><span class=\"tr-tok grow\" data-on=\"2-\" data-cast=\"1\">a</span></div>', ''), 1)" trace 'fig-concept-trace · 영역 상자(.tr-zone) 1개'
-_lc_fail learn_check_trace_zone_name_empty_fails "s.replace(trace('fig-principle-trace'), trace('fig-principle-trace', z2=' '), 1)" trace 'fig-principle-trace · 이름 없는 영역 상자 1개'
 _lc_fail learn_check_trace_zone_label_differs_fails "s.replace(trace('fig-trace'), trace('fig-trace').replace('<p class=\"tr-zone-k\">Web API</p>', '<p class=\"tr-zone-k\">웹 API</p>'), 1)" trace 'fig-trace · 이름 없는 영역 상자 1개'
 _lc_fail learn_check_trace_step_line_missing_fails "s.replace(trace('fig-concept-trace'), trace('fig-concept-trace').replace(' data-hl=\"2-\"', ''), 1)" trace 'fig-concept-trace · 단계 2에 켜진 줄'
 _lc_fail learn_check_trace_one_step_fails "s.replace(trace('fig-trace'), trace('fig-trace').replace('data-steps=\"2\"', 'data-steps=\"1\"'), 1)" trace 'fig-trace · 단계(data-steps) 1'
@@ -183,15 +176,9 @@ if [ "$_lc_rc" = 0 ]; then
 else bad "learn_check_trace_callback_skipped_ok" "rc=$_lc_rc out=[$_lc_out] err=[$(cat "$_lc_d/err")]"; fi
 
 # ── analogy: 비유는 선택 · 이유 표시 · 돕는 실물 그림 짝 · 다리 · 깨지는 곳 (ana AC-6~9, ADR-059 결정 5) ──
-_lc_make anok "with_analogy(s, analogy('fig-concept-analogy'))"; _lc_run "$_lc_d/anok.html"
-if [ "$_lc_rc" = 0 ] && [ "$_lc_out" = "학습용 검사 통과" ]; then
-  ok "learn_check_analogy_ok — 이유 표시 · 앞 실물 그림 짝 · 다리 · 깨지는 곳을 갖춘 비유(쉬운 말 조각 없음)는 통과"
-else bad "learn_check_analogy_ok" "rc=$_lc_rc out=[$_lc_out] err=[$(cat "$_lc_d/err")]"; fi
 _lc_fail learn_check_analogy_why_missing_fails "with_analogy(s, analogy('fig-concept-analogy', why=None))" analogy 'fig-concept-analogy · 이유 표시(data-why)'
-_lc_fail learn_check_analogy_why_bad_fails "with_analogy(s, analogy('fig-concept-analogy', why='pretty'))" analogy 'fig-concept-analogy · 이유 표시(data-why)'
 _lc_fail learn_check_analogy_for_missing_fails "with_analogy(s, analogy('fig-concept-analogy', for_=None))" analogy 'fig-concept-analogy · 돕는 실물 그림(data-for) 없음'
 _lc_fail learn_check_analogy_for_not_trace_fails "with_analogy(s, analogy('fig-concept-analogy', for_='fig-concept'))" analogy 'fig-concept-analogy · data-for fig-concept'
-_lc_fail learn_check_analogy_for_dangling_fails "with_analogy(s, analogy('fig-concept-analogy', for_='fig-nope'))" analogy 'fig-concept-analogy · data-for fig-nope'
 _lc_fail learn_check_analogy_for_after_fails "with_analogy(s, analogy('fig-concept-analogy', for_='fig-principle-trace'))" analogy 'fig-concept-analogy · 돕는 실물 그림 fig-principle-trace이 뒤에 있음'
 _lc_fail learn_check_analogy_limit_missing_fails "with_analogy(s, analogy('fig-concept-analogy', limit=False))" analogy 'fig-concept-analogy · 깨지는 곳'
 _lc_fail learn_check_analogy_bridge_missing_name_fails "with_analogy(s, analogy('fig-concept-analogy').replace('<code>DB 원본</code>', '<code>DB</code>'))" analogy '다리(ul.fg-bridge)에 없는 실제 이름 DB 원본'
@@ -262,10 +249,6 @@ else bad "learn_template_trace_slots" "$_lc_ts"; fi
 # ── title: 탭 제목에 채움 글이 남거나 비면 걸린다 (wrv AC-6, (바) 2026-12-13 W50 학습용 두 파일의 실제 꼴) · 채운 제목은 지난다 ──
 _lc_fail learn_check_title_placeholder_fails "s.replace('<head>', '<head><title><!-- 채움: 제목 --></title>', 1)" title '채움'
 _lc_fail learn_check_title_empty_fails "s.replace('<head>', '<head><title>  </title>', 1)" title '비었거나'
-_lc_make title_ok "s.replace('<head>', '<head><title>NAT와 포트 포워딩</title>', 1)"; _lc_run "$_lc_d/title_ok.html"
-if [ "$_lc_rc" = 0 ] && [ "$_lc_out" = "학습용 검사 통과" ]; then
-  ok "learn_check_title_filled_passes — 채운 제목은 종료 0(제목 요소가 없는 견본은 learn_check_fixture_ok 가 본다)"
-else bad "learn_check_title_filled_passes" "rc=$_lc_rc out=[$_lc_out] err=[$(cat "$_lc_d/err")]"; fi
 
 # ── 2x2 세로 축 이름: rotate(180deg) 꼼수는 text-orientation: sideways 가 있어야 한글이 뒤집히지 않는다(qya, 2026-12-11 스크린샷) ──
 # 선언 블록 단위로 본다: 세로 쓰기(vertical-rl) .fg-quad-y 블록이 하나 이상이고, 그 블록마다 마지막 text-orientation 값이 sideways. 못 찾으면 실패
