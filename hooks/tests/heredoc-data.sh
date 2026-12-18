@@ -83,7 +83,7 @@ _hd "hd-unknown-runner-still-block — 목록 밖 명령(sudo -s · sudo -i · a
   $'cat > Makefile <<\'EOF\'\nall:\n\trm -rf /x\nEOF\nmake' \
   $'python3 run.py <<\'EOF\'\ncat .env\nEOF' \
   $'python3 - <<\'PY\'\n# (cat .env) 예시\nPY' \
-  $'cd /tmp && node - <<\'JS\'\n// cat .env\nJS'
+  $'cd /tmp && node - <<\'JS\'\n// (cat .env)\nJS'
 _hd "hd-hook-file-still-block — git 훅 자리(.git/ · .husky/)에 쓰는 heredoc은 비우지 않는다" 2 \
   $'cat > .git/hooks/pre-commit <<\'EOF\'\nrm -rf /x\nEOF\ngit commit -q -m x' \
   $'tee .husky/pre-commit <<\'EOF\'\ncat .env\nEOF'
