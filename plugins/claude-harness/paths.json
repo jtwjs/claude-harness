@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "kits": { "repoPath": "jtwjs/stack-kits", "tagPrefix": "v" },
+  "local": {
+    "dir": "~/.config/claude-harness",
+    "machine": "machine.json",
+    "privatePatterns": "company-patterns",
+    "legacyDir": "~/.config/claude-dotfiles"
+  },
+  "machineDefaults": { "syncCheckout": "", "vault": "" }
+}
