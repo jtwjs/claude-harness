@@ -386,6 +386,18 @@ done
   && ok "idc-redirect-word-still-block — 리다이렉트를 붙여도 낱말 든 커밋은 「개인 식별자」로 멈춘다(오류 아님)(AC-2)" \
   || bad "idc-redirect-word-still-block" "꼴 $_ic_rdw err=[$(_ic_errline "rdword$_ic_rdw")]"
 
+# 되돌림 리뷰 3fa981f-1: 리다이렉트 떼기는 cd · gh 갈래에도 같이 건다
+c1=$(_ic_run rdcd1 'cd rdword&>/dev/null && git push origin HEAD' "$_ic_d")
+c2=$(_ic_run rdcd2 'cd rdword>/dev/null && git push origin HEAD' "$_ic_d")
+{ [ "$c1" = 2 ] && _ic_has rdcd1 '목록 2째 줄' && [ "$c2" = 2 ] && _ic_has rdcd2 '목록 2째 줄'; } \
+  && ok "idc-redirect-cd-still-block — 「cd 폴더&>/dev/null」 · 「cd 폴더>/dev/null」 뒤 push 도 그 폴더의 낱말 든 커밋에 멈춘다(리뷰 3fa981f-1)" \
+  || bad "idc-redirect-cd-still-block" "&>=$c1 >=$c2 err=[$(_ic_errline rdcd1)]"
+printf 'clean body\n' > "$_ic_d/rdbody.md"
+c=$(_ic_run rdgh 'gh pr create --title t -F rdbody.md&>/dev/null' "$_ic_d")
+[ "$c" = 0 ] \
+  && ok "idc-redirect-gh-body-pass — 「-F 파일&>/dev/null」의 리다이렉트는 본문 파일 이름이 아니다(리뷰 3fa981f-1)" \
+  || bad "idc-redirect-gh-body-pass" "exit=$c err=[$(_ic_errline rdgh)]"
+
 r=$(_ic_mkrepo rdsplit); (cd "$r" && echo clean > n.txt && git add n.txt)
 _ic_rds="git add -A ; git commit -q -F - <<'EOF'
 clean note
