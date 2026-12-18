@@ -350,61 +350,15 @@ def _mask(cmd, no_arith):
     return "".join(out), (arith_starts[0] if arith_starts else None)
 
 
-# 리다이렉트 안의 「&」(2>&1 · <&3 · &> · &>>)는 구분자가 아니다(ADR-069 결정 1)
-SEG_SPLIT = re.compile(r"&&|\|\||[;|\n]|(?<![<>])&(?!>)")
-
-
 def segments(cmd):
     """&& · || · ; · | · & · 줄바꿈으로 나눈 (원래 조각, 가린 조각) 목록. 따옴표 안에서는 나누지 않는다."""
     masked = mask_quotes(cmd)
     segs, start = [], 0
-    for m in SEG_SPLIT.finditer(masked):
+    for m in re.finditer(r"&&|\|\||[;|&\n]", masked):
         segs.append((cmd[start:m.start()], masked[start:m.start()]))
         start = m.end()
     segs.append((cmd[start:], masked[start:]))
     return [(o, m) for o, m in segs if m.strip()]
-
-
-REDIR_OP = re.compile(r"&>>|&>|>>|>\||<>|>&|<&|>|<")
-REDIR_DUP = re.compile(r"\d+|-")
-
-
-def strip_redirects(orig, masked):
-    """같은 길이 (원래 조각, 가린 조각) → 리다이렉트 구간을 같은 길이 공백으로 바꾼 원래 조각.
-    리다이렉트는 가린 조각에서 찾는다(따옴표 안 「>」는 Q 라 찾지 않는다). 「<<」 · 「<<<」는 리다이렉트가 아니다.
-    앞 숫자(2>)는 낱말 처음일 때만 리다이렉트 숫자다(ADR-069 결정 1)."""
-    out = list(orig)
-    n = len(masked)
-    i = 0
-    while i < n:
-        if masked.startswith("<<", i):
-            while i < n and masked[i] == "<":
-                i += 1
-            continue
-        m = REDIR_OP.match(masked, i)
-        if not m:
-            i += 1
-            continue
-        s, e = m.start(), m.end()
-        k = s
-        while k > 0 and masked[k - 1].isdigit():
-            k -= 1
-        if k < s and (k == 0 or masked[k - 1].isspace()):
-            s = k
-        d = REDIR_DUP.match(masked, e) if m.group(0) in (">&", "<&") else None
-        if d:
-            e = d.end()
-        else:
-            while e < n and masked[e] in " \t":
-                e += 1
-            w = HEREDOC_WORD.match(masked, e)
-            if w:
-                e = w.end()
-        for j in range(s, e):
-            if out[j] != "\n":
-                out[j] = " "
-        i = e
-    return "".join(out)
 
 
 def words_of(seg):
@@ -645,7 +599,7 @@ def scan_segments(chk, cmd, cwd):
         mtoks = strip_prefix(masked.split())
         if not mtoks:
             continue
-        toks = strip_prefix(words_of(strip_redirects(orig, masked)))  # 리다이렉트는 폴더 · 본문 파일 · push 대상이 아니다(ADR-069 결정 1)
+        toks = strip_prefix(words_of(orig))
         if mtoks[0] == "cd":
             if len(toks) >= 2 and "$" not in toks[1] and "`" not in toks[1]:  # 풀 수 없는 값이면 폴더를 바꾸지 않는다(결정 4)
                 cur = resolve(cur, toks[1])
