@@ -25,7 +25,8 @@
       "name": "hidden-runners",
       "status": "completed",
       "tdd": true,
-      "summary": "테스트 e71b0bf, 구현 bb79c60. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 608 · 실패 0). 리뷰 2회차 재현(probe · probe2 · probe3 · icprobe) main 2 → new 2 전부, 데이터 대조군만 0. 1회차 재현 bd.py · 찔러보기 · 실제 꼴 11/11 그대로. 구현 선택: 판단용 DATA_SPLIT(CMD_SPLIT + 백틱) 따로 · gh는 하위 명령 목록 · SOURCE_LIKE 원문 검사(` . ` 가 있으면 본문 변수를 안 푸는 더 막는 쪽 부작용)"
+      "summary": "테스트 e71b0bf, 구현 bb79c60. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 608 · 실패 0). 리뷰 2회차 재현(probe · probe2 · probe3 · icprobe) main 2 → new 2 전부, 데이터 대조군만 0. 1회차 재현 bd.py · 찔러보기 · 실제 꼴 11/11 그대로. 구현 선택: 판단용 DATA_SPLIT(CMD_SPLIT + 백틱) 따로 · gh는 하위 명령 목록 · SOURCE_LIKE 원문 검사(` . ` 가 있으면 본문 변수를 안 푸는 더 막는 쪽 부작용)",
+      "error_message": "리뷰 3회차 🟡 3 남음(모두 main은 막고 HEAD는 통과, 검증 세션 재현함). 3회차 끝이라 멈춤 — 지휘 결정 대기"
     }
   ],
   "reviews": [
@@ -47,6 +48,17 @@
         "e1b39f4-3 목록 명령이 스스로 셸을 띄움(앞 대입 GIT_EDITOR · gh alias) → step 3",
         "e1b39f4-4 then · builtin · 역슬래시 · 따옴표 뒤 source/. · printf -vB 를 못 셈 → step 3",
         "🟢 따옴표 안 << 도 misread 로 봄(더 막는 쪽 오탐) — 이번엔 안 고침"
+      ]
+    },
+    {
+      "at": "2026-12-18",
+      "head": "82d2ac65ea3b8d936afd41efd9079467cee971fc",
+      "issues": [
+        "82d2ac6-1 훅 자리 경계 글자가 좁음(cat >.git/… · cd .git; · cd .git&&) — >. 꼴은 이번 변경이 새로 연 우회",
+        "82d2ac6-2 대입 값 안 $( · 백틱으로 나뉜 GIT_EDITOR=\"…\" 를 대입만 있는 조각으로 건너뜀 — 백틱 꼴은 이번 DATA_SPLIT이 새로 연 우회",
+        "82d2ac6-3 따옴표로 가린 read · printf -v 'B' 를 못 푸는 이름으로 안 셈",
+        "🟢 제목 백틱 데이터 꼴이 다시 막힘 · SOURCE_LIKE 가 git add . 도 잡음(더 막는 쪽 오탐)",
+        "3회차 끝, 위반 남음 → 수정 step 안 만들고 지휘에 접근 재검토 요청"
       ]
     }
   ]
