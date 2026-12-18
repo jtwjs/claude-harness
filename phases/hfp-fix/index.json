@@ -1,0 +1,15 @@
+{
+  "project": "claude-harness",
+  "phase": "hfp-fix",
+  "docs": "docs/hfp-2026-12-18",
+  "after": ["hfp-real"],
+  "steps": [
+    {
+      "step": 1,
+      "name": "review-tighten",
+      "status": "pending",
+      "tdd": true,
+      "summary": "테스트 bf14368"
+    }
+  ]
+}
