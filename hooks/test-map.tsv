@@ -21,7 +21,7 @@
 # 문서를 글자로 검사하는 묶음 — 스킬 · 템플릿 · 문서가 바뀌면 이것을 돈다
 @docs	tests/adr-prefix.sh tests/base-branch.sh tests/conductor-issues.sh tests/design-doc-check.sh tests/fill-ci.sh tests/harness-gaps-*.sh tests/plugin-entry.sh tests/plugin-paths.sh tests/readme-index.sh tests/release-line.sh tests/sdd-entry-size.sh tests/secret-scan.sh tests/stack-packs.sh tests/template-drift.sh tests/version-drift.sh
 # 훅을 실행해 보는 묶음 — 여러 훅이 같이 쓰는 lib/ 가 바뀌면 이것을 돈다
-@hooks	tests/gate-hook.sh tests/hook-log-*.sh tests/identifier-check.sh tests/worktree-guard.sh tests/ledger-*.sh tests/quiet-without-harness.sh tests/rm-recursive-force.sh tests/heredoc-data.sh tests/release-line.sh tests/template-drift.sh tests/version-drift.sh
+@hooks	tests/gate-hook.sh tests/hook-log-*.sh tests/identifier-check.sh tests/worktree-guard.sh tests/ledger-*.sh tests/quiet-without-harness.sh tests/rm-recursive-force.sh tests/release-line.sh tests/template-drift.sh tests/version-drift.sh
 
 # 테스트 장치 자체 — 바뀌면 전부
 hooks/test.sh	all
@@ -40,8 +40,8 @@ hooks/tests/test_eval_baseline.py	tests/eval-baseline.sh
 
 # 훅 · 훅 라이브러리 — 본문 + 이름이 든 tests/ 파일 + 훅 문구를 보는 문서 정합
 plugins/claude-harness/hooks/*.sh	main {mentions}
-plugins/claude-harness/hooks/block-dangerous-bash.sh	tests/rm-recursive-force.sh tests/heredoc-data.sh
-plugins/claude-harness/hooks/deny-patterns.yaml	main tests/rm-recursive-force.sh tests/heredoc-data.sh
+plugins/claude-harness/hooks/block-dangerous-bash.sh	tests/rm-recursive-force.sh
+plugins/claude-harness/hooks/deny-patterns.yaml	main tests/rm-recursive-force.sh
 plugins/claude-harness/hooks/hooks.json	main {mentions}
 plugins/claude-harness/hooks/lib/*	main @hooks
 plugins/claude-harness/hooks/lib/conductor.py	tests/seat-setup.sh tests/seat-check.sh
@@ -71,7 +71,7 @@ phases/**	@docs
 .claude/**	@docs
 .claude-plugin/**	@docs
 plugins/claude-harness/hooks/lib/review_status.py	tests/review-status.sh
-plugins/claude-harness/hooks/lib/identifier_check.py	tests/identifier-check.sh tests/heredoc-data.sh tests/worktree-guard.sh
+plugins/claude-harness/hooks/lib/identifier_check.py	tests/identifier-check.sh tests/worktree-guard.sh
 plugins/claude-harness/skills/explain/assets/*.html	tests/explain-weekly.sh
 
 # 지시 오해 eval(ADR-065)

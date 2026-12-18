@@ -396,88 +396,11 @@ c=$(_ic_run rdsplit "$_ic_rds" "$r")
   && ok "idc-redirect-commit-then-push-split — 커밋 heredoc 다음 줄 push + 「2>&1 | tail」은 오류가 아니라 「나눠 부른다」로 멈춘다(AC-3)" \
   || bad "idc-redirect-commit-then-push-split" "exit=$c err=[$(_ic_errline rdsplit)]"
 
-# ── hfp step 2: --body-file 의 같은 명령 글자 변수를 푼다(ADR-069 결정 2) ──
-printf '\n[identifier-check] hfp 본문 변수 — 같은 명령 글자 값만 풀고 못 풀면 막는다\n'
-mkdir -p "$_ic_d/bv"; printf 'clean body\n' > "$_ic_d/bv/body.md"; printf 'hello zorblat\n' > "$_ic_d/bv/bad.md"
-r=$(_ic_mkrepo bodyvar)
-_ic_bvf=""
-for k in 1 2 3 4 5; do
-  case $k in
-    1) cmd="B=$_ic_d/bv/body.md && gh pr create --title t --body-file \$B" ;;
-    2) cmd="B=$_ic_d/bv/body.md; gh pr create --title t --body-file \"\$B\"" ;;
-    3) cmd="B=$_ic_d/bv/body.md && gh pr create --title t --body-file \${B}" ;;
-    4) cmd="S=$_ic_d/bv
-gh pr create --title t --body-file \$S/body.md" ;;
-    5) cmd="export B=$_ic_d/bv/body.md && sed -n 1p \$B && gh pr create --title t --body-file \$B" ;;
-  esac
-  c=$(_ic_run "bvok$k" "$cmd" "$r"); [ "$c" = 0 ] || _ic_bvf="$_ic_bvf $k:$c"
-done
-[ -z "$_ic_bvf" ] \
-  && ok "idc-bodyvar-literal-pass — 같은 명령 앞에서 글자 값으로 넣은 변수(\$B · \"\$B\" · \${B} · \$S/body.md · export)의 깨끗한 본문은 통과(AC-4)" \
-  || bad "idc-bodyvar-literal-pass" "꼴:종료 =$_ic_bvf err=[$(_ic_errline bvok1)]"
-
-_ic_bvf=""
-for k in 1 2 3 4 5; do
-  case $k in
-    1) cmd="B=\$(mktemp) && gh pr create --title t --body-file \$B" ;;
-    2) cmd="gh pr create --title t --body-file \"\$B\"" ;;
-    3) cmd="B=$_ic_d/bv/body.md; B=$_ic_d/bv/bad.md; gh pr create --title t --body-file \$B" ;;
-    4) cmd="B=$_ic_d/bv/body.md; for B in $_ic_d/bv/bad.md; do :; done; gh pr create --title t --body-file \$B" ;;
-    5) cmd="B=$_ic_d/bv/body.md gh pr create --title t --body-file \$B" ;;
-  esac
-  c=$(_ic_run "bvno$k" "$cmd" "$r")
-  { [ "$c" = 2 ] && _ic_has "bvno$k" '본문 파일 경로를 풀 수 없다'; } || _ic_bvf="$_ic_bvf $k:$c"
-done
-[ -z "$_ic_bvf" ] \
-  && ok "idc-bodyvar-unresolvable-block — \$(mktemp) · 안 넣은 변수 · 두 번 넣은 변수 · for 가 쓴 변수 · 앞에 붙은 대입은 막고 「경로를 풀 수 없다」를 알린다(AC-6)" \
-  || bad "idc-bodyvar-unresolvable-block" "꼴:종료 =$_ic_bvf err=[$(_ic_errline bvno1)]"
-
-c=$(_ic_run bvbad "B=$_ic_d/bv/bad.md && gh pr create --title t --body-file \$B" "$r")
-[ "$c" = 2 ] && _ic_has bvbad '본문 파일 1째 줄' && _ic_has bvbad '목록 2째 줄' \
-  && ok "idc-bodyvar-word-block — 변수로 넘긴 본문 파일의 낱말에 멈춘다(AC-5)" \
-  || bad "idc-bodyvar-word-block" "exit=$c err=[$(_ic_errline bvbad)]"
-
-c=$(_ic_run bvcd "cd $_ic_d/bv && B=body.md && gh pr create --title t --body-file \$B" "$r")
-[ "$c" = 0 ] \
-  && ok "idc-bodyvar-cd-relative — 상대 경로 변수는 그때의 cd 폴더 기준으로 읽는다(AC-4)" \
-  || bad "idc-bodyvar-cd-relative" "exit=$c err=[$(_ic_errline bvcd)]"
-
-# ── 리뷰 76404f8-3: 글자 대입 말고 값을 바꾸는 꼴이 있으면 풀지 않는다 ──
-printf '\n[identifier-check] hfp 본문 변수 — += · 배열 원소 · eval · source 뒤에는 풀지 않는다\n'
-printf 'B=%s\n' "$_ic_d/bv/bad.md" > "$_ic_d/bv/set.sh"
-r=$(_ic_mkrepo bodyvarmut)
-_ic_bvf=""
-for k in 1 2 3 4 5 6; do
-  case $k in
-    1) cmd="B=$_ic_d/bv/body.md; B+=x; gh pr create --title t --body-file \$B" ;;
-    2) cmd="B=$_ic_d/bv/body.md; B[0]=$_ic_d/bv/bad.md; gh pr create --title t --body-file \$B" ;;
-    3) cmd="B=$_ic_d/bv/body.md; eval B\\=$_ic_d/bv/bad.md; gh pr create --title t --body-file \$B" ;;
-    4) cmd="B=$_ic_d/bv/body.md; eval \"B\"=$_ic_d/bv/bad.md; gh pr create --title t --body-file \$B" ;;
-    5) cmd="B=$_ic_d/bv/body.md; source $_ic_d/bv/set.sh; gh pr create --title t --body-file \$B" ;;
-    6) cmd="B=$_ic_d/bv/body.md && . $_ic_d/bv/set.sh && gh pr create --title t --body-file \$B" ;;
-  esac
-  c=$(_ic_run "bvmut$k" "$cmd" "$r")
-  { [ "$c" = 2 ] && _ic_has "bvmut$k" '본문 파일 경로를 풀 수 없다'; } || _ic_bvf="$_ic_bvf $k:$c"
-done
-[ -z "$_ic_bvf" ] \
-  && ok "idc-bodyvar-mutated-block — += · 배열 원소 · eval · source · . 로 값이 바뀔 수 있으면 막고 「경로를 풀 수 없다」를 알린다(리뷰 76404f8-3)" \
-  || bad "idc-bodyvar-mutated-block" "꼴:종료 =$_ic_bvf err=[$(_ic_errline bvmut1)]"
-
-# ── 리뷰 2회차 e1b39f4-4: then · builtin · 역슬래시 · 따옴표 뒤 source/. 와 붙은 printf -vNAME ──
-printf '\n[identifier-check] hfp 본문 변수 — 가린 source · . · printf -vNAME 뒤에도 풀지 않는다\n'
-r=$(_ic_mkrepo bodyvarhid)
-_ic_bvf=""
-for k in 1 2 3 4 5; do
-  case $k in
-    1) cmd="B=$_ic_d/bv/body.md; if true; then . $_ic_d/bv/set.sh; fi; gh pr create --title t --body-file \$B" ;;
-    2) cmd="B=$_ic_d/bv/body.md; builtin source $_ic_d/bv/set.sh; gh pr create --title t --body-file \$B" ;;
-    3) cmd="B=$_ic_d/bv/body.md; \\. $_ic_d/bv/set.sh; gh pr create --title t --body-file \$B" ;;
-    4) cmd="B=$_ic_d/bv/body.md; \"source\" $_ic_d/bv/set.sh; gh pr create --title t --body-file \$B" ;;
-    5) cmd="B=$_ic_d/bv/body.md; printf -vB %s $_ic_d/bv/bad.md; gh pr create --title t --body-file \$B" ;;
-  esac
-  c=$(_ic_run "bvhid$k" "$cmd" "$r")
-  { [ "$c" = 2 ] && _ic_has "bvhid$k" '본문 파일 경로를 풀 수 없다'; } || _ic_bvf="$_ic_bvf $k:$c"
-done
-[ -z "$_ic_bvf" ] \
-  && ok "idc-bodyvar-hidden-runner-block — then · builtin · 역슬래시 · 따옴표 뒤 source/. · printf -vB 면 막고 「경로를 풀 수 없다」를 알린다(리뷰 e1b39f4-4)" \
-  || bad "idc-bodyvar-hidden-runner-block" "꼴:종료 =$_ic_bvf err=[$(_ic_errline bvhid1)]"
+# ── hfp 되돌림: --body-file 변수는 풀지 않는다(ADR-069 결정 2 후속으로 미룸) ──
+printf '\n[identifier-check] hfp 되돌림 — --body-file 변수 경로는 풀지 않고 막는다\n'
+mkdir -p "$_ic_d/bv"; printf 'clean body\n' > "$_ic_d/bv/body.md"
+r=$(_ic_mkrepo bodyvarrev)
+c=$(_ic_run bvrev "B=$_ic_d/bv/body.md && gh pr create --title t --body-file \$B" "$r")
+[ "$c" = 2 ] && _ic_has bvrev '본문 파일을 읽지 못했다' \
+  && ok "idc-bodyvar-not-resolved — 같은 명령 앞에서 글자로 넣은 변수여도 --body-file \$B 는 풀지 않고 막는다(후속으로 미룸)" \
+  || bad "idc-bodyvar-not-resolved" "exit=$c err=[$(_ic_errline bvrev)]"

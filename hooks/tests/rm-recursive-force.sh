@@ -13,3 +13,6 @@ check_deny 2 'rm -r ~'
 
 # ── 통과할 꼴: -r 만(결정 1 B) ──
 check_deny 0 'rm -r build'
+
+# ── hfp 되돌림: heredoc 본문 줄도 명령 줄로 읽는다(하네스 레포 ADR-069 결정 4 후속으로 미룸) ──
+check_deny 2 $'cat > /tmp/hd-n.md <<\'EOF\'\nrm -rf build 는 막힌다\nEOF'
