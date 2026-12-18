@@ -7,9 +7,9 @@
     {
       "step": 1,
       "name": "card-skip-repos",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 a9004d7"
+      "summary": "테스트 a9004d7, 구현 d72752f. tests_unchanged.py 종료 0 · tests_pass.py 종료 0(통과 127 · 실패 0). 구현 선택: session 검사 뒤 skipRepos 검사 · 카드 못 읽음/카드 없음은 2, repo 없음은 1"
     }
   ]
 }
