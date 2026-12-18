@@ -1,16 +1,16 @@
 ---
 name: project-new
-description: 새 코드 레포를 stack-kits 보일러플레이트(kotlin-spring·nextjs·fullstack 등)로 만들 때("Spring/Next로 새 레포", "보일러플레이트로 시작") 쓰고, 바로 harness-init 까지 돌린다. 노트 · 문서의 프로젝트 페이지를 만드는 요청은 아니다. 기존 레포에 하네스만 깔 때는 harness-init 을 쓴다.
+description: 새 코드 레포를 kit 보일러플레이트(kotlin-spring·nextjs·fullstack 등)로 만들 때("Spring/Next로 새 레포", "보일러플레이트로 시작") 쓰고, 바로 harness-init 까지 돌린다. 노트 · 문서의 프로젝트 페이지를 만드는 요청은 아니다. 기존 레포에 하네스만 깔 때는 harness-init 을 쓴다.
 allowed-tools: [Read, Write, Edit, Bash, Glob, Grep]
 disable-model-invocation: true
 ---
 
-코드 뼈대는 `jtwjs/stack-kits`, AI 환경은 이 플러그인의 스택 팩이 정본이다. 이 스킬은 둘을 잇기만 한다.
+코드 뼈대는 kit 레포(주소는 플러그인 `paths.json`의 `kits.repoPath`), AI 환경은 이 플러그인의 스택 팩이 정본이다. 이 스킬은 둘을 잇기만 한다.
 
 ## 1. 고르기
 
-- kit 목록은 **레포에서 읽는다** — 기억으로 적지 않는다: `gh api repos/jtwjs/stack-kits/contents --jq '.[] | select(.type=="dir" and (.name|startswith(".")|not)) | .name'`
-- 고정할 ref(태그)도 레포에서 읽는다: `gh api repos/jtwjs/stack-kits/tags --jq '.[].name'`. 최신 태그를 제안하고, 태그가 없으면 그 사실을 보고하고 묻는다(브랜치 이름으로 대신하지 않는다)
+- kit 목록은 **레포에서 읽는다** — 기억으로 적지 않는다: `python3 "$(claude-harness root)/skills/project-new/scripts/kit_source.py" list`
+- 고정할 ref(태그)도 레포에서 읽는다: `python3 "$(claude-harness root)/skills/project-new/scripts/kit_source.py" tags`(첫 줄이 최신 태그). 최신 태그를 제안하고, 태그가 없으면 그 사실을 보고하고 묻는다(브랜치 이름으로 대신하지 않는다)
 - 사용자에게 kit · ref · 대상 경로를 묻는다. 대상 경로가 이미 있고 비어 있지 않으면 **멈춘다**(덮어쓰지 않는다). 대상 경로나 그 상위에 이미 `.git`이 있으면(`git -C <상위> rev-parse` 성공) 역시 **멈추고** 묻는다.
 - ⚠️ **web + server 는 `fullstack` kit 하나로 받는다.** 단일 kit 두 개(예: `nextjs` + `kotlin-spring`)를 한 폴더에 겹쳐 받지 않는다 — §2 가 kit 마다 `git init`을 해 레포 안에 레포가 생긴다.
 
@@ -24,11 +24,12 @@ disable-model-invocation: true
 ## 2. 복사
 
 ```bash
-npx --yes degit jtwjs/stack-kits/<kit>#<ref> <대상 경로>    # ref 고정 — 예: jtwjs/stack-kits/fullstack#vX.Y.Z
+src=$(python3 "$(claude-harness root)/skills/project-new/scripts/kit_source.py" ref <kit> <ref>) || { echo "ref 실패 — degit 하지 않고 멈춘다"; exit 1; }
+npx --yes degit "$src" <대상 경로>    # ref 고정 — 태그만 받는다
 cd <대상 경로> && git init -q
 ```
 
-- ref 없이 degit 하지 않는다. 같은 kit 이름이라도 시점마다 다른 뼈대가 나온다. 쓴 값은 §4에서 `harness.json` `stacks.kitRef`에 `"jtwjs/stack-kits/<kit>#<ref>"`로 남긴다
+- ref 없이 degit 하지 않는다. 같은 kit 이름이라도 시점마다 다른 뼈대가 나온다. 쓴 값은 §4에서 `harness.json` `stacks.kitRef`에 `ref` 출력 그대로 남긴다
 - 예시 도메인(article)은 **지우지 않는다** — 첫 검증이 통과하는 것을 본 뒤 사용자가 정한다. 지울 파일 목록만 보고한다.
 - 패키지·그룹 이름(`dev.stackkits.app`, `package.json`의 `name`) 변경은 사용자가 원할 때만 한다.
 

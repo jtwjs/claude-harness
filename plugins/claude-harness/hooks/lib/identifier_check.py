@@ -2,6 +2,8 @@
 
 입력: 표준 입력 훅 JSON {"tool_input": {"command": ...}, "cwd": ...}, argv[1] = 목록 파일 경로.
 출력: 걸리면 stderr 알림 · stdout 걸린 개수 · 종료 2. 통과면 종료 0, 출력 없음.
+argv[1] 이 --contract-unreadable 이면(경로 계약을 못 읽어 목록 자리를 모름) 내보내는 명령만 stderr 알림 · 종료 2,
+아니면 종료 0(하네스 레포 ADR-071 결정 8).
 목록 파일은 한 줄에 정규식 하나다. 알림에는 낱말 원문을 쓰지 않는다(자리와 「목록 N째 줄」 · 「홈 경로」만). 표준 라이브러리만 쓴다.
 """
 import json
@@ -84,7 +86,7 @@ def ere_to_py(pat):
 
 
 def read_words(path):
-    """목록 파일 → [(실제 줄 번호, 컴파일한 정규식)]. 한 줄에 정규식 하나(dotfiles sync 의 company-patterns 와 같은 꼴).
+    """목록 파일 → [(실제 줄 번호, 컴파일한 정규식)]. 한 줄에 정규식 하나. 목록 자리는 ~/.config/claude-harness/company-patterns(플러그인 paths.json local.*). 옛 자리 ~/.config/claude-dotfiles/company-patterns만 있으면 그 목록을 읽고, 막을 때 옮기라는 안내를 붙인다.
     빈 줄 · # 줄은 뺀다. 대소문자는 가리지 않는다(덜 막는 쪽보다 더 막는 쪽으로 틀린다). 문법이 틀린 줄은 BadPattern."""
     try:
         with open(path, encoding="utf-8-sig") as f:
@@ -575,18 +577,38 @@ def check_body_file(chk, path):
 RAW_SPLIT = re.compile(r"[\s;&|()<>`]+")
 
 
+def raw_exits(cmd):
+    """안전망: 원문 낱말로 본 출구 → (git push 낱말이 있나, gh PR/이슈 쓰기 낱말이 있나). 검사와 is_outgoing 이 같이 쓴다."""
+    raw = set(RAW_SPLIT.split(cmd))
+    return {"git", "push"} <= raw, bool("gh" in raw and raw & GH_OBJECTS and raw & GH_ACTIONS)
+
+
 def scan_command(chk, cmd, cwd):
     """명령을 조각으로 나눠 고른 출구를 검사한다. 가림이 어떤 꼴에서 틀려 출구를 못 골라도
     원문 낱말로 안전망 검사를 한다(ADR-061 결정 11). 안전망은 「나눠 부른다」 멈춤에는 쓰지 않는다."""
     picked_push, gh_write = scan_segments(chk, cmd, cwd)
-    raw = set(RAW_SPLIT.split(cmd))
-    if not picked_push and {"git", "push"} <= raw:
+    raw_push, raw_gh = raw_exits(cmd)
+    if not picked_push and raw_push:
         check_push(chk, cwd, ["HEAD"])
     if gh_write:
         check_gh_text(chk, cmd)
-    elif "gh" in raw and raw & GH_OBJECTS and raw & GH_ACTIONS:
+    elif raw_gh:
         for n, line in enumerate(cmd.split("\n"), 1):  # 값 지우기 없이 원문 그대로
             chk.check(f"명령 {n}째 줄", line)
+
+
+def is_outgoing(cmd):
+    """명령이 내보내는 명령(git push · gh PR/이슈 쓰기)인가. scan_command 가 출구를 고르는 판정 그대로(안전망 포함)."""
+    for _, masked in segments(cmd):
+        mtoks = strip_prefix(masked.split())
+        if not mtoks:
+            continue
+        if is_gh_write(mtoks):
+            return True
+        g = git_sub(mtoks)
+        if g is not None and g[1] < len(mtoks) and mtoks[g[1]] == "push":
+            return True
+    return any(raw_exits(cmd))
 
 
 def scan_segments(chk, cmd, cwd):
@@ -650,8 +672,27 @@ def report(chk, list_path):
     print(f"{len(hits)}+split" if chk.commit_then_push else len(hits))
 
 
+def _command():
+    raw = sys.stdin.read()
+    data = json.loads(raw) if raw.strip() else {}
+    return (data.get("tool_input") or {}).get("command") or "", data
+
+
+def main_contract_unreadable():
+    cmd, _ = _command()
+    if not cmd.strip() or not is_outgoing(cmd):
+        return 0
+    sys.stderr.write(
+        "🚫 차단됨: 경로 계약 파일을 못 읽어 비공개 목록 자리를 모른다 — 내보낼 글을 검사하지 못한 채 내보내지 않는다\n"
+        "플러그인을 다시 깔거나 CLAUDE_HARNESS_PATHS 를 고친 뒤 다시 부른다. 내보내지 않는 명령은 그대로 된다\n"
+    )
+    return 2
+
+
 def main():
     list_path = sys.argv[1]
+    if list_path == "--contract-unreadable":
+        return main_contract_unreadable()
     try:
         words = read_words(list_path)
     except ListUnreadable:
@@ -660,9 +701,7 @@ def main():
     except BadPattern as e:  # 그 줄만 빼고 돌면 그 식별자는 조용히 안 걸린다 — 멈춘다. 줄 원문은 쓰지 않는다
         sys.stderr.write(f"🚫 차단됨: 목록 {e.lineno}째 줄 정규식 문법이 틀렸다({list_path})\n")
         return 2
-    raw = sys.stdin.read()
-    data = json.loads(raw) if raw.strip() else {}
-    cmd = (data.get("tool_input") or {}).get("command") or ""
+    cmd, data = _command()
     if not cmd.strip():
         return 0
     cwd = data.get("cwd") or ""

@@ -66,7 +66,7 @@ flowchart TD
 | 슬래시 입구 | [`why`](plugins/claude-harness/skills/why/SKILL.md) | 이유가 흐리거나 주장 · 결정의 근거를 따질 때 | `/why` |
 | 슬래시 입구 | [`how`](plugins/claude-harness/skills/how/SKILL.md) | 코드가 어떻게 도는지 · 새 코드를 어느 레이어에 둘지 물을 때 | `/how` |
 | 슬래시 입구 | [`harness-init`](plugins/claude-harness/skills/harness-init/SKILL.md) | 레포에 하네스를 처음 깔거나 업그레이드할 때, 지휘 자리를 깔 때 | `/harness-init` |
-| 슬래시 입구 | [`project-new`](plugins/claude-harness/skills/project-new/SKILL.md) | stack-kits 보일러플레이트로 새 레포를 만들 때 | `/project-new` |
+| 슬래시 입구 | [`project-new`](plugins/claude-harness/skills/project-new/SKILL.md) | kit 보일러플레이트로 새 레포를 만들 때 | `/project-new` |
 | 슬래시 입구 | [`harness-doctor`](plugins/claude-harness/skills/harness-doctor/SKILL.md) | 깔린 하네스가 썩었는지 점검할 때 | `/harness-doctor` |
 | 슬래시 입구 | [`harness-score`](plugins/claude-harness/skills/harness-score/SKILL.md) | 레포가 AI와 일하기 좋은지 점수를 매길 때 | `/harness-score` |
 | 슬래시 입구 | [`no-comments`](plugins/claude-harness/skills/no-comments/SKILL.md) | 주석을 걷고 구조 · 검사로 옮길 때 | `/no-comments` |
@@ -95,7 +95,7 @@ flowchart TD
 | 훅 | 언제 | 막는 것 / 알리기만 |
 |---|---|---|
 | [`block-dangerous-bash`](plugins/claude-harness/hooks/block-dangerous-bash.sh) | Bash 전 | 막는 것 — 사고 패턴([`deny-patterns.yaml`](plugins/claude-harness/hooks/deny-patterns.yaml)) · owner별 gh 쓰기 계정 · `gh pr merge`는 사람 확인 · 운영 DB 조회 밖 SQL(`guard.prodDb`를 적은 레포) |
-| [`identifier-check`](plugins/claude-harness/hooks/identifier-check.sh) | Bash 전 | 막는 것 — 내보낼 글(push할 커밋 · `gh` PR/이슈 본문)의 목록 패턴 · 홈 경로, `~/.config/claude-dotfiles/company-patterns`(dotfiles sync와 같은 파일)가 있을 때만 |
+| [`identifier-check`](plugins/claude-harness/hooks/identifier-check.sh) | Bash 전 | 막는 것 — 내보낼 글(push할 커밋 · `gh` PR/이슈 본문)의 목록 패턴 · 홈 경로, 목록 파일이 있을 때만. 자리는 `~/.config/claude-harness/company-patterns`(플러그인 `paths.json` `local.*`). 옛 자리 `~/.config/claude-dotfiles/company-patterns`만 있으면 그 목록을 읽고, 막을 때 옮기라는 안내를 붙인다 |
 | [`worktree-guard`](plugins/claude-harness/hooks/worktree-guard.sh) | Write/Edit · Bash 전 | 막는 것 — 워크트리 세션이 그 워크트리 밖에 쓰기(같은 레포 다른 워크트리 · 임시 폴더 · `~/.claude/projects` · `~/.claude/plans` · 하네스 데이터 폴더는 안), 워크트리 세션에서만 |
 | [`tdd-guard`](plugins/claude-harness/hooks/tdd-guard.sh) | Write/Edit 전 | 막는 것 — 짝 테스트 없는 구현 파일(`harness.json` `tdd.include` · `tdd.exclude`) |
 | [`auto-format`](plugins/claude-harness/hooks/auto-format.sh) | Write/Edit 뒤 | 알리기만 — 바뀐 파일 포맷(실패해도 막지 않음) |
