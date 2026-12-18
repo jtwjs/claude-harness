@@ -5,7 +5,8 @@ Usage: test_pick.py <커밋> <표 파일> <tests 폴더>
 출력 첫 줄: `pick<TAB>이유` 면 둘째 줄부터 묶음(main · tests/<파일>), `all<TAB>이유` 면 전부 돈다.
 바뀐 파일 = <커밋> 과 작업 트리의 차이 + 안 올린 새 파일. 표 꼴은 표 파일 머리 주석이 정본이다.
 표가 바뀌었으면 표 파일에 걸린 all 을 빼고 바뀐 줄(더함 · 고침 · 옮김)의 묶음을 더한다(ADR-070).
-지운 줄은 고르지 않는다. 판단할 수 없으면 전부 돈다.
+지운 줄은 고르지 않는다. 다만 지운 줄 · 고치기 전 줄의 묶음이 지금 표에 다 남지 않으면(경로 줄은 그 파일도 같이 바뀌었을 때,
+@ 줄은 늘) 전부 돈다. 판단할 수 없으면 전부 돈다.
 """
 import difflib
 import fnmatch
@@ -100,11 +101,17 @@ def main(argv):
         now = {}
         for x in new_lines:
             pat, tab, toks = x.partition("\t")
-            if tab and x.strip() and not x.startswith("#") and not pat.startswith("@"):
+            if tab and x.strip() and not x.startswith("#"):
                 now.setdefault(pat, set()).update(toks.split())
         for x in old_rows:
             pat, tab, toks = x.partition("\t")
-            if not tab or not x.strip() or x.startswith("#") or pat.startswith("@"):
+            if not tab or not x.strip() or x.startswith("#"):
+                continue
+            if pat.startswith("@"):
+                # @ 줄은 경로가 아니라 바뀐 파일과 맞춰 보지 않는다 — 묶음을 쓰는 파일이 바뀌면 뺀 테스트가 빠진다
+                if not set(toks.split()) <= now.get(pat, set()):
+                    print(f"all\t표의 @ 줄에서 묶음이 빠졌다: {pat}")
+                    return 0
                 continue
             rx = glob_re(pat)
             if any(rx.match(f) for f in changed) and not set(toks.split()) <= now.get(pat, set()):
