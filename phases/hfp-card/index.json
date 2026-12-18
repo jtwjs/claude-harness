@@ -1,0 +1,9 @@
+{
+  "project": "claude-harness",
+  "phase": "hfp-card",
+  "docs": "docs/hfp-2026-12-18",
+  "after": [],
+  "steps": [
+    { "step": 1, "name": "card-skip-repos", "status": "pending", "tdd": true }
+  ]
+}

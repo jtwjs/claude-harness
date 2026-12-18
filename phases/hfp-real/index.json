@@ -1,0 +1,9 @@
+{
+  "project": "claude-harness",
+  "phase": "hfp-real",
+  "docs": "docs/hfp-2026-12-18",
+  "after": ["hfp-hooks", "hfp-card"],
+  "steps": [
+    { "step": 1, "name": "real-env", "status": "pending", "tdd": false, "kind": "measure" }
+  ]
+}

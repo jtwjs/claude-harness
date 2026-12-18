@@ -1,0 +1,11 @@
+{
+  "project": "claude-harness",
+  "phase": "hfp-hooks",
+  "docs": "docs/hfp-2026-12-18",
+  "after": [],
+  "steps": [
+    { "step": 1, "name": "idc-redirect", "status": "pending", "tdd": true },
+    { "step": 2, "name": "idc-body-var", "status": "pending", "tdd": true },
+    { "step": 3, "name": "heredoc-data", "status": "pending", "tdd": true }
+  ]
+}
