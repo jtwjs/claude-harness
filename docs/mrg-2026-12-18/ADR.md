@@ -20,6 +20,7 @@
 | 4 | kit 태그 꼴 | `kits-vX.Y.Z` 하나 / kit마다 / 플러그인 버전에 묶기 | `kits-vX.Y.Z` 하나 | 사용자(AI 추천 수용, 2026-12-18) |
 | 5 | kit CI를 어디서 | `kits/**` 경로 필터 워크플로 / 로컬 검증에 넣기 / 수동 발동만 | 경로 필터 워크플로 | 사용자(AI 추천 수용, 2026-12-18) |
 | 6 | dotfiles 프로젝트 설정을 어디에 | 규칙은 루트 `.claude/rules/`에 `paths: home/**`로 · `home/CLAUDE.md` · 검증은 루트 테스트 표 / `home/.claude/` 그대로 | 루트로 | 지휘(2026-12-18, A) |
+| 7 | harness-studio로 옮기는 seat의 사람 이름 | 「사용자」로 바꿈 / 그대로 / 설계 기록만 | 「사용자」로 바꿈 | 사용자(결정 6 적용, 지휘 판정, 2026-12-18) |
 
 ### 결정
 
@@ -29,9 +30,10 @@
 4. kit 태그는 kit 넷에 한 번에 `kits-vX.Y.Z`를 붙인다. 첫 태그는 `kits-v0.7.0`이다. project-new는 `kits.tagPrefix`로 거른 태그 중 가장 높은 버전을 제안한다 (← 고른 안과 버린 안)
 5. kit CI는 `.github/workflows/kits.yml` 하나다. `kits/**`가 바뀐 PR · main push에서 ubuntu 러너로 kit마다 잡을 돌고 `ci-gate`로 묶는다. 로컬 검증(`hooks/test.sh`)은 kit 빌드를 돌리지 않는다 (← 고른 안과 버린 안)
 6. dotfiles의 프로젝트 규칙은 루트 `.claude/rules/`로 옮기고 `paths:`를 `home/**`로 단다. dotfiles `CLAUDE.md`는 `home/CLAUDE.md`, 검증 명령은 루트 테스트 표(`hooks/test-map.tsv`)의 `home/**` 줄로 옮긴다 (← 열린 질문 7)
+7. harness-studio로 옮기는 seat 코드 · 테스트 · 설계 기록의 사람 이름은 「사용자」로 바꾼다. 여러 설정이 이름으로 부르는 키는 그대로 두고 예외 한 줄을 둔다(PRD 결정 `home-person-name`과 같은 기준). harness-studio에 push 하기 전에 그 브랜치의 이름 grep 0건(예외 키 빼고) (← 열린 질문 9)
 
-- 설계 문서 주제: merge-history(1) · sync-checkout(2) · path-contract(3) · kit-tag(4) · kit-ci(5). 결정 6은 설계서 「고른 안과 버린 안」 아래 「그 밖의 결정」의 9번 표 7이다
-- 결정 주체: 1 ~ 5 사용자(AI 추천 수용, 2026-12-18, 지휘 경유) · 6 지휘(2026-12-18, A)
+- 설계 문서 주제: merge-history(1) · sync-checkout(2) · path-contract(3) · kit-tag(4) · kit-ci(5). 결정 6 · 7은 설계서 「고른 안과 버린 안」 아래 「그 밖의 결정」의 9번 표 7 · 9다
+- 결정 주체: 1 ~ 5 사용자(AI 추천 수용, 2026-12-18, 지휘 경유) · 6 지휘(2026-12-18, A) · 7 사용자(결정 6 적용, 지휘 판정, 2026-12-18)
 
 ### 대안
 
