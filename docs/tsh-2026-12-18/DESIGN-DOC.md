@@ -169,15 +169,15 @@ flowchart LR
 | 묶음 | 테스트 수 | 남김 | 지움 |
 |---|---|---|---|
 | 보안 훅 구역(감사 밖) | 195 | 195 | 0 |
-| 학습용 · 튜토리얼 검사 | 135 | 105 | 30 |
-| 카드 · 릴리스 · 문서 검사 · 세션 열기 | 132 | 102 | 30 |
+| 학습용 · 튜토리얼 검사 | 135 | 107 | 28 |
+| 카드 · 릴리스 · 문서 검사 · 세션 열기 | 132 | 112 | 20 |
 | 장부 · 불편 원장 · 본문 보안 밖 구역 · 테스트 장치 | 119 | 110 | 9 |
 | unittest 다섯 파일 안(출력은 파일당 1줄) | 77 | 75 | 2 |
-| 합 | 658 | 587 | 71 |
+| 합 | 658 | 599 | 59 |
 
-- 기준별 지움: 2(비슷한 변형) 36 · 3(드문 입력 · 정상 작동 하나만) 35
-- 테스트 출력 줄 수: 586 → 517. unittest 안 지움 2개는 출력 줄 수를 바꾸지 않는다
-- 큰 피해 동작((가) ~ (마))은 지운 뒤에도 동작마다 대표가 남는다. 남는 대표의 이름은 아래 목록의 마지막 칸이고, 이름이 테스트 출력에 그대로 있는지 스크립트로 맞춰 봤다(71개 모두 있음)
+- 기준별 지움: 2(비슷한 변형) 31 · 3(드문 입력 · 정상 작동 하나만) 28. 감사가 지움으로 본 71개 중 12개는 아래 「망가뜨려 보고 남긴 것」으로 되살렸다
+- 테스트 출력 줄 수: 590 → 533. 지우기 직전 590은 before 586에 이 트랙 step 1의 test-pick 4개를 더한 수다. 셸 테스트 57개를 지웠고, unittest 안 지움 2개는 출력 줄 수를 바꾸지 않는다
+- 큰 피해 동작((가) ~ (마))은 지운 뒤에도 동작마다 대표가 남는다. 남는 대표의 이름은 아래 목록의 마지막 칸이고, 이름이 테스트 출력에 그대로 있는지 스크립트로 맞춰 봤다(59개 모두 있음)
 - 학습용 검사 스크립트는 조건 줄(다른 if · 다른 문구)마다 동작 하나로 봤다(`deny-patterns.yaml`의 「id 하나 = 동작 하나」와 같은 읽기). 검사 스크립트 하나를 기능 하나로 읽으면 최대 46개가 더 지움 후보다(계산, 이번에 지우지 않음)
 
 **애매해서 남긴 것(4개, 「확실하지 않으면 남긴다」)**
@@ -189,7 +189,32 @@ flowchart LR
 | `plugin_lv_pr_ci_skips`(로컬 검증) | 지움 | PR CI가 있는 레포에서 CI 체크가 붙기 전에 local-test만 올라가면 머지 가드가 CI 없이 통과시킬 수 있다(확인 안 함, (마)) |
 | `test_no_harness_json_exits_2`(판정 스크립트) | 지움 | 설정 파일 읽기 실패 갈래를 지나는 유일한 테스트다. 그 갈래가 종료 0으로 바뀌면 남는 테스트로는 못 잡는다((마)) |
 
-**지울 테스트 목록(71개)**
+**망가뜨려 보고 남긴 것(12개, trim-mutate-targeted)**
+
+지운 71개의 「지키는 동작」을 읽고, 큰 피해 동작((가) ~ (마))을 보던 16개를 검증 세션이 골랐다(고른 판단은 추정). 건마다 임시 복사본에서 대상 코드를 한 곳 망가뜨리고, 원래 테스트와 남는 테스트를 따로 돌렸다. 16건 모두 원래 테스트는 고장을 잡았다(dry-run 1건은 단언을 읽어 추정, 나머지는 실행해 확인). 남는 테스트가 못 잡은 12건은 지우지 않았다.
+
+| 지운 테스트 | 피해 | 만든 고장 | 남는 테스트 | 결과 |
+|---|---|---|---|---|
+| `learn_wrong_second_brain_blocked` | (라) | 틀린 문항 모드만 세컨드브레인 막기를 건너뜀 | 못 잡음(남는 wrong 호출 셋은 저장 폴더가 세컨드브레인 밖) | 남김 |
+| `learn_wrong_suffix_no_clash` | (나) | 번호를 HTML 이름 쪽에 붙임 | 잡음(`learn_wrong_no_overwrite` · `learn_dangling_link_not_free`) | 지움 |
+| `learn_solved_no_overwrite` | (나) | 풀이 기록 모드만 빈 이름 찾기를 건너뜀 | 못 잡음(풀이 기록 모드를 부르는 테스트가 남지 않음) | 남김 |
+| `render_missing_config_exit1` | (가) | 설정 파일 없음의 종료 1을 2로 | 못 잡음 | 남김 |
+| `render_empty_command_exit1` | (가) | 공백뿐인 틀 검사를 「없음」 검사로 | 못 잡음 | 남김 |
+| `render_broken_json_exit1` | (가) | 깨진 JSON의 종료 1을 2로 | 못 잡음 | 남김 |
+| `render_unknown_slot_exit2` | (가) | 모르는 자리 검사를 끔 | 못 잡음 | 남김 |
+| `render_required_slot_missing_exit2` | (가) | 꼭 있을 자리 검사를 끔(종료 0과 effort 없는 명령 한 줄이 나옴) | 못 잡음 | 남김 |
+| 넘김 도구 없음: 마지막 글에서 결과 줄 | (마) | 마지막 글을 읽지 않음 | 못 잡음 | 남김 |
+| 확인 필요 하나: failure | (마) | ⚠를 ⚠️로 바꿔 적기를 지움 | 못 잡음 | 남김 |
+| 굵은 등급 · VS16 없는 ⚠ 도 센다 | (마) | 등급을 줄 머리에서만 찾음 | 못 잡음 | 남김 |
+| 번호가 다시 나와도 처음 등급을 쓴다 | (마) | 같은 번호의 뒤 등급으로 덮음 | 못 잡음 | 남김 |
+| `plugin_lv_untracked_hidden_no_run` | (마) | 돌리기 전 검사에서 숨긴 새 파일 보기를 뺌 | 못 잡음(뒤쪽 검사가 상태를 막지만 명령은 돈다) | 남김 |
+| `local_verify_dirty_tree_no_run` | (마) | 돌리기 전 변경 검사를 건너뜀 | 잡음(`plugin_lv_dirty_tree_no_run`) | 지움 |
+| append --dry-run: 원장 · 월별 무변경 · stdout 에 행과 항목 | (나) | dry-run 뒤 돌아가지 않고 원장에 씀 | 잡음(weekly --dry-run, 원장 무변경 단언) | 지움 |
+| `test_broken_conductor_json_stops_with_position` | (나) | 깨진 JSON을 빈 설정으로 봄 | 잡음(`test_wrong_shapes_stop`의 깨진 settings.json) | 지움 |
+
+- 감사는 「같은 코드 줄을 지난다」로 묶었지만, 되살린 12개는 그 줄 안의 갈래(모드 · 종료 코드 · 등급 정규화)가 따로 있었다. 코드 읽기만으로 「비슷한 변형」을 고르면 이 갈래를 놓친다
+
+**지운 테스트 목록(59개)**
 
 | # | 구역 | 지운 테스트 | 기준 | 이유 | 같은 동작을 지키는 남는 테스트 |
 |---|---|---|---|---|---|
@@ -203,67 +228,55 @@ flowchart LR
 | 8 | explain-learn-check | `learn_check_analogy_why_bad_fails` | 2 | 같은 조건 줄 · 같은 문구(없음 · 틀림) | `learn_check_analogy_why_missing_fails` |
 | 9 | explain-learn-check | `learn_check_analogy_for_dangling_fails` | 2 | 같은 조건 줄(`target is None or kind != trace`) · 같은 문구 | `learn_check_analogy_for_not_trace_fails` |
 | 10 | explain-learn-check | `learn_check_title_filled_passes` | 2 | 주간 견본이 채운 <title>로 같은 title_lines를 지나 종료 0을 단언 | `learn_check_weekly_fixture_ok` |
-| 11 | explain-learn-path | `learn_wrong_second_brain_blocked` | 2 | 모든 모드가 main의 save_dir() 한 번(L213)을 거침. 모드만 다른 입력 | `learn_second_brain_blocked` |
-| 12 | explain-learn-path | `learn_wrong_suffix_no_clash` | 2 | 같은 줄(L236 · _first_free). 이름 꼴 X.wrong-2.md는 wrong_no_overwrite가 단언하고, 스크립트는 경로만 내 있던 파일을 쓰지 않음 | `learn_wrong_no_overwrite` |
-| 13 | explain-learn-path | `learn_review_skips_plain_wrong_with_linked_html` | 2 | 같은 줄(L189), WRONG_RE가 두 꼴을 함께 받음. elq2 ⑤는 테스트가 덮는 꼴을 넓힌 것(리뷰) | `learn_review_skips_wrong_with_linked_html` |
-| 14 | explain-learn-path | `learn_path_review_fe_ignores_bokseup` | 2 | area_same_only와 같은 줄, 다른 갈래 값만 「복습」으로 바꾼 입력 | `learn_review_area_same_only` |
-| 15 | explain-learn-path | `learn_path_review_no_area_unchanged` | 3 | 스킬은 늘 `review <갈래>`로 부름(SKILL.md:105). 이름 순 마지막 고르기는 남는 대표가 지킴 | `learn_review_picks_3day_and_wrong` |
-| 16 | explain-learn-path | `learn_review_past_falls_to_7day_when_3day_unsolved` | 3 | 3일 전 후보가 모두 안 푼 경우 · 번호 붙은 풀이 기록. 지우면 7일 넘어감은 남는 테스트가 못 봄 | `learn_review_past_needs_solved` |
-| 17 | explain-learn-path | `learn_solved_no_overwrite` | 2 | wrong과 같은 줄(L236), 모드 글자만 다름 | `learn_wrong_no_overwrite` |
-| 18 | explain-learn-path | `learn_list_includes_solved` | 2 | 같은 LEARN_RE의 다른 파일 꼴. 빠져도 파일은 저장 폴더에 남아 잃지 않음 | `learn_list_only_learning_files` |
-| 19 | explain-weekly | `learn_check_weekly_quiz_three_fails` | 2 | 같은 조건 줄(`!= 2`), 위쪽만 바꾼 입력 | `learn_check_weekly_quiz_count_fails` |
-| 20 | explain-weekly | `learn_check_weekly_nfd_area_pass` | 2 | 294와 같은 정규화 걱정을 갈래 칸으로 옮긴 입력(wrv 재리뷰 재현). 294를 지우면 이것도 지움(기준 3) | `learn_check_weekly_nfd_topics_pass` |
-| 21 | explain-weekly | `learn_check_weekly_topics_bad_exit2 — 종료 2와 stderr 한 줄 「learn_check: broken.json: JSON 아님」` | 2 | 같은 동작(목록 파일 오류 → 종료 2 한 줄), 오류 종류만 다름 | `learn_check_weekly_topics_bad_exit2` |
-| 22 | explain-weekly | `learn_check_weekly_topics_bad_exit2 — 종료 2와 stderr 한 줄 「learn_check: badarea.json: 모르는 갈래 ` | 3 | 목록 값 검증 오류 | `learn_check_weekly_topics_bad_exit2` |
-| 23 | explain-weekly | `learn_check_weekly_args_exit2 — 종료 2와 stderr 한 줄 「learn_check: learn.html: 학습용 꼴에는 --topic` | 2 | 같은 규칙(ADR-058 결정 2)의 반대 방향 | `learn_check_weekly_args_exit2` |
-| 24 | explain-learn-shot | `learn_shot_no_figures_line` | 3 | 스킬은 검사 종료 0일 때만 렌더하고 검사가 실물 그림 셋을 요구해 흐름에서 거의 안 옴 | `learn_shot_renders_trace_and_analogy` |
-| 25 | tutorial-page-api | `page_api_api_def_inner_calls_followed` | 3 | 리뷰 [c54f8d7-3]에서 만든 입력(한 훅이 글자 주소 fetch와 다른 API를 함께 부름) | `page_api_wrapper_layers_use_literal_url` |
-| 26 | tutorial-page-api | `page_api_large_page_not_quadratic` | 3 | 리뷰 [c54f8d7-2], 큰 피해 아님. 지우면 속도는 남는 테스트가 못 봄 | `page_api_alias_barrel_namespace_common_layout` |
-| 27 | tutorial-page-api | `page_api_absolute_import_hidden` | 3 | 리뷰 🟢, 절대 경로 import는 드묾. 레포 밖을 읽지 않는 것은 inside()(L485)가 막고 남는 대표가 지킴 | `page_api_outside_root_not_read` |
-| 28 | tutorial-page-api | `page_api_keyword_quote_is_string` | 3 | 리뷰 2회차, 키워드 뒤 붙여 쓴 따옴표는 포매터를 거친 코드에 드묾. 문자열 속 이름 안 따라가기는 남는 대표가 지킴 | `page_api_string_comment_names_ignored` |
-| 29 | tutorial-page-api | `page_api_english_word_quote_not_string` | 2 | jsx_apostrophe와 같은 함수(quote_opens), 따옴표 앞 낱말만 바꾼 입력(리뷰 3회차) | `page_api_jsx_apostrophe_not_string` |
-| 30 | conductor-learn-line | `learn_line_script_missing` | 2 | 없음 · 실패 모두 run()의 returncode≠0 → None 한 갈래. 실패 쪽(출력까지 있음)이 더 강하게 봄 | `learn_line_script_fails` |
-| 31 | catalog-card | `cc-repo-ssh-form` | 2 | cc-repo-no-owner 와 같은 정규식 갈래(REQUIRED_KEYS repo)에서 걸린다. 리뷰 입력 | `cc-repo-no-owner` |
-| 32 | catalog-card | `cc-missing-source-kind` | 2 | cc-missing-key-model 과 같은 REQUIRED_KEYS 루프 「키 없음」 갈래 | `cc-missing-key-model` |
-| 33 | catalog-card | `cc-no-card-exit2` | 3 | 해 없음(보내지 않을 뿐) | `cc-to-needs-card` |
-| 34 | catalog-card | `cc-block-field-twice` | 3 | (리뷰 fc07928-1). 주석은 「실패를 통과로」라 하지만 (마)는 머지 · sdd · 릴리스 판정이고 카드 검사는 밖 | `cc-valid-card-json` |
-| 35 | catalog-card | `cc-first-block-no-name` | 3 | (리뷰 e3868fb-1) | `cc-valid-card-json` |
-| 36 | catalog-card | `cc-summary-field-word-pass` | 3 | 통과 쪽 드문 입력(리뷰 86c35d7-1). 깨지면 거절 쪽(통과로 새지 않음) | `cc-valid-card-json` |
-| 37 | catalog-card | `cc-empty-name-tech` | 3 | (리뷰 fc07928-1) | `cc-valid-card-json` |
-| 38 | catalog-card | `cc-unknown-source-kind-new` | 3 | 목록 밖 값을 new 로 알리는 것은 cc-valid-card-json 의 category new 와 같은 알림 | `cc-valid-card-json` |
-| 39 | catalog-card | `cc-form-missing` | 3 |  | `cc-form-in-json` |
-| 40 | catalog-card | `cc-form-unknown-value` | 3 |  | `cc-form-in-json` |
-| 41 | catalog-card | `cc-to-no-setting` | 3 | 해 없음(보내지 않을 뿐) | `cc-to-reads-setting` |
-| 42 | catalog-card | `cc-names-empty-exit1` | 3 |  | `cc-names-outside-store` |
-| 43 | catalog-card | `cc-names-no-setting` | 3 |  | `cc-names-outside-store` |
-| 44 | stack-packs | `sp-old-folders-gone 옛 프론트 · 백엔드 팩 폴더 · 공통 react-components.md 가 없다` | 3 | 이전 끝 상태 확인. 옛 폴더가 남아도 판정표에 없어 깔리지 않는다(앞 거르기가 fill-ci 「harness-init 본문에 플레이스홀더 표 없음」을 같은 꼴로 지움) | `sp-judge-table-packs 판정표 팩마다 pack.md · rules/, 프론트 fe/nextj…` |
-| 45 | stack-packs | `sp-be-paths-frontmatter be/rules 공통 규칙과 be 스택 층 규칙이 1개 이상이고 공통 규칙에 pa…` | 2 | paths: 는 sp-paths-frontmatter 가 모든 팩 규칙(**/rules/*.md)으로 이미 본다. be 공통 rules · 스택 층 있음은 sp-name-unique(빠진 층) · sp-judge-t… | `sp-paths-frontmatter fe/ 아래 규칙이 1개 이상이고 모든 팩 규칙에 paths: 가 있다` |
-| 46 | session-open | `render_missing_config_exit1` | 3 | (파일 머리가 이 구역 위험을 (가) · (나) + 정상 하나로 적음) | `render_fills_all_slots` |
-| 47 | session-open | `render_empty_command_exit1` | 3 | (같은 「설정 못 씀 → 종료 1」) | `render_fills_all_slots` |
-| 48 | session-open | `render_broken_json_exit1` | 3 |  | `render_fills_all_slots` |
-| 49 | session-open | `render_unknown_slot_exit2` | 3 | 틀린 틀 — 명령 실행 위험이 아님 | `render_quoted_slot_exit2` |
-| 50 | session-open | `render_required_slot_missing_exit2` | 3 | 틀린 틀 — 명령 실행 위험이 아님 | `render_quoted_slot_exit2` |
-| 51 | review-status | `넘김 도구 없음: 마지막 글에서 결과 줄` | 3 | 옛 판 대비 갈래. 깨지면 failure 쪽(통과로 새지 않음). 실측은 넘김 도구에 보고가 있다 | `지적 없음: success 한 번(결과 줄 커밋)` |
-| 52 | review-status | `확인 필요 하나: failure` | 2 | 등급을 못 읽어도 번호만 있는 줄과 같은 ⚠️ 로 세어 결과가 같다(같은 failure 갈래) | `번호만 있고 등급이 없으면 확인 필요로 센다` |
-| 53 | review-status | `resolved 에 적은 앞 번호를 본문에 다시 써도 지운다` | 2 | 앞 🟡 고침의 통과 쪽 변형(리뷰 2회차). 에이전트 글은 본문에서 앞 번호를 대괄호 없이 쓰라 한다. 깨지면 failure 쪽 | `앞 🟡 고침: success · 장부 비움` |
-| 54 | review-status | `굵은 등급 · VS16 없는 ⚠ 도 센다` | 2 | 같은 🔴(지적 줄 꼴)의 다른 꼴. 지금은 등급을 못 읽어도 번호만 있으면 확인 필요로 세어 failure 가 유지된다 — 이 테스트가 더 잡는 것은 설명 글 개수뿐 | `들여쓴 지적 줄도 센다` |
-| 55 | review-status | `번호가 다시 나와도 처음 등급을 쓴다` | 3 | 깨져도 상태는 failure 그대로이고 설명 글의 등급 개수만 틀린다 | `🟡 하나: failure` |
-| 56 | plugin-local-verify | `plugin_lv_untracked_hidden_no_run` | 2 | plugin_lv_dirty_tree_no_run 의 git 설정 변형(리뷰 🟢) | `plugin_lv_dirty_tree_no_run` |
-| 57 | local-verify | `local_verify_dirty_tree_no_run` | 2 | 껍데기는 exec 만 하고 같은 검사(local_verify.py)를 plugin_lv_dirty_tree_no_run 이 본다 | `plugin_lv_dirty_tree_no_run` |
-| 58 | plugin-entry | `entry_root_via_symlink` | 3 | 드문 부름(설계서 엣지 축 입력). bin/ 은 버전 폴더째 PATH 에 오른다 | `entry_root_from_other_cwd` |
-| 59 | plugin-entry | `entry_usage_without_args` | 3 | 사용법 오류(앞 거르기도 fill-ci 「인자 없음 → exit 2 · usage」를 지움) | `entry_root_from_other_cwd` |
-| 60 | plugin-entry | `entry_usage_on_unknown_arg` | 3 | 사용법 오류 | `entry_root_from_other_cwd` |
-| 61 | 2-g | `--compact 에 겹침 수` | 2 |  | `레포별 트랙 한 줄 + 열린 지휘 이슈` |
-| 62 | 2-g | `겹침: phase 브랜치는 트랙 브랜치와 겹침으로 세지 않음` | 2 |  | `겹침: 트랙 표가 없어도 phase 브랜치는 트랙 브랜치와 같은 트랙` |
-| 63 | 2-g | `겹침: 다른 트랙끼리는 같은 트랙 worktree가 있어도 셈` | 3 |  | `겹침: 같은 트랙이라도 별개 PR끼리는 셈` |
-| 64 | 2-g | `겹침: 트랙 표가 없을 때 앞부분만 같은 다른 브랜치끼리는 셈` | 3 |  | `겹침: 같은 트랙이라도 별개 PR끼리는 셈` |
-| 65 | 2-g | `겹침: 끝난 worktree 브랜치로는 묶지 않음` | 3 |  | `겹침: 같은 트랙이라도 별개 PR끼리는 셈` |
-| 66 | 3-b | `통과: src/test/kotlin/app/order/PayServiceTest.kt` | 2 |  | `통과: src/other/b.ts` |
-| 67 | harness-gaps-append | `append --dry-run: 원장 · 월별 무변경 · stdout 에 행과 항목` | 2 |  | `weekly --dry-run: 원장 · 월별 무변경 · 쓸 행을 stdout(AC10)` |
-| 68 | ledger-audit-path | `la-path-sibling-prefix-ok` | 2 |  | `la-path-default-dir` |
-| 69 | ledger-intent | `src 허용 밖 값 → exit 2 · 줄 안 늘어남` | 2 |  | `거부: 허용 밖 area` |
-| 70 | seat-setup | `BadInput.test_broken_conductor_json_stops_with_position` | 2 | (같은 read_json을 거친다. 덮어쓰지 않기는 남는 대표의 settings.json 「{깨짐」 · conductor.json 칸 종류 케이스가 지키고, 이 테스트만의 몫은 위치 글자) | `BadInput.test_wrong_shapes_stop` |
-| 71 | mis-eval | `MisEvalCase.test_project_dir_name_rejects_non_ascii` | 3 | (작업 자리는 mkdtemp ASCII 경로이고, prepare · run이 비ASCII 자리를 따로 거절한다. 틀려도 이어받기 실패로 무효가 되어 드러난다) | `MisEvalCase.test_project_dir_name_replaces_non_alnum` |
+| 11 | explain-learn-path | `learn_wrong_suffix_no_clash` | 2 | 같은 줄(L236 · _first_free). 이름 꼴 X.wrong-2.md는 wrong_no_overwrite가 단언하고, 스크립트는 경로만 내 있던 파일을 쓰지 않음 | `learn_wrong_no_overwrite` |
+| 12 | explain-learn-path | `learn_review_skips_plain_wrong_with_linked_html` | 2 | 같은 줄(L189), WRONG_RE가 두 꼴을 함께 받음. elq2 ⑤는 테스트가 덮는 꼴을 넓힌 것(리뷰) | `learn_review_skips_wrong_with_linked_html` |
+| 13 | explain-learn-path | `learn_path_review_fe_ignores_bokseup` | 2 | area_same_only와 같은 줄, 다른 갈래 값만 「복습」으로 바꾼 입력 | `learn_review_area_same_only` |
+| 14 | explain-learn-path | `learn_path_review_no_area_unchanged` | 3 | 스킬은 늘 `review <갈래>`로 부름(SKILL.md:105). 이름 순 마지막 고르기는 남는 대표가 지킴 | `learn_review_picks_3day_and_wrong` |
+| 15 | explain-learn-path | `learn_review_past_falls_to_7day_when_3day_unsolved` | 3 | 3일 전 후보가 모두 안 푼 경우 · 번호 붙은 풀이 기록. 지우면 7일 넘어감은 남는 테스트가 못 봄 | `learn_review_past_needs_solved` |
+| 16 | explain-learn-path | `learn_list_includes_solved` | 2 | 같은 LEARN_RE의 다른 파일 꼴. 빠져도 파일은 저장 폴더에 남아 잃지 않음 | `learn_list_only_learning_files` |
+| 17 | explain-weekly | `learn_check_weekly_quiz_three_fails` | 2 | 같은 조건 줄(`!= 2`), 위쪽만 바꾼 입력 | `learn_check_weekly_quiz_count_fails` |
+| 18 | explain-weekly | `learn_check_weekly_nfd_area_pass` | 2 | 294와 같은 정규화 걱정을 갈래 칸으로 옮긴 입력(wrv 재리뷰 재현). 294를 지우면 이것도 지움(기준 3) | `learn_check_weekly_nfd_topics_pass` |
+| 19 | explain-weekly | `learn_check_weekly_topics_bad_exit2 — 종료 2와 stderr 한 줄 「learn_check: broken.json: JSON 아님」` | 2 | 같은 동작(목록 파일 오류 → 종료 2 한 줄), 오류 종류만 다름 | `learn_check_weekly_topics_bad_exit2` |
+| 20 | explain-weekly | `learn_check_weekly_topics_bad_exit2 — 종료 2와 stderr 한 줄 「learn_check: badarea.json: 모르는 갈래 ` | 3 | 목록 값 검증 오류 | `learn_check_weekly_topics_bad_exit2` |
+| 21 | explain-weekly | `learn_check_weekly_args_exit2 — 종료 2와 stderr 한 줄 「learn_check: learn.html: 학습용 꼴에는 --topic` | 2 | 같은 규칙(ADR-058 결정 2)의 반대 방향 | `learn_check_weekly_args_exit2` |
+| 22 | explain-learn-shot | `learn_shot_no_figures_line` | 3 | 스킬은 검사 종료 0일 때만 렌더하고 검사가 실물 그림 셋을 요구해 흐름에서 거의 안 옴 | `learn_shot_renders_trace_and_analogy` |
+| 23 | tutorial-page-api | `page_api_api_def_inner_calls_followed` | 3 | 리뷰 [c54f8d7-3]에서 만든 입력(한 훅이 글자 주소 fetch와 다른 API를 함께 부름) | `page_api_wrapper_layers_use_literal_url` |
+| 24 | tutorial-page-api | `page_api_large_page_not_quadratic` | 3 | 리뷰 [c54f8d7-2], 큰 피해 아님. 지우면 속도는 남는 테스트가 못 봄 | `page_api_alias_barrel_namespace_common_layout` |
+| 25 | tutorial-page-api | `page_api_absolute_import_hidden` | 3 | 리뷰 🟢, 절대 경로 import는 드묾. 레포 밖을 읽지 않는 것은 inside()(L485)가 막고 남는 대표가 지킴 | `page_api_outside_root_not_read` |
+| 26 | tutorial-page-api | `page_api_keyword_quote_is_string` | 3 | 리뷰 2회차, 키워드 뒤 붙여 쓴 따옴표는 포매터를 거친 코드에 드묾. 문자열 속 이름 안 따라가기는 남는 대표가 지킴 | `page_api_string_comment_names_ignored` |
+| 27 | tutorial-page-api | `page_api_english_word_quote_not_string` | 2 | jsx_apostrophe와 같은 함수(quote_opens), 따옴표 앞 낱말만 바꾼 입력(리뷰 3회차) | `page_api_jsx_apostrophe_not_string` |
+| 28 | conductor-learn-line | `learn_line_script_missing` | 2 | 없음 · 실패 모두 run()의 returncode≠0 → None 한 갈래. 실패 쪽(출력까지 있음)이 더 강하게 봄 | `learn_line_script_fails` |
+| 29 | catalog-card | `cc-repo-ssh-form` | 2 | cc-repo-no-owner 와 같은 정규식 갈래(REQUIRED_KEYS repo)에서 걸린다. 리뷰 입력 | `cc-repo-no-owner` |
+| 30 | catalog-card | `cc-missing-source-kind` | 2 | cc-missing-key-model 과 같은 REQUIRED_KEYS 루프 「키 없음」 갈래 | `cc-missing-key-model` |
+| 31 | catalog-card | `cc-no-card-exit2` | 3 | 해 없음(보내지 않을 뿐) | `cc-to-needs-card` |
+| 32 | catalog-card | `cc-block-field-twice` | 3 | (리뷰 fc07928-1). 주석은 「실패를 통과로」라 하지만 (마)는 머지 · sdd · 릴리스 판정이고 카드 검사는 밖 | `cc-valid-card-json` |
+| 33 | catalog-card | `cc-first-block-no-name` | 3 | (리뷰 e3868fb-1) | `cc-valid-card-json` |
+| 34 | catalog-card | `cc-summary-field-word-pass` | 3 | 통과 쪽 드문 입력(리뷰 86c35d7-1). 깨지면 거절 쪽(통과로 새지 않음) | `cc-valid-card-json` |
+| 35 | catalog-card | `cc-empty-name-tech` | 3 | (리뷰 fc07928-1) | `cc-valid-card-json` |
+| 36 | catalog-card | `cc-unknown-source-kind-new` | 3 | 목록 밖 값을 new 로 알리는 것은 cc-valid-card-json 의 category new 와 같은 알림 | `cc-valid-card-json` |
+| 37 | catalog-card | `cc-form-missing` | 3 |  | `cc-form-in-json` |
+| 38 | catalog-card | `cc-form-unknown-value` | 3 |  | `cc-form-in-json` |
+| 39 | catalog-card | `cc-to-no-setting` | 3 | 해 없음(보내지 않을 뿐) | `cc-to-reads-setting` |
+| 40 | catalog-card | `cc-names-empty-exit1` | 3 |  | `cc-names-outside-store` |
+| 41 | catalog-card | `cc-names-no-setting` | 3 |  | `cc-names-outside-store` |
+| 42 | stack-packs | `sp-old-folders-gone 옛 프론트 · 백엔드 팩 폴더 · 공통 react-components.md 가 없다` | 3 | 이전 끝 상태 확인. 옛 폴더가 남아도 판정표에 없어 깔리지 않는다(앞 거르기가 fill-ci 「harness-init 본문에 플레이스홀더 표 없음」을 같은 꼴로 지움) | `sp-judge-table-packs 판정표 팩마다 pack.md · rules/, 프론트 fe/nextj…` |
+| 43 | stack-packs | `sp-be-paths-frontmatter be/rules 공통 규칙과 be 스택 층 규칙이 1개 이상이고 공통 규칙에 pa…` | 2 | paths: 는 sp-paths-frontmatter 가 모든 팩 규칙(**/rules/*.md)으로 이미 본다. be 공통 rules · 스택 층 있음은 sp-name-unique(빠진 층) · sp-judge-t… | `sp-paths-frontmatter fe/ 아래 규칙이 1개 이상이고 모든 팩 규칙에 paths: 가 있다` |
+| 44 | review-status | `resolved 에 적은 앞 번호를 본문에 다시 써도 지운다` | 2 | 앞 🟡 고침의 통과 쪽 변형(리뷰 2회차). 에이전트 글은 본문에서 앞 번호를 대괄호 없이 쓰라 한다. 깨지면 failure 쪽 | `앞 🟡 고침: success · 장부 비움` |
+| 45 | local-verify | `local_verify_dirty_tree_no_run` | 2 | 껍데기는 exec 만 하고 같은 검사(local_verify.py)를 plugin_lv_dirty_tree_no_run 이 본다 | `plugin_lv_dirty_tree_no_run` |
+| 46 | plugin-entry | `entry_root_via_symlink` | 3 | 드문 부름(설계서 엣지 축 입력). bin/ 은 버전 폴더째 PATH 에 오른다 | `entry_root_from_other_cwd` |
+| 47 | plugin-entry | `entry_usage_without_args` | 3 | 사용법 오류(앞 거르기도 fill-ci 「인자 없음 → exit 2 · usage」를 지움) | `entry_root_from_other_cwd` |
+| 48 | plugin-entry | `entry_usage_on_unknown_arg` | 3 | 사용법 오류 | `entry_root_from_other_cwd` |
+| 49 | 2-g | `--compact 에 겹침 수` | 2 |  | `레포별 트랙 한 줄 + 열린 지휘 이슈` |
+| 50 | 2-g | `겹침: phase 브랜치는 트랙 브랜치와 겹침으로 세지 않음` | 2 |  | `겹침: 트랙 표가 없어도 phase 브랜치는 트랙 브랜치와 같은 트랙` |
+| 51 | 2-g | `겹침: 다른 트랙끼리는 같은 트랙 worktree가 있어도 셈` | 3 |  | `겹침: 같은 트랙이라도 별개 PR끼리는 셈` |
+| 52 | 2-g | `겹침: 트랙 표가 없을 때 앞부분만 같은 다른 브랜치끼리는 셈` | 3 |  | `겹침: 같은 트랙이라도 별개 PR끼리는 셈` |
+| 53 | 2-g | `겹침: 끝난 worktree 브랜치로는 묶지 않음` | 3 |  | `겹침: 같은 트랙이라도 별개 PR끼리는 셈` |
+| 54 | 3-b | `통과: src/test/kotlin/app/order/PayServiceTest.kt` | 2 |  | `통과: src/other/b.ts` |
+| 55 | harness-gaps-append | `append --dry-run: 원장 · 월별 무변경 · stdout 에 행과 항목` | 2 |  | `weekly --dry-run: 원장 · 월별 무변경 · 쓸 행을 stdout(AC10)` |
+| 56 | ledger-audit-path | `la-path-sibling-prefix-ok` | 2 |  | `la-path-default-dir` |
+| 57 | ledger-intent | `src 허용 밖 값 → exit 2 · 줄 안 늘어남` | 2 |  | `거부: 허용 밖 area` |
+| 58 | seat-setup | `BadInput.test_broken_conductor_json_stops_with_position` | 2 | (같은 read_json을 거친다. 덮어쓰지 않기는 남는 대표의 settings.json 「{깨짐」 · conductor.json 칸 종류 케이스가 지키고, 이 테스트만의 몫은 위치 글자) | `BadInput.test_wrong_shapes_stop` |
+| 59 | mis-eval | `MisEvalCase.test_project_dir_name_rejects_non_ascii` | 3 | (작업 자리는 mkdtemp ASCII 경로이고, prepare · run이 비ASCII 자리를 따로 거절한다. 틀려도 이어받기 실패로 무효가 되어 드러난다) | `MisEvalCase.test_project_dir_name_replaces_non_alnum` |
 
 ## 아주 자세히
 

@@ -21,8 +21,9 @@
     {
       "step": 3,
       "name": "trim-tests",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 지움 커밋 b2fa470(더한 줄 0). 감사 지움 71개 중 큰 피해 동작 16개를 망가뜨려 봄 — 남는 테스트가 못 잡은 12개는 남김 → 지움 59(기준 2: 31 · 3: 28, 셸 57 · unittest 메서드 2). 전체 `bash hooks/test.sh --since HEAD`(전부 돎): 통과 533 · 실패 0. 이름 대조(`cases.tsv` − 목록 = 지운 뒤 출력): 차이 0, unittest Ran 수는 지운 메서드만큼만 줄었다(지시 오해 eval 25 → 24 · 지휘 자리 설치 17 → 16). 출력 줄 590 → 533(590 = before 586 + step 1의 test-pick 4)"
     },
     {
       "step": 4,
