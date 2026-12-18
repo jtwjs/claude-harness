@@ -22,7 +22,8 @@
       "step": 3,
       "name": "identifier-list-path",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 577c7af"
     },
     {
       "step": 4,
