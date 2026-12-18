@@ -577,16 +577,22 @@ def check_body_file(chk, path):
 RAW_SPLIT = re.compile(r"[\s;&|()<>`]+")
 
 
+def raw_exits(cmd):
+    """안전망: 원문 낱말로 본 출구 → (git push 낱말이 있나, gh PR/이슈 쓰기 낱말이 있나). 검사와 is_outgoing 이 같이 쓴다."""
+    raw = set(RAW_SPLIT.split(cmd))
+    return {"git", "push"} <= raw, bool("gh" in raw and raw & GH_OBJECTS and raw & GH_ACTIONS)
+
+
 def scan_command(chk, cmd, cwd):
     """명령을 조각으로 나눠 고른 출구를 검사한다. 가림이 어떤 꼴에서 틀려 출구를 못 골라도
     원문 낱말로 안전망 검사를 한다(ADR-061 결정 11). 안전망은 「나눠 부른다」 멈춤에는 쓰지 않는다."""
     picked_push, gh_write = scan_segments(chk, cmd, cwd)
-    raw = set(RAW_SPLIT.split(cmd))
-    if not picked_push and {"git", "push"} <= raw:
+    raw_push, raw_gh = raw_exits(cmd)
+    if not picked_push and raw_push:
         check_push(chk, cwd, ["HEAD"])
     if gh_write:
         check_gh_text(chk, cmd)
-    elif "gh" in raw and raw & GH_OBJECTS and raw & GH_ACTIONS:
+    elif raw_gh:
         for n, line in enumerate(cmd.split("\n"), 1):  # 값 지우기 없이 원문 그대로
             chk.check(f"명령 {n}째 줄", line)
 
@@ -602,8 +608,7 @@ def is_outgoing(cmd):
         g = git_sub(mtoks)
         if g is not None and g[1] < len(mtoks) and mtoks[g[1]] == "push":
             return True
-    raw = set(RAW_SPLIT.split(cmd))
-    return {"git", "push"} <= raw or bool("gh" in raw and raw & GH_OBJECTS and raw & GH_ACTIONS)
+    return any(raw_exits(cmd))
 
 
 def scan_segments(chk, cmd, cwd):

@@ -112,12 +112,13 @@ def machine(key):
 def private_list():
     """비공개 목록 파일 경로. 새 자리 → 옛 자리(stderr 안내) → None."""
     local = _local(_contract())
-    name = local.get("privatePatterns")
-    if not name:
-        return None
-    new_t = _join_tilde(local["dir"], name) if local.get("dir") else None
+    for k in ("dir", "privatePatterns"):
+        if not local.get(k):
+            raise ContractUnreadable(f"local.{k} 가 없거나 비었다")
+    name = local["privatePatterns"]
+    new_t = _join_tilde(local["dir"], name)
     old_t = _join_tilde(local["legacyDir"], name) if local.get("legacyDir") else None
-    if new_t and os.path.isfile(os.path.expanduser(new_t)):
+    if os.path.isfile(os.path.expanduser(new_t)):
         return os.path.expanduser(new_t)
     if old_t and os.path.isfile(os.path.expanduser(old_t)):
         sys.stderr.write(
