@@ -39,6 +39,13 @@
       "status": "completed",
       "tdd": true,
       "summary": "테스트 52aa288 → 구현 b97c894. 테스트 무변경 종료 0. 통과 판정 `tests_pass.py` 종료 0: 통과 566 · 실패 0(표가 전부를 고름, real 174.69초). 테스트 커밋 전 새 테스트 4 실패 · 1 통과(idc-env-list-wins-over-contract: 회귀 지킴). 판정 실패 0. 실제 HOME(옛 자리 목록) 손 확인: ls · 깨끗한 push 종료 0 · stderr 0바이트 · 기록 pass, 깨진 계약 push 종료 2 · 기록 error · 「🚫 차단됨: 경로 계약 파일을 못 읽어 …」"
+    },
+    {
+      "step": 6,
+      "name": "review-fix-2",
+      "status": "pending",
+      "tdd": true,
+      "summary": "테스트 (커밋 뒤 적음)"
     }
   ],
   "reviews": [
@@ -62,6 +69,18 @@
         "🟢 kit_source ref가 접두만 봄(vnext · v1.2 · v0.6.0#x 통과) → X.Y.Z 검사(step 5)",
         "🟢 CLAUDE_PRIVATE_WORDS 우선 테스트 없음 → 더함(step 5)",
         "🟢 glossary:48 괄호 자리 · 훅 19행 주석 근거 → step 5"
+      ]
+    },
+    {
+      "at": "2026-12-19",
+      "head": "3833bff",
+      "by": "code-reviewer(새 맥락, 2회차 — a5cfc14..3833bff)",
+      "issues": [
+        "앞 지적 a5cfc14-1 · a5cfc14-2 고쳐짐(리뷰어가 돌려 확인)",
+        "🟡 3833bff-1 계약이 읽혀도 local · privatePatterns가 없거나 비면 private-list 종료 0 · 빈 출력 → 검사가 nolist로 꺼짐 → step 6(결정 8의 「못 읽음」에 넣음)",
+        "🟡 3833bff-2 계약 실패 테스트가 gh 쪽을 단언하지 않아 is_outgoing의 gh 반쪽을 지운 변이도 통과 → 테스트에 gh PR 입력(step 6 테스트, 변이 m1을 잡는 것 확인)",
+        "🟢 안전망 한 줄 두 곳 중복 → 함수 하나로(step 6)",
+        "🟢 막을 때 알림에 계약 오류 이유 줄 붙이기 → 받지 않음: 그 줄에 계약 파일 절대 경로가 들 수 있다"
       ]
     }
   ]

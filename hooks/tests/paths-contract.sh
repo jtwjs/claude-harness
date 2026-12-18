@@ -73,8 +73,13 @@ c=$(_pc_run pnone 'private-list')
 
 # 계약을 못 읽으면 private-list 도 종료 2 — 종료 0 이면 훅이 「목록 없음」과 가르지 못한다. 값의 타입이 틀린 계약도 같다(트레이스백 없이)(PR-1 리뷰 🟡)
 printf '{"version": 1, "local": {"dir": 1, "privatePatterns": "company-patterns"}}\n' > "$_pc_d/badtype.json"
+# 읽혔지만 목록 자리를 풀 키가 없는 계약도 같다 — 빠진 키가 「목록 없음」(종료 0)으로 풀리면 검사가 조용히 꺼진다(PR-1 리뷰 2회차 🟡)
+printf '{"version": 1}\n' > "$_pc_d/nolocal.json"
+printf '{"version": 1, "local": {"dir": "~/.config/claude-harness"}}\n' > "$_pc_d/nopp.json"
+printf '{"version": 1, "local": {"dir": "~/.config/claude-harness", "privatePatterns": ""}}\n' > "$_pc_d/emptypp.json"
+printf '{"version": 1, "local": {"privatePatterns": "company-patterns"}}\n' > "$_pc_d/nodir.json"
 _pc_bad=""
-for _pc_f in broken badtype; do
+for _pc_f in broken badtype nolocal nopp emptypp nodir; do
   env HOME="$_pc_home" CLAUDE_HARNESS_PATHS="$_pc_d/$_pc_f.json" python3 "$_pc_py" private-list >"$_pc_d/pl-$_pc_f.out" 2>"$_pc_d/pl-$_pc_f.err"
   _pc_rc=$?
   [ "$_pc_rc" = 2 ] && [ ! -s "$_pc_d/pl-$_pc_f.out" ] && ! grep -q 'Traceback' "$_pc_d/pl-$_pc_f.err" && grep -qF '계약' "$_pc_d/pl-$_pc_f.err" \
@@ -82,7 +87,7 @@ for _pc_f in broken badtype; do
 done
 c=$(_pc_run pgood 'private-list')
 [ -z "$_pc_bad" ] && [ "$c" = 0 ] \
-  && ok "paths-private-list-unreadable-exit2 — 계약이 JSON 이 아니거나 값 타입이 틀리면 종료 2 · 출력 없음 · 계약을 못 읽었다는 한 줄" \
+  && ok "paths-private-list-unreadable-exit2 — 계약이 JSON 이 아니거나 값 타입이 틀리거나 목록 자리 키(local · dir · privatePatterns)가 없거나 비면 종료 2 · 출력 없음 · 계약을 못 읽었다는 한 줄" \
   || bad "paths-private-list-unreadable-exit2" "[$_pc_bad ] good=$c"
 
 # ── 상태 전이 ──

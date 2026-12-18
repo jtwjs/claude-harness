@@ -234,12 +234,15 @@ c=$(_ic_defrun cbpush "$r"); _ic_l1=$(_ic_last)
 rm -rf "$_ic_home/.config"
 _ic_c2=$(_ic_defrun cbclean "$_ic_rcl"); _ic_l2=$(_ic_last)
 _ic_c3=$(_ic_defrun cbls "$r" 'ls'); _ic_l3=$(_ic_last)
+# gh 쓰기도 내보내는 명령이다 — 내보내는지 가르는 판정의 gh 반쪽이 빠지면 여기서 잡는다(PR-1 리뷰 2회차 🟡)
+_ic_c4=$(_ic_defrun cbgh "$r" 'gh pr create --title t --body b'); _ic_l4=$(_ic_last)
 _ic_paths=""
 [ "$c" = 2 ] && _ic_has cbpush '계약' && ! _ic_has cbpush 'zorblat' && [ "$_ic_l1" = error ] \
   && [ "$_ic_c2" = 2 ] && _ic_has cbclean '계약' && [ "$_ic_l2" = error ] \
   && [ "$_ic_c3" = 0 ] && [ "$_ic_l3" = error ] \
-  && ok "idc-contract-unreadable-blocks-outgoing-only — 계약을 못 읽으면 push 는 막고(목록 · 걸린 낱말과 무관) ls 는 통과, 기록은 error" \
-  || bad "idc-contract-unreadable-blocks-outgoing-only" "push=$c/$_ic_l1 err=[$(_ic_errline cbpush)] · 깨끗한 push=$_ic_c2/$_ic_l2 · ls=$_ic_c3/$_ic_l3"
+  && [ "$_ic_c4" = 2 ] && _ic_has cbgh '계약' && [ "$_ic_l4" = error ] \
+  && ok "idc-contract-unreadable-blocks-outgoing-only — 계약을 못 읽으면 push · gh PR 은 막고(목록 · 걸린 낱말과 무관) ls 는 통과, 기록은 error" \
+  || bad "idc-contract-unreadable-blocks-outgoing-only" "push=$c/$_ic_l1 err=[$(_ic_errline cbpush)] · 깨끗한 push=$_ic_c2/$_ic_l2 · ls=$_ic_c3/$_ic_l3 · gh pr=$_ic_c4/$_ic_l4"
 rm -rf "$_ic_home/.config"
 
 r=$(_ic_mkrepo cddir); _ic_commit "$r" a.txt "zorblat\n" "add"
