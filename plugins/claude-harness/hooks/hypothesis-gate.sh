@@ -17,7 +17,7 @@ python3 "$HERE/lib/conductor.py" is-seat "$PWD" >/dev/null 2>&1 || { REPO_ROOT="
 # 표식: CLI 가 그 턴의 프롬프트를 「Another Claude session sent a message:」 + <cross-session-message …>…</cross-session-message>
 #   + 「This came from another Claude session …」 안내 문단으로 감싼다. 같은 세션의 서브에이전트 · 팀원 보고는 같은 머리에
 #   <agent-message …>…</agent-message> + 「That "other Claude session" is an agent …」 문단. 셋을 걷어 내고 남는 글이 없을 때만 거른다.
-#   ADR-026 D4: Orca 알림(「You have N orchestration message」) · 백그라운드 완료(<task-notification> 블록만) ·
+#   ADR-026 D4: 백그라운드 완료(<task-notification> 블록만) ·
 #   플러그인 메시지(「The … plugin sent a message:」 머리 줄 + 본문) · 압축 뒤 이어 가기 요약(머리 문장 + 본문)도 거른다.
 #   ADR-028 결정 6: 세션 간 전달 알림(「[Cross-session delivery notice]」로 시작)도 거른다 — 지휘 자리에도 그대로 온다.
 #   머리 문구를 말로 꺼낸 한 줄 프롬프트는 거르지 않는다(머리 줄 뒤 줄바꿈까지 요구한다).
@@ -35,9 +35,7 @@ except Exception:
 if not isinstance(p, str):
     sys.exit(1)
 t = p.strip()
-# ADR-026 D4 — 사람이 치지 않은 턴 다섯 종류. 통째로 그 꼴일 때만 거른다(사람 글이 붙으면 사람 입력)
-if re.fullmatch(r"(?:You have \d+ orchestration messages?\. Run `orca orchestration check[^`\n]*`\.?\s*)+", t):
-    sys.exit(0)   # Orca 알림
+# ADR-026 D4 — 사람이 치지 않은 턴. 통째로 그 꼴일 때만 거른다(사람 글이 붙으면 사람 입력)
 # plannotator 답 본문 첫 줄: 「Plannotator Inbox: <제목> (<id>)」 · 「Plannotator: <이름> (pn-<hex>) …」
 pn = re.compile(r"Plannotator Inbox: [^\n]*\([^)\n]+\)[ \t]*(?:\n|\Z)|Plannotator: [^\n]*\(pn-[0-9a-f]+\)")
 if pn.match(t):
