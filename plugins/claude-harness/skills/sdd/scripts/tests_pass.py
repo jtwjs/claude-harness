@@ -10,8 +10,14 @@
     origin 이 없으면 로컬 브랜치)을 넣는다. 테스트 커밋이 여럿이어도 전부 범위에 든다
   - `$step.test` 가 없거나 브랜치 시작점을 못 찾거나 시작점이 HEAD 면(기준 브랜치 위) 전체 `test` 를 쓴다
   - 앱별 verify({"<폴더>": {"test": …}})면 앱마다 그 폴더에서 돌린다
+같은 커밋 다시 판정(하네스 레포 ADR-070):
+  - 모든 명령이 통과하고 판정 앞뒤로 트리가 깨끗하고 머리 커밋이 그대로면, git 폴더 안
+    `claude-harness/tests-pass.json`(worktree마다 따로)에 머리 커밋 · 명령 목록 · 시각을 남긴다
+  - 다음 판정에서 트리가 깨끗하고 머리 커밋 · 명령 목록이 기록과 같으면 명령을 부르지 않고 「이미 통과」 한 줄과 0을 낸다
+  - 트리에 변경이 있거나 앞 판정이 실패했으면 늘 돌린다. 다시 돌리려면 기록 파일을 지운다
 종료 코드: 0 전부 통과 · 1 하나라도 실패 · 2 harness.json · test 명령 · 인자 오류
 """
+import datetime
 import json
 import shlex
 import subprocess
@@ -48,6 +54,40 @@ def branch_start(base):
     return None
 
 
+def git_out(root, *args):
+    """git 출력(앞뒤 공백 뺌), 실패하면 None."""
+    r = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True)
+    return r.stdout.strip() if r.returncode == 0 else None
+
+
+def clean_head(root):
+    """트리가 깨끗하면 머리 커밋 sha, 아니거나 읽을 수 없으면 None."""
+    r = subprocess.run(["git", "status", "--porcelain", "--untracked-files=all"], cwd=root,
+                       capture_output=True, text=True)
+    if r.returncode or r.stdout.strip():
+        return None
+    return git_out(root, "rev-parse", "HEAD") or None
+
+
+def record_path(root):
+    p = git_out(root, "rev-parse", "--git-path", "claude-harness/tests-pass.json")
+    if not p:
+        return None
+    p = Path(p)
+    return p if p.is_absolute() else root / p
+
+
+def read_record(path):
+    """{"head", "cmds", "at"} 꼴이면 그 dict, 없거나 깨졌으면 None."""
+    try:
+        rec = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, AttributeError):
+        return None
+    if not (isinstance(rec, dict) and isinstance(rec.get("head"), str) and isinstance(rec.get("cmds"), list)):
+        return None
+    return rec
+
+
 def main(argv) -> int:
     if argv:
         print("사용: tests_pass.py (인자 없음)", file=sys.stderr)
@@ -69,15 +109,30 @@ def main(argv) -> int:
         print("테스트 통과: verify 에 test 명령이 없다 — 판정할 수 없다", file=sys.stderr)
         return 2
     since = branch_start((cfg.get("git") or {}).get("baseBranch")) if any(s for _, _, s in cmds) else None
+    runs = [[folder, step.replace("{since}", shlex.quote(since)) if step and since else full]
+            for folder, full, step in cmds]
+    rec_file = record_path(root)
+    head = clean_head(root)
+    rec = read_record(rec_file) if head and rec_file else None
+    if rec and rec["head"] == head and rec["cmds"] == runs:
+        print(f"테스트 통과: 이미 통과 — 커밋 {head[:7]} · {rec.get('at')}에 같은 명령이 통과했다")
+        return 0
     failed = []
-    for folder, full, step in cmds:
-        cmd = step.replace("{since}", shlex.quote(since)) if step and since else full
+    for folder, cmd in runs:
         print(f"▶ [{folder}] {cmd}", flush=True)
         if not (root / folder).is_dir() or subprocess.run(cmd, shell=True, cwd=root / folder).returncode:
             failed.append(folder)
     if failed:
         print(f"테스트 통과: 실패 — {' · '.join(failed)}")
         return 1
+    if head and rec_file and clean_head(root) == head:
+        try:
+            rec_file.parent.mkdir(parents=True, exist_ok=True)
+            at = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+            rec_file.write_text(json.dumps({"head": head, "cmds": runs, "at": at}, ensure_ascii=False),
+                                encoding="utf-8")
+        except OSError as e:
+            print(f"테스트 통과: 통과 기록을 쓰지 못했다 — {e}", file=sys.stderr)
     print("테스트 통과: 전부 통과")
     return 0
 
