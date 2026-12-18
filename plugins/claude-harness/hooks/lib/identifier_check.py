@@ -39,13 +39,24 @@ ERE_CLASSES = {
 }
 
 
+ERE_NEGATED = {"[^[:alpha:]]": "[\\W\\d_]", "[^[:alnum:]]": "[\\W_]"}
+ERE_LEFT = re.compile(r"\[(?::[a-z]+:|=[^]]+=|\.[^]]+\.)\]")  # 옮긴 뒤에도 남은 POSIX 괄호 꼴
+WORD_EDGE = re.compile(r"(?<!\\)((?:\\\\)*)\\[<>]")  # 앞 역슬래시가 짝수 개인 「\<」 「\>」만
+
+
 def ere_to_py(pat):
-    pat = pat.replace("\\<", "\\b").replace("\\>", "\\b")
+    """ERE 줄 → Python 정규식. 옮기지 못한 POSIX 괄호 꼴이 남으면 re.error — 다른 뜻으로 조용히 놓치지 않게 멈춘다
+    (Python 은 괄호 맨 앞 「[[」만 경고하고 「[^[:alpha:]]」 같은 꼴은 말없이 다른 뜻으로 읽는다, fac 리뷰 2회차)."""
+    pat = WORD_EDGE.sub(lambda m: m.group(1) + "\\b", pat)
+    for k, v in ERE_NEGATED.items():
+        pat = pat.replace(k, v)
     for k, v in ERE_CLASSES.items():
         if v.startswith("^"):  # 부정 꼴은 그 괄호에 그 클래스 하나뿐일 때만 옮긴다
             pat = pat.replace(f"[{k}]", f"[{v}]")
         else:
             pat = pat.replace(k, v)
+    if ERE_LEFT.search(pat):
+        raise re.error("untranslated POSIX bracket")
     return pat
 
 

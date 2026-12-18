@@ -150,6 +150,21 @@ c=$(_ic_run ere2 'git push' "$r" "$_ic_d/ere2.txt")
   && ok "idc-list-ere-untranslated-block — 옮기지 못한 ERE 꼴은 다른 뜻으로 읽지 않고 멈춘다" \
   || bad "idc-list-ere-untranslated-block" "exit=$c err=[$(_ic_errline ere2)]"
 
+# Python 은 괄호 맨 앞 「[[」만 경고한다. 그 밖 자리의 POSIX 꼴은 말없이 다른 뜻이 된다(fac 리뷰 2회차 재현)
+printf 'zorb[^[:alpha:]]at\n' > "$_ic_d/ere3.txt"
+r=$(_ic_mkrepo ere3); _ic_commit "$r" e.txt "see zorb-at here\n" "add e"
+c=$(_ic_run ere3 'git push' "$r" "$_ic_d/ere3.txt")
+[ "$c" = 2 ] && ! _ic_has ere3 '정규식' \
+  && ok "idc-list-ere-negated-class — 「[^[:alpha:]]」 줄도 grep -E 처럼 걸린다" \
+  || bad "idc-list-ere-negated-class" "exit=$c err=[$(_ic_errline ere3)]"
+
+printf 'zorb[_[:alpha:]]at\n' > "$_ic_d/ere4.txt"
+r=$(_ic_mkrepo ere4); _ic_commit "$r" a.txt "clean\n" "clean"
+c=$(_ic_run ere4 'git push' "$r" "$_ic_d/ere4.txt")
+[ "$c" = 2 ] && _ic_has ere4 '목록 1째 줄 정규식' \
+  && ok "idc-list-ere-inner-class-block — 괄호 안쪽 자리의 못 옮긴 POSIX 꼴도 멈춘다" \
+  || bad "idc-list-ere-inner-class-block" "exit=$c err=[$(_ic_errline ere4)]"
+
 # 기본 목록 자리: CLAUDE_PRIVATE_WORDS 가 없으면 HOME/.config/claude-dotfiles/company-patterns 를 읽는다
 mkdir -p "$_ic_home/.config/claude-dotfiles"; printf 'zorblat\n' > "$_ic_home/.config/claude-dotfiles/company-patterns"
 r=$(_ic_mkrepo deflist); _ic_commit "$r" a.txt "zorblat\n" "add"
