@@ -663,11 +663,14 @@ NAME_SETTERS = re.compile(
 PRINTF_V = re.compile(r"(?:^|(?<=[\s;&|(]))printf\s+-v\s+([A-Za-z_][A-Za-z0-9_]*)")
 
 
+VALUE_RUNNERS = {"eval", "source", "."}
+
+
 def unresolvable_names(cmd):
     """명령 원문 전체에서 글자 대입만으로 값을 정할 수 없는 이름 모음(ADR-069 결정 2)."""
     names = set()
     counts = {}
-    for m in re.finditer(r"(?<![A-Za-z0-9_$])([A-Za-z_][A-Za-z0-9_]*)=", cmd):
+    for m in re.finditer(r"(?<![A-Za-z0-9_$])([A-Za-z_][A-Za-z0-9_]*)(?:\[[^\]]*\])?\+?=", cmd):  # += · 배열 원소도 센다(리뷰 76404f8-3)
         counts[m.group(1)] = counts.get(m.group(1), 0) + 1
     names.update(n for n, k in counts.items() if k >= 2)
     for m in NAME_SETTERS.finditer(cmd):
@@ -716,6 +719,8 @@ def scan_segments(chk, cmd, cwd):
     made_commit = False  # 앞 조각에 커밋을 만드는 git 명령이 있었나
     table = {}  # 같은 명령 앞 조각에서 글자 값으로 넣은 변수(ADR-069 결정 2). 훅 환경 변수로는 풀지 않는다
     bad = unresolvable_names(cmd)
+    # eval · source · . 는 어떤 이름의 값이든 바꿀 수 있다 — 명령 자리에 있으면 표 전체를 풀지 않는다(리뷰 76404f8-3)
+    no_table = any((strip_prefix(m.split()) or [""])[0] in VALUE_RUNNERS for _, m in segments(cmd))
     for orig, masked in segments(cmd):
         pairs = assign_segment(orig)
         if pairs is not None:
@@ -736,7 +741,7 @@ def scan_segments(chk, cmd, cwd):
             gh_write = True
             for p in body_files(toks):
                 if "$" in p or "`" in p:
-                    p = expand_vars(p, table, bad)
+                    p = None if no_table else expand_vars(p, table, bad)
                     if p is None:  # 못 본 글을 내보내지 않는다. 알림에 이름 · 값 · 경로를 쓰지 않는다
                         chk.hits.append(("본문 파일 경로를 풀 수 없다 — 경로를 글자로 넘긴다", None))
                         continue

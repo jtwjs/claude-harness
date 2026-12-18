@@ -67,6 +67,38 @@ def runs_something(text):
 
 
 ENV_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
+# heredoc 읽기가 bash와 갈릴 수 있는 꼴(리뷰 76404f8-1). 따옴표 · 백틱 · 괄호 · 꺾쇠 글자는 bash 3.2 가 이 훅의 명령 치환 안 heredoc 을 잘못 읽지 않게 \x 로 쓴다
+QUOTED_RUN = re.compile(r"\x27[^\x27]*\x27|\x22(?:[^\x22\x5c]|\x5c.)*\x22")
+COMMENT_MARK = re.compile(r"(?:^|[\s;&|\x28\x60])#")
+DELIM_STOP = " \t\n;&|\x3c\x3e\x28\x29"
+
+
+def misread_heredoc(blanked):
+    """본문을 비운 글의 heredoc 여는 표시마다 → 앞에 따옴표 밖 # 이 있거나 끝 표시 낱말 가운데 따옴표 · $ 가 있으면 True."""
+    i = 0
+    while True:
+        i = blanked.find("\x3c\x3c", i)
+        if i < 0:
+            return False
+        if blanked.startswith("\x3c\x3c\x3c", i):
+            i += 3
+            continue
+        line_start = blanked.rfind("\n", 0, i) + 1
+        if COMMENT_MARK.search(QUOTED_RUN.sub(" ", blanked[line_start:i])):
+            return True
+        j = i + 2
+        if j < len(blanked) and blanked[j] == "-":
+            j += 1
+        while j < len(blanked) and blanked[j] in " \t":
+            j += 1
+        k = j
+        while k < len(blanked) and blanked[k] not in DELIM_STOP:
+            k += 1
+        word = blanked[j:k]
+        whole = re.fullmatch(r"\x27[^\x27]*\x27|\x22[^\x22$\x5c]*\x22", word)
+        if word and not whole and any(c in "\x22\x27$" for c in word[1:]):
+            return True
+        i = k if k > i + 2 else i + 2
 
 
 def blank_heredoc_data(cmd):
@@ -84,7 +116,7 @@ def blank_heredoc_data(cmd):
                 if chars[k] != "\n":
                     chars[k] = " "
         blanked = "".join(chars)
-        return cmd if runs_something(blanked) else blanked
+        return cmd if runs_something(blanked) or misread_heredoc(blanked) else blanked
     except Exception:
         return cmd
 
