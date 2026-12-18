@@ -13,7 +13,7 @@
       "status": "completed",
       "tdd": false,
       "kind": "measure",
-      "summary": "scratchpad real_env.py(스크래치 레포 · bare 원격 · 가짜 낱말 목록 · 가짜 지휘 설정)로 합친 트랙 훅에 실제 꼴 11개를 흘림 → 맞음 11/11. 재현1 push 2>&1 | tail · 2>/dev/null 0, 재현3 2 「커밋을 만든 뒤 push」, 재현2 B=경로 && · \"$B\" 0, 재현4 cat > heredoc 백틱 · gh --body \"$(cat <<EOF)\" 0, 진짜 위험 비밀 파일 읽기 2 · 낱말 커밋 push 2>&1 2(목록 2째 줄), 재현5 skipRepos 레포 1 「모으지 않는 레포」 · 다른 레포 0 세션 이름. 트랙 전체 test.sh --since merge-base 통과 598 · 실패 0"
+      "summary": "scratchpad real_env.py(스크래치 레포 · bare 원격 · 가짜 낱말 목록 · 가짜 지휘 설정)로 합친 트랙 훅에 실제 꼴 11개를 흘림 → 맞음 11/11. 재현1 push 2>&1 | tail · 2>/dev/null 0, 재현3 2 「커밋을 만든 뒤 push」, 재현2 B=경로 && · \"$B\" 0, 재현4 cat > heredoc 백틱 · gh --body \"$(cat <<EOF)\" 0, 진짜 위험 비밀 파일 읽기 2 · 낱말 커밋 push 2>&1 2(목록 2째 줄), 재현5 skipRepos 레포 1 「모으지 않는 레포」 · 다른 레포 0 세션 이름. 트랙 전체 test.sh --since merge-base 통과 598 · 실패 0. 되돌림(hfp-fix step 4) 뒤 다시 돌림: 재현 2 · 4는 고치기 전 동작으로 막힘(후속으로 미룸), 나머지 7꼴 그대로"
     }
   ]
 }
