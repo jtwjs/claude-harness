@@ -165,6 +165,12 @@ c=$(_ic_run ere4 'git push' "$r" "$_ic_d/ere4.txt")
   && ok "idc-list-ere-inner-class-block — 괄호 안쪽 자리의 못 옮긴 POSIX 꼴도 멈춘다" \
   || bad "idc-list-ere-inner-class-block" "exit=$c err=[$(_ic_errline ere4)]"
 
+printf 'z[x[[:alpha:]]q\n' > "$_ic_d/ere5.txt"   # 글자 「[」 뒤의 클래스 — 글자 바꾸기는 바깥 「]」까지 먹어 뜻이 바뀌었다(fac 리뷰 3회차)
+c=$(_ic_run ere5 'git push' "$r" "$_ic_d/ere5.txt")
+[ "$c" = 2 ] && _ic_has ere5 '목록 1째 줄 정규식' \
+  && ok "idc-list-ere-literal-bracket-block — 괄호 안 글자 「[」 뒤의 POSIX 꼴도 멈춘다" \
+  || bad "idc-list-ere-literal-bracket-block" "exit=$c err=[$(_ic_errline ere5)]"
+
 # 기본 목록 자리: CLAUDE_PRIVATE_WORDS 가 없으면 HOME/.config/claude-dotfiles/company-patterns 를 읽는다
 mkdir -p "$_ic_home/.config/claude-dotfiles"; printf 'zorblat\n' > "$_ic_home/.config/claude-dotfiles/company-patterns"
 r=$(_ic_mkrepo deflist); _ic_commit "$r" a.txt "zorblat\n" "add"

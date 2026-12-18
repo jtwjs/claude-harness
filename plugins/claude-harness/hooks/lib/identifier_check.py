@@ -32,32 +32,55 @@ class BadPattern(Exception):
         self.lineno = lineno
 
 
-# grep -E(ERE)에만 있는 꼴 → Python re. 옮기지 않으면 오류 없이 다른 뜻이 되어 조용히 놓친다(fac 리뷰 🟡)
-ERE_CLASSES = {
-    "[:alpha:]": "^\\W\\d_", "[:digit:]": "0-9", "[:alnum:]": "^\\W_", "[:space:]": "\\s",
-    "[:upper:]": "A-Z", "[:lower:]": "a-z", "[:punct:]": "!-/:-@\\[-`{-~", "[:xdigit:]": "0-9A-Fa-f",
+# grep -E(ERE)에만 있는 꼴 → Python re. 옮기지 않으면 오류 없이 다른 뜻이 되어 조용히 놓친다(fac 리뷰 1~3회차).
+# 괄호 식은 통째로 읽는다: 글자 바꾸기로는 괄호 안팎을 몰라 뜻이 바뀐다. 못 옮기는 괄호 식은 re.error 로 멈춘다
+ERE_CLASSES = {  # 괄호 식에 클래스 하나만 있을 때 → (Python 괄호 식, 부정 Python 괄호 식)
+    "alpha": (r"[^\W\d_]", r"[\W\d_]"), "alnum": (r"[^\W_]", r"[\W_]"), "digit": (r"[0-9]", r"[^0-9]"),
+    "space": (r"[\s]", r"[^\s]"), "upper": (r"[A-Z]", r"[^A-Z]"), "lower": (r"[a-z]", r"[^a-z]"),
+    "xdigit": (r"[0-9A-Fa-f]", r"[^0-9A-Fa-f]"), "punct": (r"[!-/:-@\[-`{-~]", r"[^!-/:-@\[-`{-~]"),
 }
+ERE_SINGLE = re.compile(r"\[(\^?)\[:([a-z]+):\]\]")
 
 
-ERE_NEGATED = {"[^[:alpha:]]": "[\\W\\d_]", "[^[:alnum:]]": "[\\W_]"}
-ERE_LEFT = re.compile(r"\[(?::[a-z]+:|=[^]]+=|\.[^]]+\.)\]")  # 옮긴 뒤에도 남은 POSIX 괄호 꼴
-WORD_EDGE = re.compile(r"(?<!\\)((?:\\\\)*)\\[<>]")  # 앞 역슬래시가 짝수 개인 「\<」 「\>」만
+def _ere_bracket(pat, i):
+    """pat[i] == "[" → (Python 괄호 식, 다음 위치). POSIX 꼴이 클래스 하나뿐이 아니면 re.error."""
+    m = ERE_SINGLE.match(pat, i)
+    if m:
+        if m.group(2) not in ERE_CLASSES:
+            raise re.error("unknown POSIX class")
+        return ERE_CLASSES[m.group(2)][1 if m.group(1) else 0], m.end()
+    j = i + 1
+    neg = j < len(pat) and pat[j] == "^"
+    if neg:
+        j += 1
+    body = []
+    first = True
+    while j < len(pat):
+        c = pat[j]
+        if c == "]" and not first:
+            return "[" + ("^" if neg else "") + "".join(body) + "]", j + 1
+        if c == "[" and j + 1 < len(pat) and pat[j + 1] in ":=.":
+            raise re.error("POSIX bracket mixed with other items")
+        body.append("\\" + c if c in "\\[]" else c)  # ERE 괄호 안 역슬래시 · [ · 첫 ] 는 글자다
+        first = False
+        j += 1
+    raise re.error("unclosed bracket")
 
 
 def ere_to_py(pat):
-    """ERE 줄 → Python 정규식. 옮기지 못한 POSIX 괄호 꼴이 남으면 re.error — 다른 뜻으로 조용히 놓치지 않게 멈춘다
-    (Python 은 괄호 맨 앞 「[[」만 경고하고 「[^[:alpha:]]」 같은 꼴은 말없이 다른 뜻으로 읽는다, fac 리뷰 2회차)."""
-    pat = WORD_EDGE.sub(lambda m: m.group(1) + "\\b", pat)
-    for k, v in ERE_NEGATED.items():
-        pat = pat.replace(k, v)
-    for k, v in ERE_CLASSES.items():
-        if v.startswith("^"):  # 부정 꼴은 그 괄호에 그 클래스 하나뿐일 때만 옮긴다
-            pat = pat.replace(f"[{k}]", f"[{v}]")
+    out, i, n = [], 0, len(pat)
+    while i < n:
+        c = pat[i]
+        if c == "\\" and i + 1 < n:
+            out.append(r"\b" if pat[i + 1] in "<>" else pat[i:i + 2])
+            i += 2
+        elif c == "[":
+            py, i = _ere_bracket(pat, i)
+            out.append(py)
         else:
-            pat = pat.replace(k, v)
-    if ERE_LEFT.search(pat):
-        raise re.error("untranslated POSIX bracket")
-    return pat
+            out.append(c)
+            i += 1
+    return "".join(out)
 
 
 def read_words(path):
