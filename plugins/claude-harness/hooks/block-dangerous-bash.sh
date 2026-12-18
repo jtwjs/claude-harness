@@ -34,30 +34,57 @@ import os, re, sys
 cmd = os.environ["CMD"]
 text = open(os.environ["YAML_PATH"], encoding="utf-8").read()
 
-SHELL_WORDS = {"sh", "bash", "zsh", "dash", "ksh", "ssh", "source", ".", "eval", "exec", "xargs"}
+# 셸 낱말은 글자 경계로 어디서든 찾는다 — 따옴표 · $( · 괄호 · 역슬래시 · 붙은 << 안에 있어도 본다(hfp 재판정)
+SHELL_RE = re.compile(r"(?<![A-Za-z0-9_.-])(?:sh|bash|zsh|dash|ksh|ssh|source|eval|exec|xargs)(?![A-Za-z0-9_.-])")
+# 명령 자리를 가르는 글자: 줄바꿈 ; & | 괄호 중괄호. 백틱 · $ 는 낱말 첫 글자로 남겨 명령 자리 검사에 걸리게 한다
+CMD_SPLIT = re.compile("[;&|\n\x28\x29{}]")
+CMD_PREFIX = {"sudo", "env", "nohup", "time", "command", "nice", "exec", "xargs", "timeout", "do", "then", "else", "elif", "!"}
+PATH_HEADS = ("/", "./", "../", "~/", "$", "\x60")
+LEAD_QUOTES = "\x22\x27\x5c"
+
+
+def runs_something(text):
+    """heredoc 본문을 비운 명령 → 셸이 본문을 받거나 경로 명령을 부를 수 있으면 True."""
+    if SHELL_RE.search(text):
+        return True
+    for chunk in CMD_SPLIT.split(text):
+        saw_prefix = False
+        first = True
+        for tok in chunk.split():
+            t = tok.lstrip(LEAD_QUOTES)
+            if first and (ENV_NAME.match(t) or t in CMD_PREFIX):
+                saw_prefix = saw_prefix or t in CMD_PREFIX
+                continue
+            if first:
+                first = False
+                if t == "." or t.startswith(PATH_HEADS):
+                    return True
+                if not saw_prefix:
+                    break
+            elif t.startswith(PATH_HEADS):  # 앞 낱말(sudo · env …) 뒤에서는 옵션 값까지 다 본다 — 더 막는 쪽
+                return True
+    return False
+
+
+ENV_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
 
 
 def blank_heredoc_data(cmd):
     """heredoc 본문(실행되지 않는 데이터 줄)을 비운 명령(ADR-069 결정 4). 줄 수는 그대로 둔다.
     셸이 본문을 받거나 쓴 파일을 실행할 수 있는 꼴(셸 낱말 · 경로로 부르는 명령)이면 비우지 않는다.
+    판단은 본문만 비운 글로 한다(본문 안 글자는 판단에 넣지 않는다).
     불러오기 · 읽기에서 예외가 나면 비우지 않는다 — 덜 비우는 쪽으로 틀린다."""
     try:
         sys.path[:] = [p for p in sys.path if p not in ("", ".")]
         sys.path.insert(0, os.environ["LIB_DIR"])
         import identifier_check as ic
-        for _, masked in ic.segments(cmd):
-            words = masked.split()
-            if any(os.path.basename(w) in SHELL_WORDS for w in words):
-                return cmd
-            head = ic.strip_prefix(words)
-            if head and head[0].startswith(("/", "./", "../", "~/", "$", "\x60")):
-                return cmd
         chars = list(cmd)
         for s, e in ic.heredoc_spans(cmd):
             for k in range(s, e):
                 if chars[k] != "\n":
                     chars[k] = " "
-        return "".join(chars)
+        blanked = "".join(chars)
+        return cmd if runs_something(blanked) else blanked
     except Exception:
         return cmd
 
