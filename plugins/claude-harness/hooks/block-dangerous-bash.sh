@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # PreToolUse(Bash) — ① 같은 폴더 deny-patterns.yaml 의 사고 패턴 차단 ② owner별 gh 쓰기 계정 확인(~/.claude/gh-accounts.txt)
 #   ③ gh pr merge 는 자동 머지 조건(ADR-026 D5)을 못 채우면 트랙 쪽은 차단(꼴만 틀리면 바른 명령 · 아니면 지휘에 보고, ADR-042), 지휘 자리 · 설정 없음은 사람 확인(ask) ④ harness.json guard.prodDb 운영 DB 조회 밖 SQL·운영 프로필 실행 차단
-#   ①은 명령 자리가 모두 데이터 명령(cat · tee · git add/commit/push … · gh pr/issue … 등)일 때만 heredoc 본문(데이터 줄)을 비우고 맞춘다(ADR-069)
 # stdin: { tool_input: { command: "..." } }
 # exit 2 = 차단 (Claude가 stderr 메시지를 deny 사유로 인식)
 set -uo pipefail
@@ -28,152 +27,11 @@ YAML="$SCRIPT_DIR/deny-patterns.yaml"
 
 # python3 로 YAML 파싱 후, 명령에 매칭되는 첫 패턴을 stdout에 (id|title|reason) 한 줄로 출력.
 # PyYAML 없이 표준 라이브러리만 사용: 단순 키-값 YAML이라 정규식으로 추출.
-matched=$(CMD="$cmd" YAML_PATH="$YAML" LIB_DIR="$SCRIPT_DIR/lib" python3 <<'PY'
+matched=$(CMD="$cmd" YAML_PATH="$YAML" python3 <<'PY'
 import os, re, sys
 
 cmd = os.environ["CMD"]
 text = open(os.environ["YAML_PATH"], encoding="utf-8").read()
-
-# 셸 낱말은 글자 경계로 어디서든 찾는다 — 따옴표 · $( · 괄호 · 역슬래시 · 붙은 << 안에 있어도 본다(hfp 재판정)
-SHELL_RE = re.compile(r"(?<![A-Za-z0-9_.-])(?:sh|bash|zsh|dash|ksh|ssh|source|eval|exec|xargs)(?![A-Za-z0-9_.-])")
-# 명령 자리를 가르는 글자: 줄바꿈 ; & | 괄호 중괄호. 백틱 · $ 는 낱말 첫 글자로 남겨 명령 자리 검사에 걸리게 한다
-CMD_SPLIT = re.compile("[;&|\n\x28\x29{}]")
-CMD_PREFIX = {"sudo", "env", "nohup", "time", "command", "nice", "exec", "xargs", "timeout", "do", "then", "else", "elif", "!"}
-PATH_HEADS = ("/", "./", "../", "~/", "$", "\x60")
-LEAD_QUOTES = "\x22\x27\x5c"
-
-
-def runs_something(text):
-    """heredoc 본문을 비운 명령 → 셸이 본문을 받거나 경로 명령을 부를 수 있으면 True."""
-    if SHELL_RE.search(text):
-        return True
-    for chunk in CMD_SPLIT.split(text):
-        saw_prefix = False
-        first = True
-        for tok in chunk.split():
-            t = tok.lstrip(LEAD_QUOTES)
-            if first and (ENV_NAME.match(t) or t in CMD_PREFIX):
-                saw_prefix = saw_prefix or t in CMD_PREFIX
-                continue
-            if first:
-                first = False
-                if t == "." or t.startswith(PATH_HEADS):
-                    return True
-                if not saw_prefix:
-                    break
-            elif t.startswith(PATH_HEADS):  # 앞 낱말(sudo · env …) 뒤에서는 옵션 값까지 다 본다 — 더 막는 쪽
-                return True
-    return False
-
-
-ENV_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
-# heredoc 읽기가 bash와 갈릴 수 있는 꼴(리뷰 76404f8-1). 따옴표 · 백틱 · 괄호 · 꺾쇠 글자는 bash 3.2 가 이 훅의 명령 치환 안 heredoc 을 잘못 읽지 않게 \x 로 쓴다
-QUOTED_RUN = re.compile(r"\x27[^\x27]*\x27|\x22(?:[^\x22\x5c]|\x5c.)*\x22")
-COMMENT_MARK = re.compile(r"(?:^|[\s;&|\x28\x60])#")
-DELIM_STOP = " \t\n;&|\x3c\x3e\x28\x29"
-
-
-def misread_heredoc(blanked):
-    """본문을 비운 글의 heredoc 여는 표시마다 → 앞에 따옴표 밖 # 이 있거나 끝 표시 낱말 가운데 따옴표 · $ 가 있으면 True."""
-    i = 0
-    while True:
-        i = blanked.find("\x3c\x3c", i)
-        if i < 0:
-            return False
-        if blanked.startswith("\x3c\x3c\x3c", i):
-            i += 3
-            continue
-        line_start = blanked.rfind("\n", 0, i) + 1
-        if COMMENT_MARK.search(QUOTED_RUN.sub(" ", blanked[line_start:i])):
-            return True
-        j = i + 2
-        if j < len(blanked) and blanked[j] == "-":
-            j += 1
-        while j < len(blanked) and blanked[j] in " \t":
-            j += 1
-        k = j
-        while k < len(blanked) and blanked[k] not in DELIM_STOP:
-            k += 1
-        word = blanked[j:k]
-        whole = re.fullmatch(r"\x27[^\x27]*\x27|\x22[^\x22$\x5c]*\x22", word)
-        if word and not whole and any(c in "\x22\x27$" for c in word[1:]):
-            return True
-        i = k if k > i + 2 else i + 2
-
-
-# 데이터만 다루는 명령 목록(ADR-069 결정 4, 리뷰 76404f8-2 뒤 좁힘). 인터프리터는 넣지 않는다.
-# 명령 안 모든 명령 자리가 이 목록이거나 대입만 있는 조각일 때만 본문을 비운다. 앞 낱말(sudo · env …) · 앞에 붙은 대입은 목록 밖이다
-DATA_COMMANDS = {"cat", "tee", "echo", "printf", "mkdir", "cd", "true", "ls", "wc", "head", "tail"}
-DATA_GIT_SUBS = {"add", "commit", "push", "status", "diff", "log", "show", "rev-parse"}
-DATA_GH_SUBS = {"pr", "issue", "api", "release", "repo", "run", "label", "search"}  # alias · extension 은 스스로 셸을 띄운다(리뷰 e1b39f4-3)
-# 판단용 명령 자리 나누기: 백틱도 나눈다 — 인자 자리 백틱 안 명령도 목록에 있어야 한다(리뷰 e1b39f4-1)
-DATA_SPLIT = re.compile("[;&|\n\x28\x29{}\x60]")
-# git 훅 자리: 경로 조각 .git · .githooks · .husky 또는 hooksPath 글자(리뷰 e1b39f4-2)
-HOOK_PLACE = re.compile(r"(?m)(?:^|(?<=[\s/=\x22\x27]))\.(?:git|githooks|husky)(?=$|[\s/\x22\x27])|hooksPath")
-SUB_CHECKED = {"git": DATA_GIT_SUBS, "gh": DATA_GH_SUBS}
-
-
-def only_data_commands(text):
-    """본문과 끝 표시 줄을 비운 명령 → 모든 명령 자리가 데이터 목록이면 True. git 훅 자리가 있으면 False."""
-    if HOOK_PLACE.search(text):
-        return False
-    for chunk in DATA_SPLIT.split(text):
-        toks = [t.lstrip(LEAD_QUOTES) for t in chunk.split()]
-        toks = [t for t in toks if t]
-        if not toks:
-            continue
-        if ENV_NAME.match(toks[0]):
-            if all(ENV_NAME.match(t) for t in toks):
-                continue  # 대입만 있는 조각
-            return False  # 앞에 붙은 대입(GIT_EDITOR=… git …)은 명령이 그 값을 실행할 수 있다
-        head = toks[0]
-        if head in SUB_CHECKED:
-            sub = next((t for t in toks[1:] if not t.startswith("-")), None)
-            if sub not in SUB_CHECKED[head]:
-                return False
-        elif head not in DATA_COMMANDS:
-            return False
-    return True
-
-
-def blank_terminators(chars, cmd, spans):
-    """판단용: heredoc 끝 표시 줄의 끝 표시 낱말(앞 탭 포함, 「)」 앞까지)도 비운다."""
-    for _, e in spans:
-        end = cmd.find("\n", e)
-        if end < 0:
-            end = len(cmd)
-        close = cmd.find("\x29", e, end)
-        for k in range(e, end if close < 0 else close):
-            chars[k] = " "
-
-
-def blank_heredoc_data(cmd):
-    """heredoc 본문(실행되지 않는 데이터 줄)을 비운 명령(ADR-069 결정 4). 줄 수는 그대로 둔다.
-    셸이 본문을 받거나 쓴 파일을 실행할 수 있는 꼴(셸 낱말 · 경로로 부르는 명령)이면 비우지 않는다.
-    명령 자리가 모두 데이터 명령 목록일 때만 비운다(목록 밖 실행기 · 인터프리터 · git 훅 자리면 비우지 않는다).
-    판단은 본문만 비운 글로 한다(본문 안 글자는 판단에 넣지 않는다).
-    불러오기 · 읽기에서 예외가 나면 비우지 않는다 — 덜 비우는 쪽으로 틀린다."""
-    try:
-        sys.path[:] = [p for p in sys.path if p not in ("", ".")]
-        sys.path.insert(0, os.environ["LIB_DIR"])
-        import identifier_check as ic
-        chars = list(cmd)
-        spans = ic.heredoc_spans(cmd)
-        for s, e in spans:
-            for k in range(s, e):
-                if chars[k] != "\n":
-                    chars[k] = " "
-        blanked = "".join(chars)
-        if runs_something(blanked) or misread_heredoc(blanked):
-            return cmd
-        bare = chars[:]
-        blank_terminators(bare, cmd, spans)
-        return blanked if only_data_commands("".join(bare)) else cmd
-    except Exception:
-        return cmd
-
-
-data_cmd = blank_heredoc_data(cmd)
 
 # 패턴 블록 분리: 각 entry는 "- id:" 로 시작
 entries = re.split(r'(?m)^\s*-\s+id:\s*', text)[1:]
@@ -202,9 +60,9 @@ for entry in entries:
         continue
 
     # ignore_quoted: 따옴표 안 문자열을 비우고 매칭 (커밋 메시지·printf 인자 속 "-n" 오탐 방지)
-    target = data_cmd
+    target = cmd
     if field("ignore_quoted").lower() == "true":
-        target = re.sub(r"'[^']*'|\"[^\"]*\"", "''", data_cmd)
+        target = re.sub(r"'[^']*'|\"[^\"]*\"", "''", cmd)
 
     if not grep_match(pattern, target):
         continue

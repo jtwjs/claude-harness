@@ -68,11 +68,8 @@ patterns:
     # 그래서 echo · printf · grep -c 같은 다른 명령의 따옴표 속 글자는 통과한다. ignore_quoted 는 켜지 않는다(sh -c 안을 봐야 한다).
     # 놓치는 꼴: git rm -rf · find -delete · 변수에 담은 rm($RM -rf) · 따옴표 친 명령 이름("rm" -rf) · GNU 약어(--recur --forc) · 위 목록 밖 낱말이 앞에 붙은 rm
     #   · 줄 이어 쓰기(\ 줄바꿈)로 rm 과 플래그가 다른 줄에 갈린 꼴 · 여러 줄 따옴표가 끝난 줄의 뒤 명령 · 스크립트 파일 안의 rm -rf(훅은 명령 문자열만 본다).
-    # 지나치게 막는 꼴: grep 은 줄마다 봐서, 여러 줄 따옴표 본문의 줄 처음이나 그 줄의 ( · 백틱 · ; | & { 뒤에 rm -rf 가 오면 막는다
+    # 지나치게 막는 꼴: grep 은 줄마다 봐서, 여러 줄 본문(heredoc · 여러 줄 따옴표)의 줄 처음이나 그 줄의 ( · 백틱 · ; | & { 뒤에 rm -rf 가 오면 막는다
     #   — 커밋 · PR 본문에 「(rm -rf)」 · 「`rm -rf`」를 쓴 줄이 여기 든다(「재귀 강제 삭제」로 풀어 쓰면 지나간다). 드물게 rm -r "$(ls -f)" · rm -r a # -f 도 막는다.
-    # heredoc 본문은 명령 자리(백틱 · $( 안 포함)가 모두 데이터 명령(cat · tee · echo · printf · mkdir · cd · true · ls · wc · head · tail · gh pr/issue/api/release/repo/run/label/search · git add/commit/push/status/diff/log/show/rev-parse)이거나 대입만 있는 조각일 때만 훅이 맞추기 전에 비운다.
-    #   목록 밖 명령 · 인터프리터 · 셸 낱말 · 경로 명령 · 앞에 붙은 대입 · git 훅 자리(.git · .githooks · .husky 경로 조각 · hooksPath)가 있으면 비우지 않는다(ADR-069)
-    #   비울 때 놓치는 꼴: 레포 설정으로 바꾼 다른 이름의 훅 폴더 · 목록 명령의 설정 파일(~/.gitconfig 등)이 이미 가진 실행 경로
     pattern: ^(([^"'|;&(`{]|"[^"]*"|'[^']*')*([|;&(`{]+|"[^"]*\$\(|"[^"`]*`|((sh|bash|zsh|dash|ksh)([[:space:]]+-[a-zA-Z]+)*[[:space:]]+-[a-zA-Z]*c|eval)[[:space:]]+["']|-exec(dir)?[[:space:]]+))*[[:space:]]*(([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*|(sudo|time|xargs|env|nohup|command|exec|eval|nice|do|then|else|elif|!)([[:space:]]+-[^[:space:]]*([[:space:]]+[^-[:space:]|;&"'][^[:space:]|;&"']*)?)*|timeout([[:space:]]+-[^[:space:]]*)*[[:space:]]+[0-9.]+[smhd]?)[[:space:]]+)*\\?([^[:space:]|;&"'/]*/)*rm(([[:space:]]+[^[:space:]|;&]+)*[[:space:]]+(-[a-zA-Z]*[rR][a-zA-Z]*|--recursive)([[:space:]]+[^[:space:]|;&]+)*[[:space:]]+(-[a-zA-Z]*f[a-zA-Z]*|--force)|([[:space:]]+[^[:space:]|;&]+)*[[:space:]]+(-[a-zA-Z]*f[a-zA-Z]*|--force)([[:space:]]+[^[:space:]|;&]+)*[[:space:]]+(-[a-zA-Z]*[rR][a-zA-Z]*|--recursive)|([[:space:]]+[^[:space:]|;&]+)*[[:space:]]+-[a-zA-Z]*([rR][a-zA-Z]*f|f[a-zA-Z]*[rR])[a-zA-Z]*)([[:space:]]|$|[;|&)`"'])
     title: "rm -rf 재귀 강제 삭제 (경로 무관)"
     reason: "재귀 강제 삭제는 경로와 상관없이 막는다(예외 없음). 지울 필요가 없으면 남긴다 — 임시 폴더는 실행마다 새 이름으로 만든다. 꼭 지워야 하면 경로를 사람에게 알리고, 사람이 자기 터미널에서 지운다."
@@ -84,9 +81,6 @@ patterns:
     # 경로 인자는 따옴표째 본다(ignore_quoted 안 켬).
     # 놓치는 꼴: 위 목록 밖 낱말이 앞에 붙은 읽기, 따옴표 짝이 안 맞는 줄 — 여러 줄 따옴표 본문 뒤 둘째 줄의 읽기도 여기 든다(grep 은 줄마다 본다).
     # 지나치게 막는 꼴: `xargs -0 grep cat .env` 처럼 옵션 값 자리에 낱말이 낀 줄, 여러 줄 따옴표 본문의 둘째 줄이 읽기 낱말로 시작하는 줄.
-    # heredoc 본문은 명령 자리(백틱 · $( 안 포함)가 모두 데이터 명령(cat · tee · echo · printf · mkdir · cd · true · ls · wc · head · tail · gh pr/issue/api/release/repo/run/label/search · git add/commit/push/status/diff/log/show/rev-parse)이거나 대입만 있는 조각일 때만 훅이 맞추기 전에 비운다.
-    #   목록 밖 명령 · 인터프리터 · 셸 낱말 · 경로 명령 · 앞에 붙은 대입 · git 훅 자리(.git · .githooks · .husky 경로 조각 · hooksPath)가 있으면 비우지 않는다(ADR-069)
-    #   비울 때 놓치는 꼴: 레포 설정으로 바꾼 다른 이름의 훅 폴더 · 목록 명령의 설정 파일(~/.gitconfig 등)이 이미 가진 실행 경로
     # 앞 덩어리는 `(…)*` 여야 모든 명령 자리를 본다(`?` 면 첫 구분자 뒤 한 자리만 본다).
     # 패턴에 두 종류 따옴표가 다 들어가 바깥 따옴표 없이 적는다. 훅 파서는 값 양끝의 따옴표 글자를 모두 벗기니 패턴 끝을 따옴표로 두지 않는다.
     pattern: ^(([^"'|;&(`{]|"[^"]*"|'[^']*')*([|;&(`{]+|"[^"]*\$\(|"[^"`]*`))*[[:space:]]*(([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*|(sudo|time|xargs|env|nohup)([[:space:]]+-[^[:space:]]*([[:space:]]+[^-[:space:]|;&"'][^[:space:]|;&"']*)?)*)[[:space:]]+)*\\?([^[:space:]|;&"'/]*/)*(cat|less|more|head|tail|bat|xxd|nl|strings)[[:space:]][^|;&]*(\.env(\.[A-Za-z0-9_.-]+)?|id_rsa|id_ed25519|\.pem|\.p12|credentials(\.json)?)(\b|$)

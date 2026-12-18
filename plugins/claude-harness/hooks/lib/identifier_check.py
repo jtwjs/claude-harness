@@ -193,21 +193,8 @@ def mask_quotes(cmd):
         no_arith.add(unclosed)
 
 
-def heredoc_spans(cmd):
-    """heredoc 본문 구간 [시작, 끝) 목록(ADR-069 결정 4). 끝 표시 줄은 넣지 않는다.
-    읽기 규칙은 mask_quotes 와 같다 — 끝 표시를 끝까지 못 찾은 heredoc 은 구간을 내지 않는다."""
-    no_arith = set()
-    while True:
-        spans = []
-        _, unclosed = _mask(cmd, no_arith, spans)
-        if unclosed is None:
-            return spans
-        no_arith.add(unclosed)
-
-
-def _mask(cmd, no_arith, spans=None):
-    """mask_quotes 한 번 읽기 → (가린 글, 닫히지 않은 가장 앞 산술 칸의 연 자리 또는 None).
-    spans 목록을 넘기면 끝 표시를 찾은 heredoc 본문 구간을 더한다(가린 글은 바뀌지 않는다)."""
+def _mask(cmd, no_arith):
+    """mask_quotes 한 번 읽기 → (가린 글, 닫히지 않은 가장 앞 산술 칸의 연 자리 또는 None)."""
     n = len(cmd)
     out = list(cmd)
     stack = []  # "sq" · "dq" · "sub" · "arith" · "apar"
@@ -280,10 +267,8 @@ def _mask(cmd, no_arith, spans=None):
                 out[i] = "Q"
             j = i + 1
             found = True
-            batch = []
             for delim, dash, in_sub in pending:
                 found = False
-                body_start = j
                 while j < n:
                     e = cmd.find("\n", j)
                     if e < 0:
@@ -300,7 +285,6 @@ def _mask(cmd, no_arith, spans=None):
                     for k in range(j, e if stop is None else stop):
                         out[k] = "Q"
                     if stop is not None:
-                        batch.append((body_start, j))
                         j = stop
                         found = True
                         break
@@ -310,8 +294,6 @@ def _mask(cmd, no_arith, spans=None):
                 if not found:
                     break
             pending = []
-            if found and spans is not None:
-                spans.extend(batch)
             if not found:
                 out = saved
                 if inside:
@@ -653,85 +635,13 @@ def scan_command(chk, cmd, cwd):
             chk.check(f"명령 {n}째 줄", line)
 
 
-VAR_REF = re.compile(r"\$(?:\{([A-Za-z_][A-Za-z0-9_]*)\}|([A-Za-z_][A-Za-z0-9_]*))")
-NAME_WORD = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)(?:=.*)?$")
-# 뒤에 오는 이름에 값을 넣는 셸 낱말 — 글자 대입 말고도 값이 바뀌므로 그 이름은 풀지 않는다
-NAME_SETTERS = re.compile(
-    r"(?:^|(?<=[\s;&|(]))(?:for|select|read|local|declare|typeset|readonly|mapfile|readarray|getopts|let|unset)"
-    r"(?=\s)([^;&|\n]*)"
-)
-PRINTF_V = re.compile(r"(?:^|(?<=[\s;&|(]))printf\s+-v\s*([A-Za-z_][A-Za-z0-9_]*)")  # 붙은 -vNAME 도(리뷰 e1b39f4-4)
-
-
-VALUE_RUNNERS = {"eval", "source", "."}
-# 원문 어디든 source · . 가 명령으로 쓰일 수 있는 꼴(then · builtin · 역슬래시 · 따옴표 뒤 포함, 리뷰 e1b39f4-4). 더 막는 쪽으로 틀린다
-SOURCE_LIKE = re.compile(r"(?m)(?:^|(?<=[\s;&|(){}`\"'\\]))(?:source|\.)(?=[\s\"'])")
-
-
-def unresolvable_names(cmd):
-    """명령 원문 전체에서 글자 대입만으로 값을 정할 수 없는 이름 모음(ADR-069 결정 2)."""
-    names = set()
-    counts = {}
-    for m in re.finditer(r"(?<![A-Za-z0-9_$])([A-Za-z_][A-Za-z0-9_]*)(?:\[[^\]]*\])?\+?=", cmd):  # += · 배열 원소도 센다(리뷰 76404f8-3)
-        counts[m.group(1)] = counts.get(m.group(1), 0) + 1
-    names.update(n for n, k in counts.items() if k >= 2)
-    for m in NAME_SETTERS.finditer(cmd):
-        for w in m.group(1).split():
-            if w.startswith("-"):
-                continue
-            nm = NAME_WORD.match(w)
-            if nm:
-                names.add(nm.group(1))
-    names.update(m.group(1) for m in PRINTF_V.finditer(cmd))
-    return names
-
-
-def assign_segment(orig):
-    """대입만 있는 조각(맨 앞 export 하나는 허용) → [(이름, 값)]. 아니면 None."""
-    words = words_of(orig)
-    if words and words[0] == "export":
-        words = words[1:]
-    if not words or not all(ENV_ASSIGN.match(w) for w in words):
-        return None
-    return [tuple(w.split("=", 1)) for w in words]
-
-
-def expand_vars(value, table, bad):
-    """값 안 $NAME · ${NAME} 을 표의 글자 값으로 바꾼다. 못 풀면 None."""
-    miss = []
-
-    def sub(m):
-        name = m.group(1) or m.group(2)
-        if name in bad or name not in table:
-            miss.append(name)
-            return ""
-        return table[name]
-
-    out = VAR_REF.sub(sub, value)
-    if miss or "$" in out or "`" in out:
-        return None
-    return out
-
-
 def scan_segments(chk, cmd, cwd):
     """조각마다 고른 출구를 검사한다 → (push 조각을 골랐나, gh 쓰기 조각을 골랐나)."""
     cur = cwd
     picked_push = False
     gh_write = False
     made_commit = False  # 앞 조각에 커밋을 만드는 git 명령이 있었나
-    table = {}  # 같은 명령 앞 조각에서 글자 값으로 넣은 변수(ADR-069 결정 2). 훅 환경 변수로는 풀지 않는다
-    bad = unresolvable_names(cmd)
-    # eval · source · . 는 어떤 이름의 값이든 바꿀 수 있다 — 명령 자리에 있으면 표 전체를 풀지 않는다(리뷰 76404f8-3)
-    no_table = (any((strip_prefix(m.split()) or [""])[0] in VALUE_RUNNERS for _, m in segments(cmd))
-                or bool(SOURCE_LIKE.search(cmd)))
     for orig, masked in segments(cmd):
-        pairs = assign_segment(orig)
-        if pairs is not None:
-            if "$" in orig or "`" in orig:
-                bad.update(name for name, _ in pairs)
-            else:
-                table.update(pairs)
-            continue
         mtoks = strip_prefix(masked.split())
         if not mtoks:
             continue
@@ -743,11 +653,6 @@ def scan_segments(chk, cmd, cwd):
         if is_gh_write(mtoks):
             gh_write = True
             for p in body_files(toks):
-                if "$" in p or "`" in p:
-                    p = None if no_table else expand_vars(p, table, bad)
-                    if p is None:  # 못 본 글을 내보내지 않는다. 알림에 이름 · 값 · 경로를 쓰지 않는다
-                        chk.hits.append(("본문 파일 경로를 풀 수 없다 — 경로를 글자로 넘긴다", None))
-                        continue
                 check_body_file(chk, resolve(cur, p))
             continue
         g = git_sub(mtoks)
