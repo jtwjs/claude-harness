@@ -14,9 +14,9 @@
     {
       "step": 2,
       "name": "contract-switch",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 88f8ecb"
+      "summary": "테스트 88f8ecb · 구현 a7a823f. 무변경 0 · 통과 572/0(전부). 덧: PR-1 리뷰 3회차 🟢(paths.py 머리 설명에 키 없음 · 빔 줄) 04e2794 — 무변경 0 · 통과 572/0. 플러그인 안 stack-kits 글자 0줄 · kit 버전 인용 0줄(grep)"
     },
     {
       "step": 3,
