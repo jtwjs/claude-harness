@@ -9,7 +9,8 @@
   1. 규칙 파일(CLAUDE.md · .claude/rules/**) 변경 0 — 이름 바꾸기의 옛 경로도 본다
   2. PR 본문 Risk Score 30 이하 — 템플릿 머리 줄(`## ⚠️ Risk Score: N/100`)이 코드 블록 밖에 정확히 하나
   3. CI 체크 전부 통과 — 리뷰 체크(code-review)는 빼고 센다
-  4. 리뷰 체크 code-review 성공(ADR-044)
+  4. 리뷰 체크 code-review 성공(ADR-044). 기준 브랜치의 `.claude/harness.json` `review.requireReviewCheck`가
+     `false`인 레포는 이 조건을 보지 않는다(ADR-072). 못 읽으면 본다
 report = 조건 하나라도 못 채움 · PR 을 못 읽음 · 시간 초과 · gh 를 못 부름 · 응답을 못 읽음 · 바뀐 파일을 다 못 받음 ·
   `--match-head-commit` 형식은 맞는데 PR 머리 커밋(headRefOid)의 앞부분과 다름(ADR-042 D4).
 fix = 조건은 다 채웠고 꼴만 틀림: head 옵션 없음 · head 값이 7~40자 소문자 16진수가 아님 · `--squash`/`-s` 없음 ·
@@ -17,16 +18,18 @@ fix = 조건은 다 채웠고 꼴만 틀림: head 옵션 없음 · head 값이 7
   `gh pr merge <번호> -R <owner>/<repo> --squash --match-head-commit <headRefOid 40자>`.
   PR 번호를 뽑지 못하는 꼴(단순한 `gh pr merge <번호> …` 하나가 아님)은 gh 를 부르지 않고 자리표시 꼴 틀을 준다.
 text = 단순한 머지 명령이 아니고, 줄바꿈 · && · || · ; · | 로 나눈 조각 어느 머리도 gh pr merge 가 아님(글 안 머지 글자) — gh 를 부르지 않는다.
-조건은 사용자가 고른 이 넷뿐이다(ADR-026 D5 · ADR-044). 넓히거나 줄이지 않는다.
+조건은 사용자가 고른 이 넷뿐이다(ADR-026 D5 · ADR-044 · ADR-072). 넓히거나 줄이지 않는다.
 
 쓰는 법: pr_merge_ok.py <명령 원문>   (시간 상한: CLAUDE_PR_MERGE_TIMEOUT 초, 기본 10 — gh 호출마다)
 """
+import base64
 import json
 import os
 import re
 import shlex
 import subprocess
 import sys
+import urllib.parse
 
 RISK_MAX = 30
 RULE_FILE = re.compile(r"(^|/)CLAUDE\.md$|(^|/)\.claude/rules/")
@@ -122,6 +125,28 @@ def gh(args):
     return r.stdout
 
 
+def review_check_off(repo, base):
+    """기준 브랜치의 .claude/harness.json 에 review.requireReviewCheck 가 정확히 false 일 때만 True(ADR-072 결정 5).
+
+    작업 폴더의 파일은 읽지 않는다 — PR 이 자기 설정을 바꿔 자기 리뷰 체크를 끄지 못하게 기준 브랜치 값만 본다.
+    못 읽음(파일 없음 · 시간 초과 · gh 실패 · 디코드 · JSON 오류) · 키 없음 · false 가 아님은 전부 False(리뷰 체크를 본다).
+    """
+    if not base:
+        return False
+    ref = urllib.parse.quote(base, safe="")
+    try:
+        timeout = float(os.environ.get("CLAUDE_PR_MERGE_TIMEOUT", "10"))
+        r = subprocess.run(["gh", "api", f"repos/{repo or '{owner}/{repo}'}/contents/.claude/harness.json?ref={ref}",
+                            "--jq", ".content"], capture_output=True, text=True, timeout=timeout)
+        if r.returncode != 0:
+            return False
+        cfg = json.loads(base64.b64decode(r.stdout.strip()).decode("utf-8"))
+    except (subprocess.TimeoutExpired, ValueError, OSError):   # binascii.Error · UnicodeDecodeError · JSONDecodeError 는 ValueError
+        return False
+    review = cfg.get("review") if isinstance(cfg, dict) else None
+    return isinstance(review, dict) and review.get("requireReviewCheck") is False
+
+
 def main():
     if len(sys.argv) != 2:
         report("쓰는 법: pr_merge_ok.py <명령>")
@@ -134,7 +159,7 @@ def main():
         fix("단순한 gh pr merge <번호> 명령 하나가 아니다 (조건은 아직 보지 않았다)", TEMPLATE)
     num, repo, head, flags = got
     try:
-        view = gh(["pr", "view", num] + (["-R", repo] if repo else []) + ["--json", "headRefOid,body,changedFiles,statusCheckRollup,url"])
+        view = gh(["pr", "view", num] + (["-R", repo] if repo else []) + ["--json", "headRefOid,baseRefName,body,changedFiles,statusCheckRollup,url"])
         # 이름 바꾸기의 옛 경로는 REST 파일 목록에만 있다(previous_filename)
         rows = gh(["api", f"repos/{repo or '{owner}/{repo}'}/pulls/{num}/files", "--paginate",
                    "--jq", '.[] | [.filename, (.previous_filename // "")] | @tsv'])
@@ -164,12 +189,13 @@ def main():
     checks = pr.get("statusCheckRollup") or []
     # 리뷰 체크는 끝 훅이 올린 커밋 상태뿐이다 — 이름이 같은 CI 잡(체크 런)은 보통 CI 체크로 센다
     reviews = [c for c in checks if c.get("__typename") == "StatusContext" and c.get("context") == REVIEW_CHECK]
-    if not reviews:
-        report("리뷰 체크 없음 — 새 맥락 code-reviewer를 PR 머리 커밋에서 부른다")
-    for c in reviews:
-        result = result_of(c)
-        if result != "SUCCESS":
-            report(f"리뷰 체크 🟡 남음 — {c.get('description') or result or '?'}")
+    if not review_check_off(repo, str(pr.get("baseRefName") or "")):
+        if not reviews:
+            report("리뷰 체크 없음 — 새 맥락 code-reviewer를 PR 머리 커밋에서 부른다")
+        for c in reviews:
+            result = result_of(c)
+            if result != "SUCCESS":
+                report(f"리뷰 체크 🟡 남음 — {c.get('description') or result or '?'}")
     checks = [c for c in checks if c not in reviews]
     if not checks:
         report("CI 체크가 없다")

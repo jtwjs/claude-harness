@@ -1,21 +1,18 @@
 {
   "harness": {
-    "version": "0.86.0"
+    "version": "0.87.0"
   },
   "git": {
     "baseBranch": "main"
   },
   "verify": {
-    "test": "bash hooks/test.sh",
-    "$step": {
-      "test": "bash hooks/test.sh --since {since}"
-    }
+    "test": "bash scripts/syntax-check.sh"
   },
   "review": {
     "gatePaths": [
       "plugins/claude-harness/skills/sdd/scripts/**",
-      "plugins/claude-harness/hooks/**",
-      "hooks/**"
-    ]
+      "plugins/claude-harness/hooks/**"
+    ],
+    "requireReviewCheck": false
   }
 }

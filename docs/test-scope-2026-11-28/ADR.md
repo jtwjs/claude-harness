@@ -5,6 +5,7 @@
 ## ADR-025 전체 테스트는 PR CI에서 한 번, 로컬은 바꾼 부분만 돈다
 
 - 상태: 결정 (2026-11-28). S1~S5 사용자(AI 추천 수용). 열린 결정 0
+- 갱신: ADR-072(하네스 레포는 테스트를 두지 않고, 이 레포만 머지 가드의 리뷰 체크를 뺀다, 2026-12-19, 사용자) — 이 레포에서 테스트 표 · 고르기(`hooks/test-map.tsv` · `hooks/test_pick.py`)와 `$step.test`가 지워졌다. 검증 명령은 문법 검사 하나다. 근거: `docs/tsw-2026-12-19/ADR.md`
 - 맥락: 한 줄 문서를 고쳐도 전체 테스트가 돌고, 한 작업에서 여러 번 돈다. 리뷰는 2회차부터 diff만 대조하면서도 「verify는 늘 전체로」 돈다(`skills/sdd-review/SKILL.md:19` · `:29`). 트랙 지시문은 완료 조건을 verify 출력으로, 보고를 실제로 돌린 검증 출력으로 둔다(`templates/.claude/references/track-brief.md:14` · `:62`). 그래서 리뷰 지적을 고칠 때마다 전체가 다시 돈다. 이 레포 실측: 업그레이드 공통 규칙 갱신 작업이 로컬 전체 2번(263초 · 262초) + CI 5분 16초, references 한 줄 안내 작업이 로컬 전체 1번(301초) + CI 4분 14초(지휘 확인, 세션 기록 시각)
 - 이미 있는 장치: verify(앱별이면 앱마다)의 `"$step": {"test": "… {since} …"}`. 러너는 판정 3(red) · 판정 6 · 지시문 검증 명령 · 헤드리스 Stop 훅에서 전체 명령 대신 이것을 쓰고, `{since}`에 그 step 시작 커밋을 채운다(`skills/sdd-run/scripts/sdd_runner.py:388-399` · `hooks/validate-session-end.sh:60-66`). 템플릿 주석에도 예시가 있다(`templates/.claude/harness.json:29`). 전례: 0.31.1에서 Stop 훅이 응답마다 전체 테스트를 돌리던 것을 뺐다(36회 · 35.9분)
 - ADR 조건(`skills/sdd/references/design.md` 「끝」 3번): 되돌리기 비싸다(깔린 레포 harness.json 계약) · 코드만 보면 왜 로컬에서 전체를 안 도는지 모른다 · 버린 방법이 있다

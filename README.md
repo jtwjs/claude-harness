@@ -41,7 +41,7 @@ flowchart TD
 |---|---|---|
 | AI가 빈칸을 추측으로 채운다 | 스펙(PRD · 수용 조건)을 먼저 세우고 step으로 쪼갠다 | 수용 조건이 실행 가능한 명령이다 |
 | "됐다"는 말과 실제 동작이 다르다 | tdd를 켠 step은 테스트 먼저, 검증 세션이 판정 스크립트로 확인한다 | 테스트 커밋 시점에 실패 · 뒤에 테스트 파일 무변경 · 테스트 통과 |
-| 위험한 명령 · 짝 테스트 없는 구현이 섞인다 | 훅이 막거나 알린다 | 아래 훅 표 · `hooks/test.sh` · 로컬 검증 체크 |
+| 위험한 명령 · 짝 테스트 없는 구현이 섞인다 | 훅이 막거나 알린다 | 아래 훅 표 · `scripts/syntax-check.sh` · 로컬 검증 체크 |
 
 ## 무엇이 들었나
 
@@ -160,14 +160,12 @@ claude plugin disable claude-harness@jtwjs-plugins                              
 
 ```bash
 # 설치되는 것은 plugins/claude-harness/ 뿐이다(.claude-plugin/marketplace.json source). 나머지 폴더는 개발용이다
-bash hooks/test.sh             # 훅 회귀 + 스크립트 단위 테스트 전부
-bash hooks/test.sh --since "$(git merge-base HEAD origin/main)"   # 바꾼 부분만(표 hooks/test-map.tsv, ADR-025)
+bash scripts/syntax-check.sh   # 셸 · 파이썬 · JSON 문법 검사(테스트 없음, ADR-072)
 bash scripts/local-verify.sh      # PR 전 평소 검증 → 통과하면 머리 커밋에 local-test 체크
-gh workflow run full.yml --ref <브랜치>   # 전체 테스트(수동 전용 workflow). PR · main push CI는 없다(로컬 검증 체크, ADR-034. `kits/**` push의 kit CI 빼고, ADR-071)
 scripts/release.sh --dry-run   # 할 일만 보여 준다
 scripts/release.sh             # push → 마켓플레이스 · 플러그인 갱신 → 설치본 확인
 ```
 
-사전 확인(main, 깨끗한 트리, plugin.json · marketplace.json 버전 일치, 로컬 main = 원격 main, 로컬 전체 테스트(`bash hooks/test.sh`) 통과)이 하나라도 어긋나면 아무것도 바꾸지 않고 멈춘다.
+사전 확인(main, 깨끗한 트리, plugin.json · marketplace.json 버전 일치, 로컬 main = 원격 main, 문법 검사(`bash scripts/syntax-check.sh`) 통과)이 하나라도 어긋나면 아무것도 바꾸지 않고 멈춘다.
 
 </details>

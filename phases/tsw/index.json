@@ -1,0 +1,42 @@
+{
+  "project": "claude-harness",
+  "phase": "tsw",
+  "docs": "docs/tsw-2026-12-19",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "syntax-check-replaces-tests",
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 c9c1646 → 구현 7041ff7. 테스트 무변경 종료 0. 통과 판정 `tests_pass.py` 종료 0: 문법 검사 파일 159개 · 실패 0, real 3.6초. 판정 실패 0. 넘김 커밋 뒤 판정은 `scripts/syntax-check.sh` 없음으로 실패였다. 구현 세션이 찾은 남은 곳 둘: CLAUDE.md 구조 칸(검증 세션이 고침) · harness-doctor §8(step 2로)"
+    },
+    {
+      "step": 2,
+      "name": "merge-guard-repo-key",
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 328b387 → 구현 e970c6c. 테스트 무변경 종료 0. 통과 판정 `tests_pass.py` 종료 0: 문법 검사 159개 · 실패 0. 판정 실패 0. step 글과 다른 점 둘(설정 읽기만 subprocess 직접 · ref를 quote) 수용. 「다섯 조건」을 가리키기만 하는 글 셋(track-brief 70 · tracks.md 88 · pr-write 69)은 안 고침"
+    },
+    {
+      "step": 3,
+      "name": "measure-real",
+      "status": "completed",
+      "tdd": false,
+      "kind": "measure",
+      "summary": "각 1회(머리 19c2d0f). AC-1 `git ls-files`: kits 밖 테스트 패턴 0 · hooks 0 · kits 안 147. AC-2 `tests_pass.py` 종료 0(문법 검사 159 · 실패 0, real 3.6초). AC-3 임시 복제본에 `scripts/깨진 셸.sh`(`if then`) → `✗ scripts/깨진 셸.sh` + syntax error 줄, 종료 1. AC-4 `paths.json`을 `{\"a\":`로 → `✗ plugins/claude-harness/paths.json` + JSONDecodeError, 종료 1. 되돌린 뒤 종료 0. AC-6 임시 복제본 main에서 가짜 gh(원격 main = 머리)로 `release.sh --dry-run` 종료 0, 「(dry-run) 문법 검사(bash scripts/syntax-check.sh)를 로컬에서 돌린다」 · 「문법 검사 dry-run 안 돌림」. AC-7 grep: docs · phases · kits · observations 밖 0줄. AC-8~10 가짜 gh로 `pr_merge_ok.py 'gh pr merge 12 -R o/r --squash --match-head-commit a×40'`(리뷰 체크 없음 · local-test 성공 · Risk 10 · 규칙 파일 0), 작업 폴더 harness.json은 requireReviewCheck false: 기준 브랜치 off → 종료 0 · 출력 없음 / nokey → 종료 1 「리뷰 체크 없음」(= AC-10, 작업 폴더만 false) / true → 종료 1 같음 / contents 404 → 종료 1 같음. 네 경우 모두 contents 호출 1번. AC-5는 PR 직전"
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-19T02:22+09:00",
+      "head": "9d06968",
+      "kind": "sdd-review",
+      "issues": [
+        "🟢 scripts/syntax-check.sh 머리 주석이 「오류 첫 줄」이라 적었는데 파이썬 · JSON은 마지막 줄을 낸다(안 고침, 동작은 의도대로)",
+        "🟢 「다섯 조건」을 가리키기만 하는 글 셋(track-brief 70 · tracks.md 88 · pr-write 69)은 키 구절 없음 — 정본 쪽에 구절이 있어 안 고침",
+        "code-reviewer 건너뜀: 이 레포는 기본으로 부르지 않는다(ADR-072 결정 4, 사용자 2026-12-19)"
+      ]
+    }
+  ]
+}
