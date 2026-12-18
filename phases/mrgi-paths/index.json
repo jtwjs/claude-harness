@@ -43,9 +43,9 @@
     {
       "step": 6,
       "name": "review-fix-2",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 b3ceff2"
+      "summary": "테스트 b3ceff2 → 구현 11d9146. 테스트 무변경 종료 0. 통과 판정 `tests_pass.py` 종료 0: 통과 566 · 실패 0(표가 전부를 고름, real 172.68초). 테스트 커밋 전 새 단언 1 실패(키 빠진 계약 넷 종료 0) · 1 통과(gh PR 막힘 — 리뷰어 변이 m1을 잡는 것 확인). 판정 실패 0. 구현 세션이 손 확인 중 실제 HOME으로 private-list를 한 번 불렀다고 알림(목록 파일 있는지만, 내용은 안 읽음 — step 금지사항에 닿음)"
     }
   ],
   "reviews": [
