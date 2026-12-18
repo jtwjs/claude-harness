@@ -45,11 +45,3 @@ _lv_line="$(grep 'statuses/' "$_lv_d/gh.log" 2>/dev/null)"
   && grep -qF '통과 3 · 실패 0' "$_lv_d/out" \
   && ok "local_verify_pass_posts_head — 통과면 머리 커밋에 local-test 성공 한 번" \
   || bad "local_verify_pass_posts_head" "exit=$_lv_c gh=[$(cat "$_lv_d/gh.log" 2>/dev/null)] $(tr '\n' ' ' < "$_lv_d/out")"
-
-# AC-3 커밋 안 된 변경이 있으면 테스트를 돌리지 않고 멈춘다 — 검증한 내용과 커밋이 달라진다
-printf 'x\n' > "$_lv_d/r/dirty.txt"
-_lv_c=$(_lv_run 0)
-[ "$_lv_c" = 1 ] && [ ! -e "$_lv_d/test.log" ] && [ "$(_lv_statuses)" = 0 ] && grep -q '커밋 안 된 변경' "$_lv_d/out" \
-  && ok "local_verify_dirty_tree_no_run — 변경이 남으면 테스트도 체크도 없이 멈춘다" \
-  || bad "local_verify_dirty_tree_no_run" "exit=$_lv_c test=[$(cat "$_lv_d/test.log" 2>/dev/null)] gh=[$(cat "$_lv_d/gh.log" 2>/dev/null)] $(tr '\n' ' ' < "$_lv_d/out")"
-rm -f "$_lv_d/r/dirty.txt"

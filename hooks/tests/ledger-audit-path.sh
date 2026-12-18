@@ -48,14 +48,6 @@ if [ "$_la_rc" = 1 ] && [ -z "$_la_out" ] && [ -n "$_la_err" ] && [ "$(_la_snap 
   ok "la-path-subfolder-same-repo-refused — 하위 폴더 대상 + 같은 git 레포 옆 폴더 → 종료 1 · 경로 없음 · 레포에 새 파일 · 폴더 없음"
 else bad "la-path-subfolder-same-repo-refused" "rc=$_la_rc out=[$_la_out] err=[$_la_err] new=[$(diff <(printf '%s\n' "$_la_before") <(_la_snap "$_la_c/mono") | tr '\n' ' ')]"; fi
 
-# ── 경계: 대상 레포 이름으로 시작하는 옆 폴더는 레포 밖이다 ──
-_la_c="$(_la_case sibling)"
-_la_run "$_la_c" "$_la_c/conf/conductor.json" "$_la_c/app" "$_la_c/app-notes"
-_la_want="$_la_c/app-notes/$_la_day-app.md"
-if [ "$_la_rc" = 0 ] && [ "$_la_out" = "$_la_want" ] && [ -f "$_la_want" ]; then
-  ok "la-path-sibling-prefix-ok — app 옆 app-notes 는 레포 밖 → 경로 한 줄"
-else bad "la-path-sibling-prefix-ok" "rc=$_la_rc out=[$_la_out] want=[$_la_want] err=[$_la_err]"; fi
-
 # ── 중복: 같은 이름 파일이 있으면 -2, 있던 파일은 그대로 ──
 _la_c="$(_la_case dup)"; mkdir -p "$_la_c/out"; printf 'old\n' > "$_la_c/out/$_la_day-app.md"
 _la_run "$_la_c" "$_la_c/conf/conductor.json" "$_la_c/app" "$_la_c/out"

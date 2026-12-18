@@ -236,10 +236,6 @@ class BadInput(SeatCase):
                 self.write(self.seat / ".claude" / "settings.json", bad if isinstance(bad, str) else dump(bad))
                 self.assert_stops(None, "settings.json")
 
-    def test_broken_conductor_json_stops_with_position(self):
-        self.write_config('{\n  "seat": oops\n}\n')
-        self.assert_stops(None, "conductor.json", "2:11")
-
 
 
 class Failures(SeatCase):

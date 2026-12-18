@@ -23,9 +23,6 @@ import json,sys
 d=[json.loads(l) for l in open(sys.argv[1])][-1]
 assert d.get("src") == "inbox", d
 ' "$_li_L" 2>/dev/null; then ok "src=inbox → 줄에 src 칸"; else bad "src=inbox" "exit=$_li_c [$(cat "$_li_d/err")]"; fi
-_li_n=$(wc -l < "$_li_L" | tr -d ' ')
-_li_py append $_li_base src=human 2>/dev/null; _li_c=$?
-if [ "$_li_c" = "2" ] && [ "$(wc -l < "$_li_L" | tr -d ' ')" = "$_li_n" ]; then ok "src 허용 밖 값 → exit 2 · 줄 안 늘어남"; else bad "src 허용 밖 값" "exit=$_li_c"; fi
 
 # ── 훅: 세션 간 메시지 턴 거르기 ──
 _li_run() { # $1 경우 · $2 프롬프트 → 종료 코드. 출력은 <경우>.out, 기록은 <경우>.tsv

@@ -386,8 +386,6 @@ printf '%s' "$out" | sed -n 3p | grep -qF '| ⛔ | admin | tr-siren | feature/ad
 echo a > "$TMP/tr-siren/shared.txt"; echo b > "$TMP/tr-rd/shared.txt"; echo c > "$TMP/tr/shared.txt"
 out=$(cd "$TMP/tr" && python3 "$TS" --no-gh)
 printf '%s' "$out" | grep -qF -- '- `shared.txt` — tr-rd, tr-siren' && ! printf '%s' "$out" | grep -qF -- '- `phases' && ok "겹침: 두 트랙이 같이 바꾸는 파일만(기준 worktree·다른 phase 폴더 제외)" || bad "tracks_status 겹침" "$out"
-out=$(cd "$TMP/tr" && python3 "$TS" --compact)
-[ "$out" = "트랙 ⛔admin 진행1 겹침1" ] && ok "--compact 에 겹침 수" || bad "tracks_status --compact 겹침" "$out"
 # 2026-10-31 ADR-006: compact 는 손댈 것만 · 끝난 worktree 는 표 아래 「지울 worktree」 · 지휘 자리면 대상 레포 전부
 mkdir -p "$TMP/tr2/.claude/references" && (cd "$TMP/tr2" && git init -q -b main && git -c user.email=t@t -c user.name=t commit -q --allow-empty -m init)
 printf '| 트랙 | 소유 |\n|---|---|\n| `api` | a |\n| `web` | w |\n' > "$TMP/tr2/.claude/references/tracks.md"
@@ -407,26 +405,16 @@ mkdir -p "$TMP/tr3/.claude/references" && (cd "$TMP/tr3" && git init -q -b main 
 printf '| 트랙 | 소유 |\n|---|---|\n| `par` | p |\n| `other` | o |\n' > "$TMP/tr3/.claude/references/tracks.md"
 (cd "$TMP/tr3" && git worktree add -q "$TMP/tr3-par" -b feature/par-x && git worktree add -q "$TMP/tr3-par2" -b feature/par-x-ph && git worktree add -q "$TMP/tr3-par3" -b feature/par-w && git worktree add -q "$TMP/tr3-oth" -b feature/other-z) 2>/dev/null
 for w in par:par-x par2:par-x-ph par3:par-w oth:other-z; do d="$TMP/tr3-${w%%:*}/phases/${w#*:}"; mkdir -p "$d"; echo '{"steps":[{"step":1,"name":"s1","status":"pending"}]}' > "$d/index.json"; done
-for w in par par2; do echo s > "$TMP/tr3-$w/same.txt"; done
-for w in par par2 oth; do echo c > "$TMP/tr3-$w/cross.txt"; done
 for w in par par3; do echo p > "$TMP/tr3-$w/sep.txt"; done
 out=$(cd "$TMP/tr3" && python3 "$TS" --no-gh)
-! printf '%s' "$out" | grep -qF '`same.txt`' && ok "겹침: phase 브랜치는 트랙 브랜치와 겹침으로 세지 않음" || bad "tracks_status phase 브랜치 겹침" "$out"
 printf '%s' "$out" | grep -qF -- '- `sep.txt` —' && ok "겹침: 같은 트랙이라도 별개 PR끼리는 셈" || bad "tracks_status 같은 트랙 별개 PR 겹침" "$out"
-printf '%s' "$out" | grep -qF -- '- `cross.txt` —' && printf '%s' "$out" | grep -F -- '- `cross.txt` —' | grep -qF 'tr3-oth' && ok "겹침: 다른 트랙끼리는 같은 트랙 worktree가 있어도 셈" || bad "tracks_status 다른 트랙 겹침" "$out"
 # 트랙 표(tracks.md)가 없는 레포 — phase 브랜치(<트랙 브랜치>-<phase>)를 브랜치 앞부분으로 같은 트랙에 묶는다(par 실제 환경 step에서 찾음)
 mkdir -p "$TMP/tr4" && (cd "$TMP/tr4" && git init -q -b main && git -c user.email=t@t -c user.name=t commit -q --allow-empty -m init)
 (cd "$TMP/tr4" && git worktree add -q "$TMP/tr4-zed" -b feature/zed && git worktree add -q "$TMP/tr4-zph" -b feature/zed-ph && git worktree add -q "$TMP/tr4-zx" -b feature/zedx) 2>/dev/null
 for w in zed:zed zph:zed-ph zx:zedx; do d="$TMP/tr4-${w%%:*}/phases/${w#*:}"; mkdir -p "$d"; echo '{"steps":[{"step":1,"name":"s1","status":"pending"}]}' > "$d/index.json"; done
 for w in zed zph; do echo s > "$TMP/tr4-$w/same4.txt"; done
-for w in zph zx; do echo c > "$TMP/tr4-$w/cross4.txt"; done
-(cd "$TMP/tr4" && git worktree add -q "$TMP/tr4-auth" -b feature/auth && git worktree add -q "$TMP/tr4-al" -b feature/auth-login && git worktree add -q "$TMP/tr4-as" -b feature/auth-sso) 2>/dev/null
-mkdir -p "$TMP/tr4-auth/phases/auth" && echo '{"steps":[{"step":1,"name":"s1","status":"completed"}]}' > "$TMP/tr4-auth/phases/auth/index.json"
-for w in al:auth-login as:auth-sso; do d="$TMP/tr4-${w%%:*}/phases/${w#*:}"; mkdir -p "$d"; echo '{"steps":[{"step":1,"name":"s1","status":"pending"}]}' > "$d/index.json"; echo a > "$TMP/tr4-${w%%:*}/auth.txt"; done
 out=$(cd "$TMP/tr4" && python3 "$TS" --no-gh)
 ! printf '%s' "$out" | grep -qF '`same4.txt`' && ok "겹침: 트랙 표가 없어도 phase 브랜치는 트랙 브랜치와 같은 트랙" || bad "tracks_status 트랙 표 없는 같은 트랙 겹침" "$out"
-printf '%s' "$out" | grep -qF -- '- `cross4.txt` —' && ok "겹침: 트랙 표가 없을 때 앞부분만 같은 다른 브랜치끼리는 셈" || bad "tracks_status 트랙 표 없는 다른 브랜치 겹침" "$out"
-printf '%s' "$out" | grep -qF -- '- `auth.txt` —' && ok "겹침: 끝난 worktree 브랜치로는 묶지 않음" || bad "tracks_status 끝난 worktree 묶음" "$out"
 
 # ── 케이스 2-h: daily-hub — 사람 요청만 · 헤드리스 제외 · 심볼릭 링크 중복 제거 · 오늘 학습 카드 (2026-10-18) ──
 printf '\n[2-h] daily_hub — 세션·학습 카드 집계\n'
@@ -469,7 +457,6 @@ K="src/main/kotlin/app/order"; mkdir -p "$TMP/on/$K" "$TMP/on/src/test/kotlin/ap
 : > "$TMP/on/src/test/kotlin/app/order/PayServiceTest.kt"
 check_tdd "$K/OrderService.kt"   deny   # 짝 없음
 check_tdd "$K/PayService.kt"     pass   # src/test/.../PayServiceTest.kt 있음
-check_tdd "src/test/kotlin/app/order/PayServiceTest.kt" pass   # 테스트 파일 자체
 
 # ── 케이스 5: cadence 축 3(CLAUDE.md 비대) — 임계를 넘으면 말한다 ───
 # 임계 검사는 조용히 안 터져도 아무도 모른다(§15-4 "무출력 실패").

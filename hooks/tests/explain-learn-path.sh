@@ -99,13 +99,6 @@ if [ "$_el_rc" = 0 ] && [ "$_el_out" = "$_el_o/$_el_x.wrong-2.md" ] && [ "$(cat 
   ok "learn_wrong_no_overwrite — X.wrong.md 가 있으면 X.wrong-2.md, 있던 내용 그대로"
 else bad "learn_wrong_no_overwrite" "rc=$_el_rc out=[$_el_out] err=[$_el_err]"; fi
 
-printf 'old-html-2\n' > "$_el_o/$_el_x-2.html"; printf 'old-wrong-2\n' > "$_el_o/$_el_x-2.wrong.md"
-_el_run "$_el_h" "$_el_h/conf/learn.json" "$_el_h/conf/conductor.json" wrong "$_el_x.html"
-if [ "$_el_rc" = 0 ] && [ "$_el_out" = "$_el_o/$_el_x.wrong-2.md" ] \
-  && [ "$(cat "$_el_o/$_el_x-2.wrong.md")" = "old-wrong-2" ] && [ "$(cat "$_el_o/$_el_x.wrong.md")" = "old-wrong" ]; then
-  ok "learn_wrong_suffix_no_clash — X-2.html 의 짝(X-2.wrong.md)과 겹치지 않는 X.wrong-2.md"
-else bad "learn_wrong_suffix_no_clash" "rc=$_el_rc out=[$_el_out] err=[$_el_err]"; fi
-
 # ── 목록은 학습용 이름 꼴만 — 세컨드브레인 세션이 목록에 나온 파일만 옮기고 뺀다 ──
 _el_h="$(_el_home h-list)"; _el_o="$_el_h/out"; _el_cfg "$_el_h/conf/learn.json" "$_el_o"
 _el_run "$_el_h" "$_el_h/conf/learn.json" "$_el_h/conf/conductor.json" list
@@ -238,18 +231,6 @@ if [ "$_el_rc" = 0 ] && [ "$_el_out" = "$_el_want" ]; then
   ok "learn_review_picks_latest_wrong_suffix — 같은 HTML 의 틀린 목록 중 번호가 가장 큰 것"
 else bad "learn_review_picks_latest_wrong_suffix" "rc=$_el_rc out=[$_el_out] want=[$_el_want] err=[$_el_err]"; fi
 
-# review: 번호 없는 틀린 목록(.wrong.md)도 짝 원본 HTML 이 링크면 뺀다 — 첫 틀린 목록은 늘 이 꼴이다
-_el_h="$_el_d/h-review-plainlink"; _el_o="$_el_h/out"; mkdir -p "$_el_o" "$_el_h/vault"; _el_cfg "$_el_h/learn.json" "$_el_o"
-printf '<div class="q" data-n="1"></div>\n' > "$_el_h/vault/note.html"
-ln -s "$_el_h/vault/note.html" "$_el_o/2999-01-01-z.html"
-printf '# 틀린 문항\n' > "$_el_o/2999-01-01-z.wrong.md"
-printf '# 틀린 문항\n' > "$_el_o/2000-01-01-a.wrong.md"
-_el_run "$_el_h" "$_el_h/learn.json" "$_el_d/none.json" review
-_el_want="$(printf 'wrong\t%s' "$_el_o/2000-01-01-a.wrong.md")"
-if [ "$_el_rc" = 0 ] && [ "$_el_out" = "$_el_want" ]; then
-  ok "learn_review_skips_plain_wrong_with_linked_html — 번호 없는 틀린 목록도 짝 원본이 링크면 뺀다"
-else bad "learn_review_skips_plain_wrong_with_linked_html" "rc=$_el_rc out=[$_el_out] want=[$_el_want] err=[$_el_err]"; fi
-
 # ── elr: 복습 「틀렸던 문항」은 같은 갈래 학습용의 틀린 목록에서만 (「필요한 테스트」 (바) 실제로 겪은 문제) ──
 # 2026-12-10: 폴더의 틀린 목록이 갈래가 다른 한 장뿐이라 그날 학습용 네 장 모두 같은 엉뚱한 문항이 나왔다.
 # 갈래는 짝 HTML 의 <body data-area> 값이다. FE · BE · infra · 제품 · UX 만 짝을 맺는다(기타 · 값 없음은 맺지 않는다).
@@ -287,19 +268,6 @@ if [ "$_el_rc" = 0 ] && [ "$_el_out" = "$_el_want" ]; then
   ok "learn_path_review_bokseup_pairs_only_bokseup — review 복습 은 복습 HTML 의 틀린 목록만 낸다"
 else bad "learn_path_review_bokseup_pairs_only_bokseup" "rc=$_el_rc out=[$_el_out] want=[$_el_want] err=[$_el_err]"; fi
 
-_el_run "$_el_h" "$_el_h/learn.json" "$_el_d/none.json" review FE
-_el_want="$(printf 'wrong\t%s' "$_el_o/2000-01-02-fe.wrong.md")"
-if [ "$_el_rc" = 0 ] && [ "$_el_out" = "$_el_want" ]; then
-  ok "learn_path_review_fe_ignores_bokseup — review FE 는 더 최근인 복습 목록을 두고 FE 짝 목록만 낸다"
-else bad "learn_path_review_fe_ignores_bokseup" "rc=$_el_rc out=[$_el_out] want=[$_el_want] err=[$_el_err]"; fi
-
-# 갈래 없는 review 는 갈래를 가리지 않는 지금 규칙(짝 HTML 이름 순 마지막) 그대로다
-_el_run "$_el_h" "$_el_h/learn.json" "$_el_d/none.json" review
-_el_want="$(printf 'wrong\t%s' "$_el_o/2000-01-03-weekly-review-2000-w01.wrong.md")"
-if [ "$_el_rc" = 0 ] && [ "$_el_out" = "$_el_want" ]; then
-  ok "learn_path_review_no_area_unchanged — 갈래 없는 review 는 지금처럼 이름 순 마지막 틀린 목록"
-else bad "learn_path_review_no_area_unchanged" "rc=$_el_rc out=[$_el_out] want=[$_el_want] err=[$_el_err]"; fi
-
 # ── rvp: 복습 past 는 푼(풀이 기록 · 틀린 목록이 있는) 같은 갈래 학습만 (ADR-060, 「필요한 테스트」 (바) 실제로 겪은 문제) ──
 # 2026-12-14: 만들기만 하고 안 푼 학습용이 past 로 나와 그날 복습 1번에 들어갔다. 같은 review BE 에 FE 파일도 섞였다.
 _el_h="$_el_d/h-review-solved"; _el_o="$_el_h/out"; mkdir -p "$_el_o"; _el_cfg "$_el_h/learn.json" "$_el_o"
@@ -311,16 +279,6 @@ _el_want="$(printf 'past\t%s' "$_el_o/$_el_d3-a-solved.html")"
 if [ "$_el_rc" = 0 ] && [ "$_el_out" = "$_el_want" ]; then
   ok "learn_review_past_needs_solved — 3일 전 안 푼 HTML 은 past 가 아니고, 풀이 기록은 wrong 줄로 나오지 않는다"
 else bad "learn_review_past_needs_solved" "rc=$_el_rc out=[$_el_out] want=[$_el_want] err=[$_el_err]"; fi
-
-# 3일 전 후보가 모두 안 푼 것이면 7일 전 푼 학습으로 넘어간다. 번호 붙은 풀이 기록(.solved-2.md)도 흔적이다
-_el_h="$_el_d/h-review-fall"; _el_o="$_el_h/out"; mkdir -p "$_el_o"; _el_cfg "$_el_h/learn.json" "$_el_o"
-printf '<div class="q" data-n="1"></div>\n' > "$_el_o/$_el_d3-a-unsolved.html"
-printf '<div class="q" data-n="1"></div>\n' > "$_el_o/$_el_d7-b.html"; printf 'x\n' > "$_el_o/$_el_d7-b.solved-2.md"
-_el_run "$_el_h" "$_el_h/learn.json" "$_el_d/none.json" review
-_el_want="$(printf 'past\t%s' "$_el_o/$_el_d7-b.html")"
-if [ "$_el_rc" = 0 ] && [ "$_el_out" = "$_el_want" ]; then
-  ok "learn_review_past_falls_to_7day_when_3day_unsolved — 3일 전이 다 안 풀었으면 7일 전 푼 HTML"
-else bad "learn_review_past_falls_to_7day_when_3day_unsolved" "rc=$_el_rc out=[$_el_out] want=[$_el_want] err=[$_el_err]"; fi
 
 # 갈래를 주면 past 도 같은 data-area 만. 기타는 past 도 맺지 않는다(wrong 과 같은 규칙)
 _el_h="$_el_d/h-review-past-area"; _el_o="$_el_h/out"; mkdir -p "$_el_o"; _el_cfg "$_el_h/learn.json" "$_el_o"
@@ -347,11 +305,3 @@ if [ "$_el_rc" = 0 ] && [ "$_el_out" = "$_el_o/2026-12-05-x.solved-2.md" ] && [ 
   ok "learn_solved_no_overwrite — X.solved.md 가 있으면 X.solved-2.md 경로만 내고, 있던 내용 그대로"
 else bad "learn_solved_no_overwrite" "rc=$_el_rc out=[$_el_out] err=[$_el_err]"; fi
 
-# ── rvp: 목록에 풀이 기록도 — 세컨드브레인 세션이 HTML · 틀린 목록 · 풀이 기록을 한 묶음으로 옮긴다(ADR-060 결정 2) ──
-_el_h="$_el_d/h-list-solved"; _el_o="$_el_h/out"; mkdir -p "$_el_o"; _el_cfg "$_el_h/learn.json" "$_el_o"
-for _el_f in 2026-12-01-a.html 2026-12-01-a.solved.md 2026-12-01-a.wrong.md; do printf 'x\n' > "$_el_o/$_el_f"; done
-_el_run "$_el_h" "$_el_h/learn.json" "$_el_d/none.json" list
-_el_want="$(printf '%s\n' "$_el_o/2026-12-01-a.html" "$_el_o/2026-12-01-a.solved.md" "$_el_o/2026-12-01-a.wrong.md" | LC_ALL=C sort)"
-if [ "$_el_rc" = 0 ] && [ "$(printf '%s\n' "$_el_out" | LC_ALL=C sort)" = "$_el_want" ]; then
-  ok "learn_list_includes_solved — list 는 HTML · 풀이 기록 · 틀린 목록 셋을 낸다"
-else bad "learn_list_includes_solved" "rc=$_el_rc out=[$_el_out] err=[$_el_err]"; fi

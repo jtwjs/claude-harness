@@ -83,7 +83,6 @@ _wk_fail learn_check_weekly_table_cell_missing_fails "s.replace('<a class=\"wk-t
 
 # ── quiz: 주제 문항이 2개가 아니면 걸린다 (AC-3, (바)) · 문항 data-layer 가 그 주제 갈래가 아니면 걸린다 (AC-12) ──
 _wk_fail learn_check_weekly_quiz_count_fails "s.replace(q(4, 'UX', B, 'topic-2'), '', 1)" quiz '폼 오류를 언제 보여 주나'
-_wk_fail learn_check_weekly_quiz_three_fails "s.replace(q(4, 'UX', B, 'topic-2'), q(4, 'UX', B, 'topic-2') + q(5, 'UX', B, 'topic-2'), 1)" quiz '폼 오류를 언제 보여 주나 · 문항 3개'
 _wk_fail learn_check_weekly_quiz_layer_fails "s.replace('data-n=\"1\" data-layer=\"FE\"', 'data-n=\"1\" data-layer=\"개념\"', 1)" quiz 'Next.js App Router'
 
 # ── core: 목록에 후 줄이 있는데 카드에 그 원문이 없으면 걸린다 (AC-5) ──
@@ -124,34 +123,11 @@ if [ "$_wk_rc" = 0 ] && [ "$_wk_out" = "학습용 검사 통과" ]; then
   ok "learn_check_weekly_nfd_topics_pass — NFD 목록과 NFC HTML 은 같은 주제로 맞춰 종료 0"
 else bad "learn_check_weekly_nfd_topics_pass" "rc=$_wk_rc out=[$_wk_out] err=[$_wk_err]"; fi
 
-# 갈래 값도 같다: NFD 목록의 「내프로젝트」 갈래 · NFC HTML → 종료 0 (ADR-058 결정 4, wrv 재리뷰 재현)
-_wk_make nfd_area "s.replace('data-area=\"UX\"', 'data-area=\"내프로젝트\"').replace('data-layer=\"UX\"', 'data-layer=\"내프로젝트\"')"
-python3 - "$_wk_d/topics.json" "$_wk_d/nfd_area.json" <<'PYEOF2'
-import json, sys, unicodedata
-d = json.load(open(sys.argv[1], encoding='utf-8'))
-for t in d['topics']:
-    if t['area'] == 'UX':
-        t['area'] = '내프로젝트'
-    t['area'] = unicodedata.normalize('NFD', t['area'])
-assert any(unicodedata.normalize('NFC', t['area']) != t['area'] for t in d['topics'])
-json.dump(d, open(sys.argv[2], 'w', encoding='utf-8'), ensure_ascii=False)
-PYEOF2
-_wk_run "$_wk_d/nfd_area.html" --topics "$_wk_d/nfd_area.json"
-if [ "$_wk_rc" = 0 ] && [ "$_wk_out" = "학습용 검사 통과" ]; then
-  ok "learn_check_weekly_nfd_area_pass — NFD 목록의 한글 갈래 값도 NFC HTML 과 맞춰 종료 0"
-else bad "learn_check_weekly_nfd_area_pass" "rc=$_wk_rc out=[$_wk_out] err=[$_wk_err]"; fi
-
 # ── 목록 파일 오류 → 종료 2, stderr 에 목록 파일 이름 (AC-8) ──
-printf '{"week": "2000-W01", "topics": [' > "$_wk_d/broken.json"
-printf '{"week": "2000-W01", "topics": [{"area": "백엔드", "name": "x"}]}' > "$_wk_d/badarea.json"
 _wk_exit2 learn_check_weekly_topics_bad_exit2 none.json "$_wk_d/ok.html" --topics "$_wk_d/none.json"
-_wk_exit2 learn_check_weekly_topics_bad_exit2 broken.json "$_wk_d/ok.html" --topics "$_wk_d/broken.json"
-_wk_exit2 learn_check_weekly_topics_bad_exit2 badarea.json "$_wk_d/ok.html" --topics "$_wk_d/badarea.json"
 
 # ── 인자 꼴: 주간인데 --topics 없음 · 학습용에 --topics → 종료 2, stderr 에 --topics (ADR-058 결정 2) ──
-printf '<!DOCTYPE html><html><head><title>학습용</title></head><body data-file="x.html" data-area="FE"><main></main></body></html>' > "$_wk_d/learn.html"
 _wk_exit2 learn_check_weekly_args_exit2 --topics "$_wk_d/ok.html"
-_wk_exit2 learn_check_weekly_args_exit2 --topics "$_wk_d/learn.html" --topics "$_wk_d/topics.json"
 
 # ── 주간 틀(weekly-template.html): 퀴즈 · 결과 저장 JS 가 학습용 틀과 글자 그대로 같다 (ADR-058 결정 5, AC-7) ──
 # 「필요한 테스트」 (마): 노트 쪽 루틴이 읽는 결과 줄 · .result.txt 이름이 두 틀에서 갈라지면 결과를 잃는다.

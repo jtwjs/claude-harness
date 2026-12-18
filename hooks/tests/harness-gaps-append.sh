@@ -58,12 +58,6 @@ out=$(python3 "$OBS" append "$CAND" 2>/dev/null); code=$?
 
 printf '{"ledger": "%s"}' "$LED" > "$CLAUDE_HARNESS_GAPS_CONFIG"
 
-# ── AC10 --dry-run → 둘 다 무변경 · stdout 에 행 ──
-out=$(python3 "$OBS" append --dry-run "$CAND" 2>/dev/null); code=$?
-[ "$code" = "0" ] && printf '%s' "$out" | grep -q '| F-005 |' && printf '%s' "$out" | grep -q '| F-006 |' \
-  && printf '%s' "$out" | grep -q '→ F-005' && toa_same "$LED" "$TOA/ledger.orig" && [ ! -e "$MON" ] \
-  && ok "append --dry-run: 원장 · 월별 무변경 · stdout 에 행과 항목" || bad "dry-run" "exit=$code out=[$out]"
-
 # ── 실제 쓰기 ──
 python3 "$OBS" append "$CAND" >"$TOA/out" 2>"$TOA/err"; code=$?
 

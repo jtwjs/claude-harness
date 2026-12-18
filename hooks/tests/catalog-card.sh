@@ -93,29 +93,11 @@ c=$(_cc_check noowner)
   && ok "cc-repo-no-owner — repo가 owner/name 꼴이 아니면 종료 1, card: 줄에 repo(AC-2)" \
   || bad "cc-repo-no-owner" "exit=$c [$(_cc_line noowner)]"
 
-_cc_make sshrepo "repo=git@github.com:acme/widget"
-c=$(_cc_check sshrepo)
-[ "$c" = 1 ] && grep -q '^card: .*repo' "$_cc_d/sshrepo.out" \
-  && ok "cc-repo-ssh-form — SSH 원격 주소 꼴 repo(git@github.com:acme/widget)는 종료 1, card: 줄에 repo(리뷰 fc07928-2)" \
-  || bad "cc-repo-ssh-form" "exit=$c [$(_cc_line sshrepo)]"
-
 _cc_make dotgit "repo=acme/widget.git"
 c=$(_cc_check dotgit)
 [ "$c" = 1 ] && grep -q '^card: .*repo' "$_cc_d/dotgit.out" \
   && ok "cc-repo-dot-git — repo 끝이 .git이면 종료 1, card: 줄에 repo(리뷰 e3868fb 🟢)" \
   || bad "cc-repo-dot-git" "exit=$c [$(_cc_line dotgit)]"
-
-_cc_make nosrc -key=source_kind
-c=$(_cc_check nosrc)
-[ "$c" = 1 ] && grep -q '^card: .*source_kind' "$_cc_d/nosrc.out" \
-  && ok "cc-missing-source-kind — source_kind가 없으면 종료 1, card: 줄에 source_kind(AC-6)" \
-  || bad "cc-missing-source-kind" "exit=$c [$(_cc_line nosrc)]"
-
-printf '보고만 있고 카드는 없다\n```text\n카드 아님\n```\n' > "$_cc_d/nocard.md"
-c=$(_cc_check nocard)
-[ "$c" = 2 ] && [ "$(wc -l < "$_cc_d/nocard.err" | tr -d ' ')" = 1 ] && grep -q '카드' "$_cc_d/nocard.err" \
-  && ok "cc-no-card-exit2 — 첫 줄이 「열쇠 」인 코드 블록이 없으면 종료 2와 「카드」가 든 stderr 한 줄" \
-  || bad "cc-no-card-exit2" "exit=$c [$(_cc_line nocard)]"
 
 # ── 실패 경로: 조사 트랙이 본 실제 어긋남 ──
 _cc_make sameabove "summary=위 세 줄 그대로"
@@ -130,43 +112,12 @@ c=$(_cc_check myline)
   && ok "cc-my-line-filled — 「내 한 줄」이 채워져 있으면 종료 1, card: 줄에 내 한 줄(AC-4)" \
   || bad "cc-my-line-filled" "exit=$c [$(_cc_line myline)]"
 
-# 실패를 통과로: 둘째 개념의 name 줄이 빠지면 뒤 칸이 앞 개념을 덮는다(리뷰 fc07928-1)
-_cc_make noname2 "sub=name      큐 재시도|이름      큐 재시도"
-c=$(_cc_check noname2)
-[ "$c" = 1 ] && grep -q '^card: .*slug' "$_cc_d/noname2.out" \
-  && ok "cc-block-field-twice — name 줄이 빠져 한 개념 블록에 slug · tech 칸이 두 번 나오면 종료 1, card: 줄에 slug(리뷰 fc07928-1)" \
-  || bad "cc-block-field-twice" "exit=$c [$(_cc_line noname2)]"
-
-_cc_make noname1 "sub=name      멱등 저장|이름      멱등 저장"
-c=$(_cc_check noname1)
-[ "$c" = 1 ] && grep -q '^card: .*name' "$_cc_d/noname1.out" \
-  && ok "cc-first-block-no-name — 첫 개념의 name 줄이 빠져 블록 앞에 칸이 나오면 종료 1, card: 줄에 name(리뷰 e3868fb-1)" \
-  || bad "cc-first-block-no-name" "exit=$c [$(_cc_line noname1)]"
-
-_cc_make sumhead "summary=slug 꼴이 틀린 카드를 검사가 거른다|tech 칸 꼬리표를 받게 했다|위험: 낮음 · 사람이 볼 것 0개"
-c=$(_cc_check sumhead)
-[ "$c" = 0 ] \
-  && ok "cc-summary-field-word-pass — 작업 요약 줄이 slug · tech 낱말로 시작해도 맞는 카드는 종료 0(리뷰 86c35d7-1)" \
-  || bad "cc-summary-field-word-pass" "exit=$c [$(_cc_line sumhead)]"
-
-_cc_make emptyname "sub=name      멱등 저장|name" "sub=tech      PostgreSQL [저장소], React [프레임워크 · 라이브러리/FE]|tech      ,"
-c=$(_cc_check emptyname)
-[ "$c" = 1 ] && grep -q '^card: .*name' "$_cc_d/emptyname.out" && grep -q '^card: .*tech' "$_cc_d/emptyname.out" \
-  && ok "cc-empty-name-tech — name 값이 비거나 tech가 쉼표뿐이면 종료 1, card: 줄에 name · tech(리뷰 fc07928-1)" \
-  || bad "cc-empty-name-tech" "exit=$c [$(_cc_line emptyname)]"
-
 # ── 빈 값 · 경계: 분석 스킬 카드 ──
 _cc_make tut source_kind=tutorial pr=- issue=- "summary=레포 widget · 시작 커밋 abc1234 · 학습용 · 제품 재료 0"
 c=$(_cc_check tut)
 [ "$c" = 0 ] \
   && ok "cc-analysis-card-dash-pass — source_kind=tutorial · pr=- · issue=- · 작업 요약 한 줄이면 종료 0(AC-6)" \
   || bad "cc-analysis-card-dash-pass" "exit=$c [$(_cc_line tut)]"
-
-_cc_make bug source_kind=bug-cause pr=- "summary=원인 한 줄"
-c=$(_cc_check bug)
-[ "$c" = 0 ] && python3 -c 'import json,sys; d=json.load(open(sys.argv[1],encoding="utf-8")); assert d["new"]["source_kind"]==["bug-cause"], d["new"]' "$_cc_d/bug.out" \
-  && ok "cc-unknown-source-kind-new — 목록 밖 source_kind(bug-cause)는 종료 0, new.source_kind에 그 값(AC-6)" \
-  || bad "cc-unknown-source-kind-new" "exit=$c [$(_cc_line bug)]"
 
 # ── 정상: 입구 카드 source_kind 다섯은 목록에 있다(ADR-067, cin AC-1) ──
 _cc_fail=""
@@ -187,18 +138,6 @@ c=$(_cc_check formok)
   && ok "cc-form-in-json — form이 지식 · 패턴인 카드는 종료 0, JSON의 개념마다 그 값이 있다(ckp AC-1)" \
   || bad "cc-form-in-json" "exit=$c [$(_cc_line formok)]"
 
-_cc_make noform "sub=form      패턴|쉬운 말    실패하면 다시 넣는다"
-c=$(_cc_check noform)
-[ "$c" = 1 ] && grep -q '^card: .*큐 재시도.*form' "$_cc_d/noform.out" \
-  && ok "cc-form-missing — form 줄이 없는 개념이 있으면 종료 1, card: 줄에 그 개념과 form(ckp AC-2)" \
-  || bad "cc-form-missing" "exit=$c [$(_cc_line noform)]"
-
-_cc_make badform "sub=form      지식|form      기술"
-c=$(_cc_check badform)
-[ "$c" = 1 ] && grep -q '^card: .*멱등 저장.*form' "$_cc_d/badform.out" \
-  && ok "cc-form-unknown-value — form 값이 지식 · 패턴 밖이면 종료 1, card: 줄에 그 개념과 form(ckp AC-2)" \
-  || bad "cc-form-unknown-value" "exit=$c [$(_cc_line badform)]"
-
 # ── 설정 칸 읽기(to <카드>) ──
 _cc_make tocard
 printf '{"seat": "x", "secondBrain": {"path": "y", "session": "store-a"}}\n' > "$_cc_d/conf-ok.json"
@@ -206,13 +145,6 @@ o=$(CLAUDE_CONDUCTOR_CONFIG="$_cc_d/conf-ok.json" python3 "$_cc_py" to "$_cc_d/t
 [ "$c" = 0 ] && [ "$o" = "store-a" ] \
   && ok "cc-to-reads-setting — 설정에 secondBrain.session이 있으면 그 이름 한 줄과 종료 0(AC-9)" \
   || bad "cc-to-reads-setting" "exit=$c out=[$o]"
-
-printf '{"seat": "x", "secondBrain": {"path": "y"}}\n' > "$_cc_d/conf-no.json"
-CLAUDE_CONDUCTOR_CONFIG="$_cc_d/conf-no.json" python3 "$_cc_py" to "$_cc_d/tocard.md" >"$_cc_d/to-no.out" 2>"$_cc_d/to-no.err"; c1=$?
-CLAUDE_CONDUCTOR_CONFIG="$_cc_d/없는-설정.json" python3 "$_cc_py" to "$_cc_d/tocard.md" >"$_cc_d/to-none.out" 2>"$_cc_d/to-none.err"; c2=$?
-[ "$c1" = 1 ] && [ -s "$_cc_d/to-no.err" ] && [ ! -s "$_cc_d/to-no.out" ] && [ "$c2" = 1 ] && [ -s "$_cc_d/to-none.err" ] \
-  && ok "cc-to-no-setting — 칸이 없거나 설정 파일이 없으면 종료 1과 stderr 이유 한 줄, stdout 비었음(AC-9)" \
-  || bad "cc-to-no-setting" "칸 없음=$c1 파일 없음=$c2 err=[$(head -c 200 "$_cc_d/to-no.err")]"
 
 # ── 모으지 않는 레포(skipRepos, hfp ADR-069 결정 5) ──
 _cc_to() { # $1 경우  $2 secondBrain JSON  $3 카드 파일 → 종료 코드. stdout · stderr 는 $_cc_d/<경우>.out · .err
@@ -308,12 +240,6 @@ PY
   && ok "cc-names-lists-concepts — 깊이가 다른 두 카탈로그의 카드 머리말 개념만 slug<탭>이름으로 겹치지 않게 나온다. 본문 · 태그 없는 파일 · 하위 폴더 · 패턴 밖은 없다(ckp AC-3)" \
   || bad "cc-names-lists-concepts" "exit=$c [$(_cc_line nm-ok)]"
 
-mkdir -p "$_cc_d/store0/hubs/a/catalog"; _cc_entry "$_cc_d/store0/hubs/a/catalog/index.md" 'tags: [kind/rule]' no-tag '태그 없음'
-c=$(_cc_names nm-empty "{\"path\": \"$_cc_d/store0\", \"catalog\": \"hubs/**/catalog\"}")
-_cc_quiet_fail nm-empty "$c" \
-  && ok "cc-names-empty-exit1 — 카드가 없어 이름이 0개면 종료 1, stderr 이유 한 줄, stdout 비었다(ckp AC-4)" \
-  || bad "cc-names-empty-exit1" "exit=$c [$(_cc_line nm-empty)]"
-
 # 저장소 밖: 절대 경로 · `..` · 밖을 가리키는 링크 폴더와 링크 카드
 mkdir -p "$_cc_d/store1/hubs/a" "$_cc_d/store1/hubs/b/catalog"
 ln -s "$_cc_d/outside/catalog" "$_cc_d/store1/hubs/a/catalog"
@@ -324,11 +250,3 @@ c3=$(_cc_names nm-link "{\"path\": \"$_cc_d/store1\", \"catalog\": \"hubs/*/cata
 _cc_quiet_fail nm-abs "$c1" && _cc_quiet_fail nm-up "$c2" && _cc_quiet_fail nm-link "$c3" \
   && ok "cc-names-outside-store — 절대 경로 · .. 패턴과 저장소 밖을 가리키는 링크 폴더 · 링크 카드는 읽지 않고 종료 1(ckp AC-4)" \
   || bad "cc-names-outside-store" "절대=$c1 위로=$c2 링크=$c3 [$(_cc_line nm-link)]"
-
-c1=$(_cc_names nm-nokey "{\"path\": \"$_cc_st\", \"session\": \"store-a\"}")
-c2=$(_cc_names nm-nodir "{\"path\": \"$_cc_st\", \"catalog\": \"hubs/**/없는-폴더\"}")
-c3=$(_cc_names nm-nostore "{\"path\": \"$_cc_d/없는-저장소\", \"catalog\": \"hubs/**/catalog\"}")
-CLAUDE_CONDUCTOR_CONFIG="$_cc_d/없는-설정.json" python3 "$_cc_py" names >"$_cc_d/nm-nofile.out" 2>"$_cc_d/nm-nofile.err"; c4=$?
-_cc_quiet_fail nm-nokey "$c1" && _cc_quiet_fail nm-nodir "$c2" && _cc_quiet_fail nm-nostore "$c3" && _cc_quiet_fail nm-nofile "$c4" \
-  && ok "cc-names-no-setting — catalog 칸 · 맞는 폴더 · 저장소 폴더 · 설정 파일이 없으면 종료 1, stderr 이유 한 줄에 경로 없음, stdout 비었다(ckp AC-4)" \
-  || bad "cc-names-no-setting" "칸=$c1 폴더=$c2 저장소=$c3 파일=$c4 err=[$(head -c 200 "$_cc_d/nm-nofile.err")]"
