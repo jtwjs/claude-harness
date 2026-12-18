@@ -1,6 +1,6 @@
-# 하네스 레포 테스트 전부 삭제 설계 문서 (tsw)
+# 하네스 레포 테스트 전부 삭제 · 리뷰 체크 끄기 설계 문서 (tsw)
 
-> 트랙 tsw. 검증 세션이 썼다(2026-12-19). 범위가 두 번 바뀌어 다시 썼다: 「PR 직전 바뀐 곳만 · 주 1회 전체」(첫 판, 커밋 a01fcef까지) → 「테스트 전부 삭제」(사용자 2026-12-19). 사용자에게 갈 질문은 「9. 열린 질문과 누가 정하나」에 있다.
+> 트랙 tsw. 검증 세션이 썼다(2026-12-19). 범위가 바뀌어 다시 썼다: 「PR 직전 바뀐 곳만 · 주 1회 전체」(첫 판, 커밋 a01fcef까지) → 「테스트 전부 삭제」 → 「+ 이 레포만 리뷰 체크 끄기」(사용자 2026-12-19). 사용자에게 갈 질문은 「9. 열린 질문과 누가 정하나」에 있다.
 
 ## 가설
 
@@ -12,7 +12,7 @@
 
 ### 1. 한 줄 요약
 
-- 하네스 레포의 테스트 61파일을 지우고, 검증 명령은 몇 초짜리 문법 검사로 바꾸기로 정했다. 주 1회 전체 실행은 하지 않는다.
+- 하네스 레포의 테스트 61파일을 지우고, 검증 명령은 몇 초짜리 문법 검사로 바꾸기로 정했다. 주 1회 전체 실행은 하지 않는다. 이 레포에서만 새 맥락 code-reviewer를 기본으로 돌리지 않고, 머지 가드의 리뷰 체크 조건을 레포 설정 키로 뺀다.
 
 ### 2. 문제
 
@@ -23,6 +23,8 @@
 - 사용자 결정(2026-12-19, 지휘가 넘김): 하네스 레포의 테스트를 다 지운다. 훅 · 규칙 재설계 때 필요한 테스트를 상의한 뒤 그때 만든다. 주 1회 실행은 하지 않는다. 지휘 추천 「테스트 파일은 두고 돌리지만 않기」를 사용자가 뒤집었다.
 - 지휘 판정(범위): `kits/` 안 kit 자기 테스트는 지우지 않는다. 새 프로젝트가 받는 템플릿 내용이고 kit CI가 돈다.
 - 사용자 결정(2026-12-19, 그대로 감): 검증 세션 effort high → medium.
+- 사용자 결정(2026-12-19, AI 추천 수용): 하네스 레포에서 code-reviewer를 기본으로 돌리지 않는다. 트랙 머지 조건과 머지 가드의 리뷰 체크 조건을 이 레포에서만 뺀다. 다른 레포는 그대로다. 가드는 플러그인이라 레포 설정 키로 가른다. `sdd-review` 체크리스트는 남긴다. 재설계(코드 리뷰어 고치기) 때 다시 정한다. 이 PR도 새 규칙으로 간다.
+- 확인함: 머지 가드의 리뷰 체크 조건은 `pr_merge_ok.py:12,47,165-172`다. PR을 `gh`로 읽고, `-R`로 다른 레포 PR도 판정한다(`pr_merge_ok.py:128-140`). 머지 조건을 따로 적은 글: `skills/conductor/SKILL.md:47` · `conductor/references/decisions.md:15` · `templates/.claude/references/track-brief.md:42-43` · `hooks/block-dangerous-bash.sh:143`.
 - 확인함(오늘 전체 1회, 이 작업 폴더): 전체 185.4초 · 확인 572개 · 실패 0. 파일별로 재면 막는 훅 넷(위험 명령 `rm-recursive-force` · 식별자 · 워크트리 경계 · 비밀값 검사 잡) 23.4초 · 104개. 본문(`hooks/test.sh` 번호 케이스, 위험 명령 · 머지 가드 · 운영 DB가 섞임) 32.1초 · 129개. 그 밖 48파일 129.6초 · 339개. 가장 긴 파일은 브라우저 스크린샷 검사 40.8초.
 - 확인함: 지울 테스트는 git이 추적하는 60파일 + 표 · 고르기 3파일이다(아래 「10」). `kits/` 안 테스트 147파일은 남는다.
 - 확인함: 테스트 명령이 없으면 판정 스크립트와 로컬 검증이 멈춘다. 테스트 통과 판정은 「verify 에 test 명령이 없다」로 종료 2(`plugins/claude-harness/skills/sdd/scripts/tests_pass.py:108-110`). 로컬 검증은 「검증할 명령이 없다」로 local-test를 안 올린다(`plugins/claude-harness/scripts/local_verify.py:122-123`).
@@ -43,7 +45,8 @@ flowchart LR
     S2[단계 판정] --> C[문법 검사 스크립트<br/>셸 · 파이썬 · JSON]
     P2[PR 직전 로컬 검증] --> C
     R2[릴리스] --> C
-    C -- 통과 --> L[local-test 체크<br/>머지 가드 조건 그대로]
+    C -- 통과 --> L[local-test 체크]
+    L --> G[머지 가드<br/>기준 브랜치의 레포 설정이 끄면<br/>리뷰 체크를 안 봄]
   end
   K[kits/ kit 테스트] --> KC[kit CI 그대로]
 ```
@@ -53,14 +56,15 @@ flowchart LR
 - 테스트 범위(delete-all): 하네스 레포 테스트를 다 지운다. 버린 안: 막는 훅 테스트만 남기기(지휘 첫 추천) · 파일은 두고 돌리지만 않기(지휘 둘째 추천). 이유: 훅 · 규칙을 다 재설계하니 지금 테스트는 그때 다시 정한다. 주 1회 전체 실행도 하지 않는다. 주체: 사용자(2026-12-19, 추천과 다름)
 - kit 테스트(keep-kits): `kits/` 안 kit 테스트는 남긴다. 이유: 새 프로젝트가 받는 템플릿 내용이고 kit CI가 돈다. 주체: 지휘 판정
 - 테스트 없는 검증 명령(verify-without-tests): 몇 초짜리 문법 검사 스크립트를 `verify.test`에 둔다. 버린 안: 비우기(판정이 멈추고 트랙 머지가 늘 사람) · 늘 통과하는 명령(신호 없는 자동 머지). 주체: 지휘 판정(사용자 결정의 적용, 9-1)
-- 멈출 조건 해제(stop-lifted): 트랙 지시문의 「보안 훅 테스트를 빼면 멈춘다」를 푼다. 주체: 사용자 결정(2026-12-19)
-- 검증 effort(verify-effort): medium. 주체: 사용자(2026-12-19)
+- 리뷰 체크 끄기(no-review-check): 이 레포만 레포 설정 키로 머지 가드의 리뷰 체크 조건을 뺀다. 키는 PR 기준 브랜치(main)의 `.claude/harness.json`에서 읽는다(9-4). 버린 안: 전역으로 끄기(다른 레포까지 빠진다) · 작업 폴더의 설정 읽기(PR 하나가 키를 더해 자기 리뷰를 건너뛸 수 있다). 주체: 사용자(AI 추천 수용) · 읽는 자리는 9-4
+- 멈출 조건 해제 · 검증 effort(stop-lifted · verify-effort): 「보안 훅 테스트를 빼면 멈춘다」를 푼다. 검증 effort는 medium. 주체: 사용자(2026-12-19)
 
 ### 5. 트레이드오프
 
 - 얻는 것: 단계 판정 · PR 직전 검증 · 릴리스가 테스트를 기다리지 않는다(185.4초 → 몇 초, 미측정).
-- 잃는 것: 재설계 전까지 막는 훅(위험 명령 · 비밀값 · 식별자 · 워크트리 경계 · 머지 가드)이 고장 나도 아무 검사도 못 잡는다. 그 사이 플러그인은 자동 업데이트로 깔린다. 받치는 것: 리뷰(새 맥락 code-reviewer)와 실제 사용.
+- 잃는 것: 재설계 전까지 막는 훅(위험 명령 · 비밀값 · 식별자 · 워크트리 경계 · 머지 가드)이 고장 나도 아무 검사도 못 잡는다. 그 사이 플러그인은 자동 업데이트로 깔린다. 받치는 것: `sdd-review` 체크리스트와 실제 사용뿐이다. 새 맥락 code-reviewer도 기본으로 돌지 않는다.
 - 잃는 것: 문법 검사는 「돌지 못하는 파일」만 잡는다. 동작이 틀린 파일은 통과한다.
+- 잃는 것: 머지 가드 판정 코드를 고치는데, 이 레포에 그 코드를 시험할 테스트가 없다. 측정 step에서 가짜 `gh`로 한 번 돌려 본다.
 - 잃는 것: 이 레포의 sdd 단계는 모두 `tdd: false`가 된다. 테스트 먼저 · 실패 확인 판정은 이 레포에서 쓰이지 않는다.
 
 ### 우리 칸
@@ -82,6 +86,7 @@ flowchart LR
 - 테스트를 부르던 규칙 · 글(`CLAUDE.md` · `.claude/harness.json` · `scripts/release.sh` · `.github/workflows/full.yml` · `README.md`)을 맞춘다.
 - ADR-072에 「사용자: 테스트 전부 삭제, 재설계 때 다시 정함」과 지우기 전 마지막 커밋 sha를 적는다. ADR-030 · ADR-025 · ADR-028 · ADR-070에 갱신 줄을 단다.
 - 검증 세션 effort를 medium으로 바꾼다. ADR-037에 갱신 줄, ADR-072에 기록한다.
+- 이 레포에서만 새 맥락 code-reviewer를 기본으로 돌리지 않는다. 머지 가드는 레포 설정 키 `review.requireReviewCheck`가 `false`인 레포에서 리뷰 체크 조건을 보지 않는다(9-3 · 9-4). 키가 없거나 읽지 못하면 지금처럼 본다. ADR-044 · ADR-026에 갱신 줄.
 
 #### 비목표
 
@@ -92,6 +97,8 @@ flowchart LR
 - `.claude/rules/non-obvious-patterns.md`의 테스트 관련 줄은 지우지 않는다. 재설계 때 다시 쓸 지식이다.
 - `evals/`는 지우지 않는다. 테스트가 아니라 사람이 돌리는 측정이다. 다만 `hooks/tests/` 안 eval 테스트(`mis-eval` · `eval-baseline`)는 지운다.
 - 로컬 검증의 PR CI 판정 버그는 고치지 않는다(첫 판 9-5 지휘 판정 그대로).
+- 다른 레포의 리뷰 체크 조건 · 끝 훅(리뷰 체크를 올리는 훅) · `sdd-review` 체크리스트는 바꾸지 않는다.
+- 이 레포에서 새 맥락 code-reviewer를 아예 막지는 않는다. 사람이나 지휘가 시키면 부른다.
 
 ### 7. 대안 비교
 
@@ -110,8 +117,11 @@ flowchart LR
 | 셸 · 파이썬 파일에 문법 오류 | 문법 검사가 실패 → local-test를 안 올린다 |
 | JSON 파일(`hooks.json` · `plugin.json` 등)이 깨짐 | 문법 검사가 실패 |
 | 훅 동작이 틀림(문법은 맞음) | 통과한다. 리뷰 · 실제 사용이 잡는다 |
-| 트랙 머지 | 머지 가드 네 조건 그대로(규칙 파일 변경 0 · Risk Score · local-test · 리뷰 체크) |
-| 이 PR 자체 | `CLAUDE.md` · `.claude/`를 바꿔 「규칙 파일 변경 0」을 못 채운다. 사용자가 머지한다 |
+| 트랙 머지(이 레포, 키가 main에 들어간 뒤) | 머지 가드 세 조건(규칙 파일 변경 0 · Risk Score · local-test). 리뷰 체크는 안 본다 |
+| 트랙 머지(다른 레포) | 지금처럼 네 조건 |
+| 머지 가드가 기준 브랜치 설정을 못 읽음 | 리뷰 체크를 본다(지금과 같음) |
+| 이 레포 sdd ③ REVIEW | `sdd-review` 체크리스트만 돈다. 새 맥락 code-reviewer는 부르지 않는다 |
+| 이 PR 자체 | code-reviewer를 돌리지 않는다. `CLAUDE.md` · `.claude/`를 바꿔 「규칙 파일 변경 0」을 못 채우니 사용자가 확인 창에서 머지한다 |
 | 릴리스 | 전체 테스트 대신 문법 검사를 돌린다 |
 | 구현 세션이 kit 테스트를 고침 | 테스트 무변경 판정이 종료 1(지금과 같음) |
 
@@ -127,6 +137,9 @@ flowchart LR
 | AC-4 | 깨진 JSON을 넣은 임시 복사본 | 문법 검사를 돌린다 | 종료 1 |
 | AC-5 | push한 브랜치 | `bash scripts/local-verify.sh` | local-test가 올라가고 걸린 시간을 before(185.4초)와 나란히 적는다 👤 |
 | AC-6 | `scripts/release.sh --dry-run` | 돌린다 | 전체 테스트 줄 대신 문법 검사 줄이 나오고 멈추지 않는다 |
+| AC-8 | 가짜 `gh`: 기준 브랜치 설정에 `requireReviewCheck: false`, 리뷰 체크 없음, 다른 조건 충족 | 머지 가드 판정을 돌린다 | 종료 0 |
+| AC-9 | 가짜 `gh`: 설정에 키 없음 · 설정 읽기 실패 · 키가 `true` 셋, 리뷰 체크 없음 | 머지 가드 판정을 돌린다 | 셋 다 종료 1, 「리뷰 체크 없음」 |
+| AC-10 | 가짜 `gh`: 작업 폴더 설정만 `false`, 기준 브랜치 설정은 키 없음 | 머지 가드 판정을 돌린다 | 종료 1 |
 | AC-7 | 레포 전체 | `grep -rn 'hooks/test\.sh\|test-map\.tsv\|hooks/tests/'`(docs · phases · `.claude/observations.md` 제외) | 0줄 |
 
 ### 9. 열린 질문과 누가 정하나
@@ -135,7 +148,8 @@ flowchart LR
 |---|---|---|---|---|---|---|
 | 1 | 테스트가 없을 때 `verify.test`에 무엇을 두나 | A 몇 초짜리 문법 검사 스크립트(셸 `bash -n` · 파이썬 구문 · JSON 파싱): 판정 · local-test · 트랙 머지가 지금처럼 돈다 / B 비운다: 판정 스크립트가 멈추고 트랙 머지가 늘 사용자 확인 창 / C 늘 통과하는 명령: 신호 없이 자동 머지 | A: 테스트는 없어도 「훅 파일이 아예 안 도는」 고장은 잡는다 → 그 고장은 모든 세션의 훅을 한꺼번에 깨는 종류다 → local-test가 진짜 신호로 남아 트랙이 스스로 머지한다 → 궁극: 사용자가 PR마다 확인 창을 누르지 않고, 깨진 훅 파일이 자동 업데이트로 깔리는 일도 막는다 | `tests_pass.py:108-110` · `local_verify.py:122-123` · `pr_merge_ok.py:175` | 없음 | 지휘 판정(사용자 결정 「테스트 전부 삭제」의 적용, 2026-12-19): A |
 | 2 | 지울 목록 확인(아래 「10」) | 목록 그대로 / 빼거나 더할 파일을 적는다 | 목록 그대로: `hooks/` 아래 테스트 장치 전부이고, kit · eval 측정은 뺐다 | `git ls-files hooks` | 없음 | 지휘 판정(2026-12-19): 목록 그대로 61파일 |
-| 3 | 하네스 레포에서 매 작업 새 맥락 code-reviewer가 필요한가(사용자 질문, 답 대기) | A 기본 끔: 트랙 머지 조건과 머지 가드에서 리뷰 체크(code-review)를 빼고, sdd-review 체크리스트는 남긴다 / B 지금처럼 매 PR 리뷰 체크 | 지휘 추천 A. A면 이 PR에 묶어 바꿀 곳: 머지 가드 조건 4(`plugins/claude-harness/hooks/lib/pr_merge_ok.py:12,47,165-172`) · 머지 조건을 따로 적은 글(`skills/conductor/SKILL.md:47` · `conductor/references/decisions.md:15` · `conductor/references/seat.md` · `templates/.claude/references/track-brief.md:43` · `hooks/block-dangerous-bash.sh:143` 주석, 고친 뒤 `grep -rn '네 조건'`) · ADR-044(`docs/rvg-2026-12-06/ADR.md`)에 갱신 줄. 주의: 머지 가드는 플러그인 코드라 모든 레포에 걸린다. 하네스 레포만 끄려면 레포 설정 키가 하나 더 필요하다(정할 것) | `pr_merge_ok.py:165-172` | 없음 | |
+| 3 | 하네스 레포에서 매 작업 새 맥락 code-reviewer가 필요한가 | A 이 레포만 기본 끔: 트랙 머지 조건과 머지 가드에서 리뷰 체크(code-review)를 레포 설정 키로 빼고, `sdd-review` 체크리스트는 남긴다 / B 지금처럼 매 PR 리뷰 체크 | 지휘 추천 A. 바꿀 곳: 머지 가드(`pr_merge_ok.py:12,47,165-172`) · 머지 조건을 따로 적은 글 넷(`conductor/SKILL.md:47` · `conductor/references/decisions.md:15` · `templates/.claude/references/track-brief.md:42-43` · `hooks/block-dangerous-bash.sh:143` 주석) · ADR-044 · ADR-026 갱신 줄 | `pr_merge_ok.py:165-172` | 없음 | 사용자(2026-12-19, AI 추천 수용): A. 이 레포만, 전역으로 끄지 않는다 |
+| 4 | 머지 가드가 레포 설정 키를 어디서 읽나 | A PR 기준 브랜치(main)의 `.claude/harness.json`을 `gh api …/contents?ref=<기준 브랜치>`로 읽는다: 머지된 설정만 효력 / B 작업 폴더의 `.claude/harness.json`: 브랜치 · 로컬 수정이 효력 | A: 키를 더하는 PR은 규칙 파일 변경이라 그 PR 자신은 사람이 머지한다 → 키는 main에 들어간 뒤에만 켜진다 → 작업 폴더에서 키를 몰래 켜 자기 PR의 리뷰를 건너뛰는 길이 없다. `-R`로 다른 레포 PR을 머지해도 그 레포의 설정을 읽는다 → 궁극: 「이 레포만」이 실제로 이 레포만이다. 읽지 못하면 키가 없는 것으로 보고 리뷰 체크를 본다(지금과 같음) | `pr_merge_ok.py:128-140` | 없음 | |
 
 ## 아주 자세히
 
@@ -167,6 +181,7 @@ flowchart LR
 +- 평소(커밋 전 · PR 전): `bash scripts/syntax-check.sh`. 셸 · 파이썬 · JSON 파일이 읽히는지만 본다.
 +- PR 체크: (지금 줄 그대로. 「PR 전 평소 검증」은 위 문법 검사다)
 +- 스킬이나 에이전트 글이 `verify`나 전체 테스트를 돌리라고 해도, 이 레포에서는 위 기준을 따른다. `commit` 스킬로 커밋할 때도 같다.
++- 리뷰: 이 레포에서는 새 맥락 `code-reviewer`를 기본으로 부르지 않는다(ADR-072, 사용자 2026-12-19). ③ REVIEW는 `sdd-review` 체크리스트만 돈다. 머지 가드는 `review.requireReviewCheck: false`를 보고 리뷰 체크를 빼고 본다. 코드 리뷰어 재설계 때 다시 정한다.
 ```
 
 `.claude/harness.json` `verify`
@@ -179,9 +194,22 @@ flowchart LR
 -    }
 +    "test": "bash scripts/syntax-check.sh"
    },
+   …
+   "review": {
+     "gatePaths": [
+       "plugins/claude-harness/skills/sdd/scripts/**",
+-      "plugins/claude-harness/hooks/**",
+-      "hooks/**"
+-    ]
++      "plugins/claude-harness/hooks/**"
++    ],
++    "requireReviewCheck": false
+   }
 ```
 
-그 밖(규칙 파일 아님): `scripts/release.sh:59-71` 전체 테스트 → 문법 검사 · `README.md:44,163-164,171` · `review.gatePaths`의 `hooks/**`는 지운 폴더라 뺀다(`.claude/harness.json`, 위 diff에 같이).
+머지 가드(`pr_merge_ok.py`, 플러그인 코드): PR 응답에 `baseRefName`을 더 받는다. 리뷰 체크를 보기 전에 `gh api repos/<레포>/contents/.claude/harness.json?ref=<baseRefName>`로 설정을 읽어 `review.requireReviewCheck`가 정확히 `false`면 리뷰 체크 두 줄(없음 · 🟡 남음)을 건너뛴다. 읽기 실패 · 시간 초과 · JSON 오류 · 키 없음은 지금처럼 본다. 리뷰 체크를 CI 체크에서 빼는 줄은 그대로 둔다(리뷰 체크가 있어도 CI 체크로 세지 않게). 템플릿 `harness.json` `review` 칸 `$comment`에 키 설명 한 줄.
+
+그 밖(규칙 파일 아님): `scripts/release.sh:59-71` 전체 테스트 → 문법 검사 · `README.md:44,163-164,171` · 머지 조건을 따로 적은 글 넷에 「레포 설정이 `review.requireReviewCheck: false`면 리뷰 체크 · code-reviewer 실행 조건을 빼고 센다」 한 구절.
 
 ADR 갱신 줄(초안):
 
@@ -189,7 +217,8 @@ ADR 갱신 줄(초안):
 - ADR-025 · ADR-070: 같은 꼴로 「테스트 표 · 고르기가 지워졌다」
 - ADR-028: 같은 꼴로 「D8 릴리스 전체 테스트 → 문법 검사」
 - ADR-037: 같은 꼴로 「역할 effort 검증 값 high → medium(사용자 2026-12-19)」
-- ADR-072: 결정 「사용자: 테스트 전부 삭제, 재설계 때 다시 정함」 · 지우기 전 마지막 커밋 sha(삭제 커밋의 부모, 구현 때 채움. 지금 origin/main은 093b83c) · 결정 9-1 · 검증 effort medium
+- ADR-044 · ADR-026: 같은 꼴로 「레포 설정 `review.requireReviewCheck: false`면 리뷰 체크 조건을 뺀다. 하네스 레포만 켠다(사용자 2026-12-19). 코드 리뷰어 재설계 때 다시 정한다」
+- ADR-072: 결정 「사용자: 테스트 전부 삭제, 재설계 때 다시 정함」 · 「사용자: 이 레포만 code-reviewer 기본 끔」 · 지우기 전 마지막 커밋 sha(삭제 커밋의 부모, 구현 때 채움. 지금 origin/main은 093b83c) · 결정 9-1 · 검증 effort medium
 
 ### 11. 공통 관심사
 
