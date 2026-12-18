@@ -4,8 +4,25 @@
   "docs": "docs/tsw-2026-12-19",
   "after": [],
   "steps": [
-    { "step": 1, "name": "syntax-check-replaces-tests", "status": "pending", "tdd": false },
-    { "step": 2, "name": "merge-guard-repo-key", "status": "pending", "tdd": false },
-    { "step": 3, "name": "measure-real", "status": "pending", "tdd": false, "kind": "measure" }
+    {
+      "step": 1,
+      "name": "syntax-check-replaces-tests",
+      "status": "pending",
+      "tdd": false,
+      "summary": "테스트 c9c1646(넘김: 테스트 61파일 삭제 · harness.json verify.test=문법 검사 · CLAUDE.md, 검증 세션)"
+    },
+    {
+      "step": 2,
+      "name": "merge-guard-repo-key",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "measure-real",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
   ]
 }
