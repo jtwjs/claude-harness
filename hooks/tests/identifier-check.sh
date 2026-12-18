@@ -171,16 +171,40 @@ c=$(_ic_run ere5 'git push' "$r" "$_ic_d/ere5.txt")
   && ok "idc-list-ere-literal-bracket-block — 괄호 안 글자 「[」 뒤의 POSIX 꼴도 멈춘다" \
   || bad "idc-list-ere-literal-bracket-block" "exit=$c err=[$(_ic_errline ere5)]"
 
-# 기본 목록 자리: CLAUDE_PRIVATE_WORDS 가 없으면 HOME/.config/claude-dotfiles/company-patterns 를 읽는다
-mkdir -p "$_ic_home/.config/claude-dotfiles"; printf 'zorblat\n' > "$_ic_home/.config/claude-dotfiles/company-patterns"
+# 기본 목록 자리: CLAUDE_PRIVATE_WORDS 가 없으면 플러그인 계약(paths.json local.*)의 자리 — 새 자리 → 옛 자리 순(ADR-071)
+_ic_defrun() { # $1 경우 $2 레포 → 종료 코드. 환경 변수 없이 가짜 HOME 으로 돈다. stderr 는 $_ic_d/<경우>.err
+  _ic_input 'git push' "$2" > "$_ic_d/$1.in"
+  (cd "$2" && env -u CLAUDE_PRIVATE_WORDS -u CLAUDE_HARNESS_PATHS HOME="$_ic_home" CLAUDE_HARNESS_HOOK_LOG="$_ic_d/hook-log.tsv" \
+    GIT_CEILING_DIRECTORIES="$_ic_d" bash "$HOOKS/identifier-check.sh" <"$_ic_d/$1.in" >/dev/null 2>"$_ic_d/$1.err"); echo $?
+}
+_ic_newl="$_ic_home/.config/claude-harness"; _ic_oldl="$_ic_home/.config/claude-dotfiles"
 r=$(_ic_mkrepo deflist); _ic_commit "$r" a.txt "zorblat\n" "add"
-_ic_input 'git push' "$r" > "$_ic_d/deflist.in"
-c=$(cd "$r" && env -u CLAUDE_PRIVATE_WORDS HOME="$_ic_home" CLAUDE_HARNESS_HOOK_LOG="$_ic_d/hook-log.tsv" \
-  GIT_CEILING_DIRECTORIES="$_ic_d" bash "$HOOKS/identifier-check.sh" <"$_ic_d/deflist.in" >/dev/null 2>"$_ic_d/deflist.err"; echo $?)
+
 rm -rf "$_ic_home/.config"
-[ "$c" = 2 ] && _ic_has deflist 'company-patterns' \
-  && ok "idc-default-list-path — 환경 변수가 없으면 dotfiles sync 와 같은 목록 파일을 읽는다" \
+c=$(_ic_defrun defnone "$r")
+[ "$c" = 0 ] && [ ! -s "$_ic_d/defnone.err" ] \
+  && ok "idc-no-list-anywhere-pass — 새 자리 · 옛 자리 둘 다 목록이 없으면 검사가 꺼진다(종료 0 · 무출력)" \
+  || bad "idc-no-list-anywhere-pass" "exit=$c err=[$(_ic_errline defnone)]"
+
+mkdir -p "$_ic_newl"; printf 'zorblat\n' > "$_ic_newl/company-patterns"
+c=$(_ic_defrun deflist "$r")
+[ "$c" = 2 ] && _ic_has deflist '.config/claude-harness/company-patterns' \
+  && ok "idc-default-list-path — 환경 변수가 없으면 새 자리 목록으로 막는다" \
   || bad "idc-default-list-path" "exit=$c err=[$(_ic_errline deflist)]"
+
+rm -rf "$_ic_home/.config"; mkdir -p "$_ic_oldl"; printf 'zorblat\n' > "$_ic_oldl/company-patterns"
+c=$(_ic_defrun deflegacy "$r")
+[ "$c" = 2 ] && _ic_has deflegacy '.config/claude-dotfiles/company-patterns' \
+  && _ic_has deflegacy '~/.config/claude-harness/company-patterns' \
+  && ok "idc-legacy-list-path-notice — 옛 자리에만 있어도 그 목록으로 막고 새 자리로 옮기라는 안내 한 줄(AC-3)" \
+  || bad "idc-legacy-list-path-notice" "exit=$c err=[$(_ic_errline deflegacy)]"
+
+mkdir -p "$_ic_newl"; printf '# 새 자리는 비었음\n' > "$_ic_newl/company-patterns"
+c=$(_ic_defrun defboth "$r")
+[ "$c" = 0 ] && ! _ic_has defboth 'claude-dotfiles' \
+  && ok "idc-new-list-wins-over-legacy — 둘 다 있으면 새 자리 목록만 읽고 안내도 없다" \
+  || bad "idc-new-list-wins-over-legacy" "exit=$c err=[$(_ic_errline defboth)]"
+rm -rf "$_ic_home/.config"
 
 r=$(_ic_mkrepo cddir); _ic_commit "$r" a.txt "zorblat\n" "add"
 c=$(_ic_run cddir "cd '$r' && git push" "$_ic_d/elsewhere")

@@ -14,10 +14,9 @@
     {
       "step": 2,
       "name": "kit-source",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 a4d186c",
-      "error_message": "판정 1회 실패(통과 판정): plugin-entry entry_no_plugin_root_script_paths(SKILL.md에 ${CLAUDE_PLUGIN_ROOT}/…py 3줄) · adr-prefix AC-1(kit_source.py:1 「하네스 레포」 없는 ADR-071). 원인: step 파일 지시가 틀림(검증 세션) — step2.md 고침"
+      "summary": "테스트 a4d186c → 구현 c929ca7 → 고침 dd3ab19. 테스트 무변경 종료 0. 통과 판정 `tests_pass.py` 종료 0: 통과 369 · 실패 0(부분 실행, real 64.82초). 판정 실패 1(원인: step 지시가 스크립트 경로 꼴 · ADR 머리를 틀리게 적음, 검증 세션 몫 — 기존 문서 테스트 plugin-entry · adr-prefix가 잡음)"
     },
     {
       "step": 3,

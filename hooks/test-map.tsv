@@ -47,8 +47,8 @@ plugins/claude-harness/hooks/deny-patterns.yaml	main tests/rm-recursive-force.sh
 plugins/claude-harness/hooks/hooks.json	main {mentions}
 plugins/claude-harness/hooks/lib/*	main @hooks
 plugins/claude-harness/hooks/lib/conductor.py	tests/seat-setup.sh tests/seat-check.sh
-plugins/claude-harness/hooks/lib/paths.py	tests/paths-contract.sh tests/kit-source.sh
-plugins/claude-harness/paths.json	tests/paths-contract.sh tests/kit-source.sh
+plugins/claude-harness/hooks/lib/paths.py	tests/paths-contract.sh tests/kit-source.sh tests/identifier-check.sh
+plugins/claude-harness/paths.json	tests/paths-contract.sh tests/kit-source.sh tests/identifier-check.sh
 
 # 스크립트 — 본문이 부르는 것은 main, 나머지는 이름이 든 tests/ 파일
 plugins/claude-harness/skills/sdd/scripts/gate.py	tests/sdd-checks.sh
