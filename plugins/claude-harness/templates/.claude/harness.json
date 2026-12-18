@@ -48,7 +48,7 @@
   },
 
   "review": {
-    "$comment": "gatePaths 는 sdd-review 가 code-reviewer 를 부르는 조건 하나(변경이 여기 닿으면 부른다). 계약(API 스키마)·마이그레이션·권한 경로 glob 목록, 예: [\"server/src/main/resources/openapi/**\", \"**/db/migration/**\"]. 비어 있으면 검증 세션이 판단하고 이유를 남긴다.",
+    "$comment": "gatePaths 는 sdd-review 가 code-reviewer 를 부르는 조건 하나(변경이 여기 닿으면 부른다). 계약(API 스키마)·마이그레이션·권한 경로 glob 목록, 예: [\"server/src/main/resources/openapi/**\", \"**/db/migration/**\"]. 비어 있으면 검증 세션이 판단하고 이유를 남긴다. requireReviewCheck(선택): 기본은 키 없음 = 머지 가드가 리뷰 체크(code-review)를 본다. false 로 두면 머지 가드가 PR 기준 브랜치의 이 값을 읽고 리뷰 체크 조건을 뺀다(작업 폴더 값은 안 본다, 하네스 레포 ADR-072).",
     "gatePaths": []
   },
 
