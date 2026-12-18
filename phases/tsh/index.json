@@ -3,6 +3,18 @@
   "phase": "tsh",
   "docs": "docs/tsh-2026-12-18",
   "after": [],
+  "reviews": [
+    {
+      "at": "2026-12-18T22:00+09:00",
+      "head": "f3e71d4",
+      "kind": "sdd-review",
+      "issues": [
+        "🟢 @ 줄 묶음의 {self} · {mentions} 갈래 테스트 없음 — 깨지면 고르기 실패로 전부 돈다(놓치는 쪽 아님)",
+        "🟢 지운 테스트를 설명하던 주석 조각 4곳(남는 테스트 설명과 한 줄)",
+        "🟢 catalog-card.sh _cc_make 의 sub= 갈래를 부르는 테스트가 없어짐(공유 함수라 남김)"
+      ]
+    }
+  ],
   "steps": [
     {
       "step": 1,
