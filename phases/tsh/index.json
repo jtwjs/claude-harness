@@ -28,9 +28,10 @@
     {
       "step": 4,
       "name": "measure-after-real",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "각 1회 잼(머리 aefec77). ① 전체 `/usr/bin/time -p bash hooks/test.sh`: real 172.65초 · 통과 533 · 실패 0 (before 174.67초 · 586). ② 표 줄 하나 고친 커밋의 단계 판정(트랙 머리 복제본, 그 안에서만 origin/main을 머리로 옮김, identifier_check.py 줄에 tests/hook-log-all.sh를 더해 커밋) `/usr/bin/time -p python3 plugins/claude-harness/skills/sdd/scripts/tests_pass.py`: real 21.71초 · 통과 83 · 실패 0, 고른 묶음 `[부분 실행] … 바뀐 파일 1개 → tests/hook-log-all.sh tests/identifier-check.sh tests/worktree-guard.sh` (before 177.11초 · 586 전부). 같은 복제본 두 번째 판정: real 0.10초 · 「테스트 통과: 이미 통과 — 커밋 0581b6e …」. ③ 실제 트랙 worktree에서 `tests_pass.py` 두 번: 첫 번째 real 169.59초 · 통과 533 · 실패 0(브랜치가 test_pick.py를 바꿔 전부 돎), 두 번째 real 0.08초 · 「테스트 통과: 이미 통과 — 커밋 aefec77 · 2026-12-18T21:59:23+09:00에 같은 명령이 통과했다」. 기록 파일은 연결된 worktree의 git 폴더 안(`.git/worktrees/<이름>/claude-harness/tests-pass.json`)"
     }
   ]
 }
