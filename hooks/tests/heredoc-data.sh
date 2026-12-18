@@ -59,3 +59,12 @@ _hd "hd-shell-hidden-still-block — 괄호 · \$( · 붙은 << · 따옴표 · 
   $'cat > /tmp/hd-x.sh <<\'EOF\'\ncat .env\nEOF\nenv /tmp/hd-x.sh'
 _hd "hd-data-shell-word-in-body-pass — 본문 안의 셸 낱말 글자는 비우기를 막지 않는다" 0 \
   $'cat > /tmp/hd-n.md <<\'EOF\'\nbash x.sh 뒤 cat .env 는 막힌다\nEOF'
+
+# ── 리뷰 76404f8-1: heredoc 읽기가 bash와 다른 꼴은 비우지 않는다 ──
+_hd "hd-misparse-still-block — 주석 뒤 << · 끝 표시 가운데 따옴표는 heredoc으로 보지 않고 막는다" 2 \
+  $'true # <<EOF\ncat .env\nEOF' \
+  $'echo hi # see <<EOF\ncat .env\nEOF' \
+  $'cat <<EOF\'X\'\nhi\nEOFX\ncat .env\nEOF\'X\''
+_hd "hd-data-quoted-delim-pass — 통째로 따옴표 친 끝 표시 · 본문의 # 줄은 그대로 데이터다" 0 \
+  $'cat > /tmp/hd-n.md <<"EOF"\ncat .env 는 막힌다\nEOF' \
+  $'cat > /tmp/hd-n.md <<\'EOF\'\n# 제목: cat .env\nEOF'
