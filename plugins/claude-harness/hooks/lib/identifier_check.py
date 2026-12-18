@@ -645,7 +645,7 @@ def scan_segments(chk, cmd, cwd):
         mtoks = strip_prefix(masked.split())
         if not mtoks:
             continue
-        toks = strip_prefix(words_of(orig))
+        toks = strip_prefix(words_of(strip_redirects(orig, masked)))  # 리다이렉트는 폴더 · 본문 파일 · push 대상이 아니다(ADR-069 결정 1)
         if mtoks[0] == "cd":
             if len(toks) >= 2 and "$" not in toks[1] and "`" not in toks[1]:  # 풀 수 없는 값이면 폴더를 바꾸지 않는다(결정 4)
                 cur = resolve(cur, toks[1])
@@ -669,13 +669,12 @@ def scan_segments(chk, cmd, cwd):
         picked_push = True
         if made_commit:
             chk.commit_then_push = True  # 그 새 커밋은 명령이 돌기 전이라 아직 없다 — 아래 검사는 이미 있는 커밋만 본다
-        ptoks = strip_prefix(words_of(strip_redirects(orig, masked)))  # 리다이렉트는 push 대상이 아니다(ADR-069 결정 1)
-        tg = git_sub(ptoks)
+        tg = git_sub(toks)
         if tg is None:
             continue
         cdir, sub = tg
         repo = resolve(cur, cdir) if cdir else cur
-        check_push(chk, repo, push_targets(ptoks[sub + 1:]))
+        check_push(chk, repo, push_targets(toks[sub + 1:]))
     return picked_push, gh_write
 
 
