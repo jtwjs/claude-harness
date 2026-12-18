@@ -369,6 +369,49 @@ class TestsPassTest(RepoCase):
         p = self.passes()
         self.assertEqual(p.returncode, 2, self.out)
 
+    # ── 같은 커밋 다시 판정(ADR-070) — 기록은 모든 명령이 통과하고 트리가 깨끗할 때만 쓰고 읽는다 ──
+    def commit_passing(self):
+        """통과하는 상태를 커밋해 트리를 깨끗하게 둔다."""
+        self.cfg({"test": "sh check.sh full"})
+        self.write("src/a.txt", "hello")
+        commit(self.repo, "feat: a")
+
+    def runs(self):
+        return len(self.log.read_text().splitlines()) if self.log.exists() else 0
+
+    def test_same_commit_second_pass_skips(self):
+        self.commit_passing()
+        self.assertEqual(self.passes().returncode, 0, self.out)
+        p = self.passes()
+        self.assertEqual(p.returncode, 0, self.out)
+        self.assertEqual(self.runs(), 1, "같은 커밋 · 깨끗한 트리 · 같은 명령이면 두 번째 판정은 명령을 부르지 않는다\n" + self.out)
+        self.assertIn("이미 통과", self.out)
+
+    def test_dirty_tree_runs_again(self):
+        self.commit_passing()
+        self.assertEqual(self.passes().returncode, 0, self.out)
+        self.write("src/a.txt", "changed")   # 커밋하지 않은 변경 — 기록을 믿으면 실패를 통과로 낸다
+        p = self.passes()
+        self.assertEqual(self.runs(), 2, "트리에 변경이 있으면 기록을 보지 않고 돌린다\n" + self.out)
+        self.assertEqual(p.returncode, 1, self.out)
+
+    def test_new_commit_runs_again(self):
+        self.commit_passing()
+        self.assertEqual(self.passes().returncode, 0, self.out)
+        self.write("src/a.txt", "changed")
+        commit(self.repo, "feat: 깨뜨림")
+        p = self.passes()
+        self.assertEqual(self.runs(), 2, "머리 커밋이 바뀌면 돌린다\n" + self.out)
+        self.assertEqual(p.returncode, 1, self.out)
+
+    def test_failed_judgment_not_recorded(self):
+        self.cfg({"test": "sh check.sh full"})
+        commit(self.repo, "chore: 설정만")   # src/a.txt 가 없어 실패한다
+        self.assertEqual(self.passes().returncode, 1, self.out)
+        p = self.passes()
+        self.assertEqual(self.runs(), 2, "실패한 판정은 기록하지 않아 같은 커밋에서도 다시 돈다\n" + self.out)
+        self.assertEqual(p.returncode, 1, self.out)
+
 
 if __name__ == "__main__":
     unittest.main()
