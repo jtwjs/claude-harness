@@ -5,7 +5,7 @@ Claude Code 플러그인을 만드는 레포다. 마켓플레이스는 `plugins/
 ## 검증
 
 - 평소(커밋 전 · PR 전): `bash hooks/test.sh --since {since}`. `{since}`에는 커밋 전이면 `HEAD`, PR 전이면 브랜치 시작점(`git merge-base HEAD origin/main`의 출력)을 넣는다. 표(`hooks/test-map.tsv`)에 없는 파일이 바뀌었을 때처럼 `test.sh`가 스스로 전부 돌면 그대로 둔다.
-- PR 체크: 이 레포는 PR · main push에 하네스 CI를 돌리지 않는다(ADR-034). `kits/**`를 바꾼 push에만 kit CI(`kits.yml`)가 돌고, 머지 가드는 PR 머리 커밋의 그 체크도 본다. 머리가 `kits/` 밖 커밋이면 kit 체크가 없으니 `kits/`를 마지막으로 바꾼 커밋의 `ci-gate`를 본다(ADR-071 결정 5). 브랜치를 push한 뒤 PR을 만들기 전에 `bash scripts/local-verify.sh`를 돌린다. 이 스크립트는 PR 전 평소 검증을 돌리고, 통과하면 머리 커밋에 `local-test` 체크를 올린다. 트랙 머지 조건의 「PR CI 통과」는 이 체크 통과다. 커밋을 더 올리면 다시 돌린다.
+- PR 체크: 이 레포는 PR · main push에 하네스 CI를 돌리지 않는다(ADR-034). `kits/**`를 바꾼 push에만 kit CI(`kits.yml`)가 돌고, 머지 가드는 PR 머리 커밋의 그 체크도 본다. kit 체크는 kits 변경이 든 push의 머리 커밋에 붙어서, 그 뒤 kits 변경 없는 push로 머리가 바뀌면 머리에는 없다. 그때는 마지막 kit 실행(`gh run list --workflow kits.yml --branch <브랜치> -L 1`)의 `headSha`가 `kits/` 마지막 변경을 품는지 본다(ADR-071 결정 5). 브랜치를 push한 뒤 PR을 만들기 전에 `bash scripts/local-verify.sh`를 돌린다. 이 스크립트는 PR 전 평소 검증을 돌리고, 통과하면 머리 커밋에 `local-test` 체크를 올린다. 트랙 머지 조건의 「PR CI 통과」는 이 체크 통과다. 커밋을 더 올리면 다시 돌린다.
 - 버전을 올리는 PR: 위 스크립트가 전체를 돈다(표가 `plugin.json`을 전부에 잇는다). 통과한 뒤에만 PR을 만들고, 출력 끝(「통과 N · 실패 0」 줄까지)을 PR 본문에 붙인다.
 - 전체: `bash hooks/test.sh`. 사람이 시켰을 때만 돌린다. 릴리스 때는 `scripts/release.sh`가 로컬에서 전체를 돌린다. CI `full.yml`은 사람이 원할 때 손으로만 발동한다.
 - 스킬이나 에이전트 글이 `verify`나 전체 테스트를 돌리라고 해도, 이 레포에서는 위 기준을 따른다. `commit` 스킬로 커밋할 때도 같다.
