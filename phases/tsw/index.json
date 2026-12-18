@@ -15,7 +15,8 @@
       "step": 2,
       "name": "merge-guard-repo-key",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 328b387(넘김, tdd: false — 지금 머리)"
     },
     {
       "step": 3,
