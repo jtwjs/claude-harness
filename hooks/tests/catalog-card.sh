@@ -242,6 +242,23 @@ c=$(_cc_to sk-listed '{"session": "store-a", "skipRepos": ["acme/dotfiles"]}' "$
   && ok "cc-to-skip-listed — 카드 repo 가 skipRepos 에 있으면(대소문자 무시) 종료 1 · stderr 「모으지 않는 레포」 한 줄(레포 이름 없음) · stdout 비었음(AC-9)" \
   || bad "cc-to-skip-listed" "exit=$c out=[$(cat "$_cc_d/sk-listed.out")] err=[$(head -c 200 "$_cc_d/sk-listed.err")]"
 
+# 리뷰 a7cd876-1: 열쇠 줄에 repo 가 둘이면 어느 쪽을 읽어도 거르기가 비켜 갈 수 있다 → 보내지 않는다
+_cc_make dupa "repo=acme/widget repo=acme/dotfiles"
+_cc_make dupb "repo=acme/dotfiles repo=acme/widget"
+c1=$(_cc_to sk-dupa '{"session": "store-a", "skipRepos": ["acme/dotfiles"]}' "$_cc_d/dupa.md")
+c2=$(_cc_to sk-dupb '{"session": "store-a", "skipRepos": ["acme/dotfiles"]}' "$_cc_d/dupb.md")
+[ "$c1" = 1 ] && [ ! -s "$_cc_d/sk-dupa.out" ] && [ -s "$_cc_d/sk-dupa.err" ] \
+  && [ "$c2" = 1 ] && [ ! -s "$_cc_d/sk-dupb.out" ] && [ -s "$_cc_d/sk-dupb.err" ] \
+  && ok "cc-to-dup-repo-key — 열쇠 줄에 repo 가 두 번이면 순서와 상관없이 종료 1 · stdout 비었음(보내지 않음, 리뷰 a7cd876-1)" \
+  || bad "cc-to-dup-repo-key" "앞뒤=$c1 뒤앞=$c2 out=[$(cat "$_cc_d/sk-dupa.out" "$_cc_d/sk-dupb.out")]"
+
+# 리뷰 a7cd876-2: 카드 repo 로는 못 쓰는 꼴(.git 꼬리 · . · .. 조각)은 skipRepos 에서도 꼴이 틀림이다
+c1=$(_cc_to sk-dotgit '{"session": "store-a", "skipRepos": ["acme/dotfiles.git"]}' "$_cc_d/skipcard.md")
+c2=$(_cc_to sk-dotdot '{"session": "store-a", "skipRepos": ["../dotfiles"]}' "$_cc_d/skipcard.md")
+_cc_bad_shape sk-dotgit "$c1" && _cc_bad_shape sk-dotdot "$c2" \
+  && ok "cc-to-skip-bad-shape-dotgit — skipRepos 항목이 .git 꼬리 · .. 조각이면 카드 repo 처럼 종료 1 「꼴이 틀림」(리뷰 a7cd876-2)" \
+  || bad "cc-to-skip-bad-shape-dotgit" ".git=$c1 ..=$c2 err=[$(head -c 200 "$_cc_d/sk-dotgit.err")]"
+
 printf '카드 없는 글\n' > "$_cc_d/nocard.md"
 CLAUDE_CONDUCTOR_CONFIG="$_cc_d/conf-ok.json" python3 "$_cc_py" to >"$_cc_d/to-noarg.out" 2>"$_cc_d/to-noarg.err"; c1=$?
 c2=$(_cc_to sk-nocard '{"session": "store-a"}' "$_cc_d/nocard.md")
