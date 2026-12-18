@@ -21,10 +21,22 @@
     {
       "step": 3,
       "name": "live-kits",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
       "kind": "measure",
-      "summary": ""
+      "summary": "머리 23aeee1: kit CI(push, run 50330565425) 잡 6 + ci-gate success · 브랜치 ref degit 4 kit 종료 0, 파일 수 · 내용이 레포와 같음 · kits/ 399파일 blob 대조 차이 README 2 · PR #252 체크 목록에 kit 잡 7개 + local-test · 머지 가드는 statusCheckRollup 의 모든 체크를 본다(코드) — 실제 실행은 첫 조건에서 멈춤: kits/nextjs/CLAUDE.md 를 규칙 파일로 셈. 태그 ref 확인은 머지 · 태그 뒤 지휘 보고로"
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-19",
+      "head": "23aeee1",
+      "issues": [
+        "확인 필요: 실제 project-new(list · tags · ref)는 main에 kits/ · kits-v 태그가 있어야 돌아 머지 뒤에만 잰다",
+        "관찰: 머지 가드가 kit 안 CLAUDE.md 를 규칙 파일로 센다 — 트랙 머지 불가, 지휘 보고",
+        "관찰: push 트리거라 kit 체크는 kits/ 를 바꾼 push 커밋에만 붙는다(추정)",
+        "🟢 kits.yml 에 permissions 블록이 없다(레포 기본 read라 지금은 같음)"
+      ]
     }
   ]
 }
