@@ -112,7 +112,7 @@ keywords  롤백, 원자성
 카드를 낸 세션이 지식 저장소 세션에 직접 보낸다. 지휘 트랙 안에서 분석 스킬을 불렀어도 그 세션이 보낸다. 트랙 보고에는 결과 줄만 옮긴다(두 번 보내지 않는다).
 
 1. 카드를 스크래치 파일에 쓰고 `python3 "$(claude-harness root)/scripts/catalog_card.py" check <파일>`을 돌린다. 종료 1이면 `card:` 줄대로 고쳐 한 번 다시 돌린다. 또 종료 1이면 보내지 않고 카드 아래에 「카드 검사 걸림: <출력 첫 줄>」을 단다. 종료 2면 카드를 찾지 못한 것이다. 꼴을 고쳐 한 번만 다시 돌린다. 또 종료 2면 보내지 않고 「카드 검사 걸림: <stderr 한 줄>」을 단다.
-2. `python3 "$(claude-harness root)/scripts/catalog_card.py" to`로 받는 세션 이름을 읽는다(지휘 설정 칸 `secondBrain.session`). 종료 1이면 보내지 않고 「카드 저장소로 못 보냄: <이유>」를 단다.
+2. `python3 "$(claude-harness root)/scripts/catalog_card.py" to <파일>`(1에서 검사한 그 파일)로 받는 세션 이름을 읽는다(지휘 설정 칸 `secondBrain.session` · `secondBrain.skipRepos`). 종료 1 · 2면 보내지 않고 「카드 저장소로 못 보냄: <이유>」를 단다. 카드 `repo`가 `secondBrain.skipRepos`에 있으면 그 줄은 「카드 저장소로 못 보냄: 모으지 않는 레포」다.
 3. `ListAgents`에서 그 이름 줄을 본다. 줄 수와 상관없이 `offline`이 아닌 줄이 정확히 하나일 때만 보낸다. 줄이 하나뿐이면 이름으로, 둘 이상이면 `이름 [ref]`로 보낸다. 그 밖이면 못 보냄이다.
 4. `SendMessage` 본문은 첫 줄 「학습 카드 — <source_kind> <repo> pr <pr>」와 카드 코드 블록 그대로다.
 5. 카드 아래에 결과 한 줄을 단다: 「카드 저장소로 보냄」 또는 「카드 저장소로 못 보냄: <이유>」. 보류 · 거절 알림도 못 보냄이다. `ListAgents`를 본 뒤 상태가 바뀌어 이름이 둘이라 거절됐을 때만 `[ref]`로 한 번 다시 보낸다. 그 밖에는 다시 보내지 않는다.

@@ -199,19 +199,64 @@ c=$(_cc_check badform)
   && ok "cc-form-unknown-value — form 값이 지식 · 패턴 밖이면 종료 1, card: 줄에 그 개념과 form(ckp AC-2)" \
   || bad "cc-form-unknown-value" "exit=$c [$(_cc_line badform)]"
 
-# ── 설정 칸 읽기(to) ──
+# ── 설정 칸 읽기(to <카드>) ──
+_cc_make tocard
 printf '{"seat": "x", "secondBrain": {"path": "y", "session": "store-a"}}\n' > "$_cc_d/conf-ok.json"
-o=$(CLAUDE_CONDUCTOR_CONFIG="$_cc_d/conf-ok.json" python3 "$_cc_py" to 2>"$_cc_d/to-ok.err"); c=$?
+o=$(CLAUDE_CONDUCTOR_CONFIG="$_cc_d/conf-ok.json" python3 "$_cc_py" to "$_cc_d/tocard.md" 2>"$_cc_d/to-ok.err"); c=$?
 [ "$c" = 0 ] && [ "$o" = "store-a" ] \
   && ok "cc-to-reads-setting — 설정에 secondBrain.session이 있으면 그 이름 한 줄과 종료 0(AC-9)" \
   || bad "cc-to-reads-setting" "exit=$c out=[$o]"
 
 printf '{"seat": "x", "secondBrain": {"path": "y"}}\n' > "$_cc_d/conf-no.json"
-CLAUDE_CONDUCTOR_CONFIG="$_cc_d/conf-no.json" python3 "$_cc_py" to >"$_cc_d/to-no.out" 2>"$_cc_d/to-no.err"; c1=$?
-CLAUDE_CONDUCTOR_CONFIG="$_cc_d/없는-설정.json" python3 "$_cc_py" to >"$_cc_d/to-none.out" 2>"$_cc_d/to-none.err"; c2=$?
+CLAUDE_CONDUCTOR_CONFIG="$_cc_d/conf-no.json" python3 "$_cc_py" to "$_cc_d/tocard.md" >"$_cc_d/to-no.out" 2>"$_cc_d/to-no.err"; c1=$?
+CLAUDE_CONDUCTOR_CONFIG="$_cc_d/없는-설정.json" python3 "$_cc_py" to "$_cc_d/tocard.md" >"$_cc_d/to-none.out" 2>"$_cc_d/to-none.err"; c2=$?
 [ "$c1" = 1 ] && [ -s "$_cc_d/to-no.err" ] && [ ! -s "$_cc_d/to-no.out" ] && [ "$c2" = 1 ] && [ -s "$_cc_d/to-none.err" ] \
   && ok "cc-to-no-setting — 칸이 없거나 설정 파일이 없으면 종료 1과 stderr 이유 한 줄, stdout 비었음(AC-9)" \
   || bad "cc-to-no-setting" "칸 없음=$c1 파일 없음=$c2 err=[$(head -c 200 "$_cc_d/to-no.err")]"
+
+# ── 모으지 않는 레포(skipRepos, hfp ADR-069 결정 5) ──
+_cc_to() { # $1 경우  $2 secondBrain JSON  $3 카드 파일 → 종료 코드. stdout · stderr 는 $_cc_d/<경우>.out · .err
+  printf '{"seat": "x", "secondBrain": %s}\n' "$2" > "$_cc_d/to-$1.json"
+  CLAUDE_CONDUCTOR_CONFIG="$_cc_d/to-$1.json" python3 "$_cc_py" to "$3" >"$_cc_d/$1.out" 2>"$_cc_d/$1.err"; echo $?
+}
+_cc_make skipcard "repo=Acme/Dotfiles"
+c1=$(_cc_to sk-none '{"session": "store-a"}' "$_cc_d/skipcard.md")
+c2=$(_cc_to sk-empty '{"session": "store-a", "skipRepos": []}' "$_cc_d/skipcard.md")
+c3=$(_cc_to sk-other '{"session": "store-a", "skipRepos": ["acme/widget", "other/dotfiles"]}' "$_cc_d/skipcard.md")
+[ "$c1" = 0 ] && [ "$c2" = 0 ] && [ "$c3" = 0 ] \
+  && [ "$(cat "$_cc_d/sk-none.out")" = store-a ] && [ "$(cat "$_cc_d/sk-empty.out")" = store-a ] && [ "$(cat "$_cc_d/sk-other.out")" = store-a ] \
+  && ok "cc-to-skip-empty-sends — skipRepos 가 없거나 [] 이거나 다른 레포만이면 세션 이름과 종료 0(AC-10)" \
+  || bad "cc-to-skip-empty-sends" "없음=$c1 빈=$c2 다른=$c3 err=[$(head -c 200 "$_cc_d/sk-other.err")]"
+
+c1=$(_cc_to sk-str '{"session": "store-a", "skipRepos": "acme/dotfiles"}' "$_cc_d/skipcard.md")
+c2=$(_cc_to sk-num '{"session": "store-a", "skipRepos": [1]}' "$_cc_d/skipcard.md")
+c3=$(_cc_to sk-bare '{"session": "store-a", "skipRepos": ["dotfiles"]}' "$_cc_d/skipcard.md")
+_cc_bad_shape() { [ "$2" = 1 ] && [ ! -s "$_cc_d/$1.out" ] && grep -q 'secondBrain.skipRepos 꼴이 틀림' "$_cc_d/$1.err"; }
+_cc_bad_shape sk-str "$c1" && _cc_bad_shape sk-num "$c2" && _cc_bad_shape sk-bare "$c3" \
+  && ok "cc-to-skip-bad-shape — skipRepos 가 문자열 · 숫자 항목 · owner 없는 이름이면 종료 1 「꼴이 틀림」, stdout 비었음(AC-11)" \
+  || bad "cc-to-skip-bad-shape" "문자열=$c1 숫자=$c2 이름만=$c3 err=[$(head -c 200 "$_cc_d/sk-bare.err")]"
+
+c=$(_cc_to sk-listed '{"session": "store-a", "skipRepos": ["acme/dotfiles"]}' "$_cc_d/skipcard.md")
+[ "$c" = 1 ] && [ ! -s "$_cc_d/sk-listed.out" ] && grep -q '모으지 않는 레포' "$_cc_d/sk-listed.err" \
+  && [ "$(wc -l < "$_cc_d/sk-listed.err" | tr -d ' ')" = 1 ] && ! grep -qi 'dotfiles' "$_cc_d/sk-listed.err" \
+  && ok "cc-to-skip-listed — 카드 repo 가 skipRepos 에 있으면(대소문자 무시) 종료 1 · stderr 「모으지 않는 레포」 한 줄(레포 이름 없음) · stdout 비었음(AC-9)" \
+  || bad "cc-to-skip-listed" "exit=$c out=[$(cat "$_cc_d/sk-listed.out")] err=[$(head -c 200 "$_cc_d/sk-listed.err")]"
+
+printf '카드 없는 글\n' > "$_cc_d/nocard.md"
+CLAUDE_CONDUCTOR_CONFIG="$_cc_d/conf-ok.json" python3 "$_cc_py" to >"$_cc_d/to-noarg.out" 2>"$_cc_d/to-noarg.err"; c1=$?
+c2=$(_cc_to sk-nocard '{"session": "store-a"}' "$_cc_d/nocard.md")
+[ "$c1" = 2 ] && [ ! -s "$_cc_d/to-noarg.out" ] && [ "$c2" = 2 ] && [ ! -s "$_cc_d/sk-nocard.out" ] \
+  && ok "cc-to-needs-card — 카드 파일 없이 부르거나 카드가 없는 글이면 종료 2, stdout 비었음" \
+  || bad "cc-to-needs-card" "인자 없음=$c1 카드 없음=$c2"
+
+_cc_ll="$PLUGIN/docs/learning-level.md"; _cc_seat="$PLUGIN/skills/conductor/references/seat.md"
+_cc_send=$(awk '/^## 보내기/{f=1;next} /^## /{f=0} f' "$_cc_ll")
+printf '%s\n' "$_cc_send" | grep -qE 'catalog_card\.py" to <파일>' \
+  && printf '%s\n' "$_cc_send" | grep -q '카드 저장소로 못 보냄: 모으지 않는 레포' \
+  && ! printf '%s\n' "$_cc_send" | grep -qE 'catalog_card\.py" to`' \
+  && grep -q 'skipRepos' "$_cc_seat" && grep -q 'secondBrain.skipRepos' "$_cc_seat" \
+  && ok "cc-doc-send-uses-card — 보내기 절이 「to <파일>」과 「모으지 않는 레포」 결과 줄을 쓰고, seat.md 설정 꼴에 skipRepos 칸과 뜻이 있다(AC-12)" \
+  || bad "cc-doc-send-uses-card" "learning-level.md 보내기 절 또는 seat.md 에 새 꼴이 없다"
 
 # ── 이미 쓰인 개념 이름(names, ADR-068) ──
 # 가짜 저장소: 깊이가 다른 허브 둘의 catalog/ 와, 나오면 안 되는 자리들. 이름 no-* 는 하나도 나오면 안 된다
