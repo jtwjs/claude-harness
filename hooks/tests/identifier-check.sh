@@ -120,6 +120,68 @@ c=$(_ic_run nfd 'git push' "$r" "$_ic_d/ko.txt")
   && ok "idc-nfd-word-block — 자모가 풀린(NFD) 한글 낱말도 걸린다" \
   || bad "idc-nfd-word-block" "exit=$c err=[$(_ic_errline nfd)]"
 
+# 목록 꼴 = dotfiles sync 의 company-patterns(한 줄에 정규식 하나). 글자 그대로 찾으면 「qel\.vin」은 「qel.vin」에 안 걸린다
+printf 'qel\\.vin\n' > "$_ic_d/re.txt"
+r=$(_ic_mkrepo relist); _ic_commit "$r" r.txt "host qel.vin\n" "add r"
+c=$(_ic_run relist 'git push' "$r" "$_ic_d/re.txt")
+[ "$c" = 2 ] && _ic_has relist '목록 1째 줄' \
+  && ok "idc-list-line-is-regex — 목록 줄을 정규식으로 읽는다(company-patterns 와 같은 꼴)" \
+  || bad "idc-list-line-is-regex" "exit=$c err=[$(_ic_errline relist)]"
+
+printf 'zorblat\nzorb(at\n' > "$_ic_d/badre.txt"
+r=$(_ic_mkrepo badre); _ic_commit "$r" a.txt "clean\n" "clean"
+c=$(_ic_run badre 'git push' "$r" "$_ic_d/badre.txt")
+[ "$c" = 2 ] && _ic_has badre '목록 2째 줄 정규식' && ! _ic_has badre 'zorb(at' \
+  && ok "idc-list-bad-regex-block — 문법이 틀린 줄이 있으면 줄 원문 없이 종료 2" \
+  || bad "idc-list-bad-regex-block" "exit=$c err=[$(_ic_errline badre)]"
+
+# grep -E 에만 있는 꼴(\< \> · [[:alpha:]])은 옮겨 읽고, 못 옮기는 꼴은 멈춘다 — 오류 없이 다른 뜻이 되면 조용히 놓친다
+printf '\\<zorb[[:alpha:]]+t\\>\n' > "$_ic_d/ere.txt"
+r=$(_ic_mkrepo ere); _ic_commit "$r" e.txt "see zorblat here\n" "add e"
+c=$(_ic_run ere 'git push' "$r" "$_ic_d/ere.txt")
+[ "$c" = 2 ] && _ic_has ere 'e.txt' && ! _ic_has ere '정규식' \
+  && ok "idc-list-ere-syntax — ERE 단어 경계 · 문자 클래스 줄도 grep -E 처럼 걸린다" \
+  || bad "idc-list-ere-syntax" "exit=$c err=[$(_ic_errline ere)]"
+
+printf 'zorb[[:alpha:]_]at\n' > "$_ic_d/ere2.txt"
+r=$(_ic_mkrepo ere2); _ic_commit "$r" a.txt "clean\n" "clean"
+c=$(_ic_run ere2 'git push' "$r" "$_ic_d/ere2.txt")
+[ "$c" = 2 ] && _ic_has ere2 '목록 1째 줄 정규식' \
+  && ok "idc-list-ere-untranslated-block — 옮기지 못한 ERE 꼴은 다른 뜻으로 읽지 않고 멈춘다" \
+  || bad "idc-list-ere-untranslated-block" "exit=$c err=[$(_ic_errline ere2)]"
+
+# Python 은 괄호 맨 앞 「[[」만 경고한다. 그 밖 자리의 POSIX 꼴은 말없이 다른 뜻이 된다(fac 리뷰 2회차 재현)
+printf 'zorb[^[:alpha:]]at\n' > "$_ic_d/ere3.txt"
+r=$(_ic_mkrepo ere3); _ic_commit "$r" e.txt "see zorb-at here\n" "add e"
+c=$(_ic_run ere3 'git push' "$r" "$_ic_d/ere3.txt")
+[ "$c" = 2 ] && ! _ic_has ere3 '정규식' \
+  && ok "idc-list-ere-negated-class — 「[^[:alpha:]]」 줄도 grep -E 처럼 걸린다" \
+  || bad "idc-list-ere-negated-class" "exit=$c err=[$(_ic_errline ere3)]"
+
+printf 'zorb[_[:alpha:]]at\n' > "$_ic_d/ere4.txt"
+r=$(_ic_mkrepo ere4); _ic_commit "$r" a.txt "clean\n" "clean"
+c=$(_ic_run ere4 'git push' "$r" "$_ic_d/ere4.txt")
+[ "$c" = 2 ] && _ic_has ere4 '목록 1째 줄 정규식' \
+  && ok "idc-list-ere-inner-class-block — 괄호 안쪽 자리의 못 옮긴 POSIX 꼴도 멈춘다" \
+  || bad "idc-list-ere-inner-class-block" "exit=$c err=[$(_ic_errline ere4)]"
+
+printf 'z[x[[:alpha:]]q\n' > "$_ic_d/ere5.txt"   # 글자 「[」 뒤의 클래스 — 글자 바꾸기는 바깥 「]」까지 먹어 뜻이 바뀌었다(fac 리뷰 3회차)
+c=$(_ic_run ere5 'git push' "$r" "$_ic_d/ere5.txt")
+[ "$c" = 2 ] && _ic_has ere5 '목록 1째 줄 정규식' \
+  && ok "idc-list-ere-literal-bracket-block — 괄호 안 글자 「[」 뒤의 POSIX 꼴도 멈춘다" \
+  || bad "idc-list-ere-literal-bracket-block" "exit=$c err=[$(_ic_errline ere5)]"
+
+# 기본 목록 자리: CLAUDE_PRIVATE_WORDS 가 없으면 HOME/.config/claude-dotfiles/company-patterns 를 읽는다
+mkdir -p "$_ic_home/.config/claude-dotfiles"; printf 'zorblat\n' > "$_ic_home/.config/claude-dotfiles/company-patterns"
+r=$(_ic_mkrepo deflist); _ic_commit "$r" a.txt "zorblat\n" "add"
+_ic_input 'git push' "$r" > "$_ic_d/deflist.in"
+c=$(cd "$r" && env -u CLAUDE_PRIVATE_WORDS HOME="$_ic_home" CLAUDE_HARNESS_HOOK_LOG="$_ic_d/hook-log.tsv" \
+  GIT_CEILING_DIRECTORIES="$_ic_d" bash "$HOOKS/identifier-check.sh" <"$_ic_d/deflist.in" >/dev/null 2>"$_ic_d/deflist.err"; echo $?)
+rm -rf "$_ic_home/.config"
+[ "$c" = 2 ] && _ic_has deflist 'company-patterns' \
+  && ok "idc-default-list-path — 환경 변수가 없으면 dotfiles sync 와 같은 목록 파일을 읽는다" \
+  || bad "idc-default-list-path" "exit=$c err=[$(_ic_errline deflist)]"
+
 r=$(_ic_mkrepo cddir); _ic_commit "$r" a.txt "zorblat\n" "add"
 c=$(_ic_run cddir "cd '$r' && git push" "$_ic_d/elsewhere")
 [ "$c" = 2 ] \

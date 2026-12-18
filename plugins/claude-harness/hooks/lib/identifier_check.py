@@ -2,7 +2,7 @@
 
 입력: 표준 입력 훅 JSON {"tool_input": {"command": ...}, "cwd": ...}, argv[1] = 목록 파일 경로.
 출력: 걸리면 stderr 알림 · stdout 걸린 개수 · 종료 2. 통과면 종료 0, 출력 없음.
-알림에는 낱말 원문을 쓰지 않는다(자리와 「목록 N째 줄」 · 「홈 경로」만). 표준 라이브러리만 쓴다.
+목록 파일은 한 줄에 정규식 하나다. 알림에는 낱말 원문을 쓰지 않는다(자리와 「목록 N째 줄」 · 「홈 경로」만). 표준 라이브러리만 쓴다.
 """
 import json
 import os
@@ -11,6 +11,7 @@ import shlex
 import subprocess
 import sys
 import unicodedata
+import warnings
 
 MAX_SHOWN = 20
 HOME_TAIL_OK = re.compile(r"[A-Za-z0-9._-]")  # 홈 경로 바로 뒤가 이 글자면 다른 경로다
@@ -25,12 +26,66 @@ class ListUnreadable(Exception):
     pass
 
 
-def norm(s):
-    return unicodedata.normalize("NFC", s).casefold()
+class BadPattern(Exception):
+    def __init__(self, lineno):
+        super().__init__(lineno)
+        self.lineno = lineno
+
+
+# grep -E(ERE)에만 있는 꼴 → Python re. 옮기지 않으면 오류 없이 다른 뜻이 되어 조용히 놓친다(fac 리뷰 1~3회차).
+# 괄호 식은 통째로 읽는다: 글자 바꾸기로는 괄호 안팎을 몰라 뜻이 바뀐다. 못 옮기는 괄호 식은 re.error 로 멈춘다
+ERE_CLASSES = {  # 괄호 식에 클래스 하나만 있을 때 → (Python 괄호 식, 부정 Python 괄호 식)
+    "alpha": (r"[^\W\d_]", r"[\W\d_]"), "alnum": (r"[^\W_]", r"[\W_]"), "digit": (r"[0-9]", r"[^0-9]"),
+    "space": (r"[\s]", r"[^\s]"), "upper": (r"[A-Z]", r"[^A-Z]"), "lower": (r"[a-z]", r"[^a-z]"),
+    "xdigit": (r"[0-9A-Fa-f]", r"[^0-9A-Fa-f]"), "punct": (r"[!-/:-@\[-`{-~]", r"[^!-/:-@\[-`{-~]"),
+}
+ERE_SINGLE = re.compile(r"\[(\^?)\[:([a-z]+):\]\]")
+
+
+def _ere_bracket(pat, i):
+    """pat[i] == "[" → (Python 괄호 식, 다음 위치). POSIX 꼴이 클래스 하나뿐이 아니면 re.error."""
+    m = ERE_SINGLE.match(pat, i)
+    if m:
+        if m.group(2) not in ERE_CLASSES:
+            raise re.error("unknown POSIX class")
+        return ERE_CLASSES[m.group(2)][1 if m.group(1) else 0], m.end()
+    j = i + 1
+    neg = j < len(pat) and pat[j] == "^"
+    if neg:
+        j += 1
+    body = []
+    first = True
+    while j < len(pat):
+        c = pat[j]
+        if c == "]" and not first:
+            return "[" + ("^" if neg else "") + "".join(body) + "]", j + 1
+        if c == "[" and j + 1 < len(pat) and pat[j + 1] in ":=.":
+            raise re.error("POSIX bracket mixed with other items")
+        body.append("\\" + c if c in "\\[]" else c)  # ERE 괄호 안 역슬래시 · [ · 첫 ] 는 글자다
+        first = False
+        j += 1
+    raise re.error("unclosed bracket")
+
+
+def ere_to_py(pat):
+    out, i, n = [], 0, len(pat)
+    while i < n:
+        c = pat[i]
+        if c == "\\" and i + 1 < n:
+            out.append(r"\b" if pat[i + 1] in "<>" else pat[i:i + 2])
+            i += 2
+        elif c == "[":
+            py, i = _ere_bracket(pat, i)
+            out.append(py)
+        else:
+            out.append(c)
+            i += 1
+    return "".join(out)
 
 
 def read_words(path):
-    """목록 파일 → [(실제 줄 번호, 낱말)]. 빈 줄 · # 줄은 뺀다."""
+    """목록 파일 → [(실제 줄 번호, 컴파일한 정규식)]. 한 줄에 정규식 하나(dotfiles sync 의 company-patterns 와 같은 꼴).
+    빈 줄 · # 줄은 뺀다. 대소문자는 가리지 않는다(덜 막는 쪽보다 더 막는 쪽으로 틀린다). 문법이 틀린 줄은 BadPattern."""
     try:
         with open(path, encoding="utf-8-sig") as f:
             text = f.read()
@@ -40,7 +95,12 @@ def read_words(path):
     for i, line in enumerate(text.splitlines(), 1):
         w = line.strip()
         if w and not w.startswith("#"):
-            words.append((i, norm(w)))
+            try:
+                with warnings.catch_warnings():
+                    warnings.simplefilter("error")  # 남은 「[[:」 등은 FutureWarning 뿐이고 뜻이 달라진다 — 멈춘다
+                    words.append((i, re.compile(ere_to_py(unicodedata.normalize("NFC", w)), re.IGNORECASE)))
+            except (re.error, FutureWarning) as e:
+                raise BadPattern(i) from e
     return words
 
 
@@ -53,9 +113,9 @@ class Checker:
         self.commit_then_push = False  # 한 명령 안에서 커밋을 만든 뒤 push 한다(ADR-061 결정 10)
 
     def check(self, place, text):
-        low = norm(text)
+        text_n = unicodedata.normalize("NFC", text)
         for n, w in self.words:
-            if w in low:
+            if w.search(text_n):
                 self.hits.append((place, f"목록 {n}째 줄"))
         if self.home and self.has_home(unicodedata.normalize("NFC", text)):
             self.hits.append((place, "홈 경로"))
@@ -65,16 +125,11 @@ class Checker:
         text = unicodedata.normalize("NFC", text)
         if self.home:
             text = text.replace(self.home, "…")
-        low = text.casefold()
-        if len(low) != len(text):  # casefold 가 길이를 바꾸면 자리를 맞출 수 없다 — 낱말이 있으면 통째로 가린다
-            return "…" if any(w in low for _, w in self.words) else text
         cover = [False] * len(text)
         for _, w in self.words:
-            start = low.find(w)
-            while start >= 0:
-                for k in range(start, start + len(w)):
+            for m in w.finditer(text):
+                for k in range(m.start(), m.end()):
                     cover[k] = True
-                start = low.find(w, start + 1)
         out, prev = [], False
         for ch, hid in zip(text, cover):
             if hid:
@@ -601,6 +656,9 @@ def main():
         words = read_words(list_path)
     except ListUnreadable:
         sys.stderr.write(f"🚫 차단됨: 목록 파일을 읽지 못했다({list_path})\n")
+        return 2
+    except BadPattern as e:  # 그 줄만 빼고 돌면 그 식별자는 조용히 안 걸린다 — 멈춘다. 줄 원문은 쓰지 않는다
+        sys.stderr.write(f"🚫 차단됨: 목록 {e.lineno}째 줄 정규식 문법이 틀렸다({list_path})\n")
         return 2
     raw = sys.stdin.read()
     data = json.loads(raw) if raw.strip() else {}
