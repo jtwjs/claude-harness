@@ -74,6 +74,7 @@ else:
     m = re.search(r"^on:[ \t]*\n(.*?)^jobs:", y, re.S | re.M)
     on = "\n".join(l.split("#", 1)[0] for l in m.group(1).splitlines()) if m else ""
     ok = ("pull_request" not in y and re.search(r"^\s+push:", on, re.M) is not None
+          and re.search(r"^\s+paths:\s*\[", on, re.M) is not None and "paths-ignore" not in on
           and "kits/**" in on and ".github/workflows/kits.yml" in on
           and re.search(r"branches:\s*\[\s*[\"']\*\*[\"']\s*\]", on) is not None and "tags" not in on)
     res(ok, "kits-yml-push-trigger — kit CI는 kits/** · kits.yml 을 바꾼 브랜치 push 에서만 돌고 pull_request 글자가 없다",
@@ -107,6 +108,9 @@ while IFS="$(printf '\t')" read -r _kl_r _kl_n _kl_d; do
     *) bad "kits-layout 검사가 돌지 못했다" "$_kl_r $_kl_n" ;;
   esac
 done < "$_kl_out"
+# 파이썬이 결과를 덜 내고 끝나면 빠진 케이스가 조용히 사라진다 — 결과 줄은 늘 5개다
+_kl_n=$(grep -cE '^(OK|BAD)	' "$_kl_out")
+[ "$_kl_n" = 5 ] || bad "kits-layout 결과 줄 수" "5개가 아니라 ${_kl_n}개"
 
 # AC-10: kits/** 만 바꾼 변경은 전부가 아니라 kit 묶음만 고른다 — 실제 테스트 표로 임시 레포에서 고르기만 한다
 _kl_g=$(mktemp -d "$TMP/_kl_pick_XXXX")
