@@ -26,6 +26,7 @@ flowchart TB
   P -->|읽음| M
   H -->|읽고 씀| M
 ```
+상태판은 2026-12-19 dotfiles/로 옮겼다(ADR-075).
 
 ★ = 이번에 생기거나 바뀌는 칸 (← 전체 구조)
 
@@ -81,7 +82,7 @@ flowchart LR
 | kits | `.github/workflows/kits.yml` · `.github/dependabot.yml` | `kits/**` 경로 필터 kit CI(B4) | 고른 안과 버린 안 |
 | kits | `hooks/test-map.tsv` · `hooks/tests/kits-layout.sh` | `kits/**` 줄과 그 묶음(B5, AC-10) | 상세 설계 · 검증 세션 |
 | kits | `paths.json` · `templates/stacks/**` 규칙 9줄 | kit 주소를 새 값으로 · 버전 인용을 `kits/<kit>/<파일>` 경로 인용으로(B3) | 상세 설계 |
-| seat 이전 | harness-studio `seat/` · `docs/` · `install.sh` | seat.py · seat 테스트 · seat 설계 기록 · 설치 스크립트 | 상세 설계 |
+| seat 이전 | harness-studio `seat/`(2026-12-19 dotfiles/로 옮김, ADR-075) · `docs/` · `install.sh` | seat.py · seat 테스트 · seat 설계 기록 · 설치 스크립트 | 상세 설계 |
 | seat 이전 | claude-dotfiles `herdr/seat/` · `tests/` · `sync.sh` · `.claude/harness.json` | seat를 지우고 sync 테스트 5파일을 `tests/`로, `CONFIG_FILES`에서 seat 줄을 뺀다(B9) | 상세 설계 |
 | home | `home/**` | dotfiles main 출발 커밋(seat 이전 뒤)을 복사 · `home/.gitignore` 허용 목록(B7) · `home/docs/`(B14) | 상세 설계 |
 | home | `home/sync.sh` · `home/launchd/*` | 받기 clone · main · 깨끗함 확인(B6) · 계약에서 목록 경로 · `cleanupPeriodDays` · launchd 라벨(B11) | 상세 설계 |
@@ -113,7 +114,7 @@ flowchart LR
 ## 배포와 롤백
 
 - 경로 계약 · kits PR: 머지하면 플러그인 릴리스로 퍼진다. 되돌리기는 되돌림 PR 하나 (← 배포와 롤백)
-- seat 이전: harness-studio · dotfiles PR 각각 되돌림 PR 하나. 이 맥에 깔린 seat.py는 같은 파일이라 그대로 돈다 (← 검증 세션)
+- seat 이전: harness-studio(상태판은 2026-12-19 dotfiles/로 옮김, ADR-075) · dotfiles PR 각각 되돌림 PR 하나. 이 맥에 깔린 seat.py는 같은 파일이라 그대로 돈다 (← 검증 세션)
 - home PR: 맥 전환 전까지 옛 dotfiles 잡이 그대로 돈다. 되돌리기는 되돌림 PR 하나 (← 배포와 롤백)
 - 맥 전환: 옛 plist를 다시 올리면 되돌린다. 보관 레포는 GitHub에서 보관을 풀 수 있다 (← 배포와 롤백)
 

@@ -6,7 +6,7 @@
 
 ## 날것
 
-- 늘 같은 사실을 주고받는 세 레포(claude-harness · claude-dotfiles · stack-kits)를 한 레포에 모아 그 사실이 한 곳에 있게 한다. dotfiles는 `home/`, stack-kits는 `kits/`로 들이고, dotfiles의 seat는 harness-studio로 옮긴다 (← 맥락)
+- 늘 같은 사실을 주고받는 세 레포(claude-harness · claude-dotfiles · stack-kits)를 한 레포에 모아 그 사실이 한 곳에 있게 한다. dotfiles는 `home/`, stack-kits는 `kits/`로 들이고, dotfiles의 seat는 harness-studio로 옮긴다(2026-12-19 dotfiles/로 옮김, ADR-075) (← 맥락)
 
 ## 무엇을
 
@@ -68,9 +68,9 @@ flowchart LR
 
 ## 범위
 
-- 포함: 경로 계약 파일과 읽는 함수 · project-new · 템플릿 예시 · 식별자 검사 목록 경로를 계약에서 읽기 · stack-kits를 `kits/`로 복사 · kit CI 경로 필터 워크플로 · 테스트 표 home · kits 줄 · kit 버전 인용을 경로 인용으로 · seat를 harness-studio로 옮김 · dotfiles를 `home/`로 복사 · sync 받기 clone 확인 · launchd 라벨 · 상태줄 경로 · `cleanupPeriodDays` · home 사람 이름 본문 · dotfiles 규칙을 루트로 · 사본 정리 · 맥 전환 절차 문서 (← 목표)
+- 포함: 경로 계약 파일과 읽는 함수 · project-new · 템플릿 예시 · 식별자 검사 목록 경로를 계약에서 읽기 · stack-kits를 `kits/`로 복사 · kit CI 경로 필터 워크플로 · 테스트 표 home · kits 줄 · kit 버전 인용을 경로 인용으로 · seat를 harness-studio로 옮김(2026-12-19 dotfiles/로 옮김, ADR-075) · dotfiles를 `home/`로 복사 · sync 받기 clone 확인 · launchd 라벨 · 상태줄 경로 · `cleanupPeriodDays` · home 사람 이름 본문 · dotfiles 규칙을 루트로 · 사본 정리 · 맥 전환 절차 문서 (← 목표)
 - 하지 않을 것 (← 비목표):
-  - harness-studio의 seat 설계 · 기능 변경. 파일을 옮기고 설치 길만 잇는다. 다시 볼 조건: seat 이전 PR에서 테스트가 깨지면
+  - harness-studio의 seat(상태판은 2026-12-19 dotfiles/로 옮김, ADR-075) 설계 · 기능 변경. 파일을 옮기고 설치 길만 잇는다. 다시 볼 조건: seat 이전 PR에서 테스트가 깨지면
   - 비공개 환경 레포(자동화 잡 · launchd 정본 · `repos.tsv`) 합치기. 이 레포는 고칠 목록(B12 · C3)만 넘긴다
   - `jtwjs-local` 마켓플레이스를 sync에 넣기. 다시 볼 조건: 새 맥 설치에서 깨진 것을 한 번이라도 확인하면
   - 지휘 설정(`conductor.json`)의 지식 저장소 경로를 `machine.json`으로 옮기기. 남는 사본 1자리로 센다. 다시 볼 조건: 두 값이 어긋난 일이 한 번 나오면
