@@ -7,8 +7,9 @@
     {
       "step": 1,
       "name": "phases-archive-script",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 7177efe4 → 구현 9b6d0265. `tests_unchanged.py` 종료 0 · `tests_pass.py` 종료 0(문법 검사 181 · 실패 0). 판정 실패 0. 검증 세션이 더 돌린 것: 임시 HOME에서 환경 변수 없음 · 빈 값 → 기본 경로에 복사, 원본과 바이트 같음. UTF-8 깨진 파일 → 종료 1, 쓴 것 없음. 안 돌린 것: 쓴 뒤 바이트가 다른 경우"
     },
     {
       "step": 2,
