@@ -218,6 +218,26 @@ class Board:
         return self._write_once(now, "failed", entries, reason)
 
 
+def find_conductor(agents: list, name: str, seat_ws, seat_dir: Optional[str],
+                   track_names) -> Tuple[Optional[dict], int]:
+    """(지휘 칸 | None, 후보 수). 이름이 name인 칸이 먼저다. 없으면 seat_ws(label이 seat인 워크스페이스 id)의 claude 칸 중
+    작업 폴더가 seat_dir(실제 경로)이거나 그 하위이고 열린 트랙이 아닌 칸이 후보다. 후보가 하나일 때만 그 칸을 고른다."""
+    named = next((ag for ag in agents if ag.get("name") == name), None)
+    if named is not None:
+        return named, 1
+    if not seat_dir:
+        return None, 0
+    inside = seat_dir.rstrip(os.sep) + os.sep
+    found = []
+    for ag in agents:
+        cwd = ag.get("cwd")
+        if (ag.get("agent") == "claude" and str(ag.get("workspace_id")) in seat_ws
+                and ag.get("name") not in track_names and isinstance(cwd, str) and cwd
+                and (os.path.realpath(cwd) + os.sep).startswith(inside)):
+            found.append(ag)
+    return (found[0] if len(found) == 1 else None), len(found)
+
+
 # ---- 토큰 · 장부 · 신뢰 값 · 백업 · 상태판 글 (입출력 없음) ----
 
 TRUST_BACKUP_KEEP = 5  # 사용자 결정(2026-12-04)
@@ -294,6 +314,13 @@ class _Tally:
             self.by_id[mid] = (out, ts)
         else:
             self.by_id[mid] = (max(prev[0], out), max([t for t in (prev[1], ts) if t is not None], default=None))
+
+    def merge(self, other: "_Tally") -> None:
+        """다른 대화 기록의 모음을 더한다. 같은 id는 add와 같이 가장 큰 값 하나."""
+        for mid, (out, ts) in other.by_id.items():
+            prev = self.by_id.get(mid, (out, ts))
+            self.by_id[mid] = (max(prev[0], out), max([t for t in (prev[1], ts) if t is not None], default=None))
+        self.no_id += other.no_id
 
     def totals(self, day_start=None) -> tuple:
         """(합계, 마지막 응답 시각). day_start가 있으면 그 시각 이후 응답만."""
@@ -1473,33 +1500,50 @@ def _cells(raw: str, dim: bool) -> Tuple[List[Tuple[str, bool]], bool]:
     return out, dim
 
 
+def _rule_ends_at(line: str, width: int) -> bool:
+    """줄의 width번째 칸이 `─`이고 그다음 칸이 비었나(창 윗줄의 오른쪽 끝이 width인가)."""
+    col, last = 0, ""
+    for c in line:
+        if col >= width:
+            return col == width and last == "─" and c.isspace()
+        col += display_width(c)
+        last = c
+    return col == width and last == "─"
+
+
 def input_state(screen: str) -> str:
-    """Claude 화면 글(ANSI)에서 입력창 상태: "empty" · "draft" · "unknown"."""
+    """Claude 화면 글(ANSI)에서 입력창 상태: "empty" · "draft" · "unknown".
+    창은 줄 맨 앞에서 시작하는 `─` 줄 둘 사이다. 윗줄에는 세션 이름이 섞일 수 있고, 창 오른쪽에는 그림이 있을 수 있다.
+    폭은 아랫줄의 이어진 `─` 길이고, 윗줄이 같은 칸에서 끝날 때만 믿는다. 애매하면 unknown이다(깨우지 않는다)."""
     raws = screen.split("\n")
     plains = [_ESC_RE.sub("", r).replace("\r", "") for r in raws]
-    is_rule = [bool(_RULE_RE.fullmatch(p.strip())) for p in plains]
-    found = None
+    found = top = None
     for i, p in enumerate(plains):
         if not p.lstrip().startswith("❯"):
             continue
         above = next((j for j in range(i - 1, -1, -1) if plains[j].strip()), None)
-        if above is not None and is_rule[above]:
-            found = i
+        if above is not None and plains[above].startswith("─"):
+            found, top = i, above
     if found is None:
         return "unknown"
+    bottom = next((k for k in range(found + 1, len(plains)) if _RULE_RE.match(plains[k])), None)
+    if bottom is None:
+        return "unknown"
+    width = _RULE_RE.match(plains[bottom]).end()
+    if not _rule_ends_at(plains[top], width):
+        return "unknown"
     dim = False
-    for k in range(found, len(raws)):
-        if k > found and is_rule[k]:
-            break
+    for k in range(found, bottom):
         cells, dim = _cells(raws[k], dim)
-        if k == found:  # ❯와 바로 뒤 공백 하나 다음부터
-            while cells and cells[0][0].isspace():
-                cells.pop(0)
-            cells = cells[1:]
-            if cells and cells[0][0].isspace():
-                cells = cells[1:]
-        if any(not d and not c.isspace() for c, d in cells):
-            return "draft"
+        col, prompt = 0, k == found  # prompt: 아직 ❯ 앞이다
+        for c, d in cells:
+            if col >= width:
+                break
+            if prompt:
+                prompt = c != "❯"
+            elif not d and not c.isspace():
+                return "draft"
+            col += display_width(c)
     return "empty"
 
 
@@ -1975,15 +2019,26 @@ class BoardLoop:
                 out.append(at)
         return out
 
-    def _conductor_events(self, start: Optional[dict]) -> Tuple[list, bool]:
-        """(지휘 대화 기록의 도구 · 응답 끝, 읽었나). _tokens가 이어 읽은 상태를 같이 쓴다."""
-        if not start or not isinstance(start.get("session_id"), str) or not isinstance(start.get("cwd"), str):
-            return [], False
-        path = os.path.join(_projects_dir(), project_dir(start["cwd"]), f"{start['session_id']}.jsonl")
-        tr = self._transcripts.get(path)
-        if tr is None or not os.path.exists(path):
-            return [], False
-        return tr.events, True
+    def _conductor_day(self, starts: List[dict], midnight: float) -> Tuple[Optional[int], list, bool]:
+        """(오늘 출력 수, 도구 · 응답 끝, 읽었나). 지휘 시작 줄의 세션 전부를 합친다. 기록이 하나도 없으면 (None, [], False)."""
+        paths = {os.path.join(_projects_dir(), project_dir(r["cwd"]), f"{r['session_id']}.jsonl"): r for r in starts
+                 if isinstance(r.get("session_id"), str) and isinstance(r.get("cwd"), str)}
+        day, events, readable = _Tally(), [], False
+        for path, start in paths.items():
+            try:
+                old = os.path.getmtime(path) < midnight
+            except OSError:
+                continue
+            if old:  # 오늘 바뀌지 않은 기록에는 오늘 응답이 없다. 열지 않고 0으로 센다
+                readable = True
+                continue
+            if self._tokens(start)[0] is None:
+                continue
+            readable = True
+            tr = self._transcripts[path]
+            day.merge(tr)
+            events += tr.events
+        return (day.totals(midnight)[0] if readable else None), events, readable
 
     def _report_meta(self, pane: str, label: str, now: float, warnings: List[str],
                      step: Optional[str] = None, waiting: Optional[str] = None) -> None:
@@ -2017,8 +2072,8 @@ class BoardLoop:
         return {str(w.get("workspace_id")): str(w.get("label") or "")
                 for w in spaces if isinstance(w, dict)} if isinstance(spaces, list) else {}
 
-    def _wake_cleanup(self, candidates: list, conductor_status: Optional[str], now: float) -> List[dict]:
-        """새 지울 후보 하나로 지휘를 깨운다. 넣기 규칙은 timeout과 같다. 돌려줌: wake.jsonl에 쓸 줄들."""
+    def _wake_cleanup(self, candidates: list, conductor_status: Optional[str], target: str, now: float) -> List[dict]:
+        """새 지울 후보 하나로 지휘 칸 target을 깨운다. 넣기 규칙은 timeout과 같다. 돌려줌: wake.jsonl에 쓸 줄들."""
         new = next((c for c in candidates if c.get("path") and c["path"] not in self._woken), None)
         if new is None:
             return []
@@ -2030,7 +2085,7 @@ class BoardLoop:
             reason = f"conductor {conductor_status}"
         else:
             try:
-                state = input_state(self.h.text("agent", "read", self.conductor, "--source", "visible",
+                state = input_state(self.h.text("agent", "read", target, "--source", "visible",
                                                 "--format", "ansi"))
             except HerdrError:
                 state = "unknown"
@@ -2047,7 +2102,7 @@ class BoardLoop:
         base = {"at": _iso(now), "wake": "cleanup", "repo": repo, "path": path}
         if reason is None:
             try:
-                self.h("agent", "prompt", self.conductor, f"[seat] cleanup {repo}={_tilde(path)}")
+                self.h("agent", "prompt", target, f"[seat] cleanup {repo}={_tilde(path)}")
             except HerdrError as e:
                 reason = f"prompt failed {e.code}"
                 kind = "failed"
@@ -2176,6 +2231,17 @@ class BoardLoop:
         waiting = {n for track in waiting_tracks for n in names_of.get(track, set())}
         restarts = {n: at for track, at in restart_of.items() for n in names_of.get(track, set())}
 
+        # 지휘 칸은 이 바퀴의 목록에서만 지휘 이름으로 다룬다(herdr 이름은 다시 붙이지 않는다). 부를 때는 칸 id로 부른다
+        ws_labels = self._ws_labels()
+        found, candidates = find_conductor(agents, self.conductor, {w for w, l in ws_labels.items() if l == SEAT_LABEL},
+                                           (conf or {}).get("seat"), {t.get("name") for t in opened})
+        target = self.conductor
+        if found is not None:
+            agents = [dict(ag, name=self.conductor) if ag is found else ag for ag in agents]
+            target = found.get("pane_id") or self.conductor
+        elif candidates > 1:
+            warnings.append(f"지휘 후보 {candidates} · 이름 없음")
+
         tick = self.board.tick(agents, now, tracks={t.get("name") for t in opened},
                                waiting=waiting, restarts=restarts,
                                track_of={t.get("name"): t.get("track") or t.get("name") for t in opened})
@@ -2198,7 +2264,7 @@ class BoardLoop:
         if tick.prompt_line:
             # 넣기 전에 지휘 입력 줄을 본다: 초안이 있으면 agent prompt가 초안 뒤에 붙여 Enter까지 보낸다
             try:
-                state = input_state(self.h.text("agent", "read", self.conductor, "--source", "visible",
+                state = input_state(self.h.text("agent", "read", target, "--source", "visible",
                                                 "--format", "ansi"))
             except HerdrError:
                 state = "unknown"
@@ -2210,7 +2276,7 @@ class BoardLoop:
                 records += self.board.prompt_deferred("conductor input unknown", now)
             else:
                 try:
-                    self.h("agent", "prompt", self.conductor, tick.prompt_line)
+                    self.h("agent", "prompt", target, tick.prompt_line)
                     records += self.board.prompt_result(True, "", now)
                 except HerdrError as e:
                     records += self.board.prompt_result(False, e.code, now)
@@ -2231,7 +2297,7 @@ class BoardLoop:
         self._gh_poll(conf, now)
         gh = self._gh or {}
         if not tick.prompt_line:  # timeout과 겹치면 timeout만 넣고 cleanup은 다음 바퀴에
-            for rec in self._wake_cleanup(list(gh.get("candidates") or []), tick.conductor_status, now):
+            for rec in self._wake_cleanup(list(gh.get("candidates") or []), tick.conductor_status, target, now):
                 _append_jsonl(self.wake_path, rec)
 
         starts = [r for r in _json_lines(ledger) if r.get("kind") == "start"]
@@ -2241,7 +2307,6 @@ class BoardLoop:
         watched = {t.get("name") for t in opened}
         my_turn: List[dict] = []
         tracks: List[dict] = []
-        ws_labels = self._ws_labels()
         labels = {ag["pane_id"]: sidebar_label(ws_labels.get(str(ag.get("workspace_id"))),
                                                ag.get("terminal_title_stripped"), ag.get("name"))
                   for ag in agents if isinstance(ag.get("pane_id"), str)}
@@ -2306,10 +2371,16 @@ class BoardLoop:
                 for pr in open_prs:
                     my_turn.append(dict(where, kind="merge", ref=pr.get("ref"), title=pr.get("title")))
 
-        conductor_start = next((r for r in reversed(starts)
-                                if r.get("role") == "conductor" and r.get("name") == self.conductor), None)
-        today, _ = self._tokens(conductor_start, day_start=local_midnight(now))
-        events, readable = self._conductor_events(conductor_start)
+        conductor_starts = [r for r in starts if r.get("role") == "conductor" and r.get("name") == self.conductor]
+        session = (found or {}).get("agent_session")
+        sid = session.get("value") if isinstance(session, dict) else None
+        cwd = (found or {}).get("cwd")
+        if (isinstance(sid, str) and sid and isinstance(cwd, str)
+                and sid not in {r.get("session_id") for r in conductor_starts}):
+            # 손으로 다시 연 지휘 세션: up이 쓰는 줄과 같은 꼴로 한 번 적는다
+            _ledger_start(self.conductor, None, "conductor", sid, cwd, found.get("pane_id"))
+            conductor_starts.append({"session_id": sid, "cwd": cwd})
+        today, events, readable = self._conductor_day(conductor_starts, midnight)
         wakes = wake_verdicts(self._wakes_today(now), events, readable)
         cleanup = None
         if conf is not None:
