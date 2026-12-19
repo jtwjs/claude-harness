@@ -7,8 +7,10 @@
     {
       "step": 1,
       "name": "catalog-doc",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "commit": "7dc4a0ce",
+      "summary": "통과. 검토 답 일곱이 「내는 자리」 절에 있고, 문법 검사 실패 0, 세 파일에 옛 이름 0곳. 설계 카드는 코드가 없을 때 쓸 자리를 step 2에서 한 줄 더함. 못 본 것: 카드를 검사에 넣어 보지 않음(step 4)"
     },
     {
       "step": 2,
