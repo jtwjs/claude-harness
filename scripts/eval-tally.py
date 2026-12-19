@@ -162,7 +162,7 @@ def main(argv):
     args = ap.parse_args(argv)
     if args.outcome:
         if args.threshold is None:
-            print("--outcome 에는 --threshold <비율> 이 필요하다(RUNS.md 「덜기 후보 문턱」)", file=sys.stderr)
+            print("--outcome 에는 --threshold <비율> 이 필요하다(evals/README.md 「덜기 후보 문턱」)", file=sys.stderr)
             return 2
         outcome(args.files, args.threshold)
         return 0
