@@ -1,6 +1,6 @@
 # 루트 정리와 phases 생명주기 설계 문서 (rot)
 
-> 트랙 rot. 검증 세션이 썼다(2026-12-19, 초안). 답을 기다리는 질문은 「9. 열린 질문과 누가 정하나」에 있다.
+> 트랙 rot. 검증 세션이 썼다(2026-12-19, 최종본). 정할 것 0. 결정은 ADR-074다.
 
 ## 가설
 
@@ -69,7 +69,8 @@ flowchart LR
 - 숫자 복사(copy-verbatim): `index.json`을 그대로 복사한다. 버린 안: 숫자만 뽑기(뽑는 규칙에서 빠진 값을 잃는다). 주체: 지휘 판정(9-1)
 - 규칙 백로그 자리(backlog-place): `docs/BACKLOG.md`로 옮기고 `.claude/observations.md`는 제자리에 둔다. 버린 안: 한 파일로 합치기(다음 회고 때 세는 파일이 새로 생겨 횟수가 끊긴다). 주체: 지휘 판정(9-3)
 - 상태판 표시(board-finishing): 이 트랙이 harness-studio에 따로 PR을 내 고친다. 버린 안: 다른 트랙에 맡기기 · 두기. 주체: 지휘 판정(9-5)
-- 남은 둘(9-2 막는 자리 · 9-4 가르기 표)은 사용자 답을 기다린다.
+- 막는 자리(phases-lock): PR 직전 검증(`scripts/local-verify.sh`)이 `phases/`가 남으면 실패한다. 버린 안: 문법 검사(작업 중 step 판정이 매번 실패) · 머지 가드(모든 레포에 걸린다) · 안 막기. 주체: 사용자(2026-12-19, AI 추천 수용, 9-2)
+- 가르기(backlog-split): 「10. 상세 설계」 표 그대로. 주체: 사용자(2026-12-19, AI 추천 수용, 9-4)
 
 ### 5. 트레이드오프
 
@@ -148,9 +149,9 @@ flowchart LR
 | # | 정할 것 | 선택지(고르면 생기는 일) | 추천 + 이유 체인 | 근거 파일:줄 | 개인 기록 관련 사실 | 주체 · 이유 |
 |---|---|---|---|---|---|---|
 | 1 | 무엇을 어디에 복사하나(레포 밖 쓰기 승인) | A `index.json`을 그대로 `~/.claude/harness-data/phases/claude-harness/<묶음>.json` 63개로 / B 숫자만 뽑아 한 파일로 | A: 그대로면 뽑는 규칙을 지금 정하지 않아도 된다 → 나중에 새 숫자가 필요해도 원본이 있다 → 바이트 비교로 빠진 것 0을 증명한다 → 궁극: 잘못 뽑아 되돌릴 수 없이 잃는 숫자가 없다 | `phases/*/index.json` 63개 · 256,817바이트 | 없음 | 지휘 판정(2026-12-19): A. `ask`도 같이 옮기고 지운다 |
-| 2 | main에 `phases/`가 다시 들어오는 것을 어떻게 막나 | A PR 직전 검증에 검사 추가 / B 문법 검사 / C 머지 가드 / D 안 막음(「7. 대안 비교」) | A: step 판정을 안 건드린다 → 남아 있으면 `local-test`가 안 붙는다 → 트랙 머지 조건이 안 채워진다 → 궁극: 테스트를 두지 않는 결정(ADR-072)을 지키면서 잊은 지우기를 머지 전에 잡는다. 한계: 사람이 직접 머지하면 못 막는다 | `scripts/local-verify.sh` · `scripts/syntax-check.sh` | 없음 | |
+| 2 | main에 `phases/`가 다시 들어오는 것을 어떻게 막나 | A PR 직전 검증에 검사 추가 / B 문법 검사 / C 머지 가드 / D 안 막음(「7. 대안 비교」) | A: step 판정을 안 건드린다 → 남아 있으면 `local-test`가 안 붙는다 → 트랙 머지 조건이 안 채워진다 → 궁극: 테스트를 두지 않는 결정(ADR-072)을 지키면서 잊은 지우기를 머지 전에 잡는다. 한계: 사람이 직접 머지하면 못 막는다 | `scripts/local-verify.sh` · `scripts/syntax-check.sh` | 없음 |  사용자(2026-12-19, AI 추천 수용): A |
 | 3 | 「규칙 백로그 자리」는 어디인가(지시문에 경로가 없다) | A `docs/BACKLOG.md`로 옮기고, `.claude/observations.md`는 횟수 세는 파일로 제자리에 둔다 / B 둘을 `docs/BACKLOG.md` 하나로 합치고 `observations.md`를 지운다 | A: `observations.md`는 플러그인 세 곳이 그 이름으로 읽고 쓴다 → B로 지우면 다음 회고 때 같은 파일이 새로 생겨 횟수가 1부터 다시 센다 → 궁극: 3회에 승격하는 규칙이 조용히 멈추지 않는다. 파일 이름을 그대로 두면 다른 글 속 「하네스 레포 `BACKLOG.md`」도 안 고친다 | `harness-gaps/SKILL.md:27` · `gaps.py:136` | 없음 | 지휘 판정(2026-12-19): A |
-| 4 | 가르기 결과가 맞나(「10. 상세 설계」 표) | 표 그대로 / 옮길 행을 적는다 | 표 그대로: 「무엇을 잰다」가 본체인 행만 지표로 보냈다 | `BACKLOG.md:7-27` · `.claude/observations.md` | 없음 | |
+| 4 | 가르기 결과가 맞나(「10. 상세 설계」 표) | 표 그대로 / 옮길 행을 적는다 | 표 그대로: 「무엇을 잰다」가 본체인 행만 지표로 보냈다 | `BACKLOG.md:7-27` · `.claude/observations.md` | 없음 |  사용자(2026-12-19, AI 추천 수용): 표 그대로 |
 | 5 | 상태판이 마무리 중인 트랙을 「설계 중」으로 보이는 것을 누가 고치나 | A 이 트랙이 harness-studio PR에 같이 고친다(소유 경로에 `seat/seat.py` 추가) / B 지휘가 다른 트랙에 맡긴다 / C 둔다 | A: 원인이 이 변경이다 → 같은 때 고치면 틀린 표시가 나가는 기간이 없다 → 궁극: 지휘가 머지를 기다리는 트랙을 이제 설계하는 트랙으로 잘못 읽지 않는다. 지운 커밋이 브랜치에 있으면 「마무리」로 보이는 한 갈래를 더한다 | harness-studio `seat/seat.py:2482-2507` | 없음 | 지휘 판정(2026-12-19): A. harness-studio PR은 따로 내고 머지는 지휘에 요청한다 |
 | 6 | ADR 번호 | 지휘가 번호를 준다 | ADR을 쓴다: 다른 레포의 sdd 흐름까지 바뀌고, 코드만 보면 왜 지우는지 모른다 | ADR은 073까지 있다 | 없음 | 지휘(2026-12-19): ADR-074 |
 
@@ -158,7 +159,18 @@ flowchart LR
 
 ### 10. 상세 설계
 
-최종본 승인 뒤 채운다. 9-1 · 9-4의 판단 재료만 먼저 둔다.
+복사 스크립트 `plugins/claude-harness/skills/sdd/scripts/phases_archive.py <묶음>…`
+
+- 원본은 레포 루트의 `phases/<묶음>/index.json`, 받는 곳은 `<데이터 폴더>/phases/<레포>/<묶음>.json`이다. 내용은 바이트 그대로다.
+- 데이터 폴더는 환경 변수 `CLAUDE_HARNESS_DATA`, 없으면 `~/.claude/harness-data`다. 레포 이름은 git 공용 폴더의 부모 폴더 이름이다(worktree에서도 본 레포 이름이 나온다).
+- 전부 검사한 뒤에 쓴다. 하나라도 걸리면 아무것도 쓰지 않는다. 쓴 뒤 바이트로 비교한다. 지우지는 않는다.
+- 종료 코드: 0 복사 끝 · 1 복사 안 함(없음 · 깨짐 · 같은 이름의 다른 작업) · 2 쓰는 법 · git 오류.
+
+마무리 순서(`ship.md`): 세 줄 요약 · changeset · commit 뒤 → 복사 → `git rm -r -q phases/<묶음>` 커밋 → push → PR 직전 검증 → PR.
+
+PR 직전 검증: `scripts/local-verify.sh`가 공용 스크립트를 부르기 전에 `git ls-files phases`가 비었는지 본다. 남았으면 종료 1이고 `local-test`를 올리지 않는다.
+
+상태판(harness-studio `seat/seat.py` `track_phase`): 읽을 묶음이 없고, 이 브랜치 커밋에서 같은 `phases/<묶음>/index.json`이 생겼다가 지워졌으면 「마무리」로 보인다. 그 밖은 지금과 같다.
 
 옮길 묶음 63개(9-1): absorb · amf · ana · anl · ask · bdl · cin · ckp · design-flow · efg · efg-2026-12-17 · elf · elq · elq2 · elr · evl-alert · evl-outcome · exp · explain-learn · fep · flow · herdr-seat · hfp-card · hfp-fix · hfp-hooks · hfp-real · hgf · hks · idc · kan · kit-rules · lcd · ledger-fe · local-ci · lrn · lvc · mis · mrg · mrgi-copies · mrgi-dotfiles · mrgi-kits · mrgi-paths · mrgi-seat · opl · opn · outcome-eval · par · pgf · rdl · rqm · rvg · rvp · seat-settings-move · seat-template · slim · test-trim · tpf · tsh · tsw · tut · tv4 · wgd · wrv
 
@@ -185,8 +197,11 @@ flowchart LR
 
 ### 11. 공통 관심사
 
-최종본 승인 뒤 채운다.
+- 개인정보: 복사한 파일은 이 컴퓨터 밖으로 나가지 않는다. 레포에는 새 개인정보가 들지 않는다.
+- 운영: 복사는 묶음마다 파일 하나라 병렬 트랙끼리 부딪치지 않는다.
+- 비용: 모델 호출이 없다.
 
 ### 12. 배포와 롤백
 
-최종본 승인 뒤 채운다.
+- 배포: 하네스 PR(0.89.0)과 harness-studio PR은 서로 기대지 않는다. 어느 쪽이 먼저 머지돼도 오류가 없다. 릴리스 전까지 다른 레포의 sdd는 옛 흐름대로 돈다.
+- 롤백: 옛 묶음은 `git checkout 17758c53 -- phases`로 되살린다. 흐름은 이 PR을 되돌리면 지금과 같다. 데이터 폴더의 파일은 남아도 읽는 곳이 없다.

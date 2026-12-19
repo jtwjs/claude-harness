@@ -1,0 +1,39 @@
+{
+  "project": "claude-harness",
+  "phase": "rot",
+  "docs": "docs/rot-2026-12-19",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "phases-archive-script",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "sdd-lifecycle-text",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "root-cleanup",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "studio-board-and-metrics",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "measure-real",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
