@@ -8,6 +8,7 @@
 - 상태: 결정 (2026-12-18)
 - 맥락: 같은 사실이 세 레포(claude-harness · claude-dotfiles · stack-kits)에 따로 있어 한쪽만 고치면 조용히 낡는다. 플러그인을 `plugins/claude-harness/` 아래로 옮긴 뒤 dotfiles의 상태줄이 옛 경로를 봐서 트랙 요약이 안 나온다(X1). 합치면 깨지는 곳은 16종이고, 세 레포 안 사본은 16자리다 (← 문제 · 맥락)
 - 갱신: ADR-034(PR · main push CI를 끄고 로컬 검증 체크를 올린다)에 예외 하나를 더한다. `kits/**`를 바꾼 브랜치 push(main 포함)는 GitHub의 kit CI가 돈다(결정 5) (← 고른 안과 버린 안)
+- 갱신: 합친 dotfiles 폴더 이름을 `home/`에서 `dotfiles/`로 바꾼다(사용자 2026-12-19, AI 추천 수용 — 공개 레포에서 바로 알아보고 옛 레포 이름과 이어진다). 이 ADR과 같은 폴더 설계 기록의 `home/` · `home/**` · `home/sync.sh` · 라벨 `local.claude-harness.home-sync`는 각각 `dotfiles/` · `dotfiles/**` · `dotfiles/sync.sh` · `local.claude-harness.dotfiles-sync`로 읽는다. 본문 글자는 그 시점 기록이라 고치지 않는다. 결정 1 · 2 · 6의 내용은 그대로다
 - ADR 조건(`design.md` 「끝」 3번): 되돌리기 비싸다(레포 셋 · 이 맥 잡 · 다른 맥까지 고친다) · 코드만 보면 왜 히스토리가 없는지 · 왜 clone이 둘인지 모른다 · 버린 방법이 있다 (← 검증 세션)
 
 ### 결정할 것

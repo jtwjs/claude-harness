@@ -1,0 +1,191 @@
+{
+  "agentPushNotifEnabled": true,
+  "cleanupPeriodDays": 90,
+  "effortLevel": "medium",
+  "enabledPlugins": {
+    "andrej-karpathy-skills@karpathy-skills": true,
+    "claude-harness@jtwjs-plugins": true,
+    "claude-md-management@claude-plugins-official": true,
+    "jtwjs-desk@jtwjs-local": true,
+    "plannotator-run@plannotator": true,
+    "plannotator@plannotator": true,
+    "postman@claude-plugins-official": false,
+    "swift-lsp@claude-plugins-official": false,
+    "understand-anything@understand-anything": true
+  },
+  "extraKnownMarketplaces": {
+    "claude-plugins-official": {
+      "source": {
+        "repo": "anthropics/claude-plugins-official",
+        "source": "github"
+      }
+    },
+    "jtwjs-local": {
+      "source": {
+        "path": "__HOME__/.claude/local-marketplaces/jtwjs-local",
+        "source": "directory"
+      }
+    },
+    "jtwjs-plugins": {
+      "autoUpdate": true,
+      "source": {
+        "repo": "jtwjs/claude-harness",
+        "source": "github"
+      }
+    },
+    "karpathy-skills": {
+      "source": {
+        "repo": "forrestchang/andrej-karpathy-skills",
+        "source": "github"
+      }
+    },
+    "plannotator": {
+      "source": {
+        "repo": "backnotprop/plannotator",
+        "source": "github"
+      }
+    },
+    "understand-anything": {
+      "source": {
+        "repo": "Lum1104/Understand-Anything",
+        "source": "github"
+      }
+    }
+  },
+  "hooks": {
+    "Notification": [
+      {
+        "hooks": [
+          {
+            "command": "afplay /System/Library/Sounds/Glass.aiff -v 1.0",
+            "type": "command"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "command": "ccstatusline --hook",
+            "type": "command"
+          }
+        ],
+        "matcher": "Skill"
+      },
+      {
+        "hooks": [
+          {
+            "command": "f='__HOME__/Library/Mobile Documents/iCloud~md~obsidian/Documents/wiki/tools/learn-guard.py'; [ -f \"$f\" ] || exit 0; exec python3 \"$f\"",
+            "timeout": 5,
+            "type": "command"
+          }
+        ],
+        "matcher": "Bash"
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "command": "bash '__HOME__/.claude/hooks/herdr-agent-state.sh' session",
+            "timeout": 10,
+            "type": "command"
+          }
+        ],
+        "matcher": "^(startup|resume|clear|compact|fork)$"
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "command": "afplay /System/Library/Sounds/Funk.aiff -v 1.0",
+            "type": "command"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "command": "ccstatusline --hook",
+            "type": "command"
+          }
+        ]
+      }
+    ]
+  },
+  "includeCoAuthoredBy": false,
+  "inputNeededNotifEnabled": true,
+  "model": "opus",
+  "modelSettings": {
+    "claude-fable-5-2": {
+      "effortLevel": "medium"
+    },
+    "claude-opus-5-5": {
+      "autoCompactWindow": 400000,
+      "effortLevel": "medium"
+    },
+    "claude-sonnet-5-5": {
+      "autoCompactWindow": 200000,
+      "effortLevel": "high"
+    }
+  },
+  "outputStyle": "finn-brief",
+  "permissions": {
+    "allow": [
+      "Edit",
+      "Write",
+      "Bash(pnpm format:*)",
+      "Bash(pnpm lint:*)",
+      "Bash(git add:*)",
+      "Bash(git commit -m ':*)",
+      "Bash(git commit:*)",
+      "Bash(python3 -c ':*)",
+      "Bash(git remote get-url origin)",
+      "Bash(git remote *)",
+      "Bash(git worktree *)",
+      "Bash(git branch *)",
+      "Bash(git checkout *)",
+      "Bash(git fetch *)",
+      "Bash(gh issue *)",
+      "Bash(gh pr *)",
+      "Bash(gh run *)",
+      "Bash(gh search *)",
+      "Bash(gh auth status:*)",
+      "Bash(git log *)",
+      "Bash(git config *)",
+      "Bash(git rev-parse *)",
+      "Bash(date *)",
+      "Bash(mkdir *)",
+      "Bash(mkdir -p *)",
+      "Bash(printf *)",
+      "Bash(grep *)",
+      "Bash(cat __HOME__/.config/claude-briefing/*)"
+    ],
+    "ask": [
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Bash(git push --force-with-lease:*)",
+      "Bash(rm -rf:*)",
+      "Bash(rm -fr:*)",
+      "Bash(gh repo delete:*)",
+      "Bash(gh repo edit:*)",
+      "Bash(terraform destroy:*)",
+      "Bash(dropdb:*)"
+    ],
+    "defaultMode": "bypassPermissions",
+    "deny": [
+      "mcp__claude-in-chrome__*"
+    ]
+  },
+  "statusLine": {
+    "command": "ccstatusline",
+    "padding": 0,
+    "refreshInterval": 60,
+    "type": "command"
+  },
+  "tui": "fullscreen"
+}
