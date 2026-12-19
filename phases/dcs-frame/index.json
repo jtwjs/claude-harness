@@ -7,8 +7,9 @@
     {
       "step": 1,
       "name": "templates",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 8d6752bd · 구현 54594647. 템플릿 10개. 무변경 · 문법 검사 통과, 옛 자리 0줄, 문턱은 promotion.md에만. 규칙 파일 1707 · 799바이트"
     },
     {
       "step": 2,
