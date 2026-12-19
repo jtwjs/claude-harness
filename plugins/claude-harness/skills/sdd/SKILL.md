@@ -13,7 +13,7 @@ SDD 단계를 순서대로 이어 진행하는 오케스트레이터. 각 단계
 **사용자 지시가 먼저다**: 사용자 지시가 이 스킬의 절차보다 앞선다. 파일 위치 · 읽을 글 · 보이는 방식 같은 절차는 AI가 정하고, 했다고만 말한다. 스킬이 정한 질문(크기 · 트랙 · 참고 자료 · 🙋)은 평소 그대로 묻는다. 사용자에게 보이는 답에는 내부 이름(절 이름 · 단계 번호 · 스크립트 이름 · 라벨)을 쓰지 않는다. 세션 사이 메시지 · 레포 문서 · 단계 표와 참고 문서가 정한 보고 형식(재개 현황 · Readiness 표 · 마무리 보고)은 이 줄 밖이다. 사용자가 파일 쓰기나 명령 실행을 막았으면, 절차 질문(크기 · 트랙 · 참고 자료 · 저장 경로)을 빼고 하지 못한 절차를 「원래라면」으로 적지 않는다. 다른 사람만 아는 빈칸은 그 사람에게 바로 보낼 질문 문장으로 쓴다.
 
 > **한 줄 흐름**
-> **코어 트랙** — ① 계획: DESIGN(`references/interview.md` 인터뷰 — 왜부터 캐물어 → `references/design.md` 설계서 → PRD·ARCHITECTURE·ADR → 🙋 Readiness) → PLAN(`sdd-plan` 분해 · 빈칸은 그 자리에서 → 🙋 step 승인) → ② **IMPLEMENT(step마다 테스트 먼저 → 구현 → 판정 스크립트 둘)** → ③ `sdd-review` → `code-reviewer` → ④ REFLECT(회고 1장 → 하네스 되돌림 → 지식 정리) → ⑤ 마무리(세 줄 요약 → `changeset` → `commit` → `pr-write` → 학습 카드)
+> **코어 트랙** — ① 계획: DESIGN(`references/interview.md` 인터뷰 — 왜부터 캐물어 → `references/design.md` 설계서 → PRD·ARCHITECTURE·ADR → 🙋 Readiness) → PLAN(`sdd-plan` 분해 · 빈칸은 그 자리에서 → 🙋 step 승인) → ② **IMPLEMENT(step마다 테스트 먼저 → 구현 → 판정 스크립트 둘)** → ③ `sdd-review` → `code-reviewer` → ④ REFLECT(회고 1장 → 하네스 되돌림 → 지식 정리) → ⑤ 마무리(세 줄 요약 → `changeset` → `commit` → `phases/` 복사 · 지우는 커밋 → `pr-write` → 학습 카드)
 > **디자인 트랙** — 위 흐름에 셋이 끼어든다: DESIGN에 `design-brief`(→ 레포 캔버스에 시안) → `design-critique`(시안 평가 루프), REVIEW에 `design-reconcile`. PLAN은 `sdd-plan`이 레포 캔버스를 읽는다
 
 ## 0. 트랙 판단
@@ -51,7 +51,7 @@ SDD 단계를 순서대로 이어 진행하는 오케스트레이터. 각 단계
 | ② IMPLEMENT 🤖 | 들어갈 때 `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/implement.md`를 읽고 그 순서대로 돈다(「구현 세션 열기」 · 「병렬 갈래」 · 「② IMPLEMENT」). 나눔 모드 구현 세션은 시작할 때 읽는다. 그 파일 「② IMPLEMENT」 절 순서대로 step마다 테스트 먼저 → 구현 → 판정 스크립트 둘. 나눔 모드는 테스트 · 판정을 검증 세션이, 구현을 구현 세션이 쓴다 | 같은 판정이 2번 실패 · 파괴적 변경 · 구현 세션이 막힘을 알림(검증 세션 재판정이 먼저, 그래도 갈리면 사람) |
 | ③ REVIEW | 들어갈 때 `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/review.md`(「③ REVIEW」)를 읽고 `${CLAUDE_PLUGIN_ROOT}/skills/sdd-review/SKILL.md` 체크리스트 → `code-reviewer` 심층 🤖(부르는 조건은 `sdd-review` 「위임」, 세션 하나 모드는 review.md 「③ REVIEW」 절대로 늘 1회). 🎨 `${CLAUDE_PLUGIN_ROOT}/skills/design-reconcile/SKILL.md` | 최종 판정 · 3회차 뒤에도 위반이 남을 때 접근 재검토 · 🎨 reconcile 통과 판정(현행 반영) |
 | ④ REFLECT | 들어갈 때(커밋 전, 사람이 자리에 있을 때) `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/reflect.md`를 읽고 그 순서대로 돈다. 출구 조건(「④ REFLECT — 출구 조건」)도 그 파일에 있다 | 적중 판정 정정 · 게이트 보정 확정 · 「흘린 것」 diff 승인(종착지 판정 포함) · harness-gaps 승격 판정 · 출구 조건 확인. 나눔 모드: 적중 판정 · 게이트 보정 · 규칙 diff · 출구 조건은 PR에 실어 사람이 PR 검증 때 보고, harness-gaps 승격만 지휘에 결정 요청 |
-| ⑤ 마무리(SHIP) | 들어갈 때 `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/ship.md`(「⑤ 마무리(SHIP)」)를 읽고 세 줄 요약 → `${CLAUDE_PLUGIN_ROOT}/skills/changeset/SKILL.md`(릴리스 도구가 있고 사용자 영향 시) → `commit` → `pr-write` → 학습 카드 | `pr-write` 생성(commit은 REVIEW 승인이 겸한다) |
+| ⑤ 마무리(SHIP) | 들어갈 때 `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/ship.md`(「⑤ 마무리(SHIP)」)를 읽고 세 줄 요약 → `${CLAUDE_PLUGIN_ROOT}/skills/changeset/SKILL.md`(릴리스 도구가 있고 사용자 영향 시) → `commit` → `phases/` 복사 · 지우는 커밋 → `pr-write` → 학습 카드 | `pr-write` 생성(commit은 REVIEW 승인이 겸한다) |
 
 이 표 밖에서 멈췄다면 스킬 쪽이 틀린 것이다 — 표에 넣거나 스킬을 고친다.
 
