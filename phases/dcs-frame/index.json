@@ -1,0 +1,51 @@
+{
+  "project": "claude-harness",
+  "phase": "dcs-frame",
+  "docs": "docs/plans/dcs-2026-12-19",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "templates",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "sdd-text",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "install-check-score",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "promotion-and-conductor",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "move-facts",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 6,
+      "name": "this-repo",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 7,
+      "name": "real-check",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}

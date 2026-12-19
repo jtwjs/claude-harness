@@ -1,0 +1,14 @@
+{
+  "project": "claude-harness",
+  "phase": "dcs-hub",
+  "docs": "docs/plans/dcs-2026-12-19",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "hub-list",
+      "status": "pending",
+      "tdd": false
+    }
+  ]
+}
