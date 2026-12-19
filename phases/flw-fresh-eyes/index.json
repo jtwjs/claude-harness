@@ -42,12 +42,12 @@
         {
           "grade": "🟡",
           "text": "설계가 장부를 고칠 때 ledger-reviewer를 확정 전에 부른다. 그때는 장부를 아직 안 고쳐 옛 장부를 채점한다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟢",
           "text": "이해한 바 세 줄을 몇 번까지 주고받는지 없다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟢",
