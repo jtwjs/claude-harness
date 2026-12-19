@@ -21,9 +21,23 @@
     {
       "step": 3,
       "name": "fill-brief-once",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "새 지시문의 맥락 칸을 세 꼴로, 보고 틀을 이 묶음의 결과로 채움. 뜻을 몰라 멈춘 칸 0. 세 경우의 끝 자리를 짚다 「지휘만 있음」에서 옮기는 사람이 없는 빈칸 1을 찾아 364d06a1에서 고침, 남은 빈칸 0. `git merge-base --is-ancestor HEAD FETCH_HEAD`를 임시 저장소에서 돌림: 다 push함 0 · 원격 브랜치 지워짐 0 · push 안 한 커밋 하나 1. `gh issue list --search` 종료 0"
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-19T22:05:13+09:00",
+      "head": "364d06a13451951553cfb76e69ba9aa6d618427f",
+      "issues": [
+        {
+          "grade": "🟡",
+          "text": "되돌려 쌓을 사실을 옮기는 사람이 글에 없는 경우 둘(혼자이고 저장소 있음 · 지휘만 있음)",
+          "fixed": true
+        }
+      ]
     }
   ]
 }
