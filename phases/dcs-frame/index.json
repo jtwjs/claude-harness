@@ -21,8 +21,9 @@
     {
       "step": 3,
       "name": "install-check-score",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 843fa838 · 구현 7d275e0d · ea37f37f. 설치 · 점검 · 채점 글과 score.py. 무변경 · 문법 검사 통과, 임시 폴더 셋 채점이 기대대로"
     },
     {
       "step": 4,
