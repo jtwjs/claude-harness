@@ -1,13 +1,15 @@
-"""PreToolUse(Bash) — [rm-path] 재귀 지우기(rm -r)를 대상 경로로 가르는 본체. block-dangerous-bash.sh 가 부른다.
+"""PreToolUse(Bash) — [rm-path] 재귀 지우기(rm -r)를 대상 경로로 가르는 본체(ADR-073). block-dangerous-bash.sh 가 부른다.
 
 배경 사고: 재귀 강제 지우기를 경로와 상관없이 막아서, 트랙 세션이 작업 폴더 안에 자기가 만든 폴더도 지우지 못하고 섰다(2026-12-19).
 경계: 재귀 플래그가 있는 rm / 재귀가 아닌 rm · find -delete · git clean · 스크립트 파일 안 지우기는 보지 않는다.
-판정: 대상마다 실제 경로를 풀어 작업 폴더(세션의 git 꼭대기) 안인지 본다. 거절할지 물을지는 부르는 쪽이 정한다.
-예외(이유): 임시 폴더 아래는 밖이어도 통과한다(세션이 만든 것을 두는 자리). 값을 모르는 가드 변수(${D:?})는 통과한다(빈 값이면 셸이 멈춘다).
+판정: 경로를 글자로 적은 대상은 실제 경로를 풀어 작업 폴더(세션의 git 꼭대기) 안인지 본다.
+  가드한 변수(${D:?})가 든 대상은 홈 · 홈의 윗 폴더 · / 인지만 본다. 거절할지 물을지는 부르는 쪽이 정한다.
+예외(이유): 임시 폴더 아래는 밖이어도 통과한다(세션이 만든 것을 두는 자리).
+  가드한 변수는 작업 폴더 밖이어도 통과한다(사용자 결정, ADR-073 D5. 값을 넣는 셸 꼴은 끝이 없어 다 읽지 못한다).
 오탐 방지: 따옴표 · heredoc 은 worktree_session 의 조각 함수로 가린다. 못 읽은 rm 이 있으면 forced 일 때만 막아서,
   커밋 메시지 속 글자 판정은 rm-recursive-force 패턴 때와 같다.
-틀리는 방향: 더 막기 — 지우기는 되돌릴 수 없다. 모든 rm 을 읽어 냈고 모든 대상이 안일 때만 새로 통과시킨다.
-오류 처리: 예외를 잡지 않는다. 0 이 아닌 종료를 보고 부르는 쪽이 막는다(fail-open 이 아닌 이유는 ask 트랙 ADR).
+틀리는 방향: 더 막기 — 지우기는 되돌릴 수 없다. 모든 rm 을 읽어 냈을 때만 새로 통과시킨다. 가드한 변수만 덜 막기다.
+오류 처리: 예외를 잡지 않는다. 0 이 아닌 종료를 보고 부르는 쪽이 막는다(fail-open 이 아닌 이유는 ADR-073).
 
 명령줄: python3 rm_guard.py <forced 0|1>, 표준 입력은 훅 입력 JSON. 막을 것이 있으면 첫 줄 갈래 · 둘째 줄 대상, 통과면 출력 없음.
 """
@@ -24,10 +26,12 @@ import worktree_session as ws  # noqa: E402
 
 MAX_SHOWN = 200  # 알림에 쓸 대상 글자 수
 MAX_BASES = 64  # cd 로 갈 수 있는 폴더 수가 이보다 많으면 모르는 것으로 본다
-MAX_VALUES = 256  # 변수 하나 · 대상 하나의 후보 수가 이보다 많으면 unreadable 이다
+MAX_MIX = 256  # 변수 여럿을 섞은 값은 이만큼만 본다(명령 하나로 훅이 멈추지 않게)
+MAX_VALUE = 4096  # 이보다 긴 값은 경로로 보지 않는다
 GLOB = re.compile(r"[*?\[]")
 GUARDED = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*):\?[^}$`]*\}")  # ${D:?} · ${D:?글}
 REF = re.compile(r"\$(?:([A-Za-z_][A-Za-z0-9_]*)|\{([A-Za-z_][A-Za-z0-9_]*)(?::?\?[^}$`]*)?\})")  # $D · ${D} · ${D:?글}
+HOMEISH = re.compile(r"(?<![A-Za-z0-9_])(HOME(?![A-Za-z0-9_])|~)")  # JAVA_HOME · HEAD~1 은 홈이 아니다
 ASSIGN = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)(\+?)=(.*)", re.S)
 RAW_ASSIGN = re.compile(r"(?<!\S)([A-Za-z_][A-Za-z0-9_]*)\+?=")
 DECLARE = {"export", "local", "declare", "typeset", "readonly"}
@@ -78,10 +82,19 @@ def _worktrees(root):
     return [os.path.realpath(l[len("worktree "):]) for l in (out or "").splitlines() if l.startswith("worktree ")]
 
 
+def _real(path):
+    """절대 경로 글자 → (실제 윗 폴더, 이름). 이름이 비면 윗 폴더 자체가 대상이다."""
+    name = os.path.basename(path)
+    if name in ("", ".", ".."):  # 끝이 / 면 링크를 끝까지 따라간다
+        return os.path.realpath(path), ""
+    # realpath 는 .. 를 커널처럼 링크를 푼 뒤에 올라간다. 글자로 먼저 줄이지 않는다
+    return os.path.realpath(os.path.dirname(path)), name
+
+
 def _removes(parent, name, kept):
     """parent/name 을 지우면 폴더 kept 도 같이 없어지나. name 은 글롭일 수 있다. 대소문자는 무시한다."""
     parent, name, kept = _fold(parent).rstrip(os.sep) + os.sep, _fold(name), _fold(kept)
-    if not name:  # parent 자체가 대상이다
+    if not name.strip("*"):  # parent 자체거나, 통째로 비우는 parent/* 다
         return (kept + os.sep).startswith(parent)
     if not kept.startswith(parent):
         return False
@@ -103,17 +116,10 @@ class _Places:
 
     def kind(self, path):
         """절대 경로 글자 → (갈래 또는 None, 실제 경로). 설계서 「10. 상세 설계」 판정 순서 6 ~ 10."""
-        name = os.path.basename(path)
-        if name in ("", ".", ".."):  # 끝이 / 면 링크를 끝까지 따라간다
-            parent, name = os.path.realpath(path), ""
-        else:
-            # realpath 는 .. 를 커널처럼 링크를 푼 뒤에 올라간다. 글자로 먼저 줄이지 않는다
-            parent = os.path.realpath(os.path.dirname(path))
+        parent, name = _real(path)
         real = os.path.join(parent, name) if name else parent
         if any(_is_dot_git(c) for c in parent.split(os.sep) + [name]):
             return "dot-git", real
-        if name and not name.strip("*"):  # 폴더/* 는 그 폴더를 통째로 비운다
-            name = ""
         if self.root and _removes(parent, name, self.root):
             return "root", real
         if any(_removes(parent, name, t) for t in self.temps + [w for w in self.trees if w != self.root]):
@@ -126,138 +132,112 @@ class _Places:
         return "outside", real
 
 
-class _Unreadable(Exception):
-    """후보가 너무 많거나 값을 낱말 하나로 읽을 수 없다."""
+# ── 가드한 변수: 홈 · 루트만 본다(ADR-073 D5) ──
+# 변수 값은 (후보 글자 목록, 못 푼 글에 홈이 보이나)로 둔다. 모르는 값은 빈 글자 후보다.
 
 
 def _lookup(name, bases, assigned, env):
-    """변수 이름 → (아는 값 후보 목록, 모르는 값도 있을 수 있나)."""
     if name in assigned:
         return assigned[name]
     if name == "PWD":  # 훅의 PWD 는 셸의 지금 폴더가 아닐 수 있다
-        return (bases, False) if bases else ([], True)
-    if name == "OLDPWD" or name not in env:
-        return [], True
-    return [env[name]], False
+        return bases or [""], False
+    return ["" if name == "OLDPWD" else env.get(name, "")], False
+
+
+def _mix(heads, tails):
+    return [x for x in (h + t for h in heads for t in tails) if len(x) <= MAX_VALUE][:MAX_MIX]
 
 
 def _expand(text, bases, assigned, env):
-    """넣는 값 글자 → (안의 변수를 푼 후보 목록, 못 푸는 값이 섞였나)."""
-    if text == ws.UNRESOLVED:
-        return [], True
-    done, unknown, end = [""], False, 0
+    """넣는 값 글자 → 변수 값. 모르는 변수는 빈 글자로 푼다."""
+    if re.search(r"[$`]", REF.sub("", text)):  # $(...) · ${D%/*} · 백틱은 풀지 않는다
+        return [""], bool(HOMEISH.search(text))
+    done, near, end = [""], False, 0
     for m in REF.finditer(text):
-        vals, odd = _lookup(m.group(1) or m.group(2), bases, assigned, env)
-        unknown = unknown or odd
-        done = [d + text[end:m.start()] + v for d in done for v in vals]
-        if len(done) > MAX_VALUES:
-            raise _Unreadable
+        vals, seen = _lookup(m.group(1) or m.group(2), bases, assigned, env)
+        near = near or seen or ("" in vals and bool(HOMEISH.search(text)))
+        done = _mix(done, [text[end:m.start()] + v for v in vals])
         end = m.end()
-    if re.search(r"[$`]", REF.sub("", text)):  # $(...) · ${D:-x} · 백틱
-        return [], True
-    return [d + text[end:] for d in done], unknown
+    return [d + text[end:] for d in done], near
 
 
 def _assign(o, m, bases, assigned, env):
-    """조각이 값 넣기(NAME=값 · export NAME=값 · for NAME in …)면 assigned 에 후보를 더하고 True."""
+    """조각이 값 넣기(NAME=값 · export NAME=값 · for NAME in …)면 assigned 에 값을 더하고 True."""
     words = ws._scan(o, m)[0]
     while words and words[0] in ws.KEYWORDS:
         words = words[1:]
-    new = []  # (이름, 덧붙이기인가, 후보, 모르는 값도 있나)
+    new = []  # (이름, 덧붙이기인가, 변수 값)
     if len(words) > 1 and words[0] in ("for", "select"):
-        items = words[3:] if words[2:3] == ["in"] else words[2:]
-        vals, unknown = [], not items
-        for w in items:
-            got, odd = _expand(w, bases, assigned, env)
-            # 따옴표 없는 변수는 빈칸에서 낱말로 갈린다
-            vals += [x for v in got for x in v.split()] if REF.search(w) else got
-            unknown = unknown or odd
-        new.append((words[1], False, vals, unknown))
+        for w in words[3:] if words[2:3] == ["in"] else words[2:]:
+            new.append((words[1], False, _expand(o if w == ws.UNRESOLVED else w, bases, assigned, env)))
     else:
-        declared = bool(words) and words[0] in DECLARE
-        if declared:
+        if words and words[0] in DECLARE:
             words = [w for w in words[1:] if "=" in w or w == ws.UNRESOLVED]
         found = [ASSIGN.fullmatch(w) for w in words]
         if not words or any(a is None and w != ws.UNRESOLVED for a, w in zip(found, words)):
             return False
-        if not RAW_ASSIGN.search(o):
-            return declared
-        for a in found:
-            if a:
-                new.append((a.group(1), bool(a.group(2))) + _expand(a.group(3), bases, assigned, env))
+        new = [(a.group(1), bool(a.group(2)), _expand(a.group(3), bases, assigned, env)) for a in found if a]
         read = {n[0] for n in new}
         # 낱말 하나로 못 푼 값(NAME=$(명령 인자))은 원문에서 이름만 읽는다
-        new += [(n, False, [], True) for n in RAW_ASSIGN.findall(o) if n not in read]
-    for name, append, vals, unknown in new:
-        old, old_unknown = _lookup(name, bases, assigned, env) if append or name in assigned else ([], False)
+        new += [(n, False, ([""], bool(HOMEISH.search(o)))) for n in RAW_ASSIGN.findall(o) if n not in read]
+    for name, append, (vals, near) in new:
+        old, old_near = _lookup(name, bases, assigned, env) if append or name in assigned else ([], False)
         if append:
-            vals = [a + b for a in old for b in vals]
-        vals = list(dict.fromkeys(old + vals if name in assigned or append else vals))
-        if len(vals) > MAX_VALUES:
-            raise _Unreadable
-        assigned[name] = (vals, unknown or old_unknown)
+            vals = _mix(old, vals)
+        assigned[name] = list(dict.fromkeys(old + vals)), near or old_near
     return True
 
 
-def _fill(word, bases, assigned, env):
-    """대상 낱말 → 가드한 변수를 후보 값으로 바꾼 낱말 목록. 모르는 변수는 그대로 남긴다."""
-    out = [word]
+def _is_home(path, bases, env):
+    """변수를 푼 글자가 홈 · 홈의 윗 폴더 · / 거나 그것을 고르는 글롭인가."""
+    home = env.get("HOME") or ""
+    if path.startswith("~"):
+        if not home or path[1:2] not in ("", "/"):  # ~이름 · ~+ 는 풀지 않는다
+            return True
+        path = home + path[1:]
+    paths = [path] if os.path.isabs(path) else [os.path.join(b, path) for b in bases or []]
+    kept = {home or os.sep, os.path.realpath(home or os.sep)}
+    return any(_removes(*_real(q), k) for p in paths for q in (p, p.rstrip(os.sep) or os.sep) for k in kept)
+
+
+def _judge_guarded(word, bases, assigned, env):
+    """가드한 변수가 든 대상 → (갈래, 대상) 또는 None."""
+    if any(_is_dot_git(p) for p in GUARDED.sub("x", word).split("/")):
+        return "dot-git", word
+    filled = [word]
     for name in dict.fromkeys(GUARDED.findall(word)):
+        vals, near = _lookup(name, bases, assigned, env)
+        if near:
+            return "root", word
         ref = re.compile(r"\$\{" + name + r":\?[^}$`]*\}")
-        if name in ("PWD", "OLDPWD") and name not in assigned:
-            # 지금 폴더는 상대 경로로 둬서 폴더 후보마다 판정하게 한다
-            if name == "OLDPWD" or not ref.match(word) or len(ref.findall(word)) > 1:
-                raise _Unreadable
-            vals, unknown = ["."], False
-        else:
-            vals, unknown = _lookup(name, bases, assigned, env)
-        if any(re.search(r"[\s$`]", v) for v in vals):  # 따옴표 없이 쓰면 낱말이 갈린다
-            raise _Unreadable
-        known = [v for v in vals if v]  # 빈 값이면 셸이 멈춰 rm 이 불리지 않는다
-        filled = [ref.sub(lambda _m, v=v: v, w) for w in out for v in known]
-        out = filled + (out if unknown or not known else [])
-        if len(out) > MAX_VALUES:
-            raise _Unreadable
-    return out
-
-
-def _judge_target(word, bases, assigned, env, places):
-    """대상 낱말 하나 → (갈래, 대상) 또는 None. 후보 가운데 하나라도 걸리면 그 갈래다."""
-    if word == ws.UNRESOLVED or any(unicodedata.category(c) == "Cc" for c in word):
-        return "unreadable", word
-    for filled in _fill(word, bases, assigned, env):
-        hit = _judge_filled(word, filled, bases, env, places)
-        if hit:
-            return hit
+        # 빈 값이면 셸이 멈춰 rm 이 불리지 않는다. 모르는 값은 통과다
+        filled = [ref.sub(lambda _m, v=v: v, w) for v in vals if v for w in filled]
+    for f in filled:
+        # 따옴표 없이 쓰면 빈칸에서 낱말이 갈린다
+        if any(_is_home(p, bases, env) for p in {f, *f.split()}):
+            return "root", word
     return None
 
 
-def _judge_filled(word, filled, bases, env, places):
-    """변수를 푼 대상 하나 → (갈래, 대상) 또는 None. bases 가 None 이면 지금 폴더를 모른다."""
-    if filled.startswith("="):  # zsh 는 =ls 를 /bin/ls 로 펼친다
-        return "unreadable", word
-    rest = GUARDED.sub("", filled)
-    if not filled or "$" in rest or "`" in rest:
-        return "empty-var", word
-    unknown = GUARDED.search(filled)
-    if unknown and (unknown.start() != 0 or ".." in rest or GUARDED.search(filled, unknown.end())):
-        return "unreadable", word
-    parts = rest.split("/")
-    if "{" in rest or any(GLOB.search(p) for p in parts[:-1]):
-        return "unreadable", word
-    if unknown:
-        return ("dot-git", word) if any(_is_dot_git(p) for p in parts) else None
-    if filled.startswith("~"):
+# ── 글자로 적은 경로 ──
+
+
+def _judge_literal(word, bases, env, places):
+    """변수가 없는 대상 → (갈래, 대상) 또는 None. bases 가 None 이면 지금 폴더를 모른다."""
+    if word.startswith("=") or "{" in word or any(GLOB.search(p) for p in word.split("/")[:-1]):
+        return "unreadable", word  # zsh 는 =ls 를 /bin/ls 로 펼친다
+    path = word
+    if path.startswith("~"):
         home = env.get("HOME") or ""
-        if not os.path.isabs(home) or (filled != "~" and not filled.startswith("~/")):
+        if not os.path.isabs(home) or path[1:2] not in ("", "/"):
             return "unreadable", word
-        filled = home + filled[1:]
-    if os.path.isabs(filled):
-        paths = [filled]
+        path = home + path[1:]
+    if os.path.isabs(path):
+        paths = [path]
     elif bases is None:
         return "unreadable", word
     else:
-        paths = [os.path.join(b, filled) for b in bases]
+        paths = [os.path.join(b, path) for b in bases]
     for p in paths:
         kind, real = places.kind(p)
         if kind:
@@ -342,26 +322,15 @@ def judge(cmd, cwd, root, forced, env):
         return whole if forced else None
 
     masked = ws.ic.mask_quotes(cmd)
-    if RAW_LN.search(cmd) or ODD_PAREN.search(masked) or GLOB_OPTION.search(cmd):
-        return whole
-
+    # 판정 뒤에 같은 명령이 경로의 뜻을 바꿀 수 있다. 글자로 적은 경로에만 건다
+    shifty = RAW_LN.search(cmd) or ODD_PAREN.search(masked) or GLOB_OPTION.search(cmd)
     places = _Places(root, env)
-    moves = any(p.words and (p.words[0] == "cd" or p.words[0] in MOVERS) for _o, _m, p in segs)
     bases = [cwd] if isinstance(cwd, str) and os.path.isabs(cwd) else None
-    loop = LOOP.search(masked)
-    if moves and loop:  # 돌 때마다 폴더가 바뀐다
-        bases = None
-    try:
-        return _walk(segs, bases, loop, cmd, env, places)
-    except _Unreadable:
-        return whole
-
-
-def _walk(segs, bases, loop, cmd, env, places):
-    """조각을 앞에서부터 읽으며 값 넣기 · cd 를 따라가고 rm 대상을 판정한다."""
-    assigned = {}  # 이름 → (아는 값 후보 목록, 모르는 값도 있을 수 있나)
-    if loop:  # 뒤에서 넣은 값이 다음 바퀴의 앞 rm 에 쓰인다
-        for o, m, _p in segs:
+    assigned = {}
+    if LOOP.search(masked):
+        if any(p.words and (p.words[0] == "cd" or p.words[0] in MOVERS) for _o, _m, p in segs):
+            bases = None  # 돌 때마다 폴더가 바뀐다
+        for o, m, _p in segs:  # 뒤에서 넣은 값이 다음 바퀴의 앞 rm 에 쓰인다
             _assign(o, m, bases, assigned, env)
     for o, m, p in segs:
         if _assign(o, m, bases, assigned, env):
@@ -379,7 +348,14 @@ def _walk(segs, bases, loop, cmd, env, places):
         if odd:
             return "unreadable", o.strip()
         for t in targets:
-            hit = _judge_target(t, bases, assigned, env, places)
+            if t == ws.UNRESOLVED or any(unicodedata.category(c) == "Cc" for c in t):
+                return "unreadable", o.strip()
+            if not t or re.search(r"[$`]", GUARDED.sub("", t)):
+                return "empty-var", t
+            if GUARDED.search(t):
+                hit = _judge_guarded(t, bases, assigned, env)
+            else:
+                hit = whole if shifty else _judge_literal(t, bases, env, places)
             if hit:
                 return hit
     return None
