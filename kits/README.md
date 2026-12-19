@@ -4,20 +4,7 @@ claude-harness 레포의 kit 폴더다. 새 프로젝트의 코드 뼈대이고,
 
 stack-kits 3d46034에서 복사했다. 옛 히스토리는 그 레포에 있다.
 
-## 세 레포의 관계
-
-```
-새 맥       claude-dotfiles  ./sync.sh  →  ~/.claude 설정 + 플러그인 자동 설치(claude-harness 포함)
-새 프로젝트  /project-new  →  `kits/<kit>` 코드 뼈대(degit)  →  /harness-init
-기존 레포    /harness-init
-```
-
-| 레포 | 맡는 것 | 어디에 남나 | |
-|---|---|---|---|
-| [claude-dotfiles](https://github.com/jtwjs/claude-dotfiles) | 내 맥의 Claude Code 환경: 전역 CLAUDE.md, 상태줄, 플러그인 목록, 개인 스킬 | `~/.claude/` | |
-| [claude-harness](https://github.com/jtwjs/claude-harness) | 레포에서 AI와 일하는 방식: 스킬, 에이전트, 훅, 템플릿 | 플러그인 + 각 레포의 `.claude/`·`_brain/` | |
-
-📍 지금 여기: claude-harness 레포의 `kits/`
+세 폴더의 관계는 [루트 README](../README.md#폴더-셋의-관계)에 있다.
 
 ## 빠른 시작
 

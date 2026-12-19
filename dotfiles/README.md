@@ -1,25 +1,11 @@
-# claude-dotfiles
+# dotfiles
 
 > 이 폴더는 2026-12 claude-dotfiles(646a65b)에서 옮겨 왔다.
-> 옛 레포는 보관 예정이다. 옛 레포로 받던 맥은 아래 「맥 전환」을 따른다.
+> 옛 히스토리는 claude-dotfiles 레포에 있다.
 
-내 맥의 Claude Code 환경을 다른 맥에서도 그대로 쓰기 위한 레포다. 명령은 `./sync.sh` 하나다.
+세 폴더의 관계는 [루트 README](../README.md#폴더-셋의-관계)에 있다.
 
-## 세 레포의 관계
-
-```
-새 맥       claude-dotfiles  ./sync.sh  →  ~/.claude 설정 + 플러그인 자동 설치(claude-harness 포함)
-새 프로젝트  /project-new  →  stack-kits 코드 뼈대(degit)  →  /harness-init
-기존 레포    /harness-init
-```
-
-| 레포 | 맡는 것 | 어디에 남나 | |
-|---|---|---|---|
-| [claude-dotfiles](https://github.com/jtwjs/claude-dotfiles) | 내 맥의 Claude Code 환경: 전역 CLAUDE.md, 응답 말투(output style), 상태줄, 플러그인 목록, 개인 스킬 | `~/.claude/` | 📍 지금 여기 |
-| [claude-harness](https://github.com/jtwjs/claude-harness) | 레포에서 AI와 일하는 방식(작업 절차): 스킬, 에이전트, 훅, 템플릿, 스크립트 | 플러그인 + 각 레포의 `.claude/`·`_brain/` | |
-| [stack-kits](https://github.com/jtwjs/stack-kits) | 새 프로젝트의 코드 뼈대: kotlin-spring, nextjs, fullstack | 새 레포의 코드 | |
-
-경계: 작업 절차(SDD 단계처럼 순서가 있는 것)는 claude-harness, 그 밖의 개인 설정(말투·상태줄·래퍼)은 이 레포. 이 레포의 파일이 하네스 스크립트를 부르는 경우(상태줄 트랙 요약, `daily-hub`)는 `~/.config/claude-harness/machine.json`의 `syncCheckout`(받기 전용 clone)에서 하네스를 찾는다.
+내 맥의 Claude Code 환경을 다른 맥에서도 그대로 쓰기 위한 폴더다. 명령은 `dotfiles/sync.sh` 하나다.
 
 ## 빠른 시작
 
@@ -35,6 +21,7 @@ brew install --cask font-d2coding   # Ghostty 한글 글꼴(ghostty/config.ghost
 bun add -g ccstatusline@2.2.19
 curl -fsSL https://plannotator.ai/install.sh -o /tmp/pn-install.sh && bash /tmp/pn-install.sh --minimal --verify-attestation   # plannotator 바이너리만(훅·설정은 플러그인이 맡는다)
 git clone https://github.com/jtwjs/claude-harness <받기 clone 자리>   # 자동 받기 전용. 개발 checkout과 다른 폴더
+mkdir -p ~/.config/claude-harness   # 비공개 목록 자리: ~/.config/claude-harness/company-patterns
 <받기 clone 자리>/dotfiles/sync.sh --first
 ```
 
@@ -120,70 +107,7 @@ launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.claude-harness.dot
 
 끄기: `launchctl bootout gui/$(id -u)/local.claude-harness.dotfiles-sync` 뒤 plist 파일을 지운다. 이 launchd는 회사 식별자가 없어 이 레포에 둔다(다른 자동화 잡은 `claude-env-private`).
 
-옛 잡(`local.claude-dotfiles.sync`)이 깔린 맥은 새 잡을 켜기 전에 아래 「맥 전환」을 본다.
-
-## 맥 전환(옛 dotfiles → 하네스 dotfiles/)
-
-옛 레포 `claude-dotfiles`로 받던 맥을 이 폴더로 옮긴다. 맥마다 사람이 한 번 한다. `<받기 clone 자리>`는 사람이 고른 폴더다.
-
-시작 전에 옛 clone에서 두 가지를 본다. 하나라도 다르면 멈춘다.
-
-- `./sync.sh`가 「이 맥의 변경이 레포에 반영됐습니다」로 멈추지 않는다. 멈추면 그 변경을 먼저 하네스 레포 `dotfiles/`에 옮긴다. 4번은 내보내기 없이 받기만 해서 이 맥에만 있는 변경을 덮는다.
-- `git rev-parse --short origin/main`이 `646a65b`다. 다르면 그 뒤 커밋이 이 폴더에 없다.
-
-1. 받기 전용 clone을 만든다. 개발 checkout과 다른 폴더여야 한다.
-
-   ```bash
-   git clone https://github.com/jtwjs/claude-harness <받기 clone 자리>
-   ```
-
-   확인: `git -C <받기 clone 자리> status -sb`가 `## main...origin/main` 한 줄이다.
-2. 옛 잡을 내린다. `disable`을 빼면 다음 로그인 때 옛 잡이 다시 올라와 새 잡과 같은 `~/.claude`에 쓴다.
-
-   ```bash
-   launchctl bootout gui/$(id -u)/local.claude-dotfiles.sync
-   launchctl disable gui/$(id -u)/local.claude-dotfiles.sync
-   ```
-
-   확인: `launchctl list | grep claude-dotfiles`가 0줄이다.
-3. 비공개 목록을 복사한다. 옛 파일은 사본 정리 PR 전까지 둔다.
-
-   ```bash
-   mkdir -p ~/.config/claude-harness
-   cp ~/.config/claude-dotfiles/company-patterns ~/.config/claude-harness/company-patterns
-   ```
-
-   확인: `cmp ~/.config/claude-dotfiles/company-patterns ~/.config/claude-harness/company-patterns`가 아무것도 내지 않는다.
-4. 첫 받기를 한다. `machine.json`을 만들고 레포 → 이 맥으로만 받는다(내보내기 없음). 이 맥 `~/.claude`의 전역 지침 · 말투 글에 있던 사람 이름이 「사용자」로 바뀐다.
-
-   ```bash
-   <받기 clone 자리>/dotfiles/sync.sh --first
-   ```
-
-   확인: 「✅ 완료」가 나오고, `~/.config/claude-harness/machine.json`의 `syncCheckout`이 받기 clone 자리다.
-5. 새 잡을 올린다.
-
-   ```bash
-   cd <받기 clone 자리>
-   sed "s|__REPO__|$PWD|" dotfiles/launchd/local.claude-harness.dotfiles-sync.plist > ~/Library/LaunchAgents/local.claude-harness.dotfiles-sync.plist
-   launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.claude-harness.dotfiles-sync.plist
-   ```
-
-   확인: `launchctl list | grep claude-harness.dotfiles-sync`가 한 줄이고 가운데 칸(마지막 종료 코드)이 0이다.
-6. 마켓플레이스 · 전역 설정은 바꿀 것이 없음(마켓플레이스는 이미 `jtwjs/claude-harness`). 지휘 · 점검 레포 목록(`~/.claude/conductor.json`의 `repos` 등)에서 claude-dotfiles · stack-kits를 사람이 뺀다.
-
-   확인: `grep -nE 'claude-dotfiles|stack-kits' ~/.claude/conductor.json`이 0줄이다.
-7. 지휘 자리를 쓰는 맥이면 harness-studio에서 `./install.sh`로 새 `seat.py`를 깐다.
-
-   확인: herdr 탭 줄 글자가 「내 차례」로 나온다.
-
-### 되돌리기
-
-1. 새 잡을 내린다: `launchctl bootout gui/$(id -u)/local.claude-harness.dotfiles-sync` 뒤 `~/Library/LaunchAgents/local.claude-harness.dotfiles-sync.plist`를 지운다.
-2. 옛 잡을 올린다: `launchctl enable gui/$(id -u)/local.claude-dotfiles.sync` 뒤 `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.claude-dotfiles.sync.plist`.
-3. 설정까지 되돌리려면 옛 clone에서 `./sync.sh --first`를 돌린다.
-
-옛 dotfiles clone과 옛 plist는 사본 정리 PR 전까지 지우지 않는다.
+옛 claude-dotfiles 레포로 받던 맥의 전환 절차는 이 폴더를 들인 PR(#260)에 있다.
 
 ## 셸 alias
 

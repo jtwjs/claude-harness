@@ -35,6 +35,24 @@ flowchart TD
 
 필요한 것: git · python3(없으면 훅 10개 중 9개가 꺼지고 `cadence-reminder`도 일부 검사를 건너뛴다 — 경고를 내는 건 `block-dangerous-bash` · `identifier-check`(목록 파일이 있을 때만) · `worktree-guard`(워크트리 세션에서만) 셋뿐) · (선택) gh.
 
+## 폴더 셋의 관계
+
+```
+새 맥       dotfiles/sync.sh(받기 전용 clone)  →  ~/.claude 설정 + 플러그인 자동 설치
+새 프로젝트  /project-new  →  kits/<kit> 코드 뼈대(degit)  →  /harness-init
+기존 레포    /harness-init
+```
+
+| 폴더 | 맡는 것 | 어디에 남나 |
+|---|---|---|
+| `plugins/claude-harness/` | 레포에서 AI와 일하는 방식(스킬 · 에이전트 · 훅 · 템플릿) | 플러그인 + 각 레포의 `.claude/` |
+| `dotfiles/` | 내 맥의 Claude Code 환경(전역 CLAUDE.md · 응답 말투 · 상태줄 · 플러그인 목록 · 개인 스킬) | `~/.claude/` |
+| `kits/` | 새 프로젝트의 코드 뼈대(kotlin-spring · nextjs · fullstack 등) | 새 레포의 코드 |
+
+경계: 작업 절차(SDD 단계처럼 순서가 있는 것)는 플러그인, 그 밖의 개인 설정은 `dotfiles/`. `dotfiles/`가 하네스 스크립트를 부를 때는 `~/.config/claude-harness/machine.json`의 `syncCheckout`에서 찾는다.
+
+`dotfiles/`는 [claude-dotfiles](https://github.com/jtwjs/claude-dotfiles), `kits/`는 [stack-kits](https://github.com/jtwjs/stack-kits)에서 2026-12에 옮겼다. 옛 히스토리는 그 두 레포에 있다.
+
 ## 왜 만들었나
 
 | 문제 | 하네스가 하는 일 | 확인 장치 |
@@ -95,7 +113,7 @@ flowchart TD
 | 훅 | 언제 | 막는 것 / 알리기만 |
 |---|---|---|
 | [`block-dangerous-bash`](plugins/claude-harness/hooks/block-dangerous-bash.sh) | Bash 전 | 막는 것 — 사고 패턴([`deny-patterns.yaml`](plugins/claude-harness/hooks/deny-patterns.yaml)) · owner별 gh 쓰기 계정 · `gh pr merge`는 사람 확인 · 운영 DB 조회 밖 SQL(`guard.prodDb`를 적은 레포) |
-| [`identifier-check`](plugins/claude-harness/hooks/identifier-check.sh) | Bash 전 | 막는 것 — 내보낼 글(push할 커밋 · `gh` PR/이슈 본문)의 목록 패턴 · 홈 경로, 목록 파일이 있을 때만. 자리는 `~/.config/claude-harness/company-patterns`(플러그인 `paths.json` `local.*`). 옛 자리 `~/.config/claude-dotfiles/company-patterns`만 있으면 그 목록을 읽고, 막을 때 옮기라는 안내를 붙인다 |
+| [`identifier-check`](plugins/claude-harness/hooks/identifier-check.sh) | Bash 전 | 막는 것 — 내보낼 글(push할 커밋 · `gh` PR/이슈 본문)의 목록 패턴 · 홈 경로, 목록 파일이 있을 때만. 자리는 `~/.config/claude-harness/company-patterns`(플러그인 `paths.json` `local.*`) |
 | [`worktree-guard`](plugins/claude-harness/hooks/worktree-guard.sh) | Write/Edit · Bash 전 | 막는 것 — 워크트리 세션이 그 워크트리 밖에 쓰기(같은 레포 다른 워크트리 · 임시 폴더 · `~/.claude/projects` · `~/.claude/plans` · 하네스 데이터 폴더는 안), 워크트리 세션에서만 |
 | [`tdd-guard`](plugins/claude-harness/hooks/tdd-guard.sh) | Write/Edit 전 | 막는 것 — 짝 테스트 없는 구현 파일(`harness.json` `tdd.include` · `tdd.exclude`) |
 | [`auto-format`](plugins/claude-harness/hooks/auto-format.sh) | Write/Edit 뒤 | 알리기만 — 바뀐 파일 포맷(실패해도 막지 않음) |
@@ -152,7 +170,6 @@ claude plugin disable claude-harness@jtwjs-plugins                              
 ## 더 보기
 
 - 변경 이력: [`docs/changes/`](docs/changes/) · 설계 근거: [`docs/design-notes.md`](docs/design-notes.md)
-- 함께 쓰는 레포: [claude-dotfiles](https://github.com/jtwjs/claude-dotfiles)(맥의 `~/.claude` 설정 · 플러그인 자동 설치) · 코드 뼈대는 이 레포 `kits/`(`/project-new`가 쓴다)
 - 가져온 것: `how` · `no-comments`(+ `comment-hunter`) · `reframe` · `sharpen` · `statechart`는 PStack(MIT)을 고쳐 썼다. 저작권 표기는 각 SKILL.md 끝에 있다.
 
 <details>

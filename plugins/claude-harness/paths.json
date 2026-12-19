@@ -4,8 +4,7 @@
   "local": {
     "dir": "~/.config/claude-harness",
     "machine": "machine.json",
-    "privatePatterns": "company-patterns",
-    "legacyDir": "~/.config/claude-dotfiles"
+    "privatePatterns": "company-patterns"
   },
   "machineDefaults": { "syncCheckout": "", "vault": "" }
 }
