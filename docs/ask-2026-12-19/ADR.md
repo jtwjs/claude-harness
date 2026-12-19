@@ -32,7 +32,7 @@
 2. (5단계로 넘김) 명령 안의 모든 `rm`을 읽어 낸 때만 새로 통과시킨다 (← 4. 고른 안과 버린 안)
 3. 트랙 여는 명령에 `permissions.denyInsteadOfPrompting: true`를 `--settings`로 넣는다. 전역 설정에는 넣지 않는다 (← 4. 고른 안과 버린 안)
 4. 전역 「물어보기」 목록에서 재귀 강제 지우기 두 줄을 빼고, 거절당한 트랙이 지휘에 보내는 줄을 지시문 틀에 둔다 (← 4. 고른 안과 버린 안)
-5. `rm-recursive-force` 패턴을 뺀다. 홈 · `/`를 막는 `rm-rf-root-home`은 남긴다. 주체: 사용자, 2026-12-19, 지휘 경유 (← 4. 고른 안과 버린 안)
+5. `rm-recursive-force` 패턴을 뺀다. 홈 · `/`를 막는 `rm-rf-root-home`은 남기고, 뺀 패턴이 대신 막던 꼴(`~/*` · `/Users` · 뒤에 온 홈 등)까지 넓힌다(넓히기는 트랙 · 지휘 동의). 주체: 사용자, 2026-12-19, 지휘 경유 (← 4. 고른 안과 버린 안)
 
 - 설계 문서 주제: scope-cut · drop-recursive-force · rm-by-path · ask-list-trim · track-deny-by-launch-setting · temp-folder-inside · outside-ask-on-seat · keep-destroy-ask · dot-git-blocked · guarded-home-root-only · strict-read-or-block · report-line-in-brief
 

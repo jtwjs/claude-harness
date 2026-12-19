@@ -32,7 +32,7 @@ flowchart LR
 
 | 파일 | 이번에 하는 일 | 출처 |
 |---|---|---|
-| `plugins/claude-harness/hooks/deny-patterns.yaml` | `rm-recursive-force`를 뺀다 | 10. 상세 설계 |
+| `plugins/claude-harness/hooks/deny-patterns.yaml` | `rm-recursive-force`를 빼고 `rm-rf-root-home`을 넓힌다 | 10. 상세 설계 |
 | `dotfiles/claude/settings.json` | `permissions.ask` 두 줄을 뺀다 | 10. 상세 설계 |
 | `plugins/claude-harness/templates/.claude/references/track-brief.md` | 거절당하면 지휘에 보내는 줄 | 10. 상세 설계 |
 

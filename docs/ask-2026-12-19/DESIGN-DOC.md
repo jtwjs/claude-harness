@@ -180,7 +180,7 @@ flowchart LR
 
 이번에 바뀌는 것은 넷이다.
 
-- `deny-patterns.yaml`에서 `rm-recursive-force` 항목을 뺀다. `rm-rf-root-home`은 남긴다
+- `deny-patterns.yaml`에서 `rm-recursive-force` 항목을 뺀다. `rm-rf-root-home`은 남기고 넓힌다: `/*` · `~/*` · `"$HOME"/*` · `${HOME:?}` · `/Users` · `/home` · `/Users/<이름>` · 여러 대상 중 뒤의 홈 · 대상 뒤의 플래그. 이 꼴들은 지금까지 뺀 항목이 대신 막고 있었다
 - `dotfiles/claude/settings.json`의 `permissions.ask`에서 재귀 강제 지우기 두 줄을 뺀다
 - 트랙 지시문 틀에 거절당했을 때 할 일 한 줄을 더한다
 - 트랙 여는 명령에 `--settings '{"permissions":{"denyInsteadOfPrompting":true}}'`를 넣는다. 이 맥에는 지휘가 이미 넣었다(2026-12-19)
@@ -201,7 +201,8 @@ flowchart LR
 - 배운 것: 글자로 적은 경로의 판정은 1회의 `=이름`을 고친 뒤 샌 것이 없었다. 새는 곳은 변수에 값을 넣는 꼴이었다
 - 3회의 남은 꼴은 값 맨 앞의 `~`를 홈 경로로 풀면 된다. 글자만 넣은 시험에서는 맞았고, 실제 셸 대조는 하지 않았다
 - 지나치게 막는 쪽: 흔한 지우기 143건 중 7건이 막혔다. 모두 `cd "$D"`처럼 모르는 폴더로 옮긴 뒤의 상대 경로다
-- 읽지 않아 통과하는 꼴: `printf -v D /` · `: "${D:=/}"` · `D=$(echo /)` · `read D`
+- 지금 훅(`rm-rf-root-home`)을 통과하는 꼴: `~/.*`(홈의 숨은 파일 전부, 먼저 볼 것) · `~/./*` · `cd ~` 뒤의 `*` · 변수에 담은 홈 · 줄 이어 쓰기로 갈린 대상. Claude Code의 위험 rm 검사가 이 꼴을 보는지는 모른다
+- 만들던 판정 코드가 읽지 않아 통과하는 꼴: `printf -v D /` · `: "${D:=/}"` · `D=$(echo /)` · `read D`
 
 #### 5단계 재료: 지우기 경로 판정의 설계
 
