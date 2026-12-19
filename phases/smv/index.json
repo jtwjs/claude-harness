@@ -7,8 +7,9 @@
     {
       "step": 1,
       "name": "move-seat",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "tdd false 사유: ADR-072. 기준 041eeb56, 구현 5e2bf523(복사만, 원본과 바이트 같음) · 25af95d6(수정). 원본과 다른 줄은 「마무리」 판정 · 주석 2줄 · 손 확인 목록 1줄뿐. 임시 복제본 5개: 자기 묶음을 만들고 지운 둘만 「설계 중」 → 「마무리」, 나머지 셋 같음. 문법 119파일 실패 0"
     },
     {
       "step": 2,
