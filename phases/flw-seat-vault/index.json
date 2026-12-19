@@ -1,0 +1,11 @@
+{
+  "project": "claude-harness",
+  "phase": "flw-seat-vault",
+  "docs": "docs/plans/flw-2026-12-19",
+  "after": [],
+  "steps": [
+    { "step": 1, "name": "sdd-side-texts", "status": "pending", "tdd": false },
+    { "step": 2, "name": "conductor-side-texts", "status": "pending", "tdd": false },
+    { "step": 3, "name": "fill-brief-once", "status": "pending", "tdd": false, "kind": "measure" }
+  ]
+}
