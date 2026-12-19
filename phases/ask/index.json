@@ -4,8 +4,8 @@
   "docs": "docs/ask-2026-12-19",
   "after": [],
   "steps": [
-    { "step": 1, "name": "rm-guard-lib", "status": "pending", "tdd": false,
-      "error_message": "1회 되돌림(5524d32): 실제 셸 대조에서 zsh 「=이름」 펼침과, 같은 명령에서 알 수 있는 변수 값(D=$HOME · 두 번 넣은 값 · for 목록)이 밖인데 통과 / 2회(faa6f47): 1회의 둘은 고쳐짐. 새로 넣은 꼴(printf -v · := · :- · %/* · 배열 칸 · 빈 변수가 든 값 · 조건부 넣기)에서 55건 샘. 사용자가 D5를 「홈 · 루트만 막고 통과」로 바꿈" },
+    { "step": 1, "name": "rm-guard-lib", "status": "completed", "tdd": false,
+      "summary": "35c9a05. 되돌림 2회 뒤 통과. 실제 셸 대조(bash · zsh, 가짜 rm): 조합 9680 · 통과 판정 2644 · 어긋난 실행 4(한 꼴: D=~ 뒤 /${D:?}, step 2 첫 커밋에서 고친다). 통과해야 할 143건 중 7건은 모르는 폴더로 cd 한 뒤의 상대 경로라 설계대로 막힘. 앞 이력: 1회 되돌림(5524d32): 실제 셸 대조에서 zsh 「=이름」 펼침과, 같은 명령에서 알 수 있는 변수 값(D=$HOME · 두 번 넣은 값 · for 목록)이 밖인데 통과 / 2회(faa6f47): 1회의 둘은 고쳐짐. 새로 넣은 꼴(printf -v · := · :- · %/* · 배열 칸 · 빈 변수가 든 값 · 조건부 넣기)에서 55건 샘. 사용자가 D5를 「홈 · 루트만 막고 통과」로 바꿈" },
     { "step": 2, "name": "rm-guard-wire", "status": "pending", "tdd": false },
     { "step": 3, "name": "ask-list-and-brief", "status": "pending", "tdd": false },
     { "step": 4, "name": "real-env", "status": "pending", "tdd": false, "kind": "measure" }
