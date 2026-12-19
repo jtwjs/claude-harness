@@ -19,7 +19,7 @@
 | 조사 전 HEAD ↔ `origin/<base>` 비교 한 줄(`git rev-list --count HEAD..origin/<base>`가 0보다 크면 먼저 알린다) | 뒤처진 worktree에서 조사해 틀린 결론을 적은 사례 **3건** (`harness-gaps`·재교정). 2026-10-21 1건 |
 | 레포 전용 검증 스킬 생성 — 앱을 사용자처럼 돌려 증거(스크린샷 · 출력)를 남기는 스킬을 레포마다 만든다 (출처: PStack `create-verification-skill`, ADR-016 D10) | `sdd-review` 「실제 동작」 축이 `확인 필요 — 미실행`으로 끝난 건 **3건** (`~/.claude/harness-data/phases/<레포>/*.json`의 `reviews[].issues`에서 「실제 동작」과 「미실행」이 같이 든 줄로 센다) |
 
-> 지표 후보는 harness-studio `docs/metric-candidates.md`로 옮겼다(ADR-074).
+> 지표 후보는 [`metric-candidates.md`](metric-candidates.md)로 옮겼다(ADR-074).
 >
 > **"3번부터."** 두 번까지는 우연이고 세 번째가 패턴이다.
 >
