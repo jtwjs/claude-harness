@@ -35,8 +35,9 @@
     {
       "step": 5,
       "name": "move-facts",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 a913fac5 · 구현 d915aa6a. 지울 글에만 있던 사실을 evals · explain · ledger · gaps로 옮김. 파이썬 5개 AST 같음, 셸은 주석만. 무변경 · 문법 검사 통과"
     },
     {
       "step": 6,
