@@ -33,5 +33,12 @@
       "kind": "measure",
       "summary": "임시 HOME · 복제본에서 돌림(claude 명령은 가짜). `dotfiles/sync.sh --first --yes` rc 0, `cmp` 깔린 seat.py = 레포 파일. 가짜 원격으로 머지를 흉내 냄: 첫 `sync.sh --yes`는 새 커밋을 받지만 옛 상태판이 남음, 한 번 더 돌리면 새 상태판이 깔리고 옛 파일은 백업에 있음. `track_phase` 복제본 5개: 만들고 지운 둘만 「마무리」. `seat.py bar` · `--help` rc 0(`view` · `board`는 실제 지휘 자리에 닿을 수 있어 안 띄움, 머지 뒤 지휘가 화면 확인). 시간(30회 중앙값, 수정 앞 → 뒤): 묶음 없음 25.4 → 50.4ms · 묶음 지움 24.0 → 48.8ms · 작업 중 28.5 → 27.9ms"
     }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-19T14:04:09+09:00",
+      "head": "4f1fad4311cdad4373cf959f33488e54c76cad05",
+      "issues": []
+    }
   ]
 }
