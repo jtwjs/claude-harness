@@ -576,12 +576,40 @@ def _group_mark(marks: List[str]) -> str:
     return "🔴" if "🔴" in marks else "🟡"
 
 
-def parse_progress(text: str) -> Optional[dict]:
+_NOTE_MARKS = {"✅ done": "✅", "🔥 fire": "🟡", "🧊 cold": "⬜", "💤 pause": "💤"}  # 할 일 노트 status → 표식
+_NOTE_LINK_RE = re.compile(r"\[\[([^\[\]]+)\]\]")
+
+
+def note_mark(text: str) -> Optional[str]:
+    """할 일 노트 글 → 머리(첫 줄 `---`부터 다음 `---` 앞)의 status 표식. 머리나 status가 없거나 모르는 값이면 None."""
+    lines = text.splitlines()
+    if not lines or lines[0].rstrip() != "---":
+        return None
+    head = []
+    for l in lines[1:]:
+        if l.rstrip() == "---":
+            value = next((h[len("status:"):] for h in head if h.startswith("status:")), "")
+            return _NOTE_MARKS.get(value.strip().strip("\"'").strip())
+        head.append(l)
+    return None
+
+
+def _links_mark(cell: str, note_status) -> Optional[str]:
+    """「할 일」 칸의 노트 링크들 → 합친 표식. 링크가 없으면 None, 못 읽은 노트가 하나라도 있으면 ❔."""
+    if "[[" not in cell:
+        return None
+    titles = [m.split("|")[0].split("#")[0].split("/")[-1].strip() for m in _NOTE_LINK_RE.findall(cell)]
+    marks = [note_status(t) or "❔" for t in titles]
+    return _group_mark(marks) if marks and "❔" not in marks else "❔"
+
+
+def parse_progress(text: str, note_status=None) -> Optional[dict]:
     """진행판 글 → {"title", "done", "total", "steps": [[칸, …], …], "side": [칸, …]}, 칸은 {"label", "mark", "sub"}.
     「## 지금 하는 묶음 — 이름 (설명)」 아래 첫 표를 읽는다. 칸 이름은 「짧은 이름」 칸, 비었으면 순서 칸 글자.
     steps 하나가 순서 하나고, 순서 값이 같은 줄은 같은 step에 모인다(같이 도는 일, 전체 수에는 하나).
     `2~7`은 step 여럿(이름이 있으면 칸 하나, 전체 수는 그대로), `1a`는 숫자 1 칸의 하위(sub = [끝, 전체]),
-    숫자로 시작하지 않는 순서(`D17`)는 side. 전체 수에는 숫자 순서만 넣는다. 못 읽으면 None."""
+    숫자로 시작하지 않는 순서(`D17`)는 side. 전체 수에는 숫자 순서만 넣는다. 못 읽으면 None.
+    note_status(노트 제목) → 표식 | None. 있으면 「할 일…」 칸에 `[[노트]]` 링크가 있는 줄은 「상태」 칸 대신 이것을 쓴다."""
     lines = str(text or "").splitlines()
     start = next((i for i, l in enumerate(lines) if _PROGRESS_HEAD_RE.match(l.strip())), None)
     if start is None:
@@ -600,6 +628,7 @@ def parse_progress(text: str) -> Optional[dict]:
         return None
     col = rows[0].index("상태")
     name_col = rows[0].index("짧은 이름") if "짧은 이름" in rows[0] else None
+    todo_col = next((i for i, h in enumerate(rows[0]) if h.startswith("할 일")), None) if note_status else None
     steps: List[dict] = []  # {"cells", "count"}: count는 전체 수에 넣을 개수
     by_order: Dict[str, dict] = {}  # 순서 값 → step(같이 도는 일)
     subs: Dict[str, dict] = {}  # 숫자 → 하위 줄을 묶은 칸
@@ -607,6 +636,8 @@ def parse_progress(text: str) -> Optional[dict]:
     for r in rows[2:]:  # 머리 · 구분 줄 다음
         order = r[0] if r else ""
         mark = _progress_mark(r[col]) if col < len(r) else "❔"
+        if todo_col is not None and todo_col < len(r):
+            mark = _links_mark(r[todo_col], note_status) or mark
         name = r[name_col] if name_col is not None and name_col < len(r) else ""
         if name in ("—", "-"):  # 진행판이 빈 칸을 적는 꼴
             name = ""
@@ -1908,6 +1939,7 @@ class BoardLoop:
         self._meta: Dict[str, Tuple[tuple, float]] = {}  # 칸 → (지난 보고 값, 보고 시각)
         self._cleanup_sig: Optional[tuple] = None  # (경로, 종류, 이유) 같은 이유가 이어지면 한 번만 쓴다
         self._inbox_cache: dict = {}  # Inbox 폴더 → (네 파일 표식, 읽은 결과)
+        self._notes = TodoNotes()
         self._repo_of: Dict[str, Optional[str]] = {}  # worktree → 레포 경로(git 공통 폴더의 부모)
         self._seen_q: set = set()  # 본 Stopped 질문 id
         self._first_q = True  # 첫 바퀴는 이미 있던 질문으로 울리지 않는다
@@ -2407,7 +2439,7 @@ class BoardLoop:
             "inbox": {"ok": inbox["ok"], "url": inbox["url"]},
             "cleanup": cleanup,
             "gh": {"ok": gh.get("ok", True), "last_ok": gh.get("last_ok")},
-            "progress": conductor_progress(conf),
+            "progress": conductor_progress(conf, lambda title: self._notes.mark(conf, title, now)),
         }
         self._write_model(model, warnings)
         return render_board(model, width)
@@ -2441,7 +2473,8 @@ SCAN_TIMEOUT_S = 10
 
 
 def conductor_conf() -> Optional[dict]:
-    """지휘 설정 → {"seat": 실제 경로, "repos": [실제 경로 …], "vault": 실제 경로 | None}. 없거나 깨졌으면 None."""
+    """지휘 설정 → {"seat": 실제 경로, "repos": [실제 경로 …], "vault": 실제 경로 | None, "todos": 폴더 패턴 | None}.
+    없거나 깨졌으면 None. todos는 vault 아래 할 일 노트 폴더(기본 `**` = 전체). 절대 경로나 `..`가 든 패턴은 안 쓴다(None)."""
     path = os.environ.get("SEAT_CONDUCTOR_CONF") or os.path.expanduser("~/.claude/conductor.json")
     try:
         with open(path, encoding="utf-8") as f:
@@ -2457,19 +2490,72 @@ def conductor_conf() -> Optional[dict]:
     seat_dir = data.get("seat")
     brain = data.get("secondBrain")
     vault = brain.get("path") if isinstance(brain, dict) else None
+    todos = brain.get("todos") if isinstance(brain, dict) else None
+    if not isinstance(todos, str) or not todos:
+        todos = "**"
+    elif os.path.isabs(todos) or ".." in todos.split("/"):
+        todos = None
     return {"seat": real(seat_dir) if seat_dir else None,
             "repos": [real(r) for r in data["repos"] if isinstance(r, str) and r],
-            "vault": real(vault) if isinstance(vault, str) and vault else None}
+            "vault": real(vault) if isinstance(vault, str) and vault else None,
+            "todos": todos}
 
 
-def conductor_progress(conf: Optional[dict]) -> Optional[dict]:
+NOTE_RETRY_S = 30  # 못 찾은 노트 제목은 이 간격으로만 다시 찾는다(바퀴마다 폴더 전체를 훑지 않게)
+
+
+class TodoNotes:
+    """할 일 노트 제목 → 표식. 찾은 경로를 기억하고 바퀴마다 파일 표식만 본다."""
+
+    def __init__(self):
+        self._where: Optional[tuple] = None  # (vault, todos). 설정이 바뀌면 기억을 버린다
+        self._paths: Dict[str, str] = {}
+        self._missed: Dict[str, float] = {}  # 못 찾은 제목 → 찾은 시각
+        self._marks: Dict[str, Tuple[tuple, Optional[str]]] = {}  # 경로 → (파일 표식, 상태 표식)
+
+    def mark(self, conf: Optional[dict], title: str, now: float) -> Optional[str]:
+        """표식. 노트가 없음 · 같은 제목이 둘 이상 · 못 읽음 · 모르는 status면 None."""
+        try:
+            return self._mark((conf or {}).get("vault"), (conf or {}).get("todos"), title, now)
+        except Exception:  # noqa: BLE001 — 노트 하나 때문에 진행 줄 전체가 사라지지 않게
+            return None
+
+    def _mark(self, vault, todos, title: str, now: float) -> Optional[str]:
+        if not vault or not todos or not title:
+            return None
+        if self._where != (vault, todos):
+            self.__init__()
+            self._where = (vault, todos)
+        path = self._paths.get(title)
+        sig = _file_sig(path) if path else None
+        if sig is None:  # 처음 보거나 사라졌다
+            self._paths.pop(title, None)
+            if title in self._missed and now - self._missed[title] < NOTE_RETRY_S:
+                return None
+            hits = {os.path.realpath(p) for p in glob.glob(
+                os.path.join(glob.escape(vault), todos, glob.escape(title) + ".md"), recursive=True)}
+            path = hits.pop() if len(hits) == 1 else None
+            sig = _file_sig(path) if path else None
+            if sig is None:
+                self._missed[title] = now
+                return None
+            self._missed.pop(title, None)
+            self._paths[title] = path
+        known = self._marks.get(path)
+        if known is None or known[0] != sig:
+            with open(path, encoding="utf-8-sig", errors="replace") as f:
+                known = self._marks[path] = (sig, note_mark(f.read()))
+        return known[1]
+
+
+def conductor_progress(conf: Optional[dict], note_status=None) -> Optional[dict]:
     """지휘 자리 docs/progress.md → parse_progress 결과. 없거나 못 읽으면 None(상태판은 칸만 숨긴다)."""
     seat_dir = (conf or {}).get("seat")
     if not seat_dir:
         return None
     try:
         with open(os.path.join(seat_dir, "docs", "progress.md"), encoding="utf-8", errors="replace") as f:
-            return parse_progress(f.read())
+            return parse_progress(f.read(), note_status)
     except Exception:  # noqa: BLE001 — 진행판 하나 때문에 상태판 바퀴가 오류로 끝나지 않게
         return None
 
