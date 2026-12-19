@@ -108,8 +108,24 @@ def trim(lines: list) -> list:
     return lines[a:b]
 
 
+def _even_row(l: str, rule: bool) -> str:
+    """표 한 줄을 칸 너비와 상관없는 꼴로. 칸 글자와 칸 수(빈 칸 포함)는 그대로다. rule은 구분 줄."""
+    parts = re.split(r"(?<!\\)\|", l.strip())[1:]
+    if len(parts) > 1 and not parts[-1]:   # 줄 끝 | 뒤의 빈 글자. 빈 칸이 아니다
+        parts.pop()
+    row = [c.strip() for c in parts]
+    if rule and all(re.fullmatch(r":?-+:?", c) for c in row):
+        row = [re.sub(r"-+", "-", c) for c in row]
+    return l[:len(l) - len(l.lstrip())] + "| " + " | ".join(row) + " |"
+
+
 def norm(lines: list) -> list:
-    return trim([l.rstrip() for l in lines])
+    """견줄 때만 쓰는 꼴. 커밋할 때 표의 칸 너비를 맞추는 도구가 있어도 같은 글로 본다. 코드 울타리 안은 글자 그대로다."""
+    out, nth = [], 0   # nth: 표 안에서 몇째 줄인가
+    for l, inside in zip(lines, fenced(lines)[0]):
+        nth = nth + 1 if not inside and l.lstrip().startswith("|") else 0
+        out.append((_even_row(l, nth == 2) if nth else l).rstrip())
+    return trim(out)
 
 
 def cells(ln: str) -> list:
@@ -291,7 +307,7 @@ def new_prd(design: str, parts: dict) -> str:
     flags, _ = fenced(lines)
     title = next((m.group(1) for i, l in enumerate(lines)
                   if not flags[i] and (m := re.match(r"^ {0,3}#\s+(.*?)\s*$", l))), "")
-    title = re.sub(r"\s*설계 ?(?:문서|서)$", "", title)
+    title = re.sub(r"\s*설계 ?(?:문서|서)(?=\s*(?:\([^()]*\))?$)", "", title)
     out = [f"# PRD: {title}".rstrip(": ")]
     for t in PRD_TITLES:
         out += ["", f"## {t}"]
