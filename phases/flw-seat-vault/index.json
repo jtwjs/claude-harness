@@ -4,8 +4,25 @@
   "docs": "docs/plans/flw-2026-12-19",
   "after": [],
   "steps": [
-    { "step": 1, "name": "sdd-side-texts", "status": "pending", "tdd": false },
-    { "step": 2, "name": "conductor-side-texts", "status": "pending", "tdd": false },
-    { "step": 3, "name": "fill-brief-once", "status": "pending", "tdd": false, "kind": "measure" }
+    {
+      "step": 1,
+      "name": "sdd-side-texts",
+      "status": "completed",
+      "tdd": false,
+      "summary": "74dc3bee. `bash scripts/syntax-check.sh` 실패 0. 설계서 틀로 만든 글 두 꼴(다섯 줄 · 「없음: 이유」)이 `design_doc_check.py` 통과. 열린 설계 가설 찾기 명령 종료 0(0건). 구현 세션이 짚은 빈칸 「혼자인데 저장소는 있음」은 step 2 첫 커밋에서 채운다: 다섯 칸을 마무리 보고에 남기고 사용자가 저장소로 옮긴다. 이슈는 만들지 않는다"
+    },
+    {
+      "step": 2,
+      "name": "conductor-side-texts",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "fill-brief-once",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
   ]
 }
