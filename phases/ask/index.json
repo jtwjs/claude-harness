@@ -1,0 +1,12 @@
+{
+  "project": "claude-harness",
+  "phase": "ask",
+  "docs": "docs/ask-2026-12-19",
+  "after": [],
+  "steps": [
+    { "step": 1, "name": "rm-guard-lib", "status": "pending", "tdd": false },
+    { "step": 2, "name": "rm-guard-wire", "status": "pending", "tdd": false },
+    { "step": 3, "name": "ask-list-and-brief", "status": "pending", "tdd": false },
+    { "step": 4, "name": "real-env", "status": "pending", "tdd": false, "kind": "measure" }
+  ]
+}
