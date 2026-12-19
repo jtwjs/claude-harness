@@ -2,7 +2,9 @@
   "project": "claude-harness",
   "phase": "mrgi-seat",
   "docs": "docs/mrg-2026-12-18",
-  "after": ["mrgi-kits"],
+  "after": [
+    "mrgi-kits"
+  ],
   "steps": [
     {
       "step": 1,
@@ -14,16 +16,16 @@
     {
       "step": 2,
       "name": "dotfiles-remove",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "tdd false 사유: ADR-072. dotfiles worktree(지휘가 만듦), 커밋 5: seat 지움 · sync.sh CONFIG_FILES · 가리키는 글 · test_sync 5개 tests/로(결정 10) · verify"
+      "summary": "tdd false 사유: ADR-072. claude-dotfiles PR #27 머지 a6a8e56(구현 세션 커밋 6: seat 지움 · sync.sh CONFIG_FILES · chmod · 가리키는 글 · test_sync 5개 tests/로(결정 10) · verify · CLAUDE.md 검증 줄(사용자 확인) · test_sync_yes 목록). 확인(사본): tests 67개 OK · bash -n · 파싱 · jq 0 · 이름 44파일 234줄 → 5파일 19줄. 이 맥 seat.py 그대로(지휘 확인)"
     },
     {
       "step": 3,
       "name": "harness-record",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "tdd false 사유: ADR-072. ADR-071 결정 9 · 10 · 결정 7 적용 줄, 설계서 PR-3 끝 기준 고침, 이 phase, 회고"
+      "summary": "tdd false 사유: ADR-072. ADR-071 결정 9 · 10 · 결정 7 적용 줄, 설계서 PR-3 끝 기준 고침, 이 phase, 회고 docs/retro/2026-12-19-mrgi-seat.md. syntax-check 실패 0"
     }
   ]
 }
