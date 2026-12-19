@@ -1940,6 +1940,7 @@ class BoardLoop:
         self._cleanup_sig: Optional[tuple] = None  # (경로, 종류, 이유) 같은 이유가 이어지면 한 번만 쓴다
         self._inbox_cache: dict = {}  # Inbox 폴더 → (네 파일 표식, 읽은 결과)
         self._notes = TodoNotes()
+        self.stale = False  # 새 코드를 못 읽어 옛 코드로 도는 중
         self._repo_of: Dict[str, Optional[str]] = {}  # worktree → 레포 경로(git 공통 폴더의 부모)
         self._seen_q: set = set()  # 본 Stopped 질문 id
         self._first_q = True  # 첫 바퀴는 이미 있던 질문으로 울리지 않는다
@@ -2032,6 +2033,8 @@ class BoardLoop:
             return render_board(self._bare_model(now, [f"상태판 오류({e.__class__.__name__})"]), width)
 
     def _bare_model(self, now: float, warnings: List[str]) -> dict:
+        if self.stale:
+            warnings = [STALE_MSG] + warnings
         return {"at": now, "conductor": None, "wakes": {"today": 0, "idle": 0, "unknown": 0},
                 "output_today": None, "warnings": warnings, "repo_prefixes": [], "projects": [], "my_turn": [],
                 "tracks": [], "threads": [], "done_today": {"decisions": 0, "merges": 0},
@@ -2201,7 +2204,7 @@ class BoardLoop:
         return out
 
     def _once(self, now: float, width: int) -> str:
-        warnings: List[str] = []
+        warnings: List[str] = [STALE_MSG] if self.stale else []
         self._reap(warnings)
         # 장부를 agent list보다 먼저 읽는다: 그 사이 track이 쓴 시작 줄을 「닫힘」으로 잘못 보지 않게
         ledger = _read_lines(self.ledger_path)
@@ -2445,13 +2448,83 @@ class BoardLoop:
         return render_board(model, width)
 
 
+STALE_MSG = "새 코드 못 읽음 · 옛 코드로 도는 중"
+_SELF = os.path.abspath(__file__)
+
+
+def _file_sig(path: str) -> Optional[Tuple[int, int]]:
+    try:
+        st = os.stat(path)
+    except OSError:
+        return None
+    return st.st_mtime_ns, st.st_size
+
+
+_SELF_SIG = _file_sig(_SELF)  # 지금 도는 코드의 파일 표식
+
+
+class SelfReload:
+    """오래 켜 두는 프로세스가 자기 파일이 바뀐 것을 보고 새 코드로 다시 뜨게 한다."""
+
+    def __init__(self):
+        self._prev = _SELF_SIG  # 지난번에 본 표식
+        self._tried: Optional[tuple] = None  # 마지막으로 시험한 표식
+        self._state = "same"
+
+    def check(self) -> str:
+        """"same" · "reload"(새 코드가 돈다) · "broken"(새 코드가 안 돌거나 파일이 없다)."""
+        sig = _file_sig(_SELF)
+        settled = sig == self._prev  # 두 번 이어 같아야 쓰는 도중이 아니다
+        self._prev = sig
+        if sig == _SELF_SIG:
+            self._tried, self._state = None, "same"
+        elif settled and sig is None:
+            self._state = "broken"
+        elif settled and sig != self._tried:
+            ok = self._trial()
+            if _file_sig(_SELF) == sig:  # 시험하는 사이 또 바뀌었으면 다음에 다시 본다
+                self._tried, self._state = sig, "reload" if ok else "broken"
+        return self._state
+
+    @staticmethod
+    def _trial() -> bool:
+        try:
+            # 보는 칸은 raw 터미널이라 stdin을 물려주지 않는다
+            cp = subprocess.run([sys.executable, _SELF, *sys.argv[1:], "--help"], stdin=subprocess.DEVNULL,
+                                capture_output=True, text=True, errors="replace", timeout=10)
+        except (subprocess.TimeoutExpired, OSError):
+            return False
+        return cp.returncode == 0 and "usage" in cp.stdout
+
+    def restart(self) -> None:
+        """새 코드로 바꿔 뜬다. 터미널을 되돌린 뒤에만 부른다. 실패하면 돌아오고 broken으로 남는다."""
+        try:
+            os.execv(sys.executable, [sys.executable, _SELF, *sys.argv[1:]])
+        except OSError:
+            self._state = "broken"
+
+
 def cmd_board(h: Herdr, a) -> int:
     loop = BoardLoop(h, a.conductor, a.timeout_min, a.gh_interval)
+    fresh = SelfReload()
+    while True:
+        rc = _board_run(loop, fresh, a)
+        if rc is not None:
+            return rc
+        fresh.restart()
+
+
+def _board_run(loop: BoardLoop, fresh: SelfReload, a) -> Optional[int]:
+    """상태판을 돌린다. 돌려줌: 종료 코드, 새 코드로 다시 떠야 하면 None(터미널은 되돌린 뒤다)."""
     fout = sys.stdout.fileno()
     try:
         # 대체 화면: 바퀴마다 그린 묶음이 지난 기록에 쌓이지 않게 한다
         _write_all(fout, b"\x1b[?1049h\x1b[?25l")
         while True:
+            state = fresh.check()
+            if state == "reload":
+                return None
+            loop.stale = state == "broken"
             # 마지막 칸에 닿으면 접히는 터미널이 있어 한 칸 남긴다
             size = shutil.get_terminal_size((81, 24))
             width, rows = max(20, size.columns - 1), max(3, size.lines)
@@ -2879,14 +2952,6 @@ def _inbox_dir() -> str:
     return os.environ.get("SEAT_INBOX_DIR") or os.path.expanduser("~/.plannotator/inbox")
 
 
-def _file_sig(path: str) -> Optional[Tuple[int, int]]:
-    try:
-        st = os.stat(path)
-    except OSError:
-        return None
-    return st.st_mtime_ns, st.st_size
-
-
 def inbox_load(root: str, cache: dict) -> dict:
     """Inbox 폴더 → {ok, url, projects: [{dir, project, threads}], bad}. 네 파일이 그대로인 폴더는 cache의 지난 결과를 쓴다.
     inbox.json은 url만 꺼낸다(토큰 등 다른 칸은 돌려주지 않는다). 아무 파일도 쓰지 않는다."""
@@ -3044,6 +3109,7 @@ class Viewer:
         self._mtime_seen: Optional[float] = -1.0
         self.row_threads: List[Optional[str]] = []  # 지난 frame의 번호 [n]마다 스레드 id
         self.message = ""
+        self.stale = False  # 새 코드를 못 읽어 옛 코드로 도는 중
         self.message_until: Optional[float] = None  # 이 시각이 지나면 문구를 지운다(None이면 남긴다)
 
     # ── 읽기 ──
@@ -3114,8 +3180,9 @@ class Viewer:
             lines, self.row_threads = render_panel(self.board, width, rows, now)
         if self.message_until is not None and now >= self.message_until:
             self.message, self.message_until = "", None
-        if self.message:
-            lines = lines[:rows - 1] + [""] * (rows - 1 - len(lines)) + [self.message]
+        bottom = self.message or (STALE_MSG if self.stale else "")
+        if bottom:
+            lines = lines[:rows - 1] + [""] * (rows - 1 - len(lines)) + [bottom]
         # 화면 줄이 모두 지나는 한 곳: 바깥 글의 신호를 거른 뒤 신호는 0칸으로 세어 자른다
         lines = [clip_ansi(safe_term(l), width) for l in lines[:rows]]
         return lines + [""] * (rows - len(lines))
@@ -3138,6 +3205,16 @@ def _view_draw(fd: int, lines: List[str]) -> None:
 
 
 def cmd_view(a) -> int:
+    fresh = SelfReload()
+    while True:
+        rc = _view_run(fresh)
+        if rc is not None:
+            return rc
+        fresh.restart()
+
+
+def _view_run(fresh: SelfReload) -> Optional[int]:
+    """보는 칸을 돌린다. 돌려줌: 종료 코드, 새 코드로 다시 떠야 하면 None(터미널은 되돌린 뒤다)."""
     import select
     import signal
     import termios
@@ -3164,6 +3241,10 @@ def cmd_view(a) -> int:
         last: Optional[List[str]] = None
         buf = b""
         while True:
+            state = fresh.check()
+            if state == "reload":
+                return None
+            viewer.stale = state == "broken"
             changed = viewer.reload()
             size = shutil.get_terminal_size((80, 24))
             width, rows = max(10, size.columns), max(3, size.lines)
