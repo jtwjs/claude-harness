@@ -6,6 +6,26 @@
     "mrgi-dotfiles"
   ],
   "steps": [
-    { "step": 1, "name": "readme-one", "status": "pending", "tdd": false, "summary": "tdd false 사유: ADR-072" }
+    {
+      "step": 1,
+      "name": "readme-one",
+      "status": "pending",
+      "tdd": false,
+      "summary": "tdd false 사유: ADR-072"
+    },
+    {
+      "step": 2,
+      "name": "legacy-read",
+      "status": "pending",
+      "tdd": false,
+      "summary": "tdd false 사유: ADR-072"
+    },
+    {
+      "step": 3,
+      "name": "switch-guide",
+      "status": "pending",
+      "tdd": false,
+      "summary": "tdd false 사유: ADR-072"
+    }
   ]
 }
