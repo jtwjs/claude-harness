@@ -36,7 +36,8 @@
       "name": "measure-real",
       "status": "pending",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "(진행 중) 머리 e1add38c, 임시 복제본 · 가짜 gh. AC-2: `phases_archive.py <63묶음>` 종료 0, 임시 폴더 63개가 진짜 데이터 폴더와 `diff -rq` 차이 0. AC-3: 같은 이름 · 다른 docs → 종료 1, 있던 파일 그대로. AC-4: `{\"a\":` → 종료 1, 묶음 이름 broken 출력, 같이 준 정상 묶음도 안 씀. AC-5: phases가 남았을 때 `local-verify.sh` 종료 1 · gh 호출 0 / 지운 뒤 종료 0 · local-test 올리는 호출 1(가짜), real 2.85초. 남은 것: AC-6 · AC-8 · PR 순서"
     }
   ]
 }
