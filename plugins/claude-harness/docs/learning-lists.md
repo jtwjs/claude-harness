@@ -1,6 +1,6 @@
-# 학습 카드 목록
+# 카탈로그 카드 목록
 
-학습 카드(`learning-level.md`)의 `tech` 카테고리 · `area` · `source_kind`에 쓰는 시작 목록이다. 목록 밖 값은 카드가 새로 쓸 수 있고, 검사(`scripts/catalog_card.py check`)가 `new`로 알린다. 키워드는 목록이 없다.
+카탈로그 카드(`learning-level.md`)의 `tech` 카테고리 · `area` · `source_kind`에 쓰는 시작 목록이다. 목록 밖 값은 카드가 새로 쓸 수 있고, 검사(`scripts/catalog_card.py check`)가 `new`로 알린다. 키워드는 목록이 없다.
 
 ## 기술 카테고리
 
@@ -35,12 +35,8 @@
 
 ## source_kind
 
-- sdd — sdd 마무리 카드
-- tutorial — 학습용 분석 스킬
-- request-map — 요청 지도 분석 스킬
-- ledger-audit — 장부 점검 분석 스킬
-- review — 리뷰 지적 카드(`sdd` ③ REVIEW에서 고친 🔴 · 🟡)
-- design — 설계 카드(설계서 「고른 안과 버린 안」)
-- adr — ADR 카드(ADR 블록)
-- pitfall — 비명백 함정 카드(`non-obvious-patterns.md`에 더한 줄)
-- root-cause — 버그 원인 카드(`root-cause-debugger`가 확정한 원인)
+- design — 설계 카드(설계서에서 고른 안과 버린 안이 갈린 기술)
+- review — PR 리뷰 카드(고친 🔴 · 🟡와 바뀐 코드가 기대는 기술)
+- retro — 회고 카드(막힌 지점 · 더한 규칙 줄 · 확정된 버그 원인)
+
+옛 값(`sdd` · `adr` · `pitfall` · `root-cause` · `tutorial` · `request-map` · `ledger-audit`)은 쌓인 카드에 남아 있고, 새로 내지 않는다.

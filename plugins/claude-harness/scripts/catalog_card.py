@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""학습 카드 검사 · 저장소 세션 이름 읽기 · 이미 쓰인 개념 이름 읽기 (하네스 레포 ADR-066 · ADR-068).
+"""카탈로그 카드 검사 · 저장소 세션 이름 읽기 · 이미 쓰인 개념 이름 읽기 (하네스 레포 ADR-066 · ADR-068).
 
 카드 꼴 정본: docs/learning-level.md. 목록 정본: docs/learning-lists.md(이 스크립트 위치 기준).
 카드: 글 안에서 첫째 줄이 「열쇠 」로 시작하는 첫 코드 블록(``` 로 열고 닫음).
@@ -126,10 +126,8 @@ def check(src: str) -> int:
                 break
             if ln.strip():
                 summary.append(ln.strip())
-        lo, hi = (3, 3) if out.get("source_kind") == "sdd" else (1, 3)
-        if not lo <= len(summary) <= hi:
-            want = "3줄" if lo == hi else "1 ~ 3줄"
-            errs.append(f"작업 요약: {want}이어야 함 ({len(summary)}줄)")
+        if not 1 <= len(summary) <= 3:
+            errs.append(f"작업 요약: 1 ~ 3줄이어야 함 ({len(summary)}줄)")
         if any(s in ln for ln in summary for s in SAME_ABOVE):
             errs.append("작업 요약: 「위와 같음」 대신 세 줄 요약을 그대로 넣는다")
     out["summary"] = summary

@@ -36,13 +36,13 @@ allowed-tools: [Read, Write, Bash, Glob, Grep]
 | 트랙에 지시문을 보낸다 · 겹치면 · 새 규칙 → 기존 코드 정리 · 트랙 세션을 연다 · scout 트랙 · 이슈 묶음 | §5 트랙 지시문 · 「트랙 세션 열기」 | `${CLAUDE_PLUGIN_ROOT}/skills/conductor/references/dispatch.md` |
 | 트랙이 소유 경로 밖을 고쳐야 한다고 보고했다 | §6 트랙 예외 승인(「새 규칙 위반 정리만」) | `${CLAUDE_PLUGIN_ROOT}/skills/conductor/references/dispatch.md` |
 | 작업 하나가 끝났다(마지막 PR 머지) · 올릴 것을 저장소로 넘긴다 · worktree · 트랙 세션 정리 · 지휘 세션을 끝낸다 | §7 「작업의 끝」 · 세션 끝 | `${CLAUDE_PLUGIN_ROOT}/skills/conductor/references/session-end.md` |
-| 트랙과 메시지를 주고받는다 · 트랙 보고(세 줄 요약 · 판정 재료 7줄 · 회고 · 학습 카드 · 올릴 것)를 받는다 | §8 초인종 | `${CLAUDE_PLUGIN_ROOT}/skills/conductor/references/doorbell.md` |
+| 트랙과 메시지를 주고받는다 · 트랙 보고(세 줄 요약 · 판정 재료 7줄 · 회고 · 카탈로그 · 올릴 것)를 받는다 | §8 초인종 | `${CLAUDE_PLUGIN_ROOT}/skills/conductor/references/doorbell.md` |
 | 사용자에게 현황 · 트랙 보고를 올린다 | 「사용자에게 올리는 현황」 | 이 파일 아래 |
 | 규칙이 왜 생겼나(실측 · 빌려 온 것) | 「왜」 | `${CLAUDE_PLUGIN_ROOT}/skills/conductor/references/why.md` |
 
 ## 사용자에게 올리는 현황
 
-recall 출력 계약(`${CLAUDE_PLUGIN_ROOT}/skills/sdd/SKILL.md` 「재개」)으로 낸다. 상태 태그는 step 대신 트랙마다 §4 트랙 현황 표의 신호(⛔ · 💤 · 진행)를 붙인다. 트랙이 보고한 세 줄 요약 · 학습 카드의 형식은 `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/ship.md` 「⑤ 마무리(SHIP)」가 정본이다(track-brief 「끝나면 지휘에 보고」). 트랙 보고를 사용자에게 넘길 때 세 줄 요약 · 회고 두세 줄 · 학습 카드는 **그대로** 싣는다. 지휘가 요약하거나 다시 풀어 쓰지 않는다 — 다시 쓰면 PR 본문 · 트랙 보고와 다른 말이 된다. 카드는 만든 세션이 지식 저장소 세션에 이미 보냈다. 지휘는 보여 주기만 하고 넘기지도 거르지도 않는다. 카드의 「내 한 줄」은 사용자만 쓴다. 지휘도 트랙도 채우지 않는다.
+recall 출력 계약(`${CLAUDE_PLUGIN_ROOT}/skills/sdd/SKILL.md` 「재개」)으로 낸다. 상태 태그는 step 대신 트랙마다 §4 트랙 현황 표의 신호(⛔ · 💤 · 진행)를 붙인다. 트랙이 보고한 세 줄 요약 · 카탈로그의 형식은 `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/ship.md` 「⑤ 마무리(SHIP)」가 정본이다(track-brief 「끝나면 지휘에 보고」). 트랙 보고를 사용자에게 넘길 때 세 줄 요약 · 회고 두세 줄 · 카탈로그는 **그대로** 싣는다. 지휘가 요약하거나 다시 풀어 쓰지 않는다 — 다시 쓰면 PR 본문 · 트랙 보고와 다른 말이 된다. 카드는 만든 세션이 지식 저장소 세션에 이미 보냈다. 지휘는 보여 주기만 하고 넘기지도 거르지도 않는다. 카드의 「내 한 줄」은 사용자만 쓴다. 지휘도 트랙도 채우지 않는다.
 
 자동 머지 조건을 채운 PR은 트랙이 머지하고, 트랙 보고 전체를 머지 해시와 같이 한 번 보낸다(§1 「트랙이 머지」). 못 채운 PR은 트랙이 머지하지 않고 보고만 한다. 머지 가드(`hooks/lib/pr_merge_ok.py`)는 이 조건을 기계로 본다: 규칙 파일 변경 0 · Risk 30 이하 · 「사람이 볼 것」에 남은 항목 없음 · CI 체크 전부 통과 · PR 머리 커밋의 `code-review` 체크 성공. `code-review` 체크는 새 맥락 `code-reviewer`가 끝날 때 끝 훅이 올리고, 🔴 · 🟡 · 확인 필요 지적이 남았거나 리뷰를 안 돌렸으면 성공이 아니다(하네스 레포 ADR-044). 레포 기준 브랜치의 `.claude/harness.json`에 `review.requireReviewCheck: false`가 있으면 `code-review` 체크 · 새 맥락 `code-reviewer` 실행 조건을 빼고 센다(하네스 레포 ADR-072). 그래서 트랙의 머지 조건(§1 「트랙이 머지」) 중 리뷰 지적(`code-reviewer` 것만) · `code-reviewer` 실행도 가드가 본다. 그 조건 중 하나라도 못 채우면 지휘가 채팅에 머지 질문 줄을 쓰고 머지 명령을 부른다. 확인 창에서 사용자가 한 번 정한다. 예외: 가드는 `code-reviewer` 지적만 본다. `sdd-review` 결과 표에 🟡 이상(확인 필요 포함)이 남았으면 지휘는 채팅의 머지 질문 줄에 사용자 답을 먼저 받은 뒤 머지 명령을 부른다. 다른 조건이 다 채워졌으면 확인 창 없이 머지되기 때문이다. 머지 질문 줄은 PR마다 한 줄로 낸다: `Risk n · 심각도 · 사람이 볼 것 n개 · 규칙 diff 있음/없음`(값은 PR 본문의 Risk Score · 리뷰 심각도 · 「사람이 볼 것」 절에서). 규칙 파일(`CLAUDE.md` · `.claude/rules/**`)이 바뀐 PR이면 그 diff를 줄 아래에 그대로 붙인다 — 머지는 「조건 맞으면 머지」 한 줄로 승인되므로, PR에만 실린 규칙 diff는 사람이 실제로 보지 않는다.
 

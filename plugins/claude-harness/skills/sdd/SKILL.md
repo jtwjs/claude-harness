@@ -13,8 +13,21 @@ SDD 단계를 순서대로 이어 진행하는 오케스트레이터. 각 단계
 **사용자 지시가 먼저다**: 사용자 지시가 이 스킬의 절차보다 앞선다. 파일 위치 · 읽을 글 · 보이는 방식 같은 절차는 AI가 정하고, 했다고만 말한다. 스킬이 정한 질문(크기 · 트랙 · 참고 자료 · 🙋)은 평소 그대로 묻는다. 사용자에게 보이는 답에는 내부 이름(절 이름 · 단계 번호 · 스크립트 이름 · 라벨)을 쓰지 않는다. 세션 사이 메시지 · 레포 문서 · 단계 표와 참고 문서가 정한 보고 형식(재개 현황 · Readiness 표 · 마무리 보고)은 이 줄 밖이다. 사용자가 파일 쓰기나 명령 실행을 막았으면, 절차 질문(크기 · 트랙 · 참고 자료 · 저장 경로)을 빼고 하지 못한 절차를 「원래라면」으로 적지 않는다. 다른 사람만 아는 빈칸은 그 사람에게 바로 보낼 질문 문장으로 쓴다.
 
 > **한 줄 흐름**
-> **코어 트랙** — ① 계획: DESIGN(`references/interview.md` 인터뷰 — 왜부터 캐물어 → `references/design.md` 설계서 → 🙋 설계 확정 → PRD·ARCHITECTURE·ADR → Readiness 채점) → PLAN(`sdd-plan` 분해 · 빈칸은 그 자리에서 → 🙋 계획 승인) → ② **IMPLEMENT(step마다 테스트 먼저 → 구현 → 판정 스크립트 둘)** → ③ `sdd-review` → `code-reviewer` → ④ REFLECT(회고 1장 → 하네스 되돌림 → 지식 정리) → ⑤ 마무리(세 줄 요약 → `changeset` → `commit` → 회고 초안과 리뷰 기록을 PR 본문 글로 옮기기 → 🙋 마무리 → `phases/`를 지우는 커밋 → `pr-write` → 설계 세트를 PR에서 확인 · 지우는 커밋 → 학습 카드)
+> **코어 트랙** — ① 계획: DESIGN(`references/interview.md` 인터뷰 — 왜부터 캐물어 → `references/design.md` 설계서 → 🙋 설계 확정 → PRD·ARCHITECTURE·ADR → 시작 관문 → 카탈로그(`design` 카드) → Readiness 채점) → PLAN(`sdd-plan` 분해 · 빈칸은 그 자리에서 → 🙋 계획 승인) → ② **IMPLEMENT(step마다 테스트 먼저 → 구현 → 판정 스크립트 둘)** → ③ `sdd-review` → `code-reviewer` → ④ REFLECT(회고 1장 → 하네스 되돌림 → 지식 정리) → ⑤ 마무리(세 줄 요약 → `changeset` → `commit` → 회고 초안과 리뷰 기록을 PR 본문 글로 옮기기 → 🙋 마무리 → `phases/`를 지우는 커밋 → `pr-write` → 설계 세트를 PR에서 확인 · 지우는 커밋 → 카탈로그(`review` · `retro` 카드))
 > **디자인 트랙** — 위 흐름에 셋이 끼어든다: DESIGN에 `design-brief`(→ 레포 캔버스에 시안) → `design-critique`(시안 평가 루프), REVIEW에 `design-reconcile`. PLAN은 `sdd-plan`이 레포 캔버스를 읽는다
+
+```mermaid
+flowchart LR
+  D[설계] --> D1{{🙋 설계 확정}} --> P[계획] --> P1{{🙋 계획 승인}} --> I[구현] --> V[리뷰] --> F[회고] --> S{{🙋 마무리}} --> PR[PR]
+  D1 --> C1([카탈로그: design 카드])
+  PR --> C2([카탈로그: review · retro 카드])
+  P -.- J1[규칙 판정 · 아직 없음]
+  I -.- J2[규칙 판정 · 아직 없음]
+  classDef notyet stroke-dasharray: 4 4
+  class J1,J2 notyet
+```
+
+점선은 아직 만들지 않은 자리다. 거기서 멈추거나 기다리지 않고 바로 다음 단계로 간다. 🙋는 혼자 도는 세션이 멈추는 곳이다. 나눔 모드는 아래 단계 표를 따른다. 단계마다 만드는 쪽과 읽는 쪽은 `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/flow.md`에 있다. 흐름을 고칠 때만 읽는다.
 
 ## 0. 트랙 판단
 
@@ -47,11 +60,11 @@ SDD 단계를 순서대로 이어 진행하는 오케스트레이터. 각 단계
 | 단계 | 맡는 것 | 🙋 체크포인트 |
 |---|---|---|
 | ① 계획 · DESIGN | 들어갈 때 `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/interview.md`를 읽고 그 순서대로 묻는다. 설계서를 쓸 때 `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/design.md`를 읽는다. `docs/plans/<기능-날짜>/`에 PRD·ARCHITECTURE·ADR이 없거나 과제가 막연하면 **그 두 파일의 절차대로** 만든다. 세 장이 이미 있으면 Readiness만 돈다. 나눔 모드도 같은 절차를 검증 세션이 돈다. 설계서는 `docs/plans/<기능-날짜>/DESIGN-DOC.md`에 처음부터 쓴다. 🎨 `${CLAUDE_PLUGIN_ROOT}/skills/design-brief/SKILL.md` → 레포 캔버스에 시안 → `${CLAUDE_PLUGIN_ROOT}/skills/design-critique/SKILL.md` | **🙋 설계 확정**: 설계서 검수와 최종본 승인을 한 번에 받는다. 세 장 저장 경로는 따로 묻지 않고 같은 화면에 추천 경로로 보인다 · 🎨 브리프 승인 · 🎨 critique 결정 질문(회차당 ≤5) · 🎨 시안 `verdict`. 나눔 모드: 설계서 9칸 질문 · 최종본 승인은 지휘를 거쳐 사용자. Readiness ❌는 지휘 확인 |
-| ① 계획 · PLAN | 들어갈 때 `${CLAUDE_PLUGIN_ROOT}/skills/sdd-plan/SKILL.md`를 읽고 따른다 — step 분해와 step마다 `tdd` 판정. step의 `⚠️`·`TBD`는 §2가 그 자리에서 캐묻는다. 세 장이 이미 있어 PLAN만 필요하면 바로 부른다. 🎨 §3-b가 캔버스 작업 탭을 읽는다 | **🙋 계획 승인**: Readiness 채점 결과 · 범위 · step 계획(미해결 `⚠️` 0개) · 스스로 정한 것 · 이해한 바 세 줄(혼자일 때)을 한 번에 보인다 · 🎨 DS 신규 컴포넌트 승인. 나눔 모드: step 계획은 지휘 확인(사람 아님) |
+| ① 계획 · PLAN | 들어갈 때 `${CLAUDE_PLUGIN_ROOT}/skills/sdd-plan/SKILL.md`를 읽고 따른다 — step 분해와 step마다 `tdd` 판정. step의 `⚠️`·`TBD`는 §2가 그 자리에서 캐묻는다. 세 장이 이미 있어 PLAN만 필요하면 바로 부른다. 🎨 §3-b가 캔버스 작업 탭을 읽는다 | **🙋 계획 승인**: Readiness 채점 결과 · 범위 · step 계획(미해결 `⚠️` 0개) · 스스로 정한 것 · 이해한 바 세 줄(혼자일 때) · `design` 카드의 결과 줄을 한 번에 보인다 · 🎨 DS 신규 컴포넌트 승인. 나눔 모드: step 계획은 지휘 확인(사람 아님) |
 | ② IMPLEMENT 🤖 | 들어갈 때 `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/implement.md`를 읽고 그 순서대로 돈다(「구현 세션 열기」 · 「병렬 갈래」 · 「② IMPLEMENT」). 나눔 모드 구현 세션은 시작할 때 읽는다. 그 파일 「② IMPLEMENT」 절 순서대로 step마다 테스트 먼저 → 구현 → 판정 스크립트 둘. 나눔 모드는 테스트 · 판정을 검증 세션이, 구현을 구현 세션이 쓴다 | 없음. 나눔 모드: 구현 세션이 막힘을 알림(검증 세션 재판정이 먼저, 그래도 갈리면 사람) |
 | ③ REVIEW | 들어갈 때 `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/review.md`(「③ REVIEW」)를 읽고 `${CLAUDE_PLUGIN_ROOT}/skills/sdd-review/SKILL.md` 체크리스트 → `code-reviewer` 심층 🤖(부르는 조건은 `sdd-review` 「위임」, 세션 하나 모드는 review.md 「③ REVIEW」 절대로 늘 1회). 🎨 `${CLAUDE_PLUGIN_ROOT}/skills/design-reconcile/SKILL.md` | 없음. 리뷰 결과는 마무리에서 보인다 · 🎨 reconcile 통과 판정(현행 반영) |
 | ④ REFLECT | 들어갈 때(커밋 전, 사람이 자리에 있을 때) `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/reflect.md`를 읽고 그 순서대로 돈다. 출구 조건(「④ REFLECT — 출구 조건」)도 그 파일에 있다 | 없음. 규칙 후보 · 승격 후보 · 출구 조건은 마무리에서 보인다. 나눔 모드: 규칙 diff · 출구 조건은 PR에 실어 사람이 PR 검증 때 보고, harness-gaps 승격만 지휘에 결정 요청 |
-| ⑤ 마무리(SHIP) | 들어갈 때 `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/ship.md`(「⑤ 마무리(SHIP)」)를 읽고 세 줄 요약 → `${CLAUDE_PLUGIN_ROOT}/skills/changeset/SKILL.md`(릴리스 도구가 있고 사용자 영향 시) → `commit` → 회고 초안과 리뷰 기록을 PR 본문 글로 옮기기 → (세션 하나 모드면 마무리 멈춤) → `phases/`를 지우는 커밋 → `pr-write` → 설계 세트를 PR에서 확인 · 지우는 커밋 → 학습 카드 | **🙋 마무리**: 리뷰 결과 · 회고 초안 · PR 글을 push하기 전에 한 번에 보인다. 나눔 모드: 없음 |
+| ⑤ 마무리(SHIP) | 들어갈 때 `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/ship.md`(「⑤ 마무리(SHIP)」)를 읽고 세 줄 요약 → `${CLAUDE_PLUGIN_ROOT}/skills/changeset/SKILL.md`(릴리스 도구가 있고 사용자 영향 시) → `commit` → 회고 초안과 리뷰 기록을 PR 본문 글로 옮기기 → (세션 하나 모드면 마무리 멈춤) → `phases/`를 지우는 커밋 → `pr-write` → 설계 세트를 PR에서 확인 · 지우는 커밋 → 카탈로그(`review` · `retro` 카드) | **🙋 마무리**: 리뷰 결과 · 회고 초안 · PR 글을 push하기 전에 한 번에 보인다. 나눔 모드: 없음 |
 
 세션 하나 모드는 설계 확정 · 계획 승인 · 마무리 세 곳에서만 멈춘다(🎨 제외). 예외로 그때 바로 멈추는 것은 셋이다: 파괴적인 변경 · 같은 판정의 두 번 실패 · 리뷰 3회차 뒤 남은 지적. 이 예외는 나눔 모드에도 같다. 빈칸을 묻는 질문은 멈춤으로 세지 않는다. 머지는 사용자가 따로 정한다.
 
