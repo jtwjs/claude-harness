@@ -19,7 +19,7 @@
   - 읽어 낸 `rm` 조각 수와 원문의 낱말 `rm` 수(앞뒤가 영문 · 숫자 · `_` · `-` · `.`가 아닌 `rm`. `/bin/rm`은 센다)가 다르면: `forced`면 `unreadable`, 아니면 None. `pieces`가 None이어도 같다
 - `work_root(data) -> str | None`: `CLAUDE_PROJECT_DIR`, 없으면 입력 `cwd`의 git 꼭대기 실제 경로. git이 아니면 그 폴더 실제 경로. 홈이나 `/`면 None
 - 임시 폴더: `worktree_guard.FIXED_TEMP`와, 그 아래에 있는 `TMPDIR`만. 그 폴더 자체는 통과가 아니다
-- 같은 명령에서 넣은 값은 조각 전체가 `NAME=글자`(앞에 `export` 하나 허용)일 때만 안다. 같은 이름을 두 번 넣었거나 값에 `$` · 백틱이 있으면 모르는 값이다. 훅 환경 값은 그 이름을 이 명령이 넣지 않았을 때만 쓴다
+- 가드한 변수가 든 대상은 홈 · 홈의 윗 폴더 · `/`만 막는다(`root`). 판정은 DESIGN-DOC 「10. 상세 설계」 2번이 정본이다(2026-12-19 갱신)
 - 명령줄: `python3 rm_guard.py <forced 0|1>` + 표준 입력으로 훅 입력 JSON. 첫 줄에 갈래, 둘째 줄에 대상(제어 글자를 뺀 200자까지). 통과면 출력 없음. 종료 0. 예외는 잡지 않고 0이 아닌 종료로 둔다(부르는 쪽이 막는다)
 - `worktree_session.py` · `identifier_check.py` · `worktree_guard.py`는 고치지 않는다. 표준 라이브러리만 쓴다
 

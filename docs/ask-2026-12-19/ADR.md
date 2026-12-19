@@ -5,6 +5,7 @@
 ## ADR-073 재귀 지우기는 경로로 가르고, 트랙의 확인 창은 여는 명령의 설정으로 거절한다
 
 - 상태: 채택(2026-12-19)
+- 갱신(2026-12-19): D5를 「알면 판정 · 모르면 통과」에서 「홈 · 루트만 막고 통과」로 바꾼다. 실제 셸 대조에서 변수에 값을 넣는 꼴이 두 번 샜고, 사용자가 변수 지우기는 홈 · 루트만 막기로 정했다 (← 4. 고른 안과 버린 안)
 - 바꾸는 것: 「재귀 강제 지우기는 경로와 상관없이 막는다」(#120)를 경로 판정으로 바꾼다 (← 맥락)
 
 ### 맥락
@@ -19,7 +20,7 @@
 | D2 | 지휘 칸의 밖 재귀 지우기 | A 트랙 거절 · 지휘 칸 확인 창 / B 어디서나 거절 | A | 사용자(2026-12-19, 지휘 경유, AI 추천 수용) |
 | D3 | `terraform destroy` · `dropdb` | A 묻는 목록에 남김 / B 앞의 것만 뺌 | A | 사용자(2026-12-19, 지휘 경유, AI 추천 수용) |
 | D4 | 작업 폴더 안 `.git` | A 막음 / B 통과 | A | 사용자(2026-12-19, 지휘 경유, AI 추천 수용) |
-| D5 | 가드한 변수의 값이 밖 | A 알면 판정 · 모르면 통과 / B 늘 통과 | A | 사용자(2026-12-19, 지휘 경유, AI 추천 수용) |
+| D5 | 가드한 변수로 지우기 | A 읽을 수 있는 꼴만 통과 / B 샌 꼴만 더 막기 / C 모르면 모두 막기 / D 홈 · 루트만 막고 통과 | D | 사용자(2026-12-19, 지휘 경유, AI 추천 수용) |
 | D6 | 트랙만 거절로 바꾸는 방법 | A 여는 명령의 `--settings` 한 키 / B 전역 설정 / C `PermissionRequest` 훅 | A | 트랙(지시문이 맡김) |
 | D7 | 다 읽지 못한 명령 | A 지금처럼 막음 / B 통과 | A | 트랙(더 막는 쪽) |
 
@@ -29,7 +30,7 @@
 2. 명령 안의 모든 `rm`을 읽어 낸 때만 새로 통과시킨다 (← 4. 고른 안과 버린 안)
 3. 트랙 여는 명령에 `permissions.denyInsteadOfPrompting: true`를 `--settings`로 넣는다. 전역 설정에는 넣지 않는다 (← 4. 고른 안과 버린 안)
 
-- 설계 문서 주제: rm-by-path · ask-list-trim · track-deny-by-launch-setting · temp-folder-inside · outside-ask-on-seat · keep-destroy-ask · dot-git-blocked · guarded-known-value · strict-read-or-block · report-line-in-brief
+- 설계 문서 주제: rm-by-path · ask-list-trim · track-deny-by-launch-setting · temp-folder-inside · outside-ask-on-seat · keep-destroy-ask · dot-git-blocked · guarded-home-root-only · strict-read-or-block · report-line-in-brief
 
 ### 대안
 
@@ -39,4 +40,4 @@
 ### 결과
 
 - 얻는 것: 트랙이 창 앞에 멈추지 않고 안 지우기를 스스로 한다 (← 5. 트레이드오프)
-- 잃는 것: 커밋하지 않은 일을 지울 수 있다(치명도 중간). 트랙에서 질문 도구와 플랜 모드가 빠진다(낮음). 값을 모르는 가드 변수는 밖이어도 통과한다(중간) (← 5. 트레이드오프 · 11. 공통 관심사)
+- 잃는 것: 커밋하지 않은 일을 지울 수 있다(치명도 중간). 트랙에서 질문 도구와 플랜 모드가 빠진다(낮음). 가드한 변수는 홈 · `/` 자체가 아니면 작업 폴더 밖이어도 통과한다(중간) (← 5. 트레이드오프 · 11. 공통 관심사)
