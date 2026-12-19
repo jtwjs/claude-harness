@@ -27,7 +27,7 @@ flowchart TD
   V --> V1{🙋 최종 판정}
   V1 --> F["④ REFLECT<br/>회고 → 하네스 되돌림 → 지식 정리"]
   F --> F1{🙋 출구 조건}
-  F1 --> S["⑤ 마무리<br/>세 줄 요약 → changeset → commit → pr-write → 학습 카드"]
+  F1 --> S["⑤ 마무리<br/>세 줄 요약 → changeset → commit → phases 복사 · 지우기 → pr-write → 학습 카드"]
   S --> S1{🙋 PR 생성}
 ```
 
@@ -138,7 +138,7 @@ flowchart TD
 | `.claude/rules/frontend.md` | 프론트 팩 레포만. 이 레포의 프론트 구현 방법 결정 장부 — 프론트 파일을 만질 때 실린다 |
 | `.claude/README.md` · `.claude/observations.md` | 상황별로 무엇을 부를지 / 반복을 세는 계수기 |
 | `.github/` | CI 워크플로 · PR 템플릿 · Dependabot(레포에 없을 때만) |
-| `docs/{feature-YYYY-MM-DD}/` · `phases/{task}/` | 기능마다 PRD · ARCHITECTURE · ADR / step 계획과 기록 |
+| `docs/{feature-YYYY-MM-DD}/` · `phases/{task}/` | 기능마다 PRD · ARCHITECTURE · ADR / step 계획과 기록. `phases/`는 작업하는 동안만 있고 마무리 PR 전에 지운다 |
 
 레포 밖 설정(있을 때만 읽는다):
 
