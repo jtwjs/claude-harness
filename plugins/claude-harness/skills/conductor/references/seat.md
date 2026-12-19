@@ -8,7 +8,7 @@
 
 - 대상 레포 목록은 `python3 "$(claude-harness root)/hooks/lib/conductor.py" repos`로 읽는다. 목록을 지어내지 않는다
 - `secondBrain.path`는 세컨드브레인(사용자의 개인 지식 저장소) 폴더다. 이 칸이 없으면 세컨드브레인 연결만 쓰지 않고, 나머지는 똑같이 동작한다
-- `secondBrain.session`은 학습 카드를 받는 세션 이름이다. 지휘만이 아니라 카드를 만드는 아무 세션이 `catalog_card.py to <카드 파일>`로 읽는다. 없으면 카드는 보고에만 남는다
+- `secondBrain.session`은 카탈로그 카드를 받는 세션 이름이다. 지휘만이 아니라 카드를 만드는 아무 세션이 `catalog_card.py to <카드 파일>`로 읽는다. 없으면 카드는 보고에만 남는다
 - `secondBrain.skipRepos`는 지식 저장소가 학습 재료를 모으지 않는 레포 목록(`owner/name`)이다. 카드를 만드는 세션이 `catalog_card.py to <카드 파일>`로 읽고, 카드 `repo`가 목록에 있으면 보내지 않고 「카드 저장소로 못 보냄: 모으지 않는 레포」를 단다. 없거나 비면 다 보낸다. 값은 지휘가 넣는다
 - `secondBrain.catalog`는 세컨드브레인 기준 카탈로그 폴더 패턴이다(예: `<허브 폴더>/**/<카탈로그 폴더 이름>`, `**`는 깊이를 정하지 않는다). 카드를 만드는 세션이 `catalog_card.py names`로 이미 쓰인 개념 이름만 읽는다. 없으면 새 이름으로 카드를 내고 「이름 목록 못 읽음」 한 줄을 단다
 - 연결 목록은 `<세컨드브레인>/.claude/conductor-seat.json`이다(정본은 하네스 레포 ADR-029). 네 칸의 값은 모두 세컨드브레인 기준 상대 경로이고, 쓰지 않는 칸은 뺀다: `imports`(지휘 자리 `CLAUDE.md`가 가져올 문서 목록) · `skills`(연결할 스킬 폴더 목록) · `board`(세션을 시작할 때 돌릴 스크립트) · `hubs`(프로젝트 허브 폴더). 하네스는 이 파일을 읽기만 한다

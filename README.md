@@ -27,7 +27,7 @@ flowchart TD
   V --> F["④ REFLECT<br/>회고 → 하네스 되돌림 → 지식 정리"]
   F --> S["⑤ 마무리<br/>세 줄 요약 → changeset → commit → PR 글"]
   S --> S1{🙋 마무리}
-  S1 --> S2["phases 지우기 → pr-write → 학습 카드"]
+  S1 --> S2["phases 지우기 → pr-write → 카탈로그"]
 ```
 
 `sdd`가 이 흐름을 이어 돌리고, 단계마다 정해 둔 🙋에서만 멈춘다. 🙋 자리의 정본은 [`plugins/claude-harness/skills/sdd/SKILL.md`](plugins/claude-harness/skills/sdd/SKILL.md) 「단계 → 스킬 · 체크포인트」 표다.
