@@ -1,0 +1,33 @@
+{
+  "project": "claude-harness",
+  "phase": "smv",
+  "docs": "docs/smv-2026-12-19",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "move-seat",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "install-list",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "old-records",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "real-env",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
