@@ -1,0 +1,13 @@
+{
+  "project": "claude-harness",
+  "phase": "flw-three-docs",
+  "docs": "docs/plans/flw-2026-12-19",
+  "after": [],
+  "steps": [
+    { "step": 1, "name": "copy-script-and-gate", "status": "pending", "tdd": false },
+    { "step": 2, "name": "design-texts", "status": "pending", "tdd": false },
+    { "step": 3, "name": "plan-and-review-texts", "status": "pending", "tdd": false },
+    { "step": 4, "name": "run-real-sets", "status": "pending", "tdd": false, "kind": "measure" },
+    { "step": 5, "name": "compare-one-step", "status": "pending", "tdd": false, "kind": "measure" }
+  ]
+}
