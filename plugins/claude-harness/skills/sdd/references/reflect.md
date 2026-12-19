@@ -42,6 +42,7 @@
   2. 한 개념을 한 줄로 쓴다. 위 남기는 문턱 셋을 통과한 것만 쓴다.
   3. diff와 왜 한 줄을 보이고, 사람이 승인한 뒤에 적용한다.
 - **사고**(실제로 당한 함정) → `.claude/rules/non-obvious-patterns.md` 「규칙」 절의 갈래로 판정한다(장치로 막을지, 한 줄로 둘지). 갈래 판정은 그 절에만 있다. 깔린 사본에 갈래가 없으면(업그레이드 전) `${CLAUDE_PLUGIN_ROOT}/templates/.claude/rules/non-obvious-patterns.md`의 같은 절을 본다. 장치가 플러그인 훅 · 템플릿처럼 모든 레포에 걸리면 바로 만들어도 새 맥락 `code-reviewer`를 한 번 거친다.
+- **장부**(레포에 장부 `.claude/rules/frontend*.md` · `backend*.md` · `operations.md`가 있을 때만) → 이번 작업에서 「미정」 칸을 정했거나 장부의 결정이 바뀌었으면 같은 PR에서 장부를 고친다. 규칙 후보로 모으지 않는다. 모으는 동안 장부가 옛 결정을 말한다. 이 PR은 자동으로 머지되지 않고 사람이 머지한다.
 - **반복**(같은 지시·같은 교정·안 불린 스킬·같은 수작업) → `${CLAUDE_PLUGIN_ROOT}/skills/harness-gaps/SKILL.md`를 읽고 그대로 `.claude/observations.md`에 +1. 승격 문턱에 닿은 것만 제안하고, 🙋 판정은 사람. 문턱은 `.claude/rules/promotion.md`(없으면 `${CLAUDE_PLUGIN_ROOT}/templates/.claude/rules/promotion.md`)에서 읽는다.
 - **더하기만 금지** — 하나 넣었으면 안 쓰는 규칙·스킬·가드레일 하나를 지울 후보로 한 줄 낸다(없으면 "없음"). 개선은 다듬기다.
 

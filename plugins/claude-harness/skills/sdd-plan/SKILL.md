@@ -27,6 +27,7 @@ disable-model-invocation: true
 
 - 루트 `CLAUDE.md`
 - `docs/plans/<기능-날짜>/PRD.md`(무엇을·왜) · `ARCHITECTURE.md`(구조·레이어) · `ADR.md`(기술 결정)
+- 레포에 장부(`.claude/rules/frontend*.md` · `backend*.md` · `operations.md`)가 있을 때만: step이 만지는 파일에 걸리는 묶음을 찾는다. 설계서(`DESIGN-DOC.md`) 「맥락」의 「장부 묶음」 줄과, 장부 머리의 `paths:`에 그 파일이 맞는지를 같이 본다. 설계서는 그 줄만 grep으로 연다. 장부는 걸리는 묶음과 「멈춤」 절만 읽는다
 - ⚠️ `docs/**`의 다른 문서는 읽지 않는다(컨텍스트 절약).
 
 ## 2. 범위 정리 (여기서 멈추지 않는다. 승인은 §5에서 한 번 받는다)
@@ -114,6 +115,7 @@ UI 작업이고 `design-critique`가 승인한 시안이 있으면 step을 쪼�
 - docs/plans/<기능-날짜>/PRD.md: 「무엇을」 · 「수용 조건」의 AC-N(, AC-M)
 - docs/plans/<기능-날짜>/ARCHITECTURE.md: 「불변 규칙」의 R-N(, R-M) · 「코드 지도」의 <이 step의 파일> · (필요하면) 「<칸 이름>」
 - docs/plans/<기능-날짜>/ADR.md: <결정 주제>(이 step이 기대는 결정이 있을 때만)
+- <장부 파일>: 「<묶음>」(장부가 걸릴 때만. 아니면 이 줄을 지운다) — 첫 파일을 쓰기 전에 읽는다
 - (따라야 할 기존 패턴 경로 — 유사 entity/feature/훅/스토어)
 
 ## 의도
@@ -125,6 +127,7 @@ UI 작업이고 `design-critique`가 승인한 시안이 있으면 step을 쪼�
 - 시그니처 수준 지시(만들/바꿀 파일 · 레이어 · 타입/함수 계약)
 - 고정할 CRITICAL 규칙 — `CLAUDE.md`의 🔴 CRITICAL 절과 해당 `.claude/rules/`에서 **그대로 인용**한다(새로 지어내지 않는다)
 - ADR이 정한 값(모델명·시간·한도·enum)은 `ADR-NNN`(번호를 쓰지 않는 레포는 작업 폴더 이름과 주제) 참조만 적는다. 값을 복사하지 않는다
+- (장부가 걸릴 때만) 멈춤: <장부 파일> 「멈춤」 절에서 이 step에 걸리는 줄을 글자 그대로 옮긴다. 걸리는 줄이 없으면 `없음`이다. 결정 표의 값은 옮기지 않고 묶음 이름으로 가리킨다
 - (실제 데이터 꼴이 필요하면) 가린 샘플: <값 · 이름 · 경로를 가짜로 바꾼 예시> — 만들 수 없으면 step이 blocked로 요청한다
 
 ## Acceptance Criteria
