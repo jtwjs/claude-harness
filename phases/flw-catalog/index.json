@@ -1,0 +1,34 @@
+{
+  "project": "claude-harness",
+  "phase": "flw-catalog",
+  "docs": "docs/plans/flw-2026-12-19",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "catalog-doc",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "three-places",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "reports-and-diagram",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "check-cards",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ],
+  "reviews": []
+}
