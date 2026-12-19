@@ -14,8 +14,9 @@
     {
       "step": 2,
       "name": "conductor-side-texts",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "474b5ec2 · 24ed9547. `bash scripts/syntax-check.sh` 실패 0. 해시만 보내라는 글 0곳, 「4칸」 · 「사실(선택)」 0곳(`grep -rnE`로 줄마다 봄). 머지 조건 글과 머지 질문 줄은 그대로. 구현 세션이 step 글과 다르게 한 셋(명령을 작업 폴더에서 부름 · tracks.md 두 줄 · seat.md 구현 줄)은 맞아서 받음"
     },
     {
       "step": 3,
