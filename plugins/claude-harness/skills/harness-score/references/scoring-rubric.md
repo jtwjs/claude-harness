@@ -67,7 +67,7 @@ Navigation Coverage = (AI-context로 안내 가능한 핵심 module 수) / (전�
 2. **What are common modification patterns?** — `## Patterns`, "common changes", "## How to"
 3. **What non-obvious patterns cause failures?** — `Why:`, `Note:`, `Gotcha`, `Don't`
 4. **What are the cross-module dependencies?** — "depends on", "imports", `## Cross-module`
-5. **What tribal knowledge is hidden in comments / history / human memory?** — `MEMORY.md` / `ADR` / `docs/decisions` 존재
+5. **What tribal knowledge is hidden in comments / history / human memory?** — `MEMORY.md` / `ADR` / `docs/decisions` / `docs/system/`(용어집만 있으면 세지 않는다) 존재
 
 ### Score band
 

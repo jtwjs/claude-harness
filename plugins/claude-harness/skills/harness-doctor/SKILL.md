@@ -5,7 +5,7 @@ allowed-tools: [Read, Bash, Glob, Grep]
 disable-model-invocation: true
 ---
 
-아래 §0~§11 검사를 한다. 문서 품질은 §9가 보고, 등급 · 점수 · 압축 제안은 하지 않는다.
+아래 §0~§12 검사를 한다. 문서 품질은 §9가 보고, 등급 · 점수 · 압축 제안은 하지 않는다.
 
 ## 0. 버전·스키마 표류
 
@@ -34,7 +34,7 @@ disable-model-invocation: true
 
 > 비었다는 것은 아직 아무 함정도 안 겪었거나, **겪고도 안 적었다**는 뜻이다. 후자면 이 레포에서 같은 사고가 반복된다.
 
-`docs/glossary.md`(레포 용어 정본, 하네스 레포 ADR-038)가 없거나 표에 항목이 0개면 ⚠️로 적는다. 고칠 길은 `harness-init` 업그레이드 모드(§0)다. 읽기만 하고 파일은 쓰지 않는다.
+`docs/system/glossary.md`(레포 용어 정본, 하네스 레포 ADR-038)가 없거나 표에 항목이 0개면 ⚠️로 적는다. 옛 자리 `docs/glossary.md`에만 있으면 「없음」 대신 새 자리로 옮기라고 알린다. 고칠 길은 `harness-init` 업그레이드 모드(§0)다. 읽기만 하고 파일은 쓰지 않는다.
 
 ## 4. 라우팅 1:1
 
@@ -61,9 +61,9 @@ disable-model-invocation: true
 
 ## 6. 반복 계수 (`harness-gaps`)
 
-`.claude/observations.md`를 열고 **3회에 닿은 행**이 있으면 승격 판정을 `${CLAUDE_PLUGIN_ROOT}/skills/harness-gaps/SKILL.md`대로 같이 돈다. 파일이 없으면 "아직 안 셌다"로 **보고만** 한다 — 만드는 것은 `harness-gaps` 몫이다(이 스킬에는 Write가 없다).
+`.claude/observations.md`를 열고 **승격 문턱에 닿은 행**이 있으면 승격 판정을 `${CLAUDE_PLUGIN_ROOT}/skills/harness-gaps/SKILL.md`대로 같이 돈다. 문턱은 `.claude/rules/promotion.md`(없으면 `${CLAUDE_PLUGIN_ROOT}/templates/.claude/rules/promotion.md`)에서 읽는다. 원장 파일이 없으면 "아직 안 셌다"로 **보고만** 한다 — 만드는 것은 `harness-gaps` 몫이다(이 스킬에는 Write가 없다).
 
-> 검사 3(빈 축적소)과 다르다 — 저기는 *비어 있나*를 보고, 여기는 *찬 것을 안 옮겼나*를 본다. 3회를 넘긴 행이 방치되면 계수기를 둔 값이 없어진다.
+> 검사 3(빈 축적소)과 다르다 — 저기는 *비어 있나*를 보고, 여기는 *찬 것을 안 옮겼나*를 본다. 문턱을 넘긴 행이 방치되면 계수기를 둔 값이 없어진다.
 
 ## 7. 설정 ↔ 실재
 
@@ -103,7 +103,7 @@ disable-model-invocation: true
 
 - 걸린 줄마다 `파일:줄 — 축 — 빠진 것` 한 줄로 적는다. 축마다 5줄까지 적고 나머지는 「외 N줄」로 센다. 등급과 점수는 매기지 않는다.
 - 이 검사는 모델 판단이 들어가 회차마다 결과가 조금 다를 수 있다. 판단이 갈리는 줄은 ⚠️ 대신 「확인 못 함」과 이유로 적는다.
-- 세 축과 따로, 판정이 결정적인 지시 줄(같은 입력에 늘 같은 답이 나오는 규칙)에 어기면 실패하는 장치(린트 설정 · 테스트 · 훅 · 스크립트)가 레포에 없으면 `파일:줄 — 구조 후보 — 막을 장치 종류` 한 줄로 적는다. ⚠️로 세지 않고 장치도 만들지 않는다. 옮길지는 `harness-gaps`의 반복 문턱(3회)으로 정한다.
+- 세 축과 따로, 판정이 결정적인 지시 줄(같은 입력에 늘 같은 답이 나오는 규칙)에 어기면 실패하는 장치(린트 설정 · 테스트 · 훅 · 스크립트)가 레포에 없으면 `파일:줄 — 구조 후보 — 막을 장치 종류` 한 줄로 적는다. ⚠️로 세지 않고 장치도 만들지 않는다. 옮길지는 `.claude/rules/promotion.md`의 승격 문턱으로 정한다.
 - 개념 출처: Apache-2.0 공개 플러그인 `claude-md-management`의 품질 기준 · 세션 학습 회수. 구조 후보 줄은 공개 글 「에이전트용 글 감사 프롬프트」(2026-12-03)의 주장 분류. 문장은 옮기지 않았다.
 
 ## 10. 지휘 자리 연결
@@ -140,9 +140,20 @@ python3 "$(claude-harness root)/skills/harness-doctor/scripts/eval_baseline.py" 
 
 eval을 돌리지 않는다. 기준점 파일을 고치지 않는다.
 
+## 12. 문서 구조
+
+지금 모습은 `docs/system/`에, 작업 하나의 설계 세트는 `docs/plans/<기능-날짜>/`에 둔다(하네스 레포 ADR-076). 보고만 한다.
+
+- `.claude/rules/system-docs.md` · `.claude/rules/promotion.md`가 없거나 `.claude/harness.json`에 `docs.archive` 칸이 없으면 ⚠️. 고칠 길은 `harness-init` 업그레이드 모드(§0)다
+- `docs/system/` 문서에 ADR 번호나 날짜가 있으면 `파일:줄`로 알린다: `grep -rnE 'ADR-[0-9]+|[0-9]{4}-[0-9]{2}-[0-9]{2}' docs/system`
+- 기준 브랜치의 `docs/plans/`에 남은 폴더(`git ls-tree -d --name-only origin/<base> docs/plans/`, `<base>`는 `bash "$(claude-harness root)/scripts/base-branch.sh"` 출력) 중 열린 PR과 이어지지 않는 것을 알린다. 마무리가 빠진 작업일 수 있다. 열린 PR의 본문이나 바뀐 파일(`gh pr list --state open --json number,body,files`)에 그 폴더 이름이 있으면 이어진 것이다. PR을 읽지 못하면 「확인 못 함」으로 적는다
+- `docs.archive`가 `"hub"`면 허브가 있는지 본다: `python3 "$(claude-harness root)/skills/harness-init/scripts/seat_check.py" hub "<레포 폴더>"`. 출력이 「허브 없음」이나 「건너뜀」이면 ⚠️와 그 이유, 「확인 못 함」이면 「확인 못 함」과 이유로 적는다
+
+작업별 옛 설계 폴더와 `docs/retro/`가 남아 있는 것은 알리지 않는다. 그대로 두는 것이 정상이다.
+
 ## 출력
 
-각 검사에 **✅ / ⚠️ / 🔴** 하나와 근거 한 줄. 수치가 있는 것은 수치를 적는다. 찾지 못했거나 판단이 갈려 단정할 수 없는 것은 「확인 못 함」과 이유로 적는다(7-d · §9 · §10 · §11).
+각 검사에 **✅ / ⚠️ / 🔴** 하나와 근거 한 줄. 수치가 있는 것은 수치를 적는다. 찾지 못했거나 판단이 갈려 단정할 수 없는 것은 「확인 못 함」과 이유로 적는다(7-d · §9 · §10 · §11 · §12).
 
 마지막에 **가장 먼저 고칠 것 하나**만 고른다 — 전부 나열하면 아무것도 안 고친다.
 

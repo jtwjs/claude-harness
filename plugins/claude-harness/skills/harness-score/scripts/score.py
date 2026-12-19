@@ -320,7 +320,9 @@ def score_c(modules: list[Module], repo: Path) -> CategoryScore:
         repo / "docs" / "decisions",
         repo / "adr",
     ]
-    has_adr = any(d.exists() for d in adr_dirs)
+    # docs/system 은 용어집만 있으면 결정 기록으로 세지 않는다
+    system_docs = [p for p in (repo / "docs" / "system").glob("*.md") if p.name != "glossary.md"]
+    has_adr = any(d.exists() for d in adr_dirs) or bool(system_docs)
     has_tribal_store = has_memory or has_adr or bool(claude_mem_dir_hits)
 
     # Per-module Q1-Q4 from context file content
@@ -355,7 +357,7 @@ def score_c(modules: list[Module], repo: Path) -> CategoryScore:
 
     findings: list[str] = []
     if not has_tribal_store:
-        findings.append("MEMORY.md / ADR / docs/decisions 부재 — tribal knowledge 외부화 store 없음")
+        findings.append("MEMORY.md / ADR / docs/decisions / docs/system 부재 — tribal knowledge 외부화 store 없음")
     if q_pass[3] < n / 2:
         findings.append("Cross-module dependencies 섹션이 절반 이상 module에서 누락")
     if q_pass[1] < n / 2:
@@ -686,7 +688,7 @@ def derive_actions(report_partial: dict[str, CategoryScore], modules: list[Modul
     # C — no MEMORY/ADR
     if not C.evidence.get("memory_md") and not C.evidence.get("adr"):
         actions.append(Action(
-            title="MEMORY.md 또는 docs/adr/ 도입으로 tribal knowledge 외부화",
+            title="MEMORY.md 또는 docs/system/ · docs/adr/ 도입으로 tribal knowledge 외부화",
             category="C",
             effort="M", effort_hours=3.0,
             impact="senior 의존 의사결정 외부화 → 신규 agent run 시 오류 ↓",
