@@ -39,7 +39,7 @@ mkdir -p ~/.config/claude-harness   # 비공개 목록 자리: ~/.config/claude-
 | MCP 서버 context7 | `claude/mcp-servers.json` |
 | herdr 설정(자체 알림 · 소리 끔) → `~/.config/herdr/config.toml` | `herdr/config.toml` |
 | Ghostty 설정(글꼴) → `~/.config/ghostty/config.ghostty` | `ghostty/config.ghostty` |
-| 지휘 자리 스크립트 `up` · `track` · `board` → `~/.config/herdr/seat/seat.py` | harness-studio 레포 `seat/seat.py`(그 레포 `./install.sh`로 깐다) |
+| 지휘 자리 스크립트 `up` · `track` · `board` → `~/.config/herdr/seat/seat.py` | `herdr/seat/seat.py` |
 | 셸 alias 7개 → `~/.config/zsh/aliases.zsh`. `~/.zshrc`에 부르는 줄이 없으면 받기 때 끝에 한 줄 더한다(아래 「셸 alias」) | `zsh/aliases.zsh` |
 | herdr 연동 SessionStart 훅 줄(herdr가 Claude 세션을 칸에 잇는다). 훅이 부르는 `~/.claude/hooks/herdr-agent-state.sh`는 herdr가 관리하는 파일이라 옮기지 않고, 새 맥에서 `herdr integration install claude`로 깐다 | `claude/settings.json` |
 
@@ -54,7 +54,6 @@ mkdir -p ~/.config/claude-harness   # 비공개 목록 자리: ~/.config/claude-
 2. 위 빠른 시작 → ./sync.sh --first
    회사 식별자 목록 ~/.config/claude-harness/company-patterns 를 만든다(없으면 sync.sh가 회사 식별자 검사를 건너뛴다)
    herdr를 쓰면 → herdr integration install claude (settings 의 SessionStart 훅이 부르는 스크립트를 깐다)
-   지휘 자리를 쓰면 → harness-studio clone → ./install.sh (seat.py를 깐다)
 3. gh auth login(개인 jtwjs + 새 회사 계정) → claude-env-private clone → ./bootstrap.sh (새 회사는 portable 만 · 같은 회사 기기 교체는 --company <이름>)
 4. claude.ai 커넥터 다시 연결: Slack · Atlassian · GitBook · Claude Docs · Chrome 확장
 5. 확인: claude -p 로 Slack 자기 DM 1건 → 오면 루틴·자동화 잡이 돈다
@@ -73,7 +72,7 @@ mkdir -p ~/.config/claude-harness   # 비공개 목록 자리: ~/.config/claude-
     아니오 → git pull → 이 맥에 적용 → Claude Code 재시작
 ```
 
-herdr · Ghostty 설정, 셸 alias는 레포가 정본이라 레포에서 고치고 `./sync.sh`로 받는다(맥에서 고치면 다음 sync 때 diff로 묻는다). `claude/` · `agents/`와 방향이 반대다. `seat.py`는 harness-studio 레포가 정본이고 그 레포 `install.sh`로 깐다.
+herdr · Ghostty 설정, 상태판(`seat.py`), 셸 alias는 레포가 정본이라 레포에서 고치고 `./sync.sh`로 받는다(맥에서 고치면 다음 sync 때 diff로 묻는다). `claude/` · `agents/`와 방향이 반대다.
 
 `--first`는 내보내기를 건너뛰고 받기만 한다. `--yes`는 실행되는 설정 확인(y/N)을 묻지 않고 적용한다(자동 받기가 쓴다). 둘은 같이 쓸 수 있다. 같은 레포에서 `sync.sh`가 이미 돌고 있으면 둘째는 바로 끝난다(종료 75). 재시작 후 플러그인이 안 보이면 `/reload-plugins`, 설정 출처는 `/status`로 본다.
 
@@ -108,6 +107,24 @@ launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.claude-harness.dot
 끄기: `launchctl bootout gui/$(id -u)/local.claude-harness.dotfiles-sync` 뒤 plist 파일을 지운다. 이 launchd는 회사 식별자가 없어 이 레포에 둔다(다른 자동화 잡은 `claude-env-private`).
 
 옛 claude-dotfiles 레포로 받던 맥의 전환 절차는 이 폴더를 들인 PR(#260)에 있다.
+
+## 상태판
+
+지휘 자리를 만들고 트랙 상태를 그리는 프로그램이다. `herdr/seat/seat.py`를 고치고 `./sync.sh`로 받는다.
+
+- 고친 뒤에는 레포 최상위에서 `bash scripts/syntax-check.sh`를 돌린다. herdr를 업데이트하면 `herdr/seat/HERDR-CHECK.md`를 한 번 돈다.
+- 고친 PR이 머지되면 자동 받기가 묻지 않고 깐다. 떠 있는 상태판은 다시 띄워야 바뀐다.
+- 동기화 목록(`sync.sh`의 `CONFIG_FILES`)을 바꾼 PR은 머지 뒤 `sync.sh`를 한 번 더 돌려야 깔린다. 처음 받는 동기화는 옛 목록으로 돌기 때문이다.
+
+맨 위 진행 칸은 지휘 진행판의 「지금 하는 묶음」 표를 읽는다. 표는 이렇게 쓴다.
+
+| 진행판 「지금 하는 묶음」 표 | 상태판 |
+|---|---|
+| 「짧은 이름」 칸 | 칸 이름. 없거나 `—` · `-`면 순서 칸 글자 |
+| 순서 값이 같은 줄 | 같이 도는 일. 「 + 」로 잇고 하나로 센다 |
+| `3a` · `3b` | 한 칸에 `(끝/전체)` |
+| 숫자로 시작하지 않는 순서(`D17`) | 맨 아래 `곁:` 줄. 전체 수에 안 넣는다 |
+| `2+` | 보이지만 전체 수에 안 넣는다 |
 
 ## 셸 alias
 
