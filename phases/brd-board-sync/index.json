@@ -1,0 +1,39 @@
+{
+  "project": "claude-harness",
+  "phase": "brd-board-sync",
+  "docs": "docs/plans/brd-2026-12-20",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "find-conductor",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "progress-from-notes",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "self-reload",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "herdr-check-items",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "real-check",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
