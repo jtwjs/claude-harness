@@ -14,8 +14,9 @@
     {
       "step": 2,
       "name": "install-list",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "tdd false 사유: ADR-072. 기준 eb6d1ede, 구현 8aaec2db. 지금 쓰는 글의 harness-studio 0줄 · 규칙 파일은 40 · 41줄 경로만. 남아 있던 동기화 테스트 67개 중 6개 실패 → 원인: test_sync_yes.py가 설치 목록을 따로 적어 가짜 레포에 상태판이 없었다 → 검증 세션이 목록에 한 칸 더함 → 67개 통과. 문법 119파일 실패 0"
     },
     {
       "step": 3,
