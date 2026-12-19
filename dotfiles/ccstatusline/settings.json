@@ -1,0 +1,112 @@
+{
+  "colorLevel": 2,
+  "compactThreshold": 60,
+  "defaultPadding": " ",
+  "flexMode": "full",
+  "gitCacheTtlSeconds": 5,
+  "globalBold": false,
+  "inheritSeparatorColors": false,
+  "installation": {
+    "installedVersion": "2.2.19",
+    "method": "pinned"
+  },
+  "lines": [
+    [
+      {
+        "color": "ansi256:218",
+        "id": "1",
+        "type": "model"
+      },
+      {
+        "color": "brightBlue",
+        "id": "30b6eb9d-a662-4c89-bdb1-d8e91d0d978e",
+        "type": "thinking-effort"
+      },
+      {
+        "color": "white",
+        "commandPath": "__HOME__/.claude/statusline-5hr-segment.sh",
+        "id": "9f87ecd8-3d26-485c-a127-fe1c981a149a",
+        "preserveColors": true,
+        "timeout": 1000,
+        "type": "custom-command"
+      },
+      {
+        "color": "brightMagenta",
+        "id": "1c20dd0b-4b2d-40a0-8dc7-17a925d71418",
+        "type": "weekly-usage"
+      }
+    ],
+    [
+      {
+        "color": "brightWhite",
+        "id": "812e1e52-92f6-48ce-a3ca-e500a7cd2dce",
+        "type": "git-branch"
+      },
+      {
+        "color": "white",
+        "id": "e1af0942-1051-4bb8-9131-b8d08615ac32",
+        "type": "git-clean-status"
+      },
+      {
+        "color": "yellow",
+        "id": "12ce5cfa-b302-4ce1-b77a-49f317510342",
+        "type": "skills"
+      },
+      {
+        "color": "brightRed",
+        "id": "c5a0e2f1-7b3d-4e8a-9f61-2d4b8c0e5a73",
+        "metadata": {
+          "hideZero": "true"
+        },
+        "type": "compaction-counter"
+      },
+      {
+        "color": "brightCyan",
+        "commandPath": "__HOME__/.claude/statusline-session-name.sh",
+        "id": "5e2b7c1a-3d84-4f6e-9a10-7c3d2b8e4f15",
+        "timeout": 1000,
+        "type": "custom-command"
+      }
+    ],
+    [
+      {
+        "color": "white",
+        "commandPath": "__HOME__/.claude/statusline-sdd.py",
+        "id": "bfcf9243-28c7-417f-934a-4e3a36f79ce0",
+        "preserveColors": true,
+        "timeout": 1000,
+        "type": "custom-command"
+      }
+    ],
+    [
+      {
+        "color": "white",
+        "commandPath": "__HOME__/.claude/statusline-skill-hints.sh",
+        "id": "372bf3a5-a6e8-442a-a4df-f0d3457739e9",
+        "preserveColors": true,
+        "timeout": 1000,
+        "type": "custom-command"
+      }
+    ]
+  ],
+  "minimalistMode": false,
+  "powerline": {
+    "autoAlign": true,
+    "continueThemeAcrossLines": true,
+    "enabled": false,
+    "endCaps": [],
+    "separatorInvertBackground": [
+      false
+    ],
+    "separators": [
+      ""
+    ],
+    "startCaps": [
+      "",
+      "",
+      ""
+    ],
+    "theme": "custom"
+  },
+  "version": 3
+}
