@@ -1,0 +1,12 @@
+{
+  "project": "claude-harness",
+  "phase": "flw-fresh-eyes",
+  "docs": "docs/plans/flw-2026-12-19",
+  "after": [],
+  "steps": [
+    { "step": 1, "name": "design-reviewer", "status": "pending", "tdd": false },
+    { "step": 2, "name": "ledger-in-flow", "status": "pending", "tdd": false },
+    { "step": 3, "name": "say-understanding-first", "status": "pending", "tdd": false },
+    { "step": 4, "name": "run-real-design", "status": "pending", "tdd": false, "kind": "measure" }
+  ]
+}
