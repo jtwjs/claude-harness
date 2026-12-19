@@ -15,8 +15,10 @@
     {
       "step": 2,
       "name": "three-places",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "commit": "3c800fb2",
+      "summary": "통과. 카드를 내는 때가 설계 확정 뒤와 PR을 만든 뒤 둘로 모였고, 꼴과 조건은 learning-level.md만 가리킨다. 분석 스킬 셋에서 카드 줄을 뺐다. 문법 검사 실패 0, 이 step의 파일에 옛 이름 0곳. 못 본 것: design.md 그림을 그려 보지 않음(step 4)"
     },
     {
       "step": 3,
