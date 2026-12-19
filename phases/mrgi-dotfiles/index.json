@@ -1,0 +1,45 @@
+{
+  "project": "claude-harness",
+  "phase": "mrgi-dotfiles",
+  "docs": "docs/mrg-2026-12-18",
+  "after": [
+    "mrgi-seat"
+  ],
+  "steps": [
+    {
+      "step": 1,
+      "name": "copy-home",
+      "status": "completed",
+      "tdd": false,
+      "summary": "tdd false 사유: ADR-072. dotfiles 646a65b → home/(뒤에 dotfiles/로) 81파일 · 규칙 둘 → 루트 .claude/rules/(paths: dotfiles/**) · 하위 .claude/ 정리. 규칙 파일 사용자 확인"
+    },
+    {
+      "step": 2,
+      "name": "sync-checkout",
+      "status": "completed",
+      "tdd": false,
+      "summary": "tdd false 사유: ADR-072. 이름 바꾸기(home/ → dotfiles/, 사용자 결정) · sync.sh 앞머리(받기 clone · main · 깨끗함, --first도 확인 먼저 — 설계 순서와 다름) · 목록 경로를 paths.py로 · cleanupPeriodDays(KEEP + 레포 settings.json). 테스트는 준비 코드만 고침. 검증(사본): dotfiles/tests 67 OK · 앞머리 네 경우 종료 1 · 임시 HOME --first --yes 종료 0"
+    },
+    {
+      "step": 3,
+      "name": "launchd",
+      "status": "completed",
+      "tdd": false,
+      "summary": "tdd false 사유: ADR-072. plist local.claude-harness.dotfiles-sync · sync-auto.sh가 받기 clone 최상위의 dotfiles/sync.sh를 부름 · 기록 이름. bash -n · plutil OK"
+    },
+    {
+      "step": 4,
+      "name": "anchors-names",
+      "status": "completed",
+      "tdd": false,
+      "summary": "tdd false 사유: ADR-072. 상태줄 · daily-hub가 machine.json syncCheckout에서 하네스 자리를 찾음(X1 · C6) · 본문 사람 이름 → 사용자(사용자 답 A, 말투 파일 이름만 예외). 트랙 줄이 실제로 그려지는지는 👤(AC-8)"
+    },
+    {
+      "step": 5,
+      "name": "switch-doc",
+      "status": "completed",
+      "tdd": false,
+      "summary": "tdd false 사유: ADR-072. dotfiles/README.md 맥 전환 절차 · 되돌리기(사람이 실행) · 루트 CLAUDE.md kit 확인에 --json headSha,conclusion(리뷰 🟢, 사용자 확인)"
+    }
+  ]
+}
