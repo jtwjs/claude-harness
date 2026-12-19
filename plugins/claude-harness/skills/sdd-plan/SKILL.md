@@ -61,6 +61,8 @@ UI 작업이고 `design-critique`가 승인한 시안이 있으면 step을 쪼�
 
 ## 4. 산출물
 
+`phases/{task}/`는 계획 커밋에 넣고, 마무리 PR 전에 복사한 뒤 지운다(`${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/ship.md`, 하네스 레포 ADR-074). 오래 남길 내용은 여기가 아니라 `docs/`에 적는다.
+
 ### `phases/{task}/index.json`
 
 ```json
