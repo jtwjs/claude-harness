@@ -93,6 +93,7 @@ disable-model-invocation: true
 | 이미 있는 설계 문서(`docs/` 아래 작업별 폴더 · `docs/retro/`) | 그대로 둔다. 「옛 폴더는 그대로 두고, 새 작업부터 `docs/plans/`와 `docs/system/`을 쓴다」고 한 줄로 안내한다 |
 | 진행 중인 작업(`phases/*/index.json`의 `docs`가 가리키는 폴더) | 건드리지 않는다. 그 작업은 옛 자리에서 끝내고, 세트를 지우지 않는다고 알린다 |
 | 시스템 문서(`docs/system/<관심사>.md`) | 업그레이드가 쓰지 않는다. 다음 작업의 마무리 PR이 그 관심사의 첫 장을 쓴다 |
+| `CLAUDE.md` 「결정 기록」 절 | 옛 자리(`docs/plans/` 밖의 작업별 폴더)를 가리키면 `${CLAUDE_PLUGIN_ROOT}/templates/CLAUDE.md.tmpl` 같은 절의 새 세 줄을 보여 주고 🙋 승인 뒤 바꾼다. 늘 실리는 글이라 그대로 두면 `sdd`가 쓰는 자리와 어긋난다. 레포가 그 절에 직접 더한 줄은 둔다. 이미 쓰는 ADR 관행(`docs/adr/` 등)이 있으면 바꾸지 않는다 |
 | 새로 맞는 팩 | §1-b 스택 판정을 빌드 파일로 다시 돌려 `stacks.packs`에 없는 팩이 나오면 목록만 보여 준다(예: init 뒤에 생긴 팩). 넣으면 위 「스택 팩 규칙」 행대로 규칙을 깔고 `stacks.packs`에 더한다 — 🙋 승인 뒤 |
 
 - 전체 diff를 보여 주고 🙋 승인을 받은 뒤 쓴다. 커밋은 `chore: harness <버전> 업그레이드` 한 건, push는 하지 않는다.
