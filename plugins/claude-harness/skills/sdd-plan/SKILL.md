@@ -10,9 +10,9 @@ disable-model-invocation: true
 
 ## 0. 대상 기능 확인 (필수)
 
-- 사용자에게 **어느 작업 폴더**인지 묻는다 → `docs/plans/<기능-날짜>/`.
+- **작업 폴더**(`docs/plans/<기능-날짜>/`)를 정한다. `sdd`에서 이어 왔으면 그 폴더를 쓰고 묻지 않는다. 따로 불렸고 폴더를 모르면 사용자에게 묻는다.
 - 폴더를 정하면 `python3 "$(claude-harness root)/skills/sdd/scripts/gate.py" docs/plans/<기능-날짜>` — 종료 2면 열린 항목을 닫기 전에는 step 파일을 쓰지 않는다(나눔 모드는 지휘에, 혼자면 사람에게 묻는다).
-- `task` slug를 합의한다(kebab, 예: `article-draft-autosave`). 이것이 `phases/{task}/` 이름이 된다.
+- `task` slug는 세션이 정한다(kebab, 예: `article-draft-autosave`). 이것이 `phases/{task}/` 이름이 된다. 따로 묻지 않고 계획 승인(§5)에서 같이 보인다.
 
 ## 1. 가드레일 로드 (토큰 효율 — 이 파일들만)
 
@@ -78,7 +78,7 @@ UI 작업이고 `design-critique`가 승인한 시안이 있으면 step을 쪼�
 }
 ```
 
-- **`docs`** — §0에서 합의한 설계문서 폴더. `task` slug와 `<기능-날짜>`는 별개 식별자라 **이 필드가 없으면 검증 세션 · `sdd-review`가 PRD·ARCHITECTURE·ADR을 찾을 방법이 없다.** 늘 채운다.
+- **`docs`** — §0에서 정한 설계문서 폴더. `task` slug와 `<기능-날짜>`는 별개 식별자라 **이 필드가 없으면 검증 세션 · `sdd-review`가 PRD·ARCHITECTURE·ADR을 찾을 방법이 없다.** 늘 채운다.
 - **`after`** — 이 phase보다 먼저 끝나야 하는 phase의 `task` slug 배열(같은 PRD를 여러 phase로 나눴을 때. 한 세션이 FE · BE를 다 맡으면 동작 단위 세로 조각: `cp-name-edit`의 `after: ["cp-name-create"]`. 설계에서 FE · BE를 다른 세션에 맡겼으면 각 세션 phase는 자기 층 안에서 세로이고 계약을 먼저 굳힌다: `fe-cp-name`의 `after: ["be-cp-name"]`). 선행이 없으면 `[]`. 같은 PRD 묶음은 `docs`가 같아서 알 수 있다 — **상위 `phases/index.json`(전체 현황 파일)은 만들지 않는다.** 상태가 두 곳에 적히면 어긋난다. 지휘 현황(`tracks_status.py`)은 phase별 `index.json`에서 계산한다
 - `status` ∈ `pending | completed | error | blocked` **4개만**. 최초 전부 `pending`. `done`·`complete` 같은 다른 값은 쓰지 않는다 — 지휘 현황은 `completed`만 끝난 것으로 센다
 - `summary`·`error_message`·`blocked_reason`은 구현 단계에서 검증 세션이 판정 뒤 채운다. 여기선 비워둔다.
@@ -145,7 +145,7 @@ UI 작업이고 `design-critique`가 승인한 시안이 있으면 step을 쪼�
 - 계획 승인을 한 번 받는다. 혼자면 사용자가, 나눔 모드면 지휘가 본다. 아래 넷을 한 번에 보인다.
   1. Readiness 채점 결과(`${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/design.md` 「Readiness 체크」). 채점하지 않았으면 「안 함」
   2. 범위(§2의 요약)
-  3. step 목록 표
+  3. `task` 이름과 step 목록 표
   4. 스스로 정한 것: 묻지 않고 정한 결정을 한 줄씩. 이슈 댓글이 있으면 그 번호도 적는다. 없으면 「없음」. 같은 목록을 PR 본문 「결정 기록」에 옮긴다
 - 승인되면 **구현으로 넘어간다** — 이어서 하면 `sdd` 「② IMPLEMENT」 순서대로 step마다 테스트 → 구현 → 판정을 돈다.
 - 이 스킬은 코드를 수정하지 않는다(계획 전용).
