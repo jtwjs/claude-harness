@@ -110,6 +110,7 @@ UI 작업이고 `design-critique`가 승인한 시안이 있으면 step을 쪼�
 ## 읽어야 할 파일
 
 - CLAUDE.md
+- 아래 설계문서는 적힌 칸만 읽는다. 제목을 grep으로 찾아 그 칸의 줄만 열고, 파일을 통째로 열지 않는다. 모자라면 필요한 칸 이름을 하나 더 찾아 연다
 - docs/plans/<기능-날짜>/PRD.md: 「무엇을」 · 「수용 조건」의 AC-N(, AC-M)
 - docs/plans/<기능-날짜>/ARCHITECTURE.md: 「불변 규칙」의 R-N(, R-M) · 「코드 지도」의 <이 step의 파일> · (필요하면) 「<칸 이름>」
 - docs/plans/<기능-날짜>/ADR.md: <결정 주제>(이 step이 기대는 결정이 있을 때만)
