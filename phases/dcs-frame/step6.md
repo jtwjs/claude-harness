@@ -26,7 +26,8 @@
 - 용어집: `docs/glossary.md`의 용어마다 뜻이 플러그인 글에 있는지 본다. 없는 뜻은 그 말을 쓰는 스킬 글에 한 줄로 더하고, 더한 용어 목록을 끝 메시지에 적는다
 - 버전 0.90.0: `plugins/claude-harness/.claude-plugin/plugin.json` · `.claude-plugin/marketplace.json`(플러그인 줄) · `.claude/harness.json`
 - 변경 기록: `docs/plans/dcs-2026-12-19/CHANGES.md`에 `docs/changes/0.89.0.md` 꼴로 쓴다. `docs/changes/`에는 새 파일을 만들지 않는다. 미확인 줄 「에이전트가 글대로 하는지는 미확인: 5단계 뒤 전체 확인」과 업그레이드 영향을 넣는다
-- `scripts/release.sh`가 `docs/changes/`나 지울 파일을 읽는지 본다. 읽으면 고치지 말고 검증 세션에 알리고 멈춘다
+- `scripts/release.sh`는 `docs/design-notes.md` §3 표를 부른다. 그 절은 그대로 둔다
+- `dotfiles/docs/observations.md`의 옛 이름은 기록이라 고치지 않고 남은 줄 목록에 적는다
 
 ## Acceptance Criteria
 
