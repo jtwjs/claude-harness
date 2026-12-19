@@ -6,7 +6,7 @@
     "andrej-karpathy-skills@karpathy-skills": true,
     "claude-harness@jtwjs-plugins": true,
     "claude-md-management@claude-plugins-official": true,
-    "jtwjs-desk@jtwjs-local": true,
+    "jtwjs-desk@jtwjs-local": false,
     "plannotator-run@plannotator": true,
     "plannotator@plannotator": true,
     "postman@claude-plugins-official": false,
