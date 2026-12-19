@@ -9,23 +9,23 @@
     {
       "step": 1,
       "name": "readme-one",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "tdd false 사유: ADR-072"
+      "summary": "tdd false 사유: ADR-072. 「세 레포의 관계」 셋 → 루트 README 「폴더 셋의 관계」 하나(C1 · C5). 옛 레포 링크는 히스토리 한 줄. dotfiles/CLAUDE.md 제목 사용자 확인"
     },
     {
       "step": 2,
       "name": "legacy-read",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "tdd false 사유: ADR-072"
+      "summary": "tdd false 사유: ADR-072. 비공개 목록 옛 자리 대체 읽기 걷음(paths.json legacyDir · paths.py · identifier_check 설명 · identifier-check.sh 잔해). 0.87.1. 검증(사본): private-list 옛 자리만 → 출력 없음 / 새 자리 → 경로, 훅 걸림 2 · 통과 0"
     },
     {
       "step": 3,
       "name": "switch-guide",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "tdd false 사유: ADR-072"
+      "summary": "tdd false 사유: ADR-072. dotfiles README 맥 전환 · 되돌리기 절 걷음(사용자 답: 다른 맥 없음, 옛 사본은 지휘가 치움). 빠진 새 맥 순서(목록 자리) 한 줄만 빠른 시작에"
     }
   ]
 }
