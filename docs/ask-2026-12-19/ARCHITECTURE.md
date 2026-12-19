@@ -1,16 +1,16 @@
 # ARCHITECTURE — ask
 
-> 갱신(사용자, 2026-12-19, 지휘 경유): 지우기 경로 판정을 5단계로 넘겨 훅 코드는 바뀌지 않는다.
+> 갱신(사용자, 2026-12-19, 지휘 경유): 지우기 경로 판정은 5단계로 넘기고, 훅에서는 `rm-recursive-force` 패턴만 뺀다.
 
 ## 개요
 
-트랙 확인 창은 코드가 아니라 트랙 여는 명령의 설정으로 바뀐다. 레포에서는 설정 파일과 지시문 틀만 바뀐다 (← 10. 상세 설계)
+트랙 확인 창은 코드가 아니라 트랙 여는 명령의 설정으로 바뀐다. 레포에서는 막는 패턴 하나 · 설정 파일 · 지시문 틀이 바뀐다 (← 10. 상세 설계)
 
 ## 데이터 흐름
 
 ```mermaid
 flowchart LR
-  I[Bash 명령] --> H[위험 명령 훅<br/>그대로]
+  I[Bash 명령] --> H[위험 명령 훅<br/>패턴 하나 뺌]
   H -->|막음| X[거절]
   H -->|통과| Q{permissions.ask에<br/>걸리나}
   Q -->|아니오| O[실행]
@@ -21,17 +21,18 @@ flowchart LR
 
 ## 경계 · 의존 방향
 
-- 훅 · 훅의 `lib/`는 고치지 않는다 (← 우리 칸)
+- 훅 스크립트와 `lib/`는 고치지 않는다. 패턴 파일만 고친다 (← 우리 칸)
 
 ## 불변 규칙
 
-- 재귀 강제 지우기는 지금처럼 `rm-recursive-force`가 막는다 (← 4. 고른 안과 버린 안)
+- 홈 · `/`를 글자로 적은 재귀 지우기는 `rm-rf-root-home`이 계속 막는다 (← 4. 고른 안과 버린 안)
 - 지휘 칸의 확인 창은 그대로다. 거절 설정은 전역 설정에 넣지 않는다 (← 4. 고른 안과 버린 안)
 
 ## 코드 지도
 
 | 파일 | 이번에 하는 일 | 출처 |
 |---|---|---|
+| `plugins/claude-harness/hooks/deny-patterns.yaml` | `rm-recursive-force`를 뺀다 | 10. 상세 설계 |
 | `dotfiles/claude/settings.json` | `permissions.ask` 두 줄을 뺀다 | 10. 상세 설계 |
 | `plugins/claude-harness/templates/.claude/references/track-brief.md` | 거절당하면 지휘에 보내는 줄 | 10. 상세 설계 |
 
