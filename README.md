@@ -16,19 +16,18 @@ A Korean-language Claude Code plugin that sets up a spec-first workflow (plan �
 
 ```mermaid
 flowchart TD
-  A([요청]) --> D["① 계획 · DESIGN<br/>왜 → PRD · ARCHITECTURE · ADR"]
-  D --> D1{🙋 Readiness 착수 판단}
-  D1 --> P["① 계획 · PLAN<br/>sdd-plan: step 분해"]
-  P --> P1{🙋 step 계획 승인}
+  A([요청]) --> D["① 계획 · DESIGN<br/>왜 → 설계서"]
+  D --> D1{🙋 설계 확정}
+  D1 --> P["① 계획 · PLAN<br/>PRD · ARCHITECTURE · ADR → sdd-plan: step 분해"]
+  P --> P1{🙋 계획 승인}
   P1 --> R["② IMPLEMENT<br/>step마다 테스트 먼저 → 구현 · 판정 스크립트 둘"]
   R -.->|blocked · 재시도 뒤 실패| R1{🙋}
   R --> V["③ REVIEW · sdd-review → code-reviewer"]
   V -->|위반| R
-  V --> V1{🙋 최종 판정}
-  V1 --> F["④ REFLECT<br/>회고 → 하네스 되돌림 → 지식 정리"]
-  F --> F1{🙋 출구 조건}
-  F1 --> S["⑤ 마무리<br/>세 줄 요약 → changeset → commit → phases 복사 · 지우기 → pr-write → 학습 카드"]
-  S --> S1{🙋 PR 생성}
+  V --> F["④ REFLECT<br/>회고 → 하네스 되돌림 → 지식 정리"]
+  F --> S["⑤ 마무리<br/>세 줄 요약 → changeset → commit → PR 글"]
+  S --> S1{🙋 마무리}
+  S1 --> S2["phases 지우기 → pr-write → 학습 카드"]
 ```
 
 `sdd`가 이 흐름을 이어 돌리고, 단계마다 정해 둔 🙋에서만 멈춘다. 🙋 자리의 정본은 [`plugins/claude-harness/skills/sdd/SKILL.md`](plugins/claude-harness/skills/sdd/SKILL.md) 「단계 → 스킬 · 체크포인트」 표다.
@@ -139,7 +138,7 @@ flowchart TD
 | `.claude/README.md` · `.claude/observations.md` | 상황별로 무엇을 부를지 / 반복을 세는 계수기 |
 | `.github/` | CI 워크플로 · PR 템플릿 · Dependabot(레포에 없을 때만) |
 | `docs/system/` | 관심사마다 지금 모습과 이유를 적은 시스템 문서와 용어집. 계속 두고, 코드를 바꿔 틀려지면 같은 PR에서 고친다 |
-| `docs/plans/<기능-날짜>/` · `phases/{task}/` | 작업 하나의 설계서 · PRD · ARCHITECTURE · ADR · 회고 / step 계획과 기록. 둘 다 작업하는 동안만 있다. `phases/`는 마무리 PR 전에 지우고, 설계 세트는 PR에 남았는지 확인한 뒤 지운다 |
+| `docs/plans/<기능-날짜>/` · `phases/{task}/` | 작업 하나의 설계서 · PRD · ARCHITECTURE · ADR / step 계획과 기록 · 회고 초안. 둘 다 작업하는 동안만 있다. `phases/`는 마무리 PR 전에 지우고, 설계 세트는 PR에 남았는지 확인한 뒤 지운다. 회고는 PR 본문에 남는다 |
 
 레포 밖 설정(있을 때만 읽는다):
 

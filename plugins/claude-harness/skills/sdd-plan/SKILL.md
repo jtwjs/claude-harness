@@ -1,6 +1,6 @@
 ---
 name: sdd-plan
-description: SDD ① 계획의 PLAN — docs/plans/<기능-날짜>/ 설계문서(PRD·ARCHITECTURE·ADR)와 CLAUDE.md를 읽고 사용자와 범위를 합의한 뒤, 자기완결적 step 파일(phases/{task}/index.json + stepN.md)로 분해해줘. Use when 설계가 끝나 구현 계획을 세울 때(구현 직전).
+description: SDD ① 계획의 PLAN — docs/plans/<기능-날짜>/ 설계문서(PRD·ARCHITECTURE·ADR)와 CLAUDE.md를 읽고 자기완결적 step 파일(phases/{task}/index.json + stepN.md)로 분해한 뒤, 범위와 step 계획을 한 번에 승인받는다. Use when 설계가 끝나 구현 계획을 세울 때(구현 직전).
 disable-model-invocation: true
 ---
 
@@ -20,13 +20,13 @@ disable-model-invocation: true
 - `docs/plans/<기능-날짜>/PRD.md`(무엇을·왜) · `ARCHITECTURE.md`(구조·레이어) · `ADR.md`(기술 결정)
 - ⚠️ `docs/**`의 다른 문서는 읽지 않는다(컨텍스트 절약).
 
-## 2. 범위 합의 (사람 체크포인트 ① 계획 — PLAN의 첫 정지. 두 번째는 §5 step 승인)
+## 2. 범위 정리 (여기서 멈추지 않는다. 승인은 §5에서 한 번 받는다)
 
 - 설계문서에서 **구현 대상 유즈케이스·수용 조건**을 뽑아 bullet로 요약한다.
 - phase 나눔은 설계 단계(`design.md` Readiness 8)에서 정해 온 대로 따른다. 기본은 PRD 하나 = phase 하나이고, 나눌 때는 층(BE → FE)이 아니라 동작 단위(생성 → 수정)로 나눈다. 설계가 FE · BE를 다른 세션에 맡겼으면 각 세션의 phase는 자기 층 안에서 끝까지 돈다.
 - phase마다 바꿀 파일 목록을 범위 요약에 적는다. `after` 없는 phase끼리는 나눔 모드에서 구현 세션 여럿이 동시에 돈다(`sdd` 「병렬 갈래」, 하네스 레포 ADR-038). 동시에 도는 phase끼리 파일이 겹치면 `after`로 잇거나 한 phase로 묶는다.
 - FE · BE를 다른 세션에 맡겼으면, 병렬은 각 층의 검증 세션 안에서만 쓴다(하네스 레포 ADR-019 E8 그대로).
-- 모호·누락은 **추측 말고 질문**한다(karpathy: 가정 명시). 승인 전 step 파일을 쓰지 않는다.
+- 모호·누락은 **추측 말고 질문**한다(karpathy: 가정 명시). 답을 받기 전에는 그 답에 기대는 step 파일을 쓰지 않는다.
 - step을 쪼개다 생기는 `⚠️`·`TBD`·미해결 가정은 **이 자리에서 묻는다** — DESIGN으로 되돌아가지 않는다. 질문 규칙은 `${CLAUDE_PLUGIN_ROOT}/docs/principles/ask-questions.md`를 읽고 따른다. 푼 결정은 기술이면 `ADR.md`, 제품·도메인이면 `PRD.md` 「결정」 절에 **지금** 적는다 — step 파일은 기능이 끝나면 아무도 읽지 않는 메모라 거기에만 두면 사라진다. §5 승인 시점에 step 파일의 미해결 `⚠️`는 0개다.
 
 ## 3. Step 분해 원칙
@@ -61,7 +61,7 @@ UI 작업이고 `design-critique`가 승인한 시안이 있으면 step을 쪼�
 
 ## 4. 산출물
 
-`phases/{task}/`는 계획 커밋에 넣고, 마무리 PR 전에 복사한 뒤 지운다(`${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/ship.md`, 하네스 레포 ADR-074). 오래 남길 내용은 여기가 아니라 `docs/system/`에 적는다.
+`phases/{task}/`는 계획 커밋에 넣고, 마무리에서 push하기 전에 지운다(`${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/ship.md`, 하네스 레포 ADR-074). 오래 남길 내용은 여기가 아니라 `docs/system/`에 적는다.
 
 ### `phases/{task}/index.json`
 
@@ -142,7 +142,12 @@ UI 작업이고 `design-critique`가 승인한 시안이 있으면 step을 쪼�
 
 ## 5. 마무리
 
-- 만든 step 목록을 표로 보여주고, 승인되면 **구현으로 넘어가도록** 안내한다 — 이어서 하면 `sdd` 「② IMPLEMENT」 순서대로 step마다 테스트 → 구현 → 판정을 돈다.
+- 계획 승인을 한 번 받는다. 혼자면 사용자가, 나눔 모드면 지휘가 본다. 아래 넷을 한 번에 보인다.
+  1. Readiness 채점 결과(`${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/design.md` 「Readiness 체크」). 채점하지 않았으면 「안 함」
+  2. 범위(§2의 요약)
+  3. step 목록 표
+  4. 스스로 정한 것: 묻지 않고 정한 결정을 한 줄씩. 이슈 댓글이 있으면 그 번호도 적는다. 없으면 「없음」. 같은 목록을 PR 본문 「결정 기록」에 옮긴다
+- 승인되면 **구현으로 넘어간다** — 이어서 하면 `sdd` 「② IMPLEMENT」 순서대로 step마다 테스트 → 구현 → 판정을 돈다.
 - 이 스킬은 코드를 수정하지 않는다(계획 전용).
 
 ---
