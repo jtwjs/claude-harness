@@ -23,16 +23,31 @@
     {
       "step": 3,
       "name": "reports-and-diagram",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "commit": "18f5f273",
+      "summary": "통과. 플러그인과 README에 옛 이름 0곳, 단계 표 줄 수 그대로, 그림 상자 13개, flow.md 33줄. 읽는 쪽을 못 찾은 것 둘(CHANGES.md · 쓴 원칙 줄)은 표에 안 넣고 지휘에 알림"
     },
     {
       "step": 4,
       "name": "check-cards",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "가짜 카드 22장을 고치기 전과 후의 검사에 넣음. 새 꼴 6장과 옛 종류 7장 통과, 틀린 꼴 8장 막힘, 달라진 것은 옛 sdd 카드의 요약 줄 수 하나. 그림 셋을 브라우저에서 그려 봄: 깨진 것 없음, 점선 자리 둘이 보임. 절차를 차례로 따라가니 카드를 낼 때 PR 번호 · 세 줄 요약 · 회고가 이미 있음. 실제로 뽑거나 보내지 않음"
     }
   ],
-  "reviews": []
+  "reviews": [
+    {
+      "at": "2026-12-20T00:30:45+09:00",
+      "head": "0ad840c64cc26e1b5e7a45a17ec1d35b1e6034ee",
+      "issues": [
+        {
+          "grade": "🟢",
+          "text": "이미 깔린 레포의 보고 틀 사본은 없어진 「입구 카드」 절을 가리킨다",
+          "fixed": "안 고침: 문서 파일 이름이 그대로라 문서는 열린다. 사본은 harness-init 업그레이드 때 바뀐다"
+        }
+      ]
+    }
+  ]
 }
