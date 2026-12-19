@@ -21,16 +21,41 @@
     {
       "step": 3,
       "name": "stops-and-marks",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "error_message": "1회 되돌려 보냄(c49077bd): 계획에 없던 멈춤 둘(sdd-plan §0 · changeset 끝)과, design.md의 설계 확정 글이 화면 규칙(질문이 남은 판은 승인 버튼 없이 연다)과 어긋남"
+      "error_message": "1회 되돌려 보냄(c49077bd): 계획에 없던 멈춤 둘(sdd-plan §0 · changeset 끝)과, design.md의 설계 확정 글이 화면 규칙(질문이 남은 판은 승인 버튼 없이 연다)과 어긋남",
+      "summary": "구현 c49077bd · 고침 e1a6e8d3. 단계 표의 혼자 멈춤 셋. 「단계 시작:」 꼴은 sdd/SKILL.md 한 곳. 끝 메시지의 옛 꼴 0"
     },
     {
       "step": 4,
       "name": "version-and-check",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "버전 0.91.0 세 곳. 문법 검사 117개 실패 0. AC-1 · AC-3 grep 0줄, RETRO.md는 reflect.md 예외와 ship.md 한 줄. PR을 올린 뒤의 되살리기 확인은 PR 본문에 적는다"
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-19T21:33:39+09:00",
+      "head": "e1a6e8d3817c50f3e733fa1cea9ff67252669343",
+      "issues": [
+        {
+          "grade": "🟡",
+          "text": "옛 흐름을 말하는 글이 남음(sdd-plan의 「복사한 뒤 지운다」, 보고 틀의 「마무리 PR이면」)",
+          "fixed": true
+        },
+        {
+          "grade": "🟡",
+          "text": "단계 표에 없는 멈춤 둘(sdd-plan의 폴더와 이름 묻기, changeset의 끝 줄)",
+          "fixed": true
+        },
+        {
+          "grade": "🟡",
+          "text": "설계 확정을 한 번에 받는다는 글이, 질문이 남은 설계서는 승인 버튼 없이 연다는 규칙과 어긋남",
+          "fixed": true
+        }
+      ]
     }
   ]
 }
