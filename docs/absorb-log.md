@@ -2,6 +2,8 @@
 
 밖에서 온 자료를 이 레포에 들일지 대조한 기록이다. `absorb` 1단계가 이 파일부터 읽고, 7단계가 자료마다 한 줄을 덧붙인다. 들이지 않은 자료도 한 줄 남긴다. 같은 자료를 다시 대조하지 않게 하는 것이 목적이다.
 
+옛 근거 폴더는 git 이력에 있다. 지우기 전 main 커밋은 `0e4faa26`이다.
+
 | 날짜 | 자료 | 주소 | 고른 안(들어간 곳) | 버린 안과 이유 |
 |---|---|---|---|---|
 | 2026-11-24 ~ 11-25 | PStack 묶음(작업 스킬 35 · 원칙 24 · 서브에이전트 2 · 자동화 3, MIT) | `github.com/cursor/plugins` `pstack/` (커밋 9e278fe) | `no-comments` + `comment-hunter`(D6) · `statechart` 반입(D8) · `reframe` · `sharpen` · `how` 새 스킬(D13) · `interrogate`는 새 스킬 없이 `sdd-review` · `code-reviewer` 증명 규칙으로(D7) · `blast-radius` 확신 5단계는 `interrogate`와 같은 자리(D9) · `correct` 교정 위계는 `harness-gaps`로 · `reflect` 남기는 문턱은 `sdd` REFLECT로(D9) · `why`에 코드 결정 줄(D13) · 「원칙 하나 = 문서 하나 + 총괄 표」 구조(D2) · `unslop` 번호 인용 방식만. 근거: ADR-016(`docs/harness-restructure-2026-11-24/`), PR #45 | `create-verification-skill` 등: BACKLOG 승격 조건으로만(D10) · `show-me-your-work`: 기록 자리가 둘이 된다 · `arena` · `swarm` · `setup-pstack`: Cursor 전용 모델 · 설정 · `never-block-on-the-human` · 바깥 행동 자동 진행: 승인 경계와 부딪힌다 · 나머지 작업 스킬 · 원칙은 이미 있음(REVIEW §4-2 · §4-3 표) |

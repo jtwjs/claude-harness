@@ -13,7 +13,9 @@
 | 병렬 트랙을 조율한다 | `conductor` (worktree 세션 2개 이상일 때 지휘 세션 하나) |
 | 원인 모를 버그·간헐적 실패 | `root-cause-debugger` |
 | 하네스가 썩었는지 점검 | 사람이 `/harness-doctor` |
-| 같은 지시·같은 교정이 반복된다 | 사람이 `/harness-gaps` (3회부터 승격 후보. 원장은 `observations.md`) |
+| 같은 지시·같은 교정이 반복된다 | 사람이 `/harness-gaps` (승격 문턱은 `rules/promotion.md`. 원장은 `observations.md`) |
+| 지금 구조 · 불변량을 적거나 고친다 | `rules/system-docs.md`를 읽고 `docs/system/<관심사>.md`에 쓴다 |
+| 되풀이된 일을 규칙 · 스킬 · 도구로 옮길지 본다 | `rules/promotion.md` (제안까지만. 정하는 것은 사람) |
 | 세션에서 말로 설명하고 흘린 것 | `sdd` ④ REFLECT 「하네스 되돌림」의 「흘린 것」이 줍는다(커밋 전 사람이 있을 때. 세션 끝 환기는 돌지 않는다. 종착지는 CLAUDE.md가 아니라 **아래 판정**을 따른다) |
 
 ## 이 폴더의 구조

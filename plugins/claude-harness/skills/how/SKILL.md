@@ -23,7 +23,7 @@ disable-model-invocation: true
 
 ## 어디에 두나
 
-레포가 정한 자리(`CLAUDE.md` 의존 방향 · `.claude/rules/` · `docs/*/ARCHITECTURE.md`)와 비슷한 일을 하는 이웃 코드가 어디 있는지부터 본다. 둘이 같은 자리를 가리키면 그 자리와 근거 줄을 답한다. 둘이 갈리거나 새 자리(레이어 · 폴더)를 만들어야 하면 정할 결정이다 — 선택지와 추천을 내고 고르는 건 사람이다(`${CLAUDE_PLUGIN_ROOT}/docs/principles/ask-questions.md`).
+레포가 정한 자리(`CLAUDE.md` 의존 방향 · `.claude/rules/` · `docs/system/`)와 비슷한 일을 하는 이웃 코드가 어디 있는지부터 본다. 둘이 같은 자리를 가리키면 그 자리와 근거 줄을 답한다. 둘이 갈리거나 새 자리(레이어 · 폴더)를 만들어야 하면 정할 결정이다 — 선택지와 추천을 내고 고르는 건 사람이다(`${CLAUDE_PLUGIN_ROOT}/docs/principles/ask-questions.md`).
 
 ## 안 읽은 곳
 

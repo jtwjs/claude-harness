@@ -24,7 +24,7 @@ dotfiles 검증: `python3 -m unittest discover -s dotfiles/tests -p 'test_*.py'`
 
 ## 결정 기록
 
-아키텍처 결정은 `docs/{feature-YYYY-MM-DD}/ADR.md`에 남긴다.
+아키텍처 결정은 작업하는 동안 레포 루트 `docs/plans/<기능-날짜>/ADR.md`에 쓰고, PR에 남긴다.
 
 ## 규칙·참고
 

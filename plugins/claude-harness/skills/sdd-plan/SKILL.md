@@ -1,6 +1,6 @@
 ---
 name: sdd-plan
-description: SDD ① 계획의 PLAN — docs/{feature-date}/ 설계문서(PRD·ARCHITECTURE·ADR)와 CLAUDE.md를 읽고 사용자와 범위를 합의한 뒤, 자기완결적 step 파일(phases/{task}/index.json + stepN.md)로 분해해줘. Use when 설계가 끝나 구현 계획을 세울 때(구현 직전).
+description: SDD ① 계획의 PLAN — docs/plans/<기능-날짜>/ 설계문서(PRD·ARCHITECTURE·ADR)와 CLAUDE.md를 읽고 사용자와 범위를 합의한 뒤, 자기완결적 step 파일(phases/{task}/index.json + stepN.md)로 분해해줘. Use when 설계가 끝나 구현 계획을 세울 때(구현 직전).
 disable-model-invocation: true
 ---
 
@@ -10,14 +10,14 @@ disable-model-invocation: true
 
 ## 0. 대상 기능 확인 (필수)
 
-- 사용자에게 **어느 기능/날짜 폴더**인지 묻는다 → `docs/{feature-YYYY-MM-DD}/`.
-- 폴더를 정하면 `python3 "$(claude-harness root)/skills/sdd/scripts/gate.py" docs/{feature-YYYY-MM-DD}` — 종료 2면 열린 항목을 닫기 전에는 step 파일을 쓰지 않는다(나눔 모드는 지휘에, 혼자면 사람에게 묻는다).
+- 사용자에게 **어느 작업 폴더**인지 묻는다 → `docs/plans/<기능-날짜>/`.
+- 폴더를 정하면 `python3 "$(claude-harness root)/skills/sdd/scripts/gate.py" docs/plans/<기능-날짜>` — 종료 2면 열린 항목을 닫기 전에는 step 파일을 쓰지 않는다(나눔 모드는 지휘에, 혼자면 사람에게 묻는다).
 - `task` slug를 합의한다(kebab, 예: `article-draft-autosave`). 이것이 `phases/{task}/` 이름이 된다.
 
 ## 1. 가드레일 로드 (토큰 효율 — 이 파일들만)
 
 - 루트 `CLAUDE.md`
-- `docs/{feature-date}/PRD.md`(무엇을·왜) · `ARCHITECTURE.md`(구조·레이어) · `ADR.md`(기술 결정)
+- `docs/plans/<기능-날짜>/PRD.md`(무엇을·왜) · `ARCHITECTURE.md`(구조·레이어) · `ADR.md`(기술 결정)
 - ⚠️ `docs/**`의 다른 문서는 읽지 않는다(컨텍스트 절약).
 
 ## 2. 범위 합의 (사람 체크포인트 ① 계획 — PLAN의 첫 정지. 두 번째는 §5 step 승인)
@@ -38,7 +38,7 @@ disable-model-invocation: true
 - **시그니처 수준**: 함수/컴포넌트/타입 시그니처와 계약을 지시하되, 전체 코드를 미리 쓰지 않는다. 멱등성·보안·데이터 무결성처럼 벗어나면 안 되는 규칙은 step에 적는다 — 시그니처만 주면 에이전트가 그 규칙을 모른다.
 - **AC = 실행 가능한 쉘 명령**: 통과 여부를 기계가 판정할 수 있게. 명령은 **지어내지 말고 `.claude/harness.json`의 `verify`에서 가져온다.**
 - **TDD 판정**: step마다 `"tdd": true|false`를 정한다. `true`면 그 step은 **테스트 먼저 → 구현**으로 돌고 검증 세션이 판정 스크립트로 확인한다(테스트 커밋 시점에 실패 · 그 뒤 테스트 파일 무변경 · 테스트 통과 — `sdd` 「② IMPLEMENT」), `false`면 **왜 아닌지 한 줄을 step 파일에 적는다**(조용히 건너뛰지 않는다). 판정 기준은 `.claude/rules/testing.md` §0 = `tdd-guard`의 면제 목록과 **같은 표**다.
-- **금지사항 명시**: 아래 템플릿 「금지사항」 세 줄은 늘 넣는다. 이름 · 경로를 바꾸는 step이면 「옛 이름 grep 0」 AC에 쌓기만 하는 기록을 뺀 범위를 적는다 — 빼지 않으면 에이전트가 지난 로그 항목까지 새 이름으로 고친다. CRITICAL 규칙을 step 안에 재고정. 단 **ADR이 정한 값(모델명·시간·한도·enum)은 `ADR-NNN` 참조만 적고 값을 복사하지 않는다** — 복사본은 ADR이 바뀐 뒤에도 옛 값으로 남는다.
+- **금지사항 명시**: 아래 템플릿 「금지사항」 세 줄은 늘 넣는다. 이름 · 경로를 바꾸는 step이면 「옛 이름 grep 0」 AC에 쌓기만 하는 기록을 뺀 범위를 적는다 — 빼지 않으면 에이전트가 지난 로그 항목까지 새 이름으로 고친다. CRITICAL 규칙을 step 안에 재고정. 단 **ADR이 정한 값(모델명·시간·한도·enum)은 `ADR-NNN`(번호를 쓰지 않는 레포는 작업 폴더 이름과 주제) 참조만 적고 값을 복사하지 않는다** — 복사본은 ADR이 바뀐 뒤에도 옛 값으로 남는다.
 - **실제 데이터 꼴은 가린 샘플로 넘긴다**: step이 실제 데이터 꼴(훅 입력 · 로그 · API 응답 등)을 알아야 하면, 계획이 값 · 이름 · 경로를 가짜로 바꾼 가린 샘플을 step 파일에 넣는다. 샘플을 만들 수 없으면 step이 blocked로 지휘(혼자면 사람)에 요청한다. 「실제 데이터에서 찾아라 · 확인하라」는 쓰지 않는다 — 에이전트가 그 데이터가 남은 곳(대화 기록)을 찾아 나선다.
 - **측정 전용 step은 `kind: "measure"`**: dev 실측·전후 대조·보고만 하고 바꿀 파일이 없는 step. 작업 절에 "무엇을 어떤 명령으로 재서 summary에 남기나"를 적는다. 구현 step에 측정을 섞지 않는다 — 섞으면 변경 유무로 판정할 수 없다.
 - 실제 환경 step: 리뷰 앞 마지막 step으로 늘 둔다. `kind: "measure"`, `tdd: false`다. 검증 세션이 진짜 도구 · 화면 · 입력으로 돌려, 실행한 명령과 출력을 `summary`에 남긴다. 돌릴 동작이 없으면(글만 바뀜) 「해당 없음: 이유」 한 줄이다. 수용 조건 테스트가 다 통과해도 실제 환경에서 깨지는 것을 리뷰 전에 찾으려는 것이다(하네스 레포 ADR-037(리뷰 앞에 실제 환경 step)). 예:
@@ -61,7 +61,7 @@ UI 작업이고 `design-critique`가 승인한 시안이 있으면 step을 쪼�
 
 ## 4. 산출물
 
-`phases/{task}/`는 계획 커밋에 넣고, 마무리 PR 전에 복사한 뒤 지운다(`${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/ship.md`, 하네스 레포 ADR-074). 오래 남길 내용은 여기가 아니라 `docs/`에 적는다.
+`phases/{task}/`는 계획 커밋에 넣고, 마무리 PR 전에 복사한 뒤 지운다(`${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/ship.md`, 하네스 레포 ADR-074). 오래 남길 내용은 여기가 아니라 `docs/system/`에 적는다.
 
 ### `phases/{task}/index.json`
 
@@ -69,7 +69,7 @@ UI 작업이고 `design-critique`가 승인한 시안이 있으면 step을 쪼�
 {
   "project": "<repo-name>",
   "phase": "{task}",
-  "docs": "docs/{feature-YYYY-MM-DD}",
+  "docs": "docs/plans/<기능-날짜>",
   "after": [],
   "steps": [
     { "step": 1, "name": "add-draft-model", "status": "pending", "tdd": true },
@@ -78,7 +78,7 @@ UI 작업이고 `design-critique`가 승인한 시안이 있으면 step을 쪼�
 }
 ```
 
-- **`docs`** — §0에서 합의한 설계문서 폴더. `task` slug와 `feature-YYYY-MM-DD`는 별개 식별자라 **이 필드가 없으면 검증 세션 · `sdd-review`가 PRD·ARCHITECTURE·ADR을 찾을 방법이 없다.** 늘 채운다.
+- **`docs`** — §0에서 합의한 설계문서 폴더. `task` slug와 `<기능-날짜>`는 별개 식별자라 **이 필드가 없으면 검증 세션 · `sdd-review`가 PRD·ARCHITECTURE·ADR을 찾을 방법이 없다.** 늘 채운다.
 - **`after`** — 이 phase보다 먼저 끝나야 하는 phase의 `task` slug 배열(같은 PRD를 여러 phase로 나눴을 때. 한 세션이 FE · BE를 다 맡으면 동작 단위 세로 조각: `cp-name-edit`의 `after: ["cp-name-create"]`. 설계에서 FE · BE를 다른 세션에 맡겼으면 각 세션 phase는 자기 층 안에서 세로이고 계약을 먼저 굳힌다: `fe-cp-name`의 `after: ["be-cp-name"]`). 선행이 없으면 `[]`. 같은 PRD 묶음은 `docs`가 같아서 알 수 있다 — **상위 `phases/index.json`(전체 현황 파일)은 만들지 않는다.** 상태가 두 곳에 적히면 어긋난다. 지휘 현황(`tracks_status.py`)은 phase별 `index.json`에서 계산한다
 - `status` ∈ `pending | completed | error | blocked` **4개만**. 최초 전부 `pending`. `done`·`complete` 같은 다른 값은 쓰지 않는다 — 지휘 현황은 `completed`만 끝난 것으로 센다
 - `summary`·`error_message`·`blocked_reason`은 구현 단계에서 검증 세션이 판정 뒤 채운다. 여기선 비워둔다.
@@ -97,7 +97,7 @@ UI 작업이고 `design-critique`가 승인한 시안이 있으면 step을 쪼�
 
 ## 읽어야 할 파일
 
-- CLAUDE.md, docs/{feature-date}/{PRD,ARCHITECTURE,ADR}.md
+- CLAUDE.md, docs/plans/<기능-날짜>/{PRD,ARCHITECTURE,ADR}.md
 - (따라야 할 기존 패턴 경로 — 유사 entity/feature/훅/스토어)
 
 ## 의도
@@ -108,7 +108,7 @@ UI 작업이고 `design-critique`가 승인한 시안이 있으면 step을 쪼�
 
 - 시그니처 수준 지시(만들/바꿀 파일 · 레이어 · 타입/함수 계약)
 - 고정할 CRITICAL 규칙 — `CLAUDE.md`의 🔴 CRITICAL 절과 해당 `.claude/rules/`에서 **그대로 인용**한다(새로 지어내지 않는다)
-- ADR이 정한 값(모델명·시간·한도·enum)은 `ADR-NNN` 참조만 적는다. 값을 복사하지 않는다
+- ADR이 정한 값(모델명·시간·한도·enum)은 `ADR-NNN`(번호를 쓰지 않는 레포는 작업 폴더 이름과 주제) 참조만 적는다. 값을 복사하지 않는다
 - (실제 데이터 꼴이 필요하면) 가린 샘플: <값 · 이름 · 경로를 가짜로 바꾼 예시> — 만들 수 없으면 step이 blocked로 요청한다
 
 ## Acceptance Criteria
@@ -126,7 +126,7 @@ UI 작업이고 `design-critique`가 승인한 시안이 있으면 step을 쪼�
 ## 검증 절차
 
 1. 검증 세션이 위 AC 명령을 실행한다. 나눔 모드의 구현 세션은 테스트(전체 · 바뀐 부분 · 판정 스크립트)를 돌리지 않는다. 타입 검사 · 린트 · 빌드는 돌려도 된다.
-2. 아키텍처 체크리스트 대조 — `docs/{feature-date}/ARCHITECTURE.md`의 경계 규칙, `.claude/rules/`의 판정, 짝 테스트 존재.
+2. 아키텍처 체크리스트 대조 — `docs/plans/<기능-날짜>/ARCHITECTURE.md`의 경계 규칙, `.claude/rules/`의 판정, 짝 테스트 존재.
 3. 결과는 검증 세션이 판정 스크립트 뒤 `phases/{task}/index.json`의 해당 step에 적는다(구현 세션은 적지 않는다, `sdd` 「② IMPLEMENT」):
    - 성공 → `status:"completed"` + `summary`(1~2줄)
    - 판정 상한을 넘어 멈춤 → `status:"error"` + `error_message`
@@ -149,4 +149,4 @@ UI 작업이고 `design-critique`가 승인한 시안이 있으면 step을 쪼�
 
 ## 설계문서가 없을 때
 
-`docs/{feature-YYYY-MM-DD}/`에 PRD·ARCHITECTURE가 없으면 `sdd` ① 계획 DESIGN(`${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/design.md` 절차)으로 **세 장(ADR은 기술 결정이 있을 때)을 만든 뒤** 이 스킬로 돌아온다. 세 문서의 항목 정의는 그 파일 「설계문서 3장」이 정본이다.
+`docs/plans/<기능-날짜>/`에 PRD·ARCHITECTURE가 없으면 `sdd` ① 계획 DESIGN(`${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/design.md` 절차)으로 **세 장(ADR은 기술 결정이 있을 때)을 만든 뒤** 이 스킬로 돌아온다. 세 문서의 항목 정의는 그 파일 「설계문서 3장」이 정본이다.

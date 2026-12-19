@@ -4,7 +4,7 @@
 
 A Korean-language Claude Code plugin that sets up a spec-first workflow (plan → implement → review → reflect → ship) in your repo.
 
-[![version](https://img.shields.io/badge/dynamic/json?url=https://raw.githubusercontent.com/jtwjs/claude-harness/main/plugins/claude-harness/.claude-plugin/plugin.json&query=$.version&label=version)](docs/changes/)
+[![version](https://img.shields.io/badge/dynamic/json?url=https://raw.githubusercontent.com/jtwjs/claude-harness/main/plugins/claude-harness/.claude-plugin/plugin.json&query=$.version&label=version)](https://github.com/jtwjs/claude-harness/pulls?q=is%3Apr+is%3Amerged)
 [![MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 ```bash
@@ -79,7 +79,7 @@ flowchart TD
 | 단계 | [`design-critique`](plugins/claude-harness/skills/design-critique/SKILL.md) | 시안을 구현 전에 평가할 때 | `sdd`가 경로로 · `/design-critique` |
 | 단계 | [`design-reconcile`](plugins/claude-harness/skills/design-reconcile/SKILL.md) | 구현 화면을 시안과 대조할 때 | `sdd`가 경로로 · `/design-reconcile` |
 | 단계 | [`changeset`](plugins/claude-harness/skills/changeset/SKILL.md) | 릴리스 도구가 changesets이고 사용자 영향이 있을 때 | `sdd` · `commit`이 경로로 · `/changeset` |
-| 단계 | [`harness-gaps`](plugins/claude-harness/skills/harness-gaps/SKILL.md) | 같은 지시 · 같은 교정이 반복될 때(3회부터 후보) | `sdd` REFLECT가 경로로 · `/harness-gaps` |
+| 단계 | [`harness-gaps`](plugins/claude-harness/skills/harness-gaps/SKILL.md) | 같은 지시 · 같은 교정이 반복될 때(문턱은 [승격 규칙](plugins/claude-harness/templates/.claude/rules/promotion.md)) | `sdd` REFLECT가 경로로 · `/harness-gaps` |
 | 단계 | [`explain`](plugins/claude-harness/skills/explain/SKILL.md) | 변경 하나를 어떻게 · 왜로 풀어 설명받을 때. 「학습용으로」면 개념 · 원리 · 응용 세 층과 퀴즈가 든 HTML을 로컬 폴더에 쌓는다 | `sdd` 마무리가 경로로 · `/explain` · `/explain <대상> 학습용으로` |
 | 슬래시 입구 | [`why`](plugins/claude-harness/skills/why/SKILL.md) | 이유가 흐리거나 주장 · 결정의 근거를 따질 때 | `/why` |
 | 슬래시 입구 | [`how`](plugins/claude-harness/skills/how/SKILL.md) | 코드가 어떻게 도는지 · 새 코드를 어느 레이어에 둘지 물을 때 | `/how` |
@@ -138,7 +138,8 @@ flowchart TD
 | `.claude/rules/frontend.md` | 프론트 팩 레포만. 이 레포의 프론트 구현 방법 결정 장부 — 프론트 파일을 만질 때 실린다 |
 | `.claude/README.md` · `.claude/observations.md` | 상황별로 무엇을 부를지 / 반복을 세는 계수기 |
 | `.github/` | CI 워크플로 · PR 템플릿 · Dependabot(레포에 없을 때만) |
-| `docs/{feature-YYYY-MM-DD}/` · `phases/{task}/` | 기능마다 PRD · ARCHITECTURE · ADR / step 계획과 기록. `phases/`는 작업하는 동안만 있고 마무리 PR 전에 지운다 |
+| `docs/system/` | 관심사마다 지금 모습과 이유를 적은 시스템 문서와 용어집. 계속 두고, 코드를 바꿔 틀려지면 같은 PR에서 고친다 |
+| `docs/plans/<기능-날짜>/` · `phases/{task}/` | 작업 하나의 설계서 · PRD · ARCHITECTURE · ADR · 회고 / step 계획과 기록. 둘 다 작업하는 동안만 있다. `phases/`는 마무리 PR 전에 지우고, 설계 세트는 PR에 남았는지 확인한 뒤 지운다 |
 
 레포 밖 설정(있을 때만 읽는다):
 
@@ -169,7 +170,7 @@ claude plugin disable claude-harness@jtwjs-plugins                              
 
 ## 더 보기
 
-- 변경 이력: [`docs/changes/`](docs/changes/) · 설계 근거: [`docs/design-notes.md`](docs/design-notes.md)
+- 변경 이력: [머지된 PR 목록](https://github.com/jtwjs/claude-harness/pulls?q=is%3Apr+is%3Amerged) · 설계 근거: [`docs/design-notes.md`](docs/design-notes.md)
 - 가져온 것: `how` · `no-comments`(+ `comment-hunter`) · `reframe` · `sharpen` · `statechart`는 PStack(MIT)을 고쳐 썼다. 저작권 표기는 각 SKILL.md 끝에 있다.
 
 <details>

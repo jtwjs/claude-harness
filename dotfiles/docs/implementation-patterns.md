@@ -155,5 +155,4 @@ const parse = (s: string): Result<number> => {
 
 ## 패턴을 늘리기 전에
 
-7번째 패턴은 **같은 종류의 지적이 리뷰에서 3회 반복된 뒤**에 추가한다(하네스 레포 `BACKLOG.md`).
-두 번까지는 우연이고 세 번째가 패턴이다.
+7번째 패턴은 같은 종류의 지적이 리뷰에서 되풀이돼 승격 문턱(플러그인 `templates/.claude/rules/promotion.md`)에 닿은 뒤에 추가한다.

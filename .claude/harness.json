@@ -1,12 +1,15 @@
 {
   "harness": {
-    "version": "0.89.0"
+    "version": "0.90.0"
   },
   "git": {
     "baseBranch": "main"
   },
   "verify": {
     "test": "bash scripts/syntax-check.sh"
+  },
+  "docs": {
+    "archive": "hub"
   },
   "review": {
     "gatePaths": [

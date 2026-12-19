@@ -18,7 +18,7 @@ tools: Read, Write, Edit, Grep, Glob, Bash
 
 ## 입력
 
-- `docs/{feature-YYYY-MM-DD}/PRD.md`의 **수용 조건** ← 케이스의 원천
+- `docs/plans/<기능-날짜>/PRD.md`의 **수용 조건** ← 케이스의 원천
 - step 파일 (무엇을 만드는 단위인지)
 - `.claude/rules/testing.md` — **무엇을 테스트하고 무엇을 안 하는가**(§0)와 엣지 5축 질문 표(§2)의 정본
 - `.claude/harness.json` — `test.runner` · `test.bddAlias` · `verify.test`
