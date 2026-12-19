@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""가설 게이트 원장 — 쓰기·읽기 (ADR-002·003·004, 줄 형식 정본은 하네스 레포 docs/desk-hypothesis-gate-2026-11-12/SDD-SIDE.md).
+"""가설 게이트 원장 — 쓰기·읽기 (ADR-002·003·004). 줄 형식과 칸 뜻의 정본은 이 주석이다.
 
 원장: CLAUDE_HYPOTHESIS_LEDGER(테스트용) 또는 ~/.claude/hypothesis-ledger.jsonl. 추가 전용 — 기존 줄은 고치지 않는다.
 이름·프롬프트 원문·코드는 받지 않는다: 허용 칸·값 밖은 거부.
@@ -15,6 +15,45 @@ Usage:
 종료 코드: 0 성공 · 2 거부(칸·값·ref) · 1 쓰기 실패. 거부·실패는 stderr 한 줄만(재시도·복구 없음).
 읽기 서브커맨드는 원장을 쓰지 않고, 원장이 없거나 깨져도 exit 0.
 기준 횟수: CLAUDE_HYPOTHESIS_GATE_CONFIG(테스트용) 또는 ~/.claude/hypothesis-gate.json 의 threshold. 없으면 항상 off.
+
+줄 세 종류 (JSONL 한 파일에 섞여 쌓인다. 키로 가른다)
+    맡김 줄  ts 와 repo 가 있다. 사람 프롬프트 한 번에 한 줄
+        {"ts":"2026-11-13T10:02:00.123456+09:00#a1b2","repo":"<repo>","task":"<task>"|null,"gate":…,"diff":…,"area":…,
+         "hyp":…,"rec":…,"acc":…,"why":…,"rebut":…,"skip":…, (선택) "intent":…,"effort":…,"verify":…,"src":"inbox"}
+    적중 줄  {"ref":"<맡김 줄의 ts>","hit":"right|partial|wrong","by":"model|finn"}   hyp=true 인 맡김 줄에만 붙인다
+    보정 줄  {"ref":"<맡김 줄의 ts>","gate":<gate 값 | null>,"by":"finn"}             gate 만 바꾼다. 사람이 확정한 것만 쓴다
+- 같은 ref 의 적중 줄 · 보정 줄이 여럿이면 종류마다 마지막 줄이 유효하다. by=finn 은 사용자가 정했다는 뜻이다.
+- hyp=true 인데 적중 줄이 없으면 「판정 전」이다. 적중 · 보정은 sdd REFLECT 에서 쓴다.
+- ts 는 「ISO 시각(마이크로초)#난수 4자리」이고 통째로 줄의 키다. 시각으로 읽을 때만 # 앞을 쓴다.
+- 이 파일을 읽는 쪽이 레포 밖에도 있다. 칸은 더하기만 하고, 있는 칸의 이름과 값은 바꾸지 않는다.
+- 줄을 잘라내면 재요구 상태가 사라진다. 상태를 줄 순서로만 계산하기 때문이다.
+
+맡김 줄의 칸
+    repo · task   git 최상위 폴더 이름 · phases/ 아래 작업 이름. sdd 밖이면 task=null
+    gate    맡긴 설계 결정의 종류(schema 스키마 · api API 계약 · error 에러 처리 · delete 삭제 · security 보안). 설계 결정이 아니면 null
+    area    영역 하나. 모르면 unknown
+    hyp     사용자 본인의 예상이나 가설이 한 줄이라도 있다. 「모르겠다」는 false
+    rec     직전 AI 응답에 추천이나 권장안이 있었고, 이 프롬프트가 그에 답했다
+    acc     rec=true 이고 그 추천을 그대로 받아들였다
+    why     선택의 근거를 설명하는 말이 있다. 「기억 안 난다」 · 「모르겠다」는 false
+    rebut   직전 AI 응답이 사용자의 가설에 반박이나 이견을 냈다
+    skip    재요구 상태가 켜져 가설 요구를 받았는데 hyp=false 로 넘어갔다. 막지 않고 건너뛴 것만 남긴다
+    diff    가설을 맞히기 어려운 정도(참고용). hyp=true 면 gate 와 상관없이 매긴다.
+            여러 레이어에 걸침 · 되돌리기 어려움(마이그레이션 · 삭제 · 공개 API 계약) · 레포에 선례 없음 중 하나라도 맞으면 hard,
+            하나도 아니면 easy, 애매하면 mid. hyp=false 면 null. 읽는 쪽은 hyp=true 줄의 diff 만 쓴다
+            (hyp=false 줄에 값이 있어도 거부하지 않는다. 거부하면 판정 줄을 통째로 잃는다)
+    intent  맡기는 말에 무엇을 왜(의도)가 있다 (선택 칸)
+    effort  얼마나 깊이 볼지 말했다. 수준이 아니라 말했는지다 (선택 칸)
+    verify  끝을 어떻게 확인할지 말했다 (선택 칸)
+    src     inbox = plannotator 답 턴의 줄 (선택 칸). 없으면 사람이 친 프롬프트다. 2026-12-10 전 줄은 Inbox 답이어도 이 칸이 없다
+선택 칸과 diff 는 나중에 생겼다. 줄에 칸이 없으면 안 적은 것으로 읽는다.
+
+재요구 상태 (맡김 줄만 순서대로, gate 는 보정 줄을 적용한 값으로)
+- task=null 줄은 건너뛴다. gate=null 줄은 세지도 끊지도 않는다.
+- 같은 (repo, task)에서 rec=true · acc=true · why=false 인 줄이 이어진 횟수를 센다. 셋 중 하나라도 아니거나 (repo, task)가 바뀌면 0이다.
+- 횟수가 기준에 닿으면 켜진다. 횟수가 0이 되거나 (repo, task)가 바뀌어도 켜진 채다.
+- 켜진 뒤 같은 (repo, task)에서 hyp=true 와 rebut=true 가 순서 무관으로 모두 나오면 꺼진다(gate=null 줄의 것도 모은다).
+  (repo, task)가 바뀌면 모은 것을 버린다.
 """
 import datetime
 import json
@@ -174,7 +213,7 @@ def _eff_gate(d, fixes):
 
 
 def compute_state(lines, thr) -> bool:
-    """재요구 상태(SDD-SIDE 「계산 규칙」). 맡김 줄만, 보정을 적용해 처음부터 다시 센다."""
+    """재요구 상태(파일 머리 주석 「재요구 상태」). 맡김 줄만, 보정을 적용해 처음부터 다시 센다."""
     if thr is None:
         return False
     entries, _, fixes = _split(lines)

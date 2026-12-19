@@ -6,7 +6,18 @@ Usage:
 
 꼴 두 개: <body data-form="weekly"> 면 주간 복습 꼴(--topics 가 꼭 있어야 한다), 없으면 학습용 꼴(--topics 를 주면 사용법 오류).
 주간 꼴은 학습용 갈래 대신 chars · title · topics · core · quiz · figs · order 를 이 순서로 돈다. 주간 chars 는 이번 주 표(section#table) 장을 세지 않는다.
-주간 꼴 셈 규칙과 목록 파일 꼴의 정본은 하네스 레포 ADR-058 결정 1 · 2 · 4다.
+주간 꼴 셈 규칙의 정본은 이 주석과 check_weekly 이고, 목록 파일 꼴의 정본은 explain SKILL.md 「주간 복습」 1번과 load_topics 다.
+
+주간 꼴 갈래(chars · title 은 아래 학습용 갈래와 같다):
+    chars     이번 주 표 장을 세지 않는 이유: 표 길이는 목록의 주제 수와 이름으로 정해져 채우는 쪽이 줄일 수 없다
+    topics    목록 주제마다 머리 표(table.wk-table) 칸(a.wk-t[data-topic]) 1개 · 카드(.slide.wk-card[data-topic]) 1개.
+              카드는 그 주제 갈래의 section.wk-area[data-area] 안. 칸 링크는 그 카드 id. 목록에 없는 칸 · 카드도 걸린다
+    core      카드마다 비지 않은 p.wk-core 1~2개 · p.wk-confused 0~1개. 목록에 after 가 있으면 그 원문이 p.wk-core 하나에 든다
+    quiz      목록 주제마다 문항(.q[data-topic]) 2개. 문항마다 data-layer = 그 주제 갈래 · 보기(button[data-opt]) 4개
+              · data-answer 있음 · 떠올려 쓰기(data-kind=recall) 아님
+    figs      카드마다 그림 0~1장, 비유 그림(data-kind=analogy) 없음
+    order     머리 표 → 카드 전부 → 문항 전부. 끝 입력칸(textarea.reflect-in) 없음
+주제 이름 · 후 줄은 NFC로 맞추고 공백을 하나로 줄여 견준다.
 
 학습용 갈래(이 순서로 내고, 갈래 안에서는 문서 순서):
     title     탭 제목(<title>)이 비었거나 「채움」 글이 남음. <title> 요소가 없으면 보지 않는다
@@ -27,7 +38,7 @@ Usage:
     reflect   끝 입력칸(textarea.reflect-in[data-layer])마다 같은 층의 주제 질문(ul.reflect-ask) · 글 있는 질문 2~3개 · 「채움」 글 없음
     terms     용어 부록(#appendix)은 카드 그리드(ul.terms)로 쓴다. 표(table) 없음
 셈 규칙의 정본은 하네스 레포 ADR-054 결정 1 · 2다. terms 는 그 뒤(0.66.2)에 더했고, 정본은 explain SKILL.md 「용어 부록」 줄이다.
-analogy 장면 규칙(0.67.0)의 정본은 explain references/figure-kinds.md 「비유 그림」이다(하네스 레포 docs/amf-2026-12-11).
+analogy 장면 규칙(0.67.0)의 정본은 explain references/figure-kinds.md 「비유 그림」이다.
 깨지는 곳 줄의 정본은 하네스 레포 ADR-057(0.70.0)이다. 그 ADR의 쉬운 말 조각 줄은 하네스 레포 ADR-059가 지웠다.
 실물 단계 그림 · 비유 이유 표시 · 짝 · 한 장면은 하네스 레포 ADR-059(0.72.0)다. 끝 입력칸 주제 질문(reflect)은 하네스 레포 ADR-059 결정 9다.
 
@@ -485,7 +496,7 @@ class TopicsError(Exception):
 
 
 def load_topics(path):
-    """주제 목록 파일(하네스 레포 ADR-058 결정 1)을 읽는다. 틀리면 TopicsError(이유)."""
+    """주제 목록 파일(꼴은 explain SKILL.md 「주간 복습」 1번)을 읽는다. 틀리면 TopicsError(이유)."""
     try:
         with open(path, encoding="utf-8") as fh:
             raw = fh.read()
@@ -528,7 +539,7 @@ def load_topics(path):
 
 
 def check_weekly(root, topics):
-    """주간 꼴 검사(하네스 레포 ADR-058 결정 4). 갈래 순서는 WEEKLY_BRANCHES."""
+    """주간 꼴 검사(세는 법은 파일 머리 주석 「주간 꼴 갈래」). 갈래 순서는 WEEKLY_BRANCHES."""
     out = {b: [] for b in WEEKLY_BRANCHES}
     nodes = list(root.walk())
     slides = [n for n in nodes if n.has("slide")]
