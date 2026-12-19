@@ -5,11 +5,13 @@
   첫 줄  fix 또는 report
   둘째 줄 이유 한 줄
   셋째 줄 (fix 만) 다시 부를 명령 전체
-조건 네 개:
+조건:
   1. 규칙 파일(CLAUDE.md · .claude/rules/**) 변경 0 — 이름 바꾸기의 옛 경로도 본다
   2. PR 본문 Risk Score 30 이하 — 템플릿 머리 줄(`## ⚠️ Risk Score: N/100`)이 코드 블록 밖에 정확히 하나
-  3. CI 체크 전부 통과 — 리뷰 체크(code-review)는 빼고 센다
-  4. 리뷰 체크 code-review 성공(ADR-044). 기준 브랜치의 `.claude/harness.json` `review.requireReviewCheck`가
+  3. PR 본문 「사람이 볼 것」 절에 남은 항목 0(ADR-077 D6) — 체크하지 않았고 줄 끝에 「건너뜀」도 없는 항목이 남은 것이다.
+     절이 없으면 통과한다. 누가 체크했는지는 모른다. 어디까지 코드 블록인지 모르는 본문은 멈추는 쪽으로 틀린다
+  4. CI 체크 전부 통과 — 리뷰 체크(code-review)는 빼고 센다
+  5. 리뷰 체크 code-review 성공(ADR-044). 기준 브랜치의 `.claude/harness.json` `review.requireReviewCheck`가
      `false`인 레포는 이 조건을 보지 않는다(ADR-072). 못 읽으면 본다
 report = 조건 하나라도 못 채움 · PR 을 못 읽음 · 시간 초과 · gh 를 못 부름 · 응답을 못 읽음 · 바뀐 파일을 다 못 받음 ·
   `--match-head-commit` 형식은 맞는데 PR 머리 커밋(headRefOid)의 앞부분과 다름(ADR-042 D4).
@@ -18,7 +20,7 @@ fix = 조건은 다 채웠고 꼴만 틀림: head 옵션 없음 · head 값이 7
   `gh pr merge <번호> -R <owner>/<repo> --squash --match-head-commit <headRefOid 40자>`.
   PR 번호를 뽑지 못하는 꼴(단순한 `gh pr merge <번호> …` 하나가 아님)은 gh 를 부르지 않고 자리표시 꼴 틀을 준다.
 text = 단순한 머지 명령이 아니고, 줄바꿈 · && · || · ; · | 로 나눈 조각 어느 머리도 gh pr merge 가 아님(글 안 머지 글자) — gh 를 부르지 않는다.
-조건은 사용자가 고른 이 넷뿐이다(ADR-026 D5 · ADR-044 · ADR-072). 넓히거나 줄이지 않는다.
+조건은 사용자가 고른 것뿐이다(ADR-026 D5 · ADR-044 · ADR-072 · ADR-077 D6). 넓히거나 줄이지 않는다.
 
 쓰는 법: pr_merge_ok.py <명령 원문>   (시간 상한: CLAUDE_PR_MERGE_TIMEOUT 초, 기본 10 — gh 호출마다)
 """
@@ -35,6 +37,14 @@ RISK_MAX = 30
 RULE_FILE = re.compile(r"(^|/)CLAUDE\.md$|(^|/)\.claude/rules/")
 RISK = re.compile(r"^## ⚠️ Risk Score: (\d+)/100\b", re.M)
 FENCE = re.compile(r"^```.*?^```", re.M | re.S)
+# 「사람이 볼 것」 절 읽기. 절을 여는 제목은 느슨하게, 닫는 제목은 엄격하게 본다 — 틀리면 항목을 더 세는 쪽이다
+HUMAN = "사람이 볼 것"
+HUMAN_OPEN = re.compile(r" {0,3}(#{1,6})(?!#).*" + HUMAN)
+HEADING = re.compile(r"(#{1,6})(?:\s|$)")
+FENCE_OPEN = re.compile(r"(`{3,})[^`]*$")
+ITEM = re.compile(r"([\s>]*)(?:[-*+]|\d+[.)])(?:\s+(.*))?$")
+BOX = re.compile(r"\[([^\]]{0,2})\](?:\s|$)")
+SKIPPED = re.compile(r"(?:^|\s)건너뜀(?:\s*[:：].*)?$")
 # 명령이 하나인지 흐리게 만드는 글자: 연결자 · 줄바꿈 · 치환 · 재지정
 NOT_SIMPLE = re.compile(r"[;&|\n`<>]|\$\(")
 SQUASH = {"-s", "--squash"}
@@ -113,6 +123,61 @@ def shape_wrong(head, flags):
     return None
 
 
+def visible_lines(body):
+    """코드 블록과 짝이 맞는 HTML 주석을 뺀 줄 목록. 어디까지 코드 블록인지 모르면 None."""
+    lines = body.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+    if sum(ln.startswith("```") for ln in lines) % 2:
+        return None
+    out, fence, i = [], None, 0
+    while i < len(lines):
+        ln = lines[i]
+        i += 1
+        if fence:
+            if re.fullmatch(r" {0,3}`{%d,}\s*" % len(fence), ln):
+                fence = None
+            continue
+        m = FENCE_OPEN.match(ln)
+        if m:
+            fence = m.group(1)
+            continue
+        ln = re.sub(r"<!--.*?-->", "", ln)
+        # 여러 줄 주석은 줄 머리에서 열 때만 뺀다 — 글 속 `<!--` 가 뒤의 항목을 숨기지 못하게 한다
+        if re.match(r" {0,3}<!--", ln):
+            end = next((j for j in range(i, len(lines)) if "<!--" in lines[j] or "-->" in lines[j]), None)
+            if end is not None and "<!--" not in lines[end].split("-->")[0]:
+                ln = lines[end].split("-->", 1)[1]
+                i = end + 1
+        out.append(ln)
+    return None if fence else out
+
+
+def human_left(body):
+    """「사람이 볼 것」 절에 남은 항목 수. 절이 없으면 0, 본문을 가를 수 없으면 None."""
+    lines = visible_lines(body)
+    if lines is None:
+        return None
+    left, level = 0, 0   # level = 지금 절을 연 제목의 단계, 0 이면 절 밖
+    for ln in lines:
+        h = HEADING.match(ln)
+        if h and len(h.group(1)) <= level:
+            level = 0
+        opened = HUMAN_OPEN.match(ln)
+        if opened and not level:
+            level = len(opened.group(1))
+        m = ITEM.match(ln) if level else None
+        if not m:
+            continue
+        indent, text = m.group(1), (m.group(2) or "").strip()
+        box = BOX.match(text)
+        if box:
+            done = box.group(1) in ("x", "X")
+        else:
+            done = bool(indent) or text.startswith("없음")
+        if not done and not SKIPPED.search(text):
+            left += 1
+    return left
+
+
 def result_of(c):
     return c.get("conclusion") if c.get("__typename") == "CheckRun" else c.get("state")
 
@@ -181,11 +246,19 @@ def main():
     rules = sorted({p for p in paths if RULE_FILE.search(p)})
     if rules:
         report(f"규칙 파일이 바뀌었다: {', '.join(rules[:3])}")
-    risks = RISK.findall(FENCE.sub("", pr.get("body") or ""))
+    body = pr.get("body") or ""
+    if not isinstance(body, str):
+        report("PR 본문을 읽지 못했다")
+    risks = RISK.findall(FENCE.sub("", body))
     if len(risks) != 1:
         report("PR 본문에서 Risk Score 머리 줄을 하나로 찾지 못했다")
     if int(risks[0]) > RISK_MAX:
         report(f"Risk Score {risks[0]} > {RISK_MAX}")
+    left = human_left(body)
+    if left is None:
+        report(f"PR 본문의 코드 블록 짝이 안 맞아 「{HUMAN}」을 세지 못했다")
+    if left:
+        report(f"「{HUMAN}」 {left}개 남음")
     checks = pr.get("statusCheckRollup") or []
     # 리뷰 체크는 끝 훅이 올린 커밋 상태뿐이다 — 이름이 같은 CI 잡(체크 런)은 보통 CI 체크로 센다
     reviews = [c for c in checks if c.get("__typename") == "StatusContext" and c.get("context") == REVIEW_CHECK]
