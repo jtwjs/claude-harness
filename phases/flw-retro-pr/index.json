@@ -4,9 +4,31 @@
   "docs": "docs/plans/flw-2026-12-19",
   "after": [],
   "steps": [
-    { "step": 1, "name": "retro-and-records", "status": "pending", "tdd": false },
-    { "step": 2, "name": "pr-body", "status": "pending", "tdd": false },
-    { "step": 3, "name": "stops-and-marks", "status": "pending", "tdd": false },
-    { "step": 4, "name": "version-and-check", "status": "pending", "tdd": false, "kind": "measure" }
+    {
+      "step": 1,
+      "name": "retro-and-records",
+      "status": "completed",
+      "tdd": false,
+      "summary": "구현 ca3fbd0f. AC grep 셋과 문법 검사(117개, 실패 0)를 검증 세션이 다시 돌림. 되살리기 명령은 머지된 PR 265로 새 clone에서 확인. grep이 놓친 sdd-plan의 「복사한 뒤 지운다」는 step 3에서 고침"
+    },
+    {
+      "step": 2,
+      "name": "pr-body",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "stops-and-marks",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "version-and-check",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
   ]
 }
