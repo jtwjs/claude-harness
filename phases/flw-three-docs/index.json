@@ -23,15 +23,18 @@
     {
       "step": 3,
       "name": "plan-and-review-texts",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "commit": "41618eda",
+      "summary": "통과. 고친 글 여덟을 계획과 대조함. step 틀에 세 장을 통째로 읽으라는 글 0곳, 수용 조건은 표와 옛 체크 목록을 둘 다 읽음. 관문 표의 첫 열이 관문의 실제 출력과 달라 한 번 되돌려 고침. 안 본 것: 새 글대로 계획 · 리뷰를 처음부터 돌려 보지 않음"
     },
     {
       "step": 4,
       "name": "run-real-sets",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "통과. 옛 세트 72개의 종료 코드가 고치기 전과 같음(통과 71 · 막음 1), PR 세트 넷 통과. 새로 복사 58개 중 53개 됨, 안 된 5개는 정한 칸이 없는 옛 꼴(그중 4개는 이 작업의 세트)이고 파일 그대로. 된 53개 관문 통과, 망가뜨린 글 159개 모두 막음. 고치기 전에 잰 12개 중 새 꼴이 되는 것은 PR 265의 3개이고 3개 모두 막음. 나머지 9개는 이 작업의 옛 꼴 세트라 지금도 견주지 않음"
     },
     {
       "step": 5,
