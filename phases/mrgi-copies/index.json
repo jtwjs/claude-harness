@@ -1,0 +1,11 @@
+{
+  "project": "claude-harness",
+  "phase": "mrgi-copies",
+  "docs": "docs/mrg-2026-12-18",
+  "after": [
+    "mrgi-dotfiles"
+  ],
+  "steps": [
+    { "step": 1, "name": "readme-one", "status": "pending", "tdd": false, "summary": "tdd false 사유: ADR-072" }
+  ]
+}
