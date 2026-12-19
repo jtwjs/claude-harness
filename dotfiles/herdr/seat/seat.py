@@ -220,7 +220,7 @@ class Board:
 
 # ---- 토큰 · 장부 · 신뢰 값 · 백업 · 상태판 글 (입출력 없음) ----
 
-TRUST_BACKUP_KEEP = 5  # ADR-001 「결정할 것」 5번
+TRUST_BACKUP_KEEP = 5  # 사용자 결정(2026-12-04)
 _BACKUP_RE = re.compile(r"^claude\.json\.(\d{8}-\d{6})(?:-(\d+))?$")  # 같은 초면 -1, -2 …
 
 
@@ -1328,7 +1328,7 @@ track_short = _short_track  # 트랙 이름 → 짧은 이름(레포 이름 앞�
 
 
 def link_threads(projects: List[dict], tracks: List[dict]) -> Dict[str, str]:
-    """Inbox 스레드 id → 트랙 이름. 트랙 하나 = 스레드 하나(ADR-003).
+    """Inbox 스레드 id → 트랙 이름. 트랙 하나 = 스레드 하나.
     같은 레포 프로젝트(root == 트랙 repo, 끝 / 뗌)의 트랙만 후보로, 스레드마다 ① 이름 앞머리 「<짧은 이름> · 」
     ② PR 머리 브랜치 == 트랙 브랜치 ③ 첨부 경로가 트랙 worktree 안 순으로 보고, 단계마다 tracks 순서의 첫 트랙."""
     def bare(p) -> str:
@@ -2479,15 +2479,34 @@ def _phases_done(path: str) -> bool:
     return True
 
 
+def _phases_removed(path: str) -> bool:
+    """이 브랜치의 커밋에서 생긴 phases/*/index.json이 지금 HEAD에 없으면 참(마무리 때 지운 묶음, ADR-074).
+    기준 브랜치에 있던 묶음을 지우기만 했으면 거짓. git이 실패하면 거짓."""
+    git = ["git", "--no-optional-locks", "-C", path]
+    base = _run(git + ["merge-base", "HEAD", "origin/HEAD"])
+    if base is None or not base.strip():
+        return False
+    added = _run(git + ["log", "-z", "--format=", "--name-only", "--no-renames", "--diff-filter=A",
+                        f"{base.strip()}..HEAD", "--", "phases"])
+    now = _run(git + ["ls-tree", "-r", "-z", "--name-only", "--full-tree", "HEAD", "--", "phases"])
+    if added is None or now is None:
+        return False
+    gone = set(added.split("\0")) - set(now.split("\0"))
+    return any(re.fullmatch(r"phases/[^/]+/index\.json", p) for p in gone)
+
+
 def track_phase(cwd) -> dict:
     """트랙 줄 단계: 그 브랜치가 바꾼 phase만 본다(다른 phase를 보이지 않는다).
-    바뀐 phase가 없으면 「설계 중」, git이 실패하거나 하나도 못 읽으면 「단계 ?」."""
+    바뀐 phase가 없으면 「설계 중」, git이 실패하거나 하나도 못 읽으면 「단계 ?」.
+    볼 파일이 없고 이 브랜치가 만든 묶음을 지운 뒤면 「마무리」."""
     out = {"text": "-", "step": "", "blocked": []}
     if not isinstance(cwd, str):
         return out
     names = branch_phase_names(cwd)
     if names is None:
         return dict(out, text="단계 ?")
+    if not any(os.path.lexists(os.path.join(cwd, "phases", n, "index.json")) for n in names) and _phases_removed(cwd):
+        return dict(out, text="마무리")
     if not names:
         return dict(out, text="설계 중")
     entries = []
