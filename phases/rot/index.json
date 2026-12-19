@@ -21,8 +21,9 @@
     {
       "step": 3,
       "name": "root-cleanup",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 7e5c3e83 → 구현 887858fa · 7e95cbe8 · 51b8606e. `tests_unchanged.py` 종료 0 · `tests_pass.py` 종료 0(문법 검사 118 · 실패 0). 판정 실패 0. 지운 phases 파일 419, 남은 묶음 rot 하나. 지운 뒤 17758c53과 데이터 폴더 비교: 원본 63 · 없거나 다른 것 0. docs/BACKLOG.md 14행, 바뀐 행은 「레포 전용 검증 스킬」 하나"
     },
     {
       "step": 4,
