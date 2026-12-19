@@ -15,8 +15,10 @@
     {
       "step": 2,
       "name": "design-texts",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "commit": "1ce0a94c",
+      "summary": "통과. 틀에서 뽑은 빈 설계서가 칸 순서 검사(19칸) · 복사 · 지문 · 관문을 모두 종료 0으로 지남. PRD 칸 순서가 스크립트가 만든 PRD와 같음. 칸 제목의 글자와 급은 안 바뀜. 안 본 것: 바뀐 mermaid 그림을 화면으로 그려 보지 않음"
     },
     {
       "step": 3,
