@@ -14,15 +14,14 @@
     {
       "step": 2,
       "name": "merge-condition-texts",
-      "status": "blocked",
+      "status": "completed",
       "tdd": false,
-      "summary": "구현 72d7bc11(작업 1~6). 개수 말 0곳, 절을 빼라는 글 0곳, 조건을 늘어놓은 글마다 새 조건이 있음(개수와 이름으로 각각 찾아 읽음)",
-      "blocked_reason": "작업 7(규칙 파일 한 줄)은 사용자 답을 기다림. 구현 세션이 직접 물음"
+      "summary": "구현 72d7bc11(작업 1~6) · a2961c8a(작업 7, 사용자가 구현 세션에 직접 답함). 개수 말 0곳, 절을 빼라는 글 0곳, 조건을 늘어놓은 글마다 새 조건이 있음(개수와 이름으로 각각 찾아 읽음)"
     },
     {
       "step": 3,
       "name": "run-guard-cases",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
       "kind": "measure",
       "summary": "`cases.py` 28개 틀림 0. `hook.py`(가짜 gh · 가짜 HOME): 남은 항목이면 트랙 종료 2, 지휘 자리와 지휘 없음은 ask. 모두 체크 · 건너뜀 · 절 없음은 통과, 못 읽음은 멈춤. `past.py`: 지난 PR 60개 중 남은 항목 29개. 자동 머지 조건 충족이라 적은 35개 중 13개가 새로 멈춤, 항목이 아닌 글을 잘못 센 것 0. 진짜 gh로 보는 것은 PR을 올린 뒤"
