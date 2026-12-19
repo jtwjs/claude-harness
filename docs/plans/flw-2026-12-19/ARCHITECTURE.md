@@ -29,11 +29,12 @@
 | `skills/sdd-plan/SKILL.md` | 계획 승인 한 번, 스스로 정한 것 목록 | 3 |
 | `skills/sdd/references/review.md` · `skills/commit/SKILL.md` | 혼자일 때 리뷰 판정과 커밋에서 따로 묻지 않기 | 3 |
 | `skills/sdd/references/implement.md` · `skills/conductor/references/doorbell.md` | 끝 메시지의 「못 본 것」 | 3 |
+| 레포 루트 `scripts/local-verify.sh` · `README.md` | 이번 변경으로 틀리게 되는 줄만(지휘 허락) | 1 · 3 |
 | `.claude-plugin/plugin.json` · 레포 루트 `.claude-plugin/marketplace.json` | 버전. 검증 세션이 올린다 | 4 |
 
 ## 설계 세트를 묶음 사이에 들고 가기
 
-PR마다 세트를 커밋하고, 원격 PR에서 확인한 뒤 지우고 머지한다. 다음 묶음은 새 브랜치에서 `git checkout <앞 PR의 세트 sha> -- docs/plans/flw-2026-12-19`로 되살린다. 그래서 main에는 세트가 들어가지 않는다. 결정 주체: 트랙.
+PR마다 세트를 커밋하고, 원격 PR에서 확인한 뒤 지우고 머지한다. 다음 묶음은 새 브랜치에서 앞 PR을 번호로 받은 뒤(`git fetch -q origin refs/pull/<번호>/head`) `git checkout <세트 sha> -- docs/plans/flw-2026-12-19`로 되살린다. 그래서 main에는 세트가 들어가지 않는다. 결정 주체: 지휘(ADR-077 D12).
 
 진행 상태는 세트 안 `PROGRESS.md`에 적는다. 새 세션은 그 파일부터 읽는다.
 

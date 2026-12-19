@@ -28,6 +28,12 @@
    - 「설계 세트를 남기고 지우기」의 설명과 1번에서 회고 파일을 뺀다.
 3. `skills/sdd/scripts/phases_archive.py`를 지운다.
 4. 같은 사실을 말하는 글을 맞춘다: `skills/sdd/SKILL.md`(한 줄 흐름 · ④ · ⑤ 칸), `skills/harness-gaps/SKILL.md`의 회고 순서, `skills/sdd/references/design.md`의 설계 세트 목록, `templates/CLAUDE.md.tmpl`의 설계 세트 줄, `templates/.claude/references/track-brief.md`의 소유 경로 줄.
+5. PR이 여러 개인 작업의 설계 세트(`ship.md` 「설계 세트를 남기고 지우기」). 지금 글의 「4~6은 마지막 PR에서 한다」를 바꾼다. 기준 브랜치에는 세트를 두지 않는다.
+   - PR마다 세트를 커밋하고, 원격 PR에서 확인한 뒤 지우고 머지한다. 다음 PR은 새 브랜치에서 앞 PR의 세트를 되살려 시작한다.
+   - 되살리는 법을 글에 적는다. 머지 뒤 브랜치가 지워져도 되게 PR 번호로 받는다: `git fetch -q origin refs/pull/<앞 PR 번호>/head` 다음 `git checkout <세트 sha> -- docs/plans/<기능-날짜>/`.
+   - PR 번호와 세트 sha는 PR 본문 「결정 기록」의 설계 세트 줄에 남긴다. 앞 PR에서 되살린 PR이면 어느 PR의 어느 커밋에서 가져왔는지도 같은 줄에 적는다.
+   - PR이 하나인 작업의 순서는 지금과 같다. 달라지는 것이 없게 쓴다.
+6. 레포 루트 `scripts/local-verify.sh`: `phases/`가 남았을 때의 안내에서 「복사하고」를 뺀다. 동작은 바꾸지 않는다.
 
 ## Acceptance Criteria
 
@@ -46,5 +52,5 @@
 - `hooks/lib/ledger.py`와 훅은 고치지 않는다. 5단계 몫이다.
 - 규칙 파일(`.claude/rules/`, `templates/.claude/rules/`)을 고치지 않는다.
 - 「쓴 원칙」 줄을 고치지 않는다.
-- 소유 경로 밖(`README.md` · `scripts/`)을 고치지 않는다.
+- 소유 경로 밖을 고치지 않는다. 예외는 `scripts/local-verify.sh`의 안내 글뿐이다(지휘 허락, 2026-12-19). `README.md`는 step 3에서 고친다.
 - hook 우회, 요청 범위 밖 수정 금지. `~/.claude` 아래를 읽지 않는다.
