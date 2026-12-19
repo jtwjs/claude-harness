@@ -140,7 +140,7 @@ if { printf '%s' "$cmd" | grep -Eq '(^|[^[:alnum:]_-])gh([^[:alnum:]_-]|$)' \
   HOOK_RESULT=blocked HOOK_DETAIL=review-status-direct; exit 2
 fi
 
-# PR 머지 — 훅이 그 PR 을 한 번 읽어 네 조건(규칙 파일 변경 0 · Risk Score 30 이하 · CI 체크 전부 통과 · 머리 커밋의 code-review 체크 성공)을 모두 채우면 확인 없이 통과(ADR-026 D5 · ADR-044).
+# PR 머지 — 훅이 그 PR 을 한 번 읽어 조건(규칙 파일 변경 0 · Risk Score 30 이하 · 「사람이 볼 것」에 남은 항목 없음 · CI 체크 전부 통과 · 머리 커밋의 code-review 체크 성공)을 모두 채우면 확인 없이 통과(ADR-026 D5 · ADR-044 · ADR-077 D6).
 # 기준 브랜치 .claude/harness.json 의 review.requireReviewCheck 가 false 인 레포는 code-review 조건을 빼고 본다(ADR-072).
 # 통과 못 하면 판정기가 fix(조건은 채웠고 꼴만 틀림 + 다시 부를 명령) 또는 report(조건 미충족 · 못 읽음)를 낸다. 판정은 lib/pr_merge_ok.py.
 # text(머지 명령이 아닌 글 안 머지 글자)는 트랙 쪽에서 머지를 시키지 않고 긴 글을 파일로 넘기라고 차단한다.
