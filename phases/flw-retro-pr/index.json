@@ -1,0 +1,12 @@
+{
+  "project": "claude-harness",
+  "phase": "flw-retro-pr",
+  "docs": "docs/plans/flw-2026-12-19",
+  "after": [],
+  "steps": [
+    { "step": 1, "name": "retro-and-records", "status": "pending", "tdd": false },
+    { "step": 2, "name": "pr-body", "status": "pending", "tdd": false },
+    { "step": 3, "name": "stops-and-marks", "status": "pending", "tdd": false },
+    { "step": 4, "name": "version-and-check", "status": "pending", "tdd": false, "kind": "measure" }
+  ]
+}
