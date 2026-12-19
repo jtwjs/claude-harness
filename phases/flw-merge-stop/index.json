@@ -1,0 +1,11 @@
+{
+  "project": "claude-harness",
+  "phase": "flw-merge-stop",
+  "docs": "docs/plans/flw-2026-12-19",
+  "after": [],
+  "steps": [
+    { "step": 1, "name": "guard-human-items", "status": "pending", "tdd": false },
+    { "step": 2, "name": "merge-condition-texts", "status": "pending", "tdd": false },
+    { "step": 3, "name": "run-guard-cases", "status": "pending", "tdd": false, "kind": "measure" }
+  ]
+}
