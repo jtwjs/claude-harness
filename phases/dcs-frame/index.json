@@ -28,8 +28,9 @@
     {
       "step": 4,
       "name": "promotion-and-conductor",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 b843c3de · 구현 8c066e31 · 9a37d8c8. 승격 문턱은 promotion.md에만 남음(git grep). 지휘 글의 번호 찾기 · PR 링크. 무변경 · 문법 검사 통과"
     },
     {
       "step": 5,
