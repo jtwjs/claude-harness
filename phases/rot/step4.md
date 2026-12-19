@@ -1,30 +1,29 @@
-# Step 4: studio-board-and-metrics
+# Step 4: metric-candidates
+
+> 바뀜(2026-12-19, 사용자): harness-studio에 두려던 것을 이 레포로 바꿨다. 상태판 수정은 이 트랙에서 뺐다.
 
 ## 읽어야 할 파일
 
 - CLAUDE.md, docs/rot-2026-12-19/{PRD,ARCHITECTURE,ADR}.md (ADR-074), DESIGN-DOC.md 「10. 상세 설계」
-- 작업 폴더는 harness-studio worktree다(검증 세션이 넘김 메시지에 경로를 준다). 이 레포 파일은 읽기만 한다
-- harness-studio `seat/seat.py` 2440-2507줄(`branch_phase_names` · `track_phase`) · 693줄(`sidebar_step`) · `README.md` 「검증」
-- 이 레포 커밋 `17758c53`의 `BACKLOG.md` · `.claude/observations.md`(`git show 17758c53:BACKLOG.md`) — 옮길 행의 원문
+- `git show 17758c53:BACKLOG.md` · `git show 17758c53:.claude/observations.md` — 옮길 행의 원문
+- harness-studio-rot 작업 폴더의 `docs/metric-candidates.md`(커밋 안 됨) — 읽기만 한다. 이미 만든 9행의 초안이다
 
 ## 의도
 
-- 채우는 수용 조건: AC-6 · AC-8 — 마무리 중인 트랙이 「설계 중」으로 보이지 않고, 지표 후보 행이 빠지지 않는다
+- 채우는 수용 조건: AC-8 — 가르는 동안 빠지는 행이 없다
 
 ## 작업
 
-- 커밋 1: `seat/seat.py` `track_phase`
-  - 읽을 묶음이 하나도 없을 때(바뀐 묶음이 없음 · 바뀐 묶음이 있지만 파일이 하나도 없음)만 새 판정을 본다: 갈라진 지점(`merge-base HEAD origin/HEAD`)부터 HEAD까지의 커밋에서 같은 `phases/<묶음>/index.json`이 추가됐고 지금 HEAD에 없으면 글을 「마무리」로 한다
-  - 추가된 파일은 `git log --diff-filter=A --name-only --no-renames -z`로 찾는다. `-z` 출력에는 커밋 경계가 섞이니 `--format=`로 머리 글을 비운다. 기준 브랜치에 원래 있던 묶음을 지우기만 한 브랜치는 「마무리」가 아니다
-  - git이 실패하면 지금 글(「설계 중」 · 「단계 ?」)을 그대로 쓴다. `--no-optional-locks`를 지킨다
-  - 파일이 있는데 읽지 못한 경우와 읽을 묶음이 있는 경우는 지금과 똑같다. 함수 설명에 한 줄을 더한다
-- 커밋 2: `docs/metric-candidates.md`를 새로 쓴다. 머리 두 줄(무엇인가 · 하네스 레포 ADR-074에서 옮김)과 표 하나 `| 후보 | 무엇을 세나 | 지금 값 | 옮겨 온 곳 |`. 행 9개: `BACKLOG.md` 7행 + `observations.md` 2행(메시지 보류 · 만료 3회, 위험 명령 훅 오탐 2회). 원문의 조건과 횟수 · 날짜를 빠뜨리지 않는다. 안 잰 값은 「미측정」으로 적는다. 사람 이름 · 개인 경로는 쓰지 않는다
+- `docs/metric-candidates.md`를 새로 쓴다. 초안의 9행을 옮기고, 이 레포 문서에 맞춘다: 머리 글은 「재는 일이 본체라 아직 만들지 않고 세기만 하는 후보다」와 어디서 옮겼는지(ADR-074), 「옮겨 온 곳」 칸과 행 안의 「하네스 레포」 말은 뺀다. 횟수 · 날짜 · 조건은 그대로 둔다
+- `docs/BACKLOG.md` 22줄: `harness-studio`를 빼고 같은 폴더의 `metric-candidates.md`를 링크로 가리킨다
+- `docs/changes/0.89.0.md` 「개발 쪽」 줄에 지표 후보를 `docs/metric-candidates.md`로 갈랐다는 말을 더한다
+- 커밋 하나. 이 레포 밖에는 쓰지 않는다
 
 ## Acceptance Criteria
 
 - `verify.test`(`bash scripts/syntax-check.sh`) 통과. 검증 세션이 판정한다
 - 이 step은 `tdd: false`다. 사유: 이 레포는 테스트를 두지 않는다(ADR-072). 수용 조건은 step 5에서 검증 세션이 실제로 돌린다
-- harness-studio README 「검증」의 파이썬 구문 검사가 통과한다(검증 세션이 돌린다)
+- 지표 문서의 표가 9행이다
 
 ## 검증 절차
 

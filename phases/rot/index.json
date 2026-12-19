@@ -27,10 +27,10 @@
     },
     {
       "step": 4,
-      "name": "studio-board-and-metrics",
+      "name": "metric-candidates",
       "status": "pending",
       "tdd": false,
-      "error_message": "구현 세션이 다른 레포 worktree에 커밋하려다 워크트리 경계 훅에 거절됨(판정 실패 아님, 계획 잘못: 다른 레포 step을 이 worktree 세션에 넘김). 지휘 판정 A: harness-studio-rot을 자기 폴더로 하는 구현 세션 impl2가 이어받음"
+      "error_message": "구현 세션이 다른 레포 worktree에 커밋하려다 워크트리 경계 훅에 거절됨(판정 실패 아님, 계획 잘못: 다른 레포 step을 이 worktree 세션에 넘김). 지휘 판정 A: harness-studio-rot을 자기 폴더로 하는 구현 세션 impl2가 이어받음. 그 뒤 사용자 결정으로 harness-studio 몫을 거두고 이 레포 문서로 범위가 바뀜"
     },
     {
       "step": 5,

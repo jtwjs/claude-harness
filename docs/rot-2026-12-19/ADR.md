@@ -18,7 +18,8 @@
 | 3 | main에 다시 들어오는 것을 막는 자리 | PR 직전 검증 / 문법 검사 / 머지 가드 / 안 막음 | PR 직전 검증 | 사용자(2026-12-19, AI 추천 수용) |
 | 4 | 규칙 백로그 자리 | `docs/BACKLOG.md` + 세는 파일 제자리 / 한 파일로 합침 | `docs/BACKLOG.md` + 세는 파일 제자리 | 지휘 판정(2026-12-19) |
 | 5 | 두 파일의 행 가르기 | 설계서 표 그대로 / 고침 | 표 그대로 | 사용자(2026-12-19, AI 추천 수용) |
-| 6 | 상태판 「설계 중」 오표시 | 이 트랙이 고침 / 다른 트랙 / 둠 | 이 트랙이 고침 | 지휘 판정(2026-12-19) |
+| 6 | 상태판 「설계 중」 오표시 | 이 트랙이 고침 / 상태판을 옮기는 트랙이 고침 / 둠 | 상태판을 옮기는 트랙이 고침 | 사용자(2026-12-19, AI 추천 수용) |
+| 7 | 지표 후보 자리 | 이 레포 `docs/metric-candidates.md` / harness-studio | 이 레포 `docs/metric-candidates.md` | 사용자(2026-12-19, AI 추천 수용) |
 
 ### 결정
 
@@ -26,11 +27,11 @@
 2. `index.json`을 바이트 그대로 `~/.claude/harness-data/phases/<레포>/<묶음>.json`으로 복사한다. `stepN.md`는 복사하지 않는다 (← 10. 상세 설계)
 3. 이 레포는 `scripts/local-verify.sh`가 남은 `phases/`를 보고 실패한다. 다른 레포는 sdd 순서만 따른다 (← 4. 고른 안과 버린 안)
 4. `BACKLOG.md`는 `docs/BACKLOG.md`로 옮긴다. `.claude/observations.md`는 횟수 세는 파일로 제자리에 둔다 (← 4. 고른 안과 버린 안)
-5. 재는 일이 본체인 행(`BACKLOG.md` 7 · `observations.md` 2)은 harness-studio 지표 후보로 보낸다 (← 10. 상세 설계)
-6. 상태판은 이 브랜치에서 생겼다 지워진 묶음이 있고 읽을 묶음이 없으면 「마무리」로 보인다 (← 10. 상세 설계)
+5. 재는 일이 본체인 행(`BACKLOG.md` 7 · `observations.md` 2)은 이 레포 `docs/metric-candidates.md`로 옮긴다. harness-studio에는 아직 파일을 두지 않는다 (← 4. 고른 안과 버린 안)
+6. 상태판의 「마무리」 표시는 이 PR에 넣지 않는다. 상태판을 `dotfiles/`로 옮기는 트랙이 같이 고친다. 그때까지 마무리 중인 트랙은 「설계 중」으로 보인다 (← 4. 고른 안과 버린 안)
 
-- 설계 문서 주제: phases-lifecycle(1) · old-bundles(1) · copy-verbatim(2) · phases-lock(3) · backlog-place(4) · backlog-split(5) · board-finishing(6)
-- 결정 주체: 사용자(1 · 3 · 5) · 지휘 판정(2 · 4 · 6)
+- 설계 문서 주제: phases-lifecycle(1) · old-bundles(1) · copy-verbatim(2) · phases-lock(3) · backlog-place(4) · backlog-split · metric-place(5) · board-finishing(6)
+- 결정 주체: 사용자(1 · 3 · 5 · 6) · 지휘 판정(2 · 4)
 
 ### 대안
 
@@ -38,6 +39,7 @@
 - 문법 검사로 막기(3): 버린 이유: step 판정에서도 돌아 작업 중 매번 실패한다 (← 7. 대안 비교)
 - 머지 가드로 막기(3): 버린 이유: 플러그인을 깐 모든 레포에 걸린다 (← 7. 대안 비교)
 - 두 파일을 하나로 합치기(4): 버린 이유: 플러그인이 `.claude/observations.md`를 이름으로 읽고 써서 횟수가 끊긴다 (← 9. 열린 질문과 누가 정하나)
+- 지표 후보 · 상태판 수정을 harness-studio에 두기(5 · 6): 버린 이유: 사용자가 그 레포에는 아직 파일을 두지 않기로 했다 (← 4. 고른 안과 버린 안)
 
 ### 결과
 

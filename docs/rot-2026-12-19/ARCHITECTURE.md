@@ -19,9 +19,6 @@ flowchart TB
     LV[scripts/local-verify.sh 바뀜]:::chg
     PH[phases/ 지움]:::del
     BL[docs/BACKLOG.md 옮김]:::chg
-  end
-  subgraph harness-studio
-    SE[seat/seat.py 바뀜]:::chg
     MC[docs/metric-candidates.md 새로]:::new
   end
   SH --> PA --> HD[(데이터 폴더)]
@@ -33,7 +30,6 @@ flowchart TB
 
 - 플러그인: 복사와 마무리 순서를 맡는다. 모든 레포의 sdd에 걸린다 (← 10. 상세 설계)
 - 개발 쪽: main에 묶음이 다시 들어오는 것을 이 레포에서만 막는다 (← 4. 고른 안과 버린 안)
-- harness-studio: 화면 표시와 지표 후보를 맡는다. 하네스 코드를 부르지 않는다 (← 10. 상세 설계)
 
 ## 데이터 흐름
 
@@ -41,7 +37,6 @@ flowchart TB
 flowchart LR
   IDX[phases/묶음/index.json] -- 검사 · 바이트 복사 --> H[(데이터 폴더<br/>phases/레포/묶음.json)]:::chg
   IDX -- git rm 커밋 --> X[브랜치 이력에만 남음]
-  X -- 생겼다 지워짐 --> B[상태판 「마무리」]:::chg
   classDef chg fill:#ffd
 ```
 
@@ -60,7 +55,6 @@ flowchart LR
 - 다른 작업의 파일을 덮어쓰지 않는다. 같은 작업인지는 `docs` 값으로 가른다 (← 8. 상황별 동작)
 - 하나라도 검사에 걸리면 아무 파일도 쓰지 않는다 (← 10. 상세 설계)
 - 문법 검사에는 `phases/` 검사를 넣지 않는다. step 판정이 매번 실패한다 (← 7. 대안 비교)
-- 상태판은 읽을 묶음이 있으면 지금과 똑같이 보인다 (← 10. 상세 설계)
 
 ## 코드 지도
 
@@ -74,8 +68,7 @@ flowchart LR
 | `BACKLOG.md` → `docs/BACKLOG.md` | 옮기고 지표 7행을 뺀다 | 10. 상세 설계 |
 | `.claude/observations.md` | 지표 2행을 빼고 닫힌 행의 장치를 고친다(검증 세션) | 10. 상세 설계 |
 | `README.md` | 구조 줄 | 6. 목표와 비목표 |
-| harness-studio `docs/metric-candidates.md` | 새로. 지표 후보 9행 | 10. 상세 설계 |
-| harness-studio `seat/seat.py` | 「마무리」 표시 | 10. 상세 설계 |
+| `docs/metric-candidates.md` | 새로. 지표 후보 9행 | 10. 상세 설계 |
 
 ## 요청 하나 따라가기
 
@@ -87,7 +80,7 @@ flowchart LR
 
 ## 배포와 롤백
 
-- 배포: 두 PR은 서로 기대지 않는다. 다른 레포에는 다음 릴리스부터 걸린다 (← 12. 배포와 롤백)
+- 배포: PR 하나다. 상태판을 고치는 다른 트랙과 서로 기대지 않는다. 다른 레포에는 다음 릴리스부터 걸린다 (← 12. 배포와 롤백)
 - 롤백: `git checkout 17758c53 -- phases`로 옛 묶음을 되살린다. 흐름은 PR을 되돌린다 (← 12. 배포와 롤백)
 
 ## ADR 문턱을 못 넘은 기술 결정
