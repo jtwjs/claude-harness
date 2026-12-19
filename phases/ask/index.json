@@ -4,8 +4,8 @@
   "docs": "docs/ask-2026-12-19",
   "after": [],
   "steps": [
-    { "step": 1, "name": "rm-guard-lib", "status": "pending", "tdd": false,
-      "error_message": "1회 되돌림(5524d32): 실제 셸 대조에서 zsh 「=이름」 펼침과, 같은 명령에서 알 수 있는 변수 값(D=$HOME · 두 번 넣은 값 · for 목록)이 밖인데 통과" },
+    { "step": 1, "name": "rm-guard-lib", "status": "error", "tdd": false,
+      "error_message": "1회 되돌림(5524d32): 실제 셸 대조에서 zsh 「=이름」 펼침과, 같은 명령에서 알 수 있는 변수 값(D=$HOME · 두 번 넣은 값 · for 목록)이 밖인데 통과 / 2회(faa6f47): 1회의 둘은 고쳐짐. 새로 넣은 꼴(printf -v · := · :- · %/* · 배열 칸 · 빈 변수가 든 값 · 조건부 넣기)에서 55건 샘. 지휘에 변수 규칙 뒤집기를 물음" },
     { "step": 2, "name": "rm-guard-wire", "status": "pending", "tdd": false },
     { "step": 3, "name": "ask-list-and-brief", "status": "pending", "tdd": false },
     { "step": 4, "name": "real-env", "status": "pending", "tdd": false, "kind": "measure" }
