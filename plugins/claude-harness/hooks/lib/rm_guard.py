@@ -24,9 +24,13 @@ import worktree_session as ws  # noqa: E402
 
 MAX_SHOWN = 200  # 알림에 쓸 대상 글자 수
 MAX_BASES = 64  # cd 로 갈 수 있는 폴더 수가 이보다 많으면 모르는 것으로 본다
+MAX_VALUES = 256  # 변수 하나 · 대상 하나의 후보 수가 이보다 많으면 unreadable 이다
 GLOB = re.compile(r"[*?\[]")
 GUARDED = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*):\?[^}$`]*\}")  # ${D:?} · ${D:?글}
-ASSIGN = re.compile(r"\s*(export\s+)?([A-Za-z_][A-Za-z0-9_]*)(\+?)=")
+REF = re.compile(r"\$(?:([A-Za-z_][A-Za-z0-9_]*)|\{([A-Za-z_][A-Za-z0-9_]*)(?::?\?[^}$`]*)?\})")  # $D · ${D} · ${D:?글}
+ASSIGN = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)(\+?)=(.*)", re.S)
+RAW_ASSIGN = re.compile(r"(?<!\S)([A-Za-z_][A-Za-z0-9_]*)\+?=")
+DECLARE = {"export", "local", "declare", "typeset", "readonly"}
 LINE_JOIN = re.compile(r"(?<!\\)((?:\\\\)*)\\\n")
 RAW_RM = re.compile(r"(?<![A-Za-z0-9_.-])rm(?![A-Za-z0-9_.-])")
 RAW_LN = re.compile(r"(?<![A-Za-z0-9_.-])ln(?![A-Za-z0-9_.-])")
@@ -122,41 +126,116 @@ class _Places:
         return "outside", real
 
 
-def _fill(word, assigned, env):
-    """가드한 변수를 아는 값으로 바꾼다 → (바꾼 낱말, 막는 갈래 또는 None). 모르는 변수는 그대로 남긴다."""
-    bad = []
+class _Unreadable(Exception):
+    """후보가 너무 많거나 값을 낱말 하나로 읽을 수 없다."""
 
-    def value(m):
-        name = m.group(1)
-        if name in assigned:
-            v = assigned[name]
-        elif name == "PWD":  # 훅의 PWD 는 셸의 지금 폴더가 아닐 수 있다. 지금 폴더로 푼다
-            if m.start() == 0:
-                return "."
-            bad.append(name)
-            return ""
-        elif name == "OLDPWD":
-            bad.append(name)
-            return ""
+
+def _lookup(name, bases, assigned, env):
+    """변수 이름 → (아는 값 후보 목록, 모르는 값도 있을 수 있나)."""
+    if name in assigned:
+        return assigned[name]
+    if name == "PWD":  # 훅의 PWD 는 셸의 지금 폴더가 아닐 수 있다
+        return (bases, False) if bases else ([], True)
+    if name == "OLDPWD" or name not in env:
+        return [], True
+    return [env[name]], False
+
+
+def _expand(text, bases, assigned, env):
+    """넣는 값 글자 → (안의 변수를 푼 후보 목록, 못 푸는 값이 섞였나)."""
+    if text == ws.UNRESOLVED:
+        return [], True
+    done, unknown, end = [""], False, 0
+    for m in REF.finditer(text):
+        vals, odd = _lookup(m.group(1) or m.group(2), bases, assigned, env)
+        unknown = unknown or odd
+        done = [d + text[end:m.start()] + v for d in done for v in vals]
+        if len(done) > MAX_VALUES:
+            raise _Unreadable
+        end = m.end()
+    if re.search(r"[$`]", REF.sub("", text)):  # $(...) · ${D:-x} · 백틱
+        return [], True
+    return [d + text[end:] for d in done], unknown
+
+
+def _assign(o, m, bases, assigned, env):
+    """조각이 값 넣기(NAME=값 · export NAME=값 · for NAME in …)면 assigned 에 후보를 더하고 True."""
+    words = ws._scan(o, m)[0]
+    while words and words[0] in ws.KEYWORDS:
+        words = words[1:]
+    new = []  # (이름, 덧붙이기인가, 후보, 모르는 값도 있나)
+    if len(words) > 1 and words[0] in ("for", "select"):
+        items = words[3:] if words[2:3] == ["in"] else words[2:]
+        vals, unknown = [], not items
+        for w in items:
+            got, odd = _expand(w, bases, assigned, env)
+            # 따옴표 없는 변수는 빈칸에서 낱말로 갈린다
+            vals += [x for v in got for x in v.split()] if REF.search(w) else got
+            unknown = unknown or odd
+        new.append((words[1], False, vals, unknown))
+    else:
+        declared = bool(words) and words[0] in DECLARE
+        if declared:
+            words = [w for w in words[1:] if "=" in w or w == ws.UNRESOLVED]
+        found = [ASSIGN.fullmatch(w) for w in words]
+        if not words or any(a is None and w != ws.UNRESOLVED for a, w in zip(found, words)):
+            return False
+        if not RAW_ASSIGN.search(o):
+            return declared
+        for a in found:
+            if a:
+                new.append((a.group(1), bool(a.group(2))) + _expand(a.group(3), bases, assigned, env))
+        read = {n[0] for n in new}
+        # 낱말 하나로 못 푼 값(NAME=$(명령 인자))은 원문에서 이름만 읽는다
+        new += [(n, False, [], True) for n in RAW_ASSIGN.findall(o) if n not in read]
+    for name, append, vals, unknown in new:
+        old, old_unknown = _lookup(name, bases, assigned, env) if append or name in assigned else ([], False)
+        if append:
+            vals = [a + b for a in old for b in vals]
+        vals = list(dict.fromkeys(old + vals if name in assigned or append else vals))
+        if len(vals) > MAX_VALUES:
+            raise _Unreadable
+        assigned[name] = (vals, unknown or old_unknown)
+    return True
+
+
+def _fill(word, bases, assigned, env):
+    """대상 낱말 → 가드한 변수를 후보 값으로 바꾼 낱말 목록. 모르는 변수는 그대로 남긴다."""
+    out = [word]
+    for name in dict.fromkeys(GUARDED.findall(word)):
+        ref = re.compile(r"\$\{" + name + r":\?[^}$`]*\}")
+        if name in ("PWD", "OLDPWD") and name not in assigned:
+            # 지금 폴더는 상대 경로로 둬서 폴더 후보마다 판정하게 한다
+            if name == "OLDPWD" or not ref.match(word) or len(ref.findall(word)) > 1:
+                raise _Unreadable
+            vals, unknown = ["."], False
         else:
-            v = env.get(name)
-        if not v:  # 모르거나 빈 값. 빈 값이면 셸이 멈춰 rm 이 불리지 않는다
-            return m.group(0)
-        if re.search(r"[\s*?\[{$`]", v):  # 따옴표 없이 쓰면 낱말이 갈리거나 펼쳐진다
-            bad.append(name)
-        return v
-
-    out = GUARDED.sub(value, word)
-    return out, ("unreadable" if bad else None)
+            vals, unknown = _lookup(name, bases, assigned, env)
+        if any(re.search(r"[\s$`]", v) for v in vals):  # 따옴표 없이 쓰면 낱말이 갈린다
+            raise _Unreadable
+        known = [v for v in vals if v]  # 빈 값이면 셸이 멈춰 rm 이 불리지 않는다
+        filled = [ref.sub(lambda _m, v=v: v, w) for w in out for v in known]
+        out = filled + (out if unknown or not known else [])
+        if len(out) > MAX_VALUES:
+            raise _Unreadable
+    return out
 
 
 def _judge_target(word, bases, assigned, env, places):
-    """대상 낱말 하나 → (갈래, 대상) 또는 None. bases 가 None 이면 지금 폴더를 모른다."""
+    """대상 낱말 하나 → (갈래, 대상) 또는 None. 후보 가운데 하나라도 걸리면 그 갈래다."""
     if word == ws.UNRESOLVED or any(unicodedata.category(c) == "Cc" for c in word):
         return "unreadable", word
-    filled, bad = _fill(word, assigned, env)
-    if bad:
-        return bad, word
+    for filled in _fill(word, bases, assigned, env):
+        hit = _judge_filled(word, filled, bases, env, places)
+        if hit:
+            return hit
+    return None
+
+
+def _judge_filled(word, filled, bases, env, places):
+    """변수를 푼 대상 하나 → (갈래, 대상) 또는 None. bases 가 None 이면 지금 폴더를 모른다."""
+    if filled.startswith("="):  # zsh 는 =ls 를 /bin/ls 로 펼친다
+        return "unreadable", word
     rest = GUARDED.sub("", filled)
     if not filled or "$" in rest or "`" in rest:
         return "empty-var", word
@@ -211,7 +290,7 @@ def _move(bases, args, env, cmd):
         if last:
             break
     target = args[0] if args else "~"
-    if len(args) > 1 or target[:1] in ("-", "+") or re.search(r"[$`*?\[{]", target) or not target:
+    if len(args) > 1 or target[:1] in ("-", "+", "=") or re.search(r"[$`*?\[{]", target) or not target:
         return None
     if target == "~" or target.startswith("~/"):
         home = env.get("HOME") or ""
@@ -269,16 +348,23 @@ def judge(cmd, cwd, root, forced, env):
     places = _Places(root, env)
     moves = any(p.words and (p.words[0] == "cd" or p.words[0] in MOVERS) for _o, _m, p in segs)
     bases = [cwd] if isinstance(cwd, str) and os.path.isabs(cwd) else None
-    if moves and LOOP.search(masked):  # 돌 때마다 폴더가 바뀐다
+    loop = LOOP.search(masked)
+    if moves and loop:  # 돌 때마다 폴더가 바뀐다
         bases = None
-    assigned = {}  # 이름 → 값. 모르는 값은 None
+    try:
+        return _walk(segs, bases, loop, cmd, env, places)
+    except _Unreadable:
+        return whole
+
+
+def _walk(segs, bases, loop, cmd, env, places):
+    """조각을 앞에서부터 읽으며 값 넣기 · cd 를 따라가고 rm 대상을 판정한다."""
+    assigned = {}  # 이름 → (아는 값 후보 목록, 모르는 값도 있을 수 있나)
+    if loop:  # 뒤에서 넣은 값이 다음 바퀴의 앞 rm 에 쓰인다
+        for o, m, _p in segs:
+            _assign(o, m, bases, assigned, env)
     for o, m, p in segs:
-        a = ASSIGN.match(o)
-        words = ws._scan(o, m)[0]
-        if a and len(words) == (2 if a.group(1) else 1):
-            name, w = a.group(2), words[-1]
-            known = name not in assigned and not a.group(3) and w != ws.UNRESOLVED and not re.search(r"[$`]", w)
-            assigned[name] = w.split("=", 1)[1] if known else None
+        if _assign(o, m, bases, assigned, env):
             continue
         if p.words and p.words[0] == "cd":
             bases = _move(bases, p.words[1:], env, cmd)
