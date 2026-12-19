@@ -1,25 +1,11 @@
-# claude-dotfiles
+# dotfiles
 
 > 이 폴더는 2026-12 claude-dotfiles(646a65b)에서 옮겨 왔다.
 > 옛 레포는 보관 예정이다. 옛 레포로 받던 맥은 아래 「맥 전환」을 따른다.
 
-내 맥의 Claude Code 환경을 다른 맥에서도 그대로 쓰기 위한 레포다. 명령은 `./sync.sh` 하나다.
+세 폴더의 관계는 [루트 README](../README.md#폴더-셋의-관계)에 있다.
 
-## 세 레포의 관계
-
-```
-새 맥       claude-dotfiles  ./sync.sh  →  ~/.claude 설정 + 플러그인 자동 설치(claude-harness 포함)
-새 프로젝트  /project-new  →  stack-kits 코드 뼈대(degit)  →  /harness-init
-기존 레포    /harness-init
-```
-
-| 레포 | 맡는 것 | 어디에 남나 | |
-|---|---|---|---|
-| [claude-dotfiles](https://github.com/jtwjs/claude-dotfiles) | 내 맥의 Claude Code 환경: 전역 CLAUDE.md, 응답 말투(output style), 상태줄, 플러그인 목록, 개인 스킬 | `~/.claude/` | 📍 지금 여기 |
-| [claude-harness](https://github.com/jtwjs/claude-harness) | 레포에서 AI와 일하는 방식(작업 절차): 스킬, 에이전트, 훅, 템플릿, 스크립트 | 플러그인 + 각 레포의 `.claude/`·`_brain/` | |
-| [stack-kits](https://github.com/jtwjs/stack-kits) | 새 프로젝트의 코드 뼈대: kotlin-spring, nextjs, fullstack | 새 레포의 코드 | |
-
-경계: 작업 절차(SDD 단계처럼 순서가 있는 것)는 claude-harness, 그 밖의 개인 설정(말투·상태줄·래퍼)은 이 레포. 이 레포의 파일이 하네스 스크립트를 부르는 경우(상태줄 트랙 요약, `daily-hub`)는 `~/.config/claude-harness/machine.json`의 `syncCheckout`(받기 전용 clone)에서 하네스를 찾는다.
+내 맥의 Claude Code 환경을 다른 맥에서도 그대로 쓰기 위한 폴더다. 명령은 `dotfiles/sync.sh` 하나다.
 
 ## 빠른 시작
 

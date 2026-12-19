@@ -35,6 +35,24 @@ flowchart TD
 
 필요한 것: git · python3(없으면 훅 10개 중 9개가 꺼지고 `cadence-reminder`도 일부 검사를 건너뛴다 — 경고를 내는 건 `block-dangerous-bash` · `identifier-check`(목록 파일이 있을 때만) · `worktree-guard`(워크트리 세션에서만) 셋뿐) · (선택) gh.
 
+## 폴더 셋의 관계
+
+```
+새 맥       dotfiles/sync.sh(받기 전용 clone)  →  ~/.claude 설정 + 플러그인 자동 설치
+새 프로젝트  /project-new  →  kits/<kit> 코드 뼈대(degit)  →  /harness-init
+기존 레포    /harness-init
+```
+
+| 폴더 | 맡는 것 | 어디에 남나 |
+|---|---|---|
+| `plugins/claude-harness/` | 레포에서 AI와 일하는 방식(스킬 · 에이전트 · 훅 · 템플릿) | 플러그인 + 각 레포의 `.claude/` |
+| `dotfiles/` | 내 맥의 Claude Code 환경(전역 CLAUDE.md · 응답 말투 · 상태줄 · 플러그인 목록 · 개인 스킬) | `~/.claude/` |
+| `kits/` | 새 프로젝트의 코드 뼈대(kotlin-spring · nextjs · fullstack 등) | 새 레포의 코드 |
+
+경계: 작업 절차(SDD 단계처럼 순서가 있는 것)는 플러그인, 그 밖의 개인 설정은 `dotfiles/`. `dotfiles/`가 하네스 스크립트를 부를 때는 `~/.config/claude-harness/machine.json`의 `syncCheckout`에서 찾는다.
+
+`dotfiles/`는 [claude-dotfiles](https://github.com/jtwjs/claude-dotfiles), `kits/`는 [stack-kits](https://github.com/jtwjs/stack-kits)에서 2026-12에 옮겼다. 옛 히스토리는 그 두 레포에 있다.
+
 ## 왜 만들었나
 
 | 문제 | 하네스가 하는 일 | 확인 장치 |
@@ -152,7 +170,6 @@ claude plugin disable claude-harness@jtwjs-plugins                              
 ## 더 보기
 
 - 변경 이력: [`docs/changes/`](docs/changes/) · 설계 근거: [`docs/design-notes.md`](docs/design-notes.md)
-- 함께 쓰는 레포: [claude-dotfiles](https://github.com/jtwjs/claude-dotfiles)(맥의 `~/.claude` 설정 · 플러그인 자동 설치) · 코드 뼈대는 이 레포 `kits/`(`/project-new`가 쓴다)
 - 가져온 것: `how` · `no-comments`(+ `comment-hunter`) · `reframe` · `sharpen` · `statechart`는 PStack(MIT)을 고쳐 썼다. 저작권 표기는 각 SKILL.md 끝에 있다.
 
 <details>

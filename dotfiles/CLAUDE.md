@@ -1,4 +1,4 @@
-# claude-dotfiles
+# dotfiles
 
 내 맥의 Claude Code 환경(`~/.claude`)을 다른 맥에서도 그대로 쓰기 위한 동기화 레포. 명령은 `./sync.sh` 하나다.
 
