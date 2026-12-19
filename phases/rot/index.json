@@ -28,17 +28,30 @@
     {
       "step": 4,
       "name": "metric-candidates",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "error_message": "구현 세션이 다른 레포 worktree에 커밋하려다 워크트리 경계 훅에 거절됨(판정 실패 아님, 계획 잘못: 다른 레포 step을 이 worktree 세션에 넘김). 지휘 판정 A: harness-studio-rot을 자기 폴더로 하는 구현 세션 impl2가 이어받음. 그 뒤 사용자 결정으로 harness-studio 몫을 거두고 이 레포 문서로 범위가 바뀜"
+      "error_message": "구현 세션이 다른 레포 worktree에 커밋하려다 워크트리 경계 훅에 거절됨(판정 실패 아님, 계획 잘못: 다른 레포 step을 이 worktree 세션에 넘김). 지휘 판정 A: harness-studio-rot을 자기 폴더로 하는 구현 세션 impl2가 이어받음. 그 뒤 사용자 결정으로 harness-studio 몫을 거두고 이 레포 문서로 범위가 바뀜",
+      "summary": "테스트 681bb858 → 구현 638edf63. `tests_unchanged.py` 종료 0 · `tests_pass.py` 종료 0(문법 검사 118 · 실패 0). 판정 실패 0. 「옮겨 온 곳」 칸을 남긴 해석 수용. 앞서 harness-studio에서 만든 상태판 수정은 커밋하지 않고 다른 트랙에 재료로 넘김"
     },
     {
       "step": 5,
       "name": "measure-real",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
       "kind": "measure",
-      "summary": "(진행 중) 머리 e1add38c, 임시 복제본 · 가짜 gh. AC-2: `phases_archive.py <63묶음>` 종료 0, 임시 폴더 63개가 진짜 데이터 폴더와 `diff -rq` 차이 0. AC-3: 같은 이름 · 다른 docs → 종료 1, 있던 파일 그대로. AC-4: `{\"a\":` → 종료 1, 묶음 이름 broken 출력, 같이 준 정상 묶음도 안 씀. AC-5: phases가 남았을 때 `local-verify.sh` 종료 1 · gh 호출 0 / 지운 뒤 종료 0 · local-test 올리는 호출 1(가짜), real 2.85초. AC-6(커밋 전 seat.py로 잼, 커밋 뒤 같은 파일인지 다시 본다): 읽는 곳 다섯을 새 브랜치 · 작업 중 · 다 끝남 · 지운 뒤에 돌려 오류 0 · 옛 묶음 표시 0, 지운 뒤 상태판 「설계 중」 → 「마무리」. 훅은 묶음 고르는 조각만 떼어 돌림. PR 순서: main에 묶음이 있고 안 지우는 옛 흐름에서 상태판 글이 바뀌기 전후 같음(설계 중 · 1/2 · 2/2). AC-8: BACKLOG 21 → 14 · observations 8 → 6 · 지표 9, 합 29 = 29, 빠진 행 0. 남은 것: AC-6 · AC-8을 커밋된 파일로 대조"
+      "summary": "머리 e1add38c, 임시 복제본 · 가짜 gh. AC-2: `phases_archive.py <63묶음>` 종료 0, 임시 폴더 63개가 진짜 데이터 폴더와 `diff -rq` 차이 0. AC-3: 같은 이름 · 다른 docs → 종료 1, 있던 파일 그대로. AC-4: `{\"a\":` → 종료 1, 묶음 이름 broken 출력, 같이 준 정상 묶음도 안 씀. AC-5: phases가 남았을 때 `local-verify.sh` 종료 1 · gh 호출 0 / 지운 뒤 종료 0 · local-test 올리는 호출 1(가짜), real 2.85초. AC-6: 읽는 곳 다섯을 새 브랜치 · 작업 중 · 다 끝남 · 지운 뒤에 돌려 오류 0 · 옛 묶음 표시 0, 지운 뒤 상태판 「설계 중」 → 「마무리」. 훅은 묶음 고르는 조각만 떼어 돌림. PR 순서: main에 묶음이 있고 안 지우는 옛 흐름에서 상태판 글이 바뀌기 전후 같음(설계 중 · 1/2 · 2/2). AC-8: BACKLOG 21 → 14 · observations 8 → 6 · 지표 9, 합 29 = 29, 빠진 행 0. 커밋된 파일로 다시 대조: 21 + 8 = 14 + 6 + 9, 옮긴 9행에 원문의 횟수 · 날짜 · 코드말이 다 있음. 읽는 코드는 17758c53과 diff 0. 상태판 「마무리」는 이 PR에 없다(다른 트랙). AC-7은 PR 때 · AC-1은 머지 뒤"
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-19T13:39+09:00",
+      "head": "638edf63",
+      "kind": "sdd-review",
+      "issues": [
+        "🟢 여러 묶음을 복사하다 쓰기가 실패하면 앞서 쓴 파일이 데이터 폴더에 남는다(종료 1로 알리고 다시 돌리면 덮어쓴다. 안 고침)",
+        "🟢 남은 phases 검사는 local-verify.sh에만 있어 사람이 직접 머지하면 못 막는다(설계에서 받아들임)",
+        "code-reviewer 건너뜀: 이 레포는 기본으로 부르지 않는다(ADR-072 결정 4)"
+      ]
     }
   ]
 }
