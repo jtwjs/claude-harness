@@ -10,7 +10,7 @@ PRD를 **디자인 브리프**로 압축하고, 그 브리프로 **레포에 묶
 
 ## 0. 입력
 
-- `docs/{feature-YYYY-MM-DD}/PRD.md`. 없거나 모호하면 `sdd` ① 계획 DESIGN(`${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/design.md`)으로 먼저 만든다.
+- `docs/plans/<기능-날짜>/PRD.md`. 없거나 모호하면 `sdd` ① 계획 DESIGN(`${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/design.md`)으로 먼저 만든다.
 
 ## 0.5 레퍼런스 먼저
 

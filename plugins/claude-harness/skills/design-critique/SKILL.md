@@ -11,7 +11,7 @@ disable-model-invocation: true
 ## 0. 입력
 
 - 레포 캔버스 소스 `.claude/design/canvas/` — 대상은 **`작업: <기능>` 탭**(현행 탭은 비교 기준으로만)
-- `.claude/design/brief.md`(또는 `DESIGN-BRIEF.md`) · `DESIGN.md` · `docs/{feature-YYYY-MM-DD}/PRD.md`의 목적·수용 조건
+- `.claude/design/brief.md`(또는 `DESIGN-BRIEF.md`) · `DESIGN.md` · `docs/plans/<기능-날짜>/PRD.md`의 목적·수용 조건
 - 레퍼런스: `.claude/design/references/`(로컬 전용 — 없으면 `README.md`의 URL로 다시 캡처)
 - 캔버스 코멘트 스레드 — `ArtifactComments`로 읽는다. 사람이 캔버스에 남긴 피드백도 이번 회차 입력이다
 - 회차 단계: 탐색(구성) / 다듬기(시각) / 최종(문구·접근성) — 단계에 맞는 깊이로만 지적한다

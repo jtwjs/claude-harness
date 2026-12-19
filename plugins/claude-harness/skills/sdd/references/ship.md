@@ -14,5 +14,37 @@
   - 한 작업이 PR을 여러 개 내면 PR마다 묶음을 따로 만들고 그 PR에서 지운다
 - PR 전 전체 테스트 — 전체 `verify.test`는 PR CI가 한 번 돈다(하네스 레포 ADR-025). CI가 없는 레포면 PR을 열기 직전에 검증 세션(하나 모드면 그 세션)이 로컬에서 한 번 돌린다. 레포가 따로 정한 PR 전 검증이 있으면 그것을 따른다.
 - REFLECT 산출물(회고·규칙 한 줄·`observations.md`)을 구현과 **같은 PR**에 태운다 — 한 사이클 = 한 PR. PR 본문 끝에 회고 요약(막힌 지점 → 남긴 자산)과 `REFLECT 건너뜀` 줄을 그대로 둔다. `commit`은 REVIEW 최종 판정이 승인을 겸하므로 다시 묻지 않는다.
+- **설계 세트 확인 · 지우는 커밋** — PR을 만든 뒤에 한다. 아래 「설계 세트를 남기고 지우기」를 돈다. `phases/`를 지우는 커밋은 PR 전이고, 세트를 지우는 커밋은 PR에서 세트를 확인한 뒤다. 두 커밋을 합치지 않는다.
 - **학습 카드** — 마무리 보고에 한 장 싣는다. 레포에 쓰지 않는다. 꼴은 `${CLAUDE_PLUGIN_ROOT}/docs/learning-level.md`(`source_kind=sdd`)가 정본이다. 「작업 요약」에는 세 줄 요약을 글자 그대로 넣는다. 그 문서 「보내기」대로 보낸 뒤, 결과 한 줄과 함께 마무리 보고에 싣는다. 트랙 · 혼자 모두 같다. 카드 재료는 `explain`(`${CLAUDE_PLUGIN_ROOT}/skills/explain/SKILL.md`)을 읽어 얻는다. `sdd` 카드를 보낸 뒤 `learning-level.md` 「입구 카드」대로 `review` · `design` · `adr` · `pitfall` 카드를 낼 때인지 보고, 낼 카드마다 같은 「보내기」를 돈다.
 - 마무리 보고 끝에 `쓴 원칙: <INDEX 이름|없음> · 바뀐 결정: <원칙을 읽고 달라진 판단 한 줄|없음>` 한 줄을 단다.
+
+## 설계 세트를 남기고 지우기
+
+설계 세트(`docs/plans/<기능-날짜>/`)는 작업 하나의 설계서 · 세 장 · 회고 · 변경 기록이다. 원문은 PR에 남기고 레포에서는 지운다(하네스 레포 ADR-076(프로젝트에는 지금 모습을 적은 시스템 문서만 남긴다)). 한 작업이 PR을 여러 개 내면 4~6은 마지막 PR에서 한다.
+
+1. 리뷰를 끝내고 세트 안에 회고(`RETRO.md`)를 쓴다(`${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/reflect.md` 1). 변경 기록을 쓰는 프로젝트는 `CHANGES.md`도 쓴다
+2. 네 조건에 걸리는 관심사가 바뀌었으면 시스템 문서(`docs/system/<관심사>.md`)를 고친다. 없으면 새로 쓴다. 네 조건과 쓰는 법은 `.claude/rules/system-docs.md`에 있다. 이 파일이 없는 프로젝트는 `${CLAUDE_PLUGIN_ROOT}/templates/.claude/rules/system-docs.md`를 읽는다
+3. `phases/`를 복사하고 지운 뒤, 세트가 다 든 커밋을 push하고 PR을 만든다. `phases/`를 지우기 전에 `index.json`의 `docs` 값(세트 자리)을 적어 둔다. PR 본문 「결정 기록」 절에 작업 폴더 이름 · 그 커밋의 sha · 결정마다 고른 안 · 이유 · 버린 대안을 쓴다. 레포에 PR 틀이 있어도 같다. 이름과 회사 정보는 쓰지 않는다
+4. 세트가 원격 PR에 있는지 확인한다
+
+   ```bash
+   git fetch -q origin refs/pull/<번호>/head
+   git merge-base --is-ancestor <sha> FETCH_HEAD && git ls-tree -r --name-only <sha> -- docs/plans/<기능-날짜>/
+   ```
+
+   두 줄 중 하나라도 실패하거나 나온 파일이 없으면 확인되지 않은 것이다. 나온 목록에 세트 파일이 다 있는지도 본다
+5. 확인됐으면 세트를 지우는 커밋(`git rm -r -q docs/plans/<기능-날짜>`)을 따로 만들어 push한다. 그 뒤로 강제 push를 하지 않는다
+6. 마무리 보고에 「설계 세트: PR 번호 · sha · 경로」를 적는다. 할 일은 이 보고까지다. `docs.archive`가 `"hub"`면 지휘가 그 뒤를 맡고, 쌓는 꼴은 허브 쪽이 정한다. 지휘 없이 혼자 도는 작업이면 넘길지 사용자가 정한다
+
+🔴 **지우지 않고 알리는 때** — 아래 중 하나면 세트를 그대로 두고, 무엇이 없어서 못 지웠는지 마무리 보고에 적는다.
+
+- 원격이나 PR이 없다. 또는 4의 확인이 안 됐다
+- `.claude/harness.json`의 `docs.archive`가 `"hub"`인데 이 컴퓨터에 사용자 설정(`~/.claude/conductor.json`)이 없다
+- `index.json`의 `docs`가 `docs/plans/` 밖이다. 플러그인을 업데이트하기 전에 시작한 작업이라, 회고까지 그 자리에서 끝내고 지우지 않는다
+
+**지운 뒤의 검증** — 세트를 지운 커밋이 PR의 새 머리다. 앞 커밋에 붙은 체크는 새 머리에 없다.
+
+- PR 검증은 새 머리에서 다시 통과해야 한다. CI가 없는 레포는 로컬 검증(`pr-write` 2.5단계)을 그 커밋에서 다시 돌린다
+- `code-review` 체크를 보는 레포는 새 머리에도 그 체크가 있어야 머지 조건을 채운다
+
+PR을 연 뒤 고칠 것이 생기면 5의 커밋을 `git revert`로 되돌리고 2부터 다시 한다. PR 본문의 sha도 새 커밋으로 고친다.
