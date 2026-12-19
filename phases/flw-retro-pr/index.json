@@ -14,8 +14,9 @@
     {
       "step": 2,
       "name": "pr-body",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "구현 a49d1518. 문법 검사 117개 실패 0. 채운 틀의 Risk Score 줄이 머지 가드 정규식에 하나 걸림. 절 차례가 「기본 구조」 줄과 같음. sdd-review는 회차 기록만 바뀜"
     },
     {
       "step": 3,
