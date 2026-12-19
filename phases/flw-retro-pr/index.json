@@ -22,7 +22,8 @@
       "step": 3,
       "name": "stops-and-marks",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "error_message": "1회 되돌려 보냄(c49077bd): 계획에 없던 멈춤 둘(sdd-plan §0 · changeset 끝)과, design.md의 설계 확정 글이 화면 규칙(질문이 남은 판은 승인 버튼 없이 연다)과 어긋남"
     },
     {
       "step": 4,
