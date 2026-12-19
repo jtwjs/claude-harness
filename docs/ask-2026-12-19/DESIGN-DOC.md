@@ -43,6 +43,9 @@
 - 규칙 파일 확인 창의 원인은 **모름**이다
   - 본 범위: 위 재현 2회와, 최근 4일 대화 기록의 규칙 파일(`CLAUDE.md` · `harness.json` · `.claude/rules/`) 수정 호출 21번. 5초 넘게 걸린 것은 1번(11초, `auto` 모드, 트랙 아님)이고 거절은 0번이다
   - bypass 트랙의 규칙 파일 수정은 모두 1초 안에 끝났다
+  - 지휘가 짚은 세션(tsw 트랙, 2026-12-19 오전, 추정)의 기록: 규칙 파일 수정은 검증 세션의 3번뿐이고(`CLAUDE.md` 2번 · `harness.json` 1번) 모두 1초 안에 성공했다. 구현 세션에는 없다. 그 수정에서 사람이 답한 창은 없었다
+  - 사용자가 본 것이 확인 창이 아니라 수정 뒤 칸에 남는 diff 표시였을 수 있다(추정, 문구를 본 기록이 없다)
+- 같은 트랙의 두 세션에서 재귀 강제 지우기가 1번씩 막혔다. 구현 세션의 것은 임시 폴더 안이었다(질문 1의 실제 사례)
 - 공식 문서(permission-modes · settings-reference · hooks)
   - `permissions.denyInsteadOfPrompting`은 사용자 설정 · managed · `--settings`에서만 먹는다. 대화형 세션과 서브에이전트에도 걸린다. 켜면 `AskUserQuestion` · `EnterPlanMode` · `ExitPlanMode`도 빠진다
   - 위험 rm 검사는 훅의 허용으로 넘을 수 없다
