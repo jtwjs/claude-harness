@@ -14,8 +14,9 @@
     {
       "step": 2,
       "name": "sdd-lifecycle-text",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 1d68a268 → 구현 d3319ea1. `tests_unchanged.py` 종료 0 · `tests_pass.py` 종료 0(문법 검사 181 · 실패 0). 판정 실패 0. step 글과 다른 꼴 둘(ship.md 번호를 차례 있는 둘에만 · sdd-plan 참조 경로 꼴) 수용. README 흐름 그림에 같은 순서가 있어 step 3에 더함"
     },
     {
       "step": 3,

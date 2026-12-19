@@ -17,6 +17,7 @@
   - 표 아래 주석에서 빠진 행(`evals/` · 품질 골든셋)을 말하는 첫 문단은 지우고, 「지표 후보는 harness-studio `docs/metric-candidates.md`로 옮겼다(ADR-074)」 한 줄을 둔다
 - 커밋 3: `scripts/local-verify.sh`에서 `exec` 앞에 검사를 넣는다. `git ls-files phases` 출력이 비어 있지 않으면 「phases/가 남았다. 복사하고 지운 뒤 다시 돌린다(ADR-074)」를 stderr에 내고 종료 1. 파이프로 `grep -q`를 쓰지 않고 출력을 변수로 받는다. 머리 설명과 종료 코드 줄도 맞춘다
 - 커밋 3에 같이: `README.md` 141줄에서 `phases/{task}/`가 작업하는 동안만 있고 마무리 PR 전에 지워진다는 것이 보이게 고친다
+- 커밋 3에 같이: `README.md` 30줄 흐름 그림의 ⑤에서 `commit`과 `pr-write` 사이에 「phases 복사 · 지우기」를 넣는다(`sdd/SKILL.md`와 같은 순서)
 - `.claude/observations.md`는 검증 세션이 고친다
 
 ## Acceptance Criteria
