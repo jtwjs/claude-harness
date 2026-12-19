@@ -16,7 +16,7 @@ cd "$ROOT"
 
 left="$(git ls-files phases)" || exit 1
 if [ -n "$left" ]; then
-  echo "phases/가 남았다. 복사하고 지운 뒤 다시 돌린다(ADR-074)" >&2
+  echo "phases/가 남았다. 지운 뒤 다시 돌린다(ADR-074)" >&2
   exit 1
 fi
 
