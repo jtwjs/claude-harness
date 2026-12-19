@@ -7,8 +7,9 @@
     {
       "step": 1,
       "name": "hub-list",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 8d6752bd · 구현 01dd2313. ADR 63 · 설계서 52 · ARCHITECTURE 17줄. 검증 세션이 다시 셈: 빠진 파일 0, ADR-001~075 빠진 번호 0, 링크 132개 로그인 없이 200"
     }
   ]
 }

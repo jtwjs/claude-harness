@@ -14,8 +14,9 @@
     {
       "step": 2,
       "name": "sdd-text",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 1e29ed0e · 구현 5b01f792. sdd 글 12개. 무변경 · 문법 검사 통과, 옛 자리 0줄"
     },
     {
       "step": 3,
