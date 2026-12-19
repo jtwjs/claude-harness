@@ -117,7 +117,7 @@ flowchart LR
    - 코드만 보면 이유를 모른다: 다음 사람이 「왜 이렇게?」라고 물을 텐데 답이 코드 · 주석에 없다
    - 버린 방법이 있다: 실제로 검토하고 버린 방법이 1개 이상이고, 버린 이유를 한 줄로 쓸 수 있다(선택지를 받아 고른 결정이면 거의 늘 맞아서, 실제로 거르는 건 앞의 둘이다)
 
-설계 세트(설계서 · 세 장 · 회고 · 변경 기록)는 작업 하나의 기록이다. 마무리에서 PR에 남기고 지운 뒤에는 고치지 않는다(`${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/ship.md` 「설계 세트를 남기고 지우기」).
+설계 세트(설계서 · 세 장 · 변경 기록)는 작업 하나의 기록이다. 마무리에서 PR에 남기고 지운 뒤에는 고치지 않는다(`${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/ship.md` 「설계 세트를 남기고 지우기」).
 
 **step 파일의 `⚠️`·TBD는 이 절차가 풀지 않는다.** PLAN에서 생긴 빈칸은 `sdd-plan` §2가 그 자리에서 캐묻고(질문 규칙은 `${CLAUDE_PLUGIN_ROOT}/docs/principles/ask-questions.md`), 결정은 기술이면 ADR, 제품·도메인이면 PRD 「결정」 절에 적는다.
 
