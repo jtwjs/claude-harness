@@ -169,8 +169,6 @@
       "Bash(git push --force:*)",
       "Bash(git push -f:*)",
       "Bash(git push --force-with-lease:*)",
-      "Bash(rm -rf:*)",
-      "Bash(rm -fr:*)",
       "Bash(gh repo delete:*)",
       "Bash(gh repo edit:*)",
       "Bash(terraform destroy:*)",

@@ -1,0 +1,53 @@
+{
+  "project": "claude-harness",
+  "phase": "ask",
+  "docs": "docs/ask-2026-12-19",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "rm-guard-lib",
+      "status": "dropped",
+      "tdd": false,
+      "summary": "35c9a05. 되돌림 2회 뒤 통과. 실제 셸 대조(bash · zsh, 가짜 rm): 조합 9680 · 통과 판정 2644 · 어긋난 실행 4(한 꼴: D=~ 뒤 /${D:?}, step 2 첫 커밋에서 고친다). 통과해야 할 143건 중 7건은 모르는 폴더로 cd 한 뒤의 상대 경로라 설계대로 막힘. 앞 이력: 1회 되돌림(5524d32): 실제 셸 대조에서 zsh 「=이름」 펼침과, 같은 명령에서 알 수 있는 변수 값(D=$HOME · 두 번 넣은 값 · for 목록)이 밖인데 통과 / 2회(faa6f47): 1회의 둘은 고쳐짐. 새로 넣은 꼴(printf -v · := · :- · %/* · 배열 칸 · 빈 변수가 든 값 · 조건부 넣기)에서 55건 샘. 사용자가 D5를 「홈 · 루트만 막고 통과」로 바꿈 / dropped: 사용자가 범위를 줄여 5단계 훅 재정비로 넘김(2026-12-19, 지휘 경유)"
+    },
+    {
+      "step": 2,
+      "name": "rm-guard-wire",
+      "status": "dropped",
+      "tdd": false,
+      "summary": "만들지 않음. 사용자가 범위를 줄여 5단계 훅 재정비로 넘김(2026-12-19, 지휘 경유)"
+    },
+    {
+      "step": 3,
+      "name": "ask-list-and-brief",
+      "status": "completed",
+      "tdd": false,
+      "summary": "a305216. 설정 파일 더함 0 · 뺌 2, 지시문 틀 한 줄 더함. AC-6 채움"
+    },
+    {
+      "step": 4,
+      "name": "drop-recursive-force",
+      "status": "completed",
+      "tdd": false,
+      "summary": "603ad89 · 0eeb238. 훅 입력 66건 어긋남 0(막을 꼴 · 통과할 꼴). 패턴을 뺀 뒤 홈 · 루트 빈틈 20건이 드러나 rm-rf-root-home을 넓힘"
+    },
+    {
+      "step": 5,
+      "name": "real-env",
+      "status": "completed",
+      "tdd": false,
+      "kind": "measure",
+      "summary": "실제 세션(2.1.353 · haiku · bypass) 성공 5회 · 시작 실패 2회. 거절 설정 켬: 강제 push 거절 · 화면에 뜬 창 0(PermissionRequest 훅 기록은 1). 설정 없음: 강제 push 창 1 · 가드 없는 변수 지우기 창 1. 603ad89 플러그인: 안 경로 · 가드한 변수 재귀 강제 지우기 됨, 가드 없는 변수는 창 없이 거절. 홈 · 루트 지우기는 실제 세션에서 부르지 않고 훅 입력으로만 봄. 0eeb238은 실제 세션에서 안 봄"
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-19",
+      "head": "0eeb2385889b8b4223e642beeb86d7be4b3d8404",
+      "issues": [
+        "🟢 커밋 본문 한 줄에 재귀 지우기 글자와 홀로 선 / · ~가 있으면 막힘(이유 글에 푸는 법 있음)"
+      ]
+    }
+  ]
+}
