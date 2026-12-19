@@ -8,7 +8,8 @@
       "summary": "구현 f9e30c1a. 문법 검사 실패 0, 부르는 기준은 design.md 한 곳. 4번의 순서(개수 보고가 검토보다 먼저)는 step 2 앞에서 따로 고침. 못 본 것: 실제 설계서에 돌려 보지 않음(step 4)" },
     { "step": 2, "name": "ledger-in-flow", "status": "completed", "tdd": false,
       "summary": "구현 2dd13fdb, step 1의 보고 순서 고침 5e7f5d5d. 문법 검사 실패 0, 「방금 쓴 파일이」 줄이 장부 틀 다섯 장에 하나씩. 못 본 것: 새 step 틀로 실제 step을 써 보지 않음(step 4)" },
-    { "step": 3, "name": "say-understanding-first", "status": "pending", "tdd": false },
+    { "step": 3, "name": "say-understanding-first", "status": "completed", "tdd": false,
+      "summary": "구현 e37eb307, step 2의 「멈춤」 읽는 범위 고침 d307fb44. 문법 검사 실패 0, 세 줄의 꼴은 implement.md 한 곳. 못 본 것: 혼자 도는 sdd의 계획 승인에서 세 줄이 같이 나오는지" },
     { "step": 4, "name": "run-real-design", "status": "pending", "tdd": false, "kind": "measure" }
   ]
 }
