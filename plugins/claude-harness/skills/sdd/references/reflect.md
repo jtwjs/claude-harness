@@ -25,6 +25,8 @@
 
 숫자 줄의 step · 완료는 `phases/{task}/index.json`의 step 수와 `completed` 수, 되돌려 보냄은 index.json 각 step `error_message`에 쌓인 판정 실패 줄 수다(`${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/implement.md` 「② IMPLEMENT」 5). 막힌 지점은 index.json의 `error_message` · `blocked_reason`, 판정 실패, 세션의 재지시·재교정, `sdd-review` 🔴에서 **모은다** — 기억으로 쓰지 않는다. 막힌 지점이 0이면 "막힌 지점 없음" 한 줄로 끝.
 
+넘겨받은 사실(지시문의 「개인 기록 관련 사실」)이 있으면 결과와 한 번 견준다. 어긋났으면 `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/ship.md` 「올릴 것」의 「반대 근거」에 적는다. 회고에 새 칸을 만들지 않는다.
+
 ## 2. 하네스 되돌림 ≥1
 
 회고의 「남긴 자산」을 실제로 놓는다. 먼저 **남기는 문턱** 셋을 다 맞는 것만 남긴다. SHA · 버전 · 개수처럼 낡는 값은 남기는 문장에 넣지 않는다 — 곧 틀린 말이 된다.
@@ -52,6 +54,7 @@
 - 쓰는 법과 쓸지 말지 가르는 네 조건은 `.claude/rules/system-docs.md`(없으면 `${CLAUDE_PLUGIN_ROOT}/templates/.claude/rules/system-docs.md`)가 정본이다
 - 네 조건에 걸리는 관심사가 바뀌었으면 그 문서를 고친다. 문서가 없으면 새로 쓴다
 - 하나도 안 걸리면 쓰지 않고, 마무리 보고에 「시스템 문서: 해당 없음」을 적는다
+- 지식 저장소가 없으면 되돌려 쌓기는 이 시스템 문서로 끝난다. 레포에 쓸 수 없는 사실과 설계 가설이 갈 곳은 `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/ship.md` 「올릴 것」이 정본이다
 
 레포에 팀 위키 폴더를 두지 않는다(하네스 레포 ADR-013). **개인 학습**은 레포에 쓰지 않는다 — ⑤ 마무리 보고의 학습 카드에 싣는다.
 
