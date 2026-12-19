@@ -49,9 +49,17 @@
     {
       "step": 7,
       "name": "real-check",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "AC-1 설치 글의 템플릿 경로 20개 모두 있음 · 템플릿의 옛 자리 · 개인 경로 0. AC-2 임시 레포에서 gate.py 열린 세트 2 · 닫힌 세트 0, phases_archive 뒤 cmp 0. AC-3 네 조건 · 일곱 칸 순서 있음. AC-4 로컬 bare 원격에서 세트 있는 sha만 파일 5개, 없는 sha는 빈 출력, 안 올린 sha 1, 없는 PR · 원격 없음 128. AC-5 옛 폴더를 지우거나 옮기라는 줄 0, 옛 용어집이 있으면 새 틀 안 깖. AC-6 harness-gaps에 문턱 숫자 0. AC-7 BACKLOG 0, 옛 자리는 업그레이드 안내 5줄뿐. 미확인: 에이전트가 글대로 하는지(5단계 뒤), 실제 설치 · 업그레이드"
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-19T16:44:49+09:00",
+      "head": "c61de830c19c4b4fbd0d3fea3d41d92c3d15d06e",
+      "issues": []
     }
   ]
 }
