@@ -4,11 +4,43 @@
   "docs": "docs/plans/ldg-2026-12-20",
   "after": [],
   "steps": [
-    { "step": 1, "name": "ledger-write-read", "status": "pending", "tdd": false },
-    { "step": 2, "name": "state", "status": "pending", "tdd": false },
-    { "step": 3, "name": "done", "status": "pending", "tdd": false },
-    { "step": 4, "name": "start-hook", "status": "pending", "tdd": false },
-    { "step": 5, "name": "docs-version", "status": "pending", "tdd": false },
-    { "step": 6, "name": "real-run", "status": "pending", "tdd": false, "kind": "measure" }
+    {
+      "step": 1,
+      "name": "ledger-write-read",
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 5f889b57 · 구현 eb330e5a. 임시 자료로 add 다섯 종류 · 거부 15가지(장부 그대로) · 깨진 끝 줄 뒤 add · 동시 20개(번호 겹침 0)를 검증 세션이 따로 돌려 확인. 잠금은 장부 파일이 아니라 지휘 폴더에 건다(거부된 명령이 빈 장부를 남기지 않게)"
+    },
+    {
+      "step": 2,
+      "name": "state",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "done",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "start-hook",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "docs-version",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 6,
+      "name": "real-run",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
   ]
 }
