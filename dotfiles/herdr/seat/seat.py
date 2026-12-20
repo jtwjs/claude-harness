@@ -2648,7 +2648,8 @@ class BoardLoop:
             target = found.get("pane_id") or self.conductor
         elif candidates > 1:
             warnings.append(f"지휘 후보 {candidates} · 이름 없음")
-        conductor_unknown = not ws_labels and found is None and candidates == 0  # 워크스페이스를 못 읽어 못 찾았다
+        # 후보가 둘 이상이라 못 고르거나 워크스페이스를 못 읽어 못 찾았으면 「없음」이 아니라 「모름」이다
+        conductor_unknown = found is None and (candidates > 1 or not ws_labels)
 
         tick = self.board.tick(agents, now, tracks={t.get("name") for t in opened},
                                waiting=waiting, restarts=restarts,
