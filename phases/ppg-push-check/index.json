@@ -39,6 +39,12 @@
       "tdd": false,
       "kind": "measure",
       "summary": "실제 haiku 세션: 시작 · 서브에이전트 · 줄인 뒤 · 비운 뒤 · 다시 연 세션에서 나쁜 push 5번 막힘, 깨끗한 push 5번 통과, 임시 원격에 낱말 없음. 끝의 2>&1은 장면으로만 봄(깔린 옛 훅이 먼저 막음)"
+    },
+    {
+      "step": 6,
+      "name": "review-fixes",
+      "status": "pending",
+      "tdd": false
     }
   ],
   "reviews": [
