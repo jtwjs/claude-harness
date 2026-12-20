@@ -14,8 +14,9 @@
     {
       "step": 2,
       "name": "mark-unknown",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 9fef46e3(tdd: false 기준 커밋) · 구현 cb2097c8. 못 읽은 이유를 모형에 넣는다. diff를 읽어 판정 코드가 그대로인 것을 봤다. 못 읽는 경우의 화면은 step 4에서 실제 칸으로 본다"
     },
     {
       "step": 3,
