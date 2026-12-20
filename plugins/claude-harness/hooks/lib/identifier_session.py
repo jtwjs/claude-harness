@@ -17,6 +17,7 @@ import time
 import paths
 
 HOOK_NAME = "claude-harness-identifiers"
+EVENT_ON = "hook.pre-push.enabled"  # 이벤트 전체의 켜짐. 레포 설정이 이것을 끄면 훅마다의 켜짐과 상관없이 안 돈다
 MARK_DIR = (".claude", "harness-push-check")
 MARK_DAYS = 30
 SESSION_ID = re.compile(r"[A-Za-z0-9_-]+")
@@ -78,28 +79,29 @@ def hook_command(hook, words, home):
 
 # ── 셸 조각 ──
 # 사용자의 모든 Bash 명령 앞에서 돈다: 한 줄 · 셸 내장만 · 출력 없음 · bash 3.2 와 zsh 에서 같은 뜻 · set -eu 여도 안전.
-# __chi_n 설정 개수 · __chi_i 번호 · __chi_l 우리 이름의 마지막 명령 · __chi_e pre-push 이벤트가 있나 · __chi_o 마지막 켜짐 값
+# __chi_n 설정 개수 · __chi_i 번호 · __chi_l 우리 이름의 마지막 명령 · __chi_e pre-push 이벤트가 있나 · __chi_o 마지막 켜짐 값 · __chi_p 이벤트 전체의 마지막 켜짐 값
 
 # 개수가 다섯 자리를 넘으면 훑지 않는다(모든 명령이 멈춘 듯 느려진다). 그때는 뒤에 붙이기만 한다
 SCAN = (
     '__chi_n="${GIT_CONFIG_COUNT:-}"; case "$__chi_n" in ""|*[!0-9]*) __chi_n=0;; esac; '
     'while case "$__chi_n" in 0?*) true;; *) false;; esac; do __chi_n="${__chi_n#0}"; done; '
-    '__chi_i=0; __chi_k=; __chi_v=; __chi_l=; __chi_e=; __chi_o=; '
+    '__chi_i=0; __chi_k=; __chi_v=; __chi_l=; __chi_e=; __chi_o=; __chi_p=; '
     'if [ "${#__chi_n}" -le 4 ]; then while [ "$__chi_i" -lt "$__chi_n" ]; do '
     'eval "__chi_k=\\"\\${GIT_CONFIG_KEY_${__chi_i}:-}\\"; __chi_v=\\"\\${GIT_CONFIG_VALUE_${__chi_i}:-}\\""; '
     'case "$__chi_k" in '
     f'hook.{HOOK_NAME}.command) __chi_l="$__chi_v";; '
     f'hook.{HOOK_NAME}.event) if [ "$__chi_v" = pre-push ]; then __chi_e=1; fi;; '
     f'hook.{HOOK_NAME}.enabled) __chi_o="$__chi_v";; '
+    f'{EVENT_ON}) __chi_p="$__chi_v";; '
     'esac; __chi_i=$((__chi_i+1)); done; fi; '
 )
-CLEAN = "unset __chi_c __chi_n __chi_i __chi_k __chi_v __chi_l __chi_e __chi_o"
+CLEAN = "unset __chi_c __chi_n __chi_i __chi_k __chi_v __chi_l __chi_e __chi_o __chi_p"
 
 
 def _append(key, value):
     """설정 하나를 맨 뒤 번호에 붙이는 글. value 는 셸에서 큰따옴표 안에 들어갈 글이다."""
     return (
-        f'eval "export GIT_CONFIG_KEY_$__chi_n=hook.{HOOK_NAME}.{key} GIT_CONFIG_VALUE_$__chi_n=\\"{value}\\""; '
+        f'eval "export GIT_CONFIG_KEY_$__chi_n={key} GIT_CONFIG_VALUE_$__chi_n=\\"{value}\\""; '
         '__chi_n=$((__chi_n+1)); export GIT_CONFIG_COUNT="$__chi_n"; '
     )
 
@@ -112,9 +114,10 @@ def snippet_on(command):
     # 같은 이름의 명령과 켜짐은 git 이 마지막 값을 쓴다 — 마지막 값이 우리 것이 아닐 때만 뒤에 붙인다
     return (
         _marker("on") + f"__chi_c={shlex.quote(command)}; " + SCAN
-        + 'if [ "$__chi_l" != "$__chi_c" ]; then ' + _append("command", "\\$__chi_c") + "fi; "
-        + 'if [ -z "$__chi_e" ]; then ' + _append("event", "pre-push") + "fi; "
-        + 'if [ "$__chi_o" != true ]; then ' + _append("enabled", "true") + "fi; "
+        + 'if [ "$__chi_l" != "$__chi_c" ]; then ' + _append(f"hook.{HOOK_NAME}.command", "\\$__chi_c") + "fi; "
+        + 'if [ -z "$__chi_e" ]; then ' + _append(f"hook.{HOOK_NAME}.event", "pre-push") + "fi; "
+        + 'if [ "$__chi_o" != true ]; then ' + _append(f"hook.{HOOK_NAME}.enabled", "true") + "fi; "
+        + 'if [ "$__chi_p" != true ]; then ' + _append(EVENT_ON, "true") + "fi; "
         + CLEAN
     )
 
@@ -122,7 +125,7 @@ def snippet_on(command):
 def snippet_off():
     return (
         _marker("off") + SCAN
-        + 'if [ -n "$__chi_l" ] && [ "$__chi_o" != false ]; then ' + _append("enabled", "false") + "fi; "
+        + 'if [ -n "$__chi_l" ] && [ "$__chi_o" != false ]; then ' + _append(f"hook.{HOOK_NAME}.enabled", "false") + "fi; "
         + CLEAN
     )
 
@@ -147,9 +150,25 @@ def add_line(env_file, line):
         f.write(head + (line + "\n").encode("utf-8", "surrogateescape"))
 
 
+def inherited_on():
+    """이 세션을 띄운 환경에 우리 훅이 켜진 채 들어 있나(Claude 세션이 띄운 터미널에서 연 세션)."""
+    count = os.environ.get("GIT_CONFIG_COUNT") or ""
+    command = enabled = None
+    for i in range(int(count) if re.fullmatch(r"[0-9]{1,4}", count) else 0):
+        key, value = os.environ.get(f"GIT_CONFIG_KEY_{i}"), os.environ.get(f"GIT_CONFIG_VALUE_{i}")
+        if key == f"hook.{HOOK_NAME}.command":
+            command = value
+        elif key == f"hook.{HOOK_NAME}.enabled":
+            enabled = value
+    return bool(command) and enabled != "false"
+
+
 def turn_off(env_file):
-    """전에 넣은 것이 켜진 채면 끈다. 안 그러면 목록을 지운 뒤 다시 열어도 push 가 계속 막힌다."""
-    if env_file and (last_line(env_file) or "").startswith(_marker("on")):
+    """전에 넣은 것이나 물려받은 것이 켜진 채면 끈다. 안 그러면 목록을 지운 뒤 다시 열어도 push 가 계속 막힌다."""
+    if not env_file:
+        return
+    last = last_line(env_file)
+    if last.startswith(_marker("on")) if last else inherited_on():
         add_line(env_file, snippet_off())
 
 
