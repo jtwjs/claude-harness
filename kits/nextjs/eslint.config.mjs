@@ -15,6 +15,8 @@ const LAYERS = ["_app", "_pages", "widgets", "features", "entities", "shared"];
 // 슬라이스가 있는 레이어. 같은 레이어의 다른 슬라이스는 import 하지 않는다(entities 는 @x 슬롯만 예외)
 const SLICED = ["_pages", "widgets", "features", "entities"];
 const TEST_FILES = ["**/*.test.*", "**/*.stories.*", "**/*.msw.*"];
+// 300줄 경고에서 빼는 것: 테스트·스토리·MSW + 큰 픽스처 데이터
+const MAX_LINES_IGNORES = [...TEST_FILES, "**/fixtures.ts", "**/*.fixture.ts"];
 
 const layerRule = (layer) => ({
   group: LAYERS.slice(0, LAYERS.indexOf(layer)).flatMap((upper) => [
@@ -53,6 +55,19 @@ const generatedRule = {
   message:
     "계약 생성 파일을 직접 import 하지 말고 @/shared/api 가 다시 내보낸 이름을 쓴다 — 생성물이 바뀌어도 고칠 곳이 shared/api 한 곳이다",
 };
+// 표시 부품(shared/ui · entities/*/ui)은 데이터를 props 로 받는다.
+// QueryErrorResetBoundary 는 데이터를 가져오지 않고 실패한 쿼리를 되돌리기만 해서 shared/ui/async-boundary 가 쓴다
+const serverStateRule = {
+  group: ["@tanstack/react-query", "@tanstack/react-query/**", "swr", "swr/**"],
+  allowImportNames: ["QueryErrorResetBoundary"],
+  message:
+    "표시 부품(shared/ui · entities/*/ui)에서 서버 상태 도구를 쓰지 말고 데이터를 props 로 받는다 — 표시 부품이 데이터를 가져오면 스토리 · 다른 화면에서 못 쓴다. 쿼리는 화면 · 섹션이나 model/ 훅이 쥔다",
+};
+const clientStateRule = {
+  group: ["zustand", "zustand/**"],
+  message:
+    "표시 부품(shared/ui · entities/*/ui)에서 zustand 스토어를 쓰지 말고 값을 props 로 받는다 — 표시 부품이 스토어를 읽으면 스토리 · 다른 화면에서 못 쓴다. 스토어는 화면 · 섹션이나 model/ 훅이 읽는다",
+};
 const modelToUiRule = {
   regex: "^(\\.\\./)+ui(/|$)",
   message:
@@ -63,6 +78,10 @@ const modelToUiRule = {
 const restrictions = LAYERS.flatMap((layer) => {
   const upper = LAYERS.indexOf(layer) > 0 ? [layerRule(layer)] : [];
   const body = [...upper, fixtureRule, publicApiRule(layer), generatedRule];
+  const uiFiles = {
+    entities: "src/entities/*/ui/**/*.{ts,tsx}",
+    shared: "src/shared/ui/**/*.{ts,tsx}",
+  }[layer];
   return [
     {
       files: [`src/${layer}/**/*.{ts,tsx}`],
@@ -79,6 +98,20 @@ const restrictions = LAYERS.flatMap((layer) => {
         ],
       },
     },
+    ...(uiFiles
+      ? [
+          {
+            files: [uiFiles],
+            ignores: TEST_FILES,
+            rules: {
+              "no-restricted-imports": [
+                "error",
+                { patterns: [...body, serverStateRule, clientStateRule] },
+              ],
+            },
+          },
+        ]
+      : []),
     {
       files: TEST_FILES.map((t) => `src/${layer}/${t}`),
       rules: {
@@ -107,6 +140,71 @@ const noProcessEnv = {
   message:
     "process.env 를 직접 읽지 말고 @/shared/config/env 의 env 를 쓴다 — 한 곳(server-only)에서 zod 로 검사해야 값이 빠졌을 때 첫 화면 전에 실패하고 비밀값이 클라이언트로 번지지 않는다",
 };
+
+const callbackLastInProps = {
+  selector:
+    ":matches(VariableDeclarator[id.name=/^([A-Z]|use[A-Z])/] > ArrowFunctionExpression, VariableDeclarator[id.name=/^[A-Z]/] > CallExpression > ArrowFunctionExpression) > ObjectPattern > Property[key.name=/^on[A-Z]/] ~ Property[key.name!=/^on[A-Z]/]",
+  message:
+    "컴포넌트 · 훅 파라미터에서 on* 콜백을 중간에 두지 말고 구조 분해 맨 뒤로 모은다 — 값과 이벤트가 섞이지 않아 props 를 한눈에 읽는다",
+};
+const callbackLastInInterface = {
+  selector:
+    "TSInterfaceDeclaration[id.name=/(Props|Options)$/] > TSInterfaceBody > TSPropertySignature[key.name=/^on[A-Z]/] ~ TSPropertySignature[key.name!=/^on[A-Z]/]",
+  message:
+    "Props · Options interface 에서 on* 콜백 필드를 중간에 두지 말고 맨 뒤로 모은다 — 값과 이벤트가 섞이지 않아 규격을 한눈에 읽는다",
+};
+const noFunctionDeclaration = {
+  selector: "FunctionDeclaration",
+  message:
+    "function 선언 대신 const 화살표 함수를 쓴다 — 함수 모양이 하나면 호이스팅 · this 바인딩 차이를 신경 쓸 일이 없다",
+};
+const noFunctionExpression = {
+  selector:
+    "FunctionExpression:not(MethodDefinition > FunctionExpression):not(Property[method=true] > FunctionExpression):not(Property[kind=/^(get|set)$/] > FunctionExpression)",
+  message:
+    "function 표현식 대신 화살표 함수를 쓴다 — 함수 모양이 하나면 this 바인딩 차이를 신경 쓸 일이 없다",
+};
+const noLifecycleHook = {
+  selector:
+    ":matches(VariableDeclarator, FunctionDeclaration) > Identifier.id[name=/^(useMount|useUnmount|useUpdateEffect|useEffectOnce)$/]",
+  message:
+    "useMount · useUnmount · useUpdateEffect · useEffectOnce 같은 생명주기 훅을 만들지 않는다 — effect 의존성을 숨긴다. 무엇과 맞추는지 이름 붙인 훅(useChatRoom)이나 useEffect 를 그대로 쓴다",
+};
+const noHookOutsideModel = {
+  selector:
+    ":matches(VariableDeclarator, FunctionDeclaration) > Identifier.id[name=/^use[A-Z]/]",
+  message:
+    "훅(use*)을 ui · api · lib · config 에 두지 말고 그 슬라이스의 model/ 에 둔다(범용 훅은 shared/model) — 훅 자리가 하나라야 찾기 쉽고 테스트 대상을 자리로 정한다",
+};
+const noMultilineJsxArrow = {
+  selector:
+    "JSXAttribute > JSXExpressionContainer > ArrowFunctionExpression > BlockStatement",
+  message:
+    "JSX 속성에 여러 줄 화살표를 쓰지 않는다 — 이름 있는 핸들러로 뺀다(한 줄 위임 () => f(id) 은 허용)",
+};
+const noGivenWhenThenPrefix = {
+  selector:
+    "CallExpression:matches([callee.name=/^(describe|it|test)$/], [callee.object.name=/^(describe|it|test)$/]) > Literal.arguments:first-child[value=/^(Given|When|Then):/]",
+  message:
+    "테스트 이름에 Given: · When: · Then: 접두를 붙이지 말고 문장으로 쓴다 — describe · it 계층이 이미 전제 · 결과를 나눈다",
+};
+
+// no-restricted-syntax 도 뒤 설정이 앞 설정을 덮어쓰므로 파일 종류마다 전체 목록을 만든다
+const COMMON_SYNTAX = [
+  callbackLastInProps,
+  callbackLastInInterface,
+  noFunctionDeclaration,
+  noFunctionExpression,
+  noExportAll,
+  noLifecycleHook,
+];
+const restrictedSyntaxWithEnv = (...extra) => [
+  "error",
+  ...COMMON_SYNTAX,
+  ...extra,
+];
+const restrictedSyntax = (...extra) =>
+  restrictedSyntaxWithEnv(noProcessEnv, ...extra);
 
 const eslintConfig = defineConfig([
   ...nextVitals,
@@ -144,6 +242,7 @@ const eslintConfig = defineConfig([
     files: ["src/**/*.{ts,tsx}"],
     plugins: { boundaries, "import-x": importX, local },
     settings: {
+      ...importX.flatConfigs.typescript.settings,
       "import-x/resolver-next": [
         createTypeScriptImportResolver({ project: "./tsconfig.json" }),
       ],
@@ -213,6 +312,8 @@ const eslintConfig = defineConfig([
       "import-x/no-cycle": "error",
       // boundaries 는 경로 해석에 실패한 import 를 조용히 통과시킨다. 해석 실패를 여기서 에러로 드러낸다
       "import-x/no-unresolved": "error",
+      "local/hooks-order": "error",
+      "local/no-mutation-in-set-state": "error",
       "local/relative-import": "error",
       "local/component-folder": "error",
       "local/colocated-test": "error",
@@ -221,28 +322,59 @@ const eslintConfig = defineConfig([
   {
     files: ["src/**/*.{ts,tsx}"],
     ignores: TEST_FILES,
+    rules: { "no-restricted-syntax": restrictedSyntax(noExportDefault) },
+  },
+  {
+    // 호출 자리는 "이름 있는 함수 하나 부르기"만. 여러 줄 로직은 핸들러로 뺀다(harness rules react-named-handler)
+    files: ["src/**/*.tsx"],
+    ignores: TEST_FILES,
     rules: {
-      "no-restricted-syntax": [
-        "error",
+      "no-restricted-syntax": restrictedSyntax(
         noExportDefault,
-        noExportAll,
-        noProcessEnv,
-      ],
+        noMultilineJsxArrow,
+      ),
+      "local/one-exported-component": "error",
     },
   },
   {
-    // 환경 값을 읽는 단 한 곳
-    files: ["src/shared/config/env.ts"],
-    rules: { "no-restricted-syntax": ["error", noExportDefault, noExportAll] },
-  },
-  {
-    files: ["src/**/*.tsx"],
+    // 훅 자리는 슬라이스 model/ 하나(harness rules hook-in-model)
+    files: ["src/**/{ui,api,lib,config}/**/*.ts"],
     ignores: TEST_FILES,
-    rules: { "local/one-exported-component": "error" },
+    rules: {
+      "no-restricted-syntax": restrictedSyntax(
+        noExportDefault,
+        noHookOutsideModel,
+      ),
+    },
   },
   {
-    files: TEST_FILES.map((t) => `src/${t}`),
-    rules: { "no-restricted-syntax": ["error", noExportAll, noProcessEnv] },
+    files: ["src/**/{ui,api,lib,config}/**/*.tsx"],
+    ignores: TEST_FILES,
+    rules: {
+      "no-restricted-syntax": restrictedSyntax(
+        noExportDefault,
+        noMultilineJsxArrow,
+        noHookOutsideModel,
+      ),
+    },
+  },
+  {
+    // 환경 값을 읽는 단 한 곳(harness rules fsd-env-one-place)
+    files: ["src/shared/config/env.ts"],
+    rules: {
+      "no-restricted-syntax": restrictedSyntaxWithEnv(
+        noExportDefault,
+        noHookOutsideModel,
+      ),
+    },
+  },
+  {
+    files: ["src/**/*.stories.*", "src/**/*.msw.*"],
+    rules: { "no-restricted-syntax": restrictedSyntax() },
+  },
+  {
+    files: ["src/**/*.test.*"],
+    rules: { "no-restricted-syntax": restrictedSyntax(noGivenWhenThenPrefix) },
   },
   {
     // 폴더 · 파일 이름은 kebab-case — 대소문자만 다른 이름이 생기면 대소문자를 안 가리는 파일 시스템에서 git 이 꼬인다.
@@ -276,18 +408,24 @@ const eslintConfig = defineConfig([
     rules: {
       "no-restricted-syntax": [
         "error",
-        {
-          selector:
-            "CallExpression:matches([callee.name=/^(describe|it|test)$/], [callee.object.name=/^(describe|it|test)$/]) > Literal.arguments:first-child[value=/^(Given|When|Then):/]",
-          message:
-            "테스트 이름에 Given: · When: · Then: 접두를 붙이지 말고 문장으로 쓴다 — describe · it 계층이 이미 전제 · 결과를 나눈다",
-        },
+        noGivenWhenThenPrefix,
         {
           selector:
             "CallExpression[callee.type='MemberExpression'][callee.property.name='route'] > :matches(Literal:not([regex]), TemplateLiteral).arguments:first-child",
           message:
             'page.route 에 URL glob 문자열을 넘기지 말고 (url) => url.pathname.startsWith("/api/") 처럼 경로로 거른다 — glob 은 개발 서버가 내려주는 소스 모듈 경로까지 잡아 오류 없이 빈 화면만 뜰 수 있다. 서버 컴포넌트의 fetch 는 page.route 로 못 가로채니 e2e/setup/stub-api.ts 에 더한다',
         },
+      ],
+    },
+  },
+  {
+    // 300줄(빈 줄·주석 제외) 넘으면 경고만 — 섹션·훅·model 계산을 뺄 신호다(harness rules react-300-lines)
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: MAX_LINES_IGNORES,
+    rules: {
+      "max-lines": [
+        "warn",
+        { max: 300, skipBlankLines: true, skipComments: true },
       ],
     },
   },
