@@ -19,7 +19,7 @@
       "name": "testing-flow",
       "status": "completed",
       "tdd": false,
-      "summary": "342158ce · a1089c6a · 1b7d8b1b. 판정 통과. 다섯 축 강제 0건(`sdd-review`의 「축별 결과」는 다른 말)"
+      "summary": "342158ce · a1089c6a · 1b7d8b1b · e21195c3. 판정 통과. 다섯 축 강제 0건(`sdd-review`의 「축별 결과」는 다른 말)"
     },
     {
       "step": 3,
@@ -27,7 +27,45 @@
       "status": "completed",
       "tdd": false,
       "kind": "measure",
-      "summary": "`claude -p --model haiku` 두 번(0.0037 · 0.0028달러). 위험하지 않은 화면 step 하나에 옛 글 3개 · 새 글 3개로 차이가 안 보였다(표본 하나씩). 장치 켜짐은 React 31 · Next 23 · Kotlin 15로 전과 같음. 부르는 글의 가운데 값(바이트): React 20,943 · Next 25,713 · Kotlin 15,696"
+      "summary": "`claude -p --model haiku` 두 번(0.0037 · 0.0028달러). 위험하지 않은 화면 step 하나에 옛 글 3개 · 새 글 3개로 차이가 안 보였다(표본 하나씩). 장치 켜짐은 React 31 · Next 23 · Kotlin 15로 전과 같음. 부르는 글의 가운데 값(바이트): React 20,994 · Next 25,764 · Kotlin 15,703"
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-20",
+      "head": "e21195c3fc5ea912e6337666919cd4b8eb9ecb19",
+      "issues": [
+        {
+          "grade": "🟡",
+          "text": "분기 없는 함수에 쓰지 말라는 줄이 짝 테스트 훅 · 장부 · 돈 계산과 부딪침",
+          "fixed": true
+        },
+        {
+          "grade": "🟡",
+          "text": "공용으로 올리는 때가 훅과 스토어의 자리까지 덮음",
+          "fixed": true
+        },
+        {
+          "grade": "🟡",
+          "text": "있던 테스트를 지우라는 말로 읽힘",
+          "fixed": true
+        },
+        {
+          "grade": "🟡",
+          "text": "분기 없는 범용 함수까지 config로 옮기라는 말로 넓어짐",
+          "fixed": true
+        },
+        {
+          "grade": "🟡",
+          "text": "옛 규칙을 쓰는 레포에서 sdd-plan이 없는 id를 가리킴",
+          "fixed": true
+        },
+        {
+          "grade": "🟡",
+          "text": "준비 코드 확인용 빈 테스트를 지우라는 말이 없어 판정 스크립트가 종료 1을 냄",
+          "fixed": true
+        }
+      ]
     }
   ]
 }
