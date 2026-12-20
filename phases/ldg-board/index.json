@@ -1,8 +1,25 @@
 {
   "project": "claude-harness",
   "phase": "ldg-board",
-  "docs": "docs/plans/ldg-2026-12-20/",
+  "docs": "docs/plans/ldg-2026-12-20",
   "steps": [
-    {"step": 1, "name": "shell-wait", "status": "pending", "tdd": false}
+    {
+      "step": 1,
+      "name": "shell-wait",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "inbox-from-plugin",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "board-reads-state",
+      "status": "pending",
+      "tdd": false
+    }
   ]
 }
