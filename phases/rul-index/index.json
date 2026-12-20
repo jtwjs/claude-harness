@@ -1,0 +1,37 @@
+{
+  "project": "claude-harness",
+  "phase": "rul-index",
+  "docs": "docs/plans/rul-2026-12-20",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "rule-index-script",
+      "status": "pending",
+      "tdd": false,
+      "summary": ""
+    },
+    {
+      "step": 2,
+      "name": "rule-texts",
+      "status": "pending",
+      "tdd": false,
+      "summary": ""
+    },
+    {
+      "step": 3,
+      "name": "doctor-init-version",
+      "status": "pending",
+      "tdd": false,
+      "summary": ""
+    },
+    {
+      "step": 4,
+      "name": "real-run",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure",
+      "summary": ""
+    }
+  ]
+}
