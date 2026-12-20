@@ -1,0 +1,29 @@
+{
+  "project": "claude-harness",
+  "phase": "rul-cleanup",
+  "docs": "docs/plans/rul-2026-12-20",
+  "after": [
+    "rul-lay"
+  ],
+  "steps": [
+    {
+      "step": 1,
+      "name": "skill-texts",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "rule-lines-and-version",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "collect-for-real",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
