@@ -891,7 +891,7 @@ _BLOCKED_WORD = "🔴 승인 창"
 # 상태판 트랙 표 열 너비: 칸(앞 두 칸 들여쓰기 포함) · 상태 · 머문 시간(열 머리 「머문 시간」)
 _BOARD_ROLE_W, _BOARD_STATE_W, _BOARD_STAY_W = 8, 15, 9
 _BOARD_USE_W = 14  # 세션의 CPU · 메모리 열(`100% · 12.3G`)
-_BOARD_USE_MIN = 79  # 이보다 좁으면 그 열을 통째로 뺀다
+_BOARD_USE_MIN = 78  # 그리는 폭이 이보다 좁으면 그 열을 통째로 뺀다. 그리는 폭은 칸의 폭 - 1이라 79칸 칸부터 보인다
 
 
 def _sgr(code: int, s: str) -> str:
