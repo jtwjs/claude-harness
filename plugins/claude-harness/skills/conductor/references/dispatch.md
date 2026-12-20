@@ -74,6 +74,7 @@
 
 3. 2에서 얻은 줄을 Bash로 불러 사람이 보는 칸을 연다.
 4. 연 뒤 `notify_when_idle`을 건다.
+5. 지휘 자리면 장부에 `add 트랙 "<목표 한 줄>" --track <트랙> --todo <할 일 노트> --link <owner>/<repo>` 한 줄을 적는다(`${CLAUDE_PLUGIN_ROOT}/skills/conductor/references/ledger.md`).
 
 넘길 값(괄호는 틀의 자리 이름. 자리 이름 정본은 하네스 레포 ADR-043):
 
