@@ -23,6 +23,7 @@
 - 「새 세션 리뷰」: `review_call.py`를 돌리고, 나온 글 뒤에 `INTENT` · `CHECKED` · `DECIDED`를 붙여 그 에이전트에 준다. 나온 값 줄은 고치지 않는다. 첫 리뷰가 끝나면 스크립트를 다시 돌린다. 「부르지 않는다」가 나올 때까지 되풀이한다. 종료 2면 부르지 않고 오류를 보고에 적는다
 - 두 모드(나눔 · 하나)가 같은 규칙을 쓴다. 부를 때 fork하지 않는다. 머지 조건이 걸린 마지막 리뷰는 push 뒤 PR 머리에서 부른다
 - 「회차」: 첫 리뷰와 검증을 따로 세고 각각 3회까지다. 고친 커밋 뒤에 무엇이 도는지는 PRD 「상황별 동작」을 따른다. 바뀐 파일이 0개라 안 센 실행은 그 횟수를 PR 본문 「리뷰 결과」에 적는다
+- 「회차」에 `--human-ok`의 조건을 쓴다: 사용자가 한 번 더 보라고 답한 때만 붙인다. 에이전트가 스스로 붙이지 않는다. 쓴 횟수와 까닭을 PR 본문 「리뷰 결과」에 적는다
 - `plugins/claude-harness/skills/sdd-review/`를 지운다
 - 옛 이름을 부르는 글을 모두 고친다. 줄 지도의 두 표에 더해 이 파일들이 있다: `skills/sdd/SKILL.md` 16 · 61, `skills/sdd/references/design.md` 169 · 205 · 221, `flow.md`, `reflect.md` 26, `ship.md` 9, `skills/sdd-plan/SKILL.md` 96, `skills/pr-write/references/body-template.md` 125, `docs/principles/write-for-agents.md` 21, `templates/.claude/references/track-brief.md`, `tracks.md`, `README.md`, `evals/trigger/README.md`. 고치기 전에 `git grep -n sdd-review`로 다시 센다
 - `README.md`와 `evals/`는 옛 이름을 부르는 줄만 고친다. 루트 `CLAUDE.md` 11은 남긴다

@@ -30,7 +30,8 @@
 - 검증이 `resolved`에 넣은 🔴: 번호의 커밋 접두가 지금 리뷰한 커밋과 같으면 「확인 필요」로 내려 남기고, 글 앞에 `검증이 반박함 · 원래 🔴`를 붙인다. 다르면 지운다. 🟡와 「확인 필요」는 둘 다 지운다
 - `reviews`의 한 줄에 `role`을 더한다. `verified`와 `role`이 없는 옛 기록도 읽는다
 - 보고 원문을 git 공용 폴더의 `claude-harness/review-<code|doc>-<first|verify>-<브랜치를 파일 이름으로 바꾼 글>.md`에 적는다. 첫 줄은 `<브랜치> <커밋 40자>`다. 끝 훅과 부르는 스크립트가 같은 이름을 쓰게, 이름을 만드는 함수를 이 파일에 둔다
-- 이어 적기: `verified`가 있고 리뷰한 커밋과 다를 때만 본다. `verified`가 조상인지는 `git merge-base --is-ancestor`로 본다. 바뀐 파일은 `git -c core.quotePath=false diff --no-renames --name-only -z`로 받는다. 설정은 `git show origin/HEAD:.claude/harness.json`으로 읽는다. `origin/HEAD`가 없으면 못 읽은 것이고, 브랜치는 있는데 파일이 없으면 설정이 없는 것이다. `needs`가 검증이 필요 없다고 하면 올리고, 오류나 모름이면 올리지 않는다. 설명은 `검증은 <7자>에서 돌았다`다
+- 이어 적기: `verified`가 있고 리뷰한 커밋과 다를 때만 본다. `verified`가 조상인지는 `git merge-base --is-ancestor`로 본다. 바뀐 파일은 `git -c core.quotePath=false diff --no-renames --name-only -z`로 받는다. 설정은 `git show origin/HEAD:.claude/harness.json`으로 읽는다. `origin/HEAD`가 없으면 못 읽은 것이고, 브랜치는 있는데 파일이 없으면 설정이 없는 것이다. `needs`가 검증이 필요 없다고 하면 올리고, 오류나 모름이면 올리지 않는다. 설명은 `이어 적음: 검증은 <7자>에서 돌았다`다
+- 실제로 돈 검증의 `code-review-verify` 설명은 `검증이 이 커밋에서 돌았다`다. 이 글과 이어 적은 글의 앞머리는 `review_kind.py`의 상수로 둔다. 가드가 같은 상수로 가른다
 - patch가 필요하면 파일마다 `git diff`로 받는다
 - GitHub는 상태 설명의 이모지를 거절한다. 설명은 글로만 쓴다
 - 올리기가 실패하면 지금처럼 `systemMessage` 한 줄이다. 어떤 경우에도 종료 0이다
