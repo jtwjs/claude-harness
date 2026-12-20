@@ -5,7 +5,7 @@
   "after": [],
   "steps": [
     {"step": 1, "name": "card-file-intent-spec", "status": "completed", "tdd": false, "summary": "테스트 cc5bdbb4 · 구현 45ee1029. 실제 틀로 칸 순서 검사: 새 설계서 통과(20칸) · 카드 없는 새 설계서 걸림 · 옛 설계서 걸림 · 옛 틀과 옛 설계서 통과. docs_copy가 뽑은 일곱 칸은 카드가 있을 때와 없을 때 같음"},
-    {"step": 2, "name": "verify-card-texts", "status": "pending", "tdd": false},
+    {"step": 2, "name": "verify-card-texts", "status": "pending", "tdd": false, "error_message": "1회: body-template.md의 예 줄을 지워, 채우지 않은 절을 머지 가드가 0으로 센다(전에는 1)"},
     {"step": 3, "name": "conductor-texts-version", "status": "pending", "tdd": false},
     {"step": 4, "name": "real-run-three-cards", "status": "pending", "tdd": false, "kind": "measure"}
   ]
