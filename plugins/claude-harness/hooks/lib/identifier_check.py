@@ -774,8 +774,11 @@ def base(word):
     return word.rsplit("/", 1)[-1]
 
 
+LIST_SEP = re.compile(r"&&|\|\||;|(?<![<>|])&(?!>)")  # 명령 줄을 파이프 묶음으로 나누는 글자. 2>&1 의 & 는 아니다
+
+
 def heredocs(cmd):
-    """따옴표 밖 heredoc → [(가린 머리 줄, 본문, 끝 표시를 따옴표로 쌌나)]."""
+    """따옴표 밖 heredoc → [(받는 조각부터 뒤 파이프까지의 가린 조각들, 본문, 끝 표시를 따옴표로 쌌나)]."""
     masked, out = mask_quotes(cmd), []
     for m in re.finditer(r"(?<!<)<<(?!<)", masked):
         d = _heredoc_delim(cmd, m.end())
@@ -785,13 +788,19 @@ def heredocs(cmd):
         end = start
         while end < len(cmd) and masked[end] == "Q":
             end += 1
-        head = masked[masked.rfind("\n", 0, m.start()) + 1:start]
-        out.append((head, cmd[start:end], bool(re.search(r"['\"\\]", cmd[m.end():d[2]]))))
+        before = LIST_SEP.split(masked[masked.rfind("\n", 0, m.start()) + 1:m.start()])[-1].split("|")[-1]
+        after = LIST_SEP.split(masked[m.start():start])[0]
+        out.append(((before + after).split("|"), cmd[start:end], bool(re.search(r"['\"\\]", cmd[m.end():d[2]]))))
     return out
 
 
 def has_shell(masked):
     return any(base(t) in SHELLS for t in RAW_SPLIT.split(masked))
+
+
+def feeds_shell(stages):
+    """heredoc 본문이 셸로 들어가나. git · gh 의 인자에 있는 셸 이름은 글자일 뿐이다."""
+    return any(has_shell(x) and base((strip_prefix(x.split()) or [""])[0]) not in ("git", "gh") for x in stages)
 
 
 def shell_strings(orig, masked):
@@ -826,19 +835,22 @@ def drop_comments(cmd):
 
 
 def command_texts(cmd, depth=0):
-    """cmd 와, 그 안에서 셸이 명령으로 돌리는 글(명령 치환 · 셸에 넘기는 글)을 모두 편 목록. 주석은 뺀다."""
-    cmd = drop_comments(cmd)
-    inner = substitutions(cmd)
-    for orig, masked in segments(cmd):
-        inner += shell_strings(orig, masked)
-    for head, body, quoted in heredocs(cmd):
-        if has_shell(head):
-            inner.append(body)
-        elif not quoted:
-            inner += substitutions(body, heredoc_body=True)
-    out = [cmd]
-    for t in inner:
-        out += command_texts(t, depth + 1) if depth < MAX_DEPTH else [t]
+    """cmd 와, 그 안에서 셸이 명령으로 돌리는 글(명령 치환 · 셸에 넘기는 글)을 모두 편 목록 → [(글, 주석을 뺀 글인가)].
+    주석으로 잘못 보고 지운 명령을 놓치지 않게 원문도 늘 같이 낸다."""
+    dropped = drop_comments(cmd)
+    out = []
+    for text in dict.fromkeys((dropped, cmd)):
+        out.append((text, text == dropped))
+        inner = substitutions(text)
+        for orig, masked in segments(text):
+            inner += shell_strings(orig, masked)
+        for stages, body, quoted in heredocs(text):
+            if feeds_shell(stages):
+                inner.append(body)
+            elif not quoted:
+                inner += substitutions(body, heredoc_body=True)
+        for t in inner:
+            out += command_texts(t, depth + 1) if depth < MAX_DEPTH else [(t, True)]
     return out
 
 
@@ -851,9 +863,9 @@ def git_pushes(toks):
     return i < len(toks) and toks[i] == "push"
 
 
-def segment_pushes(orig, masked):
+def segment_pushes(orig, masked, loose=True):
     """이 조각이 push 인가. 첫 낱말이 git 이면 하위 명령으로 정확히 가르고,
-    아니면(셸 예약어 뒤 등) 따옴표 밖 낱말로만 본다 — 더 막는 쪽으로 틀린다."""
+    아니면(셸 예약어 뒤 등) loose 일 때 따옴표 밖 낱말로만 본다 — 더 막는 쪽으로 틀린다."""
     mtoks = strip_prefix(masked.split())
     if not mtoks or is_gh_write(mtoks):
         return False
@@ -864,17 +876,17 @@ def segment_pushes(orig, masked):
         if is_git(mtoks[0]):
             return False
     words = RAW_SPLIT.split(masked)
-    return "push" in words and any(is_git(w) for w in words)
+    return loose and "push" in words and any(is_git(w) for w in words)
 
 
 def blind_shell(cmd):
     """셸에 넘기는 글을 읽을 수 없나: 변수가 든 글, 파이프로 받는 셸."""
-    for t in command_texts(cmd):
+    for t, _ in command_texts(cmd):
         for orig, masked in segments(t):
             if any("$" in x or "`" in x for x in shell_strings(orig, masked)):
                 return True
             toks = strip_prefix(masked.split())
-            if toks and base(toks[0]) in SHELLS and all(x.startswith("-") for x in toks[1:]):
+            if toks and base(toks[0]) in SHELLS and all(x.startswith("-") or ">" in x for x in toks[1:]):
                 return True
     return False
 
@@ -884,23 +896,32 @@ def loose_words(text):
     return set(RAW_SPLIT.split(text.replace("=", " ")))
 
 
-def runs_push(cmd):
-    """셸이 git push 를 돌리는 명령인가. 모든 판정이 이것 하나를 쓴다. 커밋 메시지 · 검색어 · gh 본문에만 있는 글자는 아니다."""
-    if any(segment_pushes(o, m) for t in command_texts(cmd) for o, m in segments(t)):
-        return True
+def names_push(cmd):
+    """따옴표를 뗀 글에 git 과 push 낱말이 있나. 돌리는지는 모른다."""
     words = loose_words(joined(cmd))
-    return "push" in words and any(is_git(w) for w in words) and blind_shell(cmd)
+    return "push" in words and any(is_git(w) for w in words)
+
+
+def runs_push(cmd):
+    """셸이 git push 를 돌리는 명령인가. 커밋 메시지 · 검색어 · gh 본문 · 주석에만 있는 글자는 아니다.
+    주석이 남은 원문에서는 첫 낱말이 git 인 조각만 센다."""
+    if any(segment_pushes(o, m, clean) for t, clean in command_texts(cmd) for o, m in segments(t)):
+        return True
+    return names_push(cmd) and blind_shell(cmd)
 
 
 def skip_word(cmd, runs):
-    """push 를 돌리는 명령에 건너뛰는 글자가 보이면 그 종류 이름. 없으면 None."""
+    """건너뛰는 글자의 종류 이름. 없으면 None. push 를 돌리거나, 돌리는지 몰라도 git 과 push 낱말이 있으면 다섯 종류를 본다.
+    push 를 돌리지 않는 gh 글 명령은 본문 글자로 막지 않게 보지 않는다."""
+    gh = raw_exits(cmd)[1] or any(is_gh_write(strip_prefix(m.split())) for t, _ in command_texts(cmd) for _, m in segments(t))
+    if gh and not runs:
+        return None
     text = joined(cmd)
-    if runs:
+    if runs or names_push(cmd):
         return next((kind for kind, pat in SKIP_WORDS if pat.search(cmd) or pat.search(text)), None)
     words = loose_words(text)
     low = (LOW_LEVEL & words and any(is_git(w) for w in words)) or {base(w) for w in words} & {"git-" + w for w in LOW_LEVEL}
-    gh = raw_exits(cmd)[1] or any(is_gh_write(strip_prefix(m.split())) for _, m in segments(cmd))
-    return SKIP_WORDS[-1][0] if low and not gh else None
+    return SKIP_WORDS[-1][0] if low else None
 
 
 # ── pre-push 가 없는 세션의 push(ADR-079 D4) ──
