@@ -7,8 +7,9 @@
     {
       "step": 1,
       "name": "draw-board",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 8e2eafa1(tdd: false 기준 커밋) · 구현 5e0a6977. 새 꼴로 그린다. 지어낸 모형 21개를 폭 20 · 44 · 78 · 120과 높이 3~30으로 그려 넘침 0, 경고 13가지 모두 보임, 보는 칸 · 탭 줄 글자 같음"
     },
     {
       "step": 2,
