@@ -36,6 +36,7 @@ allowed-tools: [Read, Write, Bash, Glob, Grep]
 | 트랙에 지시문을 보낸다 · 겹치면 · 새 규칙 → 기존 코드 정리 · 트랙 세션을 연다 · scout 트랙 · 이슈 묶음 | §5 트랙 지시문 · 「트랙 세션 열기」 | `${CLAUDE_PLUGIN_ROOT}/skills/conductor/references/dispatch.md` |
 | 트랙이 소유 경로 밖을 고쳐야 한다고 보고했다 | §6 트랙 예외 승인(「새 규칙 위반 정리만」) | `${CLAUDE_PLUGIN_ROOT}/skills/conductor/references/dispatch.md` |
 | 작업 하나가 끝났다(마지막 PR 머지) · 올릴 것을 저장소로 넘긴다 · worktree · 트랙 세션 정리 · 지휘 세션을 끝낸다 | §7 「작업의 끝」 · 세션 끝 | `${CLAUDE_PLUGIN_ROOT}/skills/conductor/references/session-end.md` |
+| 트랙을 열었다 · 막혔다 · 부탁을 그 차례에 못 끝냈다 · 나중에 잴 것이 생겼다 · 트랙이 끝났다 | 「지휘 장부」 | `${CLAUDE_PLUGIN_ROOT}/skills/conductor/references/ledger.md` |
 | 트랙과 메시지를 주고받는다 · 트랙 보고(세 줄 요약 · 판정 재료 7줄 · 회고 · 카탈로그 · 올릴 것)를 받는다 | §8 초인종 | `${CLAUDE_PLUGIN_ROOT}/skills/conductor/references/doorbell.md` |
 | 사용자에게 현황 · 트랙 보고를 올린다 | 「사용자에게 올리는 현황」 | 이 파일 아래 |
 | 규칙이 왜 생겼나(실측 · 빌려 온 것) | 「왜」 | `${CLAUDE_PLUGIN_ROOT}/skills/conductor/references/why.md` |

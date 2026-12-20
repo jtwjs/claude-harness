@@ -67,7 +67,7 @@ flowchart TD
 | 종류 | 이름 | 언제 | 부르는 법 |
 |---|---|---|---|
 | 자동 입구 | [`sdd`](plugins/claude-harness/skills/sdd/SKILL.md) | 기능을 만들거나 버그를 고칠 때(PRD 없는 막연한 과제 포함) | 자동 · `/sdd` |
-| 자동 입구 | [`conductor`](plugins/claude-harness/skills/conductor/SKILL.md) | 병렬 트랙(worktree 세션 2개 이상)의 지휘를 맡길 때 | 자동 · `/conductor` |
+| 자동 입구 | [`conductor`](plugins/claude-harness/skills/conductor/SKILL.md) | 병렬 트랙(worktree 세션 2개 이상)의 지휘를 맡길 때. 트랙 · 막힘 · 부탁 · 약속을 지휘 장부에 적고 끝낸다 | 자동 · `/conductor` |
 | 자동 입구 | [`slack-writing`](plugins/claude-harness/skills/slack-writing/SKILL.md) | 슬랙 · DM 메시지를 쓰거나 다듬을 때 | 자동 · `/slack-writing` |
 | 자동 입구 | [`notion-writing`](plugins/claude-harness/skills/notion-writing/SKILL.md) | 조직에 공유할 문서(제안 · 보고 · 기획)를 쓸 때 | 자동 · `/notion-writing` |
 | 자동 입구 | [`commit`](plugins/claude-harness/skills/commit/SKILL.md) | 커밋을 시킬 때 | 자동 · `/commit` |
@@ -123,7 +123,7 @@ flowchart TD
 | [`weekly-readiness-check`](plugins/claude-harness/hooks/weekly-readiness-check.sh) | 세션 시작 | 알리기만 — AI-Readiness 점수가 떨어졌을 때 |
 | [`prod-db-check`](plugins/claude-harness/hooks/prod-db-check.sh) | 세션 시작 | 알리기만 — `guard.prodDb`를 적었는데 운영 DB 주소를 못 읽을 때 |
 | [`identifier-session`](plugins/claude-harness/hooks/identifier-session.sh) | 세션 시작 | 막지도 알리지도 않음 — 목록 파일이 있으면 `identifier-pre-push`를 그 Claude 세션의 환경에 넣는다 |
-| [`conductor-context`](plugins/claude-harness/hooks/conductor-context.sh) | 세션 시작 | 알리기만 — 지휘 자리에서 트랙 현황 · 열린 지휘 이슈 |
+| [`conductor-context`](plugins/claude-harness/hooks/conductor-context.sh) | 세션 시작 | 알리기만 — 지휘 자리에서 지휘 장부의 현황 · 트랙 현황 · 열린 지휘 이슈 |
 | [`hypothesis-gate`](plugins/claude-harness/hooks/hypothesis-gate.sh) | 프롬프트 제출 | 알리기만 — 지휘 자리에서만 판정 지시를 컨텍스트에 넣는다(프롬프트를 막지 않음) |
 | [`rule_log`](plugins/claude-harness/hooks/lib/rule_log.py) | 규칙이 실릴 때 · `rule-judge`가 끝날 때 · 막는 훅이 막을 때 · 대화 압축 뒤 | 알리기만 — 규칙의 실림 · 판정 · 거절을 `~/.config/claude-harness/rule-log/`에 한 줄씩 쌓는다. 압축 뒤에는 실렸던 규칙 파일의 이름을 다시 낸다 |
 
