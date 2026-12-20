@@ -64,8 +64,9 @@
     {
       "step": 9,
       "name": "never-drop-a-push",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "구현 917b8875. 원문에서 보이는 push가 판정에서 사라짐 0(비교 명령 5928 · 실제 749 · 무작위 200000, 예외 없음) · 재현 장면 세 회차 다름 0 · 장면 95줄 다름 0 · 749개 새로 막힘 4 · gh 글 312건 같음 · 실제 세션 다섯 자리 통과"
     }
   ],
   "reviews": [
@@ -173,12 +174,12 @@
         {
           "grade": "🔴",
           "text": "주석으로 잘못 본 글과 함께 진짜 push를 지운다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟡",
           "text": "push를 돌린다고 판정하지 못하면 건너뛰는 글자를 안 본다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟡",
@@ -188,12 +189,12 @@
         {
           "grade": "🟡",
           "text": "heredoc과 같은 줄의 다른 명령 때문에 gh 본문과 커밋 메시지를 막는다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟢",
           "text": "주석이 수백 줄이면 느리다",
-          "fixed": "아직 안 고침"
+          "fixed": "한 번만 읽게 하려면 코드가 크게 는다. 300줄 0.10초라 둔다"
         },
         {
           "grade": "🟢",
