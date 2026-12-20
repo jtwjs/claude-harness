@@ -153,8 +153,19 @@ def usage(rows):
     return model, sum(u[k] for u in by_id.values() for k in keys if isinstance(u.get(k), int))
 
 
-def read_report(body):
-    """보고 글 → (at, 어김 {id: [where]}, 나머지 {id: 결과}, 꼴이 틀린 id 수). 헤더가 없으면 None."""
+def place(raw, repo):
+    """자리 칸 → 레포 기준 `경로[:줄]`. 없거나 레포 밖이거나 꼴이 다르면 None."""
+    path, line = re.fullmatch(r"(.*?)((?::\d+(?:-\d+)?)?)", raw).groups()
+    if os.path.isabs(path):   # 홈 폴더 경로가 남지 않고, 작업 폴더가 달라도 같은 자리가 되게
+        path = repo.relative(path)
+    if not path or path == "-" or path.startswith(("~", "../")):
+        return None
+    where = path + line
+    return where if len(where) <= 200 and WHERE.fullmatch(where) else None
+
+
+def read_report(body, repo):
+    """보고 글 → (at, 어김 {id: [where]}, 나머지 {id: (결과, where)}, 꼴이 틀린 id 수). 헤더가 없으면 None."""
     lines = body.splitlines()
     heads = [i for i, ln in enumerate(lines) if HEADER.match(ln)]
     if not heads:
@@ -172,14 +183,12 @@ def read_report(body):
             if not RULE_ID.fullmatch(rid):
                 bad += 1
             elif kind == "어김":
-                where = cells[2] if len(cells) > 2 else "-"
-                where = where if where != "-" and len(where) <= 200 and WHERE.fullmatch(where) else None
+                where = place(cells[2], repo) if len(cells) > 2 else None
                 places = broken.setdefault(rid, [])
                 if where not in places:
                     places.append(where)
             elif rid not in others or STRENGTH.index(kind) < STRENGTH.index(others[rid][0]):
-                where = cells[2] if kind == "모름" and len(cells) > 2 else "-"
-                others[rid] = (kind, where if where != "-" and len(where) <= 200 and WHERE.fullmatch(where) else None)
+                others[rid] = (kind, place(cells[2], repo) if kind == "모름" and len(cells) > 2 else None)
     return HEADER.match(lines[heads[-1]]).group(1), broken, others, bad
 
 
@@ -193,7 +202,7 @@ def judge(data):
     asked = call_text(rows)
     m = re.search(r"^\s*RULES:(.*)$", asked, re.M)
     given = list(dict.fromkeys(x.strip() for x in m.group(1).split(",") if RULE_ID.fullmatch(x.strip()))) if m else []
-    report = read_report(review_status.report_text(data))
+    report = read_report(review_status.report_text(data), repo)
 
     found = []   # (source, rule, result, where)
     if report is None:
