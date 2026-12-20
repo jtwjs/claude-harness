@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import argparse
+import ctypes
 import glob
 import json
 import os
@@ -889,6 +890,8 @@ _CONDUCTOR_WORD = {"idle": "쉼", "done": "쉼", "working": "일함", "blocked":
 _BLOCKED_WORD = "🔴 승인 창"
 # 상태판 트랙 표 열 너비: 칸(앞 두 칸 들여쓰기 포함) · 상태 · 머문 시간(열 머리 「머문 시간」)
 _BOARD_ROLE_W, _BOARD_STATE_W, _BOARD_STAY_W = 8, 15, 9
+_BOARD_USE_W = 14  # 세션의 CPU · 메모리 열(`100% · 12.3G`)
+_BOARD_USE_MIN = 79  # 이보다 좁으면 그 열을 통째로 뺀다
 
 
 def _sgr(code: int, s: str) -> str:
@@ -953,8 +956,8 @@ USAGE_OLD_S = 5 * 60  # 사용량 값이 이보다 오래됐으면 몇 분 전 �
 
 
 def machine_parts(m: dict, now: float) -> List[str]:
-    """{usage, memory} → 「주간 n% · 5시간 n% · 메모리 여유 n% · 스왑 n.nG」 조각. 모르는 값은 0이 아니라 「모름」."""
-    usage, memory = m.get("usage") or {}, m.get("memory") or {}
+    """{usage} → 「주간 n% · 5시간 n%」 조각. 모르는 값은 0이 아니라 「모름」."""
+    usage = m.get("usage") or {}
 
     def pct(v) -> str:
         return f"{v:.0f}%" if _num(v) else "모름"
@@ -962,9 +965,14 @@ def machine_parts(m: dict, now: float) -> List[str]:
     at = usage.get("at")
     known = _num(usage.get("week")) or _num(usage.get("five"))
     old = f" ({wait_age((now - at) // 60)} 전)" if known and _num(at) and now - at > USAGE_OLD_S else ""
-    swap = memory.get("swap_mb")
-    return [f"주간 {pct(usage.get('week'))}", f"5시간 {pct(usage.get('five'))}{old}",
-            f"메모리 여유 {pct(memory.get('free'))}", f"스왑 {swap / 1024:.1f}G" if _num(swap) else "스왑 모름"]
+    return [f"주간 {pct(usage.get('week'))}", f"5시간 {pct(usage.get('five'))}{old}"]
+
+
+def use_text(use) -> str:
+    """세션 하나의 {cpu: %, mem: 바이트} → 「58% · 0.5G」. 못 읽었으면 「모름」."""
+    if not isinstance(use, dict) or not _num(use.get("cpu")) or not _num(use.get("mem")):
+        return "모름"
+    return f"{use['cpu']:.0f}% · {use['mem'] / 2**30:.1f}G"
 
 
 def render_board(model: dict, width: int, rows: Optional[int] = None) -> str:
@@ -984,6 +992,10 @@ def _board_lines(model: dict, width: int, blank: bool, squeeze: int) -> List[str
     wakes = model.get("wakes") or {}
     head = [f"지휘 {word}", f"깨움 {wakes.get('today', 0)}", f"헛깨움 {wakes.get('idle', 0)}",
             f"출력 {fmt_tokens(model.get('output_today'))}"]
+    wide = width >= _BOARD_USE_MIN
+    if cond and wide:
+        use = use_text(cond.get("use"))
+        head.append("CPU · 메모리 모름" if use == "모름" else use)
     if wakes.get("unknown"):
         head.append(f"판정 못 함 {wakes['unknown']}")
     head += [_plain(w) for w in model.get("warnings") or []]
@@ -1010,16 +1022,17 @@ def _board_lines(model: dict, width: int, blank: bool, squeeze: int) -> List[str
     for t in tracks:
         groups.setdefault(str(t.get("track") or ""), []).append(t)
     if tracks:
-        fixed = _BOARD_ROLE_W + _BOARD_STATE_W
+        use_w = _BOARD_USE_W if wide else 0
+        fixed = _BOARD_ROLE_W + _BOARD_STATE_W + use_w
         phase_w = max(3, min(max(display_width(_plain(t.get("phase") or "-")) for t in tracks) + 2,
                              width - fixed - _BOARD_STAY_W))
 
-        def row(role: str, state: str, phase: str) -> str:
-            """칸 · 상태 · 단계를 채운 앞부분(단계는 한 칸 이상 띄운다)."""
+        def row(role: str, state: str, phase: str, use: str) -> str:
+            """칸 · 상태 · 단계 · CPU와 메모리를 채운 앞부분(단계는 한 칸 이상 띄운다)."""
             return (_pad("  " + role, _BOARD_ROLE_W) + _pad(state, _BOARD_STATE_W)
-                    + _pad(_fit(phase, phase_w - 1), phase_w))
+                    + _pad(_fit(phase, phase_w - 1), phase_w) + (_pad(use, use_w) if wide else ""))
 
-        out.append(_sgr(2, _fit(row("칸", "상태", "단계") + "머문 시간", width)))
+        out.append(_sgr(2, _fit(row("칸", "상태", "단계", "CPU · 메모리") + "머문 시간", width)))
         for track, panes in groups.items():
             code = _plain(_short_track(track, prefixes))
             title = _plain(next((t["title"] for t in panes if t.get("title")), ""))
@@ -1033,8 +1046,8 @@ def _board_lines(model: dict, width: int, blank: bool, squeeze: int) -> List[str
             reasons: List[str] = []  # 기다림 사유(처음 나온 순, 한 번씩)
             for t in panes:
                 word = _plain(t.get("word") or "?")
-                plain = _fit(row(_ROLE_LABEL.get(t.get("role"), "-"), word, _plain(t.get("phase") or "-"))
-                             + f"{t.get('minutes', 0)}분", width)
+                plain = _fit(row(_ROLE_LABEL.get(t.get("role"), "-"), word, _plain(t.get("phase") or "-"),
+                                 use_text(t.get("use"))) + f"{t.get('minutes', 0)}분", width)
                 if word == _BLOCKED_WORD:
                     plain = plain.replace(word, _sgr(31, word), 1)
                 out.append(plain)
@@ -2162,6 +2175,7 @@ class BoardLoop:
         self._cleanup_sig: Optional[tuple] = None  # (경로, 종류, 이유) 같은 이유가 이어지면 한 번만 쓴다
         self._inbox = InboxReader()
         self._ledger = LedgerState()
+        self._cpu = CpuMeter()
         self._notes = TodoNotes()
         self._track_notes = TrackNotes()
         self.stale = False  # 새 코드를 못 읽어 옛 코드로 도는 중
@@ -2404,6 +2418,17 @@ class BoardLoop:
             self._repo_of[cwd] = os.path.realpath(os.path.dirname(common.rstrip("/"))) if common else None
         return self._repo_of[cwd]
 
+    def _tab_bar_width(self) -> Optional[int]:
+        """이 칸이 있는 탭의 폭. 탭 줄 오른쪽 글(bar)이 들어갈지 셀 때 쓴다. 못 읽으면 None."""
+        pane = os.environ.get("HERDR_PANE_ID")
+        if not pane:
+            return None
+        try:
+            width = self.h("pane", "layout", "--pane", pane)["layout"]["area"]["width"]
+        except (HerdrError, KeyError, TypeError):
+            return None
+        return width if _num(width) else None
+
     @staticmethod
     def _branch(cwd: str) -> Optional[str]:
         out = _run(["git", "--no-optional-locks", "-C", cwd, "branch", "--show-current"])
@@ -2586,6 +2611,12 @@ class BoardLoop:
 
         shown = [row for row in tick.rows if row["name"] in watched]
         sessions = claude_sessions()
+        procs = read_procs()
+
+        def use_of(agent: Optional[dict]) -> Optional[dict]:
+            """칸의 Claude 세션이 자식까지 쓰는 CPU와 메모리. 세션이나 프로세스를 못 찾으면 None."""
+            return tree_use(int((session_of(agent or {}, sessions) or {}).get("pid") or 0), procs, os.cpu_count())
+
         agent_of = {ag.get("name"): ag for ag in agents}
         panes = []
         for row in shown:
@@ -2631,6 +2662,7 @@ class BoardLoop:
                 "blocked": tp["blocked"],
                 "waiting": bool(row.get("waiting")),
                 "minutes": row["minutes"],
+                "use": use_of(agent_of.get(name)),
                 "worktree": _tilde(cwd) if isinstance(cwd, str) else None,
             })
         for pane, label in labels.items():  # 트랙이 아닌 칸(지휘 · 손으로 연 세션)은 이름만
@@ -2677,7 +2709,7 @@ class BoardLoop:
             cleanup = {"worktrees": list(gh.get("candidates") or []), "verify": [running, limit]}
         model = {
             "at": now,
-            "conductor": ({"name": self.conductor, "state": tick.conductor_status}
+            "conductor": ({"name": self.conductor, "state": tick.conductor_status, "use": use_of(found)}
                           if tick.conductor_status is not None else None),
             "wakes": wakes,
             "output_today": today,
@@ -2697,7 +2729,8 @@ class BoardLoop:
             "inbox": {"ok": inbox["ok"], "url": inbox["url"]},
             "checklists": pick_checklists([p for _, p in visible], links, now) if conf is not None else None,
             "cleanup": cleanup,
-            "machine": {"usage": read_usage(now), "memory": read_memory()},
+            "machine": {"usage": read_usage(now), "cpu": self._cpu.read(), "memory": read_memory()},
+            "tab_bar_width": self._tab_bar_width(),
             "gh": {"ok": gh.get("ok", True), "last_ok": gh.get("last_ok")},
             "ledger": self._ledger.model() if conf is not None else None,
             "progress": conductor_progress(conf, lambda title: self._notes.mark(conf, title, now)),
@@ -2953,17 +2986,49 @@ def claude_sessions() -> List[dict]:
     return out
 
 
-def session_status(agent: dict, sessions: List[dict]) -> Optional[str]:
-    """herdr 칸 → 그 Claude 세션 상태(busy · shell · idle …). 세션 id로, 없으면 이름과 폴더가 같은 하나로. 못 찾으면 None."""
+def session_of(agent: dict, sessions: List[dict]) -> Optional[dict]:
+    """herdr 칸 → 그 Claude 세션의 상태 파일 값. 세션 id로, 없으면 이름과 폴더가 같은 하나로. 못 찾으면 None."""
     ref = agent.get("agent_session")
     sid = ref.get("value") if isinstance(ref, dict) else None
     hits = [x for x in sessions if sid and x.get("sessionId") == sid]
     if not hits:
         title = agent.get("terminal_title_stripped")
         hits = [x for x in sessions if title and x.get("name") == title and x.get("cwd") == agent.get("cwd")]
-    if len(hits) != 1 or not isinstance(hits[0].get("status"), str):
+    return hits[0] if len(hits) == 1 else None
+
+
+def session_status(agent: dict, sessions: List[dict]) -> Optional[str]:
+    """herdr 칸 → 그 Claude 세션 상태(busy · shell · idle …). 못 찾으면 None."""
+    status = (session_of(agent, sessions) or {}).get("status")
+    return status if isinstance(status, str) else None
+
+
+def read_procs() -> Dict[int, Tuple[int, float, int]]:
+    """도는 프로세스 전부: pid → (부모 pid, %cpu, 메모리 바이트). 못 읽으면 빈 사전."""
+    out = {}
+    for line in (_run(["/bin/ps", "-axo", "pid=,ppid=,%cpu=,rss="]) or "").splitlines():
+        try:
+            pid, ppid, cpu, rss = line.split()
+            out[int(pid)] = (int(ppid), float(cpu.replace(",", ".")), int(rss) * 1024)
+        except ValueError:
+            continue
+    return out
+
+
+def tree_use(pid, procs: Dict[int, Tuple[int, float, int]], cores: Optional[int]) -> Optional[dict]:
+    """pid와 그 아래 프로세스를 모두 더한 {cpu: 맥 전체에 견준 %, mem: 바이트}. 그 pid가 없으면 None."""
+    if pid not in procs or not cores:
         return None
-    return hits[0]["status"]
+    kids: Dict[int, List[int]] = {}
+    for p, (parent, _, _) in procs.items():
+        kids.setdefault(parent, []).append(p)
+    seen, todo = set(), [pid]
+    while todo:
+        p = todo.pop()
+        if p not in seen:
+            seen.add(p)
+            todo += kids.get(p, [])
+    return {"cpu": sum(procs[p][1] for p in seen) / cores, "mem": sum(procs[p][2] for p in seen)}
 
 
 def read_usage(now: float) -> dict:
@@ -2987,15 +3052,54 @@ def read_usage(now: float) -> dict:
     return out
 
 
-_MEM_FREE_RE = re.compile(r"free percentage:\s*(\d+)%")
+_VM_PAGE_RE = re.compile(r"page size of (\d+) bytes")
 _SWAP_USED_RE = re.compile(r"used = ([\d.]+)M")
 
 
 def read_memory() -> dict:
-    """macOS 메모리 여유 %와 스왑 쓴 양(MB). 못 읽으면 None."""
-    free = _MEM_FREE_RE.search(_run(["/usr/bin/memory_pressure", "-Q"]) or "")
-    swap = _SWAP_USED_RE.search(_run(["/usr/sbin/sysctl", "-n", "vm.swapusage"]) or "")
-    return {"free": int(free.group(1)) if free else None, "swap_mb": float(swap.group(1)) if swap else None}
+    """맥 전체 메모리 {used, total}(바이트)과 스왑 쓴 양(MB). 못 읽은 값은 None.
+    used = 앱 메모리(익명 - 비울 수 있는 것) + 고정 + 압축. 파일 캐시는 넣지 않는다(넣으면 늘 꽉 찬 것으로 보인다)."""
+    vm = _run(["/usr/bin/vm_stat"]) or ""
+    page = _VM_PAGE_RE.search(vm)
+    pages = [re.search(rf"^{name}:\s+(\d+)\.", vm, re.M) for name in
+             ("Anonymous pages", "Pages wired down", "Pages occupied by compressor", "Pages purgeable")]
+    used = None
+    if page and all(pages):
+        anon, wired, packed, purgeable = (int(m.group(1)) for m in pages)
+        used = (anon - purgeable + wired + packed) * int(page.group(1))
+    size, _, swap_line = (_run(["/usr/sbin/sysctl", "-n", "hw.memsize", "vm.swapusage"]) or "").partition("\n")
+    swap = _SWAP_USED_RE.search(swap_line)
+    return {"used": used, "total": int(size) if size.isdigit() else None,
+            "swap_mb": float(swap.group(1)) if swap else None}
+
+
+class CpuMeter:
+    """맥 전체 CPU %. 커널의 누적 틱을 앞 바퀴와 뺀다. 첫 바퀴는 뺄 값이 없어 None."""
+
+    def __init__(self):
+        self._prev: Optional[List[int]] = None
+        try:
+            self._lib = ctypes.CDLL("/usr/lib/libSystem.dylib")
+            self._lib.mach_host_self.restype = ctypes.c_uint32
+            self._host = self._lib.mach_host_self()  # 부를 때마다 포트 참조가 늘어 한 번만 부른다
+        except (OSError, AttributeError):
+            self._lib = None
+
+    def _ticks(self) -> Optional[List[int]]:
+        """[사용자, 시스템, 쉼, nice] 누적 틱."""
+        if self._lib is None:
+            return None
+        got, count = (ctypes.c_uint32 * 4)(), ctypes.c_uint32(4)
+        rc = self._lib.host_statistics(ctypes.c_uint32(self._host), 3, got, ctypes.byref(count))  # 3 = HOST_CPU_LOAD_INFO
+        return list(got) if rc == 0 else None
+
+    def read(self) -> Optional[float]:
+        prev, self._prev = self._prev, self._ticks()
+        if prev is None or self._prev is None:
+            return None
+        user, system, idle, nice = ((b - a) % 2**32 for a, b in zip(prev, self._prev))  # 32비트에서 돌아 넘어간다
+        total = user + system + idle + nice
+        return 100 * (total - idle) / total if total else None
 
 
 def conductor_progress(conf: Optional[dict], note_status) -> Optional[dict]:
@@ -3302,10 +3406,21 @@ def _tilde(path: str) -> str:
 
 
 BAR_STALE_S = 10
+BAR_SLACK = 18  # 탭 줄이 글보다 이만큼 넓지 않으면 herdr가 오른쪽 글을 통째로 숨긴다(herdr 0.9.5 실측)
+
+
+def _bar_machine(model: dict) -> List[str]:
+    """맥 전체 값 조각들: CPU · 메모리 · 스왑. 못 읽은 값은 「모름」."""
+    m = model.get("machine") if isinstance(model.get("machine"), dict) else {}
+    memory = m.get("memory") if isinstance(m.get("memory"), dict) else {}
+    cpu, used, total, swap = m.get("cpu"), memory.get("used"), memory.get("total"), memory.get("swap_mb")
+    return [f"CPU {cpu:.0f}%" if _num(cpu) else "CPU 모름",
+            f"메모리 {used / 2**30:.1f}/{total / 2**30:.0f}G" if _num(used) and _num(total) else "메모리 모름",
+            f"스왑 {swap / 1024:.1f}G" if _num(swap) else "스왑 모름"]
 
 
 def bar_text(model, now: float) -> str:
-    """board.json 모형 → 탭 줄 한 줄. 꼴이 다르면 「seat -」."""
+    """board.json 모형 → 탭 줄 한 줄. 좁으면 맥 값을 스왑 · 메모리 · CPU 순서로 뺀다. 꼴이 다르면 「seat -」."""
     if not isinstance(model, dict):
         return "seat -"
     at, my_turn, wakes = model.get("at"), model.get("my_turn"), model.get("wakes")
@@ -3317,8 +3432,12 @@ def bar_text(model, now: float) -> str:
     except (OverflowError, OSError, ValueError):
         return "seat -"
     if now - at > BAR_STALE_S:
-        text += f" · 상태판 {int((now - at) // 60)}분 전"
-    return text
+        return text + f" · 상태판 {int((now - at) // 60)}분 전"  # 낡은 맥 값은 보이지 않는다
+    width = model.get("tab_bar_width")
+    parts = _bar_machine(model) if _num(width) else []
+    while parts and display_width(" · ".join(parts + [text])) + BAR_SLACK > width:
+        parts.pop()
+    return " · ".join(parts + [text])
 
 
 def cmd_bar(a) -> int:
