@@ -18,6 +18,7 @@ Usage:
 장치는 확인된 것만 「켜짐」이다. 꺼진 장치를 켜짐으로 내면 그 규칙은 아무도 안 본다. 애매하면 「모름」이다.
 
 한계:
+    - 설정에 켜져 있는지만 본다. 플러그인 설정이 모자라 규칙이 실제로는 안 잡는 것은 모른다
     - 파일 안의 eslint-disable 주석은 안 본다. 파일 전체를 끈 주석이 있어도 「켜짐」으로 나온다
     - 경로 맞추기는 Claude Code 를 따라 한 것이다
     - 린트 설정을 읽는 일은 그 프로젝트의 설정 코드를 돌린다
@@ -1233,7 +1234,10 @@ def cmd_check(files, rules, project, root, template, as_js):
             done.add(ref)
             if ref.startswith(".claude/"):
                 if ref not in MADE_LATER and not (template_has(ref) if template else (root / ref).exists()):
-                    errors.append(f"{f['shown']}:{no} 가리킨 파일이 없음: {ref}")
+                    if LEDGER.match(ref.removeprefix(".claude/rules/")):   # 장부는 안 깔 수 있다
+                        notes.append(f"{f['shown']}:{no} 장부 없음: {ref}")
+                    else:
+                        errors.append(f"{f['shown']}:{no} 가리킨 파일이 없음: {ref}")
                     continue
             if template:
                 continue
