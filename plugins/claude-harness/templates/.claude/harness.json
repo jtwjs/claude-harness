@@ -48,7 +48,7 @@
   },
 
   "review": {
-    "$comment": "gatePaths 는 위험한 코드의 경로다(바뀐 코드가 여기 닿으면 code-reviewer 가 검증 역할로 한 번 더 본다). 계약(API 스키마)·마이그레이션·권한 경로 glob 목록, 예: [\"server/src/main/resources/openapi/**\", \"**/db/migration/**\"]. 비어 있으면 기본 목록(마이그레이션 · 로그인 · 결제 · 공개 계약 · CI)을 쓴다. requireReviewCheck(선택): 기본은 키 없음 = 머지 가드가 리뷰 체크(code-review)를 본다. false 로 두면 머지 가드가 PR 기준 브랜치의 이 값을 읽고 리뷰 체크 조건을 뺀다(작업 폴더 값은 안 본다, 하네스 레포 ADR-072).",
+    "$comment": "새 세션 리뷰의 설정이다. 머지 가드와 리뷰를 부르는 스크립트는 PR 기준 브랜치의 값을, 리뷰가 끝날 때 도는 훅은 기본 브랜치의 값을 읽는다. 작업 폴더의 값은 안 본다. 값이 틀리면 리뷰를 더 하는 쪽으로 본다. gatePaths: 위험한 코드의 경로 목록. 바뀐 코드가 여기 닿으면 code-reviewer 가 검증 역할로 한 번 더 본다. 예: [\"server/src/main/resources/openapi/**\", \"**/db/migration/**\"]. 비었거나 없으면 기본 목록(마이그레이션 · *.sql · 로그인과 권한 · 결제 · 공개 API 계약 · CI 설정)을 쓴다. docPaths(선택): 글 리뷰(doc-review)를 받을 마크다운의 경로 목록. 있으면 거기 닿은 글만 리뷰하고 나머지 마크다운은 리뷰하지 않는다. 없으면 기본 표(CLAUDE.md · AGENTS.md · .claude/ · 스킬 · 에이전트 · 규칙 · 틀의 글, docs/system/, ADR)를 쓴다. verify(선택): 검증 역할을 언제 돌리나. risky(위험한 코드만) · always(코드가 바뀔 때마다) · manual(사용자가 시킬 때만). 없으면 risky 다. requireReviewCheck(선택): false 면 머지 가드가 리뷰 체크를 안 보고 새 세션 리뷰도 부르지 않는다(하네스 레포 ADR-072). 없으면 본다. 경로 꼴: *.sql 은 레포 맨 위만 맞는다. 어느 깊이에서나 보려면 **/*.sql 로 쓴다.",
     "gatePaths": []
   },
 
