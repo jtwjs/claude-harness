@@ -976,11 +976,14 @@ def use_text(use) -> str:
 
 
 def render_board(model: dict, width: int, rows: Optional[int] = None) -> str:
-    """board.json 모형 → 상태판 글. rows(칸 높이)를 넘으면 빈 줄을 빼고, 그래도 넘으면 장부의 덜 급한 칸부터 개수만 남긴다."""
+    """board.json 모형 → 상태판 글. rows(칸 높이)를 넘으면 빈 줄을 빼고, 그래도 넘으면 장부의 덜 급한 칸부터 개수만 남긴다.
+    다 줄여도 넘으면 마지막 줄에 안 보이는 줄 수를 쓴다."""
     for blank, squeeze in [(True, 0)] + [(False, n) for n in range(len(LEDGER_SQUEEZE) + 1)]:
         out = _board_lines(model, width, blank, squeeze)
         if rows is None or len(out) <= rows:
             break
+    if rows is not None and len(out) > rows:
+        out = out[:rows - 1] + [_sgr(2, _fit(f"아래 {len(out) - rows + 1}줄 안 보임", width))]
     return "\n".join(out) + "\n"
 
 
