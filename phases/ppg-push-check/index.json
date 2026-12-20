@@ -46,6 +46,12 @@
       "status": "completed",
       "tdd": false,
       "summary": "구현 9b9fd25e. 재현 장면 다름 0(전 24) · 장면 95줄 다름 0 · 더한 두 장면 489개씩 두 세션 종류에서 샘 0 · 749개 새로 막힘 3 · gh 글 312건 같음 · 실제 세션 다섯 자리 통과 · GitHub에 묻기 2.0~2.2초(3번)"
+    },
+    {
+      "step": 7,
+      "name": "skip-word-scope",
+      "status": "pending",
+      "tdd": false
     }
   ],
   "reviews": [
