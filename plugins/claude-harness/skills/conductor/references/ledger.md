@@ -57,7 +57,8 @@ python3 "$(claude-harness root)/skills/conductor/scripts/track_ledger.py" <명�
 jq -nRr --argjson from <시작 번호> '
   [inputs | fromjson? | objects] as $r
   | [$r[] | select(.["종류"]=="트랙" and .["닫는 줄"]==null and .["번호"]>=$from)] | map(. as $t
-    | ([$r[] | select(.["종류"]=="판정" and .["트랙"]==$t["트랙"] and .["번호"]>$t["번호"]
+    | ([$r[] | select(.["종류"]=="트랙" and .["닫는 줄"]==null and .["트랙"]==$t["트랙"] and .["번호"]>$t["번호"]) | .["번호"]] | min) as $next
+    | ([$r[] | select(.["종류"]=="판정" and .["트랙"]==$t["트랙"] and .["번호"]>$t["번호"] and ($next==null or .["번호"]<$next)
         and ((.["글"]//"")|startswith("실은 사실: ")))] | last | .["글"]) as $g
     | {t:$t["트랙"], g:($g // "모름")})
   | (.[] | "\(.t)  \(.g)"),
@@ -65,7 +66,7 @@ jq -nRr --argjson from <시작 번호> '
 ' ledger.jsonl
 ```
 
-- 쓰임 줄이 없는 트랙은 「모름」이다. 같은 트랙에 쓰임 줄이 여럿이면 마지막 줄을 쓴다
+- 쓰임 줄이 없는 트랙은 「모름」이다. 같은 트랙에 쓰임 줄이 여럿이면 마지막 줄을 쓴다. 같은 이름의 트랙을 다시 열었으면 다음 트랙을 열기 전의 줄만 앞 트랙의 것으로 센다
 - 아직 안 끝난 트랙도 「모름」으로, 그만둔 트랙도 같이 나온다. 둘은 빼고 읽는다
 - 「씀」이 적다고 그 사실이 필요 없었다고 말하지 않는다. 이 값은 쓰임만 보인다
 
