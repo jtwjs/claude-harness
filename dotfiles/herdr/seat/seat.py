@@ -1385,14 +1385,14 @@ def render_panel(model: dict, width: int, rows: int, now: float) -> Tuple[List[s
 
     ahead = (model.get("vault") or {}).get("ahead")
     harness = model.get("harness") or {}
-    behind = (model.get("dotfiles") or {}).get("behind")
+    stalled = sync_line(model.get("dotfiles"), now)
     vault: List[str] = []
     if ahead != 0:
         vault.append(f"볼트 push 안 한 커밋 {q(ahead)}")
     if harness.get("unreleased") != 0:
         vault.append(f"하네스 릴리스 대기 PR {q(harness.get('unreleased'))} · 설치본 {q(harness.get('installed'))}")
-    if isinstance(behind, int) and not isinstance(behind, bool) and behind > 0:
-        vault.append(f"dotfiles sync 필요 · 새 커밋 {behind}")
+    if stalled:
+        vault.append(stalled)
     gh = model.get("gh") or {}
     below: List[str] = []
     if vault or gh.get("ok") is False:
@@ -1628,12 +1628,7 @@ def link_threads(projects: List[dict], tracks: List[dict]) -> Dict[str, str]:
 
 # ---- 최근 일 · 릴리스 재료 (입출력 없음) ----
 
-def count_newer(shas: List[str], sha: Optional[str]) -> Optional[int]:
-    """최신부터 늘어선 sha 목록에서 sha(같은 것)의 자리 = 그보다 새 커밋 수. 없거나 sha가 None이면 None."""
-    if sha is None or sha not in shas:
-        return None
-    return shas.index(sha)
-
+SYNC_STALL_S = 3600  # 새 커밋을 이만큼 못 받으면 보인다. 자동 받기는 15분마다라 네 번 이어 못 받은 것이다
 
 def count_first_parent(commits, sha: Optional[str]) -> Optional[int]:
     """gh api 커밋 목록(최신부터, 항목마다 sha · parents)에서 첫 항목부터 첫 부모를 따라 sha까지 걸음 수.
@@ -1654,6 +1649,36 @@ def count_first_parent(commits, sha: Optional[str]) -> Optional[int]:
             return None
         cur = by_sha[nxt]
     return None
+
+
+def sync_gap(commits, head: str) -> dict:
+    """gh api 커밋 목록(최신부터)과 받는 폴더의 HEAD → {behind, since, lost}.
+    behind는 첫 부모로 센 새 커밋 수, since는 그중 가장 오래된 것(HEAD 바로 다음)의 커밋 시각(초).
+    lost는 목록에서 HEAD까지 첫 부모로 닿지 못했다는 뜻이다. 머지 커밋이 데려온 옛 커밋의 날짜는 쓰지 않는다."""
+    behind = count_first_parent(commits, head)
+    if behind is None:
+        return {"behind": None, "since": None, "lost": True}
+    since = None
+    if behind:
+        by_sha = {c.get("sha"): c for c in commits if isinstance(c, dict) and c.get("sha")}
+        cur = commits[0]
+        for _ in range(behind - 1):
+            cur = by_sha[cur["parents"][0]["sha"]]  # count_first_parent가 이미 지나간 길이다
+        commit = cur.get("commit")
+        committer = commit.get("committer") if isinstance(commit, dict) else None
+        since = _utc_epoch(committer.get("date")) if isinstance(committer, dict) else None
+    return {"behind": behind, "since": since, "lost": False}
+
+
+def sync_line(dotfiles, now: float) -> Optional[str]:
+    """설정 자동 받기 줄. 멈춘 지 SYNC_STALL_S가 안 됐거나 모르면 None. 옛 꼴({behind}뿐)이 와도 죽지 않는다."""
+    d = dotfiles if isinstance(dotfiles, dict) else {}
+    if d.get("lost") is True:
+        return "설정 자동 받기 모름 · 받는 폴더의 커밋이 최근 100개에 없음"
+    behind, since = d.get("behind"), d.get("since")
+    if not _num(behind) or behind < 1 or not _num(since) or now - since < SYNC_STALL_S:
+        return None
+    return f"설정 자동 받기 멈춤 · {int((now - since) // 3600)}시간째 · 새 커밋 {behind}"
 
 
 def _name_role(name: str) -> Tuple[str, Optional[str]]:
@@ -2728,7 +2753,7 @@ class BoardLoop:
                                    title_of=title_of),
             "vault": gh.get("vault") or {"ahead": None},
             "harness": {"unreleased": (gh.get("harness") or {}).get("unreleased"), "installed": harness_installed()},
-            "dotfiles": gh.get("dotfiles") or {"behind": None},
+            "dotfiles": gh.get("dotfiles") or dict(SYNC_UNKNOWN),
             "inbox": {"ok": inbox["ok"], "url": inbox["url"]},
             "checklists": pick_checklists([p for _, p in visible], links, now) if conf is not None else None,
             "cleanup": cleanup,
@@ -3241,12 +3266,12 @@ def track_phase(cwd) -> dict:
 
 
 def gh_scan(conf: dict, prev: Optional[dict], now: float) -> dict:
-    """지울 worktree 후보 · 머지 목록 · 하네스 릴리스 · dotfiles sync · 볼트.
-    gh가 하나라도 실패하면 이전 값을 그대로 두고 ok=False(하네스 · dotfiles 커밋 조회 실패는 그 칸만 None)."""
+    """지울 worktree 후보 · 머지 목록 · 하네스 릴리스 · 설정 자동 받기 · 볼트.
+    gh가 하나라도 실패하면 이전 값을 그대로 두고 ok=False. 하네스 커밋 조회만 실패하면 그 칸만 None,
+    받는 폴더의 커밋 조회만 실패하면 그 칸만 이전 값이다."""
     candidates: List[dict] = []
     merged_all: List[dict] = []
     harness: Dict[str, Optional[int]] = {"unreleased": None}
-    dotfiles: Dict[str, Optional[int]] = {"behind": None}
     try:
         for repo in conf.get("repos") or []:
             porcelain = _run(["git", "-C", repo, "worktree", "list", "--porcelain"])
@@ -3265,11 +3290,6 @@ def gh_scan(conf: dict, prev: Optional[dict], now: float) -> dict:
                 commits = _commit_rows(["api", "repos/{owner}/{repo}/commits?per_page=100"], repo)
                 if release and commits is not None:
                     harness = {"unreleased": count_first_parent(commits, release[0])}
-            elif name == "claude-dotfiles":
-                shas = _commit_shas(["api", "repos/{owner}/{repo}/commits?per_page=100"], repo)
-                head = _run(["git", "--no-optional-locks", "-C", repo, "rev-parse", "HEAD"])
-                if shas is not None and head:
-                    dotfiles = {"behind": count_newer(shas, head.strip())}
             worktrees = parse_worktrees(porcelain)
             for w in worktrees:
                 w["path"] = os.path.realpath(w["path"])
@@ -3300,6 +3320,7 @@ def gh_scan(conf: dict, prev: Optional[dict], now: float) -> dict:
                 candidates.append({"repo": name, "path": w["path"], "head": w.get("head")})
     except _GhFailed:
         return _gh_failed(prev)
+    dotfiles = sync_scan(prev)
     ahead = None
     if conf.get("vault"):
         out = _run(["git", "--no-optional-locks", "-C", conf["vault"], "rev-list", "--count", "@{u}..HEAD"])
@@ -3309,12 +3330,28 @@ def gh_scan(conf: dict, prev: Optional[dict], now: float) -> dict:
             "dotfiles": dotfiles, "vault": {"ahead": ahead}}
 
 
+SYNC_UNKNOWN = {"behind": None, "since": None, "lost": False}
+
+
+def sync_scan(prev: Optional[dict]) -> dict:
+    """받는 폴더(이 맥 machine.json의 syncCheckout)가 원격 main보다 얼마나 뒤인지. 폴더가 정해지지 않았거나 못 읽으면 빈 값.
+    로컬 origin/main은 받기가 멈추면 같이 낡을 수 있어 gh로 읽는다."""
+    checkout = sync_checkout()
+    head = _run(["git", "--no-optional-locks", "-C", checkout, "rev-parse", "HEAD"]) if checkout else None
+    if not head or not head.strip():
+        return dict(SYNC_UNKNOWN)
+    commits = _commit_rows(["api", "repos/{owner}/{repo}/commits?per_page=100"], checkout)
+    if commits is None:
+        return (prev or {}).get("dotfiles") or dict(SYNC_UNKNOWN)
+    return sync_gap(commits, head.strip())
+
+
 def _gh_failed(prev: Optional[dict]) -> dict:
     """gh 실패 바퀴의 결과: 지난 값을 그대로, 없으면 빈 값."""
     prev = prev or {}
     return {"ok": False, "last_ok": prev.get("last_ok"), "candidates": prev.get("candidates") or [],
             "merged": prev.get("merged") or [], "harness": prev.get("harness") or {"unreleased": None},
-            "dotfiles": prev.get("dotfiles") or {"behind": None}, "vault": prev.get("vault") or {"ahead": None}}
+            "dotfiles": prev.get("dotfiles") or dict(SYNC_UNKNOWN), "vault": prev.get("vault") or {"ahead": None}}
 
 
 def _commit_rows(args: List[str], cwd: str) -> Optional[list]:
@@ -3354,6 +3391,15 @@ def conductor_script(name: str) -> Optional[str]:
     """설치된 하네스의 conductor 스크립트 경로. 부를 때마다 설치 목록을 읽어, 새 버전을 깔면 그것을 쓴다. 플러그인이 없으면 None."""
     root = harness_plugin().get("installPath")
     return os.path.join(root, "skills", "conductor", "scripts", name) if isinstance(root, str) and root else None
+
+
+def sync_checkout() -> Optional[str]:
+    """설정을 받는 폴더. 설치된 하네스의 경로 계약(paths.py)이 준다. 플러그인이 없거나 값이 비면 None."""
+    root = harness_plugin().get("installPath")
+    if not isinstance(root, str) or not root:
+        return None
+    out = _run([sys.executable or "python3", os.path.join(root, "hooks", "lib", "paths.py"), "machine", "syncCheckout"])
+    return (out or "").strip() or None
 
 
 def _ps_rows() -> List[Tuple[int, int, str]]:

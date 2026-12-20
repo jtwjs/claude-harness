@@ -136,16 +136,17 @@ class 원격이_앞설_때만_받는다(가짜_원격과_맥):
         self.assertEqual(len(self.notifications()), 1)
         self.assertIn("main", self.notifications()[0])
 
-    def test_레포에_커밋_안_된_수정이_있으면_받지_않고_알린다(self):
-        # sync.sh export가 레포의 커밋 안 된 수정을 덮어 말없이 지우는 것을 막는다(리뷰 🔴)
+    def test_레포에_안_올린_변경이_있으면_sync에_맡기고_sync가_멈추면_알린다(self):
+        # 안 올린 변경이 원격 main과 똑같은지는 sync.sh 한 곳에서 견준다(ADR-081 PR 2)
         (self.repo / "dotfiles" / "sync.sh").write_text(FAKE_SYNC + "# 고치는 중\n")
         self.push_remote_change()
+        self.sync_will("✋ 받기 clone에 안 올린 변경이 있어 멈췄습니다. commit·push 하거나 되돌린 뒤 다시 실행하세요: x", 1)
         r = self.run_auto()
         self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
-        self.assertEqual(self.called(), [])
+        self.assertEqual(self.called(), ["--yes"])
         n = self.notifications()
         self.assertEqual(len(n), 1, n)
-        self.assertIn("커밋 안 된", n[0])
+        self.assertIn("안 올린 변경(원격 main과 다름)", n[0])
         self.assertIn("고치는 중", (self.repo / "dotfiles" / "sync.sh").read_text())
 
     def test_무시되는_파일만_있으면_받는다(self):
