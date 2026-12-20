@@ -8,7 +8,7 @@ SubagentStop 훅. 표준 입력 JSON 하나(agent_type · cwd · agent_transcrip
   기호(🔴 · 🟡 · ⚠)를 쓰고, 등급이 없으면 확인 필요로 센다.
 - 역할 줄 `ROLE: 첫 리뷰` · `ROLE: 검증` 은 code-reviewer 에서만 본다. 없거나 서로 다르면 첫 리뷰다.
 - 남은 지적은 장부(git-common-dir 의 claude-review.json, 글 리뷰는 claude-doc-review.json, 브랜치별)에 든다.
-  다시 부른 리뷰가 resolved 로 말한 번호만 지운다. 검증이 같은 커밋의 🔴 를 resolved 로 말하면 반박이라 확인 필요로 내려 남긴다.
+  다시 부른 리뷰가 resolved 로 말한 번호만 지운다. 검증이 🔴 를 resolved 로 말하면 지우지 않고 확인 필요로 내려 남긴다.
 - 올리는 체크(남은 지적이 없으면 success, 있으면 failure):
   design-reviewer  doc-review. 결과 줄이 없으면 설계 단계의 호출이라 아무것도 하지 않는다(gh 0번)
   첫 리뷰          code-review. 앞서 돈 검증이 이 커밋에도 통하면 code-review-verify 를 이어 적는다
@@ -25,7 +25,8 @@ import re
 import subprocess
 import sys
 
-import review_kind
+sys.dont_write_bytecode = True   # 설치 폴더에 __pycache__ 를 남기지 않는다
+import review_kind  # noqa: E402
 
 CODE_AGENT = "claude-harness:code-reviewer"
 DOC_AGENT = "claude-harness:design-reviewer"
@@ -136,7 +137,7 @@ def verify_findings(body, before, claimed, past):
     return new
 
 
-def settle(entry, body, sha, claimed, role):
+def settle(entry, body, claimed, role):
     """브랜치 기록에 이번 보고를 얹는다. (남은 지적, 새 번호, 지운 번호)."""
     before = entry.get("open") if isinstance(entry.get("open"), dict) else {}
     done = [n for n in claimed if n in before]
@@ -144,8 +145,8 @@ def settle(entry, body, sha, claimed, role):
     if role == VERIFY:
         past = [n for r in entry.get("reviews") or [] if isinstance(r, dict) for n in r.get("new") or []]
         found = verify_findings(body, before, claimed, past)
-        # 번호의 커밋이 지금 커밋이면 그 사이 고친 것이 없다 — 🔴 를 뺀 것은 반박이라 사람이 보게 남긴다
-        refuted = [n for n in done if n[:7] == sha[:7] and before[n].startswith(("🔴", REFUTED))]
+        # 검증은 🔴 를 닫지 못한다 — 확인 필요로 내려 사람이 보게 남기고, 다음 커밋에서 첫 리뷰만 닫는다
+        refuted = [n for n in done if before[n].startswith(("🔴", REFUTED))]
         for n in refuted:
             if not before[n].startswith(REFUTED):
                 opened[n] = REFUTED + before[n][len("🔴"):]
@@ -283,7 +284,7 @@ def main():
     book = load(path)
     branch = git(cwd, "rev-parse", "--abbrev-ref", "HEAD")
     entry = book.get(branch) if isinstance(book.get(branch), dict) else {}
-    opened, new, done = settle(entry, body, sha, claimed, role)
+    opened, new, done = settle(entry, body, claimed, role)
     reviews = entry.get("reviews") if isinstance(entry.get("reviews"), list) else []
     reviews.append({"sha": sha, "role": role, "new": new, "resolved": done})
     book[branch] = {**entry, "open": opened, "reviews": reviews}
