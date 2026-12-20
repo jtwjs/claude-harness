@@ -30,4 +30,4 @@
 - **PR 본문 틀의 줄을 지우거나 바꾸면, 채우지 않은 틀을 머지 가드의 세는 함수(`plugins/claude-harness/hooks/lib/pr_merge_ok.py`)에 넣어 본다.** 예로 둔 체크 줄은 채우지 않은 PR을 멈추는 일도 한다. 0으로 세면 사람이 볼 것이 있는 PR이 그냥 머지된다. (PR #288)
 - **글이 세션을 움직이는지 임시 세션으로 재기 전에 둘을 grep으로 본다.** 그 글이 세션에 실제로 실리는지, 질문의 답이 실리는 다른 글에 이미 있는지다. 하나라도 틀리면 돈을 쓰고도 글이 통하는지 알 수 없다. (PR #289)
 - **「대상 레포 안」은 받은 폴더가 아니라 git 최상위 폴더로 판정한다.** 하위 폴더를 대상으로 받으면, 같은 레포의 옆 폴더가 레포 밖으로 보여 통과한다. (PR #228)
-- **`verify` 칸을 읽는 법을 바꾸면 네 곳을 같이 본다.** `plugins/claude-harness/skills/sdd/scripts/tests_pass.py` · `plugins/claude-harness/hooks/lib/verify_busy.py` · `plugins/claude-harness/skills/harness-init/scripts/fill_ci.py` · `plugins/claude-harness/scripts/local_verify.py`다. test가 없는 꼴과 앱별로 섞인 꼴을 다르게 읽으면, 한쪽은 실패이고 다른 쪽은 통과가 된다. (PR #191)
+- **`verify` 칸을 읽는 법을 바꾸면 다섯 곳을 같이 본다.** `plugins/claude-harness/skills/sdd/scripts/tests_pass.py` · `plugins/claude-harness/hooks/lib/verify_busy.py` · `plugins/claude-harness/skills/harness-init/scripts/fill_ci.py` · `plugins/claude-harness/scripts/local_verify.py` · `plugins/claude-harness/scripts/rule_index.py`다. test가 없는 꼴과 앱별로 섞인 꼴을 다르게 읽으면, 한쪽은 실패이고 다른 쪽은 통과가 된다. (PR #191)
