@@ -4,7 +4,8 @@
   "local": {
     "dir": "~/.config/claude-harness",
     "machine": "machine.json",
-    "privatePatterns": "company-patterns"
+    "privatePatterns": "company-patterns",
+    "ruleLog": "rule-log"
   },
   "machineDefaults": { "syncCheckout": "", "vault": "" }
 }

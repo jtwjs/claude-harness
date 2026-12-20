@@ -15,6 +15,7 @@ if ! command -v python3 >/dev/null 2>&1; then
 fi
 
 input=$(cat 2>/dev/null || true)
+HOOK_INPUT="$input"
 cmd=$(printf '%s' "$input" | python3 -c "import json,sys; print(json.load(sys.stdin).get('tool_input',{}).get('command',''))" 2>/dev/null || echo "")
 
 [ -z "$cmd" ] && { HOOK_RESULT=noinput; exit 0; }

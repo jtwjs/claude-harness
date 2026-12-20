@@ -4,7 +4,7 @@
 범위는 셋이다.
   1. CLAUDE.md
   2. paths 없는 .claude/rules/**/*.md (Claude Code 가 늘 띄운다)
-  3. 마지막 CLAUDE.md · rules 커밋 뒤 바뀐 파일에 paths 가 걸리는 rules
+  3. 마지막 CLAUDE.md · rules 커밋 뒤 바뀐 파일에 paths 가 걸리는 rules. 맞추는 법은 scripts/rule_index.py 의 것을 쓴다
 모델이 아니라 이 스크립트가 고른다. 합계 바이트가 상한을 넘으면 3을 큰 파일부터 빼고, 뺀 rules 이름을 마지막 줄로 남긴다.
 1 · 2 는 상한을 넘어도 늘 넣는다(ADR 범위 정의). 그때는 넘었다는 사실을 마지막 줄로 남긴다.
 
@@ -15,33 +15,24 @@ import re
 import subprocess
 import sys
 
-UNKNOWN = re.compile(r"[{}\[\]!]")   # 중괄호 · 문자 묶음 · 부정은 읽지 않는다 → 그 rules 는 늘 넣는다(빠뜨리는 것보다 싸다)
-UNPARSED = "[해석 못 함]"   # 앞머리를 확실히 못 읽은 표시. known() 이 거르므로 그 rules 는 늘 넣는다
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "scripts"))
+from rule_index import Bad, hit, scope_re  # noqa: E402
+
+UNPARSED = "[해석 못 함]"   # 앞머리를 확실히 못 읽은 표시. scope_re 가 못 읽는 꼴이라 그 rules 는 늘 넣는다
 
 
-def known(pat):
-    # 앞의 ./ · / 나 끝의 / 는 Claude Code 가 어떻게 맞추는지 확인하지 않았다 → 모르는 꼴로 보낸다
-    return not (UNKNOWN.search(pat) or pat.startswith(("./", "/")) or pat.endswith("/"))
-
-
-def glob_re(pat):
-    """Claude Code paths 꼴: `**/` 는 0개 이상 폴더, 끝의 `**` 는 아래 전부, `*` · `?` 는 / 안에서만."""
-    out, i = "", 0
-    while i < len(pat):
-        if pat.startswith("**/", i):
-            out, i = out + "(?:.*/)?", i + 3
-        elif pat.startswith("**", i):
-            out, i = out + ".*", i + 2
-        elif pat[i] == "*":
-            out, i = out + "[^/]*", i + 1
-        elif pat[i] == "?":
-            out, i = out + "[^/]", i + 1
-        else:
-            out, i = out + re.escape(pat[i]), i + 1
-    return re.compile(out + r"\Z")
+def readable(pats):
+    """paths 를 다 읽을 수 있나. 하나라도 못 읽으면 그 rules 는 늘 넣는다(빠뜨리는 것보다 싸다)."""
+    try:
+        for p in pats:
+            scope_re(p)
+    except Bad:
+        return False
+    return True
 
 
 QUOTED = re.compile(r"""\s*(?:"([^"]*)"|'([^']*)')\s*(?:#.*)?$""")   # 따옴표 값 하나 + 뒤 주석만 허용
+COMMA = re.compile(r""",(?=(?:[^"']|"[^"]*"|'[^']*')*\Z)""")   # 따옴표 밖의 쉼표만. `*.{ts,tsx}` 안에서 자르지 않는다
 
 
 def _item(raw):
@@ -77,7 +68,7 @@ def read_paths(text):
             if not body:
                 return [UNPARSED]
             got = []
-            for raw in body.group(1).split(","):
+            for raw in COMMA.split(body.group(1)):
                 if not raw.strip():
                     continue
                 q = QUOTED.match(raw)
@@ -127,9 +118,9 @@ def pick(root, limit):
     rules = rootp / ".claude" / "rules"
     for f in sorted(rules.rglob("*.md")) if rules.is_dir() else []:
         pats = read_paths(f.read_text(encoding="utf-8", errors="replace"))
-        if pats is None or not all(known(p) for p in pats):
+        if pats is None or not readable(pats):
             always.append(f)
-        elif any(glob_re(p).match(x) for p in pats for x in files):
+        elif any(hit(pats, x) for x in files):
             matched.append(f)
     # 앞의 둘은 늘 넣는다. 셋째 묶음은 작은 파일부터 상한 안에 드는 만큼만 넣는다(통째로 빼면 템플릿 레포에서 거의 늘 빈다)
     size = sum(f.stat().st_size for f in always)

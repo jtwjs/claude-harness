@@ -1,6 +1,24 @@
 # ③ REVIEW
 
-`sdd` ③ REVIEW에 들어갈 때 읽는다.
+`sdd` ③ REVIEW에 들어갈 때 읽는다. 「규칙 판정」은 계획 승인 앞에서도 읽는다.
+
+## 규칙 판정
+
+받은 규칙을 지켰는지만 새 맥락의 `rule-judge`가 본다. 규칙에 없는 문제는 아래 리뷰가 본다(하네스 레포 ADR-078(규칙 판정을 기록한다)).
+
+1. 이끄는 세션이 부른다. 나눔 모드면 검증 세션이다. phase마다 계획 뒤(승인 앞)에 한 번, 구현 뒤(리뷰 앞)에 한 번 부른다. step마다 부르지 않는다. 고친 뒤 다시 부르지 않는다.
+2. 아래 명령을 돌리고, 나온 글을 고치지 않고 그대로 `claude-harness:rule-judge`에 준다. 「부르지 않는다」가 나오면 넘어간다. 종료 2면 부르지 않고, 나온 오류를 보고에 한 줄 쓰고 넘어간다.
+
+   ```bash
+   python3 "$(claude-harness root)/skills/sdd/scripts/judge_call.py" 계획 <step 파일…> --files <바꿀 파일…>
+   python3 "$(claude-harness root)/skills/sdd/scripts/judge_call.py" 구현 --base origin/<기준 브랜치>
+   ```
+
+3. 판정은 작업을 막지 않는다. 어김이 나오면 이끄는 세션이 고치거나, 안 고치는 이유를 적는다.
+   - 계획: step을 고치고 끝낸다. 안 고치면 계획 승인의 「스스로 정한 것」에 한 줄 쓴다.
+   - 구현: 리뷰 첫 회차의 `reviews`의 `issues`에 같이 적는다. 꼴은 `${CLAUDE_PLUGIN_ROOT}/skills/sdd-review/SKILL.md` 「회차 기록」이고 등급은 `확인 필요`다. 그러면 PR 본문 「리뷰 결과」로 옮겨진다.
+4. 모름은 이끄는 세션이 보고 넘긴다. 답을 만들려고 다시 부르지 않는다.
+5. 기록은 훅이 한다. 손으로 적지 않는다.
 
 ## ③ REVIEW
 
