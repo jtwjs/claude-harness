@@ -18,6 +18,7 @@ allowed-tools: [Read, Write, Bash, Glob, Grep, Agent]
 - 🔴 **ADR 번호는 한 곳에서만** 발급한다 — 지휘가 §1 4번 명령으로. 번호는 `docs.archive`가 `"hub"`인 레포만 쓴다. 나머지 레포는 작업 폴더 이름과 주제로 가리킨다. 막힌 질문 번호도 지휘가 낸다. 트랙 세션이 매기게 두지 않는다
 - 지시문에 값을 복사하지 않는다. 이슈 번호와 `ADR-NNN`(번호를 쓰지 않는 레포는 작업 폴더 이름과 주제) 참조만 넣는다 — 복사본은 정본이 바뀐 걸 따라오지 못한다(「왜」 표 3번째 줄)
 - **메시지는 초인종이다.** `SendMessage`는 이슈가 열리거나 닫혔다고 알리는 데까지만 쓴다. 결정은 메시지로 끝내지 않고 이슈에 남긴다 — 메시지는 받은 세션의 대화 안에만 남아 새로 연 세션이나 다른 트랙은 모른다(§8)
+- **레포 읽기는 찾기 에이전트에 맡긴다.** 볼 파일이 셋 이상이거나 어디 있는지 모르면 `Explore`를 부르고, 결론과 줄 번호만 받는다. 자리를 아는 파일 한둘은 직접 연다. 부르는 법은 `dispatch.md` 「찾기 맡기기」다
 - 트랙 예외(소유 경로 밖)는 지휘가 판정한다. 사용자에게는 비가역 · 보안 · 외부 부작용만 넘긴다(§6)
 - 🔴 **모든 gh 명령에 `-R <owner>/<repo>`**(`issues.py`는 `--repo <owner>/<repo>`), **모든 git 명령에 `git -C <레포>`.** 지휘 자리에서 `-R` 없는 gh 쓰기는 `block-dangerous-bash`가 막는다
 
@@ -33,9 +34,11 @@ allowed-tools: [Read, Write, Bash, Glob, Grep, Agent]
 | API 스키마 · 공유 타입 · 의미(기준 · 주기 · 단위)가 바뀐다 | §2 계약 변경 흐름 | `${CLAUDE_PLUGIN_ROOT}/skills/conductor/references/decisions.md` |
 | enum · 주기 · 테이블 구조를 계약으로 굳히려 한다 | §3 mock 관문 | `${CLAUDE_PLUGIN_ROOT}/skills/conductor/references/decisions.md` |
 | 의존 · 하위 이슈를 건다(`issues.py`) · 지금 진행 가능한 것 · 트랙 현황 · 겹침 · 지울 worktree | §4 의존과 "지금 진행 가능한 것"(「실패하면」 · 트랙 현황) | `${CLAUDE_PLUGIN_ROOT}/skills/conductor/references/progress.md` |
+| 레포에서 사실을 찾는다 · 개인 기록을 찾는다 | 「찾기 맡기기」 | `${CLAUDE_PLUGIN_ROOT}/skills/conductor/references/dispatch.md` |
 | 트랙에 지시문을 보낸다 · 겹치면 · 새 규칙 → 기존 코드 정리 · 트랙 세션을 연다 · scout 트랙 · 이슈 묶음 | §5 트랙 지시문 · 「트랙 세션 열기」 | `${CLAUDE_PLUGIN_ROOT}/skills/conductor/references/dispatch.md` |
 | 트랙이 소유 경로 밖을 고쳐야 한다고 보고했다 | §6 트랙 예외 승인(「새 규칙 위반 정리만」) | `${CLAUDE_PLUGIN_ROOT}/skills/conductor/references/dispatch.md` |
 | 작업 하나가 끝났다(마지막 PR 머지) · 올릴 것을 저장소로 넘긴다 · worktree · 트랙 세션 정리 · 지휘 세션을 끝낸다 | §7 「작업의 끝」 · 세션 끝 | `${CLAUDE_PLUGIN_ROOT}/skills/conductor/references/session-end.md` |
+| 작업 묶음이 끝났다 · 정한 것을 다시 묻는 등 판단이 흐려졌다 | 「끊는 때」 | `${CLAUDE_PLUGIN_ROOT}/skills/conductor/references/session-end.md` |
 | 트랙을 열었다 · 막혔다 · 부탁을 그 차례에 못 끝냈다 · 나중에 잴 것이 생겼다 · 트랙이 끝났다 | 「지휘 장부」 | `${CLAUDE_PLUGIN_ROOT}/skills/conductor/references/ledger.md` |
 | 트랙과 메시지를 주고받는다 · 트랙 보고(세 줄 요약 · 판정 재료 7줄 · 회고 · 카탈로그 · 실은 사실 · 올릴 것)를 받는다 | §8 초인종 | `${CLAUDE_PLUGIN_ROOT}/skills/conductor/references/doorbell.md` |
 | 사용자에게 현황 · 트랙 보고를 올린다 | 「사용자에게 올리는 현황」 | 이 파일 아래 |
