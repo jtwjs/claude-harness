@@ -57,8 +57,9 @@
     {
       "step": 8,
       "name": "merge-main",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "합침 a60e15bf · 고침 045565f0. 기준을 main 0.100.0으로 바꿔 다시 돎: 재현 장면 다름 0 · 장면 95줄 다름 0 · 749개 새로 막힘 4 · gh 글 312건 같음 · 실제 세션 다섯 자리 통과 · 규칙 기록에 낱말과 명령 0줄"
     }
   ],
   "reviews": [
