@@ -139,6 +139,12 @@ compare_and_drop() {   # compare_and_drop <임시 폴더>  — 0 되돌림 · 1 
   while IFS= read -r -d '' p; do added+=("$p"); done < "$tmp/added" || return 1
   while IFS= read -r -d '' p; do rest+=("$p"); done < "$tmp/rest" || return 1
   [ ${#all[@]} -gt 0 ] && [ $((${#added[@]} + ${#rest[@]})) -eq ${#all[@]} ] || return 1
+  # 이 둘을 되돌리면 가려졌던 파일이 드러나거나 다른 파일이 바뀐 것으로 보여, 되돌린 뒤에야 멈추게 된다
+  for p in "${all[@]}"; do
+    case "${p##*/}" in
+      .gitignore|.gitattributes) WHY="무시 규칙 파일이 바뀜: ${p//[[:cntrl:]]/?}"; return 1 ;;
+    esac
+  done
 
   WHY="원격 main과 견주지 못함"
   if ! GIT_LITERAL_PATHSPECS=1 GIT_INDEX_FILE="$tmp/index" git -C "$TOP" diff-index --cached --quiet "$TARGET" -- "${all[@]}"; then
