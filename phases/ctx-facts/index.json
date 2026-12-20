@@ -4,9 +4,31 @@
   "docs": "docs/plans/ctx-2026-12-20",
   "after": [],
   "steps": [
-    { "step": 1, "name": "brief-six-cells", "status": "pending", "tdd": false },
-    { "step": 2, "name": "conductor-receive", "status": "pending", "tdd": false },
-    { "step": 3, "name": "design-and-review", "status": "pending", "tdd": false },
-    { "step": 4, "name": "real-run", "status": "pending", "tdd": false, "kind": "measure" }
+    {
+      "step": 1,
+      "name": "brief-six-cells",
+      "status": "completed",
+      "tdd": false,
+      "summary": "시작 5bf5e481 · 구현 8d2eb199. 여섯 칸 절 · 찾기 에이전트 절차 · 플러그인 틀을 채움. 두 판정 통과"
+    },
+    {
+      "step": 2,
+      "name": "conductor-receive",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "design-and-review",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "real-run",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
   ]
 }
