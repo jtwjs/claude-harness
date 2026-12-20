@@ -2,6 +2,7 @@
 # Claude Code 사용자 환경 양방향 동기화.
 # 하네스 레포의 받기 전용 clone(~/.config/claude-harness/machine.json의 syncCheckout)에서만 돈다.
 #   ./sync.sh          이 맥 → 레포(export) → 변경 없으면 pull → 레포 → 이 맥(import)
+#                      변경이 원격 main과 모두 똑같으면 되돌리고 이어서 받는다. 하나라도 다르면 그대로 두고 멈춘다
 #   ./sync.sh --first  새 맥 첫 설치. export 를 건너뛰고 받기만 한다
 #   ./sync.sh --yes    실행되는 설정 변경 확인(y/N)을 묻지 않고 적용한다. 자동 실행(launchd/sync-auto.sh)용
 # 레포에 넣는 범위·이유는 README.md 참고.
@@ -26,12 +27,17 @@ die() { echo "✋ $*" >&2; exit 1; }
 TOP="$(git -C "$REPO" rev-parse --show-toplevel 2>/dev/null)" || die "git 레포가 아닙니다: $REPO. 하네스 레포의 dotfiles/sync.sh로만 돕니다"
 PATHS="$TOP/plugins/claude-harness/hooks/lib/paths.py"
 [ -f "$PATHS" ] || die "하네스 레포의 dotfiles/sync.sh로만 돕니다(없음: $PATHS)"
-clean_main() {   # 받기 clone이 main이고 레포 어디에도 안 올린 변경이 없어야 한다
-  local branch dirty
+DIRTY_STOP="받기 clone에 안 올린 변경이 있어 멈췄습니다. commit·push 하거나 되돌린 뒤 다시 실행하세요: $TOP"   # 앞부분을 sync-auto.sh가 읽는다
+on_main() {
+  local branch
   branch="$(git -C "$TOP" symbolic-ref --short -q HEAD || echo '(분리된 HEAD)')"
   [ "$branch" = main ] || die "받기 clone이 main이 아니라($branch) 멈췄습니다: $TOP"
+}
+clean_main() {   # 받기 clone이 main이고 레포 어디에도 안 올린 변경이 없어야 한다. 멈추기만 한다(되돌리지 않는다)
+  local dirty
+  on_main
   dirty="$(git -C "$TOP" status --porcelain)" || die "git status 실패: $TOP"
-  [ -z "$dirty" ] || { printf '%s\n' "$dirty" | head -20; die "받기 clone에 안 올린 변경이 있어 멈췄습니다. commit·push 하거나 되돌린 뒤 다시 실행하세요: $TOP"; }
+  [ -z "$dirty" ] || { printf '%s\n' "$dirty" | head -20; die "$DIRTY_STOP"; }
 }
 SC="$(python3 "$PATHS" machine syncCheckout)" || die "경로 계약을 읽지 못했습니다(위 줄 참고)"
 if [ -z "$SC" ]; then
@@ -63,7 +69,7 @@ PY
   SC="$TOP"
 fi
 [ "$(cd "$SC" 2>/dev/null && pwd -P)" = "$(cd "$TOP" && pwd -P)" ] || die "받기 clone은 $SC 입니다. 거기서 dotfiles/sync.sh를 돌리세요(지금: $TOP)"
-clean_main
+on_main   # 안 올린 변경은 잠금을 잡은 뒤에 본다
 
 # 같은 레포에서 둘이 겹쳐 돌면 export · .pending 을 서로 덮는다. 먼저 잡은 쪽만 돈다.
 # 잠금은 폴더(mkdir은 원자적) + 잡은 pid. 바쁘면 종료 75(성공 0과 구별해 자동 받기가 「받기 끝」으로 적지 않게).
@@ -83,6 +89,106 @@ if ! take_lock; then
   take_lock || busy
 fi
 trap '[ "$(cat "$LOCK/pid" 2>/dev/null)" = "$$" ] && rm -rf "$LOCK"' EXIT   # 내 잠금만 푼다
+
+# ── 안 올린 변경이 원격 main과 똑같으면 되돌린다 ─────────────────
+# 승인된 설정을 이 맥에 먼저 깔면 export가 원격 main과 같은 변경을 만들어 받기가 멈춘다. 그 변경만 푼다(ADR-081 PR 2).
+# 하나라도 다르거나 확인이 하나라도 실패하면 아무것도 바꾸지 않는다. 같은 것만 골라 되돌리지도 않는다.
+# if · || 에 걸어 부르면 set -e가 꺼지므로 줄마다 실패를 직접 돌려준다.
+TARGET=""   # 견준 원격 main의 커밋. 4절은 이 커밋을 그대로 받는다
+WHY=""      # 되돌리지 않은 까닭 한 줄
+show_paths() {   # show_paths <경로>...  — 20줄까지. 이름 속 제어 문자는 ?로 바꾼다
+  local p n=0
+  for p in "$@"; do
+    [ $n -lt 20 ] || { echo "  … 그 밖에 $(($# - 20))개"; return 0; }
+    printf '  %s\n' "${p//[[:cntrl:]]/?}"
+    n=$((n + 1))
+  done
+}
+drop_if_same() {   # 0 = 모두 같아 되돌림 · 1 = 되돌리지 않음(WHY) · 되돌리다 실패하면 die
+  local tmp rc=0
+  WHY="견줄 임시 폴더를 만들지 못함"
+  tmp="$(mktemp -d)" && [ -n "$tmp" ] || return 1
+  compare_and_drop "$tmp" || rc=$?
+  rm -rf "$tmp"
+  [ $rc -ne 2 ] || die "원격 main과 똑같은 변경을 되돌리다 멈췄습니다($WHY). git status로 확인하세요: $TOP"
+  return $rc
+}
+compare_and_drop() {   # compare_and_drop <임시 폴더>  — 0 되돌림 · 1 아무것도 안 바꿈 · 2 되돌리다 실패
+  local tmp="$1" p left
+  local all=() added=() rest=()
+  if [ -z "$TARGET" ]; then
+    WHY="원격을 받지 못함"
+    git -C "$TOP" fetch --quiet origin main || return 1
+    TARGET="$(git -C "$TOP" rev-parse --verify --quiet 'refs/remotes/origin/main^{commit}')" || { TARGET=""; return 1; }
+    [ -n "$TARGET" ] || return 1
+  fi
+  WHY="이 맥의 main이 원격 main보다 뒤에 있지 않음"
+  git -C "$TOP" merge-base --is-ancestor HEAD "$TARGET" || return 1
+  WHY="스테이징된 변경이 있음"
+  git -C "$TOP" diff --cached --quiet || return 1
+  left="$(git -C "$TOP" diff --no-renames --name-only --diff-filter=A)" || return 1   # git add -N 은 위 줄에 안 잡힌다
+  [ -z "$left" ] || return 1
+
+  WHY="바뀐 파일을 읽지 못함"
+  GIT_INDEX_FILE="$tmp/index" git -C "$TOP" read-tree HEAD || return 1
+  GIT_INDEX_FILE="$tmp/index" git -C "$TOP" add -A || return 1
+  GIT_INDEX_FILE="$tmp/index" git -C "$TOP" diff-index --cached --no-renames --name-only -z HEAD > "$tmp/all" || return 1
+  GIT_INDEX_FILE="$tmp/index" git -C "$TOP" diff-index --cached --no-renames --name-only -z --diff-filter=A HEAD > "$tmp/added" || return 1
+  GIT_INDEX_FILE="$tmp/index" git -C "$TOP" diff-index --cached --no-renames --name-only -z --diff-filter=a HEAD > "$tmp/rest" || return 1
+  while IFS= read -r -d '' p; do all+=("$p"); done < "$tmp/all" || return 1
+  while IFS= read -r -d '' p; do added+=("$p"); done < "$tmp/added" || return 1
+  while IFS= read -r -d '' p; do rest+=("$p"); done < "$tmp/rest" || return 1
+  [ ${#all[@]} -gt 0 ] && [ $((${#added[@]} + ${#rest[@]})) -eq ${#all[@]} ] || return 1
+
+  WHY="원격 main과 견주지 못함"
+  if ! GIT_LITERAL_PATHSPECS=1 GIT_INDEX_FILE="$tmp/index" git -C "$TOP" diff-index --cached --quiet "$TARGET" -- "${all[@]}"; then
+    # 견주기 자체가 실패했으면 목록도 비거나 실패한다. 그때는 위 까닭을 그대로 둔다
+    GIT_LITERAL_PATHSPECS=1 GIT_INDEX_FILE="$tmp/index" git -C "$TOP" diff-index --cached --no-renames --name-only -z "$TARGET" -- "${all[@]}" > "$tmp/diff" || return 1
+    IFS= read -r -d '' p < "$tmp/diff" || return 1
+    WHY="원격 main과 다른 파일: ${p//[[:cntrl:]]/?}"
+    return 1
+  fi
+  # 지우고 되돌릴 자리가 파일(또는 링크)인지 먼저 다 본다. 폴더면 안의 무시되는 파일까지 사라질 수 있다
+  if [ ${#added[@]} -gt 0 ]; then
+    for p in "${added[@]}"; do
+      WHY="파일이 아닌 새 항목: ${p//[[:cntrl:]]/?}"
+      [ -L "$TOP/$p" ] || [ -f "$TOP/$p" ] || return 1
+    done
+  fi
+  if [ ${#rest[@]} -gt 0 ]; then
+    for p in "${rest[@]}"; do
+      WHY="파일 자리에 폴더가 있음: ${p//[[:cntrl:]]/?}"
+      [ -L "$TOP/$p" ] || [ ! -d "$TOP/$p" ] || return 1
+    done
+  fi
+
+  # 여기부터 바꾼다
+  if [ ${#added[@]} -gt 0 ]; then
+    for p in "${added[@]}"; do
+      WHY="지우지 못함: ${p//[[:cntrl:]]/?}"
+      rm -f "$TOP/$p" || return 2
+    done
+  fi
+  if [ ${#rest[@]} -gt 0 ]; then
+    WHY="git checkout 실패"
+    GIT_LITERAL_PATHSPECS=1 git -C "$TOP" checkout --quiet HEAD -- "${rest[@]}" || return 2
+  fi
+  WHY="되돌린 뒤에도 변경이 남음"
+  left="$(git -C "$TOP" status --porcelain)" || return 2
+  [ -z "$left" ] || return 2
+  WHY=""
+  echo "ℹ️  안 올린 변경 ${#all[@]}개가 원격 main과 똑같아 되돌리고 이어서 받습니다"
+  show_paths "${all[@]}"
+}
+
+# 시작 검사. 잠금을 잡은 뒤, export가 레포를 덮기 전에 본다. 다른 sync.sh가 export 하는 도중의 변경을 되돌리지 않게
+dirty="$(git -C "$TOP" status --porcelain)" || die "git status 실패: $TOP"
+if [ -n "$dirty" ] && ! drop_if_same; then
+  printf '%s\n' "$dirty" | head -20
+  echo "  까닭: $WHY"
+  die "$DIRTY_STOP"
+fi
+
 C="$HOME/.claude"
 A="$HOME/.agents"
 CCS="$HOME/.config/ccstatusline"
@@ -272,12 +378,17 @@ fi
 # ── 3. 변경 검사 ─────────────────────────────────────────────
 cd "$REPO"
 if [ -n "$(git status --porcelain -- . ':!.pending')" ]; then
-  git status --short -- . ':!.pending'
-  die "이 맥의 변경이 레포에 반영됐습니다. git diff 로 확인 → commit·push 후 다시 ./sync.sh"
+  if ! drop_if_same; then
+    git status --short -- . ':!.pending'
+    echo "  까닭: $WHY"
+    die "이 맥의 변경이 레포에 반영됐습니다. git diff 로 확인 → commit·push 후 다시 ./sync.sh"
+  fi
 fi
 
 # ── 4. pull ─────────────────────────────────────────────────
-if git -C "$TOP" rev-parse --abbrev-ref '@{u}' >/dev/null 2>&1; then
+if [ -n "$TARGET" ]; then   # 위에서 견준 커밋을 그대로 받는다. pull을 다시 부르면 그 사이 바뀐 원격을 받을 수 있다
+  git -C "$TOP" merge --ff-only --quiet "$TARGET" || die "pull 실패. 충돌을 해결한 뒤 다시 실행하세요"
+elif git -C "$TOP" rev-parse --abbrev-ref '@{u}' >/dev/null 2>&1; then
   git -C "$TOP" pull --rebase --ff-only --quiet || die "pull 실패. 충돌을 해결한 뒤 다시 실행하세요"
 else
   echo "ℹ️  upstream 이 없어 pull 을 건너뜁니다"
