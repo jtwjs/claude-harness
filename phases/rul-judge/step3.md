@@ -19,6 +19,7 @@
 - 못 읽는 꼴(`Bad`)과 `UNPARSED`는 지금처럼 늘 넣는다. 중괄호 · 앞의 `/`는 이제 읽는다
 - 맨 위 주석에서 바뀐 것을 고친다. 고르는 범위 셋 · 상한 · 출력 꼴은 그대로다
 - 버전: `plugins/claude-harness/.claude-plugin/plugin.json` · `.claude-plugin/marketplace.json` · `.claude/harness.json` 셋을 `0.100.0`으로 올린다. 0.99.0이 적힌 다른 자리(변경 기록이 있으면)도 앞 릴리스 커밋(`git show c9a4a3ff --stat`)이 고친 파일과 맞춘다
+- 루트 `README.md`: 에이전트 개수 · 에이전트 표의 `rule-judge` 한 행 · 훅 개수와 표에 새 기록 훅 한 행(`rule_log.py`, 알리기만) · 「어느 레포에서 도는 훅」 두 줄에 새 훅. 그 밖의 글은 고치지 않는다(지휘가 이 범위만 허락했다). 개수는 세어 보고 쓰고, 센 법을 끝 메시지에 적는다
 
 ## Acceptance Criteria
 
