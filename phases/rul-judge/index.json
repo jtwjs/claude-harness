@@ -9,27 +9,49 @@
     {
       "step": 1,
       "name": "rule-log-hooks",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "커밋 1e406fac. 막는 훅 넷을 고치기 전 판과 나란히 20장면 돌려 종료 코드 · 표준 출력 · 표준 오류가 같다(/bin/bash 3.2, 막히는 장면과 커밋 메시지 · heredoc 안 장면 포함). 막힌 것만 거절 한 줄. 판정은 커밋 · 모델 · 출처가 차고 까닭 글이 없다. 압축 뒤에는 경로로 실린 규칙 파일의 이름만 나온다. 기록 폴더를 못 쓸 때 모두 종료 0"
     },
     {
       "step": 2,
       "name": "rule-judge-agent",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "커밋 dd1527ae · 53058367. 첫 실행에서 줄 번호가 diff 파일의 번호로 나와 한 번 되돌렸다. diff에 실제 줄 번호를 붙인 뒤 어김의 자리가 모두 맞다"
     },
     {
       "step": 3,
       "name": "doc-scope-paths",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "커밋 809df8f8. `*.tsx` · `deep/**`가 이제 걸리고 `/top.md` · `src/*.{ts,tsx}`는 src/deep/z.tsx에 안 걸린다. 세션 시작 점검을 통째로 돌려도 같다. 버전 0.100.0, README의 개수와 표"
     },
     {
       "step": 4,
       "name": "judge-for-real",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "`claude -p --plugin-dir`로 실제로 부름. 일부러 어긴 셋(`secret-no-log` · `calc-no-mutation` · `next-revalidate-args`)을 두 번 다 어김으로 냄. 실제 PR 셋: #279 규칙 73 · 34,906토큰 · 어김 7, #277 규칙 7 · 30,114토큰 · 어김 4, #276 규칙 7 · 23,172토큰 · 어김 3. 자리 14곳 모두 맞음. 답 없음 · 모르는 id 0. 실제 세션에서 /compact 뒤 규칙 파일의 이름만 대화에 들어감. 이 phase에 부르면 「AI가 볼 규칙 없음」. 판정 다섯 번 0.52달러, haiku 시험 세 번 0.02달러"
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-20",
+      "head": "809df8f8a8edf80c5ec8095c20372b561bf6b7ab",
+      "issues": [
+        {
+          "grade": "🟡",
+          "text": "판정의 줄 번호가 실제 파일이 아니라 diff 파일의 번호였고, 없는 폴더 이름도 나왔다",
+          "fixed": true
+        },
+        {
+          "grade": "🟢",
+          "text": "`comment-hidden-only`의 어김 12개 가운데 6개는 사람마다 답이 갈린다(파일 머리 주석 · 돌려주는 꼴을 적은 독스트링 · 규칙 id를 가리키는 주석)",
+          "fixed": "규칙 글이 넓어서 나온 것이다. 이 PR은 규칙 글을 안 고친다. 규칙 후보로 올린다"
+        }
+      ]
     }
   ]
 }

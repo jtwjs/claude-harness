@@ -133,7 +133,7 @@ RULE-JUDGE 구현 규칙=12
 
 ### 기록 한 줄
 
-한 줄에 JSON 하나. 칸: `t` · `repo` · `session` · `at`(계획 · 구현 · 실림 · 거절) · `commit` · `dirty` · `model` · `source`(`agent` · `hook`) · `rule` · `result` · `where` · `file` · `reason` · `trigger`(실림만) · `call` · `tokens`(호출마다 첫 줄). (← 7)
+한 줄에 JSON 하나. 칸: `t` · `repo` · `session` · `at`(계획 · 구현 · 실림 · 거절) · `commit` · `dirty` · `model` · `source`(`agent` · `hook`) · `rule` · `result` · `where` · `file` · `reason` · `trigger` · `agent`(실림만. `agent`는 하위 에이전트 안에서 실렸을 때만) · `call` · `tokens`(호출마다 첫 줄). (← 7)
 
 ### 압축 뒤 훅
 
