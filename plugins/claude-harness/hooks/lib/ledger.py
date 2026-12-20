@@ -5,7 +5,8 @@
 이름·프롬프트 원문·코드는 받지 않는다: 허용 칸·값 밖은 거부.
 
 Usage:
-    ledger.py append repo=.. task=.. gate=.. diff=<easy|mid|hard|null> area=.. hyp=.. rec=.. acc=.. why=.. rebut=.. skip=.. [intent=.. effort=.. verify=..] [src=inbox]
+    ledger.py append repo=.. hyp=.. rec=.. acc=.. [src=inbox]
+                     [task=.. gate=.. diff=<easy|mid|hard|null> area=.. why=.. rebut=.. skip=.. intent=.. effort=.. verify=..]
     ledger.py hit <ref> <right|partial|wrong> <model|finn>
     ledger.py gate-fix <ref> <schema|api|error|delete|security|null>
     ledger.py state [repo task]          # on|off 한 줄. 줄 순서만으로 계산, 파일을 만들지 않음
@@ -18,6 +19,8 @@ Usage:
 
 줄 세 종류 (JSONL 한 파일에 섞여 쌓인다. 키로 가른다)
     맡김 줄  ts 와 repo 가 있다. 사람 프롬프트 한 번에 한 줄
+        {"ts":"2026-12-25T10:02:00.123456+09:00#a1b2","repo":"<repo>","hyp":…,"rec":…,"acc":…, (선택) "src":"inbox"}
+        선택 칸까지 적힌 줄. 2026-12 판정 지시를 줄이기 전의 줄은 이 꼴이다
         {"ts":"2026-11-13T10:02:00.123456+09:00#a1b2","repo":"<repo>","task":"<task>"|null,"gate":…,"diff":…,"area":…,
          "hyp":…,"rec":…,"acc":…,"why":…,"rebut":…,"skip":…, (선택) "intent":…,"effort":…,"verify":…,"src":"inbox"}
     적중 줄  {"ref":"<맡김 줄의 ts>","hit":"right|partial|wrong","by":"model|finn"}   hyp=true 인 맡김 줄에만 붙인다
@@ -28,7 +31,7 @@ Usage:
 - 이 파일을 읽는 쪽이 레포 밖에도 있다. 칸은 더하기만 하고, 있는 칸의 이름과 값은 바꾸지 않는다.
 - 줄을 잘라내면 재요구 상태가 사라진다. 상태를 줄 순서로만 계산하기 때문이다.
 
-맡김 줄의 칸
+맡김 줄의 칸. 필수는 repo · hyp · rec · acc 이고 나머지는 선택이다 (ADR-083)
     repo · task   git 최상위 폴더 이름 · phases/ 아래 작업 이름. sdd 밖이면 task=null
     gate    맡긴 설계 결정의 종류(schema 스키마 · api API 계약 · error 에러 처리 · delete 삭제 · security 보안). 설계 결정이 아니면 null
     area    영역 하나. 모르면 unknown
@@ -42,13 +45,15 @@ Usage:
             여러 레이어에 걸침 · 되돌리기 어려움(마이그레이션 · 삭제 · 공개 API 계약) · 레포에 선례 없음 중 하나라도 맞으면 hard,
             하나도 아니면 easy, 애매하면 mid. hyp=false 면 null. 읽는 쪽은 hyp=true 줄의 diff 만 쓴다
             (hyp=false 줄에 값이 있어도 거부하지 않는다. 거부하면 판정 줄을 통째로 잃는다)
-    intent  맡기는 말에 무엇을 왜(의도)가 있다 (선택 칸)
-    effort  얼마나 깊이 볼지 말했다. 수준이 아니라 말했는지다 (선택 칸)
-    verify  끝을 어떻게 확인할지 말했다 (선택 칸)
-    src     inbox = plannotator 답 턴의 줄 (선택 칸). 없으면 사람이 친 프롬프트다. 2026-12-10 전 줄은 Inbox 답이어도 이 칸이 없다
-선택 칸과 diff 는 나중에 생겼다. 줄에 칸이 없으면 안 적은 것으로 읽는다.
+    intent  맡기는 말에 무엇을 왜(의도)가 있다
+    effort  얼마나 깊이 볼지 말했다. 수준이 아니라 말했는지다
+    verify  끝을 어떻게 확인할지 말했다
+    src     inbox = plannotator 답 턴의 줄. 없으면 사람이 친 프롬프트다. 2026-12-10 전 줄은 Inbox 답이어도 이 칸이 없다
+줄에 칸이 없으면 안 적은 것으로 읽는다. false 나 null 이 아니다. append 는 빠진 칸을 채우지 않는다.
 
 재요구 상태 (맡김 줄만 순서대로, gate 는 보정 줄을 적용한 값으로)
+- 이 상태를 부르는 훅은 없다(ADR-083에서 되묻기를 뺐다). 손으로 state 를 부를 때만 계산한다.
+- task · gate 가 없는 줄은 null 로 보고 건너뛴다.
 - task=null 줄은 건너뛴다. gate=null 줄은 세지도 끊지도 않는다.
 - 같은 (repo, task)에서 rec=true · acc=true · why=false 인 줄이 이어진 횟수를 센다. 셋 중 하나라도 아니거나 (repo, task)가 바뀌면 0이다.
 - 횟수가 기준에 닿으면 켜진다. 횟수가 0이 되거나 (repo, task)가 바뀌어도 켜진 채다.
@@ -69,10 +74,12 @@ AREAS = ("FE", "BE", "infra", "domain", "unknown")
 HITS = ("right", "partial", "wrong")
 BYS = ("model", "finn")
 BOOLS = ("hyp", "rec", "acc", "why", "rebut", "skip")
-FIELDS = ("repo", "task", "gate", "diff", "area") + BOOLS
-# 선택 칸(ADR-019 D1) — 값은 true|false(effort 도 수준이 아니라 「말했나」). 빠지면 줄에 쓰지 않는다(읽는 쪽은 없음 = null).
-# 필수로 두지 않는 이유: 세션 시작 때의 훅 문구가 끝까지 쓰여, 옛 문구 세션의 append 가 「빠진 칸」으로 거부된다(ADR-018 B-11)
+# 훅이 묻는 칸만 필수다(ADR-083). 나머지는 빠지면 줄에 쓰지 않는다. 주면 받는 이유: 세션 시작 때의 훅 문구가 끝까지 쓰여,
+# 옛 문구 세션은 옛 칸을 모두 넣어 부른다(ADR-018 B-11)
+REQUIRED = ("repo", "hyp", "rec", "acc")
+# 값은 true|false(effort 도 수준이 아니라 「말했나」, ADR-019 D1)
 OPTS = ("intent", "effort", "verify")
+FIELDS = ("repo", "task", "gate", "diff", "area") + BOOLS + OPTS + ("src",)
 # 출처 칸(ADR-053) — plannotator 답 줄에만 훅이 안내한다. 빠지면 줄에 쓰지 않는다(읽는 쪽은 없음 = 사람이 친 프롬프트)
 SRCS = ("inbox",)
 _NAME = re.compile(r"^[A-Za-z0-9._-]{1,100}$")
@@ -127,40 +134,37 @@ def build_entry(pairs):
     kv = {}
     for a in pairs:
         k, sep, v = a.partition("=")
-        if not sep or (k not in FIELDS and k not in OPTS and k != "src"):
+        if not sep or k not in FIELDS:
             raise Reject("허용 밖 칸이거나 key=value 형식이 아님")
         if k in kv:
             raise Reject(f"{k}: 중복")
         kv[k] = v
-    missing = [k for k in FIELDS if k not in kv]
+    missing = [k for k in REQUIRED if k not in kv]
     if missing:
         raise Reject("빠진 칸: " + ",".join(missing))
     if not _NAME.match(kv["repo"]):
         raise Reject("repo: 허용 밖 값")
-    if kv["task"] != "null" and not _NAME.match(kv["task"]):
-        raise Reject("task: 허용 밖 값")
-    if kv["diff"] != "null" and kv["diff"] not in DIFFS:
-        raise Reject("diff: 허용 밖 값")
-    if kv["area"] not in AREAS:
-        raise Reject("area: 허용 밖 값")
-    entry = {
-        "ts": _now(),
-        "repo": kv["repo"],
-        "task": None if kv["task"] == "null" else kv["task"],
-        "gate": _gate(kv["gate"], "gate"),
-        "diff": None if kv["diff"] == "null" else kv["diff"],
-        "area": kv["area"],
-    }
-    for b in BOOLS:
+    entry = {"ts": _now(), "repo": kv["repo"]}
+    if "task" in kv:
+        if kv["task"] != "null" and not _NAME.match(kv["task"]):
+            raise Reject("task: 허용 밖 값")
+        entry["task"] = None if kv["task"] == "null" else kv["task"]
+    if "gate" in kv:
+        entry["gate"] = _gate(kv["gate"], "gate")
+    if "diff" in kv:
+        if kv["diff"] != "null" and kv["diff"] not in DIFFS:
+            raise Reject("diff: 허용 밖 값")
+        entry["diff"] = None if kv["diff"] == "null" else kv["diff"]
+    if "area" in kv:
+        if kv["area"] not in AREAS:
+            raise Reject("area: 허용 밖 값")
+        entry["area"] = kv["area"]
+    for b in BOOLS + OPTS:
+        if b not in kv:
+            continue
         if kv[b] not in ("true", "false"):
             raise Reject(f"{b}: true|false 만")
         entry[b] = kv[b] == "true"
-    for o in OPTS:
-        if o not in kv:
-            continue
-        if kv[o] not in ("true", "false"):
-            raise Reject(f"{o}: true|false 만")
-        entry[o] = kv[o] == "true"
     if "src" in kv:
         if kv["src"] not in SRCS:
             raise Reject("src: 허용 밖 값")

@@ -124,7 +124,7 @@ flowchart TD
 | [`prod-db-check`](plugins/claude-harness/hooks/prod-db-check.sh) | 세션 시작 | 알리기만 — `guard.prodDb`를 적었는데 운영 DB 주소를 못 읽을 때 |
 | [`identifier-session`](plugins/claude-harness/hooks/identifier-session.sh) | 세션 시작 | 막지도 알리지도 않음 — 목록 파일이 있으면 `identifier-pre-push`를 그 Claude 세션의 환경에 넣는다 |
 | [`conductor-context`](plugins/claude-harness/hooks/conductor-context.sh) | 세션 시작 | 알리기만 — 지휘 자리에서 지휘 장부의 현황 · 트랙 현황 · 열린 지휘 이슈 |
-| [`hypothesis-gate`](plugins/claude-harness/hooks/hypothesis-gate.sh) | 프롬프트 제출 | 알리기만 — 지휘 자리에서만 판정 지시를 컨텍스트에 넣는다(프롬프트를 막지 않음) |
+| [`hypothesis-gate`](plugins/claude-harness/hooks/hypothesis-gate.sh) | 프롬프트 제출 | 알리기만 — 지휘 자리에서 사람이 친 말과 Inbox 답에만 판정 지시를 컨텍스트에 넣는다. 묻는 것은 셋이다: 가설이 있었나 · 추천에 답했나 · 그대로 받아들였나(프롬프트를 막지 않음) |
 | [`rule_log`](plugins/claude-harness/hooks/lib/rule_log.py) | 규칙이 실릴 때 · `rule-judge`가 끝날 때 · 막는 훅이 막을 때 · 대화 압축 뒤 | 알리기만 — 규칙의 실림 · 판정 · 거절을 `~/.config/claude-harness/rule-log/`에 한 줄씩 쌓는다. 압축 뒤에는 실렸던 규칙 파일의 이름을 다시 낸다 |
 
 </details>
@@ -151,7 +151,7 @@ flowchart TD
 |---|---|
 | `~/.claude/gh-accounts.txt` | `owner 계정` 한 줄 — 그 owner 레포에 이슈 · PR · 릴리스를 쓰는 gh 명령은 그 계정일 때만 통과 |
 | `~/.claude/conductor.json` | 지휘 자리 · 대상 레포 목록 · 세컨드브레인 경로(`conductor`, `conductor-context`, `hypothesis-gate`, `harness-init`, `harness-doctor`) |
-| `~/.claude/hypothesis-gate.json` · `~/.claude/hypothesis-ledger.jsonl` | `hypothesis-gate`의 기준 횟수 / 판정 기록(추가만) |
+| `~/.claude/hypothesis-ledger.jsonl` | `hypothesis-gate`가 시킨 판정의 기록(추가만) |
 
 모든 레포에서 도는 훅: `block-dangerous-bash`(운영 DB 가드만 `harness.json`이 있을 때) · `identifier-check` · `identifier-session` · `identifier-pre-push`(셋 다 목록 파일이 있을 때만) · `worktree-guard`(워크트리 세션에서만) · `hypothesis-gate` · `conductor-context`(둘 다 지휘 자리일 때만 출력) · `rule_log`(거절 기록만).
 
