@@ -1,0 +1,35 @@
+{
+  "project": "claude-harness",
+  "phase": "rul-judge",
+  "docs": "docs/plans/rul-2026-12-20",
+  "after": [
+    "rul-next-lint"
+  ],
+  "steps": [
+    {
+      "step": 1,
+      "name": "rule-log-hooks",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "rule-judge-agent",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "doc-scope-paths",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "judge-for-real",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
