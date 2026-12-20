@@ -1,0 +1,10 @@
+{
+  "project": "claude-harness",
+  "phase": "cdt-text",
+  "docs": "docs/plans/cdt-2026-12-20",
+  "after": [],
+  "steps": [
+    { "step": 1, "name": "conductor-text", "status": "pending", "tdd": false },
+    { "step": 2, "name": "real-run", "status": "pending", "tdd": false, "kind": "measure" }
+  ]
+}
