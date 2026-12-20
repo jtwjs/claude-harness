@@ -14,10 +14,10 @@
     {
       "step": 2,
       "name": "real-run",
-      "status": "pending",
+      "status": "error",
       "tdd": false,
       "kind": "measure",
-      "error_message": "1회차(haiku, $0.009): 새 판 conductor 스킬이 실렸지만 세션이 열지 않아 새 글을 읽지 않았다. Explore 호출 0번. 새 글이 통하는지는 판정 못 함"
+      "error_message": "1회차(haiku, $0.009): 새 판 conductor 스킬이 실렸지만 세션이 열지 않아 새 글을 읽지 않았다. Explore 호출 0번. 새 글이 통하는지는 판정 못 함 / 2회차(haiku, $0.0097, 원격 없는 사본, 스킬로 시작): Explore 0번, 파일 4개를 직접 열었다. 스킬 51줄이 답이 되는 파일 이름을 이미 적고 있어 「어디 있는지 모르면」에는 안 맞는 질문이었다. 「셋 이상이면」은 안 지켰다. 완료 조건 1 못 채움, 더 돌리지 않음"
     }
   ]
 }
