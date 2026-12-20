@@ -11,6 +11,7 @@ Usage:
 선택:
     --root <레포>     기본은 지금 폴더의 git 최상위. paths: 를 이 폴더 기준으로 맞춘다
     --rules <폴더>    기본은 <root>/.claude/rules. 여러 번 줄 수 있다
+    --harness <파일>  기본은 <root>/.claude/harness.json. 장치를 돌리는 명령이 verify 에 있는지 이 파일로 본다
     --template        하네스 레포의 템플릿을 본다. 장치 · 낡음 · 깨짐은 보지 않는다
     --json            다른 도구가 읽는 꼴. 칸은 더할 수 있지만 빼거나 뜻을 바꾸지 않는다
     --timeout <초>    린트 설정을 묻는 시간 제한(기본 60). 넘기면 그 앱의 eslint 장치는 모두 「모름」이다
@@ -373,7 +374,7 @@ def ticked(ln):
 
 
 def new_rule(rid, text, line, source, f, human=False, should=False):
-    return {"id": rid, "text": text, "line": line, "source": source, "file": f,
+    return {"id": rid, "text": text, "line": line, "end": line, "source": source, "file": f,
             "human": human, "should": should, "devices": [], "status": None}
 
 
@@ -389,6 +390,7 @@ def load_rule_file(path, shown):
         # 머리를 못 읽어도 본문의 규칙은 보인다. 실제로도 늘 실린다
         start = next((i + 1 for i in range(1, len(lines)) if lines[i].rstrip() == "---"), 0)
 
+    f["lines"], f["start"] = lines, start
     f["size"] = len("\n".join(lines if f["errors"] else lines[start:]).encode("utf-8")) + 1
 
     cur, gap = None, False
@@ -405,9 +407,9 @@ def load_rule_file(path, shown):
             gap = True
             continue
         elif cur and ln[0] in " \t":
-            cur["text"] = (cur["text"] + " " + ln.strip()).strip()
+            cur["text"], cur["end"] = (cur["text"] + " " + ln.strip()).strip(), no
         elif cur and not gap and not re.match(r"[-*+#|>]|\d+\.\s", ln):
-            cur["text"] += " " + ln.strip()   # 들여쓰지 않고 이어 쓴 줄도 마크다운에서는 같은 항목이다
+            cur["text"], cur["end"] = cur["text"] + " " + ln.strip(), no   # 들여쓰지 않고 이어 쓴 줄도 마크다운에서는 같은 항목이다
         else:
             cur = None
         gap = False
@@ -608,15 +610,15 @@ def read_jvm(args, cwd, maven):
 class Verify:
     """harness.json 의 verify 에서 eslint · Gradle · Maven 을 부르는 자리를 찾는다."""
 
-    def __init__(self, root):
+    def __init__(self, root, harness=None):
         self.root, self.error, self.cfg = root, None, {}
         try:
-            cfg = json.loads((root / ".claude" / "harness.json").read_text(encoding="utf-8"))
+            cfg = json.loads((harness or root / ".claude" / "harness.json").read_text(encoding="utf-8"))
             self.cfg = cfg["verify"] if isinstance(cfg.get("verify"), dict) else {}
             packs = (cfg.get("stacks") or {}).get("packs") or []
             roots = {posixpath.normpath(p["root"]) for p in packs if p.get("root")}
         except (OSError, ValueError, TypeError, AttributeError, KeyError):
-            self.error, roots = ".claude/harness.json 을 못 읽음", set()
+            self.error, roots = f"{harness or '.claude/harness.json'} 을 못 읽음", set()
         self.apps = sorted(roots or {"."}, key=len, reverse=True)
         self.cfg = {k: v for k, v in self.cfg.items() if not k.startswith("$")}
         self.by_app = any(isinstance(v, dict) for v in self.cfg.values())
@@ -948,7 +950,7 @@ def any_on(results):
 
 
 class Project:
-    def __init__(self, root, timeout):
+    def __init__(self, root, timeout, harness=None):
         self.root, self.timeout = root, timeout
         r = subprocess.run(["git", "-C", str(root), "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
                            capture_output=True)
@@ -956,7 +958,7 @@ class Project:
             raise Usage(f"git 레포가 아님: {root}")
         names = {os.fsdecode(p) for p in r.stdout.split(b"\0") if p}
         self.files = sorted(n for n in names if (root / n).is_file())
-        self.verify = Verify(root)
+        self.verify = Verify(root, harness)
         self.lint, self.kotlin, self.texts = {}, {}, {}
 
     def text(self, path):
@@ -1354,7 +1356,8 @@ def run(args):
             for no, msg in f["errors"]:
                 print(f"rule_index: {f['shown']}:{no} {msg}", file=sys.stderr)
     rules = [r for f in files for r in f["rules"]]
-    project = None if args.template and args.command != "for" else Project(root, args.timeout)
+    project = None if args.template and args.command != "for" else Project(
+        root, args.timeout, Path(args.harness).resolve() if args.harness else None)
     given = None
     if args.command == "for":
         given = rel_files(args.files, root)
@@ -1381,6 +1384,7 @@ def main():
     ap = argparse.ArgumentParser(prog="rule_index.py", usage=__doc__.split("Usage:\n")[1].split("\n\n장치는")[0])
     ap.add_argument("--root")
     ap.add_argument("--rules", action="append")
+    ap.add_argument("--harness")
     ap.add_argument("--template", action="store_true")
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--timeout", type=positive, default=60)
