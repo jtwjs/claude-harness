@@ -14,14 +14,16 @@
     {
       "step": 2,
       "name": "session-inject",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "구현 b5a15429 · ec249a07. 명령 검사를 뺀 장면에서도 나쁜 push가 모두 막힘. bash 3.2와 zsh에서 같게 돎"
     },
     {
       "step": 3,
       "name": "command-check",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "구현 892b4e49. 장면 95줄 기대와 다름 0 · 전에 막히던 3420개 입력 가운데 샘 0(훅 있음 · 없음 둘 다) · 실제 명령 749개 새로 막힘 4(합격선 14) · gh 글 312건 전후 같음"
     },
     {
       "step": 4,
