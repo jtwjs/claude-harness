@@ -18,7 +18,7 @@
 - `plugins/claude-harness/hooks/lib/identifier_session.py`와 껍데기 `plugins/claude-harness/hooks/identifier-session.sh`를 만들고 `hooks.json` `SessionStart`에 등록한다(matcher 없음, timeout 10). 머리 주석 틀을 채운다
 - 입력: 표준 입력 JSON의 `session_id`. 환경의 `CLAUDE_ENV_FILE`. 목록 자리는 `CLAUDE_PRIVATE_WORDS`가 있으면 그 경로, 없으면 `paths.py private-list`다
 - 순서는 ARCHITECTURE 「세션 시작 훅」 1~5 그대로다. 이 훅은 어떤 경우에도 세션을 막지 않고 종료 0이다. 넣지 못하면 표시가 없으니 명령 검사가 엄하게 본다
-- 설정 이름은 `claude-harness-identifiers`다. `hook.<이름>.command` · `.event`(pre-push) · `.enabled`(true) 셋을 넣는다. 확인은 임시 레포에서 같은 환경으로 `git hook list pre-push`를 돌려, 이름만 있는 줄이 나오는지로 본다(꺼진 훅은 앞에 다른 글자가 붙는다). 임시 레포는 지운다
+- 설정 이름은 `claude-harness-identifiers`다. `hook.<이름>.command` · `.event`(pre-push) · `.enabled`(true)와 `hook.pre-push.enabled`(true) 넷을 넣는다. 확인은 임시 레포에서 같은 환경으로 `git hook list pre-push`를 돌려, 이름만 있는 줄이 나오는지로 본다(꺼진 훅은 앞에 다른 글자가 붙는다). 임시 레포는 지운다
 - 셸 조각의 규칙: Bash 명령마다 명령 앞에서 돈다. bash와 zsh에서 같게 돈다 · `GIT_CONFIG_COUNT`가 비었거나 숫자가 아니면 0으로 본다 · 이미 같은 명령 값이 우리 번호에 있으면 더하지 않는다 · 앞의 번호를 바꾸지 않는다 · 출력이 없다 · 임시 변수를 남기지 않는다
 - 설정 명령의 값: 훅 파일이 없으면 「세션을 다시 연다」 안내를 표준 오류에 쓰고 종료 1, 있으면 `exec bash <훅 파일> --list <목록> --home <홈>`. git이 뒤에 원격 이름과 URL을 붙인다. 경로의 공백 · 작은따옴표 · 한글이 있어도 돈다(안쪽은 sh, 바깥은 셸 조각이라 따옴표를 두 번 감싼다)
 - 표시: `~/.claude/harness-push-check/<session_id>`. 번호에 영문 · 숫자 · `-` · `_` 밖의 글자가 있으면 넣지도 표시하지도 않는다
