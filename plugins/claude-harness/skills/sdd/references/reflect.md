@@ -38,10 +38,10 @@
 남은 것의 종류별 종착지:
 
 - **흘린 것**(세션에서 말로 설명하고 지나간 규칙·패턴) → 먼저 사고와 같은 갈래로 판정한다(장치로 막을지, 한 줄로 둘지). 갈래 정본은 `.claude/rules/non-obvious-patterns.md` 「규칙」 절이다. 한 줄로 두기로 했으면 규칙 파일에 쓰지 않고 아래 순서로 규칙 후보를 적는다. 외부 명령을 부르지 않는다.
-  1. 승인되면 갈 곳을 하네스 3층에서 먼저 고른다. 판정 한 줄(*"안 읽고 코드를 쓰면 규칙을 어기게 되나?"*): 함정·규칙은 `.claude/rules/non-obvious-patterns.md`, 길면 `.claude/references/`, CLAUDE.md에는 CRITICAL·링크만. CLAUDE.md를 기본 종착지로 두지 않는다(부푼다).
-  2. 한 개념을 한 줄로 쓴다. 위 남기는 문턱 셋을 통과한 것만 쓴다.
-  3. 회고의 「다음 후보」 줄 아래에 `규칙 후보: <문장> · 이유: <한 문장>` 한 줄로 적고, 줄 끝에 1에서 고른 곳을 괄호로 단다. GitHub을 안 쓰면 `.claude/observations.md`에 적는다.
-  4. 세션 하나 모드는 마무리에서 사용자가 승인한 후보만 규칙 파일에 적는다. 나눔 모드는 후보로만 남긴다.
+  1. 한 개념을 한 줄로 쓴다. 위 남기는 문턱 셋을 통과한 것만 쓴다.
+  2. 회고의 「다음 후보」 줄 아래에 `규칙 후보: <문장> · 이유: <한 문장>`으로 적는다. GitHub을 안 쓰면 `.claude/observations.md`에 적는다.
+  3. 세션 하나 모드는 마무리에서 사용자가 승인한 후보만 규칙 파일에 적는다. 나눔 모드는 후보로만 남긴다.
+  4. 승인된 후보를 적을 곳은 하네스 3층에서 고른다. 판정 한 줄(*"안 읽고 코드를 쓰면 규칙을 어기게 되나?"*): 함정·규칙은 `.claude/rules/non-obvious-patterns.md`, 길면 `.claude/references/`, CLAUDE.md에는 CRITICAL·링크만. CLAUDE.md를 기본 종착지로 두지 않는다(부푼다).
 - **사고**(실제로 당한 함정) → `.claude/rules/non-obvious-patterns.md` 「규칙」 절의 갈래로 판정한다(장치로 막을지, 한 줄로 둘지). 갈래 판정은 그 절에만 있다. 한 줄로 둘 것은 위 「흘린 것」처럼 규칙 후보로 적는다. 깔린 사본에 갈래가 없으면(업그레이드 전) `${CLAUDE_PLUGIN_ROOT}/templates/.claude/rules/non-obvious-patterns.md`의 같은 절을 본다. 장치가 플러그인 훅 · 템플릿처럼 모든 레포에 걸리면 바로 만들어도 새 맥락 `code-reviewer`를 한 번 거친다.
 - **장부**(레포에 장부 `.claude/rules/frontend*.md` · `backend*.md` · `operations.md`가 있을 때만) → 이번 작업에서 「미정」 칸을 정했거나 장부의 결정이 바뀌었으면 같은 PR에서 장부를 고친다. 규칙 후보로 모으지 않는다. 모으는 동안 장부가 옛 결정을 말한다. 이 PR은 자동으로 머지되지 않고 사람이 머지한다.
 - **반복**(같은 지시·같은 교정·안 불린 스킬·같은 수작업) → `${CLAUDE_PLUGIN_ROOT}/skills/harness-gaps/SKILL.md`를 읽고 그대로 `.claude/observations.md`에 +1. 승격 문턱에 닿은 것만 제안하고, 🙋 판정은 사람. 문턱은 `.claude/rules/promotion.md`(없으면 `${CLAUDE_PLUGIN_ROOT}/templates/.claude/rules/promotion.md`)에서 읽는다.
