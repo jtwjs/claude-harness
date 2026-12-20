@@ -5,6 +5,8 @@
 #   레포 밖이라 공개 레포에 낱말을 두지 않는다(하네스 레포 ADR-071)
 # 계약 파일을 못 읽으면(목록 자리를 모름) 내보내는 명령만 막고 다른 Bash 는 통과시킨다. 기록은 error(하네스 레포 ADR-071 결정 8)
 #   한 줄에 정규식 하나다. 대소문자는 가리지 않는다
+# push 는 이 세션에 pre-push 검사가 들어갔는지(표시, lib/identifier_session.py)에 따라 다르게 본다(ADR-079):
+#   들어갔으면 건너뛰는 글자와 읽어 낸 커밋을 보고 나머지는 pre-push 에 맡긴다. 안 들어갔으면 정해진 꼴만 통과시킨다
 # 검사 본체는 lib/identifier_check.py. 알림에 낱말 원문을 쓰지 않고, 훅 기록에는 걸린 개수만 남긴다.
 set -uo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/lib/hook-log.sh" 2>/dev/null || hook_log_on_exit() { :; }
@@ -33,11 +35,18 @@ if [ -z "${CLAUDE_PRIVATE_WORDS:-}" ]; then
   [ -n "$list" ] || { HOOK_RESULT=nolist; exit 0; }
 fi
 
-# 표준 입력(훅 입력 JSON)을 그대로 넘긴다. 알림은 python 이 stderr 에 쓰고, stdout 에는 걸린 개수만 낸다
-n=$(python3 "$lib/identifier_check.py" "$list"); rc=$?
-case "$rc" in
-  0) HOOK_RESULT=pass ;;
-  2) HOOK_RESULT=blocked; HOOK_DETAIL="hits=${n:-?}" ;;
+# 표시는 push 글자가 있는 입력에서만 본다 — 다른 명령의 값을 늘리지 않는다
+input=$(cat)
+hook=off
+case "$input" in
+  *push*) [ "$(printf '%s' "$input" | python3 "$lib/identifier_session.py" --state 2>/dev/null)" = on ] && hook=on ;;
+esac
+# 알림은 python 이 stderr 에 쓰고, stdout 에는 막은 까닭만 낸다(걸린 개수 · skip · form · 오류면 빈 글)
+n=$(printf '%s' "$input" | python3 "$lib/identifier_check.py" "$list" --hook "$hook"); rc=$?
+case "$rc:$n" in
+  0:*) HOOK_RESULT=pass ;;
+  2:skip|2:form) HOOK_RESULT=blocked; HOOK_DETAIL="why=$n" ;;
+  2:?*) HOOK_RESULT=blocked; HOOK_DETAIL="hits=$n" ;;
   *) HOOK_RESULT=error ;;
 esac
 exit "$rc"

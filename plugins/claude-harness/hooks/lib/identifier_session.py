@@ -1,6 +1,7 @@
 """세션 시작 때 pre-push 식별자 검사를 이 Claude 세션의 환경에만 넣는다(ADR-079). identifier-session.sh 가 부른다.
 
 입력: 표준 입력 훅 JSON {"session_id": ...} · 환경 CLAUDE_ENV_FILE · CLAUDE_PRIVATE_WORDS · HOME.
+argv[1] 이 --state 이면 명령 검사(identifier-check.sh)가 부른 것이다: 이 세션의 표시가 있으면 「on」, 없거나 모르면 「off」를 쓴다.
 출력: stdout 한 줄 「<결과> [까닭]」(껍데기가 훅 기록에만 쓴다) · 종료 0.
   결과: injected · nolist(목록 없음) · nogit(git 이 설정 훅을 모름) · error.
 사용자의 git 설정 · 레포 설정 · 훅 파일은 고치지 않는다. 표준 라이브러리만 쓴다.
@@ -223,7 +224,19 @@ def main():
     return "injected"
 
 
+def state():
+    raw = sys.stdin.read()
+    mark = mark_path(os.environ.get("HOME") or "", json.loads(raw).get("session_id"))
+    return "on" if mark and os.path.isfile(mark) else "off"
+
+
 if __name__ == "__main__":
+    if sys.argv[1:] == ["--state"]:
+        try:
+            print(state())
+        except Exception:  # 모르면 엄하게 보는 쪽
+            print("off")
+        sys.exit(0)
     try:
         print(main())
     except SessionError as e:
