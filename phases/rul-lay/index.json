@@ -1,0 +1,35 @@
+{
+  "project": "claude-harness",
+  "phase": "rul-lay",
+  "docs": "docs/plans/rul-2026-12-20",
+  "after": [
+    "rul-judge"
+  ],
+  "steps": [
+    {
+      "step": 1,
+      "name": "rule-lay-script",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "init-upgrade-text",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "ledger-audit-rules",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "lay-for-real",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
