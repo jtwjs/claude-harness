@@ -532,10 +532,9 @@ def progress_bar(done: int, total: int, width: int = 5) -> str:
     return "▓" * filled + "░" * (width - filled)
 
 
-# ---- 지휘 진행판 「지금 하는 묶음」 표 읽기 (입출력 없음) ----
+# ---- 지휘 순서 파일의 「지금 하는 묶음」 표 읽기 (입출력 없음) ----
 
 _PROGRESS_HEAD_RE = re.compile(r"^## 지금 하는 묶음 — (.+)$")
-_PROGRESS_MARKS = ("✅", "🟡", "🧊", "⬜", "🔴")
 _PROGRESS_WIDTH = 60  # 지휘 칸에서 줄이 접히지 않는 가로 상한
 _PROGRESS_RANGE_MAX = 50  # `2~7` 범위가 이보다 길면 오타로 보고 칸 하나로 둔다(바퀴가 멈추지 않게)
 
@@ -565,16 +564,9 @@ def _table_cells(line: str) -> List[str]:
     return cells
 
 
-def _progress_mark(status: str) -> str:
-    s = status.strip()
-    return next((m for m in _PROGRESS_MARKS if s.startswith(m)), "❔")
-
-
 def _group_mark(marks: List[str]) -> str:
-    """하위 줄 상태들 → 묶은 칸 상태. 다 같으면 그것, 🔴가 있으면 🔴, 그 밖은 🟡."""
-    if len(set(marks)) == 1:
-        return marks[0]
-    return "🔴" if "🔴" in marks else "🟡"
+    """하위 줄 상태들 → 묶은 칸 상태. 다 같으면 그것, 그 밖은 🟡."""
+    return marks[0] if len(set(marks)) == 1 else "🟡"
 
 
 _NOTE_MARKS = {"✅ done": "✅", "🔥 fire": "🟡", "🧊 cold": "⬜", "💤 pause": "💤"}  # 할 일 노트 status → 표식
@@ -595,22 +587,20 @@ def note_mark(text: str) -> Optional[str]:
     return None
 
 
-def _links_mark(cell: str, note_status) -> Optional[str]:
-    """「할 일」 칸의 노트 링크들 → 합친 표식. 링크가 없으면 None, 못 읽은 노트가 하나라도 있으면 ❔."""
-    if "[[" not in cell:
-        return None
+def _links_mark(cell: str, note_status) -> str:
+    """「할 일」 칸의 노트 링크들 → 합친 표식. 링크가 없거나 못 읽은 노트가 하나라도 있으면 ❔."""
     titles = [m.split("|")[0].split("#")[0].split("/")[-1].strip() for m in _NOTE_LINK_RE.findall(cell)]
     marks = [note_status(t) or "❔" for t in titles]
     return _group_mark(marks) if marks and "❔" not in marks else "❔"
 
 
-def parse_progress(text: str, note_status=None) -> Optional[dict]:
-    """진행판 글 → {"title", "done", "total", "steps": [[칸, …], …], "side": [칸, …]}, 칸은 {"label", "mark", "sub"}.
+def parse_progress(text: str, note_status) -> Optional[dict]:
+    """순서 파일 글 → {"title", "done", "total", "steps": [[칸, …], …], "side": [칸, …]}, 칸은 {"label", "mark", "sub"}.
     「## 지금 하는 묶음 — 이름 (설명)」 아래 첫 표를 읽는다. 칸 이름은 「짧은 이름」 칸, 비었으면 순서 칸 글자.
     steps 하나가 순서 하나고, 순서 값이 같은 줄은 같은 step에 모인다(같이 도는 일, 전체 수에는 하나).
     `2~7`은 step 여럿(이름이 있으면 칸 하나, 전체 수는 그대로), `1a`는 숫자 1 칸의 하위(sub = [끝, 전체]),
     숫자로 시작하지 않는 순서(`D17`)는 side. 전체 수에는 숫자 순서만 넣는다. 못 읽으면 None.
-    note_status(노트 제목) → 표식 | None. 있으면 「할 일…」 칸에 `[[노트]]` 링크가 있는 줄은 「상태」 칸 대신 이것을 쓴다."""
+    표식은 「할 일」 칸의 `[[노트]]` 링크에서만 온다. note_status(노트 제목) → 표식 | None."""
     lines = str(text or "").splitlines()
     start = next((i for i, l in enumerate(lines) if _PROGRESS_HEAD_RE.match(l.strip())), None)
     if start is None:
@@ -625,22 +615,19 @@ def parse_progress(text: str, note_status=None) -> Optional[dict]:
             rows.append(_table_cells(s))
         elif rows:
             break
-    if len(rows) < 3 or not rows[0] or rows[0][0] != "순서" or "상태" not in rows[0]:
+    if len(rows) < 3 or not rows[0] or rows[0][0] != "순서" or "할 일" not in rows[0]:
         return None
-    col = rows[0].index("상태")
+    todo_col = rows[0].index("할 일")
     name_col = rows[0].index("짧은 이름") if "짧은 이름" in rows[0] else None
-    todo_col = next((i for i, h in enumerate(rows[0]) if h.startswith("할 일")), None) if note_status else None
     steps: List[dict] = []  # {"cells", "count"}: count는 전체 수에 넣을 개수
     by_order: Dict[str, dict] = {}  # 순서 값 → step(같이 도는 일)
     subs: Dict[str, dict] = {}  # 숫자 → 하위 줄을 묶은 칸
     side: List[dict] = []
     for r in rows[2:]:  # 머리 · 구분 줄 다음
         order = r[0] if r else ""
-        mark = _progress_mark(r[col]) if col < len(r) else "❔"
-        if todo_col is not None and todo_col < len(r):
-            mark = _links_mark(r[todo_col], note_status) or mark
+        mark = _links_mark(r[todo_col] if todo_col < len(r) else "", note_status)
         name = r[name_col] if name_col is not None and name_col < len(r) else ""
-        if name in ("—", "-"):  # 진행판이 빈 칸을 적는 꼴
+        if name in ("—", "-"):  # 빈 칸을 적는 꼴
             name = ""
         cell = {"label": name or order, "mark": mark, "sub": None}
         rng = re.fullmatch(r"(\d+)~(\d+)", order)
@@ -1008,7 +995,7 @@ def _board_lines(model: dict, width: int, blank: bool, squeeze: int) -> List[str
         gap = width - display_width(first) - display_width(at)
         if gap >= 1:
             styled_first += " " * gap + _sgr(2, at)
-    band = progress_lines(model.get("progress"), width)  # 맨 위 전체 진행 칸(진행판 없으면 빈 목록)
+    band = progress_lines(model.get("progress"), width)  # 맨 위 순서 줄(순서 파일이 없으면 빈 목록)
     tracks = [t for t in model.get("tracks") or [] if isinstance(t, dict)]
     names = {str(t.get("track") or "") for t in tracks}
     names |= {_short_track(n, prefixes) for n in names}  # 장부에는 레포 이름을 뗀 짧은 이름으로 적힌다
@@ -3011,15 +2998,15 @@ def read_memory() -> dict:
     return {"free": int(free.group(1)) if free else None, "swap_mb": float(swap.group(1)) if swap else None}
 
 
-def conductor_progress(conf: Optional[dict], note_status=None) -> Optional[dict]:
-    """지휘 자리 docs/progress.md → parse_progress 결과. 없거나 못 읽으면 None(상태판은 칸만 숨긴다)."""
+def conductor_progress(conf: Optional[dict], note_status) -> Optional[dict]:
+    """지휘 자리 docs/order.md → parse_progress 결과. 없거나 못 읽으면 None(상태판은 칸만 숨긴다)."""
     seat_dir = (conf or {}).get("seat")
     if not seat_dir:
         return None
     try:
-        with open(os.path.join(seat_dir, "docs", "progress.md"), encoding="utf-8", errors="replace") as f:
+        with open(os.path.join(seat_dir, "docs", "order.md"), encoding="utf-8", errors="replace") as f:
             return parse_progress(f.read(), note_status)
-    except Exception:  # noqa: BLE001 — 진행판 하나 때문에 상태판 바퀴가 오류로 끝나지 않게
+    except Exception:  # noqa: BLE001 — 순서 파일 하나 때문에 상태판 바퀴가 오류로 끝나지 않게
         return None
 
 
