@@ -13,7 +13,7 @@ checked: 2026-12-20
 - **[react-actions-outside]** 쿼리 · 뮤테이션 · effect는 화면 · 섹션이 쥐고, 표시 부품은 props만 받는다. 안 그러면 다른 화면과 스토리에서 못 쓴다
 - **[react-display-props-only]** `shared/ui` · `entities/*/ui`에서는 쿼리 도구(TanStack Query · swr)와 스토어를 import 하지 않는다. `AsyncBoundary`의 `QueryErrorResetBoundary`만 된다. 안 그러면 부품이 데이터에 묶인다 (장치: eslint `no-restricted-imports` "@tanstack/react-query" @ `src/{shared/ui,entities/*/ui}/**` · eslint `no-restricted-imports` "zustand" @ `src/{shared/ui,entities/*/ui}/**`)
 - **[calc-no-derived-effect]** 다른 state에서 나오는 값은 렌더 중에 계산한다. `useEffect`로 맞추면 화면이 한 박자 늦는다 (장치: eslint `react-hooks/set-state-in-effect`)
-- **[calc-rules-in-model]** 필터 · 정렬 · 집계 · 표시 규칙은 `model/`의 순수 함수로 빼고 단위 테스트한다(업무를 모르는 계산은 `shared/lib`). 컴포넌트에는 조립만 둔다. 안 그러면 규칙을 시험하려면 화면을 띄워야 한다
+- **[calc-rules-in-model]** 필터 · 정렬 · 집계 · 표시 규칙은 `model/`의 순수 함수로 뺀다(업무를 모르는 계산은 `lib/`). 무엇을 테스트할지는 `testing.md`와 `testing-fe.md`의 표가 정한다. 컴포넌트에는 조립만 둔다. 안 그러면 규칙을 시험하려면 화면을 띄워야 한다
 - **[state-copy-update]** 상태는 복사본으로 바꾼다. `prev.push`면 화면이 그대로다 (장치: eslint `local/no-mutation-in-set-state` @ `src/**`)
 - **[react-no-habit-memo]** (권함) `memo` · `useMemo` · `useCallback`은 계산이 비쌀 때만 쓴다
 
@@ -32,7 +32,7 @@ Next에서는 바로 아래 두 줄(`fail-boundary` · `fail-boundary-places`) �
 - **[react-arrow]** 컴포넌트와 파일 안 헬퍼는 화살표 함수로 쓴다 (장치: eslint `no-restricted-syntax` "FunctionDeclaration" @ `src/**`)
 - **[react-callbacks-last]** props 구조 분해와 `*Props`의 `on*` 콜백은 맨 뒤에 모은다 (장치: eslint `no-restricted-syntax` "^on[A-Z]" @ `src/**`)
 - **[react-300-lines]** 파일이 300줄을 넘으면 섹션 · 훅 · 계산을 뺄 신호다. 막지는 않는다. 빈 줄 · 주석 · 테스트 · 스토리 · 픽스처 · 생성물은 안 센다 (장치: eslint `max-lines` @ `src/**`)
-- **[react-one-folder]** 컴포넌트에 딸린 파일은 그 이름(kebab-case)의 폴더 하나에 모은다. FSD가 아닌 레포는 그 레포의 컴포넌트 폴더에서 같은 묶음을 둔다 (장치: eslint `local/component-folder` @ `src/**`)
+- **[react-one-folder]** 컴포넌트에 딸린 파일은 그 이름(kebab-case)의 폴더 하나에 모은다. FSD가 아닌 레포는 그 레포의 컴포넌트 폴더에서 같은 묶음을 둔다(이미 있는 꼴은 옮기지 않는다) (장치: eslint `local/component-folder` @ `src/**`)
 - **[react-folder-index]** 컴포넌트 폴더 밖에서는 그 폴더의 `index.ts`로만 가져온다. 안 그러면 안을 고칠 때 밖이 깨진다
 - **[react-folder-outside]** 훅과 `model`이 쓰는 타입은 `model/`에, 두 곳 이상이 쓰는 상수는 `config/`에, 보조 컴포넌트는 같은 파일이 기본이다(두 곳이 쓰거나, 상태 · 훅이 있거나, 300줄을 넘으면 뺀다). 기존 레포의 다른 꼴은 장부에 적고 과제마다 옮기지 않는다
 - **[react-a11y]** `eslint-plugin-jsx-a11y` 권장 규칙을 지킨다. 안 그러면 키보드로 못 쓴다 (장치: eslint `jsx-a11y/alt-text` · eslint `jsx-a11y/click-events-have-key-events`)
