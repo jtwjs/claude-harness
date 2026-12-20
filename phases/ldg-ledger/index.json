@@ -21,8 +21,9 @@
     {
       "step": 3,
       "name": "done",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 9033c867 · 구현 5c1468a2. 검증 세션이 따로 돌린 것: 멈추는 장면 15개(장부 · 노트 · log 체크섬 같음) · 모두 끝 · --task done과 keep · 같은 노트의 다른 트랙 · 옛 같은 이름의 PR과 질문과 log 줄 · 장부만 쓰고 죽음 · status까지 쓰고 죽음(다시 부르면 빠진 것만, log 줄 1) · 동시에 넷(log 줄 1) · 지휘 폴더 밖 거부"
     },
     {
       "step": 4,
