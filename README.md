@@ -114,7 +114,7 @@ flowchart TD
 | 훅 | 언제 | 막는 것 / 알리기만 |
 |---|---|---|
 | [`block-dangerous-bash`](plugins/claude-harness/hooks/block-dangerous-bash.sh) | Bash 전 | 막는 것 — 사고 패턴([`deny-patterns.yaml`](plugins/claude-harness/hooks/deny-patterns.yaml)) · owner별 gh 쓰기 계정 · `gh pr merge`는 사람 확인 · 운영 DB 조회 밖 SQL(`guard.prodDb`를 적은 레포) |
-| [`identifier-check`](plugins/claude-harness/hooks/identifier-check.sh) | Bash 전 | 막는 것 — `gh` PR/이슈 본문과 명령에서 읽어 낸 push 커밋의 목록 패턴 · 홈 경로, 아래 push 직전 검사를 건너뛰게 하는 push 명령. 그 검사가 안 들어간 세션에서는 원격과 브랜치를 적은 정해진 꼴의 push만 검사해 통과시킨다. 목록 파일이 있을 때만. 자리는 `~/.config/claude-harness/company-patterns`(플러그인 `paths.json` `local.*`) |
+| [`identifier-check`](plugins/claude-harness/hooks/identifier-check.sh) | Bash 전 | 막는 것 — `gh` PR/이슈 본문과 명령에서 읽어 낸 push 커밋의 목록 패턴 · 홈 경로, `git`과 `push` 글자가 있는 명령에서 아래 push 직전 검사를 건너뛰게 하는 글자(커밋 메시지 · 본문에 적힌 것도 센다. 파일로 넘기면 풀린다). 그 검사가 안 들어간 세션에서는 두 글자가 있으면 원격과 브랜치를 적은 정해진 꼴의 push만 검사해 통과시킨다. 목록 파일이 있을 때만. 자리는 `~/.config/claude-harness/company-patterns`(플러그인 `paths.json` `local.*`) |
 | [`identifier-pre-push`](plugins/claude-harness/hooks/identifier-pre-push.sh) | `git push` 직전(git이 부름) | 막는 것 — 나가는 커밋 · 태그 글 · 원격에 새로 생기는 이름의 목록 패턴 · 홈 경로. `identifier-session`이 넣은 세션에서만 |
 | [`worktree-guard`](plugins/claude-harness/hooks/worktree-guard.sh) | Write/Edit · Bash 전 | 막는 것 — 워크트리 세션이 그 워크트리 밖에 쓰기(같은 레포 다른 워크트리 · 임시 폴더 · `~/.claude/projects` · `~/.claude/plans` · 하네스 데이터 폴더는 안), 워크트리 세션에서만 |
 | [`tdd-guard`](plugins/claude-harness/hooks/tdd-guard.sh) | Write/Edit 전 | 막는 것 — 짝 테스트 없는 구현 파일(`harness.json` `tdd.include` · `tdd.exclude`) |
