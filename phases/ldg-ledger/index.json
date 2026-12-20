@@ -14,8 +14,9 @@
     {
       "step": 2,
       "name": "state",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 ae31e063 · 구현 c7ce3215. 임시 자료로 10장면 확인: 옛 같은 이름 PR과 비슷한 이름의 브랜치가 안 나옴 · gh 실패와 멈춤(5.1초)은 PR 모름 · Inbox 없음은 모름 · 지난 약속과 오늘 약속 · 깨진 줄 5개를 세고 나머지를 보임 · 장부 권한 없음은 종료 1"
     },
     {
       "step": 3,
