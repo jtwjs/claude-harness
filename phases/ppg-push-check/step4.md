@@ -16,7 +16,7 @@
 ## 작업
 
 - README 훅 표에 `identifier-session`(세션 시작)과 `identifier-pre-push`(git push 직전, git이 부름)를 더하고 `identifier-check` 줄을 지금 동작으로 고친다. 훅 개수를 적은 글(「훅 10개」 등)을 실제 수에 맞춘다
-- README에 사람이 알아야 할 것 두 줄을 쓴다: 목록 파일이 있으면 Claude 세션의 환경에 git 설정이 들어간다 · 잘못 막히면 Claude 밖에서 새로 연 터미널에서 push한다
+- README에 사람이 알아야 할 것 세 줄을 쓴다: 목록 파일이 있으면 Claude 세션의 환경에 git 설정이 들어간다 · 잘못 막히면 Claude 밖에서 새로 연 터미널에서 push한다 · 레포의 git 설정에서 pre-push 이벤트를 꺼 두었어도, 그 레포가 git 설정으로 건 pre-push 훅이 Claude 세션에서는 다시 돈다
 - 버전 셋을 같은 값으로 올린다. 값은 검증 세션이 넘김 메시지에 적는다(머지할 때 main의 다음 번호)
 
 ## Acceptance Criteria
