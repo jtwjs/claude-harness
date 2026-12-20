@@ -126,6 +126,8 @@ def checklist_checks(projects, track, merged_at: datetime) -> list:
     """그 트랙의 체크리스트 중, 마지막 머지 뒤에 안 고쳤고 안 끝난 것. projects가 None이면 못 읽은 것."""
     if projects is None or any(p["steps_failed"] or p["steps_bad"] for p in projects):
         return [(None, "체크리스트: 다 못 읽음")]
+    if not any(th["name"].startswith(f"{track} · ") for p in projects for th in p["threads"]):   # 보관한 것도 찾은 것이다
+        return [(None, "체크리스트: 이 트랙의 스레드를 못 찾음")]
     old = []
     for p in projects:
         for th in p["threads"]:
