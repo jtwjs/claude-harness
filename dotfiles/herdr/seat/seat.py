@@ -2052,6 +2052,27 @@ def _track_name(track: str, role: str, claude_args: List[str]) -> str:
     return f"{track}-{role}"
 
 
+SHELL_WAIT_S = 60  # 새 칸의 셸이 준비되기를 기다리는 시간. 맥이 바쁠 때 6.2초 걸렸다(2026-12 실측)
+SHELL_RETRY_S = 0.5
+
+
+def _start_when_ready(h: Herdr, name: str, pane: str, *args: str) -> None:
+    """새 칸에 세션을 띄운다. 셸이 아직 준비되지 않았으면(agent_pane_busy) 첫 시도부터 SHELL_WAIT_S까지 다시 부른다."""
+    end = time.monotonic() + SHELL_WAIT_S
+    waiting = False
+    while True:
+        try:
+            h("agent", "start", name, "--kind", "claude", "--pane", pane, "--", *args)
+            return
+        except HerdrError as e:
+            if e.code != "agent_pane_busy" or time.monotonic() + SHELL_RETRY_S > end:
+                raise
+        if not waiting:
+            waiting = True
+            _warn(f"{pane}의 셸이 준비되기를 기다린다(최대 {SHELL_WAIT_S}초)")
+        time.sleep(SHELL_RETRY_S)
+
+
 def cmd_track(h: Herdr, a) -> int:
     name = _track_name(a.track, a.role, a.claude_args)
     cwd = os.path.realpath(a.cwd)
@@ -2092,8 +2113,7 @@ def cmd_track(h: Herdr, a) -> int:
     sid = str(uuid.uuid4())
     not_ready = False
     try:
-        h("agent", "start", name, "--kind", "claude", "--pane", new_pane, "--",
-          "--session-id", sid, *a.claude_args)
+        _start_when_ready(h, name, new_pane, "--session-id", sid, *a.claude_args)
     except HerdrError as e:
         if e.code != "agent_not_ready":
             if created_tab is not None:
