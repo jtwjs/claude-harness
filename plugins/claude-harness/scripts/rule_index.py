@@ -21,7 +21,7 @@ Usage:
     - 다른 설정이 있어야 움직이는 린트는 import(-x)/no-cycle 과 boundaries/* 만 그 설정을 본다.
       위 둘 말고는 플러그인 설정이 모자란 것을 모른다
     - 파일 안의 eslint-disable 주석은 안 본다. 파일 전체를 끈 주석이 있어도 「켜짐」으로 나온다
-    - 경로 맞추기는 Claude Code 를 따라 한 것이다
+    - 경로 맞추기는 Claude Code 를 따라 한 것이다(`.gitignore` 와 같은 법). 시험한 꼴 밖에서는 다를 수 있다
     - 린트 설정을 읽는 일은 그 프로젝트의 설정 코드를 돌린다
     - Gradle · Maven 설정 파일 안에서 뺀 테스트는 안 본다
     - archunit 은 검사의 이름과 꺼 둔 표시만 본다. 본체를 다른 검사로 바꿔도 「켜짐」으로 나온다
@@ -95,7 +95,9 @@ def expand(pat):
 
 @functools.lru_cache(maxsize=None)
 def glob_re(pat):
-    """`**/` 는 0개 이상 폴더, `*` · `?` 는 / 를 안 넘는다. / 가 없으면 어느 폴더에서나, 앞의 / 는 맨 위에서만."""
+    """파일 이름 전체를 맞춘다. 폴더에 맞아도 그 아래는 안 본다. verify 의 eslint 대상과 config 의 파일 이름에 쓴다.
+
+    `**/` 는 0개 이상 폴더, `*` · `?` 는 / 를 안 넘는다. / 가 없으면 어느 폴더에서나, 앞의 / 는 맨 위에서만."""
     if not pat or re.search(r"[\[\]!\\]", pat) or pat.startswith("./") or pat.endswith("/"):
         raise Bad(f"못 읽는 경로 꼴: {pat!r}")
     outs = []
@@ -117,8 +119,19 @@ def glob_re(pat):
     return re.compile("(?:" + "|".join(outs) + r")\Z")
 
 
+@functools.lru_cache(maxsize=None)
+def scope_re(pat):
+    """paths: 와 장치의 @ 를 맞추는 법. `.gitignore` 와 같다(Claude Code 가 실제로 실은 기록과 견줌).
+
+    끝의 `/**` 를 떼고, 파일 자신이나 그 위 폴더 중 하나라도 맞으면 걸린다.
+    그래서 `deep/**` 는 src/deep/z.tsx 에도, `src/*` 는 src/deep/z.tsx 에도 걸린다."""
+    glob_re(pat)
+    cores = [glob_re(re.sub(r"(?<=[^/])/\*\*\Z", "", p)).pattern.removesuffix(r"\Z") for p in expand(pat)]
+    return re.compile("(?:" + "|".join(cores) + r")(?:/.*)?\Z", re.S)
+
+
 def hit(pats, path):
-    return any(glob_re(p).match(path) for p in pats)
+    return any(scope_re(p).match(path) for p in pats)
 
 
 # ── 머리 읽기 ────────────────────────────────────────────
@@ -745,7 +758,7 @@ class Verify:
                 why = why or ("off", f"verify 에서 {label} 돌리지만 실패를 삼킴")
             elif inv["unsure"]:
                 why = ("unknown", inv["unsure"])
-            elif tool == "eslint" and not (any(under(t, path) for t in inv["targets"]) or hit(inv["globs"], path)):
+            elif tool == "eslint" and not (any(under(t, path) for t in inv["targets"]) or any(glob_re(g).match(path) for g in inv["globs"])):
                 why = why or ("off", "verify 의 eslint 가 안 보는 폴더")
             elif tool == "jvm" and not under(inv["cwd"], path):
                 why = why or ("off", "verify 의 빌드 명령이 안 보는 폴더")
@@ -1120,7 +1133,7 @@ class Project:
         wants = [w.strip() for w in (key.group(3) if key else d["find"]).split("|") if w.strip()]
         seen = False
         for f in self.files:
-            if self.verify.app_of(f) != app or not hit([d["name"]], f):
+            if self.verify.app_of(f) != app or not glob_re(d["name"]).match(f):
                 continue
             for ln in self.text(f).splitlines():
                 ln = re.sub(r"(?:^\s*(?:#|//|!)|\s#).*\Z", "", ln)
