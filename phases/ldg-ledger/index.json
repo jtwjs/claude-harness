@@ -28,8 +28,9 @@
     {
       "step": 4,
       "name": "start-hook",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 671e66bf · 구현 5de50a04, 볼트 log 보호 8644f89a. 임시 지휘 폴더에서 훅 확인: 장부 있음과 없음(0.3초) · gh 멈춤(10.3초, 레포 현황도 나옴) · 장부 못 읽음 · 지휘 자리 아님(출력 0). log 보호: 링크가 바뀌어도 그대로 · log가 옮겨지면 다시 안 씀 · #70과 x-abc에 안 속음. done 장면 전체를 다시 돌려 앞과 같음"
     },
     {
       "step": 5,
