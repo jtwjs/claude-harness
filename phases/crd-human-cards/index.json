@@ -5,8 +5,8 @@
   "after": [],
   "steps": [
     {"step": 1, "name": "card-file-intent-spec", "status": "completed", "tdd": false, "summary": "테스트 cc5bdbb4 · 구현 45ee1029. 실제 틀로 칸 순서 검사: 새 설계서 통과(20칸) · 카드 없는 새 설계서 걸림 · 옛 설계서 걸림 · 옛 틀과 옛 설계서 통과. docs_copy가 뽑은 일곱 칸은 카드가 있을 때와 없을 때 같음"},
-    {"step": 2, "name": "verify-card-texts", "status": "pending", "tdd": false, "error_message": "1회: body-template.md의 예 줄을 지워, 채우지 않은 절을 머지 가드가 0으로 센다(전에는 1)"},
-    {"step": 3, "name": "conductor-texts-version", "status": "pending", "tdd": false},
-    {"step": 4, "name": "real-run-three-cards", "status": "pending", "tdd": false, "kind": "measure"}
+    {"step": 2, "name": "verify-card-texts", "status": "completed", "tdd": false, "error_message": "1회: body-template.md의 예 줄을 지워, 채우지 않은 절을 머지 가드가 0으로 센다(전에는 1)", "summary": "테스트 ee3e6a97 · 구현 8531e8d9 · 고침 4b62e32e. human_left: 예 카드 2, 모두 체크 0, 채우지 않은 본문 틀 1"},
+    {"step": 3, "name": "conductor-texts-version", "status": "completed", "tdd": false, "summary": "테스트 517fd226 · 구현 811422ba. 칸 이름은 human-card.md에만 있고 여덟 파일이 가리킨다. 무변경 판정은 .claude/harness.json으로 종료 1. step 글이 시킨 버전 한 줄뿐이라 받았다"},
+    {"step": 4, "name": "real-run-three-cards", "status": "completed", "tdd": false, "kind": "measure", "summary": "`claude -p --model haiku` 1회, 0.143달러(CLI가 낸 값). 원격 없는 임시 레포. 세 카드의 앞 다섯 칸과 차례가 같음. 검증 카드 볼 것 2 · 링크 2(둘 다 200) · 통과 기준 2. human_left 2, 모두 체크 0. 그 세션이 채운 설계서는 칸 순서 검사 통과(20칸). 원문은 cards.md"}
   ]
 }
