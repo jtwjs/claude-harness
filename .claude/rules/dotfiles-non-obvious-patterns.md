@@ -39,3 +39,4 @@ harness-doctor 검사 3이 이 파일이 계속 비어 있는지 본다.
 - **[동기화]** `dotfiles/claude/` · `dotfiles/agents/` 파일을 직접 고치고 `dotfiles/sync.sh`를 돌리지 않는다 — sync.sh는 export(이 맥 `~/.claude` → 레포)를 먼저 해서 레포 쪽 수정을 덮고 diff로 멈춘다. `~/.claude`를 고친 뒤 sync.sh로 내보내거나, 레포를 고쳤으면 `--first`로 받기만 한다. (`dotfiles/sync.sh` 「2. export」)
 - **[터미널 · 보안]** 바깥 글(문서 · 대화 · 파일 이름)을 터미널에 그릴 때 C0(U+0000~001F)만 지우지 않는다. UTF-8 C1(U+0080~009F)도 지운다. 8비트 CSI · OSC로 화면을 조작할 수 있어 seat-view 리뷰 2회차에 잡혔다. (`dotfiles/herdr/seat/seat.py`)
 - **[셸 · 터미널]** 큰 출력을 `os.write` 한 번으로 쓰지 않는다. SIGWINCH가 끼면 일부만 쓰고 돌아온다(400000바이트 중 1024 실측). 다 쓸 때까지 되풀이한다. (`dotfiles/herdr/seat/seat.py`)
+- **[터미널 화면]** 화면이 바뀌었는지를 글로 판정할 때는 바꾸기 전 화면에 없던 글을 찾는다. 전부터 있던 글을 찾으면 아무것도 안 바뀌어도 통과한다. (PR #285)
