@@ -23,6 +23,7 @@
 
 - `tdd: false` 사유: 이 레포는 새 테스트를 쓰지 않는다(ADR-072(훅 · 규칙 재설계 때까지 테스트를 걷어 낸다)). 장면 실행은 step 8이 한다
 - 틀 `harness.json`의 `review`: `$comment`를 키 넷(`gatePaths` · `requireReviewCheck` · `docPaths` · `verify`)의 뜻과 없을 때의 동작으로 고친다. `docPaths`와 `verify`는 선택이라 틀에 값을 넣지 않는다. `gatePaths`는 빈 목록 그대로 둔다
+- 틀의 설명에 경로 꼴을 한 줄로 적는다: `*.sql`은 레포 맨 위만 맞고, 어느 깊이에서나 보려면 `**/*.sql`로 쓴다
 - 레포 `.claude/harness.json`: `requireReviewCheck`를 지우고 `docPaths`를 더한다. `gatePaths`는 그대로다. 목록은 아래와 같고, 까닭은 설계서에 있다
   `.claude/rules/**` · `CLAUDE.md` · `**/CLAUDE.md.tmpl` · `plugins/claude-harness/templates/.claude/rules/**` · `plugins/claude-harness/templates/stacks/**/rules/**` · `plugins/claude-harness/templates/stacks/**/ledger/**` · `plugins/claude-harness/templates/stacks/ledger-lenses.md` · `plugins/claude-harness/skills/sdd/references/review.md` · `plugins/claude-harness/skills/sdd/references/review-criteria.md` · `plugins/claude-harness/skills/sdd/references/design.md` · `docs/hook-authoring.md` · `plugins/claude-harness/agents/code-reviewer.md` · `plugins/claude-harness/agents/design-reviewer.md` · `plugins/claude-harness/agents/rule-judge.md` · `plugins/claude-harness/agents/ledger-reviewer.md` · `plugins/claude-harness/skills/conductor/references/decisions.md` · `plugins/claude-harness/skills/pr-write/references/risk-score.md` · `plugins/claude-harness/docs/principles/**`
 - 프론트 장부 틀: 규칙 팩에 없는 리뷰 항목을 「성능 · 캐시 · 배포」에 더한다. 큰 목록 처리 · 요청을 차례로 기다리지 않기 · 이미지 치수와 먼저 부를 것(지금 있는 「이미지」 행을 넓힌다). 「안 정하면」 주석과 `checkpoints.md`의 짝 줄도 맞춘다. 접근성은 이미 규칙에 있으면 더하지 않는다

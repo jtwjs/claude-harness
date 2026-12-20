@@ -7,8 +7,9 @@
     {
       "step": 1,
       "name": "review-kind",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "커밋 0e1ae205. 네 변경이 코드 · 글 · 없음 · 둘 다로 갈렸다(AC-2의 함수 쪽). 설정 열한 꼴과 위험 경로 아홉 꼴을 직접 돌렸다. 최근 PR 32개: 코드 23 · 검증 12로 설계 때 수와 같다. 문법 검사 129개 · 실패 0. 못 본 것: 실제 GitHub 응답의 patch로 버전 줄 판정(step 8)"
     },
     {
       "step": 2,
