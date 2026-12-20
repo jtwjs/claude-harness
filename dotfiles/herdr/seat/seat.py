@@ -1418,86 +1418,7 @@ def verify_running(ps_rows: list, cmds: list) -> int:
     return sum(1 for pid in hits if not under_hit(pid))
 
 
-# ---- Inbox 자료 읽기 (입출력 없음) ----
-# plannotator Inbox 파일은 줄마다 {"v", "seq", "at", "kind", "id", "record"}. 같은 record.id면 seq가 가장 큰 줄이 지금 값.
-
-
-def inbox_question_state(record: dict, archived: bool) -> str:
-    """질문 상태(plannotator 규칙 순서 그대로). 사람 몫은 open · picked."""
-    def sent() -> bool:
-        rev = record.get("revision") or 0
-        return isinstance(rev, int) and rev > 0 and record.get("sent_revision") == rev
-
-    if record.get("superseded_by"):
-        return "superseded"
-    if record.get("answered_in_reply"):
-        return "answered_in_reply"
-    result = record.get("action_result")
-    is_action = record.get("kind") == "action"
-    if is_action and isinstance(result, dict) and result.get("by") == "agent":
-        return "closed"
-    if archived or record.get("set_aside"):
-        return "closed"
-    if is_action:
-        if not result:
-            return "open"
-        return "sent" if sent() else "picked"
-    if record.get("answer") is None:
-        return "open"
-    return "sent" if sent() else "picked"
-
-
-_INBOX_MINE = ("open", "picked")
-
-
-def _inbox_rows(lines) -> Tuple[Dict[str, List[dict]], int]:
-    """줄들 → (record.id → seq 순 줄 목록, 깨진 줄 수). 깨진 줄: JSON 아님 · dict 아님 · record · record.id 없음."""
-    rows: Dict[str, List[dict]] = {}
-    bad = 0
-    for line in lines:
-        if not str(line).strip():
-            continue
-        try:
-            obj = json.loads(line)
-        except (ValueError, TypeError):
-            bad += 1
-            continue
-        rec = obj.get("record") if isinstance(obj, dict) else None
-        if not isinstance(rec, dict) or not rec.get("id"):
-            bad += 1
-            continue
-        seq = obj.get("seq")
-        obj["seq"] = seq if isinstance(seq, int) and not isinstance(seq, bool) else 0
-        rows.setdefault(str(rec["id"]), []).append(obj)
-    for v in rows.values():
-        v.sort(key=lambda o: o["seq"])
-    return rows, bad
-
-
-def inbox_steps(lines) -> Tuple[Dict[str, dict], int]:
-    """steps.jsonl 줄들 → (스레드 id → {steps, updated_at}, 못 읽은 줄 수). 스레드에 여럿이면 늦게 바뀐 것."""
-    rows, bad = _inbox_rows(lines)
-    out: Dict[str, dict] = {}
-    for objs in rows.values():
-        good = []
-        for o in objs:
-            steps = o["record"].get("steps")
-            if (isinstance(steps, list) and o["record"].get("thread_id")
-                    and all(isinstance(x, dict) and isinstance(x.get("step"), str) for x in steps)):
-                good.append(o["record"])
-            else:
-                bad += 1
-        if not good or not good[-1]["steps"]:
-            continue
-        rec = good[-1]
-        got = {"updated_at": _utc_epoch(rec.get("updated_at")),
-               "steps": [{"step": x["step"], "status": x.get("status"), "note": x.get("note"),
-                          "at": _utc_epoch(x.get("at"))} for x in rec["steps"]]}
-        th = str(rec["thread_id"])
-        if th not in out or (got["updated_at"] or 0) >= (out[th]["updated_at"] or 0):
-            out[th] = got
-    return out, bad
-
+# ---- Inbox 자료 고르기 (입출력 없음). 파일 읽기는 하네스 플러그인의 inbox_read.py가 한다 ----
 
 CHECK_STALL_S = 24 * 3600  # 트랙 없는 체크리스트가 이보다 오래 안 바뀌면 「멈춘 체크리스트」로 센다
 
@@ -1522,105 +1443,6 @@ def pick_checklists(projects: List[dict], links: Dict[str, str], now: float) -> 
                     continue
             out["items"].append(dict(got, thread=str(th.get("id")), name=th.get("name"), track=track))
     return out
-
-
-def inbox_project(project_text, message_lines, question_lines, pull_lines) -> Tuple[Optional[dict], List[dict], int]:
-    """Inbox 프로젝트 폴더 하나의 글 → (프로젝트 {name, root} 또는 None, 스레드 목록, 깨진 줄 수)."""
-    proj_rows, _ = _inbox_rows(str(project_text or "").splitlines())
-    project = None
-    if proj_rows:
-        rec = max((v[-1] for v in proj_rows.values()), key=lambda o: o["seq"])["record"]
-        project = {"name": rec.get("name"), "root": rec.get("root")}
-    msgs, bad_m = _inbox_rows(message_lines)
-    qs, bad_q = _inbox_rows(question_lines)
-    pulls, bad_p = _inbox_rows(pull_lines)
-
-    by_thread: Dict[str, List[str]] = {}
-    for mid, rows in msgs.items():
-        by_thread.setdefault(str(rows[-1]["record"].get("thread_id") or mid), []).append(mid)
-
-    archive: Dict[str, Tuple[int, Optional[float]]] = {}  # 스레드 → (보관 줄 seq, 보관 줄 시각)
-    for th in by_thread:
-        cur = None
-        prev = None
-        for o in msgs.get(th, []):
-            r = o["record"].get("resolved_at")
-            if prev is None and r is not None:
-                cur = (o["seq"], _utc_epoch(o.get("at")))
-            prev = r
-        if cur is not None and prev is not None:
-            archive[th] = cur
-
-    q_of: Dict[str, List[Tuple[str, str]]] = {}  # 메시지 → [(질문 id, 상태)]
-    q_info: Dict[str, dict] = {}
-    for qid, rows in qs.items():
-        rec = rows[-1]["record"]
-        mid = str(rec.get("message_id") or "")
-        if mid not in msgs:
-            continue
-        th = str(msgs[mid][-1]["record"].get("thread_id") or mid)
-        arch = archive.get(th)
-        archived = arch is not None and msgs[mid][0]["seq"] < arch[0]
-        state = inbox_question_state(rec, archived)
-        closed_at = None
-        if state not in _INBOX_MINE:
-            by_agent = rec.get("kind") == "action" and (rec.get("action_result") or {}).get("by") == "agent"
-            by_archive = archived and state == "closed" and not by_agent  # 보관으로 닫힘: 보관 줄 시각
-            closed_at = arch[1] if by_archive else _utc_epoch(rows[-1].get("at"))
-        q_info[qid] = {"thread": th, "rec": rec, "state": state, "since": _utc_epoch(rows[0].get("at")),
-                       "closed_at": closed_at}
-        q_of.setdefault(mid, []).append((qid, state))
-
-    threads: List[dict] = []
-    for th, mids in by_thread.items():
-        recs = [msgs[m][-1]["record"] for m in mids]
-        root = msgs[th][-1]["record"] if th in msgs else {}
-        mine = [(qid, i) for qid, i in q_info.items() if i["thread"] == th and i["state"] in _INBOX_MINE]
-        done = [i for i in q_info.values() if i["thread"] == th and i["state"] not in _INBOX_MINE]
-        opened = sorted(({"id": qid, "prompt": i["rec"].get("prompt"), "since": i["since"],
-                          "stopped": bool(i["rec"].get("stopped"))} for qid, i in mine),
-                        key=lambda o: (o["since"] is None, o["since"] or 0))
-        closed = [i["closed_at"] for i in done if i["closed_at"] is not None]
-        picked = [e for e in (_utc_epoch(i["rec"].get("picked_at")) for i in done) if e is not None]
-        created = {r.get("id"): _utc_epoch(r.get("created_at")) for r in recs}
-        people = [created[r.get("id")] for r in recs
-                  if (r.get("author") or {}).get("kind") == "person" and created[r.get("id")] is not None]
-        doc = None
-        best = None
-        for r in recs:
-            at = created[r.get("id")]
-            md = [a for a in r.get("attachments") or [] if isinstance(a, dict) and a.get("kind") == "markdown"]
-            if (r.get("author") or {}).get("kind") != "agent" or not md or at is None:
-                continue
-            if any(p > at for p in people):
-                continue
-            if best is None or at > best:
-                best = at
-                n = sum(1 for _, st in q_of.get(r.get("id"), []) if st in _INBOX_MINE)
-                doc = {"name": md[0].get("name"), "open": n}
-        paths: List[str] = []
-        for r in recs:
-            for a in r.get("attachments") or []:
-                p = a.get("path") if isinstance(a, dict) else None
-                if isinstance(p, str) and p not in paths:
-                    paths.append(p)
-        prs = [rows[-1]["record"] for rows in sorted(pulls.values(), key=lambda v: v[0]["seq"])
-               if rows[-1]["record"].get("thread_id") == th]
-        lasts = [e for e in created.values() if e is not None]
-        threads.append({
-            "id": th,
-            "name": str(root.get("thread_name") or root.get("subject") or ""),
-            "last_at": max(lasts) if lasts else None,
-            "archived": th in archive,
-            "open": opened,
-            "closed_at": max(closed) if closed else None,
-            "picked": picked,
-            "doc": doc,
-            "pulls": [{"ref": p.get("pull"), "title": p.get("title"), "state": p.get("state"), "head": p.get("head")}
-                      for p in prs],
-            "paths": paths,
-        })
-    return project, threads, bad_m + bad_q + bad_p
 
 
 track_short = _short_track  # 트랙 이름 → 짧은 이름(레포 이름 앞머리를 뗀 것). 스레드 잇기 · 칸 그리기가 같이 쓴다
@@ -2206,7 +2028,7 @@ class BoardLoop:
         self._gh_thread: Optional[threading.Thread] = None
         self._meta: Dict[str, Tuple[tuple, float]] = {}  # 칸 → (지난 보고 값, 보고 시각)
         self._cleanup_sig: Optional[tuple] = None  # (경로, 종류, 이유) 같은 이유가 이어지면 한 번만 쓴다
-        self._inbox_cache: dict = {}  # Inbox 폴더 → (파일 표식, 읽은 결과, 체크리스트)
+        self._inbox = InboxReader()
         self._notes = TodoNotes()
         self._track_notes = TrackNotes()
         self.stale = False  # 새 코드를 못 읽어 옛 코드로 도는 중
@@ -2504,9 +2326,9 @@ class BoardLoop:
                 info_of[track] = {"track": track, "short": _short_track(track, prefixes), "repo": self._repo(cwd),
                                   "worktree": os.path.realpath(cwd), "branch": self._branch(cwd)}
 
-        inbox = inbox_load(_inbox_dir(), self._inbox_cache)
+        inbox = self._inbox.read(_inbox_dir())
         if not inbox["ok"]:
-            warnings.append("Inbox 없음")
+            warnings.append(f"Inbox 못 읽음({inbox['why']})" if inbox["why"] else "Inbox 없음")
         elif inbox["bad"]:
             warnings.append(f"Inbox {inbox['bad']}줄 못 읽음")
         visible = self._visible(inbox, conf)
@@ -3269,16 +3091,27 @@ def _commit_shas(args: List[str], cwd: str) -> Optional[List[str]]:
     return [str(r.get("sha")) for r in rows if isinstance(r, dict) and r.get("sha")]
 
 
-def harness_installed() -> Optional[str]:
-    """설치된 하네스 플러그인 버전(플러그인 목록 첫 항목). 못 읽으면 None."""
+def harness_plugin() -> dict:
+    """설치 목록에서 사용자 범위의 하네스 항목. 프로젝트 범위 항목이 섞여 있어 순서로 고르지 않는다. 없으면 빈 사전."""
     path = os.environ.get("SEAT_PLUGINS_JSON") or os.path.expanduser("~/.claude/plugins/installed_plugins.json")
     try:
         with open(path, encoding="utf-8") as f:
-            data = json.load(f)
-        version = data["plugins"]["claude-harness@jtwjs-plugins"][0]["version"]
-    except (OSError, ValueError, KeyError, IndexError, TypeError):
-        return None
+            entries = json.load(f)["plugins"]["claude-harness@jtwjs-plugins"]
+        return next((e for e in entries if isinstance(e, dict) and e.get("scope") == "user"), {})
+    except (OSError, ValueError, KeyError, TypeError):
+        return {}
+
+
+def harness_installed() -> Optional[str]:
+    """설치된 하네스 플러그인 버전. 못 읽으면 None."""
+    version = harness_plugin().get("version")
     return version if isinstance(version, str) else None
+
+
+def conductor_script(name: str) -> Optional[str]:
+    """설치된 하네스의 conductor 스크립트 경로. 부를 때마다 설치 목록을 읽어, 새 버전을 깔면 그것을 쓴다. 플러그인이 없으면 None."""
+    root = harness_plugin().get("installPath")
+    return os.path.join(root, "skills", "conductor", "scripts", name) if isinstance(root, str) and root else None
 
 
 def _ps_rows() -> List[Tuple[int, int, str]]:
@@ -3365,70 +3198,52 @@ def cmd_bar(a) -> int:
 
 # ---- Inbox 자료 읽기 (셸, 읽기만 한다) ----
 
-_INBOX_FILES = ("project.json", "messages.jsonl", "questions.jsonl", "pulls.jsonl")
-_INBOX_STEPS = "steps.jsonl"  # 체크리스트. 없는 것과 못 읽은 것을 갈라야 해서 따로 읽는다
-
-
-def _load_steps(path: str) -> Tuple[Dict[str, dict], int, bool]:
-    """steps.jsonl → (스레드마다 체크리스트, 못 읽은 줄 수, 파일을 못 읽었나). 파일이 없으면 빈 값."""
-    try:
-        with open(path, encoding="utf-8", errors="replace") as f:
-            return (*inbox_steps(f.read().split("\n")), False)
-    except FileNotFoundError:
-        return {}, 0, False
-    except OSError:
-        return {}, 0, True
-
-
 def _inbox_dir() -> str:
     return os.environ.get("SEAT_INBOX_DIR") or os.path.expanduser("~/.plannotator/inbox")
 
 
-def inbox_load(root: str, cache: dict) -> dict:
-    """Inbox 폴더 → {ok, url, projects: [{dir, project, threads, steps, steps_bad, steps_failed}], bad}. 파일이 그대로인 폴더는 cache의 지난 결과를 쓴다.
-    inbox.json은 url만 꺼낸다(토큰 등 다른 칸은 돌려주지 않는다). 아무 파일도 쓰지 않는다."""
-    base = os.path.join(root, "projects")
-    try:
-        names = sorted(n for n in os.listdir(base) if os.path.isdir(os.path.join(base, n)))
-    except OSError:
-        return {"ok": False, "url": None, "projects": [], "bad": 0}
-    url = None
-    try:
-        with open(os.path.join(root, "inbox.json"), encoding="utf-8") as f:
-            info = json.load(f)
-        if isinstance(info, dict) and isinstance(info.get("url"), str):
-            url = info["url"]
-    except (OSError, ValueError):
-        pass
-    projects: List[dict] = []
-    bad = 0
-    for name in names:
-        d = os.path.join(base, name)
-        sig = tuple(_file_sig(os.path.join(d, f)) for f in _INBOX_FILES + (_INBOX_STEPS,))
-        hit = cache.get(name)
-        if hit is None or hit[0] != sig:
+class InboxReader:
+    """플러그인의 inbox_read.py로 Inbox를 읽는다. 질문이 누구 몫인지 가르는 규칙은 그 파일에만 있다."""
+
+    def __init__(self):
+        self._sig: Optional[tuple] = None  # 불러온 (경로, 파일 표식)
+        self._load = None  # 그 파일의 inbox_load
+        self._why: Optional[str] = None
+        self._cache: dict = {}  # inbox_load가 쓰는 폴더 → 지난 결과
+
+    def read(self, root: str) -> dict:
+        """inbox_load의 결과에 why를 더한 것. 못 불러오면 ok가 False이고 why가 이유다."""
+        self._refresh()
+        why = self._why
+        if self._load is not None:
             try:
-                with open(os.path.join(d, "project.json"), encoding="utf-8", errors="replace") as f:
-                    ptext = f.read()
-            except OSError:
-                ptext = ""
-            try:
-                got: Optional[tuple] = inbox_project(ptext, *(_read_lines(os.path.join(d, f))
-                                                              for f in _INBOX_FILES[1:]))
-            except Exception:  # noqa: BLE001 — 꼴이 틀린 레코드: 그 폴더만 건너뛴다(파일이 바뀌면 다시 읽는다)
-                got = None
-            steps = _load_steps(os.path.join(d, _INBOX_STEPS))
-            hit = cache[name] = (sig, got, steps)
-        if hit[1] is None:
-            bad += 1
-            continue
-        project, threads, n = hit[1]
-        projects.append({"dir": name, "project": project, "threads": threads,
-                         "steps": hit[2][0], "steps_bad": hit[2][1], "steps_failed": hit[2][2]})
-        bad += n
-    for gone in [k for k in cache if k not in names]:
-        del cache[gone]
-    return {"ok": True, "url": url, "projects": projects, "bad": bad}
+                return dict(self._load(root, self._cache), why=None)
+            except Exception as e:  # noqa: BLE001 — 플러그인 코드가 틀려도 상태판은 돈다
+                self._cache = {}
+                why = f"inbox_read.py 오류 {e.__class__.__name__}"
+        return {"ok": False, "url": None, "projects": [], "bad": 0, "why": why}
+
+    def _refresh(self) -> None:
+        path = conductor_script("inbox_read.py")
+        sig = (path, _file_sig(path) if path else None)
+        if sig == self._sig:
+            return
+        self._sig, self._load, self._why, self._cache = sig, None, None, {}
+        if path is None:
+            self._why = "하네스 플러그인 없음"
+            return
+        if sig[1] is None:
+            self._why = "플러그인에 inbox_read.py 없음"
+            return
+        try:
+            # import 대신 글을 바로 실행한다: 설치 폴더에 __pycache__를 쓰지 않고, 남은 옛 바이트코드도 쓰지 않는다
+            with open(path, "rb") as f:
+                code = compile(f.read(), path, "exec", dont_inherit=True)
+            names: dict = {"__name__": "inbox_read", "__file__": path}
+            exec(code, names)
+            self._load = names["inbox_load"]
+        except (Exception, SystemExit) as e:  # noqa: BLE001
+            self._why = f"inbox_read.py 오류 {e.__class__.__name__}"
 
 
 # ---- 보는 칸 (seat.py view): 읽기 전용 터미널 앱. curses 없이 직접 그린다 ----
