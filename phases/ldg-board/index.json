@@ -13,8 +13,9 @@
     {
       "step": 2,
       "name": "inbox-from-plugin",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 4ebd7edb · 구현 265e7f68. 같은 임시 자료로 바꾸기 전 · 뒤의 board.json을 견줌: 질문 · 스레드 · 체크리스트 · 오늘 끝난 결정 · 최근 일 · 트랙 · 경고가 같음. 설치본 버전은 첫 항목이 아니라 사용자 범위 항목을 보이게 바뀜(의도한 것). 켜 둔 채 새 사본 · 폴더 없음 · 깨진 파일 · 깨진 목록 · 돌아옴을 거쳐도 계속 돌고 이유가 보임"
     },
     {
       "step": 3,
