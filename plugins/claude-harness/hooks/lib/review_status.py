@@ -8,6 +8,7 @@ SubagentStop 훅. 표준 입력 JSON 하나(agent_type · cwd · agent_transcrip
   기호(🔴 · 🟡 · ⚠)를 쓰고, 등급이 없으면 확인 필요로 센다.
 - 역할 줄 `ROLE: 첫 리뷰` · `ROLE: 검증` 은 code-reviewer 에서만 본다. 없거나 서로 다르면 첫 리뷰다.
 - 남은 지적은 장부(git-common-dir 의 claude-review.json, 글 리뷰는 claude-doc-review.json, 브랜치별)에 든다.
+  새 지적이 남은 지적과 번호가 겹치고 글이 다르면 다음 빈 번호를 붙인다. 앞 지적을 덮지 않는다.
   다시 부른 리뷰가 resolved 로 말한 번호만 지운다. 검증이 🔴 를 resolved 로 말하면 지우지 않고 확인 필요로 내려 남긴다.
 - 올리는 체크(남은 지적이 없으면 success, 있으면 failure):
   design-reviewer  doc-review. 결과 줄이 없으면 설계 단계의 호출이라 아무것도 하지 않는다(gh 0번)
@@ -113,15 +114,16 @@ def findings(body):
     return found
 
 
-def verify_findings(body, before, claimed, past):
-    """검증의 새 지적. 첫 리뷰의 번호와 겹치면 같은 커밋 접두의 다음 빈 번호를 붙여 하나도 버리지 않는다.
-    앞 지적과 번호도 글도 같은 줄은 앞 지적을 다시 말한 것이라 새 지적이 아니다."""
+def new_findings(body, before, claimed, past, skip=()):
+    """이번 보고의 새 지적. 앞 지적과 번호가 겹치면 같은 커밋 접두의 다음 빈 번호를 붙여 하나도 버리지 않는다.
+    앞 지적과 번호도 글도 같은 줄은 앞 지적을 다시 말한 것이라 새 지적이 아니다. skip 의 번호는 보지 않는다."""
     items = list(findings(body).items())
     for line in body.splitlines():   # 한 보고에서 같은 번호를 두 번 단 지적
         m = HEAD_ID.match(line)
         v = graded(line[m.end():]) if m else None
         if v and (m.group(1), v) not in items:
             items.append((m.group(1), v))
+    items = [(n, v) for n, v in items if n not in skip]
     taken = set(before) | set(claimed) | set(past) | {n for n, _ in items}
     new = {}
     for n, v in items:
@@ -143,9 +145,9 @@ def settle(entry, body, claimed, role):
     before = entry.get("open") if isinstance(entry.get("open"), dict) else {}
     done = [n for n in claimed if n in before]
     opened = dict(before)
+    past = [n for r in entry.get("reviews") or [] if isinstance(r, dict) for n in r.get("new") or []]
     if role == VERIFY:
-        past = [n for r in entry.get("reviews") or [] if isinstance(r, dict) for n in r.get("new") or []]
-        found = verify_findings(body, before, claimed, past)
+        found = new_findings(body, before, claimed, past)
         # 검증은 🔴 를 닫지 못한다 — 확인 필요로 내려 사람이 보게 남기고, 다음 커밋에서 첫 리뷰만 닫는다
         refuted = [n for n in done if before[n].startswith(("🔴", REFUTED))]
         for n in refuted:
@@ -154,7 +156,7 @@ def settle(entry, body, claimed, role):
         done = [n for n in done if n not in refuted]
     else:
         # 고친 앞 번호를 본문에 다시 써도 resolved 가 이긴다. 커밋 접두로 거르지 않는다(접두를 틀리면 새 지적이 빠진다)
-        found = {n: v for n, v in findings(body).items() if n not in claimed}
+        found = new_findings(body, before, claimed, past, skip=claimed)
     for n in done:
         opened.pop(n, None)
     opened.update(found)
