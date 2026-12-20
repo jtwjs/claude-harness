@@ -5,15 +5,15 @@ checked: 2026-12-20
 
 # FE 테스트: 자리마다 도구 하나
 
-무엇을 테스트하고 무엇을 안 하는지는 공통 `testing.md` §0이 정본이다. 여기는 어느 자리를 어느 도구로 볼지만 정한다. ⏬ 렌더 헬퍼 · MSW · 스토리를 걸거나, 엣지 5축을 화면 장면으로 바꿔 물을 때 `.claude/references/testing-fe-setup.md`를 연다.
+무엇을 테스트하고 무엇을 안 하는지는 공통 `testing.md` §0이 정본이다. 여기는 어느 자리를 어느 도구로 볼지만 정한다. ⏬ 렌더 헬퍼 · MSW · 스토리를 걸거나, 경계를 고르는 질문을 화면 장면으로 바꿔 물을 때 `.claude/references/testing-fe-setup.md`를 연다.
 
 - **[test-one-tool-per-place]** 자리마다 아래 표의 도구 하나로 테스트한다. 한 로직을 두 도구로 보면 고칠 때 둘 다 깨진다
 
 | 자리 | 도구 | 무엇을 | 파일 |
 |---|---|---|---|
 | `entities`의 `model/` 계산 · `shared/lib` 함수 | Vitest 단위, 목 0개 | 규칙 · 파생 계산. 범용 함수도 분기 · 경계값 · 형식 변환이 있으면 | 대상 옆 `*.test.ts` |
-| 재사용 컴포넌트(장부 「스토리 대상 자리」, 미정이면 `shared/ui` · `entities/ui` · 디자인 시스템 패키지 전부) | Storybook 스토리. play는 상호작용에만 | 상태별 모양(빈 · 로딩 · 에러 · 긴 텍스트). 부품별 Vitest는 쓰지 않는다 | 컴포넌트 폴더 안 `*.stories.tsx` |
-| `features` · `widgets` 흐름 | Vitest + Testing Library + MSW, 흐름마다 통합 | 목록 · 필터 · 빈 화면 · 에러 · 재시도 · 콜백으로 올리는 이동 | 대상 옆 `*.test.tsx` |
+| 재사용 컴포넌트(장부 「스토리 대상 자리」, 미정이면 `shared/ui` · `entities/ui` · 디자인 시스템 패키지) 가운데 `story-two-states`에 걸리는 것 | Storybook 스토리. play는 상호작용에만 | 상태별 모양(빈 · 로딩 · 에러 · 긴 텍스트). 부품별 Vitest는 쓰지 않는다 | 컴포넌트 폴더 안 `*.stories.tsx` |
+| `features` · `widgets` 흐름 | Vitest + Testing Library + MSW, 통합 | 완료 기준에 든 흐름. 예: 목록 · 필터 · 빈 화면 · 에러 · 재시도 · 콜백으로 올리는 이동 | 대상 옆 `*.test.tsx` |
 | `pages` 핵심 여정 | Playwright E2E(POM), 적게. 방식은 장부 「스테이징」 값(`e2e.md`) | 회귀 비용이 큰 흐름만 | `e2e/specs/*.spec.ts` |
 
 짝 테스트 검사(`tdd-guard`)가 막는 자리는 `entities`의 `model/`(React 훅 제외)과 `shared/lib`다. 훅 파일(`use-*.ts`)과 `features` · `widgets`의 `model/` 계산은 그 슬라이스의 통합 테스트가 맡는다. 분기 없는 `shared` 래퍼는 이 검사가 못 걸러서 리뷰가 거른다. Next의 async 서버 컴포넌트는 `nextjs.md`의 `next-no-async-render-test`를 따른다.
@@ -33,6 +33,7 @@ checked: 2026-12-20
 
 ## 스토리
 
+- **[story-two-states]** 스토리는 상태가 둘 이상인 재사용 컴포넌트에만 쓴다. 상태가 하나면 쓰는 화면에서 이미 보인다
 - **[story-fixed-data]** 스토리 데이터는 고정값이다. 렌더 중 시각이 들어가면 화면이 매번 달라진다
 
 ## 이 레포 현황 (기존 레포만, `harness-init`이 채운다)

@@ -32,7 +32,7 @@ Next에서는 바로 아래 두 줄(`fail-boundary` · `fail-boundary-places`) �
 - **[react-arrow]** 컴포넌트와 파일 안 헬퍼는 화살표 함수로 쓴다 (장치: eslint `no-restricted-syntax` "FunctionDeclaration" @ `src/**`)
 - **[react-callbacks-last]** props 구조 분해와 `*Props`의 `on*` 콜백은 맨 뒤에 모은다 (장치: eslint `no-restricted-syntax` "^on[A-Z]" @ `src/**`)
 - **[react-300-lines]** 파일이 300줄을 넘으면 섹션 · 훅 · 계산을 뺄 신호다. 막지는 않는다. 빈 줄 · 주석 · 테스트 · 스토리 · 픽스처 · 생성물은 안 센다 (장치: eslint `max-lines` @ `src/**`)
-- **[react-one-folder]** 컴포넌트에 딸린 파일은 그 이름(kebab-case)의 폴더 하나에 모은다 (장치: eslint `local/component-folder` @ `src/**`)
+- **[react-one-folder]** 컴포넌트에 딸린 파일은 그 이름(kebab-case)의 폴더 하나에 모은다. FSD가 아닌 레포는 그 레포의 컴포넌트 폴더에서 같은 묶음을 둔다 (장치: eslint `local/component-folder` @ `src/**`)
 - **[react-folder-index]** 컴포넌트 폴더 밖에서는 그 폴더의 `index.ts`로만 가져온다. 안 그러면 안을 고칠 때 밖이 깨진다
 - **[react-folder-outside]** 훅과 `model`이 쓰는 타입은 `model/`에, 두 곳 이상이 쓰는 상수는 `config/`에, 보조 컴포넌트는 같은 파일이 기본이다(두 곳이 쓰거나, 상태 · 훅이 있거나, 300줄을 넘으면 뺀다). 기존 레포의 다른 꼴은 장부에 적고 과제마다 옮기지 않는다
 - **[react-a11y]** `eslint-plugin-jsx-a11y` 권장 규칙을 지킨다. 안 그러면 키보드로 못 쓴다 (장치: eslint `jsx-a11y/alt-text` · eslint `jsx-a11y/click-events-have-key-events`)

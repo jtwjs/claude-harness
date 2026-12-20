@@ -40,12 +40,13 @@ Next에서 TanStack Query를 어디에 쓸지는 `nextjs.md`의 `next-read-on-se
 | 값 | 둘 곳 |
 |---|---|
 | 서버 데이터 | Query 캐시(Next는 `next-read-on-server`) |
-| 새로고침해도 남을 값(필터 · 페이지) | URL. 필터 변경은 replace, 화면 이동은 push |
+| 새로고침해도 남을 값(필터 · 페이지) | URL |
 | 한 컴포넌트만 쓰는 값 | `useState` |
 | 가까운 부모 · 자식이 쓰는 값 | props. 깊으면 `children` 조합 |
 | 다른 값에서 나오는 값 | 렌더 중 계산 |
 | 위가 다 아니고, 먼 여러 곳이 읽고 쓰는 도메인 상태 | zustand 스토어 |
 
+- **[state-url-history]** 필터 변경은 history replace, 화면 이동은 push로 쓴다. 필터까지 push면 뒤로 가기가 필터마다 걸린다
 - **[state-store-place]** 스토어는 `entities/<도메인>/model/`에, 도메인이 없으면 `shared/model/`에 둔다. 범위 스토어는 `useState(() => create…Store(props))`로 한 번만 만든다. 렌더마다 만들면 상태가 날아간다
 - **[state-store-selector]** 스토어는 selector로 필요한 조각만 구독한다. 계산되는 값과 UI 상태(모달 · 탭)는 넣지 않는다. 안 그러면 상관없는 변경에 다시 그린다
 - **[state-cross-domain]** 두 도메인을 같이 읽는 일은 위 레이어에서 조립한다. `@x`는 한 도메인의 규칙이 다른 도메인 없이 성립하지 않을 때만 연다
