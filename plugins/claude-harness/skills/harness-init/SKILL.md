@@ -206,7 +206,7 @@ disable-model-invocation: true
 - `.claude/harness.json` — `harness.version` ← `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json`의 `version`(어느 플러그인 버전으로 깔았는지. `harness-doctor` 검사 0이 읽는다). `docs.archive`는 아래 「기록 창고」대로 채운다
 - `.claude/README.md` — 라우팅 ~10줄
 - `.claude/rules/` 규칙 일곱과 `.claude/references/implementation-patterns.md`(구현 패턴 6개). 아래 「규칙 깔기」로 깐다
-  - `non-obvious-patterns.md`: 플러그인 시드 2줄(셸 함정) + ②의 답 한 줄. 레포 항목은 `---` 아래부터
+  - `non-obvious-patterns.md`: 플러그인 시드(셸 · CI 함정) + ②의 답 한 줄. 레포 항목은 `---` 아래부터
   - `testing.md`: `tdd-guard`의 판정 근거. **훅 면제 목록과 같은 표를 보게** 맞춘다
   - `every-change.md`(모든 변경에 거는 규칙. 늘 실린다) · `rule-writing.md`(규칙 쓰는 법) · `secrets.md`(비밀값 · 개인정보) · `system-docs.md`(시스템 문서 쓰는 법) · `promotion.md`(되풀이된 일을 구조로 옮기는 문턱)
 - `docs/system/glossary.md` — `${CLAUDE_PLUGIN_ROOT}/templates/docs/system/glossary.md` 틀. 레포 용어 정본이고 PRD 키워드 표는 이 항목을 가리킨다(하네스 레포 ADR-038). 이미 있으면 덮지 않는다. 옛 자리 `docs/glossary.md`에 있으면 깔지 않고 §0 「용어집」 행대로 알린다
