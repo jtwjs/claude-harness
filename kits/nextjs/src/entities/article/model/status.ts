@@ -6,11 +6,8 @@ const LABELS: Record<ArticleStatus, string> = {
   PUBLISHED: "발행됨",
 };
 
-export function statusLabel(status: ArticleStatus): string {
-  return LABELS[status];
-}
+export const statusLabel = (status: ArticleStatus): string => LABELS[status];
 
 // 서버의 허용 전이표와 같은 규칙. 버튼을 보일지 판단한다 (최종 판정은 서버의 409).
-export function canPublish(status: ArticleStatus): boolean {
-  return status === "DRAFT";
-}
+export const canPublish = (status: ArticleStatus): boolean =>
+  status === "DRAFT";

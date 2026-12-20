@@ -1,0 +1,336 @@
+#!/usr/bin/env python3
+"""규칙의 판정 · 실림 · 거절을 한 줄씩 쌓는다(하네스 레포 ADR-078 D8 · D9).
+
+SubagentStop(^claude-harness:rule-judge$) · InstructionsLoaded · SessionStart(compact) · 막는 훅의 EXIT 처리.
+배경 사고: 규칙을 깔기만 하고 어느 규칙이 실렸고 어겨졌는지 본 적이 없다.
+경계: judge · loaded · after-compact 는 레포 최상위에 .claude/harness.json 이 있을 때만 / deny 는 훅이 막은 모든 곳
+판정: 막지 않는다. 받은 줄을 세기만 한다
+예외(이유): 홈의 지침 · CLAUDE.md 는 실림으로 적지 않는다(id 가 붙은 규칙 파일만 센다)
+오탐 방지: 꼴이 맞는 줄만 읽는다. 까닭 글 · 명령 글 · 걸린 글자는 어떤 칸에도 쓰지 않는다(비밀값이 섞일 수 있다)
+틀리는 방향: 덜 센다 — 기록을 못 남기는 것이 작업을 막거나 느리게 하는 것보다 낫다
+  - identifier-check 가 경로 계약을 못 읽어 막은 것은 그 훅이 error 로 적으므로 거절로 안 남는다
+  - 거절의 repo · commit 은 명령이 향한 레포가 아니라 세션이 있던 폴더(입력의 cwd)의 것이다
+오류 처리: 어떤 경우에도 종료 0. 못 쓰면 judge 는 systemMessage, deny 는 stderr 한 줄, 나머지는 조용히 끝난다
+
+부르는 법(표준 입력은 훅 입력 JSON): rule_log.py judge | loaded | after-compact | deny <훅> <상세>
+자리: <local.dir>/<local.ruleLog>/<YYYY-MM>.jsonl. CLAUDE_HARNESS_RULE_LOG 가 있으면 그 폴더. 지우거나 돌려 쓰지 않는다.
+"""
+import datetime
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import paths  # noqa: E402
+import review_status  # noqa: E402
+
+AGENT = "claude-harness:rule-judge"
+GIT_TIMEOUT = 5        # git 호출 하나의 상한(초)
+DENY_GIT_BUDGET = 3    # 거절 한 번에 git 이 쓸 수 있는 합(초). 막는 훅이 시간 제한으로 죽으면 막기가 풀린다
+RELOAD_REASONS = ("path_glob_match", "nested_traversal")   # 압축 뒤 저절로 다시 실리지 않는 것
+HEADER = re.compile(r"^\s*RULE-JUDGE (계획|구현) 규칙=\d+\s*$")
+RULE_ID = re.compile(r"[a-z0-9-]{1,80}")
+WHERE = re.compile(r"[^\s:]+(:\d+(-\d+)?)?")
+DETAIL = re.compile(r"[A-Za-z][\w-]*", re.A)
+STRENGTH = ("모름", "지킴", "해당없음")   # 같은 id 가 겹치면 앞의 것을 쓴다(어김은 늘 먼저)
+
+
+class CannotWrite(Exception):
+    pass
+
+
+class Repo:
+    """지금 폴더의 레포. 못 읽은 칸은 None 이다. budget 은 git 호출을 다 합친 상한(초)."""
+
+    def __init__(self, cwd, budget=None):
+        self.cwd = cwd
+        self.deadline = None if budget is None else time.monotonic() + budget
+        self.root = self.name = self.commit = self.dirty = None
+        rc, out = self._git("rev-parse", "--path-format=absolute", "--git-common-dir", "--show-toplevel")
+        if rc is None:
+            return
+        lines = out.splitlines()
+        if rc != 0 or len(lines) < 2:
+            self.name = os.path.basename(os.path.realpath(cwd))
+            return
+        common, self.root = lines[0], lines[1]
+        self.name = os.path.basename(os.path.dirname(common) if os.path.basename(common) == ".git" else self.root)
+
+    def _git(self, *args):
+        limit = GIT_TIMEOUT
+        if self.deadline is not None:
+            limit = min(limit, self.deadline - time.monotonic())
+            if limit <= 0:
+                return None, ""
+        # 훅이 index.lock 을 잡아 사용자의 git 명령과 부딪치지 않게 한다
+        env = dict(os.environ, GIT_OPTIONAL_LOCKS="0")
+        try:
+            r = subprocess.run(["git", "-C", self.cwd, *args], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                               stderr=subprocess.DEVNULL, timeout=limit, env=env)
+        except (OSError, subprocess.SubprocessError):
+            return None, ""
+        return r.returncode, os.fsdecode(r.stdout)
+
+    def has_harness(self):
+        return self.root is not None and os.path.isfile(os.path.join(self.root, ".claude", "harness.json"))
+
+    def read_state(self):
+        if self.root is None:
+            return
+        rc, out = self._git("rev-parse", "--verify", "-q", "HEAD")
+        self.commit = out.strip() if rc == 0 else None
+        rc, out = self._git("status", "--porcelain")
+        self.dirty = bool(out.strip()) if rc == 0 else None
+
+    def relative(self, path):
+        """레포 기준 경로. 레포 밖이면 None."""
+        if not self.root or not isinstance(path, str) or not os.path.isabs(path):
+            return None
+        for p in (os.path.normpath(path), os.path.realpath(path)):
+            if p.startswith(self.root + os.sep):
+                return p[len(self.root) + 1:]
+        return None
+
+
+def now():
+    return datetime.datetime.now().astimezone()
+
+
+def base(data, repo, at, source):
+    repo.read_state()
+    return {"t": now().isoformat(timespec="seconds"), "repo": repo.name, "session": data.get("session_id"),
+            "at": at, "commit": repo.commit, "dirty": repo.dirty, "source": source}
+
+
+def append(rows):
+    """줄을 한 글자열로 모아 한 번에 덧붙인다."""
+    folder = "paths.json 의 local.ruleLog"
+    try:
+        folder = paths.rule_log_dir()
+        os.makedirs(folder, mode=0o700, exist_ok=True)
+        text = "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows)
+        fd = os.open(os.path.join(folder, now().strftime("%Y-%m") + ".jsonl"),
+                     os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
+        try:
+            os.write(fd, text.encode("utf-8", "replace"))
+        finally:
+            os.close(fd)
+    except (OSError, paths.ContractUnreadable):
+        raise CannotWrite(f"규칙 판정 기록을 못 썼다: {folder}")
+
+
+# judge ────────────────────────────────────────────────────────────────
+
+def call_text(rows):
+    """에이전트를 부른 글: 기록의 첫 user 글."""
+    for row in rows:
+        msg = row.get("message") if isinstance(row, dict) else None
+        if isinstance(msg, dict) and msg.get("role") == "user":
+            content = msg.get("content")
+            if isinstance(content, str):
+                return content
+            if isinstance(content, list):
+                return "\n".join(p["text"] for p in content
+                                 if isinstance(p, dict) and p.get("type") == "text" and isinstance(p.get("text"), str))
+            return ""
+    return ""
+
+
+def usage(rows):
+    """(마지막 모델, 새로 읽고 쓴 토큰). 같은 message.id 는 마지막 줄만 센다."""
+    model, by_id = None, {}
+    for n, row in enumerate(rows):
+        msg = row.get("message") if isinstance(row, dict) else None
+        if not isinstance(msg, dict) or msg.get("role") != "assistant":
+            continue
+        model = msg.get("model") or model
+        if isinstance(msg.get("usage"), dict):
+            by_id[msg.get("id") or n] = msg["usage"]
+    keys = ("input_tokens", "cache_creation_input_tokens", "output_tokens")
+    return model, sum(u[k] for u in by_id.values() for k in keys if isinstance(u.get(k), int))
+
+
+def place(raw, repo):
+    """자리 칸 → 레포 기준 `경로[:줄]`. 레포에 없는 파일이거나 꼴이 다르면 None. 그 파일에 없는 줄 번호는 뺀다."""
+    path, line = re.fullmatch(r"(.*?)((?::\d+(?:-\d+)?)?)", raw).groups()
+    if os.path.isabs(path):   # 홈 폴더 경로가 남지 않고, 작업 폴더가 달라도 같은 자리가 되게
+        path = repo.relative(path)
+    path = os.path.normpath(path) if path else "-"
+    full = os.path.join(repo.root, path)
+    if path.startswith("../") or not os.path.isfile(full):
+        return None
+    if line:
+        with open(full, "rb") as f:
+            last = sum(1 for _ in f)
+        if not all(1 <= int(n) <= last for n in line[1:].split("-")):
+            line = ""
+    where = path + line
+    return where if len(where) <= 200 and WHERE.fullmatch(where) else None
+
+
+def read_report(body, repo):
+    """보고 글 → (at, 어김 {id: [where]}, 나머지 {id: (결과, where)}, 꼴이 틀린 id 수). 헤더가 없으면 None."""
+    lines = body.splitlines()
+    heads = [i for i, ln in enumerate(lines) if HEADER.match(ln)]
+    if not heads:
+        return None
+    broken, others, bad = {}, {}, 0
+    for ln in lines[heads[-1] + 1:]:
+        cells = [c.strip() for c in ln.split("|", 3)]
+        kind = cells[0]
+        if len(cells) < 2 or kind not in ("어김",) + STRENGTH:
+            continue
+        ids = [cells[1]] if kind in ("어김", "모름") else [x.strip() for x in cells[1].split(",")]
+        for rid in ids:
+            if rid in ("", "-"):
+                continue
+            if not RULE_ID.fullmatch(rid):
+                bad += 1
+            elif kind == "어김":
+                where = place(cells[2], repo) if len(cells) > 2 else None
+                places = broken.setdefault(rid, [])
+                if where not in places:
+                    places.append(where)
+            elif rid not in others or STRENGTH.index(kind) < STRENGTH.index(others[rid][0]):
+                others[rid] = (kind, place(cells[2], repo) if kind == "모름" and len(cells) > 2 else None)
+    return HEADER.match(lines[heads[-1]]).group(1), broken, others, bad
+
+
+def judge(data):
+    if data.get("agent_type") != AGENT:
+        return
+    repo = Repo(data.get("cwd") or os.getcwd())
+    if not repo.has_harness():
+        return
+    rows = review_status.transcript(data.get("agent_transcript_path"))
+    asked = call_text(rows)
+    m = re.search(r"^\s*RULES:(.*)$", asked, re.M)
+    given = list(dict.fromkeys(x.strip() for x in m.group(1).split(",") if RULE_ID.fullmatch(x.strip()))) if m else []
+    report = read_report(review_status.report_text(data), repo)
+
+    found = []   # (source, rule, result, where)
+    if report is None:
+        m = re.search(r"^\s*AT:\s*(계획|구현)\s*$", asked, re.M)
+        at = m.group(1) if m else None
+        found.append(("hook", None, "판정 없음", None))
+    else:
+        at, broken, others, bad = report
+        for rid in given:
+            if rid in broken:
+                found += [("agent", rid, "어김", w) for w in broken[rid]]
+            elif rid in others:
+                found.append(("agent", rid) + others[rid])
+            else:
+                found.append(("hook", rid, "답 없음", None))
+        found += [("hook", rid, "모르는 id", None) for rid in dict.fromkeys([*broken, *others]) if rid not in given]
+        found += [("hook", None, "모르는 id", None)] * bad
+    if not found:
+        return
+
+    model, tokens = usage(rows)
+    common = base(data, repo, at, None)
+    out = []
+    for source, rule, result, where in found:
+        row = dict(common, source=source, model=model)
+        if rule:
+            row["rule"] = rule
+        row["result"] = result
+        if where:
+            row["where"] = where
+        out.append(row)
+    if data.get("agent_id"):
+        out[0]["call"] = data["agent_id"]
+    out[0]["tokens"] = tokens
+    append(out)
+
+
+# loaded · after-compact · deny ─────────────────────────────────────────
+
+def loaded(data):
+    path = data.get("file_path")
+    if not isinstance(path, str) or ".claude/rules/" not in path:
+        return
+    repo = Repo(data.get("cwd") or os.getcwd())
+    rel = repo.relative(path)
+    if rel is None or ".claude/rules/" not in rel or not repo.has_harness():
+        return
+    row = base(data, repo, "실림", "hook")
+    row["file"] = rel
+    if data.get("load_reason"):
+        row["reason"] = data["load_reason"]
+    trigger = repo.relative(data.get("trigger_file_path"))
+    if trigger:
+        row["trigger"] = trigger
+    if data.get("agent_id"):
+        row["agent"] = data.get("agent_type") or "?"
+    append([row])
+
+
+def after_compact(data):
+    session = data.get("session_id")
+    if not session or not Repo(data.get("cwd") or os.getcwd()).has_harness():
+        return
+    this = now()
+    last = this.replace(day=1) - datetime.timedelta(days=1)
+    files = {}
+    for month in (last, this):
+        for r in review_status.transcript(os.path.join(paths.rule_log_dir(), month.strftime("%Y-%m") + ".jsonl")):
+            if not isinstance(r, dict) or r.get("session") != session or r.get("at") != "실림" or "agent" in r:
+                continue
+            if r.get("reason") in RELOAD_REASONS and r.get("file"):
+                files[r["file"]] = files.get(r["file"]) or r.get("trigger")
+    if files:
+        print("압축 전에 실렸던 규칙 파일이다. 이 파일들을 고치기 전에 해당 규칙을 다시 읽는다.")
+        for name, trigger in files.items():
+            print(f"- {name} ({trigger})" if trigger else f"- {name}")
+
+
+def deny(data, hook, detail):
+    cwd = data.get("cwd")
+    if not isinstance(cwd, str) or not os.path.isdir(cwd):
+        cwd = os.getcwd()
+    if detail.startswith("deny:"):
+        rule = detail[len("deny:"):]
+    else:
+        rule = f"{hook}/{detail}" if DETAIL.fullmatch(detail) else hook
+    row = base(data, Repo(cwd, DENY_GIT_BUDGET), "거절", "hook")
+    row["rule"], row["result"] = rule, "거절"
+    append([row])
+
+
+def main(argv):
+    mode = argv[0] if argv else ""
+    try:
+        data = json.loads(sys.stdin.buffer.read().decode("utf-8", "replace"))
+    except ValueError:
+        data = {}
+    if not isinstance(data, dict):
+        data = {}
+    try:
+        if mode == "judge":
+            judge(data)
+        elif mode == "loaded":
+            loaded(data)
+        elif mode == "after-compact":
+            after_compact(data)
+        elif mode == "deny" and len(argv) == 3:
+            deny(data, argv[1], argv[2])
+    except CannotWrite as e:
+        if mode == "judge":
+            print(json.dumps({"systemMessage": str(e)}, ensure_ascii=False))
+        elif mode == "deny":
+            sys.stderr.write(f"{e}\n")
+
+
+if __name__ == "__main__":
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+        sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+        main(sys.argv[1:])
+        sys.stdout.flush()
+    except Exception:  # 훅은 세션을 막지 않는다
+        pass
+    sys.exit(0)

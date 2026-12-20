@@ -21,8 +21,9 @@ if ! command -v python3 >/dev/null 2>&1; then
   HOOK_RESULT=nopython; exit 0
 fi
 
-# 표준 입력(훅 입력 JSON)을 그대로 넘긴다. 알림은 python 이 stderr 에 쓰고, stdout 첫 줄은 걸린 종류다
-out=$(python3 "$(dirname "${BASH_SOURCE[0]}")/lib/worktree_guard.py"); rc=$?
+# 훅 입력 JSON 을 그대로 넘긴다. 종료 코드는 python 것만 본다(identifier-check.sh 와 같은 까닭). 알림은 python 이 stderr 에 쓰고, stdout 첫 줄은 걸린 종류다
+HOOK_INPUT=$(cat 2>/dev/null || true)
+out=$(printf '%s' "$HOOK_INPUT" 2>/dev/null | python3 "$(dirname "${BASH_SOURCE[0]}")/lib/worktree_guard.py"; exit "${PIPESTATUS[1]}"); rc=$?
 kind=$(printf '%s\n' "$out" | sed -n 1p)
 case "$rc" in
   0) HOOK_RESULT=pass ;;

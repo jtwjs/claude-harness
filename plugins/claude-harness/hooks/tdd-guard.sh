@@ -15,6 +15,7 @@ CFG="$REPO_ROOT/.claude/harness.json"
 command -v python3 >/dev/null 2>&1 || { HOOK_RESULT=nopython; exit 0; }
 
 input=$(cat 2>/dev/null || true)
+HOOK_INPUT="$input"
 [ -n "$input" ] || { HOOK_RESULT=noinput; exit 0; }
 
 # 판정은 python 이 한다. 막을 때는 deny JSON 한 줄, 아니면 결과 이름 한 단어(+ 탭 + 상세)를 stdout 에 — 기록용. JSON 만 그대로 내보낸다.

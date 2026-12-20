@@ -32,7 +32,7 @@ flowchart TD
 
 `sdd`가 이 흐름을 이어 돌리고, 단계마다 정해 둔 🙋에서만 멈춘다. 🙋 자리의 정본은 [`plugins/claude-harness/skills/sdd/SKILL.md`](plugins/claude-harness/skills/sdd/SKILL.md) 「단계 → 스킬 · 체크포인트」 표다.
 
-필요한 것: git · python3(없으면 훅 12개 중 11개가 꺼지고 `cadence-reminder`도 일부 검사를 건너뛴다 — 경고를 내는 건 `block-dangerous-bash` · `identifier-check`(목록 파일이 있을 때만) · `identifier-pre-push`(push할 때만) · `worktree-guard`(워크트리 세션에서만) 넷뿐) · (선택) gh.
+필요한 것: git · python3(없으면 훅 13개 중 12개가 꺼지고 `cadence-reminder`도 일부 검사를 건너뛴다 — 경고를 내는 건 `block-dangerous-bash` · `identifier-check`(목록 파일이 있을 때만) · `identifier-pre-push`(push할 때만) · `worktree-guard`(워크트리 세션에서만) 넷뿐) · (선택) gh.
 
 ## 폴더 셋의 관계
 
@@ -62,7 +62,7 @@ flowchart TD
 
 ## 무엇이 들었나
 
-스킬 26개(자동 입구 6 · 나머지는 `/이름` 또는 `sdd`가 경로로 읽음) · 에이전트 7개 · 훅 12개.
+스킬 26개(자동 입구 6 · 나머지는 `/이름` 또는 `sdd`가 경로로 읽음) · 에이전트 8개 · 훅 13개.
 
 | 종류 | 이름 | 언제 | 부르는 법 |
 |---|---|---|---|
@@ -104,11 +104,12 @@ flowchart TD
 | [`comment-hunter`](plugins/claude-harness/agents/comment-hunter.md) | `/no-comments`가 범위 안 주석을 걷을 때만 |
 | [`ledger-reviewer`](plugins/claude-harness/agents/ledger-reviewer.md) | 초기 설정 마무리 확인 · `/ledger-audit` · sdd 설계가 장부를 처음 쓰거나 고칠 때, 층마다 장부를 채점 |
 | [`design-reviewer`](plugins/claude-harness/agents/design-reviewer.md) | sdd 설계서에 큰 결정이 들었을 때, 확정 전에 빈틈을 묻고 세 장을 쓴 뒤 뜻이 바뀐 줄을 찾을 때 |
+| [`rule-judge`](plugins/claude-harness/agents/rule-judge.md) | `sdd`의 계획 승인 전과 구현 뒤, 받은 규칙만 지켰는지 판정할 때 |
 
 구현 단계의 판정 스크립트는 [`plugins/claude-harness/skills/sdd/scripts/`](plugins/claude-harness/skills/sdd/scripts/)에 있다 — 테스트 무변경 · 테스트 통과 · 구현 시작 관문(ADR-028).
 
 <details>
-<summary>훅 12개 — 막는 것 / 알리기만</summary>
+<summary>훅 13개 — 막는 것 / 알리기만</summary>
 
 | 훅 | 언제 | 막는 것 / 알리기만 |
 |---|---|---|
@@ -124,6 +125,7 @@ flowchart TD
 | [`identifier-session`](plugins/claude-harness/hooks/identifier-session.sh) | 세션 시작 | 막지도 알리지도 않음 — 목록 파일이 있으면 `identifier-pre-push`를 그 Claude 세션의 환경에 넣는다 |
 | [`conductor-context`](plugins/claude-harness/hooks/conductor-context.sh) | 세션 시작 | 알리기만 — 지휘 자리에서 트랙 현황 · 열린 지휘 이슈 |
 | [`hypothesis-gate`](plugins/claude-harness/hooks/hypothesis-gate.sh) | 프롬프트 제출 | 알리기만 — 지휘 자리에서만 판정 지시를 컨텍스트에 넣는다(프롬프트를 막지 않음) |
+| [`rule_log`](plugins/claude-harness/hooks/lib/rule_log.py) | 규칙이 실릴 때 · `rule-judge`가 끝날 때 · 막는 훅이 막을 때 · 대화 압축 뒤 | 알리기만 — 규칙의 실림 · 판정 · 거절을 `~/.config/claude-harness/rule-log/`에 한 줄씩 쌓는다. 압축 뒤에는 실렸던 규칙 파일의 이름을 다시 낸다 |
 
 </details>
 
@@ -151,7 +153,7 @@ flowchart TD
 | `~/.claude/conductor.json` | 지휘 자리 · 대상 레포 목록 · 세컨드브레인 경로(`conductor`, `conductor-context`, `hypothesis-gate`, `harness-init`, `harness-doctor`) |
 | `~/.claude/hypothesis-gate.json` · `~/.claude/hypothesis-ledger.jsonl` | `hypothesis-gate`의 기준 횟수 / 판정 기록(추가만) |
 
-모든 레포에서 도는 훅: `block-dangerous-bash`(운영 DB 가드만 `harness.json`이 있을 때) · `identifier-check` · `identifier-session` · `identifier-pre-push`(셋 다 목록 파일이 있을 때만) · `worktree-guard`(워크트리 세션에서만) · `hypothesis-gate` · `conductor-context`(둘 다 지휘 자리일 때만 출력).
+모든 레포에서 도는 훅: `block-dangerous-bash`(운영 DB 가드만 `harness.json`이 있을 때) · `identifier-check` · `identifier-session` · `identifier-pre-push`(셋 다 목록 파일이 있을 때만) · `worktree-guard`(워크트리 세션에서만) · `hypothesis-gate` · `conductor-context`(둘 다 지휘 자리일 때만 출력) · `rule_log`(거절 기록만).
 
 목록 파일을 두면 알아 둘 것:
 
@@ -159,7 +161,7 @@ flowchart TD
 - 식별자가 아닌데 push가 막히면, Claude 밖에서 새로 연 터미널에서 push한다
 - 레포의 git 설정에서 pre-push 이벤트를 꺼 두었어도, 그 레포가 git 설정으로 건 pre-push 훅이 Claude 세션에서는 다시 돈다
 
-`.claude/harness.json`이 있는 레포에서만 도는 훅: `tdd-guard` · `auto-format` · `cadence-reminder` · `weekly-readiness-check` · `prod-db-check`.
+`.claude/harness.json`이 있는 레포에서만 도는 훅: `tdd-guard` · `auto-format` · `cadence-reminder` · `weekly-readiness-check` · `prod-db-check` · `rule_log`(판정 · 실림 기록과 압축 뒤 알림).
 
 개인 작업 방식을 기준으로 만든 하네스라 필요한 것만 골라 쓰길 권한다.
 

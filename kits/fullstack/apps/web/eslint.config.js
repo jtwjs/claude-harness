@@ -361,7 +361,7 @@ export default defineConfig([
     rules: { "no-restricted-syntax": restrictedSyntax(syntax.noExportDefault) },
   },
   {
-    // 호출 자리는 "이름 있는 함수 하나 부르기"만. 여러 줄 로직은 핸들러로 뺀다(harness rules 함수형)
+    // 호출 자리는 "이름 있는 함수 하나 부르기"만. 여러 줄 로직은 핸들러로 뺀다(harness rules react-named-handler)
     files: ["src/**/*.tsx"],
     ignores: TEST_FILES,
     rules: {
@@ -373,7 +373,7 @@ export default defineConfig([
     },
   },
   {
-    // 훅 자리는 슬라이스 model/ 하나(harness rules hooks.md 「자리」)
+    // 훅 자리는 슬라이스 model/ 하나(harness rules hook-in-model)
     files: ["src/**/{ui,api,lib,config}/**/*.ts"],
     ignores: TEST_FILES,
     rules: {
@@ -395,7 +395,7 @@ export default defineConfig([
     },
   },
   {
-    // import.meta.env 를 읽는 곳은 값 검사 파일 하나(harness rules fsd.md §3 환경 변수)
+    // import.meta.env 를 읽는 곳은 값 검사 파일 하나(harness rules fsd-env-one-place)
     files: ["src/shared/config/env.ts"],
     rules: {
       "no-restricted-syntax": restrictedSyntaxWithoutEnv(
@@ -495,7 +495,7 @@ export default defineConfig([
     ...jsxA11y.flatConfigs.recommended,
   },
   {
-    // 300줄(빈 줄·주석 제외) 넘으면 경고만 — 섹션·훅·model 계산을 뺄 신호다(harness rules/fsd.md §6)
+    // 300줄(빈 줄·주석 제외) 넘으면 경고만 — 섹션·훅·model 계산을 뺄 신호다(harness rules react-300-lines)
     files: ["src/**/*.{ts,tsx}"],
     ignores: MAX_LINES_IGNORES,
     rules: {

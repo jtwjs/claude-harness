@@ -9,7 +9,7 @@ features/add-note/ui/writing-form/
   writing-form.tsx            컴포넌트(늘)
   index.ts                    밖에 공개할 이름만(늘)
   writing-form.test.tsx       testing-fe.md의 표가 테스트를 요구할 때
-  writing-form.stories.tsx    장부 「스토리 대상 자리」 안일 때
+  writing-form.stories.tsx    장부 「스토리 대상 자리」 안이고 상태가 둘 이상일 때
   writing-form.type.ts        이 컴포넌트만 쓰는 타입
   writing-form.constant.ts    이 컴포넌트만 쓰는 상수
 ```

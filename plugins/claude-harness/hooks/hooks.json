@@ -77,6 +77,27 @@
             "statusMessage": "push 식별자 검사 준비"
           }
         ]
+      },
+      {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/lib/rule_log.py\" after-compact",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "InstructionsLoaded": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/lib/rule_log.py\" loaded",
+            "timeout": 15
+          }
+        ]
       }
     ],
     "UserPromptSubmit": [
@@ -97,6 +118,16 @@
           {
             "type": "command",
             "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/lib/review_status.py\"",
+            "timeout": 30
+          }
+        ]
+      },
+      {
+        "matcher": "^claude-harness:rule-judge$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/lib/rule_log.py\" judge",
             "timeout": 30
           }
         ]

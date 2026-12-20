@@ -26,23 +26,24 @@ if ! command -v python3 >/dev/null 2>&1; then
 fi
 
 lib="$(dirname "${BASH_SOURCE[0]}")/lib"
+HOOK_INPUT=$(cat 2>/dev/null || true)
 if [ -z "${CLAUDE_PRIVATE_WORDS:-}" ]; then
   if ! list=$(python3 "$lib/paths.py" private-list 2>/dev/null); then
     HOOK_RESULT=error   # 계약을 못 읽음 — 내보내는 명령만 막는다(종료 2), 다른 Bash 는 종료 0
-    python3 "$lib/identifier_check.py" --contract-unreadable
-    exit $?
+    printf '%s' "$HOOK_INPUT" 2>/dev/null | python3 "$lib/identifier_check.py" --contract-unreadable
+    exit "${PIPESTATUS[1]}"
   fi
   [ -n "$list" ] || { HOOK_RESULT=nolist; exit 0; }
 fi
 
 # 표시는 push 글자가 있는 입력에서만 본다 — 다른 명령의 값을 늘리지 않는다
-input=$(cat)
 hook=off
-case "$input" in
-  *push*) [ "$(printf '%s' "$input" | python3 "$lib/identifier_session.py" --state 2>/dev/null)" = on ] && hook=on ;;
+case "$HOOK_INPUT" in
+  *push*) [ "$(printf '%s' "$HOOK_INPUT" 2>/dev/null | python3 "$lib/identifier_session.py" --state 2>/dev/null)" = on ] && hook=on ;;
 esac
+# 훅 입력 JSON 을 그대로 넘긴다. 종료 코드는 python 것만 본다(pipefail 이면 입력을 다 안 읽고 끝날 때 printf 의 141 이 섞인다).
 # 알림은 python 이 stderr 에 쓰고, stdout 에는 막은 까닭만 낸다(걸린 개수 · skip · form · 오류면 빈 글)
-n=$(printf '%s' "$input" | python3 "$lib/identifier_check.py" "$list" --hook "$hook"); rc=$?
+n=$(printf '%s' "$HOOK_INPUT" 2>/dev/null | python3 "$lib/identifier_check.py" "$list" --hook "$hook"; exit "${PIPESTATUS[1]}"); rc=$?
 case "$rc:$n" in
   0:*) HOOK_RESULT=pass ;;
   2:skip|2:form) HOOK_RESULT=blocked; HOOK_DETAIL="why=$n" ;;

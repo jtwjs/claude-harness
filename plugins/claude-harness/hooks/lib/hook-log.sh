@@ -27,7 +27,14 @@ hook_log() { # $1 훅 · $2 결과 · $3 ms(선택) · $4 상세(선택, 탭·�
 }
 # 끝나는 모든 경로에서 정확히 한 줄(ADR-016 D11). 훅 맨 위에서 부르고, 경로마다 HOOK_RESULT(필요하면 HOOK_MS · HOOK_DETAIL)를
 # 정한 뒤 exit 한다. 쓰는 곳이 EXIT trap 하나뿐이라 두 줄이 될 수 없고, 결과를 못 정한 채 끝나도 unknown 으로 남는다.
+# 막은 것(blocked)은 규칙 기록에도 한 줄 남긴다(lib/rule_log.py deny, ADR-078). 막는 훅은 읽은 입력을 HOOK_INPUT 에 둔다.
+# 원래 종료 코드와 표준 출력은 그대로다 — trap 안에서 exit 하지 않고 출력은 버린다.
 hook_log_on_exit() { # $1 훅
-  HOOK_NAME="$1"; HOOK_RESULT=""; HOOK_MS=""; HOOK_DETAIL=""
-  trap 'hook_log "$HOOK_NAME" "${HOOK_RESULT:-unknown}" "$HOOK_MS" "$HOOK_DETAIL"' EXIT
+  HOOK_NAME="$1"; HOOK_RESULT=""; HOOK_MS=""; HOOK_DETAIL=""; HOOK_INPUT=""
+  trap 'hook_log "$HOOK_NAME" "${HOOK_RESULT:-unknown}" "$HOOK_MS" "$HOOK_DETAIL"; hook_log_deny' EXIT
+}
+HOOK_LIB_DIR="${BASH_SOURCE[0]%/*}"
+hook_log_deny() {
+  [ "$HOOK_RESULT" = blocked ] && command -v python3 >/dev/null 2>&1 || return 0
+  { printf '%s' "$HOOK_INPUT" 2>/dev/null; } | python3 "$HOOK_LIB_DIR/rule_log.py" deny "$HOOK_NAME" "$HOOK_DETAIL" >/dev/null
 }
