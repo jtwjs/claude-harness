@@ -14,10 +14,9 @@
     {
       "step": 2,
       "name": "review-status-hook",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "error_message": "1회: 코드 읽기에서 찾음. 앞 커밋의 🔴를 검증이 닫으면 지워진다(구조 문서의 가르는 법이 틀렸다)",
-      "summary": "커밋 30bd7231 · 58c0401c. 코드만 읽었다. 끝 훅은 아직 한 번도 안 돌렸다(사용자 답을 기다린다). 돌린 뒤에 끝냄으로 바꾼다"
+      "summary": "커밋 30bd7231 · 58c0401c · 814926d0. 사용자가 시험 실행을 허락했다(2026-12-21, Inbox). 원격 없는 임시 레포와 가짜 gh로 장면 15개를 돌려 모두 정한 답이 나왔다(AC-13 · 18 · 19 · 21 · 22). 앞뒤로 진짜 커밋 11개의 체크가 그대로다. 1회차에서 앞 커밋의 크리티컬이 지워지는 길을 코드 읽기로 찾아 고쳤다"
     },
     {
       "step": 3,
@@ -29,15 +28,16 @@
     {
       "step": 4,
       "name": "review-call",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "커밋 cb767366. 임시 레포 장면 13개를 따로 돌려 모두 정한 답이 나왔다(AC-2 · 6 · 15의 글 쪽, 회차, 상한, 이어 적기). 고칠 것 둘(posted, --verify)을 보냈다. 그것을 본 뒤 끝냄으로 바꾼다"
+      "summary": "커밋 cb767366 · 814926d0. 임시 레포 장면 18개가 모두 정한 답이 나왔다(AC-2 · 6 · 15의 글 쪽, 회차, 상한, 이어 적기, posted, --verify)"
     },
     {
       "step": 5,
       "name": "criteria-and-agents",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "커밋 52eb927a. 두 에이전트 글과 기준 파일을 읽어 줄 지도와 견줬다. 결과 줄이 두 파일에 있다. 못 본 것: 새 글로 실제로 부르기(step 8), 글을 안 쓴 에이전트의 옛 글 · 새 글 견주기(step 6 뒤)"
     },
     {
       "step": 6,
