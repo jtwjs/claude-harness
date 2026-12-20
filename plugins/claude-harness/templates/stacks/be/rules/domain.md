@@ -5,14 +5,14 @@ checked: 2026-12-20
 
 # 도메인: 규칙 있는 곳만 불변 모델
 
-여기는 두 스택 공통이다. 언어 모양은 스택 규칙에, FP와 객체를 고르는 기준은 `.claude/references/functional-design.md`에 있다.
+여기는 두 스택 공통이다. 언어 모양은 스택 규칙에 있다. ⏬ 함수와 객체를 고르기 애매하면 `.claude/references/functional-design.md`를 연다.
 
 층의 자리: 범용 계산은 일반 함수 · 규칙은 `domain/` · 바깥일은 서비스 · 조립은 컨트롤러.
 
 ## 모델
 
-- **[domain-model-when]** 도메인 모델은 쓰기 경로이면서, 상태 전이표가 있거나 업무 규칙이 둘 이상 엮일 때만 만든다. 조회와 규칙 없는 CRUD는 서비스가 엔티티 · DTO로 바로 읽고 쓴다. 뗄 계산이 없는 곳의 모델은 매핑 코드만 늘린다
-- **[dep-domain-pure]** `domain/`은 프레임워크 · ORM을 import 하지 않는다. 규칙을 시험하려면 컨테이너를 띄워야 한다 (장치: archunit `domainIsPure` @ `**/*.kt`)
+- **[domain-model-when]** 도메인 모델은 불변 값이다. 쓰기 경로이면서, 상태 전이표가 있거나 업무 규칙이 둘 이상 엮일 때만 만든다. 조회에 규칙이 있으면 판정 · 필터를 범용 계산 함수로 둔다. 규칙 없는 CRUD는 서비스가 엔티티 · DTO로 바로 읽고 쓴다. 뗄 계산이 없는 곳의 모델은 매핑 코드만 늘린다
+- **[dep-domain-pure]** `domain/`은 프레임워크 · ORM을 import 하지 않는다. 하면 규칙을 시험할 때 컨테이너를 띄워야 한다 (장치: archunit `domainIsPure` @ `**/*.kt`)
 - **[calc-decide-inputs]** 판정 함수 `decide(상태, 명령, 지금 시각)`는 시각 · ID를 인자로 받는다. 안에서 읽으면 같은 입력에 답이 달라진다 (장치: archunit `domainDoesNotReadClockOrRandom` @ `**/*.kt`)
 - **[calc-decide-result]** 판정 함수는 수락(다음 상태 · 이벤트)이나 거절(사유)을 값으로 돌려준다
 - **[domain-decide-no-mock]** 판정 함수는 목 없이 단위 테스트한다. 목이 필요하면 바깥일이 섞인 것이다
@@ -20,7 +20,7 @@ checked: 2026-12-20
 
 ## 읽기
 
-- **[domain-read-direct]** 조회는 쿼리에서 응답 DTO로 바로 읽는다. 도메인 매핑이 끼면 목록 하나가 느리고 길어진다
+- **[domain-read-direct]** 조회는 쿼리에서 응답 DTO로 바로 읽고, `decide`는 쓰기에만 쓴다. 도메인 매핑이 끼면 목록 하나가 느리고 길어진다
 - **[domain-row-per-consumer]** 같은 쿼리를 둘 이상(컨트롤러 · 배치 등)이 쓰면 쿼리는 행 타입(`…Row`)을 돌려주고 변환은 쓰는 쪽이 한다. 한쪽 응답에 맞춘 DTO를 같이 쓰면 한 API의 변경이 다른 쪽을 깬다
 
 ## 쓰기

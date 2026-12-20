@@ -9,11 +9,11 @@ checked: 2026-12-20
 
 ## 구조
 
-폴더: `e2e/specs`(스펙만, `testDir`) · `e2e/pom/<화면>.page.ts`(화면 이름은 `pages`와 맞춤) · `e2e/fixtures/index.ts`(`test.extend`로 POM 주입) · `e2e/setup`(인증 · 초기화) · `e2e/.auth`(git 제외).
+폴더: `e2e/specs`(스펙만, `testDir`) · `e2e/pom/<화면>.page.ts`(화면 이름과 맞춤. FSD면 `pages` 이름) · `e2e/fixtures/index.ts`(`test.extend`로 POM 주입) · `e2e/setup`(인증 · 초기화) · `e2e/.auth`(git 제외).
 
-- **[e2e-big-flows]** 회귀 비용이 큰 화면 흐름만 적게 쓴다. 화면 하나의 상태는 단위나 통합 테스트로 본다. 느리고 잘 흔들린다
+- **[e2e-big-flows]** 회귀 비용이 큰 화면 흐름만 적게 쓴다. 화면 하나의 상태는 단위나 통합 테스트로 본다. E2E는 느리고 잘 흔들린다
 - **[e2e-import-fixtures]** 스펙은 `test` · `expect`를 `e2e/fixtures`에서 import 한다. POM 주입과 스텁 빠짐 검사가 여기서 돈다 (장치: eslint `no-restricted-imports` "@playwright/test" @ `e2e/specs/**/*.ts`)
-- **[e2e-pom-shared]** 두 스펙에서 겹치는 셀렉터는 POM으로 올린다. `data-testid`는 역할 · 레이블로 못 찾을 때만 쓴다
+- **[e2e-pom-shared]** 스펙은 `e2e/fixtures`에서만 import 하고 POM도 거기서 받는다. 두 스펙에서 겹치는 셀렉터는 POM으로 올린다. `data-testid`는 역할 · 레이블로 못 찾을 때만 쓴다
 - **[e2e-titles]** 제목은 `describe("Feature: …")` > `describe("Scenario: …")` > `test("…된다")`로 쓴다
 - **[e2e-fixture-provide]** fixture 함수의 두 번째 인자는 `use` 대신 `provide`로 쓴다. `use`면 react-hooks 린트가 훅으로 보고 막는다
 - **[e2e-kebab-case]** `e2e/`의 폴더 · 파일도 kebab-case다 (장치: eslint `check-file/filename-naming-convention` @ `e2e/**/*.ts` · eslint `check-file/folder-naming-convention` @ `e2e/**/*.ts`)
@@ -21,7 +21,7 @@ checked: 2026-12-20
 ## 풀 E2E (스테이징 있음)
 
 - **[e2e-full-checks]** 실제 서버 · DB에 붙어 저장 뒤 새로고침해도 남는지 · 권한 · 화면과 서버의 계약을 본다
-- **[e2e-staging-in-ledger]** 스테이징 주소와, CI가 서버를 직접 띄우는지 스테이징에 붙는지는 장부에 적고, 계정 · 비밀값은 CI 비밀값으로 넘긴다
+- **[e2e-staging-in-ledger]** 스테이징 주소와, CI가 서버를 직접 띄우는지 스테이징에 붙는지는 장부에 적는다. 계정 · 비밀값은 장부 · 규칙에 적지 않고 CI 비밀값으로 넘긴다
 
 ## 피처 테스트 (스테이징 없음)
 

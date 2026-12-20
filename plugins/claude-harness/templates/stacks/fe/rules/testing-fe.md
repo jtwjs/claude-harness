@@ -5,7 +5,7 @@ checked: 2026-12-20
 
 # FE 테스트: 자리마다 도구 하나
 
-무엇을 테스트하고 무엇을 안 하는지는 공통 `testing.md` §0이 정본이다. 여기는 어느 자리를 어느 도구로 볼지만 정한다. 렌더 헬퍼 · MSW · 스토리를 거는 법과 엣지 5축의 화면 장면은 `.claude/references/testing-fe-setup.md`에 있다.
+무엇을 테스트하고 무엇을 안 하는지는 공통 `testing.md` §0이 정본이다. 여기는 어느 자리를 어느 도구로 볼지만 정한다. ⏬ 렌더 헬퍼 · MSW · 스토리를 걸거나, 엣지 5축을 화면 장면으로 바꿔 물을 때 `.claude/references/testing-fe-setup.md`를 연다.
 
 - **[test-one-tool-per-place]** 자리마다 아래 표의 도구 하나로 테스트한다. 한 로직을 두 도구로 보면 고칠 때 둘 다 깨진다
 
@@ -14,22 +14,22 @@ checked: 2026-12-20
 | `entities`의 `model/` 계산 · `shared/lib` 함수 | Vitest 단위, 목 0개 | 규칙 · 파생 계산. 범용 함수도 분기 · 경계값 · 형식 변환이 있으면 | 대상 옆 `*.test.ts` |
 | 재사용 컴포넌트(장부 「스토리 대상 자리」, 미정이면 `shared/ui` · `entities/ui` · 디자인 시스템 패키지 전부) | Storybook 스토리. play는 상호작용에만 | 상태별 모양(빈 · 로딩 · 에러 · 긴 텍스트). 부품별 Vitest는 쓰지 않는다 | 컴포넌트 폴더 안 `*.stories.tsx` |
 | `features` · `widgets` 흐름 | Vitest + Testing Library + MSW, 흐름마다 통합 | 목록 · 필터 · 빈 화면 · 에러 · 재시도 · 콜백으로 올리는 이동 | 대상 옆 `*.test.tsx` |
-| `pages` 핵심 여정 | Playwright E2E, 적게(`e2e.md`) | 회귀 비용이 큰 흐름만 | `e2e/specs/*.spec.ts` |
+| `pages` 핵심 여정 | Playwright E2E(POM), 적게. 방식은 장부 「스테이징」 값(`e2e.md`) | 회귀 비용이 큰 흐름만 | `e2e/specs/*.spec.ts` |
 
-짝 테스트 훅이 막는 자리는 `entities`의 `model/`(훅 제외)과 `shared/lib`다. 훅 파일(`use-*.ts`)과 `features` · `widgets`의 `model/` 계산은 그 슬라이스의 통합 테스트가 맡는다. Next의 async 서버 컴포넌트는 `nextjs.md`의 `next-no-async-render-test`를 따른다.
+짝 테스트 검사(`tdd-guard`)가 막는 자리는 `entities`의 `model/`(React 훅 제외)과 `shared/lib`다. 훅 파일(`use-*.ts`)과 `features` · `widgets`의 `model/` 계산은 그 슬라이스의 통합 테스트가 맡는다. 분기 없는 `shared` 래퍼는 이 검사가 못 걸러서 리뷰가 거른다. Next의 async 서버 컴포넌트는 `nextjs.md`의 `next-no-async-render-test`를 따른다.
 
 ## 통합
 
-- **[test-render-helper]** 렌더는 `shared/test`의 `render.tsx` 헬퍼 하나로 한다. 테스트마다 프로바이더를 새로 조립하면 앱과 어긋난다
+- **[test-render-helper]** 렌더는 `shared/test`의 `render.tsx` 헬퍼 하나로 한다. 테스트마다 프로바이더를 새로 조립하지 않는다. 조립하면 테스트끼리 다른 환경에서 돈다
 - **[test-fresh-client]** 헬퍼는 부를 때마다 새 QueryClient를 만들고 재시도를 끈다. 같이 쓰면 앞 테스트의 캐시가 남는다
-- **[test-reset-store]** zustand 전역 스토어는 테스트마다 처음 상태로 되돌린다. 테스트 순서에 따라 결과가 달라진다
+- **[test-reset-store]** zustand 전역 스토어는 테스트마다 처음 상태로 되돌린다. 안 그러면 테스트 순서에 따라 결과가 달라진다
 - **[test-query-by-role]** 쿼리는 `getByRole` → `getByLabelText` 순, 입력은 `userEvent`로 한다. 클래스명을 단언하면 스타일만 바꿔도 깨진다
 
 ## MSW
 
-- **[msw-one-handler-place]** 핸들러는 흉내 내는 요청 함수 옆에 둔다: 읽기는 `entities/<도메인>/api/<도메인>.msw.ts`, 쓰기는 `features/<행동>/api/<행동>.msw.ts`. 테스트와 스토리가 같은 함수를 쓴다
+- **[msw-one-handler-place]** HTTP는 MSW로 고정한다. 핸들러는 컴포넌트 폴더가 아니라 흉내 내는 요청 함수 옆에 둔다: 읽기는 `entities/<도메인>/api/<도메인>.msw.ts`, 쓰기는 `features/<행동>/api/<행동>.msw.ts`. 테스트와 스토리가 같은 함수를 쓴다
 - **[msw-function-per-case]** 상황마다 함수 하나로 내보낸다(`articleHandlers.list(rows)`). 핸들러 자체는 테스트하지 않는다
-- **[msw-no-global-default]** 전역 기본 핸들러를 두지 않고 `server.use(…)`로 그 테스트의 상황만 넣는다. 핸들러 없는 요청은 실패로 둔다. 진짜 네트워크로 새지 않는다
+- **[msw-no-global-default]** 전역 기본 핸들러를 두지 않고 `server.use(…)`로 그 테스트의 상황만 넣는다. 테스트마다 `server.resetHandlers()`로 되돌린다. 핸들러 없는 요청은 실패로 둔다. 진짜 네트워크로 새지 않는다
 
 ## 스토리
 

@@ -13,11 +13,9 @@
 | Kotlin 2.4 미만이고 `-Xannotation-default-target=param-property`가 있다 | `@NotBlank` |
 | Kotlin 2.4 미만이고 그 플래그가 없다 | `@field:NotBlank` |
 
-확인: 필수 값을 뺀 요청이 400과 검증 메시지를 내는 테스트를 하나 둔다.
-
 ## springdoc이 null 여부를 옮기는 법
 
 | 버전 | 무엇이 빠지나 | 고치는 법 |
 |---|---|---|
 | 2.8.17 미만 | Kotlin `?`가 `nullable: true`로 안 옮겨진다 | null이 오는 응답 필드에 `@Schema(nullable = true)` |
-| 3.x | Kotlin non-null이 `required`로 안 옮겨진다. 화면의 생성 타입이 전부 선택(`?:`)이 된다 | non-null 속성을 `required`에 넣는 `ModelConverter` 빈 |
+| 3.x | Kotlin non-null이 `required`로 안 옮겨진다. 화면의 생성 타입이 전부 선택(`?:`)이 된다 | non-null 속성을 `required`에 넣는 `ModelConverter` 빈(본보기: 하네스 레포 `kits/kotlin-spring`의 `KotlinRequiredSchemaConverter`) |
