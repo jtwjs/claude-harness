@@ -28,6 +28,10 @@ class ListUnreadable(Exception):
     pass
 
 
+class RedirectInPush(Exception):
+    """push 인자에 리다이렉트가 남아 검사를 못 끝냈다. 막는 것은 다른 오류와 같고 알림만 다르다."""
+
+
 class BadPattern(Exception):
     def __init__(self, lineno):
         super().__init__(lineno)
@@ -650,7 +654,13 @@ def scan_segments(chk, cmd, cwd):
             continue
         cdir, sub = tg
         repo = resolve(cur, cdir) if cdir else cur
-        check_push(chk, repo, push_targets(toks[sub + 1:]))
+        try:
+            check_push(chk, repo, push_targets(toks[sub + 1:]))
+        except RuntimeError:
+            # 앞 조각에서 이미 걸린 것이 있으면 「식별자가 걸려서 막은 것이 아니다」가 거짓이라 원래 알림을 쓴다
+            if not chk.hits and any(c in t for t in mtoks[msub + 1:] for c in "<>"):
+                raise RedirectInPush() from None
+            raise
     return picked_push, gh_write
 
 
@@ -720,6 +730,14 @@ if __name__ == "__main__":
         sys.exit(main())
     except SystemExit:
         raise
+    except RedirectInPush:
+        sys.stderr.write(
+            "🚫 차단됨: push 명령에 리다이렉트가 붙어 있어 식별자 검사를 끝내지 못했다. 식별자가 걸려서 막은 것이 아니다(있는지는 아직 모른다)\n"
+            "push 명령만 따로, 리다이렉트와 파이프 없이 다시 부른다. 다른 폴더면 git -C 뒤에 경로를 글자로 쓴다(변수는 쓰지 않는다)\n"
+            "이렇게 다시 부르는 것은 검사를 우회하는 것이 아니라서 사람에게 묻지 않아도 된다\n"
+            "다시 불러도 오류가 나면 그때 사람에게 알린다\n"
+        )
+        sys.exit(2)
     except Exception as e:  # 사용자가 켠 검사라 조용히 통과시키지 않는다. 메시지 원문은 낱말을 담을 수 있어 종류만 쓴다
         sys.stderr.write(f"🚫 차단됨: identifier-check 오류({type(e).__name__}) — 오류면 우회하지 말고 사람에게 알린다\n")
         sys.exit(2)
