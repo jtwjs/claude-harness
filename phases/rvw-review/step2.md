@@ -27,7 +27,7 @@
 - `code-reviewer` 검증: 남은 지적을 고쳐 적은 뒤 `code-review`를 다시 올리고 `code-review-verify`를 성공으로 올린다. 브랜치 기록의 `verified`를 이 커밋으로 바꾼다. 결과 줄이 없으면 `code-review`에 실패만 올린다
 - 검증의 새 지적 번호가 이미 열린 번호나 `resolved`에 든 번호와 같고 글이 다르면, 같은 커밋 접두의 다음 빈 번호를 붙인다. 하나도 버리지 않는다
 - 첫 리뷰의 보고에서는 `resolved`에 든 번호를 본문이 다시 말해도 새 지적으로 세지 않는다(지금 동작)
-- 검증이 `resolved`에 넣은 🔴: 번호의 커밋 접두가 지금 리뷰한 커밋과 같으면 「확인 필요」로 내려 남기고, 글 앞에 `검증이 반박함 · 원래 🔴`를 붙인다. 다르면 지운다. 🟡와 「확인 필요」는 둘 다 지운다
+- 검증이 `resolved`에 넣은 🔴는 번호의 커밋과 상관없이 「확인 필요」로 내려 남기고, 글 앞에 `검증이 반박함 · 원래 🔴`를 붙인다. 이미 내린 것은 검증이 닫지 못하고 첫 역할만 닫는다. 🟡와 「확인 필요」는 지운다
 - `reviews`의 한 줄에 `role`을 더한다. `verified`와 `role`이 없는 옛 기록도 읽는다
 - 보고 원문을 git 공용 폴더의 `claude-harness/review-<code|doc>-<first|verify>-<브랜치를 파일 이름으로 바꾼 글>.md`에 적는다. 첫 줄은 `<브랜치> <커밋 40자>`다. 끝 훅과 부르는 스크립트가 같은 이름을 쓰게, 이름을 만드는 함수를 이 파일에 둔다
 - 이어 적기: `verified`가 있고 리뷰한 커밋과 다를 때만 본다. `verified`가 조상인지는 `git merge-base --is-ancestor`로 본다. 바뀐 파일은 `git -c core.quotePath=false diff --no-renames --name-only -z`로 받는다. 설정은 `git show origin/HEAD:.claude/harness.json`으로 읽는다. `origin/HEAD`가 없으면 못 읽은 것이고, 브랜치는 있는데 파일이 없으면 설정이 없는 것이다. `needs`가 검증이 필요 없다고 하면 올리고, 오류나 모름이면 올리지 않는다. 설명은 `이어 적음: 검증은 <7자>에서 돌았다`다

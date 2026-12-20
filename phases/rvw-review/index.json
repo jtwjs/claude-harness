@@ -15,7 +15,9 @@
       "step": 2,
       "name": "review-status-hook",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "error_message": "1회: 코드 읽기에서 찾음. 앞 커밋의 🔴를 검증이 닫으면 지워진다(구조 문서의 가르는 법이 틀렸다)",
+      "summary": "커밋 30bd7231. 코드만 읽었다. 끝 훅 실행은 허락을 기다린다"
     },
     {
       "step": 3,
