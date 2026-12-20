@@ -1,0 +1,64 @@
+{
+  "project": "claude-harness",
+  "phase": "rvw-review",
+  "docs": "docs/plans/rvw-2026-12-20",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "review-kind",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "review-status-hook",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "merge-gate",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "review-call",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "criteria-and-agents",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 6,
+      "name": "review-procedure",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 7,
+      "name": "settings-ledger-design",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 8,
+      "name": "scene-runs",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    },
+    {
+      "step": 9,
+      "name": "compare-reviewers",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
