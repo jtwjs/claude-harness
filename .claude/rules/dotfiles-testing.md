@@ -1,5 +1,5 @@
 ---
-paths: ["dotfiles/**/*.test.*", "dotfiles/**/*.spec.*", "dotfiles/**/src/test/**", "dotfiles/**/__tests__/**", "dotfiles/**/e2e/**"]
+paths: ["dotfiles/**/*.test.*", "dotfiles/**/*.spec.*", "dotfiles/**/src/test/**", "dotfiles/**/__tests__/**", "dotfiles/**/tests/**", "dotfiles/**/e2e/**"]
 ---
 
 # 테스트 규칙

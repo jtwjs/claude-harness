@@ -24,7 +24,7 @@
 | 리뷰 | 새 맥락 리뷰 결과 | `code-reviewer` | 검증 세션 · 끝 훅(커밋 상태 `code-review`) · 머지 가드(`pr_merge_ok.py`) |
 | 리뷰 | 사람이 볼 것 | `sdd-review` | PR 본문에서 사용자 · 머지 가드 |
 | 회고 | 회고 초안(`retro.md`) | 검증 세션 | 마무리(PR 본문 「회고」로 옮긴다). 그다음 지휘 보고와 `retro` 카드 |
-| 회고 | 규칙 한 줄 | 검증 세션 | 다음 세션(자동으로 실린다) |
+| 회고 | 규칙 후보(PR 본문 「회고」의 한 줄) | 검증 세션 | 지휘(모아서 규칙 PR 하나). 혼자면 마무리에서 사용자 |
 | 회고 | 되풀이를 세는 파일(`observations.md`) | `harness-gaps` | `harness-gaps` · `harness-doctor` |
 | 회고 | 시스템 문서(`docs/system/`) | 검증 세션 | 다음 설계(`interview.md`) · 리뷰(`sdd-review`) |
 | 마무리 | 세 줄 요약 | 검증 세션 | PR 본문을 보는 사용자 · 지휘 · `review` 카드 |
