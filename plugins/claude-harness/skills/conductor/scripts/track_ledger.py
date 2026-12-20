@@ -11,10 +11,11 @@
     트랙        트랙 이름 [a-z0-9][a-z0-9-]*
     글          한 줄
     할 일 노트  세컨드브레인(conductor.json secondBrain.path) 기준 상대 경로, `.md` 없이
-    링크        목록. 트랙 줄은 owner/repo
+    링크        목록. 트랙을 여는 줄은 owner/repo, 닫는 줄은 머지된 PR owner/repo#번호
     날짜        YYYY-MM-DD
     닫는 줄     이 줄이 닫는 줄의 번호. 닫는 줄의 종류와 트랙은 닫히는 줄과 같다
-    할 일 처리  트랙을 닫는 줄에만. dropped = 그만둠(장부만 닫음)
+    할 일 처리  트랙을 닫는 줄에만. done = 할 일도 끝 · keep = 할 일은 그대로 · dropped = 그만둠(장부만 닫음)
+    옛 상태     트랙을 닫는 줄에만. 바꾸기 전 할 일 노트의 status
 
 깨진 줄: JSON 객체가 아니거나, 번호 · 종류 · 시각을 못 읽거나, 다른 칸의 꼴이 위와 다르거나, 여는 줄에 글이 없는 줄.
     사람이 손으로 고치다 틀린 줄도 여기 든다. 그대로 두고 따로 센다.
@@ -25,12 +26,19 @@ Usage:
                                                   [--date YYYY-MM-DD] [--at <시각>]
     track_ledger.py close <번호> ["<글>"]           # 부탁 · 막힘 · 약속
     track_ledger.py close <번호> --dropped "<이유>"  # 그만둔 트랙
+    track_ledger.py done <트랙> --result "<성과>" [--task done|keep] [--without pr] [--without inbox]
+    track_ledger.py done <트랙> --check             # 확인만 하고 쓰지 않는다
     track_ledger.py state [--json]                 # 지금 상태. 어디서 불러도 된다
     --at은 이미 있던 일을 옮겨 적을 때 쓴다. 시간대가 없으면 이 맥의 시간대로 읽는다
 
 state가 읽는 주인: Inbox(inbox_read.py) · GitHub(gh, CLAUDE_CONDUCTOR_GH로 바꿔 끼움) · 세컨드브레인의 할 일 노트 · <지휘 자리>/misses.md.
     「막힌 것」 · 「내 차례」를 가르는 규칙은 build_state에만 둔다. 주인 하나를 못 읽으면 그 칸만 「모름」이다.
     --json은 {"장부": …, "<칸 이름>": {"ok", "why", "items"}, …}. 장부가 없거나 못 읽으면 "장부"만 있다.
+
+done은 먼저 확인한다: 열린 질문 · 안 닫은 막힘 · 안 머지된 PR · 할 일 노트의 빈 「끝 기준」. 하나라도 남거나 모르면 아무것도 쓰지 않는다.
+    다 끝났으면 장부의 닫는 줄 → 할 일 노트의 status → 세컨드브레인 3_Action/log.md 한 줄 차례로 쓴다. 커밋은 하지 않는다.
+    log 줄이 있으면 다 쓴 것이다. 쓰다 실패하면 state의 「볼트에 덜 적음」에 보이고, 다시 부르면 빠진 것만 쓴다.
+    트랙 이름은 다시 쓰인다. 질문 · 막힘 · PR · log 줄은 트랙을 연 시각 뒤의 것만 센다.
 
 쓰는 명령은 지휘 자리에서만 돈다.
 종료 코드: 0 됨 · 1 남은 것이 있거나 못 씀 · 2 잘못 부름. 이유는 stderr 한 줄.
@@ -40,9 +48,10 @@ import fcntl
 import json
 import os
 import re
-import signal
+import stat
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import unicodedata
@@ -53,6 +62,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "hooks" / "lib"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import conductor  # noqa: E402
 import inbox_read  # noqa: E402
+import merge_checks  # noqa: E402
 
 KINDS = ("부탁", "트랙", "막힘", "판정", "약속")
 TRACK_RE = re.compile(r"[a-z0-9][a-z0-9-]*")
@@ -283,24 +293,30 @@ def due_date(text):
 
 GH_TIMEOUT_S = 5
 OWNERS_TIMEOUT_S = 8  # 시작 훅이 10초를 준다
+HAND_TIMEOUT_S = 60  # 손으로 볼 것: 레포를 새로 받는 시간까지
 PR_LIMIT = 100
 STATUSES = ("🧊 cold", "🔥 fire", "💤 pause", "✅ done")
 
 
-def gather(jobs: dict) -> dict:
+def reason(e: Exception) -> str:
+    """못 읽은 이유 한 줄. 시작 훅이 그대로 싣으므로 절대 경로가 든 예외 글은 쓰지 않는다."""
+    if isinstance(e, Stop):
+        return str(e)
+    return (e.strerror if isinstance(e, OSError) else None) or type(e).__name__
+
+
+def gather(jobs: dict, limit: float = OWNERS_TIMEOUT_S) -> dict:
     """{이름: 함수} → {이름: (값, None) 또는 (None, 못 읽은 이유)}. 모두 동시에 돌고, 늦은 것은 기다리지 않고 못 읽음으로 둔다."""
     done = {}
 
     def work(key, fn):
         try:
             done[key] = (fn(), None)
-        except (Stop, OSError) as e:
-            done[key] = (None, str(e))
         except Exception as e:  # noqa: BLE001 — 주인 하나의 실패가 다른 칸을 막지 않게
-            done[key] = (None, f"{type(e).__name__}: {e}")
+            done[key] = (None, reason(e))
 
     threads = [threading.Thread(target=work, args=j, daemon=True) for j in jobs.items()]
-    end = time.monotonic() + OWNERS_TIMEOUT_S
+    end = time.monotonic() + limit
     for t in threads:
         t.start()
     for t in threads:
@@ -309,7 +325,7 @@ def gather(jobs: dict) -> dict:
 
 
 def read_inbox() -> dict:
-    """지휘 자리와 대상 레포의 Inbox → {"threads": 보관 안 한 스레드 포함 모두, "bad": 못 읽은 줄 수, "failed": 못 읽은 폴더 수}."""
+    """지휘 자리와 대상 레포의 Inbox → {"projects": inbox_load의 프로젝트 목록, "failed": 못 읽은 폴더 수}."""
     got = inbox_read.inbox_load(inbox_read._inbox_dir(), {})
     if not got["ok"]:
         raise Stop("Inbox를 못 읽음")
@@ -320,25 +336,23 @@ def read_inbox() -> dict:
     names = {p["dir"] for p in projects}
     # 다른 레포의 폴더라고 확인된 것만 뺀다. 누구 것인지 모르면 못 읽은 폴더로 센다
     failed = [n for n in got["failed"] if n in names or not isinstance(roots.get(n), str) or not roots[n]]
-    return {"threads": [t for p in projects for t in p["threads"]], "bad": sum(p["bad"] for p in projects),
-            "failed": len(failed)}
+    return {"projects": projects, "failed": len(failed)}
+
+
+def gh() -> str:
+    return os.environ.get("CLAUDE_CONDUCTOR_GH") or "gh"
 
 
 def read_prs(repo: str) -> list:
     """레포의 최근 PR 목록. 실패하면 Stop."""
-    args = [os.environ.get("CLAUDE_CONDUCTOR_GH") or "gh", "pr", "list", "-R", repo, "--state", "all",
-            "--limit", str(PR_LIMIT), "--json", "number,state,headRefName,createdAt,mergedAt,url"]
-    p = subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                         start_new_session=True)
     try:
-        out, _ = p.communicate(timeout=GH_TIMEOUT_S)
+        out = merge_checks.run([gh(), "pr", "list", "-R", repo, "--state", "all", "--limit", PR_LIMIT,
+                                "--json", "number,state,headRefName,createdAt,mergedAt,url"], GH_TIMEOUT_S)
     except subprocess.TimeoutExpired:
-        os.killpg(p.pid, signal.SIGKILL)  # gh가 띄운 자식까지 끝낸다
-        p.wait()
         raise Stop("gh 시간 초과")
-    if p.returncode != 0:
+    if out is None:
         raise Stop("gh 실패")
-    prs = json.loads(out.decode("utf-8"))
+    prs = json.loads(out)
     for x in prs:
         x["_created"] = parse_time(x["createdAt"])
         x["_name"] = x["headRefName"].split("/")[-1]
@@ -346,10 +360,21 @@ def read_prs(repo: str) -> list:
     return prs
 
 
-def track_prs(track: str, since: datetime, repos, owners: dict):
-    """(트랙의 PR 목록, 못 읽은 이유 또는 None). 브랜치 마지막 낱말이 트랙 이름으로 시작하고, 트랙을 연 뒤에 만든 것."""
+def track_prs(row: dict, rows, owners: dict):
+    """(트랙 줄 row의 PR 목록, 못 읽은 이유 또는 None). 브랜치 마지막 낱말이 트랙 이름으로 시작하고, 트랙을 연 뒤에 만든 것.
+    이름이 겹치면(abc · abc-def) PR을 만들 때 열려 있던 트랙 가운데 가장 길게 맞는 쪽의 것이다."""
+    repos, since = row.get("링크", []), parse_time(row["시각"])
     if not repos:
         return [], "레포를 안 적음"
+    ends = {r["닫는 줄"]: parse_time(r["시각"]) for r in rows if "닫는 줄" in r}
+    spans = [(r["트랙"], parse_time(r["시각"]), ends.get(r["번호"]))
+             for r in rows if r["종류"] == "트랙" and "닫는 줄" not in r]
+
+    def belongs(x) -> bool:
+        names = [n for n, start, end in spans if start <= x["_created"] and (end is None or x["_created"] < end)
+                 and (x["_name"] == n or x["_name"].startswith(n + "-"))]
+        return x["_created"] >= since and bool(names) and max(names, key=len) == row["트랙"]
+
     found, why = [], None
     for repo in repos:
         prs, bad = owners[("gh", repo)]
@@ -358,29 +383,42 @@ def track_prs(track: str, since: datetime, repos, owners: dict):
             continue
         if len(prs) >= PR_LIMIT and min(x["_created"] for x in prs) >= since:
             why = f"PR이 {PR_LIMIT}개를 넘어 다 못 봄"
-        found += [{"레포": repo, "번호": x["number"], "상태": x["state"], "브랜치": x["headRefName"], "주소": x.get("url")}
-                  for x in prs if x["_created"] >= since
-                  and (x["_name"] == track or x["_name"].startswith(track + "-"))]
+        found += [{"레포": repo, "번호": x["number"], "상태": x["state"], "브랜치": x["headRefName"], "주소": x.get("url"),
+                   "머지": x.get("mergedAt")} for x in prs if belongs(x)]
     return sorted(found, key=lambda x: (x["레포"], x["번호"])), why
 
 
-def note_status(text: str) -> str:
-    """할 일 노트 글 → 머리(`---` 사이)의 status. 네 값 밖이면 Stop."""
-    lines = text.splitlines()
-    if not lines or lines[0].rstrip() != "---":
+def note_head(text: str):
+    """할 일 노트 글 → (줄 목록, 머리 안 줄 번호 범위). 줄바꿈 꼴은 줄에 남는다. 머리가 없으면 Stop."""
+    lines = text.split("\n")
+    if lines[0].lstrip("\ufeff").rstrip() != "---":
         raise Stop("노트에 머리가 없음")
-    ends = [i for i, x in enumerate(lines[1:], 1) if x.rstrip() == "---"]
-    found = [x[len("status:"):].strip().strip("\"'").strip() for x in lines[1:ends[0] if ends else 1]
-             if x.startswith("status:")]
-    if len(found) != 1 or found[0] not in STATUSES:
+    end = next((i for i, x in enumerate(lines[1:], 1) if x.rstrip() == "---"), None)
+    if end is None:
+        raise Stop("노트에 머리가 없음")
+    return lines, range(1, end)
+
+
+STATUS_RE = re.compile(r"""(status:\s*["']?)(.*?)(["']?\s*)""")
+
+
+def note_status(text: str) -> str:
+    """할 일 노트 글 → 머리의 status. 줄이 하나가 아니거나 네 값 밖이면 Stop."""
+    lines, head = note_head(text)
+    found = [STATUS_RE.fullmatch(lines[i]) for i in head if lines[i].startswith("status:")]
+    if len(found) != 1 or found[0] is None or found[0].group(2) not in STATUSES:
         raise Stop("노트의 status를 못 읽음")
-    return found[0]
+    return found[0].group(2)
 
 
 def read_misses(path) -> int:
     """놓친 것 원장 「## 원장」 표에서 안 닫힌 원인의 수. 표를 못 찾거나 칸이 어긋나면 Stop."""
     rows, inside = [], False
-    for line in Path(path).read_text(encoding="utf-8").splitlines():
+    try:
+        text = Path(path).read_text(encoding="utf-8")
+    except FileNotFoundError:
+        raise Stop("misses.md가 없음")
+    for line in text.splitlines():
         if line.startswith("## "):
             if rows:
                 break
@@ -393,6 +431,170 @@ def read_misses(path) -> int:
         raise Stop("misses.md의 원장 표를 못 읽음")
     at = rows[0].index("상태")
     return sum(1 for r in rows[2:] if r[at].startswith(("열림", "다시 열림")))
+
+
+# ---- 세컨드브레인에 쓰기 (status 한 줄 · log 한 줄)
+
+LOG = "3_Action/log.md"
+LOG_LINE_RE = re.compile(r"- \d{4}-\d{2}-\d{2} · (\d{2}:\d{2} · )?\[\[[^\]|]*/[^\]|]+(\|[^\]]+)?\]\] · .+\([^()]+\)\s*")
+LINK_RE = re.compile(r"\[\[([^\[\]|]+)\|([^\[\]|]+)\]\]")
+
+
+def log_file() -> Path:
+    root = vault()
+    if root is None:
+        raise Stop("지휘 설정에 secondBrain.path가 없음")
+    p = root / LOG
+    if p.is_symlink() or not p.is_file() or root not in p.resolve().parents:
+        raise Stop(f"{LOG}가 없거나 보통 파일이 아님")
+    return p
+
+
+def logged(text: str, row: dict, rel: str) -> bool:
+    """log 글에 트랙 줄 row의 끝 줄이 있나. 트랙을 연 분(分)보다 앞선 줄은 같은 이름의 옛 트랙 것이다."""
+    since = parse_time(row["시각"]).astimezone()
+    for line in text.splitlines():
+        m = re.match(r"- (\d{4}-\d{2}-\d{2}) · (?:(\d{2}:\d{2}) · )?", line)
+        if (m and (f"[[{rel}|" in line or f"[[{rel}]]" in line) and f"트랙 {row['트랙']} 끝" in line
+                and (m.group(1), m.group(2) or "99:99") >= (since.strftime("%Y-%m-%d"), since.strftime("%H:%M"))):
+            return True
+    return False
+
+
+def closed_tracks(rows) -> list:
+    """세컨드브레인에 적을 것이 있는 닫힌 트랙 → (여는 줄, 닫는 줄) 목록."""
+    closing = {r["닫는 줄"]: r for r in rows if r["종류"] == "트랙" and "닫는 줄" in r}
+    return [(r, closing[r["번호"]]) for r in rows if r["종류"] == "트랙" and "닫는 줄" not in r and r["번호"] in closing
+            and "할 일 노트" in closing[r["번호"]] and closing[r["번호"]].get("할 일 처리") in ("done", "keep")]
+
+
+def vault_missing(pairs) -> list:
+    """닫혔는데 log 줄이 없는 트랙. log 줄을 맨 끝에 쓰므로 그것이 있으면 다 쓴 것이다."""
+    if not pairs:
+        return []
+    text = log_file().read_text(encoding="utf-8", errors="replace")
+    out = []
+    for row, end in pairs:
+        if logged(text, row, end["할 일 노트"]):
+            continue
+        missing = ["log"]
+        if end["할 일 처리"] == "done":
+            try:
+                if note_status(note_file(end["할 일 노트"]).read_text(encoding="utf-8")) != "✅ done":
+                    missing.insert(0, "할 일 상태")
+            except (Stop, OSError, ValueError):
+                missing.insert(0, "할 일 상태 모름")
+        out.append({"번호": row["번호"], "트랙": row["트랙"], "빠진 것": " · ".join(missing)})
+    return out
+
+
+def vault_plan(rel: str, task: str, day: str) -> dict:
+    """쓰기 전에 노트와 log를 확인하고 쓸 값을 만든다. 쓸 수 없으면 Stop. 아무것도 쓰지 않는다."""
+    log = log_file()
+    note = note_file(rel)
+    if (vault() / f"{rel}.md").is_symlink():
+        raise Stop("할 일 노트가 링크라 쓰지 않음")
+    old = note.read_bytes()
+    try:
+        text = old.decode("utf-8")
+    except UnicodeDecodeError:
+        raise Stop("할 일 노트를 글자로 읽을 수 없음")
+    status = note_status(text)
+    lines, head = note_head(text)
+    at = next((i for i in head if lines[i].startswith("project:")), None)
+    hub = None
+    if at is not None:  # 값이 같은 줄에 있거나, 다음 들여 쓴 줄 · 목록 줄에 있다
+        cell = [lines[at]]
+        for i in range(at + 1, head.stop):
+            if not re.match(r"[\s-]", lines[i]):
+                break
+            cell.append(lines[i])
+        hub = LINK_RE.search("\n".join(cell))
+    if hub is None:
+        raise Stop("노트의 project 칸에 [[경로|이름]] 링크가 없음")
+    new = None
+    if task == "done" and status != "✅ done":
+        for i in head:
+            if lines[i].startswith("status:"):
+                m = STATUS_RE.fullmatch(lines[i])
+                lines[i] = f"{m.group(1)}✅ done{m.group(3)}"
+            elif lines[i].startswith("updated:"):
+                m = re.fullmatch(r"""(updated:\s*?)([ \t]*["']?)([^"']*?)(["']?\s*)""", lines[i])
+                if m is None:
+                    raise Stop("노트의 updated를 못 읽음")
+                lines[i] = f"{m.group(1)}{m.group(2) or ' '}{day}{m.group(4)}"
+        new = "\n".join(lines).encode("utf-8")
+    for p, what in [(log, LOG)] + ([(note, "할 일 노트"), (note.parent, "할 일 노트의 폴더")] if new else []):
+        if not os.access(str(p), os.W_OK):
+            raise Stop(f"{what}에 쓸 권한이 없음")
+    return {"note": note, "old": old, "new": new, "log": log, "status": status, "hub": f"[[{hub.group(1)}|{hub.group(2)}]]"}
+
+
+def log_line(plan: dict, rel: str, track: str, end: dict, t: datetime) -> str:
+    """log 한 줄. 세컨드브레인 점검이 읽는 꼴에 안 맞으면 Stop."""
+    refs, last = [], None
+    for link in end.get("링크", []):
+        repo, number = link.rsplit("#", 1)
+        refs.append(f"#{number}" if repo == last else link)
+        last = repo
+    old = end["옛 상태"]
+    change = f"{old.split()[0]}→✅ " if end["할 일 처리"] == "done" and old != "✅ done" else ""
+    line = (f"- {t:%Y-%m-%d} · {t:%H:%M} · [[{rel}|{PurePosixPath(rel).name}]] · {change}트랙 {track} 끝"
+            + (f"({' · '.join(refs)})" if refs else "") + f" · 성과: {end['글']} ({plan['hub']}) (지휘)")
+    if not LOG_LINE_RE.fullmatch(line):
+        raise Stop("log 줄이 세컨드브레인 점검의 꼴에 안 맞음 (할 일 노트 경로를 본다)")
+    return line
+
+
+def write_status(plan: dict) -> None:
+    """status만 바꾼 새 파일로 갈아 끼운다. 그 사이 노트가 바뀌었으면 쓰지 않는다."""
+    note = plan["note"]
+    fd, tmp = tempfile.mkstemp(prefix=".", suffix=".tmp", dir=str(note.parent))
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(plan["new"])
+            f.flush()
+            os.fsync(f.fileno())
+        os.chmod(tmp, stat.S_IMODE(note.stat().st_mode))
+        if note.read_bytes() != plan["old"]:
+            raise Stop("그 사이 할 일 노트가 바뀜")
+        os.replace(tmp, str(note))
+    except BaseException:
+        os.unlink(tmp)
+        raise
+
+
+def append_log(path: Path, line: str) -> None:
+    """파일 끝에 한 번에 덧붙이고 다시 읽어 확인한다."""
+    data = path.read_bytes()
+    out = (b"" if not data or data.endswith(b"\n") else b"\n") + line.encode("utf-8") + b"\n"
+    fd = os.open(str(path), os.O_WRONLY | os.O_APPEND | os.O_NOFOLLOW)
+    try:
+        if os.write(fd, out) != len(out):
+            raise OSError("한 줄을 다 쓰지 못함")
+    finally:
+        os.close(fd)
+    if line.encode("utf-8") not in path.read_bytes().split(b"\n"):
+        raise Stop("log에 쓴 줄이 안 보임")
+
+
+def write_vault(row: dict, end: dict, first: bool) -> list:
+    """닫힌 트랙을 세컨드브레인에 적는다. 바꾼 파일(세컨드브레인 기준 경로) 목록. 못 쓰면 Stop · OSError."""
+    rel = end["할 일 노트"]
+    has_log = logged(log_file().read_text(encoding="utf-8", errors="replace"), row, rel)
+    if has_log and not first:
+        return []
+    t = now()
+    plan = vault_plan(rel, end["할 일 처리"], t.date().isoformat())
+    line = log_line(plan, rel, row["트랙"], end, t)
+    changed = []
+    if plan["new"] is not None:
+        write_status(plan)
+        changed.append(f"{rel}.md")
+    if not has_log:  # 지휘가 손으로 먼저 적어 둔 줄이 있으면 또 쓰지 않는다
+        append_log(plan["log"], line)
+        changed.append(LOG)
+    return changed
 
 
 # ---- 상태
@@ -411,20 +613,22 @@ def build_state(rows, bad, seat: Path, today: str) -> dict:
             jobs[("gh", repo)] = lambda repo=repo: read_prs(repo)
         if "할 일 노트" in r:
             jobs[("note", r["할 일 노트"])] = lambda rel=r["할 일 노트"]: note_status(
-                note_file(rel).read_text(encoding="utf-8-sig"))
+                note_file(rel).read_text(encoding="utf-8"))
+    jobs["missing"] = lambda: vault_missing(closed_tracks(rows))
     owners = gather(jobs)
 
     def plain(r):
         return {k: r[k] for k in ("번호", "트랙", "글", "날짜") if k in r}
 
     inbox, why = owners["inbox"]
+    projects = inbox["projects"] if inbox else []
     asks = [{"스레드": t["id"], "이름": t["name"], "질문": len(t["open"])}
-            for t in (inbox or {}).get("threads", []) if t["open"] and not t["archived"]]
+            for p in projects for t in p["threads"] if t["open"] and not t["archived"]]
     if inbox and inbox["failed"]:
         why = f"Inbox 폴더 {inbox['failed']}개를 못 읽음"
     running = []
     for r in tracks:
-        prs, pr_why = track_prs(r["트랙"], parse_time(r["시각"]), r.get("링크", []), owners)
+        prs, pr_why = track_prs(r, rows, owners)
         if "할 일 노트" in r:
             status, todo_why = owners[("note", r["할 일 노트"])]
             todo = _cell([{"노트": r["할 일 노트"], "상태": status}] if status else [], todo_why)
@@ -435,8 +639,9 @@ def build_state(rows, bad, seat: Path, today: str) -> dict:
     dated = sorted((plain(r) for r in promises if "날짜" in r), key=lambda x: (x["날짜"], x["번호"]))
     misses, misses_why = owners["misses"]
     unread = [{"어디": "ledger.jsonl", "개수": len(bad), "행": [n for n, _ in bad]}] if bad else []
-    if inbox and inbox["bad"]:
-        unread.append({"어디": "Inbox", "개수": inbox["bad"]})
+    if any(p["bad"] for p in projects):
+        unread.append({"어디": "Inbox", "개수": sum(p["bad"] for p in projects)})
+    missing, missing_why = owners["missing"]
     return {
         "장부": {"ok": True, "why": None, "있음": True, "오늘": today},
         "내 차례": _cell(asks, why),
@@ -446,7 +651,7 @@ def build_state(rows, bad, seat: Path, today: str) -> dict:
         "남은 부탁": _cell(plain(r) for r in opened if r["종류"] == "부탁"),
         "놓친 것": _cell([] if misses_why else [{"열린 원인": misses}], misses_why),
         "다음 약속": _cell([x for x in dated if x["날짜"] > today] + [plain(r) for r in promises if "날짜" not in r]),
-        "볼트에 덜 적음": _cell(),
+        "볼트에 덜 적음": _cell(missing or [], missing_why),
         "못 읽은 줄": _cell(unread),
     }
 
@@ -457,10 +662,10 @@ INDENT = 11
 PR_STATES = {"OPEN": "열림", "MERGED": "머지됨", "CLOSED": "닫힘"}
 
 
-def clean(text: str) -> str:
-    """화면에 낼 글: 제어 문자와 줄바꿈은 빈칸으로, 60자에서 자른다."""
+def clean(text: str, limit: int = TEXT_MAX) -> str:
+    """화면에 낼 글: 제어 문자와 줄바꿈은 빈칸으로, limit자에서 자른다."""
     text = "".join(" " if unicodedata.category(c) in ("Cc", "Zl", "Zp") else c for c in str(text)).strip()
-    return text if len(text) <= TEXT_MAX else text[:TEXT_MAX - 1] + "…"
+    return text if len(text) <= limit else text[:limit - 1] + "…"
 
 
 def _track_line(x: dict) -> str:
@@ -587,6 +792,193 @@ def cmd_close(a) -> int:
     return 0
 
 
+def open_criteria(text: str):
+    """할 일 노트의 「끝 기준」 절 → 빈 체크 줄 목록. 절이 없으면 None."""
+    found, level, fenced = None, 0, False
+    for line in text.splitlines():
+        if line.lstrip().startswith(("```", "~~~")):
+            fenced = not fenced
+        m = None if fenced else re.match(r"(#{1,6})\s+(.*)", line)
+        if m and level and len(m.group(1)) <= level:
+            level = 0
+        if m and not level and "끝 기준" in m.group(2):
+            level, found = len(m.group(1)), found or []
+        elif level and not fenced and re.match(r"\s*[-*+] \[ \]", line):
+            found.append(line.strip())
+    return found
+
+
+def check_track(row: dict, rows, bad, task, without):
+    """트랙을 끝내도 되나 → {"left": 남거나 모르는 것, "notes": 알릴 것, "prs", "task", "projects"}. 쓰지 않는다."""
+    track, since = row["트랙"], parse_time(row["시각"])
+    rel = row.get("할 일 노트")
+    jobs = {("gh", repo): (lambda repo=repo: read_prs(repo)) for repo in row.get("링크", [])}
+    jobs["inbox"] = read_inbox
+    if rel:
+        jobs["note"] = lambda: note_file(rel).read_text(encoding="utf-8")
+    owners = gather(jobs)
+    left, notes = [], []
+
+    inbox, why = owners["inbox"]
+    projects = inbox["projects"] if inbox else []
+    if why:
+        left.append(f"질문 모름: {why}")
+    else:
+        if inbox["failed"]:
+            left.append(f"질문 모름: Inbox 폴더 {inbox['failed']}개를 못 읽음")
+        mine = [(p, t) for p in projects for t in p["threads"] if t["name"].startswith(f"{track} · ")]
+        where = [p for p in projects if any(p is q for q, _ in mine)] or projects  # 스레드가 없으면 깨진 줄 때문일 수 있다
+        if any(p["bad"] for p in where):
+            left.append(f"질문 모름: Inbox에 못 읽은 줄 {sum(p['bad'] for p in where)}개")
+        start, active = since.timestamp(), False
+        for _, t in mine:
+            new = [q for q in t["open"] if q["since"] is None or q["since"] >= start]
+            if new:
+                left.append(f"열린 질문 {len(new)}: {t['name']}")
+            if len(t["open"]) > len(new):
+                notes.append(f"트랙보다 먼저 열린 질문 {len(t['open']) - len(new)}: {t['name']}")
+            active = active or bool(new) or max(t["last_at"] or 0, t["closed_at"] or 0) >= start
+        if not active and "inbox" not in without:
+            left.append(f"질문 모름: 이름이 「{track} · 」로 시작하는 스레드를 못 찾음 (정말 없으면 --without inbox)")
+
+    for r in open_rows(rows):
+        if r["종류"] == "막힘" and r["트랙"] == track:
+            old = parse_time(r["시각"]) < since
+            (notes if old else left).append(f"{'트랙보다 먼저 적은' if old else '안 닫은'} 막힘: {r['글']} (#{r['번호']})")
+
+    prs, why = track_prs(row, rows, owners)
+    if why and row.get("링크"):
+        left.append(f"PR 모름: {why}")
+    for x in prs:
+        name = f"{x['레포']}#{x['번호']}"
+        if x["상태"] == "CLOSED":
+            notes.append(f"머지 없이 닫힌 PR: {name}")
+        elif x["상태"] != "MERGED":
+            left.append(f"머지 안 된 PR: {name}")
+    merged = [x for x in prs if x["상태"] == "MERGED"]
+    if not merged and not (why and row.get("링크")) and "pr" not in without:
+        left.append("PR 모름: 이 트랙의 머지된 PR을 못 찾음 (정말 없으면 --without pr)")
+
+    broken = [n for n, raw in bad if track in raw]
+    if broken:
+        left.append(f"막힘 모름: 장부의 못 읽은 줄에 이 트랙 이름이 있음 ({', '.join(map(str, broken))}행)")
+
+    if rel:
+        text, why = owners["note"]
+        same = [r["트랙"] for r in open_rows(rows) if r["종류"] == "트랙" and r is not row and r.get("할 일 노트") == rel]
+        if same and task is None:
+            task = "keep"
+            notes.append(f"다른 트랙({' · '.join(same)})이 같은 할 일을 하고 있어 할 일 상태는 그대로 둔다")
+        if why:
+            left.append(f"할 일 모름: {why}")
+        elif task is None:
+            empty = open_criteria(text)
+            if empty is None:
+                notes.append("할 일 노트에 「끝 기준」 절이 없음")
+            elif empty:
+                left.append(f"할 일의 빈 끝 기준 {len(empty)}개 (할 일도 끝이면 --task done, 트랙만 끝이면 --task keep)")
+                left += [f"  {x}" for x in empty]
+        task = task or "done"
+    return {"left": left, "notes": notes, "prs": merged, "task": task if rel else None, "projects": None if inbox is None else projects}
+
+
+def print_list(title: str, items) -> None:
+    if items:
+        print(title)
+        for x in items:
+            print(("    " if x.startswith("  ") else "- ") + clean(x, 220))
+
+
+def print_hand_checks(row: dict, got: dict, rows, seat: Path) -> None:
+    """끝을 막지 않는 확인. 실패는 ❔로 보인다."""
+    track = row["트랙"]
+    prs = got["prs"]
+    folders = conductor.repos()
+    jobs = {(x["레포"], x["번호"]): (lambda x=x: merge_checks.pr_checks(gh(), x["레포"], x["번호"], folders, GH_TIMEOUT_S))
+            for x in prs}
+    out = []
+    for (repo, number), (found, why) in gather(jobs, HAND_TIMEOUT_S).items():
+        out += found if found is not None else [(None, f"{repo}#{number}: 확인 못 함 ({why})")]
+    if prs:
+        last = max(parse_time(x["머지"]) for x in prs)
+        out += merge_checks.checklist_checks(got["projects"], track, last)
+    out += merge_checks.brief_check(seat, row.get("링크", []), track)
+    out += [(False, f"안 닫은 {r['종류']}: {r['글']} (#{r['번호']})") for r in open_rows(rows)
+            if r["종류"] in ("부탁", "약속") and r.get("트랙") == track]
+    out.append((None, "올림 대기 · 이어진 트랙에 알림 · 트랙 칸 닫기"))
+    print("손으로 볼 것")
+    for mark, text in out:
+        print((f"{merge_checks.MARKS[mark]} " if mark != "" else "     ") + clean(text, 220))
+
+
+def finish(row: dict, end: dict, first: bool) -> None:
+    """세컨드브레인에 적고 결과를 보인다. 덜 적었으면 Stop(1)."""
+    if "할 일 노트" not in end:
+        print("볼트에 적을 것 없음 (할 일 노트를 안 적은 트랙)")
+        return
+    try:
+        changed = write_vault(row, end, first)
+    except (Stop, OSError, ValueError) as e:
+        raise Stop(f"장부는 닫혔고 볼트에 덜 적음: {reason(e)}. 고친 뒤 done {row['트랙']}을 다시 부르면 빠진 것만 적는다", 1)
+    if changed:
+        print("커밋할 볼트 파일: " + " · ".join(changed))
+    elif not first:
+        print(f"이미 끝남: {row['트랙']}")
+
+
+def cmd_done(a) -> int:
+    path = ledger_path()
+    track, result = a.track, one_line(a.result, "성과") if a.result is not None else None
+    with Ledger(path) as led:
+        row = next((r for r in reversed(led.rows)
+                    if r["종류"] == "트랙" and "닫는 줄" not in r and r["트랙"] == track), None)
+        if row is None:
+            raise Stop(f"장부에 트랙 {track}이 없음" + (f" (못 읽은 줄 {len(led.bad)})" if led.bad else ""))
+        end = next((r for r in led.rows if r.get("닫는 줄") == row["번호"]), None)
+        if end is not None:
+            if end.get("할 일 처리") == "dropped":
+                print(f"이미 끝남: {track} (그만둠)")
+            elif a.check:
+                missing = vault_missing([p for p in closed_tracks(led.rows) if p[0] is row])
+                if missing:
+                    raise Stop(f"볼트에 덜 적음: {missing[0]['빠진 것']}", 1)
+                print(f"이미 끝남: {track}")
+            else:
+                if result is not None and result != end.get("글"):
+                    print("성과 글은 장부에 적힌 것을 쓴다")
+                finish(row, end, first=False)
+            return 0
+
+        got = check_track(row, led.rows, led.bad, a.task, a.without)
+        left, task, rel = got["left"], got["task"], row.get("할 일 노트")
+        t = now()
+        end = {"시각": stamp(t), "종류": "트랙", "트랙": track, "글": result, "할 일 노트": rel,
+               "링크": [f"{x['레포']}#{x['번호']}" for x in got["prs"]], "닫는 줄": row["번호"], "할 일 처리": task}
+        if not a.check:
+            if result is None:
+                left.append("성과 글이 없음 (--result)")
+            if rel:
+                try:
+                    plan = vault_plan(rel, task, t.date().isoformat())
+                    end["옛 상태"] = plan["status"]
+                    log_line(plan, rel, track, dict(end, 글=result or "-"), t)
+                except (Stop, OSError) as e:
+                    left.append(f"볼트에 쓸 수 없음: {reason(e)}")
+        print_list("알림", got["notes"])
+        print_list("남은 것", left)
+        if left and not a.check:
+            raise Stop(f"트랙 {track}을 끝으로 적지 않음. 아무것도 쓰지 않았다", 1)
+        if not a.check:
+            end = led.append(end)
+            print(f"#{row['번호']} 트랙 {track} 끝 (#{end['번호']})" + (f" · 할 일 처리 {task}" if task else ""))
+            finish(row, end, first=True)
+        rows = led.rows
+    print_hand_checks(row, got, rows, path.parent)
+    if left:
+        raise Stop(f"트랙 {track}에 남은 것이 있음", 1)
+    return 0
+
+
 def cmd_state(a) -> int:
     seat = conductor.seat()
     if seat is None:
@@ -596,7 +988,7 @@ def cmd_state(a) -> int:
     except FileNotFoundError:
         state = {"장부": {"ok": True, "why": None, "있음": False}}
     except OSError as e:
-        state = {"장부": {"ok": False, "why": e.strerror or str(e), "있음": True}}
+        state = {"장부": {"ok": False, "why": reason(e), "있음": True}}
     else:
         state = build_state(rows, bad, seat, now().date().isoformat())
     print(json.dumps(state, ensure_ascii=False) if a.json else render_state(state))
@@ -628,6 +1020,15 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("--dropped", metavar="이유", help="그만둔 트랙을 장부에서만 닫는다")
     c.set_defaults(run=cmd_close)
 
+    c = sub.add_parser("done", allow_abbrev=False, help="트랙을 확인하고 끝낸다")
+    c.add_argument("track", metavar="트랙")
+    c.add_argument("--result", metavar="성과", help="장부와 볼트 log에 적을 한 줄")
+    c.add_argument("--task", choices=("done", "keep"), help="할 일 노트: done 끝으로 · keep 그대로")
+    c.add_argument("--without", action="append", default=[], choices=("pr", "inbox"),
+                   help="정말 없을 때만. 못 읽은 것은 넘기지 못한다")
+    c.add_argument("--check", action="store_true", help="확인만 하고 쓰지 않는다")
+    c.set_defaults(run=cmd_done)
+
     c = sub.add_parser("state", allow_abbrev=False, help="지금 상태를 보인다")
     c.add_argument("--json", action="store_true", help="화면용 데이터")
     c.set_defaults(run=cmd_state)
@@ -642,7 +1043,7 @@ def main(argv) -> int:
         print(f"track_ledger: {e}", file=sys.stderr)
         return e.code
     except OSError as e:
-        print(f"track_ledger: 장부를 읽거나 쓰지 못함: {e}", file=sys.stderr)
+        print(f"track_ledger: 장부를 읽거나 쓰지 못함: {reason(e)}", file=sys.stderr)
         return 1
 
 
