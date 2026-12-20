@@ -22,6 +22,9 @@ Usage:
     - 경로 맞추기는 Claude Code 를 따라 한 것이다
     - 린트 설정을 읽는 일은 그 프로젝트의 설정 코드를 돌린다
     - Gradle · Maven 설정 파일 안에서 뺀 테스트는 안 본다
+    - archunit 은 검사의 이름과 꺼 둔 표시만 본다. 본체를 다른 검사로 바꿔도 「켜짐」으로 나온다
+
+크기는 머리를 빼고 센다. 머리는 모델에 실리기 전에 떼어진다.
 
 Exit: 0 정상 · 1 check 가 오류를 찾음 · 2 쓰는 법이 틀렸거나 폴더를 못 읽음
 """
@@ -347,6 +350,13 @@ def visible(lines, start):
         yield no + 1, out.rstrip()
 
 
+def ticked(ln):
+    """백틱 안의 글. `<예: …>` 처럼 꺾쇠 안에 든 것은 채우기 전의 예시라 뺀다."""
+    holes = [m.span() for m in re.finditer(r"<(?=\S)[^<>]*>", ln)]
+    return [m.group(1) for m in re.finditer(r"`([^`]+)`", ln)
+            if not any(a < m.start() and m.end() < b for a, b in holes)]
+
+
 def new_rule(rid, text, line, source, f, human=False, should=False):
     return {"id": rid, "text": text, "line": line, "source": source, "file": f,
             "human": human, "should": should, "devices": [], "status": None}
@@ -356,7 +366,7 @@ def load_rule_file(path, shown):
     """규칙 파일 하나. 못 읽은 것은 errors 에 (줄, 글)로 남긴다."""
     data = path.read_bytes()
     lines = data.decode("utf-8", errors="replace").lstrip("\ufeff").splitlines()
-    f = {"shown": shown, "size": len(data), "head": {}, "errors": [], "rules": [], "refs": []}
+    f = {"shown": shown, "head": {}, "errors": [], "rules": [], "refs": []}
     try:
         f["head"], start = read_head(lines)
     except Bad as e:
@@ -364,10 +374,11 @@ def load_rule_file(path, shown):
         # 머리를 못 읽어도 본문의 규칙은 보인다. 실제로도 늘 실린다
         start = next((i + 1 for i in range(1, len(lines)) if lines[i].rstrip() == "---"), 0)
 
+    f["size"] = len("\n".join(lines if f["errors"] else lines[start:]).encode("utf-8")) + 1
+
     cur, gap = None, False
     for no, ln in visible(lines, start):
-        for ref in re.findall(r"`([^`]+)`", ln):
-            f["refs"].append((no, ref))
+        f["refs"] += [(no, ref) for ref in ticked(ln)]
         m = RULE.match(ln)
         if m:
             cur = new_rule(m.group(1), m.group(3), no, "body", f, "사람" in m.group(2), "권함" in m.group(2))
@@ -406,8 +417,7 @@ def load_rule_file(path, shown):
         except Bad as err:
             f["errors"].append((e["line"], f"[{e['id']}] {err}"))
         r["by"] = e["by"]
-        for ref in re.findall(r"`([^`]+)`", e["text"]):
-            f["refs"].append((e["line"], ref))
+        f["refs"] += [(e["line"], ref) for ref in ticked(e["text"])]
         f["rules"].append(r)
     return f
 
@@ -852,7 +862,8 @@ else {
           const v = config.rules?.[name];
           if (v === undefined) continue;
           const level = Array.isArray(v) ? v[0] : v;
-          const text = JSON.stringify(Array.isArray(v) ? v.slice(1) : []);
+          // 안내 글(message)은 금지가 아니다. 선택자가 사라져도 글자가 남아 켜짐으로 보인다
+          const text = JSON.stringify(Array.isArray(v) ? v.slice(1) : [], (k, x) => (k === "message" ? undefined : x));
           if (!seen.has(text)) { seen.set(text, texts.length); texts.push(text); }
           out[rel][name] = [level === 2 || level === "error" ? 2 : level === 1 || level === "warn" ? 1 : 0, seen.get(text)];
         }
@@ -1213,7 +1224,7 @@ def cmd_check(files, rules, project, root, template, as_js):
         if "paths" in head and not head["paths"] and not (template and head.get("code")):
             errors.append(f"{f['shown']}:1 paths: 가 비었음. 어느 파일에도 안 걸린다")
         if f["size"] > SIZE_LIMIT:
-            notes.append(f"{f['shown']} 크기 {f['size']}바이트. {SIZE_LIMIT}바이트를 넘음")
+            notes.append(f"{f['shown']} 본문 크기 {f['size']}바이트. {SIZE_LIMIT}바이트를 넘음")
         done = set()
         for no, raw in f["refs"]:
             ref = file_ref(raw)
