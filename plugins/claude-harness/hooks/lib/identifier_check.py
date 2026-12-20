@@ -746,13 +746,14 @@ def tracking_exclude(name, url):
 
 
 def check_tag_text(chk, sha, ref):
-    """주석 달린 태그면 태그 글을 보고 가리키는 것을 끝까지 따라간다 → 커밋 sha. 커밋이 아니면 예외(내용을 못 본다)."""
+    """주석 달린 태그면 태그 글과 태그 안 이름을 보고 가리키는 것을 끝까지 따라간다 → 커밋 sha. 커밋이 아니면 예외(내용을 못 본다)."""
     kind = git_out(["cat-file", "-t", sha]).strip()
     while kind == "tag":
         head, _, body = git_out(["cat-file", "tag", sha]).partition("\n\n")
         for n, line in enumerate(body.split("\n"), 1):
             chk.check(f"{chk.redact(ref)} 태그 글 {n}째 줄", line)
-        fields = dict(h.split(" ", 1) for h in head.split("\n")[:2])
+        fields = dict(h.split(" ", 1) for h in head.split("\n")[:3])
+        chk.check(f"{chk.redact(ref)} 태그 안 이름", fields.get("tag", ""))  # 다른 이름으로 내보내도 이 이름이 같이 나간다
         sha, kind = fields["object"], fields["type"]
     if kind != "commit":
         raise ValueError("커밋이 아닌 것을 내보낸다")
