@@ -4,9 +4,33 @@
   "docs": "docs/plans/rul-2026-12-20",
   "after": [],
   "steps": [
-    { "step": 1, "name": "merge-guard-rule-scope", "status": "pending", "tdd": false },
-    { "step": 2, "name": "skill-texts-and-version", "status": "pending", "tdd": false },
-    { "step": 3, "name": "rule-texts", "status": "pending", "tdd": false },
-    { "step": 4, "name": "real-run", "status": "pending", "tdd": false, "kind": "measure" }
+    {
+      "step": 1,
+      "name": "merge-guard-rule-scope",
+      "status": "pending",
+      "tdd": false,
+      "summary": "테스트 971f6d1c"
+    },
+    {
+      "step": 2,
+      "name": "skill-texts-and-version",
+      "status": "pending",
+      "tdd": false,
+      "summary": "테스트 971f6d1c"
+    },
+    {
+      "step": 3,
+      "name": "rule-texts",
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 66ad32ce. 사용자가 이 세션에 허락을 직접 쓴 뒤(2026-12-20) 검증 세션이 step3.md의 글을 그대로 넣었다(971f6d1c). 문법 검사 118개 실패 0, 새 파일 1192 · 1968바이트, 함정 규칙의 「그 PR에서」 0건, no-comments의 판정 함수 셋이 새 any 주석 꼴을 허용"
+    },
+    {
+      "step": 4,
+      "name": "real-run",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
   ]
 }
