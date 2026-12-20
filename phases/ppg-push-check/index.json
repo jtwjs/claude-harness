@@ -1,0 +1,39 @@
+{
+  "project": "claude-harness",
+  "phase": "ppg-push-check",
+  "docs": "docs/plans/ppg-2026-12-20",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "pre-push-check",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "session-inject",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "command-check",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "readme-and-version",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "real-run",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
