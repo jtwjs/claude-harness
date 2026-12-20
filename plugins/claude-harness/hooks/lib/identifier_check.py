@@ -1,17 +1,23 @@
 """내보내기 전 식별자 검사 본체(ADR-061). identifier-check.sh 가 부른다.
 
-입력: 표준 입력 훅 JSON {"tool_input": {"command": ...}, "cwd": ...}, argv[1] = 목록 파일 경로.
-출력: 걸리면 stderr 알림 · stdout 걸린 개수 · 종료 2. 통과면 종료 0, 출력 없음.
+입력: 표준 입력 훅 JSON {"tool_input": {"command": ...}, "cwd": ...}, argv = <목록 파일 경로> --hook on|off.
+  on 은 이 세션에 pre-push 검사가 들어간 것, off(빠져도 off)는 안 들어간 것이다(ADR-079).
+출력: 막으면 stderr 알림 · 종료 2 · stdout 까닭(걸린 개수 · 건너뛰는 글자면 skip · 정해진 꼴이 아니면 form · 오류면 없음).
+  통과면 종료 0, 출력 없음.
 argv[1] 이 --contract-unreadable 이면(경로 계약을 못 읽어 목록 자리를 모름) 내보내는 명령만 stderr 알림 · 종료 2,
 아니면 종료 0(하네스 레포 ADR-071 결정 8).
+argv[1] 이 --pre-push 이면(identifier-pre-push.sh 가 부른다, 하네스 레포 ADR-079) 명령 글자가 아니라 git 이 표준 입력으로 준 줄을 본다:
+  --pre-push --list <목록> --home <홈> <원격 이름> <원격 URL>. stdout 걸린 개수는 걸렸을 때만 쓴다(오류로 막으면 없다).
 목록 파일은 한 줄에 정규식 하나다. 알림에는 낱말 원문을 쓰지 않는다(자리와 「목록 N째 줄」 · 「홈 경로」만). 표준 라이브러리만 쓴다.
 """
 import json
 import os
 import re
 import shlex
+import signal
 import subprocess
 import sys
+import tempfile
 import unicodedata
 import warnings
 
@@ -28,8 +34,13 @@ class ListUnreadable(Exception):
     pass
 
 
-class RedirectInPush(Exception):
-    """push 인자에 리다이렉트가 남아 검사를 못 끝냈다. 막는 것은 다른 오류와 같고 알림만 다르다."""
+class NotPlainPush(Exception):
+    """pre-push 가 없는 세션에서 무엇이 나가는지 확실히 알 수 없는 push. why · todo 는 알림에 쓸 글이다."""
+
+    def __init__(self, why, todo=None):
+        super().__init__(why)
+        self.why = why
+        self.todo = todo
 
 
 class BadPattern(Exception):
@@ -116,7 +127,6 @@ class Checker:
         home = unicodedata.normalize("NFC", home or "").rstrip("/")
         self.home = home  # 비었으면(원래 비었거나 "/") 홈 경로는 보지 않는다
         self.hits = []  # (자리 글, 종류 글)
-        self.commit_then_push = False  # 한 명령 안에서 커밋을 만든 뒤 push 한다(ADR-061 결정 10)
 
     def check(self, place, text):
         text_n = unicodedata.normalize("NFC", text)
@@ -410,7 +420,6 @@ def resolve(base, d):
 
 GH_OBJECTS = {"pr", "issue"}
 GH_ACTIONS = {"create", "edit", "comment"}
-COMMIT_SUBS = {"commit", "merge", "cherry-pick", "revert", "am", "rebase", "pull"}  # 새 커밋을 만드는 git 하위 명령
 # 값 글자를 지울 옵션: 경로 · 레포 이름은 내보내지 않는다. 앞은 줄 처음 · 공백 · 구분 기호, 값은 따옴표로 싼 것 포함
 VALUE_OPT = re.compile(
     r"((?:^|(?<=[\s;&|(]))(?:--body-file|-F|-C|-R|--repo|cd)(?:=|[ \t]+))"
@@ -452,8 +461,8 @@ def push_targets(args):
     return out + extra
 
 
-def run_git(repo, args):
-    return subprocess.run(["git", "-C", repo] + args, capture_output=True)
+def run_git(repo, args, stdin=None, env=None):
+    return subprocess.run(["git", "-C", repo] + args, input=stdin, env=env, capture_output=True)
 
 
 def check_push(chk, repo, targets):
@@ -471,13 +480,48 @@ def check_push(chk, repo, targets):
     scan_log(chk, p.stdout.decode("utf-8", errors="replace"))
 
 
+# 사용자 설정이 git log 출력을 바꾸지 못하게 고정한다. 글로 바꿔 보여 주는 설정(textconv)과 바이너리 판정은 두었다(남는 구멍)
+LOG_PINNED = [
+    "-c", "core.quotePath=false", "-c", "log.showRoot=true", "log", "--stdin",
+    "--encoding=UTF-8", "--no-show-signature", "--no-notes", "--no-color", "--diff-merges=off",
+    "--no-renames", "--no-relative", "--no-ext-diff", "--submodule=short", "--ignore-submodules=none",
+    "-O/dev/null", "--diff-algorithm=default", "--src-prefix=a/", "--dst-prefix=b/",
+]
+PATH_HEAD = re.compile(re.escape(COMMIT_MARK) + r"([0-9a-f]{40}(?:[0-9a-f]{24})?)")
+
+
+def check_commits(chk, repo, shas, exclude):
+    """shas 에서 닿는 커밋 가운데 exclude 에서 닿지 않는 것의 메시지 · 더한 줄 · 새 경로를 본다."""
+    revs = "".join([f"{x}\n" for x in shas] + [f"^{x}\n" for x in exclude]).encode()
+
+    def log(*args):
+        p = run_git(repo, LOG_PINNED + list(args) + ["--"], revs)
+        if p.returncode != 0:
+            raise RuntimeError("git log 실패")
+        return p.stdout.decode("utf-8", errors="replace")
+
+    scan_log(chk, log("-p", f"--format={COMMIT_MARK}%H%n%B%n{MSG_END}"), paths=False)
+    # 빈 파일과 바이너리는 diff 글에 이름 줄이 없어 경로는 목록으로 따로 받는다. T(파일 종류 바뀜)도 새로 만드는 것이다
+    sha = None
+    first = False
+    for item in log("-z", "--name-only", "--diff-filter=AT", f"--format={COMMIT_MARK}%H").split("\0"):
+        m = PATH_HEAD.fullmatch(item)
+        if m:
+            sha, first = m.group(1)[:7], True
+            continue
+        path = item[1:] if first and item.startswith("\n") else item  # 머리와 첫 경로 사이에 줄바꿈 하나가 있다
+        first = False
+        if path:
+            chk.check(f"{sha} {chk.redact(path)} (파일 경로)", path)
+
+
 def unquote_path(s):
     if len(s) >= 2 and s[0] == '"' and s[-1] == '"':
         s = s[1:-1]
     return s
 
 
-def scan_log(chk, text):
+def scan_log(chk, text, paths=True):
     sha = None
     in_msg = False
     new_file = False
@@ -521,7 +565,7 @@ def scan_log(chk, text):
                 path = None
             else:
                 path = rest[2:] if rest.startswith("b/") else rest
-                if new_file:
+                if new_file and paths:
                     chk.check(f"{sha} {chk.redact(path)} (파일 경로)", path)
         else:
             m = HUNK.match(line)
@@ -589,7 +633,7 @@ def raw_exits(cmd):
 
 def scan_command(chk, cmd, cwd):
     """명령을 조각으로 나눠 고른 출구를 검사한다. 가림이 어떤 꼴에서 틀려 출구를 못 골라도
-    원문 낱말로 안전망 검사를 한다(ADR-061 결정 11). 안전망은 「나눠 부른다」 멈춤에는 쓰지 않는다."""
+    원문 낱말로 안전망 검사를 한다(ADR-061 결정 11)."""
     picked_push, gh_write = scan_segments(chk, cmd, cwd)
     raw_push, raw_gh = raw_exits(cmd)
     if not picked_push and raw_push:
@@ -620,7 +664,6 @@ def scan_segments(chk, cmd, cwd):
     cur = cwd
     picked_push = False
     gh_write = False
-    made_commit = False  # 앞 조각에 커밋을 만드는 git 명령이 있었나
     for orig, masked in segments(cmd):
         mtoks = strip_prefix(masked.split())
         if not mtoks:
@@ -641,14 +684,9 @@ def scan_segments(chk, cmd, cwd):
         _, msub = g
         if msub >= len(mtoks):
             continue
-        if mtoks[msub] in COMMIT_SUBS:
-            made_commit = True
-            continue
         if mtoks[msub] != "push":
             continue
         picked_push = True
-        if made_commit:
-            chk.commit_then_push = True  # 그 새 커밋은 명령이 돌기 전이라 아직 없다 — 아래 검사는 이미 있는 커밋만 본다
         tg = git_sub(toks)
         if tg is None:
             continue
@@ -657,29 +695,186 @@ def scan_segments(chk, cmd, cwd):
         try:
             check_push(chk, repo, push_targets(toks[sub + 1:]))
         except RuntimeError:
-            # 앞 조각에서 이미 걸린 것이 있으면 「식별자가 걸려서 막은 것이 아니다」가 거짓이라 원래 알림을 쓴다
-            if not chk.hits and any(c in t for t in mtoks[msub + 1:] for c in "<>"):
-                raise RedirectInPush() from None
-            raise
+            pass  # 대상을 못 읽었다 — 이 조각만 넘긴다. 나가는 것은 pre-push 가 본다(이 길은 pre-push 가 있는 세션만 온다)
     return picked_push, gh_write
 
 
-def report(chk, list_path):
+# ── push 명령 가르기(ADR-079) ──
+
+CHECK_TAG = "🚫 [identifier-check] 차단됨:"
+SPLIT_HINT = "같은 명령에서 커밋을 고치거나 브랜치를 바꿨으면 나눠 부른다 — 이 검사는 명령이 돌기 전의 커밋을 본다"
+NOT_HIT = "식별자가 걸려서 막은 것이 아니다"
+AS_FILE = "글은 쓰기 도구로 파일에 쓰고 gh는 --body-file, 커밋은 -F로 넘긴다(검색은 Grep 도구로 한다). 제목이나 경로처럼 파일로 못 넘기는 글자면 낱말을 바꾼다"
+NO_ASK = "이렇게 다시 부르는 것은 검사를 우회하는 것이 아니라서 사람에게 묻지 않아도 된다"
+# pre-push 를 안 불리게 만드는 글자(종류 이름, 정규식). 명령을 해석하지 않고 글자 전체에서 찾는다 — 더 막는 쪽으로 틀린다
+SKIP_WORDS = (
+    ("훅을 끄는 옵션", re.compile(r"--no-veri(?:fy?)?(?![\w-])")),
+    ("git 설정 환경 변수", re.compile(r"GIT_CONFIG_(?:COUNT|KEY_|VALUE_|PARAMETERS)")),
+    ("환경 비우기", re.compile(
+        r"(?<![\w.-])env(?:\s+(?:-[uPCS]\s+[^\s-]\S*|-\S+|\w+=\S*))*\s+(?:-|-[A-Za-z0-9]*i\S*|--i\S*)(?=\s|$)"
+        r"|--ignore-environment|(?<![\w-])unset(?![\w-])[^;&|\n]*(?:[$`]|GIT_)|(?<![\w.-])sudo(?![\w-])"
+        r"|(?<![A-Za-z0-9_])GIT_?(?![A-Za-z0-9_])"  # 이름 무늬로 지우는 것(앞 글자만 적음)
+        r"|(?<![\w-])exec\s+(?:-\w+\s+)*-\w*c\w*\s"
+        r"|(?<![\w.$-])env\s*=\s*\{(?!\s*\*\*)")),  # 이어받지 않는 환경을 통째로 넘김. env= 전체는 push 가 아닌 명령을 많이 막는다
+    ("훅 설정", re.compile(r"(?<!\w)hook\.[^\n=;&|]+\.(?:enabled|command|event)(?!\w)", re.I)),
+    ("설정 파일 불러오기", re.compile(r"(?<!\w)include(?:if\.[^\n=;&|]+)?\.path(?!\w)", re.I)),
+    ("다른 터미널에 넣기", re.compile(
+        r"(?<![\w.-])(?:tmux(?![\w.-])[^\n]*(?:send|new|split|respawn|run)|screen(?![\w.-])[^\n]*\s-X)")),
+    ("낮은 단계 전송 명령", re.compile(r"(?<![\w-])(?:git-)?(?:send-pack|http-push)(?![\w-])")),
+)
+
+
+# 앞뒤에 괄호 · 리다이렉트 · 쉼표 · 따옴표가 붙어도 찾는다. pre-push · push-check · .git 같은 이름은 세지 않는다
+GIT_WORD = re.compile(r"(?<![\w.-])git(?![\w.])", re.I)  # macOS 는 GIT 도 git 을 돌린다
+PUSH_WORD = re.compile(r"(?<![\w-])(?:git-)?(?:push|send-pack|http-push)(?![\w-])")
+GH_PUSH = re.compile(r"(?<![\w-])repo\s+create(?![\w-])[^\n;|&]*\s--push(?![\w-])")  # 새 레포를 만들며 바로 올림
+
+
+def joined(cmd):
+    """따옴표 · 역슬래시 · 줄 이음으로 쪼갠 글자를 붙인 글."""
+    return re.sub(r"['\"\\]", "", cmd.replace("\\\n", ""))
+
+
+def readings(cmd):
+    """글자를 찾을 글들. 글자로 적은 줄바꿈 · 탭(printf · $'…')은 낱말을 가르므로 공백으로 바꾼 글도 본다."""
+    spaced = re.sub(r"\\[ntr]", " ", cmd)
+    return {cmd, spaced, joined(cmd), joined(spaced)}
+
+
+def names_push(cmd):
+    """git 과 push 글자가 둘 다 있나. 셸 글을 풀어 읽지 않는다 — 읽기의 빈틈마다 push 가 샜다(ADR-079).
+    커밋 메시지 · 검색어 · gh 본문의 글자도 센다. 그것을 위한 예외를 두지 않는다 — 예외가 막던 것을 연다."""
+    return any(GH_PUSH.search(t) or (GIT_WORD.search(t) and PUSH_WORD.search(t)) for t in readings(cmd))
+
+
+def skip_word(cmd):
+    """건너뛰는 글자의 종류 이름. 없으면 None."""
+    texts = readings(cmd)
+    return next((kind for kind, pat in SKIP_WORDS if any(pat.search(t) for t in texts)), None)
+
+
+# ── pre-push 가 없는 세션의 push(ADR-079 D4) ──
+
+PLAIN_PUSH = re.compile(
+    r"git(?:[ \t]+-C[ \t]+(?P<dir>/[\w./@+,:=-]*|'/[^'\n]*'|\"/[^\"$`\\\n]*\"))?[ \t]+push"
+    r"(?:[ \t]+(?:-u|--set-upstream|-q|--quiet|-f|--force|--force-with-lease))*"
+    r"[ \t]+(?P<remote>\w[\w./-]*)[ \t]+(?P<src>\w[\w./@+#-]*)(?::(?P<dst>\w[\w./@+#-]*))?(?:[ \t]+2>&1)?"
+)
+PLAIN_FORM = "git -C <절대 경로> push <원격> <브랜치>[:<원격 브랜치>]"
+ASK_HUMAN = "사람에게 세션을 다시 열거나, Claude 밖에서 새로 연 터미널에서 직접 push해 달라고 한다"
+
+TAG_OR_DELETE = re.compile(r"--delete|-d|--tags|--follow-tags|tag|\+?:.+|\+?refs/tags/.+")
+TAG_WHY = "태그를 올리거나 원격의 이름을 지우는 push는 이 세션에서 검사할 수 없다"
+
+
+def pushes_tag_or_deletes(cmd):
+    """push 조각의 인자가 태그를 올리거나 지우는 꼴인가. 알림을 고를 때만 쓴다."""
+    for orig, _ in segments(cmd):
+        toks = words_of(orig)
+        if "git" in toks and "push" in toks and any(TAG_OR_DELETE.fullmatch(t) for t in toks[toks.index("push") + 1:]):
+            return True
+    return False
+
+
+def git_config(repo, key, *kind):
+    """git 설정값(소문자). 없으면 빈 글자. 못 읽으면 예외."""
+    p = run_git(repo, ["config", *kind, "--get", key])
+    if p.returncode not in (0, 1):
+        raise RuntimeError("git config 실패")
+    return p.stdout.decode("utf-8", errors="replace").strip().lower()
+
+
+def check_plain_push(names, chk, cmd, cwd):
+    """명령 전체가 정해진 꼴이고 나가는 것이 브랜치 하나뿐일 때만 검사한다 → 알림에 더할 글. 아니면 NotPlainPush."""
+    m = PLAIN_PUSH.fullmatch(cmd.strip(" \t\n"))  # 셸이 공백으로 안 보는 글자는 남긴다
+    if not m:
+        if pushes_tag_or_deletes(cmd):
+            raise NotPlainPush(TAG_WHY, ASK_HUMAN)
+        raise NotPlainPush("git과 push 글자가 있는데 정해진 꼴이 아니다")
+    remote, src, dst = m.group("remote", "src", "dst")
+    repo = m.group("dir") or cwd
+    if m.group("dir") and repo[0] in "'\"":
+        repo = repo[1:-1]
+    if run_git(repo, ["rev-parse", "--git-dir"]).returncode != 0:
+        raise NotPlainPush("그 폴더가 git 레포가 아니다")
+    urls = run_git(repo, ["remote", "get-url", "--push", "--all", "--", remote])
+    if urls.returncode != 0:
+        raise NotPlainPush("그 이름의 원격이 없다")
+
+    ref = f"refs/heads/{src}"
+    if src == "HEAD":
+        p = run_git(repo, ["symbolic-ref", "-q", "HEAD"])
+        ref = p.stdout.decode("utf-8", errors="replace").strip()
+        if p.returncode != 0 or not ref.startswith("refs/heads/"):
+            raise NotPlainPush("HEAD가 브랜치를 가리키지 않는다")
+    tag = run_git(repo, ["show-ref", "--verify", "--quiet", f"refs/tags/{src}"]).returncode == 0
+    if run_git(repo, ["show-ref", "--verify", "--quiet", ref]).returncode != 0:
+        raise NotPlainPush(TAG_WHY, ASK_HUMAN) if tag else NotPlainPush("그 이름의 로컬 브랜치가 없다")
+    if tag:
+        raise NotPlainPush("브랜치와 이름이 같은 태그가 있다", "브랜치 이름을 바꾼 뒤 그 이름으로 다시 push한다")
+    sha = git_out(["rev-parse", "--verify", ref + "^{commit}"], repo).strip()
+    if git_out(["rev-parse", "--verify", src + "^{commit}"], repo).strip() != sha:
+        raise NotPlainPush("그 이름이 브랜치가 아닌 다른 것도 가리킨다", "브랜치 이름을 바꾼 뒤 그 이름으로 다시 push한다")
+
+    if (
+        git_config(repo, "push.followTags", "--type=bool") == "true"
+        or git_config(repo, "submodule.recurse", "--type=bool") == "true"
+        or git_config(repo, "push.recurseSubmodules") not in ("", "no", "false", "check")
+    ):
+        raise NotPlainPush("git 설정이 태그나 서브모듈을 같이 내보내게 한다", ASK_HUMAN)
+    if dst is None and (git_config(repo, f"remote.{remote}.push") or git_config(repo, "push.default") in ("upstream", "tracking")):
+        raise NotPlainPush("git 설정이 원격 브랜치 이름을 바꿀 수 있다", f"원격 브랜치까지 적어 push만 따로 부른다: {PLAIN_FORM}")
+
+    urls = urls.stdout.decode("utf-8", errors="replace").splitlines()
+    remote_refs = ask_remote(repo, urls[0]) if len(urls) == 1 else None  # 주소가 여럿이면 곳마다 달라 빼지 않고 모두 본다
+    name = dst or ref
+    full = name if name.startswith("refs/") else f"refs/heads/{name}"
+    if remote_refs is None or full not in remote_refs.names:
+        names.check(f"새 이름 {names.redact(short_ref(full))}", short_ref(full))
+    check_commits(chk, repo, [sha], remote_refs.commits if remote_refs else [])
+    return fetch_hint(chk, remote_refs)
+
+
+# ── 알림 ──
+
+def report(chk, list_path, hint=None):
     hits = chk.hits
-    if hits:
-        lines = [f"🚫 차단됨: 내보낼 글에 개인 식별자가 있다(목록: {list_path})"]
-    else:
-        lines = ["🚫 차단됨: 한 명령 안에서 커밋을 만든 뒤 push한다"]
-    if chk.commit_then_push:
-        lines.append("- 같은 명령 안에서 push 앞에 만드는 커밋은 훅이 명령이 돌기 전에 불려 볼 수 없다. 커밋과 push를 나눠 부른다 — 나눠 부르면 push 때 그 커밋을 검사한다")
+    lines = [f"🚫 차단됨: 내보낼 글에 개인 식별자가 있다(목록: {list_path})"]
     for place, kind in hits[:MAX_SHOWN]:
         lines.append(f"- {place} — {kind}" if kind else f"- {place}")
     if len(hits) > MAX_SHOWN:
         lines.append(f"… 외 {len(hits) - MAX_SHOWN}개")
-    if hits:
-        lines.append("걸린 줄을 고친 뒤 다시 부른다. 오탐이면 우회하지 말고 사람에게 알린다 — 사람이 목록 파일을 고치거나 직접 push한다")
+    lines.append("걸린 줄을 고친 뒤 다시 부른다. 오탐이면 우회하지 말고 사람에게 알린다 — 사람이 목록 파일을 고치거나 직접 push한다")
+    if hint:
+        lines.append(hint)
     sys.stderr.write("\n".join(lines) + "\n")
-    print(f"{len(hits)}+split" if chk.commit_then_push else len(hits))
+    print(len(hits))
+
+
+def report_skip(kind):
+    sys.stderr.write(
+        f"{CHECK_TAG} git과 push 글자가 있는 명령에 push 검사를 건너뛰게 하는 글자가 있다({kind}). {NOT_HIT}\n"
+        f"push에 붙은 글자면 빼고 git push로 다시 부른다. push하는 명령이 아니면 {AS_FILE}. {NO_ASK}\n"
+    )
+    print("skip")
+
+
+def report_not_plain(e):
+    todo = e.todo or (
+        f"push면 push만 따로 이 꼴로 부른다: {PLAIN_FORM} (-u · -q · -f · --force-with-lease와 끝의 2>&1은 붙여도 된다). "
+        f"push하는 명령이 아니면 {AS_FILE}. {NO_ASK}\n"
+        "세션을 새로 열면 대개 이 제한이 풀린다. 그래도 같으면 git을 최신 판으로 올린다"
+    )
+    sys.stderr.write(f"{CHECK_TAG} 이 세션에는 push 직전 검사가 없어 나가는 것을 알 수 없다({e.why}). {NOT_HIT}\n{todo}\n")
+    print("form")
+
+
+def report_error(tag, e):
+    """메시지 원문은 낱말을 담을 수 있어 종류만 쓴다."""
+    sys.stderr.write(
+        f"{tag} 식별자 검사가 오류로 끝났다({type(e).__name__}). 식별자가 있는지는 아직 모른다\n"
+        "한 번 다시 부른다. 또 나면 우회하지 말고 오류 종류와 함께 사람에게 알린다\n"
+    )
 
 
 def _command():
@@ -690,7 +885,7 @@ def _command():
 
 def main_contract_unreadable():
     cmd, _ = _command()
-    if not cmd.strip() or not is_outgoing(cmd):
+    if not cmd.strip() or not (is_outgoing(cmd) or names_push(cmd)):
         return 0
     sys.stderr.write(
         "🚫 차단됨: 경로 계약 파일을 못 읽어 비공개 목록 자리를 모른다 — 내보낼 글을 검사하지 못한 채 내보내지 않는다\n"
@@ -699,10 +894,251 @@ def main_contract_unreadable():
     return 2
 
 
+# ── pre-push(ADR-079) ── git 이 나가는 것을 알려 준다. 모르는 것은 모두 예외로 올려 막는다
+
+SHA = re.compile(r"[0-9a-f]{40}(?:[0-9a-f]{24})?")
+PUSH_TAG = "🚫 [identifier-pre-push] 차단됨:"
+FALSE_HIT = "오탐으로 보이면 우회하지 말고 사람에게 알린다 — 사람이 목록 파일을 고치거나 Claude 밖에서 새로 연 터미널에서 직접 push한다"
+
+
+def git_out(args, repo="."):
+    """실패하면 예외. pre-push 는 git 이 훅을 부른 자리와 환경(GIT_DIR 등)을 그대로 쓴다."""
+    p = run_git(repo, args)
+    if p.returncode != 0:
+        raise RuntimeError(f"git {args[0]} 실패")
+    return p.stdout.decode("utf-8", errors="replace")
+
+
+def read_push_lines(raw):
+    """git 이 준 줄 → [(로컬 sha, 원격 ref, 원격 sha)]. 로컬 ref 에는 공백이 들 수 있어 오른쪽부터 나눈다."""
+    out = []
+    for line in raw.decode("utf-8", errors="replace").split("\n"):
+        if not line:
+            continue
+        parts = line.rsplit(" ", 3)
+        if len(parts) != 4 or not SHA.fullmatch(parts[1]) or not parts[2].startswith("refs/") or not SHA.fullmatch(parts[3]):
+            raise ValueError("pre-push 줄을 못 읽음")
+        out.append(tuple(parts[1:]))
+    return out
+
+
+ASK_SECONDS = 10
+ASK_HINT = "원격에 묻지 못해 이미 나간 커밋인지 모른다. 한 번 다시 부르고 또 나면 사람에게 알린다"
+FETCH_HINT = "이미 나간 옛 커밋이면 git fetch를 한 뒤 다시 push한다"
+
+
+class RemoteRefs:
+    """push 하는 곳에 물어 받은 것. names 원격의 ref 이름 · commits 로컬에도 있는 커밋 · behind 로컬에 없는 브랜치 커밋이 있나."""
+
+    def __init__(self, names, commits, behind):
+        self.names = names
+        self.commits = commits
+        self.behind = behind
+
+
+def local_commits(repo, shas):
+    """shas → {sha: 커밋 sha 또는 None(로컬에 없거나 커밋이 아님)}. 태그는 가리키는 커밋으로 푼다."""
+    shas = list(dict.fromkeys(shas))
+    if not shas:
+        return {}
+    # 일부만 받은 클론이 없는 객체를 원격에서 받아 오지 않게 한다 — 로컬에 있는지를 묻는 것이다
+    p = run_git(
+        repo, ["cat-file", "--batch-check=%(objectname)"], "".join(f"{x}^{{commit}}\n" for x in shas).encode(),
+        dict(os.environ, GIT_NO_LAZY_FETCH="1"),
+    )
+    lines = p.stdout.decode("utf-8", errors="replace").splitlines()
+    if p.returncode != 0 or len(lines) != len(shas):
+        raise RuntimeError("git cat-file 실패")
+    return {x: line if SHA.fullmatch(line) else None for x, line in zip(shas, lines)}
+
+
+def ls_remote(repo, url):
+    """push 하는 주소의 ref 목록 글. 못 물으면 None. 저장된 인증은 그대로 쓰고 사람에게 묻는 창만 막는다."""
+    p = run_git(repo, ["ls-remote", "--get-url", "--", url])
+    if p.returncode != 0 or p.stdout.decode("utf-8", errors="replace").rstrip("\n") != url:
+        return None  # 주소를 바꾸는 설정이 또 걸려 다른 곳에 묻게 된다
+    env = dict(os.environ, GIT_TERMINAL_PROMPT="0", GIT_ASKPASS="", SSH_ASKPASS_REQUIRE="never", GCM_INTERACTIVE="never")
+    env.pop("SSH_ASKPASS", None)
+    with tempfile.TemporaryFile() as out:  # 파이프로 받으면 남은 손자 프로세스가 쥐고 있을 때 한도를 넘겨 기다린다
+        # 새 세션이라 터미널이 없다 — ssh 도 터미널에 묻지 못한다. 한도를 넘으면 묶음째 끝낸다
+        proc = subprocess.Popen(
+            ["git", "-C", repo, "-c", "credential.interactive=false", "ls-remote", "--", url],
+            env=env, stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.DEVNULL, start_new_session=True,
+        )
+        try:
+            code = proc.wait(timeout=ASK_SECONDS)
+        except BaseException as e:
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except OSError:
+                pass
+            proc.wait()
+            if isinstance(e, subprocess.TimeoutExpired):
+                return None
+            raise
+        out.seek(0)
+        return out.read().decode("utf-8", errors="replace") if code == 0 else None
+
+
+def ask_remote(repo, url):
+    """push 하는 곳에 무엇이 있는지 직접 묻는다 → RemoteRefs. 못 물으면 None. 추적 브랜치는 사본이라 주소가 바뀌면 틀린다."""
+    text = ls_remote(repo, url)
+    if text is None:
+        return None
+    refs = {}
+    for line in text.splitlines():
+        sha, _, name = line.partition("\t")
+        if SHA.fullmatch(sha) and name:
+            refs[name] = sha
+    local = local_commits(repo, refs.values())
+    behind = any(local[x] is None for name, x in refs.items() if name.startswith("refs/heads/"))
+    return RemoteRefs(set(refs), sorted({x for x in local.values() if x}), behind)
+
+
+def fetch_hint(chk, remote_refs):
+    """원격을 다 알지 못한 채 커밋에 걸렸으면 알림에 더할 글."""
+    if not chk.hits:
+        return None
+    if remote_refs is None:
+        return ASK_HINT
+    return FETCH_HINT if remote_refs.behind else None
+
+
+def check_tag_text(chk, sha, ref):
+    """주석 달린 태그면 태그 글과 태그 안 이름을 보고 가리키는 것을 끝까지 따라간다 → 커밋 sha. 커밋이 아니면 예외(내용을 못 본다)."""
+    kind = git_out(["cat-file", "-t", sha]).strip()
+    while kind == "tag":
+        head, _, body = git_out(["cat-file", "tag", sha]).partition("\n\n")
+        for n, line in enumerate(body.split("\n"), 1):
+            chk.check(f"{chk.redact(ref)} 태그 글 {n}째 줄", line)
+        fields = dict(h.split(" ", 1) for h in head.split("\n")[:3])
+        chk.check(f"{chk.redact(ref)} 태그 안 이름", fields.get("tag", ""))  # 다른 이름으로 내보내도 이 이름이 같이 나간다
+        sha, kind = fields["object"], fields["type"]
+    if kind != "commit":
+        raise ValueError("커밋이 아닌 것을 내보낸다")
+    return sha
+
+
+def short_ref(ref):
+    for prefix in ("refs/heads/", "refs/tags/", "refs/"):
+        if ref.startswith(prefix):
+            return ref[len(prefix):]
+    return ref
+
+
+def check_pre_push(names, chk, lines, url):
+    """names 에는 새 이름에 걸린 것, chk 에는 커밋 · 태그 글에 걸린 것을 담는다 → 알림에 더할 글."""
+    commits, known, new = [], [], False
+    for local_sha, ref, remote_sha in lines:
+        if not local_sha.strip("0"):
+            continue  # 지우는 줄 — 나가는 것이 없다
+        if not remote_sha.strip("0"):
+            new = True
+            names.check(f"새 이름 {names.redact(short_ref(ref))}", short_ref(ref))
+        else:
+            known.append(remote_sha)
+        commits.append(check_tag_text(chk, local_sha, short_ref(ref)))
+    if not commits:
+        return None
+    known = [x for x in local_commits(".", known).values() if x]
+    remote_refs = ask_remote(".", url) if new else None
+    found = Checker(chk.words, chk.home)
+    check_commits(found, ".", commits, known + (remote_refs.commits if remote_refs else []))
+    if found.hits and not new:  # 걸렸을 때만 묻는다 — 다른 이름으로 이미 나간 커밋일 수 있다
+        remote_refs = ask_remote(".", url)
+        if remote_refs:
+            found.hits = []
+            check_commits(found, ".", commits, known + remote_refs.commits)
+    chk.hits += found.hits
+    return fetch_hint(found, remote_refs)
+
+
+def report_push(names, chk, list_path, tag, hint):
+    out = []
+    for hits, why, todo in (
+        (names.hits, "원격에 새로 생기는 이름에 개인 식별자가 있다", "이름을 바꿔 다시 push한다"),
+        (chk.hits, "내보낼 커밋이나 태그 글에 개인 식별자가 있다", "걸린 줄을 고치고 그 커밋이나 태그를 다시 만든 뒤 push한다"),
+    ):
+        if not hits:
+            continue
+        out.append(f"{tag} {why}(목록: {list_path})")
+        out += [f"- {place} — {kind}" for place, kind in hits[:MAX_SHOWN]]
+        if len(hits) > MAX_SHOWN:
+            out.append(f"… 외 {len(hits) - MAX_SHOWN}개")
+        out.append(f"{todo}. {FALSE_HIT}")
+    if hint:
+        out.append(hint)
+    sys.stderr.write("\n".join(out) + "\n")
+    print(len(names.hits) + len(chk.hits))
+
+
+def main_pre_push(args):
+    if len(args) != 6 or args[0] != "--list" or args[2] != "--home" or not args[1] or not args[3]:
+        raise ValueError("인자를 못 읽음")
+    _, list_path, _, home, _, url = args
+    if not os.path.exists(list_path):
+        sys.stderr.write(
+            f"{PUSH_TAG} 세션을 열 때 있던 목록 파일이 없어져 식별자 검사를 못 한다({list_path})\n"
+            "사람에게 세션을 다시 열어 달라고 한다. push 말고 다른 명령은 그대로 된다\n"
+        )
+        return 2
+    try:
+        words = read_words(list_path)
+    except BadPattern as e:
+        sys.stderr.write(
+            f"{PUSH_TAG} 목록 {e.lineno}째 줄 정규식 문법이 틀려 식별자 검사를 못 한다({list_path})\n"
+            "사람에게 그 줄을 고쳐 달라고 한다. push 말고 다른 명령은 그대로 된다\n"
+        )
+        return 2
+    # 나가는 것은 원래 객체다 — 바꿔 보여 주는 객체(git replace)를 보지 않는다
+    os.environ["GIT_NO_REPLACE_OBJECTS"] = "1"
+    names, chk = Checker(words, home), Checker(words, home)
+    hint = check_pre_push(names, chk, read_push_lines(sys.stdin.buffer.read()), url)
+    if not names.hits and not chk.hits:
+        return 0
+    report_push(names, chk, list_path, PUSH_TAG, hint)
+    return 2
+
+
+def run_pre_push(args):
+    try:
+        return main_pre_push(args)
+    except Exception as e:
+        report_error(PUSH_TAG, e)
+        return 2
+
+
+def check_push_command(cmd, cwd, words, home, list_path, plain_only):
+    """git 과 push 글자가 있는 명령 검사 → 종료 코드. 건너뛰는 글자는 main 이 먼저 봤다."""
+    names, chk, hint = Checker(words, home), Checker(words, home), None
+    try:
+        if plain_only:
+            os.environ["GIT_NO_REPLACE_OBJECTS"] = "1"
+            hint = check_plain_push(names, chk, cmd, cwd)
+        else:
+            scan_command(chk, cmd, cwd)
+    except NotPlainPush as e:
+        report_not_plain(e)
+        return 2
+    except Exception as e:
+        report_error(CHECK_TAG, e)
+        return 2
+    if plain_only and (names.hits or chk.hits):
+        report_push(names, chk, list_path, CHECK_TAG, hint)
+    elif chk.hits:
+        in_commit = any(re.match(r"[0-9a-f]{7} ", place) for place, _ in chk.hits)
+        report(chk, list_path, SPLIT_HINT if in_commit else None)
+    else:
+        return 0
+    return 2
+
+
 def main():
     list_path = sys.argv[1]
     if list_path == "--contract-unreadable":
         return main_contract_unreadable()
+    if list_path == "--pre-push":
+        return run_pre_push(sys.argv[2:])
     try:
         words = read_words(list_path)
     except ListUnreadable:
@@ -717,9 +1153,16 @@ def main():
     cwd = data.get("cwd") or ""
     if not os.path.isdir(cwd):
         cwd = os.getcwd()
-    chk = Checker(words, os.environ.get("HOME", ""))
+    home = os.environ.get("HOME", "")
+    if names_push(cmd):
+        kind = skip_word(cmd)
+        if kind:
+            report_skip(kind)
+            return 2
+        return check_push_command(cmd, cwd, words, home, list_path, sys.argv[2:] != ["--hook", "on"])
+    chk = Checker(words, home)
     scan_command(chk, cmd, cwd)
-    if not chk.hits and not chk.commit_then_push:
+    if not chk.hits:
         return 0
     report(chk, list_path)
     return 2
@@ -730,14 +1173,6 @@ if __name__ == "__main__":
         sys.exit(main())
     except SystemExit:
         raise
-    except RedirectInPush:
-        sys.stderr.write(
-            "🚫 차단됨: push 명령에 리다이렉트가 붙어 있어 식별자 검사를 끝내지 못했다. 식별자가 걸려서 막은 것이 아니다(있는지는 아직 모른다)\n"
-            "push 명령만 따로, 리다이렉트와 파이프 없이 다시 부른다. 다른 폴더면 git -C 뒤에 경로를 글자로 쓴다(변수는 쓰지 않는다)\n"
-            "이렇게 다시 부르는 것은 검사를 우회하는 것이 아니라서 사람에게 묻지 않아도 된다\n"
-            "다시 불러도 오류가 나면 그때 사람에게 알린다\n"
-        )
-        sys.exit(2)
     except Exception as e:  # 사용자가 켠 검사라 조용히 통과시키지 않는다. 메시지 원문은 낱말을 담을 수 있어 종류만 쓴다
         sys.stderr.write(f"🚫 차단됨: identifier-check 오류({type(e).__name__}) — 오류면 우회하지 말고 사람에게 알린다\n")
         sys.exit(2)

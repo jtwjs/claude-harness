@@ -32,7 +32,7 @@ flowchart TD
 
 `sdd`가 이 흐름을 이어 돌리고, 단계마다 정해 둔 🙋에서만 멈춘다. 🙋 자리의 정본은 [`plugins/claude-harness/skills/sdd/SKILL.md`](plugins/claude-harness/skills/sdd/SKILL.md) 「단계 → 스킬 · 체크포인트」 표다.
 
-필요한 것: git · python3(없으면 훅 11개 중 10개가 꺼지고 `cadence-reminder`도 일부 검사를 건너뛴다 — 경고를 내는 건 `block-dangerous-bash` · `identifier-check`(목록 파일이 있을 때만) · `worktree-guard`(워크트리 세션에서만) 셋뿐) · (선택) gh.
+필요한 것: git · python3(없으면 훅 13개 중 12개가 꺼지고 `cadence-reminder`도 일부 검사를 건너뛴다 — 경고를 내는 건 `block-dangerous-bash` · `identifier-check`(목록 파일이 있을 때만) · `identifier-pre-push`(push할 때만) · `worktree-guard`(워크트리 세션에서만) 넷뿐) · (선택) gh.
 
 ## 폴더 셋의 관계
 
@@ -62,7 +62,7 @@ flowchart TD
 
 ## 무엇이 들었나
 
-스킬 26개(자동 입구 6 · 나머지는 `/이름` 또는 `sdd`가 경로로 읽음) · 에이전트 8개 · 훅 11개.
+스킬 26개(자동 입구 6 · 나머지는 `/이름` 또는 `sdd`가 경로로 읽음) · 에이전트 8개 · 훅 13개.
 
 | 종류 | 이름 | 언제 | 부르는 법 |
 |---|---|---|---|
@@ -109,18 +109,20 @@ flowchart TD
 구현 단계의 판정 스크립트는 [`plugins/claude-harness/skills/sdd/scripts/`](plugins/claude-harness/skills/sdd/scripts/)에 있다 — 테스트 무변경 · 테스트 통과 · 구현 시작 관문(ADR-028).
 
 <details>
-<summary>훅 11개 — 막는 것 / 알리기만</summary>
+<summary>훅 13개 — 막는 것 / 알리기만</summary>
 
 | 훅 | 언제 | 막는 것 / 알리기만 |
 |---|---|---|
 | [`block-dangerous-bash`](plugins/claude-harness/hooks/block-dangerous-bash.sh) | Bash 전 | 막는 것 — 사고 패턴([`deny-patterns.yaml`](plugins/claude-harness/hooks/deny-patterns.yaml)) · owner별 gh 쓰기 계정 · `gh pr merge`는 사람 확인 · 운영 DB 조회 밖 SQL(`guard.prodDb`를 적은 레포) |
-| [`identifier-check`](plugins/claude-harness/hooks/identifier-check.sh) | Bash 전 | 막는 것 — 내보낼 글(push할 커밋 · `gh` PR/이슈 본문)의 목록 패턴 · 홈 경로, 목록 파일이 있을 때만. 자리는 `~/.config/claude-harness/company-patterns`(플러그인 `paths.json` `local.*`) |
+| [`identifier-check`](plugins/claude-harness/hooks/identifier-check.sh) | Bash 전 | 막는 것 — `gh` PR/이슈 본문과 명령에서 읽어 낸 push 커밋의 목록 패턴 · 홈 경로, `git`과 `push` 글자가 있는 명령에서 아래 push 직전 검사를 건너뛰게 하는 글자(커밋 메시지 · 본문에 적힌 것도 센다. 파일로 넘기면 풀린다). 그 검사가 안 들어간 세션에서는 두 글자가 있으면 원격과 브랜치를 적은 정해진 꼴의 push만 검사해 통과시킨다. 목록 파일이 있을 때만. 자리는 `~/.config/claude-harness/company-patterns`(플러그인 `paths.json` `local.*`) |
+| [`identifier-pre-push`](plugins/claude-harness/hooks/identifier-pre-push.sh) | `git push` 직전(git이 부름) | 막는 것 — 나가는 커밋 · 태그 글 · 원격에 새로 생기는 이름의 목록 패턴 · 홈 경로. `identifier-session`이 넣은 세션에서만 |
 | [`worktree-guard`](plugins/claude-harness/hooks/worktree-guard.sh) | Write/Edit · Bash 전 | 막는 것 — 워크트리 세션이 그 워크트리 밖에 쓰기(같은 레포 다른 워크트리 · 임시 폴더 · `~/.claude/projects` · `~/.claude/plans` · 하네스 데이터 폴더는 안), 워크트리 세션에서만 |
 | [`tdd-guard`](plugins/claude-harness/hooks/tdd-guard.sh) | Write/Edit 전 | 막는 것 — 짝 테스트 없는 구현 파일(`harness.json` `tdd.include` · `tdd.exclude`) |
 | [`auto-format`](plugins/claude-harness/hooks/auto-format.sh) | Write/Edit 뒤 | 알리기만 — 바뀐 파일 포맷(실패해도 막지 않음) |
 | [`cadence-reminder`](plugins/claude-harness/hooks/cadence-reminder.sh) | 세션 시작 | 알리기만 — 회고 · 점검 주기 |
 | [`weekly-readiness-check`](plugins/claude-harness/hooks/weekly-readiness-check.sh) | 세션 시작 | 알리기만 — AI-Readiness 점수가 떨어졌을 때 |
 | [`prod-db-check`](plugins/claude-harness/hooks/prod-db-check.sh) | 세션 시작 | 알리기만 — `guard.prodDb`를 적었는데 운영 DB 주소를 못 읽을 때 |
+| [`identifier-session`](plugins/claude-harness/hooks/identifier-session.sh) | 세션 시작 | 막지도 알리지도 않음 — 목록 파일이 있으면 `identifier-pre-push`를 그 Claude 세션의 환경에 넣는다 |
 | [`conductor-context`](plugins/claude-harness/hooks/conductor-context.sh) | 세션 시작 | 알리기만 — 지휘 자리에서 트랙 현황 · 열린 지휘 이슈 |
 | [`hypothesis-gate`](plugins/claude-harness/hooks/hypothesis-gate.sh) | 프롬프트 제출 | 알리기만 — 지휘 자리에서만 판정 지시를 컨텍스트에 넣는다(프롬프트를 막지 않음) |
 | [`rule_log`](plugins/claude-harness/hooks/lib/rule_log.py) | 규칙이 실릴 때 · `rule-judge`가 끝날 때 · 막는 훅이 막을 때 · 대화 압축 뒤 | 알리기만 — 규칙의 실림 · 판정 · 거절을 `~/.config/claude-harness/rule-log/`에 한 줄씩 쌓는다. 압축 뒤에는 실렸던 규칙 파일의 이름을 다시 낸다 |
@@ -151,7 +153,13 @@ flowchart TD
 | `~/.claude/conductor.json` | 지휘 자리 · 대상 레포 목록 · 세컨드브레인 경로(`conductor`, `conductor-context`, `hypothesis-gate`, `harness-init`, `harness-doctor`) |
 | `~/.claude/hypothesis-gate.json` · `~/.claude/hypothesis-ledger.jsonl` | `hypothesis-gate`의 기준 횟수 / 판정 기록(추가만) |
 
-모든 레포에서 도는 훅: `block-dangerous-bash`(운영 DB 가드만 `harness.json`이 있을 때) · `identifier-check`(목록 파일이 있을 때만) · `worktree-guard`(워크트리 세션에서만) · `hypothesis-gate` · `conductor-context`(둘 다 지휘 자리일 때만 출력) · `rule_log`(거절 기록만).
+모든 레포에서 도는 훅: `block-dangerous-bash`(운영 DB 가드만 `harness.json`이 있을 때) · `identifier-check` · `identifier-session` · `identifier-pre-push`(셋 다 목록 파일이 있을 때만) · `worktree-guard`(워크트리 세션에서만) · `hypothesis-gate` · `conductor-context`(둘 다 지휘 자리일 때만 출력) · `rule_log`(거절 기록만).
+
+목록 파일을 두면 알아 둘 것:
+
+- Claude 세션의 환경에 git 설정이 들어간다. 사용자의 git 전역 설정과 레포의 설정 · 훅 파일은 고치지 않는다
+- 식별자가 아닌데 push가 막히면, Claude 밖에서 새로 연 터미널에서 push한다
+- 레포의 git 설정에서 pre-push 이벤트를 꺼 두었어도, 그 레포가 git 설정으로 건 pre-push 훅이 Claude 세션에서는 다시 돈다
 
 `.claude/harness.json`이 있는 레포에서만 도는 훅: `tdd-guard` · `auto-format` · `cadence-reminder` · `weekly-readiness-check` · `prod-db-check` · `rule_log`(판정 · 실림 기록과 압축 뒤 알림).
 

@@ -69,6 +69,12 @@
             "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/conductor-context.sh\"",
             "timeout": 30,
             "statusMessage": "지휘 현황"
+          },
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/identifier-session.sh\"",
+            "timeout": 10,
+            "statusMessage": "push 식별자 검사 준비"
           }
         ]
       },
