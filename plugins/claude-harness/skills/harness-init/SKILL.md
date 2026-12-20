@@ -234,7 +234,7 @@ disable-model-invocation: true
    python3 "$(claude-harness root)/scripts/rule_lay.py" --harness <임시>/harness.json draft --out <임시>/draft
    ```
 
-3. 기존 갈래면 `${CLAUDE_PLUGIN_ROOT}/skills/harness-init/references/existing-rules.md`를 읽고 그대로 초안을 견줘 고친다. 처음 갈래면 건너뛴다.
+3. 기존 갈래면 `${CLAUDE_PLUGIN_ROOT}/skills/harness-init/references/existing-rules.md`를 읽고 그대로 초안을 견줘 고친다. 규칙 파일을 통째로 뺐으면 그 파일만 가리키던 설명 파일도 초안의 `references/`에서 뺀다. 처음 갈래면 건너뛴다.
 4. 초안의 예시 자리를 채운다. `non-obvious-patterns.md`의 ②의 답과 `testing.md`의 면제 표도 여기서 채운다.
    - 규칙이 백틱으로 가리킨 코드 파일을 실제 경로로 바꾼다. 맞는 파일이 레포에 없으면 가리키는 글을 뺀다. 지킬 것과 이유는 남긴다
    - `testing-fe.md` · `e2e.md`의 「이 레포 현황」 절: 기존 갈래면 렌더 헬퍼 · MSW · e2e 폴더가 실제로 있는지 파일로 확인해 채우고 「새 코드는」 칸만 묻는다. kit으로 시작한 레포면 그 절을 지운다
