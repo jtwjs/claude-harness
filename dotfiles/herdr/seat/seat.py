@@ -771,8 +771,8 @@ def sidebar_label(ws_label, session, name) -> str:
 
 _CONDUCTOR_WORD = {"idle": "쉼", "done": "쉼", "working": "일함", "blocked": "승인 창", "unknown": "?"}
 _BLOCKED_WORD = "🔴 승인 창"
-# 상태판 트랙 표 열 너비: 칸 · 상태 · 머문 시간(열 머리 「머문 시간」)
-_BOARD_ROLE_W, _BOARD_STATE_W, _BOARD_STAY_W = 6, 11, 9
+# 상태판 트랙 표 열 너비: 칸(앞 두 칸 들여쓰기 포함) · 상태 · 머문 시간(열 머리 「머문 시간」)
+_BOARD_ROLE_W, _BOARD_STATE_W, _BOARD_STAY_W = 8, 15, 9
 
 
 def _sgr(code: int, s: str) -> str:
@@ -780,18 +780,35 @@ def _sgr(code: int, s: str) -> str:
     return f"\x1b[{code}m{s}\x1b[0m" if s else s
 
 
-def _track_word(t: dict) -> str:
-    """트랙 줄 상태말. 승인 창이 답 대기보다 먼저다."""
-    state = t.get("state")
-    if state == "blocked":
-        return _BLOCKED_WORD
-    if t.get("waiting"):
-        return "답 대기"
-    if state == "working":
-        return "쓰는 중"
-    if state in ("idle", "done"):
-        return "쉼"
-    return "?"
+WORD_WORKING, WORD_SHELL, WORD_USER, WORD_IDLE = "일하는 중", "명령 도는 중", "사용자 기다림", "쉼"
+
+
+def track_words(panes: List[dict]) -> List[str]:
+    """트랙 칸들 → 칸마다 상태말. 화면에만 쓰고 깨우기 판정(Board)에는 쓰지 않는다.
+    칸: {track, role, state(herdr), session(Claude 상태 파일 값 또는 None), stopped, asked(열린 질문)}.
+    사용자를 기다린다는 말은 승인 창이나 열린 질문이 있을 때만 쓴다. 근거가 없으면 「쉼」."""
+    def base(p: dict) -> Optional[str]:
+        if p.get("state") == "blocked":
+            return _BLOCKED_WORD
+        if p.get("state") == "working" or p.get("session") == "busy":
+            return WORD_WORKING
+        return WORD_SHELL if p.get("session") == "shell" else None
+
+    bases = [base(p) for p in panes]
+    out = []
+    for i, p in enumerate(panes):
+        word = bases[i]
+        if word is None and p.get("stopped"):
+            word = WORD_USER
+        if word is None:
+            mate = next((q for j, q in enumerate(panes) if j != i and q.get("track") == p.get("track")
+                         and bases[j] in (WORD_WORKING, WORD_SHELL)), None)
+            if mate is not None:
+                word = f"{_ROLE_LABEL.get(mate.get('role'), '다른 칸')} 기다림"
+        if word is None and p.get("asked"):
+            word = WORD_USER
+        out.append(word or (WORD_IDLE if p.get("state") in ("idle", "done") else "?"))
+    return out
 
 
 def _short_track(track: str, prefixes) -> str:
@@ -816,6 +833,24 @@ def _fold(parts: List[str], width: int) -> List[str]:
     return out
 
 
+USAGE_OLD_S = 5 * 60  # 사용량 값이 이보다 오래됐으면 몇 분 전 값인지 붙인다
+
+
+def machine_parts(m: dict, now: float) -> List[str]:
+    """{usage, memory} → 「주간 n% · 5시간 n% · 메모리 여유 n% · 스왑 n.nG」 조각. 모르는 값은 0이 아니라 「모름」."""
+    usage, memory = m.get("usage") or {}, m.get("memory") or {}
+
+    def pct(v) -> str:
+        return f"{v:.0f}%" if _num(v) else "모름"
+
+    at = usage.get("at")
+    known = _num(usage.get("week")) or _num(usage.get("five"))
+    old = f" ({wait_age((now - at) // 60)} 전)" if known and _num(at) and now - at > USAGE_OLD_S else ""
+    swap = memory.get("swap_mb")
+    return [f"주간 {pct(usage.get('week'))}", f"5시간 {pct(usage.get('five'))}{old}",
+            f"메모리 여유 {pct(memory.get('free'))}", f"스왑 {swap / 1024:.1f}G" if _num(swap) else "스왑 모름"]
+
+
 def render_board(model: dict, width: int) -> str:
     prefixes = model.get("repo_prefixes") or []
     cond = model.get("conductor")
@@ -835,44 +870,48 @@ def render_board(model: dict, width: int) -> str:
         if gap >= 1:
             styled_first += " " * gap + _sgr(2, at)
     band = progress_lines(model.get("progress"), width)  # 맨 위 전체 진행 칸(진행판 없으면 빈 목록)
-    out = band + ([""] if band else []) + [styled_first] + folded[1:] + [""]  # 색이 든 줄(맨글은 모두 width 안)
+    out = band + ([""] if band else []) + [styled_first] + folded[1:]
+    if isinstance(model.get("machine"), dict):
+        out += _fold(machine_parts(model["machine"], model.get("at") or 0), width)
+    out.append("")  # 색이 든 줄(맨글은 모두 width 안)
 
     tracks = [t for t in model.get("tracks") or [] if isinstance(t, dict)]
-    last_of = {str(t.get("track") or ""): i for i, t in enumerate(tracks)}  # 트랙 묶음의 마지막 줄 자리
-    waits: Dict[str, List[str]] = {}  # 트랙 → 기다림 사유(처음 나온 순, 한 번씩)
+    groups: Dict[str, List[dict]] = {}  # 트랙 → 칸들(처음 나온 순)
     for t in tracks:
-        got = waits.setdefault(str(t.get("track") or ""), [])
-        blocked = t.get("blocked")
-        for r in blocked if isinstance(blocked, list) else []:
-            r = _plain(r)  # 바깥 글: 제어 신호 · 줄바꿈을 지워 한 줄로
-            if r not in got:
-                got.append(r)
-    names = [_plain(_short_track(str(t.get("track") or ""), prefixes)) for t in tracks]
-    phases = [_plain(t.get("phase") or "-") for t in tracks]
+        groups.setdefault(str(t.get("track") or ""), []).append(t)
     if tracks:
-        # 긴 이름 하나가 상태 · 머문 시간 열을 칸 밖으로 밀어내지 않게 이름 열에 상한을 둔다
-        name_w = min(max([display_width(n) for n in names] + [4]) + 2,
-                     max(6, width - _BOARD_ROLE_W - _BOARD_STATE_W - _BOARD_STAY_W - 3))
-        fixed = name_w + _BOARD_ROLE_W + _BOARD_STATE_W
-        phase_w = max(3, min(max(display_width(p) for p in phases) + 2, width - fixed - _BOARD_STAY_W))
+        fixed = _BOARD_ROLE_W + _BOARD_STATE_W
+        phase_w = max(3, min(max(display_width(_plain(t.get("phase") or "-")) for t in tracks) + 2,
+                             width - fixed - _BOARD_STAY_W))
 
-        def row(cells) -> str:
-            """이름 · 칸 · 상태 · 단계 칸을 채운 앞부분(단계는 한 칸 이상 띄운다)."""
-            return (_pad(cells[0], name_w) + _pad(cells[1], _BOARD_ROLE_W) + _pad(cells[2], _BOARD_STATE_W)
-                    + _pad(_fit(cells[3], phase_w - 1), phase_w))
+        def row(role: str, state: str, phase: str) -> str:
+            """칸 · 상태 · 단계를 채운 앞부분(단계는 한 칸 이상 띄운다)."""
+            return (_pad("  " + role, _BOARD_ROLE_W) + _pad(state, _BOARD_STATE_W)
+                    + _pad(_fit(phase, phase_w - 1), phase_w))
 
-        out.append(_sgr(2, _fit(row(["트랙", "칸", "상태", "단계"]) + "머문 시간", width)))
-        for i, t in enumerate(tracks):
-            track = str(t.get("track") or "")
-            role = _ROLE_LABEL.get(t.get("role"), "-")
-            state_word = _track_word(t)
-            plain = _fit(row([names[i], role, state_word, phases[i]]) + f"{t.get('minutes', 0)}분", width)
-            lead = _pad(names[i], name_w) + _pad(role, _BOARD_ROLE_W)
-            if state_word == _BLOCKED_WORD and plain.startswith(lead + state_word):
-                plain = lead + _sgr(31, state_word) + plain[len(lead) + len(state_word):]
-            out.append(plain)
-            if last_of[track] == i:
-                out += [_fit(f"   ⏸ {r}", width) for r in waits[track]]
+        out.append(_sgr(2, _fit(row("칸", "상태", "단계") + "머문 시간", width)))
+        for track, panes in groups.items():
+            code = _plain(_short_track(track, prefixes))
+            title = _plain(next((t["title"] for t in panes if t.get("title")), ""))
+            room = width - display_width(code) - 3
+            if title and room >= 8:
+                out.append(_sgr(1, _fit(title, room)) + _sgr(2, f" · {code}"))
+            else:
+                out.append(_sgr(1, _fit(code, width)))
+            reasons: List[str] = []  # 기다림 사유(처음 나온 순, 한 번씩)
+            for t in panes:
+                word = _plain(t.get("word") or "?")
+                plain = _fit(row(_ROLE_LABEL.get(t.get("role"), "-"), word, _plain(t.get("phase") or "-"))
+                             + f"{t.get('minutes', 0)}분", width)
+                if word == _BLOCKED_WORD:
+                    plain = plain.replace(word, _sgr(31, word), 1)
+                out.append(plain)
+                blocked = t.get("blocked")
+                for why in blocked if isinstance(blocked, list) else []:
+                    why = _plain(why)  # 바깥 글: 제어 신호 · 줄바꿈을 지워 한 줄로
+                    if why not in reasons:
+                        reasons.append(why)
+            out += [_fit(f"   ⏸ {why}", width) for why in reasons]
     else:
         out.append("열린 트랙 없음")
 
@@ -940,14 +979,157 @@ def _styled_head(left: str, right: str, width: int, extra: str = "") -> str:
     return styled
 
 
+_STEP_MARK = {"done": "✓", "doing": "▶", "waiting": "⏸", "todo": "○", "dropped": "✕"}
+_STEP_CLOSED = ("done", "dropped")
+_CHECK_INDENT = 4  # 「  ✓ 」
+_RECENT_KEEP = 3  # 칸이 모자라도 체크리스트가 「최근 일」에 남겨 두는 줄 수
+
+
+def _wrap(s: str, w: int) -> List[str]:
+    """글을 줄이지 않고 폭 w마다 다음 줄로 접는다. 되도록 빈칸에서 접는다."""
+    out: List[str] = []
+    line, used = "", 0
+    for c in s:
+        cw = display_width(c)
+        if line and used + cw > w:
+            cut = line.rfind(" ")
+            if c == " " or cut <= 0:
+                out.append(line.rstrip())
+                line = ""
+            else:
+                out.append(line[:cut].rstrip())
+                line = line[cut + 1:]
+            used = display_width(line)
+            if c == " " and not line:
+                continue
+        line += c
+        used += cw
+    return out + [line] if line or not out else out
+
+
+def _step_lines(st: dict, width: int, now: float) -> List[str]:
+    """체크리스트 한 줄 → 화면 줄들. 끝난 줄은 오른쪽에 끝난 시각, 하는 중인 줄은 굵게."""
+    status = st.get("status")
+    text = _plain(st.get("step"))
+    note = _plain(st.get("note")) if st.get("note") else ""
+    if note:
+        text += f" · {note}"
+    stamp = ""
+    if status == "done" and _num(st.get("at")):
+        d = datetime.fromtimestamp(st["at"])
+        stamp = d.strftime("%H:%M" if d.date() == datetime.fromtimestamp(now).date() else "%m-%d")
+    parts = _wrap(text, max(2, width - _CHECK_INDENT - (len(stamp) + 1 if stamp else 0)))
+    out = []
+    for i, part in enumerate(parts):
+        plain = (f"  {_STEP_MARK.get(status, '?')} " if i == 0 else " " * _CHECK_INDENT) + part
+        line = _sgr(1, plain) if status == "doing" else plain
+        if i == 0 and stamp:
+            line += " " * max(1, width - display_width(plain) - len(stamp)) + _sgr(2, stamp)
+        out.append(line)
+    return out
+
+
+def _checklist_views(item: dict, width: int, now: float) -> Tuple[str, List[str], List[str], List[List[str]], int]:
+    """체크리스트 하나 → (머리, 다 편 줄들, 끝난 줄을 접은 한 줄 이하, 안 끝난 줄마다 화면 줄들, 먼저 남길 줄 자리)."""
+    steps = [x for x in item.get("steps") or [] if isinstance(x, dict)]
+    done = sum(1 for x in steps if x.get("status") == "done")
+    dropped = sum(1 for x in steps if x.get("status") == "dropped")
+    count = f"{done}/{len(steps) - dropped}"  # 그만둔 줄은 Inbox처럼 전체에서 뺀다
+    name = _fit(_plain(item.get("name")) or "이름 없음", max(1, width - len(count) - 1))
+    head = _styled_head(name, count, width)
+    drawn = [(x.get("status"), _step_lines(x, width, now)) for x in steps]
+    full = [l for _, ls in drawn for l in ls]
+    words = ([f"끝 {done}개"] if done else []) + ([f"그만둠 {dropped}개"] if dropped else [])
+    fold = [_fit("  ✓ " + " · ".join(words), width)] if words else []
+    still = [(st, ls) for st, ls in drawn if st not in _STEP_CLOSED]
+    focus = next((i for i, (st, _) in enumerate(still) if st == "doing"), 0)
+    return head, full, fold, [ls for _, ls in still], focus
+
+
+def _checklist_partial(fold: List[str], still: List[List[str]], focus: int, room: int) -> List[str]:
+    """접어도 room줄을 넘는 체크리스트: 하는 중 줄과 그 뒤 줄을 먼저 남기고, 못 보인 줄은 수만 적는다."""
+    if not still:
+        return fold[:max(room, 0)]
+    picked, used = {focus}, len(still[focus])
+    for i in list(range(focus + 1, len(still))) + list(range(focus - 1, -1, -1)):
+        need = used + len(still[i]) + (1 if len(picked) + 1 < len(still) else 0)
+        if need + len(fold) > room:
+            break
+        picked.add(i)
+        used += len(still[i])
+    out = [l for i in sorted(picked) for l in still[i]]
+    left = len(still) - len(picked)
+    if left and len(out) < room:
+        out.append(_sgr(2, f"  … {left}개 더"))
+    if len(fold) + len(out) <= room:
+        out = fold + out
+    return out[:max(room, 0)]
+
+
+def render_checklists(cl: dict, width: int, room: int, now: float) -> List[str]:
+    """체크리스트 절(앞 빈 줄 포함)을 room줄 안에 그린다. 최근에 바뀐 것부터.
+    넘치면 오래된 것부터 끝난 줄을 접고, 그래도 넘치면 오래된 것부터 머리만 남긴다.
+    맨 앞 것의 머리와 하는 중 줄은 room을 넘어도 남긴다."""
+    items = [i for i in cl.get("items") or [] if isinstance(i, dict)]
+    stalled, bad, failed = cl.get("stalled") or 0, cl.get("bad") or 0, cl.get("failed") or 0
+    if not items and not stalled:
+        return ["", _styled_head("체크리스트", "", width, " 못 읽음" if bad or failed else " 없음")]
+    extra = (f"  {bad}줄 못 읽음" if bad else "") + (f"  파일 {failed}개 못 읽음" if failed else "")
+    top = ["", _styled_head("체크리스트", "", width, extra)]
+    tail = [_sgr(2, _fit(f"멈춘 체크리스트 {stalled}개", width))] if stalled else []
+    if not items:
+        return top + tail
+    items = sorted(items, key=lambda i: i["updated_at"] if _num(i.get("updated_at")) else 0, reverse=True)
+    views = [_checklist_views(i, width, now) for i in items]
+    room -= len(top) + len(tail)
+
+    def body(i: int, level: int) -> List[str]:
+        _, full, fold, still, _ = views[i]
+        return full if level == 2 else fold + [l for ls in still for l in ls] if level == 1 else []
+
+    def total() -> int:
+        return len(views) + sum(len(body(i, lv)) for i, lv in enumerate(levels))
+
+    levels = [2] * len(views)  # 2 다 폄 · 1 끝난 줄 접음 · 0 머리만
+    for level in (1, 0):
+        for i in reversed(range(len(views))):
+            if total() > room:
+                levels[i] = level
+    for i in range(len(views)):  # 접고 남은 자리가 있으면 최근 것부터 다시 편다
+        for level in (2, 1):
+            old = levels[i]
+            if level > old:
+                levels[i] = level
+                if total() <= room:
+                    break
+                levels[i] = old
+        if levels[0] == 0:  # 맨 앞 것도 다 못 폈으면 남은 자리는 그 하는 중 줄 몫이다
+            break
+    out: List[str] = []
+    if levels[0] == 0:
+        head, _, fold, still, focus = views[0]
+        least = len(still[focus]) if still else 0
+        out = [head] + _checklist_partial(fold, still, focus, max(room - len(views), least))
+    else:
+        out = [views[0][0]] + body(0, levels[0])
+    rest = [[views[i][0]] + body(i, levels[i]) for i in range(1, len(views))]
+    if len(out) + sum(map(len, rest)) > room:  # 머리도 다 안 들어간다(이때 rest는 모두 머리 한 줄)
+        n = max(0, room - len(out) - 1)
+        hidden = len(rest) - n
+        rest = rest[:n] + [[_sgr(2, _fit(f"그 밖에 체크리스트 {hidden}개", width))]]
+    return top + out + [l for ls in rest for l in ls] + tail
+
+
 def render_panel(model: dict, width: int, rows: int, now: float) -> Tuple[List[str], List[Optional[str]]]:
     """board.json 모형 → (보는 칸 줄들, 숫자 키 n마다 스레드 id). 줄 수는 rows 이하.
-    내 차례(급한 순) → 최근 일(최신 먼저) → 볼트와 릴리스 순으로 쌓고, 넘치면 뒤부터 자른다."""
+    내 차례(급한 순) → 체크리스트 → 최근 일(최신 먼저) → 볼트와 릴리스 순으로 쌓고, 넘치면 뒤부터 자른다.
+    체크리스트가 있으면 「최근 일」 세 줄과 「볼트와 릴리스」 자리를 먼저 떼어 둔다."""
     prefixes = model.get("repo_prefixes") or []
     my_turn = [f for f in model.get("my_turn") or [] if isinstance(f, dict)]
     tracks = [t for t in model.get("tracks") or [] if isinstance(t, dict)]
     threads = [t for t in model.get("threads") or [] if isinstance(t, dict)]
     name_of = {t.get("id"): _plain(t.get("name")) for t in threads}
+    title_of = {t.get("track"): _plain(t.get("title")) for t in tracks if t.get("title")}
     inbox = model.get("inbox") or {}
     url = inbox.get("url") if isinstance(inbox.get("url"), str) else None
 
@@ -1003,6 +1185,7 @@ def render_panel(model: dict, width: int, rows: int, now: float) -> Tuple[List[s
         what = name_of.get(thread, "") if thread else ""
         if what.startswith(f"{where} · "):
             what = what[len(where) + 3:]
+        what = title_of.get(f.get("track")) or what  # 트랙은 코드(어디 열) 옆에 사람이 읽는 이름으로
         second = True
         if not what:
             what, second = detail, False
@@ -1033,8 +1216,8 @@ def render_panel(model: dict, width: int, rows: int, now: float) -> Tuple[List[s
 
     # 3. 최근 일(최신 먼저)
     done = model.get("done_today") or {}
-    lines += ["", _styled_head("최근 일", f"오늘 끝난 결정 {done.get('decisions', 0)} · 머지 {done.get('merges', 0)}",
-                               width)]
+    recent = ["", _styled_head("최근 일", f"오늘 끝난 결정 {done.get('decisions', 0)} · 머지 {done.get('merges', 0)}",
+                                width)]
     today = datetime.fromtimestamp(now).date()
     for r in reversed(model.get("recent") or []):
         rat = r.get("at") if isinstance(r, dict) else None
@@ -1046,7 +1229,7 @@ def render_panel(model: dict, width: int, rows: int, now: float) -> Tuple[List[s
         plain = _fit("  " + stamp + "  " + _pad(parts[0], 6) + (parts[1] if len(parts) > 1 else ""), width)
         if plain.startswith("  " + stamp):
             plain = "  " + _sgr(2, stamp) + plain[2 + len(stamp):]
-        lines.append(plain)
+        recent.append(plain)
 
     # 4. 볼트와 릴리스(0인 줄은 뺀다)
     def q(v) -> str:
@@ -1063,15 +1246,22 @@ def render_panel(model: dict, width: int, rows: int, now: float) -> Tuple[List[s
     if isinstance(behind, int) and not isinstance(behind, bool) and behind > 0:
         vault.append(f"dotfiles sync 필요 · 새 커밋 {behind}")
     gh = model.get("gh") or {}
+    below: List[str] = []
     if vault or gh.get("ok") is False:
         extra = f"  gh 실패(마지막 {_hhmm(gh.get('last_ok'))})" if gh.get("ok") is False else ""
-        lines += ["", _styled_head("볼트와 릴리스", "", width, extra)]
-        lines += [_fit("  " + v, width) for v in vault]
+        below = ["", _styled_head("볼트와 릴리스", "", width, extra)] + [_fit("  " + v, width) for v in vault]
 
     # 5. 높이: 숫자 키가 있으면 맨 아래 줄은 안내
     # 화면에 남은 줄의 숫자 키만 돌려준다(잘린 줄의 숫자는 보이지 않으니 열리지도 않아야 한다)
     rows = max(0, rows)
     kept = [t for t, i in zip(row_threads, key_rows) if i < rows - 1]
+    cl = model.get("checklists")
+    if isinstance(cl, dict) and inbox.get("ok"):
+        room = rows - (1 if kept else 0) - len(lines)
+        checks = render_checklists(cl, width, room - min(len(recent), 2 + _RECENT_KEEP) - len(below), now)
+        recent = recent[:max(min(len(recent), 2 + _RECENT_KEEP), room - len(checks) - len(below))]
+        lines += checks
+    lines += recent + below
     if not kept:
         return lines[:rows], [t for t, i in zip(row_threads, key_rows) if i < rows]
     row_threads = kept
@@ -1284,6 +1474,56 @@ def _inbox_rows(lines) -> Tuple[Dict[str, List[dict]], int]:
     return rows, bad
 
 
+def inbox_steps(lines) -> Tuple[Dict[str, dict], int]:
+    """steps.jsonl 줄들 → (스레드 id → {steps, updated_at}, 못 읽은 줄 수). 스레드에 여럿이면 늦게 바뀐 것."""
+    rows, bad = _inbox_rows(lines)
+    out: Dict[str, dict] = {}
+    for objs in rows.values():
+        good = []
+        for o in objs:
+            steps = o["record"].get("steps")
+            if (isinstance(steps, list) and o["record"].get("thread_id")
+                    and all(isinstance(x, dict) and isinstance(x.get("step"), str) for x in steps)):
+                good.append(o["record"])
+            else:
+                bad += 1
+        if not good or not good[-1]["steps"]:
+            continue
+        rec = good[-1]
+        got = {"updated_at": _utc_epoch(rec.get("updated_at")),
+               "steps": [{"step": x["step"], "status": x.get("status"), "note": x.get("note"),
+                          "at": _utc_epoch(x.get("at"))} for x in rec["steps"]]}
+        th = str(rec["thread_id"])
+        if th not in out or (got["updated_at"] or 0) >= (out[th]["updated_at"] or 0):
+            out[th] = got
+    return out, bad
+
+
+CHECK_STALL_S = 24 * 3600  # 트랙 없는 체크리스트가 이보다 오래 안 바뀌면 「멈춘 체크리스트」로 센다
+
+
+def pick_checklists(projects: List[dict], links: Dict[str, str], now: float) -> dict:
+    """보이는 프로젝트 → {items, stalled, bad, failed}. 보관된 스레드는 뺀다.
+    도는 트랙에 이어진 것은 모두, 트랙을 못 찾은 것은 안 끝난 줄이 있을 때만 보인다."""
+    out: dict = {"items": [], "stalled": 0, "bad": 0, "failed": 0}
+    for p in projects:
+        out["bad"] += p.get("steps_bad") or 0
+        out["failed"] += 1 if p.get("steps_failed") else 0
+        for th in p.get("threads") or []:
+            got = (p.get("steps") or {}).get(str(th.get("id")))
+            if got is None or th.get("archived"):
+                continue
+            track = links.get(str(th.get("id")))
+            if track is None:
+                if all(x["status"] in _STEP_CLOSED for x in got["steps"]):
+                    continue
+                if got["updated_at"] is not None and now - got["updated_at"] > CHECK_STALL_S:
+                    out["stalled"] += 1
+                    continue
+            out["items"].append(dict(got, thread=str(th.get("id")), name=th.get("name"), track=track))
+    return out
+
+
 def inbox_project(project_text, message_lines, question_lines, pull_lines) -> Tuple[Optional[dict], List[dict], int]:
     """Inbox 프로젝트 폴더 하나의 글 → (프로젝트 {name, root} 또는 None, 스레드 목록, 깨진 줄 수)."""
     proj_rows, _ = _inbox_rows(str(project_text or "").splitlines())
@@ -1371,6 +1611,7 @@ def inbox_project(project_text, message_lines, question_lines, pull_lines) -> Tu
             "id": th,
             "name": str(root.get("thread_name") or root.get("subject") or ""),
             "last_at": max(lasts) if lasts else None,
+            "archived": th in archive,
             "open": opened,
             "closed_at": max(closed) if closed else None,
             "picked": picked,
@@ -1453,13 +1694,18 @@ def _name_role(name: str) -> Tuple[str, Optional[str]]:
     return name, None
 
 
-def recent_lines(wakes, ledger, merged, prefixes, n: int = 6) -> List[dict]:
+def recent_lines(wakes, ledger, merged, prefixes, n: int = 6, title_of=None) -> List[dict]:
     """깨움 기록 · 장부 · 머지 목록 → {at, text} 시각 순(같은 시각은 들어온 순) 마지막 n개. 시각을 못 읽는 줄은 건너뛴다."""
     rows: List[Tuple[float, str]] = []
 
     def who(name) -> str:
         track, role = _name_role(str(name or ""))
         return " ".join(x for x in (_short_track(track, prefixes), role) if x)
+
+    def named(track) -> str:
+        """줄 끝에 붙일 트랙 이름. 모르면 빈 글."""
+        title = title_of(str(track or "")) if title_of else None
+        return f" · {title}" if title else ""
 
     for w in wakes or []:
         if not isinstance(w, dict) or w.get("kind") != "delivered":
@@ -1474,19 +1720,21 @@ def recent_lines(wakes, ledger, merged, prefixes, n: int = 6) -> List[dict]:
             continue
         for e in w["entries"]:
             if isinstance(e, dict):
-                rows.append((at, f"깨움 {who(e.get('name'))} {e.get('state')} {e.get('minutes', 0)}분"))
+                rows.append((at, f"깨움 {who(e.get('name'))} {e.get('state')} {e.get('minutes', 0)}분"
+                                 + named(_name_role(str(e.get("name") or ""))[0])))
     for r in ledger or []:
         if not isinstance(r, dict):
             continue
         if r.get("kind") == "start" and r.get("role") in _ROLE_LABEL:
             at = _epoch_of(r.get("started_at"))
             if at is not None:
-                short = _short_track(str(r.get("track") or _name_role(str(r.get("name") or ""))[0]), prefixes)
-                rows.append((at, f"시작 {short} {_ROLE_LABEL[r['role']]}"))
+                track = str(r.get("track") or _name_role(str(r.get("name") or ""))[0])
+                rows.append((at, f"시작 {_short_track(track, prefixes)} {_ROLE_LABEL[r['role']]}{named(track)}"))
         elif r.get("kind") == "close":
             at = _epoch_of(r.get("closed_at"))
             if at is not None:
-                rows.append((at, f"닫힘 {who(r.get('name'))} {fmt_elapsed(r.get('elapsed_s'))}"))
+                rows.append((at, f"닫힘 {who(r.get('name'))} {fmt_elapsed(r.get('elapsed_s'))}"
+                             + named(_name_role(str(r.get("name") or ""))[0])))
     for m in merged or []:
         at = m.get("merged_at") if isinstance(m, dict) else None
         if isinstance(at, (int, float)) and not isinstance(at, bool):
@@ -1938,8 +2186,9 @@ class BoardLoop:
         self._gh_thread: Optional[threading.Thread] = None
         self._meta: Dict[str, Tuple[tuple, float]] = {}  # 칸 → (지난 보고 값, 보고 시각)
         self._cleanup_sig: Optional[tuple] = None  # (경로, 종류, 이유) 같은 이유가 이어지면 한 번만 쓴다
-        self._inbox_cache: dict = {}  # Inbox 폴더 → (네 파일 표식, 읽은 결과)
+        self._inbox_cache: dict = {}  # Inbox 폴더 → (파일 표식, 읽은 결과, 체크리스트)
         self._notes = TodoNotes()
+        self._track_notes = TrackNotes()
         self.stale = False  # 새 코드를 못 읽어 옛 코드로 도는 중
         self._repo_of: Dict[str, Optional[str]] = {}  # worktree → 레포 경로(git 공통 폴더의 부모)
         self._seen_q: set = set()  # 본 Stopped 질문 id
@@ -2250,6 +2499,9 @@ class BoardLoop:
         self._blocked_prev = blocked_now
         waiting_tracks = set(blocked_now)
         restart_of: Dict[str, float] = dict(self._unblocked_at)
+        asked_tracks: set = set()  # 열린 질문이 있는 트랙. blocked step은 사용자를 기다린다는 근거가 아니라 넣지 않는다
+        stopped_tracks: set = set()  # 그 가운데 답이 없으면 못 나가는 질문
+        thread_title: Dict[str, Tuple[bool, str]] = {}  # 트랙 → (보관됐나, 스레드 이름). 보관 안 된 첫 스레드
         thread_of: Dict[str, Tuple[float, str]] = {}  # 트랙 → (last_at, 스레드 id) 가장 늦은 이어진 스레드
         for _, p in visible:
             for th in p.get("threads") or []:
@@ -2258,6 +2510,14 @@ class BoardLoop:
                     continue
                 if th.get("open"):
                     waiting_tracks.add(track)
+                    asked_tracks.add(track)
+                    if any(oq.get("stopped") for oq in th["open"]):
+                        stopped_tracks.add(track)
+                th_name = str(th.get("name") or "")
+                head = f"{info_of[track]['short']} · "
+                th_name = th_name[len(head):] if th_name.startswith(head) else th_name
+                if th_name and (track not in thread_title or (thread_title[track][0] and not th.get("archived"))):
+                    thread_title[track] = (bool(th.get("archived")), th_name)
                 if th.get("closed_at") is not None:
                     restart_of[track] = max(restart_of.get(track, th["closed_at"]), th["closed_at"])
                 last = th.get("last_at") or 0
@@ -2342,13 +2602,28 @@ class BoardLoop:
         watched = {t.get("name") for t in opened}
         my_turn: List[dict] = []
         tracks: List[dict] = []
+
+        def title_of(track: str) -> Optional[str]:
+            """사람이 읽는 트랙 이름: 할 일 노트 제목 → Inbox 스레드 이름 → None(코드로 보인다)."""
+            return (self._track_notes.title(conf, track, _short_track(track, prefixes), now)
+                    or thread_title.get(track, (False, None))[1])
+
+        shown = [row for row in tick.rows if row["name"] in watched]
+        sessions = claude_sessions()
+        agent_of = {ag.get("name"): ag for ag in agents}
+        panes = []
+        for row in shown:
+            start = latest.get(row["name"]) or {}
+            track = str(start.get("track") or row["name"])
+            panes.append({"track": track, "role": start.get("role"), "state": row["status"],
+                          "session": session_status(agent_of.get(row["name"]) or {}, sessions),
+                          "asked": track in asked_tracks, "stopped": track in stopped_tracks})
+        word_of = {row["name"]: word for row, word in zip(shown, track_words(panes))}
         labels = {ag["pane_id"]: sidebar_label(ws_labels.get(str(ag.get("workspace_id"))),
                                                ag.get("terminal_title_stripped"), ag.get("name"))
                   for ag in agents if isinstance(ag.get("pane_id"), str)}
-        for row in tick.rows:
-            # 트랙 줄은 장부에 열린 트랙만. 칸이 뜬 바퀴에 장부 줄이 아직 없으면 다음 바퀴에 보인다
-            if row["name"] not in watched:
-                continue
+        # 트랙 줄은 장부에 열린 트랙만. 칸이 뜬 바퀴에 장부 줄이 아직 없으면 다음 바퀴에 보인다
+        for row in shown:
             name = row["name"]
             start = latest.get(name) or {}
             cwd = start.get("cwd")
@@ -2361,10 +2636,11 @@ class BoardLoop:
                              "thread": thread, "track": track})
             tp = phase_of.get(name) or track_phase(cwd)
             phase = tp["text"]
-            waiting_word = "승인 창" if row["status"] == "blocked" else ("답 대기" if row.get("waiting") else "")
+            word = word_of[name]
+            side = "승인 창" if word == _BLOCKED_WORD else "" if word in (WORD_WORKING, WORD_IDLE, "?") else word
             if row.get("pane_id"):
                 self._report_meta(row["pane_id"], labels.pop(row["pane_id"], None) or sidebar_label(None, None, name),
-                                  now, warnings, sidebar_step(phase, row["minutes"]), waiting_word)
+                                  now, warnings, sidebar_step(phase, row["minutes"]), side)
             tracks.append({
                 "name": name,
                 "track": track,
@@ -2372,6 +2648,8 @@ class BoardLoop:
                 "project": project,
                 "thread": thread,
                 "state": row["status"],
+                "word": word,
+                "title": title_of(track),
                 "phase": phase,
                 "step": tp["step"],
                 "blocked": tp["blocked"],
@@ -2435,12 +2713,15 @@ class BoardLoop:
             "threads": threads,
             "done_today": {"decisions": decisions,
                            "merges": sum(1 for m in merged if m.get("merged_at", 0) >= midnight)},
-            "recent": recent_lines(_json_lines(_read_lines(self.wake_path)), _json_lines(ledger), merged, prefixes),
+            "recent": recent_lines(_json_lines(_read_lines(self.wake_path)), _json_lines(ledger), merged, prefixes,
+                                   title_of=title_of),
             "vault": gh.get("vault") or {"ahead": None},
             "harness": {"unreleased": (gh.get("harness") or {}).get("unreleased"), "installed": harness_installed()},
             "dotfiles": gh.get("dotfiles") or {"behind": None},
             "inbox": {"ok": inbox["ok"], "url": inbox["url"]},
+            "checklists": pick_checklists([p for _, p in visible], links, now) if conf is not None else None,
             "cleanup": cleanup,
+            "machine": {"usage": read_usage(now), "memory": read_memory()},
             "gh": {"ok": gh.get("ok", True), "last_ok": gh.get("last_ok")},
             "progress": conductor_progress(conf, lambda title: self._notes.mark(conf, title, now)),
         }
@@ -2619,6 +2900,125 @@ class TodoNotes:
             with open(path, encoding="utf-8-sig", errors="replace") as f:
                 known = self._marks[path] = (sig, note_mark(f.read()))
         return known[1]
+
+
+_NOTE_TASK_RE = re.compile(r"^harness_task:[ \t]*[\"']?([^\s\"'#]+)[\"']?[ \t]*(?:#.*)?$", re.M)
+_SF_DATALESS = 0x40000000  # macOS: 내용이 iCloud에만 있는 파일. 열면 내려받느라 바퀴가 멈춘다
+
+
+def note_task(text: str) -> Optional[str]:
+    """노트 머리(--- 사이)의 harness_task 값. 없거나 비었으면 None."""
+    if not text.startswith("---"):
+        return None
+    m = _NOTE_TASK_RE.search(text.split("\n---", 1)[0])
+    return m.group(1) if m else None
+
+
+class TrackNotes:
+    """할 일 노트 폴더 → 트랙 이름. harness_task가 그 트랙(짧은 이름이나 전체 이름)인 노트의 제목."""
+
+    def __init__(self):
+        self._at: Optional[float] = None
+        self._where: Optional[tuple] = None
+        self._seen: Dict[str, Tuple[Tuple[int, int], Optional[str]]] = {}  # 경로 → (파일 표식, harness_task)
+        self._titles: Dict[str, Optional[str]] = {}  # harness_task → 제목(노트가 둘 이상이면 None)
+
+    def title(self, conf: Optional[dict], track: str, short: str, now: float) -> Optional[str]:
+        where = ((conf or {}).get("vault"), (conf or {}).get("todos"))
+        if where != self._where or self._at is None or now - self._at >= NOTE_RETRY_S:
+            self._where, self._at = where, now
+            try:
+                self._scan(*where)
+            except Exception:  # noqa: BLE001 — 이름은 덤이다. 못 읽으면 다음 출처나 코드로 보인다
+                self._titles = {}
+        return self._titles.get(short) or self._titles.get(track)
+
+    def _scan(self, vault, todos) -> None:
+        seen: Dict[str, Tuple[Tuple[int, int], Optional[str]]] = {}
+        titles: Dict[str, Optional[str]] = {}
+        paths = glob.glob(os.path.join(glob.escape(vault), todos, "*.md"), recursive=True) if vault and todos else []
+        for path in sorted({os.path.realpath(p) for p in paths}):
+            try:
+                st = os.stat(path)
+                sig = (st.st_mtime_ns, st.st_size)
+                known = self._seen.get(path)
+                if known is None or known[0] != sig:
+                    if getattr(st, "st_flags", 0) & _SF_DATALESS:
+                        continue
+                    with open(path, encoding="utf-8-sig", errors="replace") as f:
+                        known = (sig, note_task(f.read(4096)))
+            except OSError:
+                continue
+            seen[path] = known
+            if known[1]:
+                titles[known[1]] = None if known[1] in titles else os.path.basename(path)[:-3]
+        self._seen, self._titles = seen, titles
+
+
+def claude_sessions() -> List[dict]:
+    """Claude가 세션마다 남기는 상태 파일(~/.claude/sessions/*.json) 가운데 살아 있는 것. 못 읽는 파일은 뺀다."""
+    root = os.environ.get("SEAT_CLAUDE_SESSIONS") or os.path.expanduser("~/.claude/sessions")
+    out = []
+    for path in glob.glob(os.path.join(glob.escape(root), "*.json")):
+        try:
+            with open(path, encoding="utf-8") as f:
+                data = json.load(f)
+            pid = int(data["pid"])
+        except (OSError, ValueError, TypeError, KeyError):
+            continue
+        try:
+            os.kill(pid, 0)  # 신호 0: 살아 있는지만 본다
+        except PermissionError:
+            pass  # 프로세스는 있다
+        except (OSError, OverflowError):
+            continue
+        out.append(data)
+    return out
+
+
+def session_status(agent: dict, sessions: List[dict]) -> Optional[str]:
+    """herdr 칸 → 그 Claude 세션 상태(busy · shell · idle …). 세션 id로, 없으면 이름과 폴더가 같은 하나로. 못 찾으면 None."""
+    ref = agent.get("agent_session")
+    sid = ref.get("value") if isinstance(ref, dict) else None
+    hits = [x for x in sessions if sid and x.get("sessionId") == sid]
+    if not hits:
+        title = agent.get("terminal_title_stripped")
+        hits = [x for x in sessions if title and x.get("name") == title and x.get("cwd") == agent.get("cwd")]
+    if len(hits) != 1 or not isinstance(hits[0].get("status"), str):
+        return None
+    return hits[0]["status"]
+
+
+def read_usage(now: float) -> dict:
+    """상태 줄 도구(ccstatusline)가 남긴 사용량 파일 → {week, five, at}. 초기화 시각이 지난 값은 None(모름).
+    읽기만 하고 사용량을 새로 묻지 않는다. at은 파일이 바뀐 시각."""
+    path = os.environ.get("SEAT_USAGE_FILE") or os.path.expanduser("~/.cache/ccstatusline/usage.json")
+    out: dict = {"week": None, "five": None, "at": None}
+    try:
+        at = os.path.getmtime(path)
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, ValueError):
+        return out
+    if not isinstance(data, dict):
+        return out
+    out["at"] = at
+    for key, field_, reset in (("week", "weeklyUsage", "weeklyResetAt"), ("five", "sessionUsage", "sessionResetAt")):
+        end = _utc_epoch(data.get(reset))
+        if _num(data.get(field_)) and end is not None and now < end:
+            out[key] = data[field_]
+    return out
+
+
+_MEM_FREE_RE = re.compile(r"free percentage:\s*(\d+)%")
+_SWAP_USED_RE = re.compile(r"used = ([\d.]+)M")
+
+
+def read_memory() -> dict:
+    """macOS 메모리 여유 %와 스왑 쓴 양(MB). 못 읽으면 None."""
+    free = _MEM_FREE_RE.search(_run(["/usr/bin/memory_pressure", "-Q"]) or "")
+    swap = _SWAP_USED_RE.search(_run(["/usr/sbin/sysctl", "-n", "vm.swapusage"]) or "")
+    return {"free": int(free.group(1)) if free else None, "swap_mb": float(swap.group(1)) if swap else None}
 
 
 def conductor_progress(conf: Optional[dict], note_status=None) -> Optional[dict]:
@@ -2946,6 +3346,18 @@ def cmd_bar(a) -> int:
 # ---- Inbox 자료 읽기 (셸, 읽기만 한다) ----
 
 _INBOX_FILES = ("project.json", "messages.jsonl", "questions.jsonl", "pulls.jsonl")
+_INBOX_STEPS = "steps.jsonl"  # 체크리스트. 없는 것과 못 읽은 것을 갈라야 해서 따로 읽는다
+
+
+def _load_steps(path: str) -> Tuple[Dict[str, dict], int, bool]:
+    """steps.jsonl → (스레드마다 체크리스트, 못 읽은 줄 수, 파일을 못 읽었나). 파일이 없으면 빈 값."""
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            return (*inbox_steps(f.read().split("\n")), False)
+    except FileNotFoundError:
+        return {}, 0, False
+    except OSError:
+        return {}, 0, True
 
 
 def _inbox_dir() -> str:
@@ -2953,7 +3365,7 @@ def _inbox_dir() -> str:
 
 
 def inbox_load(root: str, cache: dict) -> dict:
-    """Inbox 폴더 → {ok, url, projects: [{dir, project, threads}], bad}. 네 파일이 그대로인 폴더는 cache의 지난 결과를 쓴다.
+    """Inbox 폴더 → {ok, url, projects: [{dir, project, threads, steps, steps_bad, steps_failed}], bad}. 파일이 그대로인 폴더는 cache의 지난 결과를 쓴다.
     inbox.json은 url만 꺼낸다(토큰 등 다른 칸은 돌려주지 않는다). 아무 파일도 쓰지 않는다."""
     base = os.path.join(root, "projects")
     try:
@@ -2972,7 +3384,7 @@ def inbox_load(root: str, cache: dict) -> dict:
     bad = 0
     for name in names:
         d = os.path.join(base, name)
-        sig = tuple(_file_sig(os.path.join(d, f)) for f in _INBOX_FILES)
+        sig = tuple(_file_sig(os.path.join(d, f)) for f in _INBOX_FILES + (_INBOX_STEPS,))
         hit = cache.get(name)
         if hit is None or hit[0] != sig:
             try:
@@ -2985,12 +3397,14 @@ def inbox_load(root: str, cache: dict) -> dict:
                                                               for f in _INBOX_FILES[1:]))
             except Exception:  # noqa: BLE001 — 꼴이 틀린 레코드: 그 폴더만 건너뛴다(파일이 바뀌면 다시 읽는다)
                 got = None
-            hit = cache[name] = (sig, got)
+            steps = _load_steps(os.path.join(d, _INBOX_STEPS))
+            hit = cache[name] = (sig, got, steps)
         if hit[1] is None:
             bad += 1
             continue
         project, threads, n = hit[1]
-        projects.append({"dir": name, "project": project, "threads": threads})
+        projects.append({"dir": name, "project": project, "threads": threads,
+                         "steps": hit[2][0], "steps_bad": hit[2][1], "steps_failed": hit[2][2]})
         bad += n
     for gone in [k for k in cache if k not in names]:
         del cache[gone]
