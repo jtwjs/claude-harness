@@ -17,7 +17,7 @@
       "name": "rule-texts",
       "status": "completed",
       "tdd": false,
-      "summary": "규칙 234개에 id. 줄 지도 빠진 줄 0 · 좁아진 paths 0 · 템플릿 check 오류 0"
+      "summary": "규칙 245개에 id. 줄 지도 빠진 줄 0 · 좁아진 paths 0 · 템플릿 check 오류 0. 뜻이 빠지거나 바뀐 줄은 지휘 확인 뒤 다시 고침"
     },
     {
       "step": 3,
@@ -32,7 +32,7 @@
       "status": "completed",
       "tdd": false,
       "kind": "measure",
-      "summary": "어긴 코드 60가지 중 59가지 잡힘(Next의 순환 import 하나는 kit 결함, 모름으로 냄). 경로 맞추기를 실제 실린 기록으로 고침. 가운데 값 세 kit 모두 줄어듦"
+      "summary": "어긴 코드 60가지 중 59가지 잡힘(Next의 순환 import 하나는 kit 결함, 모름으로 냄). 경로 맞추기를 실제 실린 기록으로 고침. 가운데 값은 React · Next만 줄고 Kotlin은 16바이트 늘었다(뜻이 빠진 줄을 되살린 뒤)"
     }
   ],
   "reviews": [
@@ -59,6 +59,22 @@
           "grade": "🟢",
           "text": "hooks/lib/doc_scope.py도 옛 법으로 경로를 맞춘다",
           "fixed": "이 PR의 범위 밖. 문서 점검이 볼 규칙을 몇 개 빠뜨릴 수 있다(추정)"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-20",
+      "head": "d2ec50a9ee716fe20f2c567975ebf169caba98eb",
+      "issues": [
+        {
+          "grade": "🟡",
+          "text": "줄 지도에 「같음」으로 적은 줄 여럿이 뜻이 빠지거나 바뀌어 있었다(지휘의 새 눈 확인 12가지, 새 맥락 에이전트 넷이 더 찾음)",
+          "fixed": true
+        },
+        {
+          "grade": "🟡",
+          "text": "고친 글을 새 맥락 에이전트 둘이 다시 견줘 찾은 것: Next 16 조건 빠짐 · 린트 설정 덮임 경고 빠짐 · 이유가 거꾸로 읽히는 문장",
+          "fixed": true
         }
       ]
     }

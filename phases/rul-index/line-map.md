@@ -2,7 +2,7 @@
 
 기준은 `9e372422`의 템플릿이다. 줄 번호는 그 커밋의 것이다. 빈 줄과 머리의 `---`는 세지 않는다.
 
-- **같음**: 뜻이 같다. 말만 줄였거나 id와 이유를 붙였다
+- **같음**: 뜻이 같다. 말만 줄였거나 id와 이유를 붙였다. 새 맥락 에이전트가 옛 글과 새 글을 나란히 놓고 두 번 견줬다(2026-12-20)
 - **바뀜**: 지킬 것이나 강도가 달라졌다
 - **설명으로**: 규칙이 아니라 설명이라 `references/`로 내렸다. 자동으로 실리지 않는다
 - **뺌**: 새 글에 없다. 까닭을 적는다
@@ -20,7 +20,27 @@
 | `typescript.md:11` · `:12` · `:28` | `type`과 `interface` 고르기, 널 덮지 않기가 권함이 된다 | 부록 A |
 | `api.md:28` | 요청 파일 하나 남기기가 권함이 된다 | 부록 A |
 | `hooks.md:11` · `:33`, `react-components.md:19`, `nextjs.md:53` · `:54` | 「(제안)」이 「(권함)」이 된다. `memo` 줄도 권함이 된다 | 설계서 3절, 부록 A |
-| `react-components.md:15` · `:58` | Next는 `nextjs.md`를 따른다는 예외가 붙는다 | 설계서 2절 |
+| `react-components.md:15` · `:58` | 앞의 두 줄(`fail-boundary` · `fail-boundary-places`)에만 「Next는 `nextjs.md`를 따른다」는 예외가 붙는다 | 설계서 2절 |
+| `hooks.md:19` | 끝에 붙은 「(제안)」 표시가 없어진다 | 출처 표시였다. `nextjs.md`가 같은 금지를 표시 없이 싣고 있었다 |
+| `hooks.md:59` · `:60` · `:61` | 「함정 예시」가 꼭 지킬 규칙이 된다: `hook-stable-deps` · `hook-patch-one-schema` · 필터는 replace | 지휘의 확인. 어기면 화면이 조용히 틀린다 |
+| `spring-domain.md:29` | `when (decision)`에 `else`를 두지 않는다는 말이 더해진다 | 트랙이 정함. `else`가 있으면 옛 글이 바란 컴파일 오류가 안 난다 |
+| `e2e.md:17` | 화면 하나의 상태를 「단위 테스트로」가 「단위나 통합 테스트로」가 된다 | `testing-fe.md`의 표와 맞춤 |
+| `typescript.md:20` | 「이유 없는 `any`는 리뷰에서 🟡」의 등급을 뺀다. 금지와 이유 쓰기는 남는다 | 등급은 리뷰가 정한다 |
+
+## 설명으로만 남은 것
+
+규칙 파일에는 없고 `references/`에만 있다. 자동으로 안 실리고, 규칙 파일의 ⏬ 줄이 여는 때를 적는다. 어기면 빌드 · 동작 · 데이터가 깨지는 것은 여기 두지 않고 규칙에 남겼다.
+
+| 어디서 | 무엇 | 지금 자리 |
+|---|---|---|
+| `functional-programming.md:11-33` · `:47-58` · `:101` | 함수와 객체를 고르는 표 · 함수 층의 표 · 만드는 순서 · 유틸 라이브러리를 강제하지 않는다 | 참고/functional-design |
+| `fsd.md:16` · `:20-26` | `features`는 처음 생길 때 만든다 · `app/` 안의 파일 자리 · 라우터 설정 · 경로 상수 파일을 안 둔다 | 참고/fsd-layout |
+| `fsd.md:27` | `worker.start()`를 기다린 뒤 그린다 | 참고/fsd-layout 「개발 서버의 가짜 API」 |
+| `fsd.md:45` · `:54` · `:61` | 나아지지 않으면 안 나눈다 · 슬롯은 `ReactNode` · 레이어 안에 `CLAUDE.md`를 안 둔다 | 참고/fsd-layout |
+| `hooks.md:16` · `:45` | 훅의 입력과 반환 · 범위 스토어의 Provider 자리 | 참고/react-ui |
+| `react-components.md:54` · `:59-60` | 클래스 순서 · `AsyncBoundary`의 속성 | 참고/react-ui |
+| `nextjs.md:36` · `:38-41` | `cacheComponents` · 외부 이미지 · 번들러 · `typedRoutes` · `reactCompiler` 설정 | 참고/next-versions |
+| `testing-fe.md:25-26` · `:34-35` · `:37-55` | 렌더 헬퍼 만드는 법 · MSW 거는 법 · 다섯 축의 장면 · 스토리의 `play` | 참고/testing-fe-setup |
 
 ## 거의 안 바뀐 파일
 
@@ -48,17 +68,17 @@
 | 36 | `calc-read-or-write`. DB를 나누지 않는다는 말은 참고/functional-design | 같음 |
 | 37 | `calc-early-return` (권함) | 바뀜: 권함이 됐다 |
 | 38 | `dep-share-at-third` | 바뀜: 「3곳 이상」이 「세 곳째」로 맞춰졌다. 뜻은 같다 |
-| 39-41 | `calc-named-callback` | 같음 |
+| 39-41 | `calc-named-callback` | 같음. 스코프 함수 중첩 금지도 남는다 |
 | 43-45 | 첫 문단 | 같음 |
 | 47-56 | 첫 문단. 액션 · 계산 · 데이터 표는 참고/functional-design 「층」의 만드는 순서로 | 설명으로 |
 | 58 | 참고/functional-design 「층」 | 설명으로 |
 | 60-62 | `calc-no-side-effect` | 같음 |
 | 64-71 | `calc-no-side-effect` | 같음 |
 | 73-77 | `fail-value-first` (권함) | 바뀜: 권함이 됐다 |
-| 79-83 | `calc-no-mutation` | 같음 |
+| 79-83 | `calc-no-mutation` · `calc-value-object` | 같음 |
 | 85-87 | `calc-one-level` (권함) | 바뀜: 권함이 됐다 |
 | 89 | 참고/functional-design 「층」 | 설명으로 |
-| 93-99 | 마지막 문단 | 같음 |
+| 93-99 | 마지막 문단(⏬ 표시 그대로) | 같음 |
 | 101 | 참고/functional-design 끝 | 설명으로 |
 
 ## .claude/rules/typescript.md
@@ -135,7 +155,7 @@
 
 ## stacks/be/rules/api.md
 
-`paths:`에 `http/*.http`와 `contracts/openapi.json`을 더했다. 나머지는 그대로.
+`paths:` 그대로.
 
 | 옛 줄 | 새 자리 | 뜻 |
 |---|---|---|
@@ -172,7 +192,7 @@
 | 23 | `db-explicit-collation` | 같음 |
 | 25-27 | `db-enum-by-name` | 같음 |
 | 28 | `db-zoned-time` | 같음 |
-| 29 | `db-session-timezone` (사람) | 같음 |
+| 29 | `db-session-timezone` | 같음 |
 | 30 | `db-aggregate-null-row` | 같음 |
 | 31 | `db-no-comma-ids` | 같음 |
 | 33-35 | `state-transition-table` | 같음 |
@@ -191,7 +211,7 @@
 |---|---|---|
 | 2-9 | 머리 · 첫 문단 | 같음 |
 | 11-16 | `domain-model-when` | 같음 |
-| 18-20 | `calc-decide-inputs` · `calc-decide-result` | 같음 |
+| 18-20 | `domain-model-when`의 첫 문장 · `calc-decide-inputs` · `calc-decide-result` | 같음 |
 | 21 | `dep-domain-pure` | 같음 |
 | 22 | `domain-one-mapping` | 같음 |
 | 24-26 | `domain-read-direct` | 같음 |
@@ -249,7 +269,7 @@
 | 12 | `kotlin-no-bang-bang` | 같음 |
 | 13 | `kotlin-dto-nullable` | 같음 |
 | 14 | `kotlin-request-nullable` | 같음 |
-| 15-17 | `kotlin-constraint-target` · 참고/spring-pitfalls 「검증 어노테이션이 붙는 자리」 | 설명으로 |
+| 15-17 | `kotlin-constraint-target` · 참고/spring-pitfalls 「검증 어노테이션이 붙는 자리」 | 같음. 두 버전의 자리는 규칙에 남고, 버전별 자세한 표만 설명으로 갔다 |
 | 19-21 | `kotlin-entity-not-data` | 같음 |
 | 22 | `kotlin-proxy-plugins` | 같음 |
 | 23 | `kotlin-constructor-injection` | 같음 |
@@ -274,7 +294,7 @@
 | 16 | 첫 목록의 에러 코드 줄 | 같음 |
 | 17 | `contract-no-any`(`api.md`) | 같음 |
 | 18 | `spring-operation-summary` · `spring-schema-description` | 같음 |
-| 19-20 | `spring-schema-required` · 참고/spring-pitfalls 「springdoc이 null 여부를 옮기는 법」 | 설명으로 |
+| 19-20 | `spring-schema-required` · 참고/spring-pitfalls 「springdoc이 null 여부를 옮기는 법」 | 같음. 버전마다 고치는 법은 규칙에 남고, 본보기 이름은 설명으로 갔다 |
 | 21 | 첫 목록의 enum 줄 | 같음 |
 
 ## stacks/be/kotlin-spring/rules/spring-data.md
@@ -304,13 +324,13 @@
 |---|---|---|
 | 2-7 | 머리 · 첫 문단 | 같음 |
 | 9 | 첫 목록 줄 · `calc-named-callback` | 같음 |
-| 11-22 | 첫 목록의 모양 줄. 예시 코드는 이 프로젝트의 실제 판정 함수를 가리킴 | 설명으로 |
+| 11-22 | 첫 목록의 모양 줄. 긴 예시 코드는 뺐다 | 같음. `Accepted` · `Rejected` · `decide`의 꼴은 한 줄로 남는다 |
 | 24 | `dep-domain-pure`(`domain.md`) · `spring-paid-names` | 같음 |
 | 25 | 첫 목록의 엔티티 줄 | 같음 |
 | 26 | `spring-tx-on-service`(`spring-data.md`) | 같음. `domain/` 파일에는 안 실린다. 거기서는 트랜잭션을 안 쓴다 |
 | 27 | `state-no-write-before-decide`(`domain.md`) | 같음 |
 | 28 | `spring-clock-bean` | 같음 |
-| 29 | `spring-when-decision` | 같음. `else`를 두지 않는다는 말을 더해 컴파일러가 잡게 했다 |
+| 29 | `spring-when-decision` | 바뀜: `when`에 `else`를 두지 않는다는 말을 더했다. `else`가 있으면 옛 글이 바란 컴파일 오류가 안 난다 |
 | 30 | `domain-no-fp-library`(`domain.md`) | 같음 |
 
 ## stacks/fe/rules/browser-check.md
@@ -325,7 +345,7 @@
 | 11-12 | `browser-read-only` (사람) | 같음 |
 | 13 | `browser-no-history` (사람) | 같음 |
 | 14 | 첫 문단 | 같음 |
-| 16-18 | `(사람)` 표시 | 같음 |
+| 16-18 | 첫 문단 · `(사람)` 표시 | 같음 |
 
 ## stacks/fe/rules/e2e.md
 
@@ -338,7 +358,7 @@
 | 14 | `e2e-import-fixtures` · `e2e-pom-shared` | 같음 |
 | 15 | `e2e-titles`. 접두 금지는 `testing.md`의 `test-name-no-prefix` | 같음 |
 | 16 | `e2e-fixture-provide` | 같음 |
-| 17 | `e2e-big-flows` | 같음 |
+| 17 | `e2e-big-flows` | 바뀜: 「단위 테스트」가 「단위나 통합 테스트」가 됐다. `testing-fe.md`의 표가 화면 상태를 통합 테스트로 본다 |
 | 19 | 없음 | 뺌: 이력 |
 | 21-23 | `e2e-full-checks` | 같음 |
 | 24-25 | `e2e-staging-in-ledger` | 같음 |
@@ -362,18 +382,18 @@
 | 2-5 | 머리 · 제목 | 같음 |
 | 7 | 첫 문단 | 뺌: FSD 레포에만 까는 것은 `harness-init`이 정한다 |
 | 9-18 | 2절 첫 문장 · 참고/fsd-layout 「레이어」. 쓰기와 읽기의 자리는 `fsd-write-in-features` | 설명으로 |
-| 20-23 | 참고/fsd-layout 「`app/`과 라우터」 | 설명으로 |
+| 20-23 | `fsd-generated-routes` · 참고/fsd-layout 「`app/`과 라우터」 | 설명으로. 생성 파일을 손으로 안 고치는 것은 규칙에 남는다 |
 | 24 | `fsd-thin-route` · 참고/fsd-layout | 같음 |
 | 25-26 | 참고/fsd-layout | 설명으로 |
 | 27 | `dep-no-test-data` · 참고/fsd-layout 「개발 서버의 가짜 API」 | 같음 |
-| 29 | `dep-down-only` | 같음 |
-| 31-34 | `dep-no-sibling-slice` | 같음 |
-| 35 | `dep-public-api` · `dep-named-exports` · 참고/fsd-layout(스토리 예외) | 같음 |
+| 29 | `dep-down-only`와 1절 끝 문장(건너뛰어 써도 된다) | 같음 |
+| 31-34 | `dep-no-sibling-slice`와 1절 끝 문장(서로 필요하면 경계를 다시 가른다) | 같음 |
+| 35 | `dep-public-api` · `dep-named-exports`(Storybook 예외도) | 같음 |
 | 36 | `dep-alias-outside` | 같음 |
 | 37 | `react-one-folder` | 같음 |
 | 39-41 | 3절 첫 문장 · 참고/fsd-layout | 같음 |
 | 43 | `fsd-slice-names` | 같음 |
-| 44 | `dep-model-not-ui` · 참고/fsd-layout(세그먼트 사이 방향) | 같음 |
+| 44 | `dep-model-not-ui` · 3절 첫 문장의 방향 | 같음 |
 | 45 | 참고/fsd-layout | 설명으로 |
 | 46 | `fsd-shared-no-domain` | 같음 |
 | 47 | `contract-generated-types` | 같음 |
@@ -381,16 +401,16 @@
 | 49 | `.claude/rules/secrets.md`의 `secret-public-env` | 같음 |
 | 50 | `.claude/rules/secrets.md`의 `secret-env-files` | 같음 |
 | 51 | 참고/fsd-layout 「환경 변수」 | 같음 |
-| 52 | 참고/fsd-layout | 설명으로 |
+| 52 | 2절 첫 문장의 `pages` 칸 | 같음 |
 | 53 | `fsd-widget-no-router` | 같음 |
 | 54 | 참고/fsd-layout | 설명으로 |
-| 56-58 | `fsd-kebab-case` · 참고/fsd-layout(라우트 파일 예외) | 같음. 컴포넌트 PascalCase는 뺐다. JSX가 이미 요구한다 |
+| 56-58 | `fsd-kebab-case`(라우트 파일 예외도)와 그 아래 PascalCase 줄 | 같음 |
 | 59 | `fsd-slice-names` | 같음 |
 | 60 | `test-beside-target`(`testing.md`) | 같음 |
 | 61 | 참고/fsd-layout | 설명으로 |
 | 63-65 | 막는 것마다 장치로 적음. 그 목록에만 있던 것: `dep-no-cycle` · `dep-no-test-data` | 같음 |
 | 67 | 참고/fsd-layout 「경계 린트를 걸 때」(동적 import) | 설명으로 |
-| 69-83 | 참고/fsd-layout 「경계 린트를 걸 때」 | 설명으로 |
+| 69-83 | 1절 끝의 「린트 설정을 고치면」 문장 · 참고/fsd-layout 「경계 린트를 걸 때」 | 같음. 예시 코드만 설명으로 갔다 |
 | 85-87 | `fsd-page-assembles` · 참고/fsd-layout(화면 컴포넌트 자리) | 같음 |
 | 88 | `fsd-one-component` · `fsd-helper-same-file` | 같음. 실측 숫자는 뺐다(이력) |
 | 89 | 없음 | 뺌: 다른 파일을 가리키는 줄이다. 두 파일은 `.tsx`에 같이 실린다 |
@@ -405,14 +425,14 @@
 | 2-5 | 머리 · 제목 | 같음 |
 | 7 | 없음 | 뺌: 「(제안)」이 「(권함)」으로 바뀌어 설명이 필요 없다 |
 | 9-11 | `hook-one-concern` (권함) · 참고/react-ui 「훅의 입력과 반환」 | 바뀜: 「제안」이 권함이 됐다 |
-| 12 | `hook-effect-in-hook` · `hook-extract-when` | 같음. 「화면 코드가 안 읽힐 때(제안)」는 판정이 안 돼 뺐다 |
+| 12 | `hook-effect-in-hook` · `hook-extract-when` | 같음 |
 | 13 | `hook-extract-when` · `hook-named-by-purpose` · `hook-no-lifecycle` · `hook-one-concern` | 같음 |
 | 14 | `hook-named-by-purpose` | 같음 |
 | 15 | `state-place-ladder` · 참고/react-ui | 같음 |
 | 16 | 참고/react-ui 「훅의 입력과 반환」 | 설명으로 |
 | 17 | `hook-one-concern` · `hook-effect-event` | 같음 |
 | 18 | `hook-effect-in-hook` · `react-display-props-only` | 같음 |
-| 19 | `state-server-in-query` · `state-query-key-factory` · `hook-in-model` | 같음 |
+| 19 | `state-server-in-query` · `state-query-key-factory` · `hook-in-model` · `hook-effect-in-hook` | 바뀜: 끝에 붙은 「(제안)」 표시가 없어졌다. 하네스가 정한 줄이라는 출처 표시였고, 같은 금지를 `nextjs.md`가 표시 없이 싣고 있었다 |
 | 20 | `hook-in-model` | 같음 |
 | 21 | 「훅」 끝 문장 | 같음 |
 | 23-25 | `state-query-key-factory` | 같음 |
@@ -420,13 +440,13 @@
 | 27-28 | `state-invalidate` | 같음 |
 | 29 | `state-optimistic-rollback` | 같음 |
 | 31-42 | `state-place-ladder` (권함)와 표 | 바뀜: 「제안」이 권함이 됐다 |
-| 44 | 표의 마지막 줄 · `state-store-selector` | 같음 |
-| 45 | 참고/react-ui 「범위 스토어」 | 설명으로 |
+| 44 | 표의 마지막 줄 · `state-store-place` · `state-store-selector` | 같음 |
+| 45 | `state-store-place` · 참고/react-ui 「범위 스토어」 | 설명으로. 스토어를 한 번만 만드는 것은 규칙에 남는다 |
 | 46 | `state-cross-domain` | 같음 |
 | 47 | `state-store-selector` · `react-display-props-only` · `test-reset-store` | 같음 |
 | 49-52 | `hook-rules-basic` | 같음 |
 | 53 | `hook-call-order` | 같음 |
-| 55-61 | 참고/react-ui 「훅에서 자주 보는 함정」 | 설명으로 |
+| 55-61 | `hook-stable-deps` · `hook-patch-one-schema` · `state-place-ladder`의 URL 칸 | 바뀜: 「함정 예시」였던 세 줄이 규칙이 됐다. 어기면 화면이 조용히 틀린다 |
 | 63-65 | 막는 것마다 장치로 적음 | 같음 |
 | 67 | 없음 | 뺌: 장치가 없는 규칙은 표시가 없는 것으로 드러난다 |
 
@@ -438,10 +458,10 @@
 |---|---|---|
 | 2-7 | 머리 · 첫 문단 | 같음 |
 | 9-11 | `calc-render-pure` | 같음 |
-| 12 | `react-display-props-only` | 같음 |
+| 12 | `react-actions-outside` · `react-display-props-only` | 같음 |
 | 13 | `calc-no-derived-effect` | 같음 |
 | 14 | `calc-rules-in-model`. 단위 테스트는 `testing-fe.md`의 표 | 같음 |
-| 15 | `fail-boundary` · `fail-catch-in-handler` | 바뀜: Next 예외가 붙었다 |
+| 15 | `fail-boundary` · `fail-catch-in-handler` | 바뀜: `fail-boundary`에 Next 예외가 붙었다. `try/catch` 줄은 Next에도 걸린다 |
 | 17 | 참고/functional-design 「층」의 스택별 표 | 설명으로 |
 | 18 | `react-named-handler` | 같음 |
 | 19 | `react-no-habit-memo` (권함) | 바뀜: 권함이 됐다 |
@@ -450,22 +470,22 @@
 | 22 | `react-300-lines` · 참고/react-ui | 같음 |
 | 23 | `react-arrow` | 같음 |
 | 24 | `react-callbacks-last` | 같음 |
-| 26-38 | `react-one-folder` · 참고/react-ui 「컴포넌트 폴더」 | 설명으로 |
-| 40-42 | 참고/react-ui 「컴포넌트 폴더」 | 설명으로 |
+| 26-38 | `react-one-folder` · `react-folder-index` · 참고/react-ui 「컴포넌트 폴더」 | 같음. 폴더 그림만 설명으로 갔다 |
+| 40-42 | `react-folder-outside` · 참고/react-ui 「컴포넌트 폴더」 | 같음 |
 | 44-46 | 「스타일 (tailwind)」 첫 줄 | 같음 |
 | 48 | `style-no-apply` · 참고/react-ui 「스타일」 | 같음 |
 | 49 | `style-tokens` | 같음 |
 | 50 | `style-cn` · 참고/react-ui 「스타일」 | 같음 |
 | 51 | `style-variants` | 같음 |
 | 52 | `style-no-apply` | 같음 |
-| 53 | `style-no-outer-margin` | 같음 |
+| 53 | `style-no-outer-margin`(className을 뒤에 합치는 것도) | 같음 |
 | 54 | 참고/react-ui 「스타일」 | 설명으로 |
 | 56-58 | `fail-boundary` · `fail-boundary-places` | 바뀜: Next 예외가 붙었다 |
 | 59-60 | `fail-boundary` · 참고/react-ui 「경계」 | 설명으로 |
 | 61 | `fail-auth-upward` | 같음 |
-| 63-67 | `form-schema-in-model` | 같음. 리졸버 이름은 뺐다 |
+| 63-67 | `form-schema-in-model`(폼 값을 요청으로 바꾸는 자리도) | 같음. 리졸버 이름은 뺐다 |
 | 68 | `form-server-error` | 같음 |
-| 70-72 | 막는 것마다 장치로 적음. 그 목록에만 있던 것: `react-a11y` | 같음. 표시 부품에서 `swr`을 막는 것은 뺐다. 이 팩은 TanStack Query를 쓴다 |
+| 70-72 | 막는 것마다 장치로 적음. 그 목록에만 있던 것: `react-a11y`. `swr` 금지는 `react-display-props-only` | 같음 |
 | 74 | 없음 | 뺌: 장치가 없는 규칙은 표시가 없는 것으로 드러난다 |
 
 ## stacks/fe/rules/testing-fe.md
@@ -519,13 +539,13 @@
 | 23 | `next-check-docs` | 같음 |
 | 25-27 | `next-thin-route` | 같음 |
 | 28 | `next-loading-error` | 같음 |
-| 30-41 | 참고/next-versions | 설명으로 |
+| 30-41 | `next-async-params` · `next-proxy-file` · `next-revalidate-args` · 참고/next-versions | 설명으로. 어기면 빌드나 동작이 깨지는 셋은 규칙에 남는다 |
 | 43-45 | 「FSD를 쓸 때」 첫 문장 | 같음 |
 | 47-48 | `next-fsd-layers` | 같음 |
 | 49 | `next-route-reexport` | 같음 |
 | 50 | `next-index-server` | 같음 |
 | 51 | `next-cache-beside-read` | 같음 |
-| 52 | 참고/next-versions의 `proxy.ts` 줄 | 설명으로 |
+| 52 | `next-proxy-file` | 같음 |
 | 53 | `next-action-in-features` (권함) | 바뀜: 「제안」이 권함이 됐다 |
 | 54 | `next-global-place` (권함) | 바뀜: 「제안」이 권함이 됐다 |
 | 56-58 | `next-no-async-render-test` | 같음 |
