@@ -30,7 +30,8 @@
       "step": 4,
       "name": "review-call",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "커밋 cb767366. 임시 레포 장면 13개를 따로 돌려 모두 정한 답이 나왔다(AC-2 · 6 · 15의 글 쪽, 회차, 상한, 이어 적기). 고칠 것 둘(posted, --verify)을 보냈다. 그것을 본 뒤 끝냄으로 바꾼다"
     },
     {
       "step": 5,
