@@ -20,31 +20,34 @@ ls build.gradle.kts build.gradle pom.xml package.json tsconfig.json next.config.
 | `tsconfig.json`만 | (팩 없음) | 기존 TS 조건부 규칙만 |
 
 - ⛔ **스택을 추측하지 않는다.** 빌드 파일이 없거나 표에 없는 조합이면 사용자에게 묻는다.
-- **모노레포**면 앱 디렉터리마다 따로 판정한다(`apps/api`, `apps/web` …). 팩 규칙의 `paths:` 앞에 그 디렉터리를 붙여 복사한다. 예: `**/controller/**` → `apps/api/**/controller/**`.
+- **모노레포**면 앱 디렉터리마다 따로 판정한다(`apps/api`, `apps/web` …). 팩 규칙의 `paths:`와 장치의 `@` glob 앞에 그 디렉터리를 붙여 복사한다. 예: `**/controller/**` → `apps/api/**/controller/**`.
 - 판정 결과는 `harness.json.stacks.packs`에 `[{ "pack": "be/kotlin-spring", "root": "apps/api" }, { "pack": "fe/react-vite", "root": "apps/web" }]` 형태로 남긴다. `harness-doctor`가 이 값으로 정합을 본다.
 
 ## 팩 구성
 
-프론트 · 백엔드 팩은 두 층이다(하네스 레포 ADR-032 D1, 하네스 레포 ADR-052 D1 · D2). 스택 층 팩을 고르면 그 층의 공통 층 `rules/`가 같이 복사된다.
+프론트 · 백엔드 팩은 두 층이다(하네스 레포 ADR-032 D1, 하네스 레포 ADR-052 D1 · D2). 스택 층 팩을 고르면 그 층의 공통 층 `rules/`와 `references/`가 같이 복사된다.
 
 ```
 fe/                 프론트 공통 층. pack.md 없음
   rules/*.md        두 스택 공통 규칙
+  references/*.md   그 규칙이 가리키는 설명. 레포 .claude/references/ 로 간다
   ledger/           장부 틀(rules/ 밖에 둔다)
   <스택>/           스택 층(nextjs · react-vite). 팩 id 는 fe/<스택>
     pack.md         검증 명령 후보(실행해서 통과한 것만 verify 로) · test/tdd 제안 · CI 셋업 스텝
     rules/*.md      그 스택 고유 규칙
+    references/*.md 그 규칙이 가리키는 설명(있는 팩만)
 be/                 백엔드 공통 층. pack.md 없음
   rules/*.md        두 스택 공통 규칙(api · db · domain · service)
   ledger/           장부 틀(rules/ 밖에 둔다)
   <스택>/           스택 층(kotlin-spring · nestjs). 팩 id 는 be/<스택>
     pack.md         fe/<스택>/pack.md 와 같은 칸
     rules/*.md      그 스택 고유 규칙(프레임워크 글자)
+    references/*.md 그 규칙이 가리키는 설명(있는 팩만)
 ops/                운영 층. 팩 · pack.md · rules/ 없음
   ledger/           운영 장부 틀 · 채점 기준만(rules/ 밖에 둔다)
 ```
 
-공통 층 규칙에는 스택 이름 · 프레임워크 API를 쓰지 않는다. 그 글자가 든 줄은 스택 층 규칙에 둔다. 어느 층이든 `rules/*.md`는 전부 `paths:` 필수이고 파일당 ≈4KB 이하다.
+공통 층 규칙에는 스택 이름 · 프레임워크 API를 쓰지 않는다. 그 글자가 든 줄은 스택 층 규칙에 둔다. 어느 층이든 `rules/*.md`는 전부 `paths:` 필수이고 본문은 파일당 4KB(4,096바이트)까지다. 넘으면 설명부터 `references/`로 내린다.
 
 ## 장부
 
