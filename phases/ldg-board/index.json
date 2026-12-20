@@ -6,8 +6,9 @@
     {
       "step": 1,
       "name": "shell-wait",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 ca0d94ff · 구현 9eb9c9d3. 가짜 herdr로 검증 세션이 따로 돌림: 세 번 바쁘다 됨 종료 0(2.0초, 시작 4번, 세션 id 하나, 탭 하나) · 계속 바쁨 종료 1(60.1초, 만든 탭을 닫음) · 다른 오류 종료 1(0.4초, 안 기다림) · agent_not_ready 종료 3. 고치기 전에는 첫 바쁨에서 0.4초 만에 실패"
     },
     {
       "step": 2,
