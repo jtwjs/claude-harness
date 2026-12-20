@@ -4,6 +4,8 @@
 출력: 걸리면 stderr 알림 · stdout 걸린 개수 · 종료 2. 통과면 종료 0, 출력 없음.
 argv[1] 이 --contract-unreadable 이면(경로 계약을 못 읽어 목록 자리를 모름) 내보내는 명령만 stderr 알림 · 종료 2,
 아니면 종료 0(하네스 레포 ADR-071 결정 8).
+argv[1] 이 --pre-push 이면(identifier-pre-push.sh 가 부른다, 하네스 레포 ADR-079) 명령 글자가 아니라 git 이 표준 입력으로 준 줄을 본다:
+  --pre-push --list <목록> --home <홈> <원격 이름> <원격 URL>. stdout 걸린 개수는 걸렸을 때만 쓴다(오류로 막으면 없다).
 목록 파일은 한 줄에 정규식 하나다. 알림에는 낱말 원문을 쓰지 않는다(자리와 「목록 N째 줄」 · 「홈 경로」만). 표준 라이브러리만 쓴다.
 """
 import json
@@ -461,11 +463,15 @@ def check_push(chk, repo, targets):
         return
     if run_git(repo, ["rev-parse", "--git-dir"]).returncode != 0:
         return  # 레포가 아니면 push 도 실패한다 — 내보낼 것이 없다
+    check_commits(chk, repo, targets + ["--not", "--remotes"])
+
+
+def check_commits(chk, repo, revs):
     p = run_git(repo, [
         "-c", "core.quotePath=false", "log", "--no-renames", "--no-color", "--no-ext-diff",
         "--src-prefix=a/", "--dst-prefix=b/", "-p",
         f"--format={COMMIT_MARK}%H%n%B%n{MSG_END}",
-    ] + targets + ["--not", "--remotes", "--"])
+    ] + revs + ["--"])
     if p.returncode != 0:
         raise RuntimeError("git log 실패")
     scan_log(chk, p.stdout.decode("utf-8", errors="replace"))
@@ -699,10 +705,144 @@ def main_contract_unreadable():
     return 2
 
 
+# ── pre-push(ADR-079) ── git 이 나가는 것을 알려 준다. 모르는 것은 모두 예외로 올려 막는다
+
+SHA = re.compile(r"[0-9a-f]{40}(?:[0-9a-f]{24})?")
+PUSH_TAG = "🚫 [identifier-pre-push] 차단됨:"
+FALSE_HIT = "오탐으로 보이면 우회하지 말고 사람에게 알린다 — 사람이 목록 파일을 고치거나 Claude 밖에서 새로 연 터미널에서 직접 push한다"
+
+
+def git_out(args):
+    """git 이 훅을 부른 자리와 환경(GIT_DIR 등)을 그대로 쓴다. 실패하면 예외."""
+    p = run_git(".", args)
+    if p.returncode != 0:
+        raise RuntimeError(f"git {args[0]} 실패")
+    return p.stdout.decode("utf-8", errors="replace")
+
+
+def read_push_lines(raw):
+    """git 이 준 줄 → [(로컬 sha, 원격 ref, 원격 sha)]. 로컬 ref 에는 공백이 들 수 있어 오른쪽부터 나눈다."""
+    out = []
+    for line in raw.decode("utf-8", errors="replace").split("\n"):
+        if not line:
+            continue
+        parts = line.rsplit(" ", 3)
+        if len(parts) != 4 or not SHA.fullmatch(parts[1]) or not parts[2].startswith("refs/") or not SHA.fullmatch(parts[3]):
+            raise ValueError("pre-push 줄을 못 읽음")
+        out.append(tuple(parts[1:]))
+    return out
+
+
+def tracking_exclude(name, url):
+    """그 원격의 추적 브랜치를 빼는 인자. 추적 브랜치가 push 하는 곳의 것인지 확실하지 않으면 [] (더 많이 본다)."""
+    p = run_git(".", ["remote", "get-url", "--", name])
+    if p.returncode != 0 or p.stdout.decode("utf-8", errors="replace").rstrip("\n") != url:
+        return []
+    others = git_out(["remote"]).split("\n")
+    # --remotes= 는 glob 이고 「/」도 넘는다 — 이름이 겹치는 다른 원격의 커밋까지 빼지 않는다
+    if re.search(r"[*?\[\\]", name) or any(o.startswith(name + "/") for o in others):
+        return []
+    return [f"--remotes={name}"]
+
+
+def check_tag_text(chk, sha, ref):
+    """주석 달린 태그면 태그 글을 보고 가리키는 것을 끝까지 따라간다 → 커밋 sha. 커밋이 아니면 예외(내용을 못 본다)."""
+    kind = git_out(["cat-file", "-t", sha]).strip()
+    while kind == "tag":
+        head, _, body = git_out(["cat-file", "tag", sha]).partition("\n\n")
+        for n, line in enumerate(body.split("\n"), 1):
+            chk.check(f"{chk.redact(ref)} 태그 글 {n}째 줄", line)
+        fields = dict(h.split(" ", 1) for h in head.split("\n")[:2])
+        sha, kind = fields["object"], fields["type"]
+    if kind != "commit":
+        raise ValueError("커밋이 아닌 것을 내보낸다")
+    return sha
+
+
+def short_ref(ref):
+    for prefix in ("refs/heads/", "refs/tags/", "refs/"):
+        if ref.startswith(prefix):
+            return ref[len(prefix):]
+    return ref
+
+
+def check_pre_push(names, chk, lines, remote, url):
+    """names 에는 새 이름에 걸린 것, chk 에는 커밋 · 태그 글에 걸린 것을 담는다."""
+    commits, known = [], []
+    for local_sha, ref, remote_sha in lines:
+        if not local_sha.strip("0"):
+            continue  # 지우는 줄 — 나가는 것이 없다
+        if not remote_sha.strip("0"):
+            names.check(f"새 이름 {names.redact(short_ref(ref))}", short_ref(ref))
+        elif run_git(".", ["cat-file", "-e", remote_sha + "^{commit}"]).returncode == 0:
+            known.append(remote_sha)
+        commits.append(check_tag_text(chk, local_sha, short_ref(ref)))
+    if commits:
+        check_commits(chk, ".", commits + ["--not"] + known + tracking_exclude(remote, url))
+
+
+def report_pre_push(names, chk, list_path):
+    out = []
+    for hits, why, todo in (
+        (names.hits, "원격에 새로 생기는 이름에 개인 식별자가 있다", "이름을 바꿔 다시 push한다"),
+        (chk.hits, "내보낼 커밋이나 태그 글에 개인 식별자가 있다", "걸린 줄을 고치고 그 커밋이나 태그를 다시 만든 뒤 push한다"),
+    ):
+        if not hits:
+            continue
+        out.append(f"{PUSH_TAG} {why}(목록: {list_path})")
+        out += [f"- {place} — {kind}" for place, kind in hits[:MAX_SHOWN]]
+        if len(hits) > MAX_SHOWN:
+            out.append(f"… 외 {len(hits) - MAX_SHOWN}개")
+        out.append(f"{todo}. {FALSE_HIT}")
+    sys.stderr.write("\n".join(out) + "\n")
+    print(len(names.hits) + len(chk.hits))
+
+
+def main_pre_push(args):
+    if len(args) != 6 or args[0] != "--list" or args[2] != "--home" or not args[1] or not args[3]:
+        raise ValueError("인자를 못 읽음")
+    _, list_path, _, home, remote, url = args
+    if not os.path.exists(list_path):
+        sys.stderr.write(
+            f"{PUSH_TAG} 세션을 열 때 있던 목록 파일이 없어져 식별자 검사를 못 한다({list_path})\n"
+            "사람에게 세션을 다시 열어 달라고 한다. push 말고 다른 명령은 그대로 된다\n"
+        )
+        return 2
+    try:
+        words = read_words(list_path)
+    except BadPattern as e:
+        sys.stderr.write(
+            f"{PUSH_TAG} 목록 {e.lineno}째 줄 정규식 문법이 틀려 식별자 검사를 못 한다({list_path})\n"
+            "사람에게 그 줄을 고쳐 달라고 한다. push 말고 다른 명령은 그대로 된다\n"
+        )
+        return 2
+    # 나가는 것은 원래 객체다 — 바꿔 보여 주는 객체(git replace)를 보지 않는다
+    os.environ["GIT_NO_REPLACE_OBJECTS"] = "1"
+    names, chk = Checker(words, home), Checker(words, home)
+    check_pre_push(names, chk, read_push_lines(sys.stdin.buffer.read()), remote, url)
+    if not names.hits and not chk.hits:
+        return 0
+    report_pre_push(names, chk, list_path)
+    return 2
+
+
+def run_pre_push(args):
+    try:
+        return main_pre_push(args)
+    except Exception as e:  # 메시지 원문은 낱말을 담을 수 있어 종류만 쓴다
+        sys.stderr.write(
+            f"{PUSH_TAG} 식별자 검사가 오류로 끝났다({type(e).__name__}). 식별자가 있는지는 아직 모른다\n"
+            "한 번 다시 부른다. 또 나면 우회하지 말고 오류 종류와 함께 사람에게 알린다\n"
+        )
+        return 2
+
+
 def main():
     list_path = sys.argv[1]
     if list_path == "--contract-unreadable":
         return main_contract_unreadable()
+    if list_path == "--pre-push":
+        return run_pre_push(sys.argv[2:])
     try:
         words = read_words(list_path)
     except ListUnreadable:
