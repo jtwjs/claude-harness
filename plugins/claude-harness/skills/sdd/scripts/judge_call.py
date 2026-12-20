@@ -9,18 +9,21 @@ id 목록과 diff 를 이끄는 세션이 손으로 옮기면 빠지거나 토�
 - 걸리는 규칙은 scripts/rule_index.py 가 고른다. AI 가 볼 규칙이 0개면 「부르지 않는다」 한 줄만 낸다
 - 구현의 파일: <ref> 와 갈라진 곳부터 작업 폴더까지 바뀐 것(안 커밋한 것 · 안 올린 새 파일 포함). 지운 파일과
   작업 기록(phases/ · docs/plans/)은 뺀다
-- 구현의 diff 는 git 폴더 안 claude-harness/rule-judge.diff 에 쓴다(worktree 마다 따로). 인덱스는 건드리지 않는다
+- 구현의 diff 는 git 폴더 안 claude-harness/rule-judge.diff 에 쓴다(worktree 마다 따로). 인덱스는 건드리지 않는다.
+  줄마다 새 파일의 줄 번호를 앞에 붙인다 — 없으면 에이전트가 diff 파일의 줄 번호를 자리로 쓴다
 종료 코드: 0 글을 냈거나 부를 일이 없음 · 2 인자 · git · rule_index.py 오류
 """
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
 
 RULE_INDEX = Path(__file__).resolve().parents[3] / "scripts" / "rule_index.py"
 RECORDS = ("phases/", "docs/plans/")   # 작업 기록이지 결과물이 아니다
+HUNK = re.compile(rb"@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
 DIFF = ("diff", "--no-ext-diff", "--no-textconv", "--no-color", "--no-renames")
 
 
@@ -52,13 +55,35 @@ def changed(root, base):
     return start, keep(known), keep(fresh)
 
 
+def numbered(diff):
+    """hunk 안의 줄 앞에 새 파일의 줄 번호를 붙인다. 지운 줄은 번호 자리를 비운다.
+
+    hunk 의 끝은 머리의 줄 수로 센다. 본문이 `--- ` · `+++ ` · `@@ ` 로 시작해도 머리로 읽지 않는다.
+    """
+    out, old, new, no = [], 0, 0, 0   # 남은 옛 줄 · 남은 새 줄 · 다음 새 줄의 번호
+    for ln in diff.split(b"\n"):
+        if old <= 0 and new <= 0:
+            m = HUNK.match(ln)
+            if m:
+                old, no, new = int(m[1] or 1), int(m[2]), int(m[3] or 1)
+            out.append(ln)
+        elif ln.startswith((b"-", b"\\")):   # 지운 줄 · 「\\ No newline at end of file」
+            old -= ln.startswith(b"-")
+            out.append(b"     " + ln)
+        else:   # 더한 줄 · 안 바뀐 줄(diff.suppressBlankEmpty 면 빈 줄이 아무 표시 없이 온다)
+            old -= not ln.startswith(b"+")
+            out.append(b"%4d " % no + ln)
+            new, no = new - 1, no + 1
+    return b"\n".join(out)
+
+
 def write_diff(root, start, known, fresh):
     out = git(root, *DIFF, start, "--", *known) if known else b""
     for f in fresh:
         out += git(root, *DIFF, "--no-index", "--", "/dev/null", f, ok=(0, 1))   # 다르면 1 이다
     path = root / os.fsdecode(git(root, "rev-parse", "--git-path", "claude-harness/rule-judge.diff")).strip()
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(out)
+    path.write_bytes(numbered(out))
     return path
 
 

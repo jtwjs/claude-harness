@@ -154,12 +154,19 @@ def usage(rows):
 
 
 def place(raw, repo):
-    """자리 칸 → 레포 기준 `경로[:줄]`. 없거나 레포 밖이거나 꼴이 다르면 None."""
+    """자리 칸 → 레포 기준 `경로[:줄]`. 레포에 없는 파일이거나 꼴이 다르면 None. 그 파일에 없는 줄 번호는 뺀다."""
     path, line = re.fullmatch(r"(.*?)((?::\d+(?:-\d+)?)?)", raw).groups()
     if os.path.isabs(path):   # 홈 폴더 경로가 남지 않고, 작업 폴더가 달라도 같은 자리가 되게
         path = repo.relative(path)
-    if not path or path == "-" or path.startswith(("~", "../")):
+    path = os.path.normpath(path) if path else "-"
+    full = os.path.join(repo.root, path)
+    if path.startswith("../") or not os.path.isfile(full):
         return None
+    if line:
+        with open(full, "rb") as f:
+            last = sum(1 for _ in f)
+        if not all(1 <= int(n) <= last for n in line[1:].split("-")):
+            line = ""
     where = path + line
     return where if len(where) <= 200 and WHERE.fullmatch(where) else None
 
