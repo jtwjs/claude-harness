@@ -32,6 +32,7 @@ mkdir -p ~/.config/claude-harness   # 비공개 목록 자리: ~/.config/claude-
 | 상태줄 4줄: ① 모델·컨텍스트·5시간·주간 사용량 ② worktree·브랜치·변경·세션 이름 ③ SDD 진행·마지막 요청(지휘 자리면 트랙 요약) ④ 하네스 스킬 권고 | `ccstatusline/settings.json`, `claude/statusline-*` |
 | 하루 마감 페이지 래퍼 `daily-hub`(하네스 `scripts/daily-hub` 호출, 연 날 기록)와 설정(vault 학습 폴더) | `claude/bin/daily-hub`, `claude/daily-hub.json` |
 | 모델·effort, Opus 5.5 자동 압축 400k(2026-10-31), 전체 화면 TUI, 알림 토글, 미리 허용한 명령, 알림음 훅 | `claude/settings.json` |
+| 한국어 답변 훅: 세션이 영어로 쓰면 한국어로 돌아오게 알린다(판정 · 예외 · 한계는 파일 머리 주석). 나르는 목록에 처음 더한 받기에서는 설정만 깔리고 파일이 빠진다. `sync.sh`를 한 번 더 돌리면 켜진다 | `claude/hooks/korean-reply.py`, `claude/settings.json` |
 | 플러그인 4개 켬: claude-harness, karpathy-skills, claude-md-management, plannotator (understand-anything은 등록만, 꺼 둠) | `claude/settings.json` |
 | 전역 `CLAUDE.md` | `claude/CLAUDE.md` |
 | output style (`finn-brief` 등) | `claude/output-styles/` |
