@@ -18,7 +18,8 @@ Usage:
 장치는 확인된 것만 「켜짐」이다. 꺼진 장치를 켜짐으로 내면 그 규칙은 아무도 안 본다. 애매하면 「모름」이다.
 
 한계:
-    - 설정에 켜져 있는지만 본다. 플러그인 설정이 모자라 규칙이 실제로는 안 잡는 것은 모른다
+    - 다른 설정이 있어야 움직이는 린트는 import(-x)/no-cycle 과 boundaries/* 만 그 설정을 본다.
+      위 둘 말고는 플러그인 설정이 모자란 것을 모른다
     - 파일 안의 eslint-disable 주석은 안 본다. 파일 전체를 끈 주석이 있어도 「켜짐」으로 나온다
     - 경로 맞추기는 Claude Code 를 따라 한 것이다
     - 린트 설정을 읽는 일은 그 프로젝트의 설정 코드를 돌린다
@@ -842,6 +843,16 @@ import path from "node:path";
 let input = "";
 for await (const chunk of process.stdin) input += chunk;
 const { cwd, files, rules } = JSON.parse(input);
+// 다른 설정이 있어야 움직이는 규칙. [이름, 빠진 설정의 이름을 내는 함수(있으면 null)]
+const NEEDS = [
+  [/^(import(?:-x)?)\/no-cycle$/, ([, p], s, ext) =>
+    [s[`${p}/extensions`], ...Object.values(s[`${p}/parsers`] ?? {})].flat().includes(ext) ? null : `${p}/extensions`],
+  [/^boundaries\//, (_, s) => Object.keys(s["boundaries/elements"] ?? {}).length ? null : "boundaries/elements"],
+];
+const missing = (name, settings, ext) => {
+  for (const [re, check] of NEEDS) { const m = name.match(re); if (m) return check(m, settings ?? {}, ext); }
+  return null;
+};
 const done = (o) => process.stdout.write("\n@@RULE_INDEX@@" + JSON.stringify(o), () => process.exit(0));
 process.chdir(cwd);
 let entry;
@@ -866,7 +877,8 @@ else {
           // 안내 글(message)은 금지가 아니다. 선택자가 사라져도 글자가 남아 켜짐으로 보인다
           const text = JSON.stringify(Array.isArray(v) ? v.slice(1) : [], (k, x) => (k === "message" ? undefined : x));
           if (!seen.has(text)) { seen.set(text, texts.length); texts.push(text); }
-          out[rel][name] = [level === 2 || level === "error" ? 2 : level === 1 || level === "warn" ? 1 : 0, seen.get(text)];
+          out[rel][name] = [level === 2 || level === "error" ? 2 : level === 1 || level === "warn" ? 1 : 0, seen.get(text),
+            missing(name, config.settings, path.extname(abs))];
         }
       }
       done({ files: out, texts });
@@ -1036,11 +1048,13 @@ class Project:
             elif got["files"][path] is None:
                 results.append(("off", "린트가 안 보는 파일"))
             else:
-                level, text = got["files"][path].get(d["name"], (0, None))
+                level, text, lack = got["files"][path].get(d["name"], (0, None, None))
                 if level != 2:
                     results.append(("off", "경고로만 켜짐" if level == 1 else f"{d['name']} 가 안 켜짐"))
                 elif d["find"] and not any(x in got["texts"][text] for x in d["find"].split("|") if x):
                     results.append(("off", f"설정에 찾을 글자가 없음: {d['find']}"))
+                elif lack:
+                    results.append(("unknown", f"{d['name']} 가 움직이는 데 필요한 설정이 확인 안 됨: {lack}"))
                 else:
                     results.append(("on", ""))
         return any_on(results)
