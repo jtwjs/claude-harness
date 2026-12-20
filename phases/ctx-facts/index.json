@@ -34,6 +34,12 @@
     },
     {
       "step": 5,
+      "name": "compare-fixes",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 6,
       "name": "real-run",
       "status": "pending",
       "tdd": false,
