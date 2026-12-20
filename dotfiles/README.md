@@ -164,7 +164,7 @@ CPU와 메모리는 두 곳에 보인다. 못 읽은 값은 「모름」이다.
 | `cr` | `claude --resume` | 지난 세션 목록에서 골라 이어서 연다 |
 | `cc` | `claude -c` | 이 폴더의 가장 최근 세션을 바로 이어서 연다 |
 | `sv` | `python3 ~/.config/herdr/seat/seat.py view` | herdr 지휘 자리의 보는 칸(내 일과 지난 일)을 띄운다 |
-| `sb` | `python3 ~/.config/herdr/seat/seat.py board --conductor conductor --timeout-min 15 --interval 2` | 지휘 세션용 상태판을 띄운다. 2초마다 갱신하고 15분 조용하면 알린다. 맨 위는 지휘 순서 파일의 전체 진행이고 그 아래가 장부 현황이다 |
+| `sb` | `python3 ~/.config/herdr/seat/seat.py board --conductor conductor --timeout-min 15 --interval 2` | 지휘 세션용 상태판을 띄운다. 2초마다 갱신하고 15분 조용하면 알린다. 경고 · 막힌 것 · 날짜 지남이 있으면 맨 위에 보이고, 그 아래가 지휘 순서 파일의 전체 진행이다 |
 | `nu` | `nvm use` | 폴더의 `.nvmrc`에 적힌 Node 버전으로 바꾼다 |
 | `pf` | `pnpm --filter` | 모노레포에서 패키지 하나만 골라 pnpm 명령을 돌린다 |
 
