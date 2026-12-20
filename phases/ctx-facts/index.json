@@ -1,0 +1,12 @@
+{
+  "project": "claude-harness",
+  "phase": "ctx-facts",
+  "docs": "docs/plans/ctx-2026-12-20",
+  "after": [],
+  "steps": [
+    { "step": 1, "name": "brief-six-cells", "status": "pending", "tdd": false },
+    { "step": 2, "name": "conductor-receive", "status": "pending", "tdd": false },
+    { "step": 3, "name": "design-and-review", "status": "pending", "tdd": false },
+    { "step": 4, "name": "real-run", "status": "pending", "tdd": false, "kind": "measure" }
+  ]
+}
