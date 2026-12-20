@@ -21,8 +21,10 @@
 - `harness-doctor`에 규칙 검사 절 하나를 더한다. `python3 "$(claude-harness root)/scripts/rule_index.py" check`를 한 번 돌리고, 오류는 🔴, 알림은 ⚠️로 줄을 그대로 싣는다. 고치지 않는다. 종료 2면 「확인 못 함」과 까닭이다
 - `harness-doctor` 7-a의 「린트가 막는 것 · 못 막는 것」 줄을 뺀다. 그 절이 규칙에서 없어졌고 `check`가 실제 설정으로 본다
 - `harness-doctor` §5의 개별 파일 기준을 4KB로 맞춘다. 같은 크기를 `check`도 알리므로 두 번 적지 않게 한 곳에서만 센다. 상시 로드량의 ≈10KB는 다른 기준이라 그대로 둔다
-- `harness-init`의 까는 목록에 `secrets.md`와 step 2가 만든 `references/` 파일을 더한다. 어느 스택일 때 까는지는 그 파일을 가리키는 규칙과 같게 한다. 업그레이드 행의 기본 규칙 이름에도 `secrets.md`를 더한다
-- `templates/stacks/README.md`의 옮김표는 파일이 옮겨졌을 때만 더한다. 크기 문장은 4KB 하나인지 본다
+- `harness-init`의 까는 목록에 `secrets.md`(모든 레포)와 공통 `references/functional-design.md`(`functional-programming.md`를 까는 레포)를 더한다. 「스택 팩」 절은 규칙과 같은 법으로 `templates/stacks/<팩>/references/*.md`와 공통 층의 `references/*.md`를 `.claude/references/`에 복사한다. 규칙을 안 깔면 그 규칙만 가리키는 설명 파일도 안 깐다(`fsd.md` ↔ `fsd-layout.md`)
+- 같은 절의 모노레포 문장: 규칙 `paths:`의 모든 glob에 root를 붙일 때 장치의 `@` glob에도 똑같이 붙인다고 더한다. 안 붙이면 맞는 파일이 없어 장치가 모두 「모름」이 된다
+- 업그레이드 행의 기본 규칙 이름에도 `secrets.md`를 더한다
+- `templates/stacks/README.md`의 옮김표는 파일이 옮겨졌을 때만 더한다. 스택 팩의 폴더 설명이 있으면 `references/`를 한 줄 더한다. 크기 문장은 4KB 하나인지 본다
 - 버전을 0.98.0으로 올린다: `plugin.json` · `.claude-plugin/marketplace.json` · `.claude/harness.json`. 변경 기록이 있으면 같이 적는다
 
 ## Acceptance Criteria

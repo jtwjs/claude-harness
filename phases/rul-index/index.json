@@ -7,16 +7,16 @@
     {
       "step": 1,
       "name": "rule-index-script",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 7dfdaa3e"
+      "summary": "테스트 7dfdaa3e · 06856f6c · a1801f21. 판정 2회. 망가뜨리기 25가지 중 24가지가 켜짐 아님, 하나(archunit 검사 본체 바꿈)는 한계로 적음"
     },
     {
       "step": 2,
       "name": "rule-texts",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": ""
+      "summary": "규칙 234개에 id. 줄 지도 빠진 줄 0 · 좁아진 paths 0 · 템플릿 check 오류 0"
     },
     {
       "step": 3,

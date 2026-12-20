@@ -35,6 +35,18 @@ rule_index.py [같은 선택] check
 - `--template`은 하네스 레포의 템플릿을 볼 때만 쓴다. `--rules`가 없으면 이 스크립트 옆 `../templates/.claude/rules`와 `../templates/stacks/**/rules`를 읽는다. 아래 `check`에서 다르게 다룬다
 - 종료 코드: 0 정상 · 1 `check`가 오류를 찾음 · 2 쓰는 법이 틀렸거나 폴더를 못 읽음
 
+- `--timeout <초>`: 린트 설정을 묻는 시간 제한. 기본 60. 넘기면 그 앱의 eslint 장치는 모두 「모름」이다. 일부만 답을 받았어도 쓰지 않는다
+
+구현하며 정한 것
+
+- 장치마다 `@`가 다르면 볼 파일은 합집합이고, 장치는 자기 범위만 막는다
+- `eslint . || true`는 꺼짐, `eslint src`면 폴더 밖 파일은 꺼짐, 못 읽는 명령은 모름이다
+- 찾을 글자는 린트 옵션의 안내 글(`message`)을 빼고 찾는다
+- 파일 안의 `eslint-disable`과 archunit 검사의 본체는 안 본다. 스크립트 머리 글에 한계로 적는다
+- 같은 id가 본문과 `enforced`에 다 있으면 오류다
+- `for`에는 훅 줄을 안 낸다. `list --template`의 상태는 모두 모름이다
+- `.claude/references/<이름>`은 `templates/.claude/references/`와 `templates/stacks/**/references/`에서 찾는다
+
 ### 머리 읽기
 
 - 칸은 `paths` · `code` · `checked` · `retired` · `enforced`다. 모르는 칸은 넘긴다
@@ -97,7 +109,7 @@ rule_index.py [같은 선택] check
 | 가리킨 `.claude/…` 파일이 없다 | 오류 |
 | 가리킨 다른 파일이 없다 | 알림 「깨짐」 |
 | 가리킨 파일이 `checked:` 뒤에 바뀌었다. 그 파일을 처음 더한 커밋은 안 센다 | 알림 「다시 볼 것」 |
-| 파일이 4,096바이트를 넘는다 | 알림 |
+| 머리를 뺀 본문이 4,096바이트를 넘는다 | 알림 |
 | `enforced`에 있는데 장치가 켜짐이 아니다 | 알림. 되돌릴 줄을 그대로 보인다 |
 | 본문에 있는데 장치가 켜짐이다 | 알림 「글을 빼도 됨」 |
 
