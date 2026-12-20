@@ -7,8 +7,9 @@
     {
       "step": 1,
       "name": "pre-push-check",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "구현 68039751. 설정 훅으로 바로 건 장면 37줄 · 기대와 다름 0(나쁜 커밋 · 깨끗한 커밋 · 태그 글과 이름)"
     },
     {
       "step": 2,
