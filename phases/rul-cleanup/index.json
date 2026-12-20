@@ -11,21 +11,46 @@
       "name": "skill-texts",
       "status": "completed",
       "tdd": false,
-      "summary": "556fa72c · 190f2638 · cce956ce · a30bf2fc · 5923402e · 4b03ce90. 1회 되돌림: 계획의 문장 하나가 rule-judge와 어긋남(검증 세션의 잘못), 옛 꼴의 후보 줄, 버린 줄을 적는 쪽. 문법 검사 122개 실패 0",
+      "summary": "556fa72c · 190f2638 · cce956ce · a30bf2fc · 5923402e · 4b03ce90. 1회 되돌림: 계획의 문장 하나가 rule-judge와 어긋남(검증 세션의 잘못), 옛 꼴의 후보 줄, 버린 줄을 적는 쪽. 문법 검사 122개 실패 0 · 실제로 모아 본 뒤 고침 e1a7b148 · fbd6a61c",
       "error_message": "1회 되돌림: 옛 코드가 rule-judge 판정에 나온다고 계획에 잘못 적음 · 규칙 후보의 옛 꼴(#200 · #202 · #240)을 놓침 · 버린 줄을 적는 쪽이 없음"
     },
     {
       "step": 2,
       "name": "rule-lines-and-version",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "커밋 198834c3 · 00c15857 · 25ae0b9a(허락이 이미 있던 것) · dc52c7af · 59de61d1(사용자가 Inbox에서 고른 것, 보인 글 그대로). 규칙 검사 250개 오류 0. dotfiles-testing.md가 걸리는 파일 0 → 5. 버전 0.102.0"
     },
     {
       "step": 3,
       "name": "collect-for-real",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "새 맥락 에이전트 둘이 harness-gaps 「8. 규칙 후보 모으기」만 보고 이 레포의 머지된 PR 100개에서 모음. 첫 번째: 「규칙 후보」로 적힌 13개 모두 모음, 다른 낱말의 옛 후보를 놓침, 문장 하나를 지어냄. 고친 뒤 두 번째: 따로 뽑은 옛 후보에서 빠진 것 0, 문장이 없는 둘은 「못 찾음」. 그 뒤 두 문장을 더 고쳤고 다시 안 돌림. 99,574 + 77,036토큰. haiku 0번"
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-20",
+      "head": "fbd6a61c35dda6f5a64007043310e97e4665ccd9",
+      "issues": [
+        {
+          "grade": "🟡",
+          "text": "옛 코드가 rule-judge 판정에 나온다고 적었다. rule-judge는 이번 diff가 더하거나 고친 줄만 본다",
+          "fixed": true
+        },
+        {
+          "grade": "🟡",
+          "text": "규칙 후보를 모으는 글이 옛 꼴의 후보를 놓치고, 문장이 없는 후보를 에이전트가 지어내게 했다",
+          "fixed": true
+        },
+        {
+          "grade": "🟢",
+          "text": "React 시작 틀의 주석 린트는 src 안에서 새 주석 예외 둘을 막는다",
+          "fixed": "린트가 더 엄격한 것은 전부터다. kits는 이 PR의 범위가 아니다"
+        }
+      ]
     }
   ]
 }

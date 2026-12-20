@@ -651,11 +651,11 @@ RULE-JUDGE 구현 규칙=12
 
 | PR | 고칠 글 | 지금 | 바꾼 뒤 |
 |---|---|---|---|
-| 7 | `skills/conductor/references/dispatch.md:35-41` · `:127`, `templates/.claude/references/track-brief.md:54` · `:67` | 새 규칙이면 같은 PR에서 기존 위반 0건 | 기계가 재는 규칙은 같은 PR에서 0건. 뜻을 읽는 규칙은 백로그에 적고 건수를 세지 않는다 |
+| 7 | `skills/conductor/references/dispatch.md:35-41` · `:127`, `templates/.claude/references/track-brief.md:54` · `:67` | 새 규칙이면 같은 PR에서 기존 위반 0건 | 기계가 재는 규칙은 같은 PR에서 0건. 뜻을 읽는 규칙은 백로그에 적고 건수를 세지 않는다. 새로 쓰거나 고치는 줄에는 새 규칙이 바로 걸린다 |
 | 1 | `skills/sdd/references/reflect.md:7` · `:39-49` | 흘린 것을 규칙 파일에 직접 적는다 | 후보 한 줄로 적는다. 혼자면 마무리에서 승인받아 적는다 |
 | 1 | 템플릿 `non-obvious-patterns.md`의 「규칙」 절 | 「그 PR에서 판정한다」 | 장치로 막을 수 있으면 그 PR에서 장치를, 글이면 후보로 |
-| 7 | `skills/sdd/references/ship.md:12` · `skills/sdd/SKILL.md:66` · `skills/conductor/references/decisions.md:15` | 규칙 diff를 보인다 | 후보 줄을 보인다 |
-| 7 | `skills/harness-gaps/SKILL.md` | 되풀이를 센다 | 규칙 후보도 모은다. 문턱은 `promotion.md`만 가리킨다 |
+| 7 | `skills/sdd/references/ship.md:12` · `skills/sdd/SKILL.md:66` · `skills/conductor/references/decisions.md:15` | 규칙 diff를 보인다 | 후보 줄을 보인다. `decisions.md`의 「규칙 diff 없음」은 머지 가드의 조건이라 그대로 두고, 후보를 모으는 항목을 따로 더했다(PR 7에서 정함) |
+| 7 | `skills/harness-gaps/SKILL.md` | 되풀이를 센다 | 규칙 후보도 모은다. 문턱은 `promotion.md`만 가리킨다. 후보는 세지 않고 한 번 겪은 것부터 묻는다. 버린 후보는 그 레포의 `observations.md`에 적어 다시 묻지 않는다(PR 7에서 정함) |
 
 ### 사용자가 구현을 시작할 때 써 줄 한 줄
 
@@ -918,7 +918,7 @@ PR 4 뒤(같은 날, 같은 법): Next kit의 켜진 장치가 23개에서 33개
 
 ## 부록 B. 남아 있는 규칙 후보
 
-추천대로 정해졌다(2026-12-20, AI 추천 수용): 받음 8 · 버림 2 · 미룸 3. 받은 줄은 PR 7에서 넣는다. 위 네 줄만 다른 프로젝트에도 걸린다.
+추천대로 정해졌다(2026-12-20, AI 추천 수용): 받음 8 · 버림 2 · 미룸 3. 받은 줄은 PR 7에서 넣었다. 이 작업의 회고에서 나온 후보 일곱도 PR 7에서 하나씩 물어 여섯을 넣고 하나를 버렸다(2026-12-20, 사용자, AI 추천 수용). 위 네 줄만 다른 프로젝트에도 걸린다.
 
 | 후보 | 온 곳 | 가는 곳 | 추천 | 이유 |
 |---|---|---|---|---|
