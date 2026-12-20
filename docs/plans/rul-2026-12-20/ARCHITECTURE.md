@@ -56,7 +56,7 @@ flowchart TD
 
 ## 코드 지도
 
-PR마다 `phases/` 묶음 하나다 (← 검증 세션). 순서는 아래 「배포와 롤백」을 따른다. PR 3과 4는 나란히 할 수 있다 (← 9)
+PR마다 `phases/` 묶음 하나다 (← 검증 세션). 순서는 아래 「배포와 롤백」을 따른다. PR 3과 4는 나란히 할 수 있고, 6은 4 뒤다 (← 9)
 
 | PR | 파일 | 이번에 하는 일 |
 |---|---|---|
@@ -66,7 +66,7 @@ PR마다 `phases/` 묶음 하나다 (← 검증 세션). 순서는 아래 「배
 | 1 | `templates/.claude/rules/`의 `every-change.md` · `rule-writing.md`(새로) · `typescript.md` · `non-obvious-patterns.md`, `templates/stacks/fe/rules/react-components.md` | 새 규칙과 주석 줄 (← 9) |
 | 2 | `scripts/rule_index.py`(새로) · 규칙 파일 26개 · `secrets.md`(새로) · `skills/harness-doctor/SKILL.md` | id · 인덱스 · 장치 확인. 설계서 2절의 부딪침과 겹침도 여기서 푼다. 크기 기준은 `templates/stacks/README.md`와 `harness-doctor`를 4KB로 맞춘다 (← 2 · 9) |
 | 3 | `testing.md` · `testing-fe.md` · `skills/sdd-plan/SKILL.md` · `agents/test-writer.md` · `skills/sdd/references/implement.md` | 테스트 규칙. 스토리 범위를 좁히고, 실패하는 테스트를 먼저 쓰는 절차를 구현 글로 옮긴다 (← 6 · 9) |
-| 4 | `kits/nextjs/`의 린트 설정과 규칙 | 빠진 일곱 (← 9) |
+| 4 | `kits/nextjs/`의 린트 설정과 규칙 | 빠진 일곱과 순환 import 금지의 설정 (← 9) |
 | 5 | `agents/rule-judge.md`(새로) · 훅 넷 · `skills/sdd/` | 판정과 기록 (← 9) |
 | 6 | `skills/harness-init/SKILL.md` · `skills/ledger-audit/SKILL.md` | 기존 갈래 · 켜진 장치의 글을 머리로 옮기기 · 업그레이드를 id 단위로 · 거절 기록 (← 4 · 9) |
 | 7 | 설계서 「글을 고칠 곳」의 PR 7 줄 · 부록 B의 받은 줄 | 후보와 옛 코드. 이 레포의 함정 규칙에 넣는 줄은 사용자의 허락을 따로 받은 뒤에 (← 9) |
@@ -106,7 +106,7 @@ enforced:
 
 | 장치 | 켜짐 |
 |---|---|
-| 린트 | 그 파일에 적용되는 설정을 린트 도구에 물어 오류로 켜져 있다. 이름 하나를 여러 금지가 쓰면(`no-restricted-syntax` 등) 찾을 글자까지 맞는다 (← 3) |
+| 린트 | 그 파일에 적용되는 설정을 린트 도구에 물어 오류로 켜져 있다. 이름 하나를 여러 금지가 쓰면(`no-restricted-syntax` 등) 찾을 글자까지 맞는다. 다른 설정이 있어야 움직이는 린트는 그 설정까지 있다 (← 3) |
 | 구조 테스트 | 그 이름의 검사가 실제 코드에 돌고, 꺼 두는 표시가 없다 (← 3) |
 | 설정 값 · 컴파일러 | 설정 파일에 그 값이 있다 / 그 언어를 쓴다 (← 3) |
 
