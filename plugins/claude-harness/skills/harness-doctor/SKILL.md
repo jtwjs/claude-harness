@@ -70,8 +70,6 @@ disable-model-invocation: true
 **7-a. 스택 팩**: `harness.json.stacks.packs` ↔ 실제 빌드 파일(`${CLAUDE_PLUGIN_ROOT}/templates/stacks/README.md` 판정표) ↔ `.claude/rules/`에 깔린 팩 규칙. 셋이 어긋나면 ⚠️ — 빌드 파일은 있는데 팩이 없거나, 팩은 적혀 있는데 규칙 파일이 없거나, 모노레포 팩 규칙의 `paths:`가 앱 디렉터리를 안 붙여 0개 파일에 매칭되는 경우. 층 팩(`fe/…` · `be/…`)은 아래도 본다(보고만 하고 파일은 쓰지 않는다):
 
 - `stacks.packs`에 `${CLAUDE_PLUGIN_ROOT}/templates/stacks/README.md` 「옮김표」의 옛 팩 id가 있으면 ⚠️ — `harness-init` 업그레이드 모드로 옮긴다
-- 프론트 팩(`fe/…`)인데 공통 층 `fe/rules/`의 규칙이 `.claude/rules/`에 없으면 ⚠️(빠진 파일 이름 목록). `fsd.md`는 FSD 레포만, `e2e.md`는 Playwright가 있을 때만 센다
-- 백엔드 팩(`be/…`)인데 공통 층 `be/rules/`의 규칙이 `.claude/rules/`에 없으면 ⚠️(빠진 파일 이름 목록). 조건 없이 다 센다
 - 프론트 팩인데 `.claude/rules/frontend.md`(나눈 `frontend-*.md` 포함)가 없으면 ⚠️ 「장부 없음」. 백엔드 팩인데 `.claude/rules/backend*.md`가 하나도 없으면 ⚠️ 「장부 없음」
 - 장부가 있으면 결정 칸 「미정」 개수를 층마다 수치로 적는다(프론트 `frontend*.md` · 백엔드 `backend*.md`, ⚠️ 아님)
 
@@ -164,6 +162,18 @@ python3 "$(claude-harness root)/scripts/rule_index.py" check
 | 종료 0 · 알림 있음 | ⚠️. 「알림」 줄을 그대로 싣는다. 「되돌릴 줄」도 싣는다 |
 | 종료 1 | 🔴. 「오류」 줄을 그대로 싣는다. 「알림」 줄은 ⚠️로 같이 싣는다 |
 | 종료 2 | 「확인 못 함」과 이유 |
+
+이어서 레포에 없는 표준 규칙을 본다. 걸리는 코드가 생겼는데 안 깔린 규칙이 여기서 나온다.
+
+```bash
+python3 "$(claude-harness root)/scripts/rule_lay.py" missing
+```
+
+| 결과 | 적을 것 |
+|---|---|
+| 「권함」 | ⚠️. 줄을 그대로 싣는다. 고칠 길은 `harness-init` 업그레이드 모드(§0)다 |
+| 「거절함」 · 「빠진 규칙」 | 알리기만 한다(⚠️ 아님). 일부러 뺀 것일 수 있다 |
+| 종료 1 · 2 | 「확인 못 함」과 이유 |
 
 규칙 파일은 고치지 않는다. 고칠지는 사용자가 정한다. 규칙이 가리킨 파일이 없다는 줄은 여기에만 적고 §2에서 되풀이하지 않는다.
 

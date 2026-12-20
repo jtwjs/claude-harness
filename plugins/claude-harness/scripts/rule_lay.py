@@ -475,7 +475,9 @@ def as_text(r):
     return marks + r["text"] + (f" (장치: {devices})" if devices else "")
 
 
-def sides(base, new, repo):
+def sides(word, base, new, repo):
+    if word == "템플릿만 바뀜":   # 레포 글은 옛 판과 같다
+        repo = None
     for label, text in (("옛", base), ("새", new), ("레포", repo)):
         if text is not None:
             print(f"  {label}: " + text.replace("\n", "\n    "))
@@ -510,7 +512,7 @@ def diff_files(old, new, repo, skip, count):
             if word != "같음":
                 count[word] += 1
                 row(f"머리 {key}", name, word)
-                sides(*(None if t is None else json.dumps(t, ensure_ascii=False) for t in trio))
+                sides(word, *(None if t is None else json.dumps(t, ensure_ascii=False) for t in trio))
         if was and f["rules"] and not was["rules"]:
             was = None   # id 가 없던 판은 규칙과 설명을 가를 수 없다
         trio = [None if x is None else rest_of(x) for x in (was, f, mine)]
@@ -518,7 +520,7 @@ def diff_files(old, new, repo, skip, count):
         if word != "같음":
             count[word] += 1
             row("나머지 글", name, word)
-            sides(*only_changed(trio))
+            sides(word, *only_changed(trio))
 
 
 def cmd_diff(args, root):
@@ -554,7 +556,7 @@ def cmd_diff(args, root):
             continue
         row(word, rid, (n or r)["file"]["shown"], *moved)
         if word in CHOOSE:
-            sides(*(x and as_text(x) for x in (b, n, r)))
+            sides(word, *(x and as_text(x) for x in (b, n, r)))
     diff_files(old, new, repo, whole, count)
     count["파일마다"], count["레포에 없는 파일"] = len(whole), len(absent)
     print(" · ".join(f"{k} {v}" for k, v in count.items() if v) or "견줄 것이 없음")

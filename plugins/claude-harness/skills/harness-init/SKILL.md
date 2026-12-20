@@ -74,7 +74,7 @@ disable-model-invocation: true
 
 ## 0. 이미 깔린 레포: 업그레이드 모드
 
-`.claude/harness.json`·`.claude/README.md` 중 하나라도 있으면 아래만 하고 끝낸다. 진단·명령 실측·인터뷰·CI는 다시 하지 않는다(그건 사람이 고친 것을 덮는다). 손대는 것은 **템플릿이 주인인 사본**뿐이고, 스택 팩 규칙과 템플릿 공통 규칙은 덮지 않고 **고르게** 한다.
+`.claude/harness.json`·`.claude/README.md` 중 하나라도 있으면 아래만 하고 끝낸다. 진단·명령 실측·인터뷰·CI는 다시 하지 않는다(그건 사람이 고친 것을 덮는다). 손대는 것은 **템플릿이 주인인 사본**뿐이고, 규칙은 덮지 않고 **고르게** 한다.
 
 | 대상 | 어떻게 |
 |---|---|
@@ -85,17 +85,55 @@ disable-model-invocation: true
 | `.gitignore` | `${CLAUDE_PLUGIN_ROOT}/templates/.gitignore.append`의 줄 중 빠진 것만 |
 | `.github/workflows/ci.yml` | 고치지 않는다(파일 자동 수정 없음). 레포 `ci.yml`에 `gitleaks`가 없으면 안내 한 줄만 보인다: 「템플릿 CI에 비밀값 검사 잡 `secret-scan`이 새로 생겼어요. 넣으려면 `${CLAUDE_PLUGIN_ROOT}/templates/.github/workflows/ci.yml`의 그 잡을 이 레포 `ci.yml`로 복사하세요. 앱별 형태면 `ci-gate`의 `needs`에도 `secret-scan`을 넣으세요.」 |
 | `.claude/settings.json` | `${CLAUDE_PLUGIN_ROOT}/templates/.claude/settings.json`의 `permissions.deny` · `permissions.ask` 중 빠진 줄만 보여 주고 🙋 승인 뒤 합친다. 레포가 더한 줄(레포 고유 배포 · 마이그레이션 ask 등)은 둔다. 파일이 없으면 템플릿을 깐다 |
-| 옛 팩 id | `stacks.packs`에 `${CLAUDE_PLUGIN_ROOT}/templates/stacks/README.md` 「옮김표」의 옛 팩 id(프론트 · 백엔드)가 있으면 아래 「스택 팩 규칙」 행보다 먼저 옮김표로 새 id와 새 파일을 제안한다. 3방향 diff의 기준 판은 레포 `harness.version` 판 템플릿의 옛 경로(옮김표 「옛」 칸), 새 판은 지금 템플릿의 새 경로(「새」 칸)에서 찾는다. 레포 사본은 같은 파일 이름 그대로다. 한 옛 규칙이 옮김표에 두 행 이상이면 같은 파일 이름 행이 3방향 diff 짝이고, 다른 이름 행은 새로 깔지 묻는다. 안 고친 규칙은 새 판으로, 고친 규칙은 diff와 🙋 선택(템플릿으로 · 레포 판 유지 · 줄 단위로 합치기)으로 간다. 스택 파일로 옮겨 간 줄은 「템플릿에서 지움」으로 보이므로 「스택 파일로 옮김」 표시를 단다. 그 줄에서 「레포 판 유지」를 고르면 같은 줄이 두 파일에 겹칠 수 있다고 알린다(하네스 레포 ADR-052 D3). 새로 생긴 공통 층 규칙(`fe/rules/` · `be/rules/`)은 깔지 묻는다. 승인 전에는 아무 파일도 쓰지 않고, 승인 뒤 `stacks.packs` 값을 새 id로 바꾼다 |
-| 스택 팩 규칙 (`.claude/rules/`) | `stacks.packs`의 팩마다 3방향으로 diff 한다 — 기준 = 레포 `harness.version` 판 템플릿, 새 판 = 지금 템플릿, 그리고 레포 사본. 레포 사본과 새 판만 비교하면(2방향) 어느 쪽이 바뀌었는지 몰라 「템플릿에만 / 레포에만」을 가를 수 없다. 기준 판은 이 순서로 찾는다. ① 설치 캐시 `~/.claude/plugins/cache/<marketplace>/<plugin>/<harness.version>/templates/`(읽기만 한다. 폴더 배치는 Claude Code 쪽이라 바뀔 수 있다) ② 마켓플레이스 clone(`~/.claude/plugins/marketplaces/<marketplace>`, git 저장소)에서 `git log --format=%H -S'"version": "<harness.version>"' -- plugins/<plugin>/.claude-plugin/plugin.json .claude-plugin/plugin.json | tail -1` 커밋(그 버전 문자열이 처음 들어온 커밋. `-1`로 받으면 가장 최근 커밋, 곧 다음 버전으로 올린 커밋이 나와 기준이 한 판 앞서간다)에서 꺼낸다(clone이 얕게 받혀 커밋 하나뿐이면 옛 판이 없다). 그 커밋의 템플릿 폴더는 `plugins/<plugin>/templates/`이고, 그 커밋에 이 폴더가 없으면(0.49.0까지의 배치) 루트 `templates/`다. 어느 출처든 팩 규칙은 템플릿 폴더 아래 `stacks/<pack>/rules/*.md`이고, 팩 id 첫 마디 층(`fe` · `be`)의 공통 층 `stacks/<층>/rules/*.md`도 같은 절차로 본다. ③ 둘 다 못 찾으면 2방향으로 하고 표 머리에 「기준 없음 — 템플릿에만 / 레포에만 구분 불가」를 적는다. 세 판 모두 비교 전에 템플릿 `paths:`와 장치의 `@` glob에 그 팩의 `root` 접두를 붙인 판으로 맞춘다(§4 「스택 팩」과 같은 규칙. 접두가 빠지면 그 규칙은 어느 파일에도 안 걸린다). 결과를 `파일 · 템플릿에만 있음 / 레포에만 있음 / 둘 다 바뀜`으로 보여 주고 파일마다 🙋 「템플릿으로 · 레포 판 유지 · 줄 단위로 합치기」를 고르게 한다. 레포에 없는 팩 규칙 파일은 새로 깔지 묻는다. 덮어쓰지 않는다 — 레포가 일부러 고친 줄이 섞여 있다 |
-| 템플릿 공통 규칙 (`.claude/rules/`) | 레포 `.claude/rules/`의 파일 중 `${CLAUDE_PLUGIN_ROOT}/templates/.claude/rules/`에 같은 이름이 있는 것을 위 「스택 팩 규칙」 행과 같은 절차로 3방향 diff 하고 파일마다 고르게 한다. 기준 판은 같은 출처 순서로 찾은 템플릿 폴더 아래 `.claude/rules/<파일>`이고, 공통 규칙은 `paths:` 접두를 붙이지 않으니 맞추는 단계가 없다. 기준 커밋에 그 파일이 없으면(그 판 뒤에 생긴 규칙) 그 파일만 2방향으로 하고 「기준 없음」을 적는다. 레포가 고친 줄(채운 `paths:`, `non-obvious-patterns.md`의 `---` 아래 항목)은 「레포에만」으로 남는다. 레포에 없는 조건부 규칙(§4 「조건부」)은 새로 깔자고 하지 않는다 — 깔지는 인터뷰 조건에 달렸다. 기본 규칙(`testing.md` · `non-obvious-patterns.md` · `system-docs.md` · `promotion.md` · `every-change.md` · `rule-writing.md` · `secrets.md`)이 없을 때만 내용을 보여 주고 깔지 묻는다(🙋). 레포의 `react-components.md`는 템플릿 공통 규칙에서 공통 층 팩 규칙으로 옮겨졌다. 「레포에만」으로 두지 않고 옮김표로 `stacks/fe/rules/react-components.md`와 비교한다 |
-| 규칙이 가리키는 설명 파일 (`.claude/references/`) | 위 두 행에서 새 판으로 바꾸거나 새로 깔기로 한 규칙이 가리키는 설명 파일을 본다. 레포에 없으면 그 규칙과 같이 깐다고 보여 준다. 빠지면 규칙이 없는 파일을 가리킨다. 레포에 있고 새 판과 다르면 「스택 팩 규칙」 행과 같은 절차로 고르게 한다. 새 판은 공통 규칙이면 `${CLAUDE_PLUGIN_ROOT}/templates/.claude/references/`, 팩 규칙이면 §4 「스택 팩」의 `references/`에서 찾는다 |
-| 장부 (`.claude/rules/frontend*.md` · `backend*.md` · `operations.md`) | 프론트 팩(`fe/…`)이면 `frontend.md`(나눈 `frontend-*.md` 포함), 백엔드 팩(`be/…`)이면 `backend.md` · `backend-data.md` · `backend-ops.md`를 본다. 운영 장부 `operations.md`는 팩과 상관없이 본다. 없으면 만들지 묻는다(기존 갈래, 운영 장부는 배포 흔적에 따라, §4 「장부」 절차). 거절하면 만들지 않고 끝 보고에 그 층의 「장부 없음」을 적는다. 있으면 3방향 diff 대상에 넣지 않는다. 틀(`${CLAUDE_PLUGIN_ROOT}/templates/stacks/fe/ledger/` · `be/ledger/` · `ops/ledger/`)에 새로 생긴 항목만 보여 주고 🙋 승인 뒤 「미정」으로 더한다. 채운 결정 · 이유는 바꾸지 않는다. 레포 프론트 · 백엔드 장부에 운영 장부로 옮긴 칸(새 BE · FE 틀의 「규칙 따름: `operations.md` …」 줄이 가리키는 칸)이 채워져 있으면, 그 값을 운영 장부 칸으로 옮기고 원래 행을 「규칙 따름」 한 줄로 바꾸자고 보인다. 🙋 승인 뒤에만 쓰고, 거절하면 두 곳에 그대로 둔다. 이미 깐 BE · FE 장부에 틀의 「멈춤」 절이 없으면 그 절을 보여 주고 🙋 승인 뒤 더한다 |
+| 옛 팩 id | `stacks.packs`에 `${CLAUDE_PLUGIN_ROOT}/templates/stacks/README.md` 「옮김표」의 옛 팩 id(프론트 · 백엔드)가 있으면 아래 「규칙」 행보다 먼저 한다. 새 id로 바꾼 `harness.json`을 임시 폴더에 만들어 `--harness`로 준다. 한 옛 규칙이 옮김표에 두 행 이상이면 같은 파일 이름 행이 견줄 짝이고, 다른 이름 행은 새로 깔지 묻는다. 스택 파일로 옮겨 간 줄은 「템플릿에서 지움」으로 보이므로 「스택 파일로 옮김」 표시를 단다. 그 줄에서 「레포 판 유지」를 고르면 같은 줄이 두 파일에 겹칠 수 있다고 알린다(하네스 레포 ADR-052 D3). 승인 뒤 `stacks.packs` 값을 새 id로 바꾼다 |
+| 규칙 (`.claude/rules/`) | 아래 「규칙 견주기」대로 한다. 덮어쓰지 않는다. 레포가 일부러 고친 줄이 섞여 있다 |
+| 규칙이 가리키는 설명 파일 (`.claude/references/`) | 새 판으로 바꾸거나 새로 깔기로 한 규칙이 가리키는 파일을 본다. 새 판은 새 초안의 `references/`에 있다. 레포에 없으면 그 규칙과 같이 깐다고 보여 준다. 빠지면 규칙이 없는 파일을 가리킨다. 레포에 있고 새 판과 다르면 기준 판과 함께 파일마다 3방향으로 견줘 고르게 한다 |
+| 장부 (`.claude/rules/frontend*.md` · `backend*.md` · `operations.md`) | 프론트 팩(`fe/…`)이면 `frontend.md`(나눈 `frontend-*.md` 포함), 백엔드 팩(`be/…`)이면 `backend.md` · `backend-data.md` · `backend-ops.md`를 본다. 운영 장부 `operations.md`는 팩과 상관없이 본다. 없으면 만들지 묻는다(기존 갈래, 운영 장부는 배포 흔적에 따라, §4 「장부」 절차). 거절하면 만들지 않고 끝 보고에 그 층의 「장부 없음」을 적는다. 있으면 견주지 않는다. 틀(`${CLAUDE_PLUGIN_ROOT}/templates/stacks/fe/ledger/` · `be/ledger/` · `ops/ledger/`)에 새로 생긴 항목만 보여 주고 🙋 승인 뒤 「미정」으로 더한다. 채운 결정 · 이유는 바꾸지 않는다. 레포 프론트 · 백엔드 장부에 운영 장부로 옮긴 칸(새 BE · FE 틀의 「규칙 따름: `operations.md` …」 줄이 가리키는 칸)이 채워져 있으면, 그 값을 운영 장부 칸으로 옮기고 원래 행을 「규칙 따름」 한 줄로 바꾸자고 보인다. 🙋 승인 뒤에만 쓰고, 거절하면 두 곳에 그대로 둔다. 이미 깐 BE · FE 장부에 틀의 「멈춤」 절이 없으면 그 절을 보여 주고 🙋 승인 뒤 더한다 |
 | 용어집 `docs/system/glossary.md` | 있으면 고치지 않는다(하네스 레포 ADR-038). 없고 옛 `docs/glossary.md`도 없으면 `${CLAUDE_PLUGIN_ROOT}/templates/docs/system/glossary.md` 틀을 깔지 묻는다(🙋). 옛 `docs/glossary.md`가 있으면 새 틀을 깔지 않는다(용어집이 둘이 된다). 자리가 바뀌었다는 것과 사람이 돌릴 명령 한 줄만 알린다: `mkdir -p docs/system && git mv docs/glossary.md docs/system/glossary.md` |
 | 이미 있는 설계 문서(`docs/` 아래 작업별 폴더 · `docs/retro/`) | 그대로 둔다. 「옛 폴더는 그대로 두고, 새 작업부터 `docs/plans/`와 `docs/system/`을 쓴다」고 한 줄로 안내한다 |
 | 진행 중인 작업(`phases/*/index.json`의 `docs`가 가리키는 폴더) | 건드리지 않는다. 그 작업은 옛 자리에서 끝내고, 세트를 지우지 않는다고 알린다 |
 | 시스템 문서(`docs/system/<관심사>.md`) | 업그레이드가 쓰지 않는다. 다음 작업의 마무리 PR이 그 관심사의 첫 장을 쓴다 |
 | `CLAUDE.md` 「결정 기록」 절 | 옛 자리(`docs/plans/` 밖의 작업별 폴더)를 가리키면 `${CLAUDE_PLUGIN_ROOT}/templates/CLAUDE.md.tmpl` 같은 절의 새 세 줄을 보여 주고 🙋 승인 뒤 바꾼다. 늘 실리는 글이라 그대로 두면 `sdd`가 쓰는 자리와 어긋난다. 레포가 그 절에 직접 더한 줄은 둔다. 이미 쓰는 ADR 관행(`docs/adr/` 등)이 있으면 바꾸지 않는다 |
-| 새로 맞는 팩 | §1-b 스택 판정을 빌드 파일로 다시 돌려 `stacks.packs`에 없는 팩이 나오면 목록만 보여 준다(예: init 뒤에 생긴 팩). 넣으면 위 「스택 팩 규칙」 행대로 규칙을 깔고 `stacks.packs`에 더한다 — 🙋 승인 뒤 |
+| 새로 맞는 팩 | §1-b 스택 판정을 빌드 파일로 다시 돌려 `stacks.packs`에 없는 팩이 나오면 목록만 보여 준다(예: init 뒤에 생긴 팩). 넣으면 그 팩을 더한 `harness.json`으로 아래 「규칙 견주기」를 하고 `stacks.packs`에 더한다 — 🙋 승인 뒤 |
+
+**규칙 견주기**
+
+1. 기준 판(레포 `harness.version` 판의 템플릿 폴더)을 이 순서로 찾는다. 기준 판이 없으면 어느 쪽이 바뀌었는지 가를 수 없다.
+   - 설치 캐시 `~/.claude/plugins/cache/<marketplace>/<plugin>/<harness.version>/templates/`. 읽기만 한다. 폴더 배치는 Claude Code 쪽이라 바뀔 수 있다
+   - 마켓플레이스 clone(`~/.claude/plugins/marketplaces/<marketplace>`, git 저장소)에서 `git log --format=%H -S'"version": "<harness.version>"' -- plugins/<plugin>/.claude-plugin/plugin.json .claude-plugin/plugin.json | tail -1` 커밋. 그 버전 문자열이 처음 들어온 커밋이다. `-1`로 받으면 다음 버전으로 올린 커밋이 나와 기준이 한 판 앞서간다. 템플릿 폴더는 `plugins/<plugin>/templates/`이고, 없으면(0.49.0까지의 배치) 루트 `templates/`다. clone이 얕아 커밋 하나뿐이면 옛 판이 없다. 꺼낼 때는 `git archive <커밋> <템플릿 폴더>`를 임시 폴더에 푼다
+   - 둘 다 없으면 2번의 옛 초안과 `--base`를 뺀다. 표 머리에 「기준 없음: 템플릿과 레포 중 어느 쪽이 바뀌었는지 모름」을 적는다
+2. 초안 둘을 레포 밖 임시 폴더에 만들어 견준다. 앱 폴더 접두는 스크립트가 세 판에 같게 맞춘다.
+
+   ```bash
+   python3 "$(claude-harness root)/scripts/rule_lay.py" draft --out <임시>/new
+   python3 "$(claude-harness root)/scripts/rule_lay.py" draft --out <임시>/old --templates <기준 판 templates>
+   python3 "$(claude-harness root)/scripts/rule_lay.py" diff --new <임시>/new --base <임시>/old
+   ```
+
+   - 레포에 있는 규칙 파일이 초안에서 「뺌」으로 나오면, 두 초안에 같은 선택을 주고 다시 만든다: `--with <파일>`. `llm-pipeline.md`는 레포 사본의 `paths:`를 `--llm <glob>`으로 하나씩 준다
+   - `harness.json`이 없는 레포는 §1-b로 판정한 팩을 적은 파일을 임시 폴더에 만들어 `--harness`로 준다
+   - 옛 초안이 「팩 폴더가 없음」으로 종료 1이면 그때의 폴더 배치가 지금과 다른 것이다. 새 초안에는 있는데 옛 초안에 없는 파일(예: `react-components.md`)도 옮김표에서 옛 자리를 찾는다. 이때는 옮김표로 파일을 짝지어, 새 초안 · 기준 판 · 레포 사본을 직접 견준다
+3. 나온 줄을 이렇게 고르게 한다(🙋).
+
+   | 나온 말 | 고르는 법 |
+   |---|---|
+   | 템플릿만 바뀜 | 한 묶음으로 보이고 한 번에 받을 수 있게 한다 |
+   | 둘 다 바뀜 · 다름(기준 없음) · 템플릿에서 지움 | 규칙마다 하나씩: 템플릿으로 · 레포 판 유지 · 합치기 |
+   | 새 규칙 · 레포에 없음(기준 없음) | 글을 보여 주고 넣을지 묻는다 |
+   | 파일마다(id가 없는 옛 사본) | 기준 초안 · 새 초안 · 레포 사본을 파일로 견줘 `템플릿에만 있음 / 레포에만 있음 / 둘 다 바뀜`으로 보이고, 파일마다 템플릿으로 · 레포 판 유지 · 줄 단위로 합치기를 고른다. 안 고친 파일은 새 판을 권한다 |
+   | 레포에서 뺌 · 레포만 바뀜 · 레포가 더함 · 레포에 없는 파일 | 묻지 않는다. 없는 파일은 4번이 본다 |
+
+   채운 `paths:`와 `non-obvious-patterns.md`의 `---` 아래 항목은 레포 것이다. 새 판을 골라도 남긴다.
+4. 레포에 없는 파일을 본다. `harness.json`이 없는 레포는 건너뛴다.
+
+   ```bash
+   python3 "$(claude-harness root)/scripts/rule_lay.py" missing
+   ```
+
+   - 「권함」만 내용을 보여 주고 깔지 묻는다. 까는 글은 새 초안에서 가져온다. 새 초안에 없으면 2번의 선택을 더해 다시 만든다. `llm-pipeline.md`의 경로는 §3 ⑨처럼 정한다
+   - 거절하면 `harness.json`의 `rules.declined`에 `"<파일>": "<이번 하네스 버전>"`을 적는다. 칸이 없으면 만든다. 다음 버전까지 다시 묻지 않는다
+   - 「거절함」은 묻지 않는다. 「빠진 규칙」은 이름만 보인다. 일부러 뺀 것일 수 있다
+5. 고른 대로 바꾼 규칙 파일을 임시 폴더에 만든다. `enforced:`에 있던 규칙을 새 글로 바꾸면 옛 항목을 빼고 본문에 쓴다. 그다음 §4 「규칙 깔기」 5번의 `lift`를 그 폴더에 돌린다. 전체 diff 승인 뒤 레포에 쓰고 8번의 `check`를 돌린다
 
 - 전체 diff를 보여 주고 🙋 승인을 받은 뒤 쓴다. 커밋은 `chore: harness <버전> 업그레이드` 한 건, push는 하지 않는다.
 - 작업 트리가 더럽거나 기능 브랜치 위면 기본 브랜치에서 `git worktree add`로 따로 만들어 한다.
@@ -123,7 +161,7 @@ disable-model-invocation: true
 ⛔ **스택을 추측하지 않는다.** 빌드 파일이 없거나 표에 없는 조합이면 묻는다.
 
 - 팩 id는 폴더 경로 그대로다(`fe/nextjs` · `fe/react-vite` · `be/kotlin-spring` · `be/nestjs`, 하네스 레포 ADR-032 D1 · 하네스 레포 ADR-052 D1). `stacks.packs`에 그 꼴로 적는다
-- 스택 층 팩을 고르면 그 층의 공통 층이 같이 따라온다. 백엔드(`be/<스택>`)는 `be/rules/`가 조건 없이 다 따라온다. 프론트(`fe/<스택>`)는 `fe/rules/`가 따라오고, `fsd.md`는 처음 레포면 깔고, 기존 레포는 이미 FSD일 때만 깐다(하네스 레포 ADR-032 D6). 기존 레포가 FSD인지는 `src/` 아래 FSD 레이어 폴더(`app` · `pages` · `widgets` · `features` · `entities` · `shared`)로 보고, 애매하면 묻는다
+- 스택 층 팩을 고르면 그 층의 공통 층이 같이 따라온다. 백엔드(`be/<스택>`)는 `be/rules/`가 조건 없이 다 따라온다. 프론트(`fe/<스택>`)는 `fe/rules/`가 따라오고, `fsd.md`는 처음 레포면 깔고, 기존 레포는 이미 FSD일 때만 깐다(하네스 레포 ADR-032 D6). 기존 레포가 FSD인지는 §4 「규칙 깔기」의 스크립트가 폴더로 가르고, 애매하면 묻는다
 
 고른 팩의 `pack.md` 머리에 「미실측」이 있으면 사람에게 한 줄 알리고 그대로 진행한다(막지 않는다): 「<pack> 팩은 미실측이다 — 검증 명령 후보를 아직 어느 레포에서도 돌려 보지 않았다. §2에서 실제로 돌려 본 결과로 하네스 레포의 `plugins/claude-harness/templates/stacks/<pack>/pack.md`를 고쳐 주세요」.
 
@@ -167,14 +205,10 @@ disable-model-invocation: true
 - `CLAUDE.md` — ~40줄. **CRITICAL + 링크만.** 검증 명령은 적되 정본은 `harness.json`. 이미 있으면 덮지 않고 기존 줄(예: Next의 `@AGENTS.md`)을 보존한 채 더한다
 - `.claude/harness.json` — `harness.version` ← `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json`의 `version`(어느 플러그인 버전으로 깔았는지. `harness-doctor` 검사 0이 읽는다). `docs.archive`는 아래 「기록 창고」대로 채운다
 - `.claude/README.md` — 라우팅 ~10줄
-- `.claude/rules/non-obvious-patterns.md` — 플러그인 시드 2줄(셸 함정) + ②의 답 한 줄. 레포 항목은 `---` 아래부터
-- `.claude/rules/testing.md` — `tdd-guard`의 판정 근거. **훅 면제 목록과 같은 표를 보게** 맞춘다
-- `.claude/references/implementation-patterns.md` — 구현 패턴 6개
-- `.claude/rules/system-docs.md` — `${CLAUDE_PLUGIN_ROOT}/templates/.claude/rules/system-docs.md`. 시스템 문서(`docs/system/<관심사>.md`) 쓰는 법. 이미 있으면 덮지 않는다
-- `.claude/rules/promotion.md` — `${CLAUDE_PLUGIN_ROOT}/templates/.claude/rules/promotion.md`. 되풀이된 일을 구조로 옮기는 문턱. 이미 있으면 덮지 않는다
-- `.claude/rules/every-change.md` — `${CLAUDE_PLUGIN_ROOT}/templates/.claude/rules/every-change.md`. 모든 변경에 거는 규칙. `paths:` 없이 늘 실린다. 이미 있으면 덮지 않는다
-- `.claude/rules/rule-writing.md` — `${CLAUDE_PLUGIN_ROOT}/templates/.claude/rules/rule-writing.md`. 규칙 쓰는 법. 규칙 파일을 만질 때 실린다. 이미 있으면 덮지 않는다
-- `.claude/rules/secrets.md` — `${CLAUDE_PLUGIN_ROOT}/templates/.claude/rules/secrets.md`. 비밀값 · 개인정보 규칙. 스택과 상관없이 깐다. 이미 있으면 덮지 않는다
+- `.claude/rules/` 규칙 일곱과 `.claude/references/implementation-patterns.md`(구현 패턴 6개). 아래 「규칙 깔기」로 깐다
+  - `non-obvious-patterns.md`: 플러그인 시드 2줄(셸 함정) + ②의 답 한 줄. 레포 항목은 `---` 아래부터
+  - `testing.md`: `tdd-guard`의 판정 근거. **훅 면제 목록과 같은 표를 보게** 맞춘다
+  - `every-change.md`(모든 변경에 거는 규칙. 늘 실린다) · `rule-writing.md`(규칙 쓰는 법) · `secrets.md`(비밀값 · 개인정보) · `system-docs.md`(시스템 문서 쓰는 법) · `promotion.md`(되풀이된 일을 구조로 옮기는 문턱)
 - `docs/system/glossary.md` — `${CLAUDE_PLUGIN_ROOT}/templates/docs/system/glossary.md` 틀. 레포 용어 정본이고 PRD 키워드 표는 이 항목을 가리킨다(하네스 레포 ADR-038). 이미 있으면 덮지 않는다. 옛 자리 `docs/glossary.md`에 있으면 깔지 않고 §0 「용어집」 행대로 알린다
 - `.claude/settings.json` — `${CLAUDE_PLUGIN_ROOT}/templates/.claude/settings.json`의 `permissions.deny`(훅이 꺼진 환경에서도 막히게) · `permissions.ask`(배포 · 공개 명령은 사람 확인) + §2-c에서 승인한 레포 고유 ask 줄. 이미 있으면 덮지 않고 빠진 deny · ask 줄만 보여 주고 🙋 승인 뒤 합친다
 
@@ -185,9 +219,38 @@ disable-model-invocation: true
 - 🙋 값은 사람이 고른다. 같이 보일 것: `"pr"`는 원문을 PR에만 남기고, 결정을 작업 폴더 이름과 주제로 가리킨다 · `"hub"`는 거기에 더해 지휘가 PR 번호 · 커밋 · 경로를 허브에 전하고 ADR 번호를 쓴다
 - `"pr"`인데 GitHub 원격이 없으면, 세트를 PR에서 확인할 수 없어 지워지지 않고 남는다고 알린다
 
-**조건부**: TS면 `rules/{typescript,functional-programming}.md` · Kotlin이면 `rules/functional-programming.md` · `functional-programming.md`를 까는 레포면 그 규칙이 가리키는 `.claude/references/functional-design.md`(`${CLAUDE_PLUGIN_ROOT}/templates/.claude/references/functional-design.md`)도 · ⑨면 `rules/llm-pipeline.md` · Dependabot(`${CLAUDE_PLUGIN_ROOT}/templates/.github/dependabot.yml` — 판정된 팩의 블록만 남기고 `directory`를 root로. 기준 브랜치가 기본 브랜치와 다르면 `target-branch`를 푼다. 레포에 이미 있으면 덮지 않는다) · ⑦이면 Changesets · ⑧이면 `.claude/references/{tracks,track-brief}.md`(`${CLAUDE_PLUGIN_ROOT}/templates/.claude/references/` — 트랙 표는 인터뷰 답으로 채우고, CLAUDE.md에 「트랙」 절 한 줄 + ⏬ 링크. 라벨은 `conductor` 첫 실행이 만든다) · CI 워크플로(`${CLAUDE_PLUGIN_ROOT}/templates/.github/workflows/ci.yml`) + PR 템플릿(`${CLAUDE_PLUGIN_ROOT}/templates/.github/PULL_REQUEST_TEMPLATE.md` — `pr-write`는 이 템플릿이 있으면 그 절 구조를 채운다. 레포에 이미 있으면 덮지 않는다)
+**조건부**: 규칙은 TS면 `typescript.md` · `functional-programming.md`, Kotlin이면 `functional-programming.md`, ⑨면 `llm-pipeline.md`(아래 「규칙 깔기」가 가른다) · Dependabot(`${CLAUDE_PLUGIN_ROOT}/templates/.github/dependabot.yml` — 판정된 팩의 블록만 남기고 `directory`를 root로. 기준 브랜치가 기본 브랜치와 다르면 `target-branch`를 푼다. 레포에 이미 있으면 덮지 않는다) · ⑦이면 Changesets · ⑧이면 `.claude/references/{tracks,track-brief}.md`(`${CLAUDE_PLUGIN_ROOT}/templates/.claude/references/` — 트랙 표는 인터뷰 답으로 채우고, CLAUDE.md에 「트랙」 절 한 줄 + ⏬ 링크. 라벨은 `conductor` 첫 실행이 만든다) · CI 워크플로(`${CLAUDE_PLUGIN_ROOT}/templates/.github/workflows/ci.yml`) + PR 템플릿(`${CLAUDE_PLUGIN_ROOT}/templates/.github/PULL_REQUEST_TEMPLATE.md` — `pr-write`는 이 템플릿이 있으면 그 절 구조를 채운다. 레포에 이미 있으면 덮지 않는다)
 
-**스택 팩**: 판정된 팩마다 `${CLAUDE_PLUGIN_ROOT}/templates/stacks/<pack>/rules/*.md`를 `.claude/rules/`에 복사한다. 팩 id가 `fe/`로 시작하면 공통 층 `${CLAUDE_PLUGIN_ROOT}/templates/stacks/fe/rules/*.md`도 복사한다(`fsd.md`는 §1-b 기준, `e2e.md`는 Playwright가 있을 때). 팩 id가 `be/`로 시작하면 공통 층 `${CLAUDE_PLUGIN_ROOT}/templates/stacks/be/rules/*.md`를 전부 복사한다. 규칙이 가리키는 설명 파일도 같은 때 `.claude/references/`에 복사한다: 그 팩의 `${CLAUDE_PLUGIN_ROOT}/templates/stacks/<pack>/references/*.md`(`fe/nextjs`는 `next-versions.md`, `be/kotlin-spring`은 `spring-pitfalls.md`)와 공통 층의 `${CLAUDE_PLUGIN_ROOT}/templates/stacks/<층>/references/*.md`(`fe`는 `react-ui.md` · `testing-fe-setup.md` · `fsd-layout.md`). 폴더가 없는 팩 · 층은 건너뛴다. 규칙을 안 깔면 그 규칙만 가리키는 설명 파일도 안 깐다(`fsd.md`를 안 깔면 `fsd-layout.md`도). 그리고 `pack.md`의 CI 셋업 스텝으로 `ci.yml`의 `{{SETUP_STEPS}}`를 채운다. 모노레포면 두 층 규칙 `paths:`의 **모든 glob** 앞에 그 팩의 `root`를 붙인다(`**/controller/**` → `apps/api/**/controller/**`, 공통 층 `be/rules/db.md`의 `**/migrations/**` → `apps/api/**/migrations/**`, `src/**/*.test.tsx` → `apps/web/src/**/*.test.tsx`). 규칙 줄 끝 `(장치: …)`의 `@` 뒤 glob에도 똑같이 붙인다(``@ `src/**` `` → ``@ `apps/web/src/**` ``). 장치 이름과 찾을 글자는 바꾸지 않는다. 손으로 고르지 않는다 — `paths:`가 하나라도 빠지면 그 규칙은 조용히 안 걸리고, `@`가 빠지면 맞는 파일이 없어 그 장치가 「모름」이 된다. 팩의 규칙 · 설명 파일과 같은 파일명이 이미 있으면 덮지 말고 보고한다. 기존 레포(코드가 이미 있는 레포)면 `testing-fe.md` · `e2e.md`의 「이 레포 현황」 절을 진단으로 채운다 — 렌더 헬퍼 · MSW · e2e 폴더가 실제로 있는지 파일로 확인하고, 「새 코드는」 칸만 묻는다. kit으로 시작한 레포면 그 절을 지운다.
+**스택 팩**: 판정된 팩과 그 층의 공통 규칙, 그 규칙이 가리키는 설명 파일을 깐다(`e2e.md`는 Playwright가 있을 때, `fsd.md`는 §1-b 기준). 까는 법은 아래 「규칙 깔기」다. `pack.md`의 CI 셋업 스텝으로 `ci.yml`의 `{{SETUP_STEPS}}`를 채운다.
+
+**갈래**: 규칙을 깔기 전에 레포마다 한 번 묻는다: 처음 · 기존. 규칙과 장부가 같은 답을 쓴다. 추천은 사실로 고른다. `project-new`에서 왔거나 소스가 kit 뼈대뿐이거나 코드가 없으면 처음, 아니면 기존이다. 사실이 애매하면 기존으로 본다. 쓰지 않는 쪽이 되돌리기 쉽다. 답이 없으면 규칙은 추천한 갈래로 간다. 추천이 처음이면 깔고, 끝 보고에 어느 갈래로 깔았고 어떤 사실로 골랐는지 한 줄을 적는다. 추천이 기존이면 승인을 못 받으니 규칙을 쓰지 않고 끝 보고에 「규칙 안 깖」을 적는다.
+
+**규칙 깔기**: 규칙은 손으로 복사하지 않는다. `paths:`나 장치의 `@`에 앱 폴더가 하나라도 빠지면 그 규칙은 조용히 안 걸린다.
+
+1. `harness.json` 초안을 레포 밖 임시 폴더에 먼저 만든다. 스크립트가 여기서 팩 · 앱 폴더 · `verify`를 읽는다.
+2. 규칙 초안을 만든다. 나온 「깖」 · 「뺌」 줄이 까는 목록이다. 처음 갈래이고 프론트 팩이면 `--with fsd.md`를 준다. ⑨의 경로는 `--llm <glob>`으로 하나씩 준다.
+
+   ```bash
+   python3 "$(claude-harness root)/scripts/rule_lay.py" --harness <임시>/harness.json draft --out <임시>/draft
+   ```
+
+3. 기존 갈래면 `${CLAUDE_PLUGIN_ROOT}/skills/harness-init/references/existing-rules.md`를 읽고 그대로 초안을 견줘 고친다. 처음 갈래면 건너뛴다.
+4. 초안의 예시 자리를 채운다. `non-obvious-patterns.md`의 ②의 답과 `testing.md`의 면제 표도 여기서 채운다.
+   - 규칙이 백틱으로 가리킨 코드 파일을 실제 경로로 바꾼다. 맞는 파일이 레포에 없으면 가리키는 글을 뺀다. 지킬 것과 이유는 남긴다
+   - `testing-fe.md` · `e2e.md`의 「이 레포 현황」 절: 기존 갈래면 렌더 헬퍼 · MSW · e2e 폴더가 실제로 있는지 파일로 확인해 채우고 「새 코드는」 칸만 묻는다. kit으로 시작한 레포면 그 절을 지운다
+5. 켜진 장치가 막는 규칙의 글을 파일 머리로 옮긴다. 「글로 둠」의 까닭을 보고에 한 줄씩 싣는다. 이 명령과 8번은 그 레포가 쓰는 Node 판으로 돌린다. 판이 다르면 린트 설정을 못 읽어 장치가 모두 「모름」이 되고 글이 다 남는다.
+
+   ```bash
+   python3 "$(claude-harness root)/scripts/rule_lay.py" --harness <임시>/harness.json lift <임시>/draft/rules
+   ```
+
+6. 🙋 승인. 처음 갈래는 물을 것이 없으면 바로 깐다. 기존 갈래는 「장부」 8번의 승인과 한 화면에서 받는다: 견준 표 · `local-` 초안과 리팩토링 제안 · 섞인 것과 보안 · 데이터 질문 · 깔 파일 목록. 🔴 기존 갈래는 승인 전에 이 레포에 어떤 파일도 쓰지 않는다(위 「기본」의 다른 파일도 같다).
+7. 초안의 `rules/` · `references/`를 레포 `.claude/` 아래로, `harness.json` 초안을 `.claude/harness.json`으로 복사한다. 같은 이름이 이미 있으면 덮지 않고 보고한다. 사용자가 깔지 않기로 한 파일은 `harness.json`의 `rules.declined`에 `"<파일>": "<하네스 버전>"`으로 적는다.
+8. 규칙을 검사한다. 종료 1이면 고친 뒤 다시 돌린다. 「장부 없음」 알림은 장부를 쓴 뒤 다시 본다.
+
+   ```bash
+   python3 "$(claude-harness root)/scripts/rule_index.py" check
+   ```
 
 **장부**: 프론트 팩(`fe/…`) · 백엔드 팩(`be/…`)이 판정된 뒤 층마다 레포에 장부를 쓴다(앱마다가 아니다. 같은 층 앱이 둘인 레포는 이번 범위 밖이라 만나면 묻는다). 운영 장부는 팩과 상관없이 모든 레포에 쓴다. 층마다 같은 절차를 쓰고, 층마다 다른 곳만 따로 적는다. 원칙 · 갈래 · 나누는 법은 `${CLAUDE_PLUGIN_ROOT}/templates/stacks/README.md` 「장부」 절이 정본이다(하네스 레포 ADR-032 D2 · 하네스 레포 ADR-052 D4 · 하네스 레포 ADR-055).
 
@@ -197,8 +260,8 @@ disable-model-invocation: true
 | 백엔드 | `be/ledger/backend.md` · `backend-data.md` · `backend-ops.md` | 같은 이름 세 파일 |
 | 운영 | `ops/ledger/operations.md` | `operations.md` |
 
-0. 배포 흔적: Dockerfile · compose 파일 · 워크플로의 배포 잡(§2-c 확인받기 후보와 같은 찾기) · IaC(`*.tf` · `k8s/` · `helm/`) · 플랫폼 설정(`fly.toml` · `vercel.json` · `netlify.toml` · `render.yaml` · `Procfile` · `app.yaml` · `wrangler.toml` · `serverless.yml`)을 찾는다. 하나라도 있으면 「있음」이다. 흔적이 없으면 운영 장부는 틀을 깔고 결정 칸을 전부 「미정: 배포 전」으로 둔다. 갈래 질문에 넣지 않는다. 흔적이 있으면 운영 장부도 1번 갈래 질문(레포마다 한 번)의 답으로 쓴다
-1. 갈래를 레포마다 한 번 묻는다: 처음 · 기존. 모노레포면 두 층 장부에 같은 답을 쓴다. 추천은 사실로 고른다 — `project-new`에서 왔거나 소스가 kit 뼈대뿐이면 처음, 아니면 기존. 답이 없으면 장부를 쓰지 않고 끝 보고에 「장부 없음」을 적는다(다시 묻지 않는다)
+0. 배포 흔적: Dockerfile · compose 파일 · 워크플로의 배포 잡(§2-c 확인받기 후보와 같은 찾기) · IaC(`*.tf` · `k8s/` · `helm/`) · 플랫폼 설정(`fly.toml` · `vercel.json` · `netlify.toml` · `render.yaml` · `Procfile` · `app.yaml` · `wrangler.toml` · `serverless.yml`)을 찾는다. 하나라도 있으면 「있음」이다. 흔적이 없으면 운영 장부는 틀을 깔고 결정 칸을 전부 「미정: 배포 전」으로 둔다. 갈래 질문에 넣지 않는다. 흔적이 있으면 운영 장부도 위 「갈래」의 답으로 쓴다
+1. 위 「갈래」의 답을 쓴다. 모노레포면 두 층 장부에 같은 답을 쓴다. 답이 없으면 장부를 쓰지 않고 끝 보고에 「장부 없음」을 적는다(다시 묻지 않는다)
 2. 처음 · 문서 있음: 요구사항 · 구조 문서 위치를 받아 읽고 결정 칸을 쓴다. 구조 문서의 결정은 다시 쓰지 않는다. 판단이 필요하거나 구조 문서와 어긋나면 쓰기 전에 묻는다
 3. 처음 · 문서 없음: 틀만 깔고 결정 칸은 「미정」으로 둔다. 프론트는 스테이징도 미정이라 pages E2E는 피처 테스트다
 4. 기존: 코드에서 지금 쓰는 결정을 근거 경로와 함께 적는다. 근거를 못 찾았거나 두 방식이 섞여 있으면 「미정: 찾은 것 / 정할 때」로 적는다. 새 결정을 만들지 않는다. 프론트는 FSD가 아니면 「화면 구조」에 지금 구조를 적는다. 백엔드는 「데이터」의 스키마 정본 자리에 코드에서 찾은 마이그레이션 경로를 적는다(테이블 목록은 적지 않는다). 운영은 배포 파일에서 결정과 근거 경로를 적는다
