@@ -20,6 +20,19 @@
       "name": "board-reads-state",
       "status": "pending",
       "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "order-file",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "real-run",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
     }
   ]
 }
