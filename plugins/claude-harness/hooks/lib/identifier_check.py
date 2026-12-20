@@ -809,8 +809,25 @@ def shell_strings(orig, masked):
     return out
 
 
+COMMENT = re.compile(r"(?:^|(?<=[\s;&|()]))#[^\n]*")
+
+
+def drop_comments(cmd):
+    """셸 주석을 뺀 글. 주석 안 따옴표 하나가 뒤의 명령까지 따옴표로 읽히게 만든다.
+    따옴표나 heredoc 안의 # 은 가려져 있어 건드리지 않는다."""
+    pos = 0
+    while True:
+        m = COMMENT.search(mask_quotes(cmd), pos)
+        if not m:
+            return cmd
+        end = cmd.find("\n", m.start())  # 가린 글의 줄 끝은 주석 안 따옴표 때문에 틀릴 수 있다
+        cmd = cmd[:m.start()] + ("" if end < 0 else cmd[end:])
+        pos = m.start()
+
+
 def command_texts(cmd, depth=0):
-    """cmd 와, 그 안에서 셸이 명령으로 돌리는 글(명령 치환 · 셸에 넘기는 글)을 모두 편 목록."""
+    """cmd 와, 그 안에서 셸이 명령으로 돌리는 글(명령 치환 · 셸에 넘기는 글)을 모두 편 목록. 주석은 뺀다."""
+    cmd = drop_comments(cmd)
     inner = substitutions(cmd)
     for orig, masked in segments(cmd):
         inner += shell_strings(orig, masked)
