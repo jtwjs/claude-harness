@@ -9,27 +9,54 @@
     {
       "step": 1,
       "name": "rule-lay-script",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "커밋 79430175. 의존성을 깐 kit에서 lift: React 31 · Next 33 · Kotlin 15를 옮기고, 두 번째 실행은 같음. 린트를 비우면 셋 다 0을 옮겨 모두 본문에 남음"
     },
     {
       "step": 2,
       "name": "init-upgrade-text",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "커밋 de7fe752 · 38e7428a · 4eee5f96 · 7949fb69. 옛 글과 나란히 봐서 빠진 일 하나(설명 파일 빼기)를 더함. 실제로 견줘 보고 절차 글의 빈 곳 일곱과 견주지 않는 규칙의 기준을 고침. 버전 0.101.0"
     },
     {
       "step": 3,
       "name": "ledger-audit-rules",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "커밋 556d1c36 · 6620f130(README 한 행, 지휘가 예외로 허락). 장부 범위의 글은 그대로. 이 스킬을 실제로 부르지는 않음"
     },
     {
       "step": 4,
       "name": "lay-for-real",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "빈 레포에 harness-init을 실제 세션으로 돌림: 새 규칙 파일 셋이 깔리고 check 오류 0. 옛 판(0.98.0) 사본을 실제 세션으로 업그레이드: 규칙마다 맞게 갈랐고, 쓰기는 시험 세션의 권한에 막힘. 세션이 고른 대로 사본에 써서 diff · missing · check 확인(같은 버전 「거절함」, 옛 버전이면 다시 「권함」). id 없는 사본은 파일마다 11. 공개 React 앱(규칙 109): 같다 31 · 한 가지로 다르다 16 · 섞였다 28 · 걸리는 코드 없음 20 · 확인 못 함 14, 대상 레포 git status 빈 채, 다시 센 열두 줄 모두 같음(절차 글을 고치기 전의 수). 일하는 방법을 말하는 규칙 16개 중 빠진 것 0. haiku 두 번 약 0.14달러, 계획 판정 한 번 약 0.07달러"
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-20",
+      "head": "7949fb6957f0adda2c694e7444d6a270dd2c132b",
+      "issues": [
+        {
+          "grade": "🟡",
+          "text": "일하는 방법을 말하는 규칙이 「걸리는 코드가 없다」로 가서 기존 레포에 안 깔렸다(운영 주소를 열지 않는다 등)",
+          "fixed": true
+        },
+        {
+          "grade": "🟡",
+          "text": "견주는 절차가 되풀이의 기준 · 하지 말라는 규칙 세는 법 · 보안 규칙의 「확인 못 함」을 안 정해 에이전트가 추측했다",
+          "fixed": true
+        },
+        {
+          "grade": "🟢",
+          "text": "업그레이드에서 세션이 레포의 규칙 파일에 직접 쓰는 것을 못 봤다",
+          "fixed": "haiku 두 번을 다 썼다. PR의 「못 본 것」과 「배포 뒤 볼 것」에 적는다"
+        }
+      ]
     }
   ]
 }
