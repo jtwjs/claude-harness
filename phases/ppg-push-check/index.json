@@ -50,6 +50,13 @@
     {
       "step": 7,
       "name": "skip-word-scope",
+      "status": "completed",
+      "tdd": false,
+      "summary": "구현 6835cc2b. 재현 장면 1 · 2회차 다름 0 · 장면 95줄 다름 0 · 749개 새로 막힘 4 · gh 글 312건 같음 · push와 gh 글이 같이 있는 명령에서 전에 막힌 것이 새는 일 0(표본 332개 x 여섯 조합)"
+    },
+    {
+      "step": 8,
+      "name": "merge-main",
       "status": "pending",
       "tdd": false
     }
@@ -118,37 +125,37 @@
         {
           "grade": "🔴",
           "text": "push와 gh 글 명령이 한 명령에 있으면 따옴표 안의 건너뛰는 글자를 놓친다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟡",
           "text": "원격에 못 물었을 때의 안내로는 풀리지 않는다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟡",
           "text": "git push가 아닌 명령과 gh 글 명령 일부를 새로 막는다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟡",
           "text": "훅 없는 세션에서 스스로 풀 수 있는 것도 사람에게 넘긴다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟡",
           "text": "훅 없는 세션에서 셸에 넘기는 글 세 꼴이 지나간다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟡",
           "text": "묻는 중에 push가 강제로 끝나면 ssh가 남는다",
-          "fixed": "아직 안 고침"
+          "fixed": "읽기만 하는 프로세스라 식별자와 상관없다. 남겨 둔다(지휘 동의)"
         },
         {
           "grade": "🟢",
           "text": "명령 치환이 아주 많으면 느리다",
-          "fixed": "아직 안 고침"
+          "fixed": "1000개쯤에서만 느리다. 평소 명령에는 없어 남겨 둔다"
         }
       ]
     }
