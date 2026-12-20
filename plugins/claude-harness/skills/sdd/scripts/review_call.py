@@ -4,7 +4,7 @@
 무엇을 부를지 세션이 손으로 정하면 머지 가드와 답이 갈린다. 종류와 위험은 가드와 같은 표(hooks/lib/review_kind.py)로 가른다.
 언제 부르고 글 뒤에 무엇을 붙이나는 references/review.md 「새 세션 리뷰」.
 
-  python3 review_call.py --base <ref> [--docs <설계 폴더>] [--human-ok]
+  python3 review_call.py --base <ref> [--docs <설계 폴더>] [--verify] [--human-ok]
   python3 review_call.py --base <ref> --kinds     # 종류마다 파일과 필요한 체크만 낸다
 
 - 보는 범위는 <ref> 와 갈라진 곳부터 HEAD 까지 커밋한 것이다. 체크가 커밋에 붙으므로 커밋하지 않은 것이 있으면 멈춘다
@@ -104,11 +104,15 @@ class Repo:
         got = review_status.load(review_status.ledger_path(str(self.root), sort)).get(self.branch)
         return got if isinstance(got, dict) else {}
 
-    def seen(self, sort, role):
-        """그 역할이 실제로 본 커밋. 앞선 것부터. 옛 기록에는 role 이 없고, 그것은 첫 리뷰다."""
+    def rows(self, sort, role):
+        """그 역할이 돈 기록. 앞선 것부터. 옛 기록에는 role 이 없고, 그것은 첫 리뷰다."""
         rows = self.entry(sort).get("reviews")
-        return [r["sha"] for r in rows if isinstance(r, dict) and isinstance(r.get("sha"), str)
+        return [r for r in rows if isinstance(r, dict) and isinstance(r.get("sha"), str)
                 and r.get("role", FIRST) == role] if isinstance(rows, list) else []
+
+    def done(self, sort, role):
+        """HEAD 에서 돌았고 체크도 올라갔나. push 전이라 못 올린 리뷰는 다시 불러야 체크가 붙는다."""
+        return any(r["sha"] == self.head and r.get("posted") is True for r in self.rows(sort, role))
 
     def since(self, sort, old, new):
         """old 를 본 뒤 new 까지 바뀐 그 종류의 파일. 기준 브랜치를 합쳐 들어온 남의 변경은 뺀다. 견줄 수 없으면 None."""
@@ -201,7 +205,7 @@ def next_id(repo, sort):
 
 def call(repo, sort, role):
     """부르는 글 하나. 상한을 다 썼으면 부르지 않는다는 줄."""
-    seen = repo.seen(sort, role)
+    seen = [r["sha"] for r in repo.rows(sort, role)]
     # 그 종류의 파일이 안 바뀐 채 돈 실행은 안 센다. 견줄 수 없으면 센다
     count = sum(1 for i, sha in enumerate(seen) if i == 0 or repo.since(sort, seen[i - 1], sha) != [])
     files = repo.since(sort, seen[-1], repo.head) if seen else None
@@ -218,7 +222,7 @@ def call(repo, sort, role):
     rows = [f"=== {CODE_AGENT if sort == 'code' else DOC_AGENT} ==="]
     rows.append("MODE: 글 리뷰" if sort == "doc" else f"ROLE: {label}")
     rows.append(f"ROUND: {count + 1}" if files else f"ROUND: {max(count, 1)} (세지 않음. 이 종류의 파일이 안 바뀌었다. 앞 지적이 풀렸는지만 본다)")
-    rows.append(f"COMMIT: {repo.head}")
+    rows += [f"COMMIT: {repo.head}", f"BRANCH: {repo.branch}"]   # OPEN 파일은 브랜치 이름으로 나뉜다
     rows.append(f"SCOPE: {old[:7]}..{repo.head[:7]} 에서 바뀐 {'코드' if sort == 'code' else '글'} 파일 {len(files)}개")
     rows.append(f"ROOT: {repo.root}")
     rows.append(f"CRITERIA: {CRITERIA}")
@@ -276,16 +280,16 @@ def run(args):
     out, carried = [], ""
     if review_kind.CHECK_CODE in checks:
         verified = repo.entry("code").get("verified")
-        if repo.head not in repo.seen("code", FIRST):
+        if not repo.done("code", FIRST):
             out.append(call(repo, "code", FIRST))
-        elif review_kind.CHECK_VERIFY in checks and verified != repo.head:
+        elif (args.verify or review_kind.CHECK_VERIFY in checks) and not repo.done("code", VERIFY):
             # 끝 훅은 기본 브랜치의 설정으로 이어 적고, 가드는 기본 브랜치로 가는 PR 에서만 그것을 인정한다
-            if isinstance(verified, str) and review_status.SHA.fullmatch(verified) and is_default(root, args.base) \
-                    and review_status.carries(str(root), verified, repo.head):
+            if not args.verify and isinstance(verified, str) and review_status.SHA.fullmatch(verified) and verified != repo.head \
+                    and is_default(root, args.base) and review_status.carries(str(root), verified, repo.head):
                 carried = f" 검증은 {verified[:7]} 에서 돈 것을 이어 쓴다"
             else:
                 out.append(call(repo, "code", VERIFY))
-    if review_kind.CHECK_DOC in checks and repo.head not in repo.seen("doc", FIRST):
+    if review_kind.CHECK_DOC in checks and not repo.done("doc", FIRST):
         out.append(call(repo, "doc", FIRST))
     print("\n\n".join(out) if out else f"부르지 않는다: 필요한 리뷰가 이 커밋에서 다 돌았다.{carried}")
 
@@ -295,6 +299,7 @@ def main():
     ap.add_argument("--base", required=True, help="PR 의 기준 브랜치. 예: origin/main")
     ap.add_argument("--docs", help="설계 폴더. 없으면 phases/*/index.json 의 docs 를 본다")
     ap.add_argument("--human-ok", action="store_true", help="상한을 넘겨 한 번 더 낸다. 사용자가 한 번 더 보라고 답한 때만 붙인다")
+    ap.add_argument("--verify", action="store_true", help="설정과 상관없이 검증도 낸다. 사용자가 검증을 시킨 때만 붙인다")
     ap.add_argument("--kinds", action="store_true", help="종류마다 파일과 필요한 체크만 낸다")
     try:
         run(ap.parse_args())

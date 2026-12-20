@@ -13,6 +13,7 @@ SubagentStop 훅. 표준 입력 JSON 하나(agent_type · cwd · agent_transcrip
   design-reviewer  doc-review. 결과 줄이 없으면 설계 단계의 호출이라 아무것도 하지 않는다(gh 0번)
   첫 리뷰          code-review. 앞서 돈 검증이 이 커밋에도 통하면 code-review-verify 를 이어 적는다
   검증             code-review 를 다시 올리고 code-review-verify 를 success 로 올린다. 올라갔을 때만 장부의 verified 를 바꾼다
+  올릴 체크가 모두 올라갔을 때만 장부의 그 줄에 posted 를 적는다. push 전이라 못 올린 리뷰를 돈 것으로 세지 않는다
   code-reviewer 의 보고에 결과 줄이 없으면 HEAD 에 code-review failure 만 올리고 장부는 고치지 않는다.
 - 보고 원문은 git-common-dir 의 claude-harness/ 아래에 남긴다(report_path). 검증을 부르는 스크립트가 같은 이름으로 찾는다.
 - 틀리는 방향: 더 막기. 이어 적어도 되는지 모르면 올리지 않는다. 체크가 없으면 저절로 머지되지 않을 뿐이다.
@@ -256,6 +257,21 @@ def post(cwd, sha, context, state, desc):
     return r.returncode == 0
 
 
+def mark(path, branch, sha, role, ok, ran):
+    """체크가 올라간 뒤에 적는다. posted = 올릴 체크가 모두 올라감. 부르는 스크립트는 posted 인 리뷰만 그 커밋에서 돈 것으로 본다.
+    verified 는 검증 체크가 올라갔을 때만 바꾼다 — 안 올라간 검증을 다음 커밋에 이어 적지 않는다."""
+    book = load(path)
+    entry = book.get(branch) if isinstance(book.get(branch), dict) else {}
+    if ok:
+        row = next((r for r in reversed(entry.get("reviews") or []) if r.get("sha") == sha and r.get("role") == role), None)
+        if row is not None:
+            row["posted"] = True
+    if ran:
+        entry["verified"] = sha
+    book[branch] = entry
+    save(path, book)
+
+
 def verdict(opened):
     if not opened:
         return "success", "남은 지적 없음"
@@ -292,18 +308,15 @@ def main():
     save_report(cwd, sort, role, branch, sha, body)
 
     ok = post(cwd, sha, check, *verdict(opened))
-    verified = entry.get("verified")
+    verified, ran = entry.get("verified"), False
     if role == VERIFY:
-        if post(cwd, sha, review_kind.CHECK_VERIFY, "success", review_kind.VERIFY_RAN):
-            # 올라간 검증만 적는다 — 안 올라간 검증을 다음 커밋에 이어 적지 않는다
-            book = load(path)
-            book.setdefault(branch, {})["verified"] = sha
-            save(path, book)
-        else:
-            ok = False
+        ran = post(cwd, sha, review_kind.CHECK_VERIFY, "success", review_kind.VERIFY_RAN)
+        ok = ok and ran
     elif sort == "code" and isinstance(verified, str) and SHA.fullmatch(verified) and verified != sha and carries(cwd, verified, sha):
         desc = f"{review_kind.VERIFY_CARRIED} 검증은 {verified[:7]}에서 돌았다"
         ok = post(cwd, sha, review_kind.CHECK_VERIFY, "success", desc) and ok
+    if ok or ran:
+        mark(path, branch, sha, role, ok, ran)
     if not ok:
         print(json.dumps({"systemMessage": POST_FAILED}, ensure_ascii=False))
 
