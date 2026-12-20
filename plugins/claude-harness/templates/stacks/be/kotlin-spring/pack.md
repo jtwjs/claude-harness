@@ -41,4 +41,4 @@
 
 ## 복사할 규칙
 
-이 팩 `rules/kotlin.md` · `rules/spring-api.md` · `rules/spring-data.md` · `rules/spring-domain.md` + 공통 층 `be/rules/` 전부(`api.md` · `db.md` · `domain.md` · `service.md`) + 공통 `rules/functional-programming.md`(적재적소 표 · 함수 3층이 Kotlin에도 걸린다)
+이 팩 `rules/kotlin.md` · `rules/spring-api.md` · `rules/spring-data.md` · `rules/spring-domain.md` + 공통 층 `be/rules/` 전부(`api.md` · `db.md` · `domain.md` · `service.md`) + 공통 `rules/functional-programming.md`(적재적소 표 · 함수 3층이 Kotlin에도 걸린다) + 이 팩 `references/spring-pitfalls.md`

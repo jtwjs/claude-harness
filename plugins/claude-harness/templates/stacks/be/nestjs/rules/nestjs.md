@@ -1,14 +1,17 @@
 ---
 paths: ["src/**/domain/**", "src/**/*.service.ts"]
+checked: 2026-12-20
 ---
 
-# 도메인 — NestJS 모양
+# 도메인: NestJS 모양
 
-> 공통 줄(언제 만드나 · 읽기 경로 · 서비스 껍질 · 실패 표)은 `domain.md`에 있다. 여기는 NestJS 자리만.
+> 공통 줄은 `domain.md`에 있다. 여기는 NestJS 자리만.
 
-함수 3층 자리: 범용 계산 `shared/lib` 일반 함수 · 규칙 조립 `domain/` · 액션 서비스(provider) · 조립 컨트롤러.
+- 범용 계산은 `shared/lib`의 일반 함수로, 바깥일은 서비스(provider)에 둔다
+- **[nest-domain-pure]** `domain/`은 `@nestjs/*` · ORM을 import 하지 않는다. 하면 규칙을 시험할 때 모듈을 띄워야 한다
+- **[nest-switch-decision]** 컨트롤러는 `switch (decision.kind)`로 나눠 `rejected`를 4xx로 돌려주고, 마지막에 `never` 검사를 둔다. 갈래가 빠지면 컴파일 오류가 난다. 고칠 수 없는 고장은 예외로 던져 Nest 예외 필터가 받는다
 
-## 모양 (이름은 예)
+## 모양 (이름은 예. 이 팩은 실측 안 함)
 
 ```ts
 type Order = Readonly<{ id: string; status: OrderStatus; amount: number }>;
@@ -17,20 +20,11 @@ type Decision =
   | { kind: "accepted"; next: Order; events: readonly OrderEvent[] }
   | { kind: "rejected"; reason: RejectReason };
 
-export const decide = (order: Order, command: CancelOrder, now: Date): Decision => …;  // 순수
+export const decide = (order: Order, command: CancelOrder, now: Date): Decision => …;
 ```
 
-- `domain/`은 `@nestjs/*` · ORM을 import 하지 않는다. 순수 함수에 `@Injectable`을 붙이지 않는다(DI 대상이 아니다)
-- 막는 lint 조각(`eslint.config.*`):
-  ```js
-  { files: ["src/**/domain/**/*.ts"], rules: { "no-restricted-imports": ["error", { patterns: ["@nestjs/*", "typeorm", "@prisma/*", "mongoose"] }] } }
-  ```
-  ⚠️ 미실측 — 쓰는 레포가 생기면 그 ORM 이름으로 고친다
+막는 린트 조각. 쓰는 ORM 이름으로 고친다.
 
-## 실패
-
-`rejected` 값 → 컨트롤러가 `switch (decision.kind)`로 4xx(`never` 검사로 빠짐을 막는다). 할 수 있는 게 없는 고장은 예외 → Nest 예외 필터.
-
-## 안 하는 것
-
-fp-ts · Either 라이브러리.
+```js
+{ files: ["src/**/domain/**/*.ts"], rules: { "no-restricted-imports": ["error", { patterns: ["@nestjs/*", "typeorm", "@prisma/*", "mongoose"] }] } }
+```

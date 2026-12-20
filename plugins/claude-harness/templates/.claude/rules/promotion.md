@@ -1,5 +1,6 @@
 ---
 paths: [".claude/observations.md"]
+checked: 2026-12-20
 ---
 
 # 승격 규칙
