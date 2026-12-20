@@ -28,8 +28,9 @@
     {
       "step": 4,
       "name": "finder-no-copy",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "시작 3be6ba61 · 구현 c109698c. 두 판정 통과. 다시 돌리니 통째로 옮긴 후보가 셋에서 하나로 줄었다"
     },
     {
       "step": 5,
