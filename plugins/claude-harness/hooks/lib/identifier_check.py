@@ -704,7 +704,7 @@ def scan_segments(chk, cmd, cwd):
 CHECK_TAG = "🚫 [identifier-check] 차단됨:"
 SPLIT_HINT = "같은 명령에서 커밋을 고치거나 브랜치를 바꿨으면 나눠 부른다 — 이 검사는 명령이 돌기 전의 커밋을 본다"
 NOT_HIT = "식별자가 걸려서 막은 것이 아니다"
-AS_FILE = "글은 쓰기 도구로 파일에 쓰고 gh는 --body-file, 커밋은 -F로 넘긴다(검색은 Grep 도구로 한다)"
+AS_FILE = "글은 쓰기 도구로 파일에 쓰고 gh는 --body-file, 커밋은 -F로 넘긴다(검색은 Grep 도구로 한다). 제목이나 경로처럼 파일로 못 넘기는 글자면 낱말을 바꾼다"
 NO_ASK = "이렇게 다시 부르는 것은 검사를 우회하는 것이 아니라서 사람에게 묻지 않아도 된다"
 # pre-push 를 안 불리게 만드는 글자(종류 이름, 정규식). 명령을 해석하지 않고 글자 전체에서 찾는다 — 더 막는 쪽으로 틀린다
 SKIP_WORDS = (
@@ -712,15 +712,22 @@ SKIP_WORDS = (
     ("git 설정 환경 변수", re.compile(r"GIT_CONFIG_(?:COUNT|KEY_|VALUE_|PARAMETERS)")),
     ("환경 비우기", re.compile(
         r"(?<![\w.-])env(?:\s+(?:-[uPCS]\s+[^\s-]\S*|-\S+|\w+=\S*))*\s+(?:-|-[A-Za-z0-9]*i\S*|--i\S*)(?=\s|$)"
-        r"|--ignore-environment|(?<![\w-])unset(?![\w-])[^;&|\n]*(?:[$`]|GIT_)|(?<![\w.-])sudo(?![\w-])")),
+        r"|--ignore-environment|(?<![\w-])unset(?![\w-])[^;&|\n]*(?:[$`]|GIT_)|(?<![\w.-])sudo(?![\w-])"
+        r"|(?<![A-Za-z0-9_])GIT_?(?![A-Za-z0-9_])"  # 이름 무늬로 지우는 것(앞 글자만 적음)
+        r"|(?<![\w-])exec\s+(?:-\w+\s+)*-\w*c\w*\s"
+        r"|(?<![\w.$-])env\s*=\s*\{(?!\s*\*\*)")),  # 이어받지 않는 환경을 통째로 넘김. env= 전체는 push 가 아닌 명령을 많이 막는다
     ("훅 설정", re.compile(r"(?<!\w)hook\.[^\n=;&|]+\.(?:enabled|command|event)(?!\w)", re.I)),
+    ("설정 파일 불러오기", re.compile(r"(?<!\w)include(?:if\.[^\n=;&|]+)?\.path(?!\w)", re.I)),
+    ("다른 터미널에 넣기", re.compile(
+        r"(?<![\w.-])(?:tmux(?![\w.-])[^\n]*(?:send|new|split|respawn|run)|screen(?![\w.-])[^\n]*\s-X)")),
     ("낮은 단계 전송 명령", re.compile(r"(?<![\w-])(?:git-)?(?:send-pack|http-push)(?![\w-])")),
 )
 
 
 # 앞뒤에 괄호 · 리다이렉트 · 쉼표 · 따옴표가 붙어도 찾는다. pre-push · push-check · .git 같은 이름은 세지 않는다
-GIT_WORD = re.compile(r"(?<![\w.-])git(?![\w.])")
+GIT_WORD = re.compile(r"(?<![\w.-])git(?![\w.])", re.I)  # macOS 는 GIT 도 git 을 돌린다
 PUSH_WORD = re.compile(r"(?<![\w-])(?:git-)?(?:push|send-pack|http-push)(?![\w-])")
+GH_PUSH = re.compile(r"(?<![\w-])repo\s+create(?![\w-])[^\n;|&]*\s--push(?![\w-])")  # 새 레포를 만들며 바로 올림
 
 
 def joined(cmd):
@@ -728,15 +735,21 @@ def joined(cmd):
     return re.sub(r"['\"\\]", "", cmd.replace("\\\n", ""))
 
 
+def readings(cmd):
+    """글자를 찾을 글들. 글자로 적은 줄바꿈 · 탭(printf · $'…')은 낱말을 가르므로 공백으로 바꾼 글도 본다."""
+    spaced = re.sub(r"\\[ntr]", " ", cmd)
+    return {cmd, spaced, joined(cmd), joined(spaced)}
+
+
 def names_push(cmd):
     """git 과 push 글자가 둘 다 있나. 셸 글을 풀어 읽지 않는다 — 읽기의 빈틈마다 push 가 샜다(ADR-079).
     커밋 메시지 · 검색어 · gh 본문의 글자도 센다. 그것을 위한 예외를 두지 않는다 — 예외가 막던 것을 연다."""
-    return any(GIT_WORD.search(t) and PUSH_WORD.search(t) for t in (cmd, joined(cmd)))
+    return any(GH_PUSH.search(t) or (GIT_WORD.search(t) and PUSH_WORD.search(t)) for t in readings(cmd))
 
 
 def skip_word(cmd):
     """건너뛰는 글자의 종류 이름. 없으면 None."""
-    texts = (cmd, joined(cmd))
+    texts = readings(cmd)
     return next((kind for kind, pat in SKIP_WORDS if any(pat.search(t) for t in texts)), None)
 
 
@@ -872,7 +885,7 @@ def _command():
 
 def main_contract_unreadable():
     cmd, _ = _command()
-    if not cmd.strip() or not is_outgoing(cmd):
+    if not cmd.strip() or not (is_outgoing(cmd) or names_push(cmd)):
         return 0
     sys.stderr.write(
         "🚫 차단됨: 경로 계약 파일을 못 읽어 비공개 목록 자리를 모른다 — 내보낼 글을 검사하지 못한 채 내보내지 않는다\n"
