@@ -1,0 +1,27 @@
+{
+  "project": "claude-harness",
+  "phase": "rul-testing",
+  "docs": "docs/plans/rul-2026-12-20",
+  "after": ["rul-index"],
+  "steps": [
+    {
+      "step": 1,
+      "name": "testing-rules",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "testing-flow",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "real-run",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
