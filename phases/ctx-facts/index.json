@@ -35,15 +35,66 @@
     {
       "step": 5,
       "name": "compare-fixes",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "시작 94b79ae8 · 구현 191e96d7 + 3bddc2b3(한 줄 더함). 두 판정 통과",
+      "error_message": "판정: 표시의 뜻이 주석에만 있어 설계서 없는 작은 일과 리뷰 지적 인용에서 샐 수 있음 → 「진행 방식」에 한 줄 더함"
     },
     {
       "step": 6,
       "name": "real-run",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "완료 조건 2 · 4 · 5 참. 3은 덜 참(통째로 옮긴 후보 3 → 1). 지휘가 아는 한계로 받음. haiku 세 번"
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-20T18:51:05+09:00",
+      "head": "3bddc2b34b206722ad1f38572e83f847a4a2704b",
+      "issues": [
+        {
+          "grade": "🟡",
+          "text": "회사 자료에서 온 사실에 표시가 없어 트랙이 공개 레포에 쓸 수 있음",
+          "fixed": true
+        },
+        {
+          "grade": "🟡",
+          "text": "글자 그대로 실은 예에 표시가 없어 원문이 레포에 옮겨질 수 있음",
+          "fixed": true
+        },
+        {
+          "grade": "🟡",
+          "text": "구현 결정에만 쓰인 사실이 늘 「모름」으로 세어짐",
+          "fixed": true
+        },
+        {
+          "grade": "🟡",
+          "text": "옛 레포 사본의 옛 칸과 옛 보고 순서가 새 지시문에 되살아남",
+          "fixed": true
+        },
+        {
+          "grade": "🟡",
+          "text": "세는 명령이 다시 연 같은 이름의 트랙을 두 번 셈",
+          "fixed": true
+        },
+        {
+          "grade": "🟢",
+          "text": "찾기 에이전트에 레포 ADR 경로를 주지 않음",
+          "fixed": true
+        },
+        {
+          "grade": "🟡",
+          "text": "찾기 에이전트가 노트 문장을 통째로 옮긴 후보가 하나 남음(완료 조건 3 덜 참)",
+          "fixed": "지휘가 아는 한계로 받음. 옮길 때 지휘가 다시 쓴다"
+        },
+        {
+          "grade": "🟢",
+          "text": "보낸 뒤 더하는 사실을 어느 칸에 둘지 · 「설정 값」과 값 복사 금지의 관계가 글에 없음",
+          "fixed": "아는 한계. 파일 손실 · 보안 문제가 아님"
+        }
+      ]
     }
   ]
 }
