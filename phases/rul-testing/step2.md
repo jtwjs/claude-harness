@@ -49,7 +49,7 @@
 ## Acceptance Criteria
 
 - `bash scripts/syntax-check.sh` 통과
-- `grep -rnE '엣지 5 ?축|다섯 축|축별' plugins/claude-harness` 0건(`pr-write`의 Risk 5축은 다른 말이라 이 패턴에 안 걸린다)
+- `grep -rnE '엣지 5 ?축|다섯 축|축별' plugins/claude-harness` 0건(`pr-write`의 Risk 5축은 다른 말이라 이 패턴에 안 걸린다. `sdd-review`의 「축별 결과」는 리뷰 항목 얘기라 예외다)
 - `grep -rn '해당 없음' plugins/claude-harness/agents/test-writer.md` 0건
 - 옮길 글의 다섯 줄이 `implement.md`에 다 있고, `test-writer.md`는 그 자리를 가리킨다
 - 버전 셋이 같다
