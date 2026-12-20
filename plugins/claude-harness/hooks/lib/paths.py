@@ -51,7 +51,7 @@ def _lookup(data, key):
     return node
 
 
-LOCAL_KEYS = ("dir", "machine", "privatePatterns")
+LOCAL_KEYS = ("dir", "machine", "privatePatterns", "ruleLog")
 
 
 def _local(data):
@@ -121,6 +121,18 @@ def private_list():
     if os.path.isfile(os.path.expanduser(new_t)):
         return os.path.expanduser(new_t)
     return None
+
+
+def rule_log_dir():
+    """규칙 기록 폴더(ADR-078 D9). 환경 변수 CLAUDE_HARNESS_RULE_LOG 가 있으면 그 폴더. 만들지는 않는다."""
+    env = os.environ.get("CLAUDE_HARNESS_RULE_LOG")
+    if env:
+        return env
+    local = _local(_contract())
+    for k in ("dir", "ruleLog"):
+        if not local.get(k):
+            raise ContractUnreadable(f"local.{k} 가 없거나 비었다")
+    return os.path.expanduser(_join_tilde(local["dir"], local["ruleLog"]))
 
 
 def _print_value(value):
