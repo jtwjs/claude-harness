@@ -21,11 +21,18 @@
     {
       "step": 3,
       "name": "design-and-review",
+      "status": "completed",
+      "tdd": false,
+      "summary": "시작 64d1f7e7 · 구현 ca92cdc8. 번호로 되짚기 · DECIDED. 두 판정 통과. 이유 칸에 (사실 1 · 3)을 넣은 설계서로 design_doc_check · docs_copy · gate 모두 종료 0"
+    },
+    {
+      "step": 4,
+      "name": "finder-no-copy",
       "status": "pending",
       "tdd": false
     },
     {
-      "step": 4,
+      "step": 5,
       "name": "real-run",
       "status": "pending",
       "tdd": false,
