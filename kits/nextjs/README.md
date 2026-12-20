@@ -22,7 +22,7 @@ src/                      FSD 레이어: _app · _pages · widgets · features �
     api/get-articles.ts   읽기 함수 + 캐시 설정('use cache' · cacheTag("articles") · cacheLife("minutes")). 응답은 zod 로 parse
   shared/config/env.ts    서버 전용 환경 값(server-only + zod). 다른 파일은 process.env 를 읽지 않는다(린트)
   shared/lib/cn.ts        clsx + tailwind-merge. 변형은 cva(StatusBadge)
-eslint-rules/             FSD 로컬 규칙(react-vite kit 에서 옮김, 레이어 이름만 다르다) + 일부러 위반한 코드로 설정을 검사하는 테스트
+eslint-rules/             FSD · 훅 로컬 규칙(react-vite kit 에서 옮김, 레이어 이름만 다르다) + 일부러 위반한 코드로 설정을 검사하는 테스트
 e2e/{specs,fixtures,pom}  Playwright. spec 은 fixtures 의 test·expect 와 pom 의 Page Object 를 쓴다
 e2e/setup/stub-api.ts     E2E 가짜 백엔드. 서버 컴포넌트의 fetch 는 브라우저를 거치지 않아 page.route 로 못 가로챈다. 스텁 안 된 호출은 501 로 답하고 테스트 끝에 실패시킨다
 ```
@@ -34,14 +34,14 @@ e2e/setup/stub-api.ts     E2E 가짜 백엔드. 서버 컴포넌트의 fetch 는
 
 ## 검증 명령
 
-| 단계      | 명령                | 비고                                                                                                                                                  |
-| --------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| format    | `pnpm format:check` | 고치기는 `pnpm format`. tailwind 클래스 순서도 맞춘다(`cn` · `cva` 인자 포함)                                                                         |
-| lint      | `pnpm lint`         | `eslint-config-next` + FSD 경계 · public API · 이름 규칙 + 접근성 권장 규칙(jsx-a11y recommended)                                                     |
-| typecheck | `pnpm typecheck`    | `next typegen`을 먼저 돌려 `.next` 없이도 된다                                                                                                        |
-| test      | `pnpm test`         | Vitest + Testing Library. `asyncUtilTimeout` 4초(`vitest.setup.ts`). async 서버 컴포넌트는 Vitest 로 렌더하지 않고 E2E 로 본다                        |
-| build     | `pnpm build`        | `API_BASE_URL`이 있어야 한다(`.env.local`)                                                                                                            |
-| e2e       | `pnpm test:e2e`     | 브라우저 설치 필요(`pnpm exec playwright install chromium`). 스텁 API(4318) + 빌드한 앱(3317)을 새로 띄운다(서버 재사용 안 함). verify 밖, CI 별도 잡 |
+| 단계      | 명령                | 비고                                                                                                                                                                        |
+| --------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| format    | `pnpm format:check` | 고치기는 `pnpm format`. tailwind 클래스 순서도 맞춘다(`cn` · `cva` 인자 포함)                                                                                               |
+| lint      | `pnpm lint`         | `eslint-config-next` + FSD 경계 · public API · 이름 규칙 + 훅 순서 · 자리 · 화살표 함수 · 콜백 순서 같은 코드 모양 + 접근성 권장 규칙(jsx-a11y recommended). 300줄은 경고만 |
+| typecheck | `pnpm typecheck`    | `next typegen`을 먼저 돌려 `.next` 없이도 된다                                                                                                                              |
+| test      | `pnpm test`         | Vitest + Testing Library. `asyncUtilTimeout` 4초(`vitest.setup.ts`). async 서버 컴포넌트는 Vitest 로 렌더하지 않고 E2E 로 본다                                              |
+| build     | `pnpm build`        | `API_BASE_URL`이 있어야 한다(`.env.local`)                                                                                                                                  |
+| e2e       | `pnpm test:e2e`     | 브라우저 설치 필요(`pnpm exec playwright install chromium`). 스텁 API(4318) + 빌드한 앱(3317)을 새로 띄운다(서버 재사용 안 함). verify 밖, CI 별도 잡                       |
 
 설치는 `pnpm install --frozen-lockfile`(CI와 같다).
 
