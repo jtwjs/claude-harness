@@ -8,5 +8,6 @@
     {"step": 2, "name": "verify-card-texts", "status": "completed", "tdd": false, "error_message": "1회: body-template.md의 예 줄을 지워, 채우지 않은 절을 머지 가드가 0으로 센다(전에는 1)", "summary": "테스트 ee3e6a97 · 구현 8531e8d9 · 고침 4b62e32e. human_left: 예 카드 2, 모두 체크 0, 채우지 않은 본문 틀 1"},
     {"step": 3, "name": "conductor-texts-version", "status": "completed", "tdd": false, "summary": "테스트 517fd226 · 구현 811422ba. 칸 이름은 human-card.md에만 있고 여덟 파일이 가리킨다. 무변경 판정은 .claude/harness.json으로 종료 1. step 글이 시킨 버전 한 줄뿐이라 받았다"},
     {"step": 4, "name": "real-run-three-cards", "status": "completed", "tdd": false, "kind": "measure", "summary": "`claude -p --model haiku` 1회, 0.143달러(CLI가 낸 값). 원격 없는 임시 레포. 세 카드의 앞 다섯 칸과 차례가 같음. 검증 카드 볼 것 2 · 링크 2(둘 다 200) · 통과 기준 2. human_left 2, 모두 체크 0. 그 세션이 채운 설계서는 칸 순서 검사 통과(20칸). 원문은 cards.md"}
-  ]
+  ],
+  "reviews": [{"at": "2026-12-20T21:09", "head": "c9d74cddb82aac28b61961e3a29d3974dd1d813d", "issues": [{"grade": "🟡", "text": "본문 틀의 예 줄을 지워서, 채우지 않은 「사람이 볼 것」을 머지 가드가 0으로 셌다(step 2 판정에서 찾음)", "fixed": true}, {"grade": "🟢", "text": "칸 순서 검사는 옛 틀로 시작한 설계서인지 스스로 모른다", "fixed": "글로 정했다. 스크립트를 고치는 일은 이번 범위 밖이다"}, {"grade": "🟢", "text": "혼자 도는 sdd의 마무리 멈춤은 push 전이라, 그때는 검증 카드의 링크가 아직 안 열린다", "fixed": "PR을 만든 뒤 한 번 열어 보는 줄이 카드 파일에 있다"}]}]
 }
