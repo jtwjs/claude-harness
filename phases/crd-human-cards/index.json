@@ -1,0 +1,12 @@
+{
+  "project": "claude-harness",
+  "phase": "crd-human-cards",
+  "docs": "docs/plans/crd-2026-12-20",
+  "after": [],
+  "steps": [
+    { "step": 1, "name": "card-file-intent-spec", "status": "pending", "tdd": false },
+    { "step": 2, "name": "verify-card-texts", "status": "pending", "tdd": false },
+    { "step": 3, "name": "conductor-texts-version", "status": "pending", "tdd": false },
+    { "step": 4, "name": "real-run-three-cards", "status": "pending", "tdd": false, "kind": "measure" }
+  ]
+}
