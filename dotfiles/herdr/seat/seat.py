@@ -594,17 +594,17 @@ def _links_mark(cell: str, note_status) -> str:
     return _group_mark(marks) if marks and "❔" not in marks else "❔"
 
 
-def parse_progress(text: str, note_status) -> Optional[dict]:
+def parse_progress(text: str, note_status) -> dict:
     """순서 파일 글 → {"title", "done", "total", "steps": [[칸, …], …], "side": [칸, …]}, 칸은 {"label", "mark", "sub"}.
     「## 지금 하는 묶음 — 이름 (설명)」 아래 첫 표를 읽는다. 칸 이름은 「짧은 이름」 칸, 비었으면 순서 칸 글자.
     steps 하나가 순서 하나고, 순서 값이 같은 줄은 같은 step에 모인다(같이 도는 일, 전체 수에는 하나).
     `2~7`은 step 여럿(이름이 있으면 칸 하나, 전체 수는 그대로), `1a`는 숫자 1 칸의 하위(sub = [끝, 전체]),
-    숫자로 시작하지 않는 순서(`D17`)는 side. 전체 수에는 숫자 순서만 넣는다. 못 읽으면 None.
+    숫자로 시작하지 않는 순서(`D17`)는 side. 전체 수에는 숫자 순서만 넣는다. 못 읽으면 {"why": 이유}.
     표식은 「할 일」 칸의 `[[노트]]` 링크에서만 온다. note_status(노트 제목) → 표식 | None."""
     lines = str(text or "").splitlines()
     start = next((i for i, l in enumerate(lines) if _PROGRESS_HEAD_RE.match(l.strip())), None)
     if start is None:
-        return None
+        return {"why": "묶음 제목이 없음"}
     title = _PROGRESS_HEAD_RE.match(lines[start].strip()).group(1).split(" (")[0].strip()
     rows: List[List[str]] = []
     for l in lines[start + 1:]:
@@ -616,7 +616,7 @@ def parse_progress(text: str, note_status) -> Optional[dict]:
         elif rows:
             break
     if len(rows) < 3 or not rows[0] or rows[0][0] != "순서" or "할 일" not in rows[0]:
-        return None
+        return {"why": "표를 못 읽음"}
     todo_col = rows[0].index("할 일")
     name_col = rows[0].index("짧은 이름") if "짧은 이름" in rows[0] else None
     steps: List[dict] = []  # {"cells", "count"}: count는 전체 수에 넣을 개수
@@ -652,7 +652,7 @@ def parse_progress(text: str, note_status) -> Optional[dict]:
             by_order[order] = {"cells": [cell], "count": int(bool(re.fullmatch(r"\d+", order)))}
             steps.append(by_order[order])
     if not steps and not side:
-        return None
+        return {"why": "표를 못 읽음"}
     for g in subs.values():
         marks = g.pop("marks")
         g["mark"] = _group_mark(marks)
@@ -2223,6 +2223,18 @@ def _read_lines(path: str) -> List[str]:
         return []
 
 
+def _unreadable(path: str) -> bool:
+    """파일이 있는데 못 읽는가. 없는 것은 못 읽은 것이 아니다."""
+    try:
+        with open(path, "rb") as f:
+            f.read(1)
+    except FileNotFoundError:
+        return False
+    except OSError:
+        return True
+    return False
+
+
 class _Transcript(_Tally):
     """대화 기록 하나의 이어 읽기 상태: 읽은 바이트 위치 + 응답 모음(_Tally와 같은 규칙)."""
 
@@ -2365,12 +2377,13 @@ class BoardLoop:
         try:
             return self._once(now, width, rows)
         except Exception as e:  # noqa: BLE001 — 상태판은 죽지 않고 다음 바퀴에 처음부터 다시 돈다
-            return render_board(self._bare_model(now, [f"상태판 오류({e.__class__.__name__})"]), width)
+            return render_board(self._bare_model(now, [f"상태판 오류({e.__class__.__name__})"]), width, rows)
 
     def _bare_model(self, now: float, warnings: List[str]) -> dict:
+        """화면 전체를 못 읽은 바퀴의 빈 모형. blind라 빈 값이 「없음」이 아니라 「모름」으로 보인다."""
         if self.stale:
             warnings = [STALE_MSG] + warnings
-        return {"at": now, "conductor": None, "wakes": {"today": 0, "idle": 0, "unknown": 0},
+        return {"at": now, "blind": True, "conductor": None, "wakes": {"today": 0, "idle": 0, "unknown": 0},
                 "output_today": None, "warnings": warnings, "repo_prefixes": [], "projects": [], "my_turn": [],
                 "tracks": [], "threads": [], "done_today": {"decisions": 0, "merges": 0},
                 "inbox": {"ok": False, "url": None}, "cleanup": None, "gh": {"ok": True, "last_ok": None}}
@@ -2554,12 +2567,14 @@ class BoardLoop:
         self._reap(warnings)
         # 장부를 agent list보다 먼저 읽는다: 그 사이 track이 쓴 시작 줄을 「닫힘」으로 잘못 보지 않게
         ledger = _read_lines(self.ledger_path)
+        if not ledger and _unreadable(self.ledger_path):
+            warnings.append("트랙 기록 못 읽음")
         try:
             listed = self.h("agent", "list")
             # 기본값 없이 읽는다: agents가 없으면 아래 꼴 검사에 걸려 그 바퀴는 판정 · 장부 닫기를 하지 않는다
             agents = listed.get("agents") if isinstance(listed, dict) else None
         except HerdrError:
-            return render_board(self._bare_model(now, ["herdr 연결 안 됨"]), width)
+            return render_board(self._bare_model(now, ["herdr 연결 안 됨"]), width, rows)
 
         if not isinstance(agents, list) or not all(isinstance(ag, dict) for ag in agents):
             # 꼴이 다른 바퀴는 판정하지 않는다: tick 중간 예외로 구간 표시만 찍히고 알림이 빠지는 일을 막는다
@@ -2633,6 +2648,7 @@ class BoardLoop:
             target = found.get("pane_id") or self.conductor
         elif candidates > 1:
             warnings.append(f"지휘 후보 {candidates} · 이름 없음")
+        conductor_unknown = not ws_labels and found is None and candidates == 0  # 워크스페이스를 못 읽어 못 찾았다
 
         tick = self.board.tick(agents, now, tracks={t.get("name") for t in opened},
                                waiting=waiting, restarts=restarts,
@@ -2802,12 +2818,13 @@ class BoardLoop:
         wakes = wake_verdicts(self._wakes_today(now), events, readable)
         cleanup = None
         if conf is not None:
-            running, limit = verify_count(conf)
-            cleanup = {"worktrees": list(gh.get("candidates") or []), "verify": [running, limit]}
+            count = verify_count(conf)
+            cleanup = {"worktrees": list(gh.get("candidates") or []), "verify": list(count) if count else None}
         model = {
             "at": now,
             "conductor": ({"name": self.conductor, "state": tick.conductor_status, "use": use_of(found)}
                           if tick.conductor_status is not None else None),
+            "conductor_unknown": conductor_unknown,
             "wakes": wakes,
             "output_today": today,
             "warnings": warnings,
@@ -2828,7 +2845,7 @@ class BoardLoop:
             "cleanup": cleanup,
             "machine": {"usage": read_usage(now), "cpu": self._cpu.read(), "memory": read_memory()},
             "tab_bar_width": self._tab_bar_width(),
-            "gh": {"ok": gh.get("ok", True), "last_ok": gh.get("last_ok")},
+            "gh": {"ok": gh.get("ok", True), "last_ok": gh.get("last_ok"), "skipped": gh.get("skipped") or []},
             "ledger": self._ledger.model() if conf is not None else None,
             "progress": conductor_progress(conf, lambda title: self._notes.mark(conf, title, now)),
         }
@@ -3200,15 +3217,17 @@ class CpuMeter:
 
 
 def conductor_progress(conf: Optional[dict], note_status) -> Optional[dict]:
-    """지휘 자리 docs/order.md → parse_progress 결과. 없거나 못 읽으면 None(상태판은 칸만 숨긴다)."""
+    """지휘 자리 docs/order.md → parse_progress 결과. 파일이나 지휘 자리가 없으면 None, 못 읽으면 {"why": 이유}."""
     seat_dir = (conf or {}).get("seat")
     if not seat_dir:
         return None
     try:
         with open(os.path.join(seat_dir, "docs", "order.md"), encoding="utf-8", errors="replace") as f:
             return parse_progress(f.read(), note_status)
-    except Exception:  # noqa: BLE001 — 순서 파일 하나 때문에 상태판 바퀴가 오류로 끝나지 않게
+    except FileNotFoundError:
         return None
+    except Exception:  # noqa: BLE001 — 순서 파일 하나 때문에 상태판 바퀴가 오류로 끝나지 않게
+        return {"why": "못 읽음"}
 
 
 def _run(args: List[str], cwd: Optional[str] = None) -> Optional[str]:
@@ -3337,16 +3356,18 @@ def track_phase(cwd) -> dict:
 def gh_scan(conf: dict, prev: Optional[dict], now: float) -> dict:
     """지울 worktree 후보 · 머지 목록 · 하네스 릴리스 · 설정 자동 받기 · 볼트.
     gh가 하나라도 실패하면 이전 값을 그대로 두고 ok=False. 하네스 커밋 조회만 실패하면 그 칸만 None,
-    받는 폴더의 커밋 조회만 실패하면 그 칸만 이전 값이다."""
+    받는 폴더의 커밋 조회만 실패하면 그 칸만 이전 값이다. skipped는 git이 실패해 못 본 레포 이름."""
     candidates: List[dict] = []
+    skipped: List[str] = []
     merged_all: List[dict] = []
     harness: Dict[str, Optional[int]] = {"unreleased": None}
     try:
         for repo in conf.get("repos") or []:
             porcelain = _run(["git", "-C", repo, "worktree", "list", "--porcelain"])
-            if porcelain is None:
-                continue  # git이 실패한 레포만 건너뛴다
             name = os.path.basename(repo.rstrip("/"))
+            if porcelain is None:
+                skipped.append(name)  # git이 실패한 레포만 건너뛴다
+                continue
             for pr in _gh_json(["pr", "list", "--state", "merged", "--limit", "10", "--json", "number,title,mergedAt"],
                                repo):
                 at = _utc_epoch(pr.get("mergedAt")) if isinstance(pr, dict) else None
@@ -3396,7 +3417,7 @@ def gh_scan(conf: dict, prev: Optional[dict], now: float) -> dict:
         ahead = int(out.strip()) if out and out.strip().isdigit() else None
     merged_all.sort(key=lambda m: m["merged_at"], reverse=True)
     return {"ok": True, "last_ok": now, "candidates": candidates, "merged": merged_all, "harness": harness,
-            "dotfiles": dotfiles, "vault": {"ahead": ahead}}
+            "dotfiles": dotfiles, "vault": {"ahead": ahead}, "skipped": skipped}
 
 
 SYNC_UNKNOWN = {"behind": None, "since": None, "lost": False}
@@ -3420,7 +3441,8 @@ def _gh_failed(prev: Optional[dict]) -> dict:
     prev = prev or {}
     return {"ok": False, "last_ok": prev.get("last_ok"), "candidates": prev.get("candidates") or [],
             "merged": prev.get("merged") or [], "harness": prev.get("harness") or {"unreleased": None},
-            "dotfiles": prev.get("dotfiles") or dict(SYNC_UNKNOWN), "vault": prev.get("vault") or {"ahead": None}}
+            "dotfiles": prev.get("dotfiles") or dict(SYNC_UNKNOWN), "vault": prev.get("vault") or {"ahead": None},
+            "skipped": prev.get("skipped") or []}
 
 
 def _commit_rows(args: List[str], cwd: str) -> Optional[list]:
@@ -3471,18 +3493,20 @@ def sync_checkout() -> Optional[str]:
     return (out or "").strip() or None
 
 
-def _ps_rows() -> List[Tuple[int, int, str]]:
-    """하네스 verify_busy.py와 같은 꼴. CLAUDE_VERIFY_PS 파일이 있으면 그 줄들."""
+def _ps_rows() -> Optional[List[Tuple[int, int, str]]]:
+    """하네스 verify_busy.py와 같은 꼴. CLAUDE_VERIFY_PS 파일이 있으면 그 줄들. 못 읽으면 None."""
     fake = os.environ.get("CLAUDE_VERIFY_PS")
     if fake:
         try:
             with open(fake, encoding="utf-8") as f:
                 lines = f.read().splitlines()
         except OSError:
-            return []
+            return None
     else:
         out = _run(["ps", "-Ao", "pid=,ppid=,command="])
-        lines = out.splitlines() if out is not None else []
+        if out is None:
+            return None
+        lines = out.splitlines()
     rows = []
     for i, line in enumerate(lines):
         parts = line.split(None, 2)
@@ -3493,8 +3517,11 @@ def _ps_rows() -> List[Tuple[int, int, str]]:
     return rows
 
 
-def verify_count(conf: dict) -> Tuple[int, int]:
-    """(도는 검사 수, 상한). 명령은 레포마다 harness.json verify를 합친다."""
+def verify_count(conf: dict) -> Optional[Tuple[int, int]]:
+    """(도는 검사 수, 상한). 명령은 레포마다 harness.json verify를 합친다. 프로세스 목록을 못 읽으면 None."""
+    rows = _ps_rows()
+    if rows is None:
+        return None
     cmds: List[str] = []
     for repo in conf.get("repos") or []:
         try:
@@ -3513,7 +3540,7 @@ def verify_count(conf: dict) -> Tuple[int, int]:
         limit = 2
     if limit < 1:
         limit = 2
-    return verify_running(_ps_rows(), cmds), limit
+    return verify_running(rows, cmds), limit
 
 
 def _tilde(path: str) -> str:
