@@ -43,4 +43,6 @@
 
 - 지금 훅은 이 기준 전에 만들었다. 어긋난 칸은 대조 표에 있다
 - 훅을 고치면 고치는 줄에 걸린 기준만 맞춘다. 고치지 않는 줄은 같이 고치지 않는다
+- 막는 패턴을 뺄 때는 그 패턴이 막던 명령을 다시 넣어, 남는 패턴이 혼자 막는지 본다. 두 패턴이 겹쳐 막고 있으면 하나를 빼도 되는 것처럼 보이고, 실제로는 조용히 풀린다
+- 명령을 보는 훅은 줄 이음(`\`와 줄바꿈)을 먼저 붙이고 판정한다. 안 붙이면 여러 줄로 나눈 명령이 패턴을 비켜 간다(추정)
 - 공통 함수는 지금 `plugins/claude-harness/hooks/lib/identifier_check.py`(`mask_quotes` · `_heredoc_delim` · `segments` · `strip_prefix`)와 `plugins/claude-harness/hooks/lib/worktree_session.py`(`pieces` · `_cd_target`)에 있다. `worktree_session.py`는 `identifier_check.py`의 함수를 가져다 쓴다. 공통 모듈로 옮기는 일은 따로 한다
