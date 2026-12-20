@@ -37,7 +37,8 @@ state가 읽는 주인: Inbox(inbox_read.py) · GitHub(gh, CLAUDE_CONDUCTOR_GH�
 
 done은 먼저 확인한다: 열린 질문 · 안 닫은 막힘 · 안 머지된 PR · 할 일 노트의 빈 「끝 기준」. 하나라도 남거나 모르면 아무것도 쓰지 않는다.
     다 끝났으면 장부의 닫는 줄 → 할 일 노트의 status → 세컨드브레인 3_Action/log.md 한 줄 차례로 쓴다. 커밋은 하지 않는다.
-    log 줄이 있으면 다 쓴 것이다. 쓰다 실패하면 state의 「볼트에 덜 적음」에 보이고, 다시 부르면 빠진 것만 쓴다.
+    log 줄이 있으면 다 쓴 것이다. 줄은 「트랙 <이름> 끝」과 PR 번호로 찾는다(할 일 노트의 이름은 바뀔 수 있다). 쓰다 실패하면 state의 「볼트에 덜 적음」에 보이고, 다시 부르면 빠진 것만 쓴다.
+    log의 가장 이른 줄보다 먼저 닫힌 트랙은 log가 옮겨진 것으로 보고, 덜 적음으로 세지도 다시 쓰지도 않는다.
     트랙 이름은 다시 쓰인다. 질문 · 막힘 · PR · log 줄은 트랙을 연 시각 뒤의 것만 센다.
 
 쓰는 명령은 지휘 자리에서만 돈다.
@@ -450,15 +451,34 @@ def log_file() -> Path:
     return p
 
 
-def logged(text: str, row: dict, rel: str) -> bool:
-    """log 글에 트랙 줄 row의 끝 줄이 있나. 트랙을 연 분(分)보다 앞선 줄은 같은 이름의 옛 트랙 것이다."""
-    since = parse_time(row["시각"]).astimezone()
+LOG_TIME_RE = re.compile(r"- (\d{4}-\d{2}-\d{2}) · (?:(\d{2}:\d{2}) · )?")
+
+
+def _minute(t: datetime):
+    t = t.astimezone()
+    return t.strftime("%Y-%m-%d"), t.strftime("%H:%M")
+
+
+def log_state(text: str, row: dict, end: dict) -> str:
+    """닫힌 트랙의 끝 줄이 log 글에 → "있음" · "없음" · "옮겨짐"(log가 닫은 뒤부터만 남아 알 수 없음).
+    트랙을 연 분(分)보다 앞선 줄은 같은 이름의 옛 트랙 것이다. 할 일 노트 링크는 이름이 바뀔 수 있어 보지 않는다."""
+    name = re.compile(rf"(?<!\w)트랙 {re.escape(row['트랙'])} 끝(?!\w)")
+    numbers = [x.rsplit("#", 1)[1] for x in end.get("링크", []) if re.search(r"#\d+$", x)]
+    pr = re.compile(rf"#(?:{'|'.join(numbers)})(?!\d)") if numbers else None
+    since, first = _minute(parse_time(row["시각"])), None
     for line in text.splitlines():
-        m = re.match(r"- (\d{4}-\d{2}-\d{2}) · (?:(\d{2}:\d{2}) · )?", line)
-        if (m and (f"[[{rel}|" in line or f"[[{rel}]]" in line) and f"트랙 {row['트랙']} 끝" in line
-                and (m.group(1), m.group(2) or "99:99") >= (since.strftime("%Y-%m-%d"), since.strftime("%H:%M"))):
-            return True
-    return False
+        m = LOG_TIME_RE.match(line)
+        if not m:
+            continue
+        if (m.group(1), m.group(2) or "99:99") >= since and name.search(line) and (pr is None or pr.search(line)):
+            return "있음"
+        at = (m.group(1), m.group(2) or "00:00")
+        first = at if first is None else min(first, at)
+    return "옮겨짐" if first is None or _minute(parse_time(end["시각"])) < first else "없음"
+
+
+def read_log() -> str:
+    return log_file().read_text(encoding="utf-8", errors="replace")
 
 
 def closed_tracks(rows) -> list:
@@ -472,10 +492,10 @@ def vault_missing(pairs) -> list:
     """닫혔는데 log 줄이 없는 트랙. log 줄을 맨 끝에 쓰므로 그것이 있으면 다 쓴 것이다."""
     if not pairs:
         return []
-    text = log_file().read_text(encoding="utf-8", errors="replace")
+    text = read_log()
     out = []
     for row, end in pairs:
-        if logged(text, row, end["할 일 노트"]):
+        if log_state(text, row, end) != "없음":
             continue
         missing = ["log"]
         if end["할 일 처리"] == "done":
@@ -578,12 +598,10 @@ def append_log(path: Path, line: str) -> None:
         raise Stop("log에 쓴 줄이 안 보임")
 
 
-def write_vault(row: dict, end: dict, first: bool) -> list:
+def write_vault(row: dict, end: dict) -> list:
     """닫힌 트랙을 세컨드브레인에 적는다. 바꾼 파일(세컨드브레인 기준 경로) 목록. 못 쓰면 Stop · OSError."""
     rel = end["할 일 노트"]
-    has_log = logged(log_file().read_text(encoding="utf-8", errors="replace"), row, rel)
-    if has_log and not first:
-        return []
+    has_log = log_state(read_log(), row, end) == "있음"
     t = now()
     plan = vault_plan(rel, end["할 일 처리"], t.date().isoformat())
     line = log_line(plan, rel, row["트랙"], end, t)
@@ -911,19 +929,24 @@ def print_hand_checks(row: dict, got: dict, rows, seat: Path) -> None:
         print((f"{merge_checks.MARKS[mark]} " if mark != "" else "     ") + clean(text, 220))
 
 
+LOG_MOVED = "\nlog가 옮겨져 볼트에 적었는지는 확인하지 못함"
+
+
 def finish(row: dict, end: dict, first: bool) -> None:
     """세컨드브레인에 적고 결과를 보인다. 덜 적었으면 Stop(1)."""
     if "할 일 노트" not in end:
         print("볼트에 적을 것 없음 (할 일 노트를 안 적은 트랙)")
         return
     try:
-        changed = write_vault(row, end, first)
+        state = "없음" if first else log_state(read_log(), row, end)
+        if state != "없음":
+            print(f"이미 끝남: {row['트랙']}" + (LOG_MOVED if state == "옮겨짐" else ""))
+            return
+        changed = write_vault(row, end)
     except (Stop, OSError, ValueError) as e:
         raise Stop(f"장부는 닫혔고 볼트에 덜 적음: {reason(e)}. 고친 뒤 done {row['트랙']}을 다시 부르면 빠진 것만 적는다", 1)
     if changed:
         print("커밋할 볼트 파일: " + " · ".join(changed))
-    elif not first:
-        print(f"이미 끝남: {row['트랙']}")
 
 
 def cmd_done(a) -> int:
@@ -939,10 +962,12 @@ def cmd_done(a) -> int:
             if end.get("할 일 처리") == "dropped":
                 print(f"이미 끝남: {track} (그만둠)")
             elif a.check:
-                missing = vault_missing([p for p in closed_tracks(led.rows) if p[0] is row])
+                pairs = [p for p in closed_tracks(led.rows) if p[0] is row]
+                missing = vault_missing(pairs)
                 if missing:
                     raise Stop(f"볼트에 덜 적음: {missing[0]['빠진 것']}", 1)
-                print(f"이미 끝남: {track}")
+                moved = pairs and log_state(read_log(), row, end) == "옮겨짐"
+                print(f"이미 끝남: {track}" + (LOG_MOVED if moved else ""))
             else:
                 if result is not None and result != end.get("글"):
                     print("성과 글은 장부에 적힌 것을 쓴다")
