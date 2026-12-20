@@ -14,8 +14,9 @@
     {
       "step": 2,
       "name": "conductor-receive",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "시작 338886b8 · 구현 8a8e9a67. 첫 보고 · 쓰임 적기 · 세는 명령. 두 판정 통과. 다시 쓰인 트랙 이름을 두 번 세는 것은 step 3에서 고친다"
     },
     {
       "step": 3,
