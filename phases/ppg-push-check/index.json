@@ -43,8 +43,9 @@
     {
       "step": 6,
       "name": "review-fixes",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "구현 9b9fd25e. 재현 장면 다름 0(전 24) · 장면 95줄 다름 0 · 더한 두 장면 489개씩 두 세션 종류에서 샘 0 · 749개 새로 막힘 3 · gh 글 312건 같음 · 실제 세션 다섯 자리 통과 · GitHub에 묻기 2.0~2.2초(3번)"
     }
   ],
   "reviews": [
@@ -55,52 +56,52 @@
         {
           "grade": "🔴",
           "text": "훅을 끄는 글자가 따옴표 안의 셸이나 변수에 있으면 놓친다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🔴",
           "text": "주소를 바꾼 원격의 옛 추적 브랜치로 나간 커밋을 뺀다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🔴",
           "text": "빈 파일과 바이너리 파일의 이름을 안 본다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟡",
           "text": "훅 없는 세션에서 정해진 꼴이 아닌 push 일부가 통과한다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟡",
           "text": "사용자의 git 설정이 git log 출력을 바꿔 놓친다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟡",
           "text": "커밋을 고친 뒤 바로 push가 막힐 때 알림대로 해도 안 풀린다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟡",
           "text": "push가 아닌 명령이 막힐 때 알림의 해법이 안 맞는다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟡",
           "text": "훅 없는 세션의 태그 push와 삭제에 맞는 안내가 없다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟢",
           "text": "커밋 작성자 이름을 안 본다",
-          "fixed": "아직 안 고침"
+          "fixed": "전에도 안 보던 것이고 평소 push가 모두 막힐 수 있어 범위 밖(지휘 판정). 남는 구멍에 적음"
         },
         {
           "grade": "🟢",
           "text": "겹치는 원격 이름의 추적 브랜치로 커밋을 뺀다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         }
       ]
     }
