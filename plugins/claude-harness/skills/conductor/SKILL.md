@@ -1,7 +1,7 @@
 ---
 name: conductor
 description: 병렬 트랙(worktree 세션 2개 이상)의 지휘를 맡길 때("너는 지휘 세션"·"지휘 맡아", ~/.claude/conductor.json이면 대상 레포 여럿) 쓴다 — 결정·계약 변경 이슈를 후속 이슈로 쪼개 의존을 걸고, 다 닫히면 ADR로 옮긴다(번호 발급은 여기만). 트랙이 하나면 안 쓴다.
-allowed-tools: [Read, Write, Bash, Glob, Grep]
+allowed-tools: [Read, Write, Bash, Glob, Grep, Agent]
 ---
 
 지휘 세션은 **디스패치 · 판정 · 기록만** 한다. 코드와 다른 트랙 소유 문서는 고치지 않는다. 고치는 것은 그 트랙 세션이거나 공유 구역 PR이다.
@@ -37,7 +37,7 @@ allowed-tools: [Read, Write, Bash, Glob, Grep]
 | 트랙이 소유 경로 밖을 고쳐야 한다고 보고했다 | §6 트랙 예외 승인(「새 규칙 위반 정리만」) | `${CLAUDE_PLUGIN_ROOT}/skills/conductor/references/dispatch.md` |
 | 작업 하나가 끝났다(마지막 PR 머지) · 올릴 것을 저장소로 넘긴다 · worktree · 트랙 세션 정리 · 지휘 세션을 끝낸다 | §7 「작업의 끝」 · 세션 끝 | `${CLAUDE_PLUGIN_ROOT}/skills/conductor/references/session-end.md` |
 | 트랙을 열었다 · 막혔다 · 부탁을 그 차례에 못 끝냈다 · 나중에 잴 것이 생겼다 · 트랙이 끝났다 | 「지휘 장부」 | `${CLAUDE_PLUGIN_ROOT}/skills/conductor/references/ledger.md` |
-| 트랙과 메시지를 주고받는다 · 트랙 보고(세 줄 요약 · 판정 재료 7줄 · 회고 · 카탈로그 · 올릴 것)를 받는다 | §8 초인종 | `${CLAUDE_PLUGIN_ROOT}/skills/conductor/references/doorbell.md` |
+| 트랙과 메시지를 주고받는다 · 트랙 보고(세 줄 요약 · 판정 재료 7줄 · 회고 · 카탈로그 · 실은 사실 · 올릴 것)를 받는다 | §8 초인종 | `${CLAUDE_PLUGIN_ROOT}/skills/conductor/references/doorbell.md` |
 | 사용자에게 현황 · 트랙 보고를 올린다 | 「사용자에게 올리는 현황」 | 이 파일 아래 |
 | 규칙이 왜 생겼나(실측 · 빌려 온 것) | 「왜」 | `${CLAUDE_PLUGIN_ROOT}/skills/conductor/references/why.md` |
 
