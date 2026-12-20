@@ -28,15 +28,17 @@
     {
       "step": 4,
       "name": "readme-and-version",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "구현 0530b70b. 버전 셋 0.99.0 · 훅 12개(등록 11 + git이 부름 1) · 사람이 알아 둘 것 세 줄"
     },
     {
       "step": 5,
       "name": "real-run",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "실제 haiku 세션: 시작 · 서브에이전트 · 줄인 뒤 · 비운 뒤 · 다시 연 세션에서 나쁜 push 5번 막힘, 깨끗한 push 5번 통과, 임시 원격에 낱말 없음. 끝의 2>&1은 장면으로만 봄(깔린 옛 훅이 먼저 막음)"
     }
   ]
 }
