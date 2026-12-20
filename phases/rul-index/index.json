@@ -21,9 +21,9 @@
     {
       "step": 3,
       "name": "doctor-init-version",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": ""
+      "summary": "aac0c5c2. 판정 1회. 업그레이드 표에 설명 파일 행을 더함(구현 세션 제안). 장부 없음을 알림으로 낮추는 것은 이어서 고침"
     },
     {
       "step": 4,
