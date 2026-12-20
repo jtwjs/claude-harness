@@ -3,7 +3,7 @@
 
 파일은 줄마다 {"v", "seq", "at", "kind", "id", "record"}다. 같은 record.id면 seq가 가장 큰 줄이 지금 값이다.
 자리: CLAUDE_CONDUCTOR_INBOX(시험용) 또는 ~/.plannotator/inbox
-상태판(dotfiles/herdr/seat/seat.py)의 읽기를 이름과 반환 꼴 그대로 옮겼다. 더한 것은 inbox_load의 `bad` · `failed` 둘이다.
+상태판(하네스 레포 dotfiles/herdr/seat/seat.py)의 읽기를 이름과 반환 꼴 그대로 옮겼다. 더한 것은 inbox_load의 `bad` · `failed` 둘이다.
 """
 from __future__ import annotations
 
