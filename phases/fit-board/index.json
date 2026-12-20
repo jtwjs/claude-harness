@@ -1,0 +1,33 @@
+{
+  "project": "claude-harness",
+  "phase": "fit-board",
+  "docs": "docs/plans/fit-2026-12-20",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "draw-board",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "mark-unknown",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "update-herdr-check",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "check-in-real-pane",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
