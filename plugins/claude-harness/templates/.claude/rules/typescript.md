@@ -17,7 +17,7 @@ paths: ["**/*.ts", "**/*.tsx"]
 
 - `any` 대신 `unknown` + 좁히기, 또는 제네릭.
 - 외부 데이터(응답·파싱 결과)는 `unknown`으로 받아 **경계에서 검증**한다.
-- 불가피하면 **그 줄에 이유를 주석으로** 남긴다. 이유 없는 `any`는 리뷰에서 🟡.
+- 불가피하면 **린트를 끄는 주석에 이유를** 붙인다: `// eslint-disable-next-line @typescript-eslint/no-explicit-any -- <이유>`. 이유 없는 `any`는 리뷰에서 🟡.
 
 ## 경계에서 좁힌다
 

@@ -55,7 +55,7 @@ anchor=$(git log -1 --format=%H -- CLAUDE.md .claude/rules/ 2>/dev/null || true)
 if [ -n "$anchor" ]; then
   fixes=$(git log --oneline "${anchor}..HEAD" --grep='^fix:' 2>/dev/null | wc -l | tr -d ' ')
   if [ "${fixes:-0}" -ge "$FIX_THRESHOLD" ]; then
-    say "CLAUDE.md·rules 갱신 이후 fix: 커밋 ${fixes}건. 새 함정이 있으면 .claude/rules/non-obvious-patterns.md 에 한 줄 추가할 시점이다 (${DOCTOR_MD} 를 읽고 점검)."
+    say "CLAUDE.md·rules 갱신 이후 fix: 커밋 ${fixes}건. 새 함정이 있으면 .claude/rules/non-obvious-patterns.md 에 넣을 규칙 후보로 한 줄 적을 시점이다. 규칙 파일에는 사용자가 승인한 것만 쓴다 (${DOCTOR_MD} 를 읽고 점검)."
     HINTS+=("harness-doctor — fix ${fixes}건")
     FIRST_RUN+=("§2 참조 무결성" "§3 빈 축적소")
     FIRST_TAIL=" fix: 커밋 중 함정 후보가 있으면 non-obvious-patterns.md 한 줄 초안까지 낸다(쓰기는 승인 뒤)."

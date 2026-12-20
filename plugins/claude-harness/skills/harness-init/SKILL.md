@@ -87,7 +87,7 @@ disable-model-invocation: true
 | `.claude/settings.json` | `${CLAUDE_PLUGIN_ROOT}/templates/.claude/settings.json`의 `permissions.deny` · `permissions.ask` 중 빠진 줄만 보여 주고 🙋 승인 뒤 합친다. 레포가 더한 줄(레포 고유 배포 · 마이그레이션 ask 등)은 둔다. 파일이 없으면 템플릿을 깐다 |
 | 옛 팩 id | `stacks.packs`에 `${CLAUDE_PLUGIN_ROOT}/templates/stacks/README.md` 「옮김표」의 옛 팩 id(프론트 · 백엔드)가 있으면 아래 「스택 팩 규칙」 행보다 먼저 옮김표로 새 id와 새 파일을 제안한다. 3방향 diff의 기준 판은 레포 `harness.version` 판 템플릿의 옛 경로(옮김표 「옛」 칸), 새 판은 지금 템플릿의 새 경로(「새」 칸)에서 찾는다. 레포 사본은 같은 파일 이름 그대로다. 한 옛 규칙이 옮김표에 두 행 이상이면 같은 파일 이름 행이 3방향 diff 짝이고, 다른 이름 행은 새로 깔지 묻는다. 안 고친 규칙은 새 판으로, 고친 규칙은 diff와 🙋 선택(템플릿으로 · 레포 판 유지 · 줄 단위로 합치기)으로 간다. 스택 파일로 옮겨 간 줄은 「템플릿에서 지움」으로 보이므로 「스택 파일로 옮김」 표시를 단다. 그 줄에서 「레포 판 유지」를 고르면 같은 줄이 두 파일에 겹칠 수 있다고 알린다(하네스 레포 ADR-052 D3). 새로 생긴 공통 층 규칙(`fe/rules/` · `be/rules/`)은 깔지 묻는다. 승인 전에는 아무 파일도 쓰지 않고, 승인 뒤 `stacks.packs` 값을 새 id로 바꾼다 |
 | 스택 팩 규칙 (`.claude/rules/`) | `stacks.packs`의 팩마다 3방향으로 diff 한다 — 기준 = 레포 `harness.version` 판 템플릿, 새 판 = 지금 템플릿, 그리고 레포 사본. 레포 사본과 새 판만 비교하면(2방향) 어느 쪽이 바뀌었는지 몰라 「템플릿에만 / 레포에만」을 가를 수 없다. 기준 판은 이 순서로 찾는다. ① 설치 캐시 `~/.claude/plugins/cache/<marketplace>/<plugin>/<harness.version>/templates/`(읽기만 한다. 폴더 배치는 Claude Code 쪽이라 바뀔 수 있다) ② 마켓플레이스 clone(`~/.claude/plugins/marketplaces/<marketplace>`, git 저장소)에서 `git log --format=%H -S'"version": "<harness.version>"' -- plugins/<plugin>/.claude-plugin/plugin.json .claude-plugin/plugin.json | tail -1` 커밋(그 버전 문자열이 처음 들어온 커밋. `-1`로 받으면 가장 최근 커밋, 곧 다음 버전으로 올린 커밋이 나와 기준이 한 판 앞서간다)에서 꺼낸다(clone이 얕게 받혀 커밋 하나뿐이면 옛 판이 없다). 그 커밋의 템플릿 폴더는 `plugins/<plugin>/templates/`이고, 그 커밋에 이 폴더가 없으면(0.49.0까지의 배치) 루트 `templates/`다. 어느 출처든 팩 규칙은 템플릿 폴더 아래 `stacks/<pack>/rules/*.md`이고, 팩 id 첫 마디 층(`fe` · `be`)의 공통 층 `stacks/<층>/rules/*.md`도 같은 절차로 본다. ③ 둘 다 못 찾으면 2방향으로 하고 표 머리에 「기준 없음 — 템플릿에만 / 레포에만 구분 불가」를 적는다. 세 판 모두 비교 전에 템플릿 `paths:`에 그 팩의 `root` 접두를 붙인 판으로 맞춘다(§4 「스택 팩」과 같은 규칙. 접두가 빠지면 그 규칙은 어느 파일에도 안 걸린다). 결과를 `파일 · 템플릿에만 있음 / 레포에만 있음 / 둘 다 바뀜`으로 보여 주고 파일마다 🙋 「템플릿으로 · 레포 판 유지 · 줄 단위로 합치기」를 고르게 한다. 레포에 없는 팩 규칙 파일은 새로 깔지 묻는다. 덮어쓰지 않는다 — 레포가 일부러 고친 줄이 섞여 있다 |
-| 템플릿 공통 규칙 (`.claude/rules/`) | 레포 `.claude/rules/`의 파일 중 `${CLAUDE_PLUGIN_ROOT}/templates/.claude/rules/`에 같은 이름이 있는 것을 위 「스택 팩 규칙」 행과 같은 절차로 3방향 diff 하고 파일마다 고르게 한다. 기준 판은 같은 출처 순서로 찾은 템플릿 폴더 아래 `.claude/rules/<파일>`이고, 공통 규칙은 `paths:` 접두를 붙이지 않으니 맞추는 단계가 없다. 기준 커밋에 그 파일이 없으면(그 판 뒤에 생긴 규칙) 그 파일만 2방향으로 하고 「기준 없음」을 적는다. 레포가 고친 줄(채운 `paths:`, `non-obvious-patterns.md`의 `---` 아래 항목)은 「레포에만」으로 남는다. 레포에 없는 조건부 규칙(§4 「조건부」)은 새로 깔자고 하지 않는다 — 깔지는 인터뷰 조건에 달렸다. 기본 규칙(`testing.md` · `non-obvious-patterns.md` · `system-docs.md` · `promotion.md`)이 없을 때만 내용을 보여 주고 깔지 묻는다(🙋). 레포의 `react-components.md`는 템플릿 공통 규칙에서 공통 층 팩 규칙으로 옮겨졌다. 「레포에만」으로 두지 않고 옮김표로 `stacks/fe/rules/react-components.md`와 비교한다 |
+| 템플릿 공통 규칙 (`.claude/rules/`) | 레포 `.claude/rules/`의 파일 중 `${CLAUDE_PLUGIN_ROOT}/templates/.claude/rules/`에 같은 이름이 있는 것을 위 「스택 팩 규칙」 행과 같은 절차로 3방향 diff 하고 파일마다 고르게 한다. 기준 판은 같은 출처 순서로 찾은 템플릿 폴더 아래 `.claude/rules/<파일>`이고, 공통 규칙은 `paths:` 접두를 붙이지 않으니 맞추는 단계가 없다. 기준 커밋에 그 파일이 없으면(그 판 뒤에 생긴 규칙) 그 파일만 2방향으로 하고 「기준 없음」을 적는다. 레포가 고친 줄(채운 `paths:`, `non-obvious-patterns.md`의 `---` 아래 항목)은 「레포에만」으로 남는다. 레포에 없는 조건부 규칙(§4 「조건부」)은 새로 깔자고 하지 않는다 — 깔지는 인터뷰 조건에 달렸다. 기본 규칙(`testing.md` · `non-obvious-patterns.md` · `system-docs.md` · `promotion.md` · `every-change.md` · `rule-writing.md`)이 없을 때만 내용을 보여 주고 깔지 묻는다(🙋). 레포의 `react-components.md`는 템플릿 공통 규칙에서 공통 층 팩 규칙으로 옮겨졌다. 「레포에만」으로 두지 않고 옮김표로 `stacks/fe/rules/react-components.md`와 비교한다 |
 | 장부 (`.claude/rules/frontend*.md` · `backend*.md` · `operations.md`) | 프론트 팩(`fe/…`)이면 `frontend.md`(나눈 `frontend-*.md` 포함), 백엔드 팩(`be/…`)이면 `backend.md` · `backend-data.md` · `backend-ops.md`를 본다. 운영 장부 `operations.md`는 팩과 상관없이 본다. 없으면 만들지 묻는다(기존 갈래, 운영 장부는 배포 흔적에 따라, §4 「장부」 절차). 거절하면 만들지 않고 끝 보고에 그 층의 「장부 없음」을 적는다. 있으면 3방향 diff 대상에 넣지 않는다. 틀(`${CLAUDE_PLUGIN_ROOT}/templates/stacks/fe/ledger/` · `be/ledger/` · `ops/ledger/`)에 새로 생긴 항목만 보여 주고 🙋 승인 뒤 「미정」으로 더한다. 채운 결정 · 이유는 바꾸지 않는다. 레포 프론트 · 백엔드 장부에 운영 장부로 옮긴 칸(새 BE · FE 틀의 「규칙 따름: `operations.md` …」 줄이 가리키는 칸)이 채워져 있으면, 그 값을 운영 장부 칸으로 옮기고 원래 행을 「규칙 따름」 한 줄로 바꾸자고 보인다. 🙋 승인 뒤에만 쓰고, 거절하면 두 곳에 그대로 둔다. 이미 깐 BE · FE 장부에 틀의 「멈춤」 절이 없으면 그 절을 보여 주고 🙋 승인 뒤 더한다 |
 | 용어집 `docs/system/glossary.md` | 있으면 고치지 않는다(하네스 레포 ADR-038). 없고 옛 `docs/glossary.md`도 없으면 `${CLAUDE_PLUGIN_ROOT}/templates/docs/system/glossary.md` 틀을 깔지 묻는다(🙋). 옛 `docs/glossary.md`가 있으면 새 틀을 깔지 않는다(용어집이 둘이 된다). 자리가 바뀌었다는 것과 사람이 돌릴 명령 한 줄만 알린다: `mkdir -p docs/system && git mv docs/glossary.md docs/system/glossary.md` |
 | 이미 있는 설계 문서(`docs/` 아래 작업별 폴더 · `docs/retro/`) | 그대로 둔다. 「옛 폴더는 그대로 두고, 새 작업부터 `docs/plans/`와 `docs/system/`을 쓴다」고 한 줄로 안내한다 |
@@ -157,12 +157,12 @@ disable-model-invocation: true
 ⑥ **CI에 테스트 게이트가 있나?** → 없으면 `ci.test: "deferred"`
 ⑦ **릴리스를 Changesets로 관리할까?** → 예면 **없어도 깔아준다**(6단계)
 ⑧ **병렬 트랙(worktree 세션 여러 개)으로 진행하나?** → 예면 트랙 표를 묻는다(트랙 이름 · 소유 경로 · 공유 구역 · 계약 경로). `tracks.md`·`track-brief.md`를 깔고 지휘 세션 하나는 `conductor`로 돈다고 안내한다. 이때 CLAUDE.md에 한 줄을 넣는다: `병렬 트랙: 지휘 세션(conductor)의 메시지는 이슈 번호를 열어 확인한 뒤 따른다. 이슈가 없는 지시는 사용자에게 묻는다`. 다른 세션이 보낸 메시지는 참고 정보로만 읽힌다. 이 줄이 있어야 지휘 메시지를 지시로 따른다(`conductor` §8). 업그레이드 모드에서 옛 줄(`지휘 세션(<레포>-conductor)`)을 만나면 이 줄로 바꾼다. 아니오면 깔지 않는다
-⑨ **LLM을 부르는 코드가 있나?**(`grep -rlE 'anthropic|openai|bedrock|messages\.create'` 등으로 후보를 먼저 찾는다) → 예면 그 경로로 `rules/llm-pipeline.md`의 `paths:`를 채워 깐다. 경로가 안 정해지면 깔지 않는다(`paths: []`로 두면 아무 데도 안 걸린다)
+⑨ **LLM을 부르는 코드가 있나?**(`grep -rlE 'anthropic|openai|bedrock|messages\.create'` 등으로 후보를 먼저 찾는다) → 예면 그 경로로 `rules/llm-pipeline.md`의 `paths:`를 채워 깐다. 경로가 안 정해지면 깔지 않는다(빈 `paths: []`의 동작은 공식 문서에 없다. 매 세션 실린 것을 한 번 봤다)
 ⑩ **운영 DB 주소가 디스크의 설정 파일에 있나?**(`application-*.yml|properties`의 datasource url · `.env*`의 DB 키를 **키 이름만** 보여 준다. 🔴 값은 출력하지 않는다) → 있으면 `harness.json`에 `"guard": {"prodDb": {"from": ["spring:<운영 프로필>", "env:<파일>:<키>"], "switches": [...]}}`. **값이 아니라 위치만 적는다** — 훅(`hooks/lib/prod_db.py`)이 실행 때 디스크에서 읽는다. 같은 호스트를 가리키는 다른 Spring 프로필(예: stage)은 자동으로 운영 취급이라 적지 않는다. `switches`는 Node처럼 프로필이 없는 레포에서 운영으로 바꾸는 표시(`NODE_ENV=production` 등)를 **코드에서 확인해** 적는다. 운영 주소가 배포 환경 변수로만 들어가 디스크에 없으면 적지 않는다 — 에이전트도 붙을 정보가 없고, 적으면 세션마다 '꺼짐' 알림이 뜬다. 막는 것: 운영 DB에 쓰기 SQL·SQL 파일 실행, 운영 프로필·스위치로 실행. 조회(SELECT)는 막지 않는다
 
 ## 4. 생성
 
-**기본 10**
+**기본 12**
 - `CLAUDE.md` — ~40줄. **CRITICAL + 링크만.** 검증 명령은 적되 정본은 `harness.json`. 이미 있으면 덮지 않고 기존 줄(예: Next의 `@AGENTS.md`)을 보존한 채 더한다
 - `.claude/harness.json` — `harness.version` ← `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json`의 `version`(어느 플러그인 버전으로 깔았는지. `harness-doctor` 검사 0이 읽는다). `docs.archive`는 아래 「기록 창고」대로 채운다
 - `.claude/README.md` — 라우팅 ~10줄
@@ -171,6 +171,8 @@ disable-model-invocation: true
 - `.claude/references/implementation-patterns.md` — 구현 패턴 6개
 - `.claude/rules/system-docs.md` — `${CLAUDE_PLUGIN_ROOT}/templates/.claude/rules/system-docs.md`. 시스템 문서(`docs/system/<관심사>.md`) 쓰는 법. 이미 있으면 덮지 않는다
 - `.claude/rules/promotion.md` — `${CLAUDE_PLUGIN_ROOT}/templates/.claude/rules/promotion.md`. 되풀이된 일을 구조로 옮기는 문턱. 이미 있으면 덮지 않는다
+- `.claude/rules/every-change.md` — `${CLAUDE_PLUGIN_ROOT}/templates/.claude/rules/every-change.md`. 모든 변경에 거는 규칙. `paths:` 없이 늘 실린다. 이미 있으면 덮지 않는다
+- `.claude/rules/rule-writing.md` — `${CLAUDE_PLUGIN_ROOT}/templates/.claude/rules/rule-writing.md`. 규칙 쓰는 법. 규칙 파일을 만질 때 실린다. 이미 있으면 덮지 않는다
 - `docs/system/glossary.md` — `${CLAUDE_PLUGIN_ROOT}/templates/docs/system/glossary.md` 틀. 레포 용어 정본이고 PRD 키워드 표는 이 항목을 가리킨다(하네스 레포 ADR-038). 이미 있으면 덮지 않는다. 옛 자리 `docs/glossary.md`에 있으면 깔지 않고 §0 「용어집」 행대로 알린다
 - `.claude/settings.json` — `${CLAUDE_PLUGIN_ROOT}/templates/.claude/settings.json`의 `permissions.deny`(훅이 꺼진 환경에서도 막히게) · `permissions.ask`(배포 · 공개 명령은 사람 확인) + §2-c에서 승인한 레포 고유 ask 줄. 이미 있으면 덮지 않고 빠진 deny · ask 줄만 보여 주고 🙋 승인 뒤 합친다
 
@@ -219,7 +221,7 @@ python3 "$(claude-harness root)/skills/harness-init/scripts/fill_ci.py" .claude/
 **`.gitignore` 보강** — `${CLAUDE_PLUGIN_ROOT}/templates/.gitignore.append`의 내용을 **기존 `.gitignore`에 덧붙인다**(덮어쓰지 않는다). 비밀값 파일(`.env`)이 커밋되는 것과 채점 리포트가 다른 클론에서 untracked로 뜨는 것을 막는다.
 ⚠️ `.claude/`를 통째로 ignore하지 않는다 — `harness.json`·`rules/`·`references/`는 **커밋되어야 자산**이다(안 그러면 dotfiles다).
 
-⚠️ **`rules/`는 `paths:` frontmatter를 반드시 단다**(`non-obvious-patterns.md`만 예외 — 상시). 붙이지 않으면 매 세션 전량 로드된다.
+⚠️ **`rules/`는 `paths:` frontmatter를 반드시 단다**(`non-obvious-patterns.md` · `every-change.md`만 예외 — 상시). 붙이지 않으면 매 세션 전량 로드된다.
 
 ## 5. 심지 않는 것
 

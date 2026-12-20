@@ -44,7 +44,7 @@ disable-model-invocation: true
 **그 밖에**
 
 - 새로 확정된 매핑·신규 컴포넌트 → `design-system-map.md`
-- 디자인→코드 함정(시안 착시·토큰 함정·export 특이점)을 겪었으면 `.claude/rules/non-obvious-patterns.md`에 한 줄
+- 디자인→코드 함정(시안 착시·토큰 함정·export 특이점)을 겪었으면 규칙 파일에 바로 쓰지 않고 회고에 `규칙 후보: <문장> · 이유: <한 문장>` 한 줄(`${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/reflect.md` 「흘린 것」)
 
 ## 4. 보고
 

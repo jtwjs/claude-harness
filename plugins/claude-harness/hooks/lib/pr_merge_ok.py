@@ -6,7 +6,8 @@
   둘째 줄 이유 한 줄
   셋째 줄 (fix 만) 다시 부를 명령 전체
 조건:
-  1. 규칙 파일(CLAUDE.md · .claude/rules/**) 변경 0 — 이름 바꾸기의 옛 경로도 본다
+  1. 규칙 파일 변경 0 — 이름 바꾸기의 옛 경로도 본다. 규칙 파일은 CLAUDE.md · .claude/rules/** 와
+     하네스 템플릿의 스택 규칙 · 장부 틀(templates/stacks/ 아래 rules/ · ledger/ 의 .md) · CLAUDE.md.tmpl 이다(ADR-078 D16)
   2. PR 본문 Risk Score 30 이하 — 템플릿 머리 줄(`## ⚠️ Risk Score: N/100`)이 코드 블록 밖에 정확히 하나
   3. PR 본문 「사람이 볼 것」 절에 남은 항목 0(ADR-077 D6) — 체크하지 않았고 줄 끝에 「건너뜀」도 없는 항목이 남은 것이다.
      절이 없으면 통과한다. 누가 체크했는지는 모른다. 어디까지 코드 블록인지 모르는 본문은 멈추는 쪽으로 틀린다
@@ -20,7 +21,7 @@ fix = 조건은 다 채웠고 꼴만 틀림: head 옵션 없음 · head 값이 7
   `gh pr merge <번호> -R <owner>/<repo> --squash --match-head-commit <headRefOid 40자>`.
   PR 번호를 뽑지 못하는 꼴(단순한 `gh pr merge <번호> …` 하나가 아님)은 gh 를 부르지 않고 자리표시 꼴 틀을 준다.
 text = 단순한 머지 명령이 아니고, 줄바꿈 · && · || · ; · | 로 나눈 조각 어느 머리도 gh pr merge 가 아님(글 안 머지 글자) — gh 를 부르지 않는다.
-조건은 사용자가 고른 것뿐이다(ADR-026 D5 · ADR-044 · ADR-072 · ADR-077 D6). 넓히거나 줄이지 않는다.
+조건은 사용자가 고른 것뿐이다(ADR-026 D5 · ADR-044 · ADR-072 · ADR-077 D6 · ADR-078 D16). 넓히거나 줄이지 않는다.
 
 쓰는 법: pr_merge_ok.py <명령 원문>   (시간 상한: CLAUDE_PR_MERGE_TIMEOUT 초, 기본 10 — gh 호출마다)
 """
@@ -34,7 +35,7 @@ import sys
 import urllib.parse
 
 RISK_MAX = 30
-RULE_FILE = re.compile(r"(^|/)CLAUDE\.md$|(^|/)\.claude/rules/")
+RULE_FILE = re.compile(r"(^|/)CLAUDE\.md(\.tmpl)?$|(^|/)\.claude/rules/|(^|/)templates/stacks/(.+/)?(rules|ledger)/.+\.md$")
 RISK = re.compile(r"^## ⚠️ Risk Score: (\d+)/100\b", re.M)
 FENCE = re.compile(r"^```.*?^```", re.M | re.S)
 # 「사람이 볼 것」 절 읽기. 절을 여는 제목은 느슨하게, 닫는 제목은 엄격하게 본다 — 틀리면 항목을 더 세는 쪽이다
