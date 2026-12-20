@@ -20,7 +20,7 @@ zustand 공식 「Testing」 안내의 `__mocks__/zustand.ts` 꼴이다. Vitest�
 - 테스트 설정 파일은 `beforeAll`에서 `server.listen({ onUnhandledFrame: "error" })`, `afterEach`에서 `server.resetHandlers()`, `afterAll`에서 `server.close()`를 부른다
 - 스토리는 같은 핸들러 함수를 `parameters.msw`에 넣는다(`msw-storybook-addon`, `.storybook/preview.ts`의 `mswLoader()`)
 - 워커 스크립트 `mockServiceWorker.js`는 `npx msw init public --save`로 `public/`에 둔다. `--save`가 자리를 `package.json`에 적어, `msw`를 설치할 때마다 스크립트 판이 맞춰진다
-- 개발 서버의 가짜 API는 `app`이 켠다(`.claude/references/fsd-layout.md`)
+- 개발 서버의 가짜 API는 `app`이 켠다(FSD 레포면 `.claude/references/fsd-layout.md`)
 
 ## 스토리의 play
 
