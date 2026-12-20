@@ -1,0 +1,23 @@
+{
+  "project": "claude-harness",
+  "phase": "rul-next-lint",
+  "docs": "docs/plans/rul-2026-12-20",
+  "after": [
+    "rul-testing"
+  ],
+  "steps": [
+    {
+      "step": 1,
+      "name": "next-kit-lint",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "violate-and-index",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
