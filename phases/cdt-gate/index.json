@@ -4,7 +4,36 @@
   "docs": "docs/plans/cdt-2026-12-20",
   "after": [],
   "steps": [
-    { "step": 1, "name": "short-instruction", "status": "pending", "tdd": false },
-    { "step": 2, "name": "real-run", "status": "pending", "tdd": false, "kind": "measure" }
+    {
+      "step": 1,
+      "name": "short-instruction",
+      "status": "completed",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "real-run",
+      "status": "completed",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-20T22:05:04+09:00",
+      "head": "f321112f971fc1cbfdee026184d311e31a1eb40d",
+      "issues": [
+        {
+          "grade": "🟢",
+          "text": "ledger.py가 있는데 깨졌으면 ledgerfail로 안 잡힘",
+          "fixed": false
+        },
+        {
+          "grade": "🟢",
+          "text": "pending-gates가 새 줄을 모두 냄. 부르는 곳 없음",
+          "fixed": false
+        }
+      ]
+    }
   ]
 }
