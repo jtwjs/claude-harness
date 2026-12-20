@@ -211,12 +211,12 @@ def save(path, book):
         json.dump(book, f, ensure_ascii=False, indent=1)
 
 
-def base_settings(top):
-    """origin/HEAD 의 리뷰 설정. 못 읽으면 예외, 브랜치는 있는데 파일이 없으면 설정이 없는 것이다."""
-    git(top, "rev-parse", "--verify", "-q", "origin/HEAD^{commit}")
-    if not git(top, "ls-tree", "--name-only", "origin/HEAD", "--", ".claude/harness.json"):
+def base_settings(top, ref="origin/HEAD"):
+    """ref 의 리뷰 설정. 못 읽으면 예외, 브랜치는 있는데 파일이 없으면 설정이 없는 것이다."""
+    git(top, "rev-parse", "--verify", "-q", ref + "^{commit}")
+    if not git(top, "ls-tree", "--name-only", ref, "--", ".claude/harness.json"):
         return review_kind.settings(None, missing=True)
-    cfg = json.loads(git(top, "show", "origin/HEAD:.claude/harness.json"))
+    cfg = json.loads(git(top, "show", f"{ref}:.claude/harness.json"))
     if not isinstance(cfg, dict):
         raise ValueError("harness.json")
     return review_kind.settings(cfg)
