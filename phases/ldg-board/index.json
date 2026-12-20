@@ -1,0 +1,8 @@
+{
+  "project": "claude-harness",
+  "phase": "ldg-board",
+  "docs": "docs/plans/ldg-2026-12-20/",
+  "steps": [
+    {"step": 1, "name": "shell-wait", "status": "pending", "tdd": false}
+  ]
+}
