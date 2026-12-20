@@ -20,14 +20,16 @@
     {
       "step": 3,
       "name": "board-reads-state",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 7464a274 · 구현 8227924d(넘침 알림 b697adc8). 상태판을 켜 둔 채 검증 세션이 따로 돌림: 쉬다가 add → 5.8초 · 7.7초(herdr 시험 세션 두 번), 앞 부르기 직후 add → 10.8초, 1분 동안 state가 GitHub을 부른 것 0번, gh가 멈춰도 그림 간격 최대 2.2초, 새 플러그인 폴더 · 폴더 없음 · 돌아옴 · 깨진 장부 줄 · 제어 문자 · 장부 없음에서 계속 돎"
     },
     {
       "step": 4,
       "name": "order-file",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 888effbc · 구현 01693e3b. 같은 순서와 노트로 옛 코드(상태 칸 있음)와 새 코드의 순서 줄 모형이 같음(한 칸 링크 셋, 2a/2b 묶기, 순서 값 「곁」, 제목 안 물결과 가운뎃점). 순서 파일이 없으면 그 줄만 빠지고 장부 줄은 나옴. dotfiles에 progress.md · 진행판 0줄, alias와 설정 값은 그대로"
     },
     {
       "step": 5,
