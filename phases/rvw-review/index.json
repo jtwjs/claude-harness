@@ -76,6 +76,13 @@
       "tdd": false,
       "kind": "fix",
       "summary": "리뷰 1회차 지적 일곱을 고쳤다(48dac0df · 01c6fd78 · cd692ffc). kind(): app.yaml.tmpl · run.sh.tmpl → code, CLAUDE.md.tmpl → doc. grep '위험한 코드는' plugins/ → 0줄. 리뷰어 글 고친 줄은 검증 세션이 옛 글과 견줘 읽었다. syntax-check 131개 · 실패 0"
+    },
+    {
+      "step": 11,
+      "name": "review-fixes-2",
+      "status": "pending",
+      "tdd": false,
+      "kind": "fix"
     }
   ],
   "reviews": [
@@ -132,6 +139,32 @@
           "grade": "🟡",
           "text": "글 [f170656-7] 글 리뷰에 INTENT가 없을 때 할 일이 없음",
           "fixed": true
+        }
+      ]
+    },
+    {
+      "at": "2026-12-21",
+      "head": "019cb54f0a66ae729510d8029893b0e016bf3361",
+      "issues": [
+        {
+          "grade": "🟡",
+          "text": "글 [f170656-1] 남은 곳: code-reviewer description의 verification of risky code",
+          "fixed": "아직 안 고침"
+        },
+        {
+          "grade": "🟡",
+          "text": "글 [019cb54-1] 글 리뷰어 의도 찾기가 「증명 규칙」 1과 다른 말",
+          "fixed": "아직 안 고침"
+        },
+        {
+          "grade": "🟡",
+          "text": "글 [019cb54-2] 글 리뷰어 description의 범위가 글 리뷰 대상보다 좁음",
+          "fixed": "아직 안 고침"
+        },
+        {
+          "grade": "🟢",
+          "text": "코드 DOC_NAMES에 없는 .md.tmpl은 docPaths에 없으면 기록이 된다",
+          "fixed": "지금 그런 파일이 없어 고치지 않음"
         }
       ]
     }
