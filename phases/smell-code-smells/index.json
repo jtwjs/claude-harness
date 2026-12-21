@@ -36,15 +36,16 @@
     {
       "step": 5,
       "name": "stack-rule-marks",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 c77323fb466a"
+      "summary": "테스트 1d25be623584 · 구현 22d8908a. 스택 46곳 표시만(numstat 46/46), 대조 스크립트로 짝 · 예외 빠짐 0 · 모르는 id 0, check 오류 0 · 새로 넘은 파일 0"
     },
     {
       "step": 6,
       "name": "ledger-lines",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 22d8908acece"
     },
     {
       "step": 7,
