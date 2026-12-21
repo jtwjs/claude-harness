@@ -127,5 +127,9 @@
         }
       ]
     }
+  ],
+  "pr_notes": [
+    "사람이 볼 것: tests_unchanged 종료 1(.claude/harness.json) · 바뀐 키는 review.docPaths뿐(9dbf6993 diff 링크)",
+    "다음 후보: tests_unchanged가 harness.json 전체를 테스트 설정으로 세어 verify가 그대로여도 걸림(훅 · 검사 차례)"
   ]
 }
