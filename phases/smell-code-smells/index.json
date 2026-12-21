@@ -1,0 +1,63 @@
+{
+  "project": "claude-harness",
+  "phase": "smell-code-smells",
+  "docs": "docs/plans/smell-2026-12-21",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "smell-rule-file",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "rule-scripts",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "install-docs",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "common-rule-marks",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "stack-rule-marks",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 6,
+      "name": "ledger-lines",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 7,
+      "name": "reviewer-structure",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 8,
+      "name": "agent-models",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 9,
+      "name": "real-env-check",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
