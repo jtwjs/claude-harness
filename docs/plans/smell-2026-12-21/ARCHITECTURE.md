@@ -61,7 +61,7 @@ flowchart LR
 - R-1 `code-smells.md`의 머리를 뺀 본문은 확정본 「## 냄새 지침」 절과 글자까지 같다 (← 우리 칸)
 - R-2 냄새 줄 꼴(`- id | 이름: 정의`)을 `- **[id]**` 꼴로 바꾸지 않는다. 바꾸면 rule-judge 판정 목록과 lift에 들어간다 (← 4. 고른 안과 버린 안)
 - R-3 표시 안의 id는 냄새 36개 id 중 하나다 (← 테스트 계획)
-- R-4 공용 함수형 규칙은 지운다. 옮기는 것은 dep-share-at-third(→ `every-change.md`, id 그대로)와 calc-no-di-for-pure(→ 스택 규칙 두 줄)뿐이다(사용자, 2026-12-22) (← 4. 고른 안과 버린 안)
+- R-4 공용 함수형 규칙은 지운다. 옮기는 것은 calc-no-di-for-pure(→ 스택 규칙 두 줄)뿐이다. dep-share-at-third는 냄새 `duplicated_code` 줄이 흡수하고, 훅 · E2E 줄도 세 곳째로 맞춘다. 지운 id는 `code-smells.md` 머리 `retired`에 둔다(사용자, 2026-12-22) (← 4. 고른 안과 버린 안)
 - R-5 훅 · 머지 가드 · 버전 파일 · sdd 계획 글 · CI · kit 린트 설정을 고치지 않는다 (← 우리 칸)
 
 ## 코드 지도
@@ -151,7 +151,6 @@ checked: 2026-12-21
 | inconsistent_failures | fail-value-or-throw(be/domain) |
 | leaky_boundary | fe/fsd 「위 레이어는 아래 레이어를 건너뛰어 써도 된다」 줄 · domain-model-when · domain-read-direct(be/domain) |
 | referential_opacity | domain-no-fp-library(be/domain) · 공용 FP 머리말(위와 같은 줄) |
-| duplicated_code | dep-share-at-third(공용 FP) |
 | global_data | state-place-ladder · state-store-place(fe/hooks) |
 | inconsistent_patterns · leftover_code | react-one-folder · react-folder-outside(fe/react-components) · db-version-timestamp(be/db) |
 | mutable_data · data_class | domain-one-mapping · domain-model-when(be/domain) · be/kotlin-spring/spring-domain 「엔티티는 JPA 사정대로 가변」 목록 줄 |

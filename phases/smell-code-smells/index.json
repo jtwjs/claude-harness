@@ -114,9 +114,9 @@
     {
       "step": 16,
       "name": "fact-fix",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 (넘길 때 적음)"
+      "summary": "테스트 bb8e83eaef59 · 구현 01f238f8. 옮긴 두 줄 이유 고침(1차 자료) · 훅 · E2E 세 곳째로(사용자)"
     }
   ],
   "reviews": [
