@@ -64,6 +64,8 @@ paths: ["**/controller/**", "**/presentation/**", "**/security/**", "**/auth/**"
 
 규칙 따름: `api.md`(오류 형식 한 곳 · 같은 모양)
 
+냄새 따름: `inconsistent_failures` · `inconsistent_patterns`
+
 <!-- 안 정하면:
 - 필터 순서: 인증 전에 로그 · 제한이 돌아 누가 보낸 요청인지 모르고 처리한다
 - 요청 제한: 한 사용자 · 봇이 서버 전체를 막는다
