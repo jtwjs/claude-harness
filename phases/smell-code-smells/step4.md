@@ -21,7 +21,7 @@
 - tdd: false — 이 레포에는 테스트가 없다(ADR-072, CLAUDE.md 「검증」). AC는 grep · 명령으로 검증 세션이 본다
 - 대상은 `templates/.claude/rules/` 아래 파일만이다(공용 규칙). `stacks/`는 다음 step.
 - `functional-programming.md`:
-  - calc-no-side-effect · calc-read-or-write · calc-no-mutation 세 줄을 ARCHITECTURE 「공용 함수형 규칙 3줄」 표의 「남길 뜻」만 남기고 줄인다. id는 바꾸지 않는다. 글 머리에 가리킬 냄새 이름을 쓴다(예: 「냄새 `mutable_data`의 이 스택판:」 꼴). 줄 끝 표시: calc-no-side-effect는 `(냄새 \`side_effects_in_calculation\` · \`referential_opacity\`)`, calc-no-mutation은 `(냄새 \`mutable_data\`)`, calc-read-or-write는 `(냄새 예외 \`query_with_mutation\`)` 하나만 단다
+  - calc-no-side-effect · calc-read-or-write · calc-no-mutation 세 줄을 ARCHITECTURE 「공용 함수형 규칙 3줄」 표의 「남길 뜻」만 남기고 줄인다. id는 바꾸지 않는다. 글 머리에 냄새 이름을 쓰지 않는다. 냄새는 줄 끝 표시 하나로만 가리킨다(두 번 쓰지 않는다). 규칙 꼴(`rule-writing.md` 「쓰는 것」 첫 줄: 지킬 것 한 문장 + 이유 한 문장)은 지킨다. 옛 줄의 이유 문장(「안 그러면 …」 · 「직접 바꾸면 …」 · 「한 곳이라도 섞이면 …」)을 남긴다. 옛 글의 백틱(`Clock` 등)은 그대로 둔다. 줄 끝 표시: calc-no-side-effect는 `(냄새 \`side_effects_in_calculation\` · \`referential_opacity\`)`, calc-no-mutation은 `(냄새 \`mutable_data\`)`, calc-read-or-write는 `(냄새 예외 \`query_with_mutation\`)` 하나만 단다
   - 나머지 9줄은 글을 바꾸지 않고, 「스택판 표시」 · 「냄새 예외 표시」 표에서 이 파일 줄만 골라 줄 끝에 표시를 단다(이 파일 줄에는 장치 칸이 없다)
   - 머리말 「목표는 바깥일을 … 떼어 놓는 것이다」 줄 끝에 `(냄새 예외 \`data_class\` · \`feature_envy\` · \`referential_opacity\`)`
 - `every-change.md` comment-hidden-only · `typescript.md` contract-validate-at-edge: 「스택판 표시」 표대로 단다. 장치 칸이 있으면 그 앞.
