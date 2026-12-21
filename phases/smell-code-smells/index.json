@@ -82,6 +82,13 @@
       "status": "completed",
       "tdd": false,
       "summary": "테스트 05210e80c423 · 구현 aa6fbbab. 글 시험 지적 넷 고침, FP 본문 4059B"
+    },
+    {
+      "step": 12,
+      "name": "calc-criteria",
+      "status": "pending",
+      "tdd": false,
+      "summary": "테스트 (넘길 때 적음)"
     }
   ],
   "reviews": [
