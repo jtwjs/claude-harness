@@ -96,6 +96,13 @@
       "status": "completed",
       "tdd": false,
       "summary": "테스트 515834fda466 · 구현 20177280. 공용 함수형 규칙 · 참고 글 둘 지움, 두 줄 옮김, 11곳 고침. plugins/ 옛 이름 0줄, check 일곱 오류 0, rule_lay draft에 FP · 참고 글 없음"
+    },
+    {
+      "step": 14,
+      "name": "dup-into-smell",
+      "status": "pending",
+      "tdd": false,
+      "summary": "테스트 (넘길 때 적음)"
     }
   ],
   "reviews": [
