@@ -48,6 +48,7 @@ HOOK_FILE = PLUGIN / "hooks" / "deny-patterns.yaml"
 LEDGER = re.compile(r"(?:(?:frontend|backend)[\w-]*|operations)\.md\Z")
 MADE_LATER = (".claude/observations.md",)   # 쓰면서 생기는 파일. 없어도 깨진 것이 아니다
 SIZE_LIMIT = 4096
+SIZE_EXEMPT = ("code-smells.md",)   # 냄새 목록은 크기 상한을 걸지 않는다
 
 ID = r"[a-z0-9]+(?:-[a-z0-9]+)+"
 RULE = re.compile(rf"- \*\*\[({ID})\]\*\*((?:\s*\((?:권함|사람)\))*)\s*(.*)\Z")
@@ -1253,7 +1254,7 @@ def cmd_check(files, rules, project, root, template, as_js):
         errors += [f"{f['shown']}:{no} {msg}" for no, msg in f["errors"]]
         if "paths" in head and not head["paths"] and not (template and head.get("code")):
             errors.append(f"{f['shown']}:1 paths: 가 비었음. 어느 파일에도 안 걸린다")
-        if f["size"] > SIZE_LIMIT:
+        if f["size"] > SIZE_LIMIT and f["shown"].rsplit("/", 1)[-1] not in SIZE_EXEMPT:
             notes.append(f"{f['shown']} 본문 크기 {f['size']}바이트. {SIZE_LIMIT}바이트를 넘음")
         done = set()
         for no, raw in f["refs"]:

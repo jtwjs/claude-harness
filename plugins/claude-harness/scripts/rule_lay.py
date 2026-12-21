@@ -39,8 +39,8 @@ sys.dont_write_bytecode = True   # 설치 폴더에 __pycache__ 를 남기지 �
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import rule_index as ri  # noqa: E402
 
-ALWAYS = ("every-change.md", "non-obvious-patterns.md", "promotion.md", "rule-writing.md", "secrets.md",
-          "system-docs.md", "testing.md")
+ALWAYS = ("code-smells.md", "every-change.md", "non-obvious-patterns.md", "promotion.md", "rule-writing.md",
+          "secrets.md", "system-docs.md", "testing.md")
 LLM = "llm-pipeline.md"
 NO_BASE = "다름(기준 없음)"
 CHOOSE = ("템플릿만 바뀜", "둘 다 바뀜", NO_BASE, "새 규칙", "레포에 없음(기준 없음)", "템플릿에서 지움")
