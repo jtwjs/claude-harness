@@ -57,16 +57,17 @@
     {
       "step": 8,
       "name": "agent-models",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 e23207702eca"
+      "summary": "테스트 99934c0da01c · 구현 005552c0. 판정 · 감사 에이전트 여섯 model: inherit"
     },
     {
       "step": 9,
       "name": "real-env-check",
       "status": "pending",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "테스트 005552c042b5"
     }
   ]
 }
