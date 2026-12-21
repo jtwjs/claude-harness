@@ -62,7 +62,7 @@ flowchart TD
 
 ## 무엇이 들었나
 
-스킬 26개(자동 입구 6 · 나머지는 `/이름` 또는 `sdd`가 경로로 읽음) · 에이전트 8개 · 훅 13개.
+스킬 26개(자동 입구 6 · 나머지는 `/이름` 또는 `sdd`가 경로로 읽음) · 에이전트 12개 · 훅 13개.
 
 | 종류 | 이름 | 언제 | 부르는 법 |
 |---|---|---|---|
@@ -102,8 +102,12 @@ flowchart TD
 | [`root-cause-debugger`](plugins/claude-harness/agents/root-cause-debugger.md) | 원인 모를 버그 · 간헐적 실패의 근본 원인을 찾을 때 |
 | [`comment-hunter`](plugins/claude-harness/agents/comment-hunter.md) | `/no-comments`가 범위 안 주석을 걷을 때만 |
 | [`ledger-reviewer`](plugins/claude-harness/agents/ledger-reviewer.md) | 초기 설정 마무리 확인 · `/ledger-audit` · sdd 설계가 장부를 처음 쓰거나 고칠 때, 층마다 장부를 채점 |
-| [`design-reviewer`](plugins/claude-harness/agents/design-reviewer.md) | sdd 설계서에 큰 결정이 들었을 때, 확정 전에 빈틈을 묻고 세 장을 쓴 뒤 뜻이 바뀐 줄을 찾을 때 |
+| [`design-reviewer`](plugins/claude-harness/agents/design-reviewer.md) | sdd 설계서에 큰 결정이 들었을 때, 확정 전에 빈틈을 묻고 세 장을 쓴 뒤 뜻이 바뀐 줄을 찾을 때 · 규칙 글을 줄이거나 옮긴 PR에서 옛 글 · 새 글의 뜻을 맞댈 때 |
 | [`rule-judge`](plugins/claude-harness/agents/rule-judge.md) | `sdd`의 계획 승인 전과 구현 뒤, 받은 규칙만 지켰는지 판정할 때 |
+| [`test-reader`](plugins/claude-harness/agents/test-reader.md) | 절차 글(에이전트 · 스킬 · references 글)을 바꾼 PR을 올리기 전에, 그 글대로 따라 해 보고 추측한 곳을 찾을 때 |
+| [`rule-auditor`](plugins/claude-harness/agents/rule-auditor.md) | 규칙 글을 바꾼 PR의 회고와 지휘의 한 달 감사에서, 규칙 전체의 부딪힘 · 겹침 · 레포와 다름을 찾을 때 |
+| [`incident-judge`](plugins/claude-harness/agents/incident-judge.md) | 회고에 사고가 있을 때, 그 사고가 하네스 어느 칸 탓인지 가를 때 |
+| [`web-fact-checker`](plugins/claude-harness/agents/web-fact-checker.md) | 회고와 지휘의 한 달 감사에서, 규칙의 기술 사실 줄을 웹 1차 자료와 견줄 때 |
 
 구현 단계의 판정 스크립트는 [`plugins/claude-harness/skills/sdd/scripts/`](plugins/claude-harness/skills/sdd/scripts/)에 있다 — 테스트 무변경 · 테스트 통과 · 구현 시작 관문(ADR-028).
 
