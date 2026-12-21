@@ -79,9 +79,9 @@
     {
       "step": 11,
       "name": "shorten-descriptions",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 b194610c"
+      "summary": "테스트 b194610c · 구현 9637ae51. 다섯 description 1463 → 816자, 에이전트 12개 합 2363자(전 8개 1937). design-reviewer의 「criteria in sdd references/design.md」 구절은 뺌(조건은 design.md 본문 38 · 43줄에 있음)"
     }
   ]
 }
