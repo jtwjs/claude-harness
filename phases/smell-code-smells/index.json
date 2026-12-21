@@ -14,15 +14,16 @@
     {
       "step": 2,
       "name": "rule-scripts",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 aec89b026776"
+      "summary": "테스트 14a789a4d584 · 구현 ccd782f1. 템플릿 check 오류 0, code-smells 크기 알림 없음, ALWAYS에 더함"
     },
     {
       "step": 3,
       "name": "install-docs",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 ccd782f1b095"
     },
     {
       "step": 4,
