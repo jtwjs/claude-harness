@@ -108,7 +108,7 @@
     {
       "step": 15,
       "name": "fix-pre-pr-doc-test-2",
-      "status": "blocked",
+      "status": "completed",
       "tdd": false,
       "summary": "테스트 b96221eb076d318a7c3148477306fc5ec256e7b2 · 구현 9bd08d83(review.md 6 3)",
       "blocked_reason": "마지막 자기 시험(0.4704달러): ① DECIDED 「없음」 · ② 기준 브랜치는 다시 안 나옴. ③ 같은 지적은 「번호 없는 절차 글이면 무엇으로 맞추나」로 다시 나옴. ④ 원격 충돌은 검증 세션이 원격 있는 대상을 준 탓으로 다시 나옴(대상 꾸밈 탓, 확인함). 미리 정한 읽는 법대로 멈춤, 이 PR의 자기 시험은 이 1회로 끝"
@@ -140,6 +140,7 @@
   "pr_notes": [
     "사람이 볼 것: tests_unchanged 종료 1(.claude/harness.json) · 바뀐 키는 review.docPaths뿐(9dbf6993 diff 링크)",
     "다음 후보: tests_unchanged가 harness.json 전체를 테스트 설정으로 세어 verify가 그대로여도 걸림(훅 · 검사 차례)",
-    "회고 막힌 지점: 검증 세션의 git commit -am이 구현 세션의 커밋 전 review.md 변경을 9e287595에 담음. 히스토리 그대로"
+    "회고 막힌 지점: 검증 세션의 git commit -am이 구현 세션의 커밋 전 review.md 변경을 9e287595에 담음. 히스토리 그대로",
+    "에이전트가 못 본 것: 「올리기 전 글 시험」 절의 「같은 지적」은 단계 번호로 맞추는데, 번호 없는 글머리 목록(이 절 자신)은 맞출 번호가 없음(자기 시험 4회차, 확인함)"
   ]
 }
