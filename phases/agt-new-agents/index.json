@@ -1,0 +1,63 @@
+{
+  "project": "claude-harness",
+  "phase": "agt-new-agents",
+  "docs": "docs/plans/agt-2026-12-21",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "add-rule-lines",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "add-web-fact-checker",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "add-test-reader",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "add-rule-auditor",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "add-incident-judge",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 6,
+      "name": "add-design-reviewer-compare",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 7,
+      "name": "add-call-lines",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 8,
+      "name": "update-readme",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 9,
+      "name": "measure-real-runs",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
