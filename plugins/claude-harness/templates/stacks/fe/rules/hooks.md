@@ -14,7 +14,7 @@ checked: 2026-12-20
 - **[hook-in-model]** 훅은 그 슬라이스의 `model/`에, 도메인과 무관하면 `shared/model`에 둔다. 컴포넌트 하나만 써도 같다 (장치: eslint `no-restricted-syntax` "^use[A-Z]" @ `src/**/ui/**/*.tsx`)
 - **[hook-no-lifecycle]** `useMount`처럼 `useEffect`만 감싼 훅을 만들지 않는다. 만들면 무엇과 맞추는지가 숨는다 (냄새 `lazy_element`) (장치: eslint `no-restricted-syntax` "useMount" @ `src/**/*.{ts,tsx}`)
 - **[hook-named-by-purpose]** 훅 이름은 무엇을 하는지로 짓는다(`useChatRoom`). 훅을 안 부르는 계산에는 `use`를 붙이지 않고 `model/`이나 `lib/`에 둔다 (냄새 `mysterious_name`)
-- **[hook-extract-when]** 같은 상태 로직이 두 곳에서 필요하면 훅으로 뺀다. 복사한 effect가 따로 바뀌면 두 화면이 다르게 움직여서, 세 곳째를 기다리지 않는다. 상태 · effect가 섞여 화면 코드가 안 읽힐 때도 뺀다. `useState` 하나는 빼지 않는다 (냄새 예외 `duplicated_code`)
+- **[hook-extract-when]** 같은 상태 로직이 세 곳째에서 필요하면 훅으로 뺀다. 두 곳까지는 쓰는 화면 안에 두고, 일찍 빼면 화면마다 다른 사정이 훅 하나에 쌓인다. 상태 · effect가 섞여 화면 코드가 안 읽힐 때도 뺀다. `useState` 하나는 빼지 않는다 (냄새 `duplicated_code`)
 - **[hook-effect-in-hook]** 화면 · 섹션 컴포넌트는 데이터를 맞추는 effect를 직접 쓰지 않고 훅을 부른다. 훅이 상태 · effect · 이벤트 처리를, 컴포넌트가 화면을 맡는다. 데이터와 무관한 effect(포커스 · 스크롤 같은 것)는 둬도 된다. 다른 외부 시스템과 맞추는 effect는 훅으로 감쌀지 먼저 본다
 - **[hook-effect-event]** 받은 콜백을 effect 안에서 부르면 `useEffectEvent`로 감싸 deps에서 빼고, 그 effect 옆에 두고 다른 곳에 넘기지 않는다. 안 그러면 콜백이 바뀔 때마다 effect가 다시 돈다
 - **[hook-stable-deps]** URL에서 만든 객체를 deps에 넣지 않고, 거기서 꺼낸 원시값을 넣는다. 객체는 매번 새것이라 effect가 되풀이해서 돈다

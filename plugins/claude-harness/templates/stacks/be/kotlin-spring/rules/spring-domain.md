@@ -13,4 +13,4 @@ checked: 2026-12-20
 - **[spring-clock-bean]** 현재 시각은 서비스가 `Clock` 빈을 받아 `Instant.now(clock)`으로 읽고 `decide`에 넘긴다. 안 그러면 테스트에서 시각을 고정할 수 없어진다 (냄새 `referential_opacity`)
 - **[spring-when-decision]** 컨트롤러는 결정을 `else` 없는 `when (decision)`으로 나눈다. sealed라 갈래가 빠지면 컴파일 오류가 나는데, `else`가 있으면 안 난다 (냄새 예외 `repeated_switches`)
 - **[spring-paid-names]** 돈이 나가는 클라이언트는 `…PaidClient`, 그 입구는 `…PaidGateway`로 이름 짓는다. 우회를 막는 구조 테스트가 이름으로 찾는다(`service.md`의 `job-paid-one-entry`)
-- **[spring-pure-no-bean]** 계산(인자만으로 값이 정해지는 함수)은 빈(`@Component` · `@Service`)으로 만들지 않고 최상위 함수나 `object`로 둔다. 주입할 것이 없는데 시험에 스프링 컨테이너가 낀다
+- **[spring-pure-no-bean]** 계산(인자만으로 값이 정해지는 함수)은 빈(`@Component` · `@Service`)으로 만들지 않고 최상위 함수나 `object`로 둔다. 빈으로 두면 부르는 쪽이 주입받아야 해서, 부르는 쪽을 시험할 때 그 계산까지 넣어 주거나 목으로 바꿔야 한다
