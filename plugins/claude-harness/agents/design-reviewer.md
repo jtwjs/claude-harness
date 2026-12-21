@@ -1,6 +1,6 @@
 ---
 name: "design-reviewer"
-description: "Two uses. In sdd design, when the design doc holds a big decision (criteria in sdd references/design.md): before sign-off to turn gaps into questions, and after the PRD, ARCHITECTURE and ADR are written to find lines whose meaning changed. In sdd REVIEW, when rule, skill, agent or design texts changed: pass the text printed by sdd scripts/review_call.py unedited. Read-only."
+description: "Two uses. In sdd design, when the design doc holds a big decision (criteria in sdd references/design.md): before sign-off to turn gaps into questions, and after the PRD, ARCHITECTURE and ADR are written to find lines whose meaning changed. In sdd REVIEW, when rule, skill, agent texts, system docs or ADRs outside docs/plans changed: pass the text printed by sdd scripts/review_call.py unedited. Read-only."
 model: opus
 color: cyan
 tools: Read, Grep, Glob
@@ -69,7 +69,8 @@ tools: Read, Grep, Glob
 
 ## 글 리뷰
 
-1. `CRITERIA`의 「등급」과 「글 리뷰」를 읽는다. 못 읽으면 리뷰하지 않는다. 무엇이 없는지 보고하고 멈춘다. 이때는 결과 줄을 쓰지 않는다.
+1. `CRITERIA`의 「증명 규칙」 1 · 「등급」 · 「글 리뷰」를 읽는다. 못 읽으면 리뷰하지 않는다. 무엇이 없는지 보고하고 멈춘다. 이때는 결과 줄을 쓰지 않는다.
+   의도를 한 줄로 되비춘다. `INTENT`가 없으면 커밋 메시지와 PR 본문에서 찾는다. 한 줄로 못 쓰면 무엇이 없는지 보고하고 멈춘다. 이때도 결과 줄을 쓰지 않는다.
 2. `OPEN`을 읽고, 그 번호마다 지금 글에서 풀렸는지 본다.
 3. `ADR`을 읽는다. 결정 주체가 사용자인 선택(AI 추천 수용 포함)과 `DECIDED`의 결정은 다시 따지지 않는다. 보안과 데이터 손실은 누가 정했든 낸다.
 4. `DIFF`로 옛 글과 새 글을 견준 뒤, `FILES`를 처음부터 끝까지 읽는다. 「글 리뷰」의 다섯을 찾는다. `FILES`에 없는 글(`docs/plans/`와 `phases/`의 기록 등)은 견줄 때만 열고 지적하지 않는다.
