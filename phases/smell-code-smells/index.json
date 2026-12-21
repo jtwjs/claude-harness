@@ -72,9 +72,42 @@
     {
       "step": 10,
       "name": "review-fix-1",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 (넘길 때 적음)"
+      "summary": "테스트 99737018cd5c · 구현 ea0bfa44 · e6bb7fa6(고침 1회, 원인은 step 글 「둘 넘으면」). 글 리뷰 1회차 🟡 둘 고침"
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-22T00:30:31+09:00",
+      "head": "bbb182056ded5994ad82e7c0e34cda5ea4bfe2eb",
+      "issues": [
+        {
+          "grade": "확인 필요",
+          "text": "규칙 판정(구현): AI가 볼 규칙 없음 — 부르지 않음",
+          "fixed": "판정할 규칙 없음"
+        },
+        {
+          "grade": "🟡",
+          "text": "글 리뷰: 묶은 표시 (냄새 a · 예외 b) 꼴이 rule-writing · review-criteria에 없어 리뷰어가 예외를 못 읽을 수 있음",
+          "fixed": true
+        },
+        {
+          "grade": "🟡",
+          "text": "글 리뷰: 「목이 여러 개 필요한 테스트」 줄이 냄새 id 없는 지적을 「구조와 성능」으로 보냄",
+          "fixed": true
+        },
+        {
+          "grade": "🟢",
+          "text": "코드 리뷰: SIZE_EXEMPT는 파일 이름으로 가른다는 주석 제안",
+          "fixed": "ADR-085대로라 결함 아님, 안 고침"
+        },
+        {
+          "grade": "🟢",
+          "text": "코드 리뷰: rule_index for 출력에 냄새 목록이 안 나옴",
+          "fixed": "paths:로 실리는 설계(ADR-085), diff 밖이라 안 고침"
+        }
+      ]
     }
   ]
 }
