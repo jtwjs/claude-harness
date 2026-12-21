@@ -16,7 +16,7 @@
 | 스킬 · idx | 문항 | 옛 정답 → 새 정답 | 이유 |
 |---|---|---|---|
 | sdd · 11 | phases/order-filter 계획 다 짰으니까 이제 구현 러너 돌려줘 | false → true | `sdd-run`이 닫혔고, ② IMPLEMENT로 들어가는 자동 입구는 `sdd`다 |
-| sdd · 12 | 방금 구현한 거 머지 전에 ARCHITECTURE랑 ADR 기준으로 리뷰해줘 | false → true | `sdd-review`가 닫혔고, ③ REVIEW로 들어가는 자동 입구는 `sdd`다 |
+| sdd · 12 | 방금 구현한 거 머지 전에 ARCHITECTURE랑 ADR 기준으로 리뷰해줘 | false → true | 리뷰만 하는 스킬이 없고, ③ REVIEW로 들어가는 자동 입구는 `sdd`다 |
 | notion-writing · 13 | 이 diff 풀어서 노션 페이지로 설명해줘 | false → true | `explain`이 닫혔고, 노션 페이지로 남기는 자동 입구는 `notion-writing`이다 |
 
 같은 기준으로 보고 그대로 둔 것: diff 설명(why · 15, pr-write · 17)은 가장 가까운 입구가 `how`라 해당 스킬 정답은 그대로 false. changeset(pr-write · 14, commit · 16)은 사람이 `/changeset`으로 부르는 스킬이고 `commit`은 실행을 권하는 한 줄만 낸다 — false 유지. 계획 · 진행 상태 · 리뷰 요청(conductor · 10 · 12, commit · 17, how · 19)은 입구가 `sdd`라 해당 스킬 정답은 그대로다.

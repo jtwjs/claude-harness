@@ -93,7 +93,7 @@ UI 작업이고 `design-critique`가 승인한 시안이 있으면 step을 쪼�
 }
 ```
 
-- **`docs`** — §0에서 정한 설계문서 폴더. `task` slug와 `<기능-날짜>`는 별개 식별자라 **이 필드가 없으면 검증 세션 · `sdd-review`가 PRD·ARCHITECTURE·ADR을 찾을 방법이 없다.** 늘 채운다.
+- **`docs`** — §0에서 정한 설계문서 폴더. `task` slug와 `<기능-날짜>`는 별개 식별자라 **이 필드가 없으면 검증 세션 · 리뷰 체크리스트가 PRD·ARCHITECTURE·ADR을 찾을 방법이 없다.** 늘 채운다.
 - **`after`** — 이 phase보다 먼저 끝나야 하는 phase의 `task` slug 배열(같은 PRD를 여러 phase로 나눴을 때. 한 세션이 FE · BE를 다 맡으면 동작 단위 세로 조각: `cp-name-edit`의 `after: ["cp-name-create"]`. 설계에서 FE · BE를 다른 세션에 맡겼으면 각 세션 phase는 자기 층 안에서 세로이고 계약을 먼저 굳힌다: `fe-cp-name`의 `after: ["be-cp-name"]`). 선행이 없으면 `[]`. 같은 PRD 묶음은 `docs`가 같아서 알 수 있다 — **상위 `phases/index.json`(전체 현황 파일)은 만들지 않는다.** 상태가 두 곳에 적히면 어긋난다. 지휘 현황(`tracks_status.py`)은 phase별 `index.json`에서 계산한다
 - `status` ∈ `pending | completed | error | blocked` **4개만**. 최초 전부 `pending`. `done`·`complete` 같은 다른 값은 쓰지 않는다 — 지휘 현황은 `completed`만 끝난 것으로 센다
 - `summary`·`error_message`·`blocked_reason`은 구현 단계에서 검증 세션이 판정 뒤 채운다. 여기선 비워둔다.

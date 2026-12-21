@@ -22,7 +22,7 @@ flowchart TD
   P --> P1{🙋 계획 승인}
   P1 --> R["② IMPLEMENT<br/>step마다 테스트 먼저 → 구현 · 판정 스크립트 둘"]
   R -.->|blocked · 재시도 뒤 실패| R1{🙋}
-  R --> V["③ REVIEW · sdd-review → code-reviewer"]
+  R --> V["③ REVIEW · 체크리스트 → 새 세션 리뷰"]
   V -->|위반| R
   V --> F["④ REFLECT<br/>회고 → 하네스 되돌림 → 지식 정리"]
   F --> S["⑤ 마무리<br/>세 줄 요약 → changeset → commit → PR 글"]
@@ -73,7 +73,6 @@ flowchart TD
 | 자동 입구 | [`commit`](plugins/claude-harness/skills/commit/SKILL.md) | 커밋을 시킬 때 | 자동 · `/commit` |
 | 자동 입구 | [`pr-write`](plugins/claude-harness/skills/pr-write/SKILL.md) | PR을 올려 달라고 할 때 | 자동 · `/pr-write` |
 | 단계 | [`sdd-plan`](plugins/claude-harness/skills/sdd-plan/SKILL.md) | 설계가 끝나 step 계획을 세울 때 | `sdd`가 경로로 · `/sdd-plan` |
-| 단계 | [`sdd-review`](plugins/claude-harness/skills/sdd-review/SKILL.md) | 구현 뒤 머지 · 커밋 전에 diff를 대조할 때 | `sdd`가 경로로 · `/sdd-review` |
 | 단계 | [`design-brief`](plugins/claude-harness/skills/design-brief/SKILL.md) | 화면이 있는 기능에서 시안을 그리기 직전 | `sdd`가 경로로 · `/design-brief` |
 | 단계 | [`design-critique`](plugins/claude-harness/skills/design-critique/SKILL.md) | 시안을 구현 전에 평가할 때 | `sdd`가 경로로 · `/design-critique` |
 | 단계 | [`design-reconcile`](plugins/claude-harness/skills/design-reconcile/SKILL.md) | 구현 화면을 시안과 대조할 때 | `sdd`가 경로로 · `/design-reconcile` |
@@ -99,7 +98,7 @@ flowchart TD
 |---|---|
 | [`test-writer`](plugins/claude-harness/agents/test-writer.md) | 사람이 TDD를 엄격하게 할 때, 수용 조건을 실패하는 테스트로 |
 | [`feature-builder`](plugins/claude-harness/agents/feature-builder.md) | 실패하는 테스트를 통과시키거나 합의한 작은 수정을 할 때 |
-| [`code-reviewer`](plugins/claude-harness/agents/code-reviewer.md) | `sdd-review`가 넘기거나 체크리스트 밖 판단이 필요할 때 |
+| [`code-reviewer`](plugins/claude-harness/agents/code-reviewer.md) | `sdd` ③ REVIEW에서 코드가 바뀌었을 때. 위험한 코드면 한 번 더 |
 | [`root-cause-debugger`](plugins/claude-harness/agents/root-cause-debugger.md) | 원인 모를 버그 · 간헐적 실패의 근본 원인을 찾을 때 |
 | [`comment-hunter`](plugins/claude-harness/agents/comment-hunter.md) | `/no-comments`가 범위 안 주석을 걷을 때만 |
 | [`ledger-reviewer`](plugins/claude-harness/agents/ledger-reviewer.md) | 초기 설정 마무리 확인 · `/ledger-audit` · sdd 설계가 장부를 처음 쓰거나 고칠 때, 층마다 장부를 채점 |
