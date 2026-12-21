@@ -1,7 +1,7 @@
 ---
 paths: ["**/*.ts", "**/*.tsx", "**/*.js", "**/*.jsx", "**/*.mjs", "**/*.kt", "**/*.py"]
 checked: 2026-12-21
-retired: ["calc-no-side-effect", "calc-no-di-for-pure", "calc-read-or-write", "calc-no-mutation", "calc-value-object", "calc-named-callback", "calc-early-return", "calc-one-level", "fail-value-first", "dep-share-at-third", "dep-no-util-name", "dep-compose-not-inherit"]
+retired: ["calc-no-side-effect", "calc-no-di-for-pure", "calc-read-or-write", "calc-no-mutation", "calc-value-object", "calc-named-callback", "calc-early-return", "calc-one-level", "fail-value-first", "dep-share-at-third", "dep-no-util-name", "dep-compose-not-inherit", "hook-effect-in-hook"]
 ---
 
 ## 냄새 지침
