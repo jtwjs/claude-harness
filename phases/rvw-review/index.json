@@ -72,9 +72,68 @@
     {
       "step": 10,
       "name": "review-fixes-1",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "fix"
+      "kind": "fix",
+      "summary": "리뷰 1회차 지적 일곱을 고쳤다(48dac0df · 01c6fd78 · cd692ffc). kind(): app.yaml.tmpl · run.sh.tmpl → code, CLAUDE.md.tmpl → doc. grep '위험한 코드는' plugins/ → 0줄. 리뷰어 글 고친 줄은 검증 세션이 옛 글과 견줘 읽었다. syntax-check 131개 · 실패 0"
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-21",
+      "head": "f1706569ac140c1eba1112251d9a53dcd3fdc752",
+      "issues": [
+        {
+          "grade": "🟡",
+          "text": "코드 [f170656-1] .tmpl 코드 틀이 글 · 기록으로 갈려 리뷰 없이 통과",
+          "fixed": true
+        },
+        {
+          "grade": "🟢",
+          "text": "코드 위험 폴더 이름이 대소문자를 가린다(Auth · oauth 안 잡힘)",
+          "fixed": "제안이라 고치지 않음"
+        },
+        {
+          "grade": "🟢",
+          "text": "코드 첫 리뷰가 앞 번호를 다시 쓰면 같은 지적이 새 번호로 하나 더 남는다",
+          "fixed": "의도된 동작, 제안이라 고치지 않음"
+        },
+        {
+          "grade": "🟡",
+          "text": "글 [f170656-1] 검증 체크 조건을 「위험한 코드」로만 적은 글 다섯 곳",
+          "fixed": true
+        },
+        {
+          "grade": "🟡",
+          "text": "글 [f170656-2] 글 리뷰 대상 목록에 틀 · .claude/ 글이 빠짐",
+          "fixed": true
+        },
+        {
+          "grade": "🟡",
+          "text": "글 [f170656-3] 글 리뷰어 설명이 설계서 변경에도 부르게 읽힘",
+          "fixed": true
+        },
+        {
+          "grade": "🟡",
+          "text": "글 [f170656-4] 손으로 부를 때 LEDGERS · ADR 값이 빠짐",
+          "fixed": true
+        },
+        {
+          "grade": "🟡",
+          "text": "글 [f170656-5] 코드 리뷰어가 같은 층 장부의 「멈춤」 절을 안 읽음",
+          "fixed": true
+        },
+        {
+          "grade": "🟡",
+          "text": "글 [f170656-6] fe 장부 틀의 bundle.md 줄이 「규칙 따름」 꼴이 아님",
+          "fixed": "이번 diff 밖(원래 있던 문제)"
+        },
+        {
+          "grade": "🟡",
+          "text": "글 [f170656-7] 글 리뷰에 INTENT가 없을 때 할 일이 없음",
+          "fixed": true
+        }
+      ]
     }
   ]
 }
