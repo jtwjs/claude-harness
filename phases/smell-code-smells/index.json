@@ -8,7 +8,8 @@
       "step": 1,
       "name": "smell-rule-file",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 3c2ca0be9c90"
     },
     {
       "step": 2,
