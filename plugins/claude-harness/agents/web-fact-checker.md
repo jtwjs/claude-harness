@@ -1,7 +1,7 @@
 ---
 name: "web-fact-checker"
 description: "sdd reflect and the conductor's monthly audit only; never call it on your own elsewhere. Checks up to three tech claims against web primary sources. Writes nothing."
-model: sonnet
+model: inherit
 color: green
 tools: WebSearch, WebFetch
 ---
