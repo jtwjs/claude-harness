@@ -75,6 +75,13 @@
       "status": "completed",
       "tdd": false,
       "summary": "테스트 99737018cd5c · 구현 ea0bfa44 · e6bb7fa6(고침 1회, 원인은 step 글 「둘 넘으면」). 글 리뷰 1회차 🟡 둘 고침"
+    },
+    {
+      "step": 11,
+      "name": "review-fix-2",
+      "status": "pending",
+      "tdd": false,
+      "summary": "테스트 (넘길 때 적음)"
     }
   ],
   "reviews": [
