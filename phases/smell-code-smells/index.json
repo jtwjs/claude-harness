@@ -21,15 +21,16 @@
     {
       "step": 3,
       "name": "install-docs",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 ccd782f1b095"
+      "summary": "테스트 2010ae388fbc · 구현 0f361a6c. 깔 규칙 여덟 · 견주지 않는 여섯 파일에 code-smells.md"
     },
     {
       "step": 4,
       "name": "common-rule-marks",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 0f361a6c0ce7"
     },
     {
       "step": 5,
