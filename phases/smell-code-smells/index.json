@@ -224,6 +224,22 @@
           "fixed": "받는 파일을 사용자가 정함, 안 고침"
         }
       ]
+    },
+    {
+      "at": "2026-12-22T01:17:00+09:00",
+      "head": "b3f8e536c2a87c01b846d544d1b15555bf07bc82",
+      "issues": [
+        {
+          "grade": "🟡",
+          "text": "글 리뷰 6회차(b3f8e53-1): 고친 hook-extract-when 「두 곳까지는 화면 안」이 바로 아래 hook-effect-in-hook 「데이터 effect는 곳 수와 상관없이 훅」과 반대를 말함",
+          "fixed": "아직 안 고침"
+        },
+        {
+          "grade": "🟢",
+          "text": "글 리뷰 6회차 참고: ADR · PRD에 dep-share-at-third → every-change 옛 결정이 남음",
+          "fixed": true
+        }
+      ]
     }
   ]
 }
