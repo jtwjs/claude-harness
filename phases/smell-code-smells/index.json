@@ -100,6 +100,13 @@
     {
       "step": 14,
       "name": "dup-into-smell",
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 65f53ec2e98c · 구현 747677ec. duplicated_code 줄 교체(사용자 승인 한 줄), dep-share-at-third 지움, 표시 둘 예외로"
+    },
+    {
+      "step": 15,
+      "name": "audit-fix",
       "status": "pending",
       "tdd": false,
       "summary": "테스트 (넘길 때 적음)"
