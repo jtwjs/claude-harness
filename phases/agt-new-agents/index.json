@@ -14,15 +14,16 @@
     {
       "step": 2,
       "name": "add-web-fact-checker",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 6d4741fb5a50e76ce5f20e5abc2ae48950d3699d"
+      "summary": "테스트 6d4741fb · 구현 5b539990. web-fact-checker 새 파일, tools WebSearch · WebFetch, 「입력」 절에 지울 것 정본"
     },
     {
       "step": 3,
       "name": "add-test-reader",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 5b539990eab807efac9513875accd1b5ea3ec760"
     },
     {
       "step": 4,
