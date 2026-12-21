@@ -184,12 +184,23 @@
         {
           "grade": "🟡",
           "text": "글 리뷰 4회차(523e853-1): FP 머리말 referential_opacity 예외가 「읽는」 코드로만 좁아져 바깥을 바꾸는 바깥일 함수가 빠짐",
-          "fixed": "아직 안 고침"
+          "fixed": "사용자 결정으로 공용 함수형 규칙을 지워 풀림(step 13)"
         },
         {
           "grade": "🟡",
           "text": "글 리뷰 4회차(523e853-2): data_class · feature_envy 예외 자리가 「일부러」라는 뜻으로 가려져 코드로 가를 수 없음",
-          "fixed": "아직 안 고침"
+          "fixed": "사용자 결정으로 공용 함수형 규칙을 지워 풀림(step 13)"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-22T01:08:14+09:00",
+      "head": "f4c06b63d2d84bb0d8d04925dc45ea452860db34",
+      "issues": [
+        {
+          "grade": "🟢",
+          "text": "글 리뷰 5회차 참고: calc-no-di-for-pure가 실리는 곳이 모든 src TS · Kotlin에서 domain · service 경로로 좁아짐",
+          "fixed": "받는 파일을 사용자가 정함, 안 고침"
         }
       ]
     }
