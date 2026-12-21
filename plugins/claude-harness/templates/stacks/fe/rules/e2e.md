@@ -13,7 +13,7 @@ checked: 2026-12-20
 
 - **[e2e-big-flows]** 회귀 비용이 큰 화면 흐름만 적게 쓴다. 화면 하나의 상태는 단위나 통합 테스트로 본다. E2E는 느리고 잘 흔들린다
 - **[e2e-import-fixtures]** 스펙은 `test` · `expect`를 `e2e/fixtures`에서 import 한다. POM 주입과 스텁 빠짐 검사가 여기서 돈다 (장치: eslint `no-restricted-imports` "@playwright/test" @ `e2e/specs/**/*.ts`)
-- **[e2e-pom-shared]** 스펙은 `e2e/fixtures`에서만 import 하고 POM도 거기서 받는다. 두 스펙에서 겹치는 셀렉터는 POM으로 올린다. `data-testid`는 역할 · 레이블로 못 찾을 때만 쓴다
+- **[e2e-pom-shared]** 스펙은 `e2e/fixtures`에서만 import 하고 POM도 거기서 받는다. 두 스펙에서 겹치는 셀렉터는 POM으로 올린다. `data-testid`는 역할 · 레이블로 못 찾을 때만 쓴다 (냄새 `duplicated_code`)
 - **[e2e-titles]** 제목은 `describe("Feature: …")` > `describe("Scenario: …")` > `test("…된다")`로 쓴다
 - **[e2e-fixture-provide]** fixture 함수의 두 번째 인자는 `use` 대신 `provide`로 쓴다. `use`면 react-hooks 린트가 훅으로 보고 막는다
 - **[e2e-kebab-case]** `e2e/`의 폴더 · 파일도 kebab-case다 (장치: eslint `check-file/filename-naming-convention` @ `e2e/**/*.ts` · eslint `check-file/folder-naming-convention` @ `e2e/**/*.ts`)

@@ -9,15 +9,15 @@ checked: 2026-12-20
 
 ## 1. 방향
 
-- **[dep-down-only]** 위에서 아래로만 import 한다: `app → pages → widgets → features → entities → shared`. 거꾸로면 위를 고칠 때 아래가 깨진다 (장치: eslint `boundaries/dependencies` @ `**/*.ts*`)
-- **[dep-no-sibling-slice]** 같은 레이어의 다른 슬라이스를 import 하지 않고 아래로 내린다. entity끼리는 한 방향일 때만 `entities/{제공}/@x/{소비}.ts`로 연다 (장치: eslint `boundaries/dependencies` @ `**/*.ts*`)
-- **[dep-no-cycle]** 순환 import를 만들지 않는다. 만들면 순서에 따라 값이 비어 온다 (장치: eslint `import-x/no-cycle` @ `**/*.ts*`)
-- **[dep-public-api]** 슬라이스 밖에서는 `index.ts`만 import 한다. 안 그러면 안을 고칠 때 밖이 깨진다 (장치: eslint `no-restricted-imports` "@/entities/*/**" @ `**/*.ts*`)
+- **[dep-down-only]** 위에서 아래로만 import 한다: `app → pages → widgets → features → entities → shared`. 거꾸로면 위를 고칠 때 아래가 깨진다 (냄새 `inverted_dependency`) (장치: eslint `boundaries/dependencies` @ `**/*.ts*`)
+- **[dep-no-sibling-slice]** 같은 레이어의 다른 슬라이스를 import 하지 않고 아래로 내린다. entity끼리는 한 방향일 때만 `entities/{제공}/@x/{소비}.ts`로 연다 (냄새 `insider_trading`) (장치: eslint `boundaries/dependencies` @ `**/*.ts*`)
+- **[dep-no-cycle]** 순환 import를 만들지 않는다. 만들면 순서에 따라 값이 비어 온다 (냄새 `cyclic_dependency`) (장치: eslint `import-x/no-cycle` @ `**/*.ts*`)
+- **[dep-public-api]** 슬라이스 밖에서는 `index.ts`만 import 한다. 안 그러면 안을 고칠 때 밖이 깨진다 (냄새 `insider_trading`) (장치: eslint `no-restricted-imports` "@/entities/*/**" @ `**/*.ts*`)
 - **[dep-alias-outside]** 슬라이스 밖은 `@/` 별칭, 안은 상대 경로다. 상대 경로로 나가면 경계 검사를 피한다 (장치: eslint `local/relative-import` @ `**/*.ts*`)
 - **[dep-named-exports]** `export default` · `export *`를 쓰지 않는다(예외: Storybook이 요구하는 `*.stories.tsx` · `.storybook/`). 쓰면 안쪽 이름이 저절로 공개된다 (장치: eslint `no-restricted-syntax` "ExportDefaultDeclaration" @ `**/*.ts*` · eslint `no-restricted-syntax` "ExportAllDeclaration" @ `**/*.ts*`)
 - **[dep-no-test-data]** 본문 코드에서 픽스처 · MSW 핸들러를 import 하지 않는다. 예외는 `app/main.tsx`가 개발 환경일 때만(`import.meta.env.DEV`) 하는 동적 import 하나다. 그 밖에서 하면 가짜 데이터가 운영에 나간다 (장치: eslint `no-restricted-imports` "fixtures" @ `**/*.ts*`)
 
-위 레이어는 아래 레이어를 건너뛰어 써도 된다(`pages` → `entities`). 두 슬라이스가 서로 필요하면 경계를 다시 가른다.
+위 레이어는 아래 레이어를 건너뛰어 써도 된다(`pages` → `entities`). 두 슬라이스가 서로 필요하면 경계를 다시 가른다. (냄새 예외 `leaky_boundary`)
 
 린트 설정을 고치면 일부러 어긴 코드를 넣어 실제로 막는지 본다. 뒤 블록이 앞 블록의 금지를 통째로 덮어 조용히 꺼진다.
 
@@ -36,8 +36,8 @@ checked: 2026-12-20
 
 `ui` · `model`(타입 · 계산 · 훅) · `api`(요청 · 쿼리 키 · `queryOptions` · MSW 핸들러. 훅은 안 둔다) · `lib`(훅이 아닌 유틸) · `config`. 쓰는 것만 만든다. 안쪽 방향은 `ui` → `model` → `api` → `lib` · `config`다.
 
-- **[dep-model-not-ui]** `model`은 `ui`를 import 하지 않는다. 타입 하나도 같다. 그 타입을 `model`로 옮긴다. 안 그러면 계산을 시험할 때 화면이 딸려 온다 (장치: eslint `no-restricted-imports` "ui(/" @ `src/**/model/**/*.ts*`)
-- **[contract-generated-types]** 계약 타입은 `shared/api`가 다시 내보낸 이름으로 쓴다. 생성물이 바뀌어도 한 곳만 고친다 (장치: eslint `no-restricted-imports` "api/generated" @ `**/*.ts*`)
+- **[dep-model-not-ui]** `model`은 `ui`를 import 하지 않는다. 타입 하나도 같다. 그 타입을 `model`로 옮긴다. 안 그러면 계산을 시험할 때 화면이 딸려 온다 (냄새 `inverted_dependency`) (장치: eslint `no-restricted-imports` "ui(/" @ `src/**/model/**/*.ts*`)
+- **[contract-generated-types]** 계약 타입은 `shared/api`가 다시 내보낸 이름으로 쓴다. 생성물이 바뀌어도 한 곳만 고친다 (냄새 `shotgun_surgery` · `leaky_boundary`) (장치: eslint `no-restricted-imports` "api/generated" @ `**/*.ts*`)
 - **[fsd-env-one-place]** 환경 변수는 `shared/config/env.ts`에서만 읽고 시작할 때 검사한다(예외: 위의 `import.meta.env.DEV`. Next의 서버 값은 `next-server-only`). 빠진 값을 먼저 안다 (장치: eslint `no-restricted-syntax` "name='env'" @ `src/{pages,_pages,widgets,features,entities}/**/*.ts*`)
 
 ## 4. 이름 · 파일

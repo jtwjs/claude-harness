@@ -9,12 +9,12 @@ checked: 2026-12-20
 
 ## 컨트롤러
 
-- **[dep-controller-no-repository]** 컨트롤러는 저장소(Repository)를 직접 부르지 않는다. 부르면 업무 규칙이 화면마다 흩어진다 (장치: archunit `controllersDoNotUseRepositories` @ `**/*.kt`)
+- **[dep-controller-no-repository]** 컨트롤러는 저장소(Repository)를 직접 부르지 않는다. 부르면 업무 규칙이 화면마다 흩어진다 (냄새 `leaky_boundary`) (장치: archunit `controllersDoNotUseRepositories` @ `**/*.kt`)
 - **[api-thin-controller]** 컨트롤러는 검증 · 인증 · 서비스 호출 · 응답만 한다. 업무 판단은 서비스로 옮긴다. 안 그러면 배치나 이벤트에서 그 판단을 다시 쓸 수 없어진다
-- **[contract-no-entity]** 엔티티를 응답으로 내보내지 않고 DTO로 바꾼다. 안 그러면 테이블을 고치면 API가 같이 바뀐다 (장치: archunit `controllersDoNotExposeEntitiesOrMaps` @ `**/*.kt`)
+- **[contract-no-entity]** 엔티티를 응답으로 내보내지 않고 DTO로 바꾼다. 안 그러면 테이블을 고치면 API가 같이 바뀐다 (냄새 `leaky_boundary`) (장치: archunit `controllersDoNotExposeEntitiesOrMaps` @ `**/*.kt`)
 - **[job-long-work-202]** 30초 넘게 걸릴 수 있는 일(외부 AI · 렌더 · 대량 처리)은 요청 안에서 하지 않는다. 작업 행을 저장하고, 커밋 뒤에 큐에 넣고, `202`와 작업 ID를 돌려준다. 요청 안에서 하면 요청이 끊길 때 일도 사라진다. 커밋 전에 큐에 넣으면 워커가 아직 없는 행을 읽는다
 - **[contract-status-codes]** 응답 코드는 생성 201 · 큐에 넣음 202 · 삭제 204 · 상태 충돌 409 · 검증 실패 400이다. 화면이 코드로 갈래를 나눈다
-- **[fail-one-error-shape]** 에러 응답은 전역 예외 처리 한 곳에서 같은 모양으로 만든다. 모양이 둘이면 화면이 둘 다 읽어야 한다
+- **[fail-one-error-shape]** 에러 응답은 전역 예외 처리 한 곳에서 같은 모양으로 만든다. 모양이 둘이면 화면이 둘 다 읽어야 한다 (냄새 `inconsistent_failures`)
 - **[contract-empty-is-200]** 없는 날짜 · 빈 결과는 404가 아니라 빈 200(`[]` 또는 빈 필드)이다. 404는 경로의 대상이 없을 때만 쓴다. 화면이 「데이터 없음」과 「오류」를 가를 수 있어야 한다
 - **[contract-list-truncated]** 목록 API는 상한을 두고, 잘렸는지를 응답에 드러낸다(`truncated: true` 또는 `nextCursor`). 조용히 자르면 화면이 전체인 줄 안다
 
