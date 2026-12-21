@@ -35,15 +35,16 @@
     {
       "step": 5,
       "name": "add-incident-judge",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 224531ea4e805aed8c9223a353a181c136c5665a"
+      "summary": "테스트 224531ea · 구현 38a730a6. incident-judge 새 파일, 갈래 여섯 + 모름, 근거 층 · 지금 판본 한계 · 고친 코드 안 엶 · 경계 한 줄"
     },
     {
       "step": 6,
       "name": "add-design-reviewer-compare",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 38a730a68ac4fe07b2de121bbf5df5963accf602"
     },
     {
       "step": 7,
