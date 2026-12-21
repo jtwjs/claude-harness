@@ -56,9 +56,9 @@
     {
       "step": 8,
       "name": "update-readme",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 8e4726904ada5bc53c90bcbc359f9053a4866865"
+      "summary": "테스트 8e472690 · 구현 50c637d3. README 에이전트 표 넷 · design-reviewer 맞대기 구절 · 개수 8 → 12, 훅 표 안 건드림"
     },
     {
       "step": 9,
