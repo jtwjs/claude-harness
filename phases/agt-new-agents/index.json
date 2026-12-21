@@ -109,7 +109,8 @@
       "step": 15,
       "name": "fix-pre-pr-doc-test-2",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 b96221eb076d318a7c3148477306fc5ec256e7b2"
     }
   ],
   "reviews": [
