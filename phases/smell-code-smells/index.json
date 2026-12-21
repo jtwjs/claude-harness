@@ -43,15 +43,16 @@
     {
       "step": 6,
       "name": "ledger-lines",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 22d8908acece"
+      "summary": "테스트 e36cb5adbe90 · 구현 5403ee97. 냄새 따름 4줄(백틱) · 채점표 2행"
     },
     {
       "step": 7,
       "name": "reviewer-structure",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 5403ee9742b3"
     },
     {
       "step": 8,
