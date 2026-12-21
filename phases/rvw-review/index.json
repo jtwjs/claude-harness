@@ -80,9 +80,10 @@
     {
       "step": 11,
       "name": "review-fixes-2",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "fix"
+      "kind": "fix",
+      "summary": "리뷰 2회차 남은 지적 셋과 같은 옛 조건의 주석 한 줄을 고쳤다(f950525b). git grep 'risky code|위험한 코드면|위험한 코드는' plugins/ → code-reviewer.md:3 「by default for risky code」 하나. syntax-check 131개 · 실패 0"
     }
   ],
   "reviews": [
@@ -149,17 +150,17 @@
         {
           "grade": "🟡",
           "text": "글 [f170656-1] 남은 곳: code-reviewer description의 verification of risky code",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟡",
           "text": "글 [019cb54-1] 글 리뷰어 의도 찾기가 「증명 규칙」 1과 다른 말",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟡",
           "text": "글 [019cb54-2] 글 리뷰어 description의 범위가 글 리뷰 대상보다 좁음",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟢",
