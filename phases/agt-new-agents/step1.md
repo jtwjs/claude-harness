@@ -30,7 +30,7 @@
 - `grep -c '설치본 리뷰어' .claude/rules/non-obvious-patterns.md` ≥ 1
 - `grep -c '리뷰를 켜는 PR' .claude/rules/non-obvious-patterns.md` ≥ 1
 - `grep -n '개발 쪽 파일을 옮기거나 지우면' .claude/rules/non-obvious-patterns.md`의 그 줄에 `description` 글자가 있다
-- `git diff --numstat main -- .claude/rules/non-obvious-patterns.md`의 지운 줄 수(둘째 열)가 1 이하다(붙인 줄 하나만 바뀐다)
+- `git diff --numstat origin/main -- .claude/rules/non-obvious-patterns.md`의 지운 줄 수(둘째 열)가 1 이하다(붙인 줄 하나만 바뀐다)
 
 ## 검증 절차
 

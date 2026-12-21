@@ -34,8 +34,8 @@
 
 - `bash scripts/syntax-check.sh` 통과(이 레포 `.claude/harness.json`의 `verify.test`). 이 레포에는 테스트가 없다(ADR-072). 이 step은 `tdd: false`다(사유: ADR-072)
 - `grep -c '^## 맞대기' plugins/claude-harness/agents/design-reviewer.md` = 1
-- `git diff --numstat main -- plugins/claude-harness/agents/design-reviewer.md`의 둘째 열(지운 줄)이 6 이하다(역할 문장 · MODE 칸 · description · 공통 줄 · 하지 않는 것 줄만 바뀐다)
-- `grep -c '확정 전' plugins/claude-harness/agents/design-reviewer.md` · `grep -c '세 장 뒤'` · `grep -c '글 리뷰'`가 main과 같거나 크다
+- `git diff --numstat origin/main -- plugins/claude-harness/agents/design-reviewer.md`의 둘째 열(지운 줄)이 6 이하다(역할 문장 · MODE 칸 · description · 공통 줄 · 하지 않는 것 줄만 바뀐다)
+- `grep -c '확정 전' plugins/claude-harness/agents/design-reviewer.md` · `grep -c '세 장 뒤'` · `grep -c '글 리뷰'`가 origin/main과 같거나 크다
 
 ## 검증 절차
 

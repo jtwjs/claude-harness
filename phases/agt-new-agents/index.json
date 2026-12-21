@@ -7,15 +7,16 @@
     {
       "step": 1,
       "name": "add-rule-lines",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 b5580ff51d8d3b1a79f79a023e1adb03b54ab864"
+      "summary": "테스트 5de351d2472a0c623b24266447df23bc6796f652 · 구현 6d4741fb. 새 줄 셋과 붙인 구절 하나, origin/main 대비 4 1. 셋째 줄 까닭 한 문장은 구현 세션이 더함(뜻 같음)"
     },
     {
       "step": 2,
       "name": "add-web-fact-checker",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 6d4741fb5a50e76ce5f20e5abc2ae48950d3699d"
     },
     {
       "step": 3,
