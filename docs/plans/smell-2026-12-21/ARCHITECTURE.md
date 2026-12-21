@@ -1,5 +1,5 @@
 # ARCHITECTURE: 냄새 지침
-<!-- 설계서 지문: 맨 앞 글=5c67120f · 스펙 카드=a6597e7b · 전체 구조=b6e45275 · 가설=18530fa7 · 간단히=e06dec5f · 한 줄 요약=19c12993 · 문제=872281f3 · 맥락=cbbef269 · 고른 안과 버린 안=d435136d · 트레이드오프=72224c06 · 우리 칸=099225b2 · 자세히=6025240d · 목표와 비목표=31de8e83 · 대안 비교=cbe973ef · 상황별 동작=afcd7f1b · 테스트 계획=14c3d31b · 열린 질문과 누가 정하나=a7ea0a3e · 아주 자세히=d9d5794a · 상세 설계=8fecd5a5 · 공통 관심사=a004b101 · 배포와 롤백=b75963b5 -->
+<!-- 설계서 지문: 맨 앞 글=5c67120f · 스펙 카드=a6597e7b · 전체 구조=b6e45275 · 가설=18530fa7 · 간단히=e06dec5f · 한 줄 요약=19c12993 · 문제=872281f3 · 맥락=cbbef269 · 고른 안과 버린 안=d0d789d5 · 트레이드오프=72224c06 · 우리 칸=099225b2 · 자세히=6025240d · 목표와 비목표=778da325 · 대안 비교=cbe973ef · 상황별 동작=afcd7f1b · 테스트 계획=28a50973 · 열린 질문과 누가 정하나=a7ea0a3e · 아주 자세히=d9d5794a · 상세 설계=8fecd5a5 · 공통 관심사=a004b101 · 배포와 롤백=b75963b5 -->
 
 ## 개요
 
@@ -12,7 +12,7 @@ flowchart TB
   subgraph 템플릿[플러그인 템플릿]
     F[code-smells.md 새 파일]:::new
     RW[rule-writing.md 예외 줄]:::chg
-    FP[functional-programming.md 3줄 줄임 · 표시]:::chg
+    FP[functional-programming.md 지움 · 두 줄 옮김]:::chg
     ST[스택 규칙 표시]:::chg
     LG[장부 틀 · 채점표 한 줄]:::chg
   end
@@ -61,7 +61,7 @@ flowchart LR
 - R-1 `code-smells.md`의 머리를 뺀 본문은 확정본 「## 냄새 지침」 절과 글자까지 같다 (← 우리 칸)
 - R-2 냄새 줄 꼴(`- id | 이름: 정의`)을 `- **[id]**` 꼴로 바꾸지 않는다. 바꾸면 rule-judge 판정 목록과 lift에 들어간다 (← 4. 고른 안과 버린 안)
 - R-3 표시 안의 id는 냄새 36개 id 중 하나다 (← 테스트 계획)
-- R-4 공용 함수형 규칙 12줄 중 줄이는 것은 calc-no-side-effect · calc-read-or-write · calc-no-mutation 셋뿐이다. id는 바꾸지 않는다 (← 4. 고른 안과 버린 안)
+- R-4 공용 함수형 규칙은 지운다. 옮기는 것은 dep-share-at-third(→ `every-change.md`, id 그대로)와 calc-no-di-for-pure(→ 스택 규칙 두 줄)뿐이다(사용자, 2026-12-22) (← 4. 고른 안과 버린 안)
 - R-5 훅 · 머지 가드 · 버전 파일 · sdd 계획 글 · CI · kit 린트 설정을 고치지 않는다 (← 우리 칸)
 
 ## 코드 지도
@@ -74,7 +74,7 @@ flowchart LR
 | `plugins/claude-harness/scripts/rule_lay.py` | `ALWAYS`에 `code-smells.md` | 4. 고른 안과 버린 안 |
 | `plugins/claude-harness/skills/harness-init/SKILL.md` | 「기본 13」의 늘 까는 규칙 줄에 `code-smells.md`, 「규칙 일곱」을 「규칙 여덟」로 | 6. 목표와 비목표 |
 | `plugins/claude-harness/skills/harness-init/references/existing-rules.md` | 「견주지 않는 것」 다섯 파일 줄에 `code-smells.md`, 「다섯 파일」을 「여섯 파일」로 | 6. 목표와 비목표 |
-| `plugins/claude-harness/templates/.claude/rules/functional-programming.md` | 3줄 줄임 · 표시 | 4. 고른 안과 버린 안 |
+| `plugins/claude-harness/templates/.claude/rules/functional-programming.md` · `references/functional-design.md` · `references/implementation-patterns.md` | 지움(가리키던 11곳도 고침) | 4. 고른 안과 버린 안 |
 | 스택 규칙 파일들(아래 「상세 설계」 표) | 표시 | 4. 고른 안과 버린 안 |
 | `plugins/claude-harness/templates/stacks/{be,fe}/ledger/*` | 「냄새 따름」 줄 · 채점표 한 행 | 6. 목표와 비목표 |
 | `plugins/claude-harness/skills/sdd/references/review-criteria.md` | 「구조와 성능」의 구조 쪽 | 4. 고른 안과 버린 안 |
@@ -108,15 +108,9 @@ checked: 2026-12-21
 
 `SIZE_LIMIT` 옆에 `SIZE_EXEMPT = ("code-smells.md",)`를 두고 크기 알림 조건에 파일 이름이 이 목록에 없을 때만을 더한다. 줄 정규식은 그대로 (← 10. 상세 설계)
 
-### 공용 함수형 규칙 3줄
+### 공용 함수형 규칙 (지움)
 
-id는 그대로, 글은 「냄새 `<id>`의 이 스택판」 + 스택에만 있는 말만 남긴다(구현 세션이 줄인다. 아래는 남길 뜻).
-
-| id | 가리킬 냄새 | 남길 뜻(빼면 안 됨) |
-|---|---|---|
-| calc-no-side-effect | `side_effects_in_calculation` · `referential_opacity` | 전역 · 설정 · 시각 · 난수는 인자로(시각은 서비스가 `Clock`을 받아 넘김). 바깥일은 값을 돌려받은 쪽이 가장 바깥에서 |
-| calc-read-or-write | `query_with_mutation` | 상태를 바꾸는 함수는 결과 요약(결정 · id · 건수)을 돌려줘도 된다. 읽기 DB 분리 · 이벤트 소싱까지 가지 않는다. 이 줄의 표시는 `(냄새 예외 \`query_with_mutation\`)` 하나다(스택판 표시는 달지 않는다. 글이 이미 그 냄새를 가리킨다) |
-| calc-no-mutation | `mutable_data` | 받은 값을 직접 바꾸지 않고 복사본을 고쳐 돌려준다. 안쪽 객체까지 |
+처음 설계는 겹치는 3줄을 줄이는 것이었다. 사용자가 2026-12-22에 파일을 지우기로 뒤집었다. 옮기는 두 줄과 받는 자리는 R-4에 있다. 나머지 10줄은 버린다.
 
 ### 스택판 표시 `(냄새 \`<id>\`)`
 
@@ -193,7 +187,7 @@ id는 그대로, 글은 「냄새 `<id>`의 이 스택판」 + 스택에만 있�
 ## 공통 관심사
 
 - 보안 · 개인정보: 공개 레포라 표시 · 줄인 글에 사람 이름 · 개인 경로 · 개인 기록 글을 쓰지 않는다. 확정본에는 없다(확인함) (← 11. 공통 관심사)
-- 운영 · 비용: 코드 파일을 만지는 세션마다 냄새 파일 약 6KB가 실린다. 공용 함수형 규칙 · 스택 규칙은 표시만큼 커진다 (← 11. 공통 관심사)
+- 운영 · 비용: 코드 파일을 만지는 세션마다 냄새 파일 약 6KB가 실린다. 스택 규칙은 표시만큼 커진다 (← 11. 공통 관심사)
 - 남는 빈틈: 새 코드 파일 첫 Write는 쓴 뒤에 목록이 실린다(실측 4회). 다음 작업 흐름 트랙이 메운다 (← 맥락)
 
 ## 테스트 전략
