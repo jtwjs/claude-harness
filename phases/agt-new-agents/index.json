@@ -93,6 +93,13 @@
     {
       "step": 13,
       "name": "add-doc-paths",
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 ef2cb2f2 · 구현 9dbf6993. docPaths에 다섯 줄(18 → 23). tests_unchanged 종료 1(.claude/harness.json을 테스트 설정으로 셈)은 받아들임: 바뀐 키는 review.docPaths뿐이고 verify는 그대로(확인함), 지휘 결정으로 이 PR에 넣음. ARCHITECTURE R-5 · step 금지사항의 「harness.json 안 고침」과 어긋남은 PR 본문에 적음"
+    },
+    {
+      "step": 14,
+      "name": "fix-pre-pr-doc-test",
       "status": "pending",
       "tdd": false
     }
