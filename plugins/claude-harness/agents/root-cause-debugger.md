@@ -67,6 +67,6 @@ tools: Read, Grep, Glob, Bash
 
 - 재현 실패 테스트·재발 방지 테스트 작성 → `test-writer`
 - 합의된 수정 적용·기능 보강 → step 작업이면 `sdd` 「② IMPLEMENT」 순서로(멈춘 step은 `sdd` 「재개」), 그 밖 작은 수정이면 `feature-builder`
-- **3-Fix 규칙이 발동하면**(3회+ 실패) 그건 구조 축 판정 대상이다 → `code-reviewer` 축 3
+- **3-Fix 규칙이 발동하면**(3회+ 실패) 그건 구조 축 판정 대상이다 → `code-reviewer`(리뷰 기준 「구조와 성능」)
 - **인계 대상을 보고에 적는다. 호출은 메인이 한다.**
 - 새로 발견한 비명백 함정은 `.claude/rules/non-obvious-patterns.md` 추가 후보로 **한 줄 보고**한다.

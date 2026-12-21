@@ -16,6 +16,30 @@
       "plugins/claude-harness/skills/sdd/scripts/**",
       "plugins/claude-harness/hooks/**"
     ],
-    "requireReviewCheck": false
+    "docPaths": [
+      ".claude/rules/**",
+      "CLAUDE.md",
+      "**/CLAUDE.md.tmpl",
+      "plugins/claude-harness/templates/.claude/rules/**",
+      "plugins/claude-harness/templates/stacks/**/rules/**",
+      "plugins/claude-harness/templates/stacks/**/ledger/**",
+      "plugins/claude-harness/templates/stacks/ledger-lenses.md",
+      "plugins/claude-harness/skills/sdd/references/review.md",
+      "plugins/claude-harness/skills/sdd/references/review-criteria.md",
+      "plugins/claude-harness/skills/sdd/references/design.md",
+      "plugins/claude-harness/skills/sdd/references/reflect.md",
+      "docs/hook-authoring.md",
+      "plugins/claude-harness/agents/code-reviewer.md",
+      "plugins/claude-harness/agents/design-reviewer.md",
+      "plugins/claude-harness/agents/rule-judge.md",
+      "plugins/claude-harness/agents/ledger-reviewer.md",
+      "plugins/claude-harness/agents/test-reader.md",
+      "plugins/claude-harness/agents/rule-auditor.md",
+      "plugins/claude-harness/agents/incident-judge.md",
+      "plugins/claude-harness/agents/web-fact-checker.md",
+      "plugins/claude-harness/skills/conductor/references/decisions.md",
+      "plugins/claude-harness/skills/pr-write/references/risk-score.md",
+      "plugins/claude-harness/docs/principles/**"
+    ]
   }
 }

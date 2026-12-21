@@ -131,18 +131,18 @@ if [ -f "$GH_ACCOUNTS" ]; then
   fi
 fi
 
-# 리뷰 체크 직접 올리기 — code-review 상태는 리뷰가 끝날 때 끝 훅만 올린다. 메인 세션 · 서브에이전트 모두 막는다(ADR-044)
+# 리뷰 체크 직접 올리기 — code-review · code-review-verify · doc-review 상태는 리뷰가 끝날 때 끝 훅만 올린다. 메인 세션 · 서브에이전트 모두 막는다(ADR-044)
 if { printf '%s' "$cmd" | grep -Eq '(^|[^[:alnum:]_-])gh([^[:alnum:]_-]|$)' \
      && printf '%s' "$cmd" | grep -q 'statuses' \
-     && printf '%s' "$cmd" | grep -q 'code-review'; } \
+     && printf '%s' "$cmd" | grep -Eq 'code-review|doc-review'; } \
    || printf '%s\n' "$cmd" | awk '{gsub(/&&|\|\||;|\|/, "\n"); print}' \
       | grep -Eq 'python[0-9.]*[[:space:]].*review_status\.py|^[[:space:]]*[^[:space:]]*review_status\.py([[:space:]]|$)'; then
-  printf '🚫 차단됨: 리뷰 체크는 리뷰가 끝날 때 훅이 올린다 — 직접 올리지 않는다 (ADR-044)\n   리뷰 결과가 필요하면 새 맥락 code-reviewer를 PR 머리 커밋에서 부른다\n' >&2
+  printf '🚫 차단됨: 리뷰 체크는 리뷰가 끝날 때 훅이 올린다 — 직접 올리지 않는다 (ADR-044)\n   리뷰 결과가 필요하면 PR 머리 커밋에서 새 맥락 리뷰어를 부른다: 코드는 code-reviewer, 글은 design-reviewer\n' >&2
   HOOK_RESULT=blocked HOOK_DETAIL=review-status-direct; exit 2
 fi
 
-# PR 머지 — 훅이 그 PR 을 한 번 읽어 조건(규칙 파일 변경 0 · Risk Score 30 이하 · 「사람이 볼 것」에 남은 항목 없음 · CI 체크 전부 통과 · 머리 커밋의 code-review 체크 성공)을 모두 채우면 확인 없이 통과(ADR-026 D5 · ADR-044 · ADR-077 D6).
-# 기준 브랜치 .claude/harness.json 의 review.requireReviewCheck 가 false 인 레포는 code-review 조건을 빼고 본다(ADR-072).
+# PR 머지 — 훅이 그 PR 을 한 번 읽어 조건(규칙 파일 변경 0 · Risk Score 30 이하 · 「사람이 볼 것」에 남은 항목 없음 · CI 체크 전부 통과 · 바뀐 파일의 종류에 맞는 리뷰 체크가 머리 커밋에서 성공)을 모두 채우면 확인 없이 통과(ADR-026 D5 · ADR-044 · ADR-077 D6).
+# 기준 브랜치 .claude/harness.json 의 review.requireReviewCheck 가 false 인 레포는 리뷰 체크 조건을 빼고 본다(ADR-072).
 # 통과 못 하면 판정기가 fix(조건은 채웠고 꼴만 틀림 + 다시 부를 명령) 또는 report(조건 미충족 · 못 읽음)를 낸다. 판정은 lib/pr_merge_ok.py.
 # text(머지 명령이 아닌 글 안 머지 글자)는 트랙 쪽에서 머지를 시키지 않고 긴 글을 파일로 넘기라고 차단한다.
 # 트랙 쪽(지휘 설정에 seat 가 있고 지금 폴더가 지휘 자리가 아님)은 확인 창 대신 차단(exit 2)한다 — 머지를 정하는 자리는 지휘 하나(ADR-042). 지휘 자리 · 설정 없음은 사람 확인(ask).
@@ -153,7 +153,7 @@ if printf '%s' "$unq" | grep -Eq 'gh[[:space:]]+pr[[:space:]]+merge\b'; then
     HOOK_DETAIL=pr-merge-ok
   else
     kind=$(printf '%s\n' "$verdict" | sed -n 1p)
-    why=$(printf '%s\n' "$verdict" | sed -n 2p | tr -d '\000-\037"\\' | head -c 200)
+    why=$(printf '%s\n' "$verdict" | sed -n 2p | tr -d '\000-\037"\\' | head -c 600)
     fixcmd=$(printf '%s\n' "$verdict" | sed -n 3p | tr -d '\000-\037' | head -c 300)
     [ -z "$why" ] && why="판정 실패"
     if python3 -c 'import os, sys; sys.path.insert(0, sys.argv[1]); import conductor; sys.exit(0 if conductor.seat() is not None and not conductor.is_seat(os.getcwd()) else 1)' "$SCRIPT_DIR/lib" 2>/dev/null; then

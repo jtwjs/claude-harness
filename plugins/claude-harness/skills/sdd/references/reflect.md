@@ -23,7 +23,7 @@
 - 다음 후보: 아직 안 놓은 다리 (선택)
 ```
 
-숫자 줄의 step · 완료는 `phases/{task}/index.json`의 step 수와 `completed` 수, 되돌려 보냄은 index.json 각 step `error_message`에 쌓인 판정 실패 줄 수다(`${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/implement.md` 「② IMPLEMENT」 5). 막힌 지점은 index.json의 `error_message` · `blocked_reason`, 판정 실패, 세션의 재지시·재교정, `sdd-review` 🔴에서 **모은다** — 기억으로 쓰지 않는다. 막힌 지점이 0이면 "막힌 지점 없음" 한 줄로 끝.
+숫자 줄의 step · 완료는 `phases/{task}/index.json`의 step 수와 `completed` 수, 되돌려 보냄은 index.json 각 step `error_message`에 쌓인 판정 실패 줄 수다(`${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/implement.md` 「② IMPLEMENT」 5). 막힌 지점은 index.json의 `error_message` · `blocked_reason`, 판정 실패, 세션의 재지시·재교정, 리뷰 🔴에서 **모은다** — 기억으로 쓰지 않는다. 막힌 지점이 0이면 "막힌 지점 없음" 한 줄로 끝.
 
 넘겨받은 사실(지시문의 「개인 기록 관련 사실」)이 있으면 번호마다 결과와 한 번 견줘 씀 · 안 씀 · 틀림 가운데 하나로 정한다. 뜻과 꼴은 지시문 「끝나면 지휘에 보고」의 「실은 사실」에 있다. 이 줄은 지휘에 보내는 끝 보고에만 쓰고, 회고와 PR에는 쓰지 않는다. 틀림이면 무엇이 왜 틀렸는지와 근거를 `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/ship.md` 「올릴 것」의 「반대 근거」에 적는다. 회고에 새 칸을 만들지 않는다.
 
@@ -42,7 +42,10 @@
   2. 회고의 「다음 후보」 줄 아래에 `규칙 후보: <문장> · 이유: <한 문장>`으로 적는다. GitHub을 안 쓰면 `.claude/observations.md`에 적는다.
   3. 세션 하나 모드는 마무리에서 사용자가 승인한 후보만 규칙 파일에 적는다. 나눔 모드는 후보로만 남긴다.
   4. 승인된 후보를 적을 곳은 하네스 3층에서 고른다. 판정 한 줄(*"안 읽고 코드를 쓰면 규칙을 어기게 되나?"*): 함정·규칙은 `.claude/rules/non-obvious-patterns.md`, 길면 `.claude/references/`, CLAUDE.md에는 CRITICAL·링크만. CLAUDE.md를 기본 종착지로 두지 않는다(부푼다).
+- **사고 원인 판정** — 사고가 있으면 「사고」 줄의 판정 앞에 먼저 `incident-judge`를 부른다. 값은 `INCIDENT` · `TRANSCRIPT` · `RULES`다. 그 갈래가 원인 칸이다. 장치로 막을지 한 줄로 둘지는 아래 「사고」 줄대로 「규칙」 절로 정한다(하네스 레포 ADR-084 D3).
 - **사고**(실제로 당한 함정) → `.claude/rules/non-obvious-patterns.md` 「규칙」 절의 갈래로 판정한다(장치로 막을지, 한 줄로 둘지). 갈래 판정은 그 절에만 있다. 한 줄로 둘 것은 위 「흘린 것」처럼 규칙 후보로 적는다. 깔린 사본에 갈래가 없으면(업그레이드 전) `${CLAUDE_PLUGIN_ROOT}/templates/.claude/rules/non-obvious-patterns.md`의 같은 절을 본다. 장치가 플러그인 훅 · 템플릿처럼 모든 레포에 걸리면 바로 만들어도 새 맥락 `code-reviewer`를 한 번 거친다.
+- **규칙 감사** — 이번 PR이 규칙 글을 바꿨으면 `rule-auditor`를 부른다. 값은 `ROOT` · `RULES` · `CHANGED`다. 규칙 글의 경로 묶음은 `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/review.md` 「올리기 전 글 시험」과 같다. 「기술 사실」 줄은 세 줄까지 기술 문장으로 바꿔 `web-fact-checker`에 넘긴다. 지울 것은 `web-fact-checker` 에이전트 글 「입력」 절이 정본이다. 넘치는 줄은 PR 본문에 남긴다(하네스 레포 ADR-084 D1 · D3).
+- **전역 층 지적** — 근거 층이 「전역 지침 · 메모리」인 지적은 「규칙」 절 갈래 판정을 건너뛰고 PR 본문 「레포 밖 고칠 것」에 싣는다. 지휘가 받는다. 지휘가 없으면 마무리 보고의 사용자 차례에 적는다. 그 지적을 규칙 파일로 옮길 때는 지금 레포 규칙대로 사람 이름 · 실제 경로 · 세컨드브레인 내용을 뺀다(하네스 레포 ADR-084 D2).
 - **장부**(레포에 장부 `.claude/rules/frontend*.md` · `backend*.md` · `operations.md`가 있을 때만) → 이번 작업에서 「미정」 칸을 정했거나 장부의 결정이 바뀌었으면 같은 PR에서 장부를 고친다. 규칙 후보로 모으지 않는다. 모으는 동안 장부가 옛 결정을 말한다. 이 PR은 자동으로 머지되지 않고 사람이 머지한다.
 - **반복**(같은 지시·같은 교정·안 불린 스킬·같은 수작업) → `${CLAUDE_PLUGIN_ROOT}/skills/harness-gaps/SKILL.md`를 읽고 그대로 `.claude/observations.md`에 +1. 승격 문턱에 닿은 것만 제안하고, 🙋 판정은 사람. 문턱은 `.claude/rules/promotion.md`(없으면 `${CLAUDE_PLUGIN_ROOT}/templates/.claude/rules/promotion.md`)에서 읽는다.
 - **더하기만 금지** — 하나 넣었으면 안 쓰는 규칙·스킬·가드레일 하나를 지울 후보로 한 줄 낸다(없으면 "없음"). 개선은 다듬기다.

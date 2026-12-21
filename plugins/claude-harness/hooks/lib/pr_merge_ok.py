@@ -11,9 +11,11 @@
   2. PR 본문 Risk Score 30 이하 — 템플릿 머리 줄(`## ⚠️ Risk Score: N/100`)이 코드 블록 밖에 정확히 하나
   3. PR 본문 「사람이 볼 것」 절에 남은 항목 0(ADR-077 D6) — 체크하지 않았고 줄 끝에 「건너뜀」도 없는 항목이 남은 것이다.
      절이 없으면 통과한다. 누가 체크했는지는 모른다. 어디까지 코드 블록인지 모르는 본문은 멈추는 쪽으로 틀린다
-  4. CI 체크 전부 통과 — 리뷰 체크(code-review)는 빼고 센다
-  5. 리뷰 체크 code-review 성공(ADR-044). 기준 브랜치의 `.claude/harness.json` `review.requireReviewCheck`가
-     `false`인 레포는 이 조건을 보지 않는다(ADR-072). 못 읽으면 본다
+  4. CI 체크 전부 통과 — 리뷰 체크(code-review · code-review-verify · doc-review)는 빼고 센다
+  5. 바뀐 파일의 종류에 맞는 리뷰 체크 성공(ADR-044). 코드면 code-review, 검증 code-review-verify 는 `review.verify`대로(기본은 위험한 코드), 글이면 doc-review 다.
+     기록만 바뀌었으면 없다. 종류와 위험은 lib/review_kind.py 가 기준 브랜치의 `.claude/harness.json` `review`로 가른다.
+     설정을 못 읽으면 더 보는 쪽이다. `review.requireReviewCheck`가 `false`인 레포는 이 조건을 보지 않는다(ADR-072).
+     이어 적은 code-review-verify 는 PR 의 기준 브랜치가 레포의 기본 브랜치일 때만 인정한다
 report = 조건 하나라도 못 채움 · PR 을 못 읽음 · 시간 초과 · gh 를 못 부름 · 응답을 못 읽음 · 바뀐 파일을 다 못 받음 ·
   `--match-head-commit` 형식은 맞는데 PR 머리 커밋(headRefOid)의 앞부분과 다름(ADR-042 D4).
 fix = 조건은 다 채웠고 꼴만 틀림: head 옵션 없음 · head 값이 7~40자 소문자 16진수가 아님 · `--squash`/`-s` 없음 ·
@@ -33,6 +35,9 @@ import shlex
 import subprocess
 import sys
 import urllib.parse
+
+sys.dont_write_bytecode = True   # 설치 폴더에 __pycache__ 를 남기지 않는다
+import review_kind  # noqa: E402
 
 RISK_MAX = 30
 RULE_FILE = re.compile(r"(^|/)CLAUDE\.md(\.tmpl)?$|(^|/)\.claude/rules/|(^|/)templates/stacks/(.+/)?(rules|ledger)/.+\.md$")
@@ -58,13 +63,20 @@ PR_URL = re.compile(r"https://github\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)/pu
 # 명령 조각을 나누는 글자와 조각 머리의 머지 명령 — 조각 머리가 하나도 머지가 아니면 글(커밋 메시지 · 본문) 안 글자다
 PIECES = re.compile(r"\n|&&|\|\||;|\|")
 MERGE_HEAD = re.compile(r"gh\s+pr\s+merge\b")
-REVIEW_CHECK = "code-review"
+# 리뷰 체크 이름 → 부를 리뷰어
+REVIEWERS = {
+    review_kind.CHECK_CODE: "code-reviewer",
+    review_kind.CHECK_VERIFY: "code-reviewer 검증 역할",
+    review_kind.CHECK_DOC: "design-reviewer",
+}
+NO_VERIFY = "검증 리뷰 없음"
+CONTROL = re.compile(r"[\x00-\x1f\x7f\x85\u2028\u2029]+")
 TEMPLATE = "gh pr merge <PR 번호> -R <owner>/<repo> --squash --match-head-commit <PR 머리 커밋 40자>"
 
 
 def report(reason):
     print("report")
-    print(reason)
+    print(CONTROL.sub(" ", reason))   # 이유는 둘째 줄 하나다 — 파일 이름이나 설정 값의 줄바꿈이 줄을 나누지 못하게 한다
     sys.exit(1)
 
 
@@ -191,26 +203,85 @@ def gh(args):
     return r.stdout
 
 
-def review_check_off(repo, base):
-    """기준 브랜치의 .claude/harness.json 에 review.requireReviewCheck 가 정확히 false 일 때만 True(ADR-072 결정 5).
-
-    작업 폴더의 파일은 읽지 않는다 — PR 이 자기 설정을 바꿔 자기 리뷰 체크를 끄지 못하게 기준 브랜치 값만 본다.
-    못 읽음(파일 없음 · 시간 초과 · gh 실패 · 디코드 · JSON 오류) · 키 없음 · false 가 아님은 전부 False(리뷰 체크를 본다).
-    """
-    if not base:
-        return False
-    ref = urllib.parse.quote(base, safe="")
+def ask(args):
+    """gh 를 부르고 실패해도 멈추지 않는다. (성공했나, 표준 출력, 표준 오류)."""
     try:
         timeout = float(os.environ.get("CLAUDE_PR_MERGE_TIMEOUT", "10"))
-        r = subprocess.run(["gh", "api", f"repos/{repo or '{owner}/{repo}'}/contents/.claude/harness.json?ref={ref}",
-                            "--jq", ".content"], capture_output=True, text=True, timeout=timeout)
-        if r.returncode != 0:
-            return False
-        cfg = json.loads(base64.b64decode(r.stdout.strip()).decode("utf-8"))
-    except (subprocess.TimeoutExpired, ValueError, OSError):   # binascii.Error · UnicodeDecodeError · JSONDecodeError 는 ValueError
-        return False
-    review = cfg.get("review") if isinstance(cfg, dict) else None
-    return isinstance(review, dict) and review.get("requireReviewCheck") is False
+        r = subprocess.run(["gh"] + args, capture_output=True, text=True, timeout=timeout)
+    except (subprocess.TimeoutExpired, ValueError, OSError):
+        return False, "", ""
+    return r.returncode == 0, r.stdout, r.stderr
+
+
+def review_settings(where, base):
+    """기준 브랜치의 .claude/harness.json 에서 읽은 리뷰 설정(ADR-072 결정 5).
+
+    작업 폴더의 파일은 읽지 않는다 — PR 이 자기 설정을 바꿔 자기 리뷰 체크를 끄지 못하게 기준 브랜치 값만 본다.
+    HTTP 404 면 파일이 없는 것이다. 그 밖의 실패 · 시간 초과 · 깨진 글은 못 읽은 것이라 더 보는 쪽이 된다.
+    """
+    if not base:
+        return review_kind.settings(None)
+    ok, out, err = ask(["api", f"repos/{where}/contents/.claude/harness.json?ref={urllib.parse.quote(base, safe='')}", "--jq", ".content"])
+    if not ok:
+        return review_kind.settings(None, missing="HTTP 404" in err)
+    try:
+        return review_kind.settings(json.loads(base64.b64decode(out.strip()).decode("utf-8")))
+    except ValueError:   # binascii.Error · UnicodeDecodeError · JSONDecodeError 는 ValueError
+        return review_kind.settings(None)
+
+
+def changed_files(rows):
+    """파일마다 JSON 한 줄 → (새 경로, 옛 경로 또는 "", patch 또는 None). 못 읽으면 ValueError."""
+    files = []
+    for ln in rows.split("\n"):
+        if not ln:
+            continue
+        row = json.loads(ln)
+        if not isinstance(row, dict) or not isinstance(row.get("filename"), str):
+            raise ValueError("files")
+        patch = row.get("patch")
+        files.append((row["filename"], row.get("previous_filename") or "", patch if isinstance(patch, str) else None))
+    return files
+
+
+def is_status(c, name):
+    """끝 훅이 올린 커밋 상태인가. 이름이 같은 CI 잡(체크 런)은 보통 CI 체크로 센다."""
+    return c.get("__typename") == "StatusContext" and c.get("context") == name
+
+
+def descriptions(where, oid):
+    """머리 커밋의 상태 이름 → 설명. `gh pr view` 는 설명을 주지 않아 따로 묻는다. 못 읽으면 빈 것."""
+    ok, out, _ = ask(["api", f"repos/{where}/commits/{oid}/status?per_page=100", "--jq", ".statuses[] | {context, description} | tojson"])
+    found = {}
+    for ln in out.split("\n") if ok else []:
+        try:
+            row = json.loads(ln)
+            found[row["context"]] = str(row["description"] or "")
+        except (ValueError, KeyError, TypeError):
+            continue
+    return found
+
+
+def review_lacks(where, pr, need, checks):
+    """필요한 리뷰 체크 가운데 못 채운 것마다 이유 한 토막."""
+    got = {name: [result_of(c) for c in checks if is_status(c, name)] for name in need}
+    said = descriptions(where, str(pr.get("headRefOid") or "")) if any(got.values()) else {}
+    out = []
+    for name in need:
+        bad = [r for r in got[name] if r != "SUCCESS"]
+        if not got[name]:
+            head = NO_VERIFY if name == review_kind.CHECK_VERIFY else "리뷰 체크 없음"
+            out.append(f"{head}: {name}({REVIEWERS[name]})")
+        elif bad:
+            out.append(f"리뷰 체크 🟡 남음: {name} — {said.get(name) or bad[0] or '?'}")
+        elif name == review_kind.CHECK_VERIFY and said.get(name) != review_kind.VERIFY_RAN:
+            # 이어 적을 때는 기본 브랜치의 설정으로 위험을 갈랐다 — 다른 브랜치로 가는 PR 에는 그 판단이 안 맞을 수 있다
+            ok, default, _ = ask(["api", f"repos/{where}", "--jq", ".default_branch"])
+            if not ok or not default.strip() or default.strip() != pr.get("baseRefName"):
+                out.append(f"{NO_VERIFY} — 이어 적은 체크는 기본 브랜치로 가는 PR에서만 본다")
+    if not all(got.values()):
+        out.append("새 맥락 리뷰어를 PR 머리 커밋에서 부른다")
+    return out
 
 
 def main():
@@ -224,11 +295,12 @@ def main():
             sys.exit(1)
         fix("단순한 gh pr merge <번호> 명령 하나가 아니다 (조건은 아직 보지 않았다)", TEMPLATE)
     num, repo, head, flags = got
+    where = repo or "{owner}/{repo}"
     try:
         view = gh(["pr", "view", num] + (["-R", repo] if repo else []) + ["--json", "headRefOid,baseRefName,body,changedFiles,statusCheckRollup,url"])
         # 이름 바꾸기의 옛 경로는 REST 파일 목록에만 있다(previous_filename)
-        rows = gh(["api", f"repos/{repo or '{owner}/{repo}'}/pulls/{num}/files", "--paginate",
-                   "--jq", '.[] | [.filename, (.previous_filename // "")] | @tsv'])
+        rows = gh(["api", f"repos/{where}/pulls/{num}/files", "--paginate",
+                   "--jq", ".[] | {filename, previous_filename, patch} | tojson"])
     except (subprocess.TimeoutExpired, ValueError, OSError):
         report("PR 을 읽다 시간이 넘었거나 gh 를 부르지 못했다")
     try:
@@ -241,9 +313,13 @@ def main():
     # 확인한 커밋과 머지될 커밋이 같다고 명령이 말해야 한다 — 형식이 맞는데 다르면 새 머리로 고치지 않고 보고한다(ADR-042 D4)
     if head and HEX.fullmatch(head) and not oid.startswith(head):
         report("--match-head-commit 이 PR 머리 커밋과 다르다")
-    paths = [p for ln in rows.splitlines() if ln for p in ln.split("\t") if p]
-    if len([ln for ln in rows.splitlines() if ln]) != pr.get("changedFiles"):
+    try:
+        files = changed_files(rows)
+    except ValueError:
+        report("바뀐 파일 목록을 읽지 못했다")
+    if len(files) != pr.get("changedFiles"):
         report("바뀐 파일 목록을 다 받지 못했다")
+    paths = [p for new, old, _ in files for p in (new, old) if p]
     rules = sorted({p for p in paths if RULE_FILE.search(p)})
     if rules:
         report(f"규칙 파일이 바뀌었다: {', '.join(rules[:3])}")
@@ -261,16 +337,12 @@ def main():
     if left:
         report(f"「{HUMAN}」 {left}개 남음")
     checks = pr.get("statusCheckRollup") or []
-    # 리뷰 체크는 끝 훅이 올린 커밋 상태뿐이다 — 이름이 같은 CI 잡(체크 런)은 보통 CI 체크로 센다
-    reviews = [c for c in checks if c.get("__typename") == "StatusContext" and c.get("context") == REVIEW_CHECK]
-    if not review_check_off(repo, str(pr.get("baseRefName") or "")):
-        if not reviews:
-            report("리뷰 체크 없음 — 새 맥락 code-reviewer를 PR 머리 커밋에서 부른다")
-        for c in reviews:
-            result = result_of(c)
-            if result != "SUCCESS":
-                report(f"리뷰 체크 🟡 남음 — {c.get('description') or result or '?'}")
-    checks = [c for c in checks if c not in reviews]
+    need = review_kind.needs(files, review_settings(where, str(pr.get("baseRefName") or "")))
+    lacks = review_lacks(where, pr, need.checks, checks)
+    if lacks:
+        report(" / ".join(lacks + need.notes))
+    # 이 PR 에 필요 없는 리뷰 체크는 실패여도 보지 않는다
+    checks = [c for c in checks if not any(is_status(c, name) for name in REVIEWERS)]
     if not checks:
         report("CI 체크가 없다")
     for c in checks:
