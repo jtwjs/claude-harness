@@ -50,15 +50,16 @@
     {
       "step": 7,
       "name": "reviewer-structure",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 5403ee9742b3"
+      "summary": "테스트 471ae41a4f81 · 구현 e2320770. 구조 기준 넷 → 냄새 다섯 줄, code-reviewer 17줄 예외 · 2회차 · 검증 · 바뀐 파일 없음 · 출력 꼴. resolved 정의 · review.md 그대로"
     },
     {
       "step": 8,
       "name": "agent-models",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 e23207702eca"
     },
     {
       "step": 9,
