@@ -21,15 +21,16 @@
     {
       "step": 3,
       "name": "add-test-reader",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 5b539990eab807efac9513875accd1b5ea3ec760"
+      "summary": "테스트 5b539990 · 구현 b2a4de33. test-reader 새 파일, tools Read · Grep · Glob, 「연 파일」 목록. 출처 표기 D3 맞춤은 step 4 앞 따로 커밋"
     },
     {
       "step": 4,
       "name": "add-rule-auditor",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 b2a4de336105c60c14b7d9572cdcd1978fa166cb"
     },
     {
       "step": 5,
