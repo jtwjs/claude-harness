@@ -8,7 +8,8 @@
       "step": 1,
       "name": "add-rule-lines",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 b5580ff51d8d3b1a79f79a023e1adb03b54ab864"
     },
     {
       "step": 2,
