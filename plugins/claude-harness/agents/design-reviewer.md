@@ -1,6 +1,6 @@
 ---
 name: "design-reviewer"
-description: "Three uses. In sdd design, when the design doc holds a big decision (criteria in sdd references/design.md): before sign-off to turn gaps into questions, and after the PRD, ARCHITECTURE and ADR are written to find lines whose meaning changed. In sdd REVIEW, when sdd scripts/review_call.py prints a design-reviewer text: pass the text printed by sdd scripts/review_call.py unedited. Before a PR that shortens or moves rule docs: compare old and new text for lost or changed meaning. Read-only."
+description: "sdd design: before sign-off, and after PRD/ARCHITECTURE/ADR. sdd REVIEW: doc review (pass the sdd scripts/review_call.py text unedited). Old/new compare before rule-doc PRs. Read-only."
 model: opus
 color: cyan
 tools: Read, Grep, Glob

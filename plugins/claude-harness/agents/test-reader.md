@@ -1,6 +1,6 @@
 ---
 name: "test-reader"
-description: "Call from sdd REVIEW before opening a PR that changes a procedure doc (agent, skill, or references doc). Gets only the doc and a target folder, follows it on that one real target, and reports where it had to guess. Runs no commands; writes nothing."
+description: "sdd REVIEW, before a PR that changes an agent, skill or references doc. Follows the doc on one real target and reports where it had to guess. Runs and writes nothing."
 model: sonnet
 color: cyan
 tools: Read, Grep, Glob

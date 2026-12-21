@@ -1,6 +1,6 @@
 ---
 name: "incident-judge"
-description: "Call from sdd reflect when the session had an incident. Judges which harness slot one real incident came from (no rule, not loaded, ignored, vague, wrong, not the harness). Code root causes belong to root-cause-debugger. Writes nothing."
+description: "sdd reflect, when an incident happened. Judges which harness slot caused it; code root causes go to root-cause-debugger. Writes nothing."
 model: sonnet
 color: red
 tools: Read, Grep, Glob

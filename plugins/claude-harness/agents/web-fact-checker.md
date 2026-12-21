@@ -1,6 +1,6 @@
 ---
 name: "web-fact-checker"
-description: "Call from sdd reflect and the conductor's monthly audit with up to three technical claims from rules (API, default, version). Checks each against the web primary source: right, wrong, or unconfirmed. Never reads the repo; writes nothing."
+description: "sdd reflect and the conductor's monthly audit only; never call it on your own elsewhere. Checks up to three tech claims against web primary sources. Writes nothing."
 model: sonnet
 color: green
 tools: WebSearch, WebFetch

@@ -1,6 +1,6 @@
 ---
 name: "rule-auditor"
-description: "Call from sdd reflect when a PR changed rule docs, and in the conductor's monthly audit. Reads all repo rules and finds conflicting lines, overlapping lines, meaning that drifted from the repo, and tech-fact lines to check on the web. Writes nothing."
+description: "sdd reflect after rule-doc changes, and the conductor's monthly audit. Finds conflicting, overlapping or repo-drifted rule lines and flags tech facts. Writes nothing."
 model: sonnet
 color: magenta
 tools: Read, Grep, Glob
