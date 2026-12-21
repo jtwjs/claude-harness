@@ -121,9 +121,9 @@
     {
       "step": 17,
       "name": "drop-hook-effect",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 (넘길 때 적음)"
+      "summary": "테스트 674737b184ef · 구현 432254b4. hook-effect-in-hook 지움, retired에 더함(사용자)"
     }
   ],
   "reviews": [
@@ -239,7 +239,7 @@
         {
           "grade": "🟡",
           "text": "글 리뷰 6회차(b3f8e53-1): 고친 hook-extract-when 「두 곳까지는 화면 안」이 바로 아래 hook-effect-in-hook 「데이터 effect는 곳 수와 상관없이 훅」과 반대를 말함",
-          "fixed": "아직 안 고침"
+          "fixed": "사용자 결정으로 hook-effect-in-hook을 지워 풀림(step 17)"
         },
         {
           "grade": "🟢",
