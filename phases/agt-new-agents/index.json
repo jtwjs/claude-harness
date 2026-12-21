@@ -82,6 +82,35 @@
       "status": "completed",
       "tdd": false,
       "summary": "테스트 b194610c · 구현 9637ae51. 다섯 description 1463 → 816자, 에이전트 12개 합 2363자(전 8개 1937). design-reviewer의 「criteria in sdd references/design.md」 구절은 뺌(조건은 design.md 본문 38 · 43줄에 있음)"
+    },
+    {
+      "step": 12,
+      "name": "fix-monthly-audit-inputs",
+      "status": "pending",
+      "tdd": false
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-21",
+      "head": "ee98e56032c45fbebf93dfef70fa4895f2e6e1ba",
+      "issues": [
+        {
+          "grade": "🟡",
+          "text": "글 리뷰 ee98e56-1: 한 달 감사가 rule-auditor의 ROOT · RULES를 정하지 않음",
+          "fixed": "아직 안 고침"
+        },
+        {
+          "grade": "🟡",
+          "text": "글 리뷰 ee98e56-2: 한 달 감사 줄에 기술 문장 바꾸기 · 넘치는 줄 둘 곳이 없음",
+          "fixed": "아직 안 고침"
+        },
+        {
+          "grade": "확인 필요",
+          "text": "글 리뷰 ee98e56-3: 권한 설정이 DIFF 파일 읽기를 막아 옛 글 · 새 글 견주기를 못 함",
+          "fixed": "아직 안 고침"
+        }
+      ]
     }
   ]
 }
