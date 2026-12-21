@@ -87,7 +87,8 @@
       "step": 12,
       "name": "fix-monthly-audit-inputs",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 baa8e848dd9b502782d06b1d7641fefbe219d7a6"
     }
   ],
   "reviews": [
