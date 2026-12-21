@@ -64,10 +64,10 @@
     {
       "step": 9,
       "name": "real-env-check",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
       "kind": "measure",
-      "summary": "테스트 005552c042b5"
+      "summary": "`rule_index.py --template ... check` 폴더 7개: 오류 0, 크기 알림 7개(이 PR 전과 같은 파일, 새로 넘은 것 0, code-smells.md 없음) · `rule_lay.py draft`(TS 팩 임시 레포): code-smells.md 깔림, 본문 diff 0 · `rule_lay.py lift`: code-smells.md 바이트 같음(옮김 0) · 실측 5/5회: 신뢰된 폴더 임시 레포에 브랜치 템플릿 code-smells.md를 넣고 `claude -p --model opus`로 src/a.ts Read → Read 결과 바로 뒤 nested_memory로 붙음, 첫 냄새 줄 있음, 머리(paths) 떼어짐"
     }
   ]
 }
