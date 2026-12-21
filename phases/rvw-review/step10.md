@@ -20,7 +20,7 @@
 
 5. 글 [f170656-5] `agents/code-reviewer.md` 「맥락」의 장부 줄: `LEDGERS`의 장부와 같은 층(프론트 · 백엔드 · 운영)의 장부 파일 모두에서 「멈춤」 절을 읽게 한다. 「적히지 않은 장부는 열지 않는다」의 예외로 적는다. `skills/sdd-plan/SKILL.md`의 같은 규칙(「멈춤」 절은 같은 층의 장부 파일 모두에서)과 뜻을 맞춘다. 같은 층 장부를 찾는 법: `LEDGERS`의 파일이 든 폴더의 이름 앞부분(`frontend*` · `backend*` · `operations*`)이 같은 파일
 6. 글 [f170656-3] `agents/design-reviewer.md`의 description: 「rule, skill, agent or design texts changed」에서 「design texts」를 「system docs or ADRs outside docs/plans」로 바꾼다. 설계서는 기록이라 글 리뷰가 보지 않는다(`review.md` 「변경 종류」)
-7. 글 [f170656-7] `agents/design-reviewer.md` 글 리뷰: `INTENT`가 없으면 커밋 메시지와 PR 본문에서 의도를 찾고, 한 줄로 못 쓰면 무엇이 없는지 보고하고 결과 줄 없이 멈춘다고 적는다. `review-criteria.md`의 읽을 절 표에서 글 리뷰 행에 「증명 규칙」 1을 더한다
+7. 글 [f170656-7] `agents/design-reviewer.md` 글 리뷰: `INTENT`가 없거나 한 줄로 되비출 수 없으면 무엇이 없는지 보고하고 결과 줄 없이 멈춘다고 적는다. design-reviewer는 Read · Grep · Glob만 있어 커밋 메시지 · PR 본문을 못 연다(검증 세션 바로잡음). `review-criteria.md`의 읽을 절 표에서 글 리뷰 행에 「증명 규칙」 1을 더한다
 
 ## Acceptance Criteria
 
