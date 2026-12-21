@@ -28,15 +28,17 @@
     {
       "step": 4,
       "name": "common-rule-marks",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 0f361a6c0ce7"
+      "summary": "테스트 bc70f971cbf9 · 구현 9aa2f640 · c77323fb(고침 1회, 원인은 step 글). FP 본문 4042B(상한 안), 표시 id 모두 36개 안. calc-no-mutation은 줄일 글이 없어 표시만",
+      "error_message": "step 글이 냄새 이름을 머리 · 줄 끝 두 번 쓰게 했고 이유 문장을 빠뜨림 → step 글 고쳐 한 번 다시 넘김(판정 실패 아님)"
     },
     {
       "step": 5,
       "name": "stack-rule-marks",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 c77323fb466a"
     },
     {
       "step": 6,
