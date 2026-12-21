@@ -89,6 +89,13 @@
       "status": "completed",
       "tdd": false,
       "summary": "테스트 c911f0802d26 · 구현 8eadae49. 계산 · 바깥일 가르는 기준(인자로 바꿔도 같으면 계산) · 문단 예외 자리. FP 본문 4728B(알림 감수, Q2)"
+    },
+    {
+      "step": 13,
+      "name": "drop-fp-rule",
+      "status": "pending",
+      "tdd": false,
+      "summary": "테스트 (넘길 때 적음)"
     }
   ],
   "reviews": [
