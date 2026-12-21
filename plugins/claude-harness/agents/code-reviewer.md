@@ -1,6 +1,6 @@
 ---
 name: "code-reviewer"
-description: "Fresh-session code review in sdd REVIEW. Call when code files changed, passing the text printed by sdd scripts/review_call.py unedited; it sets the role (first review, or verification of risky code). Grades findings 🔴/🟡/🟢 and does not fix."
+description: "Fresh-session code review in sdd REVIEW. Call when code files changed, passing the text printed by sdd scripts/review_call.py unedited; it sets the role (first review, or verification as set by review.verify, by default for risky code). Grades findings 🔴/🟡/🟢 and does not fix."
 model: opus
 color: cyan
 tools: Read, Grep, Glob, Bash

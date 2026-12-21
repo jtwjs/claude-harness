@@ -12,7 +12,7 @@
   3. PR 본문 「사람이 볼 것」 절에 남은 항목 0(ADR-077 D6) — 체크하지 않았고 줄 끝에 「건너뜀」도 없는 항목이 남은 것이다.
      절이 없으면 통과한다. 누가 체크했는지는 모른다. 어디까지 코드 블록인지 모르는 본문은 멈추는 쪽으로 틀린다
   4. CI 체크 전부 통과 — 리뷰 체크(code-review · code-review-verify · doc-review)는 빼고 센다
-  5. 바뀐 파일의 종류에 맞는 리뷰 체크 성공(ADR-044). 코드면 code-review, 위험한 코드면 code-review-verify 도, 글이면 doc-review 다.
+  5. 바뀐 파일의 종류에 맞는 리뷰 체크 성공(ADR-044). 코드면 code-review, 검증 code-review-verify 는 `review.verify`대로(기본은 위험한 코드), 글이면 doc-review 다.
      기록만 바뀌었으면 없다. 종류와 위험은 lib/review_kind.py 가 기준 브랜치의 `.claude/harness.json` `review`로 가른다.
      설정을 못 읽으면 더 보는 쪽이다. `review.requireReviewCheck`가 `false`인 레포는 이 조건을 보지 않는다(ADR-072).
      이어 적은 code-review-verify 는 PR 의 기준 브랜치가 레포의 기본 브랜치일 때만 인정한다
