@@ -42,15 +42,16 @@
     {
       "step": 6,
       "name": "add-design-reviewer-compare",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 38a730a68ac4fe07b2de121bbf5df5963accf602"
+      "summary": "테스트 38a730a6 · 구현 1a276260. design-reviewer 맞대기 모드, origin/main 대비 23 5, 결과 줄 안 쓰는 모드에 맞대기 포함"
     },
     {
       "step": 7,
       "name": "add-call-lines",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 1a2762605aba9e4b4e4391c60c22c0cc01bbd023"
     },
     {
       "step": 8,
