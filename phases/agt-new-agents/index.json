@@ -49,15 +49,16 @@
     {
       "step": 7,
       "name": "add-call-lines",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 1a2762605aba9e4b4e4391c60c22c0cc01bbd023"
+      "summary": "테스트 1a276260 · 구현 8e472690. review.md 「올리기 전 글 시험」 · reflect.md 셋 · decisions.md 「규칙 전체 감사」, 더하기만. cdt PR #291은 decisions.md를 안 건드림(확인함)"
     },
     {
       "step": 8,
       "name": "update-readme",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 8e4726904ada5bc53c90bcbc359f9053a4866865"
     },
     {
       "step": 9,
