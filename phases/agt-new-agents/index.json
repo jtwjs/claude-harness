@@ -100,9 +100,10 @@
     {
       "step": 14,
       "name": "fix-pre-pr-doc-test",
-      "status": "pending",
+      "status": "blocked",
       "tdd": false,
-      "summary": "테스트 5c3fc0582bde312a22b93713e81f86a927c7e33f"
+      "summary": "테스트 5c3fc0582bde312a22b93713e81f86a927c7e33f · 구현은 검증 세션 커밋 9e287595에 섞여 들어감(검증 세션이 commit -a로 구현 세션의 커밋 전 변경을 담음). review.md 8 4, 내용은 구현 세션이 쓴 그대로(확인함)",
+      "blocked_reason": "재시험(0.4211달러): 처음 빈칸 여섯 중 1 · 2 · 3 · 5는 다시 안 나옴. 4(같은 지적의 기준)와 6(DECIDED)은 꼴을 바꿔 다시 나옴. 6과 새 막힘(기준 브랜치 · origin 없음)은 절만 떼어 넘긴 시험 꾸밈 탓으로 봄(추정). 지휘 지시대로 더 고치지 않고 멈춤"
     }
   ],
   "reviews": [
