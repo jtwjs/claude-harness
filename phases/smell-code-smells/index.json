@@ -7,15 +7,16 @@
     {
       "step": 1,
       "name": "smell-rule-file",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 3c2ca0be9c90"
+      "summary": "테스트 516bfcd96fb6 · 구현 aec89b02. 본문이 확정본과 같음(diff 0), rule-writing 예외 줄 더함"
     },
     {
       "step": 2,
       "name": "rule-scripts",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 aec89b026776"
     },
     {
       "step": 3,
