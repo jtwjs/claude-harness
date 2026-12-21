@@ -7,7 +7,7 @@ checked: 2026-12-20
 
 > 공통 줄은 `domain.md`에 있다. 여기는 Kotlin · Spring 자리만.
 
-- 범용 계산은 최상위 · 확장 함수로 둔다. 호출 자리의 분기 있는 여러 줄 람다는 `private fun`으로 뺀다. 순수 함수를 `@Component`로 만들지 않는다
+- 범용 계산은 최상위 · 확장 함수로 둔다. 호출 자리의 분기 있는 여러 줄 람다는 `private fun`으로 뺀다.
 - 도메인 모델은 `val`만 있는 `data class`, 결정은 `sealed interface Decision`의 `Accepted(next, events)` · `Rejected(reason)`다. 판정 함수는 `fun decide(order: Order, command: CancelOrder, now: Instant): Decision` 꼴이다. 이름도 이대로 쓰면 찾기 쉽다 (냄새 예외 `data_class` · `feature_envy`)
 - 엔티티는 JPA 사정대로 가변으로 둔다 (냄새 예외 `mutable_data` · `data_class`)
 - **[spring-clock-bean]** 현재 시각은 서비스가 `Clock` 빈을 받아 `Instant.now(clock)`으로 읽고 `decide`에 넘긴다. 안 그러면 테스트에서 시각을 고정할 수 없어진다 (냄새 `referential_opacity`)
