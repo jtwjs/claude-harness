@@ -13,8 +13,8 @@ ls build.gradle.kts build.gradle pom.xml package.json tsconfig.json next.config.
 
 | 있는 것 | 팩 | 비고 |
 |---|---|---|
-| `build.gradle.kts`·`build.gradle`·`pom.xml` + 본문에 `org.springframework.boot` | `be/kotlin-spring` | 공통 층 `be/rules/` + 공통 `functional-programming`. Kotlin 소스(`src/main/kotlin`)가 없으면 팩을 적용하지 않고 묻는다 |
-| `package.json`의 dependencies에 `next` | `fe/nextjs` | TS 조건부 두 파일(`typescript` · `functional-programming`) + 공통 층 `fe/rules/` |
+| `build.gradle.kts`·`build.gradle`·`pom.xml` + 본문에 `org.springframework.boot` | `be/kotlin-spring` | 공통 층 `be/rules/`. Kotlin 소스(`src/main/kotlin`)가 없으면 팩을 적용하지 않고 묻는다 |
+| `package.json`의 dependencies에 `next` | `fe/nextjs` | TS 조건부 파일 `typescript` + 공통 층 `fe/rules/` |
 | `vite.config.*` + dependencies에 `react` (`next` 없음) | `fe/react-vite` | TS 조건부 두 파일 + 공통 층 `fe/rules/`. `fsd.md`는 처음 레포는 기본, 기존 레포는 FSD일 때만(하네스 레포 ADR-032 D6). ESLint 설정 정본은 하네스 레포 `kits/fullstack/apps/web/eslint.config.*` |
 | `package.json`의 dependencies에 `@nestjs/core` | `be/nestjs` | TS 조건부 두 파일 + 공통 층 `be/rules/`. ⚠️ 미실측 팩(첫 레포에서 pack.md를 고친다) |
 | `tsconfig.json`만 | (팩 없음) | 기존 TS 조건부 규칙만 |

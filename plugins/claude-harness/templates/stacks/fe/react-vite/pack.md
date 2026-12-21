@@ -1,6 +1,6 @@
 # react-vite 팩 (`fe/react-vite`)
 
-TS 프로젝트이므로 기존 조건부 규칙 `rules/{typescript,functional-programming}.md`와 공통 층 `fe/rules/`도 같이 복사한다. 이 팩은 그 위에 Vite + React SPA 전용만 더한다.
+TS 프로젝트이므로 기존 조건부 규칙 `rules/typescript.md`와 공통 층 `fe/rules/`도 같이 복사한다. 이 팩은 그 위에 Vite + React SPA 전용만 더한다.
 
 ## 판정
 
