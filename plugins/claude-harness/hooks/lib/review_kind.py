@@ -22,7 +22,7 @@ VERIFY_RAN = "검증이 이 커밋에서 돌았다"
 VERIFY_CARRIED = "이어 적음:"
 
 RECORD_DIRS = ("docs/plans/", "phases/")   # 레포 맨 위에 있을 때만
-TEXT_ENDS = (".md", ".mdx", ".tmpl")
+TEXT_ENDS = (".md", ".mdx", ".md.tmpl")
 DOC_NAMES = {"CLAUDE.md", "AGENTS.md", "SKILL.md", "CLAUDE.md.tmpl"}
 DOC_DIRS = {".claude", "skills", "agents", "rules", "templates", "principles", "adr"}
 NOT_DOC = {".claude/observations.md"}

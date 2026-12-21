@@ -24,7 +24,7 @@
 
 ## 변경 종류
 
-바뀐 파일을 경로로 가른다. 코드는 `code-reviewer`가, 글(규칙 · 스킬 · 에이전트 · 시스템 문서 · ADR)은 `design-reviewer`가 보고, 기록은 새 세션이 보지 않는다. 손으로 가르지 않는다. 머지 가드와 같은 표를 쓰는 스크립트가 종류마다 파일과 필요한 체크를 낸다.
+바뀐 파일을 경로로 가른다. 코드는 `code-reviewer`가, 글(규칙 · 스킬 · 에이전트 · 시스템 문서 · ADR · 틀(templates)의 글 · `.claude/` 아래 글)은 `design-reviewer`가 보고, 기록은 새 세션이 보지 않는다. 손으로 가르지 않는다. 기본 표는 `hooks/lib/review_kind.py`가 정본이다. 머지 가드와 같은 표를 쓰는 스크립트가 종류마다 파일과 필요한 체크를 낸다.
 
 ```bash
 python3 "$(claude-harness root)/skills/sdd/scripts/review_call.py" --base origin/<기준 브랜치> --kinds
@@ -129,6 +129,8 @@ python3 "$(claude-harness root)/skills/sdd/scripts/review_call.py" --base origin
 - `ROLE: 첫 리뷰` · `COMMIT`(HEAD 40자) · `BRANCH`(지금 브랜치) · `SCOPE`(diff 범위)
 - `CRITERIA`: `review-criteria.md`의 절대 경로
 - `OPEN`: `git rev-parse --git-common-dir` 아래 `claude-review.json`의 절대 경로. 파일이 없으면 「없음」
+- `LEDGERS`: 바뀐 코드 파일에 머리의 `paths:`가 맞는 장부 파일의 절대 경로. 없으면 「장부 없음」
+- `ADR`: 설계 폴더 `ADR.md`의 절대 경로. 없으면 「못 찾음」
 
 ## 회차
 
