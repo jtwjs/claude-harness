@@ -28,15 +28,16 @@
     {
       "step": 4,
       "name": "add-rule-auditor",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 b2a4de336105c60c14b7d9572cdcd1978fa166cb"
+      "summary": "테스트 b2a4de33 · 구현 224531ea(앞 ad239ef2는 test-reader 출처 D3). rule-auditor 새 파일, 근거 층 · 레포 밖 파일 안 엶 · 기계 검사 몫 안 냄"
     },
     {
       "step": 5,
       "name": "add-incident-judge",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 224531ea4e805aed8c9223a353a181c136c5665a"
     },
     {
       "step": 6,
