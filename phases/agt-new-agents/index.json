@@ -75,6 +75,13 @@
       "status": "completed",
       "tdd": false,
       "summary": "테스트 685ef496 · 구현 356c8806 + 6c7292a7(일반 규칙 꼴). AC-6 재측정: 6c7292a7 판본 3/3 안 실림(고친 뒤 같은 재료로 잼, 0.0311달러). 참고: 356c8806 판본도 3/3"
+    },
+    {
+      "step": 11,
+      "name": "shorten-descriptions",
+      "status": "pending",
+      "tdd": false,
+      "summary": "테스트 b194610c"
     }
   ]
 }
