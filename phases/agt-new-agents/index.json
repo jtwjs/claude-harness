@@ -86,9 +86,15 @@
     {
       "step": 12,
       "name": "fix-monthly-audit-inputs",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 baa8e848dd9b502782d06b1d7641fefbe219d7a6"
+      "summary": "테스트 baa8e848dd9b502782d06b1d7641fefbe219d7a6 · 구현 cb36c0e2. decisions.md 한 달 감사에 ROOT · RULES · 기술 문장 · 웹 확인 안 함"
+    },
+    {
+      "step": 13,
+      "name": "add-doc-paths",
+      "status": "pending",
+      "tdd": false
     }
   ],
   "reviews": [
@@ -99,12 +105,12 @@
         {
           "grade": "🟡",
           "text": "글 리뷰 ee98e56-1: 한 달 감사가 rule-auditor의 ROOT · RULES를 정하지 않음",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟡",
           "text": "글 리뷰 ee98e56-2: 한 달 감사 줄에 기술 문장 바꾸기 · 넘치는 줄 둘 곳이 없음",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "확인 필요",
