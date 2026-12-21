@@ -26,7 +26,7 @@ checked: 2026-12-20
 `app` 진입점 · `pages` 화면 하나(화면 필터와 저장 형식 사이 변환도) · `widgets` 여러 화면이 쓰는 블록 · `features` 사용자 행동 하나 · `entities` 도메인 하나.
 
 - **[fsd-write-in-features]** 쓰기(뮤테이션)는 `features/`, 읽기 · 규칙 · 계산은 `entities/`에 둔다. 무효화할 자리가 한 곳이다
-- **[fsd-shared-no-domain]** `shared`에 도메인 문구 · 규칙을 넣지 않는다. 공용으로 올리는 때는 `dep-share-at-third`다
+- **[fsd-shared-no-domain]** `shared`에 도메인 문구 · 규칙을 넣지 않는다. 공용으로 올리는 때는 냄새 `duplicated_code`다
 - **[fsd-page-assembles]** 화면 파일은 조립만 한다(섹션 배치 · 데이터 훅 연결 · 라우트 파라미터). 본문은 `ui/<섹션>/`, 계산은 `model/`로 뺀다
 - **[fsd-thin-route]** 라우트 파일(`src/routes/`)은 화면 붙이기 · 검색 파라미터 검증 · 미리 불러오기(entities의 `queryOptions`로)만 한다
 - **[fsd-generated-routes]** 생성되는 `src/routeTree.gen.ts`를 손으로 고치지 않는다. 고쳐도 다음 생성 때 사라진다

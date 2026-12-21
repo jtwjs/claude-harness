@@ -10,7 +10,7 @@ checked: 2026-12-21
 
 주의해야 할 구조 냄새 목록:
 - mysterious_name | 기이한 이름 (Mysterious Name): 이름이 무엇을 하는지, 어떻게 쓰는지 드러내지 않는다.
-- duplicated_code | 중복 코드 (Duplicated Code): 같은 코드 구조가 여러 곳에 있다. 이름이나 가운데 한 단계만 다른 함수도 포함한다.
+- duplicated_code | 중복 코드 (Duplicated Code): 같은 코드 구조가 세 곳 이상에 있다. 이름이나 가운데 한 단계만 다른 함수도 포함한다. 두 곳까지는 쓰는 곳 안에 둔다.
 - long_function | 긴 함수 (Long Function): 함수가 길어 여러 일을 한다.
 - long_parameter_list | 긴 매개변수 목록 (Long Parameter List): 매개변수가 많다.
 - global_data | 전역 데이터 (Global Data): 어디서든 읽고 바꿀 수 있는 데이터가 있다.
