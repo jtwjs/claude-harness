@@ -107,6 +107,13 @@
     {
       "step": 15,
       "name": "audit-fix",
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 0817ca7ab751 · 구현 09787d26. code-smells 머리 retired 12개(일부러 다시 써 보니 check가 오류 1 냄, 확인함) · spring-domain 겹친 문장 지움"
+    },
+    {
+      "step": 16,
+      "name": "fact-fix",
       "status": "pending",
       "tdd": false,
       "summary": "테스트 (넘길 때 적음)"
