@@ -1,6 +1,6 @@
 # ① 계획 · DESIGN 인터뷰 — 크기 → 순서 → 렌즈
 
-`sdd` ① 계획 · DESIGN에 들어갈 때 읽는다. ① 계획의 앞 반쪽 가운데 인터뷰다. **이 파일을 읽고 그대로 진행한다** — 세 장(PRD·ARCHITECTURE·ADR)은 이 인터뷰와 `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/design.md`의 절차로만 쓴다. 뒤 반쪽(step 분해)은 `sdd-plan`.
+`sdd` ① 계획 · DESIGN에 들어갈 때 읽는다. ① 계획의 앞 반쪽 가운데 인터뷰다. **이 파일을 읽고 그대로 진행한다** — 세 장(PRD·ARCHITECTURE·ADR)은 이 인터뷰와 `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/design.md`의 절차로만 쓴다. 뒤 반쪽(step 분해)은 계획 글.
 
 정리되지 않은 요청을 **사람이 자기 말로 설명할 수 있는 계획**까지 끌고 간다. AI가 구조를 먼저 깔면 결정도 AI의 것이 되고, 사람은 나중에 그 계획을 설명하지 못한다 — 그래서 왜부터 묻고, 질문 규칙대로 라운드로 묻는다.
 

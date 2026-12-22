@@ -42,10 +42,10 @@ python3 "$(claude-harness root)/skills/sdd/scripts/review_call.py" --base origin
 **기준 로드** (이 파일들만)
 
 - 루트 `CLAUDE.md`
-- 설계문서 폴더는 **`phases/{task}/index.json`의 `docs`** 에서 읽는다(`sdd-plan`이 채움). `task`를 모르면 묻고, `docs/` 아래를 뒤져 추측하지 않는다.
+- 설계문서 폴더는 **`phases/{task}/index.json`의 `docs`** 에서 읽는다(계획 글이 채움). `task`를 모르면 묻고, `docs/` 아래를 뒤져 추측하지 않는다.
 - `{docs}/ARCHITECTURE.md`(구조·레이어) · `ADR.md`(기술 결정) · `PRD.md`(수용 조건 — 아래 「수용 조건 대조」 축이 늘 쓴다)
 - 시작할 때 관문을 한 번 더 돌린다: `python3 "$(claude-harness root)/skills/sdd/scripts/gate.py" {docs}`. 구현하는 동안에도 설계서는 바뀔 수 있다.
-  - 종료 2면 결과 표에 🟡로 적고, 고친 뒤 이어 간다. 까닭마다 하는 일은 `${CLAUDE_PLUGIN_ROOT}/skills/sdd-plan/SKILL.md` §0의 표와 같다. 「견주다 오류」도 그 표대로 한다
+  - 종료 2면 결과 표에 🟡로 적고, 고친 뒤 이어 간다. 까닭마다 하는 일은 `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/plan.md` §0의 표와 같다. 「견주다 오류」도 그 표대로 한다
   - 설계서가 바뀌었으면 세 장만 맞추고 끝내지 않는다. 바뀐 칸마다 코드가 새 설계와 맞는지도 본다
 - `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/review-criteria.md`의 「증명 규칙」 절 — 의도 되비추기 · 지적의 근거 · 「확인 필요」 강등 · 확신 단계는 그 절을 따른다. 그 파일의 다른 절은 새 세션 리뷰어 몫이다.
 
@@ -59,7 +59,7 @@ python3 "$(claude-harness root)/skills/sdd/scripts/review_call.py" --base origin
 | 시스템 문서 | 바뀐 코드에 닿는 `docs/system/` 문서를 같은 PR에서 고쳤나. 아직이면 고칠 문서 이름을 적어 ④ REFLECT 「지식 정리」로 넘긴다. 닿는 문서가 없으면 「해당 없음」 |
 | CRITICAL 규칙 | `CLAUDE.md`의 🔴 CRITICAL 각 항목을 **그대로 대조**. 자동 생성물 미수정. hook 우회(`--no-verify`)는 `.claude/settings.json` `permissions.deny`(템플릿에 깔림)가 막는다 — 리뷰는 deny 줄이 깔렸는지만 본다 |
 | 빌드·테스트   | `.claude/harness.json`의 `verify`를 **실제 실행**해 통과 확인. 테스트는 `$step.test`가 있으면 그 명령의 `{since}`를 브랜치 시작점(`git merge-base HEAD origin/<base>`)으로 채워 바꾼 부분만 돌린다. 없으면 `test` 전체를 돌린다. 전체 테스트는 PR CI가 한 번 돈다(하네스 레포 ADR-025). CI가 없는 레포면 PR을 열기 직전에 로컬에서 전체를 한 번 돌린다. 결과에는 부분 · 전체 중 무엇을 돌렸는지 적는다. 앱별이면 root마다 그 폴더에서 돌리고 결과를 root 이름으로 적는다. 비어 있는 키는 그 사실을 보고한다          |
-| 실제 동작     | **verify 통과는 동작 증거가 아니다** — 목·스텁·MSW로 바꾼 경계는 계약 위반을 못 잡는다. UI·API·외부 연동을 바꿨으면 앱을 띄워(`run` 스킬·브라우저·실 백엔드) 바뀐 경로를 **한 번 실제로** 지나가 본다. 못 했으면 `확인 필요 — 미실행: 이유`로 보고하고 통과로 적지 않는다. 디자인 트랙이면 시각 대조는 `design-reconcile`이 하고 여기는 동작만 본다 |
+| 실제 동작     | **verify 통과는 동작 증거가 아니다** — 목·스텁·MSW로 바꾼 경계는 계약 위반을 못 잡는다. UI·API·외부 연동을 바꿨으면 앱을 띄워(`run` 스킬·브라우저·실 백엔드) 바뀐 경로를 **한 번 실제로** 지나가 본다. 못 했으면 `확인 필요 — 미실행: 이유`로 보고하고 통과로 적지 않는다. 디자인 트랙이면 시각 대조는 화면 대조 글이 하고 여기는 동작만 본다 |
 
 ## 결과
 
