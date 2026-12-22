@@ -1470,7 +1470,7 @@ def _panel_turn(model: dict, width: int, now: float, clock: str) -> Tuple[List[s
     url = inbox.get("url") if isinstance(inbox.get("url"), str) else None
     groups = turn_groups(model.get("my_turn"))
 
-    lines: List[str] = [_styled_head(f"내 차례 {len(groups)}", clock, width)]
+    lines: List[str] = [_styled_head(f"내 차례 {_turn_count(model)}", clock, width)]
     if not inbox.get("ok"):
         lines.append("  Inbox 없음")
 
@@ -1503,7 +1503,7 @@ def _panel_turn(model: dict, width: int, now: float, clock: str) -> Tuple[List[s
         if thread and url:
             styled = f"\x1b]8;;{url}#thread={_plain(thread)}\x1b\\{styled}\x1b]8;;\x1b\\"
         lines.append(styled)
-    if not groups:
+    if not groups and inbox.get("ok"):
         n = len({str(t.get("track") or t.get("name") or "") for t in tracks})
         lines.append(_sgr(2, _fit(f"  없음 · 트랙 {n}개는 쓰는 중(위 상태판)" if n else "  없음", width)))
     return lines, row_threads, key_rows
@@ -1608,7 +1608,8 @@ def render_panel(model: dict, width: int, rows: int, now: float, clock: Optional
 def urgent_line(model: dict, width: int, now: float) -> Optional[str]:
     """어느 탭에서든 탭 줄 아래에 뜨는 급한 경고 한 줄. 없으면 None. 칸을 넘으면 앞의 것부터 보이고 「외 N」을 붙인다."""
     at = model.get("at")
-    stale = f"상태판 {int((now - at) // 60)}분 전" if _num(at) and now - at > BAR_STALE_S else None
+    gone = now - at if _num(at) else 0
+    stale = f"상태판 {f'{int(gone)}초' if gone < 60 else f'{int(gone // 60)}분'} 전" if gone > BAR_STALE_S else None
     warns = [_plain(w) for w in (sync_line(model.get("dotfiles"), now), stale) if w]
     for n in range(len(warns), 0, -1):
         more = f" · 외 {len(warns) - n}" if n < len(warns) else ""
@@ -1635,7 +1636,7 @@ def _waiting_count(model: dict) -> str:
 
 def _draw_board_tab(model: dict, width: int, rows: int, now: float, top: int, clock: str):
     lines, threads = render_panel(model, width, rows, now, clock)
-    return lines, threads, 0  # 넘겨 보지 않는다
+    return lines, threads, 0, 0  # 넘겨 보지 않는다
 
 
 _FOLD_KEEP = 3  # 지휘 대기를 줄여 보일 때 뒤 묶음에 남기는 줄 수
@@ -1663,13 +1664,13 @@ def _waiting_text(x: dict) -> str:
 
 
 def _asks_group(cell: dict, width: int) -> _Group:
-    """안 끝낸 부탁: 받은 날과 제목. 오래된 것이 위다."""
+    """안 끝낸 부탁: 받은 날과 제목. 오래된 것이 위다. 시각이 없는 줄(옛 플러그인의 결과)은 맨 앞에 번호순으로 둔다."""
     if not cell["ok"]:
         return _Group(_styled_head("안 끝낸 부탁 ?", "", width), [_fit(f"  모름 ({_plain(cell['why'])})", width)], [0])
-    items = sorted(cell["items"], key=lambda x: x["번호"])
+    items = sorted(((_epoch_of(x.get("시각")), x) for x in cell["items"]),
+                   key=lambda p: (p[0] is not None, p[0] or 0, p[1]["번호"]))
     lines = []
-    for x in items:
-        at = _epoch_of(x.get("시각"))
+    for at, x in items:
         day = datetime.fromtimestamp(at).strftime("%m-%d") if at is not None else ""
         lines.append(_columns([(day, 5, "<", 2), (_waiting_text(x), None, "<", 0)], width,
                               gap=5 if width >= _WIDE_MIN else 2))
@@ -1737,7 +1738,7 @@ def _draw_waiting_tab(model: dict, width: int, rows: int, now: float, top: int, 
     for i, g in enumerate(groups):
         full += ([""] if i else []) + [g.head] + g.lines
     top = min(top, max(0, len(full) - room))
-    where = ""
+    where, page = "", room
     if top:
         lines = full[top:top + room]
         where = f"{top + 1}–{top + len(lines)} / {len(full)}"
@@ -1748,13 +1749,15 @@ def _draw_waiting_tab(model: dict, width: int, rows: int, now: float, top: int, 
         keep = max(0, min(keep, left - min(len(asks.lines), 2)))  # 앞 묶음도 한 줄과 「… N개 더」는 남긴다
         shown = asks.folded(left - keep)
         lines = first + [asks.head] + shown + ["", promises.head] + promises.folded(left - len(shown))
+        # 첫 PgDn은 다 편 목록에서 이어서 보인 줄의 다음 줄로 간다. 한 화면을 넘기면 「… N개 더」에 숨은 줄을 건너뛴다
+        page = max(1, min(room, len(lines) - 1 if shown is asks.lines else len(first) + len(shown)))
     else:
         lines = full
     lines = lines[:room] + [""] * (room - len(lines))
     hint = _keys_hint("↑ ↓ 넘겨 보기", "↑ ↓ 넘겨 보기", max(1, width - display_width(where) - 2) if where else width)
     if where:
         hint += " " * max(1, width - display_width(_plain(hint)) - display_width(where)) + _sgr(2, where)
-    return (lines + [hint])[:max(0, rows)], [], top
+    return (lines + [hint])[:max(0, rows)], [], top, page
 
 
 @dataclass
@@ -1763,7 +1766,7 @@ class Tab:
 
     name: str
     count: Any  # (모형) → 이름 뒤에 붙일 글. 못 읽었으면 「?」
-    draw: Any  # (모형, 폭, 줄 수, now, 넘겨 본 자리, 시각 글) → (줄들, 숫자 키마다 스레드 id, 목록 안으로 맞춘 자리)
+    draw: Any  # (모형, 폭, 줄 수, now, 넘겨 본 자리, 시각 글) → (줄들, 숫자 키마다 스레드 id, 목록 안으로 맞춘 자리, 다음 PgDn이 넘길 줄 수)
 
 
 TABS = (Tab("상태판", _turn_count, _draw_board_tab), Tab("지휘 대기", _waiting_count, _draw_waiting_tab))
@@ -4165,7 +4168,8 @@ class Viewer:
         self.row_threads: List[Optional[str]] = []  # 지난 frame의 번호 [n]마다 스레드 id
         self.tab = 0  # 고른 탭(TABS의 자리)
         self.tops = [0] * len(TABS)  # 탭마다 넘겨 본 자리(맨 위가 0)
-        self.page = 1  # 지난 frame에서 탭 본문의 줄 수. PgUp · PgDn이 넘기는 만큼
+        self.page = 1  # 지난 frame에서 탭 본문의 줄 수. PgUp이 넘기는 만큼
+        self.page_down = 1  # PgDn이 넘기는 만큼. 줄인 모양에서는 한 화면보다 적다
         self.message = ""
         self.stale = False  # 새 코드를 못 읽어 옛 코드로 도는 중
         self.message_until: Optional[float] = None  # 이 시각이 지나면 문구를 지운다(None이면 남긴다)
@@ -4196,7 +4200,8 @@ class Viewer:
         turn = {"tab": 1, "right": 1, "backtab": -1, "left": -1}.get(k)
         if turn:
             self.tab = (self.tab + turn) % len(TABS)
-        step = {"up": -1, "down": 1, "pgup": -self.page, "pgdn": self.page}.get(k)
+            self.message, self.message_until = "", None  # 앞 탭의 문구가 이 탭의 맨 아래 줄을 가리지 않게
+        step = {"up": -1, "down": 1, "pgup": -self.page, "pgdn": self.page_down}.get(k)
         if step:  # 목록의 끝은 그릴 때 맞춘다
             self.tops[self.tab] = max(0, self.tops[self.tab] + step)
         if self.tab == 0 and k in tuple("123456789"):
@@ -4249,7 +4254,7 @@ class Viewer:
         if self.board is None:
             body, self.row_threads = ["상태판 기록 없음"], []
         else:
-            body, self.row_threads, self.tops[self.tab] = TABS[self.tab].draw(
+            body, self.row_threads, self.tops[self.tab], self.page_down = TABS[self.tab].draw(
                 model, width, max(0, rows - len(lines)), now, self.tops[self.tab], "" if shown else clock)
         lines += body
         if self.message_until is not None and now >= self.message_until:
