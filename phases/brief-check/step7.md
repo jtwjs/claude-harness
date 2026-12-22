@@ -30,10 +30,14 @@
 - `interview.md`: 맨 앞 차례에 한 줄을 더한다. 지휘가 없으면 설계를 시작할 때 이 세션이 사용자가 말한 뜻만 「이것이 할 일」 한 줄로 정돈해 적고, 사용자의 동의를 먼저 받는다. 사용자가 말하지 않은 것은 채우지 않고 질문으로 남긴다. 지금 있는 코드나 글을 기준의 근거로 쓰지 않는다. 사용자가 친 글을 그대로 옮기지 않는다. 기준이 비어도 자료 조사까지는 하고, 결정부터는 기다린다
 - `human-card.md`: 스펙 카드의 「볼 것과 여는 법」 설명에 한 줄을 더한다. 첫 줄은 설계서 맨 위 「기준선」과 「추정 모음」의 닫힌 줄을 가리킨다
 - step 5 판정에서 나온 한 줄: `plugins/claude-harness/templates/.claude/references/tracks.md`의 「최소한:」 목록에서 「돌릴 phase 경로」 항목을 지우고 번호를 다시 매긴다. 지시문 틀에 그 칸이 없어졌다
+- step 6 판정에서 나온 두 줄
+  - 지시문 틀(`plugins/claude-harness/templates/.claude/references/track-brief.md`)의 「의도」 줄 값에서 「이 칸 안에 `기준:`으로 시작하는 줄을 하나 둔다」를 「이 칸의 맨 끝에 `기준:`으로 시작하는 줄을 하나 둔다」로 바꾼다. 기준선 검사가 `기준:` 뒤부터 칸 끝까지를 설계서의 할 일 한 줄과 견준다
+  - `plugins/claude-harness/skills/sdd/references/plan.md`에서 시작 관문 첫 줄의 큰 까닭을 적은 괄호에 「기준선」을 더하고, 그 줄 끝에 한 문장을 더한다: 「기준선」이면 설계서의 기준선 · 추정 모음을 닫은 뒤 다시 돌린다. 이 파일의 다른 줄은 고치지 않는다
 
 ## Acceptance Criteria
 
 - `bash scripts/syntax-check.sh` 종료 0. 이 레포는 테스트가 없다(`tdd: false`, 사유: 하네스 레포 ADR-072). `verify.test`는 돌리지 않는다
+- `python3 plugins/claude-harness/scripts/brief_check.py --count` 가 14(틀을 고친 뒤에도)
 - `python3 plugins/claude-harness/skills/sdd/scripts/design_doc_check.py docs/plans/pmt-handoff-2026-12-23/DESIGN-DOC.md` 종료 0
 - `python3 plugins/claude-harness/skills/sdd/scripts/docs_copy.py docs/plans/pmt-handoff-2026-12-23` 뒤 `git diff --stat -- docs/plans/pmt-handoff-2026-12-23/PRD.md`: 「가정」 칸만 바뀐다. 바뀐 PRD는 검증 세션이 지문을 다시 적고 커밋한다
 - 검증 세션이 임시 폴더의 옛 꼴 설계서로 AC-42를 돌린다
