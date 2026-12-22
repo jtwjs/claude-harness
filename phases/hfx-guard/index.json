@@ -1,0 +1,69 @@
+{
+  "project": "claude-harness",
+  "phase": "hfx-guard",
+  "docs": "docs/plans/hfx-2026-12-22",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "scene-runner",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "auto-format-notool",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "tdd-guard-notice",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "prod-db-gaps-notice",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "secret-read-notice",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 6,
+      "name": "identifier-notices",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 7,
+      "name": "identifier-single-watch",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 8,
+      "name": "moved-line-boundary",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 9,
+      "name": "commit-sweep-hook",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 10,
+      "name": "real-session-check",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
