@@ -1,6 +1,6 @@
 ---
 name: ledger-audit
-description: 기존 레포를 장부 틀(프론트 · 백엔드 · 운영) 칸으로 읽기만 해서, 칸마다 지금 상태 · 근거 경로와 멈춤 위반 · 개선할 것(to-be · Before 숫자 · 재는 법)을 마크다운 한 장으로 레포 밖에 쓰고 장부 검토 에이전트로 채점한다. 범위가 「규칙」이면 장부 대신 표준 규칙을 코드와 견준다. 레포에 장부를 까는 건 `harness-init`, 레포 전체를 장으로 읽는 건 `tutorial`. 사람이 `/ledger-audit`으로 부를 때만.
+description: 기존 레포를 장부 틀(프론트 · 백엔드 · 운영) 칸으로 읽기만 해서, 칸마다 지금 상태 · 근거 경로와 멈춤 위반 · 개선할 것(to-be · Before 숫자 · 재는 법)을 마크다운 한 장으로 레포 밖에 쓰고 장부 검토 에이전트로 채점한다. 범위가 「규칙」이면 장부 대신 표준 규칙을 코드와 견준다. 레포에 장부를 까는 건 `harness-init`, 레포 전체를 장으로 읽는 건 `tutorial`. 부르는 쪽은 사람이다(`/ledger-audit`).
 argument-hint: [레포 경로] [범위: 전체 | 프론트 | 백엔드 | 운영 | <묶음 이름> | 규칙] [저장 폴더]
 allowed-tools: [Read, Glob, Grep, Bash, Write, Edit, Agent]
 disable-model-invocation: true
@@ -108,7 +108,7 @@ disable-model-invocation: true
 | 검토 ❌ | 「미정 수 / 결정이 막지 못함 수」 |
 | 개선 후보 | 그 층 후보 줄 수 |
 
-- 검토 전에 머리 · as-is · 멈춤 위반 · 다른 레포에서 볼 것 · 안 읽은 곳을 한 번 쓴다.
+- 검토 전에 머리 · as-is · 멈춤 위반 · 다른 레포에서 볼 것 · 안 읽은 곳을 한 번 쓴다. 안 읽은 곳 쓰는 법은 `${CLAUDE_PLUGIN_ROOT}/docs/procedures.md` 「안 읽은 곳 적기」다.
 - 검토 뒤에 검토 결과 · 개선할 것 · 요약 · 머리의 걸린 시간을 채운다.
 - 쓰는 파일은 그 경로 하나뿐이다.
 

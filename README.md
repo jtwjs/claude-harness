@@ -18,7 +18,7 @@ A Korean-language Claude Code plugin that sets up a spec-first workflow (plan �
 flowchart TD
   A([요청]) --> D["① 계획 · DESIGN<br/>왜 → 설계서"]
   D --> D1{🙋 설계 확정}
-  D1 --> P["① 계획 · PLAN<br/>PRD · ARCHITECTURE · ADR → sdd-plan: step 분해"]
+  D1 --> P["① 계획 · PLAN<br/>PRD · ARCHITECTURE · ADR → 계획 글: step 분해"]
   P --> P1{🙋 계획 승인}
   P1 --> R["② IMPLEMENT<br/>step마다 테스트 먼저 → 구현 · 판정 스크립트 둘"]
   R -.->|blocked · 재시도 뒤 실패| R1{🙋}
@@ -62,7 +62,7 @@ flowchart TD
 
 ## 무엇이 들었나
 
-스킬 26개(자동 입구 6 · 나머지는 `/이름` 또는 `sdd`가 경로로 읽음) · 에이전트 12개 · 훅 13개.
+스킬 23개(자동 입구 6 · 나머지는 `/이름` 또는 `sdd`가 경로로 읽음) · 에이전트 12개 · 훅 13개.
 
 | 종류 | 이름 | 언제 | 부르는 법 |
 |---|---|---|---|
@@ -72,10 +72,7 @@ flowchart TD
 | 자동 입구 | [`notion-writing`](plugins/claude-harness/skills/notion-writing/SKILL.md) | 조직에 공유할 문서(제안 · 보고 · 기획)를 쓸 때 | 자동 · `/notion-writing` |
 | 자동 입구 | [`commit`](plugins/claude-harness/skills/commit/SKILL.md) | 커밋을 시킬 때 | 자동 · `/commit` |
 | 자동 입구 | [`pr-write`](plugins/claude-harness/skills/pr-write/SKILL.md) | PR을 올려 달라고 할 때 | 자동 · `/pr-write` |
-| 단계 | [`sdd-plan`](plugins/claude-harness/skills/sdd-plan/SKILL.md) | 설계가 끝나 step 계획을 세울 때 | `sdd`가 경로로 · `/sdd-plan` |
-| 단계 | [`design-brief`](plugins/claude-harness/skills/design-brief/SKILL.md) | 화면이 있는 기능에서 시안을 그리기 직전 | `sdd`가 경로로 · `/design-brief` |
-| 단계 | [`design-critique`](plugins/claude-harness/skills/design-critique/SKILL.md) | 시안을 구현 전에 평가할 때 | `sdd`가 경로로 · `/design-critique` |
-| 단계 | [`design-reconcile`](plugins/claude-harness/skills/design-reconcile/SKILL.md) | 구현 화면을 시안과 대조할 때 | `sdd`가 경로로 · `/design-reconcile` |
+| 단계 글 | `sdd` references의 계획 · 시안 그리기 · 시안 평가 · 화면 대조 | 설계 · 시안 · 화면 대조 단계 | `sdd`가 Read로 · 단계 하나는 `sdd`에 그 단계를 말한다 |
 | 단계 | [`changeset`](plugins/claude-harness/skills/changeset/SKILL.md) | 릴리스 도구가 changesets이고 사용자 영향이 있을 때 | `sdd` · `commit`이 경로로 · `/changeset` |
 | 단계 | [`harness-gaps`](plugins/claude-harness/skills/harness-gaps/SKILL.md) | 같은 지시 · 같은 교정이 반복될 때(문턱은 [승격 규칙](plugins/claude-harness/templates/.claude/rules/promotion.md)) | `sdd` REFLECT가 경로로 · `/harness-gaps` |
 | 단계 | [`explain`](plugins/claude-harness/skills/explain/SKILL.md) | 변경 하나를 어떻게 · 왜로 풀어 설명받을 때. 「학습용으로」면 개념 · 원리 · 응용 세 층과 퀴즈가 든 HTML을 로컬 폴더에 쌓는다 | `sdd` 마무리가 경로로 · `/explain` · `/explain <대상> 학습용으로` |

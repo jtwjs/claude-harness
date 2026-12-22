@@ -1,6 +1,6 @@
 ---
 name: harness-score
-description: Scores how AI-ready a repository is (100-pt, 7-category rubric) and outputs a single-file HTML dashboard with an ROI-ranked action list. Use when asked to audit or score agent-friendliness.
+description: Scores how AI-ready a repository is (100-pt, 7-category rubric) and outputs a single-file HTML dashboard with an ROI-ranked action list. Use when asked to audit or score agent-friendliness. 부르는 쪽은 사람이다(`/harness-score`).
 disable-model-invocation: true
 ---
 

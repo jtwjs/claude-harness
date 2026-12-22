@@ -2,6 +2,7 @@
 
 - 문항: `evals.json` — 스킬 8개 × 20문항(떠야 할 말 10 · 안 떠야 할 말 10). skill-creator 「Description Optimization」 방식으로 만들었다
 - 실행: `python3 -I run_trigger.py --evals evals.json --cwd <대상 레포> --out <결과.json> --runs 3 --workers 4 --model claude-opus-5-5`
+- 바꾼 플러그인을 잴 때는 `--plugin-dir <plugins/claude-harness 절대 경로>`를 붙인다. claude-harness 설치본을 끄고 그 폴더의 것을 싣는다(다른 플러그인은 그대로다). 전 · 후를 견줄 때는 둘 다 이 옵션으로 잰다
 - 판정: 설치된 플러그인 스킬이 첫 도구 호출로 불리면 발동. 훅은 끄고, 세션은 저장하지 않고, `dontAsk` 권한으로 돌리며, 첫 도구 블록이 나오면 바로 끊는다(도구가 실행되지 않는다)
 - 대상 레포: `bash make_target_repo.sh <폴더> <플러그인 폴더>`로 만든다. 플러그인 폴더는 이 레포의 `plugins/claude-harness` 절대 경로다(레포 루트를 주면 틀을 못 찾는다). `<폴더>`는 지우고 새로 만든다. `templates/CLAUDE.md.tmpl` · `templates/.claude/README.md`를 채운 작은 React 앱이고, 작업 트리에 변경 1개를 남긴다. 레포 밖 스크래치 폴더에 만든다
 - 오류 응답(사용 한도 등)은 `first_tool: error:*`로 표시한다. 그 행은 무효라 다시 잰다

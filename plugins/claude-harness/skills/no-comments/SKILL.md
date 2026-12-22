@@ -1,6 +1,6 @@
 ---
 name: no-comments
-description: 주석 걷기 — `comment-hunter` 에이전트가 범위 안 주석을 지우고 구조로 고칠 심볼을 표시하면, 메인이 판정해 받아들인 것을 고치고 제약 주석은 타입 · 런타임 검사 · 테스트 · 린트로 옮기자고 제안한다. 사람이 `/no-comments`로 부를 때만.
+description: 주석 걷기 — `comment-hunter` 에이전트가 범위 안 주석을 지우고 구조로 고칠 심볼을 표시하면, 메인이 판정해 받아들인 것을 고치고 제약 주석은 타입 · 런타임 검사 · 테스트 · 린트로 옮기자고 제안한다. 부르는 쪽은 사람이다(`/no-comments`).
 disable-model-invocation: true
 ---
 

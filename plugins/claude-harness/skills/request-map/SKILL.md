@@ -1,6 +1,6 @@
 ---
 name: request-map
-description: 맡은 기능 하나의 요청이 클라이언트 · 서버 · 외부 노드를 지나는 순서, 실패 · 위조될 수 있는 단계, 먼저 알아야 할 것을 HTML 한 장으로 세컨드브레인 밖 로컬 폴더에 쓴다. 레포 전체를 처음 읽을 때는 `tutorial`, 대화 한 번 답이면 `how`. 사람이 `/request-map`으로 부를 때만.
+description: 맡은 기능 하나의 요청이 클라이언트 · 서버 · 외부 노드를 지나는 순서, 실패 · 위조될 수 있는 단계, 먼저 알아야 할 것을 HTML 한 장으로 세컨드브레인 밖 로컬 폴더에 쓴다. 레포 전체를 처음 읽을 때는 `tutorial`, 대화 한 번 답이면 `how`. 부르는 쪽은 사람이다(`/request-map`).
 argument-hint: <기능 한 줄> [레포 경로 …] [제품 재료 경로 …]
 disable-model-invocation: true
 ---
@@ -63,9 +63,9 @@ disable-model-invocation: true
    | 이 영역 고장 이력 | 최근 이 경로를 고친 커밋 · 버그(git 아니면 「git 역사 없음」) |
    | 규모 | 이 요청이 하루 몇 번 오나 · 어디가 먼저 깨지나 |
 
-6. **둘 자리 · 같이 움직일 곳**: `${CLAUDE_PLUGIN_ROOT}/skills/how/SKILL.md` 「어디에 두나」와 「어떻게 도나」의 손대기 전 함정대로 쓴다. 자리가 갈리거나 새 자리가 필요하면 고르지 않고 선택지만 적는다.
+6. **둘 자리 · 같이 움직일 곳**: `${CLAUDE_PLUGIN_ROOT}/docs/procedures.md` 「둘 자리 찾기」와 `${CLAUDE_PLUGIN_ROOT}/skills/how/SKILL.md` 「어떻게 도나」의 손대기 전 함정대로 쓴다. 자리가 갈리거나 새 자리가 필요하면 고르지 않고 선택지만 적는다.
 7. **팀에 물을 질문**: 코드로 답이 안 나오는 것(규모 · 운영 · 팀 규칙의 이유 · 서버 레포 안 받음)만 질문 꼴로 모은다. 짐작으로 채우지 않는다.
-8. **안 읽은 곳**: `${CLAUDE_PLUGIN_ROOT}/skills/how/SKILL.md` 「안 읽은 곳」 규칙대로 쓴다.
+8. **안 읽은 곳**: `${CLAUDE_PLUGIN_ROOT}/docs/procedures.md` 「안 읽은 곳 적기」대로 쓴다.
 
 ## 장 꼴
 

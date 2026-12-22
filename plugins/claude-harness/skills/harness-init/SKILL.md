@@ -1,6 +1,6 @@
 ---
 name: harness-init
-description: 레포에 하네스를 깐다 — 진단하고 검증 명령을 실제로 돌려 본 뒤, 기계가 모를 것만 인터뷰해 CLAUDE.md·.claude/{harness.json,rules,references}·CI를 만든다. 새 프로젝트나 첫 적용 때 한 번. 이미 깔린 레포면 업그레이드 모드("하네스 업그레이드해줘"), 지휘 폴더면 지휘 자리 모드("지휘 자리 깔아줘"). 점검만은 harness-doctor.
+description: 레포에 하네스를 깐다 — 진단하고 검증 명령을 실제로 돌려 본 뒤, 기계가 모를 것만 인터뷰해 CLAUDE.md·.claude/{harness.json,rules,references}·CI를 만든다. 새 프로젝트나 첫 적용 때 한 번. 이미 깔린 레포면 업그레이드 모드("하네스 업그레이드해줘"), 지휘 폴더면 지휘 자리 모드("지휘 자리 깔아줘"). 점검만은 harness-doctor. 부르는 쪽은 사람이다(`/harness-init`).
 allowed-tools: [Read, Write, Edit, Bash, Glob, Grep, Agent]
 disable-model-invocation: true
 ---
@@ -138,7 +138,7 @@ disable-model-invocation: true
 - 전체 diff를 보여 주고 🙋 승인을 받은 뒤 쓴다. 커밋은 `chore: harness <버전> 업그레이드` 한 건, push는 하지 않는다.
 - 작업 트리가 더럽거나 기능 브랜치 위면 기본 브랜치에서 `git worktree add`로 따로 만들어 한다.
 - `harness.json`이 없는 레포는 있는 사본만 고친다. `harness.json`을 새로 만들면 훅이 켜지는 전체 설치가 되므로, 끝에 "전체 설치는 이 스킬을 처음부터"라고 한 줄 안내한다.
-- 끝나면 옛 이름 grep 0건과 `harness.version`을 확인한다.
+- 끝나면 옛 이름 grep 0건과 `harness.version`을 확인한다. 이름표 「지금」 칸에 든 새 경로(`sdd/references/<이름>.md`) 안의 글자는 옛 이름으로 세지 않는다.
 
 ## 1. 진단 (7축)
 
@@ -208,7 +208,7 @@ disable-model-invocation: true
 - `.claude/rules/` 규칙 여덟. 아래 「규칙 깔기」로 깐다
   - `non-obvious-patterns.md`: 플러그인 시드(셸 · CI 함정) + ②의 답 한 줄. 레포 항목은 `---` 아래부터
   - `testing.md`: `tdd-guard`의 판정 근거. **훅 면제 목록과 같은 표를 보게** 맞춘다
-  - `every-change.md`(모든 변경에 거는 규칙. 늘 실린다) · `code-smells.md`(구조 냄새 목록. 코드 파일을 만질 때 실린다) · `rule-writing.md`(규칙 쓰는 법) · `secrets.md`(비밀값 · 개인정보) · `system-docs.md`(시스템 문서 쓰는 법) · `promotion.md`(되풀이된 일을 구조로 옮기는 문턱)
+  - `every-change.md`(모든 변경에 거는 규칙. 늘 실린다) · `code-smells.md`(구조 냄새 목록. 늘 실린다) · `rule-writing.md`(규칙 쓰는 법) · `secrets.md`(비밀값 · 개인정보) · `system-docs.md`(시스템 문서 쓰는 법) · `promotion.md`(되풀이된 일을 구조로 옮기는 문턱)
 - `docs/system/glossary.md` — `${CLAUDE_PLUGIN_ROOT}/templates/docs/system/glossary.md` 틀. 레포 용어 정본이고 PRD 키워드 표는 이 항목을 가리킨다(하네스 레포 ADR-038). 이미 있으면 덮지 않는다. 옛 자리 `docs/glossary.md`에 있으면 깔지 않고 §0 「용어집」 행대로 알린다
 - `.claude/settings.json` — `${CLAUDE_PLUGIN_ROOT}/templates/.claude/settings.json`의 `permissions.deny`(훅이 꺼진 환경에서도 막히게) · `permissions.ask`(배포 · 공개 명령은 사람 확인) + §2-c에서 승인한 레포 고유 ask 줄. 이미 있으면 덮지 않고 빠진 deny · ask 줄만 보여 주고 🙋 승인 뒤 합친다
 
@@ -286,7 +286,7 @@ python3 "$(claude-harness root)/skills/harness-init/scripts/fill_ci.py" .claude/
 **`.gitignore` 보강** — `${CLAUDE_PLUGIN_ROOT}/templates/.gitignore.append`의 내용을 **기존 `.gitignore`에 덧붙인다**(덮어쓰지 않는다). 비밀값 파일(`.env`)이 커밋되는 것과 채점 리포트가 다른 클론에서 untracked로 뜨는 것을 막는다.
 ⚠️ `.claude/`를 통째로 ignore하지 않는다 — `harness.json`·`rules/`·`references/`는 **커밋되어야 자산**이다(안 그러면 dotfiles다).
 
-⚠️ **`rules/`는 `paths:` frontmatter를 반드시 단다**(`non-obvious-patterns.md` · `every-change.md`만 예외 — 상시). 붙이지 않으면 매 세션 전량 로드된다.
+⚠️ **`rules/`는 `paths:` frontmatter를 반드시 단다**(`non-obvious-patterns.md` · `every-change.md` · `code-smells.md`만 예외 — 상시). 붙이지 않으면 매 세션 전량 로드된다.
 
 ## 5. 심지 않는 것
 

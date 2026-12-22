@@ -1,10 +1,10 @@
 ---
 name: sdd
-description: 새 기능을 만들거나 버그를 고쳐 달라는 말("~기능 추가해줘"·"~버그 고쳐줘"·"과제로 잡아 진행하자", PRD 없는 막연한 과제 포함)에 코드·git을 보기 전에 먼저 부른다 — 계획 → 구현 → 리뷰 → 회고 → 마무리를 잇고 사람 체크포인트에서만 멈춘다. 단순 수정·개념 질문은 아니다.
+description: 새 기능을 만들거나 버그를 고쳐 달라는 말("~기능 추가해줘"·"~버그 고쳐줘"·"과제로 잡아 진행하자", PRD 없는 막연한 과제 포함)에 코드·git을 보기 전에 먼저 부른다 — 계획 → 구현 → 리뷰 → 회고 → 마무리를 잇고 사람 체크포인트에서만 멈춘다. 단순 수정·개념 질문은 아니다. 부르는 쪽은 모델이다.
 disable-model-invocation: false
 ---
 
-SDD 단계를 순서대로 이어 진행하는 오케스트레이터. 각 단계를 해당 스킬/에이전트/참조 문서에 위임하고, **위임 구간은 자동으로 진행하되 사람 체크포인트에서만 멈춘다.** (개별 단계는 `/sdd-plan` 등으로 직접 호출도 가능.)
+SDD 단계를 순서대로 이어 진행하는 오케스트레이터. 각 단계를 해당 스킬/에이전트/참조 문서에 위임하고, **위임 구간은 자동으로 진행하되 사람 체크포인트에서만 멈춘다.** (단계 하나만 하려면 「단계로 바로 들어가기」.)
 
 범위: 새 기능 · 버그 수정을 ① 계획부터 ⑤ 마무리까지 잇는다. 단순 수정 · 개념 질문은 맡지 않는다. 보고 형식은 step 사이 한 줄(「② IMPLEMENT」)과 ⑤ 마무리 보고, 재시도 상한은 「② IMPLEMENT」, 애매할 때 기본값은 멈추고 묻는 것이다.
 
@@ -13,8 +13,8 @@ SDD 단계를 순서대로 이어 진행하는 오케스트레이터. 각 단계
 **사용자 지시가 먼저다**: 사용자 지시가 이 스킬의 절차보다 앞선다. 파일 위치 · 읽을 글 · 보이는 방식 같은 절차는 AI가 정하고, 했다고만 말한다. 스킬이 정한 질문(크기 · 트랙 · 참고 자료 · 🙋)은 평소 그대로 묻는다. 사용자에게 보이는 답에는 내부 이름(절 이름 · 단계 번호 · 스크립트 이름 · 라벨)을 쓰지 않는다. 세션 사이 메시지 · 레포 문서 · 단계 표와 참고 문서가 정한 보고 형식(재개 현황 · Readiness 표 · 마무리 보고)은 이 줄 밖이다. 사용자가 파일 쓰기나 명령 실행을 막았으면, 절차 질문(크기 · 트랙 · 참고 자료 · 저장 경로)을 빼고 하지 못한 절차를 「원래라면」으로 적지 않는다. 다른 사람만 아는 빈칸은 그 사람에게 바로 보낼 질문 문장으로 쓴다.
 
 > **한 줄 흐름**
-> **코어 트랙** — ① 계획: DESIGN(`references/interview.md` 인터뷰 — 왜부터 캐물어 → `references/design.md` 설계서 → 🙋 설계 확정 → PRD·ARCHITECTURE·ADR → 시작 관문 → 카탈로그(`design` 카드) → Readiness 채점) → PLAN(`sdd-plan` 분해 · 빈칸은 그 자리에서 → 규칙 판정 → 🙋 계획 승인) → ② **IMPLEMENT(step마다 테스트 먼저 → 구현 → 판정 스크립트 둘)** → ③ 규칙 판정 → 체크리스트 → 새 세션 리뷰(`code-reviewer` · `design-reviewer`) → ④ REFLECT(회고 1장 → 하네스 되돌림 → 지식 정리) → ⑤ 마무리(세 줄 요약 → `changeset` → `commit` → 회고 초안과 리뷰 기록을 PR 본문 글로 옮기기 → 🙋 마무리 → `phases/`를 지우는 커밋 → `pr-write` → 설계 세트를 PR에서 확인 · 지우는 커밋 → 카탈로그(`review` · `retro` 카드))
-> **디자인 트랙** — 위 흐름에 셋이 끼어든다: DESIGN에 `design-brief`(→ 레포 캔버스에 시안) → `design-critique`(시안 평가 루프), REVIEW에 `design-reconcile`. PLAN은 `sdd-plan`이 레포 캔버스를 읽는다
+> **코어 트랙** — ① 계획: DESIGN(`references/interview.md` 인터뷰 — 왜부터 캐물어 → `references/design.md` 설계서 → 🙋 설계 확정 → PRD·ARCHITECTURE·ADR → 시작 관문 → 카탈로그(`design` 카드) → Readiness 채점) → PLAN(계획 글 분해 · 빈칸은 그 자리에서 → 규칙 판정 → 🙋 계획 승인) → ② **IMPLEMENT(step마다 테스트 먼저 → 구현 → 판정 스크립트 둘)** → ③ 규칙 판정 → 체크리스트 → 새 세션 리뷰(`code-reviewer` · `design-reviewer`) → ④ REFLECT(회고 1장 → 하네스 되돌림 → 지식 정리) → ⑤ 마무리(세 줄 요약 → `changeset` → `commit` → 회고 초안과 리뷰 기록을 PR 본문 글로 옮기기 → 🙋 마무리 → `phases/`를 지우는 커밋 → `pr-write` → 설계 세트를 PR에서 확인 · 지우는 커밋 → 카탈로그(`review` · `retro` 카드))
+> **디자인 트랙** — 위 흐름에 셋이 끼어든다: DESIGN에 시안 그리기 글(→ 레포 캔버스에 시안) → 시안 평가 글(시안 평가 루프), REVIEW에 화면 대조 글. PLAN은 계획 글이 레포 캔버스를 읽는다
 
 ```mermaid
 flowchart LR
@@ -31,7 +31,7 @@ flowchart LR
 
 | 답 | 트랙 | 무엇이 달라지나 |
 |---|---|---|
-| 예 (UI·화면) | **디자인 트랙** | DESIGN에 `design-brief` → `design-critique`, REVIEW에 `design-reconcile` **3스킬**. PLAN은 `sdd-plan` §3-b가 레포 캔버스를 읽는다 |
+| 예 (UI·화면) | **디자인 트랙** | DESIGN에 시안 그리기 글 → 시안 평가 글, REVIEW에 화면 대조 글 **세 글**. PLAN은 계획 글 §3-b가 레포 캔버스를 읽는다 |
 | 아니오 | **코어 트랙** | 아래 5단계 그대로 |
 
 애매하면 묻는다. 서버 내부 로직이어도 **운영 화면·대시보드가 딸려 오면 디자인 트랙**이다.
@@ -51,14 +51,14 @@ flowchart LR
 
 ## 단계 → 스킬 · 체크포인트 (🤖 자동 위임 / 🙋 여기서만 승인 대기)
 
-단계 스킬은 `${CLAUDE_PLUGIN_ROOT}/skills/<이름>/SKILL.md`를 읽고 그대로 따른다 — 사람만 부르게 닫혀 있어(frontmatter `disable-model-invocation`) Skill 도구로 부르면 오류가 난다. 경로로 읽은 단계 스킬 본문의 `CLAUDE_PLUGIN_ROOT` 변수 자리는 치환되지 않고 셸에도 그 변수가 없다. 읽을 문서는 `claude-harness root` 출력으로 바꿔 읽는다. 스크립트 줄은 이미 `$(claude-harness root)`를 거친다. `commit` · `pr-write`는 Skill 도구로 부른다.
+단계 글은 `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/`에 있고 Read로 읽어 그대로 따른다. 경로로 읽은 단계 글 본문의 `CLAUDE_PLUGIN_ROOT` 변수 자리는 치환되지 않고 셸에도 그 변수가 없다. 읽을 문서는 `claude-harness root` 출력으로 바꿔 읽는다. 스크립트 줄은 이미 `$(claude-harness root)`를 거친다. `commit` · `pr-write`는 Skill 도구로 부른다.
 
 | 단계 | 맡는 것 | 🙋 체크포인트 |
 |---|---|---|
-| ① 계획 · DESIGN | 들어갈 때 `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/interview.md`를 읽고 그 순서대로 묻는다. 설계서를 쓸 때 `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/design.md`를 읽는다. `docs/plans/<기능-날짜>/`에 PRD·ARCHITECTURE·ADR이 없거나 과제가 막연하면 **그 두 파일의 절차대로** 만든다. 세 장이 이미 있으면 Readiness만 돈다. 나눔 모드도 같은 절차를 검증 세션이 돈다. 설계서는 `docs/plans/<기능-날짜>/DESIGN-DOC.md`에 처음부터 쓴다. 🎨 `${CLAUDE_PLUGIN_ROOT}/skills/design-brief/SKILL.md` → 레포 캔버스에 시안 → `${CLAUDE_PLUGIN_ROOT}/skills/design-critique/SKILL.md` | **🙋 설계 확정**: 설계서 검수와 최종본 승인을 한 번에 받는다. 세 장 저장 경로는 따로 묻지 않고 같은 화면에 추천 경로로 보인다 · 🎨 브리프 승인 · 🎨 critique 결정 질문(회차당 ≤5) · 🎨 시안 `verdict`. 나눔 모드: 설계서 9칸 질문 · 최종본 승인은 지휘를 거쳐 사용자. Readiness ❌는 지휘 확인 |
-| ① 계획 · PLAN | 들어갈 때 `${CLAUDE_PLUGIN_ROOT}/skills/sdd-plan/SKILL.md`를 읽고 따른다 — step 분해와 step마다 `tdd` 판정. step의 `⚠️`·`TBD`는 §2가 그 자리에서 캐묻는다. 세 장이 이미 있어 PLAN만 필요하면 바로 부른다. 승인 앞에 규칙 판정(계획)을 한 번 부른다. 🎨 §3-b가 캔버스 작업 탭을 읽는다 | **🙋 계획 승인**: Readiness 채점 결과 · 범위 · step 계획(미해결 `⚠️` 0개) · 스스로 정한 것 · 이해한 바 세 줄(혼자일 때) · `design` 카드의 결과 줄을 한 번에 보인다 · 🎨 DS 신규 컴포넌트 승인. 나눔 모드: step 계획은 지휘 확인(사람 아님) |
+| ① 계획 · DESIGN | 들어갈 때 `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/interview.md`를 읽고 그 순서대로 묻는다. 설계서를 쓸 때 `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/design.md`를 읽는다. `docs/plans/<기능-날짜>/`에 PRD·ARCHITECTURE·ADR이 없거나 과제가 막연하면 **그 두 파일의 절차대로** 만든다. 세 장이 이미 있으면 Readiness만 돈다. 나눔 모드도 같은 절차를 검증 세션이 돈다. 설계서는 `docs/plans/<기능-날짜>/DESIGN-DOC.md`에 처음부터 쓴다. 🎨 `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/design-brief.md` → 레포 캔버스에 시안 → `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/design-critique.md` | **🙋 설계 확정**: 설계서 검수와 최종본 승인을 한 번에 받는다. 세 장 저장 경로는 따로 묻지 않고 같은 화면에 추천 경로로 보인다 · 🎨 브리프 승인 · 🎨 critique 결정 질문(회차당 ≤5) · 🎨 시안 `verdict`. 나눔 모드: 설계서 9칸 질문 · 최종본 승인은 지휘를 거쳐 사용자. Readiness ❌는 지휘 확인 |
+| ① 계획 · PLAN | 들어갈 때 `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/plan.md`를 읽고 따른다 — step 분해와 step마다 `tdd` 판정. step의 `⚠️`·`TBD`는 §2가 그 자리에서 캐묻는다. 세 장이 이미 있어 PLAN만 필요하면 바로 부른다. 승인 앞에 규칙 판정(계획)을 한 번 부른다. 🎨 §3-b가 캔버스 작업 탭을 읽는다 | **🙋 계획 승인**: Readiness 채점 결과 · 범위 · step 계획(미해결 `⚠️` 0개) · 이해한 바 세 줄(혼자일 때) · 결정 세 묶음(사람이 정할 것 · 설계에 없던 제안 · 스스로 정하고 알리는 기술 선택) · `design` 카드의 결과 줄을 한 번에 보인다 · 🎨 DS 신규 컴포넌트 승인. 나눔 모드: step 계획은 지휘 확인(사람 아님) |
 | ② IMPLEMENT 🤖 | 들어갈 때 `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/implement.md`를 읽고 그 순서대로 돈다(「구현 세션 열기」 · 「병렬 갈래」 · 「② IMPLEMENT」). 나눔 모드 구현 세션은 시작할 때 읽는다. 그 파일 「② IMPLEMENT」 절 순서대로 step마다 테스트 먼저 → 구현 → 판정 스크립트 둘. 나눔 모드는 테스트 · 판정을 검증 세션이, 구현을 구현 세션이 쓴다 | 없음. 나눔 모드: 구현 세션이 막힘을 알림(검증 세션 재판정이 먼저, 그래도 갈리면 사람) |
-| ③ REVIEW | 들어갈 때 `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/review.md`를 읽고 그 순서대로 돈다: 규칙 판정(구현) → 「체크리스트」 → 「새 세션 리뷰」 🤖(무엇을 부를지는 스크립트가 바뀐 종류로 정한다. 두 모드가 같다). 🎨 `${CLAUDE_PLUGIN_ROOT}/skills/design-reconcile/SKILL.md` | 없음. 리뷰 결과는 마무리에서 보인다 · 🎨 reconcile 통과 판정(현행 반영) |
+| ③ REVIEW | 들어갈 때 `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/review.md`를 읽고 그 순서대로 돈다: 규칙 판정(구현) → 「체크리스트」 → 「새 세션 리뷰」 🤖(무엇을 부를지는 스크립트가 바뀐 종류로 정한다. 두 모드가 같다). 🎨 `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/design-reconcile.md` | 없음. 리뷰 결과는 마무리에서 보인다 · 🎨 reconcile 통과 판정(현행 반영) |
 | ④ REFLECT | 들어갈 때(커밋 전, 사람이 자리에 있을 때) `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/reflect.md`를 읽고 그 순서대로 돈다. 출구 조건(「④ REFLECT — 출구 조건」)도 그 파일에 있다 | 없음. 규칙 후보 · 승격 후보 · 출구 조건은 마무리에서 보인다. 나눔 모드: 규칙 후보 · 출구 조건은 PR에 실어 사람이 PR 검증 때 보고, harness-gaps 승격만 지휘에 결정 요청 |
 | ⑤ 마무리(SHIP) | 들어갈 때 `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/ship.md`(「⑤ 마무리(SHIP)」)를 읽고 세 줄 요약 → `${CLAUDE_PLUGIN_ROOT}/skills/changeset/SKILL.md`(릴리스 도구가 있고 사용자 영향 시) → `commit` → 회고 초안과 리뷰 기록을 PR 본문 글로 옮기기 → (세션 하나 모드면 마무리 멈춤) → `phases/`를 지우는 커밋 → `pr-write` → 설계 세트를 PR에서 확인 · 지우는 커밋 → 카탈로그(`review` · `retro` 카드) | **🙋 마무리**: 리뷰 결과 · 회고 초안 · PR 글을 push하기 전에 한 번에 보인다. 나눔 모드: 없음 |
 
@@ -83,6 +83,20 @@ flowchart LR
 DESIGN과 PLAN은 한 단계지만 게이트가 둘이다 — 묻는 것이 다르다("무엇을 왜"가 굳었나 / "어떻게 쪼갰나").
 🔴 **절차를 건너뛰고 세 장을 바로 쓰지 않는다** — 질문 규칙(`${CLAUDE_PLUGIN_ROOT}/docs/principles/ask-questions.md`)과 Readiness가 빠진다.
 ⚠️ PRD의 **수용 조건**이 각 step의 **먼저 쓰는 테스트**의 입력이다. 여기가 비면 뒤가 전부 빈다.
+
+## 단계로 바로 들어가기
+
+사람이 단계 하나만 하자고 하면(계획 · 시안 그리기 · 시안 평가 · 화면 대조) 처음부터 돌지 않고 그 단계 글부터 Read로 읽는다.
+
+| 단계 | 읽을 글 | 그 단계가 읽는 앞 결과 |
+|---|---|---|
+| 계획 | `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/plan.md` | 세 장(PRD · ARCHITECTURE · ADR) |
+| 시안 그리기 | `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/design-brief.md` | 세 장 |
+| 시안 평가 | `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/design-critique.md` | 시안(레포 캔버스) |
+| 화면 대조 | `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/design-reconcile.md` | 승인된 시안과 구현 화면 |
+
+- 앞 결과가 없으면 무엇이 없는지 한 줄로 알리고 앞 단계로 간다. 관문(설계 확정 · 계획 승인)은 건너뛰지 않는다
+- 단계가 애매하면 묻는다
 
 ## 재개
 

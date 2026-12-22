@@ -1,6 +1,6 @@
 ---
 name: statechart
-description: "Check a TLA+ model of a stateful system, draw it as a Mermaid statechart, and report the shortest path to each rule-breaking state. Use for /statechart or to trace a bug as a path."
+description: "Check a TLA+ model of a stateful system, draw it as a Mermaid statechart, and report the shortest path to each rule-breaking state. Use for /statechart or to trace a bug as a path. 부르는 쪽은 사람이다(`/statechart`)."
 disable-model-invocation: true
 ---
 
