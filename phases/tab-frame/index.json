@@ -21,15 +21,16 @@
     {
       "step": 3,
       "name": "view-tabs-keys",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 d36d0cd9"
+      "summary": "테스트 d36d0cd9 · 구현 66bcc1bc. 판정 둘 0. 탭 넘기기 · 숫자 키 · 경고 줄은 구현 세션의 출력으로 봄. 내 손 확인은 step 4 뒤 한 번에 한다"
     },
     {
       "step": 4,
       "name": "waiting-tab",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 66bcc1bc"
     },
     {
       "step": 5,
