@@ -699,7 +699,7 @@ def fit_rows(rows: List[Row], width: int, height: Optional[int]) -> List[str]:
         return [r.text for r in kept]
     kept = [r for r in kept if r.order != ROW_BLANK]
     hidden: List[Row] = []
-    while len(kept) + bool(hidden) > height:
+    while len(kept) + bool(_hidden_text(hidden)) > height:  # 적을 이름이 있을 때만 안내 줄 자리를 센다
         worst = max(r.order for r in kept)
         if worst == ROW_KEEP:
             break
@@ -708,7 +708,7 @@ def fit_rows(rows: List[Row], width: int, height: Optional[int]) -> List[str]:
         hidden.insert(0, out)
     texts = [r.text for r in kept]
     note = _hidden_text(hidden) if hidden else ""
-    if len(texts) + bool(hidden) > height:
+    if len(texts) + bool(note) > height:
         if height < 2:
             return texts[-1:] if height == 1 else []
         more = f"급한 줄 {len(texts) - height + 1}개 더 있음"
@@ -749,7 +749,8 @@ def progress_rows(progress: Optional[dict], width: int) -> List[Row]:
                 out[-1] += " " + text
             else:
                 out.append(_fit(("  " if out else "") + text, width))
-    rows += [Row(ROW_STEPS, x, "남은 단계") for x in out]
+    # 지금 하는 단계가 든 첫 줄은 묶음 줄처럼 끝까지 남긴다
+    rows += [Row(ROW_STEPS if i else ROW_BAND, x, "남은 단계") for i, x in enumerate(out)]
     side = [part(c) for c in progress["side"] if c["mark"] in ("🟡", "❔")]
     if side:
         rows += [Row(ROW_STEPS, x, "순서 밖 일") for x in _fold(["순서 밖 일: " + side[0]] + side[1:], width)]
