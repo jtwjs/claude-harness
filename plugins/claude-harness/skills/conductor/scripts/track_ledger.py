@@ -40,6 +40,7 @@ Usage:
 state가 읽는 주인: Inbox(inbox_read.py) · GitHub(gh, CLAUDE_CONDUCTOR_GH로 바꿔 끼움) · 세컨드브레인의 할 일 노트 · <지휘 자리>/misses.md.
     「막힌 것」 · 「내 차례」를 가르는 규칙은 build_state에만 둔다. 주인 하나를 못 읽으면 그 칸만 「모름」이다.
     --json은 {"장부": …, "<칸 이름>": {"ok", "why", "items"}, …}. 장부가 없거나 못 읽으면 "장부"만 있다.
+    「막힌 것」 · 「남은 부탁」 · 「다음 약속」의 「시각」은 그 줄을 장부에 적은 시각이다(상태판이 기다린 시간을 센다).
     「끝난 트랙」 칸은 --json에만 있다. 닫힌 지 ENDED_DAYS일 안인 트랙의 이름 · 글 · 연 시각 · 닫은 시각이다(상태판이 지난 일의 이름을 찾는다).
     「실수」 칸도 --json에만 있다. 다른 칸의 꼴에 둘을 더한다. 못 읽었으면 items와 「못 읽은 줄」은 비고 「최근 7일」은 null이다.
         items       [{"ID", "원인", "고칠 것", "묶음", "횟수", "마지막", "최근 기록"}] 원장의 차례. 막은 실수는 없다. 기록이 없으면 횟수 0 · 마지막과 최근 기록 null
@@ -849,7 +850,7 @@ def build_state(rows, bad, seat: Path, today: str) -> dict:
     return {
         "장부": {"ok": True, "why": None, "있음": True, "오늘": today},
         "내 차례": _cell(asks, why),
-        "막힌 것": _cell(plain(r) for r in opened if r["종류"] == "막힘"),
+        "막힌 것": _cell({**plain(r), "시각": r["시각"]} for r in opened if r["종류"] == "막힘"),
         "날짜 지남": _cell(dict(x, 오늘=x["날짜"] == today) for x in dated if x["날짜"] <= today),
         "도는 트랙": _cell(running),
         "끝난 트랙": _cell(ended_tracks(rows, now() - timedelta(days=ENDED_DAYS))),
