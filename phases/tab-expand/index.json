@@ -1,0 +1,21 @@
+{
+  "project": "claude-harness",
+  "phase": "tab-expand",
+  "docs": "docs/plans/tab-2026-12-22",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "select-expand",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "real-pane-check",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
