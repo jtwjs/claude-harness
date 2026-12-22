@@ -8,7 +8,8 @@
       "step": 1,
       "name": "inbox-doc-rule",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 1c716d63"
     },
     {
       "step": 2,
