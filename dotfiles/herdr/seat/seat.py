@@ -907,16 +907,17 @@ def _ledger_rows(ledger: dict, width: int, shown, at) -> Tuple[List[Row], List[R
         top += _blocked_rows(blocked, width, at)
     indent = "  " if blocked else ""  # 막힌 것이 없으면 제목 없이 이 줄들만 뜬다
 
-    def put(order: int, text: str, name: str = "") -> None:
-        top.append(Row(order, _fit(indent + text, width), name))
+    def put(order: int, text: str, name: str = "", red: str = "") -> None:
+        text = _fit(indent + text, width)
+        top.append(Row(order, text.replace(red, _sgr(RED, red), 1) if red else text, name))
 
     for text in unknown("막힌 것", "막힌 것"):
         put(ROW_KEEP, text)
     late = state["날짜 지남"]["items"]
     for i, x in enumerate(late[:_LEDGER_SHOW]):
-        put(ROW_MORE if i else ROW_KEEP, f"지남 {due(x)}  {_plain(x['글'])}", f"날짜 지남 {min(len(late), _LEDGER_SHOW) - 1}개")
+        put(ROW_MORE if i else ROW_KEEP, f"지남 {due(x)}  {_plain(x['글'])}", f"날짜 지남 {min(len(late), _LEDGER_SHOW) - 1}개", "지남")
     if len(late) > _LEDGER_SHOW:
-        put(ROW_KEEP, f"지남 외 {len(late) - _LEDGER_SHOW}개")
+        put(ROW_KEEP, f"지남 외 {len(late) - _LEDGER_SHOW}개", red="지남")
     for text in unknown("날짜 지남", "날짜 지남"):
         put(ROW_KEEP, text)
     lacking, unread = state["볼트에 덜 적음"]["items"], state["못 읽은 줄"]["items"]
@@ -1107,7 +1108,9 @@ def _pane_line(t: dict, width: int) -> str:
     room -= sum(2 + c[1] for c in tail)
     if room < _PANE_PHASE_MIN:
         ww = max(4, min(ww, ww + room + 2))
-    color = CYAN if word == WORD_WORKING else 0  # 빨강은 「막힌 것 N」 제목에만 쓴다. 승인 창은 🔴가 알린다
+    color: Any = CYAN if word == WORD_WORKING else 0
+    if word == _BLOCKED_WORD:
+        color = lambda cut: cut.replace(word, _sgr(RED, word))  # noqa: E731 — 뒤의 빈칸에는 색을 입히지 않는다
     cells = [(_ROLE_LABEL.get(t.get("role"), "-"), rw, "<", DIM), ("상태 모름" if word == "?" else word, ww, "<", color),
              (wait_age(t.get("minutes", 0)), aw, ">", 0)]
     return _columns(cells + ([(phase, room, "<", 0)] + tail if room >= _PANE_PHASE_MIN else []), width)
@@ -1190,6 +1193,9 @@ def _machine_rows(model: dict, width: int, clock: str) -> List[Row]:
         parts += [x for x in (_verify_text(model["cleanup"].get("verify")), _folder_text(model)) if x]
     first, *rest = _fold([f"이 맥  {parts[0]}"] + parts[1:], width - 2)
     gap = width - display_width(first) - display_width(clock)
+    if cond and cond.get("state") == "blocked":
+        word = _CONDUCTOR_WORD["blocked"]
+        first = first.replace(word, f"\x1b[{RED}m{word}\x1b[39m", 1)
     first = _sgr(BOLD, first) + (" " * gap + _sgr(DIM, clock) if clock and gap >= 2 else "")
     return [Row(ROW_KEEP, first, group="이 맥")] + [Row(ROW_MISC, _sgr(BOLD, "  " + x), "이 맥의 뒷줄", group="이 맥") for x in rest]
 
