@@ -24,7 +24,7 @@
 `${CLAUDE_PLUGIN_ROOT}/templates/.claude/references/track-brief.md`를 채워 트랙 세션에 넘긴다. 손으로 다시 쓰지 않는다. 업그레이드가 레포 사본(`.claude/references/track-brief.md`)을 새 판으로 바꾸지 않아서, 사본을 채우면 새 칸이 빠진다. 사본에서는 레포가 일부러 더한 줄만 옮긴다. 플러그인 틀에 같은 칸이나 같은 절이 있으면 플러그인 틀의 글을 쓴다. 일부러 더한 줄인지 애매하면 플러그인 틀을 쓴다. 열린 이슈 목록은 §4 조회 결과를 그대로 붙인다.
 
 - 이미 떠 있는 세션에는 지시문 본문이 아니라 지시문 파일의 경로를 메시지로 보낸다(§8). 보내기 전에 `python3 "$(claude-harness root)/scripts/brief_check.py" <지시문 파일>`을 돌리고, 종료 0일 때만 보낸다. 종료 1이면 나온 빠진 칸을 채우고 다시 돌린다. 종료 2(지시문이나 틀을 못 읽음)면 보내지 않고 사용자에게 알린다. 세션을 새로 열 때는 세션 여는 스크립트가 같은 검사를 하므로 따로 돌리지 않는다
-- 지시문의 글은 `${CLAUDE_PLUGIN_ROOT}/docs/principles/write-for-agents.md`를 따라 쓴다
+- 지시문의 글은 `${CLAUDE_PLUGIN_ROOT}/docs/principles/write-for-agents.md`를 따라 쓴다. 플러그인 낱말은 이름만 쓰고, 뜻은 `${CLAUDE_PLUGIN_ROOT}/docs/terms.md`에서 확인한다
 
 **화면 일**: 화면을 만들거나 바꾸는 일이면 지시문에 「`sdd` 디자인 트랙으로 간다」와 그 트랙의 산출물을 적는다. 시안과 디자인 시스템을 설계서 안에 넣으라고 쓰지 않는다.
 

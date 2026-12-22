@@ -19,7 +19,8 @@
 
 - **구조로 옮길 문턱은 `.claude/rules/promotion.md`에서 읽는다**(없으면 `${CLAUDE_PLUGIN_ROOT}/templates/.claude/rules/promotion.md`). 횟수는 `harness-gaps`가 센다.
 - **옮길 때는 지시를 더 쓰지 않고 구조로 바꾼다.** 린트 · 메타데이터 플래그(frontmatter 등) · 실행 중 검사 · 스크립트.
-- 판단이 필요해 구조로 옮길 수 없으면 지시를 더 눈에 띄는 자리에 두고 실패 예시를 하나 붙인다.
+- **에이전트가 되풀이해 틀리는 일은 스크립트로 옮긴다.** 지시를 더 쓰지 않는다. 지시는 읽는 쪽마다 다르게 따르고, 스크립트는 같은 입력에 같은 결과를 낸다.
+- 판단이 필요해 구조로 옮길 수 없으면 지시를 더 눈에 띄는 자리에 둔다. 실패 예시는 지침을 고쳐도 안 잡힐 때만 하나 붙인다.
 - **구조로 고쳤으면 구조만 남긴다.** 같은 내용의 지시 문장은 지운다. 지시는 증상이다.
 
 PStack(MIT, Copyright (c) 2026 Lauren Tan) `principle-build-the-lever` · `principle-encode-lessons-in-structure`을 고쳐 씀
