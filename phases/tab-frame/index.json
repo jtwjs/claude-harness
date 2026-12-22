@@ -50,9 +50,9 @@
     {
       "step": 7,
       "name": "review-fixes-1",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 ae3030ce"
+      "summary": "테스트 ae3030ce · 구현 d0d1dda1. 판정 둘 0. 부탁 40건에서 PgDn을 끝까지 눌러 40건이 모두 나옴 · 탭을 바꾸면 실패 문구가 지워짐 · Inbox 못 읽으면 「내 차례 ?」이고 「없음」 줄 없음 · 15초 묵은 값은 「상태판 15초 전」"
     }
   ],
   "reviews": [
@@ -63,27 +63,27 @@
         {
           "grade": "🟡",
           "text": "줄여 보인 지휘 대기 탭에서 첫 PgDn이 숨은 부탁을 건너뛴다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟡",
           "text": "첫 탭의 실패 문구가 다른 탭까지 남아 줄 위치와 키 안내를 가린다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟡",
           "text": "Inbox를 못 읽었을 때 탭 이름은 ?인데 본문은 「내 차례 0」과 「없음」이다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟢",
           "text": "부탁을 번호순으로 놓아 옛 시각으로 적은 부탁이 아래에 온다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟢",
           "text": "묵은 값의 첫 1분 동안 「상태판 0분 전」으로 보인다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         }
       ]
     }
