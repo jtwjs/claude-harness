@@ -49,6 +49,12 @@
       "status": "completed",
       "tdd": false,
       "summary": "테스트 9a3791e5. 구현 a58a2fff. 장면 통과: 29KB 파일을 limit으로 읽으면 막음, 31KB는 지나감, 98KB를 offset 900 · limit 400으로 읽으면 지나감. 앞 장면 29개 통과. 옛 숫자(100KB) 0줄. 판정 둘 통과."
+    },
+    {
+      "step": 7,
+      "name": "fix-review-round2",
+      "status": "pending",
+      "tdd": false
     }
   ],
   "reviews": [
@@ -75,6 +81,27 @@
           "grade": "🟢",
           "text": "시간 넘김 알림이 어느 앱이 어느 상한에 걸렸는지 말하지 않는다",
           "fixed": true
+        }
+      ]
+    },
+    {
+      "at": "2026-12-22T16:50:00+09:00",
+      "head": "cee42d93",
+      "issues": [
+        {
+          "grade": "🟡",
+          "text": "pnpm run으로 감싼 타입 검사는 도구가 없어도 종료 1이라 못 돌림이 아니라 타입 오류로 막는다",
+          "fixed": "아직 안 고침"
+        },
+        {
+          "grade": "🟢",
+          "text": "실패한 앱과 시간을 넘긴 앱이 같이 있으면 알림에 시간 넘김이 빠진다",
+          "fixed": "아직 안 고침"
+        },
+        {
+          "grade": "🟢",
+          "text": "stop-gate.sh 머리 주석에 못 돌린 검사는 막지 않는다는 말이 없다",
+          "fixed": "아직 안 고침"
         }
       ]
     }
