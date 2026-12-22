@@ -29,7 +29,8 @@
       "step": 4,
       "name": "usage-colors",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 abd89642"
     },
     {
       "step": 5,
