@@ -7,15 +7,17 @@
     {
       "step": 1,
       "name": "probe-hook-input",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "임시 레포에서 훅 둘만 든 플러그인을 붙여 새 세션을 1회 돌렸다(claude -p, 사용자 기본 모델 claude-opus-5-6, 약 0.27달러). PreToolUse(Bash) 입력에 tool_use_id가 왔다. Stop 입력에 stop_hook_active가 왔고, 처음은 false, 훅이 한 번 막은 뒤 이어 간 차례는 true였다."
     },
     {
       "step": 2,
       "name": "hook-log-monthly",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 9187c79a. 구현 9dae295c. 장면 AC-1(달 파일 1줄, 폴더 700) · AC-2(3MiB 뒤에도 파일 1개, 줄 +1) · R-3(종료 0) · hook-usage 셈 통과. 판정 둘 통과."
     },
     {
       "step": 3,
