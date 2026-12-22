@@ -7,8 +7,9 @@
     {
       "step": 1,
       "name": "board-labels",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "탭 줄에서 깨움 · 스왑을 빼고 메모리 모자람을 더했다. 상태판에 이름표 · 트랙 칸 표 · 지휘 줄 메모리를 넣었다. 문법 검사 통과, 지어낸 모형으로 79칸 화면 확인"
     },
     {
       "step": 2,
