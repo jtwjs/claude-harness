@@ -22,9 +22,9 @@
     {
       "step": 3,
       "name": "review-fixes-1",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 f677fba4"
+      "summary": "테스트 f677fba4 · 구현 4dc35dda. 판정 둘 0. 리뷰어의 재현을 다시 돌려 고른 줄이 없어지면 편 글도 없음 · 부탁 30건에서 down을 끝까지 누르면 마지막 약속에 ▶가 있고 「날짜 없는 것 2건」이 보임 · 기록 없는 폴더에서 누른 키가 기록이 생긴 뒤 실행되지 않음"
     }
   ],
   "reviews": [
@@ -35,17 +35,17 @@
         {
           "grade": "🟡",
           "text": "고른 줄이 없어져 고름이 풀려도 다른 줄에 편 글이 접히지 않는다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟢",
           "text": "마지막 줄까지 내려가도 그 아래 「날짜 없는 것 N건」 줄이 화면 밖에 남는다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟢",
           "text": "상태판 기록이 없는 동안 누른 키가 쌓였다가 한꺼번에 실행된다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         }
       ]
     }
