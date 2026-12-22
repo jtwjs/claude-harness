@@ -93,9 +93,9 @@
     {
       "step": 13,
       "name": "review-fix-3",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": ""
+      "summary": "테스트 68fc57c2 · 구현 630ff8dd. 장면 104개 어긋남 0. 글 안의 gh 낱말 알림에서 단정을 뺐고, 남는 구멍을 머리 주석에 적었다"
     }
   ],
   "reviews": [
@@ -148,7 +148,7 @@
         {
           "grade": "🟡",
           "text": "글 안의 gh 낱말 알림이 진짜 gh 쓰기($(…) 안)에도 붙어 「gh 쓰기 명령은 없다」고 말한다(identifier_check.py, 검증)",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟡",
@@ -158,12 +158,12 @@
         {
           "grade": "🟢",
           "text": "맨 위에서 물었을 때 「무시 안 함」이라고 답하는 장면이 없다(hook-scenes.py, 3회차)",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟢",
           "text": "통째 담기 훅이 주석 속 -a도 막는데 머리 주석은 새는 쪽만 적었다(commit_sweep.py, 검증)",
-          "fixed": "아직 안 고침"
+          "fixed": true
         }
       ]
     }
