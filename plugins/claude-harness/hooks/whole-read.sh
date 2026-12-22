@@ -20,6 +20,8 @@ rc=$?
 IFS=$'\t' read -r HOOK_RESULT HOOK_DETAIL REPO_ROOT <<EOF
 $out
 EOF
+[ "$HOOK_DETAIL" = - ] && HOOK_DETAIL=""   # python 은 빈 칸을 - 로 낸다(이어진 탭이 합쳐져 칸이 밀리지 않게)
+[ "$REPO_ROOT" = - ] && REPO_ROOT=""
 [ -n "$REPO_ROOT" ] || REPO_ROOT="$PWD"
 if [ "$rc" = 2 ]; then
   HOOK_RESULT=blocked HOOK_DETAIL=partial HOOK_INPUT="$input"   # 거절 줄이 남는다(lib/rule_log.py deny)

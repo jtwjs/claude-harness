@@ -2,7 +2,8 @@
 """[whole-read] 판정 본체. whole-read.sh 가 부른다(하네스 레포 ADR-090).
 
 입력: 표준 입력 훅 JSON(PreToolUse, tool_name Read).
-출력: stdout 한 줄 `<결과>\t<상세>\t<git 최상위>`(기록용). 결과는 pass · skip · blocked.
+출력: stdout 한 줄 `<결과>\t<상세>\t<git 최상위>`(기록용). 결과는 pass · skip · blocked. 빈 칸은 `-` 로 낸다
+  (껍데기가 탭으로 나눌 때 이어진 탭이 하나로 합쳐져 칸이 밀리지 않게).
   막으면 stderr 에 알림을 쓰고 종료 2. 그 밖은 종료 0.
 문제가 생기면(설정이 JSON 이 아님 · 키의 꼴이 다름 · 예외) 지나간다(skip, 상세 error). 표준 라이브러리만 쓴다.
 """
@@ -16,18 +17,14 @@ CONFIG = os.path.join(".claude", "harness.json")
 
 
 def done(result, detail="", top="", code=0):
-    print(f"{result}\t{detail}\t{top}")
+    print(f"{result}\t{detail or '-'}\t{top or '-'}")
     sys.exit(code)
 
 
 def number(v):
     if isinstance(v, bool):
         return None
-    if isinstance(v, (int, float)):
-        return v
-    if isinstance(v, str) and v.strip().isdigit():
-        return int(v)
-    return None
+    return v if isinstance(v, (int, float)) else None   # 숫자가 아니면(글자 "50" 포함) 없는 것으로 본다
 
 
 def git_top(start):
@@ -69,7 +66,7 @@ def judge(data):
         done("pass")
     ti = data["tool_input"]
     offset, limit = number(ti.get("offset")), number(ti.get("limit"))
-    if ti.get("limit") is None and (offset is None or offset <= 1):
+    if limit is None and (offset is None or offset <= 1):
         done("pass")   # 잘라 읽지 않는다
     cwd = data.get("cwd")
     if not isinstance(cwd, str) or not os.path.isdir(cwd):
@@ -108,9 +105,9 @@ def judge(data):
     if (offset is None or offset <= 1) and (limit is None or limit >= lines):
         done("pass", "", top)   # 정한 범위가 파일 전체를 덮는다
 
-    shown = lambda k: "없음" if ti.get(k) is None else json.dumps(ti.get(k), ensure_ascii=False)
+    shown = lambda v: "없음" if v is None else str(v)   # 숫자일 때만 받은 값을 옮긴다
     sys.stderr.write(
-        f"[whole-read] 막음: {rel} 를 offset={shown('offset')} · limit={shown('limit')} 으로 잘라 읽으려 했다. "
+        f"[whole-read] 막음: {rel} 를 offset={shown(offset)} · limit={shown(limit)} 으로 잘라 읽으려 했다. "
         f"이 파일은 레포 설정(hooks.wholeRead)이 정한 프롬프트 파일이라 통째로 읽어야 한다.\n"
         f"대신 할 일: offset · limit 없이 같은 파일을 다시 읽는다.\n"
         f"여전히 되는 것: 패턴 밖 파일과 {MAX_BYTES // 1024}KB를 넘는 파일은 잘라 읽어도 된다.\n")
@@ -126,5 +123,5 @@ if __name__ == "__main__":
     except SystemExit:
         raise
     except Exception:  # 훅은 문제가 생기면 지나간다
-        print("skip\terror\t")
+        print("skip\terror\t-")
         sys.exit(0)
