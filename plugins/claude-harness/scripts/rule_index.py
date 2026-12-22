@@ -6,13 +6,14 @@
 Usage:
     rule_index.py [선택] list           # 규칙마다 한 줄
     rule_index.py [선택] for <파일...>  # 그 파일들에 걸리는 규칙만. 경로는 --root 기준. 아직 없는 파일도 된다
-    rule_index.py [선택] check          # 오류와 알림
+    rule_index.py [선택] check          # 오류와 알림(걸리는 파일이 0개인 규칙 파일 포함)
+    rule_index.py [선택] gaps           # 폴더에 맞춘 규칙이 안 닿는 곳. 확장자마다 한 줄, 폴더마다 한 줄
 
 선택:
     --root <레포>     기본은 지금 폴더의 git 최상위. paths: 를 이 폴더 기준으로 맞춘다
     --rules <폴더>    기본은 <root>/.claude/rules. 여러 번 줄 수 있다
     --harness <파일>  기본은 <root>/.claude/harness.json. 장치를 돌리는 명령이 verify 에 있는지 이 파일로 본다
-    --template        하네스 레포의 템플릿을 본다. 장치 · 낡음 · 깨짐은 보지 않는다
+    --template        하네스 레포의 템플릿을 본다. 장치 · 낡음 · 깨짐은 보지 않는다. gaps 와 같이 쓰지 않는다
     --json            다른 도구가 읽는 꼴. 칸은 더할 수 있지만 빼거나 뜻을 바꾸지 않는다
     --timeout <초>    린트 설정을 묻는 시간 제한(기본 60). 넘기면 그 앱의 eslint 장치는 모두 「모름」이다
 
@@ -48,6 +49,7 @@ HOOK_FILE = PLUGIN / "hooks" / "deny-patterns.yaml"
 LEDGER = re.compile(r"(?:(?:frontend|backend)[\w-]*|operations)\.md\Z")
 MADE_LATER = (".claude/observations.md",)   # 쓰면서 생기는 파일. 없어도 깨진 것이 아니다
 SIZE_LIMIT = 4096
+GAP_FOLDERS = 20   # gaps 가 내는 폴더 줄의 상한
 SIZE_EXEMPT = ("code-smells.md",)   # 냄새 목록은 크기 상한을 걸지 않는다
 
 ID = r"[a-z0-9]+(?:-[a-z0-9]+)+"
@@ -1238,6 +1240,12 @@ def changed_after(root, path, day):
     return max(days) if r.returncode == 0 and days and max(days) > day else None
 
 
+def reaches(project, f, path):
+    """paths: 가 있는 규칙 파일이 path 에 걸리나. 자기 머리의 code: 줄이 자기 패턴에 맞는 것은 세지 않는다."""
+    code = None if path == f["shown"] else f["head"].get("code")
+    return project.matches(f["head"]["paths"], code, path)
+
+
 def cmd_check(files, rules, project, root, template, as_js):
     errors, notes = [], []
     seen = {}
@@ -1288,6 +1296,11 @@ def cmd_check(files, rules, project, root, template, as_js):
                          f"  되돌릴 줄: {restore_line(r)}")
         elif r["source"] == "body" and r["status"] == "on":
             notes.append(f"{at} 글을 빼도 됨 [{r['id']}]: 장치가 켜짐")
+    empty = [] if template else [
+        f["shown"] for f in files
+        if f["head"].get("paths") and not any(reaches(project, f, x) for x in project.files)]
+    if empty:
+        notes.append(f"걸리는 파일 0개: {', '.join(empty)} ({len(empty)}개)")
     if as_js:
         print(json.dumps({"version": 1, "errors": errors, "notices": notes}, ensure_ascii=False, indent=2))
     else:
@@ -1297,6 +1310,43 @@ def cmd_check(files, rules, project, root, template, as_js):
             print("알림 " + n)
         print(f"규칙 {sum(r['source'] != 'hook' for r in rules)}개 · 오류 {len(errors)} · 알림 {len(notes)}")
     return 1 if errors else 0
+
+
+def cmd_gaps(files, project, as_js):
+    """git 이 아는 파일마다 세 층 중 하나: 폴더 규칙 닿음 · 공통 규칙만 · 늘 실리는 것만.
+
+    공통 규칙은 그 확장자의 파일 전부에 걸리는 규칙 파일이다. 확장자마다 따로 가른다."""
+    scoped = [f for f in files if f["head"].get("paths") is not None]
+    groups = {}   # 확장자(없으면 파일 이름) → {파일: 걸리는 규칙 파일들}
+    for path in project.files:
+        name = posixpath.basename(path)
+        key = posixpath.splitext(name)[1] or name
+        groups.setdefault(key, {})[path] = {f["shown"] for f in scoped if reaches(project, f, path)}
+    exts, folders = [], {}
+    for key, reach in groups.items():
+        common = set.intersection(*reach.values())
+        row = {"key": key, "files": len(reach), "folder": 0, "common": 0, "always": 0, "common_rules": sorted(common)}
+        for path, rules in reach.items():
+            layer = "folder" if rules - common else "common" if rules else "always"
+            row[layer] += 1
+            d = folders.setdefault(posixpath.dirname(path) or ".", {"uncovered": 0, "files": 0})
+            d["files"] += 1
+            d["uncovered"] += layer != "folder"
+        exts.append(row)
+    exts.sort(key=lambda x: (-x["files"], x["key"]))
+    gaps = sorted(({"dir": k, **v} for k, v in folders.items() if v["uncovered"]),
+                  key=lambda x: (-x["uncovered"], x["dir"]))
+    shown, more = gaps[:GAP_FOLDERS], len(gaps[GAP_FOLDERS:])
+    if as_js:
+        print(json.dumps({"version": 1, "exts": exts, "folders": shown, "more": more}, ensure_ascii=False, indent=2))
+        return
+    for x in exts:
+        print(f"{x['key']} | 파일 {x['files']} | 폴더 규칙 닿음 {x['folder']} · 공통 규칙만 {x['common']}"
+              f" · 늘 실리는 것만 {x['always']} | 공통: {', '.join(x['common_rules']) or '-'}")
+    for x in shown:
+        print(f"{x['dir']}/ | 안 닿음 {x['uncovered']} / 파일 {x['files']}")
+    if more:
+        print(f"외 {more}개")
 
 
 # ── 들어오는 곳 ──────────────────────────────────────────
@@ -1341,6 +1391,8 @@ def rel_files(paths, root):
 
 
 def run(args):
+    if args.command == "gaps" and args.template:
+        raise Usage("gaps 는 --template 과 같이 쓰지 않는다")
     root = find_root(args.root)
     folders = [Path(f).resolve() for f in args.rules or []]
     if not folders:
@@ -1359,6 +1411,9 @@ def run(args):
     rules = [r for f in files for r in f["rules"]]
     project = None if args.template and args.command != "for" else Project(
         root, args.timeout, Path(args.harness).resolve() if args.harness else None)
+    if args.command == "gaps":   # 장치는 안 본다
+        cmd_gaps(files, project, args.json)
+        return 0
     given = None
     if args.command == "for":
         given = rel_files(args.files, root)
@@ -1393,6 +1448,7 @@ def main():
     sub.add_parser("list")
     sub.add_parser("for").add_argument("files", nargs="+")
     sub.add_parser("check")
+    sub.add_parser("gaps")
     try:
         return run(ap.parse_args())
     except (Usage, OSError) as e:

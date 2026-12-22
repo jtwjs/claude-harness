@@ -1,6 +1,6 @@
 ---
 name: "rule-judge"
-description: "Call from sdd once per phase before plan approval and once after the last implementation step, before review. Judges only the rule ids it is given against the step files or the diff. Read-only; writes nothing."
+description: "Call from sdd once per phase before plan approval and once after the last implementation step, before review, and once more at the end of review for rule ids that were violated and then fixed. Judges only the rule ids it is given against the step files or the diff. Read-only; writes nothing."
 model: inherit
 color: blue
 tools: Read, Grep, Glob
@@ -20,6 +20,9 @@ tools: Read, Grep, Glob
 | `RULE FILES` | 그 규칙이 든 파일 |
 | `TARGET` | 계획이면 step 파일, 구현이면 바뀐 파일 |
 | `DIFF` | diff 파일. `AT`이 구현일 때만 있다. 줄 맨 앞의 번호는 새 파일의 줄 번호다. 지운 줄에는 번호가 없다 |
+
+- 부르는 글의 `NTH:` 줄은 읽지 않고 답에 옮기지 않는다. 기록 훅이 읽는 줄이다.
+- `TARGET`이 `- 없음`이고 `DIFF`가 `없음`이면 값이 빠진 것이 아니다. 받은 id를 모두 `해당없음`으로 답한다.
 
 ## 절차
 

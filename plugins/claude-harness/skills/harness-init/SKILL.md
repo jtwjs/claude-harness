@@ -134,6 +134,7 @@ disable-model-invocation: true
    - 거절하면 `harness.json`의 `rules.declined`에 `"<파일>": "<이번 하네스 버전>"`을 적는다. 칸이 없으면 만든다. 다음 버전까지 다시 묻지 않는다
    - 「거절함」은 묻지 않는다. 「빠진 규칙」은 이름만 보인다. 일부러 뺀 것일 수 있다
 5. 고른 대로 바꾼 규칙 파일을 임시 폴더에 만든다. `enforced:`에 있던 규칙을 새 글로 바꾸면 옛 항목을 빼고 본문에 쓴다. 그다음 §4 「규칙 깔기」 5번의 `lift`를 그 폴더에 돌린다. 전체 diff 승인 뒤 레포에 쓰고 8번의 `check`를 돌린다
+6. 규칙이 안 닿는 곳을 본다: `python3 "$(claude-harness root)/scripts/rule_index.py" gaps`. 출력을 줄이지 않고 그대로 보인다. 종료 2면 이유 한 줄을 보이고 넘어간다
 
 - 전체 diff를 보여 주고 🙋 승인을 받은 뒤 쓴다. 커밋은 `chore: harness <버전> 업그레이드` 한 건, push는 하지 않는다.
 - 작업 트리가 더럽거나 기능 브랜치 위면 기본 브랜치에서 `git worktree add`로 따로 만들어 한다.
@@ -251,6 +252,7 @@ disable-model-invocation: true
    ```bash
    python3 "$(claude-harness root)/scripts/rule_index.py" check
    ```
+9. 규칙이 안 닿는 곳을 본다: `python3 "$(claude-harness root)/scripts/rule_index.py" gaps`. 출력을 줄이지 않고 그대로 보인다. 종료 2면 이유 한 줄을 보이고 넘어간다
 
 **장부**: 프론트 팩(`fe/…`) · 백엔드 팩(`be/…`)이 판정된 뒤 층마다 레포에 장부를 쓴다(앱마다가 아니다. 같은 층 앱이 둘인 레포는 이번 범위 밖이라 만나면 묻는다). 운영 장부는 팩과 상관없이 모든 레포에 쓴다. 층마다 같은 절차를 쓰고, 층마다 다른 곳만 따로 적는다. 원칙 · 갈래 · 나누는 법은 `${CLAUDE_PLUGIN_ROOT}/templates/stacks/README.md` 「장부」 절이 정본이다(하네스 레포 ADR-032 D2 · 하네스 레포 ADR-052 D4 · 하네스 레포 ADR-055).
 
