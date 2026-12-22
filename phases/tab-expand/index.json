@@ -18,6 +18,36 @@
       "tdd": false,
       "kind": "measure",
       "summary": "herdr 확인용 칸에 `seat.py view`를 띄우고 `herdr pane send-keys`로 tab · down · enter · up을 넣어 화면 글을 읽음: 고른 줄 앞 `▶`, Enter 뒤 그 줄 아래 글 전체, 다른 줄에서 Enter면 앞의 것이 접힘, 다시 Enter면 접힘, ↑를 끝까지 누르면 고름이 풀림. 좁은 칸에서 편 글이 폭 안. 상태 폴더에 새 파일 없음. 가짜 터미널에 키 바이트를 넣는 확인은 구현 세션이 했다(Tab · ↓ · Enter · q). 미확인: 실제 칸의 PgUp · PgDn(herdr 명령이 그 키 이름을 안 받음) · 색이 눈에 어떻게 보이는지"
+    },
+    {
+      "step": 3,
+      "name": "review-fixes-1",
+      "status": "pending",
+      "tdd": false,
+      "summary": "테스트 f677fba4"
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-22T18:31:37+09:00",
+      "head": "f677fba4e10185d711af0d5c6e9e4ebbe22bd356",
+      "issues": [
+        {
+          "grade": "🟡",
+          "text": "고른 줄이 없어져 고름이 풀려도 다른 줄에 편 글이 접히지 않는다",
+          "fixed": "아직 안 고침"
+        },
+        {
+          "grade": "🟢",
+          "text": "마지막 줄까지 내려가도 그 아래 「날짜 없는 것 N건」 줄이 화면 밖에 남는다",
+          "fixed": "아직 안 고침"
+        },
+        {
+          "grade": "🟢",
+          "text": "상태판 기록이 없는 동안 누른 키가 쌓였다가 한꺼번에 실행된다",
+          "fixed": "아직 안 고침"
+        }
+      ]
     }
   ]
 }
