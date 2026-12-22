@@ -22,8 +22,9 @@
     {
       "step": 3,
       "name": "tdd-guard-notice",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 2e7e8a0e · 구현 3a2c91d3. 장면 10개 어긋남 0. 알림이 [tdd-guard] 머리와 여전히 되는 것을 말하고, 규칙 파일은 있을 때만 가리킨다"
     },
     {
       "step": 4,

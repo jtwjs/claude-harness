@@ -93,6 +93,16 @@ SCENES = [
     {"id": "tdd-paired-passes", "ac": "AC-12", "setup": "tdd", "argv": ["bash", "{hooks}/tdd-guard.sh"],
      "stdin": write_input("{repo}/src/bar.ts", "export function g() { return 1 }\n"), "cwd": "{repo}", "env": {},
      "expect": {"rc": 0, "log": "paired", "out_lacks": ["deny"]}},
+    # step 4 — 운영 DB 차단 점검: 가드 설정이 있으면 세션 시작 알림에 못 막는 것 셋을 말한다. 막지 않는다. 주소 값은 내지 않는다
+    {"id": "pdb-gaps-with-guard", "ac": "AC-18", "setup": "proddb", "argv": ["bash", "{hooks}/prod-db-check.sh"],
+     "stdin": '{"hook_event_name": "SessionStart", "session_id": "s-0001"}', "cwd": "{repo}", "env": {},
+     "expect": {"rc": 0, "out_has": ["못 막는", "DB 도구 호출", "설정 파일 고침", "compose"] + ["systemMessage"], "out_lacks": ["{dbhost}", "꺼짐"]}},
+    {"id": "pdb-gaps-with-unreadable-guard", "ac": "AC-18", "setup": "proddb_bad", "argv": ["bash", "{hooks}/prod-db-check.sh"],
+     "stdin": '{"hook_event_name": "SessionStart", "session_id": "s-0001"}', "cwd": "{repo}", "env": {},
+     "expect": {"rc": 0, "log": "warn", "out_has": ["못 막는", "DB 도구 호출", "설정 파일 고침", "compose"] + ["꺼짐"]}},
+    {"id": "pdb-no-guard-silent", "ac": "AC-18", "setup": "format", "argv": ["bash", "{hooks}/prod-db-check.sh"],
+     "stdin": '{"hook_event_name": "SessionStart", "session_id": "s-0001"}', "cwd": "{repo}", "env": {},
+     "expect": {"rc": 0, "log": "clean", "out_lacks": ["못 막는"]}},
 ]
 
 
@@ -206,7 +216,24 @@ def setup_tdd_rule(base, home, env):
     return setup_tdd(base, home, env, rule_file=True)
 
 
-SETUPS = {"plain": setup_plain, "remote": setup_remote, "format": setup_format, "tdd": setup_tdd, "tdd_rule": setup_tdd_rule}
+def setup_proddb(base, home, env, readable=True):
+    """운영 DB 가드 설정이 있는 레포. readable 이 거짓이면 가리킨 파일이 없다."""
+    repo = new_repo(os.path.join(base, "pdb"), env)
+    os.makedirs(os.path.join(repo, ".claude"))
+    with open(os.path.join(repo, ".claude", "harness.json"), "w", encoding="utf-8") as f:
+        json.dump({"guard": {"prodDb": {"from": ["env:.env.prod:SCENE_DB_URL"]}}}, f)
+    host = "scene-db.example.invalid"
+    if readable:
+        with open(os.path.join(repo, ".env.prod"), "w", encoding="utf-8") as f:
+            f.write(f"SCENE_DB_URL=jdbc:mysql://{host}:3306/app\n")
+    return {"repo": repo, "dbhost": host}
+
+
+def setup_proddb_bad(base, home, env):
+    return setup_proddb(base, home, env, readable=False)
+
+
+SETUPS = {"proddb": setup_proddb, "proddb_bad": setup_proddb_bad, "plain": setup_plain, "remote": setup_remote, "format": setup_format, "tdd": setup_tdd, "tdd_rule": setup_tdd_rule}
 
 
 # ── 격리 환경 ───────────────────────────────────────────────────────────
