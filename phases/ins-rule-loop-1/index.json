@@ -1,0 +1,51 @@
+{
+  "project": "claude-harness",
+  "phase": "ins-rule-loop-1",
+  "docs": "docs/plans/ins-rule-loop-2026-12-22",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "judge-call-only",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "rule-log-fields",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "rule-index-zero-notice",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "rule-index-gaps",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "docs-rejudge",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 6,
+      "name": "docs-gaps-callers",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 7,
+      "name": "real-env-run",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
