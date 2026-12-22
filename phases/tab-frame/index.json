@@ -1,0 +1,45 @@
+{
+  "project": "claude-harness",
+  "phase": "tab-frame",
+  "docs": "docs/plans/tab-2026-12-22",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "ledger-title",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "panel-first-tab",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "view-tabs-keys",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "waiting-tab",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "ledger-docs",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 6,
+      "name": "real-pane-check",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
