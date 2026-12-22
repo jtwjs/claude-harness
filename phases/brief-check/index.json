@@ -7,8 +7,9 @@
     {
       "step": 1,
       "name": "brief-template",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "구현 05c3cd20. 옮긴 글 다섯 묶음(완료 조건 · 보고할 곳 · 진행 방식 12줄 · 금지 7줄 · 끝나면 지휘에 보고 25줄)이 옛 틀과 줄 단위로 같음(AC-29). 뺀 칸 grep 0 · 선행 이슈 줄 1. 표 13줄 + 열린 이슈 = 채울 칸 14(눈으로 셈, 스크립트 셈은 step 3). 문법 검사 종료 0. 못 본 것: 이 틀로 채운 지시문(step 8)"
     },
     {
       "step": 2,

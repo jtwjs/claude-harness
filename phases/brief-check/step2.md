@@ -19,11 +19,15 @@
 - `scripts/hook-scenes.py`에서 머지 조건 글의 닻 목록에 있는 `plugins/claude-harness/templates/.claude/references/track-brief.md` 한 줄의 경로를 `plugins/claude-harness/docs/track-common.md`로 바꾼다. 닻 글자(「- 위 조건을 하나라도 못 채운 PR은 트랙이 머지하지 않는다」)는 그대로다
 - 같은 파일의 머리 설명에 그 파일 이름을 적은 곳이 있으면 같이 맞춘다
 - `plugins/claude-harness/hooks/block-dangerous-bash.sh`의 주석과 `plugins/claude-harness/skills/conductor` 아래 글에서 「지시문 틀의 머지 조건」처럼 틀을 머지 조건 글의 자리로 가리키는 줄을 `grep -rn 'track-brief' plugins/claude-harness scripts`로 찾아, 머지 조건을 가리키는 줄만 공통 글로 고친다. 틀 자체를 가리키는 줄은 그대로 둔다
+- step 1 판정에서 나온 틀의 두 곳을 같이 고친다(`plugins/claude-harness/templates/.claude/references/track-brief.md`)
+  - 가리킴 줄 넷의 꼴을 `` - `${CLAUDE_PLUGIN_ROOT}/docs/track-common.md`의 「<절 이름>」 절을 따른다 ``로 바꾼다. 받침에 따라 조사가 어긋나지 않게 하려는 것이다
+  - 「개인 기록 관련 사실」 절 주석의 「나머지 네 칸은 지운다」를 「이 절 안의 나머지 작은 칸 넷은 지운다」로 바꾼다. 틀 머리의 「칸을 지우지 않는다」는 표의 줄과 `##` 절을 말한다
 
 ## Acceptance Criteria
 
 - `bash scripts/syntax-check.sh` 종료 0. 이 레포는 테스트가 없다(`tdd: false`, 사유: 하네스 레포 ADR-072). `verify.test`는 돌리지 않는다
 - `python3 scripts/hook-scenes.py` 종료 0이고 출력에 `✗`가 0줄
+- `grep -c '」 절을 따른다' plugins/claude-harness/templates/.claude/references/track-brief.md` 가 4
 
 ## 검증 절차
 
