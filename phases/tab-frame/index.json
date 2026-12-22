@@ -28,15 +28,16 @@
     {
       "step": 4,
       "name": "waiting-tab",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 66bcc1bc"
+      "summary": "테스트 66bcc1bc · 구현 c4f1f020. 판정 둘 0. 임시 자리의 `track_ledger.py state --json` 출력을 board.json에 넣어 `Viewer.frame`으로 그려 봄: 제목 · 자른 글 · 지남/오늘/내일 · 날짜 없는 것 1건 · ↓ 뒤 「2–8 / 16」 · 다른 탭의 숫자 키 무시 · 터미널 신호 걸러짐 · 상태 폴더에 board.json만 있음"
     },
     {
       "step": 5,
       "name": "ledger-docs",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 c4f1f020"
     },
     {
       "step": 6,
