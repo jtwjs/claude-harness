@@ -39,7 +39,7 @@
 
 - `bash scripts/syntax-check.sh` 종료 0 (`.claude/harness.json`의 `verify.test`)
 - AC-6: `grep -c '같은 모양이 앞으로 몇 개 더 생기는지' plugins/claude-harness/skills/sdd/references/interview.md`가 1이다. 더한 글이 위 새 글자와 글자가 같다(`grep -cF`로 문장 넷을 하나씩 찾아 모두 1)
-- AC-7: `grep -n '모듈 가르기' plugins/claude-harness/skills/sdd/references/plan.md`와 `grep -n '의존 방향 바꾸기' …`가 같은 한 줄을 내고, 그 줄에 「못 재는 변경」과 「지금 그대로다」가 있다
+- AC-7: `grep -n '모듈 가르기' plugins/claude-harness/skills/sdd/references/plan.md`와 `grep -n '의존 방향 바꾸기' …`가 같은 한 줄을 내고, 그 줄에 「못 재는 변경」과 「①과 ③을 빼고 ②만 둔다」가 있다(판정 뒤 지휘가 글을 바꿨다. 줄 머리의 새 글자도 그때 바뀌었다: 설계 세트의 「계획 절차 글」이 정본이다)
 - `git diff --numstat origin/main -- plugins/claude-harness/skills/sdd/references/`가 두 파일에 더한 줄 1 · 뺀 줄 1씩이다
 
 ## 검증 절차
