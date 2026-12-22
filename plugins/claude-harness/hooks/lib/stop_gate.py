@@ -23,6 +23,8 @@ GIT_TIMEOUT = 10
 NOT_FOUND_ENDS = (": command not found", ": not found")   # 셸의 명령 없음 줄 끝(bash · zsh / sh · dash). 줄 끝만 본다
 NOT_RUN_CODES = (126, 127)   # 셸이 명령을 못 찾음(127) · 실행할 수 없음(126). 실패로 세지 않고 알린다
 IMPL_MARK = "세션 역할: 구현"
+CMD_SKIP = 20         # 첫 사람 프롬프트를 찾을 때 건너뛰는 CLI 명령 줄 수의 상한
+RUNNING = {}          # 지금 돌던 검사(proc)와 git 최상위(root). 밖에서 끝내라는 신호를 받으면 그 묶음을 죽인다
 
 
 def emit(result, detail="", top="", message=None):
@@ -79,9 +81,11 @@ def commands(verify, key):
 
 
 def impl_session(path):
-    """첫 사람 프롬프트에 IMPL_MARK 가 있으면 True. 대화 기록을 못 읽어도 True(테스트를 돌리지 않는 쪽)."""
+    """첫 사람 프롬프트에 IMPL_MARK 가 있으면 True. 대화 기록을 못 읽어도 True(테스트를 돌리지 않는 쪽).
+    CLI 가 남긴 명령 줄(<command-… · <local-command-…)은 CMD_SKIP 개까지 건너뛰고 다음 user 글을 본다."""
     if not isinstance(path, str):
         return True
+    skipped = 0
     try:
         with open(path, encoding="utf-8", errors="replace") as f:
             for ln in f:
@@ -100,7 +104,12 @@ def impl_session(path):
                                         if isinstance(p, dict) and p.get("type") == "text"
                                         and isinstance(p.get("text"), str))
                 if isinstance(content, str) and content.strip():
-                    return IMPL_MARK in content
+                    if IMPL_MARK in content:
+                        return True
+                    if content.lstrip().startswith(("<command-", "<local-command-")) and skipped < CMD_SKIP:
+                        skipped += 1
+                        continue
+                    return False
     except OSError:
         pass
     return True
@@ -117,6 +126,7 @@ def run(root, folder, cmd, deadline):
         return 0, "", False   # 앱 폴더가 없으면 그 앱은 건너뛴다
     p = subprocess.Popen(cmd, shell=True, cwd=cwd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                          stderr=subprocess.STDOUT, start_new_session=True)
+    RUNNING["proc"] = p
     try:
         out, _ = p.communicate(timeout=limit)
         code = p.returncode
@@ -157,7 +167,20 @@ def report(fails):
     return "\n".join(f"- [{folder}] {cmd} (종료 {code})\n{tail}".rstrip() for folder, cmd, code, tail in fails)
 
 
+def on_signal(signum, frame):
+    """훅이 밖에서 끝내라는 신호를 받으면 돌던 검사의 프로세스 묶음을 죽이고 막지 않고 끝낸다."""
+    p = RUNNING.get("proc")
+    if p is not None and p.poll() is None:
+        try:
+            os.killpg(p.pid, signal.SIGKILL)
+        except OSError:
+            pass
+    emit("warn", "timeout", RUNNING.get("root", ""))
+
+
 def main(data):
+    for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+        signal.signal(sig, on_signal)
     cwd = data.get("cwd")
     if not isinstance(cwd, str) or not os.path.isdir(cwd):
         cwd = os.getcwd()
@@ -165,6 +188,7 @@ def main(data):
     root = top.decode().strip() if top else ""
     if not root:
         emit("skip", "noconfig")
+    RUNNING["root"] = root
     try:
         with open(os.path.join(root, ".claude", "harness.json"), encoding="utf-8") as f:
             cfg = json.load(f)
