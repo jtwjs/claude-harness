@@ -21,8 +21,9 @@
     {
       "step": 3,
       "name": "herdr-check-doc",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "손 확인 목록 3번 · 6번의 통과 글을 새 화면에 맞췄다. 문법 검사 통과"
     },
     {
       "step": 4,
