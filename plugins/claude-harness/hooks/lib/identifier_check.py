@@ -447,8 +447,33 @@ LOG_PINNED = [
 PATH_HEAD = re.compile(re.escape(COMMIT_MARK) + r"([0-9a-f]{40}(?:[0-9a-f]{24})?)")
 
 
-def check_commits(chk, repo, shas, exclude):
-    """shas 에서 닿는 커밋 가운데 exclude 에서 닿지 않는 것의 메시지 · 더한 줄 · 새 경로를 본다."""
+# 원격 최신 트리에서 줄을 찾을 때도 사용자 설정(줄 번호 · 열 · 색 · 바꿔 보여 주기)에 흔들리지 않게 고정한다
+GREP_PINNED = [
+    "-c", "grep.lineNumber=false", "-c", "grep.column=false", "-c", "grep.fullName=false",
+    "-c", "grep.patternType=fixed", "-c", "core.quotePath=false",
+    "grep", "--no-color", "--no-textconv", "-I", "-F", "-h", "-z", "-f", "-",
+]
+
+
+def lines_in_tree(repo, base, lines):
+    """base 커밋 트리 전체(레포 맨 위 기준)에 줄 전체 · 고정 글자로 있는 lines → 집합. 조회가 실패하면 빈 집합(빼지 않는다).
+    git grep 에는 줄 전체 맞춤이 없어 고정 글자로 맞은 줄을 받은 뒤 줄 전체가 같은지 여기서 견준다."""
+    want = sorted({x for x in lines if x})
+    if not want:
+        return set()
+    p = run_git(repo, GREP_PINNED + [base, "--"], "".join(f"{x}\n" for x in want).encode())
+    if p.returncode not in (0, 1):
+        return set()
+    found = set()
+    for rec in p.stdout.decode("utf-8", errors="replace").split("\n"):
+        found.add(rec)  # -h 라 파일 이름 없이 맞은 줄 전체만 온다
+    return found & set(want)
+
+
+def check_commits(chk, repo, shas, exclude, base=None):
+    """shas 에서 닿는 커밋 가운데 exclude 에서 닿지 않는 것의 메시지 · 더한 줄 · 새 경로를 본다.
+    base(올리는 그 브랜치가 원격에서 지금 가리키는 커밋 하나)가 있으면, 걸린 더한 줄 가운데 그 커밋 트리에
+    줄 전체로 이미 있는 줄은 뺀다 — 이미 공개된 줄을 옮긴 것이다. 메시지 · 경로 · 이름 · 태그 글 걸림은 빼지 않는다."""
     revs = "".join([f"{x}\n" for x in shas] + [f"^{x}\n" for x in exclude]).encode()
 
     def log(*args):
@@ -457,7 +482,13 @@ def check_commits(chk, repo, shas, exclude):
             raise RuntimeError("git log 실패")
         return p.stdout.decode("utf-8", errors="replace")
 
-    scan_log(chk, log("-p", f"--format={COMMIT_MARK}%H%n%B%n{MSG_END}"), paths=False)
+    added = [] if base else None
+    start = len(chk.hits)
+    scan_log(chk, log("-p", f"--format={COMMIT_MARK}%H%n%B%n{MSG_END}"), paths=False, added=added)
+    if added:  # 걸린 더한 줄이 있을 때만 트리를 읽는다
+        public = lines_in_tree(repo, base, [body for _, _, body in added])
+        drop = {i for lo, hi, body in added if body in public for i in range(start + lo, start + hi)}
+        chk.hits = [h for i, h in enumerate(chk.hits) if i not in drop]
     # 빈 파일과 바이너리는 diff 글에 이름 줄이 없어 경로는 목록으로 따로 받는다. T(파일 종류 바뀜)도 새로 만드는 것이다
     sha = None
     first = False
@@ -478,7 +509,10 @@ def unquote_path(s):
     return s
 
 
-def scan_log(chk, text, paths=True):
+def scan_log(chk, text, paths=True, added=None):
+    """added 가 목록이면 더한 줄에서 걸린 것마다 (걸림 처음 자리, 끝 자리, 줄 원문)을 담는다. 자리는 이 호출이 시작할 때의 걸림 수 기준이다.
+    줄 원문은 줄 빼기에만 쓰고 알림 · 훅 기록에 쓰지 않는다."""
+    base_n = len(chk.hits)
     sha = None
     in_msg = False
     new_file = False
@@ -502,7 +536,10 @@ def scan_log(chk, text, paths=True):
             tag, body = line[:1], line[1:]
             if tag == "+":
                 if path is not None:
+                    before = len(chk.hits)
                     chk.check(f"{sha} {chk.redact(path)}:{lineno}", body)
+                    if added is not None and len(chk.hits) > before:
+                        added.append((before - base_n, len(chk.hits) - base_n, body))
                 lineno += 1
                 new_left -= 1
             elif tag == "-":
@@ -773,7 +810,9 @@ def check_plain_push(names, chk, cmd, cwd):
     full = name if name.startswith("refs/") else f"refs/heads/{name}"
     if remote_refs is None or full not in remote_refs.names:
         names.check(f"새 이름 {names.redact(short_ref(full))}", short_ref(full))
-    check_commits(chk, repo, [sha], remote_refs.commits if remote_refs else [])
+    # 견줄 커밋: 그 주소에서 올리는 원격 브랜치가 지금 가리키는 커밋(로컬에 있을 때만). 새 브랜치면 없다
+    base = remote_refs.heads.get(full) if remote_refs else None
+    check_commits(chk, repo, [sha], remote_refs.commits if remote_refs else [], base)
     return fetch_hint(chk, remote_refs)
 
 
@@ -886,12 +925,14 @@ FETCH_HINT = "이미 나간 옛 커밋이면 git fetch를 한 뒤 다시 push한
 
 
 class RemoteRefs:
-    """push 하는 곳에 물어 받은 것. names 원격의 ref 이름 · commits 로컬에도 있는 커밋 · behind 로컬에 없는 브랜치 커밋이 있나."""
+    """push 하는 곳에 물어 받은 것. names 원격의 ref 이름 · commits 로컬에도 있는 커밋 · behind 로컬에 없는 브랜치 커밋이 있나 ·
+    heads ref 이름 → 그 ref 가 가리키는 커밋(로컬에 있는 것만). 줄 빼기의 견줄 커밋을 고를 때 쓴다."""
 
-    def __init__(self, names, commits, behind):
+    def __init__(self, names, commits, behind, heads=None):
         self.names = names
         self.commits = commits
         self.behind = behind
+        self.heads = heads or {}
 
 
 def local_commits(repo, shas):
@@ -950,7 +991,8 @@ def ask_remote(repo, url):
             refs[name] = sha
     local = local_commits(repo, refs.values())
     behind = any(local[x] is None for name, x in refs.items() if name.startswith("refs/heads/"))
-    return RemoteRefs(set(refs), sorted({x for x in local.values() if x}), behind)
+    heads = {name: local[x] for name, x in refs.items() if local[x]}
+    return RemoteRefs(set(refs), sorted({x for x in local.values() if x}), behind, heads)
 
 
 def fetch_hint(chk, remote_refs):
@@ -986,10 +1028,11 @@ def short_ref(ref):
 
 def check_pre_push(names, chk, lines, url):
     """names 에는 새 이름에 걸린 것, chk 에는 커밋 · 태그 글에 걸린 것을 담는다 → 알림에 더할 글."""
-    commits, known, new = [], [], False
+    commits, known, new, outgoing = [], [], False, []
     for local_sha, ref, remote_sha in lines:
         if not local_sha.strip("0"):
             continue  # 지우는 줄 — 나가는 것이 없다
+        outgoing.append(remote_sha)
         if not remote_sha.strip("0"):
             new = True
             names.check(f"새 이름 {names.redact(short_ref(ref))}", short_ref(ref))
@@ -998,15 +1041,18 @@ def check_pre_push(names, chk, lines, url):
         commits.append(check_tag_text(chk, local_sha, short_ref(ref)))
     if not commits:
         return None
-    known = [x for x in local_commits(".", known).values() if x]
+    local = local_commits(".", known)
+    known = [x for x in local.values() if x]
+    # 견줄 커밋: 나가는 줄이 하나이고 원격에 이미 있는 브랜치일 때만, 그 원격 sha(로컬에 있을 때). 아니면 줄을 빼지 않는다
+    base = local.get(outgoing[0]) if len(outgoing) == 1 and outgoing[0].strip("0") else None
     remote_refs = ask_remote(".", url) if new else None
     found = Checker(chk.words, chk.home)
-    check_commits(found, ".", commits, known + (remote_refs.commits if remote_refs else []))
+    check_commits(found, ".", commits, known + (remote_refs.commits if remote_refs else []), base)
     if found.hits and not new:  # 걸렸을 때만 묻는다 — 다른 이름으로 이미 나간 커밋일 수 있다
         remote_refs = ask_remote(".", url)
         if remote_refs:
             found.hits = []
-            check_commits(found, ".", commits, known + remote_refs.commits)
+            check_commits(found, ".", commits, known + remote_refs.commits, base)
     chk.hits += found.hits
     return fetch_hint(found, remote_refs)
 
