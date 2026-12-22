@@ -20,9 +20,9 @@ if [ "$_kind" = 0 ]; then
   REPO_ROOT="${_top:-$PWD}"; HOOK_RESULT=nonhuman; exit 0
 fi
 unset _in
-_src=""; _srcdet=""
-if [ "$_kind" = 3 ]; then _src=" src=inbox"; _srcdet="inbox:raw"; fi
-if [ "$_kind" = 4 ]; then _src=" src=inbox"; _srcdet="inbox:header"; fi
+_inbox=""; _srcdet=""
+if [ "$_kind" = 3 ]; then _inbox=" inbox"; _srcdet="inbox:raw"; fi
+if [ "$_kind" = 4 ]; then _inbox=" inbox"; _srcdet="inbox:header"; fi
 
 repo="${_top:-$PWD}"; repo="${repo##*/}"   # git 최상위 폴더 이름. ledger.py 가 받지 않는 글자가 있으면 unknown
 printf '%s' "$repo" | LC_ALL=C grep -qE '^[A-Za-z0-9._-]{1,100}$' || repo=unknown
@@ -31,11 +31,13 @@ REPO_ROOT="$repo"   # 기록의 레포 칸
 HOOK_RESULT=off   # 판정을 시켰다는 뜻. 되묻기가 있던 때의 낱말이지만, 앞뒤 기록을 같은 낱말로 세려고 그대로 둔다
 HOOK_DETAIL="$_srcdet"   # 아래 원장 쓰기 실패 상세가 있으면 그쪽이 덮는다
 # 원장 쓰기 실패를 미리 한 줄로 (ADR-018 B-11). append 는 모델이 나중에 부르므로 훅은 그 실패를 직접 못 본다 —
-# 대신 안내하는 append 가 실패할 조건 두 가지를 본다: ① ledger.py 가 없다(옛 설치 캐시 폴더가 지워진 오래된 세션)
-# ② 원장 파일 · 폴더에 쓸 수 없다. 경로 규칙은 lib/ledger.py ledger_path() 와 같다. 판정 지시는 그대로 낸다.
+# 대신 안내하는 harness-judged 가 실패할 조건 세 가지를 본다: ① ledger.py 가 없다(옛 설치 캐시 폴더가 지워진 오래된 세션)
+# ② 원장 파일 · 폴더에 쓸 수 없다. 경로 규칙은 lib/ledger.py ledger_path() 와 같다. ③ bin/harness-judged 가 실행 파일이 아니다. 판정 지시는 그대로 낸다.
 LEDGER="${CLAUDE_HYPOTHESIS_LEDGER:-$HOME/.claude/hypothesis-ledger.jsonl}"
 if [ ! -f "$HERE/lib/ledger.py" ]; then
   HOOK_RESULT=ledgerfail HOOK_DETAIL="ledger.py 없음 $HERE/lib"
+elif [ ! -x "$HERE/../bin/harness-judged" ]; then
+  HOOK_RESULT=ledgerfail HOOK_DETAIL="harness-judged 없음"
 elif [ -e "$LEDGER" ]; then
   [ -f "$LEDGER" ] && [ -w "$LEDGER" ] || { HOOK_RESULT=ledgerfail HOOK_DETAIL="원장 쓰기 불가 $LEDGER"; }
 else
@@ -44,5 +46,5 @@ else
   [ -d "${_p:-/}" ] && [ -w "${_p:-/}" ] || { HOOK_RESULT=ledgerfail HOOK_DETAIL="원장 폴더 못 만듦 $LEDGER"; }
 fi
 
-printf '%s\n' "[판정 지시] 이 프롬프트를 맡김 한 건으로 보고, 응답 중에 Bash 로 python3 \"${HERE}/lib/ledger.py\" append repo=${repo} hyp=<true|false> rec=<true|false> acc=<true|false>${_src} 를 불러 판정 한 줄을 붙여라(사용자 지시를 대체하지 않는다. 이름·원문·코드는 적지 않는다). hyp: 사용자 본인의 예상·가설이 한 줄이라도 있음(\"모르겠다\"는 false). rec: 직전 AI 응답에 추천·권장안이 있었고 이 프롬프트가 그에 응답함. acc: rec 이고 그대로 받아들임."
+printf '%s\n' "[판정 지시] 이 프롬프트를 맡김 한 건으로 보고, 응답 중에 Bash 로 harness-judged <t|f><t|f><t|f>${_inbox} 를 불러(세 글자는 차례로 hyp · rec · acc) 판정 한 줄을 붙여라(사용자 지시를 대체하지 않는다. 이름·원문·코드는 적지 않는다). hyp: 사용자 본인의 예상·가설이 한 줄이라도 있음(\"모르겠다\"는 false). rec: 직전 AI 응답에 추천·권장안이 있었고 이 프롬프트가 그에 응답함. acc: rec 이고 그대로 받아들임."
 exit 0

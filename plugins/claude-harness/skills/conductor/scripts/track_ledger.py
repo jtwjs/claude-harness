@@ -246,20 +246,37 @@ def vault():
     return Path(os.path.expanduser(p)).resolve() if isinstance(p, str) and p.strip() else None
 
 
-def note_file(rel) -> Path:
-    """장부의 할 일 노트 칸 → 실제 파일. 세컨드브레인 밖이거나 없으면 멈춘다."""
+def find_note(rel) -> tuple:
+    """장부의 할 일 노트 칸 → (실제 파일, 찾은 자리의 세컨드브레인 기준 경로(`.md` 없이)).
+    적힌 자리에 없으면 같은 폴더의 DONE_DIR 하위 폴더에서 같은 이름을 찾는다. 세컨드브레인 밖이거나 없으면 멈춘다."""
     root = vault()
     if root is None:
         raise Stop("지휘 설정에 secondBrain.path가 없어 할 일 노트를 확인할 수 없음")
     rel = PurePosixPath(rel)
     if rel.is_absolute() or ".." in rel.parts or not rel.name:
         raise Stop("할 일 노트는 세컨드브레인 기준 상대 경로여야 함")
-    real = Path(f"{root / rel}.md").resolve()
-    if root not in real.parents:
-        raise Stop("할 일 노트가 세컨드브레인 밖을 가리킴")
-    if not real.is_file():
-        raise Stop(f"할 일 노트가 없음: {rel}.md")
-    return real
+    for at in (rel, rel.parent / DONE_DIR / rel.name):
+        real = Path(f"{root / at}.md").resolve()
+        if root not in real.parents:
+            raise Stop("할 일 노트가 세컨드브레인 밖을 가리킴")
+        if real.is_file():
+            return real, str(at)
+    raise Stop(f"할 일 노트가 없음: {rel}.md")
+
+
+def note_file(rel) -> Path:
+    """장부의 할 일 노트 칸 → 실제 파일(find_note 의 첫 값)."""
+    return find_note(rel)[0]
+
+
+def same_note(a, b) -> bool:
+    """두 할 일 노트 칸이 같은 파일인가. done 하위로 옮겨져 글자가 달라도 같은 파일이면 같다. 못 찾으면 글자로 견준다."""
+    if a is None or b is None:
+        return False
+    try:
+        return find_note(a)[0] == find_note(b)[0]
+    except Stop:
+        return a == b
 
 
 def todo_path(text: str) -> str:
@@ -437,6 +454,7 @@ def read_misses(path) -> int:
 # ---- 세컨드브레인에 쓰기 (status 한 줄 · log 한 줄)
 
 LOG = "3_Action/log.md"
+DONE_DIR = "done"  # 끝난 할 일 노트를 옮기는 하위 폴더. 적힌 자리에 노트가 없으면 같은 폴더의 이 하위 폴더만 더 찾는다
 LOG_LINE_RE = re.compile(r"- \d{4}-\d{2}-\d{2} · (\d{2}:\d{2} · )?\[\[[^\]|]*/[^\]|]+(\|[^\]]+)?\]\] · .+\([^()]+\)\s*")
 LINK_RE = re.compile(r"\[\[([^\[\]|]+)\|([^\[\]|]+)\]\]")
 
@@ -511,9 +529,11 @@ def vault_missing(pairs) -> list:
 def vault_plan(rel: str, task: str, day: str) -> dict:
     """쓰기 전에 노트와 log를 확인하고 쓸 값을 만든다. 쓸 수 없으면 Stop. 아무것도 쓰지 않는다."""
     log = log_file()
-    note = note_file(rel)
-    if (vault() / f"{rel}.md").is_symlink():
+    note, rel = find_note(rel)
+    if (vault() / f"{rel}.md").is_symlink():   # 찾은 자리의 파일을 본다
         raise Stop("할 일 노트가 링크라 쓰지 않음")
+    if PurePosixPath(rel).parent.name == DONE_DIR and (vault() / PurePosixPath(rel).parent).is_symlink():
+        raise Stop("할 일 노트의 폴더가 링크라 쓰지 않음")
     old = note.read_bytes()
     try:
         text = old.decode("utf-8")
@@ -547,7 +567,8 @@ def vault_plan(rel: str, task: str, day: str) -> dict:
     for p, what in [(log, LOG)] + ([(note, "할 일 노트"), (note.parent, "할 일 노트의 폴더")] if new else []):
         if not os.access(str(p), os.W_OK):
             raise Stop(f"{what}에 쓸 권한이 없음")
-    return {"note": note, "old": old, "new": new, "log": log, "status": status, "hub": f"[[{hub.group(1)}|{hub.group(2)}]]"}
+    return {"note": note, "rel": rel, "old": old, "new": new, "log": log, "status": status,
+            "hub": f"[[{hub.group(1)}|{hub.group(2)}]]"}
 
 
 def log_line(plan: dict, rel: str, track: str, end: dict, t: datetime) -> str:
@@ -604,11 +625,11 @@ def write_vault(row: dict, end: dict) -> list:
     has_log = log_state(read_log(), row, end) == "있음"
     t = now()
     plan = vault_plan(rel, end["할 일 처리"], t.date().isoformat())
-    line = log_line(plan, rel, row["트랙"], end, t)
+    line = log_line(plan, plan["rel"], row["트랙"], end, t)   # 링크와 바꾼 파일은 찾은 자리로
     changed = []
     if plan["new"] is not None:
         write_status(plan)
-        changed.append(f"{rel}.md")
+        changed.append(f"{plan['rel']}.md")
     if not has_log:  # 지휘가 손으로 먼저 적어 둔 줄이 있으면 또 쓰지 않는다
         append_log(plan["log"], line)
         changed.append(LOG)
@@ -883,7 +904,7 @@ def check_track(row: dict, rows, bad, task, without):
 
     if rel:
         text, why = owners["note"]
-        same = [r["트랙"] for r in open_rows(rows) if r["종류"] == "트랙" and r is not row and r.get("할 일 노트") == rel]
+        same = [r["트랙"] for r in open_rows(rows) if r["종류"] == "트랙" and r is not row and same_note(r.get("할 일 노트"), rel)]
         if same and task is None:
             task = "keep"
             notes.append(f"다른 트랙({' · '.join(same)})이 같은 할 일을 하고 있어 할 일 상태는 그대로 둔다")
@@ -986,7 +1007,8 @@ def cmd_done(a) -> int:
                 try:
                     plan = vault_plan(rel, task, t.date().isoformat())
                     end["옛 상태"] = plan["status"]
-                    log_line(plan, rel, track, dict(end, 글=result or "-"), t)
+                    end["할 일 노트"] = plan["rel"]   # 닫는 줄에는 찾은 자리를 적는다(done 하위로 옮겨졌을 수 있다)
+                    log_line(plan, plan["rel"], track, dict(end, 글=result or "-"), t)
                 except (Stop, OSError) as e:
                     left.append(f"볼트에 쓸 수 없음: {reason(e)}")
         print_list("알림", got["notes"])
