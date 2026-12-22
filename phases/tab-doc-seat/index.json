@@ -7,15 +7,16 @@
     {
       "step": 1,
       "name": "inbox-doc-rule",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 1c716d63"
+      "summary": "테스트 1c716d63 · 구현 3806488e. 판정 둘 0. 지어낸 Inbox 폴더 여덟 장면을 `inbox_load`로 읽혀 고치기 전 코드와 견줌: 질문이 닫힘 · 새 판의 질문을 에이전트가 닫음 · 질문이 다른 질문으로 바뀜 셋에서만 「내 차례」 설계서가 없어지고 승인한 설계서(`approved_doc`)로 감. 질문 없음 · 열린 질문 · 미뤄 둔 질문은 그대로 「내 차례」. 뒤에 사람 글이 있으면 승인, 보관하면 둘 다 없음"
     },
     {
       "step": 2,
       "name": "checklist-doc-row",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 3806488e"
     },
     {
       "step": 3,
