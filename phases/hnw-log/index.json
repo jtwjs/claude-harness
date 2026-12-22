@@ -22,8 +22,9 @@
     {
       "step": 3,
       "name": "rule-log-dir-and-deny-detail",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 979a3851. 구현 3dd625e3. 장면 22개 통과: AC-3 · AC-4, 옵션 값 · 토큰 · 변수 값 · 따옴표 · 하위 셸 · heredoc 글이 줄에 안 남음(R-1), 꼴 안 맞는 detail · call은 칸 없음, 빈 입력, R-8. 진짜 규칙 기록 줄 수 앞뒤 같음. 판정 둘 통과."
     },
     {
       "step": 4,
