@@ -1,0 +1,33 @@
+{
+  "project": "claude-harness",
+  "phase": "compact-carryover",
+  "docs": "docs/plans/pmt-carryover-2026-12-23",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "pre-compact-hook",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "reload-work-locations",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "design-procedure-lines",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "real-run-and-compact-trial",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
