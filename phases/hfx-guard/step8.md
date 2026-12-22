@@ -4,7 +4,7 @@
 
 - CLAUDE.md
 - 아래 설계문서는 적힌 칸만 읽는다. 제목을 grep으로 찾아 그 칸의 줄만 열고, 파일을 통째로 열지 않는다. 모자라면 필요한 칸 이름을 하나 더 찾아 연다
-- docs/plans/hfx-2026-12-22/PRD.md: 「무엇을」 · 「수용 조건」의 AC-1 · AC-2 · AC-3 · AC-22 · AC-25 · 「상황별 동작」에서 이 step의 줄
+- docs/plans/hfx-2026-12-22/PRD.md: 「무엇을」 · 「수용 조건」의 AC-1 · AC-2 · AC-3 · AC-22 · AC-25 · AC-26 · AC-27 · 「상황별 동작」에서 이 step의 줄
 - docs/plans/hfx-2026-12-22/ARCHITECTURE.md: 「불변 규칙」의 R-1 · R-3 · R-8 · 「코드 지도」의 `plugins/claude-harness/hooks/lib/identifier_check.py` · 「상세 설계」의 「원격 최신 커밋 줄 빼기」 · 「요청 하나 따라가기」
 - docs/hook-authoring.md (훅을 만들거나 고치는 step이면 먼저 읽는다)
 - .claude/rules/non-obvious-patterns.md
@@ -13,22 +13,22 @@
 
 ## 의도
 
-- 채우는 수용 조건: AC-1 · AC-2 · AC-3 · AC-22 · AC-25 — 이미 원격에 있는 줄을 옮긴 커밋이 통과하게 한다
+- 채우는 수용 조건: AC-1 · AC-2 · AC-3 · AC-22 · AC-25 · AC-26 · AC-27 — 이미 원격에 있는 줄을 옮긴 커밋이 통과하게 한다
 
 ## 작업
 
-- `check_commits(chk, repo, shas, exclude)`에 줄 빼기를 넣는다. 자세한 규칙은 ARCHITECTURE 「원격 최신 커밋 줄 빼기」의 여섯 줄 그대로다
+- `check_commits(chk, repo, shas, exclude)`에 줄 빼기를 넣는다. 견줄 커밋 하나(`base`)를 인자로 더 받는다. 자세한 규칙은 ARCHITECTURE 「원격 최신 커밋 줄 빼기」의 여섯 줄 그대로다
 - 걸림 기록에 더한 줄의 원문과 종류를 같이 담게 `Checker`(또는 `scan_log()`가 넘기는 값)를 고친다. 줄 원문은 알림과 훅 기록에 쓰지 않는다(R-8)
-- 견줄 트리는 `exclude`에 든 커밋(원격 최신 커밋)의 트리뿐이다. 경계 커밋을 따로 구하지 않고 `refs/remotes/*`를 읽지 않는다(R-3)
+- 견줄 트리는 올리는 그 브랜치의 원격 최신 커밋(`base`) 하나의 트리뿐이다. `check_pre_push()`는 나가는 줄(지우는 줄 뺌)이 정확히 하나이고 그 원격 sha가 0이 아닐 때만 그 sha를 넘긴다. `check_plain_push()`는 그 주소에 물은 답에서 올리는 원격 브랜치 이름의 sha를 넘긴다(지금 `RemoteRefs`는 이름과 커밋 목록만 가져, 이름별 sha를 담게 고친다). 이 컴퓨터에 그 커밋이 없으면 넘기지 않는다. `exclude` 전체 · 경계 커밋 · `refs/remotes/*`와는 견주지 않는다(R-3 · 질문 17)
 - 빼는 것은 「더한 줄」 걸림뿐이다. 커밋 메시지 · 파일 경로 · 새 이름 · 태그 글 걸림은 그대로 둔다(R-3)
-- `exclude`가 비었거나 조회가 실패하면 빼지 않는다. 원격의 옛 커밋에만 있고 원격 최신 파일에서 지워진 줄은 빼지 않는다(AC-25)
+- `base`가 없거나 조회가 실패하면 빼지 않는다. 새 브랜치 첫 올림 · 브랜치 둘 이상을 한 번에 올릴 때 · 다른 원격 브랜치에만 있는 줄은 빼지 않는다(AC-26 · AC-27). 원격의 옛 커밋에만 있고 원격 최신 파일에서 지워진 줄은 빼지 않는다(AC-25)
 - 걸린 더한 줄이 하나도 없으면 원격 최신 트리를 읽는 git 호출을 하지 않는다
 - git 출력은 사용자 설정에 흔들리지 않게 지금 `LOG_PINNED`가 하는 것처럼 고정한 옵션으로 받는다
 
 ## Acceptance Criteria
 
 - `.claude/harness.json`의 `verify.test`(`bash scripts/syntax-check.sh`) 통과 — 검증 세션이 판정한다. 이 레포의 `verify.test`는 문법 검사뿐이고 `typecheck` · `build`는 없다
-- `python3 scripts/hook-scenes.py` 종료 0 (검증 세션이 이 step 앞에 AC-1 · AC-2 · AC-3 · AC-22 · AC-25 장면을 더해 둔다)
+- `python3 scripts/hook-scenes.py` 종료 0 (검증 세션이 이 step 앞에 AC-1 · AC-2 · AC-3 · AC-22 · AC-25 · AC-26 · AC-27 장면을 더해 둔다)
 - `tdd: false` — 이 레포는 훅 · 규칙 재설계 전까지 새 테스트를 쓰지 않는다(하네스 레포 ADR-072). 동작은 장면 · 사본 검사가 본다
 
 ## 검증 절차
