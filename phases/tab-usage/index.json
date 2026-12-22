@@ -22,7 +22,8 @@
       "step": 3,
       "name": "misses-latest",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 ed2ed8ff"
     },
     {
       "step": 4,
