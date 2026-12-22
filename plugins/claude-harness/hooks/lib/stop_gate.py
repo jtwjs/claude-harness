@@ -20,6 +20,7 @@ CHECK_TIMEOUT = 120   # 검사 하나의 상한(초). 넘기면 프로세스 묶
 TOTAL_BUDGET = 270    # 검사를 다 합친 상한(초). hooks.json 의 timeout 300 안에서 자식까지 끝내고 나오게
 TAIL_LINES = 20       # 알림에 넣는 검사 출력의 끝 줄 수
 GIT_TIMEOUT = 10
+NOT_RUN_CODES = (126, 127)   # 셸이 명령을 못 찾음(127) · 실행할 수 없음(126). 실패로 세지 않고 알린다
 IMPL_MARK = "세션 역할: 구현"
 
 
@@ -131,6 +132,20 @@ def run(root, folder, cmd, deadline):
     return code, "\n".join(lines[-TAIL_LINES:])
 
 
+def not_run_text(not_run, head=True):
+    if not not_run:
+        return ""
+    lines = "".join(f"\n- [{folder}] {cmd} (종료 {code})" for folder, cmd, code in not_run)
+    return ("\n타입 검사를 돌리지 못한 것(명령이 없거나 실행할 수 없다):" if head else "") + lines
+
+
+def timeout_text(timed_out, what):
+    if not timed_out:
+        return ""
+    return (f"\n[stop-gate] {what}가 상한(검사 하나 {CHECK_TIMEOUT}초 · 합 {TOTAL_BUDGET}초) 안에 끝나지 않아 멈췄다. 막지 않는다."
+            + "".join(f"\n- [{folder}] {cmd}" for folder, cmd in timed_out))
+
+
 def report(fails):
     return "\n".join(f"- [{folder}] {cmd} (종료 {code})\n{tail}".rstrip() for folder, cmd, code, tail in fails)
 
@@ -159,41 +174,46 @@ def main(data):
         emit("skip", "clean", root)
 
     deadline = time.monotonic() + TOTAL_BUDGET
-    fails, timed_out = [], False
+    fails, not_run, timed_out = [], [], []
     for folder, cmd in commands(verify, "typecheck"):
         code, tail = run(root, folder, cmd, deadline)
         if code is None:
-            timed_out = True
+            timed_out.append((folder, cmd))
+        elif code in NOT_RUN_CODES:
+            not_run.append((folder, cmd, code))   # 검사 도구가 없거나 실행할 수 없다 — 타입 오류가 아니다
         elif code != 0:
             fails.append((folder, cmd, code, tail))
-    if fails:
+    if fails:   # 못 돌린 앱이 같이 있어도 실패가 앞선다
+        extra = not_run_text(not_run)
         if data.get("stop_hook_active") is True:
             emit("warn", "typecheck-again", root, {"systemMessage":
-                 "[stop-gate] 타입 검사가 아직 실패한다. 한 번 막은 뒤라 이번에는 막지 않는다.\n" + report(fails)})
+                 "[stop-gate] 타입 검사가 아직 실패한다. 한 번 막은 뒤라 이번에는 막지 않는다.\n" + report(fails) + extra})
         emit("blocked", "typecheck", root, {"decision": "block", "reason":
-             "[stop-gate] 막음: 바뀐 파일이 있는데 타입 검사가 실패했다.\n" + report(fails)
+             "[stop-gate] 막음: 바뀐 파일이 있는데 타입 검사가 실패했다.\n" + report(fails) + extra
              + "\n대신 할 일: 오류를 고치고 끝낸다."
              + "\n여전히 되는 것: 한 번 더 끝내면 막지 않고 알리기만 한다."})
+    if not_run:   # 타입 검사가 통과한 것이 아니므로 테스트는 돌리지 않는다
+        emit("warn", "not-run", root, {"systemMessage":
+             "[stop-gate] 타입 검사를 돌리지 못했다(명령이 없거나 실행할 수 없다). 막지 않는다."
+             + not_run_text(not_run, head=False) + timeout_text(timed_out, "타입 검사")})
     if timed_out:
-        emit("warn", "timeout", root, {"systemMessage":
-             f"[stop-gate] 타입 검사가 {CHECK_TIMEOUT}초 안에 끝나지 않아 멈췄다. 막지 않는다."})
+        emit("warn", "timeout", root, {"systemMessage": timeout_text(timed_out, "타입 검사").lstrip("\n")})
 
     tests = commands(verify, ("$step", "test"))
     if not tests or not since or impl_session(data.get("transcript_path")):
         emit("pass", "typecheck-only" if tests else "", root)   # 테스트는 돌리지 않는다(R-6)
-    fails, timed_out = [], False
+    fails, timed_out = [], []
     for folder, cmd in tests:
         code, tail = run(root, folder, cmd.replace("{since}", shlex.quote(since)), deadline)
         if code is None:
-            timed_out = True
+            timed_out.append((folder, cmd))
         elif code != 0:
             fails.append((folder, cmd, code, tail))
     if fails:   # 테스트 실패로는 막지 않는다(R-6)
         emit("warn", "test", root, {"systemMessage":
              "[stop-gate] 바뀐 부분 테스트가 실패했다. 막지는 않는다.\n" + report(fails)})
     if timed_out:
-        emit("warn", "timeout", root, {"systemMessage":
-             f"[stop-gate] 바뀐 부분 테스트가 {CHECK_TIMEOUT}초 안에 끝나지 않아 멈췄다. 막지 않는다."})
+        emit("warn", "timeout", root, {"systemMessage": timeout_text(timed_out, "바뀐 부분 테스트").lstrip("\n")})
     emit("pass", "", root)
 
 

@@ -375,7 +375,14 @@ def rule_body(repo, rel):
         return None
 
 
-def reload_text(mark, stage, skills, bodies, names):
+NAMES_HEAD = f"{RELOAD_LIMIT:,}자를 넘어 이름만 싣는다. 고치기 전에 이 파일을 읽는다.\n"
+
+
+def others_line(n):
+    return f"그 밖에 {n}개: 상한을 넘어 이름도 싣지 못했다. 압축 전에 실렸던 규칙 파일이 더 있다.\n"
+
+
+def reload_text(mark, stage, skills, bodies, names, others=0):
     out = [f"[압축 뒤 다시 싣기] 표식 {mark}\n"]
     if stage:
         out.append(f"지금 단계: {stage}\n")
@@ -387,10 +394,25 @@ def reload_text(mark, stage, skills, bodies, names):
         out.append("압축 전에 실렸던 규칙 파일의 본문이다. 이 파일들을 고칠 때 이 규칙을 따른다.\n")
     for head, body in bodies:
         out.append(f"--- {head}\n{body}" + ("" if body.endswith("\n") else "\n"))
-    if names:
-        out.append(f"{RELOAD_LIMIT:,}자를 넘어 이름만 싣는다. 고치기 전에 이 파일을 읽는다.\n")
+    if names or others:
+        out.append(NAMES_HEAD)
         out += [f"- {head}\n" for head in names]
+    if others:
+        out.append(others_line(others))
     return "".join(out)
+
+
+def names_fit(base_len, names):
+    """본문까지의 글 길이가 base_len 일 때 상한 안에 낼 수 있는 이름 수. 다 못 내면 「그 밖에 N개」 줄 자리를 남긴다."""
+    lines = [len(f"- {h}\n") for h in names]
+    head = len(NAMES_HEAD) if names else 0
+    if base_len + head + sum(lines) <= RELOAD_LIMIT:
+        return len(names)
+    used, k = base_len + len(NAMES_HEAD), 0
+    while k < len(names) and used + lines[k] + len(others_line(len(names) - k - 1)) <= RELOAD_LIMIT:
+        used += lines[k]
+        k += 1
+    return k
 
 
 def after_compact(data):
@@ -409,26 +431,34 @@ def after_compact(data):
                 files[r["file"]] = files.get(r["file"]) or r.get("trigger")
     stage, skills = stage_and_skills(data.get("transcript_path"))
     mark = secrets.token_hex(3)
-    bodies, names = [], []   # 실린 차례대로. 넣을 때마다 낼 글 전체가 상한 안인지 본다
+    cands = []   # 실린 차례대로 (머리, 본문)
     for name, trigger in files.items():
         if os.path.basename(name) == RELOAD_SKIP:
             continue
         body = rule_body(repo, name)
-        if body is None:
-            continue
-        head = f"{name} ({trigger})" if trigger else name
-        if len(reload_text(mark, stage, skills, bodies + [(head, body)], names)) <= RELOAD_LIMIT:
+        if body is not None:
+            cands.append((f"{name} ({trigger})" if trigger else name, body))
+    # 본문은 뒤에 남은 파일들의 이름 줄까지 다 들어갈 때만 넣는다. 그래서 못 실은 파일은 늘 이름으로 남는다(AC-6)
+    bodies, names = [], []
+    for i, (head, body) in enumerate(cands):
+        rest = names + [h for h, _ in cands[i + 1:]]
+        base_len = len(reload_text(mark, stage, skills, bodies + [(head, body)], []))
+        if base_len + (len(NAMES_HEAD) if rest else 0) + sum(len(f"- {h}\n") for h in rest) <= RELOAD_LIMIT:
             bodies.append((head, body))
-        elif len(reload_text(mark, stage, skills, bodies, names + [head])) <= RELOAD_LIMIT:
+        else:
             names.append(head)
     if not (stage or skills or bodies or names):
         return
-    text = reload_text(mark, stage, skills, bodies, names)
+    shown = names_fit(len(reload_text(mark, stage, skills, bodies, [])), names)
+    dropped = len(names) - shown
+    text = reload_text(mark, stage, skills, bodies, names[:shown], dropped)
     sys.stdout.write(text)
     sys.stdout.flush()
     try:   # 못 써도 낸 글은 그대로다
         row = base(data, repo, "다시 실음", "hook")
-        row.update(mark=mark, chars=len(text), files=len(bodies), names=len(names))
+        row.update(mark=mark, chars=len(text), files=len(bodies), names=shown)
+        if dropped:
+            row["dropped"] = dropped
         append([row])
     except Exception:
         pass
