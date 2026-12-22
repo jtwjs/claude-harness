@@ -29,8 +29,9 @@
     {
       "step": 4,
       "name": "prompt-kind-and-signal",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 4d62cd23. 구현 d14bd73f. 옮기기 전후 판별 23개 입력 종료 코드 같음. 신호 장면 통과: AC-14 · AC-15, 줄 키 다섯, 원문 없음, 표준 출력 없음, 깨진 입력 종료 0. 「몇 번째야」처럼 조사가 붙은 꼴은 안 잡힌다(설계가 받아들인 한계). 판정 둘 통과."
     },
     {
       "step": 5,
