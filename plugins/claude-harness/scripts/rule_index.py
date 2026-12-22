@@ -1240,6 +1240,12 @@ def changed_after(root, path, day):
     return max(days) if r.returncode == 0 and days and max(days) > day else None
 
 
+def reaches(project, f, path):
+    """paths: 가 있는 규칙 파일이 path 에 걸리나. 자기 머리의 code: 줄이 자기 패턴에 맞는 것은 세지 않는다."""
+    code = None if path == f["shown"] else f["head"].get("code")
+    return project.matches(f["head"]["paths"], code, path)
+
+
 def cmd_check(files, rules, project, root, template, as_js):
     errors, notes = [], []
     seen = {}
@@ -1292,8 +1298,7 @@ def cmd_check(files, rules, project, root, template, as_js):
             notes.append(f"{at} 글을 빼도 됨 [{r['id']}]: 장치가 켜짐")
     empty = [] if template else [
         f["shown"] for f in files
-        if f["head"].get("paths") and not any(project.matches(f["head"]["paths"], f["head"].get("code"), x)
-                                              for x in project.files)]
+        if f["head"].get("paths") and not any(reaches(project, f, x) for x in project.files)]
     if empty:
         notes.append(f"걸리는 파일 0개: {', '.join(empty)} ({len(empty)}개)")
     if as_js:
@@ -1311,13 +1316,12 @@ def cmd_gaps(files, project, as_js):
     """git 이 아는 파일마다 세 층 중 하나: 폴더 규칙 닿음 · 공통 규칙만 · 늘 실리는 것만.
 
     공통 규칙은 그 확장자의 파일 전부에 걸리는 규칙 파일이다. 확장자마다 따로 가른다."""
-    scoped = [(f["shown"], f["head"]["paths"], f["head"].get("code"))
-              for f in files if f["head"].get("paths") is not None]
+    scoped = [f for f in files if f["head"].get("paths") is not None]
     groups = {}   # 확장자(없으면 파일 이름) → {파일: 걸리는 규칙 파일들}
     for path in project.files:
         name = posixpath.basename(path)
         key = posixpath.splitext(name)[1] or name
-        groups.setdefault(key, {})[path] = {shown for shown, pats, code in scoped if project.matches(pats, code, path)}
+        groups.setdefault(key, {})[path] = {f["shown"] for f in scoped if reaches(project, f, path)}
     exts, folders = [], {}
     for key, reach in groups.items():
         common = set.intersection(*reach.values())
