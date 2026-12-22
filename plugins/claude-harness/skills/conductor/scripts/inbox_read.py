@@ -184,12 +184,15 @@ def inbox_project(project_text, message_lines, question_lines, pull_lines) -> Tu
         created = {r.get("id"): _utc_epoch(r.get("created_at")) for r in recs}
         people = [created[r.get("id")] for r in recs
                   if (r.get("author") or {}).get("kind") == "person" and created[r.get("id")] is not None]
+        arch = archive.get(th)  # 보관 줄보다 먼저 온 글 · PR은 닫힌 것이다(질문과 같은 잣대). 보관 뒤에 온 것은 다시 센다
         doc = None
         best = None
         for r in recs:
             at = created[r.get("id")]
             md = [a for a in r.get("attachments") or [] if isinstance(a, dict) and a.get("kind") == "markdown"]
             if (r.get("author") or {}).get("kind") != "agent" or not md or at is None:
+                continue
+            if arch is not None and msgs[str(r.get("id"))][0]["seq"] < arch[0]:
                 continue
             if any(p > at for p in people):
                 continue
@@ -203,7 +206,8 @@ def inbox_project(project_text, message_lines, question_lines, pull_lines) -> Tu
                 p = a.get("path") if isinstance(a, dict) else None
                 if isinstance(p, str) and p not in paths:
                     paths.append(p)
-        prs = [rows[-1]["record"] for rows in sorted(pulls.values(), key=lambda v: v[0]["seq"])
+        prs = [dict(rows[-1]["record"], archived=arch is not None and rows[0]["seq"] < arch[0])
+               for rows in sorted(pulls.values(), key=lambda v: v[0]["seq"])
                if rows[-1]["record"].get("thread_id") == th]
         lasts = [e for e in created.values() if e is not None]
         threads.append({
@@ -215,7 +219,8 @@ def inbox_project(project_text, message_lines, question_lines, pull_lines) -> Tu
             "closed_at": max(closed) if closed else None,
             "picked": picked,
             "doc": doc,
-            "pulls": [{"ref": p.get("pull"), "title": p.get("title"), "state": p.get("state"), "head": p.get("head")}
+            "pulls": [{"ref": p.get("pull"), "title": p.get("title"), "state": p.get("state"), "head": p.get("head"),
+                       "archived": p["archived"]}
                       for p in prs],
             "paths": paths,
         })

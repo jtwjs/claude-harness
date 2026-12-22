@@ -2836,7 +2836,7 @@ class BoardLoop:
                 tid = str(th.get("id"))
                 track = links.get(tid)
                 decisions += sum(1 for at in th.get("picked") or [] if at >= midnight)
-                open_prs = [pr for pr in th.get("pulls") or [] if pr.get("state") == "open"]
+                open_prs = [pr for pr in th.get("pulls") or [] if pr.get("state") == "open" and not pr.get("archived")]
                 if track is None and not (th.get("open") or th.get("doc") or open_prs):
                     continue
                 threads.append({"id": tid, "project": pname, "name": th.get("name"), "track": track,
