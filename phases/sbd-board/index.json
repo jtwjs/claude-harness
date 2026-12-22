@@ -14,8 +14,9 @@
     {
       "step": 2,
       "name": "panel-table",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "내 차례를 Inbox 스레드로 묶은 표로 그리고 탭 줄도 같은 수로 센다. 체크리스트에 이름표와 프로젝트 이름을 달았다. 아래 칸을 절마다 함수로 나눴다. 문법 검사 통과, 지어낸 모형으로 79칸 화면 확인"
     },
     {
       "step": 3,

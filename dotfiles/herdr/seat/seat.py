@@ -1197,7 +1197,8 @@ def wait_age(minutes) -> str:
 
 
 _PANEL_KIND = {"blocked": (0, _BLOCKED_WORD), "question": (1, "질문"), "doc": (2, "설계서"), "merge": (3, "머지")}
-_PANEL_KIND_W = 11
+_TURN_WHAT_MAX = 24  # 「기다리는 것」 열의 폭 상한
+_TURN_NAME_MIN = 14  # 「Inbox 스레드」 열이 이보다 좁아지면 뒤의 두 열을 줄인다
 _PANEL_KEYS_HINT = "숫자 키 = 그 줄의 Inbox 스레드 열기"
 
 
@@ -1218,6 +1219,7 @@ def _styled_head(left: str, right: str, width: int, extra: str = "") -> str:
 _STEP_MARK = {"done": "✓", "doing": "▶", "waiting": "⏸", "todo": "○", "dropped": "✕"}
 _STEP_CLOSED = ("done", "dropped")
 _CHECK_INDENT = 4  # 「  ✓ 」
+_CHECK_LABEL = "Inbox 스레드마다 지휘가 적은 단계 목록"
 _RECENT_KEEP = 3  # 칸이 모자라도 체크리스트가 「최근 일」에 남겨 두는 줄 수
 
 
@@ -1271,7 +1273,10 @@ def _checklist_views(item: dict, width: int, now: float) -> Tuple[str, List[str]
     done = sum(1 for x in steps if x.get("status") == "done")
     dropped = sum(1 for x in steps if x.get("status") == "dropped")
     count = f"{done}/{len(steps) - dropped}"  # 그만둔 줄은 Inbox처럼 전체에서 뺀다
-    name = _fit(_plain(item.get("name")) or "이름 없음", max(1, width - len(count) - 1))
+    name = _plain(item.get("name")) or "이름 없음"
+    if item.get("twin"):  # 같은 이름의 스레드가 다른 프로젝트에도 있다
+        name += f" ({_plain(item.get('project')) or '프로젝트 모름'})"
+    name = _fit(name, max(1, width - len(count) - 1))
     head = _styled_head(name, count, width)
     drawn = [(x.get("status"), _step_lines(x, width, now)) for x in steps]
     full = [l for _, ls in drawn for l in ls]
@@ -1311,11 +1316,13 @@ def render_checklists(cl: dict, width: int, room: int, now: float) -> List[str]:
     if not items and not stalled:
         return ["", _styled_head("체크리스트", "", width, " 못 읽음" if bad or failed else " 없음")]
     extra = (f"  {bad}줄 못 읽음" if bad else "") + (f"  파일 {failed}개 못 읽음" if failed else "")
-    top = ["", _styled_head("체크리스트", "", width, extra)]
+    top = ["", _styled_head("체크리스트", _CHECK_LABEL, width, extra)]
     tail = [_sgr(2, _fit(f"멈춘 체크리스트 {stalled}개", width))] if stalled else []
     if not items:
         return top + tail
     items = sorted(items, key=lambda i: i["updated_at"] if _num(i.get("updated_at")) else 0, reverse=True)
+    seen = [_plain(i.get("name")) for i in items]
+    items = [dict(i, twin=seen.count(_plain(i.get("name"))) > 1) for i in items]
     views = [_checklist_views(i, width, now) for i in items]
     room -= len(top) + len(tail)
 
@@ -1356,101 +1363,105 @@ def render_checklists(cl: dict, width: int, room: int, now: float) -> List[str]:
     return top + out + [l for ls in rest for l in ls] + tail
 
 
-def render_panel(model: dict, width: int, rows: int, now: float) -> Tuple[List[str], List[Optional[str]]]:
-    """board.json 모형 → (보는 칸 줄들, 숫자 키 n마다 스레드 id). 줄 수는 rows 이하.
-    내 차례(급한 순) → 체크리스트 → 최근 일(최신 먼저) → 볼트와 릴리스 순으로 쌓고, 넘치면 뒤부터 자른다.
-    체크리스트가 있으면 「최근 일」 세 줄과 「볼트와 릴리스」 자리를 먼저 떼어 둔다."""
+def turn_groups(my_turn) -> List[List[dict]]:
+    """내 차례 항목들 → Inbox 스레드 하나가 한 묶음. 스레드가 없는 항목은 혼자 한 묶음.
+    급한 종류(승인 창 → 질문 → 설계서 → 머지)가 든 묶음 먼저, 같으면 질문을 오래 기다린 묶음 먼저."""
+    groups: Dict[Any, List[dict]] = {}
+    for i, f in enumerate(f for f in my_turn or [] if isinstance(f, dict)):
+        thread = f.get("thread")
+        groups.setdefault(thread if isinstance(thread, str) and thread else i, []).append(f)
+
+    def order(g: List[dict]):
+        sinces = [f["since"] for f in g if f.get("kind") == "question" and _num(f.get("since"))]
+        return (min(_PANEL_KIND.get(f.get("kind"), (4, ""))[0] for f in g), (0, min(sinces)) if sinces else (1, 0))
+
+    return sorted(groups.values(), key=order)
+
+
+def _turn_what(group: List[dict]) -> str:
+    """묶음 하나 → 「🔴 승인 창 · 질문 2 · 설계서 · 머지 1」."""
+    n = {kind: sum(1 for f in group if f.get("kind") == kind) for kind in _PANEL_KIND}
+    parts = [_BLOCKED_WORD] if n["blocked"] else []
+    parts += [f"질문 {n['question']}"] if n["question"] else []
+    parts += ["설계서"] if n["doc"] else []
+    parts += [f"머지 {n['merge']}"] if n["merge"] else []
+    return " · ".join(parts) or "?"
+
+
+def _turn_wait(group: List[dict], now: float) -> str:
+    """묶음에서 가장 오래 기다린 시간. 잴 것이 없으면 ""."""
+    mins = [(now - f["since"]) // 60 for f in group if f.get("kind") == "question" and _num(f.get("since"))]
+    mins += [f.get("minutes", 0) for f in group if f.get("kind") == "blocked"]
+    return wait_age(max(mins)) if mins else ""
+
+
+def _panel_turn(model: dict, width: int, now: float) -> Tuple[List[str], List[Optional[str]], List[int]]:
+    """내 차례 절 → (줄들, 숫자 키 n마다 스레드 id, 숫자 키 n의 줄이 몇째 줄인지). 스레드 하나가 한 줄이다."""
     prefixes = model.get("repo_prefixes") or []
-    my_turn = [f for f in model.get("my_turn") or [] if isinstance(f, dict)]
     tracks = [t for t in model.get("tracks") or [] if isinstance(t, dict)]
     threads = [t for t in model.get("threads") or [] if isinstance(t, dict)]
     name_of = {t.get("id"): _plain(t.get("name")) for t in threads}
     title_of = {t.get("track"): _plain(t.get("title")) for t in tracks if t.get("title")}
     inbox = model.get("inbox") or {}
     url = inbox.get("url") if isinstance(inbox.get("url"), str) else None
+    groups = turn_groups(model.get("my_turn"))
 
-    # 1. 머리
     at = model.get("at")
     right = ""
     if _num(at):
         right = f"상태판 {int((now - at) // 60)}분 전" if now - at > BAR_STALE_S else f"{_hhmm(at)} 기준"
-    lines: List[str] = [_styled_head(f"내 차례 {len(my_turn)}", right, width)]
+    lines: List[str] = [_styled_head(f"내 차례 {len(groups)}", right, width)]
     if not inbox.get("ok"):
         lines.append("Inbox 없음")
     lines.append("")
 
-    # 2. 내 차례: 종류 → 질문은 오래 기다린 것 먼저 → board.json 순서
-    def order(f: dict):
-        rank = _PANEL_KIND.get(f.get("kind"), (4, ""))[0]
-        since = f.get("since")
-        return (rank, (0, since) if f.get("kind") == "question" and _num(since) else (1, 0))
+    names, whats, waits = [], [], []
+    for g in groups:
+        track, thread = g[0].get("track"), g[0].get("thread")
+        where = _plain(_short_track(str(track), prefixes)) if track else _plain(g[0].get("project"))
+        title = title_of.get(track)
+        names.append(f"{where} · {title}" if title else name_of.get(thread) or where or "이름 없음")
+        whats.append(_turn_what(g))
+        waits.append(_turn_wait(g, now))
+    what_w = min(max([display_width(w) for w in whats] + [display_width("기다리는 것")]), _TURN_WHAT_MAX)
+    wait_head = "기다린 시간"
+    wait_w = display_width(wait_head)
+    name_w = width - 2 - 2 - what_w - 1 - wait_w - 2
+    if name_w < _TURN_NAME_MIN:  # 좁은 칸: 뒤의 두 열을 줄여 이름 자리를 낸다
+        wait_head = "시간"
+        wait_w = max([display_width(w) for w in waits] + [display_width(wait_head)])
+        what_w = min(what_w, max(display_width("기다리는 것"), width - 2 - 2 - _TURN_NAME_MIN - 1 - wait_w - 2))
+        name_w = max(1, width - 2 - 2 - what_w - 1 - wait_w - 2)
 
-    items = sorted(my_turn, key=order)
-    wheres = []
-    for f in items:
-        track = f.get("track")
-        wheres.append(_plain(_short_track(str(track), prefixes)) if track else _plain(f.get("project")))
-    def wait_of(f: dict) -> str:
-        if f.get("kind") == "question" and _num(f.get("since")):
-            return wait_age((now - f["since"]) // 60)
-        if f.get("kind") == "blocked":
-            return wait_age(f.get("minutes", 0))
-        return ""
+    def line(name: str, what: str, wait: str, key: str) -> str:
+        return _fit(f"  {_pad(name, name_w)}  {_pad(what, what_w)} {_rpad(wait, wait_w)} {key or ' '}", width)
 
-    waits = [wait_of(f) for f in items]
-    tail_max = max([display_width(w) + 2 for w in waits] + [2])
-    # 긴 어디 하나가 줄 끝(기다린 시간 · 숫자 키)을 칸 밖으로 밀어내지 않게 어디 열에 상한을 둔다
-    where_w = min(max([display_width(w) for w in wheres] + [4]) + 2,
-                  max(6, width - 2 - _PANEL_KIND_W - tail_max - 8))
-    what_col = 2 + _PANEL_KIND_W + where_w
+    if groups:
+        lines.append(_sgr(2, line("Inbox 스레드", "기다리는 것", wait_head, "")))
     row_threads: List[Optional[str]] = []
-    key_rows: List[int] = []  # 숫자 키 n의 첫 줄이 lines에서 몇째 줄인지
-    for f, where, wait in zip(items, wheres, waits):
-        kind = f.get("kind")
-        word = _PANEL_KIND.get(kind, (4, "?"))[1]
-        if kind == "question":
-            detail = _plain(f.get("prompt"))
-        elif kind == "doc":
-            n = f.get("open") or 0
-            detail = _plain(f.get("name")) + (f" · 정할 것 {n}" if n else "")
-        elif kind == "merge":
-            detail = f"{_plain(f.get('ref'))} {_plain(f.get('title'))}"
-        else:
-            detail = "트랙 칸에 확인 창이 떠 있다"
-        thread = f.get("thread") if isinstance(f.get("thread"), str) and f.get("thread") else None
-        what = name_of.get(thread, "") if thread else ""
-        if what.startswith(f"{where} · "):
-            what = what[len(where) + 3:]
-        what = title_of.get(f.get("track")) or what  # 트랙은 코드(어디 열) 옆에 사람이 읽는 이름으로
-        second = True
-        if not what:
-            what, second = detail, False
+    key_rows: List[int] = []
+    for g, name, what, wait in zip(groups, names, whats, waits):
+        thread = g[0].get("thread") if isinstance(g[0].get("thread"), str) and g[0].get("thread") else None
         key = ""
         if thread and len(row_threads) < 9:
             row_threads.append(thread)
             key_rows.append(len(lines))
             key = str(len(row_threads))
-        tail_w = display_width(wait) + 1 + max(1, len(key))
-        lead = "  " + _pad(word, _PANEL_KIND_W) + _pad(where, where_w)
-        what = _fit(what, max(1, width - display_width(lead) - tail_w - 1))
-        fill = width - display_width(lead) - display_width(what) - tail_w
-        plain = lead + what + " " * max(1, fill) + wait + " " + (key or " ")
-        if display_width(plain) > width:  # 칸이 아주 좁을 때
-            styled = _fit(plain, width)
-        else:
-            mark = _sgr(31, word) if kind == "blocked" else _sgr(1, word)
-            styled = ("  " + mark + plain[2 + len(word):len(plain) - len(wait) - 1 - max(1, len(key))]
-                      + _sgr(2, wait) + " " + (_sgr(2, key) if key else " "))
+        styled = line(name, what, wait, key)
+        if what.startswith(_BLOCKED_WORD) and _BLOCKED_WORD in styled:
+            head, _, tail = styled.rpartition(_BLOCKED_WORD)  # 이름에 같은 글이 있어도 「기다리는 것」 열만 빨갛게
+            styled = head + _sgr(31, _BLOCKED_WORD) + tail
         if thread and url:
             styled = f"\x1b]8;;{url}#thread={_plain(thread)}\x1b\\{styled}\x1b]8;;\x1b\\"
         lines.append(styled)
-        if second and detail:
-            lines.append(" " * what_col + _sgr(2, _fit(detail, max(1, width - what_col))))
-    if not items:
+    if not groups:
         n = len({str(t.get("track") or t.get("name") or "") for t in tracks})
         lines.append(_sgr(2, _fit(f"  없음 · 트랙 {n}개는 쓰는 중(위 상태판)" if n else "  없음", width)))
+    return lines, row_threads, key_rows
 
-    # 3. 최근 일(최신 먼저)
+
+def _panel_recent(model: dict, width: int, now: float) -> List[str]:
+    """최근 일 절(앞 빈 줄 포함, 최신 먼저)."""
     done = model.get("done_today") or {}
     recent = ["", _styled_head("최근 일", f"오늘 끝난 결정 {done.get('decisions', 0)} · 머지 {done.get('merges', 0)}",
                                 width)]
@@ -1466,8 +1477,11 @@ def render_panel(model: dict, width: int, rows: int, now: float) -> Tuple[List[s
         if plain.startswith("  " + stamp):
             plain = "  " + _sgr(2, stamp) + plain[2 + len(stamp):]
         recent.append(plain)
+    return recent
 
-    # 4. 볼트와 릴리스(0인 줄은 뺀다)
+
+def _panel_vault(model: dict, width: int, now: float) -> List[str]:
+    """볼트와 릴리스 절(앞 빈 줄 포함). 0인 줄은 빼고, 보일 것이 없으면 []."""
     def q(v) -> str:
         return "?" if v is None else _plain(v)
 
@@ -1482,17 +1496,26 @@ def render_panel(model: dict, width: int, rows: int, now: float) -> Tuple[List[s
     if stalled:
         vault.append(stalled)
     gh = model.get("gh") or {}
-    below: List[str] = []
-    if vault or gh.get("ok") is False:
-        extra = f"  gh 실패(마지막 {_hhmm(gh.get('last_ok'))})" if gh.get("ok") is False else ""
-        below = ["", _styled_head("볼트와 릴리스", "", width, extra)] + [_fit("  " + v, width) for v in vault]
+    if not vault and gh.get("ok") is not False:
+        return []
+    extra = f"  gh 실패(마지막 {_hhmm(gh.get('last_ok'))})" if gh.get("ok") is False else ""
+    return ["", _styled_head("볼트와 릴리스", "", width, extra)] + [_fit("  " + v, width) for v in vault]
 
-    # 5. 높이: 숫자 키가 있으면 맨 아래 줄은 안내
+
+def render_panel(model: dict, width: int, rows: int, now: float) -> Tuple[List[str], List[Optional[str]]]:
+    """board.json 모형 → (보는 칸 줄들, 숫자 키 n마다 스레드 id). 줄 수는 rows 이하.
+    절을 내 차례(급한 순) → 체크리스트 → 최근 일(최신 먼저) → 볼트와 릴리스 순으로 쌓고, 넘치면 뒤부터 자른다.
+    체크리스트가 있으면 「최근 일」 세 줄과 「볼트와 릴리스」 자리를 먼저 떼어 둔다."""
+    lines, row_threads, key_rows = _panel_turn(model, width, now)
+    recent = _panel_recent(model, width, now)
+    below = _panel_vault(model, width, now)
+
+    # 높이: 숫자 키가 있으면 맨 아래 줄은 안내
     # 화면에 남은 줄의 숫자 키만 돌려준다(잘린 줄의 숫자는 보이지 않으니 열리지도 않아야 한다)
     rows = max(0, rows)
     kept = [t for t, i in zip(row_threads, key_rows) if i < rows - 1]
     cl = model.get("checklists")
-    if isinstance(cl, dict) and inbox.get("ok"):
+    if isinstance(cl, dict) and (model.get("inbox") or {}).get("ok"):
         room = rows - (1 if kept else 0) - len(lines)
         checks = render_checklists(cl, width, room - min(len(recent), 2 + _RECENT_KEEP) - len(below), now)
         recent = recent[:max(min(len(recent), 2 + _RECENT_KEEP), room - len(checks) - len(below))]
@@ -1663,7 +1686,7 @@ def pick_checklists(projects: List[dict], links: Dict[str, str], now: float) -> 
     """보이는 프로젝트 → {items, stalled, bad, failed}. 보관된 스레드는 뺀다.
     도는 트랙에 이어진 것은 모두, 트랙을 못 찾은 것은 안 끝난 줄이 있을 때만 보인다."""
     out: dict = {"items": [], "stalled": 0, "bad": 0, "failed": 0}
-    for p in projects:
+    for pname, p in projects:
         out["bad"] += p.get("steps_bad") or 0
         out["failed"] += 1 if p.get("steps_failed") else 0
         for th in p.get("threads") or []:
@@ -1677,7 +1700,7 @@ def pick_checklists(projects: List[dict], links: Dict[str, str], now: float) -> 
                 if got["updated_at"] is not None and now - got["updated_at"] > CHECK_STALL_S:
                     out["stalled"] += 1
                     continue
-            out["items"].append(dict(got, thread=str(th.get("id")), name=th.get("name"), track=track))
+            out["items"].append(dict(got, thread=str(th.get("id")), name=th.get("name"), track=track, project=pname))
     return out
 
 
@@ -2861,7 +2884,7 @@ class BoardLoop:
             "harness": {"unreleased": (gh.get("harness") or {}).get("unreleased"), "installed": harness_installed()},
             "dotfiles": gh.get("dotfiles") or dict(SYNC_UNKNOWN),
             "inbox": {"ok": inbox["ok"], "url": inbox["url"]},
-            "checklists": pick_checklists([p for _, p in visible], links, now) if conf is not None else None,
+            "checklists": pick_checklists(visible, links, now) if conf is not None else None,
             "cleanup": cleanup,
             "machine": {"usage": read_usage(now), "cpu": self._cpu.read(), "memory": read_memory()},
             "tab_bar_width": self._tab_bar_width(),
@@ -3597,7 +3620,7 @@ def bar_text(model, now: float) -> str:
     if isinstance(at, bool) or not isinstance(at, (int, float)) or not isinstance(my_turn, list):
         return "seat -"
     try:
-        text = f"내 차례 {len(my_turn)} · {datetime.fromtimestamp(at).strftime('%H:%M')}"
+        text = f"내 차례 {len(turn_groups(my_turn))} · {datetime.fromtimestamp(at).strftime('%H:%M')}"
     except (OverflowError, OSError, ValueError):
         return "seat -"
     if now - at > BAR_STALE_S:
