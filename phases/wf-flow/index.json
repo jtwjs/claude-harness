@@ -50,15 +50,16 @@
     {
       "step": 7,
       "name": "smell-always",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 cb5e8c8e"
+      "summary": "테스트 cb5e8c8e · 구현 4819d236. 냄새 파일 머리의 paths 한 줄을 지우고 CLAUDE.md 틀 한 줄 · harness-init 두 구절 · harness-doctor 한 줄을 맞춤(4파일 +5 −4). 문법 검사 131개 실패 0 · AC 값 다섯 모두 맞음 · 냄새 파일은 −1줄뿐(본문 그대로) · 템플릿 규칙에 rule_index check 종료 0(규칙 38개 · 오류 0 · 알림 1은 testing.md 크기). 실제 세션에 실리는지는 step 10"
     },
     {
       "step": 8,
       "name": "trigger-plugin-dir",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 4819d236"
     },
     {
       "step": 9,
