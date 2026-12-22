@@ -68,7 +68,8 @@
   },
 
   "hooks": {
-    "$comment": "wholeRead: 레포 기준 패턴 목록(예: [\"prompts/**\"])이고, 이 안의 100KB 이하 파일은 줄 수를 정해 잘라 읽지 못한다(whole-read 훅). 비었거나 없으면 훅이 지나간다.",
-    "wholeRead": []
+    "$comment": "wholeRead: 레포 기준 패턴 목록(예: [\"prompts/**\"])이고, 이 안의 100KB 이하 파일은 줄 수를 정해 잘라 읽지 못한다(whole-read 훅). 비었거나 없으면 훅이 지나간다. stopGate: 참이면 차례가 끝날 때 바뀐 파일이 있으면 verify.typecheck 를 돌려 오류면 한 번 막고, 바뀐 부분 테스트(verify.$step.test)의 실패는 알리기만 한다(stop-gate 훅).",
+    "wholeRead": [],
+    "stopGate": false
   }
 }
