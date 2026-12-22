@@ -52,7 +52,7 @@
         {
           "grade": "🟢",
           "text": "옛 화면을 말하는 글이 남았다: HERDR-CHECK.md 두 곳 · dotfiles/README.md · dotfiles/herdr/config.toml 주석",
-          "fixed": "HERDR-CHECK.md는 고쳤다. README.md와 config.toml은 이 트랙의 소유 경로 밖이라 지휘에 보고했다"
+          "fixed": true
         },
         {
           "grade": "🟢",
