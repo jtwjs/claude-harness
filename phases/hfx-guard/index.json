@@ -8,7 +8,8 @@
       "step": 1,
       "name": "scene-runner",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 a7e2ac16"
     },
     {
       "step": 2,
