@@ -23,6 +23,7 @@ import datetime
 import json
 import os
 import re
+import secrets
 import subprocess
 import sys
 import time
@@ -35,6 +36,11 @@ AGENT = "claude-harness:rule-judge"
 GIT_TIMEOUT = 5        # git 호출 하나의 상한(초)
 DENY_GIT_BUDGET = 3    # 거절 한 번에 git 이 쓸 수 있는 합(초). 막는 훅이 시간 제한으로 죽으면 막기가 풀린다
 RELOAD_REASONS = ("path_glob_match", "nested_traversal")   # 압축 뒤 저절로 다시 실리지 않는 것
+RELOAD_LIMIT = 8000          # 압축 뒤 다시 싣는 글 전체(머리 줄부터 이름 목록까지)의 글자 수 상한
+RELOAD_SKIP = "code-smells.md"   # 늘 실리는 냄새 목록이라 다시 싣지 않는다(하네스 레포 ADR-088)
+RELOAD_SKILLS = 5            # 다시 알리는 스킬 수(뒤의 것부터)
+STAGE_MARK = "단계 시작: "
+SKILL_NAME = re.compile(r"[\w:.@/-]{1,80}")
 HEADER = re.compile(r"^\s*RULE-JUDGE (계획|구현) 규칙=\d+\s*$")
 RULE_ID = re.compile(r"[a-z0-9-]{1,80}")
 WHERE = re.compile(r"[^\s:]+(:\d+(-\d+)?)?")
@@ -309,9 +315,88 @@ def loaded(data):
     append([row])
 
 
+def stage_and_skills(path):
+    """대화 기록 → (마지막 단계 줄 또는 None, 스킬 이름 목록). 줄마다 읽어 기록 전체를 메모리에 올리지 않는다."""
+    stage, skills = None, []
+    if not isinstance(path, str):
+        return stage, skills
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            for ln in f:
+                if '"assistant"' not in ln:
+                    continue
+                try:
+                    msg = json.loads(ln).get("message")
+                except (ValueError, AttributeError):
+                    continue
+                if not isinstance(msg, dict) or msg.get("role") != "assistant":
+                    continue
+                content = msg.get("content")
+                parts = [{"type": "text", "text": content}] if isinstance(content, str) else content
+                for p in parts if isinstance(parts, list) else ():
+                    if not isinstance(p, dict):
+                        continue
+                    if p.get("type") == "text" and isinstance(p.get("text"), str):
+                        for line in p["text"].splitlines():
+                            if line.strip().startswith(STAGE_MARK):
+                                stage = line.strip()[:200]
+                    elif p.get("type") == "tool_use" and p.get("name") == "Skill":
+                        name = (p.get("input") or {}).get("skill") if isinstance(p.get("input"), dict) else None
+                        if isinstance(name, str) and SKILL_NAME.fullmatch(name):
+                            skills.append(name)
+    except OSError:
+        pass
+    recent = []
+    for name in reversed(skills):   # 겹치면 하나로, 뒤의 다섯까지
+        if name not in recent:
+            recent.append(name)
+        if len(recent) == RELOAD_SKILLS:
+            break
+    return stage, list(reversed(recent))
+
+
+def rule_body(repo, rel):
+    """레포 안 규칙 파일의 본문. 레포 밖 · 링크 · 못 읽는 파일이면 None. 상한보다 길게는 읽지 않는다."""
+    rel = repo.relative(os.path.join(repo.root, rel)) if isinstance(rel, str) and not os.path.isabs(rel) else None
+    if not rel:
+        return None
+    path = repo.root
+    for part in rel.split(os.sep):   # 길 위 폴더와 파일 어느 것도 링크면 따라가지 않는다
+        path = os.path.join(path, part)
+        if os.path.islink(path):
+            return None
+    root = os.path.realpath(repo.root)
+    if not os.path.realpath(path).startswith(root + os.sep) or not os.path.isfile(path):
+        return None
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            return f.read(RELOAD_LIMIT + 1)
+    except OSError:
+        return None
+
+
+def reload_text(mark, stage, skills, bodies, names):
+    out = [f"[압축 뒤 다시 싣기] 표식 {mark}\n"]
+    if stage:
+        out.append(f"지금 단계: {stage}\n")
+    if skills:
+        out.append(f"쓰던 스킬: {', '.join(skills)} — 이 스킬의 글을 다시 읽고 이어 간다.\n")
+    if stage:
+        out.append("규칙 판정: 계획 승인 앞에 한 번, 마지막 구현 step 뒤 리뷰 앞에 한 번 `rule-judge`를 부른다.\n")
+    if bodies:
+        out.append("압축 전에 실렸던 규칙 파일의 본문이다. 이 파일들을 고칠 때 이 규칙을 따른다.\n")
+    for head, body in bodies:
+        out.append(f"--- {head}\n{body}" + ("" if body.endswith("\n") else "\n"))
+    if names:
+        out.append(f"{RELOAD_LIMIT:,}자를 넘어 이름만 싣는다. 고치기 전에 이 파일을 읽는다.\n")
+        out += [f"- {head}\n" for head in names]
+    return "".join(out)
+
+
 def after_compact(data):
     session = data.get("session_id")
-    if not session or not Repo(data.get("cwd") or os.getcwd()).has_harness():
+    repo = Repo(data.get("cwd") or os.getcwd())
+    if not session or not repo.has_harness():
         return
     this = now()
     last = this.replace(day=1) - datetime.timedelta(days=1)
@@ -322,10 +407,31 @@ def after_compact(data):
                 continue
             if r.get("reason") in RELOAD_REASONS and r.get("file"):
                 files[r["file"]] = files.get(r["file"]) or r.get("trigger")
-    if files:
-        print("압축 전에 실렸던 규칙 파일이다. 이 파일들을 고치기 전에 해당 규칙을 다시 읽는다.")
-        for name, trigger in files.items():
-            print(f"- {name} ({trigger})" if trigger else f"- {name}")
+    stage, skills = stage_and_skills(data.get("transcript_path"))
+    mark = secrets.token_hex(3)
+    bodies, names = [], []   # 실린 차례대로. 넣을 때마다 낼 글 전체가 상한 안인지 본다
+    for name, trigger in files.items():
+        if os.path.basename(name) == RELOAD_SKIP:
+            continue
+        body = rule_body(repo, name)
+        if body is None:
+            continue
+        head = f"{name} ({trigger})" if trigger else name
+        if len(reload_text(mark, stage, skills, bodies + [(head, body)], names)) <= RELOAD_LIMIT:
+            bodies.append((head, body))
+        elif len(reload_text(mark, stage, skills, bodies, names + [head])) <= RELOAD_LIMIT:
+            names.append(head)
+    if not (stage or skills or bodies or names):
+        return
+    text = reload_text(mark, stage, skills, bodies, names)
+    sys.stdout.write(text)
+    sys.stdout.flush()
+    try:   # 못 써도 낸 글은 그대로다
+        row = base(data, repo, "다시 실음", "hook")
+        row.update(mark=mark, chars=len(text), files=len(bodies), names=len(names))
+        append([row])
+    except Exception:
+        pass
 
 
 def assign_unsafe(ic, toks):
