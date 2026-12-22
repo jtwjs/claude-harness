@@ -111,6 +111,11 @@
             "type": "command",
             "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/hypothesis-gate.sh\"",
             "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/lib/rule_log.py\" signal",
+            "timeout": 10
           }
         ]
       }

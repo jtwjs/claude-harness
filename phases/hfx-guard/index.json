@@ -79,9 +79,9 @@
     {
       "step": 11,
       "name": "review-fix-1",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": ""
+      "summary": "테스트 59c9c3f8 · 구현 5413c6a2. 장면 102개 어긋남 0. 리뷰 1회차 🟡 넷과 🟢을 고쳤다"
     }
   ],
   "reviews": [
@@ -92,27 +92,27 @@
         {
           "grade": "🟡",
           "text": "줄 빼기가 submodule.recurse 설정이면 서브모듈 안의 줄까지 이미 공개된 줄로 센다(identifier_check.py)",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟡",
           "text": "auto-format이 레포 맨 위에서 불리면 하위 앱의 .prettierignore를 읽지 않는다(auto-format.sh)",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟡",
           "text": "통째 담기 훅이 긴 옵션의 값을 짧은 옵션 묶음으로 읽어 정상 커밋을 막는다(commit_sweep.py)",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟡",
           "text": "하위 폴더에서 부르면 줄 빼기가 그 폴더 아래만 찾는다(identifier_check.py)",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟢",
           "text": "닿지 않는 SPLIT_HINT · in_commit, 장면 표의 step 주석 자리, 통째 담기 훅 머리 주석의 남는 구멍(주석 뒤 · 줄 이음)",
-          "fixed": "아직 안 고침"
+          "fixed": true
         }
       ]
     }
