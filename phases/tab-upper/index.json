@@ -15,7 +15,8 @@
       "step": 2,
       "name": "blocked-since",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 71daa6fe"
     },
     {
       "step": 3,
