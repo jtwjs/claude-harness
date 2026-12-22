@@ -22,7 +22,8 @@
       "step": 3,
       "name": "misses-tab",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 2d2cbc41"
     },
     {
       "step": 4,
