@@ -682,7 +682,7 @@ MERGE_WORDS = {1: "규칙 파일 변경 0", 2: "Risk", 3: "사람이 볼 것", 4
 MERGE_DOCS = [
     ("plugins/claude-harness/skills/conductor/SKILL.md", "머지 가드(`hooks/lib/pr_merge_ok.py`)는 이 조건을 기계로 본다"),
     ("plugins/claude-harness/skills/conductor/references/decisions.md", "- **트랙이 머지**"),
-    ("plugins/claude-harness/templates/.claude/references/track-brief.md", "- 위 조건을 하나라도 못 채운 PR은 트랙이 머지하지 않는다"),
+    ("plugins/claude-harness/docs/track-common.md", "- 위 조건을 하나라도 못 채운 PR은 트랙이 머지하지 않는다"),
     ("plugins/claude-harness/hooks/block-dangerous-bash.sh", "# PR 머지 — 훅이 그 PR 을 한 번 읽어"),
 ]
 

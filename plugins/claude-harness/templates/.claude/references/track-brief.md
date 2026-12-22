@@ -27,7 +27,7 @@
 - 번호는 여섯 칸을 이어서 매긴다. 칸마다 세 개까지다(시작값)
 - 찾았는데 없는 칸은 「찾은 곳: <종류 이름> · 없음」, 보지 않은 칸은 「안 봄: <이유>」로 적는다
 - 저장소 설정이 없으면 절 전체를 「없음: 저장소 설정 없음」 한 줄로 쓴다
-- 설계가 없는 작은 일(릴리스 등)은 첫 칸과 「이 일의 사실」만 채우고, 나머지 네 칸은 지운다
+- 설계가 없는 작은 일(릴리스 등)은 첫 칸과 「이 일의 사실」만 채우고, 이 절 안의 나머지 작은 칸 넷은 지운다
 - 이미 모든 세션에 실리는 전역 지침은 다시 싣지 않는다. 하나가 특히 걸리면 이번 적용 한 줄만 쓴다
 - 세컨드브레인에 쓰거나 그 글의 꼴을 읽는 트랙이면 「이 일의 사실」에 그 꼴의 실제 예 한 줄과 검사식을 넣는다. 예 앞에는 `(글자 그대로)`를 붙인다
 - 회사 자료에서 온 사실은 글 끝에 `(회사 자료)`를 붙인다. 두 표시가 붙은 글을 레포에 어떻게 쓰는지는 `sdd` design 「누가 · 어디에」에 있다 -->
@@ -71,16 +71,16 @@
 
 ## 완료 조건
 
-- `${CLAUDE_PLUGIN_ROOT}/docs/track-common.md` 「완료 조건」을 따른다
+- `${CLAUDE_PLUGIN_ROOT}/docs/track-common.md`의 「완료 조건」 절을 따른다
 
 ## 진행 방식
 
-- `${CLAUDE_PLUGIN_ROOT}/docs/track-common.md` 「진행 방식」을 따른다
+- `${CLAUDE_PLUGIN_ROOT}/docs/track-common.md`의 「진행 방식」 절을 따른다
 
 ## 금지
 
-- `${CLAUDE_PLUGIN_ROOT}/docs/track-common.md` 「금지」을 따른다
+- `${CLAUDE_PLUGIN_ROOT}/docs/track-common.md`의 「금지」 절을 따른다
 
 ## 끝나면 지휘에 보고
 
-- `${CLAUDE_PLUGIN_ROOT}/docs/track-common.md` 「끝나면 지휘에 보고」을 따른다
+- `${CLAUDE_PLUGIN_ROOT}/docs/track-common.md`의 「끝나면 지휘에 보고」 절을 따른다
