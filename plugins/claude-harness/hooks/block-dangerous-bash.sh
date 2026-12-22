@@ -91,7 +91,8 @@ PY
 if [ -n "$matched" ]; then
   title=$(printf '%s' "$matched" | awk -F'|' '{print $2}')
   reason=$(printf '%s' "$matched" | awk -F'|' '{print $3}')
-  printf '🚫 차단됨: %s\n   사유: %s\n' "$title" "$reason" >&2
+  # 머리에 규칙 이름(id)을 붙인다 — 어느 규칙이 막았는지 알림에서 가른다(하네스 레포 docs/hook-authoring.md 기준 2)
+  printf '🚫 [%s] 차단됨: %s\n   사유: %s\n' "${matched%%|*}" "$title" "$reason" >&2
   HOOK_RESULT=blocked HOOK_DETAIL="deny:${matched%%|*}"; exit 2
 fi
 

@@ -76,4 +76,4 @@ patterns:
     pattern: ^(([^"'|;&(`{]|"[^"]*"|'[^']*')*([|;&(`{]+|"[^"]*\$\(|"[^"`]*`))*[[:space:]]*(([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*|(sudo|time|xargs|env|nohup)([[:space:]]+-[^[:space:]]*([[:space:]]+[^-[:space:]|;&"'][^[:space:]|;&"']*)?)*)[[:space:]]+)*\\?([^[:space:]|;&"'/]*/)*(cat|less|more|head|tail|bat|xxd|nl|strings)[[:space:]][^|;&]*(\.env(\.[A-Za-z0-9_.-]+)?|id_rsa|id_ed25519|\.pem|\.p12|credentials(\.json)?)(\b|$)
     exclude: '\.env\.(example|sample|template|dist)\b'
     title: "비밀 파일 내용 출력 (.env·개인키·credentials)"
-    reason: "환경변수·개인키·자격증명을 콘솔/로그로 노출 금지. 한 번 노출되면 회수·교체 비용이 크다. 값 확인은 안전한 경로로."
+    reason: "환경변수·개인키·자격증명을 콘솔/로그로 노출 금지. 한 번 노출되면 회수·교체 비용이 크다. 값 확인은 안전한 경로로. 질문 · PR 본문 같은 글 속 파일 이름에 걸렸으면 그 글은 쓰기 도구로 파일에 쓴다(heredoc 대신 Write 로 쓰고 --body-file · -F 로 넘긴다). 여전히 되는 것: .env.example 같은 틀 파일 읽기 · 비밀 파일이 있는지만 보기(ls · test -f)."
