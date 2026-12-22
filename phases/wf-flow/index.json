@@ -43,15 +43,16 @@
     {
       "step": 6,
       "name": "sdd-flow-text",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 b6caff41"
+      "summary": "테스트 b6caff41 · 구현 cb5e8c8e. sdd 글에 결정 세 묶음 · 마무리 보고 세 칸 · 글 시험 줄 · 회고 규칙 셋을 넣음(7파일 +24 −8). 문법 검사 131개 실패 0 · AC grep 값 모두 맞음 · step 글의 새 글자 블록 7개 17줄이 더한 줄에 글자 그대로 있음(빠진 줄 0) · 그 밖 더한 줄 6개는 「지금 → 새 글자」 한 줄 고침 · PR 본문 틀에 세 절 이름이 글자 그대로 있음"
     },
     {
       "step": 7,
       "name": "smell-always",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 cb5e8c8e"
     },
     {
       "step": 8,
