@@ -12,7 +12,7 @@ import os
 import re
 import sys
 
-MAX_BYTES = 100 * 1024   # 이보다 큰 파일은 통째로 읽기에 커서 막지 않는다
+MAX_BYTES = 30 * 1024   # 이보다 큰 파일은 통째로 읽기에 커서 막지 않는다. 읽기 도구는 바이트가 아니라 토큰 수로 잘라, 바이트로 작아도 빽빽한 파일은 통째로 안 읽힌다(사용자, 2026-12-22)
 CONFIG = os.path.join(".claude", "harness.json")
 
 
