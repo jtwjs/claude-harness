@@ -269,6 +269,16 @@ def note_file(rel) -> Path:
     return find_note(rel)[0]
 
 
+def same_note(a, b) -> bool:
+    """두 할 일 노트 칸이 같은 파일인가. done 하위로 옮겨져 글자가 달라도 같은 파일이면 같다. 못 찾으면 글자로 견준다."""
+    if a is None or b is None:
+        return False
+    try:
+        return find_note(a)[0] == find_note(b)[0]
+    except Stop:
+        return a == b
+
+
 def todo_path(text: str) -> str:
     """--todo 값 → 장부에 적을 상대 경로(`.md` 없이)."""
     text = one_line(text, "할 일 노트 경로")
@@ -894,7 +904,7 @@ def check_track(row: dict, rows, bad, task, without):
 
     if rel:
         text, why = owners["note"]
-        same = [r["트랙"] for r in open_rows(rows) if r["종류"] == "트랙" and r is not row and r.get("할 일 노트") == rel]
+        same = [r["트랙"] for r in open_rows(rows) if r["종류"] == "트랙" and r is not row and same_note(r.get("할 일 노트"), rel)]
         if same and task is None:
             task = "keep"
             notes.append(f"다른 트랙({' · '.join(same)})이 같은 할 일을 하고 있어 할 일 상태는 그대로 둔다")

@@ -31,11 +31,13 @@ REPO_ROOT="$repo"   # 기록의 레포 칸
 HOOK_RESULT=off   # 판정을 시켰다는 뜻. 되묻기가 있던 때의 낱말이지만, 앞뒤 기록을 같은 낱말로 세려고 그대로 둔다
 HOOK_DETAIL="$_srcdet"   # 아래 원장 쓰기 실패 상세가 있으면 그쪽이 덮는다
 # 원장 쓰기 실패를 미리 한 줄로 (ADR-018 B-11). append 는 모델이 나중에 부르므로 훅은 그 실패를 직접 못 본다 —
-# 대신 안내하는 append 가 실패할 조건 두 가지를 본다: ① ledger.py 가 없다(옛 설치 캐시 폴더가 지워진 오래된 세션)
-# ② 원장 파일 · 폴더에 쓸 수 없다. 경로 규칙은 lib/ledger.py ledger_path() 와 같다. 판정 지시는 그대로 낸다.
+# 대신 안내하는 harness-judged 가 실패할 조건 세 가지를 본다: ① ledger.py 가 없다(옛 설치 캐시 폴더가 지워진 오래된 세션)
+# ② 원장 파일 · 폴더에 쓸 수 없다. 경로 규칙은 lib/ledger.py ledger_path() 와 같다. ③ bin/harness-judged 가 실행 파일이 아니다. 판정 지시는 그대로 낸다.
 LEDGER="${CLAUDE_HYPOTHESIS_LEDGER:-$HOME/.claude/hypothesis-ledger.jsonl}"
 if [ ! -f "$HERE/lib/ledger.py" ]; then
   HOOK_RESULT=ledgerfail HOOK_DETAIL="ledger.py 없음 $HERE/lib"
+elif [ ! -x "$HERE/../bin/harness-judged" ]; then
+  HOOK_RESULT=ledgerfail HOOK_DETAIL="harness-judged 없음"
 elif [ -e "$LEDGER" ]; then
   [ -f "$LEDGER" ] && [ -w "$LEDGER" ] || { HOOK_RESULT=ledgerfail HOOK_DETAIL="원장 쓰기 불가 $LEDGER"; }
 else
