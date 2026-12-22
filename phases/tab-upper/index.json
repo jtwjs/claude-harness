@@ -14,9 +14,9 @@
     {
       "step": 2,
       "name": "blocked-since",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 71daa6fe"
+      "summary": "테스트 71daa6fe · 구현 d0d7ad20(track_ledger.py 두 줄). 판정 둘 통과. 임시 지휘 자리에 막힌 줄을 실제로 적고 `state --json`을 돌림: 막힌 것 항목에 「시각」이 있고 남은 부탁의 「시각」과 같은 꼴 · `state` 글 출력과 「시각」을 뺀 JSON 전체가 고치기 전 플러그인과 md5 같음. 그 결과를 위 상태판에 넣음: 방금 적은 줄은 오른쪽 끝에 「0분」, 두 시간 앞으로 바꾸면 흐린 「2시간」(폭 100 · 50), 「시각」을 빼면 시간 없이 그려짐."
     },
     {
       "step": 3,
