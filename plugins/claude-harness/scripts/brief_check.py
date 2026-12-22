@@ -11,8 +11,9 @@ Usage:
     채울 칸 수 = 표의 칸 + 가리킴 절이 아닌 절 - 표의 칸과 이름이 같은 절.
 
     표의 칸에서 막는 것: 줄이 없음 · 빈 값 · 이유 없는 「해당 없음」 · 틀의 값에 <…> 자리표시가 있는데 그 값 그대로임 ·
-    틀의 값에 「기준:」이 있는 칸인데 지시문에는 없거나 그 뒤가 빔. 칸의 글이 맞는 말인지는 보지 않는다.
-    코드 울타리와 HTML 주석 안의 제목 · 표는 세지 않는다.
+    틀의 값에 「기준:」이 있는 칸인데 지시문에는 없거나, 그 뒤가 비거나, 이유 없는 「없음」임. 칸의 글이 맞는 말인지는 보지 않는다.
+    「기준:」은 칸의 처음이나 문장 끝(마침표 · <br> · 백틱) 뒤에 온 것만 본다(「판단 기준:」은 아니다). 여럿이면 맨 끝 것이다.
+    코드 울타리와 HTML 주석 안의 제목 · 표는 세지 않는다. 줄 맨 앞에서 시작해 닫히는 <!-- 만 주석이다.
 
     통과면 stdout 「통과: N칸」, exit 0.
     빠진 것은 한 줄에 하나씩 stdout 「빠진 칸: <이름> — <까닭>」, exit 1.
@@ -27,27 +28,47 @@ TEMPLATE = Path(__file__).resolve().parent.parent / "templates" / ".claude" / "r
 COMMON = "track-common.md"
 NONE = "해당 없음"
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
-COMMENT = re.compile(r"<!--.*?-->", re.S)
+COMMENT_START = re.compile(r"^ {0,3}<!--")
+ONLY_COMMENT = re.compile(r"(?:<!--.*?-->\s*)+")
 HEAD = re.compile(r"^\|\s*항목\s*\|\s*값\s*\|\s*$")
 ROW = re.compile(r"^\|([^|]*)\|(.*?)\|?\s*$")
 RULE = re.compile(r"^[\s:-]+$")
 SLOT = re.compile(r"<[^<>]+>")
-BASELINE = re.compile(r"기준:[\s`]*[^\s`]")
+GOAL_MARK = re.compile(r"(?:^|\.|`|<br\s*/?>)(\s*)기준:")
+EDGE = re.compile(r"^(?:\s|<br\s*/?>)+|(?:\s|<br\s*/?>)+$")
+GOAL_NONE = re.compile(r"^없음\s*(?:$|[^\w\s])")
+GOAL_NONE_WITH_WHY = re.compile(r"^없음\s*:\s*\S")
 
 
 def visible_lines(text):
-    """HTML 주석과 코드 울타리를 뺀 줄."""
-    out, fence = [], None   # fence: 연 울타리 (문자, 길이)
-    for line in COMMENT.sub("", text).splitlines():
-        m = FENCE.match(line)
-        if fence is None:
-            if m:
-                fence = (m.group(1)[0], len(m.group(1)))
-            else:
-                out.append(line)
-        elif m and m.group(1)[0] == fence[0] and len(m.group(1)) >= fence[1] and not m.group(2).strip():
-            fence = None
+    """코드 울타리와 HTML 주석을 뺀 줄. 닫지 않은 주석은 주석으로 보지 않는다(뒤의 줄을 조용히 잃지 않게)."""
+    lines, out, i = text.splitlines(), [], 0
+    fence = None   # 연 울타리 (문자, 길이)
+    while i < len(lines):
+        line, m = lines[i], FENCE.match(lines[i])
+        i += 1
+        if fence is not None:
+            if m and m.group(1)[0] == fence[0] and len(m.group(1)) >= fence[1] and not m.group(2).strip():
+                fence = None
+        elif m and not (m.group(1)[0] == "`" and "`" in m.group(2)):
+            fence = (m.group(1)[0], len(m.group(1)))
+        elif COMMENT_START.match(line) and (end := next((k for k in range(i - 1, len(lines)) if "-->" in lines[k]), None)) is not None:
+            i = end + 1
+        else:
+            out.append(line)
     return out
+
+
+def goal_words(value):
+    """칸 값의 기준 줄: 맨 끝 「기준:」 뒤의 글. 기준 줄이 없으면 None, 뒤가 비었으면 빈 글자."""
+    found = list(GOAL_MARK.finditer(value))
+    if not found:
+        return None
+    m = found[-1]
+    words = EDGE.sub("", value[m.end():])
+    if m.group(0).startswith("`") and not m.group(1):   # `기준:` 글 · `기준: 글`
+        words = words[1:] if words.startswith("`") else words.removesuffix("`")
+    return EDGE.sub("", words).replace("\\|", "|")
 
 
 def table_cells(lines):
@@ -83,14 +104,18 @@ def points_to_common(items):
 
 def cell_problem(value, template_value):
     """칸의 값이 틀렸으면 까닭, 맞으면 None."""
-    if not value:
+    if not value or ONLY_COMMENT.fullmatch(value):
         return "값이 비었다"
     if value.rstrip(" .:") == NONE:
         return f"「{NONE}」에 이유가 없다. 「{NONE}: <이유>」나 「없음」으로 쓴다"
     if SLOT.search(template_value) and value == template_value:
         return "틀의 글 그대로다. 채우지 않았다"
-    if BASELINE.search(template_value) and not BASELINE.search(value):
-        return "「기준:」으로 시작하는 할 일 한 줄이 없다. 모르면 「기준: 없음: <이유>」로 쓴다"
+    if goal_words(template_value):
+        words = goal_words(value)
+        if not words:
+            return "「기준:」으로 시작하는 할 일 한 줄이 없다. 모르면 「기준: 없음: <이유>」로 쓴다"
+        if GOAL_NONE.match(words) and not GOAL_NONE_WITH_WHY.match(words):
+            return "「기준: 없음」에 이유가 없다. 「기준: 없음: <이유>」로 쓴다"
     return None
 
 

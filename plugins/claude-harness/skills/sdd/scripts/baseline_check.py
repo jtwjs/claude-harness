@@ -7,8 +7,9 @@ Usage:
     설계서에 「## 기준선」이 없으면(그 칸이 없던 틀로 시작한 설계서) 검사하지 않는다.
     기준선: 본문이 비면 실패, 「없음: <이유>」면 통과. 아니면 「- 이것이 할 일(<표시>): <글>」 줄이 있어야 하고,
       표시에 누가 썼는지(「쓰고」 · 「씀」) · 「사용자가 동의」 · 날짜(YYYY-MM-DD)가 다 있어야 한다. 그 아래 더 적은 줄은 안 본다.
-    추정 모음: 「사용자만 아는 뜻」 묶음에 「- [ ]」 줄이 남으면 실패. 칸이 없으면 건너뛴다.
-    --brief: 지시문 표의 「의도」 값에서 「기준:」 뒤 끝까지의 글과 할 일 줄의 글이 글자까지 같아야 한다.
+    추정 모음: 「사용자만 아는 뜻」 묶음에 열린 줄(「- [ ]」 · 「1. [ ]」)이 남거나 묶음을 못 찾으면 실패. 칸이 없으면 건너뛴다.
+      묶음은 다음 묶음 이름까지다(docs_copy.py 의 guess_items 와 같은 읽기).
+    --brief: 지시문 표의 「의도」 값에서 맨 끝 「기준:」 뒤의 글과 할 일 줄의 글이 글자까지 같아야 한다.
       지시문에 「기준:」이 없거나 「없음」이면 견주지 않는다.
     한계: 정돈한 글인지 사용자가 친 글인지, 짐작으로 채웠는지는 가리지 못한다.
 
@@ -23,34 +24,25 @@ import sys
 from pathlib import Path
 
 sys.dont_write_bytecode = True   # 설치 폴더에 __pycache__ 를 남기지 않는다
-from design_doc_check import FENCE, cell, hit  # noqa: E402
+sys.path.append(str(Path(__file__).resolve().parents[3] / "scripts"))   # 지시문을 읽는 법은 brief_check.py 하나다
+from brief_check import GOAL_NONE, goal_words, read_lines, table_cells, visible_lines  # noqa: E402
+from design_doc_check import cell, hit  # noqa: E402
+from docs_copy import OPEN_ITEM, guess_items  # noqa: E402
 
-PLUGIN_SCRIPTS = Path(__file__).resolve().parents[3] / "scripts"
-COMMENT = re.compile(r"<!--.*?-->", re.S)
-ITEM = re.compile(r"^\s*[-*+]\s+")
-OPEN_ITEM = re.compile(r"^\s*[-*+]\s+\[ \]")
+MEANINGS = "사용자만 아는 뜻"
 NONE_WITH_WHY = re.compile(r"^(?:[-*+]\s+)?없음\s*:\s*\S")
-NONE = re.compile(r"^없음(?:$|[\s:(])")
 GOAL = re.compile(r"^[-*+]\s+이것이 할 일\s*(?:\(([^()]*)\))?\s*:?\s*(.*?)\s*$")
 MARKS = (
     (re.compile(r"쓰고|씀"), "누가 썼는지(「<누가> 쓰고」)"),
-    (re.compile(r"사용자가 동의"), "「사용자가 동의」"),
+    (re.compile(r"사용자가 동의\s*(?:,|$)"), "「사용자가 동의」"),
     (re.compile(r"\d{4}-\d{2}-\d{2}"), "날짜(YYYY-MM-DD)"),
 )
 
 
 def section(text, name):
     """「## <name>」 칸의 본문 줄. 칸이 없으면 None. HTML 주석과 코드 울타리 안은 뺀다."""
-    body, fence = None, None   # fence: 연 울타리 (문자, 길이)
-    for line in COMMENT.sub("", text).splitlines():
-        m = FENCE.match(line)
-        if fence is not None:
-            if m and m.group(1)[0] == fence[0] and len(m.group(1)) >= fence[1] and not m.group(2).strip():
-                fence = None
-            continue
-        if m:
-            fence = (m.group(1)[0], len(m.group(1)))
-            continue
+    body = None
+    for line in visible_lines(text):
         c = cell(line)
         if c and c[0] == 2:
             if body is not None:
@@ -68,21 +60,13 @@ def goal_line(body):
     return (m.group(1) or "", m.group(2)) if m else None
 
 
-def open_meanings(body):
-    """「사용자만 아는 뜻」 묶음의 열린 줄 수. 묶음은 그 줄 뒤 첫 목록이 끝나는 데까지다."""
-    start = next((i for i, l in enumerate(body) if l.lstrip("#* ").startswith("사용자만 아는 뜻")), None)
-    if start is None:
-        return 0
-    count, blank, in_list = 0, False, False
-    for line in body[start + 1:]:
-        if not line.strip():
-            blank = True
-        elif ITEM.match(line) or (in_list and line[0].isspace()):
-            in_list = True
-            count += bool(OPEN_ITEM.match(line))
-        elif in_list or blank:
-            break
-    return count
+def meaning_problems(body):
+    """「추정 모음」의 「사용자만 아는 뜻」 묶음에 열린 줄이 있거나 묶음을 못 찾으면 까닭."""
+    groups = guess_items(body, [False] * len(body))
+    if MEANINGS not in groups:
+        return [f"「추정 모음」에서 「{MEANINGS}」 묶음을 못 찾았다"]
+    n = sum(bool(OPEN_ITEM.match(line)) for item in groups[MEANINGS] for line in item)
+    return [f"「추정 모음」의 {MEANINGS}에 열린 줄 {n}개. 사용자에게 묻고 닫는다"] if n else []
 
 
 def baseline_problems(body):
@@ -107,17 +91,14 @@ def problems(text):
     if base is None:
         return None
     out = baseline_problems(base)
-    n = open_meanings(section(text, "추정 모음") or [])
-    if n:
-        out.append(f"「추정 모음」의 사용자만 아는 뜻에 열린 줄 {n}개. 사용자에게 묻고 닫는다")
-    return out
+    guesses = section(text, "추정 모음")
+    return out if guesses is None else out + meaning_problems(guesses)
 
 
 def brief_goal(value):
     """지시문 「의도」 값의 기준 글. 없거나 「없음」이면 None."""
-    _, found, tail = value.partition("기준:")
-    words = tail.replace("\\|", "|").strip(" `")
-    return words if found and words and not NONE.match(words) else None
+    words = goal_words(value)
+    return words if words and not GOAL_NONE.match(words) else None
 
 
 def compare_goal(text, wanted):
@@ -141,8 +122,6 @@ def main(argv):
         return 2
     wanted = None
     if args.brief is not None:
-        sys.path.insert(0, str(PLUGIN_SCRIPTS))
-        from brief_check import read_lines, table_cells
         lines = read_lines(args.brief, "지시문")
         if lines is None:
             return 2

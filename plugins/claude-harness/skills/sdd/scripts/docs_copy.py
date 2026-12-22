@@ -55,13 +55,15 @@ NAME_OF = {title: name for name, title in TITLE_OF.items()}
 
 _ANY_HEADING = re.compile(r"^ {0,3}#{1,6}\s+\S")
 _TOP_HEADING = re.compile(r"^ {0,3}#{1,3}\s+\S")
+_HEADING_LEVEL = re.compile(r"^ {0,3}(#{1,6})\s+\S")
+_GUESS_LABEL = re.compile(r"^\s*(?:(#{1,6})\s+|[-*+]\s+|\d+[.)]\s+)?[*_]*(" + "|".join(GUESS_GROUPS) + r")[*_]*\s*(?:$|[^\w\s])")
 _MARK_LIKE = re.compile(r"^ {0,3}<!--\s*복사 (?:시작|끝)")
 _MARK = re.compile(r"^ {0,3}<!--\s*복사 (시작|끝):\s*(.+?)\s*-->\s*$")
 _MARK_TEXT = re.compile(r"<!--\s*복사 (?:시작|끝)")
 _STAMP_LIKE = re.compile(r"^ {0,3}<!--\s*설계서 지문")
 _STAMP = re.compile(r"^ {0,3}<!--\s*설계서 지문:\s*(.*?)\s*-->\s*$")
 _STAMP_ITEM = re.compile(r"(.+?)=([0-9a-f]{8})(?: · |$)")
-_OPEN_ITEM = re.compile(r"^[-*+]\s+\[ \]")
+OPEN_ITEM = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+\[ \]")
 _ITEM = re.compile(r"^(?:[-*+]|\d+[.)])\s+(.*)$")
 
 
@@ -197,27 +199,49 @@ def our_items(lines, flags, notices) -> dict:
     return {k: trim(v) for k, v in out.items()}
 
 
+def _guess_group(line):
+    """묶음 이름 줄이면 (이름, 제목 급). 문단 · 목록 줄이면 급은 7이다. 아니면 None."""
+    m = _GUESS_LABEL.match(line)
+    return (m.group(2), len(m.group(1)) if m.group(1) else 7) if m else None
+
+
 def guess_items(lines, flags) -> dict:
-    """「추정 모음」의 {묶음 이름: 항목 목록}. 항목은 첫 줄과 들여 쓴 줄이다. 빈 줄은 뺀다."""
-    out, group, current = {g: [] for g in GUESS_GROUPS}, None, None
+    """「추정 모음」의 {묶음 이름: 항목 목록}. 있는 묶음만 든다. 항목은 첫 줄과 더 들여 쓴 줄이고, 빈 줄은 뺀다.
+
+    묶음은 다음 묶음 이름까지다. 세 이름이 아닌 제목이 나와도 끝난다(묶음 이름이 제목이면 같은 급이나 윗급만).
+    """
+    out, group, level, current, indent = {}, None, 7, None, 0
     for l, inside in zip(lines, flags):
-        if not inside and _ITEM.match(l):
-            current = [l]
+        text = l.lstrip()
+        depth = len(l) - len(text)
+        if inside or not text:
+            if current is not None and text:
+                current.append(l)
+            continue
+        label = _guess_group(l)
+        heading = _HEADING_LEVEL.match(l)
+        if label:
+            (group, level), current = label, None
+            out.setdefault(group, [])
+        elif heading:
+            current = None
+            if level == 7 or len(heading.group(1)) <= level:
+                group = None
+        elif _ITEM.match(text) and (current is None or depth <= indent):
+            current, indent = [text], depth
             if group:
                 out[group].append(current)
-        elif inside or l.startswith((" ", "\t")):
-            if current is not None and l.strip():
-                current.append(l)
-        elif l.strip():
+        elif depth and current is not None:
+            current.append(l[min(depth, indent):])
+        else:
             current = None
-            group = next((g for g in GUESS_GROUPS if l.lstrip("#* ").startswith(g)), group)
     return out
 
 
 def assumptions(lines, flags) -> list:
     """PRD 「가정」에 넣을 줄: 아직 확인 안 한 사실과 만들어 봐야 아는 것."""
     groups = guess_items(lines, flags)
-    picked = [i for i in groups["확인하면 아는 사실"] if _OPEN_ITEM.match(i[0])] + groups["만들어 봐야 아는 것"]
+    picked = [i for i in groups.get("확인하면 아는 사실", []) if OPEN_ITEM.match(i[0])] + groups.get("만들어 봐야 아는 것", [])
     return [l for item in picked for l in item]
 
 
