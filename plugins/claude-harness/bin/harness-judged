@@ -39,7 +39,7 @@ done
 bin_dir="$(cd -P "$(dirname "$script")" && pwd)" || exit 1
 root="$(cd -P "$bin_dir/.." && pwd)" || exit 1
 
-seat="$(python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); import conductor; print(conductor.seat() or "")' "$root/hooks/lib" 2>/dev/null)" || seat=""
+seat="$(python3 -I -c 'import sys; sys.path.insert(0, sys.argv[1]); import conductor; print(conductor.seat() or "")' "$root/hooks/lib" 2>/dev/null)" || seat=""
 if [ -n "$seat" ]; then
   repo="${seat##*/}"
 else
