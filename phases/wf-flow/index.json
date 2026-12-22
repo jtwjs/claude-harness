@@ -57,15 +57,16 @@
     {
       "step": 8,
       "name": "trigger-plugin-dir",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 4819d236"
+      "summary": "테스트 4819d236 · 구현 c56d5ce8. run_trigger.py에 --plugin-dir(+74 −6) · README 한 줄. 문법 검사 131개 실패 0 · --help에 plugin-dir 2줄(usage · 옵션). 옵션이 없으면 명령 줄 · settings 글자가 그대로(diff로 확인). 결과 JSON은 머리 객체 대신 행마다 plugin_dir 칸(rescore.py가 배열로 읽어서, 구현 세션 판단을 받음). 진짜 세션의 init 기록 꼴 · 설치본 꺼짐 · 스킬 이름 앞머리는 미확인이고 step 10 첫 실행에서 본다"
     },
     {
       "step": 9,
       "name": "version-bump",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 c56d5ce8"
     },
     {
       "step": 10,

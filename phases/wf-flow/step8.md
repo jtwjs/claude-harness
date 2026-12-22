@@ -26,7 +26,7 @@
 ## Acceptance Criteria
 
 - `bash scripts/syntax-check.sh` 통과(이 레포 `verify`. 테스트는 없다, ADR-072)
-- `python3 -I evals/trigger/run_trigger.py --help | grep -c plugin-dir` 1
+- `python3 -I evals/trigger/run_trigger.py --help | grep -c plugin-dir` 1 이상(argparse가 usage 줄과 옵션 줄 두 곳에 찍어 2다)
 
 ## 검증 절차
 
