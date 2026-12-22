@@ -35,14 +35,16 @@
     {
       "step": 5,
       "name": "docs-rejudge",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 73662909 · 구현 da2a9fe2. 문법 검사 통과. 「사람이 볼 것」에 `- [ ] 다시 판정에서도 어김: …` 줄을 넣은 본문을 `pr_merge_ok.human_left`에 넣어 1(줄이 없으면 0). 글을 따라가 보는 확인(AC-12)은 리뷰의 글 시험에서 한다"
     },
     {
       "step": 6,
       "name": "docs-gaps-callers",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 73662909 · 구현 1d28d5f8. harness-init +2 -0(처음 깔기 9번 · 업그레이드 6번), harness-doctor에 gaps 한 곳. 옛 판(0.62.0) 틀로 깐 임시 프로젝트와 코드 없는 새 프로젝트에서 `check` 다음 `gaps`를 돌려 둘 다 종료 0과 출력을 확인"
     },
     {
       "step": 7,
