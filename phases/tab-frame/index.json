@@ -7,15 +7,16 @@
     {
       "step": 1,
       "name": "ledger-title",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 2e1abf34"
+      "summary": "테스트 2e1abf34 · 구현 0dcabaff. 임시 지휘 자리에서 add --title · title · 거절 다섯 가지(종료 2, 장부 그대로)를 돌려 확인"
     },
     {
       "step": 2,
       "name": "panel-first-tab",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 0dcabaff"
     },
     {
       "step": 3,
