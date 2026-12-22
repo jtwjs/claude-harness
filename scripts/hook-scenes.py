@@ -71,6 +71,7 @@ PUSH_WORD = "pu" + "sh"
 PUSH = PUSH_WORD  # 이 파일을 다루는 명령이 낱말 검사에 걸리지 않게 나눠 적는다
 VAR_NOTICE = "본문 파일 경로에 변수가 있어 읽지 못했다"
 GH_WORD_NOTICE = "글 안의 gh 낱말 때문에 내보내는 명령으로 봤다"
+GH_NONE = "gh 쓰기 명령은 없다"
 GH_WORD_GREP = "git grep -nE '(gh pr|gh issue) (create|edit|comment) -|git " + PUSH + " -' -- ."
 
 def prepush(id_, ac, branch, expect):
@@ -231,7 +232,10 @@ SCENES = [
     idc("idc-body-word-line", "AC-7", "on", "gh pr create --title t --body-file {dirty}",
         {"rc": 2, "err_has": ["개인 식별자가 있다", "본문 파일 2째 줄"], "err_lacks": [VAR_NOTICE, WORD]}),
     idc("idc-gh-word-net-on", "AC-15", "on", "cd {hrepo}\n" + GH_WORD_GREP,
-        {"rc": 2, "err_has": [GH_WORD_NOTICE, "상대 경로"], "err_lacks": ["{home}", WORD]}, cwd="{hrepo}"),
+        {"rc": 2, "err_has": [GH_WORD_NOTICE, "상대 경로", "진짜 gh 쓰기면"], "err_lacks": ["{home}", WORD, GH_NONE]}, cwd="{hrepo}"),
+    # 조각 읽기가 못 고르는 진짜 gh 쓰기($(…) 안)도 이 안전망이 잡는다. 알림이 「gh 쓰기 명령은 없다」고 단정하지 않는다
+    idc("idc-gh-word-net-real-write", "AC-15", "on", "URL=$(gh pr create --title " + WORD + " --body-file {clean})",
+        {"rc": 2, "err_has": ["개인 식별자가 있다", "진짜 gh 쓰기면"], "err_lacks": [GH_NONE, WORD]}),
     idc("idc-gh-word-rel-on", "AC-15", "on", GH_WORD_GREP, {"rc": 0}, cwd="{hrepo}"),
     idc("idc-gh-word-off", "AC-15", "off", "cd {hrepo}\n" + GH_WORD_GREP,
         {"rc": 2, "err_has": ["정해진 꼴이 아니다"]}, cwd="{hrepo}"),
@@ -378,7 +382,9 @@ def setup_format(base, home, env):
         os.chmod(path, 0o755)
 
     script(os.path.join(bindir, "npx"), f': > "{mark}"\nexit 0')
-    script(os.path.join(repo, "web", "node_modules", ".bin", "prettier"), "exit 0")
+    # web 의 가짜 prettier 는 --file-info 로 물으면 「무시 안 함」이라고 답한다. 그 답을 「무시됨」으로 읽으면 fmt-tool-ok 가 어긋난다
+    script(os.path.join(repo, "web", "node_modules", ".bin", "prettier"),
+           'case " $* " in *" --file-info "*) printf \'{ "ignored": false, "inferredParser": "markdown" }\\n\' ;; esac\nexit 0')
     script(os.path.join(repo, "bad", "node_modules", ".bin", "prettier"), "exit 1")
     # app2 의 가짜 prettier 는 자기 앱 폴더에서 불렸고 파일 인자가 절대 경로일 때만 성공한다
     app2 = os.path.join(repo, "app2")

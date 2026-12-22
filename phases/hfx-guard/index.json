@@ -89,6 +89,13 @@
       "status": "completed",
       "tdd": false,
       "summary": "테스트 ddeae55a · 구현 74b6b6ff. 장면 103개 어긋남 0. 실제 prettier 3.10.2로 확인: 맨 위 무시 파일의 파일 excluded(0.20초) · 앱 무시 파일의 파일 그대로 · 그 밖의 파일 포맷됨(0.32초)"
+    },
+    {
+      "step": 13,
+      "name": "review-fix-3",
+      "status": "pending",
+      "tdd": false,
+      "summary": ""
     }
   ],
   "reviews": [
@@ -131,6 +138,32 @@
           "grade": "🟡",
           "text": "auto-format을 앱 폴더에서 부르면서 레포 맨 위의 무시 파일을 읽지 않게 됐다(auto-format.sh)",
           "fixed": true
+        }
+      ]
+    },
+    {
+      "at": "2026-12-22T15:24:47+09:00",
+      "head": "633123ccd2a50f8c2fa32fb8ecfb76cdcc0b7d28",
+      "issues": [
+        {
+          "grade": "🟡",
+          "text": "글 안의 gh 낱말 알림이 진짜 gh 쓰기($(…) 안)에도 붙어 「gh 쓰기 명령은 없다」고 말한다(identifier_check.py, 검증)",
+          "fixed": "아직 안 고침"
+        },
+        {
+          "grade": "🟡",
+          "text": "$(…)로 감싼 gh 쓰기는 본문 파일을 검사하지 않고 통과한다. 전부터 있던 구멍(identifier_check.py, 검증)",
+          "fixed": "사용자 결정 대기(지휘를 거쳐 여쭘)"
+        },
+        {
+          "grade": "🟢",
+          "text": "맨 위에서 물었을 때 「무시 안 함」이라고 답하는 장면이 없다(hook-scenes.py, 3회차)",
+          "fixed": "아직 안 고침"
+        },
+        {
+          "grade": "🟢",
+          "text": "통째 담기 훅이 주석 속 -a도 막는데 머리 주석은 새는 쪽만 적었다(commit_sweep.py, 검증)",
+          "fixed": "아직 안 고침"
         }
       ]
     }
