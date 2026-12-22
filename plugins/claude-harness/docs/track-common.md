@@ -1,5 +1,7 @@
 # 트랙 공통 글
 
+이 글과 지시문에 나오는 플러그인 낱말(지휘 · 트랙 · 검증 세션 등)의 뜻은 `${CLAUDE_PLUGIN_ROOT}/docs/terms.md`에 있다. 모르는 낱말이 나오면 그 장을 연다.
+
 ## 완료 조건
 
 `.claude/harness.json` `verify` 중 자기 쪽 명령의 출력. 테스트 출력은 검증 세션(하나 모드면 그 세션)이 낸다. 나눔 모드의 구현 세션은 테스트를 돌리지 않는다(하네스 레포 ADR-037). 테스트는 `$step.test`가 있으면 `{since}`를 브랜치 시작점(`git merge-base HEAD origin/<base>`, `<base>`는 `$(claude-harness root)/scripts/base-branch.sh` 출력)으로 채운 부분 실행이다. 없으면 `test` 전체다. 전체 테스트는 PR CI가 한 번 돈다(하네스 레포 ADR-025). CI가 없는 레포면 PR을 열기 직전에 검증 세션(하나 모드면 그 세션)이 로컬에서 전체를 한 번 돌린다. 레포가 따로 정한 PR 전 검증이 있으면 그것을 따른다
