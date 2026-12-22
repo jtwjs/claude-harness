@@ -27,6 +27,7 @@ disable-model-invocation: true
 
 - **정방향**: `CLAUDE.md`·`.claude/rules/`·`.claude/references/`·`.claude/README.md`에 적힌 **경로가 실재하는가**. 없는 파일·스킬·명령을 가리키면 그건 **모델이 그대로 믿는 거짓말**이다.
 - **역방향**: `.claude/references/`의 모든 파일이 `rules`나 `CLAUDE.md`에서 **트리거되는가**. 아무도 안 여는 references는 **죽은 문서**다.
+- **옛 지시문 틀 사본**: `.claude/references/track-brief.md`가 있고 그 안에 `step 범위`나 `## 의존`이 있으면 「옛 지시문 틀 사본이 있다. 지시문은 플러그인 틀로 쓴다」를 알린다.
 
 ## 3. 빈 축적소
 
