@@ -28,9 +28,10 @@
     {
       "step": 4,
       "name": "real-screen",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "지어낸 모형으로 기준 브랜치와 고친 `seat.py`를 폭 110 · 79 · 40칸에서 그렸다(레포 밖 `draw.py` · `measure.py`). 세 폭 모두 폭을 넘는 줄 없음. 압박 단계 1 · 2 · 4 · 없음, 트랙 칸 없음, 메모리 일부 모름, 스레드 없는 승인 창, 높이 5 · 8을 한 번씩 그려 「상황별 동작」과 맞았다. 임시 상태 폴더에서 `seat.py bar`가 종료 0, 이 맥의 `read_memory()`가 압박 단계 2를 9ms에 읽었다. `bash scripts/syntax-check.sh` 실패 0. 실제 지휘 자리 칸은 못 봤다"
     }
   ]
 }
