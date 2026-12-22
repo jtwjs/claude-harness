@@ -45,8 +45,9 @@
     {
       "step": 6,
       "name": "fix-review-round2",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 ffb3f99e. 구현 76a3d4be. 장면 통과: json.py를 둔 폴더에서 불러도 그 파일이 실행되지 않고 원장 레포 칸이 지휘 자리 이름이다. 앞 장면 9개 통과. test-reader 새 글자 한 곳. 바뀐 줄은 두 파일에 한 줄씩. 판정 둘 통과."
     }
   ],
   "reviews": [
@@ -83,7 +84,7 @@
         {
           "grade": "🟡",
           "text": "지휘 자리를 얻는 python3 -c가 지금 폴더의 json.py 같은 파일을 표준 모듈 대신 불러온다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟢",
@@ -98,7 +99,7 @@
         {
           "grade": "🟡",
           "text": "글 리뷰: test-reader가 TARGET 안의 설계 세트를 예외 없이 못 열게 해서, 그 폴더를 입력으로 읽는 절차 글에서는 막힘이 금지에서 나온다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         }
       ]
     }
