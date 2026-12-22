@@ -7,13 +7,14 @@ Usage:
     rule_index.py [선택] list           # 규칙마다 한 줄
     rule_index.py [선택] for <파일...>  # 그 파일들에 걸리는 규칙만. 경로는 --root 기준. 아직 없는 파일도 된다
     rule_index.py [선택] check          # 오류와 알림(걸리는 파일이 0개인 규칙 파일 포함)
+    rule_index.py [선택] check --removed <옛 경로...>  # 지우거나 옮긴 파일의 옛 경로를 주면, 그 때문에 낡은 규칙의 알림만 고른다
     rule_index.py [선택] gaps           # 폴더에 맞춘 규칙이 안 닿는 곳. 확장자마다 한 줄, 폴더마다 한 줄
 
 선택:
     --root <레포>     기본은 지금 폴더의 git 최상위. paths: 를 이 폴더 기준으로 맞춘다
     --rules <폴더>    기본은 <root>/.claude/rules. 여러 번 줄 수 있다
     --harness <파일>  기본은 <root>/.claude/harness.json. 장치를 돌리는 명령이 verify 에 있는지 이 파일로 본다
-    --template        하네스 레포의 템플릿을 본다. 장치 · 낡음 · 깨짐은 보지 않는다. gaps 와 같이 쓰지 않는다
+    --template        하네스 레포의 템플릿을 본다. 장치 · 낡음 · 깨짐은 보지 않는다. gaps · --removed 와 같이 쓰지 않는다
     --json            다른 도구가 읽는 꼴. 칸은 더할 수 있지만 빼거나 뜻을 바꾸지 않는다
     --timeout <초>    린트 설정을 묻는 시간 제한(기본 60). 넘기면 그 앱의 eslint 장치는 모두 「모름」이다
 
@@ -1246,8 +1247,10 @@ def reaches(project, f, path):
     return project.matches(f["head"]["paths"], code, path)
 
 
-def cmd_check(files, rules, project, root, template, as_js):
+def cmd_check(files, rules, project, root, template, as_js, removed=()):
+    """removed(지우거나 옮긴 옛 경로)를 주면 그 경로를 가리킨 「깨짐」과 그 경로가 걸리던 0개 알림만 낸다. 오류는 그대로다."""
     errors, notes = [], []
+    gone = []   # removed 를 가리킨 「깨짐」 줄
     seen = {}
     retired = {i: f["shown"] for f in files for i in f["head"].get("retired", [])}
     for r in rules:
@@ -1283,6 +1286,8 @@ def cmd_check(files, rules, project, root, template, as_js):
             if not real:
                 if not ref.startswith(".claude/"):
                     notes.append(f"{f['shown']}:{no} 깨짐: {ref} 가 없음")
+                    if any(("/" + x).endswith("/" + ref) for x in removed):   # 앱 폴더를 빼고 짧게 적은 것도 맞춘다
+                        gone.append(notes[-1])
                 continue
             for x in real if head.get("checked") else []:
                 day = changed_after(root, x, head["checked"])
@@ -1296,9 +1301,12 @@ def cmd_check(files, rules, project, root, template, as_js):
                          f"  되돌릴 줄: {restore_line(r)}")
         elif r["source"] == "body" and r["status"] == "on":
             notes.append(f"{at} 글을 빼도 됨 [{r['id']}]: 장치가 켜짐")
+    if removed:
+        notes = gone
     empty = [] if template else [
         f["shown"] for f in files
-        if f["head"].get("paths") and not any(reaches(project, f, x) for x in project.files)]
+        if f["head"].get("paths") and not any(reaches(project, f, x) for x in project.files)
+        and (not removed or any(hit(f["head"]["paths"], x) for x in removed))]   # 지운 파일은 글이 없어 code: 는 못 본다
     if empty:
         notes.append(f"걸리는 파일 0개: {', '.join(empty)} ({len(empty)}개)")
     if as_js:
@@ -1393,6 +1401,8 @@ def rel_files(paths, root):
 def run(args):
     if args.command == "gaps" and args.template:
         raise Usage("gaps 는 --template 과 같이 쓰지 않는다")
+    if args.command == "check" and args.removed and args.template:
+        raise Usage("--removed 는 --template 과 같이 쓰지 않는다")
     root = find_root(args.root)
     folders = [Path(f).resolve() for f in args.rules or []]
     if not folders:
@@ -1433,7 +1443,7 @@ def run(args):
     if args.command == "list":
         cmd_list(rules, args.json)
         return 0
-    return cmd_check(files, rules, project, root, args.template, args.json)
+    return cmd_check(files, rules, project, root, args.template, args.json, rel_files(args.removed, root))
 
 
 def main():
@@ -1447,7 +1457,7 @@ def main():
     sub = ap.add_subparsers(dest="command", required=True)
     sub.add_parser("list")
     sub.add_parser("for").add_argument("files", nargs="+")
-    sub.add_parser("check")
+    sub.add_parser("check").add_argument("--removed", nargs="+", default=[], metavar="옛경로")
     sub.add_parser("gaps")
     try:
         return run(ap.parse_args())
