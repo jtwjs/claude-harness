@@ -7,13 +7,16 @@ SubagentStop(^claude-harness:rule-judge$) · InstructionsLoaded · SessionStart(
 판정: 막지 않는다. 받은 줄을 세기만 한다
 예외(이유): 홈의 지침 · CLAUDE.md 는 실림으로 적지 않는다(id 가 붙은 규칙 파일만 센다)
 오탐 방지: 꼴이 맞는 줄만 읽는다. 까닭 글 · 명령 글 · 걸린 글자는 어떤 칸에도 쓰지 않는다(비밀값이 섞일 수 있다)
+  - 거절 줄의 tool · cmd · detail · call 은 정한 꼴(파일 위 상수)만 통과한다. cmd 는 따옴표 · heredoc 을 가린 글에서 뽑아
+    프로그램 이름과, 정해 둔 프로그램이면 바로 다음 낱말이 목록에 있을 때만 그 하위 명령을 남긴다 — 옵션의 값 · 인자가 들어가지 않는다
 틀리는 방향: 덜 센다 — 기록을 못 남기는 것이 작업을 막거나 느리게 하는 것보다 낫다
   - identifier-check 가 경로 계약을 못 읽어 막은 것은 그 훅이 error 로 적으므로 거절로 안 남는다
   - 거절의 repo · commit 은 명령이 향한 레포가 아니라 세션이 있던 폴더(입력의 cwd)의 것이다
 오류 처리: 어떤 경우에도 종료 0. 못 쓰면 judge 는 systemMessage, deny 는 stderr 한 줄, 나머지는 조용히 끝난다
 
 부르는 법(표준 입력은 훅 입력 JSON): rule_log.py judge | loaded | after-compact | deny <훅> <상세>
-자리: <local.dir>/<local.ruleLog>/<YYYY-MM>.jsonl. CLAUDE_HARNESS_RULE_LOG 가 있으면 그 폴더. 지우거나 돌려 쓰지 않는다.
+자리: <폴더>/<YYYY-MM>.jsonl. 폴더는 CLAUDE_HARNESS_RULE_LOG 가 있으면 그 폴더, 없고 CLAUDE_HARNESS_HOOK_LOG(시험용 훅 기록)가
+  있으면 그 파일 옆 rule-log 폴더(시험 줄이 진짜 기록에 섞이지 않게), 둘 다 없으면 <local.dir>/<local.ruleLog>. 지우거나 돌려 쓰지 않는다.
 """
 import datetime
 import json
@@ -36,6 +39,27 @@ RULE_ID = re.compile(r"[a-z0-9-]{1,80}")
 WHERE = re.compile(r"[^\s:]+(:\d+(-\d+)?)?")
 DETAIL = re.compile(r"[A-Za-z][\w-]*", re.A)
 STRENGTH = ("모름", "지킴", "해당없음")   # 같은 id 가 겹치면 앞의 것을 쓴다(어김은 늘 먼저)
+
+# 거절 줄에 더하는 칸의 꼴(하네스 레포 ADR-090 D2). 안 맞으면 그 칸을 쓰지 않는다
+TOOL_NAME = re.compile(r"[A-Za-z_]{1,40}")
+CALL_ID = re.compile(r"[A-Za-z0-9_-]{1,80}")
+DENY_DETAIL = re.compile(r"[A-Za-z0-9=+:_-]{1,60}")
+PROGRAM = re.compile(r"[a-z0-9._-]{1,30}")
+CMD_PREFIX = {"sudo", "env"}   # 이 낱말 뒤의 프로그램을 본다. 바로 뒤가 옵션이면 그 값을 가를 수 없어 cmd 를 안 쓴다
+SUBCOMMANDS = {   # 프로그램 → 남겨도 되는 하위 명령(그 프로그램의 실제 하위 명령 이름만)
+    "git": {"add", "am", "bisect", "blame", "branch", "checkout", "cherry-pick", "clean", "clone", "commit", "config",
+            "diff", "fetch", "init", "log", "merge", "mv", "pull", "push", "rebase", "reflog", "remote", "reset",
+            "restore", "revert", "rm", "show", "stash", "status", "switch", "tag", "worktree"},
+    "gh": {"api", "auth", "browse", "issue", "pr", "release", "repo", "run", "secret", "variable", "workflow"},
+    "npm": {"audit", "ci", "exec", "init", "install", "link", "ls", "pack", "publish", "rebuild", "run",
+            "test", "uninstall", "unpublish", "update", "version"},
+    "pnpm": {"add", "audit", "dlx", "exec", "install", "link", "publish", "remove", "run", "test", "update"},
+    "yarn": {"add", "audit", "dlx", "exec", "install", "link", "publish", "remove", "run", "test", "upgrade"},
+    "docker": {"build", "compose", "exec", "images", "login", "logs", "ps", "pull", "push", "rm", "rmi", "run",
+               "start", "stop", "tag"},
+    "kubectl": {"apply", "config", "create", "delete", "describe", "edit", "exec", "get", "logs",
+                "port-forward", "rollout", "scale"},
+}
 
 
 class CannotWrite(Exception):
@@ -105,11 +129,22 @@ def base(data, repo, at, source):
             "at": at, "commit": repo.commit, "dirty": repo.dirty, "source": source}
 
 
+def log_dir():
+    """규칙 기록 폴더. 적고 읽는 곳이 모두 이것을 쓴다(R-8). paths.ContractUnreadable 을 낼 수 있다."""
+    env = os.environ.get("CLAUDE_HARNESS_RULE_LOG")
+    if env:
+        return env
+    hook_log = os.environ.get("CLAUDE_HARNESS_HOOK_LOG")
+    if hook_log:
+        return os.path.join(os.path.dirname(os.path.abspath(hook_log)), "rule-log")
+    return paths.rule_log_dir()
+
+
 def append(rows):
     """줄을 한 글자열로 모아 한 번에 덧붙인다."""
     folder = "paths.json 의 local.ruleLog"
     try:
-        folder = paths.rule_log_dir()
+        folder = log_dir()
         os.makedirs(folder, mode=0o700, exist_ok=True)
         text = "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows)
         fd = os.open(os.path.join(folder, now().strftime("%Y-%m") + ".jsonl"),
@@ -277,7 +312,7 @@ def after_compact(data):
     last = this.replace(day=1) - datetime.timedelta(days=1)
     files = {}
     for month in (last, this):
-        for r in review_status.transcript(os.path.join(paths.rule_log_dir(), month.strftime("%Y-%m") + ".jsonl")):
+        for r in review_status.transcript(os.path.join(log_dir(), month.strftime("%Y-%m") + ".jsonl")):
             if not isinstance(r, dict) or r.get("session") != session or r.get("at") != "실림" or "agent" in r:
                 continue
             if r.get("reason") in RELOAD_REASONS and r.get("file"):
@@ -286,6 +321,50 @@ def after_compact(data):
         print("압축 전에 실렸던 규칙 파일이다. 이 파일들을 고치기 전에 해당 규칙을 다시 읽는다.")
         for name, trigger in files.items():
             print(f"- {name} ({trigger})" if trigger else f"- {name}")
+
+
+def command_name(command):
+    """Bash 명령 → 프로그램 이름(+ 정해 둔 하위 명령). 못 가르면 None. 가린 글에서만 낱말을 읽는다."""
+    import identifier_check as ic   # 거절 때만 쓰므로 여기서 불러온다
+    segs = [m.split() for _, m in ic.segments(command)]
+    if segs and ic.strip_prefix(segs[0])[:1] == ["cd"]:
+        segs = segs[1:]
+    if not segs:
+        return None
+    toks = ic.strip_prefix(segs[0])
+    while toks and toks[0] in CMD_PREFIX:
+        toks = toks[1:]
+        if toks and toks[0].startswith("-"):
+            return None
+        toks = ic.strip_prefix(toks)
+    if not toks:
+        return None
+    program = toks[0].rsplit("/", 1)[-1]
+    if not PROGRAM.fullmatch(program):
+        return None
+    if len(toks) > 1 and toks[1] in SUBCOMMANDS.get(program, ()):
+        return f"{program} {toks[1]}"
+    return program
+
+
+def deny_extra(data, detail):
+    """거절 줄에 더하는 칸. 훅 입력이 없으면 detail 만 남는다."""
+    extra = {}
+    tool = data.get("tool_name")
+    if isinstance(tool, str) and TOOL_NAME.fullmatch(tool):
+        extra["tool"] = tool
+        tool_input = data.get("tool_input")
+        command = tool_input.get("command") if isinstance(tool_input, dict) else None
+        if tool == "Bash" and isinstance(command, str):
+            name = command_name(command)
+            if name:
+                extra["cmd"] = name
+    if DENY_DETAIL.fullmatch(detail):
+        extra["detail"] = detail
+    call = data.get("tool_use_id")
+    if isinstance(call, str) and CALL_ID.fullmatch(call):
+        extra["call"] = call
+    return extra
 
 
 def deny(data, hook, detail):
@@ -298,6 +377,10 @@ def deny(data, hook, detail):
         rule = f"{hook}/{detail}" if DETAIL.fullmatch(detail) else hook
     row = base(data, Repo(cwd, DENY_GIT_BUDGET), "거절", "hook")
     row["rule"], row["result"] = rule, "거절"
+    try:
+        row.update(deny_extra(data, detail))
+    except Exception:  # 새 칸을 못 뽑아도 거절 줄은 지금 칸으로 남긴다
+        pass
     append([row])
 
 
