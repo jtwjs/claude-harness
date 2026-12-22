@@ -14,8 +14,9 @@
     {
       "step": 2,
       "name": "reload-work-locations",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "구현 bbcc7246. 임시 레포에서 고친 판과 고치기 전 판을 나란히 돌림: 위치 줄 한 줄(AC-3) · 진행 중 작업이 없으면 표식 뺀 글자 같음, 규칙 글이 있을 때 841자로 같음(AC-4) · 큰 규칙 글 세 장면에서 8,000자 아래이고 위치 줄 남음(AC-5) · 넷이면 셋과 그 밖에 1개 · 링크와 깨진 상태 파일은 건너뜀 · 레포 밖 docs는 상태 파일만. 문법 검사 종료 0"
     },
     {
       "step": 3,
