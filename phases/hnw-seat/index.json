@@ -23,15 +23,17 @@
     {
       "step": 3,
       "name": "sdd-rule-lines",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 3b66d135. 구현 cb4029e4. plan.md 더한 줄 2 · review.md 더한 줄 1 지운 줄 2. 새 글자 셋이 각각 한 곳에 있고 옛 글자(가장 작은 꼴)는 plugins/에 0줄이다. 판정 둘 통과."
     },
     {
       "step": 4,
       "name": "real-env-seat",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "임시 지휘 자리(임시 지휘 설정 · 임시 원장)에서 이 작업 폴더의 플러그인을 붙여 새 세션을 1회 돌렸다(claude -p, claude-opus-5-6, 약 0.27달러). 세션이 `command -v harness-judged`로 플러그인 bin의 경로를 답했고, 판정 지시에 따라 `harness-judged tff`를 불러 임시 원장에 한 줄이 붙었다(키 ts · repo · hyp · rec · acc). 진짜 원장의 줄 수는 앞뒤가 같다. 장부 스크립트: 플러그인 경로의 스크립트로 임시 세컨드브레인 장면을 돌려 log 줄 링크가 완료 폴더 자리(tasks/done/demo-note)를 가리켰다. sdd 글 세 줄: 해당 없음(글만 바뀜)."
     }
   ]
 }
