@@ -51,8 +51,9 @@
     {
       "step": 7,
       "name": "fix-cmd-assign-value",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 159fdf5a. 구현 c2b55286. 막을 꼴 일곱은 cmd 칸 없음, 남길 꼴 넷은 그대로, step 3 · 6 장면 34개 통과. 앞말 28가지와 값 꼴 39가지를 섞은 1,092개에서 값 자리의 표식이 cmd에 남은 것 0. 판정 둘 통과."
     }
   ],
   "reviews": [
@@ -63,7 +64,7 @@
         {
           "grade": "🟡",
           "text": "첫 낱말이 프로그램이 아닐 때 끝 조각이 거절 줄의 cmd 칸에 남는다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟢",
@@ -84,7 +85,7 @@
         {
           "grade": "🟡",
           "text": "앞쪽 대입 값에 빈칸이 있으면(배열 · 백틱 · ${…}) 값의 조각이 cmd 칸에 남는다(1회차 지적의 나머지)",
-          "fixed": "아직 안 고침"
+          "fixed": true
         }
       ]
     }
