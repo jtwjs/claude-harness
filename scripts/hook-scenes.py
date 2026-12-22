@@ -6,7 +6,8 @@
   여러 글에 따로 적은 사실(프론트 틀 둘 · kit 버전 인용 · 머지 조건)은 이 한 스크립트의 표로 잠근다.
 
 장면 표 SCENES: 한 줄 = dict 하나. 키는 id · ac · setup(준비 함수 이름) · argv · stdin · cwd · env · expect.
-  expect 의 키(rc · err_has · err_lacks · out_has · out_lacks · log)는 적은 것만 견준다. log 는 훅 기록 마지막 줄의 결과 칸이다.
+  expect 의 키(rc · err_has · err_lacks · out_has · out_lacks · log · absent)는 적은 것만 견준다. log 는 훅 기록 마지막 줄의 결과 칸이고,
+  absent 는 장면이 끝난 뒤 있으면 안 되는 파일 경로 목록이다.
   argv · stdin · cwd · env 값 안의 {hooks} · {home} · {words} 와 준비 함수가 돌려준 이름({repo} 등)을 바꿔 넣는다.
   기대 값과 준비 함수는 검증 세션이 쓴다.
 격리: 장면마다 임시 폴더 하나에 가짜 홈 · 가짜 목록 · 스크래치 레포를 만든다. 훅 기록 경로를 그 안으로 돌리고
@@ -33,6 +34,12 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HOOKS = os.path.join(ROOT, "plugins", "claude-harness", "hooks")
 WORD = "zzsecretword"
 SCENE_TIMEOUT = 60
+
+
+def edit_input(file_path, cwd="{repo}"):
+    """Write · Edit 뒤 훅 입력 꼴(가린 샘플)."""
+    return json.dumps({"tool_name": "Edit", "tool_input": {"file_path": file_path}, "cwd": cwd, "session_id": "s-0001"},
+                      ensure_ascii=False)
 
 
 def hook_input(command, cwd="{repo}"):
@@ -63,6 +70,11 @@ SCENES = [
         "env": {},
         "expect": {"rc": 2},
     },
+    # step 2 — auto-format: 도구가 없으면 npx 를 부르지 않고 notool, 있는데 실패하면 nofmt
+    {"id": "fmt-no-tool-md", "ac": "AC-10", "setup": "format", "argv": ["bash", "{hooks}/auto-format.sh"], "stdin": edit_input("{repo}/docs/x.md"), "cwd": "{repo}", "env": {"PATH": "{path}"}, "expect": {"rc": 0, "log": "notool", "absent": ["{npxmark}"]}},
+    {"id": "fmt-no-tool-kt", "ac": "AC-10", "setup": "format", "argv": ["bash", "{hooks}/auto-format.sh"], "stdin": edit_input("{repo}/src/X.kt"), "cwd": "{repo}", "env": {"PATH": "{path}"}, "expect": {"rc": 0, "log": "notool", "absent": ["{npxmark}"]}},
+    {"id": "fmt-tool-ok", "ac": "AC-10", "setup": "format", "argv": ["bash", "{hooks}/auto-format.sh"], "stdin": edit_input("{repo}/web/src/x.md"), "cwd": "{repo}", "env": {"PATH": "{path}"}, "expect": {"rc": 0, "log": "formatted", "absent": ["{npxmark}"]}},
+    {"id": "fmt-tool-fails", "ac": "AC-10", "setup": "format", "argv": ["bash", "{hooks}/auto-format.sh"], "stdin": edit_input("{repo}/bad/x.md"), "cwd": "{repo}", "env": {"PATH": "{path}"}, "expect": {"rc": 0, "log": "nofmt", "absent": ["{npxmark}"]}},
 ]
 
 
@@ -123,7 +135,35 @@ def setup_remote(base, home, env):
     return names
 
 
-SETUPS = {"plain": setup_plain, "remote": setup_remote}
+def setup_format(base, home, env):
+    """포맷 도구가 없는 레포. web/ 아래에는 성공하는 가짜 prettier, bad/ 아래에는 실패하는 가짜 prettier 가 있다.
+    PATH 앞에 가짜 npx 를 둔다. 불리면 표시 파일을 남긴다. ktlint 는 PATH 에 없다."""
+    repo = new_repo(os.path.join(base, "fmt"), env)
+    os.makedirs(os.path.join(repo, ".claude"))
+    with open(os.path.join(repo, ".claude", "harness.json"), "w", encoding="utf-8") as f:
+        f.write("{}\n")
+    mark = os.path.join(base, "npx-called")
+    bindir = os.path.join(base, "bin")
+    os.makedirs(bindir)
+
+    def script(path, body):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("#!/bin/sh\n" + body + "\n")
+        os.chmod(path, 0o755)
+
+    script(os.path.join(bindir, "npx"), f': > "{mark}"\nexit 0')
+    script(os.path.join(repo, "web", "node_modules", ".bin", "prettier"), "exit 0")
+    script(os.path.join(repo, "bad", "node_modules", ".bin", "prettier"), "exit 1")
+    for rel in ("docs/x.md", "src/X.kt", "web/src/x.md", "bad/x.md"):
+        path = os.path.join(repo, rel)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("x\n")
+    return {"repo": repo, "npxmark": mark, "path": f"{bindir}:/usr/bin:/bin"}
+
+
+SETUPS = {"plain": setup_plain, "remote": setup_remote, "format": setup_format}
 
 
 # ── 격리 환경 ───────────────────────────────────────────────────────────
@@ -202,6 +242,7 @@ def run_scene(scene):
         except subprocess.TimeoutExpired:
             return [f"✗ 장면 {sid}: {SCENE_TIMEOUT}초 안에 안 끝남"]
         got_log = last_log_result(log)
+        left = [p for p in fill(scene.get("expect", {}).get("absent", []), names) if os.path.exists(p)]
 
     exp, bad = scene.get("expect", {}), []
     if "rc" in exp and r.returncode != exp["rc"]:
@@ -211,6 +252,8 @@ def run_scene(scene):
         for s in exp.get(key, []):
             if (s in stream) != want:
                 bad.append(f"{key} {s!r}")
+    for p in left:
+        bad.append(f"있으면 안 되는 파일 {os.path.basename(p)}")
     if exp.get("log") is not None and got_log != exp["log"]:
         bad.append(f"훅 기록 {got_log!r}(기대 {exp['log']!r})")
     return [f"✗ 장면 {sid}({scene.get('ac', '?')}): " + " · ".join(bad)] if bad else []

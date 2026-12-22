@@ -7,9 +7,9 @@
     {
       "step": 1,
       "name": "scene-runner",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 a7e2ac16"
+      "summary": "테스트 6b9a48a7 · 구현 3439e769. 장면 2개 · 사본 짝 3개 · 어긋남 0, --self-check 변이 둘 잡음. 스크래치 사본에서 장면이 어긋나면 PR 전 검증이 종료 1(AC-20)"
     },
     {
       "step": 2,
