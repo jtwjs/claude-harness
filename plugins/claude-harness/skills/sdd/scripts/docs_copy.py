@@ -8,6 +8,8 @@
 복사하는 칸(설계서 → PRD 제목):
   테스트 계획 → 수용 조건 · 6. 목표와 비목표(하위 칸까지) → 범위 · 8. 상황별 동작 → 상황별 동작
   우리 칸의 「제약」 · 「가정」 · 「비기능」 항목(들여 쓴 줄까지) → 같은 이름
+  추정 모음이 있으면 「가정」은 거기서 뽑는다: 「확인하면 아는 사실」의 열린 줄(- [ ])과 「만들어 봐야 아는 것」의 줄.
+    복사 표시의 이름은 그대로 「우리 칸의 가정」이다. 바꾸면 이미 쓴 PRD가 관문에서 걸린다
   4. 고른 안과 버린 안 → 결정. 주제 · 고른 안 · 주체 열만. 표가 아니면 복사하지 않고 알린다
 
 복사 자리: PRD 제목 바로 아래의 두 줄 사이. 자리 밖의 글은 바꾸지 않는다. 코드 울타리 안의 제목 · 표시 줄은 세지 않는다.
@@ -40,6 +42,8 @@ SECTIONS = [   # (표시에 쓰는 칸 이름, PRD 제목)
 ]
 OURS = "우리 칸"
 OUR_ITEMS = ("제약", "가정", "비기능")   # 항목 머리 = PRD 제목
+GUESSES = "추정 모음"
+GUESS_GROUPS = ("사용자만 아는 뜻", "확인하면 아는 사실", "만들어 봐야 아는 것")
 DECISION_COLS = ("주제", "고른 안", "주체")
 PRD_TITLES = ("무엇을", "왜", "키워드", "사용자 시나리오와 흐름", "범위", "상황별 동작", "비기능",
               "제약", "가정", "결정", "수용 조건", "남은 ⚠️")
@@ -57,6 +61,7 @@ _MARK_TEXT = re.compile(r"<!--\s*복사 (?:시작|끝)")
 _STAMP_LIKE = re.compile(r"^ {0,3}<!--\s*설계서 지문")
 _STAMP = re.compile(r"^ {0,3}<!--\s*설계서 지문:\s*(.*?)\s*-->\s*$")
 _STAMP_ITEM = re.compile(r"(.+?)=([0-9a-f]{8})(?: · |$)")
+_OPEN_ITEM = re.compile(r"^[-*+]\s+\[ \]")
 _ITEM = re.compile(r"^(?:[-*+]|\d+[.)])\s+(.*)$")
 
 
@@ -189,8 +194,31 @@ def our_items(lines, flags, notices) -> dict:
     if stray and not labelled:
         raise Refused(f"설계서 「{OURS}」에 「- 제약:」 · 「- 가정:」 · 「- 비기능 수치:」로 시작하는 항목이 없다")
     notices += [f"설계서 「{OURS}」의 이 줄은 복사하지 않았다: {l.strip()[:60]}" for l in stray]
-    notices += [f"설계서 「{OURS}」에 「{k}」 항목이 없다. 복사 자리를 비워 둔다" for k in OUR_ITEMS if not trim(out[k])]
     return {k: trim(v) for k, v in out.items()}
+
+
+def guess_items(lines, flags) -> dict:
+    """「추정 모음」의 {묶음 이름: 항목 목록}. 항목은 첫 줄과 들여 쓴 줄이다. 빈 줄은 뺀다."""
+    out, group, current = {g: [] for g in GUESS_GROUPS}, None, None
+    for l, inside in zip(lines, flags):
+        if not inside and _ITEM.match(l):
+            current = [l]
+            if group:
+                out[group].append(current)
+        elif inside or l.startswith((" ", "\t")):
+            if current is not None and l.strip():
+                current.append(l)
+        elif l.strip():
+            current = None
+            group = next((g for g in GUESS_GROUPS if l.lstrip("#* ").startswith(g)), group)
+    return out
+
+
+def assumptions(lines, flags) -> list:
+    """PRD 「가정」에 넣을 줄: 아직 확인 안 한 사실과 만들어 봐야 아는 것."""
+    groups = guess_items(lines, flags)
+    picked = [i for i in groups["확인하면 아는 사실"] if _OPEN_ITEM.match(i[0])] + groups["만들어 봐야 아는 것"]
+    return [l for item in picked for l in item]
 
 
 def decision_table(lines, flags, notices):
@@ -251,7 +279,17 @@ def extract(design: str):
         if not out[name]:
             notices.append(f"설계서 「{name}」 칸이 비어 있다. 복사 자리를 비워 둔다")
     a, b = found[OURS]
-    out.update({f"{OURS}의 {k}": v for k, v in our_items(lines[a:b], flags[a:b], notices).items()})
+    ours = our_items(lines[a:b], flags[a:b], notices)
+    source = {k: f"「{OURS}」에 「{k}」 항목이" for k in OUR_ITEMS}
+    at = find_heading(lines, flags, 2, GUESSES, "설계서")
+    if at is not None:
+        if ours["가정"]:
+            notices.append(f"설계서 「{OURS}」의 「가정」 항목은 복사하지 않았다. 가정은 「{GUESSES}」에서 뽑는다")
+        a, b = body_range(lines, flags, at, lambda l: re.match(r"^ {0,3}#{1,2}\s+\S", l))
+        ours["가정"] = assumptions(lines[a:b], flags[a:b])
+        source["가정"] = f"「{GUESSES}」에 확인 안 한 사실과 만들어 봐야 아는 것이"
+    notices += [f"설계서 {source[k]} 없다. 복사 자리를 비워 둔다" for k in OUR_ITEMS if not ours[k]]
+    out.update({f"{OURS}의 {k}": v for k, v in ours.items()})
     a, b = found[DECISIONS]
     table = decision_table(lines[a:b], flags[a:b], notices)
     if table is not None:
