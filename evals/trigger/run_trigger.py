@@ -5,7 +5,7 @@ skill-creator `scripts/run_eval.py` 방식을 따르되, 임시 명령 파일을
 설치본 스킬(`claude-harness:<name>`)이 첫 도구 호출로 불리는지를 본다.
 - 첫 tool_use 가 Skill 이고 이름 끝이 <name> 이면 발동, 그 밖(다른 도구 · 다른 스킬 · 글만)은 미발동
 - 훅 끔(--settings disableAllHooks) · 세션 저장 안 함 · dontAsk 권한 · 첫 도구 블록에서 바로 끊는다
-- --plugin-dir 를 주면 설치본을 끄고 그 폴더의 플러그인만 싣는다. 실린 것이 그 폴더가 아니면 종료 2
+- --plugin-dir 를 주면 claude-harness 설치본을 끄고 그 폴더의 것을 싣는다(다른 플러그인은 그대로다). 실린 claude-harness 가 그 폴더가 아니면 종료 2
 """
 import argparse
 import json
@@ -144,7 +144,7 @@ def main():
     ap.add_argument("--model", default=None)
     ap.add_argument("--only", default=None, help="쉼표로 스킬 이름 제한")
     ap.add_argument("--plugin-dir", default=None,
-                    help="이 폴더의 플러그인만 싣고 잰다(설치본은 끈다). plugins/claude-harness 절대 경로")
+                    help="claude-harness 설치본을 끄고 이 폴더의 것으로 잰다(다른 플러그인은 그대로다). plugins/claude-harness 절대 경로")
     a = ap.parse_args()
     plugin_dir = os.path.abspath(a.plugin_dir) if a.plugin_dir else None
     if plugin_dir:

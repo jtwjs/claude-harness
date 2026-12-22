@@ -138,7 +138,7 @@ disable-model-invocation: true
 - 전체 diff를 보여 주고 🙋 승인을 받은 뒤 쓴다. 커밋은 `chore: harness <버전> 업그레이드` 한 건, push는 하지 않는다.
 - 작업 트리가 더럽거나 기능 브랜치 위면 기본 브랜치에서 `git worktree add`로 따로 만들어 한다.
 - `harness.json`이 없는 레포는 있는 사본만 고친다. `harness.json`을 새로 만들면 훅이 켜지는 전체 설치가 되므로, 끝에 "전체 설치는 이 스킬을 처음부터"라고 한 줄 안내한다.
-- 끝나면 옛 이름 grep 0건과 `harness.version`을 확인한다.
+- 끝나면 옛 이름 grep 0건과 `harness.version`을 확인한다. 이름표 「지금」 칸에 든 새 경로(`sdd/references/<이름>.md`) 안의 글자는 옛 이름으로 세지 않는다.
 
 ## 1. 진단 (7축)
 
