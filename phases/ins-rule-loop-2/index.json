@@ -14,15 +14,17 @@
     {
       "step": 2,
       "name": "docs-audit-first-and-removed",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 97115b8e · 구현 c2601709 · 069bc8b7(글 셋) · e3cf3993(규칙 틀 넷째 줄, 허락을 직접 받은 검증 세션이 커밋). 규칙 틀 numstat 1 1이고 허락받은 글자와 같음. 「더 쓰지 않고」 줄 셋 모두 감사 먼저가 같이 있거나 바로 위에 있음. 채우지 않은 PR 틀은 사람이 볼 것 1개로 세짐(전과 같음). 문법 검사 통과. AC-12는 리뷰에서 봄"
     },
     {
       "step": 3,
       "name": "real-env-run",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "시작 틀 사본에서 파일 하나를 지우고 하나를 옮긴 뒤 리뷰 글의 새 절을 글대로 따라 돌림: 옛 경로 둘(옮긴 파일의 옛 이름 포함)이 나오고 `check --removed`가 그 둘을 가리키던 깨짐 줄 둘만 냄(선택 없이는 알림 11개). 그 사본은 규칙 파일에 원래 오류 6개가 있어 종료 1이고 고른 줄이 같이 나옴. 옛 틀과 새 틀의 승격 규칙 차이는 넷째 줄 하나. 모델 시험 없음"
     }
   ]
 }
