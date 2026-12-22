@@ -21,8 +21,9 @@
     {
       "step": 3,
       "name": "design-procedure-lines",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "구현 7854f1a1. 인터뷰 글에 문장 넷이 하나씩(AC-6) · 계획 글 66줄 한 줄에 「모듈 가르기」 · 「의존 방향 바꾸기」 · 「못 재는 변경」 · 「지금 그대로다」(AC-7) · 두 파일 더한 줄 1 뺀 줄 1씩 · 낱말 단위 diff로 정한 자리 밖 변경 0 · 옛 낱말을 가리키는 다른 글 0. 문법 검사 종료 0. 「지금 그대로다」가 두 가지로 읽힌다는 지적은 지휘에 올림"
     },
     {
       "step": 4,
