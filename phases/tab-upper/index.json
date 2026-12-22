@@ -4,8 +4,25 @@
   "docs": "docs/plans/tab-2026-12-22",
   "after": [],
   "steps": [
-    {"step": 1, "name": "upper-board", "status": "pending", "tdd": false},
-    {"step": 2, "name": "usage-colors", "status": "pending", "tdd": false},
-    {"step": 3, "name": "real-check", "status": "pending", "tdd": false, "kind": "measure"}
+    {
+      "step": 1,
+      "name": "upper-board",
+      "status": "pending",
+      "tdd": false,
+      "summary": "테스트 52946e36"
+    },
+    {
+      "step": 2,
+      "name": "usage-colors",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "real-check",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
   ]
 }
