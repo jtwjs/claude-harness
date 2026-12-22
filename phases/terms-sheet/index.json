@@ -1,0 +1,45 @@
+{
+  "project": "claude-harness",
+  "phase": "terms-sheet",
+  "docs": "docs/plans/pmt-handoff-2026-12-23",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "terms-sheet",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "writing-standards",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "strip-glosses",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "claude-md-line",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "version-bump",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 6,
+      "name": "real-env",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
