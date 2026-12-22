@@ -7,16 +7,17 @@
     {
       "step": 1,
       "name": "select-expand",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 c70b4fde"
+      "summary": "테스트 c70b4fde · 구현 7a0d20ad. 판정 둘 0. `Viewer`에 임시 board.json을 읽혀 본 것: 부탁 30 · 약속 넷이 아래로 한 번씩 골라지고 건너뛸 줄은 안 골라짐 · 위로 끝까지 가면 고름이 풀리고 줄인 모양 · 편 글이 흐리게 여러 줄이고 50칸 12줄에서 끝까지 읽힌 뒤 다음 줄이 골라짐 · 터미널 신호 없음 · 앞에 부탁이 끼어도 #7을 따라가고 없어지면 풀림 · 상태 폴더에 board.json만 있음"
     },
     {
       "step": 2,
       "name": "real-pane-check",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "herdr 확인용 칸에 `seat.py view`를 띄우고 `herdr pane send-keys`로 tab · down · enter · up을 넣어 화면 글을 읽음: 고른 줄 앞 `▶`, Enter 뒤 그 줄 아래 글 전체, 다른 줄에서 Enter면 앞의 것이 접힘, 다시 Enter면 접힘, ↑를 끝까지 누르면 고름이 풀림. 좁은 칸에서 편 글이 폭 안. 상태 폴더에 새 파일 없음. 가짜 터미널에 키 바이트를 넣는 확인은 구현 세션이 했다(Tab · ↓ · Enter · q). 미확인: 실제 칸의 PgUp · PgDn(herdr 명령이 그 키 이름을 안 받음) · 색이 눈에 어떻게 보이는지"
     }
   ]
 }
