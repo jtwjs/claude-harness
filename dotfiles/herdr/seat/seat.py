@@ -2101,7 +2101,8 @@ def recent_lines(wakes, ledger, merged, prefixes, n: int = 6, title_of=None, top
     """title_of(트랙) · topic_of(트랙, 시각)은 줄 끝에 붙일 무슨 일을 이 차례로 찾는다.
     깨움 기록 · 장부 · 머지 목록 → {at, text} 시각 순(같은 시각은 들어온 순) 마지막 n개. 시각을 못 읽는 줄은 건너뛴다."""
     rows: List[Tuple[float, str]] = []
-    track_of = {r.get("session_id"): r.get("track") for r in ledger or []
+    ledger = list(ledger or [])  # 부르는 쪽은 한 번만 돌 수 있는 생성기를 넘긴다. 아래에서 두 번 돈다
+    track_of = {r.get("session_id"): r.get("track") for r in ledger
                 if isinstance(r, dict) and r.get("kind") == "start" and r.get("session_id")}
 
     def who(name) -> str:
@@ -2129,7 +2130,7 @@ def recent_lines(wakes, ledger, merged, prefixes, n: int = 6, title_of=None, top
             if isinstance(e, dict):
                 rows.append((at, f"깨움 {who(e.get('name'))} {e.get('state')} {e.get('minutes', 0)}분"
                                  + named(_name_role(str(e.get("name") or ""))[0], at)))
-    for r in ledger or []:
+    for r in ledger:
         if not isinstance(r, dict):
             continue
         if r.get("kind") == "start" and r.get("role") in _ROLE_LABEL:
