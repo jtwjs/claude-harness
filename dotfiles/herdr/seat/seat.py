@@ -2253,7 +2253,7 @@ def _usage_bars(new, old, texts: Tuple[str, str], color: int, width: int) -> Lis
     name_w = display_width("최근 7일")
     bar_w = max(0, min(bar_w, width - 2 - name_w - gap - 2 - max(map(display_width, texts))))
     top = max(new or 0, old or 0)
-    return [_fit(f"  {_pad(name, name_w)}{' ' * gap}", width)
+    return [_fit(f"  {_pad(name, name_w)}{' ' * gap}", width).replace("그 전", _sgr(DIM, "그 전"))
             + (_sgr(code, _pad(_bar(v, top, bar_w), bar_w)) + "  " if bar_w else "") + text
             for name, v, code, text in (("최근 7일", new, color, texts[0]), ("그 전", old, DIM, texts[1]))]
 
@@ -2273,11 +2273,11 @@ def _usage_watch(x: dict, width: int) -> List[str]:
     """살펴볼 것 하나: 제목 · 두 기간의 막대와 수 · 많은 세션(횟수인 둘에만) · 해 볼 것."""
     title, todo, tail = _USAGE_WATCH[x["종류"]]
     texts = tuple(_usage_value(x[k], x["단위"]) + tail for k in ("최근 7일", "그 전"))
-    lines = [_sgr(YELLOW, _fit(f"  {title}", width))] + _usage_bars(x["최근 7일"], x["그 전"], texts, YELLOW, width)
+    lines = [_fit(f"  {title}", width)] + _usage_bars(x["최근 7일"], x["그 전"], texts, YELLOW, width)
     if x.get("많은 세션"):
         many = " · ".join(f"{_plain(s['이름'])} {s['횟수']:,}번" for s in x["많은 세션"])
-        lines.append(_fit(f"  많은 세션: {many}", width))
-    return lines + [_sgr(CYAN, _fit(f"  해 볼 것  {todo}", width))]
+        lines.append(_sgr(DIM, _fit(f"  많은 세션: {many}", width)))
+    return lines + [_fit(f"  해 볼 것  {todo}", width).replace("해 볼 것", _sgr(CYAN, "해 볼 것"), 1)]
 
 
 def _usage_fine(new: dict, old: Optional[dict], watch: List[str], width: int) -> List[str]:
@@ -2324,7 +2324,8 @@ def _usage_body(r: dict, week: str, width: int, clock: str) -> List[str]:
     bars = _usage_bars(new["토큰"], old and old["토큰"], (f"{_tokens_text(new['토큰'])} 토큰",
                                                     f"{_tokens_text(old['토큰'])} 토큰" if old else ""), CYAN, width)
     if not old:
-        bars[1] = _fit(f"  {_pad('그 전', 8)}{' ' * (3 if width >= _WIDE_MIN else 2)}모름 (그 기간의 기록이 없다)", width)
+        none = _fit(f"  {_pad('그 전', 8)}{' ' * (3 if width >= _WIDE_MIN else 2)}모름 (그 기간의 기록이 없다)", width)
+        bars[1] = none.replace("그 전", _sgr(DIM, "그 전"), 1)
     lines += bars + [week, ""]
     if watch is None:
         lines.append(_styled_head("살펴볼 것 모름", "", width, "  견줄 그 전 7일이 없다"))
