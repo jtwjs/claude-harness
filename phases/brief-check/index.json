@@ -14,8 +14,9 @@
     {
       "step": 2,
       "name": "scene-anchor",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "구현 19532eb9. 장면 검사 종료 0(장면 104개 · 사본 짝 3개 · 어긋남 0, 검증 세션이 다시 돌림). 닻 경로 한 줄만 바뀜. 틀의 가리킴 줄 넷 · 주석 한 줄 고침(grep 4). 틀의 옛 절을 부르는 글 네 곳은 step 5로 넘김"
     },
     {
       "step": 3,

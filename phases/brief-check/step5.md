@@ -13,6 +13,7 @@
 - plugins/claude-harness/templates/.claude/references/tracks.md: 「새 세션은 이 대화를 모른다」 문단
 - plugins/claude-harness/skills/harness-doctor/SKILL.md: 참조 글과 틀 사본을 보는 점검 항목
 - plugins/claude-harness/docs/principles/write-for-agents.md: 파일 이름만 확인한다
+- plugins/claude-harness/skills/conductor/SKILL.md · plugins/claude-harness/skills/conductor/references/decisions.md: 「끝나면 지휘에 보고」가 든 줄만
 
 ## 의도
 
@@ -26,10 +27,14 @@
   - 「보내기 전에 겹침을 본다」 문단의 「이번 step 범위의 step 파일」을 「이번에 넘기는 step 파일」로 고친다(「step 범위」 칸이 없어졌다)
   - 지시문을 채워 넘기는 문단에 두 줄을 더한다: 「이미 떠 있는 세션에는 지시문 본문이 아니라 지시문 파일의 경로를 메시지로 보낸다. 보내기 전에 `python3 "$(claude-harness root)/scripts/brief_check.py" <지시문 파일>`을 돌리고, 종료 0일 때만 보낸다」 · 「지시문의 글은 `${CLAUDE_PLUGIN_ROOT}/docs/principles/write-for-agents.md`를 따라 쓴다」
   - 의도 카드의 「범위 밖」과 새 규칙 트랙의 한 줄을 지시문 「금지」에 적으라는 줄이 있으면 「가리킴 줄 아래에 적는다」로 고친다. `grep -n '범위 밖\|금지' dispatch.md`로 찾는다
+- 지시문 틀(`plugins/claude-harness/templates/.claude/references/track-brief.md`)의 「의도」 줄 값에서 「사용자가 친 글을 그대로 옮기지 않는다.」 바로 뒤에 한 문장을 더한다: 「사용자가 말하지 않은 것은 채우지 않고 질문으로 남긴다.」
 - `implement.md`: 구현 세션 여는 명령에 `--brief '<지시문 파일 절대 경로>'`를 더하고, 「종료 1 … 이나 2 … 면」 문장에 「3(지시문 검사 실패)」을 더한다. 3이면 실패 출력을 지휘에 보낸다
 - `doorbell.md`: 「트랙 지시문을 넘긴다」 줄의 내용을 「채운 `track-brief.md`의 파일 경로(§5). 본문을 붙이지 않는다」로 고친다
 - `tracks.md`: 지시문에 넣으라는 「최소한:」 목록에서 계약 경로와 완료 조건을 말하는 항목을 새 틀에 맞춘다(계약 경로는 「소유 경로」 칸에 같이, 완료 조건은 공통 글)
 - `harness-doctor/SKILL.md`: 점검 항목에 한 줄을 더한다. 레포에 `.claude/references/track-brief.md` 사본이 있고 그 안에 `step 범위`나 `## 의존`이 있으면 「옛 지시문 틀 사본이 있다. 지시문은 플러그인 틀로 쓴다」를 알린다. 이 스킬의 다른 줄은 고치지 않는다
+- 틀에서 본문이 공통 글로 옮겨진 절을 옛 자리로 부르는 글을 맞춘다. `track-brief 「끝나면 지휘에 보고」`를 `공통 글(\`${CLAUDE_PLUGIN_ROOT}/docs/track-common.md\`) 「끝나면 지휘에 보고」`로 고친다: `skills/conductor/SKILL.md` · `skills/conductor/references/decisions.md` · `skills/conductor/references/doorbell.md`. 그 줄의 다른 글자는 고치지 않는다
+- `dispatch.md`에서 새 규칙 한 줄을 지시문 「진행 방식」에 넣으라는 줄과 틀의 「금지」를 부르는 줄은 「지시문의 그 절 가리킴 줄 아래에 적는다」로 맞춘다
+- 고친 뒤 `grep -rn 'track-brief 「' plugins/claude-harness`로 남은 줄을 보고, 틀에 남아 있는 칸(표의 줄 · 「개인 기록 관련 사실」 · 「열린 이슈」)을 부르는 줄만 남았는지 본다
 - 고친 뒤 `grep -rn 'session_open.py" render' plugins/claude-harness`의 모든 줄에 `--brief`가 있는지 본다
 
 ## Acceptance Criteria
