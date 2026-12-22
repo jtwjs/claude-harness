@@ -17,7 +17,8 @@
       "step": 2,
       "name": "whole-read",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "error_message": "장면 판정 1회: 지나가는 경우의 훅 기록 상세 칸에 git 최상위의 절대 경로가 적힌다(빈 상세 칸이 탭 나눔에서 사라짐)"
     },
     {
       "step": 3,
