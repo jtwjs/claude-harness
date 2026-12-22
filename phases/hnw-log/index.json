@@ -1,0 +1,40 @@
+{
+  "project": "claude-harness",
+  "phase": "hnw-log",
+  "docs": "docs/plans/hnw-2026-12-22",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "probe-hook-input",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    },
+    {
+      "step": 2,
+      "name": "hook-log-monthly",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "rule-log-dir-and-deny-detail",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "prompt-kind-and-signal",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "real-session-log",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
