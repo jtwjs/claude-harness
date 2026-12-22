@@ -45,9 +45,14 @@ HOOK_DETAIL=prettier
 prettier=""
 dir="$(cd "$(dirname "$file_path")" 2>/dev/null && pwd -P)" || dir=""
 root="$(cd "$REPO_ROOT" 2>/dev/null && pwd -P)" || root="$REPO_ROOT"
+# 레포 맨 위 아래가 아니면 찾지 않는다 — 레포 밖 실행 파일을 부르지 않는다
+case "$dir" in
+  "$root"|"$root"/*) ;;
+  *) dir="" ;;
+esac
 while [ -n "$dir" ]; do
   if [ -x "$dir/node_modules/.bin/prettier" ]; then prettier="$dir/node_modules/.bin/prettier"; break; fi
-  [ "$dir" = "$root" ] || [ "$dir" = "/" ] && break
+  [ "$dir" = "$root" ] && break
   dir="$(dirname "$dir")"
 done
 [ -n "$prettier" ] || { HOOK_RESULT=notool; exit 0; }
