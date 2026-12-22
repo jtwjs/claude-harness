@@ -1,6 +1,6 @@
 ---
 name: request-map
-description: 맡은 기능 하나의 요청이 클라이언트 · 서버 · 외부 노드를 지나는 순서, 실패 · 위조될 수 있는 단계, 먼저 알아야 할 것을 HTML 한 장으로 세컨드브레인 밖 로컬 폴더에 쓴다. 레포 전체를 처음 읽을 때는 `tutorial`, 대화 한 번 답이면 `how`. 사람이 `/request-map`으로 부를 때만.
+description: 맡은 기능 하나의 요청이 클라이언트 · 서버 · 외부 노드를 지나는 순서, 실패 · 위조될 수 있는 단계, 먼저 알아야 할 것을 HTML 한 장으로 세컨드브레인 밖 로컬 폴더에 쓴다. 레포 전체를 처음 읽을 때는 `tutorial`, 대화 한 번 답이면 `how`. 부르는 쪽은 사람이다(`/request-map`).
 argument-hint: <기능 한 줄> [레포 경로 …] [제품 재료 경로 …]
 disable-model-invocation: true
 ---

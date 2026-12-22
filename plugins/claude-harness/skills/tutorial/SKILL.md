@@ -1,6 +1,6 @@
 ---
 name: tutorial
-description: 레포 하나 전체를 서비스 소개 → 큰 그림 → What → How 순서의 장으로 읽게 하는 HTML 한 장을 세컨드브레인 밖 로컬 폴더에 쓴다(맡은 기능 하나면 `request-map`). 렌즈는 학습용(기본, 장마다 12살 단락)과 포트폴리오용(장마다 결정 · 대안 · 근거 · 검증 카드) 둘이다. 변경 · 개념 하나는 `explain`. 사람이 `/tutorial`로 부를 때만.
+description: 레포 하나 전체를 서비스 소개 → 큰 그림 → What → How 순서의 장으로 읽게 하는 HTML 한 장을 세컨드브레인 밖 로컬 폴더에 쓴다(맡은 기능 하나면 `request-map`). 렌즈는 학습용(기본, 장마다 12살 단락)과 포트폴리오용(장마다 결정 · 대안 · 근거 · 검증 카드) 둘이다. 변경 · 개념 하나는 `explain`. 부르는 쪽은 사람이다(`/tutorial`).
 argument-hint: [레포 경로] [학습용 | 포트폴리오용] [폴더 · 기능] [제품 재료 경로 …]
 disable-model-invocation: true
 ---

@@ -1,6 +1,6 @@
 ---
 name: pr-write
-description: PR을 올려 달라고 할 때("PR 만들어줘"·"풀리퀘 올려줘"·"push 하고 PR 열어줘", `sdd` ⑤ 마무리 포함) — 변경을 분석해 PR을 GitHub에 실제로 생성한다.
+description: PR을 올려 달라고 할 때("PR 만들어줘"·"풀리퀘 올려줘"·"push 하고 PR 열어줘", `sdd` ⑤ 마무리 포함) — 변경을 분석해 PR을 GitHub에 실제로 생성한다. 부르는 쪽은 모델이다.
 disable-model-invocation: false
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: harness-init
-description: 레포에 하네스를 깐다 — 진단하고 검증 명령을 실제로 돌려 본 뒤, 기계가 모를 것만 인터뷰해 CLAUDE.md·.claude/{harness.json,rules,references}·CI를 만든다. 새 프로젝트나 첫 적용 때 한 번. 이미 깔린 레포면 업그레이드 모드("하네스 업그레이드해줘"), 지휘 폴더면 지휘 자리 모드("지휘 자리 깔아줘"). 점검만은 harness-doctor.
+description: 레포에 하네스를 깐다 — 진단하고 검증 명령을 실제로 돌려 본 뒤, 기계가 모를 것만 인터뷰해 CLAUDE.md·.claude/{harness.json,rules,references}·CI를 만든다. 새 프로젝트나 첫 적용 때 한 번. 이미 깔린 레포면 업그레이드 모드("하네스 업그레이드해줘"), 지휘 폴더면 지휘 자리 모드("지휘 자리 깔아줘"). 점검만은 harness-doctor. 부르는 쪽은 사람이다(`/harness-init`).
 allowed-tools: [Read, Write, Edit, Bash, Glob, Grep, Agent]
 disable-model-invocation: true
 ---
