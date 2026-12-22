@@ -1,0 +1,71 @@
+{
+  "project": "claude-harness",
+  "phase": "wf-flow",
+  "docs": "docs/plans/wf-2026-12-22",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "measure-before",
+      "status": "completed",
+      "tdd": false,
+      "kind": "measure",
+      "summary": "냄새 세션 전: 답 「없음」 · 1턴 · 첫 턴 입력 45997토큰(input 2 + cache_creation 33963 + cache_read 12032). 발동 전 `run_trigger.py --runs 1 --only 6스킬`: 115/120(sdd 17 · conductor 20 · slack 20 · notion 18 · pr-write 20 · commit 20, 오발동 0). 설명 글자 합: 스킬 26개 4510 · 모델 호출 6개 788. 바꾸기 전 설명 27줄을 phases/wf-flow/descriptions-before.txt에 뜸. 옮기지 않는 23개 설명 글자 합 3939. 발동 값은 설치본으로 잰 참고 값(견줄 전은 step 10)"
+    },
+    {
+      "step": 2,
+      "name": "move-stage-skills",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "shared-procedures",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "clean-lines",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "caller-heads",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 6,
+      "name": "sdd-flow-text",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 7,
+      "name": "smell-always",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 8,
+      "name": "trigger-plugin-dir",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 9,
+      "name": "version-bump",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 10,
+      "name": "measure-after",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
