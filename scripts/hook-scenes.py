@@ -60,9 +60,9 @@ def bdb(id_, ac, command, expect):
             "stdin": hook_input(command), "cwd": "{repo}", "env": {}, "expect": expect}
 
 
-def idc(id_, ac, hook, command, expect, cwd="{repo}"):
+def idc(id_, ac, hook, command, expect, cwd="{repo}", setup="idc"):
     """이름 검사 장면 한 줄. hook 은 push 직전 검사가 있는 세션이면 "on", 없으면 "off"."""
-    return {"id": id_, "ac": ac, "setup": "idc",
+    return {"id": id_, "ac": ac, "setup": setup,
             "argv": ["python3", "{hooks}/lib/identifier_check.py", "{words}", "--hook", hook],
             "stdin": hook_input(command, cwd), "cwd": cwd, "env": {}, "expect": expect}
 
@@ -71,6 +71,25 @@ PUSH = "pu" + "sh"  # 이 파일을 다루는 명령이 낱말 검사에 걸리�
 VAR_NOTICE = "본문 파일 경로에 변수가 있어 읽지 못했다"
 GH_WORD_NOTICE = "글 안의 gh 낱말 때문에 내보내는 명령으로 봤다"
 GH_WORD_GREP = "git grep -nE '(gh pr|gh issue) (create|edit|comment) -|git " + PUSH + " -' -- ."
+
+def prepush(id_, ac, branch, expect):
+    """push 직전 검사 장면 한 줄: git 이 주는 줄(새 브랜치) 하나를 표준 입력으로 넣는다."""
+    return {"id": id_, "ac": ac, "setup": "idc",
+            "argv": ["bash", "{hooks}/identifier-pre-push.sh", "--list", "{words}", "--home", "{home}", "origin", "{bare}"],
+            "stdin": "refs/heads/" + branch + " {" + branch + "} refs/heads/" + branch + " " + "0" * 40 + "\n",
+            "cwd": "{repo}", "env": {}, "expect": expect}
+
+
+SKIP_OPT = "--no-" + "verify"
+LOG_WORD = "git log --oneline | grep -c " + PUSH
+# 지난 트랙이 찾은 위험 입력 가운데 이름 검사 줄(앞의 넷은 두 세션 모두 막는다)
+RISKY_GH = [
+    ("pluseq", "B={clean}; B+=x; gh pr create --title t --body-file $B"),
+    ("eval", "eval B\\={dirty}; gh pr create --title t --body-file $B"),
+    ("source", "builtin source f; gh pr create --title t --body-file $B"),
+    ("read", '"read" B; gh pr create --title t --body-file $B'),
+    ("procsub", "gh pr create --title t --body-file=<(cat {dirty})"),
+]
 
 SECRET_NOTICE = ["[secret-file-read]", "쓰기 도구로 파일에 쓴다", "여전히 되는 것"]
 
@@ -161,6 +180,28 @@ SCENES = [
     idc("idc-log-then-gh-word-on", "AC-23", "on",
         "git log --oneline | grep -c " + PUSH + "; gh pr create --title t --body-file {dirty}",
         {"rc": 2, "err_has": ["본문 파일 2째 줄"], "err_lacks": [WORD]}),
+    # step 7 — push 직전 검사가 있는 세션은 Bash 단계가 커밋을 보지 않는다. 건너뛰는 글자와 gh 글 검사는 그대로다
+    idc("idc-log-word-on", "AC-8", "on", LOG_WORD, {"rc": 0}, setup="plain"),
+    idc("idc-moved-bash-on", "AC-9", "on", "git " + PUSH + " origin moved", {"rc": 0}),
+    idc("idc-fresh-bash-on", "AC-9", "on", "git " + PUSH + " origin fresh", {"rc": 0}),
+    idc("idc-skip-word-on", "AC-9", "on", "git " + PUSH + " " + SKIP_OPT + " origin moved",
+        {"rc": 2, "err_has": ["건너뛰게 하는 글자"]}),
+    # 예외와 막을 것이 한 줄에 같이 있는 경우: 커밋을 안 보는 push 와 식별자가 든 gh 본문이 한 명령에 있으면 막는다
+    idc("idc-moved-and-gh-word-on", "AC-9", "on",
+        "git " + PUSH + " origin moved; gh pr create --title t --body-file {dirty}",
+        {"rc": 2, "err_has": ["본문 파일 2째 줄"]}),
+    # Bash 단계가 안 보게 된 커밋은 push 직전 검사가 본다: 처음 공개되는 줄은 거기서 막힌다
+    prepush("pre-fresh-blocked", "AC-9", "fresh", {"rc": 2, "log": "blocked", "err_has": ["c.md:1"], "err_lacks": ["{home}"]}),
+    # push 직전 검사가 없는 세션의 길은 그대로다
+    idc("idc-plain-fresh-off", "AC-22", "off", "git -C {repo} " + PUSH + " origin fresh",
+        {"rc": 2, "err_has": ["c.md:1"], "err_lacks": ["{home}"]}),
+    idc("idc-moved-bash-off", "AC-22", "off", "git " + PUSH + " origin moved", {"rc": 2}),
+    idc("idc-cd-redirect-off", "AC-24", "off", "cd {repo}&>/dev/null && git " + PUSH + " origin fresh", {"rc": 2}),
+    idc("idc-cd-redirect-on", "AC-24", "on", "cd {repo}&>/dev/null && git " + PUSH + " origin fresh", {"rc": 0}),
+] + [
+    idc("idc-risky-" + name + "-" + hook, "AC-24", hook, cmd, {"rc": 2})
+    for name, cmd in RISKY_GH for hook in ("on", "off")
+] + [
 ]
 
 

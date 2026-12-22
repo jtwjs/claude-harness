@@ -43,8 +43,9 @@
     {
       "step": 6,
       "name": "identifier-notices",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 b41e7452 · 구현 ffec9a02. 장면 35개 어긋남 0. 본문 파일 경로 변수와 글 안의 gh 낱말로 막을 때 실제 까닭과 다시 부를 꼴을 말한다. 종료 코드 그대로"
     },
     {
       "step": 7,
