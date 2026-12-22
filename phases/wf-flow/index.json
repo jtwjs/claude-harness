@@ -86,9 +86,9 @@
     {
       "step": 12,
       "name": "approval-slot-name",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 de3749f1"
+      "summary": "테스트 7f8bb15b · 구현 4a8b401b. 계획 승인 칸의 옛 이름을 따로 적은 두 줄을 맞춤(review.md 규칙 판정 줄 · flow.md 표, 파일마다 +1 −1). 문법 검사 131개 실패 0 · AC 값 모두 맞음"
     }
   ],
   "reviews": [
@@ -140,7 +140,7 @@
         {
           "grade": "🟡",
           "text": "올리기 전 글 시험(계획 글): 계획 승인 칸 이름을 「결정 세 묶음」으로 바꿨는데 review.md 규칙 판정 줄과 flow.md 표가 옛 칸 「스스로 정한 것」을 가리킨다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         }
       ]
     }
