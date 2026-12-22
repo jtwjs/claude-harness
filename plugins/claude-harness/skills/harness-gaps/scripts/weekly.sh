@@ -49,7 +49,8 @@ if [ "$NREPO" -lt 2 ]; then
 fi
 
 { cat "$PROMPT"; echo; cat "$WORK/material.json"; } > "$WORK/input.md"
-"$CLAUDE" -p --tools "" --no-session-persistence --output-format json < "$WORK/input.md" > "$WORK/out.json" 2>"$WORK/err"
+# 이 실행의 프롬프트(신호)와 실림 줄이 진짜 규칙 기록에 섞이지 않게 기록 폴더를 임시 폴더 안으로 돌린다
+CLAUDE_HARNESS_RULE_LOG="$WORK/rule-log" "$CLAUDE" -p --tools "" --no-session-persistence --output-format json < "$WORK/input.md" > "$WORK/out.json" 2>"$WORK/err"
 RC=$?
 
 # .result 에서 후보 배열 추출(코드 펜스 벗김). 실패면 사유 한 줄을 stderr 에 내고 exit 1
