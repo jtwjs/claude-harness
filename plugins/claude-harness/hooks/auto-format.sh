@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # PostToolUse(Write|Edit) — 변경 파일 자동 포맷 (JS/TS/MD 계열 prettier · Kotlin ktlint)
 # 실패해도 차단하지 않음 (exit 0 보장)
+# 결과: formatted · nofmt(도구가 있는데 실패) · notool(도구가 없음) · norepo · nocfg · noinput · nofile · excluded · ignore
+# 도구 찾기: prettier 는 편집한 파일의 폴더부터 레포 맨 위까지 node_modules/.bin/prettier 를 찾아 직접 부른다(npx 를 부르지 않는다). ktlint 는 PATH
 set -uo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/lib/hook-log.sh" 2>/dev/null || hook_log_on_exit() { :; }
 hook_log_on_exit auto-format   # 끝나는 모든 경로에서 기록 한 줄 — 경로마다 HOOK_RESULT 를 정하고 exit
@@ -24,8 +26,10 @@ esac
 # Kotlin — ktlint CLI 가 PATH 에 있을 때만 (gradle 태스크는 편집마다 돌리기엔 느리다)
 case "$file_path" in
   *.kt|*.kts)
-    HOOK_RESULT=nofmt HOOK_DETAIL=ktlint
-    command -v ktlint >/dev/null 2>&1 && ktlint -F --log-level=error "$file_path" >/dev/null 2>&1 && HOOK_RESULT=formatted
+    HOOK_DETAIL=ktlint
+    command -v ktlint >/dev/null 2>&1 || { HOOK_RESULT=notool; exit 0; }
+    HOOK_RESULT=nofmt
+    ktlint -F --log-level=error "$file_path" >/dev/null 2>&1 && HOOK_RESULT=formatted
     exit 0 ;;
 esac
 
@@ -35,8 +39,19 @@ case "$file_path" in
   *) HOOK_RESULT=ignore; exit 0 ;;
 esac
 
-# prettier 가 있을 때만 실행 (없으면 silent skip)
-HOOK_RESULT=nofmt HOOK_DETAIL=prettier
-npx --no-install prettier --write --log-level warn "$file_path" >/dev/null 2>&1 && HOOK_RESULT=formatted || true
+# prettier — 편집한 파일의 폴더부터 레포 맨 위까지 올라가며 node_modules/.bin/prettier 를 찾는다.
+# npx 는 부르지 않는다: 없을 때 npx 가 내려받기를 시도하거나 느리게 실패하고, 기록에서 「도구 없음」과 「실패」를 가르지 못했다
+HOOK_DETAIL=prettier
+prettier=""
+dir="$(cd "$(dirname "$file_path")" 2>/dev/null && pwd -P)" || dir=""
+root="$(cd "$REPO_ROOT" 2>/dev/null && pwd -P)" || root="$REPO_ROOT"
+while [ -n "$dir" ]; do
+  if [ -x "$dir/node_modules/.bin/prettier" ]; then prettier="$dir/node_modules/.bin/prettier"; break; fi
+  [ "$dir" = "$root" ] || [ "$dir" = "/" ] && break
+  dir="$(dirname "$dir")"
+done
+[ -n "$prettier" ] || { HOOK_RESULT=notool; exit 0; }
+HOOK_RESULT=nofmt
+"$prettier" --write --log-level warn "$file_path" >/dev/null 2>&1 && HOOK_RESULT=formatted || true
 
 exit 0
