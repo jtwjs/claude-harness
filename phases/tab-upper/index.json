@@ -20,12 +20,18 @@
     },
     {
       "step": 3,
-      "name": "usage-colors",
+      "name": "color-keep",
       "status": "pending",
       "tdd": false
     },
     {
       "step": 4,
+      "name": "usage-colors",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
       "name": "real-check",
       "status": "pending",
       "tdd": false,
