@@ -12,7 +12,7 @@
 
 계획에 `after` 없는 phase가 둘 이상이면, 검증 세션은 그 phase들을 구현 세션 여럿으로 동시에 돌린다(하네스 레포 ADR-038(서로 기대지 않는 phase는 phase마다 worktree를 따로 두고 동시에 돌린다)). 한 검증 세션이 동시에 여는 구현 세션은 2개까지다(시험값, 하네스 레포 ADR-038 결정 7). 셋째 phase는 먼저 끝난 phase를 합친 뒤 연다. phase가 하나뿐이거나 모두 `after`로 이어져 있으면, 이 갈래를 쓰지 않고 위처럼 한 worktree · 구현 세션 하나로 돈다.
 
-1. 검증 세션이 트랙 worktree에서 계획을 커밋한다.
+1. 검증 세션이 트랙 worktree(트랙 브랜치를 건 worktree)에서 계획을 커밋한다.
 2. 동시에 도는 phase마다, 검증 세션이 트랙 브랜치에서 worktree와 브랜치 `<트랙 브랜치>-<phase>`(트랙 브랜치 이름 뒤에 `-<phase>`)를 만든다. 지휘 현황이 트랙 표 없는 레포에서도 phase worktree를 같은 트랙으로 묶게 하려는 이름이다.
 3. phase 안 step은 지금 순서 그대로 간다. 테스트 커밋 · 넘김 · 구현 · 판정 둘은 그 phase의 worktree 안에서 한다. 구현 세션 하나가 phase 하나를 맡는다.
 4. 상태 파일(`phases/{task}/index.json`)은 검증 세션이 트랙 worktree에서만 고친다. phase worktree에서는 고치지 않는다.

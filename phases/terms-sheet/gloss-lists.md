@@ -2,7 +2,7 @@
 
 낱말 장(`plugins/claude-harness/docs/terms.md`)의 낱말 33개를 기준으로 뺀 풀이와 남긴 풀이다. 파일은 `plugins/claude-harness/` 기준이다.
 
-## 뺀 목록 (13곳)
+## 뺀 목록 (12곳)
 
 | 파일:줄 | 낱말 | 뺀 풀이(글자 그대로) | 뺀 뒤의 문장 | 까닭 |
 | --- | --- | --- | --- | --- |
@@ -16,11 +16,10 @@
 | skills/sdd/references/design.md:117 | 세 장 | (PRD · ARCHITECTURE · ADR) | - 세 장에서 고쳐 쓴 줄에만 | 낱말 장에 있다 |
 | skills/sdd/references/design.md:188 | 설계 세트 | (설계서 · 세 장 · 변경 기록) | 설계 세트는 작업 하나의 기록이다. | 낱말 장에 있다 |
 | skills/sdd/references/flow.md:14 | 세 장 | (PRD · ARCHITECTURE · ADR) | 세 장 | 낱말 장에 있다 |
-| skills/sdd/references/implement.md:15 | 트랙 worktree | (트랙 브랜치를 건 worktree) | 트랙 worktree에서 계획을 커밋한다. | 낱말 장에 있다 |
 | skills/sdd/references/interview.md:3 | 세 장 | (PRD·ARCHITECTURE·ADR) | 세 장은 이 인터뷰와 | 낱말 장에 있다 |
 | skills/sdd/references/plan.md:46 | phase · step | phase는 세로(끝까지 도는 조각), step은 층이다. | 을 따른다. phase 크기는 | 낱말 장에 있다 |
 
-## 남긴 목록 (22곳)
+## 남긴 목록 (23곳)
 
 | 파일:줄 | 낱말 | 남긴 풀이(글자 그대로) | 까닭 |
 | --- | --- | --- | --- |
@@ -46,6 +45,7 @@
 | skills/sdd/references/ship.md:29 | 올릴 것 | 작업에서 알게 된 것 가운데 지식 저장소(사용자의 개인 기록)로 되돌려 쌓을 것이다. | 「올릴 것」 절의 첫 줄이고 이 절이 칸과 갈 곳의 정본이다 |
 | skills/sdd/references/ship.md:63 | 설계 세트 | 는 작업 하나의 설계서 · 세 장 · 변경 기록이다. | 빼면 폴더 경로와 뒤 문장의 주어가 없어진다 |
 | skills/sdd/references/flow.md:5 | 검증 세션 | 「검증 세션」은 나눔 모드의 이름이다. | 뒤 문장(혼자 돌 때 누가 하는지)이 이 문장을 받는다 |
+| skills/sdd/references/implement.md:15 | 트랙 worktree | (트랙 브랜치를 건 worktree) | sdd 글 안에 다른 풀이가 없고 낱말 장으로 가는 길도 없다. 글 시험에서 짐작이 나왔다 |
 
 경로 괄호 18곳 · 조건 괄호 11곳은 풀이가 아니라 두었다.
 
