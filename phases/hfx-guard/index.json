@@ -57,8 +57,9 @@
     {
       "step": 8,
       "name": "moved-line-boundary",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 850c98df · 구현 4b8b49de. 장면 95개 어긋남 0. 올리는 그 브랜치의 원격 최신 파일에 글자까지 같은 줄만 뺀다. 옛 커밋에만 있는 줄 · 다른 브랜치의 줄 · 새 브랜치 첫 올림 · 브랜치 둘은 그대로 막는다"
     },
     {
       "step": 9,
