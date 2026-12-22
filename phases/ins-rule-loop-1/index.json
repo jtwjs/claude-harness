@@ -7,8 +7,9 @@
     {
       "step": 1,
       "name": "judge-call-only",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 9ccd4525 · 구현 c72afa4a. 임시 레포에서 `judge_call.py 구현 --base main --only a-rule` 종료 0(RULES에 그 id만 · NTH: 2), 없는 id와 훅 id는 종료 2, 바뀐 파일 없음은 `- 없음` · `DIFF: 없음`, --only 없이 · 계획은 NTH: 1, 규칙 폴더 없음은 종료 2"
     },
     {
       "step": 2,
