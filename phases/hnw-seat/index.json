@@ -34,6 +34,40 @@
       "tdd": false,
       "kind": "measure",
       "summary": "임시 지휘 자리(임시 지휘 설정 · 임시 원장)에서 이 작업 폴더의 플러그인을 붙여 새 세션을 1회 돌렸다(claude -p, claude-opus-5-6, 약 0.27달러). 세션이 `command -v harness-judged`로 플러그인 bin의 경로를 답했고, 판정 지시에 따라 `harness-judged tff`를 불러 임시 원장에 한 줄이 붙었다(키 ts · repo · hyp · rec · acc). 진짜 원장의 줄 수는 앞뒤가 같다. 장부 스크립트: 플러그인 경로의 스크립트로 임시 세컨드브레인 장면을 돌려 log 줄 링크가 완료 폴더 자리(tasks/done/demo-note)를 가리켰다. sdd 글 세 줄: 해당 없음(글만 바뀜)."
+    },
+    {
+      "step": 5,
+      "name": "fix-review-round1",
+      "status": "pending",
+      "tdd": false
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-22T17:50:00+09:00",
+      "head": "5d9de11e",
+      "issues": [
+        {
+          "grade": "🟡",
+          "text": "같은 차례에 cd한 뒤 부르면 원장 repo에 지휘 자리가 아닌 레포 이름이 적힌다",
+          "fixed": "아직 안 고침"
+        },
+        {
+          "grade": "🟡",
+          "text": "같은 노트를 두 경로로 적은 두 트랙을 다른 할 일로 보아, 한 트랙을 끝내면 노트가 끝으로 적힌다",
+          "fixed": "아직 안 고침"
+        },
+        {
+          "grade": "🟢",
+          "text": "원장 쓰기 실패를 미리 보는 자리가 새 명령 파일이 있는지는 보지 않는다",
+          "fixed": "아직 안 고침"
+        },
+        {
+          "grade": "🟡",
+          "text": "글 리뷰: review.md는 레포를 통째로 복제해 대상으로 쓴다는데 test-reader 글에는 옛 정의가 남아 있다. 복제본 안의 설계서를 열어도 되는지 못 가른다",
+          "fixed": "아직 안 고침"
+        }
+      ]
     }
   ]
 }

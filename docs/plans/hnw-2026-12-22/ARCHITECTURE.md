@@ -185,7 +185,7 @@ flowchart LR
 ### 짧은 판정 명령 (← 4. 고른 안과 버린 안)
 
 - 꼴: `harness-judged <h><r><a> [inbox]`. 세 글자는 차례로 hyp · rec · acc이고 `t`나 `f`다. 예: `harness-judged tff`.
-- 레포 이름은 지금 폴더의 git 최상위 폴더 이름이다. `ledger.py`가 받지 않는 글자면 `unknown`이다.
+- 레포 이름은 지휘 설정이 있으면 지휘 자리 폴더의 이름이다(부르는 폴더와 상관없이 값이 같다. 옛 지시문은 훅이 지휘 자리에서 계산한 값을 박았다). 지휘 설정이 없으면 지금 폴더의 git 최상위 폴더 이름이다. `ledger.py`가 받지 않는 글자면 `unknown`이다.
 - 종료 코드와 stderr는 `ledger.py append`의 것을 그대로 낸다. 꼴이 틀리면 종료 2다.
 - 훅이 내는 지시문은 `python3 "…/ledger.py" append repo=… hyp=… rec=… acc=…` 자리를 `harness-judged <t|f><t|f><t|f>`로 바꾼다. 질문함 답이면 ` inbox`를 붙인다.
 - 옛 세션은 세션 시작 때의 지시문을 계속 쓴다. `ledger.py append`는 그대로 받는다.
