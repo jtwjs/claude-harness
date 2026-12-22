@@ -38,6 +38,8 @@ paths: ["src/**/*.ts", "src/**/*.tsx"]
 
 규칙 따름: 폴더 구조 `fsd.md` · 스타일 방식 tailwind(`react-components.md` 「스타일 (tailwind)」)
 
+냄새 따름: `inconsistent_patterns`
+
 <!-- 안 정하면:
 - 레이아웃: 페이지마다 머리 · 옆 메뉴 · 여백을 따로 만들어 화면이 조금씩 다르다
 - 폴더 구조: 같은 종류의 코드가 여러 폴더에 흩어져 고칠 곳을 못 찾는다
@@ -54,6 +56,8 @@ paths: ["src/**/*.ts", "src/**/*.tsx"]
 | 두 번 처리되면 안 되는 제출 | | | | |
 
 규칙 따름: 서버 상태 도구와 키 규칙 — react-vite는 TanStack Query, 키 · `queryOptions` 팩토리는 `entities/<도메인>/api/`(`hooks.md`) · nextjs는 읽기 서버 컴포넌트 fetch · 쓰기 Server Action, TanStack Query는 클라이언트에서 바뀌는 곳만(`nextjs.md` 「데이터」). 바꾼 뒤 무효화 — react-vite는 성공하면 영향받는 키를 접두사로 무효화, 응답이 바뀐 대상을 주면 상세는 `setQueryData` · 목록은 무효화, 낙관적 업데이트는 즉시 반응이 필요한 곳만(`hooks.md` 「서버 상태 쓰기와 무효화」) · nextjs는 Server Action + 재검증(`nextjs.md` 「데이터」). 폼 검증 — react-hook-form + `zodResolver`, 폼 스키마는 `features/<행동>/model/`, 서버 필드 에러는 `setError`로 그 칸에(`react-components.md` 「폼」)
+
+냄새 따름: `inconsistent_failures`
 
 <!-- 안 정하면:
 - 화면 상태: 모든 오류가 같은 문구로 보이고, 다시 눌러도 되는지 사용자가 모른다

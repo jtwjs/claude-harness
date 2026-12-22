@@ -12,10 +12,9 @@ checked: 2026-12-20
 - **[hook-rules-basic]** 훅은 컴포넌트와 훅의 맨 위에서, 일찍 return 하기 전에 부른다. 조건 · 반복문 · 중첩 함수 · `try` 안이면 상태가 뒤바뀐다 (장치: eslint `react-hooks/rules-of-hooks` @ `**/*.{ts,tsx}`)
 - **[hook-call-order]** 훅은 `useRef` → `useState` → 구독 · 데이터 훅(context · 라우터 · Query · 커스텀) → `useMemo` → `useCallback` → `useEffect` 순서로 부른다 (장치: eslint `local/hooks-order` @ `src/**/*.{ts,tsx}`)
 - **[hook-in-model]** 훅은 그 슬라이스의 `model/`에, 도메인과 무관하면 `shared/model`에 둔다. 컴포넌트 하나만 써도 같다 (장치: eslint `no-restricted-syntax` "^use[A-Z]" @ `src/**/ui/**/*.tsx`)
-- **[hook-no-lifecycle]** `useMount`처럼 `useEffect`만 감싼 훅을 만들지 않는다. 만들면 무엇과 맞추는지가 숨는다 (장치: eslint `no-restricted-syntax` "useMount" @ `src/**/*.{ts,tsx}`)
-- **[hook-named-by-purpose]** 훅 이름은 무엇을 하는지로 짓는다(`useChatRoom`). 훅을 안 부르는 계산에는 `use`를 붙이지 않고 `model/`이나 `lib/`에 둔다
-- **[hook-extract-when]** 같은 상태 로직이 두 곳에서 필요하면 훅으로 뺀다. 복사한 effect가 따로 바뀌면 두 화면이 다르게 움직여서, 세 곳째를 기다리지 않는다. 상태 · effect가 섞여 화면 코드가 안 읽힐 때도 뺀다. `useState` 하나는 빼지 않는다
-- **[hook-effect-in-hook]** 화면 · 섹션 컴포넌트는 데이터를 맞추는 effect를 직접 쓰지 않고 훅을 부른다. 훅이 상태 · effect · 이벤트 처리를, 컴포넌트가 화면을 맡는다. 데이터와 무관한 effect(포커스 · 스크롤 같은 것)는 둬도 된다. 다른 외부 시스템과 맞추는 effect는 훅으로 감쌀지 먼저 본다
+- **[hook-no-lifecycle]** `useMount`처럼 `useEffect`만 감싼 훅을 만들지 않는다. 만들면 무엇과 맞추는지가 숨는다 (냄새 `lazy_element`) (장치: eslint `no-restricted-syntax` "useMount" @ `src/**/*.{ts,tsx}`)
+- **[hook-named-by-purpose]** 훅 이름은 무엇을 하는지로 짓는다(`useChatRoom`). 훅을 안 부르는 계산에는 `use`를 붙이지 않고 `model/`이나 `lib/`에 둔다 (냄새 `mysterious_name`)
+- **[hook-extract-when]** 같은 상태 로직이 세 곳째에서 필요하면 훅으로 뺀다. 두 곳까지는 쓰는 화면 안에 두고, 일찍 빼면 화면마다 다른 사정이 훅 하나에 쌓인다. 상태 · effect가 섞여 화면 코드가 안 읽힐 때도 뺀다. `useState` 하나는 빼지 않는다 (냄새 `duplicated_code`)
 - **[hook-effect-event]** 받은 콜백을 effect 안에서 부르면 `useEffectEvent`로 감싸 deps에서 빼고, 그 effect 옆에 두고 다른 곳에 넘기지 않는다. 안 그러면 콜백이 바뀔 때마다 effect가 다시 돈다
 - **[hook-stable-deps]** URL에서 만든 객체를 deps에 넣지 않고, 거기서 꺼낸 원시값을 넣는다. 객체는 매번 새것이라 effect가 되풀이해서 돈다
 - **[hook-patch-one-schema]** 여러 필드를 고칠 때 필드마다 setter 훅을 두지 않고 스키마 하나에 patch 한다. 잇달아 바꾸면 앞 변경이 옛 값으로 덮인다
@@ -27,7 +26,7 @@ checked: 2026-12-20
 
 Next에서 TanStack Query를 어디에 쓸지는 `nextjs.md`의 `next-read-on-server`가 정한다. 쓰는 곳에는 아래 규칙이 똑같이 걸린다.
 
-- **[state-server-in-query]** 서버 상태는 TanStack Query로 다룬다. `useEffect`로 불러오거나 스토어에 복사하지 않는다. 캐시가 둘이면 어긋난다
+- **[state-server-in-query]** 서버 상태는 TanStack Query로 다룬다. `useEffect`로 불러오거나 스토어에 복사하지 않는다. 캐시가 둘이면 어긋난다 (냄새 `duplicated_source_of_truth`)
 - **[state-query-key-factory]** 쿼리 키와 `queryOptions`는 `entities/<도메인>/api/`의 팩토리에서만 만든다: `all` → `lists` → `list(필터)` → `detail(id)`. 손으로 쓴 키는 무효화에서 빠진다
 - **[state-mutation-place]** 뮤테이션 훅은 `features/<행동>/model/`, 요청 함수는 `features/<행동>/api/`에 둔다
 - **[state-invalidate]** 성공하면 영향받는 키를 접두사로 무효화한다. 다른 도메인의 키도 같다. 바뀐 대상이 응답에 오면 상세는 `setQueryData`로 넣고 목록은 무효화한다
@@ -35,7 +34,7 @@ Next에서 TanStack Query를 어디에 쓸지는 `nextjs.md`의 `next-read-on-se
 
 ## 상태를 둘 곳
 
-- **[state-place-ladder]** (권함) 여러 곳이 보는 값은 위에서부터 맞는 첫 칸에 둔다
+- **[state-place-ladder]** (권함) 여러 곳이 보는 값은 위에서부터 맞는 첫 칸에 둔다 (냄새 예외 `global_data`)
 
 | 값 | 둘 곳 |
 |---|---|
@@ -47,6 +46,6 @@ Next에서 TanStack Query를 어디에 쓸지는 `nextjs.md`의 `next-read-on-se
 | 위가 다 아니고, 먼 여러 곳이 읽고 쓰는 도메인 상태 | zustand 스토어 |
 
 - **[state-url-history]** 필터 변경은 history replace, 화면 이동은 push로 쓴다. 필터까지 push면 뒤로 가기가 필터마다 걸린다
-- **[state-store-place]** 스토어는 `entities/<도메인>/model/`에, 도메인이 없으면 `shared/model/`에 둔다. 범위 스토어는 `useState(() => create…Store(props))`로 한 번만 만든다. 렌더마다 만들면 상태가 날아간다
-- **[state-store-selector]** 스토어는 selector로 필요한 조각만 구독한다. 계산되는 값과 UI 상태(모달 · 탭)는 넣지 않는다. 안 그러면 상관없는 변경에 다시 그린다
+- **[state-store-place]** 스토어는 `entities/<도메인>/model/`에, 도메인이 없으면 `shared/model/`에 둔다. 범위 스토어는 `useState(() => create…Store(props))`로 한 번만 만든다. 렌더마다 만들면 상태가 날아간다 (냄새 예외 `global_data`)
+- **[state-store-selector]** 스토어는 selector로 필요한 조각만 구독한다. 계산되는 값과 UI 상태(모달 · 탭)는 넣지 않는다. 안 그러면 상관없는 변경에 다시 그린다 (냄새 `duplicated_source_of_truth`)
 - **[state-cross-domain]** 두 도메인을 같이 읽는 일은 위 레이어에서 조립한다. `@x`는 한 도메인의 규칙이 다른 도메인 없이 성립하지 않을 때만 연다

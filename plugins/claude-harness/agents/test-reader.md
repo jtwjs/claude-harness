@@ -1,7 +1,7 @@
 ---
 name: "test-reader"
 description: "sdd REVIEW, before a PR that changes an agent, skill or references doc. Follows the doc on one real target and reports where it had to guess. Runs and writes nothing."
-model: sonnet
+model: inherit
 color: cyan
 tools: Read, Grep, Glob
 ---

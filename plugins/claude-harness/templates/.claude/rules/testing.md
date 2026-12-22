@@ -55,6 +55,6 @@ checked: 2026-12-20
 - **[test-beside-target]** 검증 대상과 같은 디렉터리에 둔다. Kotlin · Java는 `src/test`의 같은 패키지다. 떨어져 있으면 대상을 옮길 때 남는다 (장치: eslint `local/colocated-test` @ `src/**/*.test.{ts,tsx}`)
 - **[test-extension-split]** 도구마다 확장자를 하나로 정한다(예: 단위 · 통합 `*.test.*`, E2E `*.spec.*`). 섞이면 러너가 남의 테스트를 집는다
 - **[test-fix-outside]** 외부 경계(HTTP · 시각 · 난수)를 고정하고 테스트끼리 상태가 새지 않게 한다. 안 그러면 코드가 그대로인데 결과가 바뀐다
-- **[test-mock-smell]** (권함) 값으로 단언할 수 없어 목이 둘 이상 필요하면 케이스를 억지로 짜지 말고 보고한다. 계산과 바깥일이 섞였다는 신호다. 가르는 법은 ⏬ `.claude/references/implementation-patterns.md` 패턴 1이다
+- **[test-mock-smell]** (권함) 값으로 단언할 수 없어 목이 둘 이상 필요하면 케이스를 억지로 짜지 말고 보고한다. 계산과 바깥일이 섞였다는 신호다. 어느 냄새인지는 `code-smells.md`의 `side_effects_in_calculation` · `referential_opacity`로 본다
 
 값을 단언하는 것이 상태를 보는 것보다, 상태를 보는 것이 호출을 보는 것(목)보다 낫다.

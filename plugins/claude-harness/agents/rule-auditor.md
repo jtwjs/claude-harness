@@ -1,7 +1,7 @@
 ---
 name: "rule-auditor"
 description: "sdd reflect after rule-doc changes, and the conductor's monthly audit. Finds conflicting, overlapping or repo-drifted rule lines and flags tech facts. Writes nothing."
-model: sonnet
+model: inherit
 color: magenta
 tools: Read, Grep, Glob
 ---

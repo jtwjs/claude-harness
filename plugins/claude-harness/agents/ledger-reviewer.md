@@ -1,7 +1,7 @@
 ---
 name: "ledger-reviewer"
 description: "Call at harness-init final check, in ledger-audit, and in sdd design only when the design first writes or edits a ledger, one per ledger layer in parallel. Grades a filled ledger against that layer's checkpoints table. Read-only; writes nothing."
-model: sonnet
+model: inherit
 color: yellow
 tools: Read, Grep, Glob
 ---

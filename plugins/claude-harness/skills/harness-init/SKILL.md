@@ -205,10 +205,10 @@ disable-model-invocation: true
 - `CLAUDE.md` — ~40줄. **CRITICAL + 링크만.** 검증 명령은 적되 정본은 `harness.json`. 이미 있으면 덮지 않고 기존 줄(예: Next의 `@AGENTS.md`)을 보존한 채 더한다
 - `.claude/harness.json` — `harness.version` ← `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json`의 `version`(어느 플러그인 버전으로 깔았는지. `harness-doctor` 검사 0이 읽는다). `docs.archive`는 아래 「기록 창고」대로 채운다
 - `.claude/README.md` — 라우팅 ~10줄
-- `.claude/rules/` 규칙 일곱과 `.claude/references/implementation-patterns.md`(구현 패턴 6개). 아래 「규칙 깔기」로 깐다
+- `.claude/rules/` 규칙 여덟. 아래 「규칙 깔기」로 깐다
   - `non-obvious-patterns.md`: 플러그인 시드(셸 · CI 함정) + ②의 답 한 줄. 레포 항목은 `---` 아래부터
   - `testing.md`: `tdd-guard`의 판정 근거. **훅 면제 목록과 같은 표를 보게** 맞춘다
-  - `every-change.md`(모든 변경에 거는 규칙. 늘 실린다) · `rule-writing.md`(규칙 쓰는 법) · `secrets.md`(비밀값 · 개인정보) · `system-docs.md`(시스템 문서 쓰는 법) · `promotion.md`(되풀이된 일을 구조로 옮기는 문턱)
+  - `every-change.md`(모든 변경에 거는 규칙. 늘 실린다) · `code-smells.md`(구조 냄새 목록. 코드 파일을 만질 때 실린다) · `rule-writing.md`(규칙 쓰는 법) · `secrets.md`(비밀값 · 개인정보) · `system-docs.md`(시스템 문서 쓰는 법) · `promotion.md`(되풀이된 일을 구조로 옮기는 문턱)
 - `docs/system/glossary.md` — `${CLAUDE_PLUGIN_ROOT}/templates/docs/system/glossary.md` 틀. 레포 용어 정본이고 PRD 키워드 표는 이 항목을 가리킨다(하네스 레포 ADR-038). 이미 있으면 덮지 않는다. 옛 자리 `docs/glossary.md`에 있으면 깔지 않고 §0 「용어집」 행대로 알린다
 - `.claude/settings.json` — `${CLAUDE_PLUGIN_ROOT}/templates/.claude/settings.json`의 `permissions.deny`(훅이 꺼진 환경에서도 막히게) · `permissions.ask`(배포 · 공개 명령은 사람 확인) + §2-c에서 승인한 레포 고유 ask 줄. 이미 있으면 덮지 않고 빠진 deny · ask 줄만 보여 주고 🙋 승인 뒤 합친다
 
@@ -219,7 +219,7 @@ disable-model-invocation: true
 - 🙋 값은 사람이 고른다. 같이 보일 것: `"pr"`는 원문을 PR에만 남기고, 결정을 작업 폴더 이름과 주제로 가리킨다 · `"hub"`는 거기에 더해 지휘가 PR 번호 · 커밋 · 경로를 허브에 전하고 ADR 번호를 쓴다
 - `"pr"`인데 GitHub 원격이 없으면, 세트를 PR에서 확인할 수 없어 지워지지 않고 남는다고 알린다
 
-**조건부**: 규칙은 TS면 `typescript.md` · `functional-programming.md`, Kotlin이면 `functional-programming.md`, ⑨면 `llm-pipeline.md`(아래 「규칙 깔기」가 가른다) · Dependabot(`${CLAUDE_PLUGIN_ROOT}/templates/.github/dependabot.yml` — 판정된 팩의 블록만 남기고 `directory`를 root로. 기준 브랜치가 기본 브랜치와 다르면 `target-branch`를 푼다. 레포에 이미 있으면 덮지 않는다) · ⑦이면 Changesets · ⑧이면 `.claude/references/{tracks,track-brief}.md`(`${CLAUDE_PLUGIN_ROOT}/templates/.claude/references/` — 트랙 표는 인터뷰 답으로 채우고, CLAUDE.md에 「트랙」 절 한 줄 + ⏬ 링크. 라벨은 `conductor` 첫 실행이 만든다) · CI 워크플로(`${CLAUDE_PLUGIN_ROOT}/templates/.github/workflows/ci.yml`) + PR 템플릿(`${CLAUDE_PLUGIN_ROOT}/templates/.github/PULL_REQUEST_TEMPLATE.md` — `pr-write`는 이 템플릿이 있으면 그 절 구조를 채운다. 레포에 이미 있으면 덮지 않는다)
+**조건부**: 규칙은 TS면 `typescript.md`, ⑨면 `llm-pipeline.md`(아래 「규칙 깔기」가 가른다) · Dependabot(`${CLAUDE_PLUGIN_ROOT}/templates/.github/dependabot.yml` — 판정된 팩의 블록만 남기고 `directory`를 root로. 기준 브랜치가 기본 브랜치와 다르면 `target-branch`를 푼다. 레포에 이미 있으면 덮지 않는다) · ⑦이면 Changesets · ⑧이면 `.claude/references/{tracks,track-brief}.md`(`${CLAUDE_PLUGIN_ROOT}/templates/.claude/references/` — 트랙 표는 인터뷰 답으로 채우고, CLAUDE.md에 「트랙」 절 한 줄 + ⏬ 링크. 라벨은 `conductor` 첫 실행이 만든다) · CI 워크플로(`${CLAUDE_PLUGIN_ROOT}/templates/.github/workflows/ci.yml`) + PR 템플릿(`${CLAUDE_PLUGIN_ROOT}/templates/.github/PULL_REQUEST_TEMPLATE.md` — `pr-write`는 이 템플릿이 있으면 그 절 구조를 채운다. 레포에 이미 있으면 덮지 않는다)
 
 **스택 팩**: 판정된 팩과 그 층의 공통 규칙, 그 규칙이 가리키는 설명 파일을 깐다(`e2e.md`는 Playwright가 있을 때, `fsd.md`는 §1-b 기준). 까는 법은 아래 「규칙 깔기」다. `pack.md`의 CI 셋업 스텝으로 `ci.yml`의 `{{SETUP_STEPS}}`를 채운다.
 

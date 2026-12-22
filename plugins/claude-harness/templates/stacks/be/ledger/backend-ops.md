@@ -49,6 +49,8 @@ paths: ["**/config/**", "**/worker/**", "**/scheduler/**", "**/listener/**", "**
 
 규칙 따름: `service.md`(성공 위장 금지)
 
+냄새 따름: `inconsistent_failures`
+
 <!-- 안 정하면:
 - 세 값 가르기: 조회가 실패했는데 「0건」으로 보여 아무도 모른다
 - 200 실패: 상대가 본문에 담은 실패를 성공으로 기록한다

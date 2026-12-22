@@ -4,7 +4,7 @@
 
 ## 견주지 않는 것
 
-- 다섯 파일은 코드와 견줄 수 없어 그대로 깐다: `every-change.md` · `rule-writing.md` · `system-docs.md` · `promotion.md` · `non-obvious-patterns.md`.
+- 여섯 파일은 코드와 견줄 수 없어 그대로 깐다: `code-smells.md` · `every-change.md` · `rule-writing.md` · `system-docs.md` · `promotion.md` · `non-obvious-patterns.md`.
 - `(사람)`이 붙은 규칙은 모두 견주지 않는다. 지켰는지가 코드에 안 남는다는 표시다. 그 파일의 `paths:`나 `code:`에 맞는 파일이 있으면 그대로 깐다.
 - 표시는 없지만 손대는 때의 순서나 절차를 말하는 규칙도 견주지 않는다. 그 규칙이 말하는 파일이나 도구가 레포에 있으면 그대로 깔고, 없으면 「걸리는 코드가 없다」로 둔다. 여덟이다: `bundle-check-chunks` · `next-check-docs` · `test-mock-smell` · `contract-generated-file` · `fsd-generated-routes` · `db-applied-immutable` · `db-two-step-change` · `e2e-stub-with-screen`.
 

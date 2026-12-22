@@ -1,7 +1,7 @@
 ---
 name: "incident-judge"
 description: "sdd reflect, when an incident happened. Judges which harness slot caused it; code root causes go to root-cause-debugger. Writes nothing."
-model: sonnet
+model: inherit
 color: red
 tools: Read, Grep, Glob
 ---

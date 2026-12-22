@@ -16,8 +16,8 @@ checked: 2026-12-20
 ## 데이터
 
 - **[next-generated-types]** API 타입은 생성물(또는 공유 zod 패키지)에서만 가져오고 응답 타입을 손으로 쓰지 않는다. 쓰면 서버가 바뀐 날 조용히 틀어진다
-- **[next-parse-external]** 믿지 않는 외부 API의 응답은 zod로 parse 한다
-- **[next-one-owner]** 같은 데이터를 두 방식으로 불러오지 않는다. 무엇을 어느 방식으로 다루는지는 장부 「서버 상태 도구와 키 규칙」에 적는다. 캐시가 둘이면 서로 어긋난다
+- **[next-parse-external]** 믿지 않는 외부 API의 응답은 zod로 parse 한다 (냄새 `leaky_boundary`)
+- **[next-one-owner]** 같은 데이터를 두 방식으로 불러오지 않는다. 무엇을 어느 방식으로 다루는지는 장부 「서버 상태 도구와 키 규칙」에 적는다. 캐시가 둘이면 서로 어긋난다 (냄새 `duplicated_source_of_truth`)
 - **[next-read-on-server]** 읽기는 서버 컴포넌트 fetch와 Next 캐시로, 쓰기는 Server Action과 재검증으로 하는 것이 기본이다. TanStack Query는 이동 없이 데이터가 바뀌는 곳(무한 스크롤 · 주기적 새로고침 · 낙관적 업데이트 · 입력 중 검색)에만 쓴다. `useEffect`로 불러오지 않는다
 - **[next-no-prefetch-hydration]** 서버에서 미리 불러와 클라이언트 캐시에 넘기는 방식을 기본으로 쓰지 않는다. 캐시가 둘이 되고 코드가 는다
 - **[next-check-docs]** 캐시 · 재검증을 쓰기 전에 설치된 버전의 문서(`node_modules/next/dist/docs/`, 없으면 context7)를 보고 값을 명시한다. 큰 버전마다 기본값이 바뀐다

@@ -10,7 +10,7 @@ checked: 2026-12-20
 ## 스키마
 
 - **[db-migration-only]** 스키마는 마이그레이션 파일로만 바꾼다. ORM이 고치게 두지 않고, 엔티티와 스키마가 어긋나면 기동이 실패하게 한다. 안 그러면 어느 환경이 어떤 모양인지 모르게 된다 (장치: config `**/application.yml` "ddl-auto: validate" @ `**/resources/application*.yml`)
-- **[db-version-timestamp]** 버전은 시각(`20261008120000`)으로 짓는다. 순번은 두 브랜치가 같은 번호를 만든다. 이미 있는 순번 파일은 그대로 둔다
+- **[db-version-timestamp]** 버전은 시각(`20261008120000`)으로 짓는다. 순번은 두 브랜치가 같은 번호를 만든다. 이미 있는 순번 파일은 그대로 둔다 (냄새 예외 `inconsistent_patterns` · `leftover_code`)
 - **[db-version-order]** (사람) 열린 PR에 더 이른 버전이 있으면 내 마이그레이션을 운영에 먼저 적용하지 않는다. 그 PR의 파일이 순서 밖으로 거부된다. 이미 적용했으면 열린 PR의 버전을 뒤로 옮긴다
 - **[db-two-step-change]** 칼럼 삭제는 두 배포로 나눈다: 코드에서 안 쓰기 → 다음 배포에서 삭제. 새 칼럼은 NULL 허용이나 DEFAULT로 먼저 넣는다. 배포는 마이그레이션이 앱보다 먼저다
 - **[db-applied-immutable]** 이미 적용된 마이그레이션 파일은 고치지 않고 새 파일로 되돌린다. 고치면 이미 적용한 환경과 파일이 어긋난다
@@ -18,7 +18,7 @@ checked: 2026-12-20
 ## 이름
 
 - **[db-names]** 테이블은 단수 명사, PK는 `{테이블}_id`, 인덱스는 `uk_{테이블}_{칼럼}` · `idx_{테이블}_{칼럼}`이다. 자연 키는 PK가 아니라 UNIQUE로 둔다
-- **[db-same-role-same-name]** 같은 역할의 칼럼은 이름이 같다(`created_at` · `updated_at`). 새로 만들기 전에 이미 있는지 찾는다
+- **[db-same-role-same-name]** 같은 역할의 칼럼은 이름이 같다(`created_at` · `updated_at`). 새로 만들기 전에 이미 있는지 찾는다 (냄새 `inconsistent_patterns`)
 - **[db-comment-readable]** COMMENT는 처음 보는 사람이 그것만 읽고 알게 쓴다. 내부 줄임말만 적지 않는다. 코드 값은 값마다 뜻을 붙인다(`mute(음소거 중) | cap(상한 초과)`)
 - **[db-explicit-collation]** 새 테이블은 엔진 · 문자셋 · 콜레이션을 적는다. 기존 테이블과 다르면 조인이 실패한다
 

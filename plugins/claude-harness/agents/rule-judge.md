@@ -1,7 +1,7 @@
 ---
 name: "rule-judge"
 description: "Call from sdd once per phase before plan approval and once after the last implementation step, before review. Judges only the rule ids it is given against the step files or the diff. Read-only; writes nothing."
-model: sonnet
+model: inherit
 color: blue
 tools: Read, Grep, Glob
 ---

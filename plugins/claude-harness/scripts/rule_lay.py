@@ -39,8 +39,8 @@ sys.dont_write_bytecode = True   # 설치 폴더에 __pycache__ 를 남기지 �
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import rule_index as ri  # noqa: E402
 
-ALWAYS = ("every-change.md", "non-obvious-patterns.md", "promotion.md", "rule-writing.md", "secrets.md",
-          "system-docs.md", "testing.md")
+ALWAYS = ("code-smells.md", "every-change.md", "non-obvious-patterns.md", "promotion.md", "rule-writing.md",
+          "secrets.md", "system-docs.md", "testing.md")
 LLM = "llm-pipeline.md"
 NO_BASE = "다름(기준 없음)"
 CHOOSE = ("템플릿만 바뀜", "둘 다 바뀜", NO_BASE, "새 규칙", "레포에 없음(기준 없음)", "템플릿에서 지움")
@@ -109,15 +109,11 @@ def candidates(root, setup, templates):
     got, problems = {}, []
     front = setup.apps(lambda p: p.startswith("fe/"))
     script = bool(front or setup.apps(lambda p: p == "be/nestjs") or (root / "tsconfig.json").is_file())
-    kotlin = bool(setup.apps(lambda p: p == "be/kotlin-spring"))
     for src in sorted((templates / ".claude" / "rules").glob("*.md")):
         if src.name in ALWAYS:
             ok, why = True, "늘 깖"
         elif src.name == "typescript.md":
             ok, why = script, "TypeScript 를 쓴다" if script else "TypeScript 를 안 쓴다"
-        elif src.name == "functional-programming.md":
-            ok = script or kotlin
-            why = "TypeScript 나 Kotlin 을 쓴다" if ok else "TypeScript 도 Kotlin 도 안 쓴다"
         elif src.name == LLM:
             ok, why = False, "--llm 을 안 줌"
         else:
