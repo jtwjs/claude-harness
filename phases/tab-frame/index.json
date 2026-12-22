@@ -14,15 +14,16 @@
     {
       "step": 2,
       "name": "panel-first-tab",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 0dcabaff"
+      "summary": "테스트 0dcabaff · 구현 d36d0cd9. 판정 둘 0. 구현 세션이 붙인 100칸 · 50칸 그림을 시안 · AC-26과 견줌. 내 손으로 그린 확인은 step 4 뒤 한 번에 한다"
     },
     {
       "step": 3,
       "name": "view-tabs-keys",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 d36d0cd9"
     },
     {
       "step": 4,
