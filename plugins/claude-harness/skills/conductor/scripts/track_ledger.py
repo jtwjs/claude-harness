@@ -488,8 +488,8 @@ def _is_rule(cells) -> bool:
     return all(re.fullmatch(r":?-+:?", c) for c in cells)
 
 
-def _miss_table(section) -> tuple:
-    """「원장」 절 → (머리 칸, [(행 번호, 칸들)]). 빈 줄로 끊긴 줄도 표의 줄로 읽고, 머리를 따로 가진 다른 표는 뺀다."""
+def _miss_rows(section) -> list:
+    """「원장」 절 → [(행 번호, 칸들, 그 표의 머리 칸들)]. 첫 표가 원장이다. 빈 줄로 끊긴 줄과 여섯 열을 다 가진 다른 표도 이어 읽는다."""
     blocks, last = [], None
     for n, line in section:
         if line.lstrip().startswith("|") or (last == n - 1 and "|" in line):
@@ -499,11 +499,17 @@ def _miss_table(section) -> tuple:
             last = n
     if not blocks:
         raise Stop("misses.md의 원장 표를 못 찾음")
-    head, rows = blocks[0][0][1], blocks[0][1:]
-    for block in blocks[1:]:
-        if len(block) < 2 or not _is_rule(block[1][1]):
-            rows += block
-    return head, [(n, cells) for n, cells in rows if not _is_rule(cells)]
+    head, rows = [], []
+    for i, block in enumerate(blocks):
+        if i == 0 or (len(block) > 1 and _is_rule(block[1][1])):  # 머리가 있는 표
+            if all(c in block[0][1] for c in MISS_COLUMNS):
+                head, block = block[0][1], block[1:]
+            elif i == 0:
+                raise Stop("원장이 옛 꼴")
+            else:
+                continue
+        rows += [(n, cells, head) for n, cells in block if not _is_rule(cells)]
+    return rows
 
 
 def _miss_group(x: dict, days) -> str:
@@ -524,15 +530,13 @@ def read_misses(path, today: str) -> dict:
         lines = Path(path).read_text(encoding="utf-8").split("\n")
     except FileNotFoundError:
         raise Stop("misses.md가 없음")
-    head, rows = _miss_table(_section(lines, "원장") or [])
-    if any(c not in head for c in MISS_COLUMNS):
-        raise Stop("원장이 옛 꼴")
+    rows = _miss_rows(_section(lines, "원장") or [])
     logs = _section(lines, "기록")
     if logs is None:  # 없는 채로 세면 모든 횟수가 0이고 「또 난 실수」가 숨는다
         raise Stop("misses.md의 「기록」 절을 못 찾음")
 
     causes, broken, unread = {}, {}, []
-    for n, cells in rows:
+    for n, cells, head in rows:
         fits = len(cells) == len(head)
         x = {c: cells[head.index(c)] for c in MISS_COLUMNS} if fits else {"ID": cells[0]}
         if not fits:
@@ -545,6 +549,8 @@ def read_misses(path, today: str) -> dict:
             why = "원인이 비었음"
         elif x["장치 날짜"] and not is_date(x["장치 날짜"]):
             why = "장치 날짜가 YYYY-MM-DD가 아님"
+        elif x["장치 날짜"] > today:  # 그대로 세면 그날까지 또 난 실수가 막은 실수로 숨는다
+            why = "장치 날짜가 미래임"
         elif x["장치 종류"] not in ("", BY_CODE, BY_TEXT):
             why = f"장치 종류가 「{BY_CODE}」도 「{BY_TEXT}」도 아님"
         else:
@@ -557,18 +563,23 @@ def read_misses(path, today: str) -> dict:
     since = (date.fromisoformat(today) - timedelta(days=RECENT_DAYS - 1)).isoformat()
     days, recent = {k: [] for k in causes}, 0
     for n, line in logs:
-        if not line.startswith("- "):
+        marked = line.startswith("- ")
+        if not marked and not re.match(r"[-*]\s*\d{4}-\d{2}-\d{2}", line):
             continue
-        cells = [c.strip() for c in line[2:].split("·", 2)]
+        cells = [c.strip() for c in line[1:].split("·", 2)]
         key = cells[1] if len(cells) > 1 else ""
-        if len(cells) < 3 or not all(cells):
+        if not marked:
+            why = "줄이 「- 」로 시작하지 않음"
+        elif len(cells) < 3 or not all(cells):
             why = "「날짜 · ID · 글」 꼴이 아님"
         elif not is_date(cells[0]):
             why = "날짜가 YYYY-MM-DD가 아님"
+        elif cells[0] > today:
+            why = "날짜가 미래임"
         elif key not in causes and key not in broken:
             why = "원장에 없는 ID"
         else:
-            recent += since <= cells[0] <= today
+            recent += since <= cells[0]
             if key in causes:
                 days[key].append(cells[0])
             continue
@@ -577,7 +588,7 @@ def read_misses(path, today: str) -> dict:
 
     found = [{"ID": k, "원인": x["원인"], "고칠 것": x["고칠 것"], "묶음": _miss_group(x, days[k]),
               "횟수": len(days[k]), "마지막": max(days[k], default=None)} for k, x in causes.items()]
-    ended = sum(x["묶음"] == BLOCKED and since <= causes[x["ID"]]["장치 날짜"] <= today for x in found)
+    ended = sum(x["묶음"] == BLOCKED and since <= causes[x["ID"]]["장치 날짜"] for x in found)
     return {"원인": found, "최근 7일": {"새로 난 실수": recent, "막아 끝낸 실수": ended},
             "못 읽은 줄": sorted(unread, key=lambda x: x["행"]), "깨진 ID": broken}
 
