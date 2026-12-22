@@ -57,6 +57,13 @@ while [ -n "$dir" ]; do
   dir="$(dirname "$dir")"
 done
 [ -n "$prettier" ] || { HOOK_RESULT=notool; exit 0; }
+# 앱 폴더가 레포 맨 위와 다르면, 맨 위의 무시 파일(.prettierignore)에 든 파일인지 맨 위에서 먼저 묻는다.
+# 앱 폴더에서 부르면 맨 위 무시 파일을 읽지 않아 생성물이 다시 포맷된다. 묻기가 실패하거나 출력을 못 읽으면 그대로 포맷한다
+if [ "$app" != "$root" ]; then
+  info=$( (cd "$root" && "$prettier" --file-info "$abs") 2>/dev/null ) \
+    && printf '%s' "$info" | grep -Eq '"ignored"[[:space:]]*:[[:space:]]*true' \
+    && { HOOK_RESULT=excluded; exit 0; }
+fi
 HOOK_RESULT=nofmt
 # 찾은 node_modules 가 있는 앱 폴더에서 부른다 — 그 앱의 prettier 설정 · 무시 파일을 읽게. 파일은 절대 경로로 넘긴다(입력이 상대 경로여도)
 (cd "$app" && "$prettier" --write --log-level warn "$abs") >/dev/null 2>&1 && HOOK_RESULT=formatted || true
