@@ -9,8 +9,9 @@
     {
       "step": 1,
       "name": "harness-judged",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 a8e093fe. 구현 400ac23e. 장면 통과: tff · ftt inbox가 임시 원장에 한 줄씩 붙음(키는 지금과 같다), 틀린 인자 여섯은 종료 2이고 원장 줄 수 그대로, 링크로 불러도 같음, 꼴이 틀린 폴더 이름은 unknown. 실제로 부르는 명령은 18자 · 질문함 답이면 24자다. 지시문 줄은 573자에서 544자로 줄었다. 판정 둘 통과."
     },
     {
       "step": 2,
