@@ -21,14 +21,16 @@
     {
       "step": 3,
       "name": "rule-index-zero-notice",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 94d3cc71 · 구현 dccc01d4. 임시 레포에서 `rule_index.py check`: 「걸리는 파일 0개」 알림 한 줄에 죽은 규칙 파일 둘, `code:`로 걸리는 셋째는 없음, 종료 0. 처음 깔기가 까는 파일만 넣은 코드 없는 레포에서도 그 알림은 한 줄"
     },
     {
       "step": 4,
       "name": "rule-index-gaps",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 94d3cc71 · 구현 50723cd3. 풀스택 시작 틀 + 표준 규칙 임시 레포에서 `rule_index.py gaps`: 확장자마다 한 줄, 백엔드 공용 폴더(common, 안 닿음 5 / 파일 5)가 폴더 줄에 있음, 비율 줄 없음, 종료 0. 안 닿는 폴더 25개에서 20줄 + 「외 5개」. 규칙 폴더 없음은 종료 2 + 이유. 코드 없는 레포는 종료 0 · 폴더 줄 1. `--json gaps` version 1"
     },
     {
       "step": 5,
