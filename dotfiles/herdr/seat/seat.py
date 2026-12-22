@@ -1822,6 +1822,35 @@ def _fold_groups(first: List[_Line], groups: List[_Group], foot: List[_Line], ro
     return (lines[:cut] + foot)[:room], max(1, min(room, room if page is None else page))
 
 
+def _bottom_line(keys: str, where: str, width: int) -> str:
+    """맨 아래 줄: 왼쪽에 키 안내, 오른쪽 끝에 where(「보이는 줄 / 전체」)."""
+    hint = _keys_hint(keys, keys, max(1, width - display_width(where) - 2) if where else width)
+    if where:
+        hint += " " * max(1, width - display_width(_plain(hint)) - display_width(where)) + _sgr(DIM, where)
+    return hint
+
+
+class _PageView:
+    """고르지 않고 넘겨만 보는 탭의 넘긴 자리. 칸보다 길면 줄이지 않고 뒤를 자른다."""
+
+    def __init__(self):
+        self.top = 0
+        self.moves: List[str] = []  # 아직 처리하지 않은 키
+
+    def draw(self, lines: List[str], width: int, rows: int) -> List[str]:
+        room = max(1, rows - 1)  # 맨 아래는 키 안내
+        last = max(0, len(lines) - room)
+        self.top = min(self.top, last)
+        for k in self.moves:
+            step = {"up": -1, "down": 1, "pgup": -room, "pgdn": room}.get(k, 0)
+            self.top = min(max(0, self.top + step), last)
+        self.moves = []
+        shown = lines[self.top:self.top + room]
+        where = f"{self.top + 1}–{self.top + len(shown)} / {len(lines)}" if last else ""
+        body = (shown + [""] * (room - len(shown)))[:max(0, rows - 1)]
+        return (body + [_bottom_line("↑ ↓ 넘겨 보기", where, width)])[:max(0, rows)]
+
+
 class _ListView:
     """목록 탭 하나의 넘긴 자리 · 고른 줄 · 편 줄. 키는 쌓아 두었다가 그릴 때 그 칸의 크기로 처리한다."""
 
@@ -1846,11 +1875,7 @@ class _ListView:
         lines = [_sgr(CYAN, "▶") + x.text[1:] if x.key is not None and x.key == self.picked else x.text for x in shown]
         lines = (lines + [""] * (self._room - len(lines)))[:max(0, rows - 1)]
         where = f"{self.top + 1}–{self.top + len(shown)} / {len(self._full)}" if self.top else ""
-        keys = "↑ ↓ 줄 고르기 · Enter 펴기"
-        hint = _keys_hint(keys, keys, max(1, width - display_width(where) - 2) if where else width)
-        if where:
-            hint += " " * max(1, width - display_width(_plain(hint)) - display_width(where)) + _sgr(DIM, where)
-        return (lines + [hint])[:max(0, rows)]
+        return (lines + [_bottom_line("↑ ↓ 줄 고르기 · Enter 펴기", where, width)])[:max(0, rows)]
 
     def _lay(self) -> None:
         """편 글을 끼워 줄 목록을 다시 만들고 넘긴 자리를 맞춘다. 고른 줄 · 편 줄이 없어졌으면 푼다."""
@@ -2022,11 +2047,7 @@ def _ledger_top(ledger, width: int, now: float, name: str = "") -> Tuple[List[st
         return ["읽는 중" if ledger.get("ok") is None else _fit(f"{name}모름 ({_plain(ledger.get('why'))})", width)], None
     if ledger.get("ok"):
         return [], state
-    at = ledger.get("at")
-    day = datetime.fromtimestamp(at) if _num(at) else None
-    same = day is not None and day.date() == datetime.fromtimestamp(now).date()
-    when = day.strftime("%H:%M" if same else "%m-%d %H:%M") if day else "모르는 때"
-    return [_squeeze("⚠ 장부 못 읽음: ", ledger.get("why"), f" ({when}에 읽은 값)", width)], state
+    return [_squeeze("⚠ 장부 못 읽음: ", ledger.get("why"), f" ({_when(ledger.get('at'), now)}에 읽은 값)", width)], state
 
 
 def _draw_waiting_tab(model: dict, width: int, rows: int, now: float, view: _ListView, clock: str):
@@ -2058,6 +2079,18 @@ def _miss_day(day: Optional[str], today: str, now: float) -> str:
     return day[5:]
 
 
+def _miss_body(x: dict, row: str) -> str:
+    """편 글: 원인 전체(줄 row에서 잘렸을 때만) · 가장 최근 기록 · 고칠 것. 옛 플러그인의 결과에는 「최근 기록」이 없어 원인과 고칠 것만 적는다."""
+    cause = str(x["원인"])
+    parts = [cause]
+    if "최근 기록" in x:
+        parts = [] if _plain(cause) in _plain(row) else [cause]
+        parts.append(_MISS_NONE if x["최근 기록"] is None else f"최근 {x['마지막'][5:]}: {x['최근 기록']}")
+    if x["고칠 것"]:
+        parts.append(f"고칠 것: {x['고칠 것']}")
+    return "\n".join(parts)
+
+
 def _miss_lines(items: List[dict], color: int, top: int, count_w: int, day_w: int, today: str, width: int, now: float) -> List[_Line]:
     """실수 한 묶음의 줄들: 원인 · 횟수 막대 · 횟수 · 마지막 날. 많이 난 것, 늦게 난 것이 위다."""
     wide = width >= _WIDE_MIN
@@ -2067,11 +2100,11 @@ def _miss_lines(items: List[dict], color: int, top: int, count_w: int, day_w: in
     none_w = max(display_width(_MISS_NONE), min(side, width - 2 - gap - _FILL_MIN))
     out = []
     for x in sorted(sorted(items, key=lambda x: x["마지막"] or "", reverse=True), key=lambda x: -x["횟수"]):
-        cause, fix = str(x["원인"]), str(x["고칠 것"] or "")
         side_cells = [(_bar(x["횟수"], top, bar_w), bar_w, "<", color), (f"{x['횟수']}번", count_w, ">", 0),
                       (_miss_day(x["마지막"], today, now), day_w, ">" if wide else "<", 0)]
-        out.append(_Line(_columns([(_plain(cause), None, "<", 0)] + (side_cells if x["횟수"] else [(_MISS_NONE, none_w, "<", YELLOW)]),
-                                  width, gap=gap), 1, x["ID"], cause + (f"\n고칠 것: {fix}" if fix else "")))
+        row = _columns([(_plain(x["원인"]), None, "<", 0)] + (side_cells if x["횟수"] else [(_MISS_NONE, none_w, "<", YELLOW)]),
+                       width, gap=gap)
+        out.append(_Line(row, 1, x["ID"], _miss_body(x, row)))
     return out
 
 
@@ -2120,26 +2153,243 @@ def _draw_misses_tab(model: dict, width: int, rows: int, now: float, view: _List
     return view.draw(first, groups, width, rows, foot), []
 
 
+def _when(at, now: float) -> str:
+    """시각 → 「16:58」. 오늘이 아니면 날짜도 적는다."""
+    day = datetime.fromtimestamp(at) if _num(at) else None
+    if day is None:
+        return "모르는 때"
+    return day.strftime("%H:%M" if day.date() == datetime.fromtimestamp(now).date() else "%m-%d %H:%M")
+
+
+# 살펴볼 것의 종류(usage_tally.py가 준 이름) → 제목 · 해 볼 것 · 수 뒤에 붙일 말
+_USAGE_WATCH = {
+    "압축": ("대화가 길어져 자주 압축된다", "작업이 끝나면 새 대화로 시작한다", ""),
+    "처음부터 다시 읽음": ("저장이 풀려 처음부터 다시 읽은 일이 늘었다",
+                  "한 시간 넘게 쉰 대화는 이어 가지 말고 새 대화로 시작한다", ""),
+    "다시 못 쓴 비율": ("저장해 둔 대화를 다시 쓰는 몫이 줄었다", "같은 일을 하면서 대화를 여러 번 새로 열었는지 본다", " 다시 못 씀"),
+    "서브에이전트 몫": ("서브에이전트가 쓰는 몫이 늘었다", "부른 서브에이전트 가운데 직접 해도 되는 일이 있었는지 본다", ""),
+}
+# 문제없는 것: 종류 → 두 기간에서 읽을 칸 · 넓은 칸의 이름 · 좁은 칸의 이름 · 단위
+_USAGE_FINE = (("다시 못 쓴 비율", "다시 쓴 비율", "저장해 둔 대화를 다시 쓴 비율", "다시 쓴 비율", "%"),
+               ("서브에이전트 몫", "서브에이전트 몫", "서브에이전트가 쓴 몫", "서브에이전트가 쓴 몫", "%"),
+               ("처음부터 다시 읽음", "처음부터 다시 읽음", "저장이 풀려 처음부터 다시 읽음", "처음부터 다시 읽음", "번"),
+               ("압축", "압축", "대화가 길어져 압축됨", "압축", "번"))
+_MODEL_RE = re.compile(r"claude-([a-z]+)-(\d{1,2})(?:-(\d{1,2}))?(?:-\d{8})?")
+WEEK_OLD_S = 3600  # 주간 한도 파일이 이보다 오래 안 바뀌었으면 몇 시간 전 값인지 적는다
+
+
+def _tokens_text(n) -> str:
+    """토큰 수 → 「30억」 · 「3.4억」 · 「120만」 · 「9,999」. 반올림하고, 그 단위로 10이 안 되면 소수 한 자리까지 적는다."""
+    for unit, name in ((10 ** 8, "억"), (10 ** 4, "만")):
+        if round(n / unit * 10 ** 4) >= 10 ** 4:
+            v = round(n / unit, 1)
+            return (f"{v:g}" if v < 10 else f"{round(n / unit):,}") + name
+    return f"{n:,}"
+
+
+def _usage_value(v, unit: str) -> str:
+    """횟수나 비율 → 「8번」 · 「96%」. 비율은 정수로 반올림한다. 그 기간에 쓴 것이 없어 비율이 없으면 「-」."""
+    return "-" if v is None else f"{v:,}번" if unit == "번" else f"{v:.0f}%"
+
+
+def _model_name(raw: str) -> str:
+    m = _MODEL_RE.fullmatch(raw)
+    return f"{m.group(1).capitalize()} {'.'.join(x for x in m.group(2, 3) if x)}" if m else _plain(raw)
+
+
+def _usage_bars(new, old, texts: Tuple[str, str], color: int, width: int) -> List[str]:
+    """두 기간의 막대와 수. 좁으면 수가 잘리지 않게 막대부터 줄인다."""
+    gap, bar_w = (3, 20) if width >= _WIDE_MIN else (2, 10)
+    name_w = display_width("최근 7일")
+    bar_w = max(0, min(bar_w, width - 2 - name_w - gap - 2 - max(map(display_width, texts))))
+    top = max(new or 0, old or 0)
+    return [_fit(f"  {_pad(name, name_w)}{' ' * gap}", width)
+            + (_sgr(code, _pad(_bar(v, top, bar_w), bar_w)) + "  " if bar_w else "") + text
+            for name, v, code, text in (("최근 7일", new, color, texts[0]), ("그 전", old, DIM, texts[1]))]
+
+
+def _week_line(model: dict, width: int, now: float) -> str:
+    """주간 한도 한 줄. 상태판이 읽어 둔 값만 쓴다. 새로 시작하는 시각을 모르거나 지났으면 「모름」."""
+    u = (model.get("machine") or {}).get("usage") or {}
+    week, end, at = u.get("week"), u.get("week_end"), u.get("at")
+    if not _num(week) or not _num(end) or now >= end:
+        return "  주간 한도 모름"
+    old = f" ({int((now - at) // 3600)}시간 전 값)" if _num(at) and now - at > WEEK_OLD_S else ""
+    day = datetime.fromtimestamp(end).strftime("%m-%d %H:%M" if width >= _WIDE_MIN else "%m-%d")
+    return _fit(f"  주간 한도 {week:.0f}% 씀{old} · {day}에 새로 시작", width)
+
+
+def _usage_watch(x: dict, width: int) -> List[str]:
+    """살펴볼 것 하나: 제목 · 두 기간의 막대와 수 · 많은 세션(횟수인 둘에만) · 해 볼 것."""
+    title, todo, tail = _USAGE_WATCH[x["종류"]]
+    texts = tuple(_usage_value(x[k], x["단위"]) + tail for k in ("최근 7일", "그 전"))
+    lines = [_sgr(YELLOW, _fit(f"  {title}", width))] + _usage_bars(x["최근 7일"], x["그 전"], texts, YELLOW, width)
+    if x.get("많은 세션"):
+        many = " · ".join(f"{_plain(s['이름'])} {s['횟수']:,}번" for s in x["많은 세션"])
+        lines.append(_fit(f"  많은 세션: {many}", width))
+    return lines + [_sgr(CYAN, _fit(f"  해 볼 것  {todo}", width))]
+
+
+def _usage_fine(new: dict, old: Optional[dict], watch: List[str], width: int) -> List[str]:
+    """문제없는 것: 살펴볼 것이 아닌 종류를 두 기간의 수로. 다 살펴볼 것이면 빈 목록."""
+    wide = width >= _WIDE_MIN
+    rows = [(long if wide else short, _usage_value(new[key], unit), _usage_value(old[key], unit) if old else "")
+            for kind, key, long, short, unit in _USAGE_FINE if kind not in watch]
+    if not rows:
+        return []
+    heads = ("최근 7일", "그 전")
+    widths = [max(display_width(t) for t in [h] + [r[i + 1] for r in rows]) for i, h in enumerate(heads)]
+    gap = 5 if wide else 2
+
+    def row(name: str, a: str, b: str) -> str:
+        return _columns([(name, None, "<", 0), (a, widths[0], ">", 0), (b, widths[1], ">", 0)], width, gap=gap)
+
+    if wide:  # 견줄 그 전이 없으면 나빠지지 않았다고 말하지 않는다
+        extra = "  그 전 7일보다 2배 넘게 나빠지지 않았다" if old else ""
+        top = [_styled_head("문제없는 것", "", width, extra), _sgr(DIM, row("", *heads))]
+    else:
+        cols = row("", *heads).strip()
+        top = [_styled_head("문제없는 것", cols, width)]
+    return top + [row(*r) for r in rows]
+
+
+def _usage_models(new: dict, width: int) -> List[str]:
+    """최근 7일의 모델별 몫. 1%에 못 미치는 것은 「그 밖」으로 묶는다."""
+    by_name: Dict[str, int] = {}
+    for raw, n in new["모델별"].items():
+        by_name[_model_name(raw)] = by_name.get(_model_name(raw), 0) + n
+    total = new["토큰"]
+    big = [(name, n) for name, n in sorted(by_name.items(), key=lambda x: (-x[1], x[0])) if n * 100 >= total]
+    parts = [f"{name} {100 * n / total:.0f}%" for name, n in big if n]
+    rest = sum(by_name.values()) - sum(n for _, n in big)
+    if rest:
+        parts.append(f"그 밖 {100 * rest / total:.0f}%" if rest * 100 >= total else "그 밖 1% 미만")
+    return ["  " + line for line in _fold(parts, max(2, width - 2))] or ["  쓴 것 없음"]
+
+
+def _usage_body(r: dict, week: str, width: int, clock: str) -> List[str]:
+    """usage_tally.py의 「다 셈」 결과 → 줄들. 값과 살펴볼 것은 받은 그대로 쓴다. 꼴이 다르면 KeyError 등을 낸다."""
+    new, old, watch = r["최근 7일"], r["그 전"], r["살펴볼 것"]
+    lines = [_styled_head("얼마나 썼나", clock, width)]
+    bars = _usage_bars(new["토큰"], old and old["토큰"], (f"{_tokens_text(new['토큰'])} 토큰",
+                                                    f"{_tokens_text(old['토큰'])} 토큰" if old else ""), CYAN, width)
+    if not old:
+        bars[1] = _fit(f"  {_pad('그 전', 8)}{' ' * (3 if width >= _WIDE_MIN else 2)}모름 (그 기간의 기록이 없다)", width)
+    lines += bars + [week, ""]
+    if watch is None:
+        lines.append(_styled_head("살펴볼 것 모름", "", width, "  견줄 그 전 7일이 없다"))
+    elif not watch:
+        lines.append(_styled_head("살펴볼 것 없음", "", width))
+    else:
+        lines.append(_styled_head(f"살펴볼 것 {len(watch)}", "", width, color=YELLOW))
+        by_kind = {x["종류"]: x for x in r["견준 것"]}
+        for i, kind in enumerate(watch):
+            lines += ([""] if i else []) + _usage_watch(by_kind[kind], width)
+    fine = _usage_fine(new, old, watch or [], width)
+    lines += ([""] + fine if fine else []) + ["", _styled_head("어디에 썼나", "", width)] + _usage_models(new, width)
+    files, rows = r["못 읽은 파일"], r["못 읽은 줄"]
+    if files or rows:
+        what = f"못 읽은 대화 기록 {files:,}개" if files else f"대화 기록에서 못 읽은 줄 {rows:,}개"
+        more = f" (다른 기록에서 못 읽은 줄 {rows:,}개도)" if files and rows else ""
+        lines.append(_fit(f"  {what} · 위 숫자에 빠져 있다{more}", width))
+    return lines
+
+
+_USAGE_ODD = (KeyError, TypeError, ValueError, AttributeError, IndexError, ZeroDivisionError, OverflowError)
+
+
+def _usage_of(model: dict) -> dict:
+    u = model.get("usage")
+    return u if isinstance(u, dict) else {}
+
+
+def _usage_count(model: dict) -> str:
+    """살펴볼 것이 있으면 「!」, 결과가 없이 실패했거나 꼴이 다르면 「?」. 실패했어도 앞 결과가 있으면 그것으로 가른다."""
+    u = _usage_of(model)
+    if u.get("result") is None:
+        return "?" if u.get("why") else ""
+    try:
+        _usage_body(u["result"], "", _WIDE_MIN, "")
+        return "!" if u["result"]["살펴볼 것"] else ""
+    except _USAGE_ODD:
+        return "?"
+
+
+def _usage_clock(model: dict, now: float) -> str:
+    u = _usage_of(model)
+    if u.get("result") is None or not _num(u.get("at")) or _usage_count(model) == "?":
+        return ""
+    return _when(u["at"], now) + ("에 센 값" if u.get("why") else "에 셈")
+
+
+def _draw_usage_tab(model: dict, width: int, rows: int, now: float, view: _PageView, clock: str):
+    """사용량 탭."""
+    u = _usage_of(model)
+    why, got = u.get("why"), u.get("result")
+    if got is None and why:
+        lines = [_fit(f"사용량 모름 ({_plain(why)})", width)]
+    elif got is None:
+        p = u.get("progress")
+        read = (f" (읽은 파일 {p['read']:,} / {p['total']:,})"
+                if isinstance(p, dict) and _num(p.get("read")) and _num(p.get("total")) else "")
+        lines = [_fit("사용량 세는 중" + read, width)]
+    else:
+        lines = [_squeeze("⚠ 사용량 못 셈: ", why, f" · 아래는 {_when(u.get('at'), now)}에 센 값", width)] if why else []
+        try:
+            lines += _usage_body(got, _week_line(model, width, now), width, clock)
+        except _USAGE_ODD:  # 플러그인의 결과 꼴이 바뀌어도 칸은 돈다
+            lines = [_fit("사용량 모름 (결과 꼴이 다름)", width)]
+    return view.draw(lines, width, rows), []
+
+
 @dataclass
 class Tab:
     """아래 칸의 탭 하나. 탭을 더하려면 TABS에 한 줄을 더한다."""
 
     name: str
     count: Any  # (모형) → 이름 뒤에 붙일 글. 못 읽었으면 「?」
-    draw: Any  # (모형, 폭, 줄 수, now, 그 탭의 _ListView, 시각 글) → (줄들, 숫자 키마다 스레드 id)
+    draw: Any  # (모형, 폭, 줄 수, now, 그 탭의 view, 시각 글) → (줄들, 숫자 키마다 스레드 id)
+    view: Any = _ListView  # 넘긴 자리를 기억하는 것
+    clock: Any = panel_clock  # (모형, now) → 탭 줄 오른쪽 글
 
 
 TABS = (Tab("상태판", _turn_count, _draw_board_tab), Tab("지휘 대기", _waiting_count, _draw_waiting_tab),
-        Tab("실수노트", _misses_count, _draw_misses_tab))
+        Tab("실수노트", _misses_count, _draw_misses_tab),
+        Tab("사용량", _usage_count, _draw_usage_tab, _PageView, _usage_clock))
+
+
+def _narrow_tabs(names: List[str], counts: List[str], chosen: int, width: int) -> List[str]:
+    """한 칸씩 띄워도 폭을 넘는 탭 이름들을 줄인다. 고른 탭은 그대로 두고, 다른 탭은 긴 이름부터 한 글자까지 줄인 뒤 수, 이름 차례로 뺀다."""
+    names, counts = list(names), list(counts)
+    others = [i for i in range(len(names)) if i != chosen]
+
+    def labels() -> List[str]:
+        return [x for x in (f"{n} {c}".strip() for n, c in zip(names, counts)) if x]
+
+    def over() -> bool:
+        return sum(map(display_width, labels())) + len(labels()) - 1 > width
+
+    while over() and any(len(names[i]) > 1 for i in others):
+        i = max(others, key=lambda i: display_width(names[i]))
+        names[i] = names[i][:-1].rstrip()
+    for cells in (counts, names):
+        for i in reversed(others):
+            if over():
+                cells[i] = ""
+    return [f"{n} {c}".strip() for n, c in zip(names, counts)]
 
 
 def tab_line(model: dict, chosen: int, width: int, clock: str) -> Tuple[str, bool]:
-    """(탭 줄, 오른쪽 끝에 clock이 들어갔나). 고른 탭은 바탕을 뒤집고 굵게 그린다. 좁으면 이름 사이 빈칸을 줄인다."""
-    names = [f"{t.name} {t.count(model)}".rstrip() for t in TABS]
+    """(탭 줄, 오른쪽 끝에 clock이 들어갔나). 고른 탭은 바탕을 뒤집고 굵게 그린다. 좁으면 이름 사이 빈칸을 줄이고, 그래도 넘으면 다른 탭의 이름을 줄인다."""
+    counts = [t.count(model) for t in TABS]
+    names = [f"{t.name} {c}".rstrip() for t, c in zip(TABS, counts)]
     roomy = sum(display_width(n) + 2 for n in names) <= width
     if roomy:
         names = [f" {n} " for n in names]
-    line = ("" if roomy else " ").join(f"\x1b[1;7m{n}\x1b[0m" if i == chosen else n for i, n in enumerate(names))
+    else:
+        names = _narrow_tabs([t.name for t in TABS], counts, chosen, width)
+    names = [n.replace("!", f"\x1b[{YELLOW}m!\x1b[39m") for n in names]
+    line = ("" if roomy else " ").join(f"\x1b[1;7m{n}\x1b[0m" if i == chosen else n for i, n in enumerate(names) if n)
     gap = width - display_width(_plain(line)) - display_width(clock)
     if clock and roomy and gap >= 2:
         return line + " " * gap + _sgr(2, clock), True
@@ -2955,6 +3205,7 @@ class BoardLoop:
         self._cleanup_sig: Optional[tuple] = None  # (경로, 종류, 이유) 같은 이유가 이어지면 한 번만 쓴다
         self._inbox = InboxReader()
         self._ledger = LedgerState()
+        self._usage = UsageState()
         self._cpu = CpuMeter()
         self._notes = TodoNotes()
         self._track_notes = TrackNotes()
@@ -3376,6 +3627,7 @@ class BoardLoop:
 
         self._gh_poll(conf, now)
         self._ledger.poll(conf, now)
+        self._usage.poll(now)
         gh = self._gh or {}
         if not tick.prompt_line:  # timeout과 겹치면 timeout만 넣고 cleanup은 다음 바퀴에
             for rec in self._wake_cleanup(list(gh.get("candidates") or []), tick.conductor_status, target, now):
@@ -3523,6 +3775,7 @@ class BoardLoop:
             "tab_bar_width": self._tab_bar_width(),
             "gh": {"ok": gh.get("ok", True), "last_ok": gh.get("last_ok"), "skipped": gh.get("skipped") or []},
             "ledger": self._ledger.model() if conf is not None else None,
+            "usage": self._usage.model(),
             "progress": conductor_progress(conf, lambda title: self._notes.mark(conf, title, now)),
         }
         self._write_model(model, warnings)
@@ -3822,10 +4075,10 @@ def tree_use(pid, procs: Dict[int, Tuple[int, float, int]], cores: Optional[int]
 
 
 def read_usage(now: float) -> dict:
-    """상태 줄 도구(ccstatusline)가 남긴 사용량 파일 → {week, five, at}. 초기화 시각이 지난 값은 None(모름).
-    읽기만 하고 사용량을 새로 묻지 않는다. at은 파일이 바뀐 시각."""
+    """상태 줄 도구(ccstatusline)가 남긴 사용량 파일 → {week, five, week_end, at}. 초기화 시각이 지난 값은 None(모름).
+    읽기만 하고 사용량을 새로 묻지 않는다. week_end는 주간 한도가 새로 시작하는 시각, at은 파일이 바뀐 시각."""
     path = os.environ.get("SEAT_USAGE_FILE") or os.path.expanduser("~/.cache/ccstatusline/usage.json")
-    out: dict = {"week": None, "five": None, "at": None}
+    out: dict = {"week": None, "five": None, "week_end": None, "at": None}
     try:
         at = os.path.getmtime(path)
         with open(path, encoding="utf-8") as f:
@@ -3839,6 +4092,8 @@ def read_usage(now: float) -> dict:
         end = _utc_epoch(data.get(reset))
         if _num(data.get(field_)) and end is not None and now < end:
             out[key] = data[field_]
+            if key == "week":
+                out["week_end"] = end
     return out
 
 
@@ -4408,18 +4663,9 @@ class LedgerState:
         for ours, theirs in (("SEAT_CONDUCTOR_CONF", "CLAUDE_CONDUCTOR_CONFIG"), ("SEAT_INBOX_DIR", "CLAUDE_CONDUCTOR_INBOX")):
             if env.get(ours):
                 env[theirs] = env[ours]
-        p = subprocess.Popen([sys.executable, script, "state", "--json"], env=env, stdin=subprocess.DEVNULL,
-                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8",
-                             errors="replace", start_new_session=True)
-        try:
-            out, err = p.communicate(timeout=LEDGER_TIMEOUT_S)
-        except subprocess.TimeoutExpired:
-            try:
-                os.killpg(p.pid, signal.SIGKILL)  # 파이프를 잡은 자식까지 끝낸다
-            except OSError:
-                pass
-            p.communicate()
-            return None, f"{LEDGER_TIMEOUT_S}초 안에 안 끝남"
+        code, out, err = run_plugin_script([script, "state", "--json"], LEDGER_TIMEOUT_S, env)
+        if code is None:
+            return None, err
         try:
             state = json.loads(out)
             head = state["장부"]
@@ -4427,8 +4673,102 @@ class LedgerState:
                 return None, str(head["why"])
             return state, None
         except (ValueError, KeyError, TypeError):
-            last = (err.strip().splitlines() or [""])[-1]
-            return None, f"종료 {p.returncode}" + (f" {last}" if last else "")
+            return None, _exit_why(code, err)
+
+
+def run_plugin_script(args: List[str], timeout_s: float, env: Optional[dict] = None) -> Tuple[Optional[int], str, str]:
+    """플러그인 스크립트를 부른다 → (종료 코드, 표준 출력, 표준 오류). 시간을 넘기면 자식까지 끊고 (None, "", 이유)."""
+    p = subprocess.Popen([sys.executable] + args, env=env, stdin=subprocess.DEVNULL,
+                         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8",
+                         errors="replace", start_new_session=True)
+    try:
+        out, err = p.communicate(timeout=timeout_s)
+    except subprocess.TimeoutExpired:
+        try:
+            os.killpg(p.pid, signal.SIGKILL)  # 파이프를 잡은 자식까지 끝낸다
+        except OSError:
+            pass
+        p.communicate()
+        return None, "", f"{timeout_s}초 안에 안 끝남"
+    return p.returncode, out, err
+
+
+def _exit_why(code: int, err: str) -> str:
+    last = (err.strip().splitlines() or [""])[-1]
+    return f"종료 {code}" + (f" {last}" if last else "")
+
+
+# ---- 사용량 세기 (셸). 플러그인의 usage_tally.py를 뒤에서 부른다. 세는 법과 결과의 꼴은 그 파일 머리 주석에 있다 ----
+
+USAGE_EVERY_S = 300
+USAGE_AGAIN_S = 5  # 「세는 중」으로 끝나면 이어서 센다. 이미 도는 것이 있을 때도 이만큼 뒤에 다시 본다
+USAGE_TIMEOUT_S = 60  # 스크립트는 이보다 먼저 스스로 멈춘다(--limit 기본값)
+_USAGE_MORE, _USAGE_BUSY = 3, 4  # usage_tally.py의 종료 코드: 세는 중 · 이미 도는 중
+
+
+class UsageState:
+    """사용량의 마지막 결과. 화면은 이것만 그리고, 부르는 일은 뒤의 스레드가 한다."""
+
+    def __init__(self):
+        self._got: Optional[dict] = None  # 마지막으로 다 센 결과
+        self._why: Optional[str] = None  # 마지막 부르기가 실패한 이유
+        self._progress: Optional[dict] = None  # 덜 셌으면 읽은 파일 수와 전체
+        self._wait = 0.0  # 마지막 부르기를 시작한 때부터 다음까지
+        self._started: Optional[float] = None
+        self._sig: Optional[tuple] = None  # 마지막에 부른 (스크립트 경로, 파일 표식)
+        self._thread: Optional[threading.Thread] = None
+        try:  # 상태판을 다시 켜도 앞 결과부터 보인다
+            with open(os.path.join(_state_dir(), "usage-tally.json"), encoding="utf-8") as f:
+                got = json.load(f)
+            self._got = got if isinstance(got, dict) else None
+        except (OSError, ValueError):
+            pass
+
+    def model(self) -> dict:
+        """화면에 넘길 값. result는 usage_tally.py의 결과 그대로이고 at은 그것을 센 시각이다."""
+        return {"result": self._got, "at": _utc_epoch((self._got or {}).get("센 시각")), "why": self._why,
+                "progress": self._progress}
+
+    def poll(self, now: float) -> None:
+        if self._thread is not None and self._thread.is_alive():
+            return
+        script = conductor_script("usage_tally.py")
+        sig = (script, _file_sig(script) if script else None)
+        # 플러그인을 새로 깔았으면 기다리지 않는다
+        if self._started is not None and sig == self._sig and 0 <= now - self._started < self._wait:
+            return
+        self._started, self._sig = now, sig
+        self._thread = threading.Thread(target=self._run, args=(script,), daemon=True)
+        self._thread.start()
+
+    def _run(self, script: Optional[str]) -> None:
+        self._wait = USAGE_EVERY_S
+        try:
+            self._call(script)
+        except Exception as e:  # noqa: BLE001 — 뒤 조회가 죽어도 상태판은 돈다. 실패로 보인다
+            self._why, self._progress = e.__class__.__name__, None
+
+    def _call(self, script: Optional[str]) -> None:
+        if script is None or not os.path.isfile(script):
+            self._why, self._progress = "플러그인에 usage_tally.py 없음", None
+            return
+        code, out, err = run_plugin_script([script, "--records", _projects_dir(), "--state", _state_dir()], USAGE_TIMEOUT_S)
+        if code == _USAGE_BUSY:  # 앞 상태판이 부른 것이 아직 돈다. 실패가 아니다
+            self._wait = USAGE_AGAIN_S
+            return
+        got = None
+        if code in (0, _USAGE_MORE):
+            try:
+                got = json.loads(out)
+            except ValueError:
+                pass
+        if not isinstance(got, dict):
+            self._why, self._progress = err if code is None else _exit_why(code, err), None
+        elif code == _USAGE_MORE:
+            self._wait = USAGE_AGAIN_S
+            self._why, self._progress = None, {"read": got.get("읽은 파일"), "total": got.get("전체")}
+        else:
+            self._got, self._why, self._progress = got, None, None
 
 
 # ---- 보는 칸 (seat.py view): 읽기 전용 터미널 앱. curses 없이 직접 그린다 ----
@@ -4544,7 +4884,7 @@ class Viewer:
         self._mtime_seen: Optional[float] = -1.0
         self.row_threads: List[Optional[str]] = []  # 지난 frame의 번호 [n]마다 스레드 id
         self.tab = 0  # 고른 탭(TABS의 자리)
-        self.views = [_ListView() for _ in TABS]  # 탭마다 고른 줄과 넘겨 본 자리
+        self.views = [t.view() for t in TABS]  # 탭마다 고른 줄과 넘겨 본 자리
         self.message = ""
         self.stale = False  # 새 코드를 못 읽어 옛 코드로 도는 중
         self.message_until: Optional[float] = None  # 이 시각이 지나면 문구를 지운다(None이면 남긴다)
@@ -4619,7 +4959,7 @@ class Viewer:
     # ── 그리기 ──
     def frame(self, width: int, rows: int, now: float) -> List[str]:
         model = self.board or {}
-        clock = panel_clock(model, now)
+        clock = TABS[self.tab].clock(model, now)
         line, shown = tab_line(model, self.tab, width, clock)
         urgent = urgent_line(model, width, now)
         lines = [line] + ([urgent] if urgent else [])
