@@ -15,7 +15,8 @@
       "step": 2,
       "name": "usage-tab",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 42e14e80"
     },
     {
       "step": 3,
