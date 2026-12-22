@@ -8,7 +8,8 @@
       "step": 1,
       "name": "select-expand",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 c70b4fde"
     },
     {
       "step": 2,
