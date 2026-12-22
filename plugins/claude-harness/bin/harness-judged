@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# 짧은 판정 명령(하네스 레포 ADR-090). 지휘 자리의 판정 지시(hooks/hypothesis-gate.sh)가 사람 프롬프트마다 부르게 한다.
+# 하는 일은 lib/ledger.py append 와 같다 — 원장 줄의 칸과 값은 그대로다. 옛 세션은 옛 명령을 계속 부를 수 있다.
+# 사용: harness-judged <h><r><a> [inbox]   세 글자는 차례로 hyp · rec · acc 이고 t 나 f 다. 예: harness-judged tff
+# 레포 칸: 지금 폴더의 git 최상위 폴더 이름(git 밖이면 지금 폴더 이름). ^[A-Za-z0-9._-]{1,100}$ 이 아니면 unknown
+# 종료: 쓰는 법이 틀리면 아무것도 쓰지 않고 2(stderr 한 줄). 그 밖은 ledger.py 의 종료 코드와 stderr 그대로
+set -uo pipefail
+unset CDPATH  # cd 가 CDPATH 를 따라 다른 폴더로 가거나 stdout 에 경로를 찍지 않게
+
+usage() {
+  echo "쓰는 법: harness-judged <h><r><a> [inbox]  (세 글자는 hyp · rec · acc 차례로 t 또는 f. 예: harness-judged tff)" >&2
+  exit 2
+}
+
+[ "$#" -ge 1 ] && [ "$#" -le 2 ] || usage
+case "$1" in
+  [tf][tf][tf]) ;;
+  *) usage ;;
+esac
+src=""
+if [ "$#" -eq 2 ]; then
+  [ "$2" = inbox ] || usage
+  src="src=inbox"
+fi
+tf() { if [ "$1" = t ]; then echo true; else echo false; fi; }
+hyp=$(tf "${1:0:1}"); rec=$(tf "${1:1:1}"); acc=$(tf "${1:2:1}")
+
+# 링크를 끝까지 푼다(bin/claude-harness 와 같은 법). readlink -f 는 macOS 옛 판에 없어서 옵션 없는 readlink 를 되풀이한다
+script="${BASH_SOURCE[0]}"
+while [ -L "$script" ]; do
+  dir="$(cd -P "$(dirname "$script")" && pwd)"
+  link="$(readlink "$script")"
+  if [ "${link#/}" = "$link" ]; then
+    script="$dir/$link"
+  else
+    script="$link"
+  fi
+done
+bin_dir="$(cd -P "$(dirname "$script")" && pwd)" || exit 1
+root="$(cd -P "$bin_dir/.." && pwd)" || exit 1
+
+top="$(git rev-parse --show-toplevel 2>/dev/null)" || top=""
+repo="${top:-$PWD}"; repo="${repo##*/}"
+printf '%s' "$repo" | LC_ALL=C grep -qE '^[A-Za-z0-9._-]{1,100}$' || repo=unknown
+
+exec python3 "$root/hooks/lib/ledger.py" append "repo=$repo" "hyp=$hyp" "rec=$rec" "acc=$acc" ${src:+"$src"}
