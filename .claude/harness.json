@@ -1,6 +1,6 @@
 {
   "harness": {
-    "version": "0.115.2"
+    "version": "0.116.0"
   },
   "git": {
     "baseBranch": "main"

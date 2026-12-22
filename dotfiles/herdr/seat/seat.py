@@ -804,6 +804,11 @@ def ledger_topic(ledger: Optional[dict], names, at: float) -> Optional[str]:
         return None
 
 
+def own_asks(state: dict) -> List[dict]:
+    """지휘 대기로 셀 부탁. 「실수」가 있는 부탁은 실수노트 탭에 그 실수의 줄이 있어 뺀다."""
+    return [x for x in state["남은 부탁"]["items"] if "실수" not in x]
+
+
 def ledger_rows(ledger: Optional[dict], width: int, shown=()) -> Tuple[List[Row], List[Row], List[Row]]:
     """BoardLoop의 장부 현황 {ok, why, at, state} → (맨 위 줄, 묶음 아래 줄, 칸 없는 트랙 줄). 지휘 설정이 없으면(None) 모두 [].
     shown은 칸이 떠 있어 이름 줄에 보이는 트랙."""
@@ -857,7 +862,7 @@ def _ledger_rows(ledger: dict, width: int, shown) -> Tuple[List[Row], List[Row],
             top.append(Row(ROW_KEEP, _fit(f"{word} 외 {len(items) - _LEDGER_SHOW}개", width).replace(word, _sgr(31, word), 1)))
         top += [Row(ROW_KEEP, _fit(text, width)) for text in unknown(name, name)]
 
-    asks = state["남은 부탁"]["items"]
+    asks = own_asks(state)
     todo = [[f"지휘가 안 끝낸 부탁: {len(asks)}건"] if asks else [], unknown("남은 부탁", "지휘가 안 끝낸 부탁")]
     items = state["다음 약속"]["items"]
     dated = [x for x in items if "날짜" in x]
@@ -1717,7 +1722,30 @@ def _waiting_count(model: dict) -> str:
         state = model["ledger"]["state"]
         if not state["장부"]["있음"]:
             return "0"
-        return str(len(state["남은 부탁"]["items"])) if state["남은 부탁"]["ok"] else "?"
+        return str(len(own_asks(state))) if state["남은 부탁"]["ok"] else "?"
+    except (KeyError, TypeError):
+        return "?"
+
+
+_MISS_GROUPS = (("또 난 실수", RED, "막았는데 다시 났다"), ("글로만 막은 실수", YELLOW, "조심하자고 적기만 했다"),
+                ("아직 안 막은 실수", 0, "막는 장치가 없다"))
+
+
+def _miss_groups(cell: dict) -> Dict[str, List[dict]]:
+    """「실수」 칸 → {묶음 이름: 실수들}. 묶음은 track_ledger.py가 갈랐다. 모르는 묶음이면 KeyError."""
+    out: Dict[str, List[dict]] = {name: [] for name, _, _ in _MISS_GROUPS}
+    for x in cell["items"]:
+        out[x["묶음"]].append(x)
+    return out
+
+
+def _misses_count(model: dict) -> str:
+    """프로그램으로 못 막은 실수 수. 못 읽은 줄이 있으면 뒤에 「?」, 칸이 없거나 못 읽었으면 「?」."""
+    try:
+        cell = model["ledger"]["state"]["실수"]
+        if not cell["ok"]:
+            return "?"
+        return f"{sum(map(len, _miss_groups(cell).values()))}{'?' if cell['못 읽은 줄'] else ''}"
     except (KeyError, TypeError):
         return "?"
 
@@ -1758,16 +1786,40 @@ class _Group:
         return self.lines[:room - 1] + [_Line(_sgr(DIM, f"  … {n}개 더 (↓)" if n else "  … 더 있음 (↓)"))]
 
 
-def _fold_groups(first: List[_Line], groups: List[_Group], room: int) -> Tuple[List[_Line], int]:
-    """칸보다 긴 목록의 줄인 모양 → (줄들, 첫 PgDn이 넘길 줄 수)."""
-    asks, promises = groups
-    left = room - len(first) - 3  # 묶음 제목 둘과 사이 빈 줄
-    keep = min(len(promises.lines), _FOLD_KEEP + 1)  # 넘치면 세 줄과 「… N개 더」
-    keep = max(0, min(keep, left - min(len(asks.lines), 2)))  # 앞 묶음도 한 줄과 「… N개 더」는 남긴다
-    shown = asks.folded(left - keep)
-    lines = first + [_Line(asks.head)] + shown + [_Line(""), _Line(promises.head)] + promises.folded(left - len(shown))
-    # 첫 PgDn은 다 편 목록에서 이어서 보인 줄의 다음 줄로 간다. 한 화면을 넘기면 「… N개 더」에 숨은 줄을 건너뛴다
-    return lines[:room], max(1, min(room, len(lines) - 1 if shown is asks.lines else len(first) + len(shown)))
+def _fold_groups(first: List[_Line], groups: List[_Group], foot: List[_Line], room: int) -> Tuple[List[_Line], int]:
+    """칸보다 긴 목록의 줄인 모양 → (줄들, 첫 PgDn이 넘길 줄 수). 맨 아래 줄(foot)은 남긴다."""
+    sizes = [len(g.lines) for g in groups]
+    left = room - len(first) - 2 * len(groups) + 1 - len(foot)  # 묶음 제목과 사이 빈 줄
+    gap = [_Line("")]
+    if foot and left < sum(min(n, 2) for n in sizes):  # 묶음마다 한 줄과 「… N개 더」가 안 들어가면 빈 줄부터 뺀다
+        left += len(groups) - 1 + sum(not x.text for x in foot)
+        gap, foot = [], [x for x in foot if x.text]
+    give = [0] * len(groups)
+
+    def grow(i: int, upto: int) -> None:
+        nonlocal left
+        more = max(0, min(sizes[i], upto, give[i] + left) - give[i])
+        give[i] += more
+        left -= more
+
+    if len(groups) > 2:  # 묶음마다 「… N개 더」 한 줄부터
+        for i in range(len(groups)):
+            grow(i, 1)
+    grow(0, 2)
+    for upto in (1, 2, _FOLD_KEEP + 1):  # 뒤 묶음은 세 줄과 「… N개 더」까지
+        for i in range(1, len(groups)):
+            grow(i, upto)
+    for i in range(len(groups)):  # 남는 자리는 앞 묶음부터
+        grow(i, sizes[i])
+    lines, at, page = list(first), len(first), None
+    for i, g in enumerate(groups):
+        lines += (gap if i else []) + [_Line(g.head)] + g.folded(give[i])
+        at += (2 if i else 1) + sizes[i]
+        if page is None and give[i] < sizes[i]:
+            # 첫 PgDn은 다 편 목록에서 이어서 보인 줄의 다음 줄로 간다. 한 화면을 넘기면 「… N개 더」에 숨은 줄을 건너뛴다
+            page = at - sizes[i] + give[i] - 1
+    cut = room - len(foot) if room > len(foot) + 1 else room
+    return (lines[:cut] + foot)[:room], max(1, min(room, room if page is None else page))
 
 
 class _ListView:
@@ -1781,8 +1833,10 @@ class _ListView:
         self._full: List[_Line] = []  # 다 편 목록
         self._at: Optional[int] = None  # 지난번 고른 줄의 자리. 앞줄이 늘거나 줄면 그만큼 따라 옮긴다
 
-    def draw(self, first: List[str], groups: List[_Group], width: int, rows: int) -> List[str]:
+    def draw(self, first: List[str], groups: List[_Group], width: int, rows: int, foot: str = "") -> List[str]:
+        """first는 묶음 위에, foot은 빈 줄을 두고 목록의 맨 아래에 놓는다."""
         self._first, self._groups, self._width = [_Line(l) for l in first], groups, width
+        self._foot = [_Line(""), _Line(foot)] if foot else []
         self._room = max(1, rows - 1)  # 맨 아래는 키 안내
         self._lay()
         for k in self.moves:
@@ -1809,10 +1863,10 @@ class _ListView:
         full = list(self._first)
         for i, g in enumerate(groups):
             full += ([_Line("")] if i else []) + [_Line(g.head)] + g.lines
-        self._full = full
+        self._full = full = full + self._foot
         self._short, self._page = full[:self._room], self._room
         if len(full) > self._room and groups:
-            self._short, self._page = _fold_groups(self._first, groups, self._room)
+            self._short, self._page = _fold_groups(self._first, groups, self._foot, self._room)
         at, self._at = self._at, None
         if self.picked is not None:
             self._at = self._span()[0]
@@ -1852,7 +1906,7 @@ class _ListView:
         """고른 줄이나 그 편 글이 화면에 있나. whole이면 보여야 할 끝까지 다 있나."""
         p, e, end = self._span()
         shown = set(self._shown())
-        return all(x in shown for x in self._full[p:end + 1]) if whole else any(x in shown for x in self._full[p:e + 1])
+        return all(x in shown for x in self._full[p:end + 1] if x.text) if whole else any(x in shown for x in self._full[p:e + 1])
 
     def _show(self, up: bool = False) -> None:
         """고른 줄이 편 글까지 보이게 되도록 조금만 넘긴다. 글이 칸보다 길면 첫 줄부터(up이면 끝줄까지) 보인다."""
@@ -1912,11 +1966,12 @@ def _waiting_text(x: dict) -> str:
     return _plain(x.get("제목") or x.get("글"))
 
 
-def _asks_group(cell: dict, width: int) -> _Group:
-    """안 끝낸 부탁: 받은 날과 제목. 오래된 것이 위다. 시각이 없는 줄(옛 플러그인의 결과)은 맨 앞에 번호순으로 둔다."""
+def _asks_group(state: dict, width: int) -> _Group:
+    """안 끝낸 부탁: 받은 날과 제목. 실수노트에 있는 것은 빼고 뺀 수를 적는다. 오래된 것이 위다. 시각이 없는 줄(옛 플러그인의 결과)은 맨 앞에 번호순으로 둔다."""
+    cell, own = state["남은 부탁"], own_asks(state)
     if not cell["ok"]:
         return _Group(_styled_head("안 끝낸 부탁 ?", "", width), [_Line(_fit(f"  모름 ({_plain(cell['why'])})", width))])
-    items = sorted(((_epoch_of(x.get("시각")), x) for x in cell["items"]),
+    items = sorted(((_epoch_of(x.get("시각")), x) for x in own),
                    key=lambda p: (p[0] is not None, p[0] or 0, p[1]["번호"]))
     gap = 5 if width >= _WIDE_MIN else 2
     lines = []
@@ -1924,7 +1979,9 @@ def _asks_group(cell: dict, width: int) -> _Group:
         day = datetime.fromtimestamp(at).strftime("%m-%d") if at is not None else ""
         lines.append(_Line(_columns([(day, 5, "<", 2), (_waiting_text(x), None, "<", 0)], width, gap=gap),
                            1, x.get("번호"), str(x.get("글") or ""), 2 + 5 + gap))
-    return _Group(_styled_head(f"안 끝낸 부탁 {len(items)}", "", width), lines or [_Line(_sgr(2, "  없음"))])
+    moved = len(cell["items"]) - len(own)
+    extra = f"  실수노트에 있는 것 {moved}건은 뺌" if moved else ""
+    return _Group(_styled_head(f"안 끝낸 부탁 {len(items)}", "", width, extra), lines or [_Line(_sgr(2, "  없음"))])
 
 
 def _promises_group(state: dict, width: int, now: float) -> _Group:
@@ -1956,32 +2013,111 @@ def _promises_group(state: dict, width: int, now: float) -> _Group:
     return _Group(_styled_head("다시 확인하기로 한 것", "", width, extra), lines or [_Line(_sgr(2, "  없음"))])
 
 
-def _waiting_body(ledger, width: int, now: float) -> Tuple[List[str], List[_Group]]:
-    """장부 현황 {ok, why, at, state} → (맨 위 줄들, 묶음들). 보일 묶음이 없으면 맨 위 줄에 까닭만 있다."""
+def _ledger_top(ledger, width: int, now: float, name: str = "") -> Tuple[List[str], Optional[dict]]:
+    """장부 현황 {ok, why, at, state} → (맨 위 줄들, 그릴 state). state가 None이면 맨 위 줄에 까닭만 있다. name은 「모름」 앞에 붙는다."""
     if not isinstance(ledger, dict):
-        return ["모름 (장부 결과 없음)"], []
+        return [_fit(f"{name}모름 (장부 결과 없음)", width)], None
     state = ledger.get("state")
     if state is None:
-        return ["읽는 중" if ledger.get("ok") is None else _fit(f"모름 ({_plain(ledger.get('why'))})", width)], []
-    top = []
-    if not ledger.get("ok"):
-        at = ledger.get("at")
-        day = datetime.fromtimestamp(at) if _num(at) else None
-        same = day is not None and day.date() == datetime.fromtimestamp(now).date()
-        when = day.strftime("%H:%M" if same else "%m-%d %H:%M") if day else "모르는 때"
-        top = [_squeeze("⚠ 장부 못 읽음: ", ledger.get("why"), f" ({when}에 읽은 값)", width)]
-    if not state["장부"]["있음"]:
-        return top + ["장부 아직 없음"], []
-    return top, [_asks_group(state["남은 부탁"], width), _promises_group(state, width, now)]
+        return ["읽는 중" if ledger.get("ok") is None else _fit(f"{name}모름 ({_plain(ledger.get('why'))})", width)], None
+    if ledger.get("ok"):
+        return [], state
+    at = ledger.get("at")
+    day = datetime.fromtimestamp(at) if _num(at) else None
+    same = day is not None and day.date() == datetime.fromtimestamp(now).date()
+    when = day.strftime("%H:%M" if same else "%m-%d %H:%M") if day else "모르는 때"
+    return [_squeeze("⚠ 장부 못 읽음: ", ledger.get("why"), f" ({when}에 읽은 값)", width)], state
 
 
 def _draw_waiting_tab(model: dict, width: int, rows: int, now: float, view: _ListView, clock: str):
     """지휘 대기 탭."""
+    groups: List[_Group] = []
     try:
-        first, groups = _waiting_body(model.get("ledger"), width, now)
+        first, state = _ledger_top(model.get("ledger"), width, now)
+        if state is not None and not state["장부"]["있음"]:
+            first = first + ["장부 아직 없음"]
+        elif state is not None:
+            groups = [_asks_group(state, width), _promises_group(state, width, now)]
     except (KeyError, TypeError, ValueError, AttributeError):  # 플러그인의 결과 꼴이 바뀌어도 칸은 돈다
         first, groups = ["모름 (결과 꼴이 다름)"], []
     return view.draw(first, groups, width, rows), []
+
+
+_MISS_NONE = "기록 없음"
+
+
+def _miss_day(day: Optional[str], today: str, now: float) -> str:
+    """마지막으로 난 날. 장부가 센 「오늘」이 지금 날짜와 다르면(앞 값이 묵었다) 「오늘」 · 「어제」를 쓰지 않는다."""
+    if day is None:
+        return ""
+    if today == datetime.fromtimestamp(now).date().isoformat():
+        if day == today:
+            return "오늘"
+        if day == (date.fromisoformat(today) - timedelta(days=1)).isoformat():
+            return "어제"
+    return day[5:]
+
+
+def _miss_lines(items: List[dict], color: int, top: int, count_w: int, day_w: int, today: str, width: int, now: float) -> List[_Line]:
+    """실수 한 묶음의 줄들: 원인 · 횟수 막대 · 횟수 · 마지막 날. 많이 난 것, 늦게 난 것이 위다."""
+    wide = width >= _WIDE_MIN
+    gap, bar_w = (3, 10) if wide else (1, 5)
+    # 기록이 없으면 원장과 「기록」이 어긋난 것이다. 막대부터 날짜까지의 자리에 적고, 좁아도 이름보다 먼저 지킨다
+    side = bar_w + sum(gap + w for w in (count_w, day_w) if w)
+    none_w = max(display_width(_MISS_NONE), min(side, width - 2 - gap - _FILL_MIN))
+    out = []
+    for x in sorted(sorted(items, key=lambda x: x["마지막"] or "", reverse=True), key=lambda x: -x["횟수"]):
+        cause, fix = str(x["원인"]), str(x["고칠 것"] or "")
+        side_cells = [(_bar(x["횟수"], top, bar_w), bar_w, "<", color), (f"{x['횟수']}번", count_w, ">", 0),
+                      (_miss_day(x["마지막"], today, now), day_w, ">" if wide else "<", 0)]
+        out.append(_Line(_columns([(_plain(cause), None, "<", 0)] + (side_cells if x["횟수"] else [(_MISS_NONE, none_w, "<", YELLOW)]),
+                                  width, gap=gap), 1, x["ID"], cause + (f"\n고칠 것: {fix}" if fix else "")))
+    return out
+
+
+def _misses_body(state: dict, width: int, now: float) -> Tuple[List[str], List[_Group], str]:
+    """장부 현황의 「실수」 칸 → (묶음 위 줄들, 묶음들, 맨 아래 줄)."""
+    if not state["장부"]["있음"]:
+        return [_fit("실수노트 모름 (장부 아직 없음)", width)], [], ""
+    if "실수" not in state:
+        return [_fit("실수노트 모름 (플러그인이 옛 판임)", width)], [], ""
+    cell, today, wide = state["실수"], state["장부"]["오늘"], width >= _WIDE_MIN
+    if not cell["ok"]:
+        return [_fit(f"실수노트 모름 ({_plain(cell['why'])})", width)], [], ""
+    counted = [x for x in cell["items"] if x["횟수"]]
+    top = max([x["횟수"] for x in counted] or [0])
+    count_w = max([display_width(f"{x['횟수']}번") for x in counted] or [0])
+    day_w = max([display_width(_miss_day(x["마지막"], today, now)) for x in counted] or [0])
+    by_name = _miss_groups(cell)
+    groups = [_Group(_styled_head(f"{name} {len(by_name[name])}", "", width, f"  {what}" if wide else "", color),
+                     _miss_lines(by_name[name], color, top, count_w, day_w, today, width, now))
+              for name, color, what in _MISS_GROUPS if by_name[name]]
+    broken = cell["못 읽은 줄"]
+    if broken:
+        row_w = max(display_width(f"원장 {x['행']}행") for x in broken)
+        head, extra = f"못 읽은 줄 {len(broken)}", "  원장을 고치면 사라진다"
+        groups.append(_Group(_styled_head(head, "", width, extra if display_width(head + extra) <= width else ""), [
+            _Line(_columns([(f"원장 {x['행']}행", row_w, "<", 0), (_plain(x["이유"]), None, "<", 0)], width),
+                  1, ("행", x["행"]), str(x["이유"]), 2 + row_w + 2) for x in broken]))
+    week = cell["최근 7일"]
+    new, ended = week["새로 난 실수"], week["막아 끝낸 실수"]
+    foot = (f"최근 7일 새로 난 실수 {new} · 프로그램으로 막아 끝낸 실수 {ended}" if wide
+            else f"최근 7일 새 실수 {new} · 막아 끝낸 실수 {ended}")
+    return [] if groups else [_fit("프로그램으로 못 막은 실수 없음", width)], groups, _fit(foot, width)
+
+
+def _draw_misses_tab(model: dict, width: int, rows: int, now: float, view: _ListView, clock: str):
+    """실수노트 탭."""
+    groups: List[_Group] = []
+    foot = ""
+    try:
+        first, state = _ledger_top(model.get("ledger"), width, now, "실수노트 ")
+        if state is not None:
+            more, groups, foot = _misses_body(state, width, now)
+            first = first + more
+    except (KeyError, TypeError, ValueError, AttributeError):  # 플러그인의 결과 꼴이 바뀌어도 칸은 돈다
+        first, groups, foot = [_fit("실수노트 모름 (결과 꼴이 다름)", width)], [], ""
+    return view.draw(first, groups, width, rows, foot), []
 
 
 @dataclass
@@ -1993,7 +2129,8 @@ class Tab:
     draw: Any  # (모형, 폭, 줄 수, now, 그 탭의 _ListView, 시각 글) → (줄들, 숫자 키마다 스레드 id)
 
 
-TABS = (Tab("상태판", _turn_count, _draw_board_tab), Tab("지휘 대기", _waiting_count, _draw_waiting_tab))
+TABS = (Tab("상태판", _turn_count, _draw_board_tab), Tab("지휘 대기", _waiting_count, _draw_waiting_tab),
+        Tab("실수노트", _misses_count, _draw_misses_tab))
 
 
 def tab_line(model: dict, chosen: int, width: int, clock: str) -> Tuple[str, bool]:

@@ -18,6 +18,7 @@
     제목 붙는 줄  이 줄의 제목이 붙는 부탁 · 약속의 번호. 종류는 붙는 줄과 같고 글은 없다. 여럿이면 마지막 것을 쓴다
     할 일 처리  트랙을 닫는 줄에만. done = 할 일도 끝 · keep = 할 일은 그대로 · dropped = 그만둠(장부만 닫음)
     옛 상태     트랙을 닫는 줄에만. 바꾸기 전 할 일 노트의 status
+    실수        부탁에만. 이 부탁이 막으려는 실수의 ID(실수 원장 misses.md의 원인). 없어도 된다
 
 깨진 줄: JSON 객체가 아니거나, 번호 · 종류 · 시각을 못 읽거나, 다른 칸의 꼴이 위와 다르거나, 여는 줄에 글이 없거나,
     제목 붙는 줄에 제목이 없거나 닫는 줄이 같이 있거나 종류가 부탁 · 약속이 아닌 줄.
@@ -27,6 +28,7 @@
 Usage:
     track_ledger.py add <부탁|트랙|막힘|판정|약속> "<글>" [--track T] [--todo <노트 경로>] [--link L …]
                                                   [--date YYYY-MM-DD] [--at <시각>] [--title "<제목>"]   # 제목은 부탁 · 약속만
+    track_ledger.py add 부탁 "<글>" --miss <ID>      # 아직 못 막은 실수를 부탁으로 올린다. 열린 부탁 하나만 한 실수를 가리킨다
     track_ledger.py title <번호> "<제목>"           # 이미 적은 부탁 · 약속에 제목을 붙인다. 다시 부르면 뒤의 것이 보인다
     track_ledger.py close <번호> ["<글>"]           # 부탁 · 막힘 · 약속
     track_ledger.py close <번호> --dropped "<이유>"  # 그만둔 트랙
@@ -39,6 +41,15 @@ state가 읽는 주인: Inbox(inbox_read.py) · GitHub(gh, CLAUDE_CONDUCTOR_GH�
     「막힌 것」 · 「내 차례」를 가르는 규칙은 build_state에만 둔다. 주인 하나를 못 읽으면 그 칸만 「모름」이다.
     --json은 {"장부": …, "<칸 이름>": {"ok", "why", "items"}, …}. 장부가 없거나 못 읽으면 "장부"만 있다.
     「끝난 트랙」 칸은 --json에만 있다. 닫힌 지 ENDED_DAYS일 안인 트랙의 이름 · 글 · 연 시각 · 닫은 시각이다(상태판이 지난 일의 이름을 찾는다).
+    「실수」 칸도 --json에만 있다. 다른 칸의 꼴에 둘을 더한다. 못 읽었으면 items와 「못 읽은 줄」은 비고 「최근 7일」은 null이다.
+        items       [{"ID", "원인", "고칠 것", "묶음", "횟수", "마지막"}] 원장의 차례. 막은 실수는 없다. 기록이 없으면 횟수 0 · 마지막 null
+        최근 7일    {"새로 난 실수": N, "막아 끝낸 실수": N}
+        못 읽은 줄  [{"행", "이유"}] misses.md의 행 번호
+    「놓친 것」의 「열린 원인」은 「실수」의 items 수다. 「남은 부탁」의 「실수」는 그 실수가 지금 items에 있을 때만 싣는다.
+
+실수 원장(misses.md): 손으로 고친다. 상태는 적지 않고 read_misses가 계산한다.
+    「## 원장」 표  ID · 원인 · 장치 날짜 · 장치 종류(코드 · 검사 또는 글 · 절차) · 놓인 자리 · 고칠 것. 장치가 없으면 장치 칸 셋을 비운다
+    「## 기록」 줄  - YYYY-MM-DD · ID · 글
 
 done은 먼저 확인한다: 열린 질문 · 안 닫은 막힘 · 안 머지된 PR · 할 일 노트의 빈 「끝 기준」. 하나라도 남거나 모르면 아무것도 쓰지 않는다.
     다 끝났으면 장부의 닫는 줄 → 할 일 노트의 status → 세컨드브레인 3_Action/log.md 한 줄 차례로 쓴다. 커밋은 하지 않는다.
@@ -120,7 +131,7 @@ def _is_text(v) -> bool:
 _CELLS = {"트랙": lambda v: isinstance(v, str) and bool(TRACK_RE.fullmatch(v)), "글": _is_text, "제목": _is_text,
           "제목 붙는 줄": _is_number, "할 일 노트": _is_text,
           "링크": lambda v: isinstance(v, list) and all(_is_text(x) for x in v), "날짜": is_date, "닫는 줄": _is_number,
-          "할 일 처리": _is_text, "옛 상태": _is_text}
+          "할 일 처리": _is_text, "옛 상태": _is_text, "실수": _is_text}
 
 
 def _parse_row(raw: bytes):
@@ -444,26 +455,142 @@ def note_status(text: str) -> str:
     return found[0].group(2)
 
 
-def read_misses(path) -> int:
-    """놓친 것 원장 「## 원장」 표에서 안 닫힌 원인의 수. 표를 못 찾거나 칸이 어긋나면 Stop."""
-    rows, inside = [], False
+MISS_COLUMNS = ("ID", "원인", "장치 날짜", "장치 종류", "놓인 자리", "고칠 것")
+MISS_GROUPS = ("또 난 실수", "글로만 막은 실수", "아직 안 막은 실수")
+BLOCKED = "막은 실수"
+BY_CODE, BY_TEXT = "코드 · 검사", "글 · 절차"
+RECENT_DAYS = 7  # 오늘을 넣은 날 수
+
+
+def _section(lines, name: str) -> list:
+    """「## <이름>」 절의 (행 번호, 줄). 이름이 똑같은 절이 없으면 이름으로 시작하는 절을 본다."""
+    found, title = {}, None
+    for n, line in enumerate(lines, 1):
+        if line.startswith(("# ", "## ")):
+            title = line.lstrip("#").strip() if line.startswith("## ") else None
+            if title is not None:
+                found.setdefault(title, [])
+        elif title is not None:
+            found[title].append((n, line))
+    if name in found:
+        return found[name]
+    return next((v for k, v in found.items() if k.startswith(name)), None)
+
+
+def _row_cells(line: str) -> list:
+    line = re.sub(r"(?<!\\)\|$", "", line.strip())
+    cells = [c.strip().replace("\\|", "|") for c in re.split(r"(?<!\\)\|", line[1:] if line.startswith("|") else line)]
+    return [re.sub(r"^\*\*([^*]+)\*\*$", r"\1", c).strip() for c in cells]
+
+
+def _is_rule(cells) -> bool:
+    """머리 아래 가로줄인가."""
+    return all(re.fullmatch(r":?-+:?", c) for c in cells)
+
+
+def _miss_rows(section) -> list:
+    """「원장」 절 → [(행 번호, 칸들, 그 표의 머리 칸들)]. 첫 표가 원장이다. 빈 줄로 끊긴 줄과 여섯 열을 다 가진 다른 표도 이어 읽는다."""
+    blocks, last = [], None
+    for n, line in section:
+        if line.lstrip().startswith("|") or (last == n - 1 and "|" in line):
+            if last != n - 1:
+                blocks.append([])
+            blocks[-1].append((n, _row_cells(line)))
+            last = n
+    if not blocks:
+        raise Stop("misses.md의 원장 표를 못 찾음")
+    head, rows = [], []
+    for i, block in enumerate(blocks):
+        if i == 0 or (len(block) > 1 and _is_rule(block[1][1])):  # 머리가 있는 표
+            if all(c in block[0][1] for c in MISS_COLUMNS):
+                head, block = block[0][1], block[1:]
+            elif i == 0:
+                raise Stop("원장이 옛 꼴")
+            else:
+                continue
+        rows += [(n, cells, head) for n, cells in block if not _is_rule(cells)]
+    return rows
+
+
+def _miss_group(x: dict, days) -> str:
+    """원인 하나의 묶음. 장치를 만든 날의 기록은 그 장치를 부른 기록이라 「또 난 실수」로 세지 않는다."""
+    if not (x["장치 날짜"] and x["장치 종류"] and x["놓인 자리"]):
+        return "아직 안 막은 실수"
+    if any(day > x["장치 날짜"] for day in days):
+        return "또 난 실수"
+    return "글로만 막은 실수" if x["장치 종류"] == BY_TEXT else BLOCKED
+
+
+def read_misses(path, today: str) -> dict:
+    """실수 원장 → {"원인": 막은 실수까지 모두, "최근 7일", "못 읽은 줄", "깨진 ID": {ID: 행 번호}}. 실수의 상태는 여기서만 계산한다.
+
+    줄 하나가 틀리면 그 줄만 「못 읽은 줄」이다. 파일 · 표 · 「기록」 절이 없거나 옛 꼴이면 Stop.
+    """
     try:
-        text = Path(path).read_text(encoding="utf-8")
+        lines = Path(path).read_text(encoding="utf-8").split("\n")
     except FileNotFoundError:
         raise Stop("misses.md가 없음")
-    for line in text.splitlines():
-        if line.startswith("## "):
-            if rows:
-                break
-            inside = line[3:].strip().startswith("원장")
-        elif inside and line.lstrip().startswith("|"):
-            rows.append([c.strip().strip("*").strip() for c in re.split(r"(?<!\\)\|", line.strip())[1:-1]])
-        elif rows:
-            break
-    if len(rows) < 2 or "상태" not in rows[0] or any(len(r) != len(rows[0]) for r in rows):
-        raise Stop("misses.md의 원장 표를 못 읽음")
-    at = rows[0].index("상태")
-    return sum(1 for r in rows[2:] if r[at].startswith(("열림", "다시 열림")))
+    rows = _miss_rows(_section(lines, "원장") or [])
+    logs = _section(lines, "기록")
+    if logs is None:  # 없는 채로 세면 모든 횟수가 0이고 「또 난 실수」가 숨는다
+        raise Stop("misses.md의 「기록」 절을 못 찾음")
+
+    causes, broken, unread = {}, {}, []
+    for n, cells, head in rows:
+        fits = len(cells) == len(head)
+        x = {c: cells[head.index(c)] for c in MISS_COLUMNS} if fits else {"ID": cells[0]}
+        if not fits:
+            why = f"칸이 {len(cells)}개 (머리는 {len(head)}개)"
+        elif not x["ID"]:
+            why = "ID가 비었음"
+        elif x["ID"] in causes or x["ID"] in broken:
+            why = "같은 ID가 앞에 있음"
+        elif not x["원인"]:
+            why = "원인이 비었음"
+        elif x["장치 날짜"] and not is_date(x["장치 날짜"]):
+            why = "장치 날짜가 YYYY-MM-DD가 아님"
+        elif x["장치 날짜"] > today:  # 그대로 세면 그날까지 또 난 실수가 막은 실수로 숨는다
+            why = "장치 날짜가 미래임"
+        elif x["장치 종류"] not in ("", BY_CODE, BY_TEXT):
+            why = f"장치 종류가 「{BY_CODE}」도 「{BY_TEXT}」도 아님"
+        else:
+            causes[x["ID"]] = x
+            continue
+        unread.append({"행": n, "이유": why})
+        if x["ID"] and x["ID"] not in causes:
+            broken.setdefault(x["ID"], n)
+
+    since = (date.fromisoformat(today) - timedelta(days=RECENT_DAYS - 1)).isoformat()
+    days, recent = {k: [] for k in causes}, 0
+    for n, line in logs:
+        marked = line.startswith("- ")
+        if not marked and not re.match(r"[-*]\s*\d{4}-\d{2}-\d{2}", line):
+            continue
+        cells = [c.strip() for c in line[1:].split("·", 2)]
+        key = cells[1] if len(cells) > 1 else ""
+        if not marked:
+            why = "줄이 「- 」로 시작하지 않음"
+        elif len(cells) < 3 or not all(cells):
+            why = "「날짜 · ID · 글」 꼴이 아님"
+        elif not is_date(cells[0]):
+            why = "날짜가 YYYY-MM-DD가 아님"
+        elif cells[0] > today:
+            why = "날짜가 미래임"
+        elif key not in causes and key not in broken:
+            why = "원장에 없는 ID"
+        else:
+            recent += since <= cells[0]
+            if key in causes:
+                days[key].append(cells[0])
+            continue
+        if key not in broken:  # 원인 줄이 깨졌으면 그 줄 하나만 센다
+            unread.append({"행": n, "이유": why})
+
+    found = [{"ID": k, "원인": x["원인"], "고칠 것": x["고칠 것"], "묶음": _miss_group(x, days[k]),
+              "횟수": len(days[k]), "마지막": max(days[k], default=None)} for k, x in causes.items()]
+    ended = sum(x["묶음"] == BLOCKED and since <= causes[x["ID"]]["장치 날짜"] for x in found)
+    return {"원인": found, "최근 7일": {"새로 난 실수": recent, "막아 끝낸 실수": ended},
+            "못 읽은 줄": sorted(unread, key=lambda x: x["행"]), "깨진 ID": broken}
 
 
 # ---- 세컨드브레인에 쓰기 (status 한 줄 · log 한 줄)
@@ -669,7 +796,7 @@ def build_state(rows, bad, seat: Path, today: str) -> dict:
     """장부와 주인들 → 칸마다 {"ok", "why", "items"}. 상태를 가르는 규칙은 여기에만 둔다."""
     opened = open_rows(rows)
     tracks = [r for r in opened if r["종류"] == "트랙"]
-    jobs = {"inbox": read_inbox, "misses": lambda: read_misses(seat / "misses.md")}
+    jobs = {"inbox": read_inbox, "misses": lambda: read_misses(seat / "misses.md", today)}
     for r in tracks:
         for repo in r.get("링크", []):
             jobs[("gh", repo)] = lambda repo=repo: read_prs(repo)
@@ -704,6 +831,13 @@ def build_state(rows, bad, seat: Path, today: str) -> dict:
     promises = [r for r in opened if r["종류"] == "약속"]
     dated = sorted((titled(r) for r in promises if "날짜" in r), key=lambda x: (x["날짜"], x["번호"]))
     misses, misses_why = owners["misses"]
+    to_block = [x for x in misses["원인"] if x["묶음"] != BLOCKED] if misses else []
+    miss_ids = {x["ID"] for x in to_block}
+
+    def asked(r):
+        x = titled(r)
+        return {**x, "실수": r["실수"]} if r.get("실수") in miss_ids else x
+
     unread = [{"어디": "ledger.jsonl", "개수": len(bad), "행": [n for n, _ in bad]}] if bad else []
     if any(p["bad"] for p in projects):
         unread.append({"어디": "Inbox", "개수": sum(p["bad"] for p in projects)})
@@ -715,8 +849,10 @@ def build_state(rows, bad, seat: Path, today: str) -> dict:
         "날짜 지남": _cell(dict(x, 오늘=x["날짜"] == today) for x in dated if x["날짜"] <= today),
         "도는 트랙": _cell(running),
         "끝난 트랙": _cell(ended_tracks(rows, now() - timedelta(days=ENDED_DAYS))),
-        "남은 부탁": _cell(titled(r) for r in opened if r["종류"] == "부탁"),
-        "놓친 것": _cell([] if misses_why else [{"열린 원인": misses}], misses_why),
+        "남은 부탁": _cell(asked(r) for r in opened if r["종류"] == "부탁"),
+        "놓친 것": _cell([] if misses_why else [{"열린 원인": len(to_block)}], misses_why),
+        "실수": {**_cell(to_block, misses_why), "최근 7일": misses["최근 7일"] if misses else None,
+               "못 읽은 줄": misses["못 읽은 줄"] if misses else []},
         "다음 약속": _cell([x for x in dated if x["날짜"] > today] + [titled(r) for r in promises if "날짜" not in r]),
         "볼트에 덜 적음": _cell(missing or [], missing_why),
         "못 읽은 줄": _cell(unread),
@@ -777,8 +913,14 @@ def render_state(state: dict) -> str:
         more = " …" if len(rows) > SHOW else ""
         return f"{x['개수']} ({x['어디']}{' ' + ', '.join(map(str, rows[:SHOW])) + more + '행' if rows else ''})"
 
+    def missed(_):
+        items = state["실수"]["items"]
+        groups = [x["묶음"] for x in items]
+        bare = sum(not x["횟수"] for x in items)  # 원장과 「기록」이 어긋난 원인일 수 있다
+        return " · ".join([f"{g} {groups.count(g)}" for g in MISS_GROUPS] + ([f"기록 없는 원인 {bare}"] if bare else []))
+
     show = {"내 차례": lambda x: f"{clean(x['이름']) or '(이름 없음)'} {x['질문']} (Inbox)", "막힌 것": note, "날짜 지남": due,
-            "도는 트랙": _track_line, "남은 부탁": note, "놓친 것": lambda x: f"열린 원인 {x['열린 원인']}", "다음 약속": due,
+            "도는 트랙": _track_line, "남은 부탁": note, "놓친 것": missed, "다음 약속": due,
             "볼트에 덜 적음": lambda x: f"{x['트랙']} ({x['빠진 것']})", "못 읽은 줄": unread}
     out = ["[지휘 장부]"]
     for name, line in show.items():
@@ -791,6 +933,11 @@ def render_state(state: dict) -> str:
         lines = [line(x) for x in items[:SHOW]]
         if len(items) > SHOW:
             lines.append(f"외 {len(items) - SHOW}개")
+        if name == "놓친 것":
+            broken = state["실수"]["못 읽은 줄"]
+            lines += [f"못 읽은 줄 {x['행']}행: {clean(x['이유'])}" for x in broken[:SHOW]]
+            if len(broken) > SHOW:
+                lines.append(f"못 읽은 줄 외 {len(broken) - SHOW}개")
         if tail:
             lines = lines[:-1] + [f"{lines[-1]} · {tail}"] if lines else [tail]
         if not cell["ok"]:
@@ -807,6 +954,22 @@ def render_state(state: dict) -> str:
 
 # ---- 명령
 
+def miss_to_block(path: Path, text: str) -> str:
+    """부탁으로 올릴 수 있는 실수의 ID. 원장을 못 읽거나, 없거나, 이미 막은 실수면 Stop."""
+    key = one_line(text, "--miss 값")
+    try:
+        misses = read_misses(path, now().date().isoformat())
+    except (Stop, OSError, ValueError) as e:
+        raise Stop(f"실수 원장을 못 읽어 적지 않음: {reason(e)}")
+    cause = next((x for x in misses["원인"] if x["ID"] == key), None)
+    if cause is None:
+        at = misses["깨진 ID"].get(key)
+        raise Stop(f"실수 원장의 {key} 줄을 못 읽음 ({at}행)" if at else f"실수 원장에 없는 ID: {key}")
+    if cause["묶음"] == BLOCKED:
+        raise Stop(f"이미 막은 실수임: {key}")
+    return key
+
+
 def cmd_add(a) -> int:
     path = ledger_path()
     if a.track is not None and not TRACK_RE.fullmatch(a.track):
@@ -815,6 +978,8 @@ def cmd_add(a) -> int:
         raise Stop(f"{a.kind}에는 --track이 있어야 함")
     if a.title is not None and a.kind not in TITLED:
         raise Stop(f"--title은 {' · '.join(TITLED)}에만 씀")
+    if a.miss is not None and a.kind != "부탁":
+        raise Stop("--miss는 부탁에만 씀")
     links = [one_line(x, "링크") for x in a.link]
     if a.kind == "트랙":
         for x in links:
@@ -823,8 +988,12 @@ def cmd_add(a) -> int:
     row = {"시각": stamp(at_time(a.at)), "종류": a.kind, "트랙": a.track, "글": one_line(a.text, "글"),
            "제목": one_line(a.title, "제목") if a.title is not None else None,
            "할 일 노트": todo_path(a.todo) if a.todo is not None else None,
-           "링크": links, "날짜": due_date(a.date)}
+           "링크": links, "날짜": due_date(a.date),
+           "실수": miss_to_block(path.parent / "misses.md", a.miss) if a.miss is not None else None}
     with Ledger(path) as led:
+        for r in open_rows(led.rows) if row["실수"] else []:
+            if r["종류"] == "부탁" and r.get("실수") == row["실수"]:
+                raise Stop(f"실수 {row['실수']}의 부탁이 이미 열려 있음 (#{r['번호']})")
         if a.kind == "트랙":
             for r in open_rows(led.rows):
                 if r["종류"] == "트랙" and r.get("트랙") == a.track:
@@ -1113,6 +1282,7 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("--date", help="YYYY-MM-DD")
     c.add_argument("--at", help="이미 있던 일의 시각")
     c.add_argument("--title", metavar="제목", help="상태판에 보일 짧은 한 줄. 부탁 · 약속만")
+    c.add_argument("--miss", metavar="ID", help="이 부탁이 막으려는 실수. 실수 원장의 원인 ID. 부탁만")
     c.set_defaults(run=cmd_add)
 
     c = sub.add_parser("title", allow_abbrev=False, help="이미 적은 부탁 · 약속에 제목을 붙인다")
