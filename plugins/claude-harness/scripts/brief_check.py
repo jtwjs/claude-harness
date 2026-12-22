@@ -1,0 +1,159 @@
+#!/usr/bin/env python3
+"""지시문 검사 — 채운 트랙 지시문에 틀의 칸이 다 있는지 본다. 세션을 열기 전에 돌린다. 파일을 고치지 않는다.
+
+Usage:
+    brief_check.py <지시문.md> [--template <틀.md>]
+    brief_check.py --count [--template <틀.md>]     틀의 채울 칸 수만 낸다
+
+    칸 이름의 정본은 틀(기본값 ../templates/.claude/references/track-brief.md)이다. 이 파일에는 칸 이름을 적지 않는다.
+    표의 칸: 머리가 「| 항목 | 값 |」인 첫 표의 첫 열. 절: 「## 」 제목(「 (」 뒤는 뗀다).
+    가리킴 절: 제목 아래 첫 목록 줄이 공통 글(track-common.md)을 가리키는 절. 제목과 가리킴 줄만 보고, 더 적은 줄은 안 본다.
+    채울 칸 수 = 표의 칸 + 가리킴 절이 아닌 절 - 표의 칸과 이름이 같은 절.
+
+    표의 칸에서 막는 것: 줄이 없음 · 빈 값 · 이유 없는 「해당 없음」 · 틀의 값에 <…> 자리표시가 있는데 그 값 그대로임 ·
+    틀의 값에 「기준:」이 있는 칸인데 지시문에는 없거나 그 뒤가 빔. 칸의 글이 맞는 말인지는 보지 않는다.
+    코드 울타리와 HTML 주석 안의 제목 · 표는 세지 않는다.
+
+    통과면 stdout 「통과: N칸」, exit 0.
+    빠진 것은 한 줄에 하나씩 stdout 「빠진 칸: <이름> — <까닭>」, exit 1.
+    지시문이나 틀을 못 읽거나 틀에서 표의 칸을 못 찾으면 이유를 stderr, exit 2(사용법 오류도 2).
+"""
+import argparse
+import re
+import sys
+from pathlib import Path
+
+TEMPLATE = Path(__file__).resolve().parent.parent / "templates" / ".claude" / "references" / "track-brief.md"
+COMMON = "track-common.md"
+NONE = "해당 없음"
+FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
+COMMENT = re.compile(r"<!--.*?-->", re.S)
+HEAD = re.compile(r"^\|\s*항목\s*\|\s*값\s*\|\s*$")
+ROW = re.compile(r"^\|([^|]*)\|(.*?)\|?\s*$")
+RULE = re.compile(r"^[\s:-]+$")
+SLOT = re.compile(r"<[^<>]+>")
+BASELINE = re.compile(r"기준:[\s`]*[^\s`]")
+
+
+def visible_lines(text):
+    """HTML 주석과 코드 울타리를 뺀 줄."""
+    out, fence = [], None   # fence: 연 울타리 (문자, 길이)
+    for line in COMMENT.sub("", text).splitlines():
+        m = FENCE.match(line)
+        if fence is None:
+            if m:
+                fence = (m.group(1)[0], len(m.group(1)))
+            else:
+                out.append(line)
+        elif m and m.group(1)[0] == fence[0] and len(m.group(1)) >= fence[1] and not m.group(2).strip():
+            fence = None
+    return out
+
+
+def table_cells(lines):
+    """첫 「항목 | 값」 표의 {칸 이름: 값}. 같은 이름이 둘이면 앞의 것."""
+    start = next((i for i, l in enumerate(lines) if HEAD.match(l)), None)
+    cells = {}
+    if start is None:
+        return cells
+    for line in lines[start + 1:]:
+        if not line.startswith("|"):
+            break
+        m = ROW.match(line)
+        if m and not RULE.match(m.group(1)):
+            cells.setdefault(m.group(1).strip(), m.group(2).strip())
+    return cells
+
+
+def sections(lines):
+    """{절 이름: 그 절의 목록 줄}."""
+    found, name = {}, None
+    for line in lines:
+        if line.startswith("## "):
+            name = line[3:].split(" (", 1)[0].strip()
+            found.setdefault(name, [])
+        elif name is not None and line.startswith("- "):
+            found[name].append(line)
+    return found
+
+
+def points_to_common(items):
+    return bool(items) and COMMON in items[0]
+
+
+def cell_problem(value, template_value):
+    """칸의 값이 틀렸으면 까닭, 맞으면 None."""
+    if not value:
+        return "값이 비었다"
+    if value.rstrip(" .:") == NONE:
+        return f"「{NONE}」에 이유가 없다. 「{NONE}: <이유>」나 「없음」으로 쓴다"
+    if SLOT.search(template_value) and value == template_value:
+        return "틀의 글 그대로다. 채우지 않았다"
+    if BASELINE.search(template_value) and not BASELINE.search(value):
+        return "「기준:」으로 시작하는 할 일 한 줄이 없다. 모르면 「기준: 없음: <이유>」로 쓴다"
+    return None
+
+
+def check(brief, template):
+    """두 글의 줄 목록을 견줘 빠진 것을 한 줄씩 낸다."""
+    cells, heads = table_cells(brief), sections(brief)
+    problems = []
+    for name, template_value in table_cells(template).items():
+        why = cell_problem(cells[name], template_value) if name in cells else "표에 줄이 없다"
+        if why:
+            problems.append(f"빠진 칸: {name} — {why}")
+    for name, items in sections(template).items():
+        if name not in heads:
+            problems.append(f"빠진 칸: {name} — 「## {name}」 절이 없다")
+        elif points_to_common(items) and not any(COMMON in l and f"「{name}」" in l for l in heads[name]):
+            problems.append(f"빠진 칸: {name} — 공통 글({COMMON})을 가리키는 줄이 없다")
+    return problems
+
+
+def count(template):
+    cells = table_cells(template)
+    return len(cells) + sum(1 for name, items in sections(template).items()
+                            if name not in cells and not points_to_common(items))
+
+
+def read_lines(path, what):
+    """줄 목록. 못 읽으면 이유를 stderr 에 쓰고 None."""
+    try:
+        return visible_lines(Path(path).read_text(encoding="utf-8-sig"))
+    except (OSError, UnicodeDecodeError) as e:
+        print(f"{what}을 못 읽음: {path} ({getattr(e, 'strerror', None) or 'UTF-8이 아님'})", file=sys.stderr)
+        return None
+
+
+def main(argv):
+    parser = argparse.ArgumentParser(prog="brief_check.py", allow_abbrev=False,
+                                     description="채운 트랙 지시문에 틀의 칸이 다 있는지 본다")
+    parser.add_argument("brief", nargs="?", metavar="지시문.md")
+    parser.add_argument("--template", default=TEMPLATE, metavar="틀.md")
+    parser.add_argument("--count", action="store_true", help="틀의 채울 칸 수만 낸다")
+    args = parser.parse_args(argv)
+    if args.count == (args.brief is not None):
+        parser.error("지시문 파일이나 --count 가운데 하나만 준다")
+
+    template = read_lines(args.template, "틀")
+    if template is None:
+        return 2
+    if not table_cells(template):
+        print(f"틀에서 칸을 못 찾음: {args.template}", file=sys.stderr)
+        return 2
+    if args.count:
+        print(count(template))
+        return 0
+    brief = read_lines(args.brief, "지시문")
+    if brief is None:
+        return 2
+    problems = check(brief, template)
+    if problems:
+        print("\n".join(problems))
+        return 1
+    print(f"통과: {count(template)}칸")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
