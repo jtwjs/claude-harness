@@ -42,6 +42,12 @@ def edit_input(file_path, cwd="{repo}"):
                       ensure_ascii=False)
 
 
+def write_input(file_path, content, cwd="{repo}"):
+    """Write 앞 훅 입력 꼴(가린 샘플)."""
+    return json.dumps({"tool_name": "Write", "tool_input": {"file_path": file_path, "content": content}, "cwd": cwd,
+                       "session_id": "s-0001"}, ensure_ascii=False)
+
+
 def hook_input(command, cwd="{repo}"):
     """훅 입력 꼴(가린 샘플). 자리표시는 실행 때 바꾼다."""
     return json.dumps({"tool_name": "Bash", "tool_input": {"command": command}, "cwd": cwd, "session_id": "s-0001"},
@@ -76,6 +82,17 @@ SCENES = [
     {"id": "fmt-tool-ok", "ac": "AC-10", "setup": "format", "argv": ["bash", "{hooks}/auto-format.sh"], "stdin": edit_input("{repo}/web/src/x.md"), "cwd": "{repo}", "env": {"PATH": "{path}"}, "expect": {"rc": 0, "log": "formatted", "absent": ["{npxmark}"]}},
     {"id": "fmt-tool-fails", "ac": "AC-10", "setup": "format", "argv": ["bash", "{hooks}/auto-format.sh"], "stdin": edit_input("{repo}/bad/x.md"), "cwd": "{repo}", "env": {"PATH": "{path}"}, "expect": {"rc": 0, "log": "nofmt", "absent": ["{npxmark}"]}},
     {"id": "fmt-outside-repo", "ac": "AC-10", "setup": "format", "argv": ["bash", "{hooks}/auto-format.sh"], "stdin": edit_input("{outside}/x.md"), "cwd": "{repo}", "env": {"PATH": "{path}"}, "expect": {"rc": 0, "log": "notool", "absent": ["{npxmark}", "{outmark}"]}},
+    # step 3 — tdd-guard: 막는 알림은 규칙 파일이 있을 때만 그 파일을 가리킨다. 거절은 표준 출력 JSON 이고 종료 코드는 0 이다
+    {"id": "tdd-block-no-rule-file", "ac": "AC-12", "setup": "tdd", "argv": ["bash", "{hooks}/tdd-guard.sh"],
+     "stdin": write_input("{repo}/src/foo.ts", "export function f() { return 1 }\n"), "cwd": "{repo}", "env": {},
+     "expect": {"rc": 0, "log": "blocked", "out_has": ['"permissionDecision": "deny"', "[tdd-guard]", "tdd.include", "tdd.exclude"],
+                "out_lacks": [".claude/rules/testing.md"]}},
+    {"id": "tdd-block-with-rule-file", "ac": "AC-13", "setup": "tdd_rule", "argv": ["bash", "{hooks}/tdd-guard.sh"],
+     "stdin": write_input("{repo}/src/foo.ts", "export function f() { return 1 }\n"), "cwd": "{repo}", "env": {},
+     "expect": {"rc": 0, "log": "blocked", "out_has": ['"permissionDecision": "deny"', "[tdd-guard]", ".claude/rules/testing.md"]}},
+    {"id": "tdd-paired-passes", "ac": "AC-12", "setup": "tdd", "argv": ["bash", "{hooks}/tdd-guard.sh"],
+     "stdin": write_input("{repo}/src/bar.ts", "export function g() { return 1 }\n"), "cwd": "{repo}", "env": {},
+     "expect": {"rc": 0, "log": "paired", "out_lacks": ["deny"]}},
 ]
 
 
@@ -170,7 +187,26 @@ def setup_format(base, home, env):
             "outside": os.path.join(base, "outside"), "outmark": outmark}
 
 
-SETUPS = {"plain": setup_plain, "remote": setup_remote, "format": setup_format}
+def setup_tdd(base, home, env, rule_file=False):
+    """tdd 가 켜진 레포. 대상은 src/*.ts. src/bar.ts 는 짝 테스트가 있고 src/foo.ts 는 없다."""
+    repo = new_repo(os.path.join(base, "tdd"), env)
+    os.makedirs(os.path.join(repo, ".claude", "rules"))
+    with open(os.path.join(repo, ".claude", "harness.json"), "w", encoding="utf-8") as f:
+        json.dump({"tdd": {"enabled": True, "include": ["src/*.ts"], "exclude": []}}, f)
+    os.makedirs(os.path.join(repo, "src"))
+    with open(os.path.join(repo, "src", "bar.test.ts"), "w", encoding="utf-8") as f:
+        f.write("// 짝 테스트\n")
+    if rule_file:
+        with open(os.path.join(repo, ".claude", "rules", "testing.md"), "w", encoding="utf-8") as f:
+            f.write("# 테스트 규칙\n")
+    return {"repo": repo}
+
+
+def setup_tdd_rule(base, home, env):
+    return setup_tdd(base, home, env, rule_file=True)
+
+
+SETUPS = {"plain": setup_plain, "remote": setup_remote, "format": setup_format, "tdd": setup_tdd, "tdd_rule": setup_tdd_rule}
 
 
 # ── 격리 환경 ───────────────────────────────────────────────────────────

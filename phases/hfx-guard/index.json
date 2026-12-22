@@ -14,9 +14,10 @@
     {
       "step": 2,
       "name": "auto-format-notool",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 e6677500"
+      "summary": "테스트 d97d0a00 · 구현 0b794635 · 0079fdbc. 장면 7개 어긋남 0. npx를 안 부르고 notool, 레포 밖 파일은 찾지 않는다",
+      "error_message": "장면 추가로 한 번 되돌림: 레포 밖 파일에서 레포 밖 실행 파일을 불렀다"
     },
     {
       "step": 3,
