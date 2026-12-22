@@ -56,7 +56,9 @@ NAME_OF = {title: name for name, title in TITLE_OF.items()}
 _ANY_HEADING = re.compile(r"^ {0,3}#{1,6}\s+\S")
 _TOP_HEADING = re.compile(r"^ {0,3}#{1,3}\s+\S")
 _HEADING_LEVEL = re.compile(r"^ {0,3}(#{1,6})\s+\S")
-_GUESS_LABEL = re.compile(r"^\s*(?:(#{1,6})\s+|[-*+]\s+|\d+[.)]\s+)?[*_]*(" + "|".join(GUESS_GROUPS) + r")[*_]*\s*(?:$|[^\w\s])")
+_GUESS_NAME = r"[*_]*(" + "|".join(GUESS_GROUPS) + r")[*_]*\s*"
+_GUESS_HEADING = re.compile(r"^\s*(#{1,6})\s+" + _GUESS_NAME + r"(?:$|[^\w\s])")
+_GUESS_LINE = re.compile(r"^\s*(?:[-*+]\s+|\d+[.)]\s+)?" + _GUESS_NAME + r"(?:[(（](?:[^()（）]|\([^()]*\))*[)）])?[*_]*\s*[:：]?[*_]*\s*$")
 _MARK_LIKE = re.compile(r"^ {0,3}<!--\s*복사 (?:시작|끝)")
 _MARK = re.compile(r"^ {0,3}<!--\s*복사 (시작|끝):\s*(.+?)\s*-->\s*$")
 _MARK_TEXT = re.compile(r"<!--\s*복사 (?:시작|끝)")
@@ -200,15 +202,17 @@ def our_items(lines, flags, notices) -> dict:
 
 
 def _guess_group(line):
-    """묶음 이름 줄이면 (이름, 제목 급). 문단 · 목록 줄이면 급은 7이다. 아니면 None."""
-    m = _GUESS_LABEL.match(line)
-    return (m.group(2), len(m.group(1)) if m.group(1) else 7) if m else None
+    """묶음 이름 줄이면 (이름, 제목 급). 문단 · 목록 줄이면 급은 7이고, 이름 뒤에 괄호와 콜론만 올 수 있다. 아니면 None."""
+    if m := _GUESS_HEADING.match(line):
+        return m.group(2), len(m.group(1))
+    m = _GUESS_LINE.match(line)
+    return (m.group(1), 7) if m else None
 
 
 def guess_items(lines, flags) -> dict:
     """「추정 모음」의 {묶음 이름: 항목 목록}. 있는 묶음만 든다. 항목은 첫 줄과 더 들여 쓴 줄이고, 빈 줄은 뺀다.
 
-    묶음은 다음 묶음 이름까지다. 세 이름이 아닌 제목이 나와도 끝난다(묶음 이름이 제목이면 같은 급이나 윗급만).
+    묶음은 다음 묶음 이름까지다. 항목 안의 더 들여 쓴 줄은 묶음 이름으로 보지 않는다. 세 이름이 아닌 제목이 나와도 끝난다(묶음 이름이 제목이면 같은 급이나 윗급만).
     """
     out, group, level, current, indent = {}, None, 7, None, 0
     for l, inside in zip(lines, flags):
@@ -218,7 +222,7 @@ def guess_items(lines, flags) -> dict:
             if current is not None and text:
                 current.append(l)
             continue
-        label = _guess_group(l)
+        label = None if current is not None and depth > indent else _guess_group(l)
         heading = _HEADING_LEVEL.match(l)
         if label:
             (group, level), current = label, None

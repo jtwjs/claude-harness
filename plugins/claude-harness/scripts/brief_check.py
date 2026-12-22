@@ -13,6 +13,7 @@ Usage:
     표의 칸에서 막는 것: 줄이 없음 · 빈 값 · 이유 없는 「해당 없음」 · 틀의 값에 <…> 자리표시가 있는데 그 값 그대로임 ·
     틀의 값에 「기준:」이 있는 칸인데 지시문에는 없거나, 그 뒤가 비거나, 이유 없는 「없음」임. 칸의 글이 맞는 말인지는 보지 않는다.
     「기준:」은 칸의 처음이나 문장 끝(마침표 · <br> · 백틱) 뒤에 온 것만 본다(「판단 기준:」은 아니다). 여럿이면 맨 끝 것이다.
+    칸의 값에서 백틱 밖의 HTML 주석은 빼고 본다. 주석만 있으면 빈 값이다.
     코드 울타리와 HTML 주석 안의 제목 · 표는 세지 않는다. 줄 맨 앞에서 시작해 닫히는 <!-- 만 주석이다.
 
     통과면 stdout 「통과: N칸」, exit 0.
@@ -29,7 +30,7 @@ COMMON = "track-common.md"
 NONE = "해당 없음"
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
 COMMENT_START = re.compile(r"^ {0,3}<!--")
-ONLY_COMMENT = re.compile(r"(?:<!--.*?-->\s*)+")
+CODE_OR_COMMENT = re.compile(r"(`[^`]*`)|<!--.*?-->")
 HEAD = re.compile(r"^\|\s*항목\s*\|\s*값\s*\|\s*$")
 ROW = re.compile(r"^\|([^|]*)\|(.*?)\|?\s*$")
 RULE = re.compile(r"^[\s:-]+$")
@@ -66,8 +67,8 @@ def goal_words(value):
         return None
     m = found[-1]
     words = EDGE.sub("", value[m.end():])
-    if m.group(0).startswith("`") and not m.group(1):   # `기준:` 글 · `기준: 글`
-        words = words[1:] if words.startswith("`") else words.removesuffix("`")
+    if m.group(0).startswith("`") and not m.group(1):   # `기준:` 글 · `기준: 글` · `기준: 글`.
+        words = words[1:] if words.startswith("`") else re.sub(r"`\s*\.?$", "", words)
     return EDGE.sub("", words).replace("\\|", "|")
 
 
@@ -104,7 +105,8 @@ def points_to_common(items):
 
 def cell_problem(value, template_value):
     """칸의 값이 틀렸으면 까닭, 맞으면 None."""
-    if not value or ONLY_COMMENT.fullmatch(value):
+    value = CODE_OR_COMMENT.sub(lambda m: m.group(1) or "", value).strip()
+    if not value:
         return "값이 비었다"
     if value.rstrip(" .:") == NONE:
         return f"「{NONE}」에 이유가 없다. 「{NONE}: <이유>」나 「없음」으로 쓴다"

@@ -32,9 +32,10 @@ from docs_copy import OPEN_ITEM, guess_items  # noqa: E402
 MEANINGS = "사용자만 아는 뜻"
 NONE_WITH_WHY = re.compile(r"^(?:[-*+]\s+)?없음\s*:\s*\S")
 GOAL = re.compile(r"^[-*+]\s+이것이 할 일\s*(?:\(([^()]*)\))?\s*:?\s*(.*?)\s*$")
+AGREED = "사용자가 동의"
 MARKS = (
     (re.compile(r"쓰고|씀"), "누가 썼는지(「<누가> 쓰고」)"),
-    (re.compile(r"사용자가 동의\s*(?:,|$)"), "「사용자가 동의」"),
+    (re.compile(AGREED + r"\s*(?:,|$)"), f"「{AGREED}」"),
     (re.compile(r"\d{4}-\d{2}-\d{2}"), "날짜(YYYY-MM-DD)"),
 )
 
@@ -79,7 +80,8 @@ def baseline_problems(body):
     if goal is None:
         return ["기준선 칸에 「- 이것이 할 일(<누가> 쓰고 사용자가 동의, 날짜): …」 줄이 없다"]
     mark, words = goal
-    out = [f"할 일 줄의 괄호에 {what} 표시가 없다" for pattern, what in MARKS if not pattern.search(mark)]
+    out = [f"할 일 줄의 괄호에 {what} 표시가 없다" + (f". 동의를 받았으면 「{AGREED}」 바로 뒤에 쉼표를 둔다" if AGREED in what and AGREED in mark else "")
+           for pattern, what in MARKS if not pattern.search(mark)]
     if not words:
         out.append("할 일 줄에 할 일이 비었다")
     return out
