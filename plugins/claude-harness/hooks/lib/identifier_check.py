@@ -127,6 +127,7 @@ class Checker:
         home = unicodedata.normalize("NFC", home or "").rstrip("/")
         self.home = home  # 비었으면(원래 비었거나 "/") 홈 경로는 보지 않는다
         self.hits = []  # (자리 글, 종류 글)
+        self.raw_gh = False  # gh 쓰기 조각은 없는데 원문 낱말 안전망(raw_exits)으로 본 줄에서 걸렸나 — 알림에만 쓴다
 
     def check(self, place, text):
         text_n = unicodedata.normalize("NFC", text)
@@ -641,8 +642,10 @@ def scan_command(chk, cmd, cwd):
     if gh_write:
         check_gh_text(chk, cmd)
     elif raw_gh:
+        before = len(chk.hits)
         for n, line in enumerate(cmd.split("\n"), 1):  # 값 지우기 없이 원문 그대로
             chk.check(f"명령 {n}째 줄", line)
+        chk.raw_gh = chk.raw_gh or len(chk.hits) > before
 
 
 def is_outgoing(cmd):
@@ -676,6 +679,9 @@ def scan_segments(chk, cmd, cwd):
         if is_gh_write(mtoks):
             gh_write = True
             for p in body_files(toks):
+                if "$" in p or "`" in p:  # 풀 수 없는 경로 — 판정은 못 읽은 것과 같다. 알림만 까닭을 가른다
+                    chk.hits.append((BODY_VAR_PLACE, None))
+                    continue
                 check_body_file(chk, resolve(cur, p))
             continue
         g = git_sub(mtoks)
@@ -837,18 +843,34 @@ def check_plain_push(names, chk, cmd, cwd):
 
 # ── 알림 ──
 
+BODY_VAR_PLACE = "본문 파일 경로에 변수가 있어 읽지 못했다"
+BODY_VAR_TODO = "본문 파일 경로를 글자로 적어 다시 부른다(예: --body-file /tmp/pr-body.md). 변수 · 명령 치환으로 적은 경로는 내보낼 글을 미리 볼 수 없다"
+RAW_GH_TODO = ("글 안의 gh 낱말 때문에 내보내는 명령으로 봤다(gh 쓰기 명령은 없다). "
+               "검색은 검색 도구로 하고, 경로는 상대 경로로 적어 다시 부른다")
+
+
 def report(chk, list_path, hint=None):
     hits = chk.hits
+    var_only = all(place == BODY_VAR_PLACE for place, _ in hits)
+    if var_only:  # 식별자가 걸린 것이 아니다 — 「개인 식별자가 있다」로 말하지 않는다
+        sys.stderr.write(f"🚫 차단됨: {BODY_VAR_PLACE} — 내보낼 글을 못 본 채 내보내지 않는다\n{BODY_VAR_TODO}\n")
+        print(len(hits))
+        return
+    hits = [h for h in hits if h[0] != BODY_VAR_PLACE]
     lines = [f"🚫 차단됨: 내보낼 글에 개인 식별자가 있다(목록: {list_path})"]
     for place, kind in hits[:MAX_SHOWN]:
         lines.append(f"- {place} — {kind}" if kind else f"- {place}")
     if len(hits) > MAX_SHOWN:
         lines.append(f"… 외 {len(hits) - MAX_SHOWN}개")
     lines.append("걸린 줄을 고친 뒤 다시 부른다. 오탐이면 우회하지 말고 사람에게 알린다 — 사람이 목록 파일을 고치거나 직접 push한다")
+    if len(hits) < len(chk.hits):
+        lines.append(f"또: {BODY_VAR_PLACE}. {BODY_VAR_TODO}")
+    if chk.raw_gh:
+        lines.append(RAW_GH_TODO)
     if hint:
         lines.append(hint)
     sys.stderr.write("\n".join(lines) + "\n")
-    print(len(hits))
+    print(len(chk.hits))
 
 
 def report_skip(kind):
