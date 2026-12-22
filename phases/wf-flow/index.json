@@ -36,15 +36,16 @@
     {
       "step": 5,
       "name": "caller-heads",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 2e7c180e"
+      "summary": "테스트 2e7c180e · 구현 b6caff41. 스킬 23개 설명 끝에 부르는 주체 한 문장(모델 6 · changeset 1 · 사람 16). 문법 검사 131개 실패 0 · AC 한 줄 「23 []」 종료 0 · 바뀐 줄은 23파일의 description 줄뿐(그 밖 0줄) · 겹쳐 지운 구절 9개는 끝 메시지와 글자 대조가 같음. 머리 전체를 엄격한 YAML로 읽으면 absorb · ledger-audit · tutorial 셋이 실패하는데 고치기 전에도 같은 셋이다(argument-hint 줄, 이번 변경 밖)"
     },
     {
       "step": 6,
       "name": "sdd-flow-text",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 b6caff41"
     },
     {
       "step": 7,
