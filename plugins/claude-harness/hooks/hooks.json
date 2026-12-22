@@ -30,6 +30,15 @@
             "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/worktree-guard.sh\""
           }
         ]
+      },
+      {
+        "matcher": "Read",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/whole-read.sh\""
+          }
+        ]
       }
     ],
     "PostToolUse": [
@@ -144,6 +153,17 @@
             "type": "command",
             "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/lib/rule_log.py\" judge",
             "timeout": 30
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/stop-gate.sh\"",
+            "timeout": 300
           }
         ]
       }
