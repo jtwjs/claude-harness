@@ -29,8 +29,9 @@
     {
       "step": 4,
       "name": "prod-db-gaps-notice",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 92d09087 · 구현 3cbb7ffb. 장면 13개 어긋남 0. 가드 설정이 있으면 못 막는 것 셋을 알리고 기록은 notice"
     },
     {
       "step": 5,

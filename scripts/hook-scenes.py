@@ -54,6 +54,14 @@ def hook_input(command, cwd="{repo}"):
                       ensure_ascii=False)
 
 
+def bdb(id_, ac, command, expect):
+    """위험 명령 훅 장면 한 줄."""
+    return {"id": id_, "ac": ac, "setup": "plain", "argv": ["bash", "{hooks}/block-dangerous-bash.sh"],
+            "stdin": hook_input(command), "cwd": "{repo}", "env": {}, "expect": expect}
+
+
+SECRET_NOTICE = ["[secret-file-read]", "쓰기 도구로 파일에 쓴다", "여전히 되는 것"]
+
 # ── 장면 표 ─────────────────────────────────────────────────────────────
 SCENES = [
     {
@@ -103,6 +111,23 @@ SCENES = [
     {"id": "pdb-no-guard-silent", "ac": "AC-18", "setup": "format", "argv": ["bash", "{hooks}/prod-db-check.sh"],
      "stdin": '{"hook_event_name": "SessionStart", "session_id": "s-0001"}', "cwd": "{repo}", "env": {},
      "expect": {"rc": 0, "log": "clean", "out_lacks": ["못 막는"]}},
+    # step 5 — 위험 명령 훅: 비밀 파일 읽기는 막는 범위 그대로, 알림만 고친다(규칙 이름 · 대신 할 일 · 여전히 되는 것)
+    bdb("bdb-heredoc-body-notice", "AC-4", "gh issue create --title t --body-file - <<EOF\ncat .env 를 읽지 말 것\nEOF",
+        {"rc": 2, "err_has": SECRET_NOTICE}),
+    bdb("bdb-cat-env-notice", "AC-4", "cat .env", {"rc": 2, "err_has": SECRET_NOTICE}),
+    # 지난 트랙이 찾은 위험 입력 가운데 위험 명령 훅 줄과 진짜 읽기. 고친 뒤에도 막힌다
+    bdb("bdb-keep-comment-heredoc", "AC-5", "true # <<EOF\ncat .env\nEOF", {"rc": 2}),
+    bdb("bdb-keep-endmark", "AC-5", "cat <<EOF'X'\nx\nEOF'X'\ncat .env", {"rc": 2}),
+    bdb("bdb-keep-sudo-s", "AC-5", "sudo -s <<EOF\ncat .env\nEOF", {"rc": 2}),
+    bdb("bdb-keep-fish", "AC-5", "fish <<EOF\ncat .env\nEOF", {"rc": 2}),
+    bdb("bdb-keep-backtick-echo", "AC-5", 'echo "`cat .env`"', {"rc": 2}),
+    bdb("bdb-keep-backtick-commit", "AC-5", 'git commit -m "`cat .env`"', {"rc": 2}),
+    bdb("bdb-keep-cd-and", "AC-5", "cd /tmp && cat .env", {"rc": 2}),
+    bdb("bdb-keep-after-heredoc", "AC-5", "cat <<EOF\nx\nEOF\ncat .env", {"rc": 2}),
+    bdb("bdb-keep-bash-heredoc", "AC-5", "bash <<EOF\ncat .env\nEOF", {"rc": 2}),
+    # 지금 통과하는 것은 계속 통과한다(제목 속 글자 · 예시 파일)
+    bdb("bdb-pass-title-word", "AC-5", "gh pr create --title 'cat .env 막기' --body-file /tmp/b.md", {"rc": 0}),
+    bdb("bdb-pass-env-example", "AC-5", "cat .env.example", {"rc": 0}),
 ]
 
 
