@@ -36,8 +36,9 @@
     {
       "step": 5,
       "name": "secret-read-notice",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 72811e2f · 구현 4da2bede. 장면 26개 어긋남 0. 알림 머리에 규칙 이름, 비밀 파일 알림에 대신 할 일과 여전히 되는 것. pattern · exclude 줄 그대로"
     },
     {
       "step": 6,

@@ -60,6 +60,18 @@ def bdb(id_, ac, command, expect):
             "stdin": hook_input(command), "cwd": "{repo}", "env": {}, "expect": expect}
 
 
+def idc(id_, ac, hook, command, expect, cwd="{repo}"):
+    """이름 검사 장면 한 줄. hook 은 push 직전 검사가 있는 세션이면 "on", 없으면 "off"."""
+    return {"id": id_, "ac": ac, "setup": "idc",
+            "argv": ["python3", "{hooks}/lib/identifier_check.py", "{words}", "--hook", hook],
+            "stdin": hook_input(command, cwd), "cwd": cwd, "env": {}, "expect": expect}
+
+
+PUSH = "pu" + "sh"  # 이 파일을 다루는 명령이 낱말 검사에 걸리지 않게 나눠 적는다
+VAR_NOTICE = "본문 파일 경로에 변수가 있어 읽지 못했다"
+GH_WORD_NOTICE = "글 안의 gh 낱말 때문에 내보내는 명령으로 봤다"
+GH_WORD_GREP = "git grep -nE '(gh pr|gh issue) (create|edit|comment) -|git " + PUSH + " -' -- ."
+
 SECRET_NOTICE = ["[secret-file-read]", "쓰기 도구로 파일에 쓴다", "여전히 되는 것"]
 
 # ── 장면 표 ─────────────────────────────────────────────────────────────
@@ -128,6 +140,27 @@ SCENES = [
     # 지금 통과하는 것은 계속 통과한다(제목 속 글자 · 예시 파일)
     bdb("bdb-pass-title-word", "AC-5", "gh pr create --title 'cat .env 막기' --body-file /tmp/b.md", {"rc": 0}),
     bdb("bdb-pass-env-example", "AC-5", "cat .env.example", {"rc": 0}),
+    # step 6 — 이름 검사: 식별자가 걸린 것이 아닌 막음이 실제 까닭을 말한다. 종료 코드는 그대로다
+    idc("idc-body-var-notice-on", "AC-6", "on", "B={clean} && gh pr create --title t --body-file $B",
+        {"rc": 2, "err_has": [VAR_NOTICE, "경로를 글자로 적어 다시 부른다"], "err_lacks": ["개인 식별자가 있다", WORD]}),
+    idc("idc-body-var-notice-off", "AC-6", "off", "B={clean} && gh pr create --title t --body-file $B",
+        {"rc": 2, "err_has": [VAR_NOTICE, "경로를 글자로 적어 다시 부른다"], "err_lacks": ["개인 식별자가 있다", WORD]}),
+    # 예외와 막을 것이 한 줄에 같이 있는 경우: 식별자 걸림이 같이 있으면 지금 머리를 쓰고 까닭을 한 줄 더한다
+    idc("idc-body-var-with-word", "AC-6", "on", "B={clean} && gh pr create --title " + WORD + " --body-file $B",
+        {"rc": 2, "err_has": ["개인 식별자가 있다", "명령 1째 줄", VAR_NOTICE], "err_lacks": [WORD]}),
+    idc("idc-body-word-line", "AC-7", "on", "gh pr create --title t --body-file {dirty}",
+        {"rc": 2, "err_has": ["개인 식별자가 있다", "본문 파일 2째 줄"], "err_lacks": [VAR_NOTICE, WORD]}),
+    idc("idc-gh-word-net-on", "AC-15", "on", "cd {hrepo}\n" + GH_WORD_GREP,
+        {"rc": 2, "err_has": [GH_WORD_NOTICE, "상대 경로"], "err_lacks": ["{home}", WORD]}, cwd="{hrepo}"),
+    idc("idc-gh-word-rel-on", "AC-15", "on", GH_WORD_GREP, {"rc": 0}, cwd="{hrepo}"),
+    idc("idc-gh-word-off", "AC-15", "off", "cd {hrepo}\n" + GH_WORD_GREP,
+        {"rc": 2, "err_has": ["정해진 꼴이 아니다"]}, cwd="{hrepo}"),
+    # 예외와 비슷하지만 빼면 안 되는 경우: 진짜 gh 쓰기 명령의 제목에 든 홈 경로는 gh 낱말 까닭을 달지 않고 지금처럼 막는다
+    idc("idc-gh-real-write-home", "AC-15", "on", "gh pr create --title {hrepo} --body-file {clean}",
+        {"rc": 2, "err_has": ["개인 식별자가 있다", "홈 경로"], "err_lacks": [GH_WORD_NOTICE, "{home}"]}, cwd="{hrepo}"),
+    idc("idc-log-then-gh-word-on", "AC-23", "on",
+        "git log --oneline | grep -c " + PUSH + "; gh pr create --title t --body-file {dirty}",
+        {"rc": 2, "err_has": ["본문 파일 2째 줄"], "err_lacks": [WORD]}),
 ]
 
 
@@ -258,7 +291,22 @@ def setup_proddb_bad(base, home, env):
     return setup_proddb(base, home, env, readable=False)
 
 
-SETUPS = {"proddb": setup_proddb, "proddb_bad": setup_proddb_bad, "plain": setup_plain, "remote": setup_remote, "format": setup_format, "tdd": setup_tdd, "tdd_rule": setup_tdd_rule}
+def setup_idc(base, home, env):
+    """setup_remote 에 더해: 가짜 홈 아래 레포(hrepo) · 목록 낱말이 없는 본문 파일(clean) · 든 본문 파일(dirty)."""
+    names = setup_remote(base, home, env)
+    hrepo = new_repo(os.path.join(home, "work", "proj"), env)
+    commit_file(hrepo, "r.md", "x\n", "처음", env)
+    clean = os.path.join(base, "body-clean.md")
+    with open(clean, "w", encoding="utf-8") as f:
+        f.write("본문\n")
+    dirty = os.path.join(base, "body-dirty.md")
+    with open(dirty, "w", encoding="utf-8") as f:
+        f.write("본문\n" + WORD + " 가 든 줄\n")
+    names.update(hrepo=hrepo, clean=clean, dirty=dirty)
+    return names
+
+
+SETUPS = {"idc": setup_idc, "proddb": setup_proddb, "proddb_bad": setup_proddb_bad, "plain": setup_plain, "remote": setup_remote, "format": setup_format, "tdd": setup_tdd, "tdd_rule": setup_tdd_rule}
 
 
 # ── 격리 환경 ───────────────────────────────────────────────────────────
