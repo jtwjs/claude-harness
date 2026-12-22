@@ -79,9 +79,9 @@
     {
       "step": 11,
       "name": "review-fixes",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 a7a4269d"
+      "summary": "테스트 72915587 · 구현 d1ec9d88. 리뷰 1회차 지적 다섯을 고침(5파일 +8 −8): review.md 세 줄 · plan.md 한 줄 · harness-init 끝 조건 한 줄 · 재기 스크립트와 README의 말. 문법 검사 131개 실패 0 · AC 값 모두 맞음 · step 글의 새 글자 여덟이 더한 줄에 글자 그대로 있음"
     }
   ],
   "reviews": [
@@ -92,27 +92,27 @@
         {
           "grade": "🟡",
           "text": "글 리뷰: review.md 「가리키는 글이 없으면 부르지 않는다」가 이름으로 불리는 에이전트 글 · SKILL.md에는 맞지 않는다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟡",
           "text": "글 리뷰: review.md 다시 부른 뒤의 통과 기준이 갈린다(앞 회 막힘이 다시 나온 때 · 새 막힘만 나온 때 · 한 번 더의 상한). 시험 독자도 같은 자리를 짚음",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟡",
           "text": "글 리뷰: review.md가 「규칙 글」을 두 가지로 정한다(설정이 없을 때의 값이 한 곳에만 있음)",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟡",
           "text": "코드 리뷰: 이름표 새 줄의 「지금」 칸에 든 새 경로가 업그레이드 끝 조건 「옛 이름 grep 0건」에 걸린다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟢",
           "text": "코드 리뷰: 재기 스크립트 · README의 「그 폴더만 싣는다」가 실제와 다르다(다른 플러그인은 그대로 실림)",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟢",
