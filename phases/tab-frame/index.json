@@ -35,16 +35,17 @@
     {
       "step": 5,
       "name": "ledger-docs",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 c4f1f020"
+      "summary": "테스트 c4f1f020 · 구현 2dc7e4b7 · 2fc079cc. 판정 둘 0. ledger.md 표 두 곳과 README 두 줄"
     },
     {
       "step": 6,
       "name": "real-pane-check",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "herdr 확인용 칸에 `SEAT_STATE_DIR=<임시> python3 dotfiles/herdr/seat/seat.py view`를 띄우고 `herdr pane send-keys`로 눌러 `herdr pane read --source visible`로 읽음. tab · shift+tab · right는 탭이 바뀜. 부탁 40건에서 down은 「2–27 / 48」로 넘어가고 up으로 줄인 모양에 돌아옴. 다른 탭의 숫자 키는 무시됨. 좁은 칸(63칸)에서 줄이 폭 안. 묵은 값은 경고 줄에 「상태판 1분 전」. 미확인: PgUp · PgDn(herdr 명령이 그 키 이름을 안 받음. 함수 호출로만 봄) · 사람이 키보드로 누른 Tab(명령으로 넣은 키는 herdr의 단축키 처리를 안 거칠 수 있다. herdr 설정에 tab 단축키는 없다) · 다시 그리는 시간"
     }
   ]
 }
