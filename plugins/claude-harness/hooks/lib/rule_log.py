@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """규칙의 판정 · 실림 · 거절을 한 줄씩 쌓는다(하네스 레포 ADR-078 D8 · D9).
 
-SubagentStop(^claude-harness:rule-judge$) · InstructionsLoaded · SessionStart(compact) · 막는 훅의 EXIT 처리.
+SubagentStop(^claude-harness:rule-judge$) · InstructionsLoaded · SessionStart(compact) · 막는 훅의 EXIT 처리 · UserPromptSubmit(signal).
 배경 사고: 규칙을 깔기만 하고 어느 규칙이 실렸고 어겨졌는지 본 적이 없다.
 경계: judge · loaded · after-compact 는 레포 최상위에 .claude/harness.json 이 있을 때만 / deny 는 훅이 막은 모든 곳
+  / signal 은 모든 레포에서, lib/prompt_kind.py 가 사람이 친 글로 본 프롬프트만(표준 출력은 늘 비어 있다)
 판정: 막지 않는다. 받은 줄을 세기만 한다
 예외(이유): 홈의 지침 · CLAUDE.md 는 실림으로 적지 않는다(id 가 붙은 규칙 파일만 센다)
 오탐 방지: 꼴이 맞는 줄만 읽는다. 까닭 글 · 명령 글 · 걸린 글자는 어떤 칸에도 쓰지 않는다(비밀값이 섞일 수 있다)
@@ -14,7 +15,7 @@ SubagentStop(^claude-harness:rule-judge$) · InstructionsLoaded · SessionStart(
   - 거절의 repo · commit 은 명령이 향한 레포가 아니라 세션이 있던 폴더(입력의 cwd)의 것이다
 오류 처리: 어떤 경우에도 종료 0. 못 쓰면 judge 는 systemMessage, deny 는 stderr 한 줄, 나머지는 조용히 끝난다
 
-부르는 법(표준 입력은 훅 입력 JSON): rule_log.py judge | loaded | after-compact | deny <훅> <상세>
+부르는 법(표준 입력은 훅 입력 JSON): rule_log.py judge | loaded | after-compact | deny <훅> <상세> | signal
 자리: <폴더>/<YYYY-MM>.jsonl. 폴더는 CLAUDE_HARNESS_RULE_LOG 가 있으면 그 폴더, 없고 CLAUDE_HARNESS_HOOK_LOG(시험용 훅 기록)가
   있으면 그 파일 옆 rule-log 폴더(시험 줄이 진짜 기록에 섞이지 않게), 둘 다 없으면 <local.dir>/<local.ruleLog>. 지우거나 돌려 쓰지 않는다.
 """
@@ -45,6 +46,8 @@ TOOL_NAME = re.compile(r"[A-Za-z_]{1,40}")
 CALL_ID = re.compile(r"[A-Za-z0-9_-]{1,80}")
 DENY_DETAIL = re.compile(r"[A-Za-z0-9=+:_-]{1,60}")
 PROGRAM = re.compile(r"[a-z0-9._-]{1,30}")
+SIGNAL_WORDS = ("매번", "또", "자꾸", "계속", "몇 번째", "아까도")   # 되풀이 신호. 여럿이 잡히면 앞선 낱말 하나
+SIGNAL_EDGE = "가-힣ㄱ-ㅎㅏ-ㅣA-Za-z0-9"   # 낱말 앞뒤가 이 글자면 잡지 않는다(「또는」 · 「계속해」)
 CMD_PREFIX = {"sudo", "env"}   # 이 낱말 뒤의 프로그램을 본다. 바로 뒤가 옵션이면 그 값을 가를 수 없어 cmd 를 안 쓴다
 SUBCOMMANDS = {   # 프로그램 → 남겨도 되는 하위 명령(그 프로그램의 실제 하위 명령 이름만)
     "git": {"add", "am", "bisect", "blame", "branch", "checkout", "cherry-pick", "clean", "clone", "commit", "config",
@@ -384,6 +387,30 @@ def deny(data, hook, detail):
     append([row])
 
 
+def signal_word(prompt):
+    for word in SIGNAL_WORDS:
+        if re.search(rf"(?<![{SIGNAL_EDGE}]){re.escape(word)}(?![{SIGNAL_EDGE}])", prompt):
+            return word
+    return None
+
+
+def signal(data):
+    """사람이 친 프롬프트의 되풀이 낱말 하나만 적는다. 프롬프트 글은 쓰지 않는다(R-1). 하네스 설정이 없어도 돈다."""
+    import prompt_kind   # signal 때만 쓴다
+    prompt = data.get("prompt")
+    if not isinstance(prompt, str) or prompt_kind.kind(prompt) == 0:
+        return
+    word = signal_word(prompt)
+    if not word:
+        return
+    cwd = data.get("cwd")
+    if not isinstance(cwd, str) or not os.path.isdir(cwd):
+        cwd = os.getcwd()
+    repo = Repo(cwd, DENY_GIT_BUDGET)   # 레포 이름만. git 상태는 읽지 않는다
+    append([{"t": now().isoformat(timespec="seconds"), "repo": repo.name, "session": data.get("session_id"),
+             "at": "신호", "signal": word}])
+
+
 def main(argv):
     mode = argv[0] if argv else ""
     try:
@@ -401,6 +428,8 @@ def main(argv):
             after_compact(data)
         elif mode == "deny" and len(argv) == 3:
             deny(data, argv[1], argv[2])
+        elif mode == "signal":
+            signal(data)
     except CannotWrite as e:
         if mode == "judge":
             print(json.dumps({"systemMessage": str(e)}, ensure_ascii=False))
