@@ -122,7 +122,7 @@ launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.claude-harness.dot
 - 고친 뒤에는 레포 최상위에서 `bash scripts/syntax-check.sh`를 돌린다. herdr를 업데이트하면 `herdr/seat/HERDR-CHECK.md`를 한 번 돈다.
 - 고친 PR이 머지되면 자동 받기가 묻지 않고 깐다. 떠 있는 상태판은 다시 띄워야 바뀐다.
 - 동기화 목록(`sync.sh`의 `CONFIG_FILES`)을 바꾼 PR은 머지 뒤 `sync.sh`를 한 번 더 돌려야 깔린다. 처음 받는 동기화는 옛 목록으로 돌기 때문이다.
-- 아래 칸의 키: Tab · → 다음 탭, Shift+Tab · ← 앞 탭, ↑ ↓ · PgUp PgDn 넘겨 보기, 숫자는 첫 탭에서 그 줄의 Inbox 스레드 열기, q 끝
+- 아래 칸의 키: Tab · → 다음 탭, Shift+Tab · ← 앞 탭, PgUp PgDn 넘겨 보기, 지휘 대기 탭에서 ↑ ↓ 줄 고르기 · Enter 고른 줄의 전체 글 펴기와 접기, 숫자는 첫 탭에서 그 줄의 Inbox 스레드 열기, q 끝
 
 맨 위 순서 줄은 지휘 폴더의 `docs/order.md`를 읽는다. 파일이나 표가 없으면 이 줄만 빠진다. 표는 이렇게 쓴다.
 
