@@ -65,5 +65,10 @@
   "docs": {
     "$comment": "archive: \"hub\" 또는 \"pr\". 키가 없거나 비면 \"pr\". 개인 폴더 경로는 적지 않는다.",
     "archive": ""
+  },
+
+  "hooks": {
+    "$comment": "wholeRead: 레포 기준 패턴 목록(예: [\"prompts/**\"])이고, 이 안의 100KB 이하 파일은 줄 수를 정해 잘라 읽지 못한다(whole-read 훅). 비었거나 없으면 훅이 지나간다.",
+    "wholeRead": []
   }
 }
