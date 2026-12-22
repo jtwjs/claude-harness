@@ -67,7 +67,8 @@ def idc(id_, ac, hook, command, expect, cwd="{repo}", setup="idc"):
             "stdin": hook_input(command, cwd), "cwd": cwd, "env": {}, "expect": expect}
 
 
-PUSH = "pu" + "sh"  # 이 파일을 다루는 명령이 낱말 검사에 걸리지 않게 나눠 적는다
+PUSH_WORD = "pu" + "sh"
+PUSH = PUSH_WORD  # 이 파일을 다루는 명령이 낱말 검사에 걸리지 않게 나눠 적는다
 VAR_NOTICE = "본문 파일 경로에 변수가 있어 읽지 못했다"
 GH_WORD_NOTICE = "글 안의 gh 낱말 때문에 내보내는 명령으로 봤다"
 GH_WORD_GREP = "git grep -nE '(gh pr|gh issue) (create|edit|comment) -|git " + PUSH + " -' -- ."
@@ -78,6 +79,16 @@ def prepush(id_, ac, branch, expect):
             "argv": ["bash", "{hooks}/identifier-pre-push.sh", "--list", "{words}", "--home", "{home}", "origin", "{bare}"],
             "stdin": "refs/heads/" + branch + " {" + branch + "} refs/heads/" + branch + " " + "0" * 40 + "\n",
             "cwd": "{repo}", "env": {}, "expect": expect}
+
+
+def prepush_base(id_, ac, branches, expect):
+    """push 직전 검사 장면 한 줄(준비 함수 base). 이름이 new- 로 시작하는 브랜치는 원격에 없는 새 브랜치로 넣는다."""
+    lines = "".join(
+        "refs/heads/" + b + " {" + b + "} refs/heads/" + b + " " + ("0" * 40 if b.startswith("new-") else "{tip}") + "\n"
+        for b in branches)
+    return {"id": id_, "ac": ac, "setup": "base",
+            "argv": ["bash", "{hooks}/identifier-pre-push.sh", "--list", "{words}", "--home", "{home}", "origin", "{bare}"],
+            "stdin": lines, "cwd": "{repo}", "env": {}, "expect": expect}
 
 
 SKIP_OPT = "--no-" + "verify"
@@ -246,6 +257,25 @@ SCENES = [
     for name, cmd in RISKY_GH for hook in ("on", "off")
 ] + [
     # step 9 — 통째 담기 훅: 연결된 worktree 세션에서 통째로 담는 꼴만 막는다. 본 클론 세션은 python 을 띄우지 않고 통과한다
+    # step 8 — 줄 빼기: 올리는 그 브랜치의 원격 최신 파일에 글자까지 같은 줄이 있을 때만 뺀다
+    prepush_base("pre-moved-line-passes", "AC-1", ["mv"], {"rc": 0, "log": "pass"}),
+    prepush_base("pre-new-line-blocked", "AC-2", ["fresh"], {"rc": 2, "log": "blocked", "err_has": ["c.md:1"], "err_lacks": ["{home}"]}),
+    prepush_base("pre-moved-line-word-path", "AC-3", ["pw"], {"rc": 2, "log": "blocked", "err_has": ["파일 경로"], "err_lacks": [WORD]}),
+    # 예외와 막을 것이 한 커밋에 같이 있는 경우: 옮긴 줄은 빼도 메시지의 목록 낱말은 막는다
+    prepush_base("pre-moved-line-word-message", "AC-3", ["msg"], {"rc": 2, "log": "blocked", "err_lacks": [WORD, "b.md:1"]}),
+    # 예외와 비슷하지만 빼면 안 되는 경우 넷
+    prepush_base("pre-line-partly-same", "AC-2", ["part"], {"rc": 2, "log": "blocked", "err_has": ["b.md:1"]}),
+    prepush_base("pre-old-commit-only-line", "AC-25", ["old"], {"rc": 2, "log": "blocked", "err_has": ["b.md:1"]}),
+    prepush_base("pre-other-branch-only-line", "AC-26", ["sidel"], {"rc": 2, "log": "blocked", "err_has": ["b.md:1"]}),
+    prepush_base("pre-new-branch-moved-line", "AC-27", ["new-mv"], {"rc": 2, "log": "blocked"}),
+    prepush_base("pre-two-branches-moved-line", "AC-27", ["mv", "clean"], {"rc": 2, "log": "blocked"}),
+    # 정해진 꼴 push(직전 검사가 없는 세션)도 같은 함수를 쓴다
+    {"id": "idc-plain-moved-line-off", "ac": "AC-22", "setup": "base",
+     "argv": ["python3", "{hooks}/lib/identifier_check.py", "{words}", "--hook", "off"],
+     "stdin": hook_input("git -C {repo} " + PUSH + " origin mv"), "cwd": "{repo}", "env": {}, "expect": {"rc": 0}},
+    {"id": "idc-plain-other-branch-line-off", "ac": "AC-26", "setup": "base",
+     "argv": ["python3", "{hooks}/lib/identifier_check.py", "{words}", "--hook", "off"],
+     "stdin": hook_input("git -C {repo} " + PUSH + " origin sidel"), "cwd": "{repo}", "env": {}, "expect": {"rc": 2, "err_has": ["b.md:1"]}},
     sweep("sweep-main-clone-commit-am", "AC-17", "git commit -am x", {"rc": 0, "log": "notworktree"}, cwd="{main}", project="{main}"),
 ] + [
     sweep("sweep-block-" + name, "AC-16", cmd, {"rc": 2, "log": "blocked", "err_has": SWEEP_NOTICE}, cwd=cwd)
@@ -420,7 +450,61 @@ def setup_sweep(base, home, env):
     return {"main": main, "wt": wt, "wt2": wt2, "other": other}
 
 
-SETUPS = {"sweep": setup_sweep, "idc": setup_idc, "proddb": setup_proddb, "proddb_bad": setup_proddb_bad, "plain": setup_plain, "remote": setup_remote, "format": setup_format, "tdd": setup_tdd, "tdd_rule": setup_tdd_rule}
+def setup_base(base, home, env):
+    """원격 브랜치 여럿이 같은 커밋(tip)에 있고, 로컬 브랜치마다 커밋 하나씩 앞선다. side 만 원격에서 한 커밋 더 나가 있다.
+    tip 의 a.md 에 L1 이 있다. L2 는 옛 커밋에만 있고 tip 에서 지워졌다. L3 은 원격 side 의 최신 파일에만 있다."""
+    bare = os.path.join(base, "remote.git")
+    git(base, "init", "-q", "--bare", "-b", "main", bare, env=env)
+    repo = new_repo(os.path.join(base, "clone"), env)
+    git(repo, "remote", "add", "origin", bare, env=env)
+    l1, l2, l3 = (f"자리: {home}/work/a.txt\n", f"옛 자리: {home}/work/old.txt\n", f"옆 자리: {home}/work/side.txt\n")
+    commit_file(repo, "a.md", l1, "a", env)
+    commit_file(repo, "old.md", l2, "old", env)
+    git(repo, "rm", "-q", "--", "old.md", env=env)
+    git(repo, "commit", "-q", "-m", "old 지움", env=env)
+    tip = git(repo, "rev-parse", "HEAD", env=env)
+    names = {"repo": repo, "bare": bare, "tip": tip}
+    local = ["mv", "fresh", "pw", "msg", "part", "old", "sidel", "clean"]
+    for b in local + ["side"]:
+        git(repo, "branch", b, "main", env=env)
+    git(repo, PUSH_WORD, "-q", "origin", "main", "side", *local, env=env)
+    git(repo, "checkout", "-q", "side", env=env)
+    commit_file(repo, "side.md", l3, "side", env)
+    git(repo, PUSH_WORD, "-q", "origin", "side", env=env)
+
+    def on(branch, start="main"):
+        if branch.startswith("new-"):
+            git(repo, "checkout", "-q", "-b", branch, start, env=env)
+        else:
+            git(repo, "checkout", "-q", branch, env=env)
+
+    def move_a():
+        os.remove(os.path.join(repo, "a.md"))
+        git(repo, "rm", "-q", "--cached", "--", "a.md", env=env)
+
+    on("mv"); move_a()
+    names["mv"] = commit_file(repo, "b.md", l1, "a.md 줄을 b.md 로 옮김", env)
+    on("fresh")
+    names["fresh"] = commit_file(repo, "c.md", f"새 자리: {home}/work/new.txt\n", "새 줄", env)
+    on("pw")
+    names["pw"] = commit_file(repo, f"{WORD}-notes.md", l1, "같은 줄 · 이름에 목록 낱말", env)
+    on("msg"); move_a()
+    names["msg"] = commit_file(repo, "b.md", l1, f"옮김 {WORD}", env)
+    on("part")
+    names["part"] = commit_file(repo, "b.md", l1.rstrip("\n") + " 덧붙임\n", "줄 일부만 같음", env)
+    on("old")
+    names["old"] = commit_file(repo, "b.md", l2, "지워진 줄을 다시 더함", env)
+    on("sidel")
+    names["sidel"] = commit_file(repo, "b.md", l3, "다른 브랜치에만 있는 줄", env)
+    on("clean")
+    names["clean"] = commit_file(repo, "d.md", "x\n", "깨끗한 줄", env)
+    on("new-mv"); move_a()
+    names["new-mv"] = commit_file(repo, "b.md", l1, "새 브랜치에서 옮김", env)
+    git(repo, "checkout", "-q", "main", env=env)
+    return names
+
+
+SETUPS = {"base": setup_base, "sweep": setup_sweep, "idc": setup_idc, "proddb": setup_proddb, "proddb_bad": setup_proddb_bad, "plain": setup_plain, "remote": setup_remote, "format": setup_format, "tdd": setup_tdd, "tdd_rule": setup_tdd_rule}
 
 
 # ── 격리 환경 ───────────────────────────────────────────────────────────
