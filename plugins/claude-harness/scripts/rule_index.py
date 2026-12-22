@@ -6,7 +6,7 @@
 Usage:
     rule_index.py [선택] list           # 규칙마다 한 줄
     rule_index.py [선택] for <파일...>  # 그 파일들에 걸리는 규칙만. 경로는 --root 기준. 아직 없는 파일도 된다
-    rule_index.py [선택] check          # 오류와 알림
+    rule_index.py [선택] check          # 오류와 알림(걸리는 파일이 0개인 규칙 파일 포함)
 
 선택:
     --root <레포>     기본은 지금 폴더의 git 최상위. paths: 를 이 폴더 기준으로 맞춘다
@@ -1288,6 +1288,12 @@ def cmd_check(files, rules, project, root, template, as_js):
                          f"  되돌릴 줄: {restore_line(r)}")
         elif r["source"] == "body" and r["status"] == "on":
             notes.append(f"{at} 글을 빼도 됨 [{r['id']}]: 장치가 켜짐")
+    empty = [] if template else [
+        f["shown"] for f in files
+        if f["head"].get("paths") and not any(project.matches(f["head"]["paths"], f["head"].get("code"), x)
+                                              for x in project.files)]
+    if empty:
+        notes.append(f"걸리는 파일 0개: {', '.join(empty)} ({len(empty)}개)")
     if as_js:
         print(json.dumps({"version": 1, "errors": errors, "notices": notes}, ensure_ascii=False, indent=2))
     else:
