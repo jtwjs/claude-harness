@@ -64,9 +64,9 @@
     {
       "step": 9,
       "name": "version-bump",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 c56d5ce8"
+      "summary": "테스트 c56d5ce8 · 구현 3a6068c5. 버전 파일 셋 0.109.0 → 0.110.0(파일마다 +1 −1). 문법 검사 131개 실패 0 · 0.110.0 세 파일 모두 1. 무변경 판정은 종료 1(.claude/harness.json이 바뀜)인데, 바뀐 것은 이 step이 시킨 version 한 줄뿐이고 verify 칸은 그대로라(diff로 확인) 통과로 적음"
     },
     {
       "step": 10,
