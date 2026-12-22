@@ -15,7 +15,8 @@
       "step": 2,
       "name": "auto-format-notool",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 e6677500"
     },
     {
       "step": 3,
