@@ -20,6 +20,12 @@
     },
     {
       "step": 3,
+      "name": "misses-latest",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
       "name": "real-check",
       "status": "pending",
       "tdd": false,
