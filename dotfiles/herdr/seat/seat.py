@@ -23,7 +23,7 @@ import time
 import unicodedata
 import uuid
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
 STATES = ("idle", "working", "blocked", "done", "unknown")
@@ -1638,9 +1638,123 @@ def _draw_board_tab(model: dict, width: int, rows: int, now: float, top: int, cl
     return lines, threads, 0  # 넘겨 보지 않는다
 
 
+_FOLD_KEEP = 3  # 지휘 대기를 줄여 보일 때 뒤 묶음에 남기는 줄 수
+
+
+@dataclass
+class _Group:
+    """지휘 대기의 묶음 하나."""
+
+    head: str
+    lines: List[str]
+    counts: List[int]  # 줄마다 그 줄이 나타내는 건수(「… N개 더」를 셀 때 쓴다)
+
+    def folded(self, room: int) -> List[str]:
+        """room줄 안의 줄들. 넘치면 마지막 줄은 「… N개 더 (↓)」."""
+        if len(self.lines) <= room:
+            return self.lines
+        if room < 1:
+            return []
+        return self.lines[:room - 1] + [_sgr(2, f"  … {sum(self.counts[room - 1:])}개 더 (↓)")]
+
+
+def _waiting_text(x: dict) -> str:
+    return _plain(x.get("제목") or x.get("글"))
+
+
+def _asks_group(cell: dict, width: int) -> _Group:
+    """안 끝낸 부탁: 받은 날과 제목. 오래된 것이 위다."""
+    if not cell["ok"]:
+        return _Group(_styled_head("안 끝낸 부탁 ?", "", width), [_fit(f"  모름 ({_plain(cell['why'])})", width)], [0])
+    items = sorted(cell["items"], key=lambda x: x["번호"])
+    lines = []
+    for x in items:
+        at = _epoch_of(x.get("시각"))
+        day = datetime.fromtimestamp(at).strftime("%m-%d") if at is not None else ""
+        lines.append(_columns([(day, 5, "<", 2), (_waiting_text(x), None, "<", 0)], width,
+                              gap=5 if width >= _WIDE_MIN else 2))
+    return _Group(_styled_head(f"안 끝낸 부탁 {len(items)}", "", width), lines or [_sgr(2, "  없음")], [1] * len(items) or [0])
+
+
+def _promises_group(state: dict, width: int, now: float) -> _Group:
+    """다시 확인하기로 한 것: 지난 것 → 가까운 날 순 → 날짜 없는 것의 수.
+    장부가 센 「오늘」이 지금 날짜와 다르면(앞 값이 묵었다) 「오늘」 · 「내일」을 쓰지 않는다."""
+    past, coming = state["날짜 지남"], state["다음 약속"]
+    today = state["장부"]["오늘"]
+    fresh = today == datetime.fromtimestamp(now).date().isoformat()
+    tomorrow = (date.fromisoformat(today) + timedelta(days=1)).isoformat()
+    rows: List[Tuple[str, int, str]] = []  # (날짜 칸, 색, 글)
+    for x in past["items"]:
+        day = x["날짜"][5:]
+        if x.get("오늘"):
+            rows.append(("오늘" if fresh else day, 1, _waiting_text(x)))
+        else:
+            rows.append((f"{day} 지남", 31, _waiting_text(x)))
+    dated = sorted((x for x in coming["items"] if "날짜" in x), key=lambda x: (x["날짜"], x["번호"]))
+    rows += [("내일" if fresh and x["날짜"] == tomorrow else x["날짜"][5:], 0, _waiting_text(x)) for x in dated]
+    day_w = max([display_width(d) for d, _, _ in rows] or [0])
+    lines = [_columns([(day, day_w, "<", code), (text, None, "<", 0)], width) for day, code, text in rows]
+    counts = [1] * len(lines)
+    undated = len(coming["items"]) - len(dated)
+    if undated:
+        lines.append(_sgr(2, _fit(f"  날짜 없는 것 {undated}건", width)))
+        counts.append(undated)
+    for cell in (past, coming):
+        if not cell["ok"]:
+            lines.append(_fit(f"  모름 ({_plain(cell['why'])})", width))
+            counts.append(0)
+    extra = "  가까운 날 순" if width >= _WIDE_MIN else ""
+    return _Group(_styled_head("다시 확인하기로 한 것", "", width, extra), lines or [_sgr(2, "  없음")], counts or [0])
+
+
+def _waiting_body(ledger, width: int, now: float) -> Tuple[List[str], List[_Group]]:
+    """장부 현황 {ok, why, at, state} → (맨 위 줄들, 묶음들). 보일 묶음이 없으면 맨 위 줄에 까닭만 있다."""
+    if not isinstance(ledger, dict):
+        return ["모름 (장부 결과 없음)"], []
+    state = ledger.get("state")
+    if state is None:
+        return ["읽는 중" if ledger.get("ok") is None else _fit(f"모름 ({_plain(ledger.get('why'))})", width)], []
+    top = []
+    if not ledger.get("ok"):
+        at = ledger.get("at")
+        day = datetime.fromtimestamp(at) if _num(at) else None
+        same = day is not None and day.date() == datetime.fromtimestamp(now).date()
+        when = day.strftime("%H:%M" if same else "%m-%d %H:%M") if day else "모르는 때"
+        top = [_squeeze("⚠ 장부 못 읽음: ", ledger.get("why"), f" ({when}에 읽은 값)", width)]
+    if not state["장부"]["있음"]:
+        return top + ["장부 아직 없음"], []
+    return top, [_asks_group(state["남은 부탁"], width), _promises_group(state, width, now)]
+
+
 def _draw_waiting_tab(model: dict, width: int, rows: int, now: float, top: int, clock: str):
-    lines = ["  준비 중"][:max(0, rows - 1)]
-    return lines + [""] * (rows - 1 - len(lines)) + [_keys_hint("", "", width)], [], 0
+    """지휘 대기 탭. 칸보다 길면 처음에는 묶음을 줄여 보이고, 넘기면(top > 0) 다 편 목록의 그 자리부터 보인다."""
+    try:
+        first, groups = _waiting_body(model.get("ledger"), width, now)
+    except (KeyError, TypeError, ValueError, AttributeError):  # 플러그인의 결과 꼴이 바뀌어도 칸은 돈다
+        first, groups = ["모름 (결과 꼴이 다름)"], []
+    room = max(0, rows - 1)  # 맨 아래는 키 안내
+    full = list(first)
+    for i, g in enumerate(groups):
+        full += ([""] if i else []) + [g.head] + g.lines
+    top = min(top, max(0, len(full) - room))
+    where = ""
+    if top:
+        lines = full[top:top + room]
+        where = f"{top + 1}–{top + len(lines)} / {len(full)}"
+    elif len(full) > room and groups:
+        asks, promises = groups
+        left = room - len(first) - 3  # 묶음 제목 둘과 사이 빈 줄
+        keep = min(len(promises.lines), _FOLD_KEEP + 1)  # 넘치면 세 줄과 「… N개 더」
+        keep = max(0, min(keep, left - min(len(asks.lines), 2)))  # 앞 묶음도 한 줄과 「… N개 더」는 남긴다
+        shown = asks.folded(left - keep)
+        lines = first + [asks.head] + shown + ["", promises.head] + promises.folded(left - len(shown))
+    else:
+        lines = full
+    lines = lines[:room] + [""] * (room - len(lines))
+    hint = _keys_hint("↑ ↓ 넘겨 보기", "↑ ↓ 넘겨 보기", max(1, width - display_width(where) - 2) if where else width)
+    if where:
+        hint += " " * max(1, width - display_width(_plain(hint)) - display_width(where)) + _sgr(2, where)
+    return (lines + [hint])[:max(0, rows)], [], top
 
 
 @dataclass
