@@ -53,8 +53,9 @@
     {
       "step": 7,
       "name": "fix-review-round2",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 7bd73c7b. 구현 e3480738. 장면 통과: 명령 없음 줄 + 종료 1은 알림만(warn · not-run), 타입 오류만 있는 출력과 줄 가운데의 같은 글자는 막음, 앱 셋(시간 넘김 · 127 · 1)은 막고 알림에 세 명령이 다 있음(120초). 앞 결과물 게이트 장면 21개 통과. 판정 둘 통과. 한계: zsh의 명령 없음 줄 꼴은 안 잡는다(검사 명령은 sh로 돈다)."
     }
   ],
   "reviews": [
@@ -91,17 +92,17 @@
         {
           "grade": "🟡",
           "text": "pnpm run으로 감싼 타입 검사는 도구가 없어도 종료 1이라 못 돌림이 아니라 타입 오류로 막는다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟢",
           "text": "실패한 앱과 시간을 넘긴 앱이 같이 있으면 알림에 시간 넘김이 빠진다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟢",
           "text": "stop-gate.sh 머리 주석에 못 돌린 검사는 막지 않는다는 말이 없다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         }
       ]
     }
