@@ -50,8 +50,9 @@
     {
       "step": 7,
       "name": "identifier-single-watch",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 7dd4eba4 · 구현 41701e43. 장면 55개 어긋남 0. 직전 검사가 있는 세션의 Bash 단계는 나가는 커밋을 보지 않는다. 건너뛰는 글자 · gh 글 검사 · 직전 검사가 없는 세션의 길은 그대로"
     },
     {
       "step": 8,

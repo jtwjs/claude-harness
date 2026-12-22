@@ -91,6 +91,49 @@ RISKY_GH = [
     ("procsub", "gh pr create --title t --body-file=<(cat {dirty})"),
 ]
 
+def sweep(id_, ac, command, expect, cwd="{wt}", project="{wt}"):
+    """통째 담기 훅 장면 한 줄. project 는 세션을 연 폴더다."""
+    return {"id": id_, "ac": ac, "setup": "sweep", "argv": ["bash", "{hooks}/commit-sweep.sh"],
+            "stdin": hook_input(command, cwd), "cwd": cwd, "env": {"CLAUDE_PROJECT_DIR": project}, "expect": expect}
+
+
+SWEEP_NOTICE = ["[commit-sweep]", "git add <경로>", "여전히 되는 것"]
+# 연결된 worktree 세션에서 막는 꼴(이름, 명령, 훅 입력의 지금 폴더)
+SWEEP_BLOCK = [
+    ("commit-am", "git commit -am x", "{wt}"),
+    ("commit-qam", "git commit -qam x", "{wt}"),
+    ("commit-a-amend", "git commit -a --amend -m x", "{wt}"),
+    ("commit-all", "git commit --all -m x", "{wt}"),
+    ("add-A", "git add -A", "{wt}"),
+    ("add-u", "git add -u", "{wt}"),
+    ("add-dot", "git add .", "{wt}"),
+    ("add-all", "git add --all", "{wt}"),
+    ("add-A-dot", "git add -A .", "{wt}"),
+    ("add-Av", "git add -Av", "{wt}"),
+    ("cd-sub-add-A", "cd sub && git add -A", "{wt}"),
+    ("in-sub-add-A", "git add -A", "{wt}/sub"),
+    ("other-worktree-commit-am", "git -C {wt2} commit -am x", "{wt}"),
+    # 예외와 막을 것이 한 줄에 같이 있는 경우: 경로를 적은 담기 뒤에 통째 담기가 온다
+    ("path-add-then-commit-am", "git add a.txt && git commit -am x", "{wt}"),
+]
+# 통과하는 꼴. 뒤의 넷은 막는 꼴과 비슷하지만 막으면 안 되는 것이다
+SWEEP_PASS = [
+    ("add-file", "git add a.txt", "{wt}"),
+    ("add-A-file", "git add -A a.txt", "{wt}"),
+    ("add-dotdir-path", "git add .github/x", "{wt}"),
+    ("add-dot-slash", "git add ./", "{wt}"),
+    ("commit-m", "git commit -m x", "{wt}"),
+    ("commit-amend-m", "git commit --amend -m x", "{wt}"),
+    ("commit-F", "git commit -F msg.txt", "{wt}"),
+    ("commit-file-m", "git commit a.txt -m x", "{wt}"),
+    ("commit-m-attached", 'git commit -m"add x"', "{wt}"),
+    ("commit-m-value-dash-a", 'git commit -m "-a 설명"', "{wt}"),
+    ("commit-m-quotes-add-A", 'git commit -m "git add -A 금지"', "{wt}"),
+    ("grep-add-A", "grep -rn 'git add -A' docs", "{wt}"),
+    ("heredoc-body-add-A", "git commit -F - <<EOF\ngit add -A 는 쓰지 않는다\nEOF", "{wt}"),
+    ("other-repo-add-A", "cd {other} && git add -A", "{wt}"),
+]
+
 SECRET_NOTICE = ["[secret-file-read]", "쓰기 도구로 파일에 쓴다", "여전히 되는 것"]
 
 # ── 장면 표 ─────────────────────────────────────────────────────────────
@@ -201,6 +244,15 @@ SCENES = [
 ] + [
     idc("idc-risky-" + name + "-" + hook, "AC-24", hook, cmd, {"rc": 2})
     for name, cmd in RISKY_GH for hook in ("on", "off")
+] + [
+    # step 9 — 통째 담기 훅: 연결된 worktree 세션에서 통째로 담는 꼴만 막는다. 본 클론 세션은 python 을 띄우지 않고 통과한다
+    sweep("sweep-main-clone-commit-am", "AC-17", "git commit -am x", {"rc": 0, "log": "notworktree"}, cwd="{main}", project="{main}"),
+] + [
+    sweep("sweep-block-" + name, "AC-16", cmd, {"rc": 2, "log": "blocked", "err_has": SWEEP_NOTICE}, cwd=cwd)
+    for name, cmd, cwd in SWEEP_BLOCK
+] + [
+    sweep("sweep-pass-" + name, "AC-17", cmd, {"rc": 0, "log": "pass"}, cwd=cwd)
+    for name, cmd, cwd in SWEEP_PASS
 ] + [
 ]
 
@@ -347,7 +399,28 @@ def setup_idc(base, home, env):
     return names
 
 
-SETUPS = {"idc": setup_idc, "proddb": setup_proddb, "proddb_bad": setup_proddb_bad, "plain": setup_plain, "remote": setup_remote, "format": setup_format, "tdd": setup_tdd, "tdd_rule": setup_tdd_rule}
+def setup_sweep(base, home, env):
+    """본 클론(main)과 연결된 worktree 둘(wt · wt2), 그리고 다른 레포(other). 추적 파일 둘이 wt 에서 고쳐져 있다."""
+    main = new_repo(os.path.join(base, "main"), env)
+    os.makedirs(os.path.join(main, "sub"))
+    os.makedirs(os.path.join(main, ".github"))
+    for name in ("a.txt", "b.txt", os.path.join("sub", "c.txt"), os.path.join(".github", "x")):
+        with open(os.path.join(main, name), "w", encoding="utf-8") as f:
+            f.write("처음\n")
+    git(main, "add", "--", "a.txt", "b.txt", "sub/c.txt", ".github/x", env=env)
+    git(main, "commit", "-q", "-m", "처음", env=env)
+    wt, wt2 = os.path.join(base, "wt"), os.path.join(base, "wt2")
+    git(main, "worktree", "add", "-q", "-b", "w1", wt, env=env)
+    git(main, "worktree", "add", "-q", "-b", "w2", wt2, env=env)
+    for name in ("a.txt", "b.txt"):
+        with open(os.path.join(wt, name), "a", encoding="utf-8") as f:
+            f.write("고침\n")
+    other = new_repo(os.path.join(base, "other"), env)
+    commit_file(other, "o.txt", "x\n", "처음", env)
+    return {"main": main, "wt": wt, "wt2": wt2, "other": other}
+
+
+SETUPS = {"sweep": setup_sweep, "idc": setup_idc, "proddb": setup_proddb, "proddb_bad": setup_proddb_bad, "plain": setup_plain, "remote": setup_remote, "format": setup_format, "tdd": setup_tdd, "tdd_rule": setup_tdd_rule}
 
 
 # ── 격리 환경 ───────────────────────────────────────────────────────────
