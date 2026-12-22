@@ -14,8 +14,9 @@
     {
       "step": 2,
       "name": "rule-log-fields",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 668a903c · 구현 225d229c. `judge_call.py`가 낸 글을 그대로 `rule_log.py judge`에 넣어 임시 기록 폴더에서 확인: 첫 판정 세 줄 모두 call · branch · nth 1(tokens는 첫 줄만), 다시 판정은 nth 2 · 지워서 고친 경우 해당없음 + nth 2, detached는 branch 없음, 계획은 nth 1, 부른 글을 못 읽은 「판정 없음」은 nth 없음"
     },
     {
       "step": 3,
