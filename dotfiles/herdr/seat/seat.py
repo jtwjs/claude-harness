@@ -1674,29 +1674,177 @@ def _waiting_count(model: dict) -> str:
         return "?"
 
 
-def _draw_board_tab(model: dict, width: int, rows: int, now: float, top: int, clock: str):
-    lines, threads = render_panel(model, width, rows, now, clock)
-    return lines, threads, 0, 0  # 넘겨 보지 않는다
+def _draw_board_tab(model: dict, width: int, rows: int, now: float, view, clock: str):
+    return render_panel(model, width, rows, now, clock)  # 넘기지도 고르지도 않는다
 
 
-_FOLD_KEEP = 3  # 지휘 대기를 줄여 보일 때 뒤 묶음에 남기는 줄 수
+_FOLD_KEEP = 3  # 목록을 줄여 보일 때 뒤 묶음에 남기는 줄 수
+_BODY_MIN = 10  # 편 글의 칸이 이보다 좁으면 두 칸만 들여 쓴다
+
+
+@dataclass(eq=False)
+class _Line:
+    """묶음의 줄 하나. 고를 수 있는 줄은 두 칸 들여 쓴 글이다(고르면 그 자리에 ▶가 온다)."""
+
+    text: str
+    count: int = 0  # 이 줄이 나타내는 건수(「… N개 더」를 셀 때 쓴다)
+    key: Any = None  # 고른 줄을 기억할 이름(장부 번호). None이면 고를 수 없다
+    body: str = ""  # 펴면 보일 글. 바깥 글 그대로다
+    indent: int = 2  # 편 글의 들여쓰기
 
 
 @dataclass
 class _Group:
-    """지휘 대기의 묶음 하나."""
+    """목록 탭의 묶음 하나."""
 
     head: str
-    lines: List[str]
-    counts: List[int]  # 줄마다 그 줄이 나타내는 건수(「… N개 더」를 셀 때 쓴다)
+    lines: List[_Line]
 
-    def folded(self, room: int) -> List[str]:
+    def folded(self, room: int) -> List[_Line]:
         """room줄 안의 줄들. 넘치면 마지막 줄은 「… N개 더 (↓)」."""
         if len(self.lines) <= room:
             return self.lines
         if room < 1:
             return []
-        return self.lines[:room - 1] + [_sgr(2, f"  … {sum(self.counts[room - 1:])}개 더 (↓)")]
+        n = sum(x.count for x in self.lines[room - 1:])
+        return self.lines[:room - 1] + [_Line(_sgr(DIM, f"  … {n}개 더 (↓)" if n else "  … 더 있음 (↓)"))]
+
+
+def _fold_groups(first: List[_Line], groups: List[_Group], room: int) -> Tuple[List[_Line], int]:
+    """칸보다 긴 목록의 줄인 모양 → (줄들, 첫 PgDn이 넘길 줄 수)."""
+    asks, promises = groups
+    left = room - len(first) - 3  # 묶음 제목 둘과 사이 빈 줄
+    keep = min(len(promises.lines), _FOLD_KEEP + 1)  # 넘치면 세 줄과 「… N개 더」
+    keep = max(0, min(keep, left - min(len(asks.lines), 2)))  # 앞 묶음도 한 줄과 「… N개 더」는 남긴다
+    shown = asks.folded(left - keep)
+    lines = first + [_Line(asks.head)] + shown + [_Line(""), _Line(promises.head)] + promises.folded(left - len(shown))
+    # 첫 PgDn은 다 편 목록에서 이어서 보인 줄의 다음 줄로 간다. 한 화면을 넘기면 「… N개 더」에 숨은 줄을 건너뛴다
+    return lines[:room], max(1, min(room, len(lines) - 1 if shown is asks.lines else len(first) + len(shown)))
+
+
+class _ListView:
+    """목록 탭 하나의 넘긴 자리 · 고른 줄 · 편 줄. 키는 쌓아 두었다가 그릴 때 그 칸의 크기로 처리한다."""
+
+    def __init__(self):
+        self.top = 0  # 0이면 맨 위(칸보다 길면 줄인 모양), 아니면 다 편 목록에서 첫 줄의 자리
+        self.picked: Any = None  # 고른 줄의 이름
+        self.opened: Any = None  # 편 줄의 이름
+        self.moves: List[str] = []  # 아직 처리하지 않은 키
+        self._at: Optional[int] = None  # 지난번 고른 줄의 자리. 앞줄이 늘거나 줄면 그만큼 따라 옮긴다
+
+    def draw(self, first: List[str], groups: List[_Group], width: int, rows: int) -> List[str]:
+        self._first, self._groups, self._width = [_Line(l) for l in first], groups, width
+        self._room = max(1, rows - 1)  # 맨 아래는 키 안내
+        self._lay()
+        for k in self.moves:
+            self._move(k)
+        self.moves = []
+        shown = self._shown()
+        lines = [_sgr(CYAN, "▶") + x.text[1:] if x.key is not None and x.key == self.picked else x.text for x in shown]
+        lines = (lines + [""] * (self._room - len(lines)))[:max(0, rows - 1)]
+        where = f"{self.top + 1}–{self.top + len(shown)} / {len(self._full)}" if self.top else ""
+        keys = "↑ ↓ 줄 고르기 · Enter 펴기"
+        hint = _keys_hint(keys, keys, max(1, width - display_width(where) - 2) if where else width)
+        if where:
+            hint += " " * max(1, width - display_width(_plain(hint)) - display_width(where)) + _sgr(DIM, where)
+        return (lines + [hint])[:max(0, rows)]
+
+    def _lay(self) -> None:
+        """편 글을 끼워 줄 목록을 다시 만들고 넘긴 자리를 맞춘다. 고른 줄 · 편 줄이 없어졌으면 푼다."""
+        groups = [_Group(g.head, [y for x in g.lines for y in [x] + self._body(x)]) for g in self._groups]
+        full = list(self._first)
+        for i, g in enumerate(groups):
+            full += ([_Line("")] if i else []) + [_Line(g.head)] + g.lines
+        self._full = full
+        self._short, self._page = full[:self._room], self._room
+        if len(full) > self._room and groups:
+            self._short, self._page = _fold_groups(self._first, groups, self._room)
+        keys = [x.key for x in full if x.key is not None]
+        self.picked = self.picked if self.picked in keys else None
+        self.opened = self.opened if self.opened in keys else None
+        at, self._at = self._at, None
+        if self.picked is not None:
+            self._at = self._span()[0]
+            if self.top and at is not None:
+                self.top = max(1, self.top + self._at - at)
+        self.top = min(self.top, self._last_top())
+        if self.picked is not None and not self._seen():
+            self._show()
+
+    def _body(self, x: _Line) -> List[_Line]:
+        if x.key is None or x.key != self.opened:
+            return []
+        indent = x.indent if self._width - x.indent >= _BODY_MIN else 2
+        return [_Line(" " * indent + _sgr(DIM, l)) for part in x.body.splitlines()
+                for l in _wrap(_plain(part), max(2, self._width - indent))]
+
+    def _last_top(self) -> int:
+        return max(0, len(self._full) - self._room)
+
+    def _shown(self) -> List[_Line]:
+        return self._full[self.top:self.top + self._room] if self.top else self._short
+
+    def _span(self) -> Tuple[int, int]:
+        """고른 줄의 자리와, 펴 놓은 글까지 센 끝 자리."""
+        p = next(i for i, x in enumerate(self._full) if x.key is not None and x.key == self.picked)
+        x = self._full[p]
+        return p, p + len(self._body(x))
+
+    def _seen(self, whole: bool = False) -> bool:
+        """고른 줄이나 그 편 글이 화면에 있나. whole이면 끝까지 다 있나."""
+        p, e = self._span()
+        shown = set(self._shown())
+        return (all if whole else any)(x in shown for x in self._full[p:e + 1])
+
+    def _show(self, up: bool = False) -> None:
+        """고른 줄이 편 글까지 보이게 되도록 조금만 넘긴다. 글이 칸보다 길면 첫 줄부터(up이면 끝줄까지) 보인다."""
+        if self._seen(whole=True):
+            return
+        p, e = self._span()
+        if up and self.top:
+            self.top = min(self.top, max(p, e - self._room + 1))
+        else:
+            self.top = min(p, max(self.top, e - self._room + 1))
+        self.top = min(max(1, self.top), self._last_top())
+
+    def _move(self, k: str) -> None:
+        if k in ("pgup", "pgdn"):
+            step = -self._room if k == "pgup" else self._room if self.top else self._page
+            self.top = min(max(0, self.top + step), self._last_top())
+            if self.picked is not None and not self._seen():
+                self.picked = next((x.key for x in self._shown() if x.key is not None), None)
+        elif k == "enter":
+            if self.picked is not None:
+                self.opened = None if self.opened == self.picked else self.picked
+                self._lay()
+                self._show()
+        elif self.picked is None:
+            if k == "down":  # 넘겨 본 뒤면 화면에 보이는 첫 줄부터
+                self.picked = next((x.key for x in self._full[self.top:] if x.key is not None), None)
+                if self.picked is not None:
+                    self._show()
+        else:
+            self._step(k == "up")
+        self._at = self._span()[0] if self.picked is not None else None
+
+    def _step(self, up: bool) -> None:
+        """앞뒤 줄을 고른다. 편 글이 화면 밖에 남았으면 줄을 옮기지 않고 한 줄 넘긴다."""
+        p, e = self._span()
+        if e > p and not self.top and not self._seen(whole=True):  # 줄인 모양에서 편 글이 잘렸다
+            self._show()
+            return
+        if e > p and self.top and (p < self.top if up else e >= self.top + self._room):
+            self.top += -1 if up else 1
+            return
+        near = self._full[:p][::-1] if up else self._full[p + 1:]
+        key = next((x.key for x in near if x.key is not None), None)
+        if key is not None:
+            self.picked = key
+            self._show(up)
+        elif up:
+            self.picked = self.opened = None
+            self.top = 0
+            self._lay()
 
 
 def _waiting_text(x: dict) -> str:
@@ -1706,15 +1854,16 @@ def _waiting_text(x: dict) -> str:
 def _asks_group(cell: dict, width: int) -> _Group:
     """안 끝낸 부탁: 받은 날과 제목. 오래된 것이 위다. 시각이 없는 줄(옛 플러그인의 결과)은 맨 앞에 번호순으로 둔다."""
     if not cell["ok"]:
-        return _Group(_styled_head("안 끝낸 부탁 ?", "", width), [_fit(f"  모름 ({_plain(cell['why'])})", width)], [0])
+        return _Group(_styled_head("안 끝낸 부탁 ?", "", width), [_Line(_fit(f"  모름 ({_plain(cell['why'])})", width))])
     items = sorted(((_epoch_of(x.get("시각")), x) for x in cell["items"]),
                    key=lambda p: (p[0] is not None, p[0] or 0, p[1]["번호"]))
+    gap = 5 if width >= _WIDE_MIN else 2
     lines = []
     for at, x in items:
         day = datetime.fromtimestamp(at).strftime("%m-%d") if at is not None else ""
-        lines.append(_columns([(day, 5, "<", 2), (_waiting_text(x), None, "<", 0)], width,
-                              gap=5 if width >= _WIDE_MIN else 2))
-    return _Group(_styled_head(f"안 끝낸 부탁 {len(items)}", "", width), lines or [_sgr(2, "  없음")], [1] * len(items) or [0])
+        lines.append(_Line(_columns([(day, 5, "<", 2), (_waiting_text(x), None, "<", 0)], width, gap=gap),
+                           1, x.get("번호"), str(x.get("글") or ""), 2 + 5 + gap))
+    return _Group(_styled_head(f"안 끝낸 부탁 {len(items)}", "", width), lines or [_Line(_sgr(2, "  없음"))])
 
 
 def _promises_group(state: dict, width: int, now: float) -> _Group:
@@ -1724,29 +1873,26 @@ def _promises_group(state: dict, width: int, now: float) -> _Group:
     today = state["장부"]["오늘"]
     fresh = today == datetime.fromtimestamp(now).date().isoformat()
     tomorrow = (date.fromisoformat(today) + timedelta(days=1)).isoformat()
-    rows: List[Tuple[str, int, str]] = []  # (날짜 칸, 색, 글)
+    rows: List[Tuple[str, int, dict]] = []  # (날짜 칸, 색, 약속)
     for x in past["items"]:
         day = x["날짜"][5:]
         if x.get("오늘"):
-            rows.append(("오늘", YELLOW, _waiting_text(x)) if fresh else (day, DIM, _waiting_text(x)))
+            rows.append(("오늘", YELLOW, x) if fresh else (day, DIM, x))
         else:
-            rows.append((f"{day} 지남", RED, _waiting_text(x)))
+            rows.append((f"{day} 지남", RED, x))
     dated = sorted((x for x in coming["items"] if "날짜" in x), key=lambda x: (x["날짜"], x["번호"]))
-    rows += [("내일", YELLOW, _waiting_text(x)) if fresh and x["날짜"] == tomorrow
-             else (x["날짜"][5:], DIM, _waiting_text(x)) for x in dated]
+    rows += [("내일", YELLOW, x) if fresh and x["날짜"] == tomorrow else (x["날짜"][5:], DIM, x) for x in dated]
     day_w = max([display_width(d) for d, _, _ in rows] or [0])
-    lines = [_columns([(day, day_w, "<", code), (text, None, "<", 0)], width) for day, code, text in rows]
-    counts = [1] * len(lines)
+    lines = [_Line(_columns([(day, day_w, "<", code), (_waiting_text(x), None, "<", 0)], width),
+                   1, x.get("번호"), str(x.get("글") or ""), 2 + day_w + 2) for day, code, x in rows]
     undated = len(coming["items"]) - len(dated)
     if undated:
-        lines.append(_sgr(2, _fit(f"  날짜 없는 것 {undated}건", width)))
-        counts.append(undated)
+        lines.append(_Line(_sgr(2, _fit(f"  날짜 없는 것 {undated}건", width)), undated))
     for cell in (past, coming):
         if not cell["ok"]:
-            lines.append(_fit(f"  모름 ({_plain(cell['why'])})", width))
-            counts.append(0)
+            lines.append(_Line(_fit(f"  모름 ({_plain(cell['why'])})", width)))
     extra = "  가까운 날 순" if width >= _WIDE_MIN else ""
-    return _Group(_styled_head("다시 확인하기로 한 것", "", width, extra), lines or [_sgr(2, "  없음")], counts or [0])
+    return _Group(_styled_head("다시 확인하기로 한 것", "", width, extra), lines or [_Line(_sgr(2, "  없음"))])
 
 
 def _waiting_body(ledger, width: int, now: float) -> Tuple[List[str], List[_Group]]:
@@ -1768,37 +1914,13 @@ def _waiting_body(ledger, width: int, now: float) -> Tuple[List[str], List[_Grou
     return top, [_asks_group(state["남은 부탁"], width), _promises_group(state, width, now)]
 
 
-def _draw_waiting_tab(model: dict, width: int, rows: int, now: float, top: int, clock: str):
-    """지휘 대기 탭. 칸보다 길면 처음에는 묶음을 줄여 보이고, 넘기면(top > 0) 다 편 목록의 그 자리부터 보인다."""
+def _draw_waiting_tab(model: dict, width: int, rows: int, now: float, view: _ListView, clock: str):
+    """지휘 대기 탭."""
     try:
         first, groups = _waiting_body(model.get("ledger"), width, now)
     except (KeyError, TypeError, ValueError, AttributeError):  # 플러그인의 결과 꼴이 바뀌어도 칸은 돈다
         first, groups = ["모름 (결과 꼴이 다름)"], []
-    room = max(0, rows - 1)  # 맨 아래는 키 안내
-    full = list(first)
-    for i, g in enumerate(groups):
-        full += ([""] if i else []) + [g.head] + g.lines
-    top = min(top, max(0, len(full) - room))
-    where, page = "", room
-    if top:
-        lines = full[top:top + room]
-        where = f"{top + 1}–{top + len(lines)} / {len(full)}"
-    elif len(full) > room and groups:
-        asks, promises = groups
-        left = room - len(first) - 3  # 묶음 제목 둘과 사이 빈 줄
-        keep = min(len(promises.lines), _FOLD_KEEP + 1)  # 넘치면 세 줄과 「… N개 더」
-        keep = max(0, min(keep, left - min(len(asks.lines), 2)))  # 앞 묶음도 한 줄과 「… N개 더」는 남긴다
-        shown = asks.folded(left - keep)
-        lines = first + [asks.head] + shown + ["", promises.head] + promises.folded(left - len(shown))
-        # 첫 PgDn은 다 편 목록에서 이어서 보인 줄의 다음 줄로 간다. 한 화면을 넘기면 「… N개 더」에 숨은 줄을 건너뛴다
-        page = max(1, min(room, len(lines) - 1 if shown is asks.lines else len(first) + len(shown)))
-    else:
-        lines = full
-    lines = lines[:room] + [""] * (room - len(lines))
-    hint = _keys_hint("↑ ↓ 넘겨 보기", "↑ ↓ 넘겨 보기", max(1, width - display_width(where) - 2) if where else width)
-    if where:
-        hint += " " * max(1, width - display_width(_plain(hint)) - display_width(where)) + _sgr(2, where)
-    return (lines + [hint])[:max(0, rows)], [], top, page
+    return view.draw(first, groups, width, rows), []
 
 
 @dataclass
@@ -1807,7 +1929,7 @@ class Tab:
 
     name: str
     count: Any  # (모형) → 이름 뒤에 붙일 글. 못 읽었으면 「?」
-    draw: Any  # (모형, 폭, 줄 수, now, 넘겨 본 자리, 시각 글) → (줄들, 숫자 키마다 스레드 id, 목록 안으로 맞춘 자리, 다음 PgDn이 넘길 줄 수)
+    draw: Any  # (모형, 폭, 줄 수, now, 그 탭의 _ListView, 시각 글) → (줄들, 숫자 키마다 스레드 id)
 
 
 TABS = (Tab("상태판", _turn_count, _draw_board_tab), Tab("지휘 대기", _waiting_count, _draw_waiting_tab))
@@ -4208,7 +4330,7 @@ VIEW_OPEN_TIMEOUT_S = 5.0  # 주소 받기 · 브라우저 띄우기 각각 이�
 
 
 class Viewer:
-    """오른쪽 아래 칸(탭) 상태와 그리기. 고른 탭과 넘겨 본 자리는 여기에만 둔다. board.json만 읽고 어떤 파일에도 쓰지 않는다."""
+    """오른쪽 아래 칸(탭) 상태와 그리기. 고른 탭 · 고른 줄 · 넘겨 본 자리는 여기에만 둔다. board.json만 읽고 어떤 파일에도 쓰지 않는다."""
 
     def __init__(self):
         self.state = _state_dir()
@@ -4217,9 +4339,7 @@ class Viewer:
         self._mtime_seen: Optional[float] = -1.0
         self.row_threads: List[Optional[str]] = []  # 지난 frame의 번호 [n]마다 스레드 id
         self.tab = 0  # 고른 탭(TABS의 자리)
-        self.tops = [0] * len(TABS)  # 탭마다 넘겨 본 자리(맨 위가 0)
-        self.page = 1  # 지난 frame에서 탭 본문의 줄 수. PgUp이 넘기는 만큼
-        self.page_down = 1  # PgDn이 넘기는 만큼. 줄인 모양에서는 한 화면보다 적다
+        self.views = [_ListView() for _ in TABS]  # 탭마다 고른 줄과 넘겨 본 자리
         self.message = ""
         self.stale = False  # 새 코드를 못 읽어 옛 코드로 도는 중
         self.message_until: Optional[float] = None  # 이 시각이 지나면 문구를 지운다(None이면 남긴다)
@@ -4251,9 +4371,8 @@ class Viewer:
         if turn:
             self.tab = (self.tab + turn) % len(TABS)
             self.message, self.message_until = "", None  # 앞 탭의 문구가 이 탭의 맨 아래 줄을 가리지 않게
-        step = {"up": -1, "down": 1, "pgup": -self.page, "pgdn": self.page_down}.get(k)
-        if step:  # 목록의 끝은 그릴 때 맞춘다
-            self.tops[self.tab] = max(0, self.tops[self.tab] + step)
+        if self.tab and k in ("up", "down", "pgup", "pgdn", "enter"):  # 첫 탭은 넘기지도 고르지도 않는다
+            self.views[self.tab].moves.append(k)
         if self.tab == 0 and k in tuple("123456789"):
             self.message, ok = self._open(int(k))
             self.message_until = time.time() + VIEW_MSG_S if ok else None
@@ -4300,12 +4419,11 @@ class Viewer:
         lines = [line] + ([urgent] if urgent else [])
         if rows >= _TAB_GAP_ROWS:
             lines.append("")
-        self.page = max(1, rows - len(lines) - 1)
         if self.board is None:
             body, self.row_threads = ["상태판 기록 없음"], []
         else:
-            body, self.row_threads, self.tops[self.tab], self.page_down = TABS[self.tab].draw(
-                model, width, max(0, rows - len(lines)), now, self.tops[self.tab], "" if shown else clock)
+            body, self.row_threads = TABS[self.tab].draw(
+                model, width, max(0, rows - len(lines)), now, self.views[self.tab], "" if shown else clock)
         lines += body
         if self.message_until is not None and now >= self.message_until:
             self.message, self.message_until = "", None
