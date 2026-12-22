@@ -47,6 +47,7 @@ CALL_ID = re.compile(r"[A-Za-z0-9_-]{1,80}")
 DENY_DETAIL = re.compile(r"[A-Za-z0-9=+:_-]{1,60}")
 PROGRAM = re.compile(r"[a-z0-9._-]{1,30}")
 COMMAND_WORD = re.compile(r"[A-Za-z0-9._/~-]+")   # 경로를 자르기 전 첫 낱말의 꼴. 안 맞으면 cmd 를 안 쓴다
+ASSIGN_STOP = "()`${}"   # 앞쪽 대입 값에 이 글자가 하나라도 있으면 cmd 를 안 쓴다
 SIGNAL_WORDS = ("매번", "또", "자꾸", "계속", "몇 번째", "아까도")   # 되풀이 신호. 여럿이 잡히면 앞선 낱말 하나
 SIGNAL_EDGE = "가-힣ㄱ-ㅎㅏ-ㅣA-Za-z0-9"   # 낱말 앞뒤가 이 글자면 잡지 않는다(「또는」 · 「계속해」)
 CMD_PREFIX = {"sudo", "env"}   # 이 낱말 뒤의 프로그램을 본다. 바로 뒤가 옵션이면 그 값을 가를 수 없어 cmd 를 안 쓴다
@@ -327,18 +328,30 @@ def after_compact(data):
             print(f"- {name} ({trigger})" if trigger else f"- {name}")
 
 
+def assign_unsafe(ic, toks):
+    """맨 앞에서 이어지는 대입 낱말(strip_prefix 가 떼는 앞말 사이 포함)의 값에 ASSIGN_STOP 글자가 있으면 True.
+    값에 빈칸이 들 수 있는 꼴(배열 · 백틱 · $(…) · ${…})이라 strip_prefix 뒤 첫 낱말이 값의 조각일 수 있다 — 셸을 풀어 읽지 않고 안 쓴다."""
+    for tok in toks:
+        if ic.ENV_ASSIGN.match(tok):
+            if any(c in tok.split("=", 1)[1] for c in ASSIGN_STOP):
+                return True
+        elif tok not in ic.PREFIX_WORDS:
+            return False
+    return False
+
+
 def command_name(command):
     """Bash 명령 → 프로그램 이름(+ 정해 둔 하위 명령). 못 가르면 None. 가린 글에서만 낱말을 읽는다."""
     import identifier_check as ic   # 거절 때만 쓰므로 여기서 불러온다
     segs = [m.split() for _, m in ic.segments(command)]
     if segs and ic.strip_prefix(segs[0])[:1] == ["cd"]:
         segs = segs[1:]
-    if not segs:
+    if not segs or assign_unsafe(ic, segs[0]):
         return None
     toks = ic.strip_prefix(segs[0])
     while toks and toks[0] in CMD_PREFIX:
         toks = toks[1:]
-        if toks and toks[0].startswith("-"):
+        if (toks and toks[0].startswith("-")) or assign_unsafe(ic, toks):
             return None
         toks = ic.strip_prefix(toks)
     if not toks:
