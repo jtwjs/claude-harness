@@ -46,6 +46,7 @@ TOOL_NAME = re.compile(r"[A-Za-z_]{1,40}")
 CALL_ID = re.compile(r"[A-Za-z0-9_-]{1,80}")
 DENY_DETAIL = re.compile(r"[A-Za-z0-9=+:_-]{1,60}")
 PROGRAM = re.compile(r"[a-z0-9._-]{1,30}")
+COMMAND_WORD = re.compile(r"[A-Za-z0-9._/~-]+")   # 경로를 자르기 전 첫 낱말의 꼴. 안 맞으면 cmd 를 안 쓴다
 SIGNAL_WORDS = ("매번", "또", "자꾸", "계속", "몇 번째", "아까도")   # 되풀이 신호. 여럿이 잡히면 앞선 낱말 하나
 SIGNAL_EDGE = "가-힣ㄱ-ㅎㅏ-ㅣA-Za-z0-9"   # 낱말 앞뒤가 이 글자면 잡지 않는다(「또는」 · 「계속해」)
 CMD_PREFIX = {"sudo", "env"}   # 이 낱말 뒤의 프로그램을 본다. 바로 뒤가 옵션이면 그 값을 가를 수 없어 cmd 를 안 쓴다
@@ -342,7 +343,11 @@ def command_name(command):
         toks = ic.strip_prefix(toks)
     if not toks:
         return None
-    program = toks[0].rsplit("/", 1)[-1]
+    # 자르기 전 낱말을 먼저 본다 — 리다이렉트(>f · <f) · 이름+=값 · 옵션(time -p 의 -p 포함)이면 끝 조각이 남지 않게 안 쓴다
+    raw = toks[0]
+    if raw.startswith("-") or any(c in raw for c in "<>=") or not COMMAND_WORD.fullmatch(raw):
+        return None
+    program = raw.rsplit("/", 1)[-1]
     if not PROGRAM.fullmatch(program):
         return None
     if len(toks) > 1 and toks[1] in SUBCOMMANDS.get(program, ()):

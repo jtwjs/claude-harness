@@ -17,6 +17,8 @@ hook_log() { # $1 훅 · $2 결과 · $3 ms(선택) · $4 상세(선택, 탭·�
     file="$HOOK_LOG_DIR/${now:0:7}.tsv"
     # 폴더가 없을 때만 만든다(평소엔 프로세스를 늘리지 않는다). 못 만들면 아래 쓰기가 조용히 실패하고 훅은 그대로 끝난다
     [ -d "$HOOK_LOG_DIR" ] || mkdir -m 700 -p "$HOOK_LOG_DIR" 2>/dev/null
+    # 달 파일은 없을 때만 0600 으로 만든다(하위 셸 안 umask 라 훅의 umask 는 그대로, 프로세스는 달마다 한 번). 있으면 권한을 안 건드린다
+    [ -e "$file" ] || { ( umask 077; : >>"$file" ); } 2>/dev/null || :
   fi
   # 리다이렉트 실패(기록 폴더 없음)도 숨기려고 묶음 밖에서 stderr 를 버린다 — `>>f 2>/dev/null` 은 >> 가 먼저라 못 숨긴다
   { printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$now" "${repo##*/}" "$1" "$2" "${3:-}" "${detail:0:200}" \
