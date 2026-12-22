@@ -1290,6 +1290,7 @@ _STEP_MARK = {"done": "✓", "doing": "▶", "waiting": "⏸", "todo": "○", "d
 _STEP_CLOSED = ("done", "dropped")
 _CHECK_INDENT = 6  # 「    ✓ 」
 _CHECK_NAME_MIN = 10  # 체크리스트 이름 자리가 이보다 좁아지면 막대를 뺀다
+_DOC_W = 8  # 체크리스트 오른쪽 「3 설계서」 열의 폭
 _RECENT_SIDE_MAX = 30  # 「오늘」 오른쪽 열의 폭 상한
 _RECENT_KEEP = 3  # 칸이 모자라도 체크리스트가 「오늘」에 남겨 두는 줄 수
 
@@ -1353,19 +1354,39 @@ def _checklist_name(item: dict) -> str:
     return name
 
 
-def _checklist_heads(items: List[dict], width: int) -> List[str]:
-    """체크리스트마다 머리 한 줄: 이름 · 막대 · 끝난 수/전체. 막대 자리는 모두 같다."""
+def _checklist_layout(items: List[dict], width: int) -> Tuple[int, int, int, int]:
+    """머리 줄 열의 폭 (이름, 막대, 건수, 설계서). 모든 줄이 같이 쓴다. 0이면 그 열이 없다.
+    좁으면 막대를 먼저 빼고, 이름을 한 칸까지 줄여도 안 들어가면 설계서 열을 뺀다."""
     wide = width >= _WIDE_MIN
-    counts = [_checklist_count(i) for i in items]
-    names = [_checklist_name(i) for i in items]
-    count_w = max(display_width(f"{d}/{t}") for d, t in counts) + 1
-    bar_w = 10 if wide else 5
-    room = width - 2 - 2 - bar_w - 2 - count_w
-    if room < _CHECK_NAME_MIN:
-        bar_w, room = 0, max(1, width - 2 - 2 - count_w)
-    name_w = min(max([26 if wide else 16] + [display_width(n) for n in names]), room)
-    return [_columns([(n, name_w, "<", 1), (_gauge(d, t, bar_w), bar_w, "<", _gauge_color), (f"{d}/{t}", count_w, ">", 0)], width)
-            for n, (d, t) in zip(names, counts)]
+    counts = [_checklist_count(i) for i in items if i.get("steps")]
+    count_w = max(display_width(f"{d}/{t}") for d, t in counts) + 1 if counts else 0
+    bar_w = (10 if wide else 5) if counts else 0
+    doc_w = _DOC_W if any(i.get("doc") for i in items) else 0
+
+    def room() -> int:
+        return width - 2 - sum(w + 2 for w in (bar_w, count_w, doc_w) if w)
+
+    if room() < _CHECK_NAME_MIN:
+        bar_w = 0
+    if doc_w and room() < 1:
+        count_w = max(0, count_w - 1)
+        if room() < 1:
+            return _checklist_layout([dict(i, doc=None) for i in items], width)
+    names = [display_width(_checklist_name(i)) for i in items]
+    return min(max([26 if wide else 16] + names), max(1, room())), bar_w, count_w, doc_w
+
+
+def _checklist_head(item: dict, layout: Tuple[int, int, int, int], key: str, width: int) -> str:
+    """체크리스트의 머리 한 줄: 이름 · 막대 · 끝난 수/전체 · 「숫자 설계서」. 단계가 없는 것은 이름과 설계서만 있다."""
+    name_w, bar_w, count_w, doc_w = layout
+    d, t = _checklist_count(item)
+    if item.get("steps"):
+        cells = [(_checklist_name(item), name_w, "<", BOLD), (_gauge(d, t, bar_w), bar_w, "<", _gauge_color),
+                 (f"{d}/{t}", count_w, ">", 0)]
+    else:
+        cells = [(_checklist_name(item), name_w + sum(w + 2 for w in (bar_w, count_w) if w), "<", BOLD)]
+    doc = f"{key or ' '} 설계서" if item.get("doc") else ""
+    return _columns(cells + [(doc, doc_w, "<", lambda c: c[:2] + _sgr(DIM, c[2:]) if doc else c)], width)
 
 
 def _checklist_views(item: dict, width: int, now: float) -> Tuple[List[str], List[str], List[Tuple[List[str], int]], int]:
@@ -1404,23 +1425,26 @@ def _checklist_partial(fold: List[str], still: List[Tuple[List[str], int]], focu
     return out[:max(room, 0)]
 
 
-def render_checklists(cl: dict, width: int, room: int, now: float) -> List[str]:
-    """체크리스트 절(앞 빈 줄 포함)을 room줄 안에 그린다. 최근에 바뀐 것부터.
+def render_checklists(cl: dict, width: int, room: int, limit: int, now: float,
+                      keyed: List[Optional[str]]) -> Tuple[List[str], List[Tuple[str, int]]]:
+    """체크리스트 절(앞 빈 줄 포함)을 room줄 안에 그린다 → (줄들, 새로 숫자를 받은 (스레드 id, 몇째 줄)들). 최근에 바뀐 것부터.
     넘치면 오래된 것부터 끝난 줄을 접고, 그래도 넘치면 오래된 것부터 머리만 남긴다.
-    맨 앞 것의 머리와 하는 중 줄은 room을 넘어도 남긴다."""
+    맨 앞 것의 머리와 하는 중 줄은 room을 넘어도 남긴다. 다만 그 때문에 설계서가 붙은 다른 머리 줄이 안 보이면 하는 중 줄을 뺀다.
+    limit는 칸 바닥까지 남은 줄 수다. 그 아래 줄은 잘려서 안 보인다.
+    keyed는 앞 절에서 숫자 키를 받은 스레드들이다. 설계서의 숫자는 그 뒤를 잇고, 이미 받은 스레드는 그 숫자를 쓴다."""
     items = [i for i in cl.get("items") or [] if isinstance(i, dict)]
     stalled, bad, failed = cl.get("stalled") or 0, cl.get("bad") or 0, cl.get("failed") or 0
     if not items and not stalled:
-        return ["", _styled_head("체크리스트", "", width, " 못 읽음" if bad or failed else " 없음")]
+        return ["", _styled_head("체크리스트", "", width, " 못 읽음" if bad or failed else " 없음")], []
     extra = (f"  {bad}줄 못 읽음" if bad else "") + (f"  파일 {failed}개 못 읽음" if failed else "")
     top = ["", _styled_head("체크리스트", "", width, extra)]
     tail = [_sgr(2, _fit(f"  멈춘 체크리스트 {stalled}개", width))] if stalled else []
     if not items:
-        return top + tail
+        return top + tail, []
     items = sorted(items, key=lambda i: i["updated_at"] if _num(i.get("updated_at")) else 0, reverse=True)
     seen = [_plain(i.get("name")) for i in items]
     items = [dict(i, twin=seen.count(_plain(i.get("name"))) > 1) for i in items]
-    heads = _checklist_heads(items, width)
+    layout = _checklist_layout(items, width)
     views = [_checklist_views(i, width, now) for i in items]
     room -= len(top) + len(tail)
 
@@ -1446,19 +1470,41 @@ def render_checklists(cl: dict, width: int, room: int, now: float) -> List[str]:
                 levels[i] = old
         if levels[0] == 0:  # 맨 앞 것도 다 못 폈으면 남은 자리는 그 하는 중 줄 몫이다
             break
-    out: List[str] = []
-    if levels[0] == 0:
+    def stack(room: int, least: int) -> List[Any]:
+        """머리 줄은 자리 번호로 둔 줄들. least는 맨 앞 것의 단계를 room을 넘어도 남길 줄 수."""
         _, fold, still, focus = views[0]
-        least = len(still[focus][0]) if still else 0
-        out = [heads[0]] + _checklist_partial(fold, still, focus, max(room - len(views), least))
-    else:
-        out = [heads[0]] + body(0, levels[0])
-    rest = [[heads[i]] + body(i, levels[i]) for i in range(1, len(views))]
-    if len(out) + sum(map(len, rest)) > room:  # 머리도 다 안 들어간다(이때 rest는 모두 머리 한 줄)
-        n = max(0, room - len(out) - 1)
-        hidden = len(rest) - n
-        rest = rest[:n] + [[_sgr(2, _fit(f"  그 밖에 체크리스트 {hidden}개", width))]]
-    return top + out + [l for ls in rest for l in ls] + tail
+        first = (body(0, levels[0]) if levels[0] else
+                 _checklist_partial(fold, still, focus, max(room - len(views), least)))
+        rest = [[i, *body(i, levels[i])] for i in range(1, len(views))]
+        if 1 + len(first) + sum(map(len, rest)) > room:  # 머리도 다 안 들어간다(이때 rest는 모두 머리 한 줄)
+            n = max(0, room - len(first) - 2)
+            rest = rest[:n] + [[_sgr(2, _fit(f"  그 밖에 체크리스트 {len(rest) - n}개", width))]]
+        return [0, *first, *(l for ls in rest for l in ls)]
+
+    limit = max(0, limit - len(top))
+
+    def docs(out: List[Any]) -> int:
+        """칸 안에 보이는 설계서가 붙은 머리 줄 수."""
+        return sum(1 for x in out[:limit] if isinstance(x, int) and items[x].get("doc"))
+
+    _, _, still, focus = views[0]
+    out = stack(room, len(still[focus][0]) if still else 0)
+    if docs(out) < sum(1 for i in items if i.get("doc")):
+        bare = stack(min(max(room, len(out)), limit), 0)
+        out = bare if docs(bare) > docs(out) else out
+    keyed, new = list(keyed), []
+    lines = list(top)
+    for x in out:
+        if isinstance(x, int):
+            thread, key = items[x].get("thread"), ""
+            if items[x].get("doc") and layout[3] and thread:
+                if thread not in keyed and len(keyed) < 9:
+                    keyed.append(thread)
+                    new.append((thread, len(lines)))
+                key = str(keyed.index(thread) + 1) if thread in keyed else ""
+            x = _checklist_head(items[x], layout, key, width)
+        lines.append(x)
+    return lines + tail, new
 
 
 def turn_groups(my_turn) -> List[List[dict]]:
@@ -1631,7 +1677,9 @@ def render_panel(model: dict, width: int, rows: int, now: float, clock: Optional
     cl = model.get("checklists")
     if isinstance(cl, dict) and (model.get("inbox") or {}).get("ok"):
         room = rows - 1 - len(lines)
-        checks = render_checklists(cl, width, room - min(len(recent), 2 + _RECENT_KEEP) - len(below), now)
+        checks, docs = render_checklists(cl, width, room - min(len(recent), 2 + _RECENT_KEEP) - len(below), room, now,
+                                         row_threads)
+        kept += [t for t, i in docs if len(lines) + i < rows - 1]
         recent = recent[:max(min(len(recent), 2 + _RECENT_KEEP), room - len(checks) - len(below))]
         lines += checks
     lines += recent + below
@@ -2116,23 +2164,30 @@ CHECK_STALL_S = 24 * 3600  # 트랙 없는 체크리스트가 이보다 오래 �
 
 def pick_checklists(projects: List[dict], links: Dict[str, str], now: float) -> dict:
     """보이는 프로젝트 → {items, stalled, bad, failed}. 보관된 스레드는 뺀다.
-    도는 트랙에 이어진 것은 모두, 트랙을 못 찾은 것은 안 끝난 줄이 있을 때만 보인다."""
+    도는 트랙에 이어진 것은 모두, 트랙을 못 찾은 것은 안 끝난 줄이 있을 때만 보인다.
+    안 끝난 줄이 있으면 승인한 설계서를 doc에 싣는다. 체크리스트가 없어도 도는 트랙에 이어지고 승인한 설계서가 있으면 steps가 빈 항목이다."""
     out: dict = {"items": [], "stalled": 0, "bad": 0, "failed": 0}
     for pname, p in projects:
         out["bad"] += p.get("steps_bad") or 0
         out["failed"] += 1 if p.get("steps_failed") else 0
         for th in p.get("threads") or []:
             got = (p.get("steps") or {}).get(str(th.get("id")))
+            track = links.get(str(th.get("id")))
+            doc = th.get("approved_doc")  # 옛 플러그인의 결과에는 이 칸이 없다
+            if got is None and doc and track is not None:
+                got = {"updated_at": None, "steps": []}
+            elif got is not None and all(x["status"] in _STEP_CLOSED for x in got["steps"]):
+                doc = None
             if got is None or th.get("archived"):
                 continue
-            track = links.get(str(th.get("id")))
             if track is None:
                 if all(x["status"] in _STEP_CLOSED for x in got["steps"]):
                     continue
                 if got["updated_at"] is not None and now - got["updated_at"] > CHECK_STALL_S:
                     out["stalled"] += 1
                     continue
-            out["items"].append(dict(got, thread=str(th.get("id")), name=th.get("name"), track=track, project=pname))
+            out["items"].append(dict(got, thread=str(th.get("id")), name=th.get("name"), track=track, project=pname,
+                                     doc=doc))
     return out
 
 
