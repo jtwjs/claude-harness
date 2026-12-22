@@ -1730,6 +1730,7 @@ class _ListView:
         self.picked: Any = None  # 고른 줄의 이름
         self.opened: Any = None  # 편 줄의 이름
         self.moves: List[str] = []  # 아직 처리하지 않은 키
+        self._full: List[_Line] = []  # 다 편 목록
         self._at: Optional[int] = None  # 지난번 고른 줄의 자리. 앞줄이 늘거나 줄면 그만큼 따라 옮긴다
 
     def draw(self, first: List[str], groups: List[_Group], width: int, rows: int) -> List[str]:
@@ -1751,6 +1752,11 @@ class _ListView:
 
     def _lay(self) -> None:
         """편 글을 끼워 줄 목록을 다시 만들고 넘긴 자리를 맞춘다. 고른 줄 · 편 줄이 없어졌으면 푼다."""
+        keys = [x.key for g in self._groups for x in g.lines if x.key is not None]
+        if self.picked not in keys:
+            self._drop()
+        elif self.opened not in keys:
+            self.opened = None
         groups = [_Group(g.head, [y for x in g.lines for y in [x] + self._body(x)]) for g in self._groups]
         full = list(self._first)
         for i, g in enumerate(groups):
@@ -1759,9 +1765,6 @@ class _ListView:
         self._short, self._page = full[:self._room], self._room
         if len(full) > self._room and groups:
             self._short, self._page = _fold_groups(self._first, groups, self._room)
-        keys = [x.key for x in full if x.key is not None]
-        self.picked = self.picked if self.picked in keys else None
-        self.opened = self.opened if self.opened in keys else None
         at, self._at = self._at, None
         if self.picked is not None:
             self._at = self._span()[0]
@@ -1770,6 +1773,13 @@ class _ListView:
         self.top = min(self.top, self._last_top())
         if self.picked is not None and not self._seen():
             self._show()
+
+    def _drop(self) -> None:
+        """고름과 펴기를 같이 푼다. 넘긴 자리보다 앞에 펴 있던 글만큼 자리를 당겨 보던 줄이 밀리지 않게 한다."""
+        for i, x in enumerate(self._full):
+            if x.key is not None and x.key == self.opened:
+                self.top -= min(len(self._body(x)), max(0, self.top - i - 1))
+        self.picked = self.opened = None
 
     def _body(self, x: _Line) -> List[_Line]:
         if x.key is None or x.key != self.opened:
@@ -1784,27 +1794,27 @@ class _ListView:
     def _shown(self) -> List[_Line]:
         return self._full[self.top:self.top + self._room] if self.top else self._short
 
-    def _span(self) -> Tuple[int, int]:
-        """고른 줄의 자리와, 펴 놓은 글까지 센 끝 자리."""
+    def _span(self) -> Tuple[int, int, int]:
+        """고른 줄의 자리, 편 글까지 센 끝, 화면에 보여야 할 끝(뒤에 고를 줄이 없으면 목록의 끝)."""
         p = next(i for i, x in enumerate(self._full) if x.key is not None and x.key == self.picked)
-        x = self._full[p]
-        return p, p + len(self._body(x))
+        e = p + len(self._body(self._full[p]))
+        return p, e, e if any(x.key is not None for x in self._full[e + 1:]) else len(self._full) - 1
 
     def _seen(self, whole: bool = False) -> bool:
-        """고른 줄이나 그 편 글이 화면에 있나. whole이면 끝까지 다 있나."""
-        p, e = self._span()
+        """고른 줄이나 그 편 글이 화면에 있나. whole이면 보여야 할 끝까지 다 있나."""
+        p, e, end = self._span()
         shown = set(self._shown())
-        return (all if whole else any)(x in shown for x in self._full[p:e + 1])
+        return all(x in shown for x in self._full[p:end + 1]) if whole else any(x in shown for x in self._full[p:e + 1])
 
     def _show(self, up: bool = False) -> None:
         """고른 줄이 편 글까지 보이게 되도록 조금만 넘긴다. 글이 칸보다 길면 첫 줄부터(up이면 끝줄까지) 보인다."""
         if self._seen(whole=True):
             return
-        p, e = self._span()
+        p, e, end = self._span()
         if up and self.top:
             self.top = min(self.top, max(p, e - self._room + 1))
         else:
-            self.top = min(p, max(self.top, e - self._room + 1))
+            self.top = min(p, max(self.top, end - self._room + 1))
         self.top = min(max(1, self.top), self._last_top())
 
     def _move(self, k: str) -> None:
@@ -1813,6 +1823,9 @@ class _ListView:
             self.top = min(max(0, self.top + step), self._last_top())
             if self.picked is not None and not self._seen():
                 self.picked = next((x.key for x in self._shown() if x.key is not None), None)
+                if self.picked is None:
+                    self._drop()
+                    self._lay()
         elif k == "enter":
             if self.picked is not None:
                 self.opened = None if self.opened == self.picked else self.picked
@@ -1829,11 +1842,11 @@ class _ListView:
 
     def _step(self, up: bool) -> None:
         """앞뒤 줄을 고른다. 편 글이 화면 밖에 남았으면 줄을 옮기지 않고 한 줄 넘긴다."""
-        p, e = self._span()
-        if e > p and not self.top and not self._seen(whole=True):  # 줄인 모양에서 편 글이 잘렸다
+        p, e, end = self._span()
+        if not up and not self.top and not self._seen(whole=True):  # 줄인 모양에서 편 글이나 목록의 끝이 잘렸다
             self._show()
             return
-        if e > p and self.top and (p < self.top if up else e >= self.top + self._room):
+        if e > p and self.top and (p < self.top if up else self.top < e and end >= self.top + self._room):
             self.top += -1 if up else 1
             return
         near = self._full[:p][::-1] if up else self._full[p + 1:]
@@ -1842,7 +1855,7 @@ class _ListView:
             self.picked = key
             self._show(up)
         elif up:
-            self.picked = self.opened = None
+            self._drop()
             self.top = 0
             self._lay()
 
@@ -4371,7 +4384,8 @@ class Viewer:
         if turn:
             self.tab = (self.tab + turn) % len(TABS)
             self.message, self.message_until = "", None  # 앞 탭의 문구가 이 탭의 맨 아래 줄을 가리지 않게
-        if self.tab and k in ("up", "down", "pgup", "pgdn", "enter"):  # 첫 탭은 넘기지도 고르지도 않는다
+        # 첫 탭은 넘기지도 고르지도 않는다. 기록이 없을 때 누른 키는 쌓지 않는다
+        if self.tab and self.board is not None and k in ("up", "down", "pgup", "pgdn", "enter"):
             self.views[self.tab].moves.append(k)
         if self.tab == 0 and k in tuple("123456789"):
             self.message, ok = self._open(int(k))
