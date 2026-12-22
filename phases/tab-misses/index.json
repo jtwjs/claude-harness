@@ -14,9 +14,9 @@
     {
       "step": 2,
       "name": "misses-doc",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 aa6e69a2"
+      "summary": "테스트 aa6e69a2 · 구현 2d2cbc41. 판정 둘 0. 새 글에 원장의 열 · 「기록」 줄의 꼴 · 상태를 가르는 차례 · 못 읽을 때 · 부탁으로 올리기 · 옛 꼴에서 옮기는 아홉 단계와 되돌리는 법이 있고 「상황 → 절」 표가 가리킨다(읽음). 글만 받은 새 맥락 에이전트가 지어낸 옛 꼴 원장을 옮겨 봄: 끝까지 옮겼으나 추측 9곳 · 막힘 1곳(월/일만 있는 날짜의 연도 · 이름만 있는 장치 · 날짜를 찾을 곳 등). 고침은 step 5로 넘김. 예시 원장과 옮기기를 명령으로 돌린 확인은 구현 세션이 했고 나는 다시 돌리지 않았다"
     },
     {
       "step": 3,
@@ -31,6 +31,12 @@
       "status": "pending",
       "tdd": false,
       "kind": "measure"
+    },
+    {
+      "step": 5,
+      "name": "misses-doc-fix",
+      "status": "pending",
+      "tdd": false
     }
   ]
 }
