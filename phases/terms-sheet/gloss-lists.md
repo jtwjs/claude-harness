@@ -2,11 +2,10 @@
 
 낱말 장(`plugins/claude-harness/docs/terms.md`)의 낱말 33개를 기준으로 뺀 풀이와 남긴 풀이다. 파일은 `plugins/claude-harness/` 기준이다.
 
-## 뺀 목록 (14곳)
+## 뺀 목록 (13곳)
 
 | 파일:줄 | 낱말 | 뺀 풀이(글자 그대로) | 뺀 뒤의 문장 | 까닭 |
 | --- | --- | --- | --- | --- |
-| docs/track-common.md:42 | 완료 세 칸 | (확인한 것 · 못 본 것 · 다음 관문) | 완료 세 칸 → 판정 재료 | 낱말 장에 있다 |
 | skills/conductor/references/decisions.md:12 | 창구 세션 | (나눔 모드는 검증 세션) | 창구 세션이 설계서를 레포의 | 낱말 장에 있다 |
 | skills/conductor/references/dispatch.md:106 | 나눔 모드 | 검증 · 구현 두 세션, | - 나눔 모드(`sdd` 「세션 모드 — 나눔 / 하나」)면 지휘는 검증 세션만 연다 | 낱말 장에 있다. 절 이름은 남겼다 |
 | skills/conductor/references/seat.md:34 | 검증 세션 · 구현 세션 | 검증은 설계서 · 계획 · 테스트 · 리뷰 · 회고 · PR과 구현 세션 열고 닫기를, 구현은 구현만 맡는다. | E1 · E6). 단계 구분의 정본은 | 낱말 장에 있다. 구현 세션을 누가 열고 닫는지는 같은 파일 「세션 종류」 표에 있다 |
@@ -21,7 +20,7 @@
 | skills/sdd/references/interview.md:3 | 세 장 | (PRD·ARCHITECTURE·ADR) | 세 장은 이 인터뷰와 | 낱말 장에 있다 |
 | skills/sdd/references/plan.md:46 | phase · step | phase는 세로(끝까지 도는 조각), step은 층이다. | 을 따른다. phase 크기는 | 낱말 장에 있다 |
 
-## 남긴 목록 (21곳)
+## 남긴 목록 (22곳)
 
 | 파일:줄 | 낱말 | 남긴 풀이(글자 그대로) | 까닭 |
 | --- | --- | --- | --- |
@@ -38,6 +37,7 @@
 | skills/conductor/references/seat.md:34 | 검증 세션 · 구현 세션 | 검증 · 구현은 한 트랙을 둘로 나눈 세션이다 | 뒤의 「두 세션은」이 이 문장을 받는다 |
 | skills/conductor/references/ledger.md:3 | 지휘 장부 | 지휘가 일이 생길 때 한 번만 적는 자리다 | 이 파일이 무엇인지 여는 첫 줄이고, 한 번만 적으라는 지시도 들어 있다 |
 | docs/learning-level.md:3 | 카탈로그 | 카탈로그는 작업에서 배운 기술을 카드로 모으는 자리다. | 카드 형식의 정본 글의 첫 풀이다. 다음 문장의 「한 장」이 이 문장을 받는다 |
+| docs/track-common.md:42 | 완료 세 칸 | (확인한 것 · 못 본 것 · 다음 관문) | 보고에 그대로 쓸 칸 이름이다 |
 | docs/track-common.md:48 | 완료 세 칸 | `확인한 것:` · `못 본 것:` · `다음 관문:` 세 줄이다 | 보고에 그대로 쓸 글자를 정한 줄이다 |
 | docs/track-common.md:49 | 판정 재료 | 지휘가 이슈 · 판정으로 옮길 것 | 괄호도 정의 문장도 아니다. 아래 번호 목록의 머리말이다 |
 | skills/sdd/references/design.md:8 | 설계서 | 사람이 읽고 고치는 설계 문서 한 장이다 | 「설계서」 절을 여는 줄이다. 뒤의 까닭 문장이 이 문장을 받는다 |
