@@ -42,7 +42,8 @@ esac
 # prettier — 편집한 파일의 폴더부터 레포 맨 위까지 올라가며 node_modules/.bin/prettier 를 찾는다.
 # npx 는 부르지 않는다: 없을 때 npx 가 내려받기를 시도하거나 느리게 실패하고, 기록에서 「도구 없음」과 「실패」를 가르지 못했다
 HOOK_DETAIL=prettier
-prettier=""
+prettier="" app=""
+abs="$(cd "$(dirname "$file_path")" 2>/dev/null && pwd -P)/$(basename "$file_path")"
 dir="$(cd "$(dirname "$file_path")" 2>/dev/null && pwd -P)" || dir=""
 root="$(cd "$REPO_ROOT" 2>/dev/null && pwd -P)" || root="$REPO_ROOT"
 # 레포 맨 위 아래가 아니면 찾지 않는다 — 레포 밖 실행 파일을 부르지 않는다
@@ -51,12 +52,13 @@ case "$dir" in
   *) dir="" ;;
 esac
 while [ -n "$dir" ]; do
-  if [ -x "$dir/node_modules/.bin/prettier" ]; then prettier="$dir/node_modules/.bin/prettier"; break; fi
+  if [ -x "$dir/node_modules/.bin/prettier" ]; then prettier="$dir/node_modules/.bin/prettier"; app="$dir"; break; fi
   [ "$dir" = "$root" ] && break
   dir="$(dirname "$dir")"
 done
 [ -n "$prettier" ] || { HOOK_RESULT=notool; exit 0; }
 HOOK_RESULT=nofmt
-"$prettier" --write --log-level warn "$file_path" >/dev/null 2>&1 && HOOK_RESULT=formatted || true
+# 찾은 node_modules 가 있는 앱 폴더에서 부른다 — 그 앱의 prettier 설정 · 무시 파일을 읽게. 파일은 절대 경로로 넘긴다(입력이 상대 경로여도)
+(cd "$app" && "$prettier" --write --log-level warn "$abs") >/dev/null 2>&1 && HOOK_RESULT=formatted || true
 
 exit 0

@@ -449,9 +449,9 @@ PATH_HEAD = re.compile(re.escape(COMMIT_MARK) + r"([0-9a-f]{40}(?:[0-9a-f]{24})?
 
 # 원격 최신 트리에서 줄을 찾을 때도 사용자 설정(줄 번호 · 열 · 색 · 바꿔 보여 주기)에 흔들리지 않게 고정한다
 GREP_PINNED = [
-    "-c", "grep.lineNumber=false", "-c", "grep.column=false", "-c", "grep.fullName=false",
+    "-c", "submodule.recurse=false", "-c", "grep.lineNumber=false", "-c", "grep.column=false", "-c", "grep.fullName=false",
     "-c", "grep.patternType=fixed", "-c", "core.quotePath=false",
-    "grep", "--no-color", "--no-textconv", "-I", "-F", "-h", "-z", "-f", "-",
+    "grep", "--no-color", "--no-textconv", "--no-recurse-submodules", "-I", "-F", "-h", "-z", "-f", "-",
 ]
 
 
@@ -461,7 +461,7 @@ def lines_in_tree(repo, base, lines):
     want = sorted({x for x in lines if x})
     if not want:
         return set()
-    p = run_git(repo, GREP_PINNED + [base, "--"], "".join(f"{x}\n" for x in want).encode())
+    p = run_git(repo, GREP_PINNED + [base, "--", ":/"], "".join(f"{x}\n" for x in want).encode())
     if p.returncode not in (0, 1):
         return set()
     found = set()
@@ -681,7 +681,6 @@ def scan_segments(chk, cmd, cwd):
 # ── push 명령 가르기(ADR-079) ──
 
 CHECK_TAG = "🚫 [identifier-check] 차단됨:"
-SPLIT_HINT = "같은 명령에서 커밋을 고치거나 브랜치를 바꿨으면 나눠 부른다 — 이 검사는 명령이 돌기 전의 커밋을 본다"
 NOT_HIT = "식별자가 걸려서 막은 것이 아니다"
 AS_FILE = "글은 쓰기 도구로 파일에 쓰고 gh는 --body-file, 커밋은 -F로 넘긴다(검색은 Grep 도구로 한다). 제목이나 경로처럼 파일로 못 넘기는 글자면 낱말을 바꾼다"
 NO_ASK = "이렇게 다시 부르는 것은 검사를 우회하는 것이 아니라서 사람에게 묻지 않아도 된다"
@@ -1130,8 +1129,7 @@ def check_push_command(cmd, cwd, words, home, list_path, plain_only):
     if plain_only and (names.hits or chk.hits):
         report_push(names, chk, list_path, CHECK_TAG, hint)
     elif chk.hits:
-        in_commit = any(re.match(r"[0-9a-f]{7} ", place) for place, _ in chk.hits)
-        report(chk, list_path, SPLIT_HINT if in_commit else None)
+        report(chk, list_path)
     else:
         return 0
     return 2

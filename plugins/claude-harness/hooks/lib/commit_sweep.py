@@ -7,7 +7,7 @@
   git commit: --all 이 있거나, 짧은 옵션 묶음에서 값을 받는 글자(m F C c t u S) 앞에 a 가 있으면 막는다.
     묶음이 m F C c t 로 끝나면 다음 낱말은 값이다. u S 는 값을 붙여서만 받아 다음 낱말을 그대로 읽는다.
 틀리는 방향: 덜 막기. 조각을 못 읽음 · 대상 폴더를 못 풂 · git 조회 실패면 통과한다(R-6). 예외는 종료 1(껍데기가 통과로 바꾼다).
-남는 구멍(ADR-092 결과): 조각 읽기가 틀린 꼴은 샌다. git add ./ · :/ · * 는 겪지 않아 통과한다.
+남는 구멍(ADR-092 결과): 조각 읽기가 틀린 꼴은 샌다(주석이 뒤에 붙은 줄 · 줄 이음으로 갈린 줄). git add ./ · :/ · * 는 겪지 않아 통과한다.
 알림에 명령 원문 · 경로를 쓰지 않는다(R-8). 표준 라이브러리만 쓴다.
 """
 import json
@@ -21,6 +21,9 @@ import worktree_session as ws  # noqa: E402
 
 COMMIT_VALUE_NEXT = set("mFCct")  # 묶음 끝이면 다음 낱말이 값
 COMMIT_VALUE_ATTACHED = set("uS")  # 값을 붙여서만 받는다
+# 값을 다음 낱말로 받는 긴 옵션 — 다음 낱말(「- fix bar」 · 「-a <메일>」)을 옵션으로 읽지 않는다. =로 붙은 꼴은 한 낱말이다
+COMMIT_LONG_VALUE = {"--message", "--file", "--author", "--date", "--template", "--reuse-message", "--reedit-message",
+                     "--fixup", "--squash", "--trailer", "--cleanup", "--pathspec-from-file"}
 ADD_FROM_FILE = "--pathspec-from-file"
 
 
@@ -63,6 +66,9 @@ def commit_sweeps(args):
             break
         if a == "--all":
             return "git commit --all"
+        if a in COMMIT_LONG_VALUE:
+            i += 2
+            continue
         if a.startswith("-") and not a.startswith("--") and len(a) > 1:
             for k, c in enumerate(a[1:], 1):
                 if c == "a":
