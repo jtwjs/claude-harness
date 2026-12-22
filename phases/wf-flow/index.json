@@ -29,15 +29,16 @@
     {
       "step": 4,
       "name": "clean-lines",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 bcac7ce6"
+      "summary": "테스트 bcac7ce6 · 구현 2e7c180e. 「쓴 원칙」 줄을 아홉 글에서 지우고 정해진 낱말을 다섯 자리에서 뺌. 문법 검사 131개 실패 0 · 「쓴 원칙」 0줄 · 낱말 검색식 0줄(같은 식이 고치기 전 커밋에서는 세 파일 5줄을 잡음) · 커밋 메시지에도 0"
     },
     {
       "step": 5,
       "name": "caller-heads",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 2e7c180e"
     },
     {
       "step": 6,
