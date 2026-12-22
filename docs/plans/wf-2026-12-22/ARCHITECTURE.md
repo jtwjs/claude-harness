@@ -1,5 +1,5 @@
 # ARCHITECTURE: wf 작업 흐름
-<!-- 설계서 지문: 맨 앞 글=39a9da2a · 스펙 카드=071b634b · 전체 구조=64aaa7c0 · 가설=3dc6c271 · 간단히=e06dec5f · 한 줄 요약=2b5eed74 · 문제=224ac0c8 · 맥락=8502209c · 고른 안과 버린 안=908c9b52 · 트레이드오프=eb2b201f · 우리 칸=6ccddaa3 · 자세히=6025240d · 목표와 비목표=f6bb630e · 대안 비교=3f9fe6eb · 상황별 동작=aef9b892 · 테스트 계획=a9a0f3c0 · 열린 질문과 누가 정하나=b47bdbb6 · 아주 자세히=d9d5794a · 상세 설계=4fdba503 · 공통 관심사=73f2fd0a · 배포와 롤백=f929941c -->
+<!-- 설계서 지문: 맨 앞 글=39a9da2a · 스펙 카드=071b634b · 전체 구조=64aaa7c0 · 가설=3dc6c271 · 간단히=e06dec5f · 한 줄 요약=2b5eed74 · 문제=224ac0c8 · 맥락=dfe868e6 · 고른 안과 버린 안=908c9b52 · 트레이드오프=eb2b201f · 우리 칸=240fefa7 · 자세히=6025240d · 목표와 비목표=f6bb630e · 대안 비교=3f9fe6eb · 상황별 동작=8859bda5 · 테스트 계획=595f8f3e · 열린 질문과 누가 정하나=b47bdbb6 · 아주 자세히=d9d5794a · 상세 설계=311fe64d · 공통 관심사=73f2fd0a · 배포와 롤백=f929941c -->
 
 ## 개요
 
@@ -66,22 +66,24 @@ flowchart LR
 | 파일 | 이번에 하는 일 | 출처 |
 |---|---|---|
 | `skills/sdd-plan/SKILL.md` → `skills/sdd/references/plan.md` | 옮기고 frontmatter를 뺀다. 계획 승인 칸 4 · 5를 바꾸고, 회고 규칙 셋 중 계획 몫을 넣는다 | 10. 상세 설계 |
-| `skills/design-brief/SKILL.md` → `skills/sdd/references/design-brief.md` | 옮긴다 | 10. 상세 설계 |
-| `skills/design-critique/SKILL.md` → `skills/sdd/references/design-critique.md` | 옮긴다 | 10. 상세 설계 |
-| `skills/design-critique/references/nielsen-heuristics.md` → `skills/sdd/references/nielsen-heuristics.md` | 옮긴다 | 10. 상세 설계 |
-| `skills/design-reconcile/SKILL.md` → `skills/sdd/references/design-reconcile.md` | 옮긴다 | 10. 상세 설계 |
+| `skills/design-brief/SKILL.md` → `skills/sdd/references/design-brief.md` | 옮기고 frontmatter를 뺀다 | 10. 상세 설계 |
+| `skills/design-critique/SKILL.md` → `skills/sdd/references/design-critique.md` | 옮기고 frontmatter를 뺀다 | 10. 상세 설계 |
+| `skills/design-critique/references/nielsen-heuristics.md` → `skills/sdd/references/nielsen-heuristics.md` | 옮긴다(원래 frontmatter가 없는 글) | 10. 상세 설계 |
+| `skills/design-reconcile/SKILL.md` → `skills/sdd/references/design-reconcile.md` | 옮기고 frontmatter를 뺀다 | 10. 상세 설계 |
 | `skills/sdd/SKILL.md` | 단계 표의 경로를 바꾸고, 「단계로 바로 들어가기」를 「재개」 옆에 둔다 | 8. 상황별 동작 |
 | `skills/sdd/references/*.md`(design · flow · interview · implement · review · ship) | 옛 이름을 새 경로로 고친다. implement · ship에 보고 세 칸, review에 「올리기 전 글 시험」 세 줄과 리뷰 몫 규칙 | 테스트 계획 |
 | `docs/procedures.md`(플러그인) | 새로 만든다: 「안 읽은 곳 적기」 · 「둘 자리 찾기」 | 4. 고른 안과 버린 안 |
 | `skills/how · request-map · tutorial · ledger-audit` | 공용 절차 글을 가리키게 고친다. tutorial은 `assets/tutorial-template.html` 주석도 | 테스트 계획 |
 | 「쓴 원칙」 아홉 파일 | 그 줄을 지운다. how 30행의 「`쓴 원칙:` 줄」 기준도 고친다 | 맥락 |
-| 스킬 26개 `SKILL.md`(옮긴 넷은 빠져 22개) | 설명 끝에 부르는 주체 한 문장 | 4. 고른 안과 버린 안 |
+| 스킬 27개 `SKILL.md`(옮긴 넷은 빠져 23개) | 설명 끝에 부르는 주체 한 문장 | 4. 고른 안과 버린 안 |
 | `templates/.claude/rules/code-smells.md` | 머리의 `paths:` 줄을 지운다 | 10. 상세 설계 |
 | `templates/CLAUDE.md.tmpl` | 35행을 「조건 없는 파일은 늘 실린다」로 맞춘다 | 맥락 |
-| `skills/harness-init/SKILL.md` | 211행 냄새 파일 설명 줄을 맞춘다 | 맥락 |
+| `skills/harness-init/SKILL.md` | 211행 냄새 파일 설명 줄을 맞추고, 289행 「`paths:`를 반드시 단다」의 예외에 냄새 파일을 더한다 | 10. 상세 설계 |
+| `skills/harness-doctor/SKILL.md` | 「상시 로드량」 합에서 냄새 파일을 빼는 예외 한 줄 | 10. 상세 설계 |
+| `evals/trigger/run_trigger.py` · `evals/trigger/README.md` | 플러그인 폴더 옵션을 더한다(주면 그 폴더를 싣고 설치본 claude-harness를 `enabledPlugins` 설정으로 끈다. 세션 시작 기록의 플러그인 목록으로 하나만 실렸는지 본다) | 10. 상세 설계 |
 | `skills/harness-init/references/renames.tsv` | 네 줄을 더하고 5 · 15줄의 「지금」 칸을 고친다 | 10. 상세 설계 |
 | `templates/.claude/references/track-brief.md` · `skills/conductor/references/doorbell.md` | 보고 칸을 세 칸에 맞춘다 | 9. 열린 질문 4 |
-| `templates/.claude/README.md` · 레포 `README.md` · `.gitignore` · `dotfiles/.gitignore` · `templates/.gitignore.append` · `skills/conductor/references/why.md` · `docs/design-notes.md` | 옛 이름을 고친다 | 9. 열린 질문 6 |
+| `templates/.claude/README.md` · 레포 `README.md`(65행 스킬 수 포함) · `.gitignore` · `dotfiles/.gitignore` · `templates/.gitignore.append` · `skills/conductor/references/why.md` · `docs/design-notes.md` | 옛 이름을 고친다 | 9. 열린 질문 6 |
 | `skills/absorb/SKILL.md` · `docs/absorb-log.md` · `skills/conductor/references/dispatch.md` | 지시문이 고른 낱말을 빼고 작업 내용만 남긴다 | 6. 목표와 비목표 |
 | 발동 재기 결과 · 설명 전후 글 | 레포 밖 스크래치에 원자료, PR 본문에 요약과 전후 표 | 테스트 계획 |
 | 버전 파일 셋 | 0.110.0 | 6. 목표와 비목표 |
@@ -103,12 +105,12 @@ flowchart LR
 ## 공통 관심사
 
 - 보안 · 개인정보: 실측 원자료는 레포 밖 스크래치에 둔다. PR 본문에는 숫자와 지운 출력만 싣는다. 개인 경로 · 세션 id를 지운다. (← 11. 공통 관심사)
-- 비용: 발동 240호출(설명이 바뀌는 모델 호출 6스킬 × 20문항 × 1회 × 전후) · 냄새 세션 3(전 1 · 후 1 · 압축 1, 실패 때 1 더). 한 스킬이라도 2문항 넘게 갈리면 그 스킬만 3회로 다시 잰다. (← 우리 칸)
+- 비용: 발동 240호출(설명이 바뀌는 모델 호출 6스킬 × 20문항 × 1회 × 전후)에 같은 옵션으로 기준 커밋(`adfbd430`)을 재는 전 120호출을 더해, 참고 값 120호출까지 모두 360호출 · 냄새 세션 3(전 1 · 후 1 · 압축 1, 실패 때 1 더). 한 스킬이라도 2문항 넘게 갈리면 그 스킬만 전 · 후 둘 다 3회로 다시 잰다. 3회 평균으로도 2문항 넘게 떨어지면 그 스킬의 주체 문장을 뺀다. (← 우리 칸)
 - 운영: 늘 싣는 냄새 파일만큼 설치한 레포의 모든 세션 첫 턴이 는다. AC-5로 잰다. (← 11. 공통 관심사)
 
 ## 테스트 전략
 
-새 테스트를 쓰지 않는다(ADR-072). step마다 `tdd: false`. 검사는 문법 검사 · `local-verify.sh` · 옛 이름 검색 · 실측 세션 · 올리기 전 글 시험이다. (← 우리 칸)
+새 테스트를 쓰지 않는다(ADR-072). step마다 `tdd: false`. 검사는 문법 검사 · `local-verify.sh` · 옛 이름 검색 · 실측 세션 · 올리기 전 글 시험(본문 절차가 바뀐 절차 글 13개)이다. (← 테스트 계획)
 
 ## 배포와 롤백
 
