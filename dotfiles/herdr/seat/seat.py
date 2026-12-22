@@ -1203,7 +1203,6 @@ _PANEL_KIND = {"blocked": (0, _BLOCKED_WORD), "question": (1, "질문"), "doc": 
 _TURN_WHAT_MAX = 24  # 「기다리는 것」 열의 폭 상한
 _TURN_WHAT_MIN = 11  # 이름 자리를 내려고 줄여도 이만큼은 남긴다(「🔴 승인 창」이 들어간다)
 _TURN_NAME_MIN = 14  # 이름이 이보다 좁아지면 「기다리는 것」 열을 줄인다
-_PANEL_KEYS_HINT = "숫자 키 = 그 줄의 Inbox 스레드 열기"
 _FILL_MIN = 8  # 줄에서 남는 폭을 쓰는 칸(이름 · 무슨 일)이 이보다 좁아지지 않게 뒤 열을 뺀다
 _WIDE_MIN = 70  # 칸이 이보다 좁으면 막대를 줄이고 「오늘」의 오른쪽 열을 뺀다
 
@@ -1460,7 +1459,7 @@ def _turn_wait(group: List[dict], now: float) -> str:
     return wait_age(max(mins)) if mins else ""
 
 
-def _panel_turn(model: dict, width: int, now: float) -> Tuple[List[str], List[Optional[str]], List[int]]:
+def _panel_turn(model: dict, width: int, now: float, clock: str) -> Tuple[List[str], List[Optional[str]], List[int]]:
     """내 차례 절 → (줄들, 숫자 키 n마다 스레드 id, 숫자 키 n의 줄이 몇째 줄인지). 스레드 하나가 한 줄이다."""
     prefixes = model.get("repo_prefixes") or []
     tracks = [t for t in model.get("tracks") or [] if isinstance(t, dict)]
@@ -1471,11 +1470,7 @@ def _panel_turn(model: dict, width: int, now: float) -> Tuple[List[str], List[Op
     url = inbox.get("url") if isinstance(inbox.get("url"), str) else None
     groups = turn_groups(model.get("my_turn"))
 
-    at = model.get("at")
-    right = ""
-    if _num(at):
-        right = f"상태판 {int((now - at) // 60)}분 전" if now - at > BAR_STALE_S else f"{_hhmm(at)} 기준"
-    lines: List[str] = [_styled_head(f"내 차례 {len(groups)}", right, width)]
+    lines: List[str] = [_styled_head(f"내 차례 {len(groups)}", clock, width)]
     if not inbox.get("ok"):
         lines.append("  Inbox 없음")
 
@@ -1568,31 +1563,109 @@ def _panel_vault(model: dict, width: int, now: float) -> List[str]:
     return ["", _styled_head("볼트와 릴리스", "", width, extra)] + [_fit("  " + v, width) for v in vault]
 
 
-def render_panel(model: dict, width: int, rows: int, now: float) -> Tuple[List[str], List[Optional[str]]]:
+def panel_clock(model: dict, now: float) -> str:
+    """「17:00 기준」. 값이 오래됐거나 시각을 모르면 "". 오래된 것은 급한 경고 줄이 알린다."""
+    at = model.get("at")
+    return f"{_hhmm(at)} 기준" if _num(at) and now - at <= BAR_STALE_S else ""
+
+
+def _keys_hint(wide: str, narrow: str, width: int) -> str:
+    """맨 아래 키 안내. wide · narrow는 그 탭에만 있는 키."""
+    parts = ["Tab 다음 탭"] + (["← → 앞뒤 탭", wide] if width >= _WIDE_MIN else [narrow])
+    return _sgr(2, _fit(" · ".join(p for p in parts if p), width))
+
+
+def render_panel(model: dict, width: int, rows: int, now: float, clock: Optional[str] = None) -> Tuple[List[str], List[Optional[str]]]:
     """board.json 모형 → (보는 칸 줄들, 숫자 키 n마다 스레드 id). 줄 수는 rows 이하.
     절을 내 차례(급한 순) → 체크리스트 → 오늘(최신 먼저) → 볼트와 릴리스 순으로 쌓고, 넘치면 뒤부터 자른다.
-    체크리스트가 있으면 「오늘」 세 줄과 「볼트와 릴리스」 자리를 먼저 떼어 둔다."""
-    lines, row_threads, key_rows = _panel_turn(model, width, now)
+    체크리스트가 있으면 「오늘」 세 줄과 「볼트와 릴리스」 자리를 먼저 떼어 둔다.
+    clock은 「내 차례」 오른쪽에 둘 시각이다. 탭 줄이 이미 보이면 ""를 준다."""
+    lines, row_threads, key_rows = _panel_turn(model, width, now, panel_clock(model, now) if clock is None else clock)
     recent = _panel_recent(model, width, now)
     below = _panel_vault(model, width, now)
 
-    # 높이: 숫자 키가 있으면 맨 아래 줄은 안내
+    # 높이: 맨 아래 줄은 키 안내
     # 화면에 남은 줄의 숫자 키만 돌려준다(잘린 줄의 숫자는 보이지 않으니 열리지도 않아야 한다)
     rows = max(0, rows)
     kept = [t for t, i in zip(row_threads, key_rows) if i < rows - 1]
     cl = model.get("checklists")
     if isinstance(cl, dict) and (model.get("inbox") or {}).get("ok"):
-        room = rows - (1 if kept else 0) - len(lines)
+        room = rows - 1 - len(lines)
         checks = render_checklists(cl, width, room - min(len(recent), 2 + _RECENT_KEEP) - len(below), now)
         recent = recent[:max(min(len(recent), 2 + _RECENT_KEEP), room - len(checks) - len(below))]
         lines += checks
     lines += recent + below
-    if not kept:
-        return lines[:rows], [t for t, i in zip(row_threads, key_rows) if i < rows]
-    row_threads = kept
+    if not rows:
+        return [], []
     body = lines[:rows - 1]
     body += [""] * (rows - 1 - len(body))
-    return body + [_sgr(2, _fit(_PANEL_KEYS_HINT, width))], row_threads
+    hint = ("숫자 키 = 그 줄의 Inbox 스레드 열기", "숫자 = 스레드 열기") if kept else ("", "")
+    return body + [_keys_hint(*hint, width)], kept
+
+
+# ---- 아래 칸의 탭 (입출력 없음) ----
+
+def urgent_line(model: dict, width: int, now: float) -> Optional[str]:
+    """어느 탭에서든 탭 줄 아래에 뜨는 급한 경고 한 줄. 없으면 None. 칸을 넘으면 앞의 것부터 보이고 「외 N」을 붙인다."""
+    at = model.get("at")
+    stale = f"상태판 {int((now - at) // 60)}분 전" if _num(at) and now - at > BAR_STALE_S else None
+    warns = [_plain(w) for w in (sync_line(model.get("dotfiles"), now), stale) if w]
+    for n in range(len(warns), 0, -1):
+        more = f" · 외 {len(warns) - n}" if n < len(warns) else ""
+        text = "⚠ " + " · ".join(warns[:n])
+        if display_width(text + more) <= width or n == 1:
+            return _sgr(31, _fit(text, max(1, width - display_width(more))) + more)
+    return None
+
+
+def _turn_count(model: dict) -> str:
+    return str(len(turn_groups(model.get("my_turn")))) if (model.get("inbox") or {}).get("ok") else "?"
+
+
+def _waiting_count(model: dict) -> str:
+    """안 끝낸 부탁 수. 장부 결과가 없거나 꼴이 다르면 「?」. 읽기가 실패했어도 앞 결과가 있으면 그 수다."""
+    try:
+        state = model["ledger"]["state"]
+        if not state["장부"]["있음"]:
+            return "0"
+        return str(len(state["남은 부탁"]["items"])) if state["남은 부탁"]["ok"] else "?"
+    except (KeyError, TypeError):
+        return "?"
+
+
+def _draw_board_tab(model: dict, width: int, rows: int, now: float, top: int, clock: str):
+    lines, threads = render_panel(model, width, rows, now, clock)
+    return lines, threads, 0  # 넘겨 보지 않는다
+
+
+def _draw_waiting_tab(model: dict, width: int, rows: int, now: float, top: int, clock: str):
+    lines = ["  준비 중"][:max(0, rows - 1)]
+    return lines + [""] * (rows - 1 - len(lines)) + [_keys_hint("", "", width)], [], 0
+
+
+@dataclass
+class Tab:
+    """아래 칸의 탭 하나. 탭을 더하려면 TABS에 한 줄을 더한다."""
+
+    name: str
+    count: Any  # (모형) → 이름 뒤에 붙일 글. 못 읽었으면 「?」
+    draw: Any  # (모형, 폭, 줄 수, now, 넘겨 본 자리, 시각 글) → (줄들, 숫자 키마다 스레드 id, 목록 안으로 맞춘 자리)
+
+
+TABS = (Tab("상태판", _turn_count, _draw_board_tab), Tab("지휘 대기", _waiting_count, _draw_waiting_tab))
+
+
+def tab_line(model: dict, chosen: int, width: int, clock: str) -> Tuple[str, bool]:
+    """(탭 줄, 오른쪽 끝에 clock이 들어갔나). 고른 탭은 바탕을 뒤집고 굵게 그린다. 좁으면 이름 사이 빈칸을 줄인다."""
+    names = [f"{t.name} {t.count(model)}".rstrip() for t in TABS]
+    roomy = sum(display_width(n) + 2 for n in names) <= width
+    if roomy:
+        names = [f" {n} " for n in names]
+    line = ("" if roomy else " ").join(f"\x1b[1;7m{n}\x1b[0m" if i == chosen else n for i, n in enumerate(names))
+    gap = width - display_width(_plain(line)) - display_width(clock)
+    if clock and roomy and gap >= 2:
+        return line + " " * gap + _sgr(2, clock), True
+    return line, False
 
 
 # ---- 상태판 판정 규칙 (입출력 없음) ----
@@ -3928,11 +4001,12 @@ def safe_term(s: str) -> str:
     return "".join(out)
 
 
+_TAB_GAP_ROWS = 12  # 칸이 이보다 낮으면 탭 줄 아래 빈 줄을 두지 않는다
 VIEW_POLL_S = 0.5  # 키가 없어도 이 간격으로 파일 수정 시각을 본다
 VIEW_ESC_WAIT_S = 0.05  # Esc 뒤 이만큼 글자가 없으면 Esc 하나(화살표 신호와 가른다)
 _VIEW_KEYS = {b"\x1b[A": "up", b"\x1b[B": "down", b"\x1b[C": "right", b"\x1b[D": "left",
               b"\x1bOA": "up", b"\x1bOB": "down", b"\x1bOC": "right", b"\x1bOD": "left",
-              b"\x1b[5~": "pgup", b"\x1b[6~": "pgdn", b"\t": "tab", b"\r": "enter", b"\n": "enter",
+              b"\x1b[Z": "backtab", b"\x1b[5~": "pgup", b"\x1b[6~": "pgdn", b"\t": "tab", b"\r": "enter", b"\n": "enter",
               b" ": "space", b"j": "down", b"k": "up", b"q": "quit", b"\x03": "quit",
               **{str(d).encode(): str(d) for d in range(1, 10)}}
 _VIEW_SEQ_RE = re.compile(rb"\x1b(?:\[[0-9;?]*[@-~]|O[@-~])")
@@ -3967,7 +4041,7 @@ VIEW_OPEN_TIMEOUT_S = 5.0  # 주소 받기 · 브라우저 띄우기 각각 이�
 
 
 class Viewer:
-    """오른쪽 칸(내 일과 지난 일) 상태와 그리기. board.json만 읽고 어떤 파일에도 쓰지 않는다."""
+    """오른쪽 아래 칸(탭) 상태와 그리기. 고른 탭과 넘겨 본 자리는 여기에만 둔다. board.json만 읽고 어떤 파일에도 쓰지 않는다."""
 
     def __init__(self):
         self.state = _state_dir()
@@ -3975,6 +4049,9 @@ class Viewer:
         self.board: Optional[dict] = None
         self._mtime_seen: Optional[float] = -1.0
         self.row_threads: List[Optional[str]] = []  # 지난 frame의 번호 [n]마다 스레드 id
+        self.tab = 0  # 고른 탭(TABS의 자리)
+        self.tops = [0] * len(TABS)  # 탭마다 넘겨 본 자리(맨 위가 0)
+        self.page = 1  # 지난 frame에서 탭 본문의 줄 수. PgUp · PgDn이 넘기는 만큼
         self.message = ""
         self.stale = False  # 새 코드를 못 읽어 옛 코드로 도는 중
         self.message_until: Optional[float] = None  # 이 시각이 지나면 문구를 지운다(None이면 남긴다)
@@ -3999,10 +4076,16 @@ class Viewer:
 
     # ── 키 ──
     def key(self, k: str) -> bool:
-        """키 하나를 처리한다. 돌려줌: 끝내나. 숫자 키만 그 줄 스레드를 plannotator로 연다."""
+        """키 하나를 처리한다. 돌려줌: 끝내나. 숫자 키는 첫 탭에서만 그 줄 스레드를 plannotator로 연다."""
         if k == "quit":
             return True
-        if k in tuple("123456789"):
+        turn = {"tab": 1, "right": 1, "backtab": -1, "left": -1}.get(k)
+        if turn:
+            self.tab = (self.tab + turn) % len(TABS)
+        step = {"up": -1, "down": 1, "pgup": -self.page, "pgdn": self.page}.get(k)
+        if step:  # 목록의 끝은 그릴 때 맞춘다
+            self.tops[self.tab] = max(0, self.tops[self.tab] + step)
+        if self.tab == 0 and k in tuple("123456789"):
             self.message, ok = self._open(int(k))
             self.message_until = time.time() + VIEW_MSG_S if ok else None
         return False
@@ -4041,10 +4124,20 @@ class Viewer:
 
     # ── 그리기 ──
     def frame(self, width: int, rows: int, now: float) -> List[str]:
+        model = self.board or {}
+        clock = panel_clock(model, now)
+        line, shown = tab_line(model, self.tab, width, clock)
+        urgent = urgent_line(model, width, now)
+        lines = [line] + ([urgent] if urgent else [])
+        if rows >= _TAB_GAP_ROWS:
+            lines.append("")
+        self.page = max(1, rows - len(lines) - 1)
         if self.board is None:
-            lines, self.row_threads = ["내 차례", "상태판 기록 없음"], []
+            body, self.row_threads = ["상태판 기록 없음"], []
         else:
-            lines, self.row_threads = render_panel(self.board, width, rows, now)
+            body, self.row_threads, self.tops[self.tab] = TABS[self.tab].draw(
+                model, width, max(0, rows - len(lines)), now, self.tops[self.tab], "" if shown else clock)
+        lines += body
         if self.message_until is not None and now >= self.message_until:
             self.message, self.message_until = "", None
         bottom = self.message or (STALE_MSG if self.stale else "")
