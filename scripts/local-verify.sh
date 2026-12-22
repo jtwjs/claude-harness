@@ -3,6 +3,7 @@
 # 공용 스크립트가 .claude/harness.json verify 의 test(브랜치 시작점이 있으면 $step.test)를 돌리고,
 # 통과했을 때만 머리 커밋에 GitHub 커밋 상태 local-test 를 올린다.
 # 그 앞에서 추적 중인 phases/ 가 남았는지 본다. 남았으면 공용 스크립트를 부르지 않고 멈춘다(ADR-074 결정 3).
+# 이어 장면 · 사본 검사(scripts/hook-scenes.py)를 돌린다. 어긋남이 있으면 공용 스크립트를 부르지 않고 종료 1이다.
 #
 # 왜 껍데기인가 (ADR-034 결정 1 · ADR-039 결정 5):
 #   같은 일을 하는 스크립트가 둘이면 한쪽이 낡는다. 명령 글자 `bash scripts/local-verify.sh` 는 그대로 두고 일은 공용 스크립트가 한다.
@@ -20,4 +21,5 @@ if [ -n "$left" ]; then
   exit 1
 fi
 
+python3 scripts/hook-scenes.py
 exec python3 plugins/claude-harness/scripts/local_verify.py

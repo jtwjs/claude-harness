@@ -2,6 +2,12 @@
 
 입력: 표준 입력 훅 JSON {"tool_input": {"command": ...}, "cwd": ...}, argv = <목록 파일 경로> --hook on|off.
   on 은 이 세션에 pre-push 검사가 들어간 것, off(빠져도 off)는 안 들어간 것이다(ADR-079).
+  on 이면 Bash 단계는 나가는 커밋을 보지 않는다. 건너뛰는 글자 · gh 쓰기 글 · 본문 파일 · 원문 낱말의 gh 안전망만 보고,
+  나가는 커밋은 pre-push 하나가 본다(ADR-091). off 는 정해진 꼴의 push 만 통과시키고 그 커밋을 여기서 본다.
+  남는 구멍(ADR-091): 세션이 받은 환경과 git이 아닌 것으로 도는 push는 push 직전 검사가 있는 세션에서 어느 검사도 안 볼 수 있다.
+  꼴 셋이다: 다른 터미널 앱에 넣는 따옴표 안 push · 다른 git을 고른 push(앞에 `PATH=<다른 git 폴더>`를 붙이거나 git을 다른 경로로 부름) · `ssh`로 넘겨 도는 push.
+  남는 구멍(사용자 결정): `$(…)`로 감싼 gh 쓰기(예: `URL=$(gh pr create --body-file <파일>)`)는 조각 읽기가 못 골라
+  본문 파일을 검사하지 않고 통과한다. 다시 볼 조건: 그 꼴로 본문의 식별자가 나간 일이 한 번이라도 날 때.
 출력: 막으면 stderr 알림 · 종료 2 · stdout 까닭(걸린 개수 · 건너뛰는 글자면 skip · 정해진 꼴이 아니면 form · 오류면 없음).
   통과면 종료 0, 출력 없음.
 argv[1] 이 --contract-unreadable 이면(경로 계약을 못 읽어 목록 자리를 모름) 내보내는 명령만 stderr 알림 · 종료 2,
@@ -127,6 +133,7 @@ class Checker:
         home = unicodedata.normalize("NFC", home or "").rstrip("/")
         self.home = home  # 비었으면(원래 비었거나 "/") 홈 경로는 보지 않는다
         self.hits = []  # (자리 글, 종류 글)
+        self.raw_gh = False  # gh 쓰기 조각은 없는데 원문 낱말 안전망(raw_exits)으로 본 줄에서 걸렸나 — 알림에만 쓴다
 
     def check(self, place, text):
         text_n = unicodedata.normalize("NFC", text)
@@ -427,57 +434,9 @@ VALUE_OPT = re.compile(
     re.M,
 )
 
-PUSH_VALUE_OPTS ={"-o", "--push-option", "--repo", "--receive-pack", "--exec"}
-
-
-def push_targets(args):
-    """push 인자 → rev-list 대상 목록. 검사할 것이 없으면 [].
-    --tags 가 있으면 대상에 --tags 를 더한다 — 태그가 가리키는 안 올라간 커밋도 나간다(리뷰 반영, ADR-061 결정 4)."""
-    pos, all_br, tags = [], False, False
-    i = 0
-    while i < len(args):
-        a = args[i]
-        if a in PUSH_VALUE_OPTS:
-            i += 2
-            continue
-        if a in ("--all", "--mirror", "--branches"):
-            all_br = True
-        elif a == "--tags":
-            tags = True
-        elif not a.startswith("-"):
-            pos.append(a)
-        i += 1
-    extra = ["--tags"] if tags else []
-    if all_br:
-        return ["--branches"] + extra
-    refspecs = pos[1:]
-    if not refspecs:
-        return extra if tags else ["HEAD"]
-    out = []
-    for r in refspecs:
-        src = r.lstrip("+").split(":", 1)[0]
-        if src:
-            out.append(src)
-    return out + extra
-
 
 def run_git(repo, args, stdin=None, env=None):
     return subprocess.run(["git", "-C", repo] + args, input=stdin, env=env, capture_output=True)
-
-
-def check_push(chk, repo, targets):
-    if not targets:
-        return
-    if run_git(repo, ["rev-parse", "--git-dir"]).returncode != 0:
-        return  # 레포가 아니면 push 도 실패한다 — 내보낼 것이 없다
-    p = run_git(repo, [
-        "-c", "core.quotePath=false", "log", "--no-renames", "--no-color", "--no-ext-diff",
-        "--src-prefix=a/", "--dst-prefix=b/", "-p",
-        f"--format={COMMIT_MARK}%H%n%B%n{MSG_END}",
-    ] + targets + ["--not", "--remotes", "--"])
-    if p.returncode != 0:
-        raise RuntimeError("git log 실패")
-    scan_log(chk, p.stdout.decode("utf-8", errors="replace"))
 
 
 # 사용자 설정이 git log 출력을 바꾸지 못하게 고정한다. 글로 바꿔 보여 주는 설정(textconv)과 바이너리 판정은 두었다(남는 구멍)
@@ -490,8 +449,33 @@ LOG_PINNED = [
 PATH_HEAD = re.compile(re.escape(COMMIT_MARK) + r"([0-9a-f]{40}(?:[0-9a-f]{24})?)")
 
 
-def check_commits(chk, repo, shas, exclude):
-    """shas 에서 닿는 커밋 가운데 exclude 에서 닿지 않는 것의 메시지 · 더한 줄 · 새 경로를 본다."""
+# 원격 최신 트리에서 줄을 찾을 때도 사용자 설정(줄 번호 · 열 · 색 · 바꿔 보여 주기)에 흔들리지 않게 고정한다
+GREP_PINNED = [
+    "-c", "submodule.recurse=false", "-c", "grep.lineNumber=false", "-c", "grep.column=false", "-c", "grep.fullName=false",
+    "-c", "grep.patternType=fixed", "-c", "core.quotePath=false",
+    "grep", "--no-color", "--no-textconv", "--no-recurse-submodules", "-I", "-F", "-h", "-z", "-f", "-",
+]
+
+
+def lines_in_tree(repo, base, lines):
+    """base 커밋 트리 전체(레포 맨 위 기준)에 줄 전체 · 고정 글자로 있는 lines → 집합. 조회가 실패하면 빈 집합(빼지 않는다).
+    git grep 에는 줄 전체 맞춤이 없어 고정 글자로 맞은 줄을 받은 뒤 줄 전체가 같은지 여기서 견준다."""
+    want = sorted({x for x in lines if x})
+    if not want:
+        return set()
+    p = run_git(repo, GREP_PINNED + [base, "--", ":/"], "".join(f"{x}\n" for x in want).encode())
+    if p.returncode not in (0, 1):
+        return set()
+    found = set()
+    for rec in p.stdout.decode("utf-8", errors="replace").split("\n"):
+        found.add(rec)  # -h 라 파일 이름 없이 맞은 줄 전체만 온다
+    return found & set(want)
+
+
+def check_commits(chk, repo, shas, exclude, base=None):
+    """shas 에서 닿는 커밋 가운데 exclude 에서 닿지 않는 것의 메시지 · 더한 줄 · 새 경로를 본다.
+    base(올리는 그 브랜치가 원격에서 지금 가리키는 커밋 하나)가 있으면, 걸린 더한 줄 가운데 그 커밋 트리에
+    줄 전체로 이미 있는 줄은 뺀다 — 이미 공개된 줄을 옮긴 것이다. 메시지 · 경로 · 이름 · 태그 글 걸림은 빼지 않는다."""
     revs = "".join([f"{x}\n" for x in shas] + [f"^{x}\n" for x in exclude]).encode()
 
     def log(*args):
@@ -500,7 +484,13 @@ def check_commits(chk, repo, shas, exclude):
             raise RuntimeError("git log 실패")
         return p.stdout.decode("utf-8", errors="replace")
 
-    scan_log(chk, log("-p", f"--format={COMMIT_MARK}%H%n%B%n{MSG_END}"), paths=False)
+    added = [] if base else None
+    start = len(chk.hits)
+    scan_log(chk, log("-p", f"--format={COMMIT_MARK}%H%n%B%n{MSG_END}"), paths=False, added=added)
+    if added:  # 걸린 더한 줄이 있을 때만 트리를 읽는다
+        public = lines_in_tree(repo, base, [body for _, _, body in added])
+        drop = {i for lo, hi, body in added if body in public for i in range(start + lo, start + hi)}
+        chk.hits = [h for i, h in enumerate(chk.hits) if i not in drop]
     # 빈 파일과 바이너리는 diff 글에 이름 줄이 없어 경로는 목록으로 따로 받는다. T(파일 종류 바뀜)도 새로 만드는 것이다
     sha = None
     first = False
@@ -521,7 +511,10 @@ def unquote_path(s):
     return s
 
 
-def scan_log(chk, text, paths=True):
+def scan_log(chk, text, paths=True, added=None):
+    """added 가 목록이면 더한 줄에서 걸린 것마다 (걸림 처음 자리, 끝 자리, 줄 원문)을 담는다. 자리는 이 호출이 시작할 때의 걸림 수 기준이다.
+    줄 원문은 줄 빼기에만 쓰고 알림 · 훅 기록에 쓰지 않는다."""
+    base_n = len(chk.hits)
     sha = None
     in_msg = False
     new_file = False
@@ -545,7 +538,10 @@ def scan_log(chk, text, paths=True):
             tag, body = line[:1], line[1:]
             if tag == "+":
                 if path is not None:
+                    before = len(chk.hits)
                     chk.check(f"{sha} {chk.redact(path)}:{lineno}", body)
+                    if added is not None and len(chk.hits) > before:
+                        added.append((before - base_n, len(chk.hits) - base_n, body))
                 lineno += 1
                 new_left -= 1
             elif tag == "-":
@@ -632,17 +628,18 @@ def raw_exits(cmd):
 
 
 def scan_command(chk, cmd, cwd):
-    """명령을 조각으로 나눠 고른 출구를 검사한다. 가림이 어떤 꼴에서 틀려 출구를 못 골라도
-    원문 낱말로 안전망 검사를 한다(ADR-061 결정 11)."""
-    picked_push, gh_write = scan_segments(chk, cmd, cwd)
-    raw_push, raw_gh = raw_exits(cmd)
-    if not picked_push and raw_push:
-        check_push(chk, cwd, ["HEAD"])
+    """명령을 조각으로 나눠 gh 쓰기 조각의 글 · 본문 파일을 검사한다. 가림이 어떤 꼴에서 틀려 gh 쓰기를 못 골라도
+    원문 낱말로 안전망 검사를 한다(ADR-061 결정 11).
+    push 로 나가는 커밋은 여기서 보지 않는다 — 이 길은 pre-push 검사가 있는 세션에서만 오고, 나가는 커밋은 pre-push 하나가 본다(ADR-091)."""
+    gh_write = scan_segments(chk, cmd, cwd)
+    _, raw_gh = raw_exits(cmd)
     if gh_write:
         check_gh_text(chk, cmd)
     elif raw_gh:
+        before = len(chk.hits)
         for n, line in enumerate(cmd.split("\n"), 1):  # 값 지우기 없이 원문 그대로
             chk.check(f"명령 {n}째 줄", line)
+        chk.raw_gh = chk.raw_gh or len(chk.hits) > before
 
 
 def is_outgoing(cmd):
@@ -660,9 +657,8 @@ def is_outgoing(cmd):
 
 
 def scan_segments(chk, cmd, cwd):
-    """조각마다 고른 출구를 검사한다 → (push 조각을 골랐나, gh 쓰기 조각을 골랐나)."""
+    """조각마다 gh 쓰기 조각의 본문 파일을 검사한다 → gh 쓰기 조각을 골랐나."""
     cur = cwd
-    picked_push = False
     gh_write = False
     for orig, masked in segments(cmd):
         mtoks = strip_prefix(masked.split())
@@ -676,33 +672,17 @@ def scan_segments(chk, cmd, cwd):
         if is_gh_write(mtoks):
             gh_write = True
             for p in body_files(toks):
+                if "$" in p or "`" in p:  # 풀 수 없는 경로 — 판정은 못 읽은 것과 같다. 알림만 까닭을 가른다
+                    chk.hits.append((BODY_VAR_PLACE, None))
+                    continue
                 check_body_file(chk, resolve(cur, p))
             continue
-        g = git_sub(mtoks)
-        if g is None:
-            continue
-        _, msub = g
-        if msub >= len(mtoks):
-            continue
-        if mtoks[msub] != "push":
-            continue
-        picked_push = True
-        tg = git_sub(toks)
-        if tg is None:
-            continue
-        cdir, sub = tg
-        repo = resolve(cur, cdir) if cdir else cur
-        try:
-            check_push(chk, repo, push_targets(toks[sub + 1:]))
-        except RuntimeError:
-            pass  # 대상을 못 읽었다 — 이 조각만 넘긴다. 나가는 것은 pre-push 가 본다(이 길은 pre-push 가 있는 세션만 온다)
-    return picked_push, gh_write
+    return gh_write
 
 
 # ── push 명령 가르기(ADR-079) ──
 
 CHECK_TAG = "🚫 [identifier-check] 차단됨:"
-SPLIT_HINT = "같은 명령에서 커밋을 고치거나 브랜치를 바꿨으면 나눠 부른다 — 이 검사는 명령이 돌기 전의 커밋을 본다"
 NOT_HIT = "식별자가 걸려서 막은 것이 아니다"
 AS_FILE = "글은 쓰기 도구로 파일에 쓰고 gh는 --body-file, 커밋은 -F로 넘긴다(검색은 Grep 도구로 한다). 제목이나 경로처럼 파일로 못 넘기는 글자면 낱말을 바꾼다"
 NO_ASK = "이렇게 다시 부르는 것은 검사를 우회하는 것이 아니라서 사람에게 묻지 않아도 된다"
@@ -831,24 +811,42 @@ def check_plain_push(names, chk, cmd, cwd):
     full = name if name.startswith("refs/") else f"refs/heads/{name}"
     if remote_refs is None or full not in remote_refs.names:
         names.check(f"새 이름 {names.redact(short_ref(full))}", short_ref(full))
-    check_commits(chk, repo, [sha], remote_refs.commits if remote_refs else [])
+    # 견줄 커밋: 그 주소에서 올리는 원격 브랜치가 지금 가리키는 커밋(로컬에 있을 때만). 새 브랜치면 없다
+    base = remote_refs.heads.get(full) if remote_refs else None
+    check_commits(chk, repo, [sha], remote_refs.commits if remote_refs else [], base)
     return fetch_hint(chk, remote_refs)
 
 
 # ── 알림 ──
 
+BODY_VAR_PLACE = "본문 파일 경로에 변수가 있어 읽지 못했다"
+BODY_VAR_TODO = "본문 파일 경로를 글자로 적어 다시 부른다(예: --body-file /tmp/pr-body.md). 변수 · 명령 치환으로 적은 경로는 내보낼 글을 미리 볼 수 없다"
+RAW_GH_TODO = ("gh 쓰기 명령을 따로 찾지 못했지만 글 안의 gh 낱말 때문에 내보내는 명령으로 봤다. "
+               "진짜 gh 쓰기면 걸린 글자를 고치고, 검색이면 검색 도구로 하고 경로는 상대 경로로 적어 다시 부른다")
+
+
 def report(chk, list_path, hint=None):
     hits = chk.hits
+    var_only = all(place == BODY_VAR_PLACE for place, _ in hits)
+    if var_only:  # 식별자가 걸린 것이 아니다 — 「개인 식별자가 있다」로 말하지 않는다
+        sys.stderr.write(f"🚫 차단됨: {BODY_VAR_PLACE} — 내보낼 글을 못 본 채 내보내지 않는다\n{BODY_VAR_TODO}\n")
+        print(len(hits))
+        return
+    hits = [h for h in hits if h[0] != BODY_VAR_PLACE]
     lines = [f"🚫 차단됨: 내보낼 글에 개인 식별자가 있다(목록: {list_path})"]
     for place, kind in hits[:MAX_SHOWN]:
         lines.append(f"- {place} — {kind}" if kind else f"- {place}")
     if len(hits) > MAX_SHOWN:
         lines.append(f"… 외 {len(hits) - MAX_SHOWN}개")
     lines.append("걸린 줄을 고친 뒤 다시 부른다. 오탐이면 우회하지 말고 사람에게 알린다 — 사람이 목록 파일을 고치거나 직접 push한다")
+    if len(hits) < len(chk.hits):
+        lines.append(f"또: {BODY_VAR_PLACE}. {BODY_VAR_TODO}")
+    if chk.raw_gh:
+        lines.append(RAW_GH_TODO)
     if hint:
         lines.append(hint)
     sys.stderr.write("\n".join(lines) + "\n")
-    print(len(hits))
+    print(len(chk.hits))
 
 
 def report_skip(kind):
@@ -928,12 +926,14 @@ FETCH_HINT = "이미 나간 옛 커밋이면 git fetch를 한 뒤 다시 push한
 
 
 class RemoteRefs:
-    """push 하는 곳에 물어 받은 것. names 원격의 ref 이름 · commits 로컬에도 있는 커밋 · behind 로컬에 없는 브랜치 커밋이 있나."""
+    """push 하는 곳에 물어 받은 것. names 원격의 ref 이름 · commits 로컬에도 있는 커밋 · behind 로컬에 없는 브랜치 커밋이 있나 ·
+    heads ref 이름 → 그 ref 가 가리키는 커밋(로컬에 있는 것만). 줄 빼기의 견줄 커밋을 고를 때 쓴다."""
 
-    def __init__(self, names, commits, behind):
+    def __init__(self, names, commits, behind, heads=None):
         self.names = names
         self.commits = commits
         self.behind = behind
+        self.heads = heads or {}
 
 
 def local_commits(repo, shas):
@@ -992,7 +992,8 @@ def ask_remote(repo, url):
             refs[name] = sha
     local = local_commits(repo, refs.values())
     behind = any(local[x] is None for name, x in refs.items() if name.startswith("refs/heads/"))
-    return RemoteRefs(set(refs), sorted({x for x in local.values() if x}), behind)
+    heads = {name: local[x] for name, x in refs.items() if local[x]}
+    return RemoteRefs(set(refs), sorted({x for x in local.values() if x}), behind, heads)
 
 
 def fetch_hint(chk, remote_refs):
@@ -1028,10 +1029,11 @@ def short_ref(ref):
 
 def check_pre_push(names, chk, lines, url):
     """names 에는 새 이름에 걸린 것, chk 에는 커밋 · 태그 글에 걸린 것을 담는다 → 알림에 더할 글."""
-    commits, known, new = [], [], False
+    commits, known, new, outgoing = [], [], False, []
     for local_sha, ref, remote_sha in lines:
         if not local_sha.strip("0"):
             continue  # 지우는 줄 — 나가는 것이 없다
+        outgoing.append(remote_sha)
         if not remote_sha.strip("0"):
             new = True
             names.check(f"새 이름 {names.redact(short_ref(ref))}", short_ref(ref))
@@ -1040,15 +1042,18 @@ def check_pre_push(names, chk, lines, url):
         commits.append(check_tag_text(chk, local_sha, short_ref(ref)))
     if not commits:
         return None
-    known = [x for x in local_commits(".", known).values() if x]
+    local = local_commits(".", known)
+    known = [x for x in local.values() if x]
+    # 견줄 커밋: 나가는 줄이 하나이고 원격에 이미 있는 브랜치일 때만, 그 원격 sha(로컬에 있을 때). 아니면 줄을 빼지 않는다
+    base = local.get(outgoing[0]) if len(outgoing) == 1 and outgoing[0].strip("0") else None
     remote_refs = ask_remote(".", url) if new else None
     found = Checker(chk.words, chk.home)
-    check_commits(found, ".", commits, known + (remote_refs.commits if remote_refs else []))
+    check_commits(found, ".", commits, known + (remote_refs.commits if remote_refs else []), base)
     if found.hits and not new:  # 걸렸을 때만 묻는다 — 다른 이름으로 이미 나간 커밋일 수 있다
         remote_refs = ask_remote(".", url)
         if remote_refs:
             found.hits = []
-            check_commits(found, ".", commits, known + remote_refs.commits)
+            check_commits(found, ".", commits, known + remote_refs.commits, base)
     chk.hits += found.hits
     return fetch_hint(found, remote_refs)
 
@@ -1126,8 +1131,7 @@ def check_push_command(cmd, cwd, words, home, list_path, plain_only):
     if plain_only and (names.hits or chk.hits):
         report_push(names, chk, list_path, CHECK_TAG, hint)
     elif chk.hits:
-        in_commit = any(re.match(r"[0-9a-f]{7} ", place) for place, _ in chk.hits)
-        report(chk, list_path, SPLIT_HINT if in_commit else None)
+        report(chk, list_path)
     else:
         return 0
     return 2
