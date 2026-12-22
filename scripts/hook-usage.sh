@@ -4,13 +4,20 @@
 # 사용: bash scripts/hook-usage.sh [일수=14]
 set -uo pipefail
 DAYS="${1:-14}"
-LOG="${CLAUDE_HARNESS_HOOK_LOG:-$HOME/.claude/harness-hook-log.tsv}"
-[ -f "$LOG" ] || { echo "기록 없음: $LOG (0.27.0 이후 하네스 레포 세션에서 쌓인다)"; exit 0; }
-# 돌려 쓴 앞 기록(.1, plugins/claude-harness/hooks/lib/hook-log.sh)이 있으면 같이 읽는다 — 오래된 것부터
-python3 - "$LOG" "$DAYS" <<'PY'
+# 읽는 파일: 환경변수 CLAUDE_HARNESS_HOOK_LOG 가 있으면 그 파일과 .1(시험용). 없으면 옛 두 파일(~/.claude/harness-hook-log.tsv.1 · .tsv)과
+#   달 폴더(~/.claude/harness-hook-log/*.tsv, plugins/claude-harness/hooks/lib/hook-log.sh)를 이름 차례로 — 오래된 것부터
+if [ -n "${CLAUDE_HARNESS_HOOK_LOG:-}" ]; then
+  FILES=("$CLAUDE_HARNESS_HOOK_LOG.1" "$CLAUDE_HARNESS_HOOK_LOG"); WHERE="$CLAUDE_HARNESS_HOOK_LOG"
+else
+  FILES=("$HOME/.claude/harness-hook-log.tsv.1" "$HOME/.claude/harness-hook-log.tsv" "$HOME/.claude/harness-hook-log/"*.tsv)
+  WHERE="$HOME/.claude/harness-hook-log/"
+fi
+FOUND=0; for f in "${FILES[@]}"; do [ -f "$f" ] && FOUND=1; done
+[ "$FOUND" = 1 ] || { echo "기록 없음: $WHERE (훅이 돌면 달마다 <YYYY-MM>.tsv 로 쌓인다)"; exit 0; }
+python3 - "$DAYS" "${FILES[@]}" <<'PY'
 import os, sys, datetime, collections
-log, days = sys.argv[1], int(sys.argv[2])
-files = [f for f in (log + ".1", log) if os.path.isfile(f)]
+days = int(sys.argv[1])
+files = [f for f in sys.argv[2:] if os.path.isfile(f)]
 cut = (datetime.datetime.now() - datetime.timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%S")
 n = collections.Counter(); ms = collections.Counter(); repos = collections.defaultdict(set); first = None
 for line in (l for f in files for l in open(f, encoding="utf-8", errors="replace")):
