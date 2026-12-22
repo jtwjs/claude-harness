@@ -1,0 +1,33 @@
+{
+  "project": "claude-harness",
+  "phase": "sbd-board",
+  "docs": "docs/plans/sbd-board-2026-12-22",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "board-labels",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "panel-table",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "herdr-check-doc",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "real-screen",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
