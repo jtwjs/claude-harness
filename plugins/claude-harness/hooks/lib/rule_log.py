@@ -7,6 +7,8 @@ SubagentStop(^claude-harness:rule-judge$) · InstructionsLoaded · SessionStart(
   / signal 은 모든 레포에서, lib/prompt_kind.py 가 사람이 친 글로 본 프롬프트만(표준 출력은 늘 비어 있다)
 판정: 막지 않는다. 받은 줄을 세기만 한다
 예외(이유): 홈의 지침 · CLAUDE.md 는 실림으로 적지 않는다(id 가 붙은 규칙 파일만 센다)
+판정 줄의 칸: call(부른 번호) · branch · nth(몇 번째 판정, 1이나 2)는 한 번 부른 것의 모든 줄에, tokens 는 첫 줄에만 쓴다.
+  branch · nth 는 정한 꼴(파일 위 상수)일 때만 쓴다. 칸이 없으면 「모름」이다(하네스 레포 ADR-096)
 오탐 방지: 꼴이 맞는 줄만 읽는다. 까닭 글 · 명령 글 · 걸린 글자는 어떤 칸에도 쓰지 않는다(비밀값이 섞일 수 있다)
   - 거절 줄의 tool · cmd · detail · call 은 정한 꼴(파일 위 상수)만 통과한다. cmd 는 따옴표 · heredoc 을 가린 글에서 뽑아
     프로그램 이름과, 정해 둔 프로그램이면 바로 다음 낱말이 목록에 있을 때만 그 하위 명령을 남긴다 — 옵션의 값 · 인자가 들어가지 않는다
@@ -42,6 +44,8 @@ RELOAD_SKILLS = 5            # 다시 알리는 스킬 수(뒤의 것부터)
 STAGE_MARK = "단계 시작: "
 SKILL_NAME = re.compile(r"[\w:.@/-]{1,80}")
 HEADER = re.compile(r"^\s*RULE-JUDGE (계획|구현) 규칙=\d+\s*$")
+NTH = re.compile(r"^\s*NTH:\s*([12])\s*$", re.M)   # 부르는 글은 skills/sdd/scripts/judge_call.py 가 만든다
+BRANCH = re.compile(r"[A-Za-z0-9._/-]{1,200}")
 RULE_ID = re.compile(r"[a-z0-9-]{1,80}")
 WHERE = re.compile(r"[^\s:]+(:\d+(-\d+)?)?")
 DETAIL = re.compile(r"[A-Za-z][\w-]*", re.A)
@@ -119,6 +123,12 @@ class Repo:
         self.commit = out.strip() if rc == 0 else None
         rc, out = self._git("status", "--porcelain")
         self.dirty = bool(out.strip()) if rc == 0 else None
+
+    def branch(self):
+        """지금 브랜치. 브랜치가 없는 상태이거나 이름이 정한 꼴이 아니면 None."""
+        rc, out = self._git("symbolic-ref", "--short", "-q", "HEAD")
+        name = out.strip()
+        return name if rc == 0 and BRANCH.fullmatch(name) else None
 
     def relative(self, path):
         """레포 기준 경로. 레포 밖이면 None."""
@@ -278,6 +288,13 @@ def judge(data):
 
     model, tokens = usage(rows)
     common = base(data, repo, at, None)
+    branch, nth = repo.branch(), NTH.search(asked)
+    if data.get("agent_id"):
+        common["call"] = data["agent_id"]
+    if branch:
+        common["branch"] = branch
+    if nth:
+        common["nth"] = int(nth.group(1))
     out = []
     for source, rule, result, where in found:
         row = dict(common, source=source, model=model)
@@ -287,8 +304,6 @@ def judge(data):
         if where:
             row["where"] = where
         out.append(row)
-    if data.get("agent_id"):
-        out[0]["call"] = data["agent_id"]
     out[0]["tokens"] = tokens
     append(out)
 
@@ -389,7 +404,8 @@ def reload_text(mark, stage, skills, bodies, names, others=0):
     if skills:
         out.append(f"쓰던 스킬: {', '.join(skills)} — 이 스킬의 글을 다시 읽고 이어 간다.\n")
     if stage:
-        out.append("규칙 판정: 계획 승인 앞에 한 번, 마지막 구현 step 뒤 리뷰 앞에 한 번 `rule-judge`를 부른다.\n")
+        out.append("규칙 판정: 계획 승인 앞에 한 번, 마지막 구현 step 뒤 리뷰 앞에 한 번 `rule-judge`를 부른다. "
+                   "구현 판정에 어김이 있었으면 고친 규칙만 리뷰 끝에 한 번 더 부른다.\n")
     if bodies:
         out.append("압축 전에 실렸던 규칙 파일의 본문이다. 이 파일들을 고칠 때 이 규칙을 따른다.\n")
     for head, body in bodies:
