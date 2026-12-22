@@ -75,6 +75,7 @@ SCENES = [
     {"id": "fmt-no-tool-kt", "ac": "AC-10", "setup": "format", "argv": ["bash", "{hooks}/auto-format.sh"], "stdin": edit_input("{repo}/src/X.kt"), "cwd": "{repo}", "env": {"PATH": "{path}"}, "expect": {"rc": 0, "log": "notool", "absent": ["{npxmark}"]}},
     {"id": "fmt-tool-ok", "ac": "AC-10", "setup": "format", "argv": ["bash", "{hooks}/auto-format.sh"], "stdin": edit_input("{repo}/web/src/x.md"), "cwd": "{repo}", "env": {"PATH": "{path}"}, "expect": {"rc": 0, "log": "formatted", "absent": ["{npxmark}"]}},
     {"id": "fmt-tool-fails", "ac": "AC-10", "setup": "format", "argv": ["bash", "{hooks}/auto-format.sh"], "stdin": edit_input("{repo}/bad/x.md"), "cwd": "{repo}", "env": {"PATH": "{path}"}, "expect": {"rc": 0, "log": "nofmt", "absent": ["{npxmark}"]}},
+    {"id": "fmt-outside-repo", "ac": "AC-10", "setup": "format", "argv": ["bash", "{hooks}/auto-format.sh"], "stdin": edit_input("{outside}/x.md"), "cwd": "{repo}", "env": {"PATH": "{path}"}, "expect": {"rc": 0, "log": "notool", "absent": ["{npxmark}", "{outmark}"]}},
 ]
 
 
@@ -155,12 +156,18 @@ def setup_format(base, home, env):
     script(os.path.join(bindir, "npx"), f': > "{mark}"\nexit 0')
     script(os.path.join(repo, "web", "node_modules", ".bin", "prettier"), "exit 0")
     script(os.path.join(repo, "bad", "node_modules", ".bin", "prettier"), "exit 1")
+    # 레포 밖 파일과 그 위 폴더의 prettier. 불리면 표시 파일을 남긴다. 레포 밖의 실행 파일은 부르지 않아야 한다
+    outmark = os.path.join(base, "outside-prettier-called")
+    script(os.path.join(base, "outside", "node_modules", ".bin", "prettier"), f': > "{outmark}"\nexit 0')
+    with open(os.path.join(base, "outside", "x.md"), "w", encoding="utf-8") as f:
+        f.write("x\n")
     for rel in ("docs/x.md", "src/X.kt", "web/src/x.md", "bad/x.md"):
         path = os.path.join(repo, rel)
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w", encoding="utf-8") as f:
             f.write("x\n")
-    return {"repo": repo, "npxmark": mark, "path": f"{bindir}:/usr/bin:/bin"}
+    return {"repo": repo, "npxmark": mark, "path": f"{bindir}:/usr/bin:/bin",
+            "outside": os.path.join(base, "outside"), "outmark": outmark}
 
 
 SETUPS = {"plain": setup_plain, "remote": setup_remote, "format": setup_format}
