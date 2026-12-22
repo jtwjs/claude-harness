@@ -784,6 +784,26 @@ def ledger_notes(ledger: Optional[dict], names) -> Dict[str, str]:
         return {}
 
 
+def ledger_topic(ledger: Optional[dict], names, at: float) -> Optional[str]:
+    """이름이 names 가운데 하나인 트랙을 연 줄의 글. 트랙 이름은 다시 쓰이므로 at 전에 연 끝난 트랙 가운데 마지막 것을 보고,
+    그것이 닫힌 뒤의 일이고 같은 이름의 도는 트랙이 있으면 도는 트랙의 글이다. 결과나 칸이 없으면(옛 플러그인) None."""
+    state = (ledger or {}).get("state") or {}
+
+    def cell(name: str) -> List[dict]:
+        return [x for x in (state.get(name) or {}).get("items") or [] if x.get("트랙") in names]
+
+    try:
+        running = next((x["글"] for x in cell("도는 트랙")), None)
+        ended = [(start, _epoch_of(x["닫은 시각"]), x["글"]) for x in cell("끝난 트랙")
+                 for start in [_epoch_of(x["시각"])] if start is not None and start <= at]
+        if not ended:
+            return running
+        _, end, text = max(ended, key=lambda e: e[0])
+        return running if running and end is not None and at > end else text
+    except (AttributeError, KeyError, TypeError):
+        return None
+
+
 def ledger_rows(ledger: Optional[dict], width: int, shown=()) -> Tuple[List[Row], List[Row], List[Row]]:
     """BoardLoop의 장부 현황 {ok, why, at, state} → (맨 위 줄, 묶음 아래 줄, 칸 없는 트랙 줄). 지휘 설정이 없으면(None) 모두 [].
     shown은 칸이 떠 있어 이름 줄에 보이는 트랙."""
@@ -941,8 +961,12 @@ _CONDUCTOR_WORD = {"idle": "쉼", "done": "쉼", "working": "일함", "blocked":
 _BLOCKED_WORD = "🔴 승인 창"
 
 
+# 두 칸과 모든 탭이 같이 쓰는 색 한 벌. 터미널의 기본 색 번호만 쓴다
+BOLD, DIM, RED, YELLOW, CYAN = 1, 2, 31, 33, 36
+
+
 def _sgr(code: int, s: str) -> str:
-    """글 조각에 색 신호를 입힌다(굵게 1 · 흐리게 2 · 빨강 31). 칸 폭에 맞춘 맨글에만 쓴다."""
+    """글 조각에 색 신호를 입히고 끝에서 끈다. 칸 폭에 맞춘 맨글에만 쓴다(신호는 폭으로 세지 않는다)."""
     return f"\x1b[{code}m{s}\x1b[0m" if s else s
 
 
@@ -1211,10 +1235,12 @@ def _num(v) -> bool:
     return isinstance(v, (int, float)) and not isinstance(v, bool)
 
 
-def _styled_head(left: str, right: str, width: int, extra: str = "") -> str:
-    """굵은 left(+ 맨 extra) · 오른쪽 끝 흐린 right. right가 들어가지 않으면 뺀다."""
+def _styled_head(left: str, right: str, width: int, extra: str = "", color: int = 0) -> str:
+    """굵은 left(+ 맨 extra) · 오른쪽 끝 흐린 right. right가 들어가지 않으면 뺀다. color는 left의 색(0이면 없음)."""
     plain = _fit(left + extra, width)
-    styled = _sgr(1, left) + extra if plain == left + extra else _sgr(1, plain)
+    whole = plain == left + extra
+    head = left if whole else plain
+    styled = _sgr(BOLD, _sgr(color, head) if color else head) + (extra if whole else "")
     gap = width - display_width(plain) - display_width(right)
     if right and gap >= 1:
         styled += " " * gap + _sgr(2, right)
@@ -1236,8 +1262,14 @@ def _gauge(done: int, total: int, width: int) -> str:
     return "█" * filled + "░" * (width - filled)
 
 
+def _gauge_color(bar: str) -> str:
+    """진행 막대에 색을 입힌다: 끝난 몫 청록 · 남은 몫 흐리게."""
+    n = bar.count("█")
+    return _sgr(CYAN, bar[:n]) + _sgr(DIM, bar[n:])
+
+
 def _columns(cells, width: int, gap: int = 2, indent: int = 2) -> str:
-    """(글, 폭, 맞춤 "<" · ">", 색 번호 또는 0) 칸들 → 폭에 맞춘 한 줄. 폭이 None인 칸 하나가 남는 폭을 쓴다.
+    """(글, 폭, 맞춤 "<" · ">", 색 번호 · 색 입히는 함수 · 0) 칸들 → 폭에 맞춘 한 줄. 폭이 None인 칸 하나가 남는 폭을 쓴다.
     폭 0인 칸은 없는 것으로 본다. 그 칸이 _FILL_MIN보다 좁아지면 뒤의 칸부터 뺀다."""
     cells = [c for c in cells if c[1] != 0]
 
@@ -1250,7 +1282,7 @@ def _columns(cells, width: int, gap: int = 2, indent: int = 2) -> str:
     for text, w, align, code in cells:
         w = max(1, left()) if w is None else w
         cut = (_rpad if align == ">" else _pad)(text, w)
-        out.append(_sgr(code, cut) if code else cut)
+        out.append(code(cut) if callable(code) else _sgr(code, cut) if code else cut)
     return " " * indent + (" " * gap).join(out)
 
 
@@ -1299,7 +1331,9 @@ def _step_lines(st: dict, width: int, now: float) -> List[str]:
     out = []
     for i, part in enumerate(parts):
         plain = (f"    {_STEP_MARK.get(status, '?')} " if i == 0 else " " * _CHECK_INDENT) + part
-        line = _sgr(1, plain) if status == "doing" else plain
+        line = _sgr(BOLD, plain) if status == "doing" else plain
+        if i == 0 and status == "doing":
+            line = "    " + _sgr(BOLD, _sgr(CYAN, _STEP_MARK["doing"])) + _sgr(BOLD, plain[5:])
         if i == 0 and stamp:
             line += " " * max(1, width - display_width(plain) - len(stamp)) + _sgr(2, stamp)
         out.append(line)
@@ -1330,7 +1364,7 @@ def _checklist_heads(items: List[dict], width: int) -> List[str]:
     if room < _CHECK_NAME_MIN:
         bar_w, room = 0, max(1, width - 2 - 2 - count_w)
     name_w = min(max([26 if wide else 16] + [display_width(n) for n in names]), room)
-    return [_columns([(n, name_w, "<", 1), (_gauge(d, t, bar_w), bar_w, "<", 0), (f"{d}/{t}", count_w, ">", 0)], width)
+    return [_columns([(n, name_w, "<", 1), (_gauge(d, t, bar_w), bar_w, "<", _gauge_color), (f"{d}/{t}", count_w, ">", 0)], width)
             for n, (d, t) in zip(names, counts)]
 
 
@@ -1470,7 +1504,8 @@ def _panel_turn(model: dict, width: int, now: float, clock: str) -> Tuple[List[s
     url = inbox.get("url") if isinstance(inbox.get("url"), str) else None
     groups = turn_groups(model.get("my_turn"))
 
-    lines: List[str] = [_styled_head(f"내 차례 {_turn_count(model)}", clock, width)]
+    count = _turn_count(model)
+    lines: List[str] = [_styled_head(f"내 차례 {count}", clock, width, color=0 if count in ("0", "?") else YELLOW)]
     if not inbox.get("ok"):
         lines.append("  Inbox 없음")
 
@@ -1510,13 +1545,18 @@ def _panel_turn(model: dict, width: int, now: float, clock: str) -> Tuple[List[s
 
 
 def _recent_cells(text) -> Tuple[str, str, str]:
-    """recent_lines가 지은 글 → (종류, 무슨 일, 오른쪽에 붙일 것). 트랙 제목을 모르면 이름을 무슨 일 자리에 둔다."""
+    """recent_lines가 지은 글 → (종류, 무슨 일, 오른쪽에 붙일 것). 주제를 모르면 트랙 이름만 무슨 일 자리에 둔다."""
     kind, _, rest = _plain(text).partition(" ")
     pr = re.match(r"(\S*#\d+) (.+)", rest) if kind == "머지" else None
     if pr:
         return kind, pr.group(2), pr.group(1)
+    if kind not in ("시작", "닫힘", "깨움"):
+        return kind, rest, ""
     side, dot, title = rest.partition(" · ")
-    return (kind, title, side) if dot and kind != "머지" else (kind, rest, "")
+    if dot:
+        return kind, title, side
+    track, _, side = rest.partition(" ")  # 역할 · 걸린 시간은 오른쪽
+    return kind, track, side
 
 
 def _panel_recent(model: dict, width: int, now: float) -> List[str]:
@@ -1688,11 +1728,12 @@ def _promises_group(state: dict, width: int, now: float) -> _Group:
     for x in past["items"]:
         day = x["날짜"][5:]
         if x.get("오늘"):
-            rows.append(("오늘" if fresh else day, 1, _waiting_text(x)))
+            rows.append(("오늘", YELLOW, _waiting_text(x)) if fresh else (day, DIM, _waiting_text(x)))
         else:
-            rows.append((f"{day} 지남", 31, _waiting_text(x)))
+            rows.append((f"{day} 지남", RED, _waiting_text(x)))
     dated = sorted((x for x in coming["items"] if "날짜" in x), key=lambda x: (x["날짜"], x["번호"]))
-    rows += [("내일" if fresh and x["날짜"] == tomorrow else x["날짜"][5:], 0, _waiting_text(x)) for x in dated]
+    rows += [("내일", YELLOW, _waiting_text(x)) if fresh and x["날짜"] == tomorrow
+             else (x["날짜"][5:], DIM, _waiting_text(x)) for x in dated]
     day_w = max([display_width(d) for d, _, _ in rows] or [0])
     lines = [_columns([(day, day_w, "<", code), (text, None, "<", 0)], width) for day, code, text in rows]
     counts = [1] * len(lines)
@@ -2056,17 +2097,21 @@ def _name_role(name: str) -> Tuple[str, Optional[str]]:
     return name, None
 
 
-def recent_lines(wakes, ledger, merged, prefixes, n: int = 6, title_of=None) -> List[dict]:
-    """깨움 기록 · 장부 · 머지 목록 → {at, text} 시각 순(같은 시각은 들어온 순) 마지막 n개. 시각을 못 읽는 줄은 건너뛴다."""
+def recent_lines(wakes, ledger, merged, prefixes, n: int = 6, title_of=None, topic_of=None) -> List[dict]:
+    """title_of(트랙) · topic_of(트랙, 시각)은 줄 끝에 붙일 무슨 일을 이 차례로 찾는다.
+    깨움 기록 · 장부 · 머지 목록 → {at, text} 시각 순(같은 시각은 들어온 순) 마지막 n개. 시각을 못 읽는 줄은 건너뛴다."""
     rows: List[Tuple[float, str]] = []
+    track_of = {r.get("session_id"): r.get("track") for r in ledger or []
+                if isinstance(r, dict) and r.get("kind") == "start" and r.get("session_id")}
 
     def who(name) -> str:
         track, role = _name_role(str(name or ""))
         return " ".join(x for x in (_short_track(track, prefixes), role) if x)
 
-    def named(track) -> str:
+    def named(track, at: float) -> str:
         """줄 끝에 붙일 트랙 이름. 모르면 빈 글."""
-        title = title_of(str(track or "")) if title_of else None
+        track = str(track or "")
+        title = (title_of(track) if title_of else None) or (topic_of(track, at) if topic_of else None)
         return f" · {title}" if title else ""
 
     for w in wakes or []:
@@ -2083,7 +2128,7 @@ def recent_lines(wakes, ledger, merged, prefixes, n: int = 6, title_of=None) -> 
         for e in w["entries"]:
             if isinstance(e, dict):
                 rows.append((at, f"깨움 {who(e.get('name'))} {e.get('state')} {e.get('minutes', 0)}분"
-                                 + named(_name_role(str(e.get("name") or ""))[0])))
+                                 + named(_name_role(str(e.get("name") or ""))[0], at)))
     for r in ledger or []:
         if not isinstance(r, dict):
             continue
@@ -2091,12 +2136,12 @@ def recent_lines(wakes, ledger, merged, prefixes, n: int = 6, title_of=None) -> 
             at = _epoch_of(r.get("started_at"))
             if at is not None:
                 track = str(r.get("track") or _name_role(str(r.get("name") or ""))[0])
-                rows.append((at, f"시작 {_short_track(track, prefixes)} {_ROLE_LABEL[r['role']]}{named(track)}"))
+                rows.append((at, f"시작 {_short_track(track, prefixes)} {_ROLE_LABEL[r['role']]}{named(track, at)}"))
         elif r.get("kind") == "close":
             at = _epoch_of(r.get("closed_at"))
             if at is not None:
-                rows.append((at, f"닫힘 {who(r.get('name'))} {fmt_elapsed(r.get('elapsed_s'))}"
-                             + named(_name_role(str(r.get("name") or ""))[0])))
+                track = track_of.get(r.get("session_id")) or _name_role(str(r.get("name") or ""))[0]
+                rows.append((at, f"닫힘 {who(r.get('name'))} {fmt_elapsed(r.get('elapsed_s'))}{named(track, at)}"))
     for m in merged or []:
         at = m.get("merged_at") if isinstance(m, dict) else None
         if isinstance(at, (int, float)) and not isinstance(at, bool):
@@ -3021,6 +3066,10 @@ class BoardLoop:
             return (self._track_notes.title(conf, track, _short_track(track, prefixes), now)
                     or thread_title.get(track, (False, None))[1])
 
+        def topic_of(track: str, at: float) -> Optional[str]:
+            """「오늘」 줄에서 title_of로 못 찾은 트랙의 무슨 일: 장부에서 그 트랙을 연 줄의 글."""
+            return ledger_topic(self._ledger.model(), (track, _short_track(track, prefixes)), at)
+
         shown = [row for row in tick.rows if row["name"] in watched]
         sessions = claude_sessions()
         procs = read_procs()
@@ -3135,7 +3184,7 @@ class BoardLoop:
             "done_today": {"decisions": decisions,
                            "merges": sum(1 for m in merged if m.get("merged_at", 0) >= midnight)},
             "recent": recent_lines(_json_lines(_read_lines(self.wake_path)), _json_lines(ledger), merged, prefixes,
-                                   title_of=title_of),
+                                   title_of=title_of, topic_of=topic_of),
             "vault": gh.get("vault") or {"ahead": None},
             "harness": {"unreleased": (gh.get("harness") or {}).get("unreleased"), "installed": harness_installed()},
             "dotfiles": gh.get("dotfiles") or dict(SYNC_UNKNOWN),

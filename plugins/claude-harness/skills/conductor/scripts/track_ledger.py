@@ -38,6 +38,7 @@ Usage:
 state가 읽는 주인: Inbox(inbox_read.py) · GitHub(gh, CLAUDE_CONDUCTOR_GH로 바꿔 끼움) · 세컨드브레인의 할 일 노트 · <지휘 자리>/misses.md.
     「막힌 것」 · 「내 차례」를 가르는 규칙은 build_state에만 둔다. 주인 하나를 못 읽으면 그 칸만 「모름」이다.
     --json은 {"장부": …, "<칸 이름>": {"ok", "why", "items"}, …}. 장부가 없거나 못 읽으면 "장부"만 있다.
+    「끝난 트랙」 칸은 --json에만 있다. 닫힌 지 ENDED_DAYS일 안인 트랙의 이름 · 글 · 연 시각 · 닫은 시각이다(상태판이 지난 일의 이름을 찾는다).
 
 done은 먼저 확인한다: 열린 질문 · 안 닫은 막힘 · 안 머지된 PR · 할 일 노트의 빈 「끝 기준」. 하나라도 남거나 모르면 아무것도 쓰지 않는다.
     다 끝났으면 장부의 닫는 줄 → 할 일 노트의 status → 세컨드브레인 3_Action/log.md 한 줄 차례로 쓴다. 커밋은 하지 않는다.
@@ -60,7 +61,7 @@ import tempfile
 import threading
 import time
 import unicodedata
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path, PurePosixPath
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "hooks" / "lib"))
@@ -520,6 +521,14 @@ def closed_tracks(rows) -> list:
             and "할 일 노트" in closing[r["번호"]] and closing[r["번호"]].get("할 일 처리") in ("done", "keep")]
 
 
+def ended_tracks(rows, since: datetime) -> list:
+    """since 뒤에 닫힌 트랙(그만둔 것도) → 이름 · 글 · 연 시각 · 닫은 시각. 장부에 적힌 차례다."""
+    closing = {r["닫는 줄"]: r["시각"] for r in rows if r["종류"] == "트랙" and "닫는 줄" in r}
+    return [{**{k: r[k] for k in ("번호", "트랙", "글", "시각")}, "닫은 시각": closing[r["번호"]]} for r in rows
+            if r["종류"] == "트랙" and "닫는 줄" not in r and r["번호"] in closing
+            and parse_time(closing[r["번호"]]) >= since]
+
+
 def vault_missing(pairs) -> list:
     """닫혔는데 log 줄이 없는 트랙. log 줄을 맨 끝에 쓰므로 그것이 있으면 다 쓴 것이다."""
     if not pairs:
@@ -705,6 +714,7 @@ def build_state(rows, bad, seat: Path, today: str) -> dict:
         "막힌 것": _cell(plain(r) for r in opened if r["종류"] == "막힘"),
         "날짜 지남": _cell(dict(x, 오늘=x["날짜"] == today) for x in dated if x["날짜"] <= today),
         "도는 트랙": _cell(running),
+        "끝난 트랙": _cell(ended_tracks(rows, now() - timedelta(days=ENDED_DAYS))),
         "남은 부탁": _cell(titled(r) for r in opened if r["종류"] == "부탁"),
         "놓친 것": _cell([] if misses_why else [{"열린 원인": misses}], misses_why),
         "다음 약속": _cell([x for x in dated if x["날짜"] > today] + [titled(r) for r in promises if "날짜" not in r]),
@@ -713,6 +723,7 @@ def build_state(rows, bad, seat: Path, today: str) -> dict:
     }
 
 
+ENDED_DAYS = 7
 SHOW = 5
 TEXT_MAX = 60
 INDENT = 11
