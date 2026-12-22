@@ -1,0 +1,396 @@
+#!/usr/bin/env python3
+"""장면 · 사본 검사 — 훅을 격리한 임시 폴더에서 실제로 돌려 기대와 견주고, 같은 사실을 적은 사본 짝이 어긋나지 않았는지 본다.
+
+왜 (하네스 레포 ADR-072 · hfx 설계):
+  이 레포는 테스트 파일을 두지 않는다. 고친 훅의 동작(전에 막던 입력 → 지금 통과 · 막아야 할 입력 → 여전히 막음)과
+  여러 글에 따로 적은 사실(프론트 틀 둘 · kit 버전 인용 · 머지 조건)은 이 한 스크립트의 표로 잠근다.
+
+장면 표 SCENES: 한 줄 = dict 하나. 키는 id · ac · setup(준비 함수 이름) · argv · stdin · cwd · env · expect.
+  expect 의 키(rc · err_has · err_lacks · out_has · out_lacks · log)는 적은 것만 견준다. log 는 훅 기록 마지막 줄의 결과 칸이다.
+  argv · stdin · cwd · env 값 안의 {hooks} · {home} · {words} 와 준비 함수가 돌려준 이름({repo} 등)을 바꿔 넣는다.
+  기대 값과 준비 함수는 검증 세션이 쓴다.
+격리: 장면마다 임시 폴더 하나에 가짜 홈 · 가짜 목록 · 스크래치 레포를 만든다. 훅 기록 경로를 그 안으로 돌리고
+  git 자격 증명 · 설정을 넘기는 환경 변수를 지운다(.claude/rules/non-obvious-patterns.md 「GIT_TERMINAL_PROMPT=0」 줄).
+사본 짝 COPIES: 프론트 틀 둘(허용한 차이 줄만 받음) · kit 버전 인용 ↔ 가장 높은 kits-v 태그 · 머지 조건 글 넷 ↔ pr_merge_ok.py 조건.
+
+쓰는 법: python3 scripts/hook-scenes.py               모든 장면 · 사본 짝
+         python3 scripts/hook-scenes.py --self-check  일부러 틀린 사본 둘을 이 검사가 잡는지 본다
+종료 코드: 0 어긋남 없음(--self-check: 두 변이를 다 잡음) · 1 어긋남 있음(--self-check: 하나라도 못 잡음)
+표준 라이브러리만 쓴다. 플러그인 파일은 읽고 실행만 한다(고치지 않는다).
+"""
+import copy
+import difflib
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+
+sys.dont_write_bytecode = True
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+HOOKS = os.path.join(ROOT, "plugins", "claude-harness", "hooks")
+WORD = "zzsecretword"
+SCENE_TIMEOUT = 60
+
+
+def hook_input(command, cwd="{repo}"):
+    """훅 입력 꼴(가린 샘플). 자리표시는 실행 때 바꾼다."""
+    return json.dumps({"tool_name": "Bash", "tool_input": {"command": command}, "cwd": cwd, "session_id": "s-0001"},
+                      ensure_ascii=False)
+
+
+# ── 장면 표 ─────────────────────────────────────────────────────────────
+SCENES = [
+    {
+        "id": "idc-local-push-word",
+        "ac": "AC-21",
+        "setup": "plain",
+        "argv": ["python3", "{hooks}/lib/identifier_check.py", "{words}", "--hook", "off"],
+        "stdin": hook_input("git log --oneline | grep -c push"),
+        "cwd": "{repo}",
+        "env": {},
+        "expect": {"rc": 2, "err_has": ["정해진 꼴이 아니다"]},
+    },
+    {
+        "id": "bdb-cat-env",
+        "ac": "AC-5",
+        "setup": "plain",
+        "argv": ["bash", "{hooks}/block-dangerous-bash.sh"],
+        "stdin": hook_input("cat .env"),
+        "cwd": "{repo}",
+        "env": {},
+        "expect": {"rc": 2},
+    },
+]
+
+
+# ── 준비 함수 ───────────────────────────────────────────────────────────
+def git(cwd, *args, env):
+    r = subprocess.run(["git", *args], cwd=cwd, env=env, capture_output=True, text=True)
+    if r.returncode != 0:
+        raise RuntimeError(f"준비 git {' '.join(args[:2])} 실패: {r.stderr.strip()[:200]}")
+    return r.stdout.strip()
+
+
+def commit_file(repo, name, text, msg, env):
+    path = os.path.join(repo, name)
+    with open(path, "a", encoding="utf-8") as f:
+        f.write(text)
+    git(repo, "add", "--", name, env=env)
+    git(repo, "commit", "-q", "-m", msg, env=env)
+    return git(repo, "rev-parse", "HEAD", env=env)
+
+
+def new_repo(path, env):
+    os.makedirs(path)
+    git(path, "init", "-q", "-b", "main", env=env)
+    return path
+
+
+def setup_plain(base, home, env):
+    """원격 없는 레포. 지난 커밋 셋의 더한 줄에 가짜 홈 경로가 있다."""
+    repo = new_repo(os.path.join(base, "plain"), env)
+    for i in range(3):
+        commit_file(repo, f"n{i}.md", f"메모 {i}: {home}/work/n{i}.txt\n", f"메모 {i}", env)
+    return {"repo": repo}
+
+
+def setup_remote(base, home, env):
+    """맨몸 원격과 그 클론. main 은 원격에 있고 a.md 에 가짜 홈 경로 줄이 있다. moved · fresh · pathword 는 로컬에만 있다."""
+    bare = os.path.join(base, "remote.git")
+    git(base, "init", "-q", "--bare", "-b", "main", bare, env=env)
+    repo = new_repo(os.path.join(base, "clone"), env)
+    git(repo, "remote", "add", "origin", bare, env=env)
+    line = f"자리: {home}/work/a.txt\n"
+    commit_file(repo, "a.md", line, "a", env)
+    git(repo, "push", "-q", "origin", "main", env=env)
+    names = {"repo": repo, "bare": bare}
+
+    git(repo, "checkout", "-q", "-b", "moved", "main", env=env)
+    os.remove(os.path.join(repo, "a.md"))
+    git(repo, "rm", "-q", "--cached", "--", "a.md", env=env)
+    names["moved"] = commit_file(repo, "b.md", line, "a.md 줄을 b.md 로 옮김", env)
+
+    git(repo, "checkout", "-q", "-b", "fresh", "main", env=env)
+    names["fresh"] = commit_file(repo, "c.md", f"새 자리: {home}/work/new.txt\n", "새 줄", env)
+
+    git(repo, "checkout", "-q", "-b", "pathword", "main", env=env)
+    names["pathword"] = commit_file(repo, f"{WORD}-notes.md", line, "같은 줄 · 이름에 목록 낱말", env)
+
+    git(repo, "checkout", "-q", "main", env=env)
+    return names
+
+
+SETUPS = {"plain": setup_plain, "remote": setup_remote}
+
+
+# ── 격리 환경 ───────────────────────────────────────────────────────────
+DROP_ENV = re.compile(r"^(GIT_ASKPASS|SSH_ASKPASS|GIT_CONFIG_COUNT|GIT_CONFIG_KEY_.*|GIT_CONFIG_VALUE_.*|GIT_CONFIG_PARAMETERS"
+                      r"|GIT_DIR|GIT_WORK_TREE|GIT_INDEX_FILE|GIT_COMMON_DIR|CLAUDE_PRIVATE_WORDS|CLAUDE_GH_ACCOUNTS"
+                      r"|CLAUDE_HARNESS_HOOK_LOG.*|CLAUDE_PLUGIN_ROOT|CLAUDE_PROJECT_DIR)$")
+
+
+def isolated_env(base, home, words, log):
+    env = {k: v for k, v in os.environ.items() if not DROP_ENV.match(k)}
+    env.update({
+        "HOME": home,
+        "CLAUDE_HARNESS_HOOK_LOG": log,
+        "CLAUDE_PRIVATE_WORDS": words,   # identifier-check.sh 머리: 있으면 이 경로를 목록으로 쓴다
+        "GIT_CONFIG_GLOBAL": "/dev/null",
+        "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_TERMINAL_PROMPT": "0",
+        "GIT_AUTHOR_NAME": "scene", "GIT_AUTHOR_EMAIL": "scene@example.invalid",
+        "GIT_COMMITTER_NAME": "scene", "GIT_COMMITTER_EMAIL": "scene@example.invalid",
+        "TMPDIR": base,
+    })
+    return env
+
+
+def fill(value, names):
+    if isinstance(value, str):
+        for k, v in names.items():
+            value = value.replace("{" + k + "}", v)
+        return value
+    if isinstance(value, list):
+        return [fill(v, names) for v in value]
+    if isinstance(value, dict):
+        return {k: fill(v, names) for k, v in value.items()}
+    return value
+
+
+def last_log_result(log):
+    try:
+        with open(log, encoding="utf-8") as f:
+            lines = [ln for ln in f.read().splitlines() if ln]
+    except OSError:
+        return None
+    if not lines:
+        return None
+    cols = lines[-1].split("\t")
+    return cols[3] if len(cols) > 3 else None
+
+
+def run_scene(scene):
+    """→ 어긋난 줄 목록(빈 목록이면 기대대로)."""
+    sid = scene.get("id", "?")
+    with tempfile.TemporaryDirectory(prefix="hook-scenes-") as tmp:
+        base = os.path.realpath(tmp)
+        home = os.path.join(base, "home")
+        os.makedirs(os.path.join(home, ".claude"))
+        words = os.path.join(base, "words.txt")
+        with open(words, "w", encoding="utf-8") as f:
+            f.write(WORD + "\n")
+        log = os.path.join(base, "hook-log.tsv")
+        env = isolated_env(base, home, words, log)
+        names = {"hooks": HOOKS, "home": home, "words": words}
+        setup = SETUPS.get(scene.get("setup", ""))
+        if setup is None:
+            return [f"✗ 장면 {sid}: 준비 함수 {scene.get('setup')!r} 없음"]
+        try:
+            names.update(setup(base, home, env))
+        except Exception as e:  # 준비가 깨지면 장면 결과로 세지 않고 어긋남으로 찍는다
+            return [f"✗ 장면 {sid}: 준비 실패 — {e}"]
+        argv = fill(scene["argv"], names)
+        stdin = fill(scene.get("stdin", ""), names)
+        cwd = fill(scene.get("cwd", base), names)
+        env.update(fill(scene.get("env", {}), names))
+        try:
+            r = subprocess.run(argv, input=stdin, cwd=cwd, env=env, capture_output=True, text=True,
+                               timeout=SCENE_TIMEOUT)
+        except subprocess.TimeoutExpired:
+            return [f"✗ 장면 {sid}: {SCENE_TIMEOUT}초 안에 안 끝남"]
+        got_log = last_log_result(log)
+
+    exp, bad = scene.get("expect", {}), []
+    if "rc" in exp and r.returncode != exp["rc"]:
+        bad.append(f"종료 {r.returncode}(기대 {exp['rc']})")
+    for key, stream, want in (("err_has", r.stderr, True), ("err_lacks", r.stderr, False),
+                              ("out_has", r.stdout, True), ("out_lacks", r.stdout, False)):
+        for s in exp.get(key, []):
+            if (s in stream) != want:
+                bad.append(f"{key} {s!r}")
+    if exp.get("log") is not None and got_log != exp["log"]:
+        bad.append(f"훅 기록 {got_log!r}(기대 {exp['log']!r})")
+    return [f"✗ 장면 {sid}({scene.get('ac', '?')}): " + " · ".join(bad)] if bad else []
+
+
+# ── 사본 짝 ─────────────────────────────────────────────────────────────
+FRONT_A = "kits/react-vite"
+FRONT_B = "kits/fullstack/apps/web"
+FRONT_SKIP = {"src/shared/api/generated.ts": "생성물"}
+# 허용한 차이 줄: (파일, 쪽, 줄 글자). 쪽 a = react-vite, b = fullstack/apps/web. 양쪽 글자를 다 적어 한쪽만 바뀌어도 어긋난다.
+FRONT_ALLOWED = [
+    (".prettierignore", "a", "# 백엔드 계약 스냅샷(백엔드가 만든 그대로 둔다)"),
+    (".prettierignore", "a", "contracts/openapi.json"),
+    (".prettierignore", "a", "# 생성물. 정본은 contracts/openapi.json 이고 pnpm gen:api 가 다시 쓴다"),
+    (".prettierignore", "b", "# 생성물. 정본은 ../api/contracts/openapi.json 이고 pnpm gen:api 가 다시 쓴다"),
+    ("package.json", "a", '  "name": "react-vite",'),
+    ("package.json", "b", '  "name": "web",'),
+    ("package.json", "a", '    "gen:api": "openapi-typescript contracts/openapi.json -o src/shared/api/generated.ts",'),
+    ("package.json", "b", '    "gen:api": "openapi-typescript ../api/contracts/openapi.json -o src/shared/api/generated.ts",'),
+    ("vite.config.ts", "a", "    // 백엔드는 다른 레포에 있다. 브라우저는 /api 로만 부르고 dev 서버가 백엔드로 넘긴다(같은 출처 → CORS 불필요)."),
+    ("vite.config.ts", "a", "    // 주소는 백엔드 로컬 포트로 바꾼다. 운영도 같은 출처(리버스 프록시가 /api 를 백엔드로)로 둔다."),
+    ("vite.config.ts", "b", "    // 같은 출처: 브라우저는 /api 로만 부르고 dev 서버가 api 로 넘긴다. 그래서 api 에 CORS 설정이 없다."),
+    ("vite.config.ts", "b", "    // 운영도 같은 출처(리버스 프록시가 /api 를 api 로)로 둔다."),
+]
+
+KIT_README = "kits/README.md"
+MERGE_CODE = "plugins/claude-harness/hooks/lib/pr_merge_ok.py"
+# pr_merge_ok.py docstring 조건 번호 → 글에서 찾을 핵심 낱말. 조건 수가 바뀌면 이 표가 어긋남을 낸다
+MERGE_WORDS = {1: "규칙 파일 변경 0", 2: "Risk", 3: "사람이 볼 것", 4: "CI 체크 전부 통과", 5: "리뷰 체크"}
+# 조건 목록을 적은 글 넷과 그 문단을 찾는 닻(줄 번호가 아니라 문단 글자)
+MERGE_DOCS = [
+    ("plugins/claude-harness/skills/conductor/SKILL.md", "머지 가드(`hooks/lib/pr_merge_ok.py`)는 이 조건을 기계로 본다"),
+    ("plugins/claude-harness/skills/conductor/references/decisions.md", "- **트랙이 머지**"),
+    ("plugins/claude-harness/templates/.claude/references/track-brief.md", "- 위 조건을 하나라도 못 채운 PR은 트랙이 머지하지 않는다"),
+    ("plugins/claude-harness/hooks/block-dangerous-bash.sh", "# PR 머지 — 훅이 그 PR 을 한 번 읽어"),
+]
+
+
+def read_text(rel, overrides):
+    if rel in overrides:
+        return overrides[rel]
+    with open(os.path.join(ROOT, rel), encoding="utf-8") as f:
+        return f.read()
+
+
+def tracked(prefix):
+    r = subprocess.run(["git", "-c", "core.quotePath=false", "ls-files", "-z", "--", prefix],
+                       cwd=ROOT, capture_output=True, text=True, check=True)
+    return {p[len(prefix) + 1:] for p in r.stdout.split("\0") if p}
+
+
+def check_front(overrides, notes):
+    bad = []
+    common = sorted(tracked(FRONT_A) & tracked(FRONT_B))
+    allowed = set(FRONT_ALLOWED)
+    seen = set()
+    for rel in common:
+        if rel in FRONT_SKIP:
+            notes.append(f"뺌: {rel}({FRONT_SKIP[rel]})")
+            continue
+        a = read_text(f"{FRONT_A}/{rel}", overrides).splitlines()
+        b = read_text(f"{FRONT_B}/{rel}", overrides).splitlines()
+        for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+            if tag == "equal":
+                continue
+            for side, lines, start in (("a", a[i1:i2], i1), ("b", b[j1:j2], j1)):
+                for k, text in enumerate(lines):
+                    key = (rel, side, text)
+                    if key in allowed:
+                        seen.add(key)
+                        continue
+                    where = FRONT_A if side == "a" else FRONT_B
+                    bad.append(f"✗ 프론트 틀: {where}/{rel}:{start + k + 1} 허용 밖 차이 {text[:80]!r}")
+    for rel, side, text in sorted(allowed - seen):
+        bad.append(f"✗ 프론트 틀: 허용 줄이 차이에 없다({rel} · {side}) {text[:80]!r} — 허용 목록을 줄인다")
+    return bad
+
+
+def version_key(tag):
+    return tuple(int(x) for x in tag[len("kits-v"):].split("."))
+
+
+def check_kit_version(overrides, notes):
+    r = subprocess.run(["git", "tag", "-l", "kits-v*"], cwd=ROOT, capture_output=True, text=True, check=True)
+    tags = [t for t in r.stdout.split() if re.fullmatch(r"kits-v\d+\.\d+\.\d+", t)]
+    if not tags:
+        notes.append("건너뜀: kit 버전 인용(kits-v 태그 없음, 얕은 클론)")
+        return []
+    top = max(tags, key=version_key)
+    quoted = set(re.findall(r"kits-v\d+\.\d+\.\d+", read_text(KIT_README, overrides)))
+    if not quoted:
+        return [f"✗ kit 버전 인용: {KIT_README}에 kits-vX.Y.Z 인용이 없다"]
+    return [f"✗ kit 버전 인용: {KIT_README}의 {q} ≠ 가장 높은 태그 {top}" for q in sorted(quoted) if q != top]
+
+
+def merge_conditions(text):
+    """pr_merge_ok.py docstring 의 「조건:」 아래 번호 줄 → {번호: 줄}."""
+    m = re.search(r'^"""(.*?)"""', text, re.S | re.M)
+    doc = m.group(1) if m else ""
+    block = doc.split("조건:", 1)[1] if "조건:" in doc else ""
+    block = re.split(r"^report =", block, maxsplit=1, flags=re.M)[0]
+    return {int(n): ln for n, ln in re.findall(r"^  (\d+)\. (.*)$", block, re.M)}
+
+
+def paragraph(text, anchor):
+    lines = text.splitlines()
+    for i, ln in enumerate(lines):
+        if anchor in ln:
+            comment = ln.lstrip().startswith("#") and not ln.lstrip().startswith("##")
+            out = [ln]
+            for nxt in lines[i + 1:]:
+                if not nxt.strip() or (comment and not nxt.lstrip().startswith("#")):
+                    break
+                out.append(nxt)
+            return "\n".join(out)
+    return None
+
+
+def check_merge(overrides, notes):
+    conds = merge_conditions(read_text(MERGE_CODE, overrides))
+    if sorted(conds) != sorted(MERGE_WORDS):
+        return [f"✗ 머지 조건: {MERGE_CODE} 조건 번호 {sorted(conds)} ≠ 대응표 {sorted(MERGE_WORDS)} — 대응표와 글 넷을 같이 고친다"]
+    bad = []
+    for rel, anchor in MERGE_DOCS:
+        para = paragraph(read_text(rel, overrides), anchor)
+        if para is None:
+            bad.append(f"✗ 머지 조건: {rel}에서 닻 {anchor!r}을 못 찾음")
+            continue
+        for n, word in sorted(MERGE_WORDS.items()):
+            if word not in para:
+                bad.append(f"✗ 머지 조건: {rel}의 조건 문단에 조건 {n}({word!r})이 없다")
+    return bad
+
+
+COPIES = [
+    ("프론트 틀 둘", check_front),
+    ("kit 버전 인용", check_kit_version),
+    ("머지 조건 글", check_merge),
+]
+
+
+# ── 실행 ────────────────────────────────────────────────────────────────
+def run_all(scenes, overrides, quiet=False):
+    bad, notes = [], []
+    for scene in scenes:
+        bad += run_scene(scene)
+    for _name, check in COPIES:
+        bad += check(overrides, notes)
+    if not quiet:
+        for ln in notes + bad:
+            print(ln)
+        print(f"장면 {len(scenes)}개 · 사본 짝 {len(COPIES)}개 · 어긋남 {len(bad)}")
+    return bad
+
+
+def self_check():
+    ok = True
+    wrong = copy.deepcopy(SCENES)
+    wrong[0]["expect"]["rc"] = wrong[0]["expect"].get("rc", 0) + 1
+    caught = [b for b in run_all(wrong[:1], {}, quiet=True) if b.startswith("✗ 장면")]
+    print(f"{'✓' if caught else '✗'} 변이 1: 첫 장면 기대 종료 코드를 틀리게 → {'잡음' if caught else '못 잡음'}")
+    ok &= bool(caught)
+
+    rel = sorted(set(tracked(FRONT_A) & tracked(FRONT_B)) - set(FRONT_SKIP))[0]
+    path = f"{FRONT_A}/{rel}"
+    over = {path: read_text(path, {}) + "self-check 허용 밖 줄\n"}
+    caught = [b for b in check_front(over, []) if "허용 밖 차이" in b]
+    print(f"{'✓' if caught else '✗'} 변이 2: {path}에 허용 밖 한 줄 → {'잡음' if caught else '못 잡음'}")
+    ok &= bool(caught)
+    return 0 if ok else 1
+
+
+def main(argv):
+    if argv[1:] == ["--self-check"]:
+        return self_check()
+    if argv[1:]:
+        print("쓰는 법: python3 scripts/hook-scenes.py [--self-check]", file=sys.stderr)
+        return 1
+    return 1 if run_all(SCENES, {}) else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
