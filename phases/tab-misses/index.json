@@ -4,9 +4,31 @@
   "docs": "docs/plans/tab-2026-12-22",
   "after": [],
   "steps": [
-    {"step": 1, "name": "misses-state", "status": "pending", "tdd": false},
-    {"step": 2, "name": "misses-doc", "status": "pending", "tdd": false},
-    {"step": 3, "name": "misses-tab", "status": "pending", "tdd": false},
-    {"step": 4, "name": "real-pane-check", "status": "pending", "tdd": false, "kind": "measure"}
+    {
+      "step": 1,
+      "name": "misses-state",
+      "status": "pending",
+      "tdd": false,
+      "summary": "테스트 464ff00e"
+    },
+    {
+      "step": 2,
+      "name": "misses-doc",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "misses-tab",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "real-pane-check",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
   ]
 }
