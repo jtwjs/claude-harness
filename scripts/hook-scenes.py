@@ -180,6 +180,7 @@ SCENES = [
     {"id": "fmt-tool-fails", "ac": "AC-10", "setup": "format", "argv": ["bash", "{hooks}/auto-format.sh"], "stdin": edit_input("{repo}/bad/x.md"), "cwd": "{repo}", "env": {"PATH": "{path}"}, "expect": {"rc": 0, "log": "nofmt", "absent": ["{npxmark}"]}},
     {"id": "fmt-tool-runs-in-app-dir", "ac": "AC-10", "setup": "format", "argv": ["bash", "{hooks}/auto-format.sh"], "stdin": edit_input("{repo}/app2/src/x.md"), "cwd": "{repo}", "env": {"PATH": "{path}"}, "expect": {"rc": 0, "log": "formatted"}},
     {"id": "fmt-tool-relative-path", "ac": "AC-10", "setup": "format", "argv": ["bash", "{hooks}/auto-format.sh"], "stdin": edit_input("app2/src/x.md"), "cwd": "{repo}", "env": {"PATH": "{path}"}, "expect": {"rc": 0, "log": "formatted"}},
+    {"id": "fmt-root-ignore-kept", "ac": "AC-10", "setup": "format", "argv": ["bash", "{hooks}/auto-format.sh"], "stdin": edit_input("{repo}/app3/gen/x.md"), "cwd": "{repo}", "env": {"PATH": "{path}"}, "expect": {"rc": 0, "log": "excluded", "absent": ["{app3mark}"]}},
     {"id": "fmt-outside-repo", "ac": "AC-10", "setup": "format", "argv": ["bash", "{hooks}/auto-format.sh"], "stdin": edit_input("{outside}/x.md"), "cwd": "{repo}", "env": {"PATH": "{path}"}, "expect": {"rc": 0, "log": "notool", "absent": ["{npxmark}", "{outmark}"]}},
     # step 3 — tdd-guard: 막는 알림은 규칙 파일이 있을 때만 그 파일을 가리킨다. 거절은 표준 출력 JSON 이고 종료 코드는 0 이다
     {"id": "tdd-block-no-rule-file", "ac": "AC-12", "setup": "tdd", "argv": ["bash", "{hooks}/tdd-guard.sh"],
@@ -388,13 +389,17 @@ def setup_format(base, home, env):
     script(os.path.join(base, "outside", "node_modules", ".bin", "prettier"), f': > "{outmark}"\nexit 0')
     with open(os.path.join(base, "outside", "x.md"), "w", encoding="utf-8") as f:
         f.write("x\n")
-    for rel in ("docs/x.md", "src/X.kt", "web/src/x.md", "bad/x.md", "app2/src/x.md"):
+    # app3 의 가짜 prettier: 레포 맨 위에서 --file-info 로 물으면 「무시됨」이라고 답한다(맨 위 무시 파일에 적힌 파일). 포맷하라고 불리면 표시 파일을 남긴다
+    app3mark = os.path.join(base, "app3-formatted")
+    script(os.path.join(repo, "app3", "node_modules", ".bin", "prettier"),
+           f'case " $* " in *" --file-info "*) [ "$(pwd -P)" = "{repo}" ] && printf \'{{ "ignored": true, "inferredParser": null }}\\n\'; exit 0 ;; esac\n: > "{app3mark}"\nexit 0')
+    for rel in ("docs/x.md", "src/X.kt", "web/src/x.md", "bad/x.md", "app2/src/x.md", "app3/gen/x.md"):
         path = os.path.join(repo, rel)
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w", encoding="utf-8") as f:
             f.write("x\n")
     return {"repo": repo, "npxmark": mark, "path": f"{bindir}:/usr/bin:/bin",
-            "outside": os.path.join(base, "outside"), "outmark": outmark}
+            "outside": os.path.join(base, "outside"), "outmark": outmark, "app3mark": app3mark}
 
 
 def setup_tdd(base, home, env, rule_file=False):

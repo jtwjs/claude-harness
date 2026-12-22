@@ -82,6 +82,13 @@
       "status": "completed",
       "tdd": false,
       "summary": "테스트 59c9c3f8 · 구현 5413c6a2. 장면 102개 어긋남 0. 리뷰 1회차 🟡 넷과 🟢을 고쳤다"
+    },
+    {
+      "step": 12,
+      "name": "review-fix-2",
+      "status": "pending",
+      "tdd": false,
+      "summary": ""
     }
   ],
   "reviews": [
@@ -113,6 +120,17 @@
           "grade": "🟢",
           "text": "닿지 않는 SPLIT_HINT · in_commit, 장면 표의 step 주석 자리, 통째 담기 훅 머리 주석의 남는 구멍(주석 뒤 · 줄 이음)",
           "fixed": true
+        }
+      ]
+    },
+    {
+      "at": "2026-12-22T15:15:02+09:00",
+      "head": "c874dac1a68314c9fbe469e968b42a690592e2b8",
+      "issues": [
+        {
+          "grade": "🟡",
+          "text": "auto-format을 앱 폴더에서 부르면서 레포 맨 위의 무시 파일을 읽지 않게 됐다(auto-format.sh)",
+          "fixed": "아직 안 고침"
         }
       ]
     }
