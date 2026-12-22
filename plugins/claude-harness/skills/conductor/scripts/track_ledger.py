@@ -10,20 +10,24 @@
     종류        부탁 · 트랙 · 막힘 · 판정 · 약속
     트랙        트랙 이름 [a-z0-9][a-z0-9-]*
     글          한 줄
+    제목        상태판에 보일 짧은 한 줄. 부탁 · 약속에만. 없어도 된다
     할 일 노트  세컨드브레인(conductor.json secondBrain.path) 기준 상대 경로, `.md` 없이
     링크        목록. 트랙을 여는 줄은 owner/repo, 닫는 줄은 머지된 PR owner/repo#번호
     날짜        YYYY-MM-DD
     닫는 줄     이 줄이 닫는 줄의 번호. 닫는 줄의 종류와 트랙은 닫히는 줄과 같다
+    제목 붙는 줄  이 줄의 제목이 붙는 부탁 · 약속의 번호. 종류는 붙는 줄과 같고 글은 없다. 여럿이면 마지막 것을 쓴다
     할 일 처리  트랙을 닫는 줄에만. done = 할 일도 끝 · keep = 할 일은 그대로 · dropped = 그만둠(장부만 닫음)
     옛 상태     트랙을 닫는 줄에만. 바꾸기 전 할 일 노트의 status
 
-깨진 줄: JSON 객체가 아니거나, 번호 · 종류 · 시각을 못 읽거나, 다른 칸의 꼴이 위와 다르거나, 여는 줄에 글이 없는 줄.
+깨진 줄: JSON 객체가 아니거나, 번호 · 종류 · 시각을 못 읽거나, 다른 칸의 꼴이 위와 다르거나, 여는 줄에 글이 없거나,
+    제목 붙는 줄에 제목이 없거나 닫는 줄이 같이 있거나 종류가 부탁 · 약속이 아닌 줄.
     사람이 손으로 고치다 틀린 줄도 여기 든다. 그대로 두고 따로 센다.
 잠금: 지휘 폴더에 flock을 건다. 장부 파일에 걸면 거부된 명령이 빈 장부를 만든다.
 
 Usage:
     track_ledger.py add <부탁|트랙|막힘|판정|약속> "<글>" [--track T] [--todo <노트 경로>] [--link L …]
-                                                  [--date YYYY-MM-DD] [--at <시각>]
+                                                  [--date YYYY-MM-DD] [--at <시각>] [--title "<제목>"]   # 제목은 부탁 · 약속만
+    track_ledger.py title <번호> "<제목>"           # 이미 적은 부탁 · 약속에 제목을 붙인다. 다시 부르면 뒤의 것이 보인다
     track_ledger.py close <번호> ["<글>"]           # 부탁 · 막힘 · 약속
     track_ledger.py close <번호> --dropped "<이유>"  # 그만둔 트랙
     track_ledger.py done <트랙> --result "<성과>" [--task done|keep] [--without pr] [--without inbox]
@@ -34,6 +38,7 @@ Usage:
 state가 읽는 주인: Inbox(inbox_read.py) · GitHub(gh, CLAUDE_CONDUCTOR_GH로 바꿔 끼움) · 세컨드브레인의 할 일 노트 · <지휘 자리>/misses.md.
     「막힌 것」 · 「내 차례」를 가르는 규칙은 build_state에만 둔다. 주인 하나를 못 읽으면 그 칸만 「모름」이다.
     --json은 {"장부": …, "<칸 이름>": {"ok", "why", "items"}, …}. 장부가 없거나 못 읽으면 "장부"만 있다.
+    「끝난 트랙」 칸은 --json에만 있다. 닫힌 지 ENDED_DAYS일 안인 트랙의 이름 · 글 · 연 시각 · 닫은 시각이다(상태판이 지난 일의 이름을 찾는다).
 
 done은 먼저 확인한다: 열린 질문 · 안 닫은 막힘 · 안 머지된 PR · 할 일 노트의 빈 「끝 기준」. 하나라도 남거나 모르면 아무것도 쓰지 않는다.
     다 끝났으면 장부의 닫는 줄 → 할 일 노트의 status → 세컨드브레인 3_Action/log.md 한 줄 차례로 쓴다. 커밋은 하지 않는다.
@@ -56,7 +61,7 @@ import tempfile
 import threading
 import time
 import unicodedata
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path, PurePosixPath
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "hooks" / "lib"))
@@ -66,6 +71,7 @@ import inbox_read  # noqa: E402
 import merge_checks  # noqa: E402
 
 KINDS = ("부탁", "트랙", "막힘", "판정", "약속")
+TITLED = ("부탁", "약속")  # 제목을 붙일 수 있는 종류
 TRACK_RE = re.compile(r"[a-z0-9][a-z0-9-]*")
 REPO_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9._-]+")
 
@@ -111,7 +117,8 @@ def _is_text(v) -> bool:
     return isinstance(v, str) and bool(v.strip())
 
 
-_CELLS = {"트랙": lambda v: isinstance(v, str) and bool(TRACK_RE.fullmatch(v)), "글": _is_text, "할 일 노트": _is_text,
+_CELLS = {"트랙": lambda v: isinstance(v, str) and bool(TRACK_RE.fullmatch(v)), "글": _is_text, "제목": _is_text,
+          "제목 붙는 줄": _is_number, "할 일 노트": _is_text,
           "링크": lambda v: isinstance(v, list) and all(_is_text(x) for x in v), "날짜": is_date, "닫는 줄": _is_number,
           "할 일 처리": _is_text, "옛 상태": _is_text}
 
@@ -128,6 +135,8 @@ def _parse_row(raw: bytes):
         return None
     if any(k in row and not ok(row[k]) for k, ok in _CELLS.items()):
         return None
+    if "제목 붙는 줄" in row:
+        return row if "제목" in row and "닫는 줄" not in row and row["종류"] in TITLED else None
     if "닫는 줄" not in row and ("글" not in row or (row["종류"] in ("트랙", "막힘") and "트랙" not in row)):
         return None
     return row
@@ -164,9 +173,15 @@ def _closed_numbers(rows) -> set:
 
 
 def open_rows(rows) -> list:
-    """아직 안 닫은 줄. 닫는 줄 자신과 판정은 뺀다."""
+    """아직 안 닫은 줄. 닫는 줄 · 제목 줄 자신과 판정은 뺀다."""
     closed = _closed_numbers(rows)
-    return [r for r in rows if "닫는 줄" not in r and r["종류"] != "판정" and r["번호"] not in closed]
+    return [r for r in rows if "닫는 줄" not in r and "제목 붙는 줄" not in r and r["종류"] != "판정" and r["번호"] not in closed]
+
+
+def title_of(row, rows):
+    """줄의 제목. 그 줄에 붙은 마지막 제목 줄이 줄 자신의 「제목」 칸보다 앞선다. 없으면 None."""
+    given = [r["제목"] for r in rows if r.get("제목 붙는 줄") == row["번호"]]
+    return given[-1] if given else row.get("제목")
 
 
 # ---- 쓰기
@@ -506,6 +521,14 @@ def closed_tracks(rows) -> list:
             and "할 일 노트" in closing[r["번호"]] and closing[r["번호"]].get("할 일 처리") in ("done", "keep")]
 
 
+def ended_tracks(rows, since: datetime) -> list:
+    """since 뒤에 닫힌 트랙(그만둔 것도) → 이름 · 글 · 연 시각 · 닫은 시각. 장부에 적힌 차례다."""
+    closing = {r["닫는 줄"]: r["시각"] for r in rows if r["종류"] == "트랙" and "닫는 줄" in r}
+    return [{**{k: r[k] for k in ("번호", "트랙", "글", "시각")}, "닫은 시각": closing[r["번호"]]} for r in rows
+            if r["종류"] == "트랙" and "닫는 줄" not in r and r["번호"] in closing
+            and parse_time(closing[r["번호"]]) >= since]
+
+
 def vault_missing(pairs) -> list:
     """닫혔는데 log 줄이 없는 트랙. log 줄을 맨 끝에 쓰므로 그것이 있으면 다 쓴 것이다."""
     if not pairs:
@@ -659,6 +682,10 @@ def build_state(rows, bad, seat: Path, today: str) -> dict:
     def plain(r):
         return {k: r[k] for k in ("번호", "트랙", "글", "날짜") if k in r}
 
+    def titled(r):
+        title = title_of(r, rows)
+        return {**plain(r), "시각": r["시각"], **({"제목": title} if title else {})}
+
     inbox, why = owners["inbox"]
     projects = inbox["projects"] if inbox else []
     asks = [{"스레드": t["id"], "이름": t["name"], "질문": len(t["open"])}
@@ -675,7 +702,7 @@ def build_state(rows, bad, seat: Path, today: str) -> dict:
             todo = _cell()
         running.append({**plain(r), "PR": _cell(prs, pr_why), "할 일": todo})
     promises = [r for r in opened if r["종류"] == "약속"]
-    dated = sorted((plain(r) for r in promises if "날짜" in r), key=lambda x: (x["날짜"], x["번호"]))
+    dated = sorted((titled(r) for r in promises if "날짜" in r), key=lambda x: (x["날짜"], x["번호"]))
     misses, misses_why = owners["misses"]
     unread = [{"어디": "ledger.jsonl", "개수": len(bad), "행": [n for n, _ in bad]}] if bad else []
     if any(p["bad"] for p in projects):
@@ -687,14 +714,16 @@ def build_state(rows, bad, seat: Path, today: str) -> dict:
         "막힌 것": _cell(plain(r) for r in opened if r["종류"] == "막힘"),
         "날짜 지남": _cell(dict(x, 오늘=x["날짜"] == today) for x in dated if x["날짜"] <= today),
         "도는 트랙": _cell(running),
-        "남은 부탁": _cell(plain(r) for r in opened if r["종류"] == "부탁"),
+        "끝난 트랙": _cell(ended_tracks(rows, now() - timedelta(days=ENDED_DAYS))),
+        "남은 부탁": _cell(titled(r) for r in opened if r["종류"] == "부탁"),
         "놓친 것": _cell([] if misses_why else [{"열린 원인": misses}], misses_why),
-        "다음 약속": _cell([x for x in dated if x["날짜"] > today] + [plain(r) for r in promises if "날짜" not in r]),
+        "다음 약속": _cell([x for x in dated if x["날짜"] > today] + [titled(r) for r in promises if "날짜" not in r]),
         "볼트에 덜 적음": _cell(missing or [], missing_why),
         "못 읽은 줄": _cell(unread),
     }
 
 
+ENDED_DAYS = 7
 SHOW = 5
 TEXT_MAX = 60
 INDENT = 11
@@ -738,7 +767,7 @@ def render_state(state: dict) -> str:
 
     def note(x):
         head = f"{x['트랙']}: " if "트랙" in x else ""
-        return f"{head}{clean(x['글'])} (#{x['번호']})"
+        return f"{head}{clean(x.get('제목') or x['글'])} (#{x['번호']})"
 
     def due(x):
         return f"{_short_date(x['날짜'], today)}{' 오늘' if x.get('오늘') else ''} {note(x)}"
@@ -784,12 +813,15 @@ def cmd_add(a) -> int:
         raise Stop(f"트랙 이름은 소문자 · 숫자 · - 만 됨: {a.track!r}")
     if a.kind in ("트랙", "막힘") and a.track is None:
         raise Stop(f"{a.kind}에는 --track이 있어야 함")
+    if a.title is not None and a.kind not in TITLED:
+        raise Stop(f"--title은 {' · '.join(TITLED)}에만 씀")
     links = [one_line(x, "링크") for x in a.link]
     if a.kind == "트랙":
         for x in links:
             if not REPO_RE.fullmatch(x):
                 raise Stop(f"트랙의 링크는 owner/repo여야 함: {x!r}")
     row = {"시각": stamp(at_time(a.at)), "종류": a.kind, "트랙": a.track, "글": one_line(a.text, "글"),
+           "제목": one_line(a.title, "제목") if a.title is not None else None,
            "할 일 노트": todo_path(a.todo) if a.todo is not None else None,
            "링크": links, "날짜": due_date(a.date)}
     with Ledger(path) as led:
@@ -801,6 +833,25 @@ def cmd_add(a) -> int:
     print(f"#{row['번호']} {a.kind} 적음")
     if a.kind == "트랙" and not links:
         print("레포를 안 적어 PR은 모름으로 보인다 (--link owner/repo)")
+    return 0
+
+
+def cmd_title(a) -> int:
+    path = ledger_path()
+    title = one_line(a.title, "제목")
+    with Ledger(path) as led:
+        row = next((r for r in led.rows if r["번호"] == a.number), None)
+        if row is None:
+            raise Stop(f"#{a.number} 줄이 없음" + (f" (못 읽은 줄 {len(led.bad)})" if led.bad else ""))
+        for cell in ("닫는 줄", "제목 붙는 줄"):
+            if cell in row:
+                raise Stop(f"#{a.number}은 다른 줄에 딸린 줄이라 제목을 붙이지 않음 ({cell} #{row[cell]})")
+        if row["종류"] not in TITLED:
+            raise Stop(f"제목은 {' · '.join(TITLED)}에만 붙임 (#{a.number}은 {row['종류']})")
+        if a.number in _closed_numbers(led.rows):
+            raise Stop(f"#{a.number}은 이미 닫힘")
+        new = led.append({"시각": stamp(now()), "종류": row["종류"], "제목 붙는 줄": a.number, "제목": title})
+    print(f"#{a.number} {row['종류']}에 제목 붙임 (#{new['번호']})")
     return 0
 
 
@@ -817,6 +868,8 @@ def cmd_close(a) -> int:
         kind = row["종류"]
         if "닫는 줄" in row:
             raise Stop(f"#{a.number}은 닫는 줄이라 닫지 않음")
+        if "제목 붙는 줄" in row:
+            raise Stop(f"#{a.number}은 #{row['제목 붙는 줄']}의 제목 줄이라 닫지 않음")
         if kind == "판정":
             raise Stop(f"#{a.number}은 판정이라 닫지 않음")
         if a.number in _closed_numbers(led.rows):
@@ -1059,7 +1112,13 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("--link", action="append", default=[], help="여러 번 쓸 수 있다. 트랙은 owner/repo")
     c.add_argument("--date", help="YYYY-MM-DD")
     c.add_argument("--at", help="이미 있던 일의 시각")
+    c.add_argument("--title", metavar="제목", help="상태판에 보일 짧은 한 줄. 부탁 · 약속만")
     c.set_defaults(run=cmd_add)
+
+    c = sub.add_parser("title", allow_abbrev=False, help="이미 적은 부탁 · 약속에 제목을 붙인다")
+    c.add_argument("number", type=int, metavar="번호")
+    c.add_argument("title", metavar="제목")
+    c.set_defaults(run=cmd_title)
 
     c = sub.add_parser("close", allow_abbrev=False, help="부탁 · 막힘 · 약속을 닫는다")
     c.add_argument("number", type=int, metavar="번호")
