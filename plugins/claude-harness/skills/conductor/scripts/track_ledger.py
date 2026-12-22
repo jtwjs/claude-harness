@@ -42,7 +42,8 @@ state가 읽는 주인: Inbox(inbox_read.py) · GitHub(gh, CLAUDE_CONDUCTOR_GH�
     --json은 {"장부": …, "<칸 이름>": {"ok", "why", "items"}, …}. 장부가 없거나 못 읽으면 "장부"만 있다.
     「끝난 트랙」 칸은 --json에만 있다. 닫힌 지 ENDED_DAYS일 안인 트랙의 이름 · 글 · 연 시각 · 닫은 시각이다(상태판이 지난 일의 이름을 찾는다).
     「실수」 칸도 --json에만 있다. 다른 칸의 꼴에 둘을 더한다. 못 읽었으면 items와 「못 읽은 줄」은 비고 「최근 7일」은 null이다.
-        items       [{"ID", "원인", "고칠 것", "묶음", "횟수", "마지막"}] 원장의 차례. 막은 실수는 없다. 기록이 없으면 횟수 0 · 마지막 null
+        items       [{"ID", "원인", "고칠 것", "묶음", "횟수", "마지막", "최근 기록"}] 원장의 차례. 막은 실수는 없다. 기록이 없으면 횟수 0 · 마지막과 최근 기록 null
+                    최근 기록은 「마지막」 날의 「기록」 글이다. 그날 것이 여럿이면 파일에서 가장 뒤의 것
         최근 7일    {"새로 난 실수": N, "막아 끝낸 실수": N}
         못 읽은 줄  [{"행", "이유"}] misses.md의 행 번호
     「놓친 것」의 「열린 원인」은 「실수」의 items 수다. 「남은 부탁」의 「실수」는 그 실수가 지금 items에 있을 때만 싣는다.
@@ -561,7 +562,7 @@ def read_misses(path, today: str) -> dict:
             broken.setdefault(x["ID"], n)
 
     since = (date.fromisoformat(today) - timedelta(days=RECENT_DAYS - 1)).isoformat()
-    days, recent = {k: [] for k in causes}, 0
+    days, latest, recent = {k: [] for k in causes}, {}, 0
     for n, line in logs:
         marked = line.startswith("- ")
         if not marked and not re.match(r"[-*]\s*\d{4}-\d{2}-\d{2}", line):
@@ -582,12 +583,15 @@ def read_misses(path, today: str) -> dict:
             recent += since <= cells[0]
             if key in causes:
                 days[key].append(cells[0])
+                if cells[0] == max(days[key]):
+                    latest[key] = cells[2]
             continue
         if key not in broken:  # 원인 줄이 깨졌으면 그 줄 하나만 센다
             unread.append({"행": n, "이유": why})
 
     found = [{"ID": k, "원인": x["원인"], "고칠 것": x["고칠 것"], "묶음": _miss_group(x, days[k]),
-              "횟수": len(days[k]), "마지막": max(days[k], default=None)} for k, x in causes.items()]
+              "횟수": len(days[k]), "마지막": max(days[k], default=None), "최근 기록": latest.get(k)}
+             for k, x in causes.items()]
     ended = sum(x["묶음"] == BLOCKED and since <= causes[x["ID"]]["장치 날짜"] for x in found)
     return {"원인": found, "최근 7일": {"새로 난 실수": recent, "막아 끝낸 실수": ended},
             "못 읽은 줄": sorted(unread, key=lambda x: x["행"]), "깨진 ID": broken}

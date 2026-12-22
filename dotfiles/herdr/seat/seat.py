@@ -2079,6 +2079,18 @@ def _miss_day(day: Optional[str], today: str, now: float) -> str:
     return day[5:]
 
 
+def _miss_body(x: dict, row: str) -> str:
+    """편 글: 원인 전체(줄 row에서 잘렸을 때만) · 가장 최근 기록 · 고칠 것. 옛 플러그인의 결과에는 「최근 기록」이 없어 원인과 고칠 것만 적는다."""
+    cause = str(x["원인"])
+    parts = [cause]
+    if "최근 기록" in x:
+        parts = [] if _plain(cause) in _plain(row) else [cause]
+        parts.append(_MISS_NONE if x["최근 기록"] is None else f"최근 {x['마지막'][5:]}: {x['최근 기록']}")
+    if x["고칠 것"]:
+        parts.append(f"고칠 것: {x['고칠 것']}")
+    return "\n".join(parts)
+
+
 def _miss_lines(items: List[dict], color: int, top: int, count_w: int, day_w: int, today: str, width: int, now: float) -> List[_Line]:
     """실수 한 묶음의 줄들: 원인 · 횟수 막대 · 횟수 · 마지막 날. 많이 난 것, 늦게 난 것이 위다."""
     wide = width >= _WIDE_MIN
@@ -2088,11 +2100,11 @@ def _miss_lines(items: List[dict], color: int, top: int, count_w: int, day_w: in
     none_w = max(display_width(_MISS_NONE), min(side, width - 2 - gap - _FILL_MIN))
     out = []
     for x in sorted(sorted(items, key=lambda x: x["마지막"] or "", reverse=True), key=lambda x: -x["횟수"]):
-        cause, fix = str(x["원인"]), str(x["고칠 것"] or "")
         side_cells = [(_bar(x["횟수"], top, bar_w), bar_w, "<", color), (f"{x['횟수']}번", count_w, ">", 0),
                       (_miss_day(x["마지막"], today, now), day_w, ">" if wide else "<", 0)]
-        out.append(_Line(_columns([(_plain(cause), None, "<", 0)] + (side_cells if x["횟수"] else [(_MISS_NONE, none_w, "<", YELLOW)]),
-                                  width, gap=gap), 1, x["ID"], cause + (f"\n고칠 것: {fix}" if fix else "")))
+        row = _columns([(_plain(x["원인"]), None, "<", 0)] + (side_cells if x["횟수"] else [(_MISS_NONE, none_w, "<", YELLOW)]),
+                       width, gap=gap)
+        out.append(_Line(row, 1, x["ID"], _miss_body(x, row)))
     return out
 
 
