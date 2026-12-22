@@ -3,7 +3,12 @@
 
 파일은 줄마다 {"v", "seq", "at", "kind", "id", "record"}다. 같은 record.id면 seq가 가장 큰 줄이 지금 값이다.
 자리: CLAUDE_CONDUCTOR_INBOX(시험용) 또는 ~/.plannotator/inbox
-상태판(하네스 레포 dotfiles/herdr/seat/seat.py)의 읽기를 이름과 반환 꼴 그대로 옮겼다. 더한 것은 inbox_load의 `bad` · `failed` 둘이다.
+상태판(하네스 레포 dotfiles/herdr/seat/seat.py)의 읽기를 이름과 반환 꼴 그대로 옮겼다. 더한 것은 inbox_load의 `bad` · `failed`와 스레드의 `approved_doc`이다.
+
+설계서: 스레드마다 에이전트가 마크다운을 붙여 보낸 글 가운데 가장 늦은 글 하나만 본다(보관 줄보다 먼저 온 글은 뺀다).
+  approved_doc  승인한 설계서. 그 글 뒤에 사람 글이 있거나, 그 글의 질문이 하나 이상이고 모두 닫혔다
+  doc           「내 차례」 설계서. 그 밖의 경우(질문 없음 · 열린 질문 있음 · 미뤄 둔 질문 있음)
+둘이 같이 있는 스레드는 없다. 미뤄 둔 질문은 상태가 closed여도 닫힌 것으로 세지 않는다.
 """
 from __future__ import annotations
 
@@ -72,6 +77,14 @@ def inbox_question_state(record: dict, archived: bool) -> str:
 
 
 _INBOX_MINE = ("open", "picked")
+
+
+def _question_settled(record: dict, state: str) -> bool:
+    """설계서 승인으로 셀 닫힌 질문인가. 미뤄 둔 질문도 상태는 closed라 기록에서 가른다."""
+    if state in _INBOX_MINE:
+        return False
+    by_agent = record.get("kind") == "action" and (record.get("action_result") or {}).get("by") == "agent"
+    return state != "closed" or by_agent or not record.get("set_aside")
 
 
 def _inbox_rows(lines) -> Tuple[Dict[str, List[dict]], int]:
@@ -185,8 +198,7 @@ def inbox_project(project_text, message_lines, question_lines, pull_lines) -> Tu
         people = [created[r.get("id")] for r in recs
                   if (r.get("author") or {}).get("kind") == "person" and created[r.get("id")] is not None]
         arch = archive.get(th)  # 보관 줄보다 먼저 온 글 · PR은 닫힌 것이다(질문과 같은 잣대). 보관 뒤에 온 것은 다시 센다
-        doc = None
-        best = None
+        best = None  # 가장 늦은 설계서 글 (시각, 메시지 id, 첨부 이름)
         for r in recs:
             at = created[r.get("id")]
             md = [a for a in r.get("attachments") or [] if isinstance(a, dict) and a.get("kind") == "markdown"]
@@ -194,12 +206,16 @@ def inbox_project(project_text, message_lines, question_lines, pull_lines) -> Tu
                 continue
             if arch is not None and msgs[str(r.get("id"))][0]["seq"] < arch[0]:
                 continue
-            if any(p > at for p in people):
-                continue
-            if best is None or at > best:
-                best = at
-                n = sum(1 for _, st in q_of.get(r.get("id"), []) if st in _INBOX_MINE)
-                doc = {"name": md[0].get("name"), "open": n}
+            if best is None or at > best[0]:
+                best = (at, r.get("id"), md[0].get("name"))
+        doc = approved = None
+        if best is not None:
+            at, mid, name = best
+            asked = q_of.get(mid, [])
+            if any(p > at for p in people) or (asked and all(_question_settled(q_info[q]["rec"], st) for q, st in asked)):
+                approved = {"name": name}
+            else:
+                doc = {"name": name, "open": sum(1 for _, st in asked if st in _INBOX_MINE)}
         paths: List[str] = []
         for r in recs:
             for a in r.get("attachments") or []:
@@ -219,6 +235,7 @@ def inbox_project(project_text, message_lines, question_lines, pull_lines) -> Tu
             "closed_at": max(closed) if closed else None,
             "picked": picked,
             "doc": doc,
+            "approved_doc": approved,
             "pulls": [{"ref": p.get("pull"), "title": p.get("title"), "state": p.get("state"), "head": p.get("head"),
                        "archived": p["archived"]}
                       for p in prs],
