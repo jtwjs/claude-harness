@@ -7,8 +7,9 @@
     {
       "step": 1,
       "name": "rule-index-removed",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 1fac14cb · 구현 757e1d26. 검증 세션이 만든 임시 레포에서 `check --removed`(지운 두 경로) → 짧게 적은 경로의 깨짐 줄과 마지막 파일을 잃은 규칙 파일만 나옴, 전부터 0개이던 규칙 파일 · 폴더 경계가 다른 깨짐 줄 · 파일이 남은 규칙 파일은 안 나옴, 종료 0. 오류가 있으면 오류 줄과 고른 줄이 같이 나옴. `--template`과 같이 쓰면 종료 2. 선택 없이 돌린 list · for · gaps · check는 이 레포와 시작 틀에서 고치기 전과 글자 · 종료 코드가 같음. 문법 검사 통과"
     },
     {
       "step": 2,
