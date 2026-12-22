@@ -21,7 +21,7 @@
   - `## 진행 방식` · `## 금지` · `## 끝나면 지휘에 보고` 세 절의 본문 전체
 - 틀(`track-brief.md`)을 고친다
   - 표에서 「이번 phase」 · 「step 범위」 · 「계약 경로」 세 줄을 지운다. 「소유 경로」 줄 끝에 「계약 파일이 있는 트랙은 그 경로도 여기에 적는다(소비 트랙은 거기서 만든 생성 타입만 쓴다)」를 더한다
-  - `## 의존` 절을 지우고, 그 안의 지시를 「열린 이슈」 표 바로 아래 한 줄로 옮긴다: `- 선행 이슈가 열려 있는 일은 시작하지 않는다`
+  - `## 의존` 절을 지우고, 그 안의 지시를 「열린 이슈」 표 바로 아래 한 줄로 옮긴다: `- 선행 이슈가 열린 일은 시작하지 않는다`
   - 표의 「완료 조건」 줄을 지운다. `## 진행 방식` · `## 금지` · `## 끝나면 지휘에 보고` 세 절의 본문을 지운다. 그 자리에 가리킴 줄 넷을 둔다. 절 제목 넷(`## 완료 조건`을 새로 더해 넷)을 두고, 제목 아래 첫 줄은 모두 같은 꼴이다: `` - `${CLAUDE_PLUGIN_ROOT}/docs/track-common.md` 「<절 이름>」을 따른다 ``
   - 가리킴 줄 넷 위에 한 줄을 둔다: 「가리킴 줄 아래에 이 트랙에만 걸리는 줄을 더 적을 수 있다」
   - 표의 「보고할 곳」 줄의 값은 `` `conductor` — 보내는 법은 공통 글 「보고할 곳」 ``으로 줄인다
@@ -35,7 +35,7 @@
 
 - `bash scripts/syntax-check.sh` 종료 0. 이 레포는 테스트가 없다(`tdd: false`, 사유: 하네스 레포 ADR-072). `verify.test`는 돌리지 않는다
 - `grep -c 'step 범위\|^## 의존\|이번 phase\|계약 경로' plugins/claude-harness/templates/.claude/references/track-brief.md` 가 0
-- `grep -c '선행 이슈가 열려 있는 일은 시작하지 않는다' plugins/claude-harness/templates/.claude/references/track-brief.md` 가 1
+- `grep -c '선행 이슈가 열린 일은 시작하지 않는다' plugins/claude-harness/templates/.claude/references/track-brief.md` 가 1
 - 고치기 전 틀(`git show origin/main:plugins/claude-harness/templates/.claude/references/track-brief.md`)의 옮기는 글과 `plugins/claude-harness/docs/track-common.md`를 줄 단위로 견줘 다른 줄이 0줄(AC-29). 검증 세션이 견준다
 
 ## 검증 절차
