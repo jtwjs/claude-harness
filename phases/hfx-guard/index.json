@@ -63,8 +63,9 @@
     {
       "step": 9,
       "name": "commit-sweep-hook",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 41e54285 · 구현 abe31478. 장면 84개 어긋남 0. 연결된 worktree 세션에서 통째로 담는 꼴 열넷을 막고 경로를 적은 꼴 열넷은 통과. step 8보다 먼저 돌았다(step 8은 사용자 답 대기)"
     },
     {
       "step": 10,
