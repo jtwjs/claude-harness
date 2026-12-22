@@ -54,6 +54,12 @@
       "status": "completed",
       "tdd": false,
       "summary": "테스트 159fdf5a. 구현 c2b55286. 막을 꼴 일곱은 cmd 칸 없음, 남길 꼴 넷은 그대로, step 3 · 6 장면 34개 통과. 앞말 28가지와 값 꼴 39가지를 섞은 1,092개에서 값 자리의 표식이 cmd에 남은 것 0. 판정 둘 통과."
+    },
+    {
+      "step": 8,
+      "name": "weekly-run-log-apart",
+      "status": "pending",
+      "tdd": false
     }
   ],
   "reviews": [
