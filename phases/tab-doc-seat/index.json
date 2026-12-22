@@ -1,0 +1,27 @@
+{
+  "project": "claude-harness",
+  "phase": "tab-doc-seat",
+  "docs": "docs/plans/tab-2026-12-22",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "inbox-doc-rule",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "checklist-doc-row",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "real-pane-check",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
