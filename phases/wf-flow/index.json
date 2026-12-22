@@ -22,15 +22,16 @@
     {
       "step": 3,
       "name": "shared-procedures",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 6e66b26f"
+      "summary": "테스트 6e66b26f · 구현 bcac7ce6. 공용 절차 글 docs/procedures.md(안 읽은 곳 적기 · 둘 자리 찾기)를 만들고 how · request-map · tutorial(SKILL · 틀 html) · ledger-audit이 그 절을 가리킴. 문법 검사 131개 실패 0 · 목록 다섯 줄은 procedures.md 한 곳 · 가리키는 파일 다섯 · how에서 지운 여섯 줄(목록 다섯 · 문단)이 공용 글에 글자 그대로 있음"
     },
     {
       "step": 4,
       "name": "clean-lines",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 bcac7ce6"
     },
     {
       "step": 5,
