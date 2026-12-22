@@ -749,8 +749,8 @@ def progress_rows(progress: Optional[dict], width: int) -> List[Row]:
                 out[-1] += " " + text
             else:
                 out.append(_fit(("  " if out else "") + text, width))
-    # 지금 하는 단계(🟡)가 든 줄까지는 묶음 줄처럼 끝까지 남긴다. 🟡가 없으면 첫 줄만 남긴다
-    keep = next((i for i, x in enumerate(out) if "🟡" in x), 0)
+    # 지금 하는 단계(🟡)가 든 마지막 줄까지는 묶음 줄처럼 끝까지 남긴다. 🟡가 없으면 첫 줄만 남긴다
+    keep = max((i for i, x in enumerate(out) if "🟡" in x), default=0)
     rows += [Row(ROW_STEPS if i > keep else ROW_BAND, x, "남은 단계의 뒷줄" if i > keep else "남은 단계")
              for i, x in enumerate(out)]
     side = [part(c) for c in progress["side"] if c["mark"] in ("🟡", "❔")]
@@ -3601,7 +3601,7 @@ BAR_STALE_S = 10
 BAR_SLACK = 18  # 탭 줄이 글보다 이만큼 넓지 않으면 herdr가 오른쪽 글을 통째로 숨긴다(herdr 0.9.5 실측)
 
 
-MEM_SHORT_LEVEL = 2  # macOS가 매긴 메모리 압박 단계(1 보통 · 2 경고 · 4 위험)가 이 값 이상이면 「메모리 모자람」
+MEM_SHORT_LEVEL = 4  # macOS가 매긴 메모리 압박 단계(1 보통 · 2 경고 · 4 위험)가 이 값 이상이면 「메모리 모자람」. 경고는 띄우지 않는다
 
 
 def _bar_machine(model: dict) -> List[str]:
@@ -3610,7 +3610,7 @@ def _bar_machine(model: dict) -> List[str]:
     memory = m.get("memory") if isinstance(m.get("memory"), dict) else {}
     cpu, used, total, level = m.get("cpu"), memory.get("used"), memory.get("total"), memory.get("pressure")
     short = (["메모리 모자란지 모름"] if not _num(level)
-             else ["메모리 많이 모자람" if level >= 4 else "메모리 모자람"] if level >= MEM_SHORT_LEVEL else [])
+             else ["메모리 모자람"] if level >= MEM_SHORT_LEVEL else [])
     return short + [f"CPU {cpu:.0f}%" if _num(cpu) else "CPU 모름",
                     f"메모리 {used / 2**30:.1f}/{total / 2**30:.0f}G" if _num(used) and _num(total) else "메모리 모름"]
 
