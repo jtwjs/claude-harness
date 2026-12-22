@@ -3,6 +3,7 @@
 
 SubagentStop(^claude-harness:rule-judge$) · InstructionsLoaded · SessionStart(compact) · 막는 훅의 EXIT 처리 · UserPromptSubmit(signal).
 배경 사고: 규칙을 깔기만 하고 어느 규칙이 실렸고 어겨졌는지 본 적이 없다.
+after-compact 는 단계 · 스킬 · 규칙 글과, 끝나지 않은 step 이 있는 작업의 상태 파일 · 설계서 자리(위치 줄)를 다시 싣는다
 경계: judge · loaded · after-compact 는 레포 최상위에 .claude/harness.json 이 있을 때만 / deny 는 훅이 막은 모든 곳
   / signal 은 모든 레포에서, lib/prompt_kind.py 가 사람이 친 글로 본 프롬프트만(표준 출력은 늘 비어 있다)
 판정: 막지 않는다. 받은 줄을 세기만 한다
@@ -41,6 +42,8 @@ RELOAD_REASONS = ("path_glob_match", "nested_traversal")   # 압축 뒤 저절�
 RELOAD_LIMIT = 8000          # 압축 뒤 다시 싣는 글 전체(머리 줄부터 이름 목록까지)의 글자 수 상한
 RELOAD_SKIP = "code-smells.md"   # 늘 실리는 냄새 목록이라 다시 싣지 않는다(하네스 레포 ADR-088)
 RELOAD_SKILLS = 5            # 다시 알리는 스킬 수(뒤의 것부터)
+RELOAD_WORKS = 3             # 자리를 싣는 진행 중인 작업 수(폴더 이름순)
+WORK_PATH = 300              # 이보다 긴 경로는 싣지 않는다. 위치 줄이 상한을 다 쓰지 않게 한다
 STAGE_MARK = "단계 시작: "
 SKILL_NAME = re.compile(r"[\w:.@/-]{1,80}")
 HEADER = re.compile(r"^\s*RULE-JUDGE (계획|구현) 규칙=\d+\s*$")
@@ -390,6 +393,56 @@ def rule_body(repo, rel):
         return None
 
 
+def plain_file(repo, rel):
+    """레포 기준 경로가 싣기 좋은 꼴이고, 길 위에 링크가 없는 레포 안 파일이면 True."""
+    if len(rel) > WORK_PATH or not rel.isprintable() or os.path.isabs(rel) or rel.split(os.sep)[0] == os.pardir:
+        return False
+    path = repo.root
+    for part in rel.split(os.sep):
+        path = os.path.join(path, part)
+        if os.path.islink(path):
+            return False
+    return os.path.isfile(path)
+
+
+def open_works(repo):
+    """진행 중인 작업(끝나지 않은 step 이 있는 상태 파일) → [(상태 파일, 설계서 또는 None)]. 레포 기준 경로, 폴더 이름순."""
+    works = []
+    try:
+        for name in sorted(os.listdir(os.path.join(repo.root, "phases"))):
+            state = os.path.join("phases", name, "index.json")
+            if not plain_file(repo, state):
+                continue
+            try:
+                with open(os.path.join(repo.root, state), encoding="utf-8") as f:
+                    data = json.load(f)
+            except (OSError, ValueError, RecursionError):
+                continue
+            steps = data.get("steps") if isinstance(data, dict) else None
+            if not isinstance(steps, list) or all(s.get("status") == "completed" for s in steps if isinstance(s, dict)):
+                continue
+            docs, design = data.get("docs"), None
+            if isinstance(docs, str) and docs:
+                doc = os.path.normpath(os.path.join(docs, "DESIGN-DOC.md"))
+                design = doc if plain_file(repo, doc) else None
+            works.append((state, design))
+    except Exception:  # 자리를 못 찾아도 다른 글은 싣는다
+        return []
+    return works
+
+
+def works_text(works):
+    """위치 줄. 없으면 빈 글."""
+    if not works:
+        return ""
+    out = [f"이어 갈 작업: {state}" + (f" · 설계서 {design}" if design else "") + "\n"
+           for state, design in works[:RELOAD_WORKS]]
+    if len(works) > RELOAD_WORKS:
+        out.append(f"이어 갈 작업이 그 밖에 {len(works) - RELOAD_WORKS}개 있다.\n")
+    out.append("이 파일을 읽고 이어 간다.\n")
+    return "".join(out)
+
+
 NAMES_HEAD = f"{RELOAD_LIMIT:,}자를 넘어 이름만 싣는다. 고치기 전에 이 파일을 읽는다.\n"
 
 
@@ -397,7 +450,7 @@ def others_line(n):
     return f"그 밖에 {n}개: 상한을 넘어 이름도 싣지 못했다. 압축 전에 실렸던 규칙 파일이 더 있다.\n"
 
 
-def reload_text(mark, stage, skills, bodies, names, others=0):
+def reload_text(mark, stage, skills, places, bodies, names, others=0):
     out = [f"[압축 뒤 다시 싣기] 표식 {mark}\n"]
     if stage:
         out.append(f"지금 단계: {stage}\n")
@@ -406,6 +459,8 @@ def reload_text(mark, stage, skills, bodies, names, others=0):
     if stage:
         out.append("규칙 판정: 계획 승인 앞에 한 번, 마지막 구현 step 뒤 리뷰 앞에 한 번 `rule-judge`를 부른다. "
                    "구현 판정에 어김이 있었으면 고친 규칙만 리뷰 끝에 한 번 더 부른다.\n")
+    if places:
+        out.append(places)
     if bodies:
         out.append("압축 전에 실렸던 규칙 파일의 본문이다. 이 파일들을 고칠 때 이 규칙을 따른다.\n")
     for head, body in bodies:
@@ -446,6 +501,8 @@ def after_compact(data):
             if r.get("reason") in RELOAD_REASONS and r.get("file"):
                 files[r["file"]] = files.get(r["file"]) or r.get("trigger")
     stage, skills = stage_and_skills(data.get("transcript_path"))
+    works = open_works(repo)
+    places = works_text(works)
     mark = secrets.token_hex(3)
     cands = []   # 실린 차례대로 (머리, 본문)
     for name, trigger in files.items():
@@ -458,16 +515,16 @@ def after_compact(data):
     bodies, names = [], []
     for i, (head, body) in enumerate(cands):
         rest = names + [h for h, _ in cands[i + 1:]]
-        base_len = len(reload_text(mark, stage, skills, bodies + [(head, body)], []))
+        base_len = len(reload_text(mark, stage, skills, places, bodies + [(head, body)], []))
         if base_len + (len(NAMES_HEAD) if rest else 0) + sum(len(f"- {h}\n") for h in rest) <= RELOAD_LIMIT:
             bodies.append((head, body))
         else:
             names.append(head)
-    if not (stage or skills or bodies or names):
+    if not (stage or skills or places or bodies or names):
         return
-    shown = names_fit(len(reload_text(mark, stage, skills, bodies, [])), names)
+    shown = names_fit(len(reload_text(mark, stage, skills, places, bodies, [])), names)
     dropped = len(names) - shown
-    text = reload_text(mark, stage, skills, bodies, names[:shown], dropped)
+    text = reload_text(mark, stage, skills, places, bodies, names[:shown], dropped)
     sys.stdout.write(text)
     sys.stdout.flush()
     try:   # 못 써도 낸 글은 그대로다
@@ -475,6 +532,8 @@ def after_compact(data):
         row.update(mark=mark, chars=len(text), files=len(bodies), names=shown)
         if dropped:
             row["dropped"] = dropped
+        if works:
+            row["works"] = min(len(works), RELOAD_WORKS)
         append([row])
     except Exception:
         pass
