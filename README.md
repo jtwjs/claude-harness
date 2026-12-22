@@ -102,7 +102,7 @@ flowchart TD
 | [`design-reviewer`](plugins/claude-harness/agents/design-reviewer.md) | sdd 설계서에 큰 결정이 들었을 때, 확정 전에 빈틈을 묻고 세 장을 쓴 뒤 뜻이 바뀐 줄을 찾을 때 · 규칙 글을 줄이거나 옮긴 PR에서 옛 글 · 새 글의 뜻을 맞댈 때 |
 | [`rule-judge`](plugins/claude-harness/agents/rule-judge.md) | `sdd`의 계획 승인 전과 구현 뒤, 받은 규칙만 지켰는지 판정할 때 |
 | [`test-reader`](plugins/claude-harness/agents/test-reader.md) | 절차 글(에이전트 · 스킬 · references 글)을 바꾼 PR을 올리기 전에, 그 글대로 따라 해 보고 추측한 곳을 찾을 때 |
-| [`rule-auditor`](plugins/claude-harness/agents/rule-auditor.md) | 규칙 글을 바꾼 PR의 회고와 지휘의 한 달 감사에서, 규칙 전체의 부딪힘 · 겹침 · 레포와 다름을 찾을 때 |
+| [`rule-auditor`](plugins/claude-harness/agents/rule-auditor.md) | 규칙 글을 바꾼 PR의 회고와 지휘의 한 달 감사에서, 규칙 전체의 부딪힘 · 겹침 · 레포와 다름을 찾을 때. 글로 막은 규칙이 다시 어겨져 승격 문턱에 닿았을 때도 장치를 제안하기 전에 부른다 |
 | [`incident-judge`](plugins/claude-harness/agents/incident-judge.md) | 회고에 사고가 있을 때, 그 사고가 하네스 어느 칸 탓인지 가를 때 |
 | [`web-fact-checker`](plugins/claude-harness/agents/web-fact-checker.md) | 회고와 지휘의 한 달 감사에서, 규칙의 기술 사실 줄을 웹 1차 자료와 견줄 때 |
 
