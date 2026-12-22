@@ -15,15 +15,16 @@
     {
       "step": 2,
       "name": "move-stage-skills",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 bf53bddb"
+      "summary": "테스트 bf53bddb · 구현 6e66b26f. 단계 글 넷과 닐슨 글을 sdd/references로 옮기고 부르던 곳 18파일을 고침. 문법 검사 131개 실패 0 · 옛 경로 0줄 · 새 경로 글자를 지운 뒤 옛 이름 1줄(닐슨 글 출처의 바깥 패키지 이름, 알려진 예외) · renames.tsv 26줄 모두 3칸 · 스킬 폴더 23개 · 「단계로 바로 들어가기」 1. AC grep 명령이 새 파일 이름도 잡아 판정 명령을 고침(step2.md)"
     },
     {
       "step": 3,
       "name": "shared-procedures",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 6e66b26f"
     },
     {
       "step": 4,

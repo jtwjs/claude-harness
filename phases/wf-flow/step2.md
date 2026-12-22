@@ -61,7 +61,7 @@
 ## Acceptance Criteria
 
 - `bash scripts/syntax-check.sh` 통과(이 레포 `verify`. 테스트는 없다, ADR-072)
-- `git grep -nE 'sdd-plan|design-brief|design-critique|design-reconcile' -- ':!docs/plans' ':!evals/results' ':!phases' ':!docs/absorb-log.md' ':!plugins/claude-harness/skills/harness-init/references/renames.tsv'` 0줄. renames.tsv에는 옛 이름 칸(첫 칸)에만 남는다
+- `git grep -nE 'sdd-plan|design-brief|design-critique|design-reconcile' -- ':!docs/plans' ':!evals/results' ':!phases' ':!docs/absorb-log.md' ':!plugins/claude-harness/skills/harness-init/references/renames.tsv' | sed -E 's#references/design-(brief|critique|reconcile)\.md##g' | grep -E 'sdd-plan|design-brief|design-critique|design-reconcile'` 1줄(닐슨 글 출처 줄의 바깥 패키지 이름). 새 경로 글자는 옛 이름이 아니라 지우고 센다(AC-2 · R-3은 옛 이름과 옛 경로를 센다). renames.tsv에는 옛 이름 칸(첫 칸)에만 남는다
 - `ls plugins/claude-harness/skills/`에 `sdd-plan` · `design-brief` · `design-critique` · `design-reconcile` 없음
 - `grep -c '## 단계로 바로 들어가기' plugins/claude-harness/skills/sdd/SKILL.md` 1
 
