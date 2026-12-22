@@ -2266,7 +2266,8 @@ def _week_line(model: dict, width: int, now: float) -> str:
         return "  주간 한도 모름"
     old = f" ({int((now - at) // 3600)}시간 전 값)" if _num(at) and now - at > WEEK_OLD_S else ""
     day = datetime.fromtimestamp(end).strftime("%m-%d %H:%M" if width >= _WIDE_MIN else "%m-%d")
-    return _fit(f"  주간 한도 {week:.0f}% 씀{old} · {day}에 새로 시작", width)
+    line = _fit(f"  주간 한도 {week:.0f}% 씀{old} · {day}에 새로 시작", width)
+    return line if old else _sgr(DIM, line)  # 묵은 값은 흐리게 하지 않는다
 
 
 def _usage_watch(x: dict, width: int) -> List[str]:
@@ -2291,16 +2292,16 @@ def _usage_fine(new: dict, old: Optional[dict], watch: List[str], width: int) ->
     widths = [max(display_width(t) for t in [h] + [r[i + 1] for r in rows]) for i, h in enumerate(heads)]
     gap = 5 if wide else 2
 
-    def row(name: str, a: str, b: str) -> str:
-        return _columns([(name, None, "<", 0), (a, widths[0], ">", 0), (b, widths[1], ">", 0)], width, gap=gap)
+    def row(name: str, a: str, b: str, color: int = 0) -> str:
+        return _columns([(name, None, "<", 0), (a, widths[0], ">", 0), (b, widths[1], ">", color)], width, gap=gap)
 
     if wide:  # 견줄 그 전이 없으면 나빠지지 않았다고 말하지 않는다
         extra = "  그 전 7일보다 2배 넘게 나빠지지 않았다" if old else ""
-        top = [_styled_head("문제없는 것", "", width, extra), _sgr(DIM, row("", *heads))]
+        top = [_styled_head("문제없는 것", "", width) + _sgr(DIM, extra), _sgr(DIM, row("", *heads))]
     else:
         cols = row("", *heads).strip()
         top = [_styled_head("문제없는 것", cols, width)]
-    return top + [row(*r) for r in rows]
+    return top + [row(*r, color=DIM) for r in rows]
 
 
 def _usage_models(new: dict, width: int) -> List[str]:
