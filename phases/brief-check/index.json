@@ -35,8 +35,9 @@
     {
       "step": 5,
       "name": "open-callers",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "구현 5d797c36. 글 8개. 여는 명령 줄에 --brief 없는 줄 0 · 「step 범위」는 점검 스킬 밖 0줄(검증 세션이 다시 셈). 문법 검사 · 장면 검사 종료 0(구현 세션 보고). 지운 글: 떠 있는 세션에 채운 지시문을 메시지로 보낸다는 두 문장(경로만 보낸다는 새 줄과 반대). 남긴 것: tracks.md 목록의 phase 경로 항목은 step 7로 넘김 · reflect.md의 옛 자리 부르기는 가리킴 줄로 닿아 둠. 못 본 것: 새 맥락이 이 글만 읽고 따라 하기(리뷰에서 봄)"
     },
     {
       "step": 6,
