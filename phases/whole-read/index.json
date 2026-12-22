@@ -1,0 +1,58 @@
+{
+  "project": "claude-harness",
+  "phase": "whole-read",
+  "docs": "docs/plans/pmt-handoff-2026-12-23",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "read-default-on",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "grep-entry",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "bash-entry",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "measure-real-commands",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    },
+    {
+      "step": 5,
+      "name": "settings-and-pointers",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 6,
+      "name": "open-prompt-check",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 7,
+      "name": "version-bump",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 8,
+      "name": "real-env",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
