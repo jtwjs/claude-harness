@@ -22,7 +22,8 @@
       "step": 3,
       "name": "color-keep",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 8e2d0c31"
     },
     {
       "step": 4,
