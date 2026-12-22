@@ -2,6 +2,10 @@
 
 입력: 표준 입력 훅 JSON {"tool_input": {"command": ...}, "cwd": ...}, argv = <목록 파일 경로> --hook on|off.
   on 은 이 세션에 pre-push 검사가 들어간 것, off(빠져도 off)는 안 들어간 것이다(ADR-079).
+  on 이면 Bash 단계는 나가는 커밋을 보지 않는다. 건너뛰는 글자 · gh 쓰기 글 · 본문 파일 · 원문 낱말의 gh 안전망만 보고,
+  나가는 커밋은 pre-push 하나가 본다(ADR-091). off 는 정해진 꼴의 push 만 통과시키고 그 커밋을 여기서 본다.
+  남는 구멍(ADR-091): 세션이 받은 환경과 git이 아닌 것으로 도는 push는 push 직전 검사가 있는 세션에서 어느 검사도 안 볼 수 있다.
+  꼴 셋이다: 다른 터미널 앱에 넣는 따옴표 안 push · 다른 git을 고른 push(앞에 `PATH=<다른 git 폴더>`를 붙이거나 git을 다른 경로로 부름) · `ssh`로 넘겨 도는 push.
 출력: 막으면 stderr 알림 · 종료 2 · stdout 까닭(걸린 개수 · 건너뛰는 글자면 skip · 정해진 꼴이 아니면 form · 오류면 없음).
   통과면 종료 0, 출력 없음.
 argv[1] 이 --contract-unreadable 이면(경로 계약을 못 읽어 목록 자리를 모름) 내보내는 명령만 stderr 알림 · 종료 2,
@@ -428,57 +432,9 @@ VALUE_OPT = re.compile(
     re.M,
 )
 
-PUSH_VALUE_OPTS ={"-o", "--push-option", "--repo", "--receive-pack", "--exec"}
-
-
-def push_targets(args):
-    """push 인자 → rev-list 대상 목록. 검사할 것이 없으면 [].
-    --tags 가 있으면 대상에 --tags 를 더한다 — 태그가 가리키는 안 올라간 커밋도 나간다(리뷰 반영, ADR-061 결정 4)."""
-    pos, all_br, tags = [], False, False
-    i = 0
-    while i < len(args):
-        a = args[i]
-        if a in PUSH_VALUE_OPTS:
-            i += 2
-            continue
-        if a in ("--all", "--mirror", "--branches"):
-            all_br = True
-        elif a == "--tags":
-            tags = True
-        elif not a.startswith("-"):
-            pos.append(a)
-        i += 1
-    extra = ["--tags"] if tags else []
-    if all_br:
-        return ["--branches"] + extra
-    refspecs = pos[1:]
-    if not refspecs:
-        return extra if tags else ["HEAD"]
-    out = []
-    for r in refspecs:
-        src = r.lstrip("+").split(":", 1)[0]
-        if src:
-            out.append(src)
-    return out + extra
-
 
 def run_git(repo, args, stdin=None, env=None):
     return subprocess.run(["git", "-C", repo] + args, input=stdin, env=env, capture_output=True)
-
-
-def check_push(chk, repo, targets):
-    if not targets:
-        return
-    if run_git(repo, ["rev-parse", "--git-dir"]).returncode != 0:
-        return  # 레포가 아니면 push 도 실패한다 — 내보낼 것이 없다
-    p = run_git(repo, [
-        "-c", "core.quotePath=false", "log", "--no-renames", "--no-color", "--no-ext-diff",
-        "--src-prefix=a/", "--dst-prefix=b/", "-p",
-        f"--format={COMMIT_MARK}%H%n%B%n{MSG_END}",
-    ] + targets + ["--not", "--remotes", "--"])
-    if p.returncode != 0:
-        raise RuntimeError("git log 실패")
-    scan_log(chk, p.stdout.decode("utf-8", errors="replace"))
 
 
 # 사용자 설정이 git log 출력을 바꾸지 못하게 고정한다. 글로 바꿔 보여 주는 설정(textconv)과 바이너리 판정은 두었다(남는 구멍)
@@ -633,12 +589,11 @@ def raw_exits(cmd):
 
 
 def scan_command(chk, cmd, cwd):
-    """명령을 조각으로 나눠 고른 출구를 검사한다. 가림이 어떤 꼴에서 틀려 출구를 못 골라도
-    원문 낱말로 안전망 검사를 한다(ADR-061 결정 11)."""
-    picked_push, gh_write = scan_segments(chk, cmd, cwd)
-    raw_push, raw_gh = raw_exits(cmd)
-    if not picked_push and raw_push:
-        check_push(chk, cwd, ["HEAD"])
+    """명령을 조각으로 나눠 gh 쓰기 조각의 글 · 본문 파일을 검사한다. 가림이 어떤 꼴에서 틀려 gh 쓰기를 못 골라도
+    원문 낱말로 안전망 검사를 한다(ADR-061 결정 11).
+    push 로 나가는 커밋은 여기서 보지 않는다 — 이 길은 pre-push 검사가 있는 세션에서만 오고, 나가는 커밋은 pre-push 하나가 본다(ADR-091)."""
+    gh_write = scan_segments(chk, cmd, cwd)
+    _, raw_gh = raw_exits(cmd)
     if gh_write:
         check_gh_text(chk, cmd)
     elif raw_gh:
@@ -663,9 +618,8 @@ def is_outgoing(cmd):
 
 
 def scan_segments(chk, cmd, cwd):
-    """조각마다 고른 출구를 검사한다 → (push 조각을 골랐나, gh 쓰기 조각을 골랐나)."""
+    """조각마다 gh 쓰기 조각의 본문 파일을 검사한다 → gh 쓰기 조각을 골랐나."""
     cur = cwd
-    picked_push = False
     gh_write = False
     for orig, masked in segments(cmd):
         mtoks = strip_prefix(masked.split())
@@ -684,25 +638,7 @@ def scan_segments(chk, cmd, cwd):
                     continue
                 check_body_file(chk, resolve(cur, p))
             continue
-        g = git_sub(mtoks)
-        if g is None:
-            continue
-        _, msub = g
-        if msub >= len(mtoks):
-            continue
-        if mtoks[msub] != "push":
-            continue
-        picked_push = True
-        tg = git_sub(toks)
-        if tg is None:
-            continue
-        cdir, sub = tg
-        repo = resolve(cur, cdir) if cdir else cur
-        try:
-            check_push(chk, repo, push_targets(toks[sub + 1:]))
-        except RuntimeError:
-            pass  # 대상을 못 읽었다 — 이 조각만 넘긴다. 나가는 것은 pre-push 가 본다(이 길은 pre-push 가 있는 세션만 온다)
-    return picked_push, gh_write
+    return gh_write
 
 
 # ── push 명령 가르기(ADR-079) ──
