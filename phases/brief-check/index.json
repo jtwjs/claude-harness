@@ -1,0 +1,57 @@
+{
+  "project": "claude-harness",
+  "phase": "brief-check",
+  "docs": "docs/plans/pmt-handoff-2026-12-23",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "brief-template",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "scene-anchor",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "brief-check-script",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "session-open-brief",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "open-callers",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 6,
+      "name": "baseline-check",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 7,
+      "name": "design-doc-cells",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 8,
+      "name": "real-run",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
