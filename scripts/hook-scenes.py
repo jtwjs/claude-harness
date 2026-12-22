@@ -123,6 +123,8 @@ SWEEP_BLOCK = [
     ("add-Av", "git add -Av", "{wt}"),
     ("cd-sub-add-A", "cd sub && git add -A", "{wt}"),
     ("in-sub-add-A", "git add -A", "{wt}/sub"),
+    # 예외와 비슷하지만 빼면 안 되는 경우: 긴 옵션 값 뒤에 진짜 -a 가 온다
+    ("commit-message-then-a", 'git commit --message "- fix bar" -a', "{wt}"),
     ("other-worktree-commit-am", "git -C {wt2} commit -am x", "{wt}"),
     # 예외와 막을 것이 한 줄에 같이 있는 경우: 경로를 적은 담기 뒤에 통째 담기가 온다
     ("path-add-then-commit-am", "git add a.txt && git commit -am x", "{wt}"),
@@ -139,6 +141,8 @@ SWEEP_PASS = [
     ("commit-file-m", "git commit a.txt -m x", "{wt}"),
     ("commit-m-attached", 'git commit -m"add x"', "{wt}"),
     ("commit-m-value-dash-a", 'git commit -m "-a 설명"', "{wt}"),
+    ("commit-long-message-dash", 'git commit --message "- fix bar"', "{wt}"),
+    ("commit-long-author-dash", 'git commit --author "-a <a@example.invalid>" -m x', "{wt}"),
     ("commit-m-quotes-add-A", 'git commit -m "git add -A 금지"', "{wt}"),
     ("grep-add-A", "grep -rn 'git add -A' docs", "{wt}"),
     ("heredoc-body-add-A", "git commit -F - <<EOF\ngit add -A 는 쓰지 않는다\nEOF", "{wt}"),
@@ -174,6 +178,8 @@ SCENES = [
     {"id": "fmt-no-tool-kt", "ac": "AC-10", "setup": "format", "argv": ["bash", "{hooks}/auto-format.sh"], "stdin": edit_input("{repo}/src/X.kt"), "cwd": "{repo}", "env": {"PATH": "{path}"}, "expect": {"rc": 0, "log": "notool", "absent": ["{npxmark}"]}},
     {"id": "fmt-tool-ok", "ac": "AC-10", "setup": "format", "argv": ["bash", "{hooks}/auto-format.sh"], "stdin": edit_input("{repo}/web/src/x.md"), "cwd": "{repo}", "env": {"PATH": "{path}"}, "expect": {"rc": 0, "log": "formatted", "absent": ["{npxmark}"]}},
     {"id": "fmt-tool-fails", "ac": "AC-10", "setup": "format", "argv": ["bash", "{hooks}/auto-format.sh"], "stdin": edit_input("{repo}/bad/x.md"), "cwd": "{repo}", "env": {"PATH": "{path}"}, "expect": {"rc": 0, "log": "nofmt", "absent": ["{npxmark}"]}},
+    {"id": "fmt-tool-runs-in-app-dir", "ac": "AC-10", "setup": "format", "argv": ["bash", "{hooks}/auto-format.sh"], "stdin": edit_input("{repo}/app2/src/x.md"), "cwd": "{repo}", "env": {"PATH": "{path}"}, "expect": {"rc": 0, "log": "formatted"}},
+    {"id": "fmt-tool-relative-path", "ac": "AC-10", "setup": "format", "argv": ["bash", "{hooks}/auto-format.sh"], "stdin": edit_input("app2/src/x.md"), "cwd": "{repo}", "env": {"PATH": "{path}"}, "expect": {"rc": 0, "log": "formatted"}},
     {"id": "fmt-outside-repo", "ac": "AC-10", "setup": "format", "argv": ["bash", "{hooks}/auto-format.sh"], "stdin": edit_input("{outside}/x.md"), "cwd": "{repo}", "env": {"PATH": "{path}"}, "expect": {"rc": 0, "log": "notool", "absent": ["{npxmark}", "{outmark}"]}},
     # step 3 — tdd-guard: 막는 알림은 규칙 파일이 있을 때만 그 파일을 가리킨다. 거절은 표준 출력 JSON 이고 종료 코드는 0 이다
     {"id": "tdd-block-no-rule-file", "ac": "AC-12", "setup": "tdd", "argv": ["bash", "{hooks}/tdd-guard.sh"],
@@ -256,7 +262,6 @@ SCENES = [
     idc("idc-risky-" + name + "-" + hook, "AC-24", hook, cmd, {"rc": 2})
     for name, cmd in RISKY_GH for hook in ("on", "off")
 ] + [
-    # step 9 — 통째 담기 훅: 연결된 worktree 세션에서 통째로 담는 꼴만 막는다. 본 클론 세션은 python 을 띄우지 않고 통과한다
     # step 8 — 줄 빼기: 올리는 그 브랜치의 원격 최신 파일에 글자까지 같은 줄이 있을 때만 뺀다
     prepush_base("pre-moved-line-passes", "AC-1", ["mv"], {"rc": 0, "log": "pass"}),
     prepush_base("pre-new-line-blocked", "AC-2", ["fresh"], {"rc": 2, "log": "blocked", "err_has": ["c.md:1"], "err_lacks": ["{home}"]}),
@@ -269,6 +274,15 @@ SCENES = [
     prepush_base("pre-other-branch-only-line", "AC-26", ["sidel"], {"rc": 2, "log": "blocked", "err_has": ["b.md:1"]}),
     prepush_base("pre-new-branch-moved-line", "AC-27", ["new-mv"], {"rc": 2, "log": "blocked"}),
     prepush_base("pre-two-branches-moved-line", "AC-27", ["mv", "clean"], {"rc": 2, "log": "blocked"}),
+    # 예외와 비슷하지만 빼면 안 되는 경우: 받아 둔 서브모듈에만 있는 줄(submodule.recurse 가 켜져 있어도 뺀 것으로 세지 않는다)
+    {"id": "pre-submodule-only-line", "ac": "AC-26", "setup": "base_sub",
+     "argv": ["bash", "{hooks}/identifier-pre-push.sh", "--list", "{words}", "--home", "{home}", "origin", "{bare}"],
+     "stdin": "refs/heads/sm {sm} refs/heads/sm {tip}\n", "cwd": "{repo}", "env": {},
+     "expect": {"rc": 2, "log": "blocked", "err_has": ["new.md:1"]}},
+    # 하위 폴더에서 불러도 원격 최신 트리 전체에서 찾는다
+    {"id": "idc-plain-moved-line-subdir-off", "ac": "AC-22", "setup": "base",
+     "argv": ["python3", "{hooks}/lib/identifier_check.py", "{words}", "--hook", "off"],
+     "stdin": hook_input("git -C {repo}/d " + PUSH + " origin mv"), "cwd": "{repo}", "env": {}, "expect": {"rc": 0}},
     # 정해진 꼴 push(직전 검사가 없는 세션)도 같은 함수를 쓴다
     {"id": "idc-plain-moved-line-off", "ac": "AC-22", "setup": "base",
      "argv": ["python3", "{hooks}/lib/identifier_check.py", "{words}", "--hook", "off"],
@@ -276,6 +290,7 @@ SCENES = [
     {"id": "idc-plain-other-branch-line-off", "ac": "AC-26", "setup": "base",
      "argv": ["python3", "{hooks}/lib/identifier_check.py", "{words}", "--hook", "off"],
      "stdin": hook_input("git -C {repo} " + PUSH + " origin sidel"), "cwd": "{repo}", "env": {}, "expect": {"rc": 2, "err_has": ["b.md:1"]}},
+    # step 9 — 통째 담기 훅: 연결된 worktree 세션에서 통째로 담는 꼴만 막는다. 본 클론 세션은 python 을 띄우지 않고 통과한다
     sweep("sweep-main-clone-commit-am", "AC-17", "git commit -am x", {"rc": 0, "log": "notworktree"}, cwd="{main}", project="{main}"),
 ] + [
     sweep("sweep-block-" + name, "AC-16", cmd, {"rc": 2, "log": "blocked", "err_has": SWEEP_NOTICE}, cwd=cwd)
@@ -364,12 +379,16 @@ def setup_format(base, home, env):
     script(os.path.join(bindir, "npx"), f': > "{mark}"\nexit 0')
     script(os.path.join(repo, "web", "node_modules", ".bin", "prettier"), "exit 0")
     script(os.path.join(repo, "bad", "node_modules", ".bin", "prettier"), "exit 1")
+    # app2 의 가짜 prettier 는 자기 앱 폴더에서 불렸고 파일 인자가 절대 경로일 때만 성공한다
+    app2 = os.path.join(repo, "app2")
+    script(os.path.join(app2, "node_modules", ".bin", "prettier"),
+           f'[ "$(pwd -P)" = "{app2}" ] || exit 1\nfor a in "$@"; do last="$a"; done\ncase "$last" in /*) exit 0 ;; esac\nexit 1')
     # 레포 밖 파일과 그 위 폴더의 prettier. 불리면 표시 파일을 남긴다. 레포 밖의 실행 파일은 부르지 않아야 한다
     outmark = os.path.join(base, "outside-prettier-called")
     script(os.path.join(base, "outside", "node_modules", ".bin", "prettier"), f': > "{outmark}"\nexit 0')
     with open(os.path.join(base, "outside", "x.md"), "w", encoding="utf-8") as f:
         f.write("x\n")
-    for rel in ("docs/x.md", "src/X.kt", "web/src/x.md", "bad/x.md"):
+    for rel in ("docs/x.md", "src/X.kt", "web/src/x.md", "bad/x.md", "app2/src/x.md"):
         path = os.path.join(repo, rel)
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w", encoding="utf-8") as f:
@@ -459,6 +478,8 @@ def setup_base(base, home, env):
     git(repo, "remote", "add", "origin", bare, env=env)
     l1, l2, l3 = (f"자리: {home}/work/a.txt\n", f"옛 자리: {home}/work/old.txt\n", f"옆 자리: {home}/work/side.txt\n")
     commit_file(repo, "a.md", l1, "a", env)
+    os.makedirs(os.path.join(repo, "d"))
+    commit_file(repo, os.path.join("d", "k.txt"), "x\n", "하위 폴더", env)
     commit_file(repo, "old.md", l2, "old", env)
     git(repo, "rm", "-q", "--", "old.md", env=env)
     git(repo, "commit", "-q", "-m", "old 지움", env=env)
@@ -504,7 +525,29 @@ def setup_base(base, home, env):
     return names
 
 
-SETUPS = {"base": setup_base, "sweep": setup_sweep, "idc": setup_idc, "proddb": setup_proddb, "proddb_bad": setup_proddb_bad, "plain": setup_plain, "remote": setup_remote, "format": setup_format, "tdd": setup_tdd, "tdd_rule": setup_tdd_rule}
+def setup_base_sub(base, home, env):
+    """원격 main 의 최신 커밋에 서브모듈(sub)이 있고 그 안에만 줄 하나가 있다. submodule.recurse 가 켜져 있다.
+    로컬 sm 브랜치는 그 줄을 new.md 에 더한 커밋 하나만큼 앞선다."""
+    bare = os.path.join(base, "remote.git")
+    git(base, "init", "-q", "--bare", "-b", "main", bare, env=env)
+    inner = new_repo(os.path.join(base, "inner"), env)
+    line = f"안쪽 자리: {home}/work/inner.txt\n"
+    commit_file(inner, "in.md", line, "안쪽", env)
+    repo = new_repo(os.path.join(base, "clone"), env)
+    git(repo, "remote", "add", "origin", bare, env=env)
+    commit_file(repo, "a.md", "x\n", "a", env)
+    git(repo, "-c", "protocol.file.allow=always", "submodule", "add", "-q", inner, "sub", env=env)
+    git(repo, "commit", "-q", "-m", "서브모듈", env=env)
+    tip = git(repo, "rev-parse", "HEAD", env=env)
+    git(repo, "branch", "sm", "main", env=env)
+    git(repo, PUSH_WORD, "-q", "origin", "main", "sm", env=env)
+    git(repo, "config", "submodule.recurse", "true", env=env)
+    git(repo, "checkout", "-q", "sm", env=env)
+    sm = commit_file(repo, "new.md", line, "서브모듈에만 있던 줄", env)
+    return {"repo": repo, "bare": bare, "tip": tip, "sm": sm}
+
+
+SETUPS = {"base_sub": setup_base_sub, "base": setup_base, "sweep": setup_sweep, "idc": setup_idc, "proddb": setup_proddb, "proddb_bad": setup_proddb_bad, "plain": setup_plain, "remote": setup_remote, "format": setup_format, "tdd": setup_tdd, "tdd_rule": setup_tdd_rule}
 
 
 # ── 격리 환경 ───────────────────────────────────────────────────────────

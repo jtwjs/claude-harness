@@ -75,6 +75,46 @@
       "tdd": false,
       "kind": "measure",
       "summary": "검증 세션이 돌림. 고친 플러그인을 --plugin-dir로 붙이고 설치본을 끈 새 세션(claude -p, 기본 모델) 2회, 각 1회에 통과. ① 스크래치 원격 레포: 옮긴 줄 커밋 올림 → 안 막힘(9287e3d..2ced760 main -> main) · 낱말이 든 git log → 안 막힘(0) · 처음 공개되는 줄 브랜치 올림 → [identifier-pre-push] 차단(c.md:1), ls-remote에 main만 있음 · 직전 검사 명령이 이 작업 폴더의 훅을 가리킴. 훅 기록: identifier-pre-push pass 1 · blocked 1. ② 연결된 worktree 세션: git commit -am x → [commit-sweep] 차단 · git add a.txt 뒤 git commit -m x → 커밋됨, 남의 파일 b.txt는 그대로 M · 세션 시작 알림에 못 막는 것 셋(훅 기록 prod-db-check notice). ③ kit 앱 레포(kits/react-vite 복사 · pnpm install): 마크다운 편집 입력 → 훅 기록 auto-format formatted, 파일이 포맷됨 · tdd.enabled 켜고 짝 테스트 없는 src 파일 쓰기 → deny JSON, 훅 기록 blocked. ④ 도구 없는 레포에서 auto-format 5회: 0.08초씩(고치기 전 0.41 ~ 0.57초), 훅 기록 notool. 식별자는 가짜 목록 낱말로 만들었다(가짜 홈 경로 대신. 세션의 HOME은 실제 값이라서)"
+    },
+    {
+      "step": 11,
+      "name": "review-fix-1",
+      "status": "pending",
+      "tdd": false,
+      "summary": ""
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-22T15:07:57+09:00",
+      "head": "828de3b63be5b7fd86e1c0ddddea29459c0abe4d",
+      "issues": [
+        {
+          "grade": "🟡",
+          "text": "줄 빼기가 submodule.recurse 설정이면 서브모듈 안의 줄까지 이미 공개된 줄로 센다(identifier_check.py)",
+          "fixed": "아직 안 고침"
+        },
+        {
+          "grade": "🟡",
+          "text": "auto-format이 레포 맨 위에서 불리면 하위 앱의 .prettierignore를 읽지 않는다(auto-format.sh)",
+          "fixed": "아직 안 고침"
+        },
+        {
+          "grade": "🟡",
+          "text": "통째 담기 훅이 긴 옵션의 값을 짧은 옵션 묶음으로 읽어 정상 커밋을 막는다(commit_sweep.py)",
+          "fixed": "아직 안 고침"
+        },
+        {
+          "grade": "🟡",
+          "text": "하위 폴더에서 부르면 줄 빼기가 그 폴더 아래만 찾는다(identifier_check.py)",
+          "fixed": "아직 안 고침"
+        },
+        {
+          "grade": "🟢",
+          "text": "닿지 않는 SPLIT_HINT · in_commit, 장면 표의 step 주석 자리, 통째 담기 훅 머리 주석의 남는 구멍(주석 뒤 · 줄 이음)",
+          "fixed": "아직 안 고침"
+        }
+      ]
     }
   ]
 }
