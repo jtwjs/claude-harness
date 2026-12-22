@@ -5,13 +5,17 @@ id 목록과 diff 를 이끄는 세션이 손으로 옮기면 빠지거나 토�
 
   python3 judge_call.py 계획 <step 파일...> --files <바꿀 파일...>   # 바꿀 파일은 레포 최상위 기준. 아직 없는 파일도 된다
   python3 judge_call.py 구현 --base <ref>
+  python3 judge_call.py 구현 --base <ref> --only <id...>             # 고친 규칙만 다시 판정한다
 
 - 걸리는 규칙은 scripts/rule_index.py 가 고른다. AI 가 볼 규칙이 0개면 「부르지 않는다」 한 줄만 낸다
+- NTH: 줄은 몇 번째 판정인지다. --only 가 있으면 2, 없으면 1 이다
+- --only 는 id 가 규칙 파일에 있는지만 본다. 어긴 파일을 지워서 고쳤을 수 있어, 바뀐 파일에 안 걸려도 글을 낸다.
+  바뀐 파일이 하나도 없으면 TARGET: 과 DIFF: 에 「없음」을 적고 diff 파일은 쓰지 않는다
 - 구현의 파일: <ref> 와 갈라진 곳부터 작업 폴더까지 바뀐 것(안 커밋한 것 · 안 올린 새 파일 포함). 지운 파일과
   작업 기록(phases/ · docs/plans/)은 뺀다
 - 구현의 diff 는 git 폴더 안 claude-harness/rule-judge.diff 에 쓴다(worktree 마다 따로). 인덱스는 건드리지 않는다.
   줄마다 새 파일의 줄 번호를 앞에 붙인다 — 없으면 에이전트가 diff 파일의 줄 번호를 자리로 쓴다
-종료 코드: 0 글을 냈거나 부를 일이 없음 · 2 인자 · git · rule_index.py 오류
+종료 코드: 0 글을 냈거나 부를 일이 없음 · 2 인자(규칙 파일에 없는 --only id 포함) · git · rule_index.py 오류
 """
 import argparse
 import json
@@ -87,18 +91,39 @@ def write_diff(root, start, known, fresh):
     return path
 
 
-def ai_rules(root, files):
-    """(AI 가 볼 id, 그 규칙이 든 파일)"""
-    if not (root / ".claude" / "rules").is_dir():
-        return [], []
-    r = subprocess.run([sys.executable, str(RULE_INDEX), "--root", str(root), "--json", "for", "--", *files],
+def rule_index(root, *args):
+    r = subprocess.run([sys.executable, str(RULE_INDEX), "--root", str(root), "--json", *args],
                        capture_output=True, text=True, encoding="utf-8")
     if r.returncode:
         raise Stop((r.stderr or r.stdout).strip())
     sys.stderr.write(r.stderr)   # 못 읽은 규칙 줄은 숨기지 않는다
-    data = json.loads(r.stdout)
+    return json.loads(r.stdout)
+
+
+def files_of(root, rules, ids):
+    return list(dict.fromkeys(str(root / x["file"]) for x in rules if x["id"] in ids))
+
+
+def ai_rules(root, files):
+    """(AI 가 볼 id, 그 규칙이 든 파일)"""
+    if not (root / ".claude" / "rules").is_dir():
+        return [], []
+    data = rule_index(root, "for", "--", *files)
     ids = list(dict.fromkeys(data["ai"]))
-    return ids, list(dict.fromkeys(str(root / x["file"]) for x in data["rules"] if x["id"] in ids))
+    return ids, files_of(root, data["rules"], ids)
+
+
+def only_rules(root, only):
+    """(넘긴 id, 그 규칙이 든 파일). 바뀐 파일에 걸리는지는 보지 않는다"""
+    if not (root / ".claude" / "rules").is_dir():
+        raise Stop("규칙 폴더(.claude/rules)가 없어 --only 의 id 를 찾을 수 없다")
+    # 훅의 거절 조건 id 는 규칙 파일에 없는 id 다
+    rules = [x for x in rule_index(root, "list")["rules"] if x["source"] != "hook"]
+    ids, known = list(dict.fromkeys(only)), {x["id"] for x in rules}
+    missing = [i for i in ids if i not in known]
+    if missing:
+        raise Stop(f"규칙 파일에 없는 id: {', '.join(missing)}")
+    return ids, files_of(root, rules, ids)
 
 
 def run(args):
@@ -116,18 +141,18 @@ def run(args):
         start, known, fresh = changed(root, args.base)
         files = known + fresh
         target = [root / f for f in files]
-        if not files:
+        if not files and not args.only:
             print("바뀐 파일 없음 — 부르지 않는다")
             return
-    ids, rule_files = ai_rules(root, files)
+    ids, rule_files = only_rules(root, args.only) if args.only else ai_rules(root, files)
     if not ids:
         print("AI가 볼 규칙 없음 — 부르지 않는다")
         return
-    # 기록 훅(hooks/lib/rule_log.py)이 AT: · RULES: 줄을 읽는다. 이 꼴을 바꾸면 그 훅도 같이 고친다
-    lines = [f"AT: {args.at}", "RULES: " + ", ".join(ids), f"ROOT: {root}",
-             "RULE FILES:", *(f"- {p}" for p in rule_files), "TARGET:", *(f"- {p}" for p in target)]
+    # 기록 훅(hooks/lib/rule_log.py)이 AT: · NTH: · RULES: 줄을 읽는다. 이 꼴을 바꾸면 그 훅도 같이 고친다
+    lines = [f"AT: {args.at}", f"NTH: {2 if args.only else 1}", "RULES: " + ", ".join(ids), f"ROOT: {root}",
+             "RULE FILES:", *(f"- {p}" for p in rule_files), "TARGET:", *(f"- {p}" for p in target or ["없음"])]
     if args.at == "구현":
-        lines.append(f"DIFF: {write_diff(root, start, known, fresh)}")
+        lines.append(f"DIFF: {write_diff(root, start, known, fresh) if files else '없음'}")
     print("\n".join(lines))
 
 
@@ -137,7 +162,10 @@ def main():
     plan = sub.add_parser("계획")
     plan.add_argument("steps", nargs="+")
     plan.add_argument("--files", nargs="+", required=True)
-    sub.add_parser("구현").add_argument("--base", required=True)
+    plan.set_defaults(only=None)
+    impl = sub.add_parser("구현")
+    impl.add_argument("--base", required=True)
+    impl.add_argument("--only", nargs="+", metavar="ID")
     args = ap.parse_args()
     try:
         run(args)
