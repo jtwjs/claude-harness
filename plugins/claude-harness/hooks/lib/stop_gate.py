@@ -20,8 +20,11 @@ CHECK_TIMEOUT = 120   # 검사 하나의 상한(초). 넘기면 프로세스 묶
 TOTAL_BUDGET = 270    # 검사를 다 합친 상한(초). hooks.json 의 timeout 300 안에서 자식까지 끝내고 나오게
 TAIL_LINES = 20       # 알림에 넣는 검사 출력의 끝 줄 수
 GIT_TIMEOUT = 10
+NOT_FOUND_ENDS = (": command not found", ": not found")   # 셸의 명령 없음 줄 끝(bash · zsh / sh · dash). 줄 끝만 본다
 NOT_RUN_CODES = (126, 127)   # 셸이 명령을 못 찾음(127) · 실행할 수 없음(126). 실패로 세지 않고 알린다
 IMPL_MARK = "세션 역할: 구현"
+CMD_SKIP = 20         # 첫 사람 프롬프트를 찾을 때 건너뛰는 CLI 명령 줄 수의 상한
+RUNNING = {}          # 지금 돌던 검사(proc)와 git 최상위(root). 밖에서 끝내라는 신호를 받으면 그 묶음을 죽인다
 
 
 def emit(result, detail="", top="", message=None):
@@ -78,9 +81,11 @@ def commands(verify, key):
 
 
 def impl_session(path):
-    """첫 사람 프롬프트에 IMPL_MARK 가 있으면 True. 대화 기록을 못 읽어도 True(테스트를 돌리지 않는 쪽)."""
+    """첫 사람 프롬프트에 IMPL_MARK 가 있으면 True. 대화 기록을 못 읽어도 True(테스트를 돌리지 않는 쪽).
+    CLI 가 남긴 명령 줄(<command-… · <local-command-…)은 CMD_SKIP 개까지 건너뛰고 다음 user 글을 본다."""
     if not isinstance(path, str):
         return True
+    skipped = 0
     try:
         with open(path, encoding="utf-8", errors="replace") as f:
             for ln in f:
@@ -99,22 +104,29 @@ def impl_session(path):
                                         if isinstance(p, dict) and p.get("type") == "text"
                                         and isinstance(p.get("text"), str))
                 if isinstance(content, str) and content.strip():
-                    return IMPL_MARK in content
+                    if IMPL_MARK in content:
+                        return True
+                    if content.lstrip().startswith(("<command-", "<local-command-")) and skipped < CMD_SKIP:
+                        skipped += 1
+                        continue
+                    return False
     except OSError:
         pass
     return True
 
 
 def run(root, folder, cmd, deadline):
-    """→ (종료 코드 또는 None(시간 넘김), 출력 끝 TAIL_LINES 줄). 프로세스 묶음으로 띄워 넘기면 묶음째 끝낸다."""
+    """→ (종료 코드 또는 None(시간 넘김), 출력 끝 TAIL_LINES 줄, 셸의 「명령 없음」 줄이 있나).
+    프로세스 묶음으로 띄워 넘기면 묶음째 끝낸다."""
     limit = min(CHECK_TIMEOUT, deadline - time.monotonic())
     cwd = os.path.join(root, folder)
     if limit <= 0:
-        return None, ""
+        return None, "", False
     if not os.path.isdir(cwd):
-        return 0, ""   # 앱 폴더가 없으면 그 앱은 건너뛴다
+        return 0, "", False   # 앱 폴더가 없으면 그 앱은 건너뛴다
     p = subprocess.Popen(cmd, shell=True, cwd=cwd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                          stderr=subprocess.STDOUT, start_new_session=True)
+    RUNNING["proc"] = p
     try:
         out, _ = p.communicate(timeout=limit)
         code = p.returncode
@@ -129,7 +141,8 @@ def run(root, folder, cmd, deadline):
             out = b""
         code = None
     lines = (out or b"").decode("utf-8", "replace").splitlines()
-    return code, "\n".join(lines[-TAIL_LINES:])
+    missing = any(ln.rstrip().endswith(NOT_FOUND_ENDS) for ln in lines)
+    return code, "\n".join(lines[-TAIL_LINES:]), missing
 
 
 def not_run_text(not_run, head=True):
@@ -139,9 +152,13 @@ def not_run_text(not_run, head=True):
     return ("\n타입 검사를 돌리지 못한 것(명령이 없거나 실행할 수 없다):" if head else "") + lines
 
 
-def timeout_text(timed_out, what):
+def timeout_text(timed_out, what, note=True):
+    """시간을 넘긴 검사 목록. note 가 거짓이면(막는 알림 안) 「막지 않는다」를 붙이지 않는다."""
     if not timed_out:
         return ""
+    if not note:
+        return (f"\n{what}가 상한(검사 하나 {CHECK_TIMEOUT}초 · 합 {TOTAL_BUDGET}초) 안에 끝나지 않아 멈춘 것:"
+                + "".join(f"\n- [{folder}] {cmd}" for folder, cmd in timed_out))
     return (f"\n[stop-gate] {what}가 상한(검사 하나 {CHECK_TIMEOUT}초 · 합 {TOTAL_BUDGET}초) 안에 끝나지 않아 멈췄다. 막지 않는다."
             + "".join(f"\n- [{folder}] {cmd}" for folder, cmd in timed_out))
 
@@ -150,7 +167,20 @@ def report(fails):
     return "\n".join(f"- [{folder}] {cmd} (종료 {code})\n{tail}".rstrip() for folder, cmd, code, tail in fails)
 
 
+def on_signal(signum, frame):
+    """훅이 밖에서 끝내라는 신호를 받으면 돌던 검사의 프로세스 묶음을 죽이고 막지 않고 끝낸다."""
+    p = RUNNING.get("proc")
+    if p is not None and p.poll() is None:
+        try:
+            os.killpg(p.pid, signal.SIGKILL)
+        except OSError:
+            pass
+    emit("warn", "timeout", RUNNING.get("root", ""))
+
+
 def main(data):
+    for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+        signal.signal(sig, on_signal)
     cwd = data.get("cwd")
     if not isinstance(cwd, str) or not os.path.isdir(cwd):
         cwd = os.getcwd()
@@ -158,6 +188,7 @@ def main(data):
     root = top.decode().strip() if top else ""
     if not root:
         emit("skip", "noconfig")
+    RUNNING["root"] = root
     try:
         with open(os.path.join(root, ".claude", "harness.json"), encoding="utf-8") as f:
             cfg = json.load(f)
@@ -176,15 +207,15 @@ def main(data):
     deadline = time.monotonic() + TOTAL_BUDGET
     fails, not_run, timed_out = [], [], []
     for folder, cmd in commands(verify, "typecheck"):
-        code, tail = run(root, folder, cmd, deadline)
+        code, tail, missing = run(root, folder, cmd, deadline)
         if code is None:
             timed_out.append((folder, cmd))
-        elif code in NOT_RUN_CODES:
+        elif code in NOT_RUN_CODES or (code != 0 and missing):   # pnpm run 처럼 감싼 도구는 안쪽 명령이 없어도 1을 낸다
             not_run.append((folder, cmd, code))   # 검사 도구가 없거나 실행할 수 없다 — 타입 오류가 아니다
         elif code != 0:
             fails.append((folder, cmd, code, tail))
     if fails:   # 못 돌린 앱이 같이 있어도 실패가 앞선다
-        extra = not_run_text(not_run)
+        extra = not_run_text(not_run) + timeout_text(timed_out, "타입 검사", note=False)
         if data.get("stop_hook_active") is True:
             emit("warn", "typecheck-again", root, {"systemMessage":
                  "[stop-gate] 타입 검사가 아직 실패한다. 한 번 막은 뒤라 이번에는 막지 않는다.\n" + report(fails) + extra})
@@ -204,7 +235,7 @@ def main(data):
         emit("pass", "typecheck-only" if tests else "", root)   # 테스트는 돌리지 않는다(R-6)
     fails, timed_out = [], []
     for folder, cmd in tests:
-        code, tail = run(root, folder, cmd.replace("{since}", shlex.quote(since)), deadline)
+        code, tail, _ = run(root, folder, cmd.replace("{since}", shlex.quote(since)), deadline)
         if code is None:
             timed_out.append((folder, cmd))
         elif code != 0:
