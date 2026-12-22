@@ -13,12 +13,18 @@
     },
     {
       "step": 2,
-      "name": "usage-colors",
+      "name": "blocked-since",
       "status": "pending",
       "tdd": false
     },
     {
       "step": 3,
+      "name": "usage-colors",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
       "name": "real-check",
       "status": "pending",
       "tdd": false,
