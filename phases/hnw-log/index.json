@@ -58,8 +58,9 @@
     {
       "step": 8,
       "name": "weekly-run-log-apart",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 0ede881b. 구현 0ab8eebe. 호출 줄에 환경변수가 그 호출에만 붙었다(diff 2줄 더함 · 1줄 지움). 가짜 claude를 끼운 장면은 미확인이다(그 줄에 닿으려면 실제 레포 기록을 모아야 한다). 줄은 눈으로 확인했다. 판정 둘 통과."
     }
   ],
   "reviews": [
@@ -102,7 +103,7 @@
         {
           "grade": "🟡",
           "text": "플러그인의 주간 헤드리스 실행 프롬프트가 사람이 친 되풀이 신호로 세인다(검증 리뷰)",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟢",
