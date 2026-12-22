@@ -86,9 +86,9 @@
     {
       "step": 12,
       "name": "review-fix-2",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": ""
+      "summary": "테스트 ddeae55a · 구현 74b6b6ff. 장면 103개 어긋남 0. 실제 prettier 3.10.2로 확인: 맨 위 무시 파일의 파일 excluded(0.20초) · 앱 무시 파일의 파일 그대로 · 그 밖의 파일 포맷됨(0.32초)"
     }
   ],
   "reviews": [
@@ -130,7 +130,7 @@
         {
           "grade": "🟡",
           "text": "auto-format을 앱 폴더에서 부르면서 레포 맨 위의 무시 파일을 읽지 않게 됐다(auto-format.sh)",
-          "fixed": "아직 안 고침"
+          "fixed": true
         }
       ]
     }
