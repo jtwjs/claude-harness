@@ -65,7 +65,6 @@ PR이 여러 개인 작업은 마지막 PR 전까지 PR마다 구현 세션만 �
 3. `blocked` 목록과 무엇을 기다리는지
 4. 「작업의 끝」에서 못 치운 작업 폴더 — 「지울 worktree」(§4 현황 표 아래)에서 작업이 끝난 것을 찾는다. 있으면 「작업의 끝」을 돈다
 5. 「작업의 끝」에서 못 닫은 세션 — 세션 목록(`ListAgents`)에서 작업이 끝난 트랙의 창구 세션과 `<레포>-<트랙>-impl`로 시작하는 이름을 찾는다. 있으면 「작업의 끝」을 돈다
-6. `쓴 원칙: <INDEX 이름|없음> · 바뀐 결정: <원칙을 읽고 달라진 판단 한 줄|없음>` 한 줄
 
 ```bash
 gh issue list -R <owner>/<repo> --label decision --state closed --json number,comments \

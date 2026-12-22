@@ -31,6 +31,6 @@ disable-model-invocation: true
 
 ## 끝
 
-고치거나 옮길 일이 나오면 "`sdd`로 이어갈까요?"(`${CLAUDE_PLUGIN_ROOT}/skills/sdd/SKILL.md`) 한 줄. 끝에 `쓴 원칙: <INDEX 이름|없음> · 바뀐 결정: <원칙을 읽고 달라진 판단 한 줄|없음>` 한 줄을 단다.
+고치거나 옮길 일이 나오면 "`sdd`로 이어갈까요?"(`${CLAUDE_PLUGIN_ROOT}/skills/sdd/SKILL.md`) 한 줄.
 
 PStack(MIT, Copyright (c) 2026 Lauren Tan) `how`을 고쳐 씀
