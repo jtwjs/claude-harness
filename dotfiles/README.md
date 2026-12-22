@@ -122,8 +122,9 @@ launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.claude-harness.dot
 - 고친 뒤에는 레포 최상위에서 `bash scripts/syntax-check.sh`를 돌린다. herdr를 업데이트하면 `herdr/seat/HERDR-CHECK.md`를 한 번 돈다.
 - 고친 PR이 머지되면 자동 받기가 묻지 않고 깐다. 떠 있는 상태판은 다시 띄워야 바뀐다.
 - 동기화 목록(`sync.sh`의 `CONFIG_FILES`)을 바꾼 PR은 머지 뒤 `sync.sh`를 한 번 더 돌려야 깔린다. 처음 받는 동기화는 옛 목록으로 돌기 때문이다.
-- 아래 칸의 키: Tab · → 다음 탭, Shift+Tab · ← 앞 탭, PgUp PgDn 넘겨 보기, 지휘 대기 · 실수노트 탭에서 ↑ ↓ 줄 고르기 · Enter 고른 줄의 전체 글 펴기와 접기, 숫자는 첫 탭에서 그 줄의 Inbox 스레드 열기, q 끝
+- 아래 칸의 키: Tab · → 다음 탭, Shift+Tab · ← 앞 탭, PgUp PgDn 넘겨 보기, 지휘 대기 · 실수노트 탭에서 ↑ ↓ 줄 고르기 · Enter 고른 줄의 전체 글 펴기와 접기, 사용량 탭에서 ↑ ↓ 한 줄씩 넘겨 보기, 숫자는 첫 탭에서 그 줄의 Inbox 스레드 열기, q 끝
 - 실수노트 탭은 지휘 폴더의 `misses.md`에서 프로그램으로 아직 못 막은 실수를 묶음 셋으로 보인다. 탭 이름의 수 뒤에 `?`가 있으면 원장에 못 읽은 줄이 있다. 여기 있는 실수를 막는 부탁은 지휘 대기 탭에서 빠진다.
+- 사용량 탭은 대화 기록에서 센 최근 7일과 그 전 7일을 견준다. 상태판이 뒤에서 5분마다 센다. 2배 넘게 나빠진 것이 있으면 탭 이름에 `!`가 붙고 「살펴볼 것」에 해 볼 것과 같이 보인다. 돈은 세지 않는다.
 
 맨 위 순서 줄은 지휘 폴더의 `docs/order.md`를 읽는다. 파일이나 표가 없으면 이 줄만 빠진다. 표는 이렇게 쓴다.
 
@@ -166,7 +167,7 @@ CPU와 메모리는 두 곳에 보인다. 못 읽은 값은 「모름」이다.
 | `c` | `claude` | Claude Code 새 세션을 연다 |
 | `cr` | `claude --resume` | 지난 세션 목록에서 골라 이어서 연다 |
 | `cc` | `claude -c` | 이 폴더의 가장 최근 세션을 바로 이어서 연다 |
-| `sv` | `python3 ~/.config/herdr/seat/seat.py view` | herdr 지휘 자리의 보는 칸(탭: 상태판 · 지휘 대기 · 실수노트)을 띄운다 |
+| `sv` | `python3 ~/.config/herdr/seat/seat.py view` | herdr 지휘 자리의 보는 칸(탭: 상태판 · 지휘 대기 · 실수노트 · 사용량)을 띄운다 |
 | `sb` | `python3 ~/.config/herdr/seat/seat.py board --conductor conductor --timeout-min 15 --interval 2` | 지휘 세션용 상태판을 띄운다. 2초마다 갱신하고 15분 조용하면 알린다. 경고 · 막힌 것 · 날짜 지남이 있으면 맨 위에 보이고, 그 아래가 지휘 순서 파일의 전체 진행이다 |
 | `nu` | `nvm use` | 폴더의 `.nvmrc`에 적힌 Node 버전으로 바꾼다 |
 | `pf` | `pnpm --filter` | 모노레포에서 패키지 하나만 골라 pnpm 명령을 돌린다 |
