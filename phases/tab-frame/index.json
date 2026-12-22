@@ -53,6 +53,13 @@
       "status": "completed",
       "tdd": false,
       "summary": "테스트 ae3030ce · 구현 d0d1dda1. 판정 둘 0. 부탁 40건에서 PgDn을 끝까지 눌러 40건이 모두 나옴 · 탭을 바꾸면 실패 문구가 지워짐 · Inbox 못 읽으면 「내 차례 ?」이고 「없음」 줄 없음 · 15초 묵은 값은 「상태판 15초 전」"
+    },
+    {
+      "step": 8,
+      "name": "colors-and-today-rows",
+      "status": "pending",
+      "tdd": false,
+      "summary": "테스트 7724add8"
     }
   ],
   "reviews": [
