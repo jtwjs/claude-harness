@@ -72,8 +72,9 @@
     {
       "step": 10,
       "name": "fix-id-row-term",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 f4ff8233(tdd: false). 구현 05254b65. 「그 id의 줄」이 근거로 쓰는 줄만 말한다고 정하고 이유 문장을 제자리로 옮겼다(+1 · -1). 판정 둘 통과"
     }
   ],
   "reviews": [
@@ -130,7 +131,7 @@
         {
           "grade": "🟡",
           "text": "29764db-1 「근거로 쓰지 않는다」와 아래 줄의 「그 id의 줄」이 다른 말이라 감사마다 결과가 갈릴 수 있다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         }
       ]
     }
