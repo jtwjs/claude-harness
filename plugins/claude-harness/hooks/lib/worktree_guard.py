@@ -156,11 +156,13 @@ def new_worktrees(ps):
         g = ws.ic.git_sub(p.words)
         if g is None:
             continue
-        rest = p.words[g[1]:]
+        cdir, k = g
+        rest = p.words[k:]
         if rest[:2] != ["worktree", "add"]:
             continue
         paths = _nonopts(rest[2:], ("-b", "-B", "--reason"))
-        t = ws.resolve(paths[0], p.base) if paths else None
+        base = p.base if cdir is None else ws.resolve(cdir, p.base)   # git -C 면 그 폴더가 기준이다. 못 풀면 None
+        t = ws.resolve(paths[0], base) if paths else None
         if t is not None:
             out.append(t)
     return out

@@ -52,7 +52,8 @@ SHA = re.compile(r"[0-9a-f]{40}")
 REFUTED = "⚠️ 검증이 반박함 · 원래 🔴"
 RESULT = re.compile(r"^REVIEW-RESULT ([0-9a-f]{40}) resolved=(-|[0-9a-f]{7}-\d+(?:,[0-9a-f]{7}-\d+)*)\s*$", re.M)
 CLOSED = re.compile(r"^REVIEW-CLOSED[ \t]+(.*)$", re.M)
-CLOSED_ITEM = re.compile(r"([0-9a-f]{7}-\d+)=(fixed|dropped|refuted)")
+CLOSED_PART = re.compile(r"([0-9a-f]{7}-\d+)=(\S*)")
+CLOSED_WHY = ("fixed", "dropped", "refuted")
 UNKNOWN = "unknown"
 FINDING_ID = re.compile(r"\[([0-9a-f]{7}-\d+)\]")
 HEAD_ID = re.compile(r"\s*[-*]\s*\[([0-9a-f]{7}-\d+)\]")
@@ -190,9 +191,10 @@ def closed_reasons(body):
     lines = CLOSED.findall(body)
     out = {}
     for part in (lines[-1].split(",") if lines else []):
-        m = CLOSED_ITEM.fullmatch(part.strip())
-        if m:
-            out[m.group(1)] = UNKNOWN if m.group(1) in out else m.group(2)
+        m = CLOSED_PART.fullmatch(part.strip())
+        if m:   # 번호를 먼저 센다. 두 번 나온 번호는 한쪽 낱말이 틀려도 unknown 이다
+            n, why = m.group(1), m.group(2)
+            out[n] = why if n not in out and why in CLOSED_WHY else UNKNOWN
     return out
 
 

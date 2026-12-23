@@ -694,6 +694,13 @@ SCENES = [
         {"rc": 2, "log_detail": "redirect", "err_has": ["차단됨"], "err_lacks": [SPLIT_LINE]}),
     wtg("wtg-no-hint-branch-named-like-folder", "git worktree add -b main ../wt-new && echo x > ../main/a.txt",
         {"rc": 2, "err_has": ["차단됨"], "err_lacks": [SPLIT_LINE]}),
+    # git -C 로 만드는 꼴: 만드는 폴더는 -C 폴더 기준이다. 그 폴더에 쓰면 줄이 붙고, 글자만 같은 다른 폴더에 쓰면 안 붙는다
+    wtg("wtg-hint-dash-c-add", "git -C ../main worktree add sub/wt-new -b n1 && echo x > ../main/sub/wt-new/a.txt", {"rc": 2, "err_has": [SPLIT_LINE]}),
+    wtg("wtg-no-hint-dash-c-other-folder", "git -C ../main/sub worktree add ../out -b n1 && echo x > ../out/a.txt",
+        {"rc": 2, "err_has": ["차단됨"], "err_lacks": [SPLIT_LINE]}),
+    # 같은 번호가 두 번이면 한쪽 낱말이 틀려도 모름이다
+    cls("closed-same-id-twice-one-bad-word", "AC-15", "closed_two", "aaaaaaa-1", has(shut(1, "🟡", "unknown"), lacks=['"why": "fixed"']),
+        "REVIEW-CLOSED aaaaaaa-1=later,aaaaaaa-1=fixed\n"),
     # 여러 줄 꼴도 같다
     wtg("wtg-hint-multiline", "git worktree add ../wt-new -b n1\necho x > ../wt-new/a.txt", {"rc": 2, "err_has": [SPLIT_LINE]}),
     # rec(ADR-114) — 규칙 기록의 캐시에서 읽은 토큰. 같은 메시지는 한 번만, 못 쟀으면 칸이 없다. tokens 는 그대로다
