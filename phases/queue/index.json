@@ -1,0 +1,26 @@
+{
+  "project": "claude-harness",
+  "phase": "queue",
+  "docs": "docs/plans/pmt-handoff-2026-12-23",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "queue-write",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "queue-state",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "queue-docs",
+      "status": "pending",
+      "tdd": false
+    }
+  ]
+}
