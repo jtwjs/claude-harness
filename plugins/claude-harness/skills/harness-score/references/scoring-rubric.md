@@ -111,7 +111,7 @@ Navigation Coverage = (AI-context로 안내 가능한 핵심 module 수) / (전�
 | Sub | Item | Points | Full-Score Criteria |
 |-----|------|--------|---------------------|
 | E1 | Reference Accuracy *(Auto)*        | 5 | CLAUDE.md / context file이 언급한 file path · API · command 의 hallucination 0건 |
-| E2 | Independent Critic Review *(Manual)* | 4 | 최소 2-3 round 독립 review 또는 checklist. 만든 세션이 아닌 사람이나 새 에이전트가 검토한 기록이 있어야 한다 |
+| E2 | Independent Critic Review *(Manual)* | 4 | 최소 2-3 round 독립 review 또는 checklist. 검토를 요구하는 장치가 레포에 있거나, 만든 세션이 아닌 사람이나 새 에이전트가 검토한 기록이 있어야 한다 |
 | E3 | Task Validation *(Auto)*           | 4 | 변경 유형별 build / test / lint / typecheck / e2e 검증 명령 제공 + 실제 실행 가능 |
 | E4 | Prompt / Workflow Tests *(Heuristic)* | 2 | 대표 AI task query를 실제 테스트 (`evals/`, agent test) |
 

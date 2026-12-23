@@ -52,7 +52,7 @@ The command calls `state()` and `group()` at most once for each model state, and
 
 The chart does not draw a step that stays in one label. Split a label when the reader must see such a step.
 
-Aim for about 20 arrows or fewer, because a busier chart is hard to read. First return coarser labels from `state()`. Give one label to values that act the same, and leave out a detail when the steps that follow are the same with it and without it. Keep each state of a bug path, and keep each mark. When a merge changes a `breaks` state to `mayBreak`, it hides where a rule breaks. Do not merge two states that break different rules, because the reader then cannot see which rule breaks where. If the chart is still too busy, return `null` from `step()` only for the steps that you can hide with no loss of information for the reader. Obey these rules when you hide steps:
+Aim for about 20 arrows or fewer, because a busier chart is hard to read. First return coarser labels from `state()`. Give one label to values that act the same, and leave out a detail when the steps that follow are the same with it and without it. Keep each state of a bug path, and keep each mark. When a merge changes a `breaks` state to `mayBreak`, it hides where a rule breaks. Do not merge two states that break different rules, because the reader then cannot see which rule breaks where. If the chart is still too busy, return `null` from `step()` only for the steps that the other arrows already show, or that one sentence in the hand-off can describe for every state. Obey these rules when you hide steps:
 
 - Keep each chart state reachable by arrows from a start state.
 - Keep at least one arrow out of each chart state that has a step out in the model.

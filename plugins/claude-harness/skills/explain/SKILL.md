@@ -39,7 +39,7 @@ disable-model-invocation: true
 
 말이 없으면 대화로 설명한다. 「문서로」 · 「HTML로」면 HTML, 「노션으로」 · 팀에 공유할 페이지면 노션. 내용은 같고 형식만 다르다. 「학습용으로」면 아래 「학습용」 절을, 「주간 복습으로」면 「주간 복습」 절을 따른다.
 
-문서 글: Martin Kleppmann처럼 명료하고 매끄럽게 잇는다(classic style). 그림 종류는 몇 개만 정해 되풀이한다(바뀐 것이 화면이면 화면, 값의 이동이면 값이 지나는 길, 둘 다 아니면 바뀐 구조). 핵심 개념 · 정의 · 중요한 경계 사례는 callout으로 뺀다.
+문서 글: Martin Kleppmann처럼 명료하고 매끄럽게 잇는다(classic style). 그림 종류는 몇 개만 정해 되풀이한다(설명할 것이 화면이면 단순하게 줄인 화면, 값의 이동이면 예시 값이 지나는 길, 둘 다 아니면 그 구조). 핵심 개념 · 정의 · 중요한 경계 사례는 callout으로 뺀다.
 
 - **HTML**: CSS · JS가 든 자기완결 파일 하나. 절 제목과 목차가 있는 긴 한 장, 맨 위 탭 없음, 폰 폭 기본 반응형. 레포 밖에 오늘 날짜로 시작하는 이름으로 저장한다: `/tmp/YYYY-MM-DD-explanation-<slug>.html`. ASCII 그림 대신 단순 HTML 그림, 목록은 HTML 목록. 코드 블록은 `<pre>`, 직접 꾸민 div는 `white-space: pre-wrap` 필수 — 저장 전에 코드 블록마다 CSS에 `white-space: pre` 또는 `pre-wrap`이 있는지 훑는다.
 - **노션**: 노션 MCP 도구로 새 페이지를 만들고 URL을 돌려준다.
