@@ -1,0 +1,46 @@
+{
+  "project": "claude-harness",
+  "phase": "rec-guard-reasons",
+  "docs": "docs/plans/rec-review-record-2026-12-23",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "measure-guard-before",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    },
+    {
+      "step": 2,
+      "name": "judge-collect-lacks",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "hook-record-marker",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "guard-scenes",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "guard-docs-version",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 6,
+      "name": "guard-real-run",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
