@@ -7,33 +7,38 @@
     {
       "step": 1,
       "name": "measure-guard-before",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "고치기 전 가드로 장면 17개(판정기 · 사람 자리 훅 · 트랙 훅 51줄)를 떴다"
     },
     {
       "step": 2,
       "name": "judge-collect-lacks",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "판정기가 못 채운 조건을 끝까지 모아 이름을 앞에 둔 이유 글 하나로 낸다"
     },
     {
       "step": 3,
       "name": "hook-record-marker",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "훅이 리뷰 기록 셈을 판정기의 셋째 줄 표시로 한다"
     },
     {
       "step": 4,
       "name": "guard-scenes",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "장면 10개를 더했다. 고치기 전 코드에서는 9개가 실패한다(1개는 전후가 같아야 하는 장면)"
     },
     {
       "step": 5,
       "name": "guard-docs-version",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "조건 글에 고칠 줄 없음. 버전 0.136.0"
     },
     {
       "step": 6,
