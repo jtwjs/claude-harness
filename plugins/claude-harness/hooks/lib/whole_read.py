@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """[whole-read] 판정 본체. whole-read.sh 가 부른다(하네스 레포 ADR-090).
 
-입력: 표준 입력 훅 JSON(PreToolUse, tool_name Read · Grep).
+입력: 표준 입력 훅 JSON(PreToolUse, tool_name Read · Grep · Bash).
 설정(.claude/harness.json 의 hooks.wholeRead): 키 없음 · 빈 목록은 프로젝트 자리를 기본 패턴으로, 목록은 그 목록만 본다.
   false 는 끈 것이다(skip, 상세 off). 설치된 플러그인 글은 false 가 아니면 늘 본다.
 출력: stdout 한 줄 `<결과>\t<상세>\t<git 최상위>`(기록용). 결과는 pass · skip · blocked. 빈 칸은 `-` 로 낸다
   (껍데기가 탭으로 나눌 때 이어진 탭이 하나로 합쳐져 칸이 밀리지 않게).
   막으면 stderr 에 알림을 쓰고 종료 2. 그 밖은 종료 0.
-  막을 때 상세는 읽기 도구 `partial:<파일 바이트 수>` · 검색 도구 `grep:<파일 바이트 수>` 다.
+  막을 때 상세는 읽기 도구 `partial:<파일 바이트 수>` · 검색 도구 `grep:<파일 바이트 수>` ·
+  셸 `bash:<읽는 명령>:<파일 바이트 수. 변수 경로면 ->` 다.
 문제가 생기면(설정이 JSON 이 아님 · 키의 꼴이 다름 · 예외) 지나간다(skip, 상세 error). 표준 라이브러리만 쓴다.
 """
 import functools
@@ -21,6 +22,17 @@ PROJECT_DEFAULT = (".claude/references/**/*.md",)   # 프로젝트 자리의 기
 INSTALLED = re.compile(r".*/plugins/cache/[^/]+/claude-harness/[^/]+/(.+)", re.S)
 INSTALLED_DOCS = ("skills/**/*.md", "agents/*.md", "docs/**/*.md")
 CONFIG = os.path.join(".claude", "harness.json")
+
+# 셸: 글을 읽는 명령. whole-read.sh 의 빠른 길이 같은 낱말을 적으니 바꾸면 거기도 바꾼다
+READERS = {"cat", "head", "tail", "less", "more", "bat", "nl", "sed", "awk", "grep", "egrep", "fgrep", "rg"}
+FINDERS = {"grep", "egrep", "fgrep", "rg"}
+# 지나가는 옵션(고쳐 쓰기 · 자리나 수만 내기): 짧은 글자들 · 긴 이름들 · 묶은 짧은 옵션에서 뒤를 값으로 먹는 글자들
+SED_PASS = ("i", {"--in-place"}, "efl")
+FIND_PASS = ("lLcq", {"--files-with-matches", "--files-without-match", "--count", "--quiet"}, "efmABC")
+PATTERN_OPTS = ("ef", {"--regexp", "--file"}, "mABC")   # 있으면 찾을 낱말이 옵션으로 왔다
+PLUGIN_HINTS = ("claude-harness root", "CLAUDE_PLUGIN_ROOT", "plugins/cache")   # 변수가 플러그인 폴더라는 글자
+COMMAND_SUB = re.compile(r"\$\([^()\n]*\)")
+VAR_DOC = re.compile(r"\$[^/]*/(?:.*plugins/cache/[^/]+/claude-harness/[^/]+/)?((?:skills|agents|docs)/.+)", re.S)
 
 
 class Skip(Exception):
@@ -155,7 +167,89 @@ def judge_grep(ti, cwd, top):
     done("blocked", f"grep:{size}", top, 2)
 
 
-JUDGES = {"Read": judge_read, "Grep": judge_grep}
+def has_option(args, spec):
+    """낱말들에 spec(짧은 글자들, 긴 이름들, 값을 먹는 짧은 글자들)의 옵션이 있는가. `--` 뒤는 옵션이 아니다."""
+    short, long_names, takes_value = spec
+    for a in args:
+        if a == "--":
+            return False
+        if a.startswith("--"):
+            if a.split("=", 1)[0] in long_names:
+                return True
+        elif a.startswith("-"):
+            for c in a[1:]:
+                if c in short:
+                    return True
+                if c in takes_value:
+                    break
+    return False
+
+
+def doc_args(name, args):
+    """글 경로일 수 있는 인자. 찾는 명령의 첫 인자는 찾을 낱말이라 뺀다. 별표가 든 인자도 뺀다."""
+    out = [a for a in args if not a.startswith("-")]
+    if name in FINDERS and not has_option(args, PATTERN_OPTS):
+        out = out[1:]
+    return [a for a in out if not re.search(r"[*?\[]", a)]
+
+
+def judge_bash(ti, cwd, top):
+    cmd = ti.get("command")
+    if not isinstance(cmd, str) or not any(w in cmd for w in READERS):
+        done("pass", "", top)
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from worktree_session import pieces   # 셸일 때만 쓴다. 따옴표 · heredoc 가림과 조각 나누기는 공통 함수가 한다
+    project_rules(cwd)   # 껐거나 설정을 못 읽으면 여기서 Skip
+    # 명령 치환은 변수 하나처럼 다룬다. 따옴표 없이 쓰면 안의 공백에서 낱말이 갈리기 때문이다
+    subs = []
+    flat = COMMAND_SUB.sub(lambda m: subs.append(m.group(0)) or "${SUB%d}" % (len(subs) - 1), cmd.replace("\\\n", ""))
+    parts = pieces(flat, cwd) or []
+    from_plugin = any(h in cmd for h in PLUGIN_HINTS)
+    moved = False   # cd 뒤에는 지금 폴더를 모르는 것으로 두고 절대 경로만 본다
+    for i, part in enumerate(parts):
+        name = os.path.basename(part.words[0]) if part.words else ""
+        moved = moved or name in ("cd", "pushd", "popd")
+        if name not in READERS:
+            continue
+        args = part.words[1:]
+        if (name == "sed" and has_option(args, SED_PASS)) or (name in FINDERS and has_option(args, FIND_PASS)):
+            continue
+        after = parts[i + 1].words if part.sep in ("|", "|&") and i + 1 < len(parts) else []
+        if after and os.path.basename(after[0]) == "wc":
+            continue
+        for a in doc_args(name, args):
+            if a.startswith("$"):
+                m = VAR_DOC.fullmatch(a)
+                if from_plugin and m and matches(m.group(1), INSTALLED_DOCS):
+                    shown = re.sub(r"\$\{SUB(\d+)\}", lambda n: subs[int(n.group(1))], a)
+                    block_bash(name, shown, None, "-", top)
+                continue
+            path = os.path.expanduser(a) if a.startswith("~/") else a
+            if moved and not os.path.isabs(path):
+                continue
+            path = os.path.normpath(os.path.join(cwd, path))
+            hit, shown, size = whole_doc(path, cwd)
+            if hit:
+                block_bash(name, shown, path, size, top)
+    done("pass", "", top)
+
+
+def block_bash(name, shown, path, size, top):
+    """막고 끝낸다. path 가 None 이면 변수 경로라 풀 수 없는 것이다."""
+    if path:
+        todo = f"읽기 도구로 {path} 를 limit 없이 통째로 읽는다."
+    else:
+        todo = "경로를 먼저 본 뒤(예: 그 변수를 echo) 읽기 도구로 통째로 읽는다."
+    sys.stderr.write(
+        f"[whole-read] 막음: {name} 으로 {shown} 를 셸에서 읽으려 했다. 이 글은 통째로 읽는 프롬프트 글이다. "
+        f"셸 출력은 길면 앞부분만 보여서, cat 으로 다 읽은 것처럼 보여도 뒤가 빠진다.\n"
+        f"대신 할 일: {todo} 줄 번호는 읽은 결과에 이미 있다.\n"
+        f"여전히 되는 것: 파일 이름만 찾기(grep -l) · 수 세기(grep -c · wc) · 견주기(diff) · 옛 글 꺼내기(git show) · "
+        f"고치기(sed -i) · 패턴 밖 파일 읽기.\n")
+    done("blocked", f"bash:{name}:{size}", top, 2)
+
+
+JUDGES = {"Read": judge_read, "Grep": judge_grep, "Bash": judge_bash}
 
 
 def judge(data):
