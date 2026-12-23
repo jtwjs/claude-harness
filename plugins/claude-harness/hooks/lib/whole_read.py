@@ -39,6 +39,10 @@ VAR_CHANGE = re.compile(
     r"(?<![\w./=-])(?:for|while|until|if|case|select|function|eval|source|read|unset|local|declare|typeset|export|"
     r"readonly|let|mapfile|readarray|getopts|trap|alias|printf\s+-v\w*)(?![\w./=-])"
     r"|(?:^|[;&|\n])\s*\.\s|(?<!\$)\{|\(|\w\+=|\w\[.*?\]=")
+VAR_MAX = 5000   # 이보다 긴 명령(글자 수)도 변수를 풀지 않는다. 위 식은 길이의 제곱으로 느려질 수 있다
+COMMENT = re.compile(r"(?:^|[\s;&|()])#")   # 가림 함수는 주석을 몰라, 주석의 아포스트로피 사이를 따옴표로 가린다. 원문에서 본다
+# 변수가 아니라 글자인 $. 따옴표를 벗기면 변수와 같아 보인다: \$p · '$'p · $'p' (작은따옴표 안의 $p 는 commands 가 본다)
+PLAIN_DOLLAR = re.compile(r"\\\$|\$\\|\$['\"]+[\w{]")
 ANY_ASSIGN = re.compile(r"(?:^|[\s;&|])([A-Za-z_]\w*)=")
 # 조각 나누는 공통 함수는 앞의 대입을 떼어 버린다. 대입만 있는 조각을 가린 글에서 찾아 앞에 표시를 붙인다
 ASSIGN = "__assign__"
@@ -231,7 +235,10 @@ def commands(cmd, cwd):
     flat = COMMAND_SUB.sub(lambda m: subs.append(m.group(0)) or "${SUB%d}" % (len(subs) - 1), cmd.replace("\\\n", ""))
     masked = mask_quotes(flat)
     names = ANY_ASSIGN.findall(masked)
-    if not VAR_CHANGE.search(masked) and len(names) == len(set(names)):
+    single = "".join(flat[m.start():m.end()] for m in re.finditer(r"'[^']*'", masked))   # 가린 글에는 바깥 따옴표만 남는다
+    if (len(cmd) <= VAR_MAX and not COMMENT.search(cmd) and not PLAIN_DOLLAR.search(flat)
+            and not VAR_CHANGE.search(masked) and len(names) == len(set(names))
+            and not set(names) & set(re.findall(r"\$\{?(\w+)", single))):
         for m in reversed(list(ASSIGN_AT.finditer(masked))):
             flat = f"{flat[:m.end()]}{ASSIGN} {flat[m.end():]}"
     out, known = [], {}
