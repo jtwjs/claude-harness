@@ -1,0 +1,63 @@
+{
+  "project": "claude-harness",
+  "phase": "p7-decision-material",
+  "docs": "docs/plans/p7-decision-material-2026-12-23",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "review-closed-column",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "worktree-guard-hint",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "hook-scenes",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "tracks-status-lock-behind",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "reviewer-docs",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 6,
+      "name": "procedure-docs",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 7,
+      "name": "rule-sentence",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 8,
+      "name": "version-bump",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 9,
+      "name": "real-run",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
