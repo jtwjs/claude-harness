@@ -21,6 +21,7 @@ SubagentStop 훅. 표준 입력 JSON 하나(agent_type · cwd · agent_transcrip
 - 올리기가 실패하면 systemMessage 한 줄. 어떤 경우에도 종료 0(세션을 막지 않는다).
 시간 상한: CLAUDE_REVIEW_STATUS_TIMEOUT 초(기본 10, gh 호출마다).
 """
+import datetime
 import json
 import os
 import re
@@ -304,7 +305,8 @@ def main():
     entry = book.get(branch) if isinstance(book.get(branch), dict) else {}
     opened, new, done = settle(entry, body, claimed, role)
     reviews = entry.get("reviews") if isinstance(entry.get("reviews"), list) else []
-    reviews.append({"sha": sha, "role": role, "new": new, "resolved": done})
+    at = datetime.datetime.now().astimezone().isoformat(timespec="seconds")   # rule_log 의 t 와 같은 꼴
+    reviews.append({"t": at, "sha": sha, "role": role, "new": new, "resolved": done})
     book[branch] = {**entry, "open": opened, "reviews": reviews}
     save(path, book)
     save_report(cwd, sort, role, branch, sha, body)
