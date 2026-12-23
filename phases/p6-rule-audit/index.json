@@ -44,6 +44,13 @@
     {
       "step": 6,
       "name": "fix-empty-audit",
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 6694e1aa(tdd: false). 구현 2993b13d. 감사의 「없음」과 못 한 감사를 가르고 레포 이름의 꼴을 가르는 법을 적었다. 판정 둘 통과"
+    },
+    {
+      "step": 7,
+      "name": "reflect-read-new-kinds",
       "status": "pending",
       "tdd": false
     }
