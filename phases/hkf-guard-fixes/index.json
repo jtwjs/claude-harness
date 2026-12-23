@@ -36,14 +36,16 @@
     {
       "step": 5,
       "name": "merge-condition-docs",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "넘김 f7d9b84b → 구현 4d7d4592. 글 넷에 파일마다 한 줄. `python3 scripts/hook-scenes.py` 장면 144개 · 사본 짝 3개 · 어긋남 0. 조건을 적은 줄을 다시 찾으니 PR 쓰기 스킬에 머지 가드 조건 목록이 한 곳 더 있어 step 8을 만들었다"
     },
     {
       "step": 6,
       "name": "version-bump",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "넘김 f7d9b84b → 구현 dd282deb. 버전 파일 셋이 0.130.0. 무변경 판정은 `.claude/harness.json`을 테스트 설정으로 세어 종료 1을 냈다. 바뀐 것은 버전 한 줄뿐이라(`git diff`로 확인) 이 step이 하는 일 그대로다"
     },
     {
       "step": 7,
@@ -51,6 +53,12 @@
       "status": "pending",
       "tdd": false,
       "kind": "measure"
+    },
+    {
+      "step": 8,
+      "name": "pr-write-merge-line",
+      "status": "pending",
+      "tdd": false
     }
   ]
 }
