@@ -313,6 +313,19 @@ GUARD_OFF = {"CLAUDE_WORKTREE_GUARD_TEMP": "/nonexistent", "TMPDIR": ""}
 SPLIT_LINE = "만들기와 쓰기를 호출 둘로 나눠 다시 부른다"
 
 
+SMELL_COST = ("🟡 냄새 long_fn 규칙 없음 a.py:3 — 함수가 길다 — 수정 제안: 둘로 나눈다. "
+              "고치는 비용: 파일 1개 · 부르는 곳 2곳. 안 고치면 분기를 더할 때마다 같은 곳을 다시 읽는다")
+WARN_LEFT = "남은 지적 크리티컬 0 · 경고 1 · 확인 필요 0"
+
+
+def same(scene, state, desc):
+    """고치기 전 훅과 고친 훅이 같아야 하는 장면(p7 R-1). 체크 올리기는 가짜 gh 가 받아 적고, 올린 판정과 설명 글을 본다."""
+    exp = scene["expect"]
+    said = [["{base}/gh.log", "state=" + state + " "], ["{base}/gh.log", "description=" + desc + "\n"]]
+    return {**scene, "ac": "AC-6", "env": {"PATH": "{path}"},
+            "expect": {**exp, "file_has": exp.get("file_has", []) + said, "out_lacks": ["리뷰 체크를 올리지 못했다"]}}
+
+
 def wtg(id_, command, expect):
     """작업 폴더 훅 장면 한 줄. 장면 폴더가 임시 폴더 아래라 임시 폴더 면제를 끄고 돌린다."""
     return {"id": id_, "ac": "AC-9", "setup": "sweep", "argv": ["bash", "{hooks}/worktree-guard.sh"],
@@ -658,6 +671,18 @@ SCENES = [
      "stdin": json.dumps({"agent_type": "claude-harness:code-reviewer", "cwd": "{repo}",
                           "last_assistant_message": "REVIEW-CLOSED aaaaaaa-1=fixed\n\n발견 사항\n\n없음\n\nREVIEW-RESULT " + SHA_A + " resolved=aaaaaaa-1\n"},
                          ensure_ascii=False)},
+    # p7 R-1 — 새 칸과 까닭 줄은 남은 지적과 올리는 체크를 바꾸지 않는다. 이 묶음은 고치기 전 훅에서도 통과한다
+    same(rvw("same-none", "AC-6", "post_none", "발견 사항\n\n없음\n", has('"open": {}')), "success", "남은 지적 없음"),
+    same(rvw("same-new", "AC-6", "post_none", "- [aaaaaaa-1] 🟡 규칙 없음 a.py:3 — 하나\n", has('"aaaaaaa-1": "🟡 규칙 없음 a.py:3 — 하나"')),
+         "failure", WARN_LEFT),
+    same(rvw("same-smell-with-cost", "AC-6", "post_none", "- [aaaaaaa-1] " + SMELL_COST + "\n", has('"aaaaaaa-1": "' + SMELL_COST + '"')),
+         "failure", WARN_LEFT),
+    same(cls("same-close-with-line", "AC-6", "post_two", "aaaaaaa-1", has(BOTH_LEFT[1], lacks=[BOTH_LEFT[0]]), "REVIEW-CLOSED aaaaaaa-1=fixed\n"),
+         "failure", WARN_LEFT),
+    same(cls("same-close-no-line", "AC-6", "post_two", "aaaaaaa-1", has(BOTH_LEFT[1], lacks=[BOTH_LEFT[0]])), "failure", WARN_LEFT),
+    same(cls("same-close-all-with-line", "AC-6", "post_two", "aaaaaaa-1,aaaaaaa-2", has('"open": {}'),
+             "REVIEW-CLOSED aaaaaaa-1=fixed,aaaaaaa-2=dropped\n"), "success", "남은 지적 없음"),
+    same(cls("same-close-all-no-line", "AC-6", "post_two", "aaaaaaa-1,aaaaaaa-2", has('"open": {}')), "success", "남은 지적 없음"),
     # p7 — 작업 폴더 훅의 거절문. 막는 범위는 그대로고, 같은 명령이 만드는 폴더에 쓰려 한 때만 호출을 나누라는 줄이 붙는다
     wtg("wtg-hint-new-worktree-write", "git worktree add ../wt-new -b n1 && echo x > ../wt-new/a.txt",
         {"rc": 2, "log_detail": "redirect", "err_has": ["차단됨", SPLIT_LINE]}),
@@ -783,9 +808,15 @@ def setup_plain(base, home, env):
 RULE_FILE_TEXT = "# 규칙\n\n- **[sample-rule-one]** 가린 샘플 규칙 하나\n- **[sample-rule-two]** 가린 샘플 규칙 둘\n"
 
 
-def setup_rules(base, home, env, rules=RULE_FILE_TEXT, link=False, book=None, usage=None):
+LOG_GH = """#!/bin/sh
+printf '%%s\\n' "$*" >> '%s'
+"""
+
+
+def setup_rules(base, home, env, rules=RULE_FILE_TEXT, link=False, book=None, usage=None, gh=False):
     """리뷰 끝 훅과 규칙 기록 훅의 레포. rules 는 .claude/rules/sample.md 의 글(None 이면 규칙 폴더가 없다),
-    link 면 그 파일이 레포 밖 파일의 링크다. book 은 미리 둔 코드 장부, usage 는 판정 대화 기록의 사용량 칸 목록이다."""
+    link 면 그 파일이 레포 밖 파일의 링크다. book 은 미리 둔 코드 장부, usage 는 판정 대화 기록의 사용량 칸 목록이다.
+    gh 면 받은 인자를 gh.log 에 적고 성공하는 가짜 gh 를 둔다(path). GitHub 에는 아무것도 올라가지 않는다."""
     repo = new_repo(os.path.join(base, "rules"), env)
     commit_file(repo, "README.md", "x\n", "처음", env)
     os.makedirs(os.path.join(repo, ".claude"))
@@ -810,7 +841,15 @@ def setup_rules(base, home, env, rules=RULE_FILE_TEXT, link=False, book=None, us
                                  **({"usage": u} if u is not None else {})}})
     with open(talk, "w", encoding="utf-8") as f:
         f.write("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows))
-    return {"repo": repo, "talk": talk}
+    names = {"repo": repo, "talk": talk}
+    if gh:
+        tool = os.path.join(base, "bin", "gh")
+        os.makedirs(os.path.dirname(tool))
+        with open(tool, "w", encoding="utf-8") as f:
+            f.write(LOG_GH % os.path.join(base, "gh.log"))
+        os.chmod(tool, 0o755)
+        names["path"] = os.path.join(base, "bin") + os.pathsep + env["PATH"]
+    return names
 
 
 def setup_remote(base, home, env):
@@ -1183,6 +1222,9 @@ SETUPS = {**{name: functools.partial(setup_merge, **args) for name, args in MERG
               "open": {"aaaaaaa-1": "🟡 규칙 sample-rule-one a.py:3 — 하나"},
               "reviews": [{"sha": SHA_A, "role": "first", "new": ["aaaaaaa-1"], "resolved": [],
                            "rules": {"aaaaaaa-1": ["sample-rule-one"]}, "unknown": [], "ruleIds": 2}]}),
+          "post_none": functools.partial(setup_rules, gh=True),
+          "post_two": functools.partial(setup_rules, gh=True, book={"open": {"aaaaaaa-1": WARN_ONE, "aaaaaaa-2": WARN_TWO}, "reviews": [
+              {"sha": SHA_A, "role": "first", "new": ["aaaaaaa-1", "aaaaaaa-2"], "resolved": []}]}),
           "closed_one": functools.partial(setup_rules, book={"open": {"aaaaaaa-1": WARN_ONE}, "reviews": [
               {"sha": SHA_A, "role": "first", "new": ["aaaaaaa-1"], "resolved": []}]}),
           "closed_two": functools.partial(setup_rules, book={"open": {"aaaaaaa-1": WARN_ONE, "aaaaaaa-2": WARN_TWO}, "reviews": [
