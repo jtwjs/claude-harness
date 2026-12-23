@@ -57,7 +57,7 @@
 값은 지어낸 것이다. 칸 이름은 판정기 코드에서 확인한다.
 
 ```json
-{"headRefOid": "2222222222222222222222222222222222222222", "baseRefName": "main", "body": "## ⚠️ Risk Score: 10/100\n", "changedFiles": 1, "url": "https://github.com/sample-owner/sample-repo/pull/7",
+{"headRefOid": "2222222222222222222222222222222222222222", "baseRefName": "main", "headRefName": "feature/sample", "body": "## ⚠️ Risk Score: 10/100\n", "changedFiles": 1, "url": "https://github.com/sample-owner/sample-repo/pull/7",
  "statusCheckRollup": [
   {"__typename": "CheckRun", "name": "build", "conclusion": "SUCCESS"},
   {"__typename": "StatusContext", "context": "<리뷰 체크 이름>", "state": "SUCCESS"}

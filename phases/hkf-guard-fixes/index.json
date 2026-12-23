@@ -15,8 +15,9 @@
     {
       "step": 2,
       "name": "merge-guard-record",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "넘김 78a2498b → 구현 274f7b1a. 판정기에 조건 6(리뷰 기록)을 더했다. 무변경 판정 · 문법 검사 통과(파일 142개 · 실패 0). 바뀐 파일은 pr_merge_ok.py 하나다. 동작은 step 4 장면에서 본다"
     },
     {
       "step": 3,
