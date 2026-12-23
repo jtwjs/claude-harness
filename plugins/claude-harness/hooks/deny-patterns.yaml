@@ -25,7 +25,7 @@ patterns:
     #   값은 따옴표 조각을 이어 받는다(공백 경로 · k="v w"). 놓치는 꼴: 위 목록 밖의 값 받는 긴 옵션(--foo 값 · --foo=값) · 역슬래시로 띄운 경로(my\ repo).
     #   템플릿 settings.json deny(권한 매처 glob)는 이 꼴을 덮지 않는다 — 전역 옵션의 개수 · 값이 자유라 `git * commit *--no-verify*` 처럼
     #   넓히면 따옴표 안 문구(`-m "--no-verify 금지"`)까지 막는다. 그래서 전역 옵션 뒤 꼴은 이 훅만 막는다(훅이 꺼진 환경에서는 지나간다).
-    pattern: git([[:space:]]+(-[Cc][[:space:]]*("[^"]*"|'[^']*'|\$\([^()]*\)|[^[:space:]|;&"']+)+|--(git-dir|work-tree|namespace|exec-path|super-prefix|config-env)(=|[[:space:]]+)("[^"]*"|'[^']*'|[^[:space:]|;&"']+)+|--[a-z][a-z-]*|-[pP]))*[[:space:]]+push[[:space:]][^|;&]*(-f\b|--force\b|--force-with-lease\b|[[:space:]]\+[A-Za-z0-9_./-]+)
+    pattern: git([[:space:]]+(-[Cc][[:space:]]*("[^"]*"|'[^']*'|\$\([^()]*\)|[^[:space:]|;&"']+)+|--(git-dir|work-tree|namespace|exec-path|super-prefix|config-env)(=|[[:space:]]+)("[^"]*"|'[^']*'|\$\([^()]*\)|[^[:space:]|;&"']+)+|--[a-z][a-z-]*|-[pP]))*[[:space:]]+push[[:space:]][^|;&]*(-f\b|--force\b|--force-with-lease\b|[[:space:]]\+[A-Za-z0-9_./-]+)
     match_all:
       - 'push[^|;&]*[[:space:]]\+?([A-Za-z0-9_./-]+:)?(main|develop)([[:space:]]|$)'
     title: "main/develop force push"
@@ -35,7 +35,7 @@ patterns:
     # git 과 reset 사이의 전역 옵션을 건너뛰고(protected-force-push 와 같은 앞부분), 같은 명령 조각의 reset 뒤 어디든 --hard(줄여 쓴 꼴도)가 오면 막는다.
     # 따옴표 안 글자는 비우고 본다. 그래서 따옴표 안에만 있는 것은 지나간다. 이 글자가 든 글은 편집 도구로 파일에 쓴다.
     # 놓치는 꼴: protected-force-push 주석의 「놓치는 꼴」과 같다. 역슬래시로 줄을 바꿔 reset 과 --hard 가 갈린 꼴도 놓친다(grep 은 줄마다 본다).
-    pattern: git([[:space:]]+(-[Cc][[:space:]]*("[^"]*"|'[^']*'|\$\([^()]*\)|[^[:space:]|;&"']+)+|--(git-dir|work-tree|namespace|exec-path|super-prefix|config-env)(=|[[:space:]]+)("[^"]*"|'[^']*'|[^[:space:]|;&"']+)+|--[a-z][a-z-]*|-[pP]))*[[:space:]]+reset[[:space:]]([^|;&]*[[:space:]])?--ha(rd?)?([^A-Za-z0-9_-]|$)
+    pattern: git([[:space:]]+(-[Cc][[:space:]]*("[^"]*"|'[^']*'|\$\([^()]*\)|[^[:space:]|;&"']+)+|--(git-dir|work-tree|namespace|exec-path|super-prefix|config-env)(=|[[:space:]]+)("[^"]*"|'[^']*'|\$\([^()]*\)|[^[:space:]|;&"']+)+|--[a-z][a-z-]*|-[pP]))*[[:space:]]+reset[[:space:]]([^|;&]*[[:space:]])?--ha(rd?)?([^A-Za-z0-9_-]|$)
     ignore_quoted: true
     title: "git reset --hard"
     reason: "강제 리셋은 커밋하지 않은 변경과 커밋을 버린다. 같은 작업 폴더의 다른 세션 것도 버려진다. 임시 사본이면 사본을 새로 만든다. 이 글자를 파일에 적는 것이면 편집 도구로 쓴다. 사용자가 되돌리기를 허락했으면 돌릴 명령을 사용자에게 보이고 직접 돌려 달라고 한다."
@@ -46,14 +46,14 @@ patterns:
     reason: "main/develop 로컬 강제 삭제 차단."
 
   - id: commit-no-verify
-    pattern: git([[:space:]]+(-[Cc][[:space:]]*("[^"]*"|'[^']*'|\$\([^()]*\)|[^[:space:]|;&"']+)+|--(git-dir|work-tree|namespace|exec-path|super-prefix|config-env)(=|[[:space:]]+)("[^"]*"|'[^']*'|[^[:space:]|;&"']+)+|--[a-z][a-z-]*|-[pP]))*[[:space:]]+commit[[:space:]][^|;&]*(\B-n\b|\B--no-verify\b)
+    pattern: git([[:space:]]+(-[Cc][[:space:]]*("[^"]*"|'[^']*'|\$\([^()]*\)|[^[:space:]|;&"']+)+|--(git-dir|work-tree|namespace|exec-path|super-prefix|config-env)(=|[[:space:]]+)("[^"]*"|'[^']*'|\$\([^()]*\)|[^[:space:]|;&"']+)+|--[a-z][a-z-]*|-[pP]))*[[:space:]]+commit[[:space:]][^|;&]*(\B-n\b|\B--no-verify\b)
     ignore_quoted: true
     title: "git commit --no-verify"
     reason: "pre-commit hook 우회 금지. hook 실패 시 원인 수정 후 재커밋. (CLAUDE.md 정책)"
 
   - id: push-no-verify
     # commit-no-verify 와 같은 꼴. `-n` 은 push 에서 dry-run 이라 넣지 않는다(ADR-021 Q1 A 첫 적용).
-    pattern: git([[:space:]]+(-[Cc][[:space:]]*("[^"]*"|'[^']*'|\$\([^()]*\)|[^[:space:]|;&"']+)+|--(git-dir|work-tree|namespace|exec-path|super-prefix|config-env)(=|[[:space:]]+)("[^"]*"|'[^']*'|[^[:space:]|;&"']+)+|--[a-z][a-z-]*|-[pP]))*[[:space:]]+push[[:space:]][^|;&]*\B--no-verify\b
+    pattern: git([[:space:]]+(-[Cc][[:space:]]*("[^"]*"|'[^']*'|\$\([^()]*\)|[^[:space:]|;&"']+)+|--(git-dir|work-tree|namespace|exec-path|super-prefix|config-env)(=|[[:space:]]+)("[^"]*"|'[^']*'|\$\([^()]*\)|[^[:space:]|;&"']+)+|--[a-z][a-z-]*|-[pP]))*[[:space:]]+push[[:space:]][^|;&]*\B--no-verify\b
     ignore_quoted: true
     title: "git push --no-verify"
     reason: "pre-push hook 우회 금지. hook 실패 시 원인 수정 후 다시 push."

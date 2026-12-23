@@ -365,6 +365,15 @@ SCENES = [
     bdb("hks-pass-quoted-dir", "hks", "git -C \"/tmp/my copy\" " + PUSH + " origin feature/x", BDB_PASS),
     bdb("hks-pass-plain-subst-commit", "hks", "git -C $(pwd) commit -m x", BDB_PASS),
     bdb("hks-pass-plain-subst-send", "hks", "git -C $(pwd) " + PUSH + " origin feature/x", BDB_PASS),
+    # hks — 긴 전역 옵션의 값이 명령 치환이어도 네 항목이 막는다. 막을 옵션이 없으면 지나간다
+    bdb("hks-long-force", "hks", "git --git-dir=" + SUBST + " " + PUSH + " " + FORCE_OPT + " origin main", deny("protected-force-push")),
+    bdb("hks-long-commit-skip", "hks", "git --work-tree " + SUBST + " commit " + SKIP_OPT + " -m x", deny("commit-no-verify")),
+    bdb("hks-long-send-skip", "hks", "git --git-dir=" + SUBST + " " + PUSH + " " + SKIP_OPT, deny("push-no-verify")),
+    bdb("hks-long-reset", "hks", "git --git-dir=" + SUBST + " reset --hard", RESET_HARD_BLOCK),
+    bdb("hks-pass-long-force-feature", "hks", "git --git-dir=" + SUBST + " " + PUSH + " " + FORCE_OPT + " origin feature/x", BDB_PASS),
+    bdb("hks-pass-long-commit", "hks", "git --work-tree " + SUBST + " commit -m x", BDB_PASS),
+    bdb("hks-pass-long-send", "hks", "git --work-tree=" + SUBST + " " + PUSH + " -u origin feature/x", BDB_PASS),
+    bdb("hks-pass-long-reset-soft", "hks", "git --git-dir=" + SUBST + " reset --soft HEAD~1", RESET_HARD_PASS),
     # hks — 작업 폴더에 표준 모듈과 이름이 같은 파일이 있어도 훅은 평소 결과를 낸다. 그 파일은 불리지 않는다
     fake("hks-fake-bdb-input", "plain_fake_json", "block-dangerous-bash.sh", hook_input("git " + PUSH + " " + FORCE_OPT + " origin main"),
          deny("protected-force-push"), ["json"]),

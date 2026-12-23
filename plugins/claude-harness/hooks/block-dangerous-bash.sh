@@ -16,7 +16,7 @@ fi
 
 input=$(cat 2>/dev/null || true)
 HOOK_INPUT="$input"
-# 코드를 -c 나 표준입력으로 넘기는 python3 는 -I 로 격리해서 부른다 — 표준 모듈만 불러오게 한다. 다른 훅도 같다
+# 코드를 -c 나 표준입력으로 넘기는 python3 는 -I 로 격리해서 부른다 — 표준 모듈만 불러오게 한다. 다른 훅도 같다(내장 모듈만 쓰는 lib/hook-log.sh 는 그대로 둔다)
 cmd=$(printf '%s' "$input" | python3 -I -c "import json,sys; print(json.load(sys.stdin).get('tool_input',{}).get('command',''))" 2>/dev/null || echo "")
 
 [ -z "$cmd" ] && { HOOK_RESULT=noinput; exit 0; }
