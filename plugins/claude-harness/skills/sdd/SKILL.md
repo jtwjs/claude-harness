@@ -102,6 +102,6 @@ DESIGN과 PLAN은 한 단계지만 게이트가 둘이다 — 묻는 것이 다�
 
 ## 재개
 
-중단 지점(`phases/{task}/index.json`의 step status와 마지막 테스트 커밋)을 읽고 `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/implement.md` 「② IMPLEMENT」의 그 자리부터 잇는다. 디버깅이 필요하면 `root-cause-debugger`. 원인이 확정되면 그 원인 한 줄이 ④ REFLECT 회고의 「막힌 지점」 첫 줄이 된다.
+중단 지점(`phases/{task}/index.json`의 step status와 마지막 테스트 커밋)을 읽고 `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/implement.md` 「② IMPLEMENT」의 그 자리부터 잇는다. 디버깅이 필요하면 `root-cause-debugger`. 원인이 확정되면 그 원인 한 줄이 ④ REFLECT 회고의 「막힌 지점」 첫 줄이 된다. 출력의 「들여온 변경의 리뷰」 줄도 그 원인 줄 바로 아래에 그대로 옮긴다.
 
 이어 가기 전에 현황을 **recall 출력 계약**으로 낸다: 요약 ≤5줄 · step마다 상태 태그(`index.json`의 status 그대로) · 반복 문제 ≤5(같은 판정 실패가 되풀이된 것) · 다음 수 1개.
