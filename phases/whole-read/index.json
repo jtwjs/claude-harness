@@ -31,9 +31,10 @@
     {
       "step": 4,
       "name": "measure-real-commands",
-      "status": "pending",
+      "status": "in_progress",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "1회차(머리 1883ecd3, 지휘가 잼): 셸 명령 63,532개(2026-11-13 ~ 12-23) 가운데 막음 710(1.12%: cat 312 · sed 190 · grep 169 · awk 31 · head 7 · tail 1). 무작위 40개 가운데 잘못 막음 3(변수가 플러그인이 아닌 폴더를 가리킴 2 · grep이 파일 여럿에서 낱말을 찾음 1) → 통과 못 함. 새는 것(정규식 어림): 변수가 스킬 폴더 안까지 가리킴 133 · cd 뒤 상대 경로 50 · python 본문 등 36 · cut 3 · 명령 치환 안 1. 수정 step 10으로 고친 뒤 새 표본으로 다시 잰다"
     },
     {
       "step": 5,
@@ -71,6 +72,12 @@
       "tdd": false,
       "commit": "ce2bd04b",
       "summary": "검증 세션 확인: 점검 스킬 글 numstat 1 1 · 새 글자 1줄 · 문법 검사 실패 0"
+    },
+    {
+      "step": 10,
+      "name": "bash-var-and-multi-file",
+      "status": "pending",
+      "tdd": false
     }
   ]
 }
