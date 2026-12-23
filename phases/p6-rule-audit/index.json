@@ -1,0 +1,12 @@
+{
+  "project": "claude-harness",
+  "phase": "p6-rule-audit",
+  "docs": "docs/plans/p6-structure-rules-2026-12-23",
+  "after": [],
+  "steps": [
+    { "step": 1, "name": "gaps-ask-card", "status": "pending", "tdd": false },
+    { "step": 2, "name": "auditor-new-kinds", "status": "pending", "tdd": false },
+    { "step": 3, "name": "reflect-drop-line", "status": "pending", "tdd": false },
+    { "step": 4, "name": "real-env", "status": "pending", "tdd": false, "kind": "measure" }
+  ]
+}
