@@ -47,6 +47,7 @@ done < <(git -c core.quotePath=false ls-files -z)
 printf '문법 검사: 파일 %d개 · 실패 %d\n' "$total" "$failed"
 
 # 격리 검사 — 훅 폴더의 셸 파일에서 -I 없이 코드를 넘기는 python3 호출을 찾는다. 주석 줄은 보지 않는다.
+# 못 잡는 꼴: python3 뒤에 다른 선택(-X · -W)이 먼저 오는 호출, 줄을 이어 쓴 호출, 따옴표를 붙여 쓴 -c'…'.
 # 본 파일 수를 같이 낸다. 0건과 시작도 못 한 검사가 똑같이 보이지 않게 하려는 것이다
 HOOKS_DIR="plugins/claude-harness/hooks"
 seen=0

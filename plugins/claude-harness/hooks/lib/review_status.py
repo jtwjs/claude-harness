@@ -49,8 +49,8 @@ FINDING_ID = re.compile(r"\[([0-9a-f]{7}-\d+)\]")
 HEAD_ID = re.compile(r"\s*[-*]\s*\[([0-9a-f]{7}-\d+)\]")
 GRADE = re.compile("(🔴|🟡|⚠)️?")
 RULE_ID = r"[a-z0-9-]{1,80}"   # 규칙 기록(rule_log.py)의 id 꼴과 같다
-# 지적 글 맨 앞의 규칙 표시: `<등급> [확인 필요] [냄새 <id>] 규칙 없음` 또는 `… 규칙 <id>( · <id>)*`
-RULE_TAG = re.compile(rf"\S+\s+(?:확인 필요\s+)?(?:냄새\s+\S+\s+)?규칙\s+(없음|{RULE_ID}(?:\s*·\s*{RULE_ID})*)(?=\s|$)")
+# 지적 글 맨 앞의 규칙 표시: `<등급> [확인 필요] [냄새 <id>( · <id>)*] 규칙 없음` 또는 `… 규칙 <id>( · <id>)*`
+RULE_TAG = re.compile(rf"\S+\s+(?:확인 필요\s+)?(?:냄새\s+\S+(?:\s*·\s*\S+)*\s+)?규칙\s+(없음|{RULE_ID}(?:\s*·\s*{RULE_ID})*)(?=\s|$)")
 RULES_TIMEOUT = 5.0
 POST_FAILED = "리뷰 체크를 올리지 못했다 — push 뒤 리뷰를 다시 부른다"
 

@@ -573,6 +573,10 @@ SCENES = [
     rvw("rec-row-shapes", "AC-5", "rules",
         "- [aaaaaaa-1] 🟡 냄새 long_fn 규칙 sample-rule-one · sample-rule-two a.py:3 — 하나\n- [aaaaaaa-2] ⚠️ 확인 필요 규칙 없음 a.py:5 — 둘\n",
         has('"aaaaaaa-1": [\n      "sample-rule-one",\n      "sample-rule-two"\n     ]', '"aaaaaaa-2": []', '"unknown": []')),
+    # 냄새 id 를 이은 꼴 뒤의 표시도 읽는다. 냄새 id 는 규칙 이름으로 세지 않는다
+    rvw("rec-row-smells", "AC-5", "rules",
+        "- [aaaaaaa-1] 🟡 냄새 long_fn · mutable_data 규칙 sample-rule-one a.py:3 — 하나\n- [aaaaaaa-2] 🟡 냄새 long_fn · mutable_data 규칙 없음 a.py:5 — 둘\n- [aaaaaaa-3] 🟡 냄새 long_fn · mutable_data a.py:7 — 셋\n",
+        has('"aaaaaaa-1": [\n      "sample-rule-one"\n     ]', '"aaaaaaa-2": []', '"unknown": []', lacks=['"aaaaaaa-3": [', '"long_fn"'])),
     # 닫힌 지적도 앞 리뷰 줄의 이름은 남는다
     {**rvw("rec-row-closed-keeps-name", "AC-6", "rules_named_open", "발견 사항\n\n없음\n",
            has('"aaaaaaa-1": [\n      "sample-rule-one"\n     ]', '"open": {}', '"resolved": [\n     "aaaaaaa-1"\n    ]')),
