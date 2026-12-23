@@ -38,14 +38,18 @@
     {
       "step": 5,
       "name": "settings-and-pointers",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "commit": "6107e121",
+      "summary": "검증 세션 확인: 설정 틀의 hooks에 wholeRead 키 없음 · 설명 글이 계획의 글자 · sdd 입구 글에 낱말 장 경로 1줄 · 옛 설명 grep 0줄 · 문법 검사 실패 0. 초기화 스킬 글은 훅 설정을 설명하는 자리가 없어 고치지 않음(구현 세션). step 글이 「점검 스킬의 옛 줄은 이미 없다」고 적은 것은 틀렸다: 검증 세션이 잘린 grep 출력으로 판단했고, 그 줄은 남아 있다. step 9로 고친다"
     },
     {
       "step": 6,
       "name": "open-prompt-check",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "commit": "6bd79713",
+      "summary": "검증 세션이 직접 돌림: 첫 입력에 지시문 경로가 있으면 종료 0 · 표준 출력 479바이트, 경로가 비었거나 다른 경로면 종료 3 · 0바이트, 지시문 「없음」은 종료 0"
     },
     {
       "step": 7,
@@ -59,6 +63,12 @@
       "status": "pending",
       "tdd": false,
       "kind": "measure"
+    },
+    {
+      "step": 9,
+      "name": "doctor-read-whole",
+      "status": "pending",
+      "tdd": false
     }
   ]
 }
