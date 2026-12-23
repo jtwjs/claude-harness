@@ -6,7 +6,7 @@
 - docs/hook-authoring.md
 - plugins/claude-harness/hooks/deny-patterns.yaml: 머리의 항목 필드 설명, `protected-force-push`(전역 옵션을 건너뛰는 앞부분), `reset-hard-remote`
 - plugins/claude-harness/hooks/block-dangerous-bash.sh: 패턴을 읽어 거절 글을 내는 자리(읽기만 한다. 고치지 않는다)
-- scripts/hook-scenes.py: `rsh-`로 시작하는 장면 열넷과 `RESET_HARD_BLOCK` · `RESET_HARD_PASS`(읽기만 한다. 검증 세션의 것이다)
+- scripts/hook-scenes.py: `rsh-`로 시작하는 장면 열여덟과 `RESET_HARD_BLOCK` · `RESET_HARD_PASS`(읽기만 한다. 검증 세션의 것이다)
 
 ## 의도
 
@@ -23,11 +23,11 @@
 - 지나가는 것: `--hard`가 없는 `git reset`, `git restore`, `git`이 아닌 명령의 `--hard`, 다른 조각에 있는 `--hard`
 
 1. `plugins/claude-harness/hooks/deny-patterns.yaml`의 `reset-hard-remote` 항목을 `reset-hard` 항목 하나로 바꾼다. 원격 기준 꼴은 새 패턴에 들어간다.
-   - `pattern`: `protected-force-push`와 같은 앞부분 뒤에 `reset`, 그 뒤 같은 조각 안의 `--hard`. 번지지 않게 `[^|;&]*`를 쓴다. `--hard` 뒤는 공백이나 끝이다(`--hardly` 같은 글자를 잡지 않는다)
+   - `pattern`: `protected-force-push`와 같은 앞부분 뒤에 `reset`, 그 뒤 같은 조각 안의 `--hard`. 번지지 않게 `[^|;&]*`를 쓴다. `--hard` 뒤는 끝이거나, 영문 · 숫자 · `_` · `-`가 아닌 글자다(`--hardly` · `--hard-x`는 잡지 않고, 바로 뒤가 `;` · `&` · `)` · 따옴표 · 백틱인 꼴은 잡는다)
    - `ignore_quoted` · `exclude`는 쓰지 않는다
    - `title`: `git reset --hard`
    - `reason`(한 줄): `강제 리셋은 커밋하지 않은 변경과 커밋을 버린다. 같은 작업 폴더의 다른 세션 것도 버려진다. 임시 사본이면 사본을 새로 만든다. 이 글자를 파일에 적는 것이면 편집 도구로 쓴다. 꼭 필요하면 사용자가 직접 돌린다.`
-   - 항목 위에 주석 두세 줄: 무엇을 잡고 무엇을 못 잡는지(`protected-force-push` 주석의 「놓치는 꼴」이 같다고 가리킨다), 따옴표 안 글자도 막는다는 것
+   - 항목 위에 주석 두세 줄: 무엇을 잡고 무엇을 못 잡는지(`protected-force-push` 주석의 「놓치는 꼴」이 같다고 가리킨다), 따옴표 안 글자도 막는다는 것, `reset` 뒤에서 역슬래시로 줄을 바꾸고 `--hard`를 쓰면 놓친다는 것(줄마다 견주기 때문이다)
 2. 옛 id `reset-hard-remote`를 가리키는 곳을 레포 전체에서 찾아 고친다: `grep -rn 'reset-hard-remote' . --exclude-dir=.git`. `docs/plans/` 아래와 `scripts/hook-scenes.py`는 고치지 않는다. 찾은 곳과 고친 곳을 보고에 적는다
 3. `plugins/claude-harness/templates/.claude/settings.json`의 권한 줄은 고치지 않는다
 4. `block-dangerous-bash.sh`는 고치지 않는다. 고쳐야 하면 멈추고 검증 세션에 알린다(다른 트랙이 같이 고치는 파일이다)
