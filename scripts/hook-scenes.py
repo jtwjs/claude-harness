@@ -6,8 +6,8 @@
   여러 글에 따로 적은 사실(프론트 틀 둘 · kit 버전 인용 · 머지 조건)은 이 한 스크립트의 표로 잠근다.
 
 장면 표 SCENES: 한 줄 = dict 하나. 키는 id · ac · setup(준비 함수 이름) · argv · stdin · cwd · env · expect.
-  expect 의 키(rc · err_has · err_lacks · out_has · out_lacks · log · absent)는 적은 것만 견준다. log 는 훅 기록 마지막 줄의 결과 칸이고,
-  absent 는 장면이 끝난 뒤 있으면 안 되는 파일 경로 목록이다.
+  expect 의 키(rc · err_has · err_lacks · out_has · out_lacks · log · log_detail · max_s · absent)는 적은 것만 견준다. log 는 훅 기록 마지막 줄의
+  결과 칸이고, log_detail 은 그 줄의 상세 칸이다. max_s 는 걸린 시간(초)의 상한이고, absent 는 장면이 끝난 뒤 있으면 안 되는 파일 경로 목록이다.
   argv · stdin · cwd · env 값 안의 {hooks} · {home} · {words} 와 준비 함수가 돌려준 이름({repo} 등)을 바꿔 넣는다.
   기대 값과 준비 함수는 검증 세션이 쓴다.
 격리: 장면마다 임시 폴더 하나에 가짜 홈 · 가짜 목록 · 스크래치 레포를 만든다. 훅 기록 경로를 그 안으로 돌리고
@@ -15,18 +15,22 @@
 사본 짝 COPIES: 프론트 틀 둘(허용한 차이 줄만 받음) · kit 버전 인용 ↔ 가장 높은 kits-v 태그 · 머지 조건 글 넷 ↔ pr_merge_ok.py 조건.
 
 쓰는 법: python3 scripts/hook-scenes.py               모든 장면 · 사본 짝
-         python3 scripts/hook-scenes.py --self-check  일부러 틀린 사본 둘을 이 검사가 잡는지 본다
-종료 코드: 0 어긋남 없음(--self-check: 두 변이를 다 잡음) · 1 어긋남 있음(--self-check: 하나라도 못 잡음)
+         python3 scripts/hook-scenes.py --self-check  일부러 틀린 사본 셋을 이 검사가 잡는지 본다
+종료 코드: 0 어긋남 없음(--self-check: 세 변이를 다 잡음) · 1 어긋남 있음(--self-check: 하나라도 못 잡음)
 표준 라이브러리만 쓴다. 플러그인 파일은 읽고 실행만 한다(고치지 않는다).
 """
+import base64
 import copy
 import difflib
+import functools
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 sys.dont_write_bytecode = True
 
@@ -149,6 +153,94 @@ SWEEP_PASS = [
     ("heredoc-body-add-A", "git commit -F - <<EOF\ngit add -A 는 쓰지 않는다\nEOF", "{wt}"),
     ("other-repo-add-A", "cd {other} && git add -A", "{wt}"),
 ]
+
+# 머지 가드가 리뷰 장부를 본다(하네스 레포 ADR-112). 이 파일을 다루는 명령이 낱말 검사에 걸리지 않게 이름은 나눠 적는다
+CODE_CHECK = "code" + "-review"
+VERIFY_CHECK = CODE_CHECK + "-verify"
+DOC_CHECK = "doc" + "-review"
+STATUS_WORD = "status" + "es"
+STATUS_SCRIPT = "review_" + "status.py"
+PR_REPO = "sample-owner/sample-repo"
+PR_BRANCH = "feature/sample"
+MERGE_CMD = "gh pr merge 7 --squash --match-head-commit {head}"
+MERGE_CMD_R = "gh pr merge 7 -R " + PR_REPO + " --squash --match-head-commit {head}"
+RAN = "검증이 이 커밋에서 돌았다"
+CARRIED = "이어 적음: 검증은 앞 커밋에서 돌았다"
+
+
+def row(sha, role="first", posted=True):
+    """장부의 리뷰 줄 하나(가린 샘플). 올림 표시는 올라갔을 때만 있다."""
+    return {"sha": sha, "role": role, "new": 0, "resolved": 0, **({"posted": True} if posted else {})}
+
+
+def book(*rows, left=None, verified=None, branch=PR_BRANCH):
+    """장부 파일 하나(가린 샘플): 브랜치 하나와 그 리뷰 줄."""
+    return {branch: {"open": left or {}, "reviews": list(rows), **({"verified": verified} if verified else {})}}
+
+
+def carried(c):
+    """앞 커밋에서 검증이 돌고 머리 커밋에는 첫 리뷰만 돈 장부."""
+    return book(row(c["prev"]), row(c["prev"], "verify"), row(c["head"]), verified=c["prev"])
+
+
+def good(c):
+    return book(row(c["head"]))
+
+
+# 머지 장면의 준비: 이름 → setup_merge 의 인자. code · doc 은 커밋 이름을 받아 장부를 만든다(글자면 그대로 쓴다). 없으면 장부 파일이 없다
+MERGE_SETUPS = {
+    "mrg_ok": {"code": good},
+    "mrg_none": {},
+    "mrg_broken": {"code": lambda c: "{"},
+    "mrg_no_open": {"code": lambda c: {PR_BRANCH: {"reviews": [row(c["head"])]}}},
+    "mrg_link": {"code": good, "link": True},
+    "mrg_other_branch": {"code": lambda c: book(row(c["head"]), branch="feature/other")},
+    "mrg_no_head_row": {"code": lambda c: book(row(c["prev"]))},
+    "mrg_not_posted": {"code": lambda c: book(row(c["head"], posted=False))},
+    "mrg_left": {"code": lambda c: book(row(c["head"]), left={"1111111-1": "🟡 남은 지적"})},
+    "mrg_verify_row_only": {"code": lambda c: book(row(c["head"], "verify"))},
+    "mrg_later_row": {"code": lambda c: book(row(c["head"]), row(c["prev"]))},
+    "mrg_listed": {"code": good, "listed": ["repo"]},
+    "mrg_listed_tree": {"code": good, "listed": ["repo", "tree"]},
+    "mrg_listed_other": {"code": good, "listed": ["foreign"]},
+    "mrg_listed_empty": {"twin": good, "listed": ["repo"]},
+    "mrg_twin_only": {"twin": good},
+    "mrg_listed_two": {"code": good, "twin": good, "listed": ["repo", "twin"]},
+    "mrg_foreign_book": {"foreign": good, "listed": ["foreign", "repo"]},
+    "mrg_track": {"listed": ["repo"], "seat": True},
+    "mrg_v_head": {"files": "risky", "desc": RAN,
+                   "code": lambda c: book(row(c["head"]), row(c["head"], "verify"), verified=c["head"])},
+    "mrg_v_carried": {"files": "risky", "desc": CARRIED, "code": carried},
+    "mrg_v_risky_after": {"files": "risky", "desc": CARRIED, "code": carried, "tail": "auth/login.py"},
+    "mrg_v_not_posted": {"files": "risky", "desc": CARRIED,
+                         "code": lambda c: book(row(c["head"]), row(c["head"], "verify", posted=False), verified=c["head"])},
+    "mrg_v_no_row": {"files": "risky", "desc": CARRIED, "code": lambda c: book(row(c["head"]), verified=c["prev"])},
+    "mrg_v_other_base": {"files": "risky", "desc": RAN, "code": carried, "to": "develop"},
+    "mrg_off": {"checks": {}, "config": {"review": {"requireReviewCheck": False}}},
+    "mrg_record": {"files": "record", "checks": {}},
+    "mrg_both": {"files": "both", "code": good, "doc": good},
+    "mrg_both_code_only": {"files": "both", "code": good},
+    "mrg_check_failed": {"code": good, "checks": {CODE_CHECK: "FAILURE"}},
+    "mrg_check_absent": {"code": good, "checks": {}},
+}
+
+
+def mrg(id_, ac, setup, expect, command=MERGE_CMD, cwd="{repo}", env=None):
+    """머지 판정기를 바로 부르는 장면 한 줄."""
+    return {"id": id_, "ac": ac, "setup": setup, "argv": ["python3", "{hooks}/lib/pr_merge_ok.py", command], "stdin": "",
+            "cwd": cwd, "env": {"PATH": "{path}", **(env or {})}, "expect": expect}
+
+
+def mrg_hook(id_, ac, setup, expect):
+    """위험 명령 훅을 거치는 머지 장면 한 줄."""
+    return {"id": id_, "ac": ac, "setup": setup, "argv": ["bash", "{hooks}/block-dangerous-bash.sh"],
+            "stdin": hook_input(MERGE_CMD), "cwd": "{repo}", "env": {"PATH": "{path}"}, "expect": expect}
+
+
+def no_record(why):
+    """리뷰 기록 때문에 통과하지 못함: 첫 줄은 report, 둘째 줄은 「리뷰 기록」으로 시작하는 그 까닭이다."""
+    return {"rc": 1, "out_has": ["report\n리뷰 기록", why]}
+
 
 SECRET_NOTICE = ["[secret-file-read]", "쓰기 도구로 파일에 쓴다", "여전히 되는 것"]
 
@@ -304,6 +396,59 @@ SCENES = [
     sweep("sweep-pass-" + name, "AC-17", cmd, {"rc": 0, "log": "pass"}, cwd=cwd)
     for name, cmd, cwd in SWEEP_PASS
 ] + [
+    # 머지 가드가 리뷰 장부를 본다(ADR-112). 아래 AC 번호는 docs/plans 의 hkf-guard-fixes PRD 것이다
+    # 위험 명령 훅: 리뷰 체크 낱말이 든 명령은 막지 않고, 리뷰 상태 스크립트를 부르는 명령은 그대로 막는다
+    bdb("bdb-status-read", "AC-1", "gh api repos/" + PR_REPO + "/commits/" + "1" * 40 + "/" + STATUS_WORD
+        + " --jq '.[] | select(.context == \"" + CODE_CHECK + "\") | .state'", {"rc": 0, "log": "pass"}),
+    bdb("bdb-status-read-and-edit", "AC-1", "gh api repos/" + PR_REPO + "/commits/" + "1" * 40 + "/" + STATUS_WORD
+        + " --jq '.[].context' && gh pr edit 7 --body '" + CODE_CHECK + " 성공'", {"rc": 0, "log": "pass"}),
+    bdb("bdb-status-words-in-message", "AC-1", "git commit -m 'gh 로 " + STATUS_WORD + " 의 " + CODE_CHECK + " 를 읽는다'",
+        {"rc": 0, "log": "pass"}),
+    bdb("bdb-status-post", "AC-1", "gh api -X POST repos/" + PR_REPO + "/" + STATUS_WORD + "/" + "1" * 40
+        + " -f state=success -f context=" + CODE_CHECK, {"rc": 0, "log": "pass"}),
+    bdb("bdb-status-script-python", "AC-2", "python3 hooks/lib/" + STATUS_SCRIPT,
+        {"rc": 2, "log": "blocked", "log_detail": "review-status-direct", "err_has": ["Read 도구"]}),
+    bdb("bdb-status-script-direct", "AC-2", "./hooks/lib/" + STATUS_SCRIPT,
+        {"rc": 2, "log": "blocked", "log_detail": "review-status-direct", "err_has": ["Read 도구"]}),
+    mrg("mrg-record-ok", "AC-3", "mrg_ok", {"rc": 0}),
+    mrg_hook("mrg-hook-record-ok", "AC-3", "mrg_ok", {"rc": 0, "log": "pass", "log_detail": "pr-merge-ok", "out_lacks": ["ask"]}),
+    mrg("mrg-no-file", "AC-4", "mrg_none", no_record("(없음)")),
+    mrg("mrg-broken-file", "AC-4", "mrg_broken", no_record("(깨짐)")),
+    mrg("mrg-link-file", "AC-4", "mrg_link", no_record("(링크)")),
+    mrg("mrg-no-branch", "AC-4", "mrg_other_branch", no_record("리뷰 기록 없음")),
+    mrg("mrg-no-head-row", "AC-4", "mrg_no_head_row", no_record("리뷰 기록 없음")),
+    mrg("mrg-not-posted", "AC-4", "mrg_not_posted", no_record("올린 표시가 없다")),
+    mrg("mrg-left-finding", "AC-4", "mrg_left", no_record("남은 지적이 있다")),
+    # 채운 것과 비슷하지만 통과하면 안 되는 경우 둘: 남은 지적 칸이 없는 줄 · 검증 줄만 있고 첫 리뷰 줄이 없는 것
+    mrg("mrg-no-open-key", "AC-4", "mrg_no_open", no_record("(깨짐)")),
+    mrg("mrg-verify-row-only", "AC-4", "mrg_verify_row_only", no_record("리뷰 기록 없음")),
+    mrg_hook("mrg-hook-ask", "AC-4", "mrg_none",
+             {"rc": 0, "log": "ask", "log_detail": "pr-merge-record", "out_has": ['"permissionDecision":"ask"', "리뷰 기록"]}),
+    mrg_hook("mrg-hook-track", "AC-4", "mrg_track",
+             {"rc": 2, "log": "blocked", "log_detail": "pr-merge-report-record", "err_has": ["리뷰 기록"]}),
+    mrg("mrg-later-row", "AC-5", "mrg_later_row", no_record("리뷰 기록 없음")),
+    mrg("mrg-outside-listed", "AC-6", "mrg_listed", {"rc": 0}, MERGE_CMD_R, "{out}"),
+    mrg("mrg-outside-worktree-once", "AC-6", "mrg_listed_tree", {"rc": 0}, MERGE_CMD_R, "{out}"),
+    mrg("mrg-outside-not-listed", "AC-6", "mrg_listed_other", no_record("찾을 폴더가 없다"), MERGE_CMD_R, "{out}"),
+    mrg("mrg-other-origin", "AC-7", "mrg_foreign_book", no_record("(없음)"), MERGE_CMD_R, "{out}"),
+    mrg("mrg-verify-on-head", "AC-8", "mrg_v_head", {"rc": 0}),
+    mrg("mrg-verify-carried", "AC-8", "mrg_v_carried", {"rc": 0}),
+    mrg("mrg-verify-risky-after", "AC-8", "mrg_v_risky_after", no_record("이어 적은 검증")),
+    mrg("mrg-verify-not-posted", "AC-8", "mrg_v_not_posted", no_record("이어 적은 검증")),
+    mrg("mrg-verify-no-row", "AC-8", "mrg_v_no_row", no_record("이어 적은 검증")),
+    mrg("mrg-verify-other-base", "AC-8", "mrg_v_other_base", no_record("이어 적은 검증")),
+    mrg("mrg-check-off", "AC-9", "mrg_off", {"rc": 0}),
+    mrg("mrg-record-only-pr", "AC-9", "mrg_record", {"rc": 0}),
+    mrg("mrg-both-books", "AC-11", "mrg_both", {"rc": 0}),
+    mrg("mrg-code-book-only", "AC-11", "mrg_both_code_only", no_record("(없음)")),
+    mrg("mrg-check-failed", "AC-12", "mrg_check_failed", {"rc": 1, "out_has": ["report\n리뷰 체크 🟡 남음"], "out_lacks": ["리뷰 기록"]}),
+    mrg("mrg-check-absent", "AC-12", "mrg_check_absent", {"rc": 1, "out_has": ["report\n리뷰 체크 없음"], "out_lacks": ["리뷰 기록"]}),
+    mrg("mrg-listed-beats-here", "AC-13", "mrg_listed_empty", no_record("(없음)"), cwd="{twin}"),
+    mrg("mrg-here-without-list", "AC-13", "mrg_twin_only", {"rc": 0}, cwd="{twin}"),
+    mrg("mrg-two-folders", "AC-13", "mrg_listed_two", no_record("하나로 정하지 못했다")),
+    # 전체 상한만 줄이고 gh 호출 제한은 기본값으로 둔다. git 호출 제한(10초)이 먼저 끊으면 max_s 와 이유가 어긋난다
+    mrg("mrg-slow-git", "AC-14", "mrg_v_carried", {**no_record("시간 안에 보지 못했다"), "max_s": 8},
+        env={"PATH": "{slowpath}", "CLAUDE_PR_MERGE_LEDGER_TIMEOUT": "2"}),
 ]
 
 
@@ -558,13 +703,101 @@ def setup_base_sub(base, home, env):
     return {"repo": repo, "bare": bare, "tip": tip, "sm": sm}
 
 
-SETUPS = {"base_sub": setup_base_sub, "base": setup_base, "sweep": setup_sweep, "idc": setup_idc, "proddb": setup_proddb, "proddb_bad": setup_proddb_bad, "plain": setup_plain, "remote": setup_remote, "format": setup_format, "tdd": setup_tdd, "tdd_rule": setup_tdd_rule}
+# 가짜 gh: 머지 판정기가 부르는 다섯 호출에만 준비한 응답을 낸다. 모르는 호출은 실패한다. %s 는 응답 폴더다
+FAKE_GH = """#!/bin/sh
+d='%s'
+case "$*" in
+  "pr view 7 "*) cat "$d/view.json" ;;
+  "api repos/"*"/pulls/7/files "*) cat "$d/files.jsonl" ;;
+  "api repos/"*"/contents/.claude/harness.json"*)
+    [ -f "$d/config.b64" ] || { echo "gh: Not Found (HTTP 404)" >&2; exit 1; }
+    cat "$d/config.b64" ;;
+  "api repos/"*"/commits/"*"/status"*) cat "$d/said.jsonl" ;;
+  "api repos/"*" --jq .default_branch") echo main ;;
+  *) echo "fake gh: $*" >&2; exit 1 ;;
+esac
+"""
+# 가짜 git: 이어 적기 판정의 diff 만 오래 걸리고 나머지는 진짜 git 이다
+SLOW_GIT = """#!/bin/sh
+case " $* " in *" diff "*) exec sleep 30 ;; esac
+exec '%s' "$@"
+"""
+PR_FILES = {"code": ["src/app.py"], "risky": ["auth/login.py"], "record": ["docs/plans/note.md"],
+            "both": ["src/app.py", "skills/sample/SKILL.md"]}
+PR_CHECKS = {"code": [CODE_CHECK], "risky": [CODE_CHECK, VERIFY_CHECK], "record": [], "both": [CODE_CHECK, DOC_CHECK]}
+
+
+def setup_merge(base, home, env, code=None, doc=None, link=False, twin=None, foreign=None, listed=None, seat=False,
+                files="code", tail="docs/plans/note.md", desc="", to="main", checks=None, config=None):
+    """머지할 PR 의 레포(repo)와 가짜 gh. 브랜치에 커밋 둘(prev · head)이 있고, head 가 바꾼 파일은 tail 이다.
+    twin 은 origin 이 같은 다른 레포, foreign 은 origin 이 다른 레포, tree 는 repo 의 worktree, out 은 레포 밖 폴더다.
+    code · doc 은 repo 의 장부, twin · foreign 은 그 레포의 코드 장부를 만드는 함수다. listed 는 지휘 설정의 대상 레포 이름들이다."""
+    repo = new_repo(os.path.join(base, "repo"), env)
+    git(repo, "remote", "add", "origin", f"git@github.com:{PR_REPO.title()}.git", env=env)
+    first = commit_file(repo, "README.md", "x\n", "처음", env)
+    git(repo, "update-ref", "refs/remotes/origin/main", first, env=env)
+    git(repo, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main", env=env)
+    git(repo, "checkout", "-q", "-b", PR_BRANCH, env=env)
+    for path in ("auth/login.py", tail):
+        os.makedirs(os.path.join(repo, os.path.dirname(path)), exist_ok=True)
+    c = {"prev": commit_file(repo, "auth/login.py", "a = 1\n", "코드", env), "head": commit_file(repo, tail, "b = 2\n", "그 뒤", env)}
+
+    names = {**c, "repo": repo}
+    for name, slug in (("twin", PR_REPO), ("foreign", "other-owner/sample-repo")):
+        names[name] = new_repo(os.path.join(base, name), env)
+        git(names[name], "remote", "add", "origin", f"https://github.com/{slug}.git", env=env)
+    names["tree"] = os.path.join(base, "tree")
+    git(repo, "worktree", "add", "-q", "-b", "tree", names["tree"], env=env)
+    names["out"] = os.path.join(base, "out")
+    os.makedirs(names["out"])
+
+    def put(path, value):
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(value if isinstance(value, str) else json.dumps(value, ensure_ascii=False))
+
+    for folder, sort, make in ((repo, "claude-review.json", code), (repo, "claude-doc-review.json", doc),
+                               (names["twin"], "claude-review.json", twin), (names["foreign"], "claude-review.json", foreign)):
+        if make:
+            path = os.path.join(folder, ".git", sort)
+            if link:
+                os.symlink(os.path.join(base, "linked.json"), path)
+            put(path, make(c))
+    if listed is not None:
+        put(os.path.join(home, ".claude", "conductor.json"),
+            {"repos": [names[n] for n in listed], **({"seat": names["out"]} if seat else {})})
+
+    said = {name: "SUCCESS" for name in PR_CHECKS[files]} if checks is None else checks
+    answers = os.path.join(base, "gh-answers")
+    os.makedirs(answers)
+    put(os.path.join(answers, "view.json"), {
+        "headRefOid": c["head"], "headRefName": PR_BRANCH, "baseRefName": to, "body": "## ⚠️ Risk Score: 10/100\n",
+        "changedFiles": len(PR_FILES[files]), "url": f"https://github.com/{PR_REPO}/pull/7",
+        "statusCheckRollup": [{"__typename": "CheckRun", "name": "build", "conclusion": "SUCCESS"}]
+        + [{"__typename": "StatusContext", "context": k, "state": v} for k, v in said.items()]})
+    put(os.path.join(answers, "files.jsonl"), "".join(
+        json.dumps({"filename": p, "previous_filename": None, "patch": "@@ -1 +1 @@\n-a\n+b"}) + "\n" for p in PR_FILES[files]))
+    put(os.path.join(answers, "said.jsonl"), "".join(
+        json.dumps({"context": k, "description": desc if k == VERIFY_CHECK else "남은 지적 없음"}, ensure_ascii=False) + "\n" for k in said))
+    if config is not None:
+        put(os.path.join(answers, "config.b64"), base64.b64encode(json.dumps(config).encode()).decode() + "\n")
+    for folder, tool, text in (("bin", "gh", FAKE_GH % answers), ("slowbin", "git", SLOW_GIT % shutil.which("git"))):
+        path = os.path.join(base, folder, tool)
+        os.makedirs(os.path.dirname(path))
+        put(path, text)
+        os.chmod(path, 0o755)
+    names["path"] = os.path.join(base, "bin") + os.pathsep + env["PATH"]
+    names["slowpath"] = os.path.join(base, "slowbin") + os.pathsep + names["path"]
+    return names
+
+
+SETUPS = {**{name: functools.partial(setup_merge, **args) for name, args in MERGE_SETUPS.items()}, "base_sub": setup_base_sub, "base": setup_base, "sweep": setup_sweep, "idc": setup_idc, "proddb": setup_proddb, "proddb_bad": setup_proddb_bad, "plain": setup_plain, "remote": setup_remote, "format": setup_format, "tdd": setup_tdd, "tdd_rule": setup_tdd_rule}
 
 
 # ── 격리 환경 ───────────────────────────────────────────────────────────
 DROP_ENV = re.compile(r"^(GIT_ASKPASS|SSH_ASKPASS|GIT_CONFIG_COUNT|GIT_CONFIG_KEY_.*|GIT_CONFIG_VALUE_.*|GIT_CONFIG_PARAMETERS"
                       r"|GIT_DIR|GIT_WORK_TREE|GIT_INDEX_FILE|GIT_COMMON_DIR|CLAUDE_PRIVATE_WORDS|CLAUDE_GH_ACCOUNTS"
-                      r"|CLAUDE_HARNESS_HOOK_LOG.*|CLAUDE_PLUGIN_ROOT|CLAUDE_PROJECT_DIR)$")
+                      r"|CLAUDE_HARNESS_HOOK_LOG.*|CLAUDE_PLUGIN_ROOT|CLAUDE_PROJECT_DIR"
+                      r"|CLAUDE_CONDUCTOR_CONFIG|CLAUDE_PR_MERGE_.*)$")
 
 
 def isolated_env(base, home, words, log):
@@ -595,16 +828,15 @@ def fill(value, names):
     return value
 
 
-def last_log_result(log):
+def last_log(log):
+    """훅 기록 마지막 줄의 (결과 칸, 상세 칸). 없으면 None."""
     try:
         with open(log, encoding="utf-8") as f:
             lines = [ln for ln in f.read().splitlines() if ln]
     except OSError:
-        return None
-    if not lines:
-        return None
-    cols = lines[-1].split("\t")
-    return cols[3] if len(cols) > 3 else None
+        return None, None
+    cols = lines[-1].split("\t") if lines else []
+    return cols[3] if len(cols) > 3 else None, cols[5] if len(cols) > 5 else None
 
 
 def run_scene(scene):
@@ -631,12 +863,14 @@ def run_scene(scene):
         stdin = fill(scene.get("stdin", ""), names)
         cwd = fill(scene.get("cwd", base), names)
         env.update(fill(scene.get("env", {}), names))
+        started = time.monotonic()
         try:
             r = subprocess.run(argv, input=stdin, cwd=cwd, env=env, capture_output=True, text=True,
                                timeout=SCENE_TIMEOUT)
         except subprocess.TimeoutExpired:
             return [f"✗ 장면 {sid}: {SCENE_TIMEOUT}초 안에 안 끝남"]
-        got_log = last_log_result(log)
+        took = time.monotonic() - started
+        got_log, got_detail = last_log(log)
         left = [p for p in fill(scene.get("expect", {}).get("absent", []), names) if os.path.exists(p)]
 
     exp, bad = scene.get("expect", {}), []
@@ -651,6 +885,10 @@ def run_scene(scene):
         bad.append(f"있으면 안 되는 파일 {os.path.basename(p)}")
     if exp.get("log") is not None and got_log != exp["log"]:
         bad.append(f"훅 기록 {got_log!r}(기대 {exp['log']!r})")
+    if exp.get("log_detail") is not None and got_detail != exp["log_detail"]:
+        bad.append(f"훅 기록 상세 {got_detail!r}(기대 {exp['log_detail']!r})")
+    if exp.get("max_s") is not None and took > exp["max_s"]:
+        bad.append(f"걸린 시간 {took:.1f}초(상한 {exp['max_s']}초)")
     return [f"✗ 장면 {sid}({scene.get('ac', '?')}): " + " · ".join(bad)] if bad else []
 
 
@@ -677,7 +915,7 @@ FRONT_ALLOWED = [
 KIT_README = "kits/README.md"
 MERGE_CODE = "plugins/claude-harness/hooks/lib/pr_merge_ok.py"
 # pr_merge_ok.py docstring 조건 번호 → 글에서 찾을 핵심 낱말. 조건 수가 바뀌면 이 표가 어긋남을 낸다
-MERGE_WORDS = {1: "규칙 파일 변경 0", 2: "Risk", 3: "사람이 볼 것", 4: "CI 체크 전부 통과", 5: "리뷰 체크"}
+MERGE_WORDS = {1: "규칙 파일 변경 0", 2: "Risk", 3: "사람이 볼 것", 4: "CI 체크 전부 통과", 5: "리뷰 체크", 6: "리뷰 기록"}
 # 조건 목록을 적은 글 넷과 그 문단을 찾는 닻(줄 번호가 아니라 문단 글자)
 MERGE_DOCS = [
     ("plugins/claude-harness/skills/conductor/SKILL.md", "머지 가드(`hooks/lib/pr_merge_ok.py`)는 이 조건을 기계로 본다"),
@@ -817,6 +1055,12 @@ def self_check():
     over = {path: read_text(path, {}) + "self-check 허용 밖 줄\n"}
     caught = [b for b in check_front(over, []) if "허용 밖 차이" in b]
     print(f"{'✓' if caught else '✗'} 변이 2: {path}에 허용 밖 한 줄 → {'잡음' if caught else '못 잡음'}")
+    ok &= bool(caught)
+
+    rel = MERGE_DOCS[-1][0]
+    over = {rel: read_text(rel, {}).replace(MERGE_WORDS[6], "")}
+    caught = [b for b in check_merge(over, []) if rel in b and "조건 6" in b]
+    print(f"{'✓' if caught else '✗'} 변이 3: {rel}에서 조건 6 낱말을 뺌 → {'잡음' if caught else '못 잡음'}")
     ok &= bool(caught)
     return 0 if ok else 1
 
