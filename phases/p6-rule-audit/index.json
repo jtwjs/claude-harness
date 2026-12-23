@@ -51,8 +51,9 @@
     {
       "step": 7,
       "name": "reflect-read-new-kinds",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 2f884077(tdd: false). 구현 8bbae49b. 회고 글의 되풀이 어김 갈래가 「전제 바뀜」과 감사의 「없음」을 읽는다(+3 · -3). 판정 둘 통과"
     }
   ]
 }
