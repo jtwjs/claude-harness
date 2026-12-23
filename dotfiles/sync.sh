@@ -89,7 +89,8 @@ if ! take_lock; then
   rm -rf "$LOCK"
   take_lock || busy
 fi
-trap '[ "$(cat "$LOCK/pid" 2>/dev/null)" = "$$" ] && rm -rf "$LOCK"' EXIT   # 내 잠금만 푼다
+EXPORTING=0   # export가 파일을 쓰는 동안만 1. 도중에 죽어도 남은 변경을 다음 실행이 알아보게 끝날 때 적는다(note_export)
+trap '[ "$EXPORTING" = 1 ] && note_export; [ "$(cat "$LOCK/pid" 2>/dev/null)" = "$$" ] && rm -rf "$LOCK"' EXIT   # 내 잠금만 푼다
 
 # ── 안 올린 변경이 원격 main과 똑같으면 되돌린다 ─────────────────
 # 승인된 설정을 이 맥에 먼저 깔면 export가 원격 main과 같은 변경을 만들어 받기가 멈춘다. 그 변경만 푼다(ADR-081 PR 2).
@@ -393,6 +394,7 @@ PY
 
 # ── 2. export ───────────────────────────────────────────────
 if [ $FIRST -eq 0 ]; then
+  EXPORTING=1
   settings_py export "$REPO"
   cp "$C/CLAUDE.md" "$REPO/claude/CLAUDE.md"
   for s in $STATUS_SCRIPTS; do cp "$C/$s" "$REPO/claude/$s"; done
@@ -411,6 +413,7 @@ if [ $FIRST -eq 0 ]; then
   [ -f "$A/.skill-lock.json" ] && cp "$A/.skill-lock.json" "$REPO/agents/skill-lock.json"
   find "$REPO" -name .DS_Store -not -path "*/.git/*" -delete
   note_export   # 아래 검사에서 멈춰도 남은 변경을 다음 실행이 알아보게, 검사 앞에서 적는다
+  EXPORTING=0
   # >>> secret-scan: 비밀값·회사 식별자 검사(실제 키 모양만). 회사 식별자는 공개 레포라 여기 적지 않고 레포 밖 목록(한 줄에 정규식 하나)에서 읽는다. tests/test_sync_scan.py가 이 줄부터 <<< 표시까지 떼어 돈다
   pat='sk-ant-|ghp_|github_pat_|gho_|AKIA[0-9A-Z]{16}|xox[abp]-|PRIVATE KEY'
   co="$(python3 "$PATHS" private-list)" || die "경로 계약을 읽지 못해 회사 식별자 목록 자리를 모릅니다"
