@@ -2173,7 +2173,7 @@ def _draw_waiting_tab(model: dict, width: int, rows: int, now: float, view: _Wai
             groups = [_asks_group(state, width), _promises_group(state, width, now)]
     except (KeyError, TypeError, ValueError, AttributeError):  # 플러그인의 결과 꼴이 바뀌어도 칸은 돈다
         first, groups = ["모름 (결과 꼴이 다름)"], []
-    top = [_waiting_pick(view.ended, width)] + ([""] if rows >= _TAB_GAP_ROWS - 2 else [])  # 탭 줄 아래 빈 줄과 같은 때에 띄운다
+    top = [_waiting_pick(view.ended, width)] + ([""] if rows >= _TAB_GAP_ROWS - 2 else [])  # 탭 줄 아래 빈 줄과 대략 같은 높이에서 띄운다(경고 줄이 있으면 한 줄 어긋난다)
     return (top + shown.draw(first, groups, width, max(0, rows - len(top))))[:max(0, rows)], []
 
 
