@@ -65,8 +65,9 @@
     {
       "step": 9,
       "name": "scene-first-not-posted",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "넘김 b3bf6cc1 → 구현 baf8e36a. 장면 검사에 장면 하나(머리 커밋에 올림 표시 없는 첫 리뷰 줄과 올림 표시 있는 검증 줄)를 더하고 설명 글 한 줄을 고쳤다. 무변경 판정 통과, `python3 scripts/hook-scenes.py` 장면 145개 · 어긋남 0, `--self-check` 변이 셋 잡음. 레포 밖 새 사본에서 올림 표시를 머리 커밋의 모든 줄에서 보게 바꾸면 새 장면 하나만 어긋난다(검증 세션이 돌림). 구현 세션이 정한 것: 새 장면은 위험 명령 훅을 거쳐 확인 창과 까닭 코드를 견준다"
     }
   ],
   "reviews": [
@@ -77,12 +78,12 @@
         {
           "grade": "🟢",
           "text": "올림 표시가 첫 리뷰 줄에는 없고 검증 줄에만 있는 장면이 없다(첫 리뷰 · 검증 둘 다 짚음)",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟢",
           "text": "장면 검사의 훅 기록 읽는 함수 설명 글이 돌려주는 값과 다르다(검증)",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟢",
