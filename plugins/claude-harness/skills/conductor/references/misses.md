@@ -108,8 +108,10 @@ python3 "$(claude-harness root)/skills/conductor/scripts/track_ledger.py" state
 앞의 세 묶음에 든 실수를 막는 일을 부탁으로 적을 때는 ID를 붙인다.
 
 ```bash
-python3 "$(claude-harness root)/skills/conductor/scripts/track_ledger.py" add 부탁 "<글>" --title "<한 줄 제목>" --miss <ID>
+python3 "$(claude-harness root)/skills/conductor/scripts/track_ledger.py" add 부탁 "<글>" --title "<한 줄 제목>" --miss <ID> --seat
 ```
+
+- `--seat`는 어느 트랙 · 레포의 일도 아닐 때 붙인다. 트랙이나 레포의 일이면 그 자리에 `--track <트랙>`이나 `--link <레포>`를 쓴다. 셋 다 없으면 적지 않는다
 
 - 이 부탁은 실수노트 탭에만 그 실수의 줄로 보인다. 지휘 대기 탭에서는 빠지고, 뺀 건수만 보인다
 - 원장을 못 읽거나, 그 원인 줄이 깨졌거나, 막은 실수가 됐거나, 원인이 원장에서 없어지면 지휘 대기 탭에 다시 보인다

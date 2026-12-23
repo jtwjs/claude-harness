@@ -74,13 +74,17 @@ def _branch(folder, branch):
 
 
 def _rules(body):
-    found, inside = [], False
+    """PR 본문의 규칙 후보 줄. 「규칙 후보」가 든 줄과, 제목에 그 말이 든 절의 목록 줄. 「다음 후보」 줄과 코드 울타리 안은 세지 않는다."""
+    found, inside, fenced = [], False, False
     for line in (body or "").splitlines():
-        head = line.startswith("#")
-        if head:
-            inside = "후보" in line
-        if (("후보" in line and not head) or (inside and re.match(r"\s*(?:[-*]|\d+\.)\s", line))) \
-                and not re.search(r"후보:\s*없음", line):
+        if line.lstrip().startswith(("```", "~~~")):
+            fenced = not fenced
+        elif fenced:
+            continue
+        elif line.startswith("#"):
+            inside = "규칙 후보" in line
+        elif ("규칙 후보" in line or (inside and re.match(r"\s*(?:[-*]|\d+\.)\s", line))) \
+                and not re.search(r"후보\s*:?\s*없음", line):
             found.append(line.strip())
     return found
 
@@ -140,6 +144,22 @@ def checklist_checks(projects, track, merged_at: datetime) -> list:
     return [(not old, "체크리스트: " + ("머지 전 그대로인 것이 있다" if old else "머지 뒤 안 고친 것 없음"))] + [("", x) for x in old]
 
 
+def _brief_title(path):
+    """지시문이 무엇을 맡긴 글인지: 첫 제목 줄, 없으면 첫 글 줄. 링크거나 못 읽으면 빈 글."""
+    try:
+        if path.is_symlink():
+            return ""
+        with open(path, "rb") as f:
+            lines = [x.strip() for x in f.read(4096).decode("utf-8", "ignore").splitlines()]
+    except OSError:
+        return ""
+    lines = [x for x in lines if x.strip("-# ")]
+    head = next((x for x in lines if x.startswith("#")), lines[0] if lines else "")
+    head = head.lstrip("#").strip()[:80]
+    return f" 「{head}」" if head else ""
+
+
 def brief_check(seat, repos, track) -> list:
-    left = [n for n in (f"brief-{r.split('/')[-1]}-{track}.md" for r in repos) if (Path(seat) / "docs" / n).exists()]
-    return [(not left, "지시문 치우기" + (f": {' · '.join(left)} (트랙이 다 끝났으면)" if left else ""))]
+    left = [n + _brief_title(Path(seat) / "docs" / n) for n in (f"brief-{r.split('/')[-1]}-{track}.md" for r in repos)
+            if (Path(seat) / "docs" / n).exists()]
+    return [(not left, "지시문 치우기" + (f" {len(left)}개 (트랙이 다 끝났으면)" if left else ""))] + [("", x) for x in left]
