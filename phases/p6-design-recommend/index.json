@@ -60,6 +60,23 @@
    "status": "completed",
    "tdd": false,
    "summary": "기준 ae1ae2d4(tdd: false). 구현 46a0599b. 계획 글의 열린 사실 줄 한 줄을 바꿨다: 틀렸으면 계획을 쓰지 않고 결정을 다시 받는다 · 복사 절차는 「설계서와 세 장」을 가리킨다. 판정 둘 통과. 글 시험 1회차의 막힘 둘을 메웠다"
+  },
+  {
+   "step": 9,
+   "name": "review-round1-fixes",
+   "status": "pending",
+   "tdd": false
+  }
+ ],
+ "reviews": [
+  {
+   "round": 1,
+   "kind": "doc",
+   "head": "414f7c28",
+   "issues": [
+    "414f7c2-1 🟡 review.md: 새 축이 찾는 줄을 같은 글의 「원래 있던 문제」 줄이 고치지 말라고 한다",
+    "414f7c2-2 🟡 root-cause-debugger.md: 「최근 커밋을 본다」가 빠져 깨진 줄을 모를 때 쓸 말이 없다"
+   ]
   }
  ]
 }
