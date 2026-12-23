@@ -1,0 +1,26 @@
+{
+  "project": "claude-harness",
+  "phase": "criteria",
+  "docs": "docs/plans/pmt-handoff-2026-12-23",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "criteria-skills",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "criteria-templates",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "terms-what-only",
+      "status": "pending",
+      "tdd": false
+    }
+  ]
+}
