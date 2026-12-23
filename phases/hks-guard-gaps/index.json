@@ -4,8 +4,27 @@
   "docs": "해당 없음: 설계서 없는 버그 고침(지휘 계획 승인 2026-12-23)",
   "after": [],
   "steps": [
-    { "step": 1, "name": "add-scenes", "status": "pending", "tdd": false },
-    { "step": 2, "name": "fix-patterns-and-python-calls", "status": "pending", "tdd": false },
-    { "step": 3, "name": "real-env-run", "status": "pending", "tdd": false, "kind": "measure" }
+    {
+      "step": 1,
+      "name": "add-scenes",
+      "status": "completed",
+      "tdd": false,
+      "summary": "장면 24개를 더했다. 고치기 전 어긋남 16(막히는 장면 6 · 훅 장면 10), 통과 장면 8은 처음부터 맞음. 기존 170개는 그대로"
+    },
+    {
+      "step": 2,
+      "name": "fix-patterns-and-python-calls",
+      "status": "completed",
+      "tdd": false,
+      "summary": "패턴 셋 · python3 호출 열한 곳 · 버전 둘을 고쳤다. `python3 scripts/hook-scenes.py` 장면 194개 · 어긋남 0, `bash scripts/syntax-check.sh` 실패 0"
+    },
+    {
+      "step": 3,
+      "name": "real-env-run",
+      "status": "completed",
+      "tdd": false,
+      "kind": "measure",
+      "summary": "레포 경로의 훅을 훅 입력 꼴(가린 샘플)로 통째로 돌렸다. `python3 scripts/hook-scenes.py` 의 hks 장면 24개: 고치기 전(커밋 b24e1d3c) 어긋남 16 → 뒤 0. 고친 자리 14곳을 하나씩 되돌린 사본에서 자리마다 장면이 1개 이상 어긋남(못 잡은 자리 0)"
+    }
   ]
 }
