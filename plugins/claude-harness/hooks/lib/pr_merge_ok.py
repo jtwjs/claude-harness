@@ -16,6 +16,10 @@
      기록만 바뀌었으면 없다. 종류와 위험은 lib/review_kind.py 가 기준 브랜치의 `.claude/harness.json` `review`로 가른다.
      설정을 못 읽으면 더 보는 쪽이다. `review.requireReviewCheck`가 `false`인 레포는 이 조건을 보지 않는다(ADR-072).
      이어 적은 code-review-verify 는 PR 의 기준 브랜치가 레포의 기본 브랜치일 때만 인정한다
+  6. 필요한 리뷰 체크마다 이 컴퓨터의 리뷰 기록이 있음(ADR-112). 5를 채운 뒤에만 본다. 리뷰 장부(lib/review_status.py 가 쓴다)의
+     PR 브랜치 줄에서 마지막 리뷰가 머리 커밋이고, 머리 커밋에 체크를 올린 표시가 있고, 남은 지적이 없어야 한다.
+     장부를 볼 폴더는 하나다: 지휘 설정의 대상 레포 가운데 origin 이 PR 의 레포와 같은 것, 없으면 지금 폴더(origin 이 같을 때만).
+     틀리는 방향은 더 막기다. 못 읽음 · 모름 · 시간 넘음은 모두 report 다. 확인 없이 된 머지는 되돌리기 어렵기 때문이다
 report = 조건 하나라도 못 채움 · PR 을 못 읽음 · 시간 초과 · gh 를 못 부름 · 응답을 못 읽음 · 바뀐 파일을 다 못 받음 ·
   `--match-head-commit` 형식은 맞는데 PR 머리 커밋(headRefOid)의 앞부분과 다름(ADR-042 D4).
 fix = 조건은 다 채웠고 꼴만 틀림: head 옵션 없음 · head 값이 7~40자 소문자 16진수가 아님 · `--squash`/`-s` 없음 ·
@@ -23,21 +27,26 @@ fix = 조건은 다 채웠고 꼴만 틀림: head 옵션 없음 · head 값이 7
   `gh pr merge <번호> -R <owner>/<repo> --squash --match-head-commit <headRefOid 40자>`.
   PR 번호를 뽑지 못하는 꼴(단순한 `gh pr merge <번호> …` 하나가 아님)은 gh 를 부르지 않고 자리표시 꼴 틀을 준다.
 text = 단순한 머지 명령이 아니고, 줄바꿈 · && · || · ; · | 로 나눈 조각 어느 머리도 gh pr merge 가 아님(글 안 머지 글자) — gh 를 부르지 않는다.
-조건은 사용자가 고른 것뿐이다(ADR-026 D5 · ADR-044 · ADR-072 · ADR-077 D6 · ADR-078 D16). 넓히거나 줄이지 않는다.
+조건은 사용자가 고른 것뿐이다(ADR-026 D5 · ADR-044 · ADR-072 · ADR-077 D6 · ADR-078 D16 · ADR-112). 넓히거나 줄이지 않는다.
 
-쓰는 법: pr_merge_ok.py <명령 원문>   (시간 상한: CLAUDE_PR_MERGE_TIMEOUT 초, 기본 10 — gh 호출마다)
+쓰는 법: pr_merge_ok.py <명령 원문>   (시간 상한: CLAUDE_PR_MERGE_TIMEOUT 초, 기본 10 — gh 호출마다.
+  리뷰 기록 확인은 전체에 CLAUDE_PR_MERGE_LEDGER_TIMEOUT 초, 기본 20)
 """
 import base64
 import json
 import os
 import re
 import shlex
+import signal
 import subprocess
 import sys
+import time
 import urllib.parse
 
 sys.dont_write_bytecode = True   # 설치 폴더에 __pycache__ 를 남기지 않는다
+import conductor  # noqa: E402
 import review_kind  # noqa: E402
+import review_status  # noqa: E402
 
 RISK_MAX = 30
 RULE_FILE = re.compile(r"(^|/)CLAUDE\.md(\.tmpl)?$|(^|/)\.claude/rules/|(^|/)templates/stacks/(.+/)?(rules|ledger)/.+\.md$")
@@ -70,6 +79,12 @@ REVIEWERS = {
     review_kind.CHECK_DOC: "design-reviewer",
 }
 NO_VERIFY = "검증 리뷰 없음"
+CALL_REVIEWER = "새 맥락 리뷰어를 PR 머리 커밋에서 부른다"
+# 리뷰 체크 이름 → 기록이 든 장부(review_status.LEDGERS 의 키)
+LEDGER_OF = {review_kind.CHECK_CODE: "code", review_kind.CHECK_VERIFY: "code", review_kind.CHECK_DOC: "doc"}
+LEDGER_TIMEOUT = 20.0
+# origin 주소의 세 꼴에서 owner · 레포 이름. 로컬 경로 등 다른 꼴은 맞지 않는 것으로 본다
+ORIGIN = re.compile(r"(?:https://[^/\s]+/|ssh://[^/\s]+/|[^/\s:@]+@[^/\s:]+:)([^/\s]+)/([^/\s]+)")
 CONTROL = re.compile(r"[\x00-\x1f\x7f\x85\u2028\u2029]+")
 TEMPLATE = "gh pr merge <PR 번호> -R <owner>/<repo> --squash --match-head-commit <PR 머리 커밋 40자>"
 
@@ -263,10 +278,10 @@ def descriptions(where, oid):
 
 
 def review_lacks(where, pr, need, checks):
-    """필요한 리뷰 체크 가운데 못 채운 것마다 이유 한 토막."""
+    """(필요한 리뷰 체크 가운데 못 채운 것마다 이유 한 토막, 기본 브랜치로 가는 PR 임을 물어서 확인했나)."""
     got = {name: [result_of(c) for c in checks if is_status(c, name)] for name in need}
     said = descriptions(where, str(pr.get("headRefOid") or "")) if any(got.values()) else {}
-    out = []
+    out, on_default = [], False
     for name in need:
         bad = [r for r in got[name] if r != "SUCCESS"]
         if not got[name]:
@@ -277,10 +292,153 @@ def review_lacks(where, pr, need, checks):
         elif name == review_kind.CHECK_VERIFY and said.get(name) != review_kind.VERIFY_RAN:
             # 이어 적을 때는 기본 브랜치의 설정으로 위험을 갈랐다 — 다른 브랜치로 가는 PR 에는 그 판단이 안 맞을 수 있다
             ok, default, _ = ask(["api", f"repos/{where}", "--jq", ".default_branch"])
-            if not ok or not default.strip() or default.strip() != pr.get("baseRefName"):
+            on_default = ok and bool(default.strip()) and default.strip() == pr.get("baseRefName")
+            if not on_default:
                 out.append(f"{NO_VERIFY} — 이어 적은 체크는 기본 브랜치로 가는 PR에서만 본다")
     if not all(got.values()):
-        out.append("새 맥락 리뷰어를 PR 머리 커밋에서 부른다")
+        out.append(CALL_REVIEWER)
+    return out, on_default
+
+
+class LedgerTimeout(BaseException):
+    """리뷰 기록 확인의 시간 상한. review_status.carries 와 `except Exception` 이 삼키지 못하게 BaseException 이다."""
+
+
+class LedgerUnreadable(Exception):
+    """장부를 못 읽은 까닭 낱말(없음 · 깨짐 · 링크)."""
+
+
+def on_alarm(signum, frame):
+    raise LedgerTimeout
+
+
+def ledger_timeout():
+    try:
+        limit = float(os.environ.get("CLAUDE_PR_MERGE_LEDGER_TIMEOUT", ""))
+    except ValueError:
+        return LEDGER_TIMEOUT
+    return limit if 0 < limit < float("inf") else LEDGER_TIMEOUT
+
+
+def git_line(folder, deadline, *args):
+    """git 출력 한 줄. git 이 실패하면(폴더 없음 · git 레포 아님 · origin 없음) None."""
+    left = deadline - time.monotonic()
+    if left <= 0:
+        raise LedgerTimeout
+    r = subprocess.run(["git", "-C", str(folder)] + list(args), capture_output=True, text=True, timeout=left)
+    return r.stdout.strip() if r.returncode == 0 else None
+
+
+def has_origin(folder, slug, deadline):
+    url = git_line(folder, deadline, "remote", "get-url", "origin")
+    m = ORIGIN.fullmatch(re.sub(r"\.git$", "", (url or "").rstrip("/")))
+    return bool(m) and (m.group(1).lower(), m.group(2).lower()) == slug
+
+
+def ledger_folder(url, deadline):
+    """(장부를 볼 폴더, None) 또는 (None, 이유). 대상 레포에 있으면 지금 폴더는 보지 않는다."""
+    none = "리뷰 기록을 찾을 폴더가 없다"
+    m = PR_URL.fullmatch(str(url or ""))
+    if not m:
+        return None, none
+    slug = (m.group(1).lower(), m.group(2).lower())
+    found = {}   # git 공용 폴더의 실제 경로 → 폴더. 같은 레포의 worktree 는 하나로 센다
+    for folder in conductor.repos():
+        if not has_origin(folder, slug, deadline):
+            continue
+        common = git_line(folder, deadline, "rev-parse", "--git-common-dir")
+        if not common:
+            raise RuntimeError("git-common-dir")
+        found.setdefault(os.path.realpath(os.path.join(str(folder), common)), str(folder))
+    if len(found) > 1:
+        return None, "리뷰 기록을 볼 폴더를 하나로 정하지 못했다"
+    if found:
+        return next(iter(found.values())), None
+    here = os.getcwd()
+    return (here, None) if has_origin(here, slug, deadline) else (None, none)
+
+
+def ledger_entry(folder, sort, branch):
+    """장부의 브랜치 줄. 줄이 없으면 None, 장부를 못 읽으면 LedgerUnreadable."""
+    path = review_status.ledger_path(folder, sort)
+    if os.path.islink(path):
+        raise LedgerUnreadable("링크")
+    try:
+        with open(path, encoding="utf-8") as f:
+            book = json.load(f)
+    except FileNotFoundError:
+        raise LedgerUnreadable("없음")
+    except (OSError, ValueError):
+        raise LedgerUnreadable("깨짐")
+    if not isinstance(book, dict):
+        raise LedgerUnreadable("깨짐")
+    if not isinstance(branch, str) or not branch or branch not in book:
+        return None
+    entry = book[branch]
+    if not isinstance(entry, dict) or not isinstance(entry.get("open"), dict) or not isinstance(entry.get("reviews"), list) \
+            or not all(isinstance(r, dict) for r in entry["reviews"]):
+        raise LedgerUnreadable("깨짐")
+    return entry
+
+
+def posted(rows):
+    return any(r.get("posted") is True for r in rows)
+
+
+def record_lack(name, folder, pr, on_default):
+    """리뷰 체크 하나의 기록에서 못 채운 이유 한 토막 또는 None."""
+    oid = str(pr.get("headRefOid") or "")
+    try:
+        entry = ledger_entry(folder, LEDGER_OF[name], pr.get("headRefName"))
+    except LedgerUnreadable as e:
+        return f"리뷰 기록을 못 읽었다({e})"
+    rows = entry["reviews"] if entry else []
+    # 검증 줄은 첫 리뷰를 대신하지 못한다. 글 장부의 줄은 역할이 늘 첫 리뷰다
+    first = [r for r in rows if r.get("sha") == oid and r.get("role") == review_status.FIRST]
+    if not first or rows[-1].get("sha") != oid or not review_status.SHA.fullmatch(oid):
+        return f"리뷰 기록 없음: {name}({REVIEWERS[name]})"
+    if not posted(first):
+        return f"리뷰 기록에 올린 표시가 없다: {name}"
+    if entry["open"]:
+        return f"리뷰 기록에 남은 지적이 있다: {name}"
+    if name != review_kind.CHECK_VERIFY:
+        return None
+
+    def verify_ran(sha):
+        return posted([r for r in rows if r.get("sha") == sha and r.get("role") == review_status.VERIFY])
+
+    if verify_ran(oid):
+        return None
+    # 이어 적은 검증 — 하나라도 거짓이거나 모르면 통과시키지 않는다
+    ran = entry.get("verified")
+    if on_default and isinstance(ran, str) and review_status.SHA.fullmatch(ran) and verify_ran(ran) \
+            and review_status.carries(folder, ran, oid):
+        return None
+    return "리뷰 기록으로 이어 적은 검증을 확인하지 못했다"
+
+
+def record_lacks(need, pr, on_default):
+    """필요한 리뷰 체크 가운데 이 컴퓨터의 리뷰 기록이 못 채운 것마다 이유 한 토막. 빈 목록이면 통과다."""
+    late = ["리뷰 기록을 시간 안에 보지 못했다"]
+    try:
+        limit = ledger_timeout()
+        deadline = time.monotonic() + limit
+        signal.signal(signal.SIGALRM, on_alarm)
+        signal.setitimer(signal.ITIMER_REAL, limit)
+        try:
+            folder, why = ledger_folder(pr.get("url"), deadline)
+            if why:
+                return [why]
+            out = [why for why in (record_lack(name, folder, pr, on_default) for name in need) if why]
+        finally:
+            signal.setitimer(signal.ITIMER_REAL, 0)
+    except (LedgerTimeout, subprocess.TimeoutExpired):
+        return late
+    except Exception:   # 모르는 오류도 통과가 아니다(ADR-112)
+        return ["리뷰 기록을 못 읽었다(판정 오류)"]
+    out = list(dict.fromkeys(out))
+    if any(why.startswith("리뷰 기록 없음") for why in out):
+        out[-1] += f" / {CALL_REVIEWER}"
     return out
 
 
@@ -297,7 +455,7 @@ def main():
     num, repo, head, flags = got
     where = repo or "{owner}/{repo}"
     try:
-        view = gh(["pr", "view", num] + (["-R", repo] if repo else []) + ["--json", "headRefOid,baseRefName,body,changedFiles,statusCheckRollup,url"])
+        view = gh(["pr", "view", num] + (["-R", repo] if repo else []) + ["--json", "headRefOid,headRefName,baseRefName,body,changedFiles,statusCheckRollup,url"])
         # 이름 바꾸기의 옛 경로는 REST 파일 목록에만 있다(previous_filename)
         rows = gh(["api", f"repos/{where}/pulls/{num}/files", "--paginate",
                    "--jq", ".[] | {filename, previous_filename, patch} | tojson"])
@@ -338,9 +496,13 @@ def main():
         report(f"「{HUMAN}」 {left}개 남음")
     checks = pr.get("statusCheckRollup") or []
     need = review_kind.needs(files, review_settings(where, str(pr.get("baseRefName") or "")))
-    lacks = review_lacks(where, pr, need.checks, checks)
+    lacks, on_default = review_lacks(where, pr, need.checks, checks)
     if lacks:
         report(" / ".join(lacks + need.notes))
+    if need.checks:
+        lacks = record_lacks(need.checks, pr, on_default)
+        if lacks:
+            report(" / ".join(lacks))
     # 이 PR 에 필요 없는 리뷰 체크는 실패여도 보지 않는다
     checks = [c for c in checks if not any(is_status(c, name) for name in REVIEWERS)]
     if not checks:
