@@ -1,0 +1,11 @@
+{
+  "project": "claude-harness",
+  "phase": "rdm-readme",
+  "docs": "docs/plans/rdm-readme-2026-12-23",
+  "after": [],
+  "steps": [
+    { "step": 1, "name": "write-after-install-doc", "status": "pending", "tdd": false },
+    { "step": 2, "name": "rewrite-readme", "status": "pending", "tdd": false },
+    { "step": 3, "name": "check-links-and-counts", "status": "pending", "tdd": false, "kind": "measure" }
+  ]
+}
