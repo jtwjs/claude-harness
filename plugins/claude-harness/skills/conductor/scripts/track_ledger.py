@@ -51,6 +51,8 @@ state가 읽는 주인: Inbox(inbox_read.py) · GitHub(gh, CLAUDE_CONDUCTOR_GH�
                     최근 기록은 「마지막」 날의 「기록」 글이다. 그날 것이 여럿이면 파일에서 가장 뒤의 것
         최근 7일    {"새로 난 실수": N, "막아 끝낸 실수": N}
         못 읽은 줄  [{"행", "이유"}] misses.md의 행 번호
+    글 출력의 마지막 줄은 「명령을 거치지 않은 대기 줄」의 수다(--json에는 없다). 대기함의 「올림 대기」 줄 가운데 날짜가 queueSince부터이고
+        키가 장부의 어느 「올림 키」에도 없는 줄을 센다. 날짜를 못 읽는 줄은 세지 않는다. 설정에 secondBrain이 없으면 이 줄도 없다.
     「놓친 것」의 「열린 원인」은 「실수」의 items 수다. 「남은 부탁」의 「실수」는 그 실수가 지금 items에 있을 때만 싣는다.
 
 실수 원장(misses.md): 손으로 고친다. 상태는 적지 않고 read_misses가 계산한다.
@@ -67,6 +69,7 @@ queue는 세컨드브레인의 대기함 파일 끝에 한 줄을 덧붙이고 �
     설정(conductor.json secondBrain 아래, 모두 선택 칸)
         queue       대기함 자리. secondBrain.path 기준 상대 경로, 확장자까지. 없으면 쓰지 않는다
         queueTail   줄 끝에 그대로 붙일 한 줄 글자(앞의 빈칸도 값에 넣는다). 없으면 붙이지 않는다
+        queueSince  state가 명령을 거치지 않은 줄을 세기 시작할 날짜 YYYY-MM-DD. 그날도 센다. 없으면 세지 않는다
     줄의 꼴  - YYYY-MM-DD · HH:MM · <프로젝트> · 올림 대기 <키> — 산출: … / 도메인 사실: … / 반대 근거: … / 남은 문제: …
              / 저장소 쪽 할 일 후보: … / 설계 가설: … / 배포 뒤 확인: …<queueTail>   (한 줄이다. 산출 · 배포 뒤 확인은 줬을 때만)
     차례     칸과 설정 확인 → 대기함이 이미 있는 보통 파일인지(파일 · 중간 폴더가 링크거나 밖이면 멈춤) → 같은 키의 줄이 없으면
@@ -854,6 +857,25 @@ def queue_rows(text: str) -> list:
     return out
 
 
+def queue_note(rows):
+    """state의 글에 붙일 한 줄. 명령을 거치지 않은 대기 줄의 수. 설정에 secondBrain이 없으면 None. 읽기만 한다."""
+    if (conductor.load() or {}).get("secondBrain") is None:
+        return None
+    if brain_cell("queue") in (None, ""):
+        return "대기함 자리 없음: 세지 않음"
+    since = brain_cell("queueSince")
+    if since in (None, ""):
+        return "대기함을 세기 시작할 날짜 없음: 세지 않음 (secondBrain.queueSince)"
+    try:
+        if not is_date(since):
+            raise Stop("secondBrain.queueSince가 YYYY-MM-DD가 아님")
+        found = queue_rows(queue_file().read_text(encoding="utf-8", errors="replace"))
+    except (Stop, OSError) as e:
+        return f"명령을 거치지 않은 대기 줄: 모름 ({reason(e)})"
+    known = {r.get("올림 키") for r in rows}
+    return f"명령을 거치지 않은 대기 줄: {sum(day is not None and day >= since and key not in known for day, key in found)}"
+
+
 # ---- 상태
 
 def _cell(items=(), why=None) -> dict:
@@ -1369,7 +1391,7 @@ def cmd_done(a) -> int:
 
 
 def cmd_state(a) -> int:
-    seat = conductor.seat()
+    seat, extra = conductor.seat(), None
     if seat is None:
         raise Stop("지휘 설정에 지휘 자리가 없음")
     try:
@@ -1380,7 +1402,10 @@ def cmd_state(a) -> int:
         state = {"장부": {"ok": False, "why": reason(e), "있음": True}}
     else:
         state = build_state(rows, bad, seat, now().date().isoformat())
+        extra = None if a.json else queue_note(rows)
     print(json.dumps(state, ensure_ascii=False) if a.json else render_state(state))
+    if extra:
+        print(extra)
     return 0 if state["장부"]["ok"] else 1
 
 
