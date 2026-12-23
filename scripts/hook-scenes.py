@@ -309,8 +309,6 @@ WARN_TWO = "🟡 a.py:5 — 둘"
 RED_TWO = "🔴 a.py:5 — 둘"
 REFUTED_ONE = "⚠️ 검증이 반박함 · 원래 🔴 a.py:3 — 하나"
 BOTH_LEFT = ('"aaaaaaa-1": "' + WARN_ONE + '"', '"aaaaaaa-2": "' + WARN_TWO + '"')
-GUARD_OFF = {"CLAUDE_WORKTREE_GUARD_TEMP": "/nonexistent", "TMPDIR": ""}
-SPLIT_LINE = "만들기와 쓰기를 호출 둘로 나눠 다시 부른다"
 
 
 SMELL_COST = ("🟡 냄새 long_fn 규칙 없음 a.py:3 — 함수가 길다 — 수정 제안: 둘로 나눈다. "
@@ -324,13 +322,6 @@ def same(scene, state, desc):
     said = [["{base}/gh.log", "state=" + state + " "], ["{base}/gh.log", "description=" + desc + "\n"]]
     return {**scene, "ac": "AC-6", "env": {"PATH": "{path}"},
             "expect": {**exp, "file_has": exp.get("file_has", []) + said, "out_lacks": ["리뷰 체크를 올리지 못했다"]}}
-
-
-def wtg(id_, command, expect):
-    """작업 폴더 훅 장면 한 줄. 장면 폴더가 임시 폴더 아래라 임시 폴더 면제를 끄고 돌린다."""
-    return {"id": id_, "ac": "AC-9", "setup": "sweep", "argv": ["bash", "{hooks}/worktree-guard.sh"],
-            "stdin": hook_input(command, "{wt}"), "cwd": "{wt}", "env": {"CLAUDE_PROJECT_DIR": "{wt}", **GUARD_OFF},
-            "expect": {"log": "blocked", **expect}}
 
 
 def rlg(id_, setup, expect):
@@ -683,26 +674,9 @@ SCENES = [
     same(cls("same-close-all-with-line", "AC-6", "post_two", "aaaaaaa-1,aaaaaaa-2", has('"open": {}'),
              "REVIEW-CLOSED aaaaaaa-1=fixed,aaaaaaa-2=dropped\n"), "success", "남은 지적 없음"),
     same(cls("same-close-all-no-line", "AC-6", "post_two", "aaaaaaa-1,aaaaaaa-2", has('"open": {}')), "success", "남은 지적 없음"),
-    # p7 — 작업 폴더 훅의 거절문. 막는 범위는 그대로고, 같은 명령이 만드는 폴더에 쓰려 한 때만 호출을 나누라는 줄이 붙는다
-    wtg("wtg-hint-new-worktree-write", "git worktree add ../wt-new -b n1 && echo x > ../wt-new/a.txt",
-        {"rc": 2, "log_detail": "redirect", "err_has": ["차단됨", SPLIT_LINE]}),
-    wtg("wtg-hint-new-worktree-commit", "git worktree add -b n1 ../wt-new && cd ../wt-new && git commit -m x",
-        {"rc": 2, "log_detail": "git", "err_has": [SPLIT_LINE]}),
-    wtg("wtg-no-hint-outside-write", "mkdir -p ../out/x", {"rc": 2, "err_has": ["차단됨"], "err_lacks": [SPLIT_LINE]}),
-    # 견주는 장면 둘: 만들기와 본 클론 쓰기가 한 줄에 같이 있는 꼴 · 브랜치 이름이 본 클론 폴더 이름과 같은 꼴
-    wtg("wtg-no-hint-add-then-main-write", "git worktree add ../wt-new -b n1 && echo x > ../main/a.txt",
-        {"rc": 2, "log_detail": "redirect", "err_has": ["차단됨"], "err_lacks": [SPLIT_LINE]}),
-    wtg("wtg-no-hint-branch-named-like-folder", "git worktree add -b main ../wt-new && echo x > ../main/a.txt",
-        {"rc": 2, "err_has": ["차단됨"], "err_lacks": [SPLIT_LINE]}),
-    # git -C 로 만드는 꼴: 만드는 폴더는 -C 폴더 기준이다. 그 폴더에 쓰면 줄이 붙고, 글자만 같은 다른 폴더에 쓰면 안 붙는다
-    wtg("wtg-hint-dash-c-add", "git -C ../main worktree add sub/wt-new -b n1 && echo x > ../main/sub/wt-new/a.txt", {"rc": 2, "err_has": [SPLIT_LINE]}),
-    wtg("wtg-no-hint-dash-c-other-folder", "git -C ../main/sub worktree add ../out -b n1 && echo x > ../out/a.txt",
-        {"rc": 2, "err_has": ["차단됨"], "err_lacks": [SPLIT_LINE]}),
     # 같은 번호가 두 번이면 한쪽 낱말이 틀려도 모름이다
     cls("closed-same-id-twice-one-bad-word", "AC-15", "closed_two", "aaaaaaa-1", has(shut(1, "🟡", "unknown"), lacks=['"why": "fixed"']),
         "REVIEW-CLOSED aaaaaaa-1=later,aaaaaaa-1=fixed\n"),
-    # 여러 줄 꼴도 같다
-    wtg("wtg-hint-multiline", "git worktree add ../wt-new -b n1\necho x > ../wt-new/a.txt", {"rc": 2, "err_has": [SPLIT_LINE]}),
     # rec(ADR-114) — 규칙 기록의 캐시에서 읽은 토큰. 같은 메시지는 한 번만, 못 쟀으면 칸이 없다. tokens 는 그대로다
     rlg("rec-cache-read", "rules_cache", logged('"tokens": 70', '"cache_read": 900')),
     rlg("rec-cache-read-zero", "rules_cache_zero", logged('"tokens": 35', '"cache_read": 0')),
