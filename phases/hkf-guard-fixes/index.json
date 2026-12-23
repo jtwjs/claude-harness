@@ -1,0 +1,15 @@
+{
+  "project": "claude-harness",
+  "phase": "hkf-guard-fixes",
+  "docs": "docs/plans/hkf-guard-fixes-2026-12-23",
+  "after": [],
+  "steps": [
+    { "step": 1, "name": "measure-before", "status": "pending", "tdd": false, "kind": "measure" },
+    { "step": 2, "name": "merge-guard-record", "status": "pending", "tdd": false },
+    { "step": 3, "name": "bash-hook-word-rule", "status": "pending", "tdd": false },
+    { "step": 4, "name": "hook-scenes", "status": "pending", "tdd": false },
+    { "step": 5, "name": "merge-condition-docs", "status": "pending", "tdd": false },
+    { "step": 6, "name": "version-bump", "status": "pending", "tdd": false },
+    { "step": 7, "name": "real-env", "status": "pending", "tdd": false, "kind": "measure" }
+  ]
+}
