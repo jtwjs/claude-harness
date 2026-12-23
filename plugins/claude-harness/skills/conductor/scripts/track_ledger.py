@@ -29,6 +29,10 @@
 Usage:
     track_ledger.py add <부탁|트랙|막힘|판정|약속> "<글>" [--track T] [--todo <노트 경로>] [--link L …]
                                                   [--date YYYY-MM-DD] [--at <시각>] [--title "<제목>"]   # 제목은 부탁 · 약속만
+    track_ledger.py add 부탁 "<글>" <--track T | --link <레포가 보이는 링크> | --seat>
+                                                   # 부탁에는 셋 가운데 하나가 있어야 한다. 레포가 보이는 링크: owner/repo ·
+                                                   # owner/repo#번호 · github.com/owner/repo 아래 주소. --seat는 어느 트랙 · 레포의
+                                                   # 일도 아닌 지휘 자리의 일이다. 장부에 칸으로 남지 않고 --track과 같이 쓰지 않는다
     track_ledger.py add 부탁 "<글>" --miss <ID>      # 아직 못 막은 실수를 부탁으로 올린다. 열린 부탁 하나만 한 실수를 가리킨다
     track_ledger.py title <번호> "<제목>"           # 이미 적은 부탁 · 약속에 제목을 붙인다. 다시 부르면 뒤의 것이 보인다
     track_ledger.py close <번호> ["<글>"]           # 부탁 · 막힘 · 약속
@@ -65,6 +69,7 @@ state가 읽는 주인: Inbox(inbox_read.py) · GitHub(gh, CLAUDE_CONDUCTOR_GH�
     「## 기록」 줄  - YYYY-MM-DD · ID · 글
 
 done은 먼저 확인한다: 열린 질문 · 안 닫은 막힘 · 안 머지된 PR · 할 일 노트의 빈 「끝 기준」. 하나라도 남거나 모르면 아무것도 쓰지 않는다.
+    「손으로 볼 것」의 끝에는 트랙 이름 없는 열린 부탁을 모두 보인다(번호 · 제목이나 글 · 링크). 0개면 내지 않는다. 종료 코드를 바꾸지 않는다.
     다 끝났으면 장부의 닫는 줄 → 할 일 노트의 status → 세컨드브레인 3_Action/log.md 한 줄 차례로 쓴다. 커밋은 하지 않는다.
     log 줄이 있으면 다 쓴 것이다. 줄은 「트랙 <이름> 끝」과 PR 번호로 찾는다(할 일 노트의 이름은 바뀔 수 있다). 쓰다 실패하면 state의 「볼트에 덜 적음」에 보이고, 다시 부르면 빠진 것만 쓴다.
     log의 가장 이른 줄보다 먼저 닫힌 트랙은 log가 옮겨진 것으로 보고, 덜 적음으로 세지도 다시 쓰지도 않는다.
@@ -110,6 +115,7 @@ KINDS = ("부탁", "트랙", "막힘", "판정", "약속")
 TITLED = ("부탁", "약속")  # 제목을 붙일 수 있는 종류
 TRACK_RE = re.compile(r"[a-z0-9][a-z0-9-]*")
 REPO_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9._-]+")
+REPO_LINK_RE = re.compile(rf"(?:{REPO_RE.pattern}(?:#\d+)?|(?:https?://)?(?:www\.)?github\.com/{REPO_RE.pattern}(?:[/?#].*)?)")
 
 
 class Stop(Exception):
@@ -1095,6 +1101,11 @@ def cmd_add(a) -> int:
     if a.miss is not None and a.kind != "부탁":
         raise Stop("--miss는 부탁에만 씀")
     links = [one_line(x, "링크") for x in a.link]
+    if a.seat and (a.kind != "부탁" or a.track is not None):
+        raise Stop("--seat는 --track 없는 부탁에만 씀")
+    if a.kind == "부탁" and a.track is None and not a.seat and not any(REPO_LINK_RE.fullmatch(x) for x in links):
+        raise Stop("부탁에는 --track이나 레포가 보이는 --link(owner/repo · owner/repo#번호 · GitHub 주소)가 있어야 함. "
+                   "어느 트랙 · 레포의 일도 아니면 --seat")
     if a.kind == "트랙":
         for x in links:
             if not REPO_RE.fullmatch(x):
@@ -1336,6 +1347,11 @@ def print_hand_checks(row: dict, got: dict, rows, seat: Path) -> None:
     out += [(False, f"안 닫은 {r['종류']}: {r['글']} (#{r['번호']})") for r in open_rows(rows)
             if r["종류"] in ("부탁", "약속") and r.get("트랙") == track]
     out.append((None, "올림 대기 · 이어진 트랙에 알림 · 트랙 칸 닫기"))
+    loose = [r for r in open_rows(rows) if r["종류"] == "부탁" and not r.get("트랙")]
+    if loose:
+        out.append((None, f"트랙 이름 없는 열린 부탁 {len(loose)}개 (이 트랙의 일이 아닐 수 있다)"))
+        out += [("", f"#{r['번호']} {title_of(r, rows) or r['글']}" + (f" ({' · '.join(r['링크'])})" if r.get("링크") else ""))
+                for r in loose]
     print("손으로 볼 것")
     for mark, text in out:
         print((f"{merge_checks.MARKS[mark]} " if mark != "" else "     ") + clean(text, 220))
@@ -1456,6 +1472,7 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("--at", help="이미 있던 일의 시각")
     c.add_argument("--title", metavar="제목", help="상태판에 보일 짧은 한 줄. 부탁 · 약속만")
     c.add_argument("--miss", metavar="ID", help="이 부탁이 막으려는 실수. 실수 원장의 원인 ID. 부탁만")
+    c.add_argument("--seat", action="store_true", help="어느 트랙 · 레포의 일도 아닌 지휘 자리의 부탁. --track 없는 부탁만")
     c.set_defaults(run=cmd_add)
 
     c = sub.add_parser("title", allow_abbrev=False, help="이미 적은 부탁 · 약속에 제목을 붙인다")
