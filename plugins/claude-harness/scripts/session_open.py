@@ -8,6 +8,7 @@
 값은 자리마다 셸 따옴표(shlex.quote)로 감싼다. 이 스크립트는 명령을 실행하지 않는다.
 --brief 는 틀의 자리가 아니다. 지시문 파일을 주면 같은 폴더의 brief_check.py 로 먼저 검사하고, 통과하면 {prompt} 값 끝에
     공통 글(../docs/track-common.md)도 읽으라는 문장을 붙인다. 지시문 없이 여는 세션은 「없음」을 주고, 검사와 문장을 건너뛴다.
+    지시문을 주면 --prompt 값 안에 같은 경로가 글자 그대로 있어야 한다. 없으면 받은 세션이 지시문 없이 시작하므로 종료 3이다.
 
 Usage:
     session_open.py render --cwd <값> --name <값> --effort <값> --prompt <값> --track <값> --role <verify|impl|solo> --brief <지시문 파일 경로|없음>
@@ -19,7 +20,7 @@ Exit: 0 성공
       1 render · show: 설정 없음 · command 없음/빈 문자열 · JSON 깨짐 · 객체 아님
         set: 이미 command 가 있음 · 파일이 깨짐(파일은 그대로 둔다)
       2 사용법 오류 · 틀이 틀림(render · show 는 설정의 틀, set 은 받은 틀)
-      3 render: 지시문 검사 실패(칸이 빠짐 · 지시문이나 틀을 못 읽음) · 공통 글 파일이 없음. stdout 은 비어 있다
+      3 render: 첫 입력에 지시문 경로가 없음 · 지시문 검사 실패(칸이 빠짐 · 지시문이나 틀을 못 읽음) · 공통 글 파일이 없음. stdout 은 비어 있다
 """
 import json
 import os
@@ -180,6 +181,9 @@ def _render(args) -> int:
     if rc:
         return rc
     if vals["brief"] != NO_BRIEF:
+        if vals["brief"] not in vals["prompt"]:
+            _say(f"첫 입력에 지시문 경로가 없다({vals['brief']}) — 명령을 내지 않는다. --prompt 값에 --brief 와 같은 경로를 넣는다")
+            return 3
         if not _brief_ok(vals["brief"]):
             return 3
         vals["prompt"] += f" 먼저 {COMMON}도 통째로 읽는다"
