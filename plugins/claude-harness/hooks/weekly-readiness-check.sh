@@ -55,7 +55,7 @@ fi
 
 # ── 1. 직전 두 리포트 비교 ───────────────────────────────────────────────────
 # 출력: "drop<TAB>최근날짜<TAB>이전점수<TAB>최근점수<TAB>떨어진 범주" · "ok<TAB>최근날짜" · 빈 값(리포트 2개 미만)
-cmp_line="$(python3 - "$OUT_DIR" <<'PY' 2>/dev/null
+cmp_line="$(python3 -I - "$OUT_DIR" <<'PY' 2>/dev/null
 import json, os, re, sys
 d = sys.argv[1]
 dates = sorted(x for x in (os.listdir(d) if os.path.isdir(d) else [])
@@ -96,7 +96,7 @@ if active_repo "$REPO_ROOT"; then
   if [ -z "$last" ]; then
     due=1
   else
-    days=$(python3 -c "import datetime,sys; print((datetime.date.today()-datetime.date.fromisoformat(sys.argv[1])).days)" "$last" 2>/dev/null || echo 0)
+    days=$(python3 -I -c "import datetime,sys; print((datetime.date.today()-datetime.date.fromisoformat(sys.argv[1])).days)" "$last" 2>/dev/null || echo 0)
     [ "${days:-0}" -ge "$GAP_DAYS" ] && due=1
   fi
 fi

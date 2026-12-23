@@ -19,7 +19,7 @@ HOOK_INPUT="$input"
 [ -n "$input" ] || { HOOK_RESULT=noinput; exit 0; }
 
 # 판정은 python 이 한다. 막을 때는 deny JSON 한 줄, 아니면 결과 이름 한 단어(+ 탭 + 상세)를 stdout 에 — 기록용. JSON 만 그대로 내보낸다.
-out=$(INPUT="$input" CFG="$CFG" ROOT="$REPO_ROOT" python3 <<'PY'
+out=$(INPUT="$input" CFG="$CFG" ROOT="$REPO_ROOT" python3 -I <<'PY'
 import json, os, sys, fnmatch, pathlib
 
 def done(result, detail=""):

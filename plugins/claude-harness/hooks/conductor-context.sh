@@ -17,7 +17,7 @@ REPO_ROOT="$PWD"   # 기록의 레포 칸 — 지휘 자리 폴더 이름
 cat >/dev/null 2>&1   # 훅 입력은 쓰지 않는다
 command -v python3 >/dev/null 2>&1 || { HOOK_RESULT=nopython; exit 0; }
 # 지휘 자리가 아니면 무출력 exit 0, 자리면 JSON 한 줄. 출력을 받아 그대로 내보낸다 — 기록에서 둘을 가르려고
-out="$(HERE="$HERE" python3 - <<'PY' 2>/dev/null
+out="$(HERE="$HERE" python3 -I - <<'PY' 2>/dev/null
 import json, os, re, subprocess, sys, time
 from pathlib import Path
 

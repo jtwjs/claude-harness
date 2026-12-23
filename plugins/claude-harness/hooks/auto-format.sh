@@ -12,7 +12,7 @@ REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || { HOOK_RESULT=norepo
 [ -f "$REPO_ROOT/.claude/harness.json" ] || { HOOK_RESULT=nocfg; exit 0; }
 
 input=$(cat 2>/dev/null || true)
-file_path=$(printf '%s' "$input" | python3 -c "import json,sys; d=json.load(sys.stdin); print(d.get('tool_input',{}).get('file_path',''))" 2>/dev/null || echo "")
+file_path=$(printf '%s' "$input" | python3 -I -c "import json,sys; d=json.load(sys.stdin); print(d.get('tool_input',{}).get('file_path',''))" 2>/dev/null || echo "")
 
 [ -z "$file_path" ] && { HOOK_RESULT=noinput; exit 0; }
 [ -f "$file_path" ] || { HOOK_RESULT=nofile; exit 0; }
