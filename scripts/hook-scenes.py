@@ -278,6 +278,41 @@ def mrg_hook(id_, ac, setup, expect):
             "stdin": hook_input(MERGE_CMD), "cwd": "{repo}", "env": {"PATH": "{path}"}, "expect": expect}
 
 
+SHA_A = "a" * 40
+RVW_BOOK = ".git/claude-" + "review.json"
+
+
+def rvw(id_, ac, setup, report, expect):
+    """리뷰 끝 훅에 코드 리뷰어의 보고를 넣는 장면 한 줄. 원격이 없어 체크는 못 올린다."""
+    return {"id": id_, "ac": ac, "setup": setup, "argv": ["python3", "{hooks}/lib/" + STATUS_SCRIPT],
+            "stdin": json.dumps({"agent_type": "claude-harness:code-reviewer", "cwd": "{repo}",
+                                 "last_assistant_message": report + "\nREVIEW-RESULT " + SHA_A + " resolved=-\n"}, ensure_ascii=False),
+            "cwd": "{repo}", "env": {}, "expect": {"rc": 0, **expect}}
+
+
+def rlg(id_, setup, expect):
+    """규칙 기록 훅에 판정 끝 입력을 넣는 장면 한 줄. 기록은 임시 폴더의 rule-log 에 쓰인다."""
+    return {"id": id_, "ac": "AC-10", "setup": setup, "argv": ["python3", "{hooks}/lib/rule_log.py", "judge"],
+            "stdin": json.dumps({"agent_type": "claude-harness:rule-judge", "cwd": "{repo}", "session_id": "s-0001",
+                                 "agent_transcript_path": "{talk}"}, ensure_ascii=False),
+            "cwd": "{repo}", "env": {}, "expect": {"rc": 0, **expect}}
+
+
+def has(*wants, lacks=()):
+    """코드 장부에 있어야 하는 글자와 없어야 하는 글자."""
+    return {"file_has": [["{repo}/" + RVW_BOOK, w] for w in wants], "file_lacks": [["{repo}/" + RVW_BOOK, w] for w in lacks]}
+
+
+def logged(*wants, lacks=()):
+    path = "{base}/rule-log/{month}.jsonl"
+    return {"file_has": [[path, w] for w in wants], "file_lacks": [[path, w] for w in lacks]}
+
+
+THREE = ("- [aaaaaaa-1] 🟡 규칙 sample-rule-one a.py:3 — 하나\n- [aaaaaaa-2] 🔴 규칙 없음 a.py:5 — 둘\n"
+         "- [aaaaaaa-3] 🟡 a.py:9 — 표시 없이 규칙 없음이라고만 말한다\n")
+USED = {"input_tokens": 10, "cache_creation_input_tokens": 5, "output_tokens": 20}
+
+
 def no_record(why):
     """리뷰 기록 때문에 통과하지 못함: 첫 줄은 report, 둘째 줄은 「리뷰 기록」으로 시작하는 그 까닭이다."""
     return {"rc": 1, "out_has": ["report\n리뷰 기록", why]}
@@ -530,6 +565,36 @@ SCENES = [
      "cwd": "{repo}", "env": {},
      "expect": {"rc": 0, "file_has": [["{repo}/.git/claude-doc-" + "review.json", '"t": "20'],
                                       ["{repo}/.git/claude-doc-" + "review.json", '"new": []']]}},
+    # rec(ADR-114) — 리뷰 줄에 규칙 이름이 남는다. 이름 · 없음 · 안 붙임이 갈린다
+    rvw("rec-row-three", "AC-5", "rules", THREE,
+        has('"aaaaaaa-1": [\n      "sample-rule-one"\n     ]', '"aaaaaaa-2": []', '"unknown": []', '"ruleIds": 2',
+            '"new": [\n     "aaaaaaa-1",\n     "aaaaaaa-2",\n     "aaaaaaa-3"\n    ]', lacks=['"aaaaaaa-3": ['])),
+    # 틀과 다른 꼴: 냄새 표시 뒤 · id 둘 · 확인 필요 뒤
+    rvw("rec-row-shapes", "AC-5", "rules",
+        "- [aaaaaaa-1] 🟡 냄새 long_fn 규칙 sample-rule-one · sample-rule-two a.py:3 — 하나\n- [aaaaaaa-2] ⚠️ 확인 필요 규칙 없음 a.py:5 — 둘\n",
+        has('"aaaaaaa-1": [\n      "sample-rule-one",\n      "sample-rule-two"\n     ]', '"aaaaaaa-2": []', '"unknown": []')),
+    # 닫힌 지적도 앞 리뷰 줄의 이름은 남는다
+    {**rvw("rec-row-closed-keeps-name", "AC-6", "rules_named_open", "발견 사항\n\n없음\n",
+           has('"aaaaaaa-1": [\n      "sample-rule-one"\n     ]', '"open": {}', '"resolved": [\n     "aaaaaaa-1"\n    ]')),
+     "stdin": json.dumps({"agent_type": "claude-harness:code-reviewer", "cwd": "{repo}",
+                          "last_assistant_message": "발견 사항\n\n없음\n\nREVIEW-RESULT " + SHA_A + " resolved=aaaaaaa-1\n"}, ensure_ascii=False)},
+    # 레포에 없는 이름은 따로 적힌다. 남은 지적과 훅의 출력은 표시 없는 같은 보고와 같다
+    rvw("rec-row-unknown", "AC-7", "rules", "- [aaaaaaa-1] 🟡 규칙 no-such-rule a.py:3 — 하나\n",
+        {**has('"unknown": [\n     "aaaaaaa-1"\n    ]', '"ruleIds": 2', '"aaaaaaa-1": "🟡 규칙 no-such-rule a.py:3 — 하나"'),
+         "out_has": ["리뷰 체크를 올리지 못했다"]}),
+    rvw("rec-row-untagged-same", "AC-7", "rules", "- [aaaaaaa-1] 🟡 a.py:3 — 하나\n",
+        {**has('"rules": {}', '"unknown": []', '"aaaaaaa-1": "🟡 a.py:3 — 하나"'), "out_has": ["리뷰 체크를 올리지 못했다"]}),
+    # 규칙 폴더가 없거나 id 붙은 규칙이 없는 레포는 규칙 수가 0 이다. 훅 거절 id 는 세지 않는다
+    rvw("rec-row-no-folder", "AC-8", "rules_none", THREE, has('"ruleIds": 0', '"aaaaaaa-2": []', '"unknown": [\n     "aaaaaaa-1"\n    ]')),
+    rvw("rec-row-no-ids", "AC-8", "rules_noid", THREE, has('"ruleIds": 0')),
+    # 규칙 파일을 못 읽으면(링크) 이름만 남고 장부는 그대로 쓰인다
+    rvw("rec-row-unreadable", "AC-8", "rules_link", THREE,
+        has('"aaaaaaa-2": []', '"aaaaaaa-1": "🟡 규칙 sample-rule-one a.py:3 — 하나"', lacks=['"unknown"', '"ruleIds"'])),
+    # rec(ADR-114) — 규칙 기록의 캐시에서 읽은 토큰. 같은 메시지는 한 번만, 못 쟀으면 칸이 없다. tokens 는 그대로다
+    rlg("rec-cache-read", "rules_cache", logged('"tokens": 70', '"cache_read": 900')),
+    rlg("rec-cache-read-zero", "rules_cache_zero", logged('"tokens": 35', '"cache_read": 0')),
+    rlg("rec-cache-read-key-absent", "rules_cache_absent", logged('"tokens": 35', '"cache_read": 0')),
+    rlg("rec-cache-read-no-usage", "rules_no_usage", logged('"tokens": 0', lacks=['"cache_read"'])),
     mrg_hook("mrg-hook-record-ok", "AC-3", "mrg_ok", {"rc": 0, "log": "pass", "log_detail": "pr-merge-ok", "out_lacks": ["ask"]}),
     mrg("mrg-no-file", "AC-4", "mrg_none", no_record("(없음)")),
     mrg("mrg-broken-file", "AC-4", "mrg_broken", no_record("(깨짐)")),
@@ -632,6 +697,39 @@ def setup_plain(base, home, env):
     for i in range(3):
         commit_file(repo, f"n{i}.md", f"메모 {i}: {home}/work/n{i}.txt\n", f"메모 {i}", env)
     return {"repo": repo}
+
+
+RULE_FILE_TEXT = "# 규칙\n\n- **[sample-rule-one]** 가린 샘플 규칙 하나\n- **[sample-rule-two]** 가린 샘플 규칙 둘\n"
+
+
+def setup_rules(base, home, env, rules=RULE_FILE_TEXT, link=False, book=None, usage=None):
+    """리뷰 끝 훅과 규칙 기록 훅의 레포. rules 는 .claude/rules/sample.md 의 글(None 이면 규칙 폴더가 없다),
+    link 면 그 파일이 레포 밖 파일의 링크다. book 은 미리 둔 코드 장부, usage 는 판정 대화 기록의 사용량 칸 목록이다."""
+    repo = new_repo(os.path.join(base, "rules"), env)
+    commit_file(repo, "README.md", "x\n", "처음", env)
+    os.makedirs(os.path.join(repo, ".claude"))
+    with open(os.path.join(repo, ".claude", "harness.json"), "w", encoding="utf-8") as f:
+        f.write("{}\n")
+    if rules is not None:
+        folder = os.path.join(repo, ".claude", "rules")
+        os.makedirs(folder)
+        target = os.path.join(base, "outside.md") if link else os.path.join(folder, "sample.md")
+        with open(target, "w", encoding="utf-8") as f:
+            f.write(rules)
+        if link:
+            os.symlink(target, os.path.join(folder, "sample.md"))
+    if book is not None:
+        with open(os.path.join(repo, RVW_BOOK), "w", encoding="utf-8") as f:
+            json.dump({"main": book}, f, ensure_ascii=False, indent=1)
+    talk = os.path.join(base, "judge.jsonl")
+    rows = [{"message": {"role": "user", "content": "AT: 구현\nRULES: sample-rule-one\n"}}]
+    for i, u in enumerate(usage or []):
+        rows.append({"message": {"id": f"msg_{i}", "role": "assistant", "model": "sample-model",
+                                 "content": [{"type": "text", "text": "RULE-JUDGE 구현 규칙=1\n지킴 | sample-rule-one\n"}],
+                                 **({"usage": u} if u is not None else {})}})
+    with open(talk, "w", encoding="utf-8") as f:
+        f.write("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows))
+    return {"repo": repo, "talk": talk}
 
 
 def setup_remote(base, home, env):
@@ -996,7 +1094,19 @@ def setup_merge(base, home, env, code=None, doc=None, link=False, twin=None, for
     return names
 
 
-SETUPS = {**{name: functools.partial(setup_merge, **args) for name, args in MERGE_SETUPS.items()}, "base_sub": setup_base_sub, "base": setup_base, "sweep": setup_sweep, "idc": setup_idc, "proddb": setup_proddb, "proddb_bad": setup_proddb_bad, "plain": setup_plain, "remote": setup_remote, "format": setup_format, "tdd": setup_tdd, "tdd_rule": setup_tdd_rule}
+SETUPS = {**{name: functools.partial(setup_merge, **args) for name, args in MERGE_SETUPS.items()}, "base_sub": setup_base_sub, "base": setup_base,
+          "rules": setup_rules, "rules_none": functools.partial(setup_rules, rules=None),
+          "rules_noid": functools.partial(setup_rules, rules="# 규칙\n\n- id 가 없는 줄\n"),
+          "rules_link": functools.partial(setup_rules, link=True),
+          "rules_named_open": functools.partial(setup_rules, book={
+              "open": {"aaaaaaa-1": "🟡 규칙 sample-rule-one a.py:3 — 하나"},
+              "reviews": [{"sha": SHA_A, "role": "first", "new": ["aaaaaaa-1"], "resolved": [],
+                           "rules": {"aaaaaaa-1": ["sample-rule-one"]}, "unknown": [], "ruleIds": 2}]}),
+          "rules_cache": functools.partial(setup_rules, usage=[{**USED, "cache_read_input_tokens": 400},
+                                                               {**USED, "cache_read_input_tokens": 500}]),
+          "rules_cache_zero": functools.partial(setup_rules, usage=[{**USED, "cache_read_input_tokens": 0}]),
+          "rules_cache_absent": functools.partial(setup_rules, usage=[USED]),
+          "rules_no_usage": functools.partial(setup_rules, usage=[None]), "sweep": setup_sweep, "idc": setup_idc, "proddb": setup_proddb, "proddb_bad": setup_proddb_bad, "plain": setup_plain, "remote": setup_remote, "format": setup_format, "tdd": setup_tdd, "tdd_rule": setup_tdd_rule}
 
 SETUPS.update({name + "_fake_" + m: with_fakes(SETUPS[name] if name in SETUPS else fn, [m]) for name, fn, m in (
     ("plain", None, "json"), ("plain", None, "subprocess"), ("mrg_track", None, "pathlib"), ("format", None, "json"),
@@ -1007,7 +1117,7 @@ SETUPS.update({name + "_fake_" + m: with_fakes(SETUPS[name] if name in SETUPS el
 # ── 격리 환경 ───────────────────────────────────────────────────────────
 DROP_ENV = re.compile(r"^(GIT_ASKPASS|SSH_ASKPASS|GIT_CONFIG_COUNT|GIT_CONFIG_KEY_.*|GIT_CONFIG_VALUE_.*|GIT_CONFIG_PARAMETERS"
                       r"|GIT_DIR|GIT_WORK_TREE|GIT_INDEX_FILE|GIT_COMMON_DIR|CLAUDE_PRIVATE_WORDS|CLAUDE_GH_ACCOUNTS"
-                      r"|CLAUDE_HARNESS_HOOK_LOG.*|CLAUDE_PLUGIN_ROOT|CLAUDE_PROJECT_DIR"
+                      r"|CLAUDE_HARNESS_HOOK_LOG.*|CLAUDE_HARNESS_RULE_LOG|CLAUDE_PLUGIN_ROOT|CLAUDE_PROJECT_DIR"
                       r"|CLAUDE_CONDUCTOR_CONFIG|CLAUDE_PR_MERGE_.*)$")
 
 
@@ -1062,7 +1172,7 @@ def run_scene(scene):
             f.write(WORD + "\n")
         log = os.path.join(base, "hook-log.tsv")
         env = isolated_env(base, home, words, log)
-        names = {"hooks": HOOKS, "home": home, "words": words}
+        names = {"hooks": HOOKS, "home": home, "words": words, "base": base, "month": time.strftime("%Y-%m")}
         setup = SETUPS.get(scene.get("setup", ""))
         if setup is None:
             return [f"✗ 장면 {sid}: 준비 함수 {scene.get('setup')!r} 없음"]
@@ -1092,6 +1202,15 @@ def run_scene(scene):
                 body = None
             if body is None or want not in body:
                 lacking.append((path, want))
+        present = []
+        for path, want in fill(scene.get("expect", {}).get("file_lacks", []), names):
+            try:
+                with open(path, encoding="utf-8") as f:
+                    body = f.read()
+            except OSError:
+                body = None
+            if body is None or want in body:   # 파일이 없으면 「없다」를 본 것이 아니다
+                present.append((path, want))
 
     exp, bad = scene.get("expect", {}), []
     if "rc" in exp and r.returncode != exp["rc"]:
@@ -1105,6 +1224,8 @@ def run_scene(scene):
         bad.append(f"있으면 안 되는 파일 {os.path.basename(p)}")
     for path, want in lacking:
         bad.append(f"file_has {os.path.basename(path)} {want!r}")
+    for path, want in present:
+        bad.append(f"file_lacks {os.path.basename(path)} {want!r}")
     if exp.get("log") is not None and got_log != exp["log"]:
         bad.append(f"훅 기록 {got_log!r}(기대 {exp['log']!r})")
     if exp.get("log_detail") is not None and got_detail != exp["log_detail"]:
