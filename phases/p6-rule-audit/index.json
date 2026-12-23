@@ -22,15 +22,17 @@
     {
       "step": 3,
       "name": "reflect-drop-line",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 b79f6706(tdd: false). 구현 d75d2974. 회고 글의 「더하기만 금지」 줄을 지웠다(더한 줄 0 · 지운 줄 1). 판정 둘 통과"
     },
     {
       "step": 4,
       "name": "real-env",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "해당 없음: 글만 바뀌어 실행할 동작이 없다. 규칙 수 · 규칙 글 크기는 전후가 같다: `git diff --stat 21e6616a HEAD -- plugins/claude-harness/templates .claude/rules CLAUDE.md` 출력이 비었다(시작 커밋 21e6616a에서 규칙 240 · 107949바이트)"
     }
   ]
 }
