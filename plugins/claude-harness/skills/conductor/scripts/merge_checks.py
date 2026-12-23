@@ -162,4 +162,4 @@ def _brief_title(path):
 def brief_check(seat, repos, track) -> list:
     left = [n + _brief_title(Path(seat) / "docs" / n) for n in (f"brief-{r.split('/')[-1]}-{track}.md" for r in repos)
             if (Path(seat) / "docs" / n).exists()]
-    return [(not left, "지시문 치우기" + (f": {' · '.join(left)} (트랙이 다 끝났으면)" if left else ""))]
+    return [(not left, "지시문 치우기" + (f" {len(left)}개 (트랙이 다 끝났으면)" if left else ""))] + [("", x) for x in left]

@@ -33,7 +33,7 @@ Usage:
                                                    # 부탁에는 셋 가운데 하나가 있어야 한다. 레포가 보이는 링크: owner/repo ·
                                                    # owner/repo#번호 · github.com/owner/repo 아래 주소. --seat는 어느 트랙 · 레포의
                                                    # 일도 아닌 지휘 자리의 일이다. 장부에 칸으로 남지 않고 --track과 같이 쓰지 않는다
-    track_ledger.py add 부탁 "<글>" --miss <ID>      # 아직 못 막은 실수를 부탁으로 올린다. 열린 부탁 하나만 한 실수를 가리킨다
+    track_ledger.py add 부탁 "<글>" --miss <ID> <--track T | --link … | --seat>   # 아직 못 막은 실수를 부탁으로 올린다. 열린 부탁 하나만 한 실수를 가리킨다
     track_ledger.py title <번호> "<제목>"           # 이미 적은 부탁 · 약속에 제목을 붙인다. 다시 부르면 뒤의 것이 보인다
     track_ledger.py close <번호> ["<글>"]           # 부탁 · 막힘 · 약속
     track_ledger.py close <번호> --dropped "<이유>"  # 그만둔 트랙
@@ -115,7 +115,7 @@ KINDS = ("부탁", "트랙", "막힘", "판정", "약속")
 TITLED = ("부탁", "약속")  # 제목을 붙일 수 있는 종류
 TRACK_RE = re.compile(r"[a-z0-9][a-z0-9-]*")
 REPO_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9._-]+")
-REPO_LINK_RE = re.compile(rf"(?:{REPO_RE.pattern}(?:#\d+)?|(?:https?://)?(?:www\.)?github\.com/{REPO_RE.pattern}(?:[/?#].*)?)")
+REPO_LINK_RE = re.compile(rf"(?:{REPO_RE.pattern}(?:#\d+)?|(?i:(?:https?://)?(?:www\.)?github\.com)/{REPO_RE.pattern}(?:[/?#].*)?)")
 
 
 class Stop(Exception):
@@ -1350,8 +1350,8 @@ def print_hand_checks(row: dict, got: dict, rows, seat: Path) -> None:
     loose = [r for r in open_rows(rows) if r["종류"] == "부탁" and not r.get("트랙")]
     if loose:
         out.append((None, f"트랙 이름 없는 열린 부탁 {len(loose)}개 (이 트랙의 일이 아닐 수 있다)"))
-        out += [("", f"#{r['번호']} {title_of(r, rows) or r['글']}" + (f" ({' · '.join(r['링크'])})" if r.get("링크") else ""))
-                for r in loose]
+        out += [("", f"#{r['번호']} {clean(title_of(r, rows) or r['글'], 100)}" + (f" ({' · '.join(r['링크'])})" if r.get("링크") else ""))
+                for r in loose]  # 링크가 잘리지 않게 글을 먼저 줄인다
     print("손으로 볼 것")
     for mark, text in out:
         print((f"{merge_checks.MARKS[mark]} " if mark != "" else "     ") + clean(text, 220))
