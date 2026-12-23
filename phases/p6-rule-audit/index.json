@@ -4,9 +4,31 @@
   "docs": "docs/plans/p6-structure-rules-2026-12-23",
   "after": [],
   "steps": [
-    { "step": 1, "name": "gaps-ask-card", "status": "pending", "tdd": false },
-    { "step": 2, "name": "auditor-new-kinds", "status": "pending", "tdd": false },
-    { "step": 3, "name": "reflect-drop-line", "status": "pending", "tdd": false },
-    { "step": 4, "name": "real-env", "status": "pending", "tdd": false, "kind": "measure" }
+    {
+      "step": 1,
+      "name": "gaps-ask-card",
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 8b59e1ab(tdd: false). 구현 04b4153a. 「묻기」가 일곱 칸을 보이고 지휘 없는 프로젝트의 감사 자리를 더했다. 판정 둘 통과"
+    },
+    {
+      "step": 2,
+      "name": "auditor-new-kinds",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "reflect-drop-line",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "real-env",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
   ]
 }
