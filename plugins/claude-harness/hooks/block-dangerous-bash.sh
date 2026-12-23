@@ -132,17 +132,15 @@ if [ -f "$GH_ACCOUNTS" ]; then
   fi
 fi
 
-# 리뷰 체크 직접 올리기 — code-review · code-review-verify · doc-review 상태는 리뷰가 끝날 때 끝 훅만 올린다. 메인 세션 · 서브에이전트 모두 막는다(ADR-044)
-if { printf '%s' "$cmd" | grep -Eq '(^|[^[:alnum:]_-])gh([^[:alnum:]_-]|$)' \
-     && printf '%s' "$cmd" | grep -q 'statuses' \
-     && printf '%s' "$cmd" | grep -Eq 'code-review|doc-review'; } \
-   || printf '%s\n' "$cmd" | awk '{gsub(/&&|\|\||;|\|/, "\n"); print}' \
+# 리뷰 상태 스크립트 직접 부르기 — 이 스크립트는 리뷰가 끝날 때 끝 훅만 부른다. 체크를 올리고 리뷰 장부를 쓰기 때문이다. 메인 세션 · 서브에이전트 모두 막는다(ADR-044)
+# 리뷰 체크를 손으로 올리는 명령은 여기서 막지 않는다. 손으로 올린 체크는 머지 가드가 리뷰 기록으로 거른다(하네스 레포 ADR-112)
+if printf '%s\n' "$cmd" | awk '{gsub(/&&|\|\||;|\|/, "\n"); print}' \
       | grep -Eq 'python[0-9.]*[[:space:]].*review_status\.py|^[[:space:]]*[^[:space:]]*review_status\.py([[:space:]]|$)'; then
-  printf '🚫 차단됨: 리뷰 체크는 리뷰가 끝날 때 훅이 올린다 — 직접 올리지 않는다 (ADR-044)\n   리뷰 결과가 필요하면 PR 머리 커밋에서 새 맥락 리뷰어를 부른다: 코드는 code-reviewer, 글은 design-reviewer\n' >&2
+  printf '🚫 차단됨: [review-status-direct] 리뷰 상태 스크립트는 리뷰가 끝날 때 훅이 부른다 — 직접 부르지 않는다 (ADR-044)\n   리뷰 결과가 필요하면 PR 머리 커밋에서 새 맥락 리뷰어를 부른다: 코드는 code-reviewer, 글은 design-reviewer\n   이 파일을 읽으려던 것이면 Read 도구로 읽는다\n' >&2
   HOOK_RESULT=blocked HOOK_DETAIL=review-status-direct; exit 2
 fi
 
-# PR 머지 — 훅이 그 PR 을 한 번 읽어 조건(규칙 파일 변경 0 · Risk Score 30 이하 · 「사람이 볼 것」에 남은 항목 없음 · CI 체크 전부 통과 · 바뀐 파일의 종류에 맞는 리뷰 체크가 머리 커밋에서 성공)을 모두 채우면 확인 없이 통과(ADR-026 D5 · ADR-044 · ADR-077 D6).
+# PR 머지 — 훅이 그 PR 을 한 번 읽어 조건(규칙 파일 변경 0 · Risk Score 30 이하 · 「사람이 볼 것」에 남은 항목 없음 · CI 체크 전부 통과 · 바뀐 파일의 종류에 맞는 리뷰 체크가 머리 커밋에서 성공 · 그 리뷰 체크마다 이 컴퓨터의 리뷰 기록이 있음)을 모두 채우면 확인 없이 통과(ADR-026 D5 · ADR-044 · ADR-077 D6 · ADR-112).
 # 기준 브랜치 .claude/harness.json 의 review.requireReviewCheck 가 false 인 레포는 리뷰 체크 조건을 빼고 본다(ADR-072).
 # 통과 못 하면 판정기가 fix(조건은 채웠고 꼴만 틀림 + 다시 부를 명령) 또는 report(조건 미충족 · 못 읽음)를 낸다. 판정은 lib/pr_merge_ok.py.
 # text(머지 명령이 아닌 글 안 머지 글자)는 트랙 쪽에서 머지를 시키지 않고 긴 글을 파일로 넘기라고 차단한다.
@@ -157,6 +155,8 @@ if printf '%s' "$unq" | grep -Eq 'gh[[:space:]]+pr[[:space:]]+merge\b'; then
     why=$(printf '%s\n' "$verdict" | sed -n 2p | tr -d '\000-\037"\\' | head -c 600)
     fixcmd=$(printf '%s\n' "$verdict" | sed -n 3p | tr -d '\000-\037' | head -c 300)
     [ -z "$why" ] && why="판정 실패"
+    # 리뷰 기록이 없어 멈춘 머지를 훅 기록에서 따로 센다(ADR-112)
+    case "$why" in *"리뷰 기록"*) record=-record ;; *) record="" ;; esac
     if python3 -c 'import os, sys; sys.path.insert(0, sys.argv[1]); import conductor; sys.exit(0 if conductor.seat() is not None and not conductor.is_seat(os.getcwd()) else 1)' "$SCRIPT_DIR/lib" 2>/dev/null; then
       if [ "$kind" = text ]; then
         printf '🚫 차단됨: 머지 명령이 아닌 글에 머지 글자가 있다\n   긴 글은 파일(Write · -F/--body-file)로 넘긴다\n' >&2
@@ -167,10 +167,10 @@ if printf '%s' "$unq" | grep -Eq 'gh[[:space:]]+pr[[:space:]]+merge\b'; then
         HOOK_RESULT=blocked HOOK_DETAIL=pr-merge-fix; exit 2
       fi
       printf '🚫 차단됨: 자동 머지 조건 미충족 — %s\n   머지하지 않고 판정 재료를 지휘에 보고한다 (ADR-042)\n' "$why" >&2
-      HOOK_RESULT=blocked HOOK_DETAIL=pr-merge-report; exit 2
+      HOOK_RESULT=blocked HOOK_DETAIL="pr-merge-report$record"; exit 2
     fi
     printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"PR 머지는 사람 확인 — 자동 머지 조건 미충족: %s (ADR-026 D5)"}}\n' "$why"
-    HOOK_RESULT=ask HOOK_DETAIL=pr-merge; exit 0
+    HOOK_RESULT=ask HOOK_DETAIL="pr-merge$record"; exit 0
   fi
 fi
 
