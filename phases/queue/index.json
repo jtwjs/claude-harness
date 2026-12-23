@@ -15,8 +15,10 @@
     {
       "step": 2,
       "name": "queue-state",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "commit": "49ed3750",
+      "summary": "검증 세션이 구현 세션의 장면 21개를 새 임시 폴더에서 다시 돌려 모두 기대대로였다. 장면마다 origin/main 스크립트의 state와 견줘 종료 코드 · 글(옛 글 + 새 줄) · 파일 크기를 단언한다. AC-37 · 45 확인. secondBrain이 없으면 줄이 없고 --json은 옛 것과 같다. 구현 중 정한 것: 줄의 자리는 글 출력의 맨 끝 · null인 secondBrain과 빈 글 queueSince는 없는 것 · 시작 날짜가 없으면 대기함 파일을 보지 않음. 못 본 것: 시작 훅을 거친 출력"
     },
     {
       "step": 3,
