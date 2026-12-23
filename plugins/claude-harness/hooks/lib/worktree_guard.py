@@ -32,10 +32,15 @@ def exempt_roots():
     return [os.path.realpath(r) for r in roots if os.path.isabs(r)]
 
 
-def block(kind, target, root):
+SPLIT_HINT = ("같은 호출에서 `git worktree add`로 만드는 폴더에 쓰려 했다. "
+              "만들기와 쓰기를 호출 둘로 나눠 다시 부른다.\n")
+
+
+def block(kind, target, root, hint=""):
     sys.stderr.write(
         f"🚫 차단됨: 워크트리 밖에 쓰려 한다 — {target}\n"
         f"이 세션의 워크트리: {root}\n"
+        + hint +
         "소유 경로 밖이면 멈추고 지휘에 보고한다. 꼭 필요하면 고칠 내용을 사용자에게 보이고 "
         "사용자가 직접 실행하게 한다.\n"
     )
@@ -144,6 +149,23 @@ def write_targets(words):
     return []
 
 
+def new_worktrees(ps):
+    """같은 명령의 `git worktree add` 가 만들 폴더(실제 경로) 목록. 거절문에만 쓰고 막을지는 정하지 않는다."""
+    out = []
+    for p in ps:
+        g = ws.ic.git_sub(p.words)
+        if g is None:
+            continue
+        rest = p.words[g[1]:]
+        if rest[:2] != ["worktree", "add"]:
+            continue
+        paths = _nonopts(rest[2:], ("-b", "-B", "--reason"))
+        t = ws.resolve(paths[0], p.base) if paths else None
+        if t is not None:
+            out.append(t)
+    return out
+
+
 def check_bash(data, root):
     tool_input = data.get("tool_input")
     if not isinstance(tool_input, dict):
@@ -161,19 +183,25 @@ def check_bash(data, root):
             return None
         return t
 
+    def hint(t):
+        try:
+            return SPLIT_HINT if ws.under(t, new_worktrees(ps)) else ""
+        except Exception:   # 거절문을 못 만들어도 막는 것은 그대로다
+            return ""
+
     for p in ps:
         cands = [("redirect", r) for r in p.redirects] + write_targets(p.words)
         for kind, word in cands:
             t = outside(word, p.base)
             if t is not None:
-                return block(kind, t, root)
+                return block(kind, t, root, hint(t))
         g = ws.ic.git_sub(p.words)
         if g is not None:
             cdir, k = g
             if k < len(p.words) and p.words[k] in GIT_WRITE:
                 t = outside(cdir if cdir is not None else ".", p.base)
                 if t is not None:
-                    return block("git", t, root)
+                    return block("git", t, root, hint(t))
     return 0
 
 
