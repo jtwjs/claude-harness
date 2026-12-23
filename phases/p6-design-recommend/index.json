@@ -28,20 +28,23 @@
   {
    "step": 4,
    "name": "debugger-since-and-review",
-   "status": "pending",
-   "tdd": false
+   "status": "completed",
+   "tdd": false,
+   "summary": "기준 d5a3d1cf(tdd: false). 구현 d2c0c339. 원인 찾기에 「언제부터」와 「들여온 변경의 리뷰」, sdd 재개에 한 문장. 판정 둘 통과. 구현 전에 구현 세션이 짚은 것(커밋하지 않은 변경을 보는 말이 사라짐)으로 새 글자를 고쳤다. 적은 명령 둘과 장부 읽기를 머지 커밋 e16cbc4a로 따라가 PR 323 · 커밋 32 · 리뷰 줄 4(새 지적 있는 줄 2)를 얻었다"
   },
   {
    "step": 5,
    "name": "design-alternatives-and-open-facts",
-   "status": "pending",
-   "tdd": false
+   "status": "completed",
+   "tdd": false,
+   "summary": "기준 d5a3d1cf(tdd: false). 구현 8787dfa7. 설계서 글에 대안 비교 틀 · 기대는 열린 사실 줄 닫기 · 괄호 말 모으기. 판정 둘 통과. 넘기기 전에 「확인 못 함」을 쓰는 칸을 「지금은」으로 바꿨다"
   },
   {
    "step": 6,
    "name": "reviewer-eight",
-   "status": "pending",
-   "tdd": false
+   "status": "completed",
+   "tdd": false,
+   "summary": "기준 d5a3d1cf(tdd: false). 구현 6475f420. 설계 검토자가 찾는 것 여덟, 「숨은 전제」가 열린 줄에 기대는 결정을 낸다. 판정 둘 통과. 구현 세션이 짚은 것(고치지 않음): 스펙 카드에 보인 「확인 못 함」을 검토자가 또 낸다"
   },
   {
    "step": 7,
