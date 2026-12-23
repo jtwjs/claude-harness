@@ -49,9 +49,10 @@
   {
    "step": 7,
    "name": "real-run",
-   "status": "pending",
+   "status": "completed",
    "tdd": false,
-   "kind": "measure"
+   "kind": "measure",
+   "summary": "실제 환경: 해당 없음(글만 바뀜). 규칙 파일 변경 0(git diff --stat e16cbc4a HEAD -- templates · .claude/rules · CLAUDE.md 빈 출력). 고친 에이전트 둘을 고친 글을 읽혀 한 번씩 돌림(설치본 아님, general-purpose가 에이전트 글을 따라 함, 사용자 승인 2회). 설계 검토자(대상: 열린 사실 줄이 있는 옛 판 a214bfe0): 열린 줄에 기대는 결정을 「숨은 전제」로 한 행 냄. 빠진 물러선 곳 · 정상으로 적은 0은 0건(그 설계서에 걸릴 것이 없어 나오는 쪽은 못 봄). 원인 찾기(리뷰 체크 가드가 변수 대입을 실행으로 읽는 버그): 「언제부터: 처음부터」와 git 명령, 「들여온 변경의 리뷰: 지적 있었음 (커밋 3a5cccff · PR #199 · 리뷰 줄 3)」이 나옴"
   },
   {
    "step": 8,
