@@ -23,8 +23,10 @@
     {
       "step": 3,
       "name": "terms-what-only",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "commit": "b89a3ce4",
+      "summary": "낱말 장만 +4 −4. 네 줄이 계획의 글자와 같음. 뺀 내용은 본문에 이미 있음(하나 모드를 쓰는 때는 sdd 입구 글, 실은 사실의 적는 법은 공통 글과 회고 글). 「개인」이 안 붙은 「지식 저장소」 0줄. 나머지 줄에서 쓰는 법이 섞인 것으로 알린 넷(세 줄 요약 · 지휘 장부 · step · 초인종)은 고치지 않음"
     }
   ]
 }
