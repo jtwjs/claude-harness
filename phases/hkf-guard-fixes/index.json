@@ -22,8 +22,9 @@
     {
       "step": 3,
       "name": "bash-hook-word-rule",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "넘김 5fcacd64 → 구현 ffa53264. 낱말 조건 세 줄을 뺐다. 무변경 판정 · 문법 검사 통과. step 1과 같은 여섯 명령을 다시 넣으니 종료 2가 6개 → 2개(AC-1 넷은 종료 0, AC-2 둘은 종료 2 그대로)다"
     },
     {
       "step": 4,
