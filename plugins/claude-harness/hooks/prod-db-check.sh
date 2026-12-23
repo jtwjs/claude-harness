@@ -14,7 +14,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 lines=$(python3 "$SCRIPT_DIR/lib/prod_db.py" status "$REPO_ROOT" 2>/dev/null) \
   || lines="판별 스크립트가 죽음(종료 코드 $?) — 이 상태면 Bash 명령마다 차단된다"
 GAPS="이 가드가 못 막는 것: DB 도구 호출(MCP 등 Bash 밖) · 설정 파일 고침 · 값이 파일에 있는 compose 실행"
-has_guard=$(python3 -c '
+has_guard=$(python3 -I -c '
 import json, sys
 try:
     g = (json.load(open(sys.argv[1], encoding="utf-8")).get("guard") or {}).get("prodDb")
@@ -31,7 +31,7 @@ elif [ -n "$has_guard" ]; then
 else
   HOOK_RESULT=clean; exit 0
 fi
-MSG="$MSG" python3 -c '
+MSG="$MSG" python3 -I -c '
 import json, os
 m = os.environ["MSG"]
 print(json.dumps({"systemMessage": m, "hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": m}}, ensure_ascii=False))'

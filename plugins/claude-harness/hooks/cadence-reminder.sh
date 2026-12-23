@@ -105,7 +105,7 @@ fi
 # 깔린 템플릿 사본은 릴리스 뒤 낡는데, harness-doctor §0 은 사람이 돌릴 때만 잡는다 → 세션 시작에 한 줄.
 # 레포 값이 비었거나 없으면(템플릿 기본값 "") · 둘 중 하나를 못 읽으면 비교하지 않고 조용히 넘어간다.
 DRIFT=""
-read_ver() { python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); v=(d.get(sys.argv[2]) or {}).get("version") if sys.argv[2] else d.get("version"); print(v if isinstance(v,str) else "")' "$1" "${2:-}" 2>/dev/null | tr -d '"\\'; }
+read_ver() { python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); v=(d.get(sys.argv[2]) or {}).get("version") if sys.argv[2] else d.get("version"); print(v if isinstance(v,str) else "")' "$1" "${2:-}" 2>/dev/null | tr -d '"\\'; }
 repo_ver="$(read_ver .claude/harness.json harness)"
 inst_ver="$(read_ver "$PLUGIN_ROOT/.claude-plugin/plugin.json")"
 if [ -n "$repo_ver" ] && [ -n "$inst_ver" ] && [ "$repo_ver" != "$inst_ver" ]; then

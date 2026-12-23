@@ -157,6 +157,22 @@ SWEEP_PASS = [
 
 RESET_HARD_BLOCK = {"rc": 2, "err_has": ["[reset-hard]", "사본을 새로 만든다", "편집 도구", "직접 돌려 달라고 한다"]}
 RESET_HARD_PASS = {"rc": 0, "err_lacks": ["reset-hard"]}
+
+FORCE_OPT = "--fo" + "rce"
+SUBST = "$(echo a b)"
+BDB_PASS = {"rc": 0, "log": "pass"}
+SESSION_START = '{"hook_event_name": "SessionStart", "session_id": "s-0001"}'
+
+
+def deny(name):
+    """위험 명령 훅이 그 항목 이름으로 막음."""
+    return {"rc": 2, "log": "blocked", "log_detail": "deny:" + name, "err_has": ["[" + name + "]"]}
+
+
+def fake(id_, setup, hook, stdin, expect, modules, env=None):
+    """작업 폴더에 표준 모듈과 이름이 같은 파일이 있는 장면 한 줄. 훅을 통째로 돌리고, 그 파일이 불리지 않았는지도 본다."""
+    return {"id": id_, "ac": "hks", "setup": setup, "argv": ["bash", "{hooks}/" + hook], "stdin": stdin, "cwd": "{repo}",
+            "env": env or {}, "expect": {**expect, "absent": ["{repo}/" + m + ".py.loaded" for m in modules]}}
 # 머지 가드가 리뷰 장부를 본다(하네스 레포 ADR-112). 이 파일을 다루는 명령이 낱말 검사에 걸리지 않게 이름은 나눠 적는다
 CODE_CHECK = "code" + "-review"
 VERIFY_CHECK = CODE_CHECK + "-verify"
@@ -334,6 +350,53 @@ SCENES = [
     bdb("rsh-pass-restore", "AC-28", "git restore a.txt", RESET_HARD_PASS),
     bdb("rsh-pass-other-cmd", "AC-28", "git status; echo --hard", RESET_HARD_PASS),
     bdb("rsh-pass-next-cmd", "AC-28", "git reset --soft HEAD~1 && rm --hard", RESET_HARD_PASS),
+    # hks — 전역 옵션 값이 명령 치환이어도 세 항목이 막는다. 막을 옵션이 없는 평소 명령은 지나간다
+    bdb("hks-force-dir", "hks", "git -C " + SUBST + " " + PUSH + " " + FORCE_OPT + " origin main", deny("protected-force-push")),
+    bdb("hks-force-config", "hks", "git -c x=" + SUBST + " " + PUSH + " " + FORCE_OPT + " origin main", deny("protected-force-push")),
+    bdb("hks-commit-skip-dir", "hks", "git -C " + SUBST + " commit " + SKIP_OPT + " -m x", deny("commit-no-verify")),
+    bdb("hks-commit-skip-config", "hks", "git -c x=" + SUBST + " commit " + SKIP_OPT + " -m x", deny("commit-no-verify")),
+    bdb("hks-send-skip-dir", "hks", "git -C " + SUBST + " " + PUSH + " " + SKIP_OPT, deny("push-no-verify")),
+    bdb("hks-send-skip-config", "hks", "git -c x=" + SUBST + " " + PUSH + " " + SKIP_OPT, deny("push-no-verify")),
+    bdb("hks-pass-subst-send", "hks", "git -C " + SUBST + " " + PUSH + " origin feature/x", BDB_PASS),
+    bdb("hks-pass-subst-send-bare", "hks", "git -C " + SUBST + " " + PUSH, BDB_PASS),
+    bdb("hks-pass-subst-commit", "hks", "git -c x=" + SUBST + " commit -m x", BDB_PASS),
+    bdb("hks-pass-subst-force-feature", "hks", "git -C " + SUBST + " " + PUSH + " " + FORCE_OPT + " origin feature/main-fix", BDB_PASS),
+    bdb("hks-pass-subst-quoted-word", "hks", "git -C " + SUBST + " commit -m \"" + SKIP_OPT + " 를 쓰지 않는다\"", BDB_PASS),
+    bdb("hks-pass-quoted-dir", "hks", "git -C \"/tmp/my copy\" " + PUSH + " origin feature/x", BDB_PASS),
+    bdb("hks-pass-plain-subst-commit", "hks", "git -C $(pwd) commit -m x", BDB_PASS),
+    bdb("hks-pass-plain-subst-send", "hks", "git -C $(pwd) " + PUSH + " origin feature/x", BDB_PASS),
+    # hks — 긴 전역 옵션의 값이 명령 치환이어도 네 항목이 막는다. 막을 옵션이 없으면 지나간다
+    bdb("hks-long-force", "hks", "git --git-dir=" + SUBST + " " + PUSH + " " + FORCE_OPT + " origin main", deny("protected-force-push")),
+    bdb("hks-long-commit-skip", "hks", "git --work-tree " + SUBST + " commit " + SKIP_OPT + " -m x", deny("commit-no-verify")),
+    bdb("hks-long-send-skip", "hks", "git --git-dir=" + SUBST + " " + PUSH + " " + SKIP_OPT, deny("push-no-verify")),
+    bdb("hks-long-reset", "hks", "git --git-dir=" + SUBST + " reset --hard", RESET_HARD_BLOCK),
+    bdb("hks-pass-long-force-feature", "hks", "git --git-dir=" + SUBST + " " + PUSH + " " + FORCE_OPT + " origin feature/x", BDB_PASS),
+    bdb("hks-pass-long-commit", "hks", "git --work-tree " + SUBST + " commit -m x", BDB_PASS),
+    bdb("hks-pass-long-send", "hks", "git --work-tree=" + SUBST + " " + PUSH + " -u origin feature/x", BDB_PASS),
+    bdb("hks-pass-long-reset-soft", "hks", "git --git-dir=" + SUBST + " reset --soft HEAD~1", RESET_HARD_PASS),
+    # hks — 작업 폴더에 표준 모듈과 이름이 같은 파일이 있어도 훅은 평소 결과를 낸다. 그 파일은 불리지 않는다
+    fake("hks-fake-bdb-input", "plain_fake_json", "block-dangerous-bash.sh", hook_input("git " + PUSH + " " + FORCE_OPT + " origin main"),
+         deny("protected-force-push"), ["json"]),
+    fake("hks-fake-bdb-match", "plain_fake_subprocess", "block-dangerous-bash.sh", hook_input("git " + PUSH + " " + FORCE_OPT + " origin main"),
+         deny("protected-force-push"), ["subprocess"]),
+    fake("hks-fake-bdb-track", "mrg_track_fake_pathlib", "block-dangerous-bash.sh", hook_input(MERGE_CMD),
+         {"rc": 2, "log": "blocked", "log_detail": "pr-merge-report-record", "err_has": ["리뷰 기록"]}, ["pathlib"], env={"PATH": "{path}"}),
+    fake("hks-fake-format", "format_fake_json", "auto-format.sh", edit_input("{repo}/web/src/x.md"),
+         {"rc": 0, "log": "formatted"}, ["json"], env={"PATH": "{path}"}),
+    fake("hks-fake-cadence", "cadence_fake_json", "cadence-reminder.sh", SESSION_START,
+         {"rc": 0, "log": "drift", "out_has": ["하네스 0.0.1 → "]}, ["json"]),
+    fake("hks-fake-readiness-compare", "ready_fake_json", "weekly-readiness-check.sh", SESSION_START,
+         {"rc": 0, "log": "warn", "log_detail": "50→40 · 채점 시작", "out_has": ["50점에서 40점으로 떨어졌다"]}, ["json"],
+         env={"CLAUDE_READINESS_SYNC": "1"}),
+    fake("hks-fake-readiness-days", "ready_fake_datetime", "weekly-readiness-check.sh", SESSION_START,
+         {"rc": 0, "log": "warn", "log_detail": "50→40 · 채점 시작", "out_has": ["50점에서 40점으로 떨어졌다"]}, ["datetime"],
+         env={"CLAUDE_READINESS_SYNC": "1"}),
+    fake("hks-fake-proddb", "proddb_fake_json", "prod-db-check.sh", SESSION_START,
+         {"rc": 0, "log": "notice", "out_has": ["못 막는", "systemMessage"]}, ["json"]),
+    fake("hks-fake-tdd", "tdd_fake_json", "tdd-guard.sh", write_input("{repo}/src/foo.ts", "export function f() { return 1 }\n"),
+         {"rc": 0, "log": "blocked", "out_has": ['"permissionDecision": "deny"', "[tdd-guard]"]}, ["json"]),
+    fake("hks-fake-seat", "seat_fake_json", "conductor-context.sh", SESSION_START,
+         {"rc": 0, "log": "shown", "out_has": ["[지휘 현황] 대상 레포 0"]}, ["json"]),
     bdb("bdb-keep-fish", "AC-5", "fish <<EOF\ncat .env\nEOF", {"rc": 2}),
     bdb("bdb-keep-backtick-echo", "AC-5", 'echo "`cat .env`"', {"rc": 2}),
     bdb("bdb-keep-backtick-commit", "AC-5", 'git commit -m "`cat .env`"', {"rc": 2}),
@@ -630,6 +693,58 @@ def setup_proddb_bad(base, home, env):
     return setup_proddb(base, home, env, readable=False)
 
 
+def setup_cadence(base, home, env):
+    """하네스 버전이 설치본과 다른 레포."""
+    repo = new_repo(os.path.join(base, "cad"), env)
+    os.makedirs(os.path.join(repo, ".claude"))
+    with open(os.path.join(repo, ".claude", "harness.json"), "w", encoding="utf-8") as f:
+        json.dump({"harness": {"version": "0.0.1"}}, f)
+    commit_file(repo, "a.md", "x\n", "처음", env)
+    return {"repo": repo}
+
+
+def setup_ready(base, home, env):
+    """활발한 레포(최근 사흘에 커밋 21개). 오래된 채점 결과가 둘 있고 뒤의 것이 10점 낮다."""
+    repo = new_repo(os.path.join(base, "ready"), env)
+    os.makedirs(os.path.join(repo, ".claude"))
+    with open(os.path.join(repo, ".claude", "harness.json"), "w", encoding="utf-8") as f:
+        f.write("{}\n")
+    for day in (3, 2, 1):
+        when = time.strftime("%Y-%m-%dT12:00:00", time.localtime(time.time() - day * 86400))
+        dated = {**env, "GIT_AUTHOR_DATE": when, "GIT_COMMITTER_DATE": when}
+        for i in range(7):
+            commit_file(repo, "a.md", f"{day}-{i}\n", f"메모 {day}-{i}", dated)
+    for date, total in (("2020-01-01", 50), ("2020-01-02", 40)):
+        folder = os.path.join(repo, ".claude", "reports", date)
+        os.makedirs(folder)
+        with open(os.path.join(folder, "ai-readiness-score.json"), "w", encoding="utf-8") as f:
+            json.dump({"total": total, "categories": {"a": {"name": "문서", "score": total}}}, f, ensure_ascii=False)
+    return {"repo": repo}
+
+
+def setup_seat(base, home, env):
+    """지휘 자리 폴더. 대상 레포는 없다. repo 는 그 자리다."""
+    seat = os.path.join(base, "seat")
+    os.makedirs(seat)
+    with open(os.path.join(home, ".claude", "conductor.json"), "w", encoding="utf-8") as f:
+        json.dump({"seat": seat, "repos": []}, f)
+    return {"repo": seat}
+
+
+FAKE_MODULE = 'open(__file__ + ".loaded", "w").close()\nraise SystemExit(1)\n'
+
+
+def with_fakes(setup, modules):
+    """준비 함수가 만든 repo 폴더에 표준 모듈과 이름이 같은 파일을 둔다. 불리면 옆에 표시 파일(<이름>.py.loaded)을 남기고 죽는다."""
+    def make(base, home, env):
+        names = setup(base, home, env)
+        for m in modules:
+            with open(os.path.join(names["repo"], m + ".py"), "w", encoding="utf-8") as f:
+                f.write(FAKE_MODULE)
+        return names
+    return make
+
+
 def setup_idc(base, home, env):
     """setup_remote 에 더해: 가짜 홈 아래 레포(hrepo) · 목록 낱말이 없는 본문 파일(clean) · 든 본문 파일(dirty)."""
     names = setup_remote(base, home, env)
@@ -832,6 +947,11 @@ def setup_merge(base, home, env, code=None, doc=None, link=False, twin=None, for
 
 
 SETUPS = {**{name: functools.partial(setup_merge, **args) for name, args in MERGE_SETUPS.items()}, "base_sub": setup_base_sub, "base": setup_base, "sweep": setup_sweep, "idc": setup_idc, "proddb": setup_proddb, "proddb_bad": setup_proddb_bad, "plain": setup_plain, "remote": setup_remote, "format": setup_format, "tdd": setup_tdd, "tdd_rule": setup_tdd_rule}
+
+SETUPS.update({name + "_fake_" + m: with_fakes(SETUPS[name] if name in SETUPS else fn, [m]) for name, fn, m in (
+    ("plain", None, "json"), ("plain", None, "subprocess"), ("mrg_track", None, "pathlib"), ("format", None, "json"),
+    ("cadence", setup_cadence, "json"), ("ready", setup_ready, "json"), ("ready", setup_ready, "datetime"),
+    ("proddb", None, "json"), ("tdd", None, "json"), ("seat", setup_seat, "json"))})
 
 
 # ── 격리 환경 ───────────────────────────────────────────────────────────

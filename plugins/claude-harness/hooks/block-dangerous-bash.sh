@@ -16,7 +16,8 @@ fi
 
 input=$(cat 2>/dev/null || true)
 HOOK_INPUT="$input"
-cmd=$(printf '%s' "$input" | python3 -c "import json,sys; print(json.load(sys.stdin).get('tool_input',{}).get('command',''))" 2>/dev/null || echo "")
+# 코드를 -c 나 표준입력으로 넘기는 python3 는 -I 로 격리해서 부른다 — 표준 모듈만 불러오게 한다. 다른 훅도 같다(내장 모듈만 쓰는 lib/hook-log.sh 는 그대로 둔다)
+cmd=$(printf '%s' "$input" | python3 -I -c "import json,sys; print(json.load(sys.stdin).get('tool_input',{}).get('command',''))" 2>/dev/null || echo "")
 
 [ -z "$cmd" ] && { HOOK_RESULT=noinput; exit 0; }
 
@@ -28,7 +29,7 @@ YAML="$SCRIPT_DIR/deny-patterns.yaml"
 
 # python3 로 YAML 파싱 후, 명령에 매칭되는 첫 패턴을 stdout에 (id|title|reason) 한 줄로 출력.
 # PyYAML 없이 표준 라이브러리만 사용: 단순 키-값 YAML이라 정규식으로 추출.
-matched=$(CMD="$cmd" YAML_PATH="$YAML" python3 <<'PY'
+matched=$(CMD="$cmd" YAML_PATH="$YAML" python3 -I <<'PY'
 import os, re, sys
 
 cmd = os.environ["CMD"]
@@ -157,7 +158,7 @@ if printf '%s' "$unq" | grep -Eq 'gh[[:space:]]+pr[[:space:]]+merge\b'; then
     [ -z "$why" ] && why="판정 실패"
     # 리뷰 기록이 없어 멈춘 머지를 훅 기록에서 따로 센다(ADR-112)
     case "$why" in *"리뷰 기록"*) record=-record ;; *) record="" ;; esac
-    if python3 -c 'import os, sys; sys.path.insert(0, sys.argv[1]); import conductor; sys.exit(0 if conductor.seat() is not None and not conductor.is_seat(os.getcwd()) else 1)' "$SCRIPT_DIR/lib" 2>/dev/null; then
+    if python3 -I -c 'import os, sys; sys.path.insert(0, sys.argv[1]); import conductor; sys.exit(0 if conductor.seat() is not None and not conductor.is_seat(os.getcwd()) else 1)' "$SCRIPT_DIR/lib" 2>/dev/null; then
       if [ "$kind" = text ]; then
         printf '🚫 차단됨: 머지 명령이 아닌 글에 머지 글자가 있다\n   긴 글은 파일(Write · -F/--body-file)로 넘긴다\n' >&2
         HOOK_RESULT=blocked HOOK_DETAIL=pr-merge-text; exit 2
