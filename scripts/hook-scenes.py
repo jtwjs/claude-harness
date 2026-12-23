@@ -150,7 +150,7 @@ SWEEP_PASS = [
     ("other-repo-add-A", "cd {other} && git add -A", "{wt}"),
 ]
 
-RESET_HARD_BLOCK = {"rc": 2, "err_has": ["[reset-hard]", "사본을 새로 만든다", "편집 도구"]}
+RESET_HARD_BLOCK = {"rc": 2, "err_has": ["[reset-hard]", "사본을 새로 만든다", "편집 도구", "직접 돌려 달라고 한다"]}
 RESET_HARD_PASS = {"rc": 0, "err_lacks": ["reset-hard"]}
 SECRET_NOTICE = ["[secret-file-read]", "쓰기 도구로 파일에 쓴다", "여전히 되는 것"]
 
