@@ -6,8 +6,9 @@
   여러 글에 따로 적은 사실(프론트 틀 둘 · kit 버전 인용 · 머지 조건)은 이 한 스크립트의 표로 잠근다.
 
 장면 표 SCENES: 한 줄 = dict 하나. 키는 id · ac · setup(준비 함수 이름) · argv · stdin · cwd · env · expect.
-  expect 의 키(rc · err_has · err_lacks · out_has · out_lacks · log · log_detail · max_s · absent)는 적은 것만 견준다. log 는 훅 기록 마지막 줄의
+  expect 의 키(rc · err_has · err_lacks · out_has · out_lacks · log · log_detail · max_s · absent · file_has)는 적은 것만 견준다. log 는 훅 기록 마지막 줄의
   결과 칸이고, log_detail 은 그 줄의 상세 칸이다. max_s 는 걸린 시간(초)의 상한이고, absent 는 장면이 끝난 뒤 있으면 안 되는 파일 경로 목록이다.
+  file_has 는 장면이 끝난 뒤 [파일 경로, 들어 있어야 하는 글자] 짝의 목록이다.
   argv · stdin · cwd · env 값 안의 {hooks} · {home} · {words} 와 준비 함수가 돌려준 이름({repo} 등)을 바꿔 넣는다.
   기대 값과 준비 함수는 검증 세션이 쓴다.
 격리: 장면마다 임시 폴더 하나에 가짜 홈 · 가짜 목록 · 스크래치 레포를 만든다. 훅 기록 경로를 그 안으로 돌리고
@@ -321,9 +322,14 @@ SCENES = [
     bdb("rsh-with-other", "AC-28", "git reset --soft HEAD~1 && git reset --hard", RESET_HARD_BLOCK),
     bdb("rsh-then-semicolon", "AC-28", "git reset --hard; ls", RESET_HARD_BLOCK),
     bdb("rsh-in-subshell", "AC-28", "(cd /tmp/copy && git reset --hard)", RESET_HARD_BLOCK),
-    bdb("rsh-in-quotes", "AC-28", "bash -c \"git reset --hard\"", RESET_HARD_BLOCK),
+    bdb("rsh-quoted-dir", "AC-28", "git -C \"/tmp/my copy\" reset --hard", RESET_HARD_BLOCK),
+    bdb("rsh-subst-dir", "AC-28", "git -C $(git rev-parse --show-toplevel) reset --hard", RESET_HARD_BLOCK),
+    bdb("rsh-short-flag", "AC-28", "git reset --har", RESET_HARD_BLOCK),
+    bdb("rsh-pass-in-message", "AC-28", "git commit -m \"git reset --hard 를 쓰지 않는다\"", RESET_HARD_PASS),
+    bdb("rsh-pass-in-quotes", "AC-28", "bash -c \"git reset --hard\"", RESET_HARD_PASS),
+    bdb("rsh-pass-subst-soft", "AC-28", "git -C $(pwd) reset --soft HEAD", RESET_HARD_PASS),
     bdb("rsh-pass-hardly", "AC-28", "git reset --hardly", RESET_HARD_PASS),
-    bdb("rsh-pass-soft", "AC-28","git reset --soft HEAD~1", RESET_HARD_PASS),
+    bdb("rsh-pass-soft", "AC-28", "git reset --soft HEAD~1", RESET_HARD_PASS),
     bdb("rsh-pass-mixed", "AC-28", "git reset HEAD -- a.txt", RESET_HARD_PASS),
     bdb("rsh-pass-restore", "AC-28", "git restore a.txt", RESET_HARD_PASS),
     bdb("rsh-pass-other-cmd", "AC-28", "git status; echo --hard", RESET_HARD_PASS),
@@ -436,6 +442,12 @@ SCENES = [
         {"rc": 2, "log": "blocked", "log_detail": "review-status-direct", "err_has": ["Read 도구"]}),
     mrg("mrg-record-ok", "AC-3", "mrg_ok", {"rc": 0}),
     mrg("mrg-record-timed", "AC-14", "mrg_ok_timed", {"rc": 0}),
+    {"id": "rvw-row-has-time", "ac": "AC-14", "setup": "plain", "argv": ["python3", "{hooks}/lib/" + STATUS_SCRIPT],
+     "stdin": json.dumps({"agent_type": "claude-harness:design-reviewer", "cwd": "{repo}",
+                          "last_assistant_message": "발견 사항\n\n없음\n\nREVIEW-RESULT " + "a" * 40 + " resolved=-\n"}, ensure_ascii=False),
+     "cwd": "{repo}", "env": {},
+     "expect": {"rc": 0, "file_has": [["{repo}/.git/claude-doc-" + "review.json", '"t": "20'],
+                                      ["{repo}/.git/claude-doc-" + "review.json", '"new": []']]}},
     mrg_hook("mrg-hook-record-ok", "AC-3", "mrg_ok", {"rc": 0, "log": "pass", "log_detail": "pr-merge-ok", "out_lacks": ["ask"]}),
     mrg("mrg-no-file", "AC-4", "mrg_none", no_record("(없음)")),
     mrg("mrg-broken-file", "AC-4", "mrg_broken", no_record("(깨짐)")),
@@ -901,6 +913,15 @@ def run_scene(scene):
         took = time.monotonic() - started
         got_log, got_detail = last_log(log)
         left = [p for p in fill(scene.get("expect", {}).get("absent", []), names) if os.path.exists(p)]
+        lacking = []
+        for path, want in fill(scene.get("expect", {}).get("file_has", []), names):
+            try:
+                with open(path, encoding="utf-8") as f:
+                    body = f.read()
+            except OSError:
+                body = None
+            if body is None or want not in body:
+                lacking.append((path, want))
 
     exp, bad = scene.get("expect", {}), []
     if "rc" in exp and r.returncode != exp["rc"]:
@@ -912,6 +933,8 @@ def run_scene(scene):
                 bad.append(f"{key} {s!r}")
     for p in left:
         bad.append(f"있으면 안 되는 파일 {os.path.basename(p)}")
+    for path, want in lacking:
+        bad.append(f"file_has {os.path.basename(path)} {want!r}")
     if exp.get("log") is not None and got_log != exp["log"]:
         bad.append(f"훅 기록 {got_log!r}(기대 {exp['log']!r})")
     if exp.get("log_detail") is not None and got_detail != exp["log_detail"]:
