@@ -26,11 +26,21 @@ CONFIG = os.path.join(".claude", "harness.json")
 # 셸: 글을 읽는 명령. whole-read.sh 의 빠른 길이 같은 낱말을 적으니 바꾸면 거기도 바꾼다
 READERS = {"cat", "head", "tail", "less", "more", "bat", "nl", "sed", "awk", "grep", "egrep", "fgrep", "rg"}
 FINDERS = {"grep", "egrep", "fgrep", "rg"}
-# 지나가는 옵션(고쳐 쓰기 · 자리나 수만 내기): 짧은 글자들 · 긴 이름들 · 묶은 짧은 옵션에서 뒤를 값으로 먹는 글자들
-SED_PASS = ("i", {"--in-place"}, "efl")
-FIND_PASS = ("lLcq", {"--files-with-matches", "--files-without-match", "--count", "--quiet"}, "efmABC")
-PATTERN_OPTS = ("ef", {"--regexp", "--file"}, "mABC")   # 있으면 찾을 낱말이 옵션으로 왔다
+# 지나가는 옵션: 고쳐 쓰기 · 자리나 수만 내기
+SED_PASS = {"i", "--in-place"}
+FIND_PASS = {"l", "L", "c", "q", "--files-with-matches", "--files-without-match", "--count", "--quiet"}
+PATTERN_OPTS = {"e", "f", "--regexp", "--file"}   # 있으면 찾을 낱말이 옵션으로 왔다
+# 값을 받는 옵션. 값이 떨어져 있으면 다음 낱말이 값이라 경로로 세지 않는다
+SHORT_VALUE = {"sed": "ef", "rg": "efmABCgtTrMjEd", "grep": "efmABCdD", "egrep": "efmABCdD", "fgrep": "efmABCdD"}
+LONG_VALUE = {"--regexp", "--file", "--after-context", "--before-context", "--context", "--max-count", "--include",
+              "--exclude", "--exclude-dir", "--glob", "--iglob", "--type", "--type-not", "--replace"}
 PLUGIN_HINTS = ("claude-harness root", "CLAUDE_PLUGIN_ROOT", "plugins/cache")   # 변수가 플러그인 폴더라는 글자
+ASSIGN = "__assign__"   # 대입으로 시작하는 조각 앞에 붙이는 표시. 조각 나누는 공통 함수가 앞의 대입을 떼어 버리기 때문이다
+ASSIGN_AT = re.compile(r"(?:^|[;&|(\n])\s*(?:(?:then|do|else)\s+)?(?=[A-Za-z_]\w*=)")   # 가린 글에서 찾는다
+ASSIGN_WORD = re.compile(r"([A-Za-z_]\w*)=(.*)", re.S)
+VAR_HEAD = re.compile(r"\$(?:([A-Za-z_]\w*)|\{([A-Za-z_]\w*)\})(.*)", re.S)
+SUB_HEAD = re.compile(r"\$\{SUB(\d+)\}")
+ROOT_SUB = re.compile(r"\$\(\s*claude-harness root\s*(?:2>\s*/dev/null\s*)?\)")
 COMMAND_SUB = re.compile(r"\$\([^()\n]*\)")
 VAR_DOC = re.compile(r"\$[^/]*/(?:.*plugins/cache/[^/]+/claude-harness/[^/]+/)?((?:skills|agents|docs)/.+)", re.S)
 
@@ -167,64 +177,117 @@ def judge_grep(ti, cwd, top):
     done("blocked", f"grep:{size}", top, 2)
 
 
-def has_option(args, spec):
-    """낱말들에 spec(짧은 글자들, 긴 이름들, 값을 먹는 짧은 글자들)의 옵션이 있는가. `--` 뒤는 옵션이 아니다."""
-    short, long_names, takes_value = spec
-    for a in args:
+def split_args(name, args):
+    """인자 → (옵션 글자와 긴 이름의 집합, 옵션이 아닌 인자들). 묶은 짧은 옵션은 글자마다 센다. `--` 뒤는 옵션이 아니다."""
+    takes_value = SHORT_VALUE.get(name, "")
+    opts, rest, it = set(), [], iter(args)
+    for a in it:
         if a == "--":
-            return False
-        if a.startswith("--"):
-            if a.split("=", 1)[0] in long_names:
-                return True
-        elif a.startswith("-"):
-            for c in a[1:]:
-                if c in short:
-                    return True
+            rest.extend(it)
+        elif a.startswith("--"):
+            long_name, eq, _ = a.partition("=")
+            opts.add(long_name)
+            if not eq and long_name in LONG_VALUE:
+                next(it, None)
+        elif a.startswith("-") and a != "-":
+            for k, c in enumerate(a[1:], 2):
+                opts.add(c)
                 if c in takes_value:
+                    if k == len(a):
+                        next(it, None)
                     break
-    return False
+        else:
+            rest.append(a)
+    return opts, rest
 
 
 def doc_args(name, args):
-    """글 경로일 수 있는 인자. 찾는 명령의 첫 인자는 찾을 낱말이라 뺀다. 별표가 든 인자도 뺀다."""
-    out = [a for a in args if not a.startswith("-")]
-    if name in FINDERS and not has_option(args, PATTERN_OPTS):
-        out = out[1:]
-    return [a for a in out if not re.search(r"[*?\[]", a)]
+    """글 경로로 판정할 인자. 자리나 수만 내는 명령 · 고쳐 쓰는 명령이면 비운다. 별표가 든 인자는 뺀다."""
+    opts, rest = split_args(name, args)
+    if name == "sed" and opts & SED_PASS:
+        return []
+    if name in FINDERS:
+        if not opts & PATTERN_OPTS:
+            rest = rest[1:]   # 첫 인자는 찾을 낱말이다
+        if opts & FIND_PASS or len(rest) != 1:
+            return []   # 여러 곳을 보면 자리를 찾는 일이다. 검색 도구도 파일 하나일 때만 막는다
+    return [a for a in rest if not re.search(r"[*?\[]", a)]
+
+
+def commands(cmd, cwd):
+    """명령 → [(낱말들, 뒤 구분자, 그 앞까지의 대입 {이름: 값})]와 명령 치환 원문들. 대입만 있는 조각과 export 만 센다."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import identifier_check as ic   # 셸일 때만 쓴다. 따옴표 · heredoc 가림과 조각 나누기는 공통 함수가 한다
+    from worktree_session import UNRESOLVED, pieces
+    # 명령 치환은 변수 하나처럼 다룬다. 따옴표 없이 쓰면 안의 공백에서 낱말이 갈리기 때문이다
+    subs = []
+    flat = COMMAND_SUB.sub(lambda m: subs.append(m.group(0)) or "${SUB%d}" % (len(subs) - 1), cmd.replace("\\\n", ""))
+    for m in reversed(list(ASSIGN_AT.finditer(ic.mask_quotes(flat)))):
+        flat = f"{flat[:m.end()]}{ASSIGN} {flat[m.end():]}"
+    out, known = [], {}
+    for part in pieces(flat, cwd) or []:
+        words, sets = part.words, []
+        if words and words[0] == ASSIGN:
+            k = 1
+            while k < len(words) and ASSIGN_WORD.fullmatch(words[k]):
+                k += 1
+            if UNRESOLVED in words[k:k + 1]:
+                known = {}   # 어느 이름의 대입인지 못 읽었다. 앞의 값을 이어 쓰지 않는다
+            sets, words = words[1:k], ic.strip_prefix(words[k:])
+            if words:
+                sets = []   # 명령 앞에 붙은 대입은 그 명령에만 걸린다
+        elif words and words[0] == "export":
+            sets = words[1:]
+        out.append((words, part.sep, dict(known)))
+        known.update(m.groups() for m in map(ASSIGN_WORD.fullmatch, sets) if m)
+    return out, subs
+
+
+def fill_var(arg, known, subs):
+    """변수로 시작하는 인자를 앞의 대입으로 채운다 → ("path", 경로) · ("root", 플러그인 폴더 아래 경로) · ("unknown", "").
+    글자를 옮겨 넣을 뿐 실행하지 않는다. 값에 다른 변수 · 그 밖의 명령 치환 · 별표가 있으면 모르는 것이다."""
+    m = VAR_HEAD.fullmatch(arg)
+    value = known.get(m.group(1) or m.group(2)) if m else None
+    if value is None:
+        return "unknown", ""
+    sub = SUB_HEAD.match(value)
+    literal = value[sub.end():] if sub else value
+    if re.search(r"[$`*?\[]", literal) or (sub and not ROOT_SUB.fullmatch(subs[int(sub.group(1))])):
+        return "unknown", ""
+    return ("root" if sub else "path"), literal + m.group(3)
 
 
 def judge_bash(ti, cwd, top):
     cmd = ti.get("command")
     if not isinstance(cmd, str) or not any(w in cmd for w in READERS):
         done("pass", "", top)
-    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    from worktree_session import pieces   # 셸일 때만 쓴다. 따옴표 · heredoc 가림과 조각 나누기는 공통 함수가 한다
     project_rules(cwd)   # 껐거나 설정을 못 읽으면 여기서 Skip
-    # 명령 치환은 변수 하나처럼 다룬다. 따옴표 없이 쓰면 안의 공백에서 낱말이 갈리기 때문이다
-    subs = []
-    flat = COMMAND_SUB.sub(lambda m: subs.append(m.group(0)) or "${SUB%d}" % (len(subs) - 1), cmd.replace("\\\n", ""))
-    parts = pieces(flat, cwd) or []
+    parts, subs = commands(cmd, cwd)
     from_plugin = any(h in cmd for h in PLUGIN_HINTS)
     moved = False   # cd 뒤에는 지금 폴더를 모르는 것으로 두고 절대 경로만 본다
-    for i, part in enumerate(parts):
-        name = os.path.basename(part.words[0]) if part.words else ""
+    for i, (words, sep, known) in enumerate(parts):
+        name = os.path.basename(words[0]) if words else ""
         moved = moved or name in ("cd", "pushd", "popd")
         if name not in READERS:
             continue
-        args = part.words[1:]
-        if (name == "sed" and has_option(args, SED_PASS)) or (name in FINDERS and has_option(args, FIND_PASS)):
-            continue
-        after = parts[i + 1].words if part.sep in ("|", "|&") and i + 1 < len(parts) else []
+        after = parts[i + 1][0] if sep in ("|", "|&") and i + 1 < len(parts) else []
         if after and os.path.basename(after[0]) == "wc":
             continue
-        for a in doc_args(name, args):
+        for a in doc_args(name, words[1:]):
+            path = a
             if a.startswith("$"):
-                m = VAR_DOC.fullmatch(a)
-                if from_plugin and m and matches(m.group(1), INSTALLED_DOCS):
-                    shown = re.sub(r"\$\{SUB(\d+)\}", lambda n: subs[int(n.group(1))], a)
-                    block_bash(name, shown, None, "-", top)
-                continue
-            path = os.path.expanduser(a) if a.startswith("~/") else a
+                kind, path = fill_var(a, known, subs)
+                if kind == "root":
+                    inside = path.lstrip("/")
+                elif kind == "unknown":
+                    m = VAR_DOC.fullmatch(a)
+                    inside = m.group(1) if from_plugin and m else ""
+                if kind != "path":   # 경로를 풀 수 없으니 뒤의 글자 꼴로만 본다
+                    if matches(inside, INSTALLED_DOCS):
+                        block_bash(name, SUB_HEAD.sub(lambda n: subs[int(n.group(1))], a), None, "-", top)
+                    continue
+            if path.startswith("~/"):
+                path = os.path.expanduser(path)
             if moved and not os.path.isabs(path):
                 continue
             path = os.path.normpath(os.path.join(cwd, path))
