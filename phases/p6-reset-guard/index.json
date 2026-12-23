@@ -7,14 +7,16 @@
   {
    "step": 1,
    "name": "deny-reset-hard",
-   "status": "pending",
-   "tdd": false
+   "status": "completed",
+   "tdd": false,
+   "summary": "기준 fa8f0296(tdd: false). 구현 96aa8f5b. 원격 기준 항목을 넓힌 항목 하나로 바꿨다. 판정 둘 통과 · 장면 122개 어긋남 0. 구현 전에 구현 세션이 끝 조건의 빈틈을 짚어 step 글과 장면 넷을 고쳤다"
   },
   {
    "step": 2,
    "name": "review-row-time",
-   "status": "pending",
-   "tdd": false
+   "status": "completed",
+   "tdd": false,
+   "summary": "기준 fa8f0296(tdd: false). 구현 06cb6983. 리뷰 줄 첫 칸에 t. 판정 둘 통과. 장부에 실제로 적히는 것은 미확인(이 파일을 부르는 장면이 없고, 직접 돌리면 체크를 올린다)"
   }
  ]
 }
