@@ -1,0 +1,51 @@
+{
+ "project": "claude-harness",
+ "phase": "p6-design-recommend",
+ "docs": "docs/plans/p6-structure-rules-2026-12-23",
+ "after": [],
+ "steps": [
+  {
+   "step": 1,
+   "name": "ask-structure-reason",
+   "status": "pending",
+   "tdd": false
+  },
+  {
+   "step": 2,
+   "name": "plan-old-and-open-facts",
+   "status": "pending",
+   "tdd": false
+  },
+  {
+   "step": 3,
+   "name": "review-reverted-docs",
+   "status": "pending",
+   "tdd": false
+  },
+  {
+   "step": 4,
+   "name": "debugger-since-and-review",
+   "status": "pending",
+   "tdd": false
+  },
+  {
+   "step": 5,
+   "name": "design-alternatives-and-open-facts",
+   "status": "pending",
+   "tdd": false
+  },
+  {
+   "step": 6,
+   "name": "reviewer-eight",
+   "status": "pending",
+   "tdd": false
+  },
+  {
+   "step": 7,
+   "name": "real-run",
+   "status": "pending",
+   "tdd": false,
+   "kind": "measure"
+  }
+ ]
+}
