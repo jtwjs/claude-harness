@@ -50,6 +50,7 @@ state가 읽는 주인: Inbox(inbox_read.py) · GitHub(gh, CLAUDE_CONDUCTOR_GH�
     --json은 {"장부": …, "<칸 이름>": {"ok", "why", "items"}, …}. 장부가 없거나 못 읽으면 "장부"만 있다.
     「막힌 것」 · 「남은 부탁」 · 「다음 약속」의 「시각」은 그 줄을 장부에 적은 시각이다(상태판이 기다린 시간을 센다).
     「끝난 트랙」 칸은 --json에만 있다. 닫힌 지 ENDED_DAYS일 안인 트랙의 이름 · 글 · 연 시각 · 닫은 시각이다(상태판이 지난 일의 이름을 찾는다).
+    「끝난 것」 칸도 --json에만 있다. 닫힌 지 ENDED_DAYS일 안인 부탁 · 약속의 번호 · 종류 · 글 · 적은 시각 · 닫은 시각이고, 있으면 제목 · 닫는 글이다(상태판이 끝난 것을 보인다).
     「실수」 칸도 --json에만 있다. 다른 칸의 꼴에 둘을 더한다. 못 읽었으면 items와 「못 읽은 줄」은 비고 「최근 7일」은 null이다.
         items       [{"ID", "원인", "고칠 것", "묶음", "횟수", "마지막", "최근 기록"}] 원장의 차례. 막은 실수는 없다. 기록이 없으면 횟수 0 · 마지막과 최근 기록 null
                     최근 기록은 「마지막」 날의 「기록」 글이다. 그날 것이 여럿이면 파일에서 가장 뒤의 것
@@ -691,6 +692,20 @@ def ended_tracks(rows, since: datetime) -> list:
             and parse_time(closing[r["번호"]]) >= since]
 
 
+def ended_asks(rows, since: datetime) -> list:
+    """since 뒤에 닫힌 부탁 · 약속 → 번호 · 종류 · 글 · 적은 시각 · 닫은 시각, 있으면 제목 · 닫는 글. 장부에 적힌 차례다."""
+    closing = {r["닫는 줄"]: r for r in rows if r["종류"] in TITLED and "닫는 줄" in r}
+    out = []
+    for r in rows:
+        end = closing.get(r["번호"])
+        if r["종류"] not in TITLED or "닫는 줄" in r or "제목 붙는 줄" in r or end is None or parse_time(end["시각"]) < since:
+            continue
+        title = title_of(r, rows)
+        out.append({**{k: r[k] for k in ("번호", "종류", "글", "시각")}, "닫은 시각": end["시각"],
+                    **({"제목": title} if title else {}), **({"닫는 글": end["글"]} if "글" in end else {})})
+    return out
+
+
 def vault_missing(pairs) -> list:
     """닫혔는데 log 줄이 없는 트랙. log 줄을 맨 끝에 쓰므로 그것이 있으면 다 쓴 것이다."""
     if not pairs:
@@ -970,6 +985,7 @@ def build_state(rows, bad, seat: Path, today: str) -> dict:
         "도는 트랙": _cell(running),
         "끝난 트랙": _cell(ended_tracks(rows, now() - timedelta(days=ENDED_DAYS))),
         "남은 부탁": _cell(asked(r) for r in opened if r["종류"] == "부탁"),
+        "끝난 것": _cell(ended_asks(rows, now() - timedelta(days=ENDED_DAYS))),
         "놓친 것": _cell([] if misses_why else [{"열린 원인": len(to_block)}], misses_why),
         "실수": {**_cell(to_block, misses_why), "최근 7일": misses["최근 7일"] if misses else None,
                "못 읽은 줄": misses["못 읽은 줄"] if misses else []},
