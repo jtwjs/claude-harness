@@ -37,7 +37,7 @@ retired: ["calc-no-side-effect", "calc-no-di-for-pure", "calc-read-or-write", "c
 - referential_opacity | 참조 투명하지 않은 함수 (Hidden Inputs and Outputs): 인자가 아닌 바깥 값을 읽거나 반환값이 아닌 바깥을 바꿔, 같은 인자로 불러도 결과가 다르다.
 - query_with_mutation | 읽으면서 바꾸는 함수 (Query with Side Effects): 값을 돌려주는 함수가 상태도 바꾼다.
 - invariant_outside_data | 데이터 밖에 둔 불변식 (Invariants Outside Data): 값이 지켜야 할 조건이나 호출 순서가 타입 · 데이터 곁에 없고 부르는 쪽의 기억에 맡겨져 있다.
-- inverted_dependency | 거꾸로 향한 의존 (Inverted Dependency): 도메인 · 정책 코드가 DB · 프레임워크 · UI 같은 세부 구현에 직접 의존한다.
+- inverted_dependency | 거꾸로 향한 의존 (Inverted Dependency): 도메인 · 정책 코드가 세부 구현(바꿔도 업무 규칙은 그대로여야 하는 것)에 직접 의존한다.
 - cyclic_dependency | 순환 의존 (Cyclic Dependency): 모듈들이 직접 또는 간접으로 서로에게 의존한다.
 - leaky_boundary | 새는 경계 (Leaky Boundary): 외부 응답 · SDK · 저장 구조의 모양이 경계에서 바뀌지 않고 안쪽 깊은 곳까지 그대로 쓰이거나, 위 계층이 중간 계층을 건너뛴다.
 - duplicated_source_of_truth | 복제된 진실의 원천 (Duplicated Source of Truth): 같은 사실을 여러 곳에 따로 저장하거나, 다른 값으로 계산할 수 있는 값을 따로 저장한다.
