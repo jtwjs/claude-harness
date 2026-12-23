@@ -64,8 +64,9 @@
   {
    "step": 9,
    "name": "review-round1-fixes",
-   "status": "pending",
-   "tdd": false
+   "status": "completed",
+   "tdd": false,
+   "summary": "기준 dba307cd(tdd: false). 구현 3e64b42a. 글 리뷰 1회차의 🟡 둘을 한 문장씩 고쳤다. 판정 둘 통과"
   }
  ],
  "reviews": [
