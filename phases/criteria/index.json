@@ -15,8 +15,10 @@
     {
       "step": 2,
       "name": "criteria-templates",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "commit": "b3362f29",
+      "summary": "검증 세션이 사용자가 고른 글자 아홉 자리(여섯 줄, 한 문장은 네 파일)가 틀 파일에 한 번씩 있는 것을 세어 확인. 틀 8개 파일은 non-obvious-patterns만 +2 −2이고 나머지 +1 −1. 번들 규칙 · kits 변경 0줄. 버전 세 파일 0.126.0. 보완 커밋 b003eaed(no-comments의 뒤 구절을 「이름 · 타입 · 구조」로 맞춤). 사본: 이 레포 자신의 규칙 파일 한 장에 비슷한 두 줄이 있고 고치지 않음. 구현 세션이 짚은 것: 장부의 새 문장이 앞 문장의 「미정」과 부딪혀 읽힐 수 있음 → 사용자에게 다시 물음"
     },
     {
       "step": 3,
