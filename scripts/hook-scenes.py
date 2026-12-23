@@ -150,6 +150,8 @@ SWEEP_PASS = [
     ("other-repo-add-A", "cd {other} && git add -A", "{wt}"),
 ]
 
+RESET_HARD_BLOCK = {"rc": 2, "err_has": ["[reset-hard]", "사본을 새로 만든다", "편집 도구"]}
+RESET_HARD_PASS = {"rc": 0, "err_lacks": ["reset-hard"]}
 SECRET_NOTICE = ["[secret-file-read]", "쓰기 도구로 파일에 쓴다", "여전히 되는 것"]
 
 # ── 장면 표 ─────────────────────────────────────────────────────────────
@@ -212,6 +214,21 @@ SCENES = [
     bdb("bdb-keep-comment-heredoc", "AC-5", "true # <<EOF\ncat .env\nEOF", {"rc": 2}),
     bdb("bdb-keep-endmark", "AC-5", "cat <<EOF'X'\nx\nEOF'X'\ncat .env", {"rc": 2}),
     bdb("bdb-keep-sudo-s", "AC-5", "sudo -s <<EOF\ncat .env\nEOF", {"rc": 2}),
+    bdb("rsh-bare", "AC-28", "git reset --hard", RESET_HARD_BLOCK),
+    bdb("rsh-ref", "AC-28", "git reset --hard HEAD~2", RESET_HARD_BLOCK),
+    bdb("rsh-remote", "AC-28", "git reset --hard origin/main", RESET_HARD_BLOCK),
+    bdb("rsh-opt-before", "AC-28", "git reset -q --hard 0f88527e", RESET_HARD_BLOCK),
+    bdb("rsh-ref-before", "AC-28", "git reset HEAD~1 --hard", RESET_HARD_BLOCK),
+    bdb("rsh-dash-c", "AC-28", "git -C /tmp/copy reset --hard", RESET_HARD_BLOCK),
+    bdb("rsh-two-globals", "AC-28", "git -C /tmp/copy -c core.hooksPath=/dev/null reset --quiet --hard origin/main",
+        RESET_HARD_BLOCK),
+    bdb("rsh-after-cd", "AC-28", "cd /tmp/copy && git reset --hard", RESET_HARD_BLOCK),
+    bdb("rsh-with-other", "AC-28", "git reset --soft HEAD~1 && git reset --hard", RESET_HARD_BLOCK),
+    bdb("rsh-pass-soft", "AC-28", "git reset --soft HEAD~1", RESET_HARD_PASS),
+    bdb("rsh-pass-mixed", "AC-28", "git reset HEAD -- a.txt", RESET_HARD_PASS),
+    bdb("rsh-pass-restore", "AC-28", "git restore a.txt", RESET_HARD_PASS),
+    bdb("rsh-pass-other-cmd", "AC-28", "git status; echo --hard", RESET_HARD_PASS),
+    bdb("rsh-pass-next-cmd", "AC-28", "git reset --soft HEAD~1 && rm --hard", RESET_HARD_PASS),
     bdb("bdb-keep-fish", "AC-5", "fish <<EOF\ncat .env\nEOF", {"rc": 2}),
     bdb("bdb-keep-backtick-echo", "AC-5", 'echo "`cat .env`"', {"rc": 2}),
     bdb("bdb-keep-backtick-commit", "AC-5", 'git commit -m "`cat .env`"', {"rc": 2}),

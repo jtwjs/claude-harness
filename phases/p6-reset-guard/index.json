@@ -1,0 +1,20 @@
+{
+ "project": "claude-harness",
+ "phase": "p6-reset-guard",
+ "docs": "docs/plans/p6-structure-rules-2026-12-23",
+ "after": [],
+ "steps": [
+  {
+   "step": 1,
+   "name": "deny-reset-hard",
+   "status": "pending",
+   "tdd": false
+  },
+  {
+   "step": 2,
+   "name": "review-row-time",
+   "status": "pending",
+   "tdd": false
+  }
+ ]
+}
