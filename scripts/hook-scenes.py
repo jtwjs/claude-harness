@@ -197,6 +197,8 @@ MERGE_SETUPS = {
     "mrg_other_branch": {"code": lambda c: book(row(c["head"]), branch="feature/other")},
     "mrg_no_head_row": {"code": lambda c: book(row(c["prev"]))},
     "mrg_not_posted": {"code": lambda c: book(row(c["head"], posted=False))},
+    "mrg_first_not_posted": {"files": "risky", "desc": RAN,
+                             "code": lambda c: book(row(c["head"], posted=False), row(c["head"], "verify"), verified=c["head"])},
     "mrg_left": {"code": lambda c: book(row(c["head"]), left={"1111111-1": "🟡 남은 지적"})},
     "mrg_verify_row_only": {"code": lambda c: book(row(c["head"], "verify"))},
     "mrg_later_row": {"code": lambda c: book(row(c["head"]), row(c["prev"]))},
@@ -418,6 +420,10 @@ SCENES = [
     mrg("mrg-no-branch", "AC-4", "mrg_other_branch", no_record("리뷰 기록 없음")),
     mrg("mrg-no-head-row", "AC-4", "mrg_no_head_row", no_record("리뷰 기록 없음")),
     mrg("mrg-not-posted", "AC-4", "mrg_not_posted", no_record("올린 표시가 없다")),
+    # 채운 것과 비슷하지만 통과하면 안 되는 경우: 올림 표시가 첫 리뷰 줄이 아니라 같은 커밋의 검증 줄에만 있다
+    mrg_hook("mrg-hook-first-not-posted", "AC-4", "mrg_first_not_posted",
+             {"rc": 0, "log": "ask", "log_detail": "pr-merge-record",
+              "out_has": ['"permissionDecision":"ask"', "리뷰 기록에 올린 표시가 없다: " + CODE_CHECK]}),
     mrg("mrg-left-finding", "AC-4", "mrg_left", no_record("남은 지적이 있다")),
     # 채운 것과 비슷하지만 통과하면 안 되는 경우 둘: 남은 지적 칸이 없는 줄 · 검증 줄만 있고 첫 리뷰 줄이 없는 것
     mrg("mrg-no-open-key", "AC-4", "mrg_no_open", no_record("(깨짐)")),
@@ -829,7 +835,7 @@ def fill(value, names):
 
 
 def last_log(log):
-    """훅 기록 마지막 줄의 (결과 칸, 상세 칸). 없으면 None."""
+    """훅 기록 마지막 줄의 (결과 칸, 상세 칸). 없으면 둘 다 None."""
     try:
         with open(log, encoding="utf-8") as f:
             lines = [ln for ln in f.read().splitlines() if ln]
