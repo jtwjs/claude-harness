@@ -40,6 +40,12 @@
       "status": "completed",
       "tdd": false,
       "summary": "테스트 f0361884(tdd: false). 구현 40c79c24. 글 시험이 짚은 빈칸 여섯 곳을 메웠다(+8 · -8). 판정 둘 통과"
+    },
+    {
+      "step": 6,
+      "name": "fix-empty-audit",
+      "status": "pending",
+      "tdd": false
     }
   ]
 }
