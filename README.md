@@ -1,36 +1,30 @@
-<!-- 이 글은 처음 온 사람이 읽는 짧은 소개다. 개수 · 버전 · 목록을 옮겨 적지 않는다. 긴 것은 docs/에 쓰고 여기서는 가리킨다. -->
+<!-- 이 글은 새 컴퓨터를 켰거나 구조를 잊은 내가 다음에 할 일을 찾는 글이다. 개수 · 버전 · 목록 · 설치 명령을 옮겨 적지 않는다. 긴 것은 docs/나 폴더의 README에 쓰고 여기서는 가리킨다. -->
 
 # claude-harness
 
-레포와 세션이 바뀔 때마다 AI에게 같은 설명을 다시 하고, 같은 실수를 다시 고치게 된다. claude-harness는 일하는 방식을 한 번 적어 두고 어느 레포에나 깔아 쓰는 Claude Code 플러그인이다.
-
-A Korean-language Claude Code plugin that sets up a spec-first workflow (plan → implement → review → reflect → ship) in your repo.
+AI와 일하는 내 방식을 한 곳에 모아 둔 레포다. Claude Code 플러그인, 내 컴퓨터의 Claude Code 설정, 새 프로젝트의 코드 뼈대가 들어 있다. 한 곳에 두는 까닭은 어느 컴퓨터 · 어느 레포에서나 같은 방식으로 일하려는 것이다.
 
 [![version](https://img.shields.io/badge/dynamic/json?url=https://raw.githubusercontent.com/jtwjs/claude-harness/main/plugins/claude-harness/.claude-plugin/plugin.json&query=$.version&label=version)](https://github.com/jtwjs/claude-harness/pulls?q=is%3Apr+is%3Amerged)
 [![MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-- 기능 · 버그 작업을 계획 → 구현 → 리뷰 → 회고 → 마무리로 잇고, 정해 둔 곳에서만 사람에게 묻는다
-- 위험한 명령은 훅이 막거나 알린다
-- 레포마다 다른 것(검증 명령 · 규칙)은 그 레포의 `.claude/`에 적어 둔다
+## 새 컴퓨터에서 세우기
 
-개인 작업 방식을 기준으로 만든 것이라 필요한 것만 골라 쓰길 권한다.
+1. Claude Code를 설치하고 한 번 로그인한다
+2. 이 레포를 받기 전용으로 clone한다. 개발하는 checkout과 다른 폴더에 둔다
+3. 그 clone에서 `dotfiles/sync.sh --first`를 돌린다. `~/.claude` 설정이 깔린다. Claude Code를 다시 켜면 플러그인은 첫 세션에서 저절로 받는다
+4. 계정 로그인 · 커넥터 · 비공개 레포가 필요한 나머지는 체크리스트대로 한다
 
-## 설치
+미리 깔 도구와 명령은 [`dotfiles/README.md` 「빠른 시작」](dotfiles/README.md#빠른-시작)에, 전체 순서는 [「새 맥 · 새 Claude 계정 체크리스트」](dotfiles/README.md#새-맥--새-claude-계정-체크리스트)에 있다.
 
-```bash
-/plugin marketplace add jtwjs/claude-harness
-/plugin install claude-harness@jtwjs-plugins
-```
+## 프로젝트에 깔기
 
-대상 레포에서 `/harness-init`을 한 번 돌리고(새 프로젝트는 `/project-new`), 그다음부터는 "~기능 추가해줘"처럼 말하거나 `/sdd`로 시작한다. 필요한 것: git · python3 · (선택) gh.
+- 새 프로젝트: `/project-new`로 `kits/`의 코드 뼈대를 받고 `/harness-init`을 돌린다
+- 있는 레포: `/harness-init`을 한 번 돌린다
+- 그다음: "~기능 추가해줘"처럼 말하거나 `/sdd`로 시작한다
+
+깔면 레포에 무엇이 남는지, 플러그인만 따로 깔 때의 명령은 [`docs/after-install.md`](docs/after-install.md)에 있다.
 
 ## 폴더 셋의 관계
-
-```
-새 맥       dotfiles/sync.sh(받기 전용 clone)  →  ~/.claude 설정 + 플러그인 자동 설치
-새 프로젝트  /project-new  →  kits/<kit> 코드 뼈대(degit)  →  /harness-init
-기존 레포    /harness-init
-```
 
 | 폴더 | 맡는 것 | 어디에 남나 |
 |---|---|---|
@@ -40,7 +34,7 @@ A Korean-language Claude Code plugin that sets up a spec-first workflow (plan �
 
 설치되는 것은 `plugins/claude-harness/`뿐이다. 경계: 작업 절차(SDD 단계처럼 순서가 있는 것)는 플러그인, 그 밖의 개인 설정은 `dotfiles/`. `dotfiles/`가 하네스 스크립트를 부를 때는 `~/.config/claude-harness/machine.json`의 `syncCheckout`에서 찾는다.
 
-새 맥에서 같은 환경을 세우는 절차는 [`dotfiles/README.md`](dotfiles/README.md) 「빠른 시작」에 있다. 새 프로젝트의 코드 뼈대는 [`kits/README.md`](kits/README.md)에 있다.
+폴더마다 자세한 것은 [`dotfiles/README.md`](dotfiles/README.md)와 [`kits/README.md`](kits/README.md)에 있다.
 
 `dotfiles/`는 [claude-dotfiles](https://github.com/jtwjs/claude-dotfiles), `kits/`는 [stack-kits](https://github.com/jtwjs/stack-kits)에서 2026-12에 옮겼다. 옛 히스토리는 그 두 레포에 있다.
 

@@ -2,6 +2,15 @@
 
 플러그인을 설치하고 `/harness-init`을 돌리면 무엇이 어디에 남는지, 어떤 훅이 어디서 도는지, 어떻게 올리고 끄는지를 적는다. 훅마다 무엇을 막는지는 [`plugins/claude-harness/hooks/`](../plugins/claude-harness/hooks/)의 파일 머리 주석에 있고, 등록은 [`hooks.json`](../plugins/claude-harness/hooks/hooks.json)에 있다.
 
+## 플러그인만 따로 깔 때
+
+새 컴퓨터 절차(`dotfiles/sync.sh`)를 돌리면 플러그인은 다음 첫 세션에서 저절로 받는다. 그 절차 없이 플러그인만 깔 때는 아래 명령을 쓴다. 필요한 것: git · python3 · (선택) gh.
+
+```bash
+/plugin marketplace add jtwjs/claude-harness
+/plugin install claude-harness@jtwjs-plugins
+```
+
 ## 대상 레포에 남는 것
 
 `/harness-init`이 대상 레포에 남기는 것(템플릿은 [`plugins/claude-harness/templates/`](../plugins/claude-harness/templates/)):
