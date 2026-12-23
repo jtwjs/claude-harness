@@ -34,21 +34,21 @@ PATTERN_OPTS = {"e", "f", "--regexp", "--file"}   # 있으면 찾을 낱말이 �
 SHORT_VALUE = {"sed": "ef", "rg": "efmABCgtTrMjEd", "grep": "efmABCdD", "egrep": "efmABCdD", "fgrep": "efmABCdD"}
 LONG_VALUE = {"--regexp", "--file", "--after-context", "--before-context", "--context", "--max-count", "--include",
               "--exclude", "--exclude-dir", "--glob", "--iglob", "--type", "--type-not", "--replace"}
-PLUGIN_HINTS = ("claude-harness root", "CLAUDE_PLUGIN_ROOT", "plugins/cache")   # 변수가 플러그인 폴더라는 글자
-# 조각 나누는 공통 함수는 앞의 대입을 떼고 for · select 조각을 빈 낱말로 준다. 가린 글에서 그 자리를 찾아 앞에 표시를 붙인다
-ASSIGN, LOOP = "__assign__", "__loop__"
-MARK_AT = re.compile(r"(?:^|[;&|(\n])\s*(?:(?:then|do|else)\s+)?(?=(?:[A-Za-z_]\w*=|(for|select)\s))")
-# 변수를 바꾸는 명령: 인자에 이름이 보이는 것은 그 이름만, 무엇을 바꾸는지 안 보이는 것은 기억한 대입을 모두 잊는다
-CHANGERS = {"read", "unset", "declare", "typeset", "local", "readonly", "let", "mapfile", "readarray", "getopts", LOOP}
-HIDDEN_CHANGERS = {"eval", "source", "."}
-NAME_HEAD = re.compile(r"[A-Za-z_]\w*")
+# 변수를 바꿀 수 있는 글자. 하나라도 있으면 변수로 시작하는 경로는 판정하지 않는다. 자리가 읽기 앞인지 뒤인지도 안 본다
+VAR_CHANGE = re.compile(
+    r"(?<![\w./=-])(?:for|while|until|if|case|select|function|eval|source|read|unset|local|declare|typeset|export|"
+    r"readonly|let|mapfile|readarray|getopts|trap|alias|printf\s+-v\w*)(?![\w./=-])"
+    r"|(?:^|[;&|\n])\s*\.\s|(?<!\$)\{|\(|\w\+=|\w\[.*?\]=")
+ANY_ASSIGN = re.compile(r"(?:^|[\s;&|])([A-Za-z_]\w*)=")
+# 조각 나누는 공통 함수는 앞의 대입을 떼어 버린다. 대입만 있는 조각을 가린 글에서 찾아 앞에 표시를 붙인다
+ASSIGN = "__assign__"
+ASSIGN_AT = re.compile(r"(?:^|[;\n]|&&|\|\|)[ \t]*(?=[A-Za-z_]\w*=[^\s;&|<>]*"
+                       r"(?:[ \t]+[A-Za-z_]\w*=[^\s;&|<>]*)*[ \t]*(?:$|[;\n]|&&|\|\|))")
 ASSIGN_WORD = re.compile(r"([A-Za-z_]\w*)=(.*)", re.S)
 VAR_HEAD = re.compile(r"\$(?:([A-Za-z_]\w*)|\{([A-Za-z_]\w*)\})(.*)", re.S)
 SUB_HEAD = re.compile(r"\$\{SUB(\d+)\}")
 ROOT_SUB = re.compile(r"\$\(\s*claude-harness root\s*(?:2>\s*/dev/null\s*)?\)")
 COMMAND_SUB = re.compile(r"\$\([^()\n]*\)")
-VAR_DOC = re.compile(r"\$[^/]*/(?:.*plugins/cache/[^/]+/claude-harness/[^/]+/)?((?:skills|agents|docs)/.+)", re.S)
-
 WHY = "이 글은 통째로 읽는 프롬프트 글이다. 일부만 보면 나머지에 있는 조건을 놓친다."   # 세 알림의 첫 줄에 붙는 까닭
 
 
@@ -222,61 +222,39 @@ def doc_args(name, args):
 
 
 def commands(cmd, cwd):
-    """명령 → [(낱말들, 뒤 구분자, 그 앞까지의 대입 {이름: 값})]와 명령 치환 원문들. 대입만 있는 조각과 export 만 센다."""
+    """명령 → [(낱말들, 뒤 구분자, 그 앞의 대입 {이름: 값})]와 명령 치환 원문들. 변수가 바뀔 수 있으면 대입은 늘 빈다."""
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    import identifier_check as ic   # 셸일 때만 쓴다. 따옴표 · heredoc 가림과 조각 나누기는 공통 함수가 한다
-    from worktree_session import UNRESOLVED, pieces
+    from identifier_check import mask_quotes   # 셸일 때만 쓴다. 따옴표 · heredoc 가림과 조각 나누기는 공통 함수가 한다
+    from worktree_session import pieces
     # 명령 치환은 변수 하나처럼 다룬다. 따옴표 없이 쓰면 안의 공백에서 낱말이 갈리기 때문이다
     subs = []
     flat = COMMAND_SUB.sub(lambda m: subs.append(m.group(0)) or "${SUB%d}" % (len(subs) - 1), cmd.replace("\\\n", ""))
-    for m in reversed(list(MARK_AT.finditer(ic.mask_quotes(flat)))):
-        flat = f"{flat[:m.end()]}{LOOP if m.group(1) else ASSIGN} {flat[m.end():]}"
+    masked = mask_quotes(flat)
+    names = ANY_ASSIGN.findall(masked)
+    if not VAR_CHANGE.search(masked) and len(names) == len(set(names)):
+        for m in reversed(list(ASSIGN_AT.finditer(masked))):
+            flat = f"{flat[:m.end()]}{ASSIGN} {flat[m.end():]}"
     out, known = [], {}
     for part in pieces(flat, cwd) or []:
-        words, sets, changed = part.words, [], []
-        unclear = False   # 무엇이 바뀌었는지 못 읽었다
-        if words and words[0] == ASSIGN:
-            k = 1
-            while k < len(words) and ASSIGN_WORD.fullmatch(words[k]):
-                k += 1
-            unclear = UNRESOLVED in words[k:k + 1]
-            sets, words = words[1:k], ic.strip_prefix(words[k:])
-            if words:
-                sets, changed = [], sets   # 명령 앞에 붙은 대입은 그 명령에만 걸린다. 배열 대입(이름=(…))도 이 꼴로 온다
-        elif words and words[0] == "export":
-            sets = words[1:]
-        elif not words:
-            unclear = True   # case · if 안의 대입처럼 공통 함수가 떼어 낸 것
-        head = words[0] if words else ""
-        if head in CHANGERS or (head == "printf" and "-v" in words):
-            changed = changed + words[1:]
-            unclear = unclear or UNRESOLVED in words
-        elif head in HIDDEN_CHANGERS:
-            unclear = True
-        changed = changed + [w for w in words[:1] + sets if re.match(r"\w+\+=", w)]   # 이름+=값
-        out.append((words, part.sep, dict(known)))
-        # 앞의 값을 이어 쓰지 않는다. 잊은 이름은 대입이 없는 것으로 판정한다
-        if unclear:
-            known = {}
-        for m in map(NAME_HEAD.match, changed):
-            if m:
-                known.pop(m.group(0), None)
-        known.update(m.groups() for m in map(ASSIGN_WORD.fullmatch, sets) if m)
+        out.append((part.words, part.sep, dict(known)))
+        if part.words and part.words[0] == ASSIGN:
+            known.update(m.groups() for m in map(ASSIGN_WORD.fullmatch, part.words[1:]) if m)
     return out, subs
 
 
 def fill_var(arg, known, subs):
-    """변수로 시작하는 인자를 앞의 대입으로 채운다 → ("path", 경로) · ("root", 플러그인 폴더 아래 경로) · ("unknown", "").
-    글자를 옮겨 넣을 뿐 실행하지 않는다. 값에 다른 변수 · 그 밖의 명령 치환 · 별표가 있으면 모르는 것이다."""
+    """$ 로 시작하는 인자 → (플러그인 폴더 아래인가, 이어 붙인 경로). 못 풀면 (False, "").
+    앞의 대입에 적힌 글자를 옮겨 넣을 뿐 실행하지 않는다. 명령 치환은 `claude-harness root` 만 안다."""
     m = VAR_HEAD.fullmatch(arg)
-    value = known.get(m.group(1) or m.group(2)) if m else None
-    if value is None:
-        return "unknown", ""
-    sub = SUB_HEAD.match(value)
-    literal = value[sub.end():] if sub else value
-    if re.search(r"[$`*?\[]", literal) or (sub and not ROOT_SUB.fullmatch(subs[int(sub.group(1))])):
-        return "unknown", ""
-    return ("root" if sub else "path"), literal + m.group(3)
+    name = m and (m.group(1) or m.group(2))
+    if name in known:
+        arg = known[name] + m.group(3)
+    sub = SUB_HEAD.match(arg)
+    if sub and ROOT_SUB.fullmatch(subs[int(sub.group(1))]):
+        arg = arg[sub.end():]
+    else:
+        sub = None
+    return (False, "") if re.search(r"[$`*?\[]", arg) else (bool(sub), arg)
 
 
 def judge_bash(ti, cwd, top):
@@ -285,7 +263,6 @@ def judge_bash(ti, cwd, top):
         done("pass", "", top)
     project_rules(cwd)   # 껐거나 설정을 못 읽으면 여기서 Skip
     parts, subs = commands(cmd, cwd)
-    from_plugin = any(h in cmd for h in PLUGIN_HINTS)
     moved = False   # cd 뒤에는 지금 폴더를 모르는 것으로 두고 절대 경로만 본다
     for i, (words, sep, known) in enumerate(parts):
         name = os.path.basename(words[0]) if words else ""
@@ -298,15 +275,10 @@ def judge_bash(ti, cwd, top):
         for a in doc_args(name, words[1:]):
             path = a
             if a.startswith("$"):
-                kind, path = fill_var(a, known, subs)
-                if kind == "root":
-                    inside = path.lstrip("/")
-                elif kind == "unknown":
-                    m = VAR_DOC.fullmatch(a)
-                    inside = m.group(1) if from_plugin and m else ""
-                if kind != "path":   # 경로를 풀 수 없으니 뒤의 글자 꼴로만 본다
-                    if matches(inside, INSTALLED_DOCS):
-                        block_bash(name, SUB_HEAD.sub(lambda n: subs[int(n.group(1))], a), None, "-", top)
+                in_plugin, path = fill_var(a, known, subs)
+                if in_plugin and matches(path.lstrip("/"), INSTALLED_DOCS):
+                    block_bash(name, SUB_HEAD.sub(lambda n: subs[int(n.group(1))], a), None, "-", top)
+                if in_plugin or not path:
                     continue
             if path.startswith("~/"):
                 path = os.path.expanduser(path)
