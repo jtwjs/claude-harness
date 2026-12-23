@@ -67,8 +67,10 @@
     {
       "step": 9,
       "name": "doctor-read-whole",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "commit": "ce2bd04b",
+      "summary": "검증 세션 확인: 점검 스킬 글 numstat 1 1 · 새 글자 1줄 · 문법 검사 실패 0"
     }
   ]
 }
