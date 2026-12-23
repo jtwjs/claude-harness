@@ -61,6 +61,12 @@
       "status": "completed",
       "tdd": false,
       "summary": "테스트 6780ee02(tdd: false). 구현 212b6d34. 글 리뷰 1회차 지적 일곱을 아홉 곳에서 고쳤다(+8 · -7). 판정 둘 통과"
+    },
+    {
+      "step": 9,
+      "name": "fix-no-answer-rows",
+      "status": "pending",
+      "tdd": false
     }
   ],
   "reviews": [
@@ -90,8 +96,8 @@
         },
         {
           "grade": "🟡",
-          "text": "e42a97a-5 지울 후보의 날짜를 「마지막으로 쓰인 날」이라고 부른다",
-          "fixed": true
+          "text": "e42a97a-5 지울 후보의 날짜를 「마지막으로 쓰인 날」이라고 부른다 · 2회차: 이름은 고쳐졌고, 판정을 못 받은 「답 없음」 줄도 근거로 세는 것이 남음",
+          "fixed": "아직 안 고침"
         },
         {
           "grade": "🟡",
