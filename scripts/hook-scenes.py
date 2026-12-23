@@ -12,7 +12,7 @@
   기대 값과 준비 함수는 검증 세션이 쓴다.
 격리: 장면마다 임시 폴더 하나에 가짜 홈 · 가짜 목록 · 스크래치 레포를 만든다. 훅 기록 경로를 그 안으로 돌리고
   git 자격 증명 · 설정을 넘기는 환경 변수를 지운다(.claude/rules/non-obvious-patterns.md 「GIT_TERMINAL_PROMPT=0」 줄).
-사본 짝 COPIES: 프론트 틀 둘(허용한 차이 줄만 받음) · kit 버전 인용 ↔ 가장 높은 kits-v 태그 · 머지 조건 글 넷 ↔ pr_merge_ok.py 조건.
+사본 짝 COPIES: 프론트 틀 둘(허용한 차이 줄만 받음) · kit 버전 인용 ↔ 가장 높은 kits-v 태그 · 머지 조건 글 다섯 ↔ pr_merge_ok.py 조건.
 
 쓰는 법: python3 scripts/hook-scenes.py               모든 장면 · 사본 짝
          python3 scripts/hook-scenes.py --self-check  일부러 틀린 사본 셋을 이 검사가 잡는지 본다
@@ -916,11 +916,12 @@ KIT_README = "kits/README.md"
 MERGE_CODE = "plugins/claude-harness/hooks/lib/pr_merge_ok.py"
 # pr_merge_ok.py docstring 조건 번호 → 글에서 찾을 핵심 낱말. 조건 수가 바뀌면 이 표가 어긋남을 낸다
 MERGE_WORDS = {1: "규칙 파일 변경 0", 2: "Risk", 3: "사람이 볼 것", 4: "CI 체크 전부 통과", 5: "리뷰 체크", 6: "리뷰 기록"}
-# 조건 목록을 적은 글 넷과 그 문단을 찾는 닻(줄 번호가 아니라 문단 글자)
+# 조건 목록을 적은 글 다섯과 그 문단을 찾는 닻(줄 번호가 아니라 문단 글자)
 MERGE_DOCS = [
     ("plugins/claude-harness/skills/conductor/SKILL.md", "머지 가드(`hooks/lib/pr_merge_ok.py`)는 이 조건을 기계로 본다"),
     ("plugins/claude-harness/skills/conductor/references/decisions.md", "- **트랙이 머지**"),
     ("plugins/claude-harness/docs/track-common.md", "- 위 조건을 하나라도 못 채운 PR은 트랙이 머지하지 않는다"),
+    ("plugins/claude-harness/skills/pr-write/SKILL.md", "- `gh pr merge`는 `block-dangerous-bash`가 그 PR을 읽어"),
     ("plugins/claude-harness/hooks/block-dangerous-bash.sh", "# PR 머지 — 훅이 그 PR 을 한 번 읽어"),
 ]
 
@@ -1008,7 +1009,7 @@ def paragraph(text, anchor):
 def check_merge(overrides, notes):
     conds = merge_conditions(read_text(MERGE_CODE, overrides))
     if sorted(conds) != sorted(MERGE_WORDS):
-        return [f"✗ 머지 조건: {MERGE_CODE} 조건 번호 {sorted(conds)} ≠ 대응표 {sorted(MERGE_WORDS)} — 대응표와 글 넷을 같이 고친다"]
+        return [f"✗ 머지 조건: {MERGE_CODE} 조건 번호 {sorted(conds)} ≠ 대응표 {sorted(MERGE_WORDS)} — 대응표와 글 다섯을 같이 고친다"]
     bad = []
     for rel, anchor in MERGE_DOCS:
         para = paragraph(read_text(rel, overrides), anchor)
