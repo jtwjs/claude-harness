@@ -304,7 +304,9 @@ def block_bash(name, shown, path, size, top):
     if path:
         todo = f"읽기 도구로 {path} 를 limit 없이 통째로 읽는다."
     else:
-        todo = f'echo "{shown}" 로 경로를 본 뒤, 나온 경로를 읽기 도구로 limit 없이 통째로 읽는다.'
+        # 셸 변수는 다음 셸 호출에 남지 않아 echo 만 치면 빈 값이 나온다
+        also = "" if shown.startswith("$(") else "(변수를 정한 대입도 같이 친다)"
+        todo = f'echo "{shown}" 로 경로를 본 뒤{also}, 나온 경로를 읽기 도구로 limit 없이 통째로 읽는다.'
     sys.stderr.write(
         f"[whole-read] 막음: {name} 으로 {shown} 를 셸에서 읽으려 했다. {WHY} "
         f"셸 출력은 길면 앞부분만 보여서 cat 으로 읽어도 뒤가 빠진다.\n"
