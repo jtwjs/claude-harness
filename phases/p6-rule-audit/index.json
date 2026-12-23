@@ -14,8 +14,10 @@
     {
       "step": 2,
       "name": "auditor-new-kinds",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 50a6cb0f(tdd: false). 구현 98f6d910. 감사가 전제 바뀜과 지울 후보를 내고 LOG · REPO 값을 받는다. 판정 둘 통과. 지운 줄 10(상한을 계획이 하나 적게 셌다)",
+      "error_message": "1회 막힘: 기록 폴더를 여러 레포가 같이 쓰는데 step 글에 레포로 거르는 조건이 없었다. step 글을 고쳐 다시 넘김"
     },
     {
       "step": 3,

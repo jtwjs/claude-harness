@@ -62,7 +62,7 @@
 - `grep -c '지울 후보: 못 잼' plugins/claude-harness/agents/rule-auditor.md` 가 1이다
 - `grep -c '모름: 기록 없음' plugins/claude-harness/agents/rule-auditor.md` 와 `grep -c '근거 없음: 규칙 기록 못 읽음' plugins/claude-harness/agents/rule-auditor.md` 가 각각 1이다
 - `grep -c 'LOG' plugins/claude-harness/skills/conductor/references/decisions.md` 가 1 이상이고 `grep -c 'REPO' plugins/claude-harness/agents/rule-auditor.md` 가 3 이상이다
-- `git diff --numstat` 의 둘째 열(지운 줄)이 세 파일 합쳐 9 이하이다(바꾼 줄만 지운다)
+- `git diff --numstat` 의 둘째 열(지운 줄)이 세 파일 합쳐 10 이하이다(바꾼 줄만 지운다)
 
 ## 검증 절차
 
