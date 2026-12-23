@@ -31,10 +31,14 @@ patterns:
     title: "main/develop force push"
     reason: "보호 브랜치 force push 금지. hotfix 브랜치 → PR로 처리."
 
-  - id: reset-hard-remote
-    pattern: "git[[:space:]]+reset[[:space:]]+--hard[[:space:]]+(origin|upstream)/"
-    title: "git reset --hard <remote>/<branch>"
-    reason: "원격 기준 강제 리셋은 작업 손실 위험. 백업·검토 후 수동으로."
+  - id: reset-hard
+    # git 과 reset 사이의 전역 옵션을 건너뛰고(protected-force-push 와 같은 앞부분), 같은 명령 조각의 reset 뒤 어디든 --hard(줄여 쓴 꼴도)가 오면 막는다.
+    # 따옴표 안 글자는 비우고 본다. 그래서 따옴표 안에만 있는 것은 지나간다. 이 글자가 든 글은 편집 도구로 파일에 쓴다.
+    # 놓치는 꼴: protected-force-push 주석의 「놓치는 꼴」과 같다. 역슬래시로 줄을 바꿔 reset 과 --hard 가 갈린 꼴도 놓친다(grep 은 줄마다 본다).
+    pattern: git([[:space:]]+(-[Cc][[:space:]]*("[^"]*"|'[^']*'|\$\([^()]*\)|[^[:space:]|;&"']+)+|--(git-dir|work-tree|namespace|exec-path|super-prefix|config-env)(=|[[:space:]]+)("[^"]*"|'[^']*'|[^[:space:]|;&"']+)+|--[a-z][a-z-]*|-[pP]))*[[:space:]]+reset[[:space:]]([^|;&]*[[:space:]])?--ha(rd?)?([^A-Za-z0-9_-]|$)
+    ignore_quoted: true
+    title: "git reset --hard"
+    reason: "강제 리셋은 커밋하지 않은 변경과 커밋을 버린다. 같은 작업 폴더의 다른 세션 것도 버려진다. 임시 사본이면 사본을 새로 만든다. 이 글자를 파일에 적는 것이면 편집 도구로 쓴다. 사용자가 되돌리기를 허락했으면 돌릴 명령을 사용자에게 보이고 직접 돌려 달라고 한다."
 
   - id: protected-branch-delete
     pattern: 'git[[:space:]]+branch[[:space:]]+-D[[:space:]]+(main|develop)\b'
