@@ -2100,18 +2100,81 @@ def _ledger_top(ledger, width: int, now: float, name: str = "") -> Tuple[List[st
     return [_squeeze("⚠ 장부 못 읽음: ", ledger.get("why"), f" ({_when(ledger.get('at'), now)}에 읽은 값)", width)], state
 
 
-def _draw_waiting_tab(model: dict, width: int, rows: int, now: float, view: _ListView, clock: str):
-    """지휘 대기 탭."""
+_ENDED_OLD = "플러그인이 옛 판이라 끝난 것을 받지 못함"
+
+
+def _ended_group(state: dict, width: int, now: float) -> _Group:
+    """끝난 부탁 · 약속: 닫은 날과 제목. 늦게 닫은 것이 위다. 약속은 제목 앞에 「약속」을 붙인다. 펴면 맡긴 글 · 끝난 시각 · 닫을 때 적은 글이다.
+    「끝난 것」 칸이 없으면(옛 플러그인의 결과) 「없음」이 아니라 「모름」이다."""
+    cell = state.get("끝난 것")
+    if not isinstance(cell, dict) or not cell["ok"]:
+        why = _plain(cell["why"]) if isinstance(cell, dict) else _ENDED_OLD
+        return _Group(_styled_head("끝난 것 ?", "", width), [_Line(_fit(f"  모름 ({why})", width))])
+    today = datetime.fromtimestamp(now).date()
+    items = sorted(((_epoch_of(x.get("닫은 시각")), x) for x in cell["items"]),
+                   key=lambda p: (p[0] is None, -(p[0] or 0), -p[1]["번호"]))
+    gap = 5 if width >= _WIDE_MIN else 2
+    lines = []
+    for at, x in items:
+        end = datetime.fromtimestamp(at) if at is not None else None
+        day = "" if end is None else "오늘" if end.date() == today else end.strftime("%m-%d")
+        promise = x.get("종류") == "약속"
+        body = "\n".join((f"맡긴 글: {x.get('글') or ''}", f"끝난 시각: {end.strftime('%m-%d %H:%M') if end else '모름'}",
+                          f"어떻게 끝났나: {x.get('닫는 글') or '적지 않음'}"))
+        text = (("약속 " if promise else "") + _waiting_text(x), None, "<",
+                (lambda cut: _sgr(DIM, cut[:2]) + cut[2:]) if promise else 0)
+        lines.append(_Line(_columns([(day, 5, "<", 2), text], width, gap=gap), 1, x.get("번호"), body, 2 + 5 + gap))
+    return _Group(_styled_head("끝난 것", "", width, f"  최근 {cell['며칠']}일"), lines or [_Line(_sgr(2, "  없음"))])
+
+
+class _WaitingView:
+    """지휘 대기 탭의 화면 둘(남은 것 · 끝난 것). 넘긴 자리 · 고른 줄 · 편 줄은 화면마다 따로 기억한다. 새로 켜면 남은 것이다."""
+
+    def __init__(self):
+        self.ended = False  # 끝난 것 화면을 보고 있나
+        self.lists = (_ListView(), _ListView())  # 남은 것, 끝난 것
+        self.moves: List[str] = []  # 아직 처리하지 않은 키
+
+    def take(self) -> _ListView:
+        """쌓인 키를 차례로 나눈다: d는 화면을 바꾸고 다른 키는 그때 보던 화면의 목록에 넘긴다. 돌려줌: 지금 화면의 목록."""
+        for k in self.moves:
+            if k == "d":
+                self.ended = not self.ended
+            else:
+                self.lists[self.ended].moves.append(k)
+        self.moves = []
+        self.lists[not self.ended].moves = []  # 안 보이는 화면에 남은 키는 버린다(돌아왔을 때 줄이 저절로 움직이지 않게)
+        return self.lists[self.ended]
+
+
+def _waiting_pick(ended: bool, width: int) -> str:
+    """「남은 것 · 끝난 것」을 고르는 줄. 보고 있는 화면은 [ ]와 굵은 글씨다. 좁으면 들여쓰기, 키 안내 차례로 뺀다."""
+    names = [f"[{n}]" if i == ended else n for i, n in enumerate(("남은 것", "끝난 것"))]
+    used, hint = sum(map(display_width, names)) + 2, "d 바꾸기"
+    indent = 2 if used + 2 + 2 + display_width(hint) <= width else 0
+    left = width - indent - used - display_width(hint)
+    if left < 2:
+        return _fit("  ".join(names), width)
+    line = "  ".join(_sgr(BOLD, n) if i == ended else n for i, n in enumerate(names))
+    return " " * indent + line + " " * min(left, 10) + _sgr(DIM, hint)
+
+
+def _draw_waiting_tab(model: dict, width: int, rows: int, now: float, view: _WaitingView, clock: str):
+    """지휘 대기 탭. 고르는 줄은 목록 밖에 그려, 목록을 넘겨도 남는다."""
+    shown = view.take()
     groups: List[_Group] = []
     try:
         first, state = _ledger_top(model.get("ledger"), width, now)
         if state is not None and not state["장부"]["있음"]:
             first = first + ["장부 아직 없음"]
+        elif state is not None and view.ended:
+            groups = [_ended_group(state, width, now)]
         elif state is not None:
             groups = [_asks_group(state, width), _promises_group(state, width, now)]
     except (KeyError, TypeError, ValueError, AttributeError):  # 플러그인의 결과 꼴이 바뀌어도 칸은 돈다
         first, groups = ["모름 (결과 꼴이 다름)"], []
-    return view.draw(first, groups, width, rows), []
+    top = [_waiting_pick(view.ended, width)] + ([""] if rows >= _TAB_GAP_ROWS - 2 else [])  # 탭 줄 아래 빈 줄과 대략 같은 높이에서 띄운다(경고 줄이 있으면 한 줄 어긋난다)
+    return (top + shown.draw(first, groups, width, max(0, rows - len(top))))[:max(0, rows)], []
 
 
 _MISS_NONE = "기록 없음"
@@ -2405,7 +2468,7 @@ class Tab:
     clock: Any = panel_clock  # (모형, now) → 탭 줄 오른쪽 글
 
 
-TABS = (Tab("상태판", _turn_count, _draw_board_tab), Tab("지휘 대기", _waiting_count, _draw_waiting_tab),
+TABS = (Tab("상태판", _turn_count, _draw_board_tab), Tab("지휘 대기", _waiting_count, _draw_waiting_tab, _WaitingView),
         Tab("실수노트", _misses_count, _draw_misses_tab),
         Tab("사용량", _usage_count, _draw_usage_tab, _PageView, _usage_clock))
 
@@ -4893,7 +4956,7 @@ VIEW_ESC_WAIT_S = 0.05  # Esc 뒤 이만큼 글자가 없으면 Esc 하나(화�
 _VIEW_KEYS = {b"\x1b[A": "up", b"\x1b[B": "down", b"\x1b[C": "right", b"\x1b[D": "left",
               b"\x1bOA": "up", b"\x1bOB": "down", b"\x1bOC": "right", b"\x1bOD": "left",
               b"\x1b[Z": "backtab", b"\x1b[5~": "pgup", b"\x1b[6~": "pgdn", b"\t": "tab", b"\r": "enter", b"\n": "enter",
-              b" ": "space", b"j": "down", b"k": "up", b"q": "quit", b"\x03": "quit",
+              b" ": "space", b"j": "down", b"k": "up", b"d": "d", b"q": "quit", b"\x03": "quit",
               **{str(d).encode(): str(d) for d in range(1, 10)}}
 _VIEW_SEQ_RE = re.compile(rb"\x1b(?:\[[0-9;?]*[@-~]|O[@-~])")
 
@@ -4969,8 +5032,10 @@ class Viewer:
             self.tab = (self.tab + turn) % len(TABS)
             self.message, self.message_until = "", None  # 앞 탭의 문구가 이 탭의 맨 아래 줄을 가리지 않게
         # 첫 탭은 넘기지도 고르지도 않는다. 기록이 없을 때 누른 키는 쌓지 않는다
-        if self.tab and self.board is not None and k in ("up", "down", "pgup", "pgdn", "enter"):
-            self.views[self.tab].moves.append(k)
+        view = self.views[self.tab]
+        if self.tab and self.board is not None and (k in ("up", "down", "pgup", "pgdn", "enter")
+                                                    or k == "d" and isinstance(view, _WaitingView)):
+            view.moves.append(k)
         if self.tab == 0 and k in tuple("123456789"):
             self.message, ok = self._open(int(k))
             self.message_until = time.time() + VIEW_MSG_S if ok else None
