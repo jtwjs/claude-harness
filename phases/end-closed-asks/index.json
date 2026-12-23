@@ -4,9 +4,34 @@
   "docs": "",
   "after": [],
   "steps": [
-    { "step": 1, "name": "ledger-ended-cell", "status": "pending", "tdd": false },
-    { "step": 2, "name": "seat-ended-screen", "status": "pending", "tdd": false },
-    { "step": 3, "name": "docs-and-version", "status": "pending", "tdd": false },
-    { "step": 4, "name": "real-run", "status": "pending", "tdd": false, "kind": "measure" }
+    {
+      "step": 1,
+      "name": "ledger-ended-cell",
+      "status": "completed",
+      "tdd": false,
+      "summary": "state --json에 「끝난 것」 칸. 실제 장부(읽기만) 3회: 전 0.58~0.72초 · 55,616바이트 → 뒤 0.64~0.92초 · 93,436바이트(79건)"
+    },
+    {
+      "step": 2,
+      "name": "seat-ended-screen",
+      "status": "completed",
+      "tdd": false,
+      "summary": "지휘 대기 탭에 화면 둘과 d 키. `bash scripts/syntax-check.sh` 실패 0"
+    },
+    {
+      "step": 3,
+      "name": "docs-and-version",
+      "status": "completed",
+      "tdd": false,
+      "summary": "HERDR-CHECK 18번 · README 키 줄 · 버전 0.135.0"
+    },
+    {
+      "step": 4,
+      "name": "real-run",
+      "status": "completed",
+      "tdd": false,
+      "kind": "measure",
+      "summary": "시험 herdr 세션에서 지어낸 장부 → `seat.py board` → `seat.py view`(가짜 터미널)로 27장면: 두 화면 폭 81 · 50 · 30 가장 긴 줄이 폭 이하, 부탁 · 약속 펴기, 0건, 옛 플러그인 결과 「모름」, 장부 못 읽음, 옛 상태판과 새 결과가 옛 화면과 같음, 보는 동안 새로 닫혀도 고른 줄 유지"
+    }
   ]
 }
