@@ -1,0 +1,12 @@
+{
+  "project": "claude-harness",
+  "phase": "end-closed-asks",
+  "docs": "",
+  "after": [],
+  "steps": [
+    { "step": 1, "name": "ledger-ended-cell", "status": "pending", "tdd": false },
+    { "step": 2, "name": "seat-ended-screen", "status": "pending", "tdd": false },
+    { "step": 3, "name": "docs-and-version", "status": "pending", "tdd": false },
+    { "step": 4, "name": "real-run", "status": "pending", "tdd": false, "kind": "measure" }
+  ]
+}
