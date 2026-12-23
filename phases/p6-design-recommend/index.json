@@ -7,8 +7,9 @@
   {
    "step": 1,
    "name": "ask-structure-reason",
-   "status": "pending",
-   "tdd": false
+   "status": "completed",
+   "tdd": false,
+   "summary": "기준 48d23627(tdd: false). 구현 79801218. 질문 원칙에 「안을 고르는 추천의 이유는 구조다」 한 줄. 판정 둘 통과. 구현 전에 구현 세션이 짚은 둘(궁극 줄과의 부딪힘 · 9칸 표라는 말)로 새 글자를 고쳤다"
   },
   {
    "step": 2,
