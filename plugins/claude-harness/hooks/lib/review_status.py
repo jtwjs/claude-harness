@@ -21,6 +21,12 @@ SubagentStop 훅. 표준 입력 JSON 하나(agent_type · cwd · agent_transcrip
   unknown  ["<번호>", …] 쓴 id 가운데 레포 규칙 파일에 없는 것이 하나라도 있는 번호
   ruleIds  그때 레포 규칙 폴더(.claude/rules)의 규칙 파일에 있는 id 수. 장부 파일과 훅 거절 id 는 뺀다. 폴더가 없으면 0
   규칙 파일을 읽다 오류가 나거나 RULES_TIMEOUT 초를 넘으면 unknown · ruleIds 를 적지 않는다. 칸이 없는 줄은 옛 줄이다.
+- 리뷰 줄에 닫힌 지적의 등급과 까닭을 남긴다(ADR-115). 머지 판정과 올리는 체크는 이 칸을 쓰지 않는다:
+  closed   {"<번호>": {"grade": "<🔴 · 🟡 · ⚠️ · unknown>", "why": "<fixed · dropped · refuted · unknown>"}} 이 리뷰가 닫은 번호만
+  등급은 지우기 전 남은 지적 글의 맨 앞에서 읽는다. 검증이 닫으려 해 확인 필요로 내려 둔 지적은 원래 등급 🔴 다.
+  까닭은 보고의 까닭 줄 `REVIEW-CLOSED <번호>=<fixed|dropped|refuted>,…` 에서 옮긴다. 줄이 여럿이면 마지막 줄,
+  같은 번호가 두 번이거나 꼴 · 낱말이 다르거나 줄이 없으면 unknown 이다. 짐작해 적지 않는다.
+  까닭 줄은 결과 줄처럼 지적을 찾을 때 건너뛴다. 칸이 없는 줄은 옛 줄이고, 그 줄이 닫은 지적의 등급과 까닭은 모름이다.
 - 보고 원문은 git-common-dir 의 claude-harness/ 아래에 남긴다(report_path). 검증을 부르는 스크립트가 같은 이름으로 찾는다.
 - 틀리는 방향: 더 막기. 이어 적어도 되는지 모르면 올리지 않는다. 체크가 없으면 저절로 머지되지 않을 뿐이다.
 - 올리기가 실패하면 systemMessage 한 줄. 어떤 경우에도 종료 0(세션을 막지 않는다).
@@ -45,6 +51,10 @@ ROLE = re.compile(r"^ROLE: (첫 리뷰|검증)(?=\s|$)", re.M)
 SHA = re.compile(r"[0-9a-f]{40}")
 REFUTED = "⚠️ 검증이 반박함 · 원래 🔴"
 RESULT = re.compile(r"^REVIEW-RESULT ([0-9a-f]{40}) resolved=(-|[0-9a-f]{7}-\d+(?:,[0-9a-f]{7}-\d+)*)\s*$", re.M)
+CLOSED = re.compile(r"^REVIEW-CLOSED[ \t]+(.*)$", re.M)
+CLOSED_PART = re.compile(r"([0-9a-f]{7}-\d+)=(\S*)")
+CLOSED_WHY = ("fixed", "dropped", "refuted")
+UNKNOWN = "unknown"
 FINDING_ID = re.compile(r"\[([0-9a-f]{7}-\d+)\]")
 HEAD_ID = re.compile(r"\s*[-*]\s*\[([0-9a-f]{7}-\d+)\]")
 GRADE = re.compile("(🔴|🟡|⚠)️?")
@@ -110,7 +120,7 @@ def findings(body):
     같은 번호는 등급이 있는 첫 줄을 쓰고, 어느 줄에도 등급이 없으면 확인 필요(⚠️)로 센다."""
     found, bare = {}, {}
     for line in body.splitlines():
-        if RESULT.match(line):
+        if RESULT.match(line) or CLOSED.match(line):
             continue
         for m in FINDING_ID.finditer(line):
             n = m.group(1)
@@ -130,6 +140,8 @@ def new_findings(body, before, claimed, past, skip=()):
     앞 지적과 번호도 글도 같은 줄은 앞 지적을 다시 말한 것이라 새 지적이 아니다. skip 의 번호는 보지 않는다."""
     items = list(findings(body).items())
     for line in body.splitlines():   # 한 보고에서 같은 번호를 두 번 단 지적
+        if CLOSED.match(line):
+            continue
         m = HEAD_ID.match(line)
         v = graded(line[m.end():]) if m else None
         if v and (m.group(1), v) not in items:
@@ -172,6 +184,34 @@ def settle(entry, body, claimed, role):
         opened.pop(n, None)
     opened.update(found)
     return opened, sorted(found), done
+
+
+def closed_reasons(body):
+    """보고의 마지막 까닭 줄 → {번호: 까닭}. 같은 번호가 두 번이면 unknown, 꼴이 다른 토막은 버린다."""
+    lines = CLOSED.findall(body)
+    out = {}
+    for part in (lines[-1].split(",") if lines else []):
+        m = CLOSED_PART.fullmatch(part.strip())
+        if m:   # 번호를 먼저 센다. 두 번 나온 번호는 한쪽 낱말이 틀려도 unknown 이다
+            n, why = m.group(1), m.group(2)
+            out[n] = why if n not in out and why in CLOSED_WHY else UNKNOWN
+    return out
+
+
+def closed_grade(text):
+    """닫기 전 남은 지적 글 → 리뷰어가 처음 매긴 등급. 못 읽으면 unknown."""
+    if not isinstance(text, str):
+        return UNKNOWN
+    if text.startswith(REFUTED):
+        return "🔴"
+    head = text.split(" ", 1)[0]
+    return head if head in ("🔴", "🟡", "⚠️") else UNKNOWN
+
+
+def closed_column(before, done, body):
+    """리뷰 줄에 더할 closed 칸. done 은 이 리뷰가 실제로 닫은 번호다."""
+    why = closed_reasons(body)
+    return {n: {"grade": closed_grade(before.get(n)), "why": why.get(n, UNKNOWN)} for n in done}
 
 
 def rule_tag(text):
@@ -368,6 +408,10 @@ def main():
         extra = rule_columns(cwd, opened, new)
     except Exception:   # 새 칸 때문에 장부 저장과 체크 올리기가 멈추지 않는다
         extra = {}
+    try:
+        extra["closed"] = closed_column(entry.get("open") if isinstance(entry.get("open"), dict) else {}, done, body)
+    except Exception:
+        pass
     reviews.append({"t": at, "sha": sha, "role": role, "new": new, "resolved": done, **extra})
     book[branch] = {**entry, "open": opened, "reviews": reviews}
     save(path, book)

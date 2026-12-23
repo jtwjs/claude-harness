@@ -217,6 +217,7 @@ FIVE = "못 채운 조건 5: 규칙 파일 · Risk Score · 사람이 볼 것 ·
 MERGE_SETUPS = {
     "mrg_ok": {"code": good},
     "mrg_ok_timed": {"code": lambda c: book({"t": "2026-12-23T16:00:00+09:00", **row(c["head"])})},
+    "mrg_ok_closed": {"code": lambda c: book({**row(c["head"]), "closed": {"aaaaaaa-1": {"grade": "🟡", "why": "fixed"}}})},
     "mrg_none": {},
     "mrg_broken": {"code": lambda c: "{"},
     "mrg_no_open": {"code": lambda c: {PR_BRANCH: {"reviews": [row(c["head"])]}}},
@@ -288,6 +289,39 @@ def rvw(id_, ac, setup, report, expect):
             "stdin": json.dumps({"agent_type": "claude-harness:code-reviewer", "cwd": "{repo}",
                                  "last_assistant_message": report + "\nREVIEW-RESULT " + SHA_A + " resolved=-\n"}, ensure_ascii=False),
             "cwd": "{repo}", "env": {}, "expect": {"rc": 0, **expect}}
+
+
+def cls(id_, ac, setup, resolved, expect, lines="", verify=False):
+    """리뷰 끝 훅에 앞 지적을 닫는 보고를 넣는 장면 한 줄(ADR-115). lines 는 결과 줄 뒤에 붙는 까닭 줄이다."""
+    body = ("ROLE: 검증\n" if verify else "") + "발견 사항\n\n없음\n\nREVIEW-RESULT " + SHA_A + " resolved=" + resolved + "\n" + lines
+    return {**rvw(id_, ac, setup, "", expect),
+            "stdin": json.dumps({"agent_type": "claude-harness:code-reviewer", "cwd": "{repo}", "last_assistant_message": body},
+                                ensure_ascii=False)}
+
+
+def shut(n, grade, why):
+    """리뷰 줄의 closed 칸에 남는 번호 하나의 글자."""
+    return f'"aaaaaaa-{n}": {{\n      "grade": "{grade}",\n      "why": "{why}"\n     }}'
+
+
+WARN_ONE = "🟡 a.py:3 — 하나"
+WARN_TWO = "🟡 a.py:5 — 둘"
+RED_TWO = "🔴 a.py:5 — 둘"
+REFUTED_ONE = "⚠️ 검증이 반박함 · 원래 🔴 a.py:3 — 하나"
+BOTH_LEFT = ('"aaaaaaa-1": "' + WARN_ONE + '"', '"aaaaaaa-2": "' + WARN_TWO + '"')
+
+
+SMELL_COST = ("🟡 냄새 long_fn 규칙 없음 a.py:3 — 함수가 길다 — 수정 제안: 둘로 나눈다. "
+              "고치는 비용: 파일 1개 · 부르는 곳 2곳. 안 고치면 분기를 더할 때마다 같은 곳을 다시 읽는다")
+WARN_LEFT = "남은 지적 크리티컬 0 · 경고 1 · 확인 필요 0"
+
+
+def same(scene, state, desc):
+    """고치기 전 훅과 고친 훅이 같아야 하는 장면(p7 R-1). 체크 올리기는 가짜 gh 가 받아 적고, 올린 판정과 설명 글을 본다."""
+    exp = scene["expect"]
+    said = [["{base}/gh.log", "state=" + state + " "], ["{base}/gh.log", "description=" + desc + "\n"]]
+    return {**scene, "ac": "AC-6", "env": {"PATH": "{path}"},
+            "expect": {**exp, "file_has": exp.get("file_has", []) + said, "out_lacks": ["리뷰 체크를 올리지 못했다"]}}
 
 
 def rlg(id_, setup, expect):
@@ -559,6 +593,8 @@ SCENES = [
         {"rc": 2, "log": "blocked", "log_detail": "review-status-direct", "err_has": ["Read 도구"]}),
     mrg("mrg-record-ok", "AC-3", "mrg_ok", {"rc": 0}),
     mrg("mrg-record-timed", "AC-14", "mrg_ok_timed", {"rc": 0}),
+    # p7(ADR-115) — 머지 가드는 리뷰 줄의 closed 칸을 쓰지 않는다. 칸이 있어도 없어도(mrg-record-ok) 판정이 같다
+    mrg("mrg-record-closed-column", "AC-5", "mrg_ok_closed", {"rc": 0}),
     {"id": "rvw-row-has-time", "ac": "AC-14", "setup": "plain", "argv": ["python3", "{hooks}/lib/" + STATUS_SCRIPT],
      "stdin": json.dumps({"agent_type": "claude-harness:design-reviewer", "cwd": "{repo}",
                           "last_assistant_message": "발견 사항\n\n없음\n\nREVIEW-RESULT " + "a" * 40 + " resolved=-\n"}, ensure_ascii=False),
@@ -594,6 +630,53 @@ SCENES = [
     # 규칙 파일을 못 읽으면(링크) 이름만 남고 장부는 그대로 쓰인다
     rvw("rec-row-unreadable", "AC-8", "rules_link", THREE,
         has('"aaaaaaa-2": []', '"aaaaaaa-1": "🟡 규칙 sample-rule-one a.py:3 — 하나"', lacks=['"unknown"', '"ruleIds"'])),
+    # p7(ADR-115) — 리뷰 줄에 닫힌 지적의 등급과 까닭이 남는다. 까닭은 까닭 줄에서만 옮기고 모르면 unknown 이다
+    cls("closed-fixed", "AC-1", "closed_one", "aaaaaaa-1", has(shut(1, "🟡", "fixed"), '"open": {}'), "REVIEW-CLOSED aaaaaaa-1=fixed\n"),
+    cls("closed-two-reasons", "AC-2", "closed_two", "aaaaaaa-1,aaaaaaa-2",
+        has(shut(1, "🟡", "fixed"), shut(2, "🟡", "dropped"), '"open": {}'), "REVIEW-CLOSED aaaaaaa-1=fixed,aaaaaaa-2=dropped\n"),
+    cls("closed-no-line", "AC-3", "closed_one", "aaaaaaa-1", has(shut(1, "🟡", "unknown"), '"open": {}')),
+    # 정하지 않은 낱말은 모름이고, 닫지 않은 번호의 까닭은 버린다. 그 번호는 남은 지적에 그대로다
+    cls("closed-bad-word-and-open-id", "AC-4", "closed_two", "aaaaaaa-1",
+        has(shut(1, "🟡", "unknown"), BOTH_LEFT[1], lacks=['"aaaaaaa-2": {', '"why": "fixed"']), "REVIEW-CLOSED aaaaaaa-1=later,aaaaaaa-2=fixed\n"),
+    # 옛 줄(closed 없음)은 그대로 남고, 닫은 것이 없는 새 줄의 칸은 비어 있다
+    rvw("closed-old-row-kept", "AC-5", "rules_named_open", "발견 사항\n\n없음\n", has('"ruleIds": 2\n   },\n   {', '"closed": {}')),
+    # 검증이 닫으려 해 확인 필요로 남은 지적의 등급은 원래 등급이다. 반박 표시는 따로 남기지 않는다
+    cls("closed-refuted-original-grade", "AC-7", "closed_refuted", "aaaaaaa-1",
+        has(shut(1, "🔴", "fixed"), '"open": {}', lacks=["verifyTried", '"grade": "⚠️"']), "REVIEW-CLOSED aaaaaaa-1=fixed\n"),
+    # 검증은 🟡 만 닫는다. 🔴 는 확인 필요로 남고 closed 에 들지 않는다
+    cls("closed-verify-keeps-red", "AC-14", "closed_mixed", "aaaaaaa-1,aaaaaaa-2",
+        has(shut(1, "🟡", "refuted"), '"aaaaaaa-2": "⚠️ 검증이 반박함 · 원래 🔴 a.py:5 — 둘"', lacks=['"aaaaaaa-2": {']),
+        "REVIEW-CLOSED aaaaaaa-1=refuted,aaaaaaa-2=refuted\n", verify=True),
+    # 틀과 다른 꼴: 대괄호 번호는 새 지적이 되지 않고(남은 지적이 까닭 줄 없는 보고와 같다) 까닭은 모름이다
+    cls("closed-bracket-id-not-finding", "AC-15", "closed_two", "aaaaaaa-1",
+        {**has(shut(1, "🟡", "unknown"), BOTH_LEFT[1], '"new": []', lacks=['"aaaaaaa-3"', '"aaaaaaa-2": {']), "out_has": ["리뷰 체크를 올리지 못했다"]},
+        "REVIEW-CLOSED [aaaaaaa-1]=fixed,[aaaaaaa-3]=fixed\n"),
+    cls("closed-no-line-same-left", "AC-15", "closed_two", "aaaaaaa-1",
+        {**has(shut(1, "🟡", "unknown"), BOTH_LEFT[1], '"new": []'), "out_has": ["리뷰 체크를 올리지 못했다"]}),
+    cls("closed-same-id-twice", "AC-15", "closed_two", "aaaaaaa-1", has(shut(1, "🟡", "unknown"), lacks=['"why": "fixed"', '"why": "dropped"']),
+        "REVIEW-CLOSED aaaaaaa-1=fixed,aaaaaaa-1=dropped\n"),
+    cls("closed-last-line-wins", "AC-15", "closed_two", "aaaaaaa-1", has(shut(1, "🟡", "dropped"), lacks=['"why": "fixed"']),
+        "REVIEW-CLOSED aaaaaaa-1=fixed\nREVIEW-CLOSED aaaaaaa-1=dropped\n"),
+    # 이어 쓴 꼴: 까닭 줄이 결과 줄 앞에 있고 사이에 문단이 끼어도 읽는다
+    {**cls("closed-line-before-result", "AC-1", "closed_one", "aaaaaaa-1", has(shut(1, "🟡", "fixed"), '"open": {}')),
+     "stdin": json.dumps({"agent_type": "claude-harness:code-reviewer", "cwd": "{repo}",
+                          "last_assistant_message": "REVIEW-CLOSED aaaaaaa-1=fixed\n\n발견 사항\n\n없음\n\nREVIEW-RESULT " + SHA_A + " resolved=aaaaaaa-1\n"},
+                         ensure_ascii=False)},
+    # p7 R-1 — 새 칸과 까닭 줄은 남은 지적과 올리는 체크를 바꾸지 않는다. 이 묶음은 고치기 전 훅에서도 통과한다
+    same(rvw("same-none", "AC-6", "post_none", "발견 사항\n\n없음\n", has('"open": {}')), "success", "남은 지적 없음"),
+    same(rvw("same-new", "AC-6", "post_none", "- [aaaaaaa-1] 🟡 규칙 없음 a.py:3 — 하나\n", has('"aaaaaaa-1": "🟡 규칙 없음 a.py:3 — 하나"')),
+         "failure", WARN_LEFT),
+    same(rvw("same-smell-with-cost", "AC-6", "post_none", "- [aaaaaaa-1] " + SMELL_COST + "\n", has('"aaaaaaa-1": "' + SMELL_COST + '"')),
+         "failure", WARN_LEFT),
+    same(cls("same-close-with-line", "AC-6", "post_two", "aaaaaaa-1", has(BOTH_LEFT[1], lacks=[BOTH_LEFT[0]]), "REVIEW-CLOSED aaaaaaa-1=fixed\n"),
+         "failure", WARN_LEFT),
+    same(cls("same-close-no-line", "AC-6", "post_two", "aaaaaaa-1", has(BOTH_LEFT[1], lacks=[BOTH_LEFT[0]])), "failure", WARN_LEFT),
+    same(cls("same-close-all-with-line", "AC-6", "post_two", "aaaaaaa-1,aaaaaaa-2", has('"open": {}'),
+             "REVIEW-CLOSED aaaaaaa-1=fixed,aaaaaaa-2=dropped\n"), "success", "남은 지적 없음"),
+    same(cls("same-close-all-no-line", "AC-6", "post_two", "aaaaaaa-1,aaaaaaa-2", has('"open": {}')), "success", "남은 지적 없음"),
+    # 같은 번호가 두 번이면 한쪽 낱말이 틀려도 모름이다
+    cls("closed-same-id-twice-one-bad-word", "AC-15", "closed_two", "aaaaaaa-1", has(shut(1, "🟡", "unknown"), lacks=['"why": "fixed"']),
+        "REVIEW-CLOSED aaaaaaa-1=later,aaaaaaa-1=fixed\n"),
     # rec(ADR-114) — 규칙 기록의 캐시에서 읽은 토큰. 같은 메시지는 한 번만, 못 쟀으면 칸이 없다. tokens 는 그대로다
     rlg("rec-cache-read", "rules_cache", logged('"tokens": 70', '"cache_read": 900')),
     rlg("rec-cache-read-zero", "rules_cache_zero", logged('"tokens": 35', '"cache_read": 0')),
@@ -706,9 +789,15 @@ def setup_plain(base, home, env):
 RULE_FILE_TEXT = "# 규칙\n\n- **[sample-rule-one]** 가린 샘플 규칙 하나\n- **[sample-rule-two]** 가린 샘플 규칙 둘\n"
 
 
-def setup_rules(base, home, env, rules=RULE_FILE_TEXT, link=False, book=None, usage=None):
+LOG_GH = """#!/bin/sh
+printf '%%s\\n' "$*" >> '%s'
+"""
+
+
+def setup_rules(base, home, env, rules=RULE_FILE_TEXT, link=False, book=None, usage=None, gh=False):
     """리뷰 끝 훅과 규칙 기록 훅의 레포. rules 는 .claude/rules/sample.md 의 글(None 이면 규칙 폴더가 없다),
-    link 면 그 파일이 레포 밖 파일의 링크다. book 은 미리 둔 코드 장부, usage 는 판정 대화 기록의 사용량 칸 목록이다."""
+    link 면 그 파일이 레포 밖 파일의 링크다. book 은 미리 둔 코드 장부, usage 는 판정 대화 기록의 사용량 칸 목록이다.
+    gh 면 받은 인자를 gh.log 에 적고 성공하는 가짜 gh 를 둔다(path). GitHub 에는 아무것도 올라가지 않는다."""
     repo = new_repo(os.path.join(base, "rules"), env)
     commit_file(repo, "README.md", "x\n", "처음", env)
     os.makedirs(os.path.join(repo, ".claude"))
@@ -733,7 +822,15 @@ def setup_rules(base, home, env, rules=RULE_FILE_TEXT, link=False, book=None, us
                                  **({"usage": u} if u is not None else {})}})
     with open(talk, "w", encoding="utf-8") as f:
         f.write("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows))
-    return {"repo": repo, "talk": talk}
+    names = {"repo": repo, "talk": talk}
+    if gh:
+        tool = os.path.join(base, "bin", "gh")
+        os.makedirs(os.path.dirname(tool))
+        with open(tool, "w", encoding="utf-8") as f:
+            f.write(LOG_GH % os.path.join(base, "gh.log"))
+        os.chmod(tool, 0o755)
+        names["path"] = os.path.join(base, "bin") + os.pathsep + env["PATH"]
+    return names
 
 
 def setup_remote(base, home, env):
@@ -1106,6 +1203,17 @@ SETUPS = {**{name: functools.partial(setup_merge, **args) for name, args in MERG
               "open": {"aaaaaaa-1": "🟡 규칙 sample-rule-one a.py:3 — 하나"},
               "reviews": [{"sha": SHA_A, "role": "first", "new": ["aaaaaaa-1"], "resolved": [],
                            "rules": {"aaaaaaa-1": ["sample-rule-one"]}, "unknown": [], "ruleIds": 2}]}),
+          "post_none": functools.partial(setup_rules, gh=True),
+          "post_two": functools.partial(setup_rules, gh=True, book={"open": {"aaaaaaa-1": WARN_ONE, "aaaaaaa-2": WARN_TWO}, "reviews": [
+              {"sha": SHA_A, "role": "first", "new": ["aaaaaaa-1", "aaaaaaa-2"], "resolved": []}]}),
+          "closed_one": functools.partial(setup_rules, book={"open": {"aaaaaaa-1": WARN_ONE}, "reviews": [
+              {"sha": SHA_A, "role": "first", "new": ["aaaaaaa-1"], "resolved": []}]}),
+          "closed_two": functools.partial(setup_rules, book={"open": {"aaaaaaa-1": WARN_ONE, "aaaaaaa-2": WARN_TWO}, "reviews": [
+              {"sha": SHA_A, "role": "first", "new": ["aaaaaaa-1", "aaaaaaa-2"], "resolved": []}]}),
+          "closed_refuted": functools.partial(setup_rules, book={"open": {"aaaaaaa-1": REFUTED_ONE}, "reviews": [
+              {"sha": SHA_A, "role": "first", "new": ["aaaaaaa-1"], "resolved": []}]}),
+          "closed_mixed": functools.partial(setup_rules, book={"open": {"aaaaaaa-1": WARN_ONE, "aaaaaaa-2": RED_TWO}, "reviews": [
+              {"sha": SHA_A, "role": "first", "new": ["aaaaaaa-1", "aaaaaaa-2"], "resolved": []}]}),
           "rules_cache": functools.partial(setup_rules, usage=[{**USED, "cache_read_input_tokens": 400},
                                                                {**USED, "cache_read_input_tokens": 500}]),
           "rules_cache_zero": functools.partial(setup_rules, usage=[{**USED, "cache_read_input_tokens": 0}]),
