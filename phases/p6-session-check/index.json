@@ -1,0 +1,14 @@
+{
+ "project": "claude-harness",
+ "phase": "p6-session-check",
+ "docs": "docs/plans/p6-structure-rules-2026-12-23",
+ "after": [],
+ "steps": [
+  {
+   "step": 1,
+   "name": "relayed-decision-tag",
+   "status": "pending",
+   "tdd": false
+  }
+ ]
+}
