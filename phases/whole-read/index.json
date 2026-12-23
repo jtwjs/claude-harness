@@ -7,8 +7,10 @@
     {
       "step": 1,
       "name": "read-default-on",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "commit": "4955b76c",
+      "summary": "검증 세션이 임시 레포에서 장면 18개를 다시 돌림: AC-10 · 11 · 12 · 15 · 21 · 25는 종료 2(기록 blocked · partial:<바이트>), AC-22(false)는 0 · skip off, AC-23(offset만)과 limit 없음 · 전체를 덮는 범위 · 패턴 밖 · 원본 경로는 0, 깨진 설정 · 빈 입력 · 글자 값은 0 · skip error. 문법 검사 실패 0. 구현 세션이 정한 것: null 값과 묶음이 아닌 설정은 그 밖의 꼴로 지나감 · 설정 없는 레포의 기록은 pass · 거절 기록의 규칙 이름이 whole-read가 됨(옛 이름으로 세는 곳은 레포에서 0줄)"
     },
     {
       "step": 2,
