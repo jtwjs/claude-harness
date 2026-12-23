@@ -16,6 +16,11 @@ SubagentStop 훅. 표준 입력 JSON 하나(agent_type · cwd · agent_transcrip
   검증             code-review 를 다시 올리고 code-review-verify 를 success 로 올린다. 올라갔을 때만 장부의 verified 를 바꾼다
   올릴 체크가 모두 올라갔을 때만 장부의 그 줄에 posted 를 적는다. push 전이라 못 올린 리뷰를 돈 것으로 세지 않는다
   code-reviewer 의 보고에 결과 줄이 없으면 HEAD 에 code-review failure 만 올리고 장부는 고치지 않는다.
+- 리뷰 줄에 규칙 이름을 남긴다(ADR-114). 머지 판정과 올리는 체크는 이 칸들을 쓰지 않는다:
+  rules    {"<번호>": ["<id>", …]} 새 번호 가운데 규칙 표시가 있는 것. `규칙 없음` 은 빈 목록, 표시가 없는 번호는 넣지 않는다(안 붙임)
+  unknown  ["<번호>", …] 쓴 id 가운데 레포 규칙 파일에 없는 것이 하나라도 있는 번호
+  ruleIds  그때 레포 규칙 폴더(.claude/rules)의 규칙 파일에 있는 id 수. 장부 파일과 훅 거절 id 는 뺀다. 폴더가 없으면 0
+  규칙 파일을 읽다 오류가 나거나 RULES_TIMEOUT 초를 넘으면 unknown · ruleIds 를 적지 않는다. 칸이 없는 줄은 옛 줄이다.
 - 보고 원문은 git-common-dir 의 claude-harness/ 아래에 남긴다(report_path). 검증을 부르는 스크립트가 같은 이름으로 찾는다.
 - 틀리는 방향: 더 막기. 이어 적어도 되는지 모르면 올리지 않는다. 체크가 없으면 저절로 머지되지 않을 뿐이다.
 - 올리기가 실패하면 systemMessage 한 줄. 어떤 경우에도 종료 0(세션을 막지 않는다).
@@ -27,6 +32,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 
 sys.dont_write_bytecode = True   # 설치 폴더에 __pycache__ 를 남기지 않는다
 import review_kind  # noqa: E402
@@ -42,6 +48,10 @@ RESULT = re.compile(r"^REVIEW-RESULT ([0-9a-f]{40}) resolved=(-|[0-9a-f]{7}-\d+(
 FINDING_ID = re.compile(r"\[([0-9a-f]{7}-\d+)\]")
 HEAD_ID = re.compile(r"\s*[-*]\s*\[([0-9a-f]{7}-\d+)\]")
 GRADE = re.compile("(🔴|🟡|⚠)️?")
+RULE_ID = r"[a-z0-9-]{1,80}"   # 규칙 기록(rule_log.py)의 id 꼴과 같다
+# 지적 글 맨 앞의 규칙 표시: `<등급> [확인 필요] [냄새 <id>( · <id>)*] 규칙 없음` 또는 `… 규칙 <id>( · <id>)*`
+RULE_TAG = re.compile(rf"\S+\s+(?:확인 필요\s+)?(?:냄새\s+[^\s·]+(?:\s*·\s*[^\s·]+)*\s+)?규칙\s+(없음|{RULE_ID}(?:\s*·\s*{RULE_ID})*)(?=\s|$)")
+RULES_TIMEOUT = 5.0
 POST_FAILED = "리뷰 체크를 올리지 못했다 — push 뒤 리뷰를 다시 부른다"
 
 
@@ -162,6 +172,54 @@ def settle(entry, body, claimed, role):
         opened.pop(n, None)
     opened.update(found)
     return opened, sorted(found), done
+
+
+def rule_tag(text):
+    """장부에 적는 지적 글(`<등급> <글>`) → 규칙 id 목록. `규칙 없음` 은 [], 표시가 없으면 None(안 붙임)."""
+    m = RULE_TAG.match(text)
+    if not m:
+        return None
+    return [] if m.group(1) == "없음" else [s.strip() for s in m.group(1).split("·")]
+
+
+def known_rule_ids(top):
+    """레포 규칙 폴더의 규칙 파일에 있는 id 집합. 폴더가 없으면 빈 집합, 읽다 오류가 나거나 시간이 넘으면 None.
+    파일만 읽는다 — 훅 거절 id 와 장부 파일은 빼고, 프로젝트의 린트 설정 코드는 돌리지 않는다. 링크는 따라가지 않는다."""
+    try:
+        from pathlib import Path
+        sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "scripts"))
+        import rule_index
+        folder = Path(top) / ".claude" / "rules"
+        if folder.is_symlink():
+            return None
+        if not folder.is_dir():
+            return set()
+        until, ids = time.monotonic() + RULES_TIMEOUT, set()
+        for p in sorted(folder.rglob("*.md")):
+            if time.monotonic() > until:
+                return None
+            if rule_index.LEDGER.fullmatch(p.name):
+                continue
+            if p.is_symlink() or any(d.is_symlink() for d in p.parents if folder in d.parents) or not p.is_file():
+                return None
+            ids |= {r["id"] for r in rule_index.load_rule_file(p, p.name)["rules"]}
+        return ids
+    except Exception:   # 규칙을 못 읽어도 장부와 체크는 그대로 간다
+        return None
+
+
+def rule_columns(cwd, opened, new):
+    """리뷰 줄에 더할 칸. 규칙 파일을 못 읽으면 rules 만 낸다."""
+    rules = {n: tag for n in new for tag in [rule_tag(opened.get(n, ""))] if tag is not None}
+    cols = {"rules": rules}
+    try:
+        known = known_rule_ids(git_raw(cwd, "rev-parse", "--show-toplevel").rstrip("\n"))
+    except Exception:
+        known = None
+    if known is not None:
+        cols["unknown"] = sorted(n for n, ids in rules.items() if any(i not in known for i in ids))
+        cols["ruleIds"] = len(known)
+    return cols
 
 
 def git_raw(cwd, *args):
@@ -306,7 +364,11 @@ def main():
     opened, new, done = settle(entry, body, claimed, role)
     reviews = entry.get("reviews") if isinstance(entry.get("reviews"), list) else []
     at = datetime.datetime.now().astimezone().isoformat(timespec="seconds")   # rule_log 의 t 와 같은 꼴
-    reviews.append({"t": at, "sha": sha, "role": role, "new": new, "resolved": done})
+    try:
+        extra = rule_columns(cwd, opened, new)
+    except Exception:   # 새 칸 때문에 장부 저장과 체크 올리기가 멈추지 않는다
+        extra = {}
+    reviews.append({"t": at, "sha": sha, "role": role, "new": new, "resolved": done, **extra})
     book[branch] = {**entry, "open": opened, "reviews": reviews}
     save(path, book)
     save_report(cwd, sort, role, branch, sha, body)

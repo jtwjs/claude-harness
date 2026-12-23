@@ -28,7 +28,7 @@ sys.path[:0] = [str(PLUGIN / "hooks" / "lib"), str(PLUGIN / "scripts")]
 import review_kind  # noqa: E402
 import review_status  # noqa: E402
 import rule_index  # noqa: E402
-from judge_call import DIFF, Stop, git, names, numbered  # noqa: E402
+from judge_call import DIFF, Stop, ai_rules, git, names, numbered  # noqa: E402
 
 CRITERIA = HERE.parent / "references" / "review-criteria.md"
 LIMIT = 3   # 역할마다 전체 한 번 + 고친 곳 두 번
@@ -194,6 +194,18 @@ def ledgers_of(repo, code):
     return hits or "닿은 장부 없음"
 
 
+def rules_of(repo, files):
+    """바뀐 파일에 걸리는 규칙 id 한 줄. 고르는 법은 규칙 판정(judge_call.py)과 같아 훅 거절 id 는 빠진다.
+    못 읽어도 부르는 글은 낸다."""
+    if not files:
+        return "없음"
+    try:
+        ids, _ = ai_rules(repo.root, files)
+    except Exception:
+        return "못 읽음"
+    return ", ".join(ids) or "없음"
+
+
 def next_id(repo, sort):
     head, entry = repo.head[:7], repo.entry(sort)
     used = list(entry.get("open") or {})
@@ -235,6 +247,8 @@ def call(repo, sort, role):
         rows += ["DIFF: 없음", "FILES: 없음"]
     got = ledgers_of(repo, files if sort == "code" else [])
     rows += ["LEDGERS:", *(f"- {p}" for p in got)] if isinstance(got, list) else [f"LEDGERS: {got}"]
+    # 규칙 판정의 RULES 줄과 글자가 같지만 받는 에이전트가 다르다. 기록 훅(rule_log.py)은 rule-judge 만 봐서 겹치지 않는다
+    rows.append(f"RULES: {rules_of(repo, files)}")
     rows.append(f"ADR: {adr_of(repo)}")
     rows.append(f"OPEN: {ledger if os.path.exists(ledger) else '없음'}")
     if role == VERIFY:

@@ -41,7 +41,7 @@ WORK=$(mktemp -d "${TMPDIR:-/tmp}/harness-gaps.XXXXXX") || { echo "harness-gaps:
 trap 'rm -rf "$WORK"' EXIT
 
 python3 "$OBS" gather --days "$DAYS" > "$WORK/material.json" || { echo "harness-gaps: gather 실패" >&2; exit 1; }
-NREPO=$(python3 -c 'import json,sys; print(len(json.load(open(sys.argv[1])).get("repos") or []))' "$WORK/material.json" 2>/dev/null || echo 0)
+NREPO=$(python3 -I -c 'import json,sys; print(len(json.load(open(sys.argv[1])).get("repos") or []))' "$WORK/material.json" 2>/dev/null || echo 0)
 if [ "$NREPO" -lt 2 ]; then
   echo "후보 없음"   # 레포 2곳 미만이면 묶을 수 없다
   summary 0 0
@@ -54,7 +54,7 @@ CLAUDE_HARNESS_RULE_LOG="$WORK/rule-log" "$CLAUDE" -p --tools "" --no-session-pe
 RC=$?
 
 # .result 에서 후보 배열 추출(코드 펜스 벗김). 실패면 사유 한 줄을 stderr 에 내고 exit 1
-python3 - "$WORK/out.json" "$RC" "$WORK/err" > "$WORK/cand.json" <<'PY'
+python3 -I - "$WORK/out.json" "$RC" "$WORK/err" > "$WORK/cand.json" <<'PY'
 import json, re, sys
 out, rc, err = sys.argv[1], int(sys.argv[2]), sys.argv[3]
 def fail(why):
@@ -94,7 +94,7 @@ print(json.dumps(cands, ensure_ascii=False))
 PY
 [ $? -eq 0 ] || exit 1
 
-NCAND=$(python3 -c 'import json,sys; print(len(json.load(open(sys.argv[1]))))' "$WORK/cand.json")
+NCAND=$(python3 -I -c 'import json,sys; print(len(json.load(open(sys.argv[1]))))' "$WORK/cand.json")
 if [ "$NCAND" = "0" ]; then
   echo "후보 없음"
   summary 0 0
@@ -102,7 +102,7 @@ if [ "$NCAND" = "0" ]; then
 fi
 
 # 재료에 있던 레포 이름만 받는다 — 모델이 지어낸 이름으로 「2곳 이상」이 가짜로 차지 않게
-KNOWN=$(python3 -c 'import json,sys; print(",".join(r.get("name","") for r in json.load(open(sys.argv[1])).get("repos") or []))' "$WORK/material.json")
+KNOWN=$(python3 -I -c 'import json,sys; print(",".join(r.get("name","") for r in json.load(open(sys.argv[1])).get("repos") or []))' "$WORK/material.json")
 if [ "$DRY" = "1" ]; then
   python3 "$OBS" append --dry-run --known "$KNOWN" "$WORK/cand.json"; ARC=$?
   WROTE=0

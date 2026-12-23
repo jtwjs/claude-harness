@@ -9,6 +9,7 @@ after-compact 는 단계 · 스킬 · 규칙 글과, 끝나지 않은 step 이 �
 판정: 막지 않는다. 받은 줄을 세기만 한다
 예외(이유): 홈의 지침 · CLAUDE.md 는 실림으로 적지 않는다(id 가 붙은 규칙 파일만 센다)
 판정 줄의 칸: call(부른 번호) · branch · nth(몇 번째 판정, 1이나 2)는 한 번 부른 것의 모든 줄에, tokens 는 첫 줄에만 쓴다.
+cache_read(캐시에서 읽은 토큰, ADR-114)도 첫 줄에만 쓴다. 사용량을 못 쟀으면 칸이 없다 — 칸이 없는 줄은 「기록 없음」이고 0 은 잰 값이다.
   branch · nth 는 정한 꼴(파일 위 상수)일 때만 쓴다. 칸이 없으면 「모름」이다(하네스 레포 ADR-096)
 오탐 방지: 꼴이 맞는 줄만 읽는다. 까닭 글 · 명령 글 · 걸린 글자는 어떤 칸에도 쓰지 않는다(비밀값이 섞일 수 있다)
   - 거절 줄의 tool · cmd · detail · call 은 정한 꼴(파일 위 상수)만 통과한다. cmd 는 따옴표 · heredoc 을 가린 글에서 뽑아
@@ -199,7 +200,8 @@ def call_text(rows):
 
 
 def usage(rows):
-    """(마지막 모델, 새로 읽고 쓴 토큰). 같은 message.id 는 마지막 줄만 센다."""
+    """(마지막 모델, 새로 읽고 쓴 토큰, 캐시에서 읽은 토큰). 같은 message.id 는 마지막 줄만 센다.
+    캐시에서 읽은 토큰은 사용량 칸이 든 메시지가 하나도 없으면 None 이다."""
     model, by_id = None, {}
     for n, row in enumerate(rows):
         msg = row.get("message") if isinstance(row, dict) else None
@@ -209,7 +211,8 @@ def usage(rows):
         if isinstance(msg.get("usage"), dict):
             by_id[msg.get("id") or n] = msg["usage"]
     keys = ("input_tokens", "cache_creation_input_tokens", "output_tokens")
-    return model, sum(u[k] for u in by_id.values() for k in keys if isinstance(u.get(k), int))
+    cached = sum(u["cache_read_input_tokens"] for u in by_id.values() if isinstance(u.get("cache_read_input_tokens"), int))
+    return model, sum(u[k] for u in by_id.values() for k in keys if isinstance(u.get(k), int)), cached if by_id else None
 
 
 def place(raw, repo):
@@ -289,7 +292,7 @@ def judge(data):
     if not found:
         return
 
-    model, tokens = usage(rows)
+    model, tokens, cache_read = usage(rows)
     common = base(data, repo, at, None)
     branch, nth = repo.branch(), NTH.search(asked)
     if data.get("agent_id"):
@@ -308,6 +311,8 @@ def judge(data):
             row["where"] = where
         out.append(row)
     out[0]["tokens"] = tokens
+    if cache_read is not None:
+        out[0]["cache_read"] = cache_read
     append(out)
 
 

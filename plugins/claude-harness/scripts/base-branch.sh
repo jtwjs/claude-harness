@@ -9,7 +9,7 @@ ROOT="$(git -C "$DIR" rev-parse --show-toplevel 2>/dev/null || printf '%s' "$DIR
 CFG="$ROOT/.claude/harness.json"
 
 if [ -f "$CFG" ]; then
-  base="$(python3 -c 'import json,sys; g=json.load(open(sys.argv[1], encoding="utf-8")).get("git") or {}; print(str(g.get("baseBranch") or "").strip())' "$CFG" 2>/dev/null)"
+  base="$(python3 -I -c 'import json,sys; g=json.load(open(sys.argv[1], encoding="utf-8")).get("git") or {}; print(str(g.get("baseBranch") or "").strip())' "$CFG" 2>/dev/null)"
   [ -n "$base" ] && { printf '%s\n' "$base"; exit 0; }
 fi
 
