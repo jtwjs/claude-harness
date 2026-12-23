@@ -135,7 +135,6 @@
   },
   "includeCoAuthoredBy": false,
   "inputNeededNotifEnabled": true,
-  "model": "opus",
   "modelSettings": {
     "claude-fable-5-2": {
       "effortLevel": "medium"

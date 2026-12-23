@@ -3,6 +3,7 @@
 # 하네스 레포의 받기 전용 clone(~/.config/claude-harness/machine.json의 syncCheckout)에서만 돈다.
 #   ./sync.sh          이 맥 → 레포(export) → 변경 없으면 pull → 레포 → 이 맥(import)
 #                      변경이 원격 main과 모두 똑같으면 되돌리고 이어서 받는다. 하나라도 다르면 그대로 두고 멈춘다
+#                      예외: 남은 변경이 지난 export가 만든 그대로면 멈추지 않고 다시 export 한다
 #   ./sync.sh --first  새 맥 첫 설치. export 를 건너뛰고 받기만 한다
 #   ./sync.sh --yes    실행되는 설정 변경 확인(y/N)을 묻지 않고 적용한다. 자동 실행(launchd/sync-auto.sh)용
 # 레포에 넣는 범위·이유는 README.md 참고.
@@ -88,7 +89,8 @@ if ! take_lock; then
   rm -rf "$LOCK"
   take_lock || busy
 fi
-trap '[ "$(cat "$LOCK/pid" 2>/dev/null)" = "$$" ] && rm -rf "$LOCK"' EXIT   # 내 잠금만 푼다
+EXPORTING=0   # export가 파일을 쓰는 동안만 1. 도중에 죽어도 남은 변경을 다음 실행이 알아보게 끝날 때 적는다(note_export)
+trap '[ "$EXPORTING" = 1 ] && note_export; [ "$(cat "$LOCK/pid" 2>/dev/null)" = "$$" ] && rm -rf "$LOCK"' EXIT   # 내 잠금만 푼다
 
 # ── 안 올린 변경이 원격 main과 똑같으면 되돌린다 ─────────────────
 # 승인된 설정을 이 맥에 먼저 깔면 export가 원격 main과 같은 변경을 만들어 받기가 멈춘다. 그 변경만 푼다(ADR-081 PR 2).
@@ -187,12 +189,49 @@ compare_and_drop() {   # compare_and_drop <임시 폴더>  — 0 되돌림 · 1 
   show_paths "${all[@]}"
 }
 
+# ── 지난 export가 남긴 변경은 다시 export 해서 푼다 ───────────────
+# export가 멈추면(변경 검사 · 비밀값 검사) 쓴 파일이 받기 clone에 남는다. 그 뒤 이 맥의 값이 원래대로 돌아와도
+# 시작 검사가 남은 변경에 걸려 export까지 못 가고 주기마다 멈춘다. export 직후의 작업 트리를 tree 해시 하나로 적어 두고,
+# 시작할 때 해시가 그대로면(그 뒤 아무도 안 고쳤으면) export로 넘어간다. export가 그 파일들을 이 맥의 값으로 다시 쓴다.
+# 한 글자라도 다르거나, 해시를 못 뜨거나, 적어 둔 것을 못 읽으면 지금처럼 멈춘다. 아무것도 지우지 않는다.
+LEFT="$REPO/.export-left"   # .gitignore(허용 목록)가 무시한다
+tree_hash() {   # 작업 트리 전체(무시되는 파일 제외)의 tree 해시를 낸다. 못 뜨면 실패
+  local tmp h rc=0
+  tmp="$(mktemp -d)" && [ -n "$tmp" ] || return 1
+  h="$(GIT_INDEX_FILE="$tmp/index" git -C "$TOP" read-tree HEAD \
+    && GIT_INDEX_FILE="$tmp/index" git -C "$TOP" add -A \
+    && GIT_INDEX_FILE="$tmp/index" git -C "$TOP" write-tree)" || rc=1
+  rm -rf "$tmp"
+  [ $rc -eq 0 ] && printf '%s' "$h" | grep -qE '^[0-9a-f]{40,64}$' || return 1
+  printf '%s\n' "$h"
+}
+left_by_export() {   # 0 = 남은 변경이 지난 export 직후 그대로다
+  local want now
+  [ $FIRST -eq 0 ] || return 1   # --first는 export를 안 돌려 남은 변경을 못 덮는다
+  [ -f "$LEFT" ] && [ ! -L "$LEFT" ] || return 1
+  want="$(cat "$LEFT" 2>/dev/null)" || return 1
+  printf '%s' "$want" | grep -qE '^[0-9a-f]{40,64}$' || return 1
+  now="$(tree_hash)" || return 1
+  [ "$now" = "$want" ]
+}
+note_export() {   # export 직후에 부른다. 변경이 있으면 그 상태의 해시를 적고, 없거나 못 뜨면 기록을 지운다
+  local h
+  rm -f "$LEFT"
+  [ -n "$(git -C "$TOP" status --porcelain)" ] || return 0
+  h="$(tree_hash)" || return 0
+  printf '%s\n' "$h" > "$LEFT"
+}
+
 # 시작 검사. 잠금을 잡은 뒤, export가 레포를 덮기 전에 본다. 다른 sync.sh가 export 하는 도중의 변경을 되돌리지 않게
 dirty="$(git -C "$TOP" status --porcelain)" || die "git status 실패: $TOP"
 if [ -n "$dirty" ] && ! drop_if_same; then
-  printf '%s\n' "$dirty" | head -20
-  echo "  까닭: $WHY"
-  die "$DIRTY_STOP"
+  if left_by_export; then
+    echo "ℹ️  남은 변경이 지난 export가 만든 그대로라 다시 export 하고 이어 갑니다"
+  else
+    printf '%s\n' "$dirty" | head -20
+    echo "  까닭: $WHY"
+    die "$DIRTY_STOP"
+  fi
 fi
 
 C="$HOME/.claude"
@@ -256,7 +295,8 @@ CCS = os.path.join(home, ".config", "ccstatusline", "settings.json")
 CJ = os.path.join(home, ".claude.json")
 
 # 레포에 넣는 settings.json 키 (허용 목록). 이 밖의 키는 각 맥에 그대로 남는다
-KEEP = ["model", "effortLevel", "modelSettings", "tui", "statusLine", "hooks",
+# model(기본 모델)은 맥마다 따로 둔다. 넣으면 한 맥에서 모델만 바꿔도 export가 변경을 만들어 받기가 멈춘다
+KEEP = ["effortLevel", "modelSettings", "tui", "statusLine", "hooks",
         "enabledPlugins", "extraKnownMarketplaces", "permissions",
         "includeCoAuthoredBy", "inputNeededNotifEnabled", "agentPushNotifEnabled", "outputStyle",
         "cleanupPeriodDays"]
@@ -354,6 +394,7 @@ PY
 
 # ── 2. export ───────────────────────────────────────────────
 if [ $FIRST -eq 0 ]; then
+  EXPORTING=1
   settings_py export "$REPO"
   cp "$C/CLAUDE.md" "$REPO/claude/CLAUDE.md"
   for s in $STATUS_SCRIPTS; do cp "$C/$s" "$REPO/claude/$s"; done
@@ -371,6 +412,8 @@ if [ $FIRST -eq 0 ]; then
   cp -R "$A/skills" "$REPO/agents/skills"
   [ -f "$A/.skill-lock.json" ] && cp "$A/.skill-lock.json" "$REPO/agents/skill-lock.json"
   find "$REPO" -name .DS_Store -not -path "*/.git/*" -delete
+  note_export   # 아래 검사에서 멈춰도 남은 변경을 다음 실행이 알아보게, 검사 앞에서 적는다
+  EXPORTING=0
   # >>> secret-scan: 비밀값·회사 식별자 검사(실제 키 모양만). 회사 식별자는 공개 레포라 여기 적지 않고 레포 밖 목록(한 줄에 정규식 하나)에서 읽는다. tests/test_sync_scan.py가 이 줄부터 <<< 표시까지 떼어 돈다
   pat='sk-ant-|ghp_|github_pat_|gho_|AKIA[0-9A-Z]{16}|xox[abp]-|PRIVATE KEY'
   co="$(python3 "$PATHS" private-list)" || die "경로 계약을 읽지 못해 회사 식별자 목록 자리를 모릅니다"

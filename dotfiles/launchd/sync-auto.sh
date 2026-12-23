@@ -3,6 +3,7 @@
 #   원격 = 이 맥  → 아무것도 하지 않는다(기록도 남기지 않는다)
 #   원격이 앞섬  → dotfiles/sync.sh --yes (export → 변경 검사 → pull → import. 확인 y/N만 건너뛴다)
 #                 안 올린 변경이 있으면 sync.sh가 원격 main과 견준다. 모두 똑같으면 되돌리고 이어서 받고, 아니면 멈춘다
+#                 (지난 export가 남긴 그대로인 변경은 멈추지 않고 다시 export 한다)
 #   실패         → 맥 알림 + 기록. 같은 실패가 이어지면 알림은 한 번만
 # 이 스크립트는 커밋 · push를 하지 않는다. 원격 main과 다른 변경(내보내기 멈춤 · 안 올린 변경)은 사람이 푼다.
 # 기록: ~/Library/Logs/claude-harness-dotfiles-sync.log   설치: dotfiles/README.md 「자동 받기」
