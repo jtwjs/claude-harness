@@ -29,8 +29,9 @@
     {
       "step": 4,
       "name": "hook-scenes",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "넘김 bc435662 → 구현 50758959. 새 장면 40개, `python3 scripts/hook-scenes.py` 장면 144개 어긋남 0(남은 어긋남 3은 step 5에서 고칠 글의 조건 6 낱말). 검증 세션이 레포 밖 사본에서 판정기를 셋으로 망가뜨려 돌렸다: 기록 확인을 늘 통과 → 장면 22개 어긋남, 지금 폴더를 먼저 봄 → 1개, 남은 지적을 안 봄 → 1개"
     },
     {
       "step": 5,
