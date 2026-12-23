@@ -15,14 +15,18 @@
     {
       "step": 2,
       "name": "grep-entry",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "commit": "d11bf6f9",
+      "summary": "검증 세션이 검색 도구 장면 7개를 다시 돌림: 내용을 내는 방식 + 참조 글 하나(절대 · 상대 경로)는 종료 2, 파일 이름만 · 방식 없음 · 폴더 · 패턴 밖 · 경로 없음은 0. 훅 등록의 matcher 「Read|Grep」 1줄"
     },
     {
       "step": 3,
       "name": "bash-entry",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "commit": "c1d616e6",
+      "summary": "검증 세션이 셸 장면 52개를 다시 돌려 어긋남 0: 읽는 명령 일곱 가지 · 변수 경로 · 예외 옆 장면(sed -i · grep -c · wc · 별표 · 쓰는 자리) · 가린 글자(커밋 메시지 · heredoc) · 줄 이음 · cd 뒤 · 앞말(command · 환경 변수 · 절대 경로 명령). 문법 검사 실패 0 · 장면 검사 어긋남 0. 걸린 시간(구현 세션 20번 평균): 상관없는 명령 15ms · 막히는 cat 153ms · 같은 묶음의 다른 훅 229ms. 빠른 길을 뺀 사본은 47ms라 빠른 길을 넣음. 구현 세션이 정한 것: 조각 나누기는 worktree_session.py의 pieces를 씀(segments는 heredoc 본문과 2>&1에서 잘못 자름) · 찾는 명령의 첫 인자는 찾을 낱말로 봄 · 변수 바로 뒤가 skills · agents · docs일 때만 막음"
     },
     {
       "step": 4,
