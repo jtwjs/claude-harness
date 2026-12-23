@@ -206,6 +206,13 @@ def good(c):
     return book(row(c["head"]))
 
 
+RISK_OK = "## ⚠️ Risk Score: 10/100\n"
+RISK_HIGH = "## ⚠️ Risk Score: 45/100\n"
+HUMAN_LEFT = "\n## 사람이 볼 것\n\n- [ ] 글 한 장\n"
+CI_FAILED = (("build", "FAILURE"),)
+TRACK = {"listed": ["repo"], "seat": True}
+FIVE = "못 채운 조건 5: 규칙 파일 · Risk Score · 사람이 볼 것 · 리뷰 체크 · CI 체크 — 규칙 파일: "
+
 # 머지 장면의 준비: 이름 → setup_merge 의 인자. code · doc 은 커밋 이름을 받아 장부를 만든다(글자면 그대로 쓴다). 없으면 장부 파일이 없다
 MERGE_SETUPS = {
     "mrg_ok": {"code": good},
@@ -244,6 +251,17 @@ MERGE_SETUPS = {
     "mrg_both_code_only": {"files": "both", "code": good},
     "mrg_check_failed": {"code": good, "checks": {CODE_CHECK: "FAILURE"}},
     "mrg_check_absent": {"code": good, "checks": {}},
+    # 못 채운 조건이 여럿인 PR(ADR-113). _track 은 같은 PR 을 트랙 세션이 머지하려는 것이다
+    "mrg_three": {"code": good, "checks": {}, "body": RISK_HIGH + HUMAN_LEFT},
+    "mrg_five_long": {"files": "rule", "checks": {}, "body": RISK_HIGH + HUMAN_LEFT, **TRACK,
+                      "ci": tuple((f"ci-{i}-" + "x" * 300, "FAILURE") for i in range(4))},
+    "mrg_record_ci": {"ci": CI_FAILED},
+    "mrg_record_ci_track": {"ci": CI_FAILED, **TRACK},
+    "mrg_risk_record_track": {"body": RISK_HIGH, **TRACK},
+    "mrg_ci_named_record_track": {"code": good, "ci": (("리뷰 기록 lint", "FAILURE"),), **TRACK},
+    "mrg_body_two_risk": {"code": good, "checks": {}, "body": RISK_OK + RISK_HIGH},
+    "mrg_body_fence": {"code": good, "checks": {}, "body": RISK_OK + "```\n"},
+    "mrg_ci_two": {"code": good, "ci": (("build", "FAILURE"), ("lint", "FAILURE"))},
 }
 
 
@@ -547,6 +565,32 @@ SCENES = [
     mrg("mrg-code-book-only", "AC-11", "mrg_both_code_only", no_record("(없음)")),
     mrg("mrg-check-failed", "AC-12", "mrg_check_failed", {"rc": 1, "out_has": ["report\n리뷰 체크 🟡 남음"], "out_lacks": ["리뷰 기록"]}),
     mrg("mrg-check-absent", "AC-12", "mrg_check_absent", {"rc": 1, "out_has": ["report\n리뷰 체크 없음"], "out_lacks": ["리뷰 기록"]}),
+    # rec(ADR-113) — 못 채운 조건을 모두 말한다. 하나면 옛 글 그대로다(위 장면들이 본다)
+    mrg("rec-three-named", "AC-1", "mrg_three",
+        {"rc": 1, "out_has": ["report\n못 채운 조건 3: Risk Score · 사람이 볼 것 · 리뷰 체크 — Risk Score: Risk Score 45 > 30 / "
+                              "사람이 볼 것: 「사람이 볼 것」 1개 남음 / 리뷰 체크: 리뷰 체크 없음"], "out_lacks": ["\nrecord"]}),
+    # 이유 글이 훅이 자르는 길이를 넘어도 이름 다섯은 남고, 줄였다는 표시로 끝난다
+    mrg_hook("rec-five-cut", "AC-2", "mrg_five_long",
+             {"rc": 2, "log": "blocked", "log_detail": "pr-merge-report", "err_has": [FIVE, "…\n"], "err_lacks": ["외 3개"]}),
+    mrg("rec-ci-first-and-count", "AC-1", "mrg_ci_two", {"rc": 1, "out_has": ["report\nCI 체크가 다 통과하지 않았다: build FAILURE 외 1개"]}),
+    # PR 본문을 못 가른 것도 못 채운 조건으로 모으고 나머지를 이어 본다
+    mrg("rec-body-two-risk", "AC-3", "mrg_body_two_risk",
+        {"rc": 1, "out_has": ["report\n못 채운 조건 2: Risk Score · 리뷰 체크 — Risk Score: PR 본문에서"]}),
+    mrg("rec-body-fence", "AC-3", "mrg_body_fence",
+        {"rc": 1, "out_has": ["report\n못 채운 조건 2: 사람이 볼 것 · 리뷰 체크 — 사람이 볼 것: PR 본문의 코드 블록"]}),
+    # 리뷰 기록 셈은 이유 글의 글자가 아니라 판정기의 표시로 한다. 표시는 다시 부를 명령으로 나가지 않는다
+    mrg("rec-record-mark", "AC-4", "mrg_record_ci", {"rc": 1, "out_has": ["report\n못 채운 조건 2: 리뷰 기록 · CI 체크 — ", "\nrecord\n"]}),
+    mrg_hook("rec-record-with-ci", "AC-4", "mrg_record_ci_track",
+             {"rc": 2, "log": "blocked", "log_detail": "pr-merge-report-record", "err_has": ["못 채운 조건 2: 리뷰 기록 · CI 체크"],
+              "err_lacks": ["다시 부른다", "record"]}),
+    mrg_hook("rec-record-with-ci-ask", "AC-4", "mrg_record_ci",
+             {"rc": 0, "log": "ask", "log_detail": "pr-merge-record", "out_has": ['"permissionDecision":"ask"'], "out_lacks": ["record"]}),
+    # 예외와 막을 것이 한 줄에 같이 있는 경우: 위험 점수도 모자라면 리뷰 기록으로 세지 않는다
+    mrg_hook("rec-risk-and-record", "AC-4", "mrg_risk_record_track",
+             {"rc": 2, "log": "blocked", "log_detail": "pr-merge-report", "err_has": ["못 채운 조건 2: Risk Score · 리뷰 기록"]}),
+    # 비슷하지만 세면 안 되는 경우: CI 체크 이름에 그 글자가 있을 뿐이다
+    mrg_hook("rec-ci-named-like-record", "AC-4", "mrg_ci_named_record_track",
+             {"rc": 2, "log": "blocked", "log_detail": "pr-merge-report", "err_has": ["리뷰 기록 lint FAILURE"]}),
     mrg("mrg-listed-beats-here", "AC-13", "mrg_listed_empty", no_record("(없음)"), cwd="{twin}"),
     mrg("mrg-here-without-list", "AC-13", "mrg_twin_only", {"rc": 0}, cwd="{twin}"),
     mrg("mrg-two-folders", "AC-13", "mrg_listed_two", no_record("하나로 정하지 못했다")),
@@ -879,15 +923,18 @@ case " $* " in *" diff "*) exec sleep 30 ;; esac
 exec '%s' "$@"
 """
 PR_FILES = {"code": ["src/app.py"], "risky": ["auth/login.py"], "record": ["docs/plans/note.md"],
-            "both": ["src/app.py", "skills/sample/SKILL.md"]}
-PR_CHECKS = {"code": [CODE_CHECK], "risky": [CODE_CHECK, VERIFY_CHECK], "record": [], "both": [CODE_CHECK, DOC_CHECK]}
+            "both": ["src/app.py", "skills/sample/SKILL.md"], "rule": ["src/app.py", "CLAUDE.md"]}
+PR_CHECKS = {"code": [CODE_CHECK], "risky": [CODE_CHECK, VERIFY_CHECK], "record": [], "both": [CODE_CHECK, DOC_CHECK],
+             "rule": [CODE_CHECK, DOC_CHECK]}
 
 
 def setup_merge(base, home, env, code=None, doc=None, link=False, twin=None, foreign=None, listed=None, seat=False,
-                files="code", tail="docs/plans/note.md", desc="", to="main", checks=None, config=None):
+                files="code", tail="docs/plans/note.md", desc="", to="main", checks=None, config=None,
+                body=RISK_OK, ci=(("build", "SUCCESS"),), view=True):
     """머지할 PR 의 레포(repo)와 가짜 gh. 브랜치에 커밋 둘(prev · head)이 있고, head 가 바꾼 파일은 tail 이다.
     twin 은 origin 이 같은 다른 레포, foreign 은 origin 이 다른 레포, tree 는 repo 의 worktree, out 은 레포 밖 폴더다.
-    code · doc 은 repo 의 장부, twin · foreign 은 그 레포의 코드 장부를 만드는 함수다. listed 는 지휘 설정의 대상 레포 이름들이다."""
+    code · doc 은 repo 의 장부, twin · foreign 은 그 레포의 코드 장부를 만드는 함수다. listed 는 지휘 설정의 대상 레포 이름들이다.
+    body 는 PR 본문, ci 는 CI 체크의 (이름, 결과) 목록이다. view 가 거짓이면 가짜 gh 가 PR 을 못 읽는다."""
     repo = new_repo(os.path.join(base, "repo"), env)
     git(repo, "remote", "add", "origin", f"git@github.com:{PR_REPO.title()}.git", env=env)
     first = commit_file(repo, "README.md", "x\n", "처음", env)
@@ -925,10 +972,10 @@ def setup_merge(base, home, env, code=None, doc=None, link=False, twin=None, for
     said = {name: "SUCCESS" for name in PR_CHECKS[files]} if checks is None else checks
     answers = os.path.join(base, "gh-answers")
     os.makedirs(answers)
-    put(os.path.join(answers, "view.json"), {
-        "headRefOid": c["head"], "headRefName": PR_BRANCH, "baseRefName": to, "body": "## ⚠️ Risk Score: 10/100\n",
+    put(os.path.join(answers, "view.json" if view else "no-view.json"), {
+        "headRefOid": c["head"], "headRefName": PR_BRANCH, "baseRefName": to, "body": body,
         "changedFiles": len(PR_FILES[files]), "url": f"https://github.com/{PR_REPO}/pull/7",
-        "statusCheckRollup": [{"__typename": "CheckRun", "name": "build", "conclusion": "SUCCESS"}]
+        "statusCheckRollup": [{"__typename": "CheckRun", "name": k, "conclusion": v} for k, v in ci]
         + [{"__typename": "StatusContext", "context": k, "state": v} for k, v in said.items()]})
     put(os.path.join(answers, "files.jsonl"), "".join(
         json.dumps({"filename": p, "previous_filename": None, "patch": "@@ -1 +1 @@\n-a\n+b"}) + "\n" for p in PR_FILES[files]))
