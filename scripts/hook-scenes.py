@@ -262,6 +262,7 @@ MERGE_SETUPS = {
     "mrg_body_two_risk": {"code": good, "checks": {}, "body": RISK_OK + RISK_HIGH},
     "mrg_body_fence": {"code": good, "checks": {}, "body": RISK_OK + "```\n"},
     "mrg_ci_two": {"code": good, "ci": (("build", "FAILURE"), ("lint", "FAILURE"))},
+    "mrg_unread": {"code": good, "view": False},
 }
 
 
@@ -573,6 +574,8 @@ SCENES = [
     mrg_hook("rec-five-cut", "AC-2", "mrg_five_long",
              {"rc": 2, "log": "blocked", "log_detail": "pr-merge-report", "err_has": [FIVE, "…\n"], "err_lacks": ["외 3개"]}),
     mrg("rec-ci-first-and-count", "AC-1", "mrg_ci_two", {"rc": 1, "out_has": ["report\nCI 체크가 다 통과하지 않았다: build FAILURE 외 1개"]}),
+    # PR 을 못 읽으면 조건을 모으지 않고 바로 멈춘다
+    mrg("rec-unread", "AC-3", "mrg_unread", {"rc": 1, "out_has": ["report\nPR 을 읽지 못했다\n"], "out_lacks": ["못 채운 조건"]}),
     # PR 본문을 못 가른 것도 못 채운 조건으로 모으고 나머지를 이어 본다
     mrg("rec-body-two-risk", "AC-3", "mrg_body_two_risk",
         {"rc": 1, "out_has": ["report\n못 채운 조건 2: Risk Score · 리뷰 체크 — Risk Score: PR 본문에서"]}),

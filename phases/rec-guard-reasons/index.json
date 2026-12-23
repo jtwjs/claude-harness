@@ -43,9 +43,23 @@
     {
       "step": 6,
       "name": "guard-real-run",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "훅에 실제 입력 꼴을 흘려 조건 셋 · 다섯인 글을 떴다. 전후 51줄에서 통과와 멈춤이 갈린 줄 0"
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-23",
+      "head": "9eba50f94d817cf3263e55bdf4f60b5a7807a988",
+      "issues": [
+        {
+          "grade": "🟢",
+          "text": "PR을 못 읽을 때를 잠그는 장면이 장면 도구에 없다(첫 리뷰 · 검증이 같이 짚음)",
+          "fixed": true
+        }
+      ]
     }
   ]
 }
