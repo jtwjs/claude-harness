@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """[whole-read] 판정 본체. whole-read.sh 가 부른다(하네스 레포 ADR-090).
 
-입력: 표준 입력 훅 JSON(PreToolUse, tool_name Read).
+입력: 표준 입력 훅 JSON(PreToolUse, tool_name Read · Grep).
 설정(.claude/harness.json 의 hooks.wholeRead): 키 없음 · 빈 목록은 프로젝트 자리를 기본 패턴으로, 목록은 그 목록만 본다.
   false 는 끈 것이다(skip, 상세 off). 설치된 플러그인 글은 false 가 아니면 늘 본다.
 출력: stdout 한 줄 `<결과>\t<상세>\t<git 최상위>`(기록용). 결과는 pass · skip · blocked. 빈 칸은 `-` 로 낸다
   (껍데기가 탭으로 나눌 때 이어진 탭이 하나로 합쳐져 칸이 밀리지 않게).
   막으면 stderr 에 알림을 쓰고 종료 2. 그 밖은 종료 0.
-  막을 때 상세는 `partial:<파일 바이트 수>` 다.
+  막을 때 상세는 읽기 도구 `partial:<파일 바이트 수>` · 검색 도구 `grep:<파일 바이트 수>` 다.
 문제가 생기면(설정이 JSON 이 아님 · 키의 꼴이 다름 · 예외) 지나간다(skip, 상세 error). 표준 라이브러리만 쓴다.
 """
 import functools
@@ -141,15 +141,33 @@ def judge_read(ti, cwd, top):
     done("blocked", f"partial:{size}", top, 2)
 
 
+def judge_grep(ti, cwd, top):
+    path = ti.get("path")
+    if ti.get("output_mode") != "content" or not isinstance(path, str) or not path:
+        done("pass", "", top)   # 파일 이름 · 개수만 내거나 대상이 글 하나가 아니다
+    hit, shown, size = whole_doc(os.path.join(cwd, path), cwd)
+    if not hit:
+        done("pass", "", top)   # 폴더도 여기로 온다
+    sys.stderr.write(
+        f"[whole-read] 막음: {shown} 의 내용을 검색 도구로 잘라 내려 했다. 이 글은 통째로 읽는 프롬프트 글이다.\n"
+        f"대신 할 일: 읽기 도구로 이 경로를 limit 없이 읽는다. 줄 번호는 통째로 읽은 결과에 이미 있다.\n"
+        f"여전히 되는 것: 파일 이름만 찾기(output_mode files_with_matches) · 개수 세기(count) · 폴더를 대상으로 한 검색.\n")
+    done("blocked", f"grep:{size}", top, 2)
+
+
+JUDGES = {"Read": judge_read, "Grep": judge_grep}
+
+
 def judge(data):
-    if data.get("tool_name") != "Read" or not isinstance(data.get("tool_input"), dict):
+    judge_tool = JUDGES.get(data.get("tool_name"))
+    if not judge_tool or not isinstance(data.get("tool_input"), dict):
         done("pass")
     cwd = data.get("cwd")
     if not isinstance(cwd, str) or not os.path.isdir(cwd):
         cwd = os.getcwd()
     top = git_top(cwd) or ""
     try:
-        judge_read(data["tool_input"], cwd, top)
+        judge_tool(data["tool_input"], cwd, top)
     except Skip as e:
         done("skip", str(e), top)
 
