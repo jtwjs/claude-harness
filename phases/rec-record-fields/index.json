@@ -1,0 +1,59 @@
+{
+  "project": "claude-harness",
+  "phase": "rec-record-fields",
+  "docs": "docs/plans/rec-review-record-2026-12-23",
+  "after": [
+    "rec-guard-reasons"
+  ],
+  "steps": [
+    {
+      "step": 1,
+      "name": "review-row-rule-names",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "review-call-rules-line",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "reviewer-docs-rule-tag",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "rule-log-cache-read",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "design-doc-nonblocking-mark",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 6,
+      "name": "isolate-script-python",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 7,
+      "name": "record-scenes-version",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 8,
+      "name": "record-real-run",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
