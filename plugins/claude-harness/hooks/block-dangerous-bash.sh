@@ -156,8 +156,10 @@ if printf '%s' "$unq" | grep -Eq 'gh[[:space:]]+pr[[:space:]]+merge\b'; then
     why=$(printf '%s\n' "$verdict" | sed -n 2p | tr -d '\000-\037"\\' | head -c 600)
     fixcmd=$(printf '%s\n' "$verdict" | sed -n 3p | tr -d '\000-\037' | head -c 300)
     [ -z "$why" ] && why="판정 실패"
-    # 리뷰 기록이 없어 멈춘 머지를 훅 기록에서 따로 센다(ADR-112)
-    case "$why" in *"리뷰 기록"*) record=-record ;; *) record="" ;; esac
+    # 리뷰 기록이 모자라 멈춘 머지를 훅 기록에서 따로 센다(ADR-112). 이유 글의 글자로 세지 않고, 판정기가 report 의 셋째 줄에 쓴 표시로 센다(ADR-113).
+    # 셋째 줄은 fix 일 때만 다시 부를 명령으로 쓴다 — report 의 표시가 명령으로 나가는 길은 없다
+    record=""
+    [ "$kind" = report ] && [ "$fixcmd" = record ] && record=-record
     if python3 -I -c 'import os, sys; sys.path.insert(0, sys.argv[1]); import conductor; sys.exit(0 if conductor.seat() is not None and not conductor.is_seat(os.getcwd()) else 1)' "$SCRIPT_DIR/lib" 2>/dev/null; then
       if [ "$kind" = text ]; then
         printf '🚫 차단됨: 머지 명령이 아닌 글에 머지 글자가 있다\n   긴 글은 파일(Write · -F/--body-file)로 넘긴다\n' >&2

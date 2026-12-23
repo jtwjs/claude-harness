@@ -3,8 +3,11 @@
 
 종료 0 = 통과(출력 없음). 종료 1 = 통과 못 함, 표준 출력:
   첫 줄  fix 또는 report
-  둘째 줄 이유 한 줄
-  셋째 줄 (fix 만) 다시 부를 명령 전체
+  둘째 줄 이유 한 줄. 못 채운 조건은 끝까지 모아 한 번에 말한다(ADR-113). 하나면 그 까닭 그대로이고, 둘 이상이면
+          `못 채운 조건 N: <이름> · <이름> — <이름>: <까닭> / …` 로 이름을 먼저 쓴다. 훅이 자르는 길이(REASON_MAX 바이트) 안으로
+          스스로 줄이고, 줄였으면 `…` 로 끝낸다 — 잘려도 이름은 남는다
+  셋째 줄 fix 면 다시 부를 명령 전체. report 면 리뷰 기록 표시 `record` 또는 없음 — 규칙 파일 · Risk Score · 사람이 볼 것 ·
+          리뷰 체크를 채웠고 리뷰 기록이 모자란 때만 쓴다. 훅은 이 표시로 훅 기록을 따로 센다(이유 글의 글자로 세지 않는다)
 조건:
   1. 규칙 파일 변경 0 — 이름 바꾸기의 옛 경로도 본다. 규칙 파일은 CLAUDE.md · .claude/rules/** 와
      하네스 템플릿의 스택 규칙 · 장부 틀(templates/stacks/ 아래 rules/ · ledger/ 의 .md) · CLAUDE.md.tmpl 이다(ADR-078 D16)
@@ -20,6 +23,7 @@
      PR 브랜치 줄에서 마지막 리뷰가 머리 커밋이고, 머리 커밋에 체크를 올린 표시가 있고, 남은 지적이 없어야 한다.
      장부를 볼 폴더는 하나다: 지휘 설정의 대상 레포 가운데 origin 이 PR 의 레포와 같은 것, 없으면 지금 폴더(origin 이 같을 때만).
      틀리는 방향은 더 막기다. 못 읽음 · 모름 · 시간 넘음은 모두 report 다. 확인 없이 된 머지는 되돌리기 어렵기 때문이다
+PR 본문을 못 가른 것(Risk Score 머리 줄을 하나로 못 찾음 · 코드 블록 짝이 안 맞음)은 그 조건을 못 채운 것으로 모으고 나머지를 이어 본다.
 report = 조건 하나라도 못 채움 · PR 을 못 읽음 · 시간 초과 · gh 를 못 부름 · 응답을 못 읽음 · 바뀐 파일을 다 못 받음 ·
   `--match-head-commit` 형식은 맞는데 PR 머리 커밋(headRefOid)의 앞부분과 다름(ADR-042 D4).
 fix = 조건은 다 채웠고 꼴만 틀림: head 옵션 없음 · head 값이 7~40자 소문자 16진수가 아님 · `--squash`/`-s` 없음 ·
@@ -86,13 +90,34 @@ LEDGER_TIMEOUT = 20.0
 # origin 주소의 세 꼴에서 owner · 레포 이름. 로컬 경로 등 다른 꼴은 맞지 않는 것으로 본다
 ORIGIN = re.compile(r"(?:https://[^/\s]+/|ssh://[^/\s]+/|[^/\s:@]+@[^/\s:]+:)([^/\s]+)/([^/\s]+)")
 CONTROL = re.compile(r"[\x00-\x1f\x7f\x85\u2028\u2029]+")
+# 훅(block-dangerous-bash.sh)이 이유 글에서 지우는 글자와 자르는 길이. 훅과 같이 고친다
+HOOK_DROPS = re.compile(r'[\x00-\x1f"\\]')
+REASON_MAX = 600
+# 못 채운 조건의 이름. 차례는 보는 차례다
+RULES, RISK_NAME, CHECK, RECORD, CI = "규칙 파일", "Risk Score", "리뷰 체크", "리뷰 기록", "CI 체크"
+NOT_RECORD = (RULES, RISK_NAME, HUMAN)   # 이 가운데 하나라도 못 채웠으면 리뷰 기록 표시를 쓰지 않는다
 TEMPLATE = "gh pr merge <PR 번호> -R <owner>/<repo> --squash --match-head-commit <PR 머리 커밋 40자>"
 
 
-def report(reason):
+def report(reason, mark=None):
     print("report")
     print(CONTROL.sub(" ", reason))   # 이유는 둘째 줄 하나다 — 파일 이름이나 설정 값의 줄바꿈이 줄을 나누지 못하게 한다
+    if mark:
+        print(mark)
     sys.exit(1)
+
+
+def reason_of(lacks):
+    """못 채운 조건 [(이름, 까닭)] → 이유 한 줄. 훅이 자른 뒤에도 이름이 모두 남게 이름을 앞에 두고 스스로 줄인다."""
+    if len(lacks) == 1:
+        return lacks[0][1]   # 하나면 옛 글 그대로다. 줄이지 않는다
+    text = (f"못 채운 조건 {len(lacks)}: " + " · ".join(name for name, _ in lacks) + " — "
+            + " / ".join(f"{name}: {why}" for name, why in lacks))
+    text = HOOK_DROPS.sub("", CONTROL.sub(" ", text))
+    raw = text.encode("utf-8")
+    if len(raw) <= REASON_MAX:
+        return text
+    return raw[:REASON_MAX - len("…".encode("utf-8"))].decode("utf-8", "ignore") + "…"
 
 
 def fix(reason, cmd):
@@ -477,40 +502,46 @@ def main():
         report("바뀐 파일 목록을 읽지 못했다")
     if len(files) != pr.get("changedFiles"):
         report("바뀐 파일 목록을 다 받지 못했다")
+    lacks = []   # 못 채운 조건 (이름, 까닭). 통과 · 멈춤은 이 목록이 비었는지로만 가른다
     paths = [p for new, old, _ in files for p in (new, old) if p]
     rules = sorted({p for p in paths if RULE_FILE.search(p)})
     if rules:
-        report(f"규칙 파일이 바뀌었다: {', '.join(rules[:3])}")
+        lacks.append((RULES, f"규칙 파일이 바뀌었다: {', '.join(rules[:3])}"))
     body = pr.get("body") or ""
     if not isinstance(body, str):
         report("PR 본문을 읽지 못했다")
     risks = RISK.findall(FENCE.sub("", body))
     if len(risks) != 1:
-        report("PR 본문에서 Risk Score 머리 줄을 하나로 찾지 못했다")
-    if int(risks[0]) > RISK_MAX:
-        report(f"Risk Score {risks[0]} > {RISK_MAX}")
+        lacks.append((RISK_NAME, "PR 본문에서 Risk Score 머리 줄을 하나로 찾지 못했다"))
+    elif int(risks[0]) > RISK_MAX:
+        lacks.append((RISK_NAME, f"Risk Score {risks[0]} > {RISK_MAX}"))
     left = human_left(body)
     if left is None:
-        report(f"PR 본문의 코드 블록 짝이 안 맞아 「{HUMAN}」을 세지 못했다")
-    if left:
-        report(f"「{HUMAN}」 {left}개 남음")
+        lacks.append((HUMAN, f"PR 본문의 코드 블록 짝이 안 맞아 「{HUMAN}」을 세지 못했다"))
+    elif left:
+        lacks.append((HUMAN, f"「{HUMAN}」 {left}개 남음"))
     checks = pr.get("statusCheckRollup") or []
     need = review_kind.needs(files, review_settings(where, str(pr.get("baseRefName") or "")))
-    lacks, on_default = review_lacks(where, pr, need.checks, checks)
-    if lacks:
-        report(" / ".join(lacks + need.notes))
-    if need.checks:
-        lacks = record_lacks(need.checks, pr, on_default)
-        if lacks:
-            report(" / ".join(lacks))
+    review, on_default = review_lacks(where, pr, need.checks, checks)
+    if review:
+        lacks.append((CHECK, " / ".join(review + need.notes)))
+    elif need.checks:
+        record = record_lacks(need.checks, pr, on_default)
+        if record:
+            lacks.append((RECORD, " / ".join(record)))
     # 이 PR 에 필요 없는 리뷰 체크는 실패여도 보지 않는다
     checks = [c for c in checks if not any(is_status(c, name) for name in REVIEWERS)]
+    failed = [c for c in checks if result_of(c) != "SUCCESS"]
     if not checks:
-        report("CI 체크가 없다")
-    for c in checks:
-        result = result_of(c)
-        if result != "SUCCESS":
-            report(f"CI 체크가 다 통과하지 않았다: {c.get('name') or c.get('context') or '?'} {result or c.get('status') or '?'}")
+        lacks.append((CI, "CI 체크가 없다"))
+    elif failed:
+        c = failed[0]
+        more = f" 외 {len(failed) - 1}개" if len(failed) > 1 else ""
+        lacks.append((CI, f"CI 체크가 다 통과하지 않았다: {c.get('name') or c.get('context') or '?'} "
+                          f"{result_of(c) or c.get('status') or '?'}{more}"))
+    if lacks:
+        names = [name for name, _ in lacks]
+        report(reason_of(lacks), "record" if RECORD in names and not set(names) & set(NOT_RECORD) else None)
     why = shape_wrong(head, flags)
     if why:
         # 다시 부를 명령은 PR 응답 값으로만 만든다 — 형식이 어긋나면 만들지 않고 보고한다
