@@ -44,6 +44,8 @@ ROOT_SUB = re.compile(r"\$\(\s*claude-harness root\s*(?:2>\s*/dev/null\s*)?\)")
 COMMAND_SUB = re.compile(r"\$\([^()\n]*\)")
 VAR_DOC = re.compile(r"\$[^/]*/(?:.*plugins/cache/[^/]+/claude-harness/[^/]+/)?((?:skills|agents|docs)/.+)", re.S)
 
+WHY = "이 글은 통째로 읽는 프롬프트 글이다. 일부만 보면 나머지에 있는 조건을 놓친다."   # 세 알림의 첫 줄에 붙는 까닭
+
 
 class Skip(Exception):
     """판정하지 않고 지나간다. 글자는 기록의 상세(off · error)다."""
@@ -155,11 +157,11 @@ def judge_read(ti, cwd, top):
         done("pass", "", top)   # 정한 범위가 파일 전체를 덮는다
     sys.stderr.write(
         f"[whole-read] 막음: {shown} 를 offset={'없음' if offset is None else offset} · limit={limit} 으로 잘라 읽으려 했다. "
-        f"이 글은 통째로 읽는 프롬프트 글이다.\n"
+        f"{WHY}\n"
         f"대신 할 일: 읽기 도구로 같은 경로를 limit 없이 읽는다. 한 번에 다 안 나오면 offset만 주고 이어 읽는다. "
         f"줄 번호는 통째로 읽은 결과에 이미 있다.\n"
         f"여전히 되는 것: 이 글의 이름 · 있는지 · 줄 수를 보는 것, 고치는 것, 패턴 밖 파일을 잘라 읽는 것. "
-        f"끄려면 프로젝트 설정의 hooks.wholeRead 를 false 로 둔다.\n")
+        f"끄는 것은 사람이 정한다(프로젝트 설정의 hooks.wholeRead 를 false 로).\n")
     done("blocked", f"partial:{size}", top, 2)
 
 
@@ -171,7 +173,7 @@ def judge_grep(ti, cwd, top):
     if not hit:
         done("pass", "", top)   # 폴더도 여기로 온다
     sys.stderr.write(
-        f"[whole-read] 막음: {shown} 의 내용을 검색 도구로 잘라 내려 했다. 이 글은 통째로 읽는 프롬프트 글이다.\n"
+        f"[whole-read] 막음: {shown} 의 내용을 검색 도구로 잘라 내려 했다. {WHY}\n"
         f"대신 할 일: 읽기 도구로 이 경로를 limit 없이 읽는다. 줄 번호는 통째로 읽은 결과에 이미 있다.\n"
         f"여전히 되는 것: 파일 이름만 찾기(output_mode files_with_matches) · 개수 세기(count) · 폴더를 대상으로 한 검색.\n")
     done("blocked", f"grep:{size}", top, 2)
@@ -302,10 +304,10 @@ def block_bash(name, shown, path, size, top):
     if path:
         todo = f"읽기 도구로 {path} 를 limit 없이 통째로 읽는다."
     else:
-        todo = "경로를 먼저 본 뒤(예: 그 변수를 echo) 읽기 도구로 통째로 읽는다."
+        todo = f'echo "{shown}" 로 경로를 본 뒤, 나온 경로를 읽기 도구로 limit 없이 통째로 읽는다.'
     sys.stderr.write(
-        f"[whole-read] 막음: {name} 으로 {shown} 를 셸에서 읽으려 했다. 이 글은 통째로 읽는 프롬프트 글이다. "
-        f"셸 출력은 길면 앞부분만 보여서, cat 으로 다 읽은 것처럼 보여도 뒤가 빠진다.\n"
+        f"[whole-read] 막음: {name} 으로 {shown} 를 셸에서 읽으려 했다. {WHY} "
+        f"셸 출력은 길면 앞부분만 보여서 cat 으로 읽어도 뒤가 빠진다.\n"
         f"대신 할 일: {todo} 줄 번호는 읽은 결과에 이미 있다.\n"
         f"여전히 되는 것: 파일 이름만 찾기(grep -l) · 수 세기(grep -c · wc) · 견주기(diff) · 옛 글 꺼내기(git show) · "
         f"고치기(sed -i) · 패턴 밖 파일 읽기.\n")
