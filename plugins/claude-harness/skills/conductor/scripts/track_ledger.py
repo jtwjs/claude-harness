@@ -51,8 +51,13 @@ state가 읽는 주인: Inbox(inbox_read.py) · GitHub(gh, CLAUDE_CONDUCTOR_GH�
                     최근 기록은 「마지막」 날의 「기록」 글이다. 그날 것이 여럿이면 파일에서 가장 뒤의 것
         최근 7일    {"새로 난 실수": N, "막아 끝낸 실수": N}
         못 읽은 줄  [{"행", "이유"}] misses.md의 행 번호
-    글 출력의 마지막 줄은 「명령을 거치지 않은 대기 줄」의 수다(--json에는 없다). 대기함의 「올림 대기」 줄 가운데 날짜가 queueSince부터이고
+    글 출력의 마지막 줄은 명령을 거치지 않은 대기 줄의 수다(--json에는 없다). 대기함의 「올림 대기」 줄 가운데 날짜가 queueSince부터이고
         키가 장부의 어느 「올림 키」에도 없는 줄을 센다. 날짜를 못 읽는 줄은 세지 않는다. 설정에 secondBrain이 없으면 이 줄도 없다.
+        다른 칸을 다 낸 뒤 NOTE_TIMEOUT_S 안에 구한다. 못 구해도 종료 코드는 그대로다. 경우마다 내는 글자:
+        queue 없음        대기함 자리 없음: 세지 않음
+        queueSince 없음   대기함을 세기 시작할 날짜 없음: 세지 않음 (secondBrain.queueSince)
+        셈                명령을 거치지 않은 대기 줄: <수>
+        못 읽음 · 늦음    명령을 거치지 않은 대기 줄: 모름 (<까닭>)
     「놓친 것」의 「열린 원인」은 「실수」의 items 수다. 「남은 부탁」의 「실수」는 그 실수가 지금 items에 있을 때만 싣는다.
 
 실수 원장(misses.md): 손으로 고친다. 상태는 적지 않고 read_misses가 계산한다.
@@ -74,6 +79,8 @@ queue는 세컨드브레인의 대기함 파일 끝에 한 줄을 덧붙이고 �
              / 저장소 쪽 할 일 후보: … / 설계 가설: … / 배포 뒤 확인: …<queueTail>   (한 줄이다. 산출 · 배포 뒤 확인은 줬을 때만)
     차례     칸과 설정 확인 → 대기함이 이미 있는 보통 파일인지(파일 · 중간 폴더가 링크거나 밖이면 멈춤) → 같은 키의 줄이 없으면
              덧붙이고 다시 읽음 → 장부에 그 키가 없으면 남김. 장부에서 실패했으면 같은 키로 다시 부른다. 장부에만 채운다
+             덧붙이다 말면 쓰기 전으로 되돌린다. 되돌리지 못하면 「줄이 잘려 남았다」를 낸다. 그 줄을 손으로 고친 뒤 다시 부른다
+    --track  장부의 판정 줄에 「트랙」 칸으로 남는다. 대기함의 줄에는 들어가지 않는다
 
 쓰는 명령은 지휘 자리에서만 돈다.
 종료 코드: 0 됨 · 1 남은 것이 있거나 못 씀 · 2 잘못 부름. 이유는 stderr 한 줄.
@@ -355,6 +362,7 @@ def due_date(text):
 
 GH_TIMEOUT_S = 5
 OWNERS_TIMEOUT_S = 8  # 시작 훅이 10초를 준다
+NOTE_TIMEOUT_S = 1  # 상태 글 뒤에 붙는 대기 줄 수. 위 8초와 더해도 10초 안이다
 HAND_TIMEOUT_S = 60  # 손으로 볼 것: 레포를 새로 받는 시간까지
 PR_LIMIT = 100
 STATUSES = ("🧊 cold", "🔥 fire", "💤 pause", "✅ done")
@@ -776,14 +784,30 @@ def write_status(plan: dict) -> None:
         raise
 
 
+def _undo_append(path: Path, size: int, out: bytes) -> bool:
+    """쓰다 만 글을 지워 쓰기 전 크기로 되돌린다. size 뒤가 out의 앞머리일 때만 지운다(그 사이 붙은 남의 글을 지우지 않는다)."""
+    try:
+        with open(os.open(str(path), os.O_RDWR | os.O_NOFOLLOW), "r+b") as f:
+            f.seek(size)
+            rest = f.read()
+            if not out.startswith(rest) or os.fstat(f.fileno()).st_size < size:  # 줄어든 파일을 늘리지 않는다
+                return False
+            f.truncate(size)
+        return True
+    except OSError:
+        return False
+
+
 def append_log(path: Path, line: str, name: str = "log") -> None:
-    """파일 끝에 한 번에 덧붙이고 다시 읽어 확인한다."""
+    """파일 끝에 한 번에 덧붙이고 다시 읽어 확인한다. 쓰다 말면 되돌리고 OSError. 못 되돌렸으면 그 예외의 cut이 참이다."""
     data = path.read_bytes()
     out = (b"" if not data or data.endswith(b"\n") else b"\n") + line.encode("utf-8") + b"\n"
     fd = os.open(str(path), os.O_WRONLY | os.O_APPEND | os.O_NOFOLLOW)
     try:
         if os.write(fd, out) != len(out):
-            raise OSError("한 줄을 다 쓰지 못함")
+            e = OSError("한 줄을 다 쓰지 못함")
+            e.cut = not _undo_append(path, len(data), out)
+            raise e
     finally:
         os.close(fd)
     if line.encode("utf-8") not in path.read_bytes().split(b"\n"):
@@ -823,7 +847,10 @@ def queue_file() -> Path:
     rel = brain_cell("queue")
     if rel in (None, ""):
         raise Stop("대기함 자리가 설정에 없다 (secondBrain.queue)", 1)
-    root = vault()
+    try:
+        root = vault()
+    except (OSError, ValueError, RuntimeError):  # 링크 고리는 python 3.9에서 RuntimeError
+        raise Stop("secondBrain.path를 실제 경로로 풀지 못함", 1)
     if root is None:
         raise Stop("지휘 설정에 secondBrain.path가 없음", 1)
     if not isinstance(rel, str) or PurePosixPath(rel).is_absolute() or ".." in PurePosixPath(rel).parts:
@@ -842,7 +869,7 @@ def queue_tail() -> str:
     tail = brain_cell("queueTail")
     if tail in (None, ""):
         return ""
-    if not isinstance(tail, str) or tail.splitlines() != [tail]:
+    if not isinstance(tail, str) or tail.splitlines() != [tail] or re.search(r"[\ud800-\udfff]", tail):
         raise Stop("줄 끝 글자는 한 줄 글자여야 함 (secondBrain.queueTail)", 1)
     return tail
 
@@ -858,7 +885,7 @@ def queue_rows(text: str) -> list:
 
 
 def queue_note(rows):
-    """state의 글에 붙일 한 줄. 명령을 거치지 않은 대기 줄의 수. 설정에 secondBrain이 없으면 None. 읽기만 한다."""
+    """state의 글에 붙일 한 줄. 명령을 거치지 않은 대기 줄의 수. 설정에 secondBrain이 없으면 None. 못 읽으면 예외. 읽기만 한다."""
     if (conductor.load() or {}).get("secondBrain") is None:
         return None
     if brain_cell("queue") in (None, ""):
@@ -866,12 +893,9 @@ def queue_note(rows):
     since = brain_cell("queueSince")
     if since in (None, ""):
         return "대기함을 세기 시작할 날짜 없음: 세지 않음 (secondBrain.queueSince)"
-    try:
-        if not is_date(since):
-            raise Stop("secondBrain.queueSince가 YYYY-MM-DD가 아님")
-        found = queue_rows(queue_file().read_text(encoding="utf-8", errors="replace"))
-    except (Stop, OSError) as e:
-        return f"명령을 거치지 않은 대기 줄: 모름 ({reason(e)})"
+    if not is_date(since):
+        raise Stop("secondBrain.queueSince가 YYYY-MM-DD가 아님")
+    found = queue_rows(queue_file().read_text(encoding="utf-8", errors="replace"))
     known = {r.get("올림 키") for r in rows}
     return f"명령을 거치지 않은 대기 줄: {sum(day is not None and day >= since and key not in known for day, key in found)}"
 
@@ -1180,8 +1204,11 @@ def cmd_queue(a) -> int:
             if not found:
                 append_log(box, line, "대기함")
         except (Stop, OSError) as e:
+            if hasattr(e, "cut"):
+                raise Stop(f"대기함에 줄이 잘려 남았다. 대기함을 손으로 고친다: {a.key}" if e.cut
+                           else f"대기함에 한 줄을 다 쓰지 못해 쓰기 전으로 되돌렸다: {a.key}", 1)
             raise Stop(f"대기함을 읽거나 쓰지 못함: {reason(e)}", 1)
-        wrote = "대기함에는 이미 있음" if found else "대기함에 적음"
+        wrote = "대기함에는 이미 있음(이번에 준 글은 적지 않음)" if found else "대기함에 적음"
         if any(r.get("올림 키") == a.key for r in led.rows):
             print(f"올림 대기 {a.key}: {wrote} · 장부에도 이미 있음")
             return 0
@@ -1391,7 +1418,7 @@ def cmd_done(a) -> int:
 
 
 def cmd_state(a) -> int:
-    seat, extra = conductor.seat(), None
+    seat, rows = conductor.seat(), None
     if seat is None:
         raise Stop("지휘 설정에 지휘 자리가 없음")
     try:
@@ -1402,10 +1429,11 @@ def cmd_state(a) -> int:
         state = {"장부": {"ok": False, "why": reason(e), "있음": True}}
     else:
         state = build_state(rows, bad, seat, now().date().isoformat())
-        extra = None if a.json else queue_note(rows)
-    print(json.dumps(state, ensure_ascii=False) if a.json else render_state(state))
-    if extra:
-        print(extra)
+    print(json.dumps(state, ensure_ascii=False) if a.json else render_state(state), flush=True)
+    if rows is not None and not a.json:  # 상태 글을 먼저 낸다. 대기함이 늦거나 깨져도 위 글은 나간다
+        note, why = gather({"줄": lambda: queue_note(rows)}, NOTE_TIMEOUT_S)["줄"]
+        if note or why:
+            print(note or f"명령을 거치지 않은 대기 줄: 모름 ({clean(why)})")
     return 0 if state["장부"]["ok"] else 1
 
 
