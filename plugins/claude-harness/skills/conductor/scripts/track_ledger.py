@@ -19,6 +19,7 @@
     할 일 처리  트랙을 닫는 줄에만. done = 할 일도 끝 · keep = 할 일은 그대로 · dropped = 그만둠(장부만 닫음)
     옛 상태     트랙을 닫는 줄에만. 바꾸기 전 할 일 노트의 status
     실수        부탁에만. 이 부탁이 막으려는 실수의 ID(실수 원장 misses.md의 원인). 없어도 된다
+    올림 키     판정에만. queue가 대기함에 쓴 줄의 키
 
 깨진 줄: JSON 객체가 아니거나, 번호 · 종류 · 시각을 못 읽거나, 다른 칸의 꼴이 위와 다르거나, 여는 줄에 글이 없거나,
     제목 붙는 줄에 제목이 없거나 닫는 줄이 같이 있거나 종류가 부탁 · 약속이 아닌 줄.
@@ -34,6 +35,9 @@ Usage:
     track_ledger.py close <번호> --dropped "<이유>"  # 그만둔 트랙
     track_ledger.py done <트랙> --result "<성과>" [--task done|keep] [--without pr] [--without inbox]
     track_ledger.py done <트랙> --check             # 확인만 하고 쓰지 않는다
+    track_ledger.py queue <키> --project "<프로젝트>" --fact "<글>" --counter "<글>" --open "<글>" --todo "<글>"
+                          --hypothesis "<글>" [--output "<글>"] [--after-deploy "<글>"] [--track T]
+                                                   # 끝 보고의 올릴 것을 대기함에 적는다. 없는 칸은 「없음」으로 준다
     track_ledger.py state [--json]                 # 지금 상태. 어디서 불러도 된다
     --at은 이미 있던 일을 옮겨 적을 때 쓴다. 시간대가 없으면 이 맥의 시간대로 읽는다
 
@@ -58,6 +62,15 @@ done은 먼저 확인한다: 열린 질문 · 안 닫은 막힘 · 안 머지된
     log 줄이 있으면 다 쓴 것이다. 줄은 「트랙 <이름> 끝」과 PR 번호로 찾는다(할 일 노트의 이름은 바뀔 수 있다). 쓰다 실패하면 state의 「볼트에 덜 적음」에 보이고, 다시 부르면 빠진 것만 쓴다.
     log의 가장 이른 줄보다 먼저 닫힌 트랙은 log가 옮겨진 것으로 보고, 덜 적음으로 세지도 다시 쓰지도 않는다.
     트랙 이름은 다시 쓰인다. 질문 · 막힘 · PR · log 줄은 트랙을 연 시각 뒤의 것만 센다.
+
+queue는 세컨드브레인의 대기함 파일 끝에 한 줄을 덧붙이고 장부에 그 키를 판정 줄로 남긴다. 커밋은 하지 않는다.
+    설정(conductor.json secondBrain 아래, 모두 선택 칸)
+        queue       대기함 자리. secondBrain.path 기준 상대 경로, 확장자까지. 없으면 쓰지 않는다
+        queueTail   줄 끝에 그대로 붙일 한 줄 글자(앞의 빈칸도 값에 넣는다). 없으면 붙이지 않는다
+    줄의 꼴  - YYYY-MM-DD · HH:MM · <프로젝트> · 올림 대기 <키> — 산출: … / 도메인 사실: … / 반대 근거: … / 남은 문제: …
+             / 저장소 쪽 할 일 후보: … / 설계 가설: … / 배포 뒤 확인: …<queueTail>   (한 줄이다. 산출 · 배포 뒤 확인은 줬을 때만)
+    차례     칸과 설정 확인 → 대기함이 이미 있는 보통 파일인지(파일 · 중간 폴더가 링크거나 밖이면 멈춤) → 같은 키의 줄이 없으면
+             덧붙이고 다시 읽음 → 장부에 그 키가 없으면 남김. 장부에서 실패했으면 같은 키로 다시 부른다. 장부에만 채운다
 
 쓰는 명령은 지휘 자리에서만 돈다.
 종료 코드: 0 됨 · 1 남은 것이 있거나 못 씀 · 2 잘못 부름. 이유는 stderr 한 줄.
@@ -133,7 +146,7 @@ def _is_text(v) -> bool:
 _CELLS = {"트랙": lambda v: isinstance(v, str) and bool(TRACK_RE.fullmatch(v)), "글": _is_text, "제목": _is_text,
           "제목 붙는 줄": _is_number, "할 일 노트": _is_text,
           "링크": lambda v: isinstance(v, list) and all(_is_text(x) for x in v), "날짜": is_date, "닫는 줄": _is_number,
-          "할 일 처리": _is_text, "옛 상태": _is_text, "실수": _is_text}
+          "할 일 처리": _is_text, "옛 상태": _is_text, "실수": _is_text, "올림 키": _is_text}
 
 
 def _parse_row(raw: bytes):
@@ -760,7 +773,7 @@ def write_status(plan: dict) -> None:
         raise
 
 
-def append_log(path: Path, line: str) -> None:
+def append_log(path: Path, line: str, name: str = "log") -> None:
     """파일 끝에 한 번에 덧붙이고 다시 읽어 확인한다."""
     data = path.read_bytes()
     out = (b"" if not data or data.endswith(b"\n") else b"\n") + line.encode("utf-8") + b"\n"
@@ -771,7 +784,7 @@ def append_log(path: Path, line: str) -> None:
     finally:
         os.close(fd)
     if line.encode("utf-8") not in path.read_bytes().split(b"\n"):
-        raise Stop("log에 쓴 줄이 안 보임")
+        raise Stop(f"{name}에 쓴 줄이 안 보임")
 
 
 def write_vault(row: dict, end: dict) -> list:
@@ -789,6 +802,56 @@ def write_vault(row: dict, end: dict) -> list:
         append_log(plan["log"], line)
         changed.append(LOG)
     return changed
+
+
+# ---- 대기함 (올림 대기 줄)
+
+QUEUE_MARK = " · 올림 대기 "
+
+
+def brain_cell(name: str):
+    """지휘 설정 secondBrain의 칸 하나. 없으면 None."""
+    brain = (conductor.load() or {}).get("secondBrain")
+    return brain.get(name) if isinstance(brain, dict) else None
+
+
+def queue_file() -> Path:
+    """대기함 파일. 세컨드브레인의 실제 경로 아래에 링크 없이 있는 보통 파일이 아니면 Stop(1)."""
+    rel = brain_cell("queue")
+    if rel in (None, ""):
+        raise Stop("대기함 자리가 설정에 없다 (secondBrain.queue)", 1)
+    root = vault()
+    if root is None:
+        raise Stop("지휘 설정에 secondBrain.path가 없음", 1)
+    if not isinstance(rel, str) or PurePosixPath(rel).is_absolute() or ".." in PurePosixPath(rel).parts:
+        raise Stop("대기함 자리는 세컨드브레인 기준 상대 경로여야 함 (secondBrain.queue)", 1)
+    at = root / rel
+    try:
+        ok = at.resolve() == at and at.is_file()
+    except (OSError, ValueError, RuntimeError):
+        ok = False
+    if not ok:
+        raise Stop("대기함이 없거나, 보통 파일이 아니거나, 링크를 지남", 1)
+    return at
+
+
+def queue_tail() -> str:
+    tail = brain_cell("queueTail")
+    if tail in (None, ""):
+        return ""
+    if not isinstance(tail, str) or tail.splitlines() != [tail]:
+        raise Stop("줄 끝 글자는 한 줄 글자여야 함 (secondBrain.queueTail)", 1)
+    return tail
+
+
+def queue_rows(text: str) -> list:
+    """대기함의 글 → 「올림 대기」 줄마다 (날짜 또는 None, 키). 줄에서 처음 나오는 QUEUE_MARK 바로 뒤 낱말이 키다."""
+    out = []
+    for line in text.split("\n"):
+        key = re.match(r"\S+", line.partition(QUEUE_MARK)[2]) if line.startswith("- ") else None
+        if key:
+            out.append((line[2:12] if is_date(line[2:12]) else None, key.group()))
+    return out
 
 
 # ---- 상태
@@ -1058,6 +1121,58 @@ def cmd_close(a) -> int:
     return 0
 
 
+QUEUE_NEEDED = (("project", "프로젝트"), ("fact", "도메인 사실"), ("counter", "반대 근거"), ("open", "남은 문제"),
+                ("todo", "저장소 쪽 할 일 후보"), ("hypothesis", "설계 가설"))
+
+
+def queue_line(a, t: datetime) -> str:
+    """대기함에 붙일 한 줄. 칸이 빠졌으면 Stop(1), 인자가 틀렸으면 Stop(2)."""
+    if a.key.split() != [a.key]:
+        raise Stop(f"키는 빈칸 없는 한 낱말이어야 함: {a.key!r}")
+    missing = [name for cell, name in QUEUE_NEEDED if not (getattr(a, cell) or "").strip()]
+    if missing:
+        raise Stop(f"빠진 칸: {' · '.join(missing)} (없으면 「없음」을 넣는다)", 1)
+    key = one_line(a.key, "키")
+    project, *cells = [(name, one_line(getattr(a, cell), name)) for cell, name in QUEUE_NEEDED]
+    if a.output is not None:
+        cells.insert(0, ("산출", one_line(a.output, "산출")))
+    if a.after_deploy is not None:
+        cells.append(("배포 뒤 확인", one_line(a.after_deploy, "배포 뒤 확인")))
+    line = (f"- {t:%Y-%m-%d} · {t:%H:%M} · {project[1]}{QUEUE_MARK}{key} — "
+            + " / ".join(f"{name}: {text}" for name, text in cells) + queue_tail())
+    if [k for _, k in queue_rows(line)] != [key]:  # 이대로 쓰면 다음에 다른 키로 읽힌다
+        raise Stop(f"프로젝트 글에 「{QUEUE_MARK}」가 들어 키를 다르게 읽게 됨")
+    return line
+
+
+def cmd_queue(a) -> int:
+    path = ledger_path()
+    if a.track is not None and not TRACK_RE.fullmatch(a.track):
+        raise Stop(f"트랙 이름은 소문자 · 숫자 · - 만 됨: {a.track!r}")
+    with Ledger(path) as led:
+        t = now()
+        line = queue_line(a, t)
+        box = queue_file()
+        try:
+            found = a.key in [k for _, k in queue_rows(box.read_text(encoding="utf-8", errors="replace"))]
+            if not found:
+                append_log(box, line, "대기함")
+        except (Stop, OSError) as e:
+            raise Stop(f"대기함을 읽거나 쓰지 못함: {reason(e)}", 1)
+        wrote = "대기함에는 이미 있음" if found else "대기함에 적음"
+        if any(r.get("올림 키") == a.key for r in led.rows):
+            print(f"올림 대기 {a.key}: {wrote} · 장부에도 이미 있음")
+            return 0
+        try:
+            row = led.append({"시각": stamp(t), "종류": "판정", "트랙": a.track,
+                              "글": f"올림 대기: {a.project.strip()}", "올림 키": a.key})
+        except OSError as e:
+            head = "대기함에는 이미 있다" if found else "대기함에는 썼다"
+            raise Stop(f"{head}. 장부에 키를 못 남겼다: {a.key} ({reason(e)}). 같은 키로 다시 부르면 장부에만 채운다", 1)
+    print(f"올림 대기 {a.key}: {wrote} · 장부에{'만' if found else ''} 적음 (#{row['번호']})")
+    return 0
+
+
 def open_criteria(text: str):
     """할 일 노트의 「끝 기준」 절 → 빈 체크 줄 목록. 절이 없으면 None."""
     found, level, fenced = None, 0, False
@@ -1309,6 +1424,15 @@ def build_parser() -> argparse.ArgumentParser:
                    help="정말 없을 때만. 못 읽은 것은 넘기지 못한다")
     c.add_argument("--check", action="store_true", help="확인만 하고 쓰지 않는다")
     c.set_defaults(run=cmd_done)
+
+    c = sub.add_parser("queue", allow_abbrev=False, help="올릴 것을 대기함에 한 줄 적는다. 없는 칸은 「없음」")
+    c.add_argument("key", metavar="키", help="빈칸 없는 한 낱말")
+    for cell, name in QUEUE_NEEDED:  # 빠진 칸을 한 번에 알리려고 argparse의 필수로 두지 않는다
+        c.add_argument(f"--{cell}", metavar="글", help=f"{name} (필수)")
+    c.add_argument("--output", metavar="글", help="산출")
+    c.add_argument("--after-deploy", metavar="글", help="배포 뒤 확인")
+    c.add_argument("--track", help="트랙 이름")
+    c.set_defaults(run=cmd_queue)
 
     c = sub.add_parser("state", allow_abbrev=False, help="지금 상태를 보인다")
     c.add_argument("--json", action="store_true", help="화면용 데이터")
