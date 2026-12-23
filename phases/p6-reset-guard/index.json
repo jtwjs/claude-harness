@@ -28,8 +28,9 @@
   {
    "step": 4,
    "name": "deny-reset-hard-review-fixes",
-   "status": "pending",
-   "tdd": false
+   "status": "completed",
+   "tdd": false,
+   "summary": "기준 0b03e2a1(tdd: false). 코드 리뷰 1회차의 🟡 하나와 🟢 하나를 고치고, step 1에서 설계와 다르게 넘긴 따옴표 처리를 설계대로 되돌렸다. 판정 둘 통과 · 장면 170개 어긋남 0"
   }
  ]
 }
