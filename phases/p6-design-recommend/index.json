@@ -52,6 +52,12 @@
    "status": "pending",
    "tdd": false,
    "kind": "measure"
+  },
+  {
+   "step": 8,
+   "name": "plan-open-facts-wrong",
+   "status": "pending",
+   "tdd": false
   }
  ]
 }
