@@ -14,8 +14,9 @@
   {
    "step": 2,
    "name": "plan-old-and-open-facts",
-   "status": "pending",
-   "tdd": false
+   "status": "completed",
+   "tdd": false,
+   "summary": "기준 44d6af2f(tdd: false). 구현 9c2db27a. 계획 글에 열린 사실 줄 내보이기와 옛것을 지우는 step 두 줄. 판정 둘 통과. 구현 전에 구현 세션이 짚은 둘(「옆에 둔다」를 남아 있음으로 · 복사와 지문은 명령 둘)로 새 글자를 고쳤다"
   },
   {
    "step": 3,
