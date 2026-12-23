@@ -11,7 +11,10 @@ worktree 하나 = 트랙 작업 하나(`.claude/references/tracks.md`). worktree
            병합하면 충돌할 자리다. 표 아래에 파일별로 낸다(2026-10-21 병렬 PR 충돌 3건)
            phase worktree(`<트랙 브랜치>-<phase>`)는 그 트랙 worktree와 겹침으로 세지 않는다. 같은 트랙이라도 별개 PR끼리는 센다
            (하네스 레포 ADR-038). 진행 중 worktree끼리 브랜치 앞부분 + `-` 로만 묶는다(`feature/zed-ph` 는 `feature/zed` 에 묶이고 `feature/zedx` 는 아니다)
+  뒤처짐 → 기준 브랜치에는 있고 그 worktree 에는 없는 커밋 수(`git rev-list --count HEAD..<기준>`). 못 세면 ?
+           fetch 하지 않는다. 마지막 fetch 때의 기준 브랜치와 견준 값이다. 지울 worktree 목록과 --compact 에는 내지 않는다
 정렬: ⛔ → 💤 → 진행 중 → 끝남.
+git 은 잠금을 잡지 않게 부른다(GIT_OPTIONAL_LOCKS=0). 읽기만 하는 스크립트가 색인 파일을 다시 써서 그 worktree 의 git 명령을 막지 않게 한다.
 
 아이디어 출처: 동료 레포 레인 보드(작업 × 단계 · 멈춤 감지, MIT — 코드는 가져오지 않음). 2026-10-18.
 
@@ -23,6 +26,7 @@ Usage:
     --base 기본값은 origin/HEAD 가 가리키는 브랜치, 없으면 origin/main
 """
 import json
+import os
 import re
 import subprocess
 import sys
@@ -50,7 +54,7 @@ def load_phases(phases_dir: Path) -> dict:
 
 
 def sh(args, cwd=None):
-    r = subprocess.run(args, cwd=cwd, capture_output=True, text=True)
+    r = subprocess.run(args, cwd=cwd, capture_output=True, text=True, env={**os.environ, "GIT_OPTIONAL_LOCKS": "0"})
     return r.stdout.strip() if r.returncode == 0 else None
 
 
@@ -167,7 +171,8 @@ def ago(sec: float) -> str:
 
 
 def collect(root: Path, argv: list, stale: int, use_gh: bool) -> tuple:
-    """(rows, touched, tracks, base). rows = (rank, mark, track, worktree, branch, 진행, 마지막 신호, 안 올린 변경, 후속 이슈)."""
+    """(rows, touched, tracks, base). rows = (rank, mark, track, worktree, branch, 진행, 마지막 신호, 안 올린 변경, 후속 이슈, 뒤처짐).
+    자리 번호로 읽는 곳이 있어 새 칸은 끝에 더한다."""
     tracks = tracks_of(root)
     base = base_ref(root, argv)
     base_br = base.split("/", 1)[-1]
@@ -188,9 +193,12 @@ def collect(root: Path, argv: list, stale: int, use_gh: bool) -> tuple:
         mark = "기준" if br == base_br or (main_tree and not stuck and prog == "—") else "⛔" if stuck else "💤" if is_stale else "…" if prog != "—" else "✓"
         if mark not in ("기준", "✓"):   # 겹침은 진행 중 worktree 끼리만(하네스 레포 ADR-006). 지휘가 앉은 기준 worktree·끝난 worktree 는 뺀다
             touched[wt.name] = changed(wt, base)
+        behind = ""   # 표에 나오는 줄만 센다
+        if mark != "✓" and "--compact" not in argv:
+            behind = sh(["git", "rev-list", "--count", f"HEAD..{base}"], cwd=wt) or "?"
         rows.append((rank, mark, track or "-", wt.name, br, prog,
                      ago(now - last) if last else "-", str(dirty),
-                     followups(root, track) if use_gh else ""))
+                     followups(root, track) if use_gh else "", behind))
     return rows, touched, tracks, base
 
 
@@ -210,11 +218,12 @@ def print_table(rows: list, touched: dict, tracks: list, base: str, stale: int) 
     if not keep and not done:
         print("worktree 가 없다")
         return
-    print("| | 트랙 | worktree | 브랜치 | 진행 | 마지막 신호 | 안 올린 변경 | 후속 이슈 |")
-    print("|---|---|---|---|---|---|---|---|")
+    print("| | 트랙 | worktree | 브랜치 | 진행 | 마지막 신호 | 안 올린 변경 | 후속 이슈 | 뒤처짐 |")
+    print("|---|---|---|---|---|---|---|---|---|")
     for r in keep:
         print("| " + " | ".join(r[1:]) + " |")
     print(f"\n⛔ 막힌 step · 💤 {stale}분 넘게 신호 없음 · … 진행 중 · 기준 지휘가 앉은 기준 브랜치")
+    print(f"뒤처짐은 마지막 fetch 기준이다({base}에는 있고 그 worktree 에는 없는 커밋 수. 못 세면 ?)")
     if done:
         print(f"\n지울 worktree {len(done)} — 남은 SDD step 없음. PR 병합을 확인하고 `git worktree remove` (conductor §7)")
         for r in done:
