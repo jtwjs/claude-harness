@@ -1,0 +1,28 @@
+{
+ "project": "claude-harness",
+ "phase": "p6-session-check",
+ "docs": "docs/plans/p6-structure-rules-2026-12-23",
+ "after": [],
+ "steps": [
+  {
+   "step": 1,
+   "name": "relayed-decision-tag",
+   "status": "completed",
+   "tdd": false,
+   "summary": "기준 e0ecc327(tdd: false). 구현 5dedb8dd. 글 넷에 꼬리표와 새 지시 맞대기를 넣었다. 판정 둘 통과. 구현 전에 구현 세션이 부딪히는 줄 셋을 짚어 지휘가 둘을 정했다"
+  },
+  {
+   "step": 2,
+   "name": "relayed-decision-tag-fixes",
+   "status": "completed",
+   "tdd": false,
+   "summary": "기준 5553bad2(tdd: false). 구현 0eb4dae6. 허락 조건 하나를 거두고 글 시험이 짚은 둘을 적었다. 판정 둘 통과"
+  },
+  {
+   "step": 3,
+   "name": "ask-back-exception-in-two-more-places",
+   "status": "pending",
+   "tdd": false
+  }
+ ]
+}
