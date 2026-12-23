@@ -58,9 +58,10 @@
     {
       "step": 8,
       "name": "record-real-run",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "유료 리뷰 1회(도구가 낸 비용 0.97달러). 새 번호 3 · 이름 1 · 없음 2 · 안 붙임 0 · 모르는 이름 0 · ruleIds 2. 붙인 플러그인 폴더의 리뷰어 글과 끝 훅으로 돌았다(리뷰 줄이 하나이고 새 칸이 있다)"
     }
   ]
 }
