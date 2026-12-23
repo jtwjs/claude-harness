@@ -33,6 +33,12 @@
       "tdd": false,
       "kind": "measure",
       "summary": "해당 없음: 글만 바뀌어 실행할 동작이 없다. 규칙 수 · 규칙 글 크기는 전후가 같다: `git diff --stat 21e6616a HEAD -- plugins/claude-harness/templates .claude/rules CLAUDE.md` 출력이 비었다(시작 커밋 21e6616a에서 규칙 240 · 107949바이트)"
+    },
+    {
+      "step": 5,
+      "name": "fix-reader-gaps",
+      "status": "pending",
+      "tdd": false
     }
   ]
 }
