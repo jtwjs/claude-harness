@@ -1875,7 +1875,7 @@ def panel_clock(model: dict, now: float) -> str:
 
 def _keys_hint(wide: str, narrow: str, width: int) -> str:
     """맨 아래 키 안내. wide · narrow는 그 탭에만 있는 키."""
-    parts = ["Tab 다음 탭"] + (["← → 앞뒤 탭", wide] if width >= _WIDE_MIN else [narrow])
+    parts = ["Tab 다음 탭", wide if width >= _WIDE_MIN else narrow]
     return _sgr(2, _fit(" · ".join(p for p in parts if p), width))
 
 
@@ -2074,7 +2074,7 @@ class _PageView:
 class _ListView:
     """목록 탭 하나의 넘긴 자리 · 고른 줄 · 편 줄. 키는 쌓아 두었다가 그릴 때 그 칸의 크기로 처리한다."""
 
-    keys = ("up", "down", "pgup", "pgdn", "enter")  # 이 탭이 받는 키
+    keys = ("up", "down", "pgup", "pgdn", "enter", "right", "left", "esc")  # 이 탭이 받는 키
 
     def __init__(self):
         self.top = 0  # 0이면 맨 위(칸보다 길면 줄인 모양), 아니면 다 편 목록에서 첫 줄의 자리
@@ -2097,7 +2097,7 @@ class _ListView:
         lines = [_sgr(CYAN, "▶") + x.text[1:] if x.key is not None and x.key == self.picked else x.text for x in shown]
         lines = (lines + [""] * (self._room - len(lines)))[:max(0, rows - 1)]
         where = f"{self.top + 1}–{self.top + len(shown)} / {len(self._full)}" if self.top else ""
-        return (lines + [_bottom_line("↑ ↓ 줄 고르기 · Enter 펴기", where, width)])[:max(0, rows)]
+        return (lines + [_bottom_line("↑ ↓ 줄 고르기 · → 펴기 · ← 접기", where, width)])[:max(0, rows)]
 
     def _lay(self) -> None:
         """편 글을 끼워 줄 목록을 다시 만들고 넘긴 자리를 맞춘다. 고른 줄 · 편 줄이 없어졌으면 푼다."""
@@ -2175,9 +2175,11 @@ class _ListView:
                 if self.picked is None:
                     self._drop()
                     self._lay()
-        elif k == "enter":
-            if self.picked is not None:
-                self.opened = None if self.opened == self.picked else self.picked
+        elif k in ("enter", "right", "left", "esc"):
+            fold = k in ("left", "esc") or (k == "enter" and self.opened == self.picked)
+            want = None if fold else self.picked
+            if self.picked is not None and want != self.opened:
+                self.opened = want
                 self._lay()
                 self._show()
         elif self.picked is None:
@@ -2813,7 +2815,8 @@ class _MemoryView:
         self.notice = ""  # 맨 아래 줄을 대신할 글
         self.flush = False  # 이번에 그리며 물음을 띄웠거나 지우기를 했나. 그리기 전에 쌓인 키를 버리게 한다
         self._gone: Dict[Tuple[str, str], float] = {}  # 지운 노트 → 지운 시각. 그 뒤에 훑은 결과가 올 때까지 숨긴다
-        self.inside = False  # 노트 칸에 있나. 아니면 프로젝트 칸이다
+        self.inside = False  # 노트 층이나 문서 층에 있나. 아니면 프로젝트 층이다
+        self.reading = False  # 문서 층에 있나(inside일 때만 참이다)
         self.project: Optional[str] = None  # 고른 프로젝트의 폴더 이름
         self.file: Optional[str] = None  # 고른 노트의 파일 이름
         self.note: Optional[dict] = None  # 화면에 보이는 노트의 내용(read_note의 결과)
@@ -2942,22 +2945,26 @@ class _MemoryView:
         if not files:
             self.inside = False
         if not self.inside:
-            self.file = None
+            self.file, self.reading = None, False
             return
-        if self.file not in files:
-            self.file, self._scroll = files[min(self._at["notes"], len(files) - 1)], 0
+        if self.file not in files:  # 보던 노트가 사라졌으면 문서 층에서 나온다
+            self.file, self._scroll, self.reading = files[min(self._at["notes"], len(files) - 1)], 0, False
         self._at["notes"] = files.index(self.file)
 
     def _move(self, k: str, projects: List[dict], width: int) -> None:
-        if k in ("pgup", "pgdn"):
+        if k in ("pgup", "pgdn") or (self.reading and k in ("up", "down")):
             if self.inside:
+                step = self._page if k in ("pgup", "pgdn") else 1
                 last = max(0, len(self._body(width)) - self._page)
-                self._scroll = min(max(0, self._scroll + (self._page if k == "pgdn" else -self._page)), last)
+                self._scroll = min(max(0, self._scroll + (step if k in ("pgdn", "down") else -step)), last)
             return
-        if k == "enter" and not self.inside:
-            self.inside, self._at["notes"], self._tops["notes"], self._scroll = True, 0, 0, 0
-        elif k == "esc":
-            self.inside = False
+        if k in ("enter", "right"):
+            if self.inside:
+                self.reading = True
+            else:
+                self.inside, self._at["notes"], self._tops["notes"], self._scroll = True, 0, 0, 0
+        elif k in ("esc", "left"):
+            self.inside, self.reading = self.reading, False  # 문서 → 노트 → 프로젝트
         elif k in ("up", "down"):
             names = [n["file"] for n in self._project(projects)["notes"] or []] if self.inside else [p["dir"] for p in projects]
             here = names.index(self.file if self.inside else self.project)
@@ -3012,7 +3019,8 @@ class _MemoryView:
             if self._typed:
                 cells.append((_NOTE_TYPE.get(n["type"], "모름"), 8, "<", DIM))
             line = _columns(cells + [(day, 5, "<", YELLOW if _is_old(n, now) else DIM)], width)
-            lines.append(_sgr(CYAN, "▶") + line[1:] if picked else line)
+            mark = _sgr(BOLD, "›") if self.reading else _sgr(CYAN, "▶")
+            lines.append(mark + line[1:] if picked else line)
         return ([head] + self._window("notes", lines, rows - 1, self.inside) + [""] * rows)[:rows]
 
     def _load(self) -> dict:
@@ -3047,8 +3055,9 @@ class _MemoryView:
         when = "고친 때 모름" if days is None else "오늘 고침" if not days else f"{days}일 전" + ("에 고침" if width >= _MEMORY_TYPE_MIN else "")
         facts = [_NOTE_TYPE.get(n["type"], "모름")] + (["목록에 줄 없음"] if self.note["listed"] is False else []) + [when]
         tail = "  " + " · ".join(facts)
-        title = _fit(_plain(n["title"]), max(_FILL_MIN, width - display_width(tail)))
-        head = _sgr(BOLD, title) + _sgr(DIM, _fit(tail, max(1, width - display_width(title))))
+        mark, left = (_sgr(CYAN, "▶") + " ", width - 2) if self.reading else ("", width)
+        title = _fit(_plain(n["title"]), max(_FILL_MIN, left - display_width(tail)))
+        head = mark + _sgr(BOLD, title) + _sgr(DIM, _fit(tail, max(1, left - display_width(title))))
         size = max(1, room - 2)
         self._scroll = min(self._scroll, max(0, len(body) - size))
         shown = body[self._scroll:self._scroll + size]
@@ -3058,13 +3067,13 @@ class _MemoryView:
 
     def _bottom(self, where: str, width: int) -> str:
         if width >= _WIDE_MIN and not self.inside:
-            return _bottom_line("↑ ↓ 고르기 · Enter 노트", where, width)
-        if width >= _WIDE_MIN + 5:
-            hint = "Tab 다음 탭 · ↑ ↓ · PgUp PgDn 내용 · Esc 프로젝트 · x y 지우기"
-        else:
-            keys = (["Esc 프로젝트", "Esc"] if self.inside else ["Enter 노트"] * 2)[width < _MEMORY_TYPE_MIN]
-            hint = _fit(("↑ ↓ 고르기 · " if width >= _MEMORY_TYPE_MIN else "↑ ↓ · ") + keys
-                        + (" · x y 지우기" if self.inside else ""), width)
+            return _bottom_line("↑ ↓ 고르기 · → 노트", where, width)
+        move = "↑ ↓ 넘기기" if self.reading else "↑ ↓ 고르기"
+        turn = "← 노트" if self.reading else "→ 내용 · ← 프로젝트" if self.inside else "→ 노트"
+        if width < _MEMORY_TYPE_MIN:
+            move, turn = "↑ ↓", "→ ←" if self.inside and not self.reading else turn
+        hint = _fit(("Tab 다음 탭 · " if width >= _WIDE_MIN + 5 else "") + move + " · " + turn
+                    + (" · x y 지우기" if self.inside else ""), width)
         gap = width - display_width(hint) - display_width(where)
         return _sgr(DIM, hint + (" " * gap + where if where and gap >= 2 else ""))
 
@@ -6316,7 +6325,7 @@ class Viewer:
         """키 하나를 처리한다. 돌려줌: 끝내나. 숫자 키는 첫 탭에서만 그 줄 스레드를 plannotator로 연다."""
         if k == "quit":
             return True
-        turn = {"tab": 1, "right": 1, "backtab": -1, "left": -1}.get(k)
+        turn = {"tab": 1, "backtab": -1}.get(k)
         view = self.views[self.tab]
         if isinstance(view, _MemoryView):
             if turn or self.board is None:
