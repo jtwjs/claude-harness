@@ -42,8 +42,9 @@
     {
       "step": 6,
       "name": "omitted-line-wording",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 17c07d06788eb65901e760624a12e359a1ffaa13 · 구현 b0eaa621. 판정 둘 통과, 파일 셋 · 파일마다 더한 줄 1 · 지운 줄 1. 글 시험을 다시 불러 수의 단위 · 까닭이 둘 맞을 때 · 결과 줄 없이 멈출 때는 다시 나오지 않았고, 무엇을 세나(`CHECKED`의 축이 덮는 지적 · `judge`와 `out-of-scope`의 경계)는 다시 나왔다"
     }
   ]
 }
