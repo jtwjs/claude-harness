@@ -29,8 +29,9 @@
     {
       "step": 4,
       "name": "shared-commit-hook",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "구현 18a57e46. 임시 레포를 장면마다 새로 만들고(본 클론 · 역할 · `shared` · `shared`의 임시와 phase · 브랜치 없는 `shared`) 실제 git으로 담은 상태를 만든 뒤 `shared-commit.sh`에 훅 입력을 넣었다: 장면 45 · 통과 45(AC-11 · 12 · 19 · 26 · 27 · 28 · 37 · 38 · 43 · 44 · 45 · 53과 평소 명령 · 여러 줄 · 한글 이름 · 새 폴더 꼴). 막는 장면마다 거절문 머리 `[shared-commit]` · 걸린 파일 · 여전히 되는 것을 같이 봤다. revert 중의 커밋은 설계의 예외 셋에 없어 막힌다(장면 1). `harness-init` 인터뷰 줄에 공유 파일 목록과 「API 계약 경로는 넣지 않는다」가 들어갔다. 훅이 놓치는 길 4(설계 글자대로 만든 결과다. 내용은 지휘에 보냄). `tests_unchanged.py 3ca4aaba` 종료 0 · `bash scripts/syntax-check.sh` 통과"
     },
     {
       "step": 5,
@@ -44,6 +45,13 @@
       "status": "pending",
       "tdd": false,
       "kind": "measure"
+    },
+    {
+      "step": 7,
+      "name": "hook-scenes",
+      "status": "pending",
+      "tdd": false,
+      "summary": ""
     }
   ]
 }
