@@ -207,7 +207,7 @@ phase 워크트리를 지울 조건
 2. phase 브랜치의 끝이 부모 브랜치에 들어 있다
 3. 안 올린 변경이 없다
 
-현황 스크립트(`python3 "$(claude-harness root)/skills/conductor/scripts/tracks_status.py"`)의 「지울 worktree」에 나온 phase 워크트리가 이 셋을 채운 것이다. 지울 줄의 환경 파일이 「다름」이면 지우기 전에 그 값을 옮길지 본다.
+현황 스크립트(`python3 "$(claude-harness root)/skills/conductor/scripts/tracks_status.py"`)의 「지울 worktree」에 나온 phase 워크트리가 이 셋을 채운 것이다. 지울 줄의 환경 파일이 「다름」이거나 여기에만 있는 무시 파일이 있으면, 지우기 전에 옮길지 본다. 무시 파일은 이름만 견준다.
 
 부모 워크트리에 상태 파일이 없으면(마무리 때 지운다), 첫째 조건 대신 부모 브랜치의 PR이 머지됐는지를 PR 번호로 본다. 둘째와 셋째 조건은 그대로 다 채워야 한다. 부모 브랜치가 이미 지워져 둘째를 볼 수 없으면, 지우지 않고 사람에게 알린다. 이 길은 손으로 치울 때만 쓴다.
 
