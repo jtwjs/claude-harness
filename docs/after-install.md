@@ -74,7 +74,8 @@
 
 - `block-dangerous-bash`(운영 DB 가드만 `harness.json`이 있을 때)
 - `identifier-check` · `identifier-session` · `identifier-pre-push`(셋 다 목록 파일이 있을 때만)
-- `worktree-guard` · `commit-sweep`(둘 다 워크트리 세션에서만)
+- `worktree-guard` · `commit-sweep` · `shared-commit`(셋 다 워크트리 세션에서만)
+- `worktree-read-first`(어느 세션에서든, 명령에 `worktree`라는 글자가 있을 때만)
 - `hypothesis-gate` · `conductor-context`(둘 다 지휘 자리일 때만 출력)
 - `rule_log`(거절 기록만)
 
@@ -99,7 +100,8 @@
 - `block-dangerous-bash`
 - `identifier-check`: 목록 파일이 없어도 경고를 낼 수 있다
 - `identifier-pre-push`: push할 때만 낸다
-- `worktree-guard` · `commit-sweep`: 워크트리 세션에서만 낸다
+- `worktree-guard` · `commit-sweep` · `shared-commit`: 워크트리 세션에서만 낸다. `shared-commit`은 명령에 `commit`이라는 글자가 있을 때만 낸다
+- `worktree-read-first`: 명령에 `worktree`라는 글자가 있을 때만 낸다
 
 ## 목록 파일을 두면 알아 둘 것
 
