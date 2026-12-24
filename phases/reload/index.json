@@ -1,0 +1,52 @@
+{
+  "project": "claude-harness",
+  "phase": "reload",
+  "docs": "docs/plans/reload-2026-12-24",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "shared-transcript-reads",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "stage-reread-hook",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "compact-notice-doc-path",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "removable-ignored-files",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "words-docs-version",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 6,
+      "name": "replay-past-transcripts",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    },
+    {
+      "step": 7,
+      "name": "real-env-run",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
