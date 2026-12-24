@@ -833,6 +833,9 @@ SCENES = [
     wkg("wkg-pass-brace-pipe-save-here", "AC-8", "{ cd {pr2} && ls; } | tee out.txt", PASS),
     wkg("wkg-block-brace-pipe-write-inside", "AC-6", "{ cd {other}; echo x > f; } | cat", WKG_BLOCK),
     wkg("wkg-block-brace-and-then-write", "AC-6", "{ cd {other}; ls; } && echo x > f", WKG_BLOCK),
+    # 묶은 명령은 본 클론으로 옮겨 부른다. 가드는 이것을 밖 쓰기로 보지 않는다
+    wkg("wkg-pass-files-new-doc-form", "AC-8",
+        '(cd {main} && python3 "$(claude-harness root)/scripts/worktree_files.py" new ../r-new feature/be-new origin/main)', PASS),
     # 예외 하나: 작업 하나의 임시 폴더
     wkg("wkg-pass-job-tmp", "AC-24", "echo x > " + JOB_TMP + "/f", PASS),
     # 예외와 막을 것이 한 줄에 같이 있는 경우
@@ -865,6 +868,13 @@ SCENES = [
     wrf("wrf-pass-missing-transcript", "AC-36", WT_ADD, "{base}/none.jsonl", PASS),
     wrf("wrf-pass-no-tool-lines", "AC-36", WT_ADD, "{tr_empty}", PASS),
     # 예외와 비슷하지만 막으면 안 되는 경우: 다른 하위 명령 · 따옴표와 heredoc 안 글자
+    # 한 장이 적은 꼴 그대로: 괄호로 감싸고 폴더를 옮긴 뒤 플러그인 자리의 스크립트를 부른다
+    wrf("wrf-block-files-new-doc-form", "AC-30",
+        '(cd {main} && python3 "$(claude-harness root)/scripts/worktree_files.py" new ../r-new feature/be-new origin/main)', "{tr_unread}",
+        {**WRF_BLOCK, "log_detail": "files-new"}),
+    wrf("wrf-pass-files-new-doc-form-read", "AC-2",
+        '(cd {main} && python3 "$(claude-harness root)/scripts/worktree_files.py" new ../r-new feature/be-new origin/main)', "{tr_read}", PASS),
+    wrf("wrf-pass-files-copy-doc-form", "AC-35", 'python3 "$(claude-harness root)/scripts/worktree_files.py" copy', "{tr_unread}", PASS),
     wrf("wrf-pass-list", "AC-35", "git worktree list", "{tr_unread}", PASS),
     wrf("wrf-pass-remove", "AC-35", "git worktree remove ../r-new", "{tr_unread}", PASS),
     wrf("wrf-pass-files-check", "AC-35", "python3 /p/scripts/worktree_files.py check", "{tr_unread}", PASS),
@@ -928,6 +938,22 @@ SCENES = [
     shc("shc-pass-same-call-add-then-preview", "AC-11", "echo y >> " + SHARED_FILE + " && git add " + SHARED_FILE + " && git commit --dry-run",
         PASS, setup="wkt_noedit"),
     shc("shc-pass-same-call-merging", "AC-27", "echo ok && git add " + SHARED_FILE + " && git commit -m x", PASS, setup="wkt_merge"),
+    # 줄 끝 주석은 명령의 인자가 아니다. 따옴표 안과 낱말 가운데의 # 은 주석이 아니다
+    shc("shc-block-trailing-comment", "AC-11", "git commit -m x # note", {"rc": 2, "log": "blocked", "err_has": [SHARED_FILE]}),
+    shc("shc-block-comment-then-next-line-commit", "AC-11", "git status # note\ngit commit -m x", {"rc": 2, "log": "blocked"}),
+    shc("shc-block-comment-quote-then-commit", "AC-11", "# don't\ngit commit -m x", {"rc": 2, "log": "blocked"}),
+    shc("shc-block-message-hash-title", "AC-11", 'git commit -m "# 제목"', {"rc": 2, "log": "blocked"}),
+    shc("shc-block-message-hash-inside-word", "AC-11", "git commit -m fix#12", {"rc": 2, "log": "blocked"}),
+    shc("shc-pass-other-path-trailing-comment", "AC-38", "git commit src/x.ts -m x # note", PASS),
+    shc("shc-pass-quoted-hash-path-only", "AC-38", "git commit '#a.ts' -m x", PASS),
+    shc("shc-pass-hash-inside-word-path-only", "AC-38", "git commit a#b.ts -m x", PASS),
+    shc("shc-pass-commit-only-in-comment", "AC-11", "git status # 다음은; git commit -m x", PASS),
+    # 같은 호출에서 받기(병합 등)를 시작했으면 글자로 세지 않는다. 받기가 커밋 뒤에 있으면 센다
+    shc("shc-pass-same-call-receive-started", "AC-27", "git merge other-branch ; git add " + SHARED_FILE + " && git commit -m x",
+        PASS, setup="wkt_noedit"),
+    shc("shc-block-same-call-receive-after-commit", "AC-26",
+        "echo y >> " + SHARED_FILE + " && git add " + SHARED_FILE + " && git commit -m x ; git merge other-branch",
+        {"rc": 2, "log": "blocked", "err_has": [SHARED_FILE]}, setup="wkt_noedit"),
     shc("shc-pass-unchanged-shared-no-earlier-command", "AC-26", "git add " + SHARED_FILE + " && git commit -m x", PASS, setup="wkt_noedit"),
     shc("shc-pass-comment-line-then-unchanged-shared", "AC-26", "# 설명\ngit add " + SHARED_FILE + " && git commit -m x", PASS, setup="wkt_noedit"),
     shc("shc-pass-same-call-commit-other-path", "AC-38", "echo y >> " + SHARED_FILE + " && git add " + SHARED_FILE + " && git commit src/x.ts -m x",

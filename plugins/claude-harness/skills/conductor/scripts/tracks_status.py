@@ -1,12 +1,17 @@
 #!/usr/bin/env python3
 """트랙 현황 — 지휘 세션이 디스패치·예외 판정 전에 보는 표 한 장. 읽기만 한다.
 
-worktree 하나 = 트랙 작업 하나(`.claude/references/tracks.md`). worktree마다
-  브랜치 → 트랙(브랜치 `feature/<트랙>-…` 로 매칭, 폴더 이름은 트랙과 다를 수 있다)
-  진행   → 그 worktree 의 phases/*/index.json (phases 는 git 에 있어 worktree 마다 따로다)
+역할 하나 = worktree 하나(`.claude/references/tracks.md` 의 한 행). 종류와 지우는 조건은 `docs/worktrees.md`. worktree마다
+  트랙   → 브랜치 `feature/<역할>-…` 로 찾고, 안 맞으면 폴더 이름 `<레포>-<역할>` 으로 찾는다(작업 사이의 역할 worktree 는 브랜치가 없다)
+  진행   → 그 worktree 의 phases/*/index.json (phases 는 git 에 있어 worktree 마다 따로다).
+           폴더 이름으로 트랙을 찾은 브랜치 없는 worktree 는 이름이 그 트랙으로 시작하는 phase 만 센다(기준 브랜치에는 다른 트랙의 phase 도 있다)
   마지막 신호 → 최신 커밋 시각과 index.json 수정 시각 중 늦은 것. --stale 분(기본 30)을 넘으면 💤
   막힘   → error·blocked step
-  후속 이슈 → 열린 `track:<트랙>` + `follow-up` 이슈 수(gh 실패 시 ?)
+  뒤처짐 → 기준 브랜치(마지막으로 받은 것)보다 몇 커밋 뒤인지. 못 세면 ?
+  환경 파일 → worktree_files.py 의 견준 결과(같음 · 다름 · 없음의 개수). 본 클론이거나 목록이 없으면 -, 못 견줬으면 ?
+  지울 worktree → phase worktree 만. 부모 worktree 의 phases/<phase>/index.json 에 남은 step 이 없고, 끝 커밋이 부모에 들었고, 안 올린 변경이 없을 때다.
+           하나라도 못 보면 내지 않는다. 환경 파일은 조건이 아니라서 줄에 개수만 붙인다. 임시 worktree 는 「임시」로 표시만 한다(PR 이 머지됐는지는 지휘가 본다)
+  후속 이슈 → 열린 `track:<역할>` + `follow-up` 이슈 수(gh 실패 시 ?)
   겹침   → 기준 브랜치가 아닌 worktree 둘 이상이 같이 바꾸고 있는 파일(기준 브랜치와 갈라진 지점 이후 커밋 + 안 올린 변경).
            병합하면 충돌할 자리다. 표 아래에 파일별로 낸다(2026-10-21 병렬 PR 충돌 3건)
            phase worktree(`<트랙 브랜치>--<phase>`)는 그 트랙 worktree와 겹침으로 세지 않는다. 같은 트랙이라도 별개 PR끼리는 센다
@@ -23,6 +28,7 @@ Usage:
     --base 기본값은 origin/HEAD 가 가리키는 브랜치, 없으면 origin/main
 """
 import json
+import os
 import re
 import subprocess
 import sys
@@ -34,6 +40,12 @@ try:
     import conductor  # noqa: E402  지휘 설정(하네스 레포 ADR-001). 없으면 레포 하나만 본다
 except ImportError:
     conductor = None
+sys.path.append(str(Path(__file__).resolve().parents[3] / "scripts"))
+try:
+    import worktree_files  # noqa: E402  종류 · 부모 · 환경 파일 판정을 같이 쓴다. 못 부르면 환경 파일 칸은 ? 이고 지울 목록은 비운다
+    import worktree_session  # noqa: E402
+except ImportError:
+    worktree_files = None
 
 DONE = {"completed", "done"}  # done 은 허용 밖이지만 옛 기록에 있어 완료로 센다
 
@@ -89,8 +101,47 @@ def track_for(branch: str, tracks: list) -> str:
     return ""
 
 
-def progress(wt: Path, track: str) -> tuple:
-    """(표시 문자열, 막힘 여부, index.json 최신 mtime). 트랙 접두 phase 를 먼저, 미완료 중 최근 것."""
+def folder_track(name: str, repo: str, tracks: list) -> str:
+    """폴더 이름 `<레포>-<역할>` · `<레포>-<역할>-…` 의 역할. 아니면 빈 문자열."""
+    return track_for(name[len(repo) + 1:], tracks) if name.startswith(repo + "-") else ""
+
+
+def left_steps(idx: dict):
+    """남은 step 목록. step 을 못 읽으면 None(0개가 아니다)."""
+    steps = idx.get("steps") if isinstance(idx, dict) else None
+    if not isinstance(steps, list) or not steps or not all(isinstance(s, dict) for s in steps):
+        return None
+    return [s for s in steps if s.get("status") not in DONE | {"obsolete"}]
+
+
+def removable(wt: Path, branch: str, origin: tuple, dirty) -> str:
+    """지울 phase worktree 면 부모 폴더 이름, 아니면 빈 문자열. 하나라도 못 보면 지울 것으로 내지 않는다."""
+    kind, parent, instead = origin
+    if kind != "phase" or instead or dirty != 0:
+        return ""
+    phase = branch.rpartition(worktree_session.PHASE_SEP)[2]
+    if not phase or left_steps(load_phases(Path(parent) / "phases").get(phase, {})) != []:
+        return ""
+    head = sh(["git", "rev-parse", "HEAD"], cwd=parent)
+    merged = head and sh(["git", "merge-base", "--is-ancestor", "HEAD", head], cwd=wt) is not None
+    return Path(parent).name if merged else ""
+
+
+def env_cell(path: str, wts: list) -> str:
+    """환경 파일을 원본과 견준 개수. 파일 이름과 오류 글은 내지 않는다."""
+    try:
+        result = worktree_files.compare(path, wts)
+    except Exception:  # 한 worktree 를 못 견줘도 나머지 현황은 낸다
+        return "?"
+    if result is None:
+        return "-"
+    states = list(result.values())
+    kinds = (worktree_files.SAME, worktree_files.DIFF, worktree_files.MISSING)
+    return " · ".join(f"{k} {states.count(k)}" for k in kinds if k in states) or "0개"
+
+
+def progress(wt: Path, track: str, own_only: bool = False) -> tuple:
+    """(표시 문자열, 막힘 여부, index.json 최신 mtime). 트랙 접두 phase 를 먼저, 미완료 중 최근 것. own_only 면 그 트랙의 phase 만."""
     phases = load_phases(wt / "phases")
     newest = 0.0
     cands = []
@@ -99,6 +150,8 @@ def progress(wt: Path, track: str) -> tuple:
             continue
         mt = (wt / "phases" / name / "index.json").stat().st_mtime
         newest = max(newest, mt)
+        if own_only and name != track and not name.startswith(track + "-"):
+            continue
         steps = [s for s in idx.get("steps", []) if s.get("status") != "obsolete"]
         left = [s for s in steps if s.get("status") not in DONE]
         if left:
@@ -166,31 +219,46 @@ def ago(sec: float) -> str:
     return f"{m}분 전" if m < 120 else f"{m // 60}시간 전"
 
 
-def collect(root: Path, argv: list, stale: int, use_gh: bool) -> tuple:
-    """(rows, touched, tracks, base). rows = (rank, mark, track, worktree, branch, 진행, 마지막 신호, 안 올린 변경, 후속 이슈)."""
+def collect(root: Path, argv: list, stale: int, use_gh: bool, full: bool = True) -> tuple:
+    """(rows, touched, tracks, base).
+    rows = (rank, mark, track, worktree, branch, 진행, 마지막 신호, 안 올린 변경, 뒤처짐, 환경 파일, 후속 이슈, 임시인가, 지울 것이면 부모 이름).
+    full 이 아니면(상태줄 · 세션 시작 훅) 뒤처짐과 환경 파일은 재지 않는다."""
     tracks = tracks_of(root)
     base = base_ref(root, argv)
     base_br = base.split("/", 1)[-1]
     touched, rows = {}, []
     now = time.time()
-    for n, w in enumerate(worktrees(root)):
+    items = worktrees(root)
+    repo = items[0]["path"].name if items else ""
+    wts = worktree_session.worktrees(str(root)) if worktree_files else []
+    for n, w in enumerate(items):
         wt, br = w["path"], w.get("branch", "(detached)")
         if not wt.exists():
             continue
-        track = track_for(br, tracks)
-        prog, stuck, idx_mt = progress(wt, track)
+        real = os.path.realpath(wt)
+        origin = worktree_files.origin(real, wts) if real in dict(wts) else (None, None, True)
+        track = track_for(br, tracks) or folder_track(wt.name, repo, tracks)
+        prog, stuck, idx_mt = progress(wt, track, own_only=bool(track) and "branch" not in w)
         ct = sh(["git", "log", "-1", "--format=%ct"], cwd=wt)
         last = max(float(ct) if ct else 0.0, idx_mt)
-        dirty = len((sh(["git", "status", "--porcelain"], cwd=wt) or "").splitlines())
+        st = sh(["git", "status", "--porcelain", "--untracked-files=normal"], cwd=wt)   # 사용자 설정이 새 파일을 숨겨도 센다
+        dirty = "?" if st is None else len(st.splitlines())
+        behind = (sh(["git", "rev-list", "--count", f"HEAD..{base}"], cwd=wt) or "?") if full else ""
         is_stale = last and (now - last) > stale * 60 and prog != "—"
         rank = 0 if stuck else 1 if is_stale else 2 if prog != "—" else 3
         main_tree = n == 0   # git worktree list 첫 줄 = 본 트리. worktree remove 로 못 지운다
         mark = "기준" if br == base_br or (main_tree and not stuck and prog == "—") else "⛔" if stuck else "💤" if is_stale else "…" if prog != "—" else "✓"
-        if mark not in ("기준", "✓"):   # 겹침은 진행 중 worktree 끼리만(하네스 레포 ADR-006). 지휘가 앉은 기준 worktree·끝난 worktree 는 뺀다
+        temp, parent = origin[0] == "temp", removable(wt, br, origin, dirty)
+        if parent:
+            rank, mark = 3, "✓"
+        elif temp and mark == "✓":
+            mark = "임시"   # 끝났는지는 PR 로만 안다. 여기서 끝났다고 하지 않는다
+        if mark not in ("기준", "✓", "임시"):   # 겹침은 진행 중 worktree 끼리만(하네스 레포 ADR-006). 지휘가 앉은 기준 worktree·끝난 worktree 는 뺀다
             touched[wt.name] = changed(wt, base)
         rows.append((rank, mark, track or "-", wt.name, br, prog,
-                     ago(now - last) if last else "-", str(dirty),
-                     followups(root, track) if use_gh else ""))
+                     ago(now - last) if last else "-", str(dirty), behind,
+                     env_cell(real, wts) if full else "",
+                     followups(root, track) if use_gh else "", temp, parent))
     return rows, touched, tracks, base
 
 
@@ -205,20 +273,22 @@ def compact_line(rows: list, touched: dict) -> str:
 
 
 def print_table(rows: list, touched: dict, tracks: list, base: str, stale: int) -> None:
-    keep = sorted(r for r in rows if r[1] != "✓")
-    done = sorted(r for r in rows if r[1] == "✓")
+    keep = sorted(r for r in rows if not r[-1])
+    done = sorted(r for r in rows if r[-1])
     if not keep and not done:
         print("worktree 가 없다")
         return
-    print("| | 트랙 | worktree | 브랜치 | 진행 | 마지막 신호 | 안 올린 변경 | 후속 이슈 |")
-    print("|---|---|---|---|---|---|---|---|")
+    print("| | 트랙 | worktree | 브랜치 | 진행 | 마지막 신호 | 안 올린 변경 | 뒤처짐 | 환경 파일 | 후속 이슈 |")
+    print("|---|---|---|---|---|---|---|---|---|---|")
     for r in keep:
-        print("| " + " | ".join(r[1:]) + " |")
-    print(f"\n⛔ 막힌 step · 💤 {stale}분 넘게 신호 없음 · … 진행 중 · 기준 지휘가 앉은 기준 브랜치")
+        mark = f"{r[1]} 임시" if r[-2] and r[1] != "임시" else r[1]
+        print("| " + " | ".join((mark,) + r[2:-2]) + " |")
+    print(f"\n⛔ 막힌 step · 💤 {stale}분 넘게 신호 없음 · … 진행 중 · ✓ 남은 step 이 안 보임 · 임시 임시 worktree(PR 이 머지되면 지운다) · 기준 지휘가 앉은 기준 브랜치")
+    print(f"뒤처짐 = 마지막으로 받은 {base} 보다 뒤인 커밋 수 · 환경 파일 = 원본과 견준 결과(- 견줄 것 없음) · ? 못 셈")
     if done:
-        print(f"\n지울 worktree {len(done)} — 남은 SDD step 없음. PR 병합을 확인하고 `git worktree remove` (conductor §7)")
+        print(f"\n지울 worktree {len(done)} — phase worktree. 부모에 합쳐졌고 남은 step 과 안 올린 변경이 없다. `docs/worktrees.md` 「치우는 법」대로 지운다")
         for r in done:
-            print(f"- {r[3]} ({r[4]}, 안 올린 변경 {r[7]})")
+            print(f"- {r[3]} ({r[4]}, 부모 {r[-1]}, 환경 파일 {r[9]})")
     ov = overlaps(touched, rows)
     if ov:
         print(f"\n겹침 {len(ov)} — 진행 중 worktree 둘 이상이 같이 바꾸는 파일(기준 {base}). 병합하면 충돌한다. conductor §5")
@@ -251,7 +321,7 @@ def main(argv: list) -> int:
                 if not compact:
                     print(f"## {r.name} (경로 없음)\n")
                 continue
-            rows, touched, tracks, base = collect(Path(top), argv, stale, use_gh)
+            rows, touched, tracks, base = collect(Path(top), argv, stale, use_gh, full=not compact)
             if compact:
                 line = compact_line(rows, touched) if tracks else ""
                 if line:
@@ -266,7 +336,7 @@ def main(argv: list) -> int:
     root = Path(sh(["git", "rev-parse", "--show-toplevel"]) or ".")
     if compact and not tracks_of(root):
         return 0
-    rows, touched, tracks, base = collect(root, argv, stale, use_gh)
+    rows, touched, tracks, base = collect(root, argv, stale, use_gh, full=not compact)
     if compact:
         line = compact_line(rows, touched)
         if line:

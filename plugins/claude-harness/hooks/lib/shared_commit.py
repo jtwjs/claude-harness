@@ -127,6 +127,25 @@ def commit_paths(args):
     return out
 
 
+def commands_only(cmd):
+    """명령 글에서 명령이 아닌 낱말을 떼고 줄 이음을 푼 글. 따옴표 안과 낱말 가운데의 글자는 그대로 둔다."""
+    i = 0
+    masked = ws.ic.mask_quotes(cmd)
+    while True:
+        i = masked.find("#", i)
+        if i < 0:
+            return cmd.replace("\\\n", "")
+        j = i
+        while cmd[:j].endswith("\\\n") and masked[j - 1] == "Q":  # 줄 이음은 앞 줄에 붙는다
+            j -= 2
+        if j and masked[j - 1] not in " \t\n;&|":
+            i += 1
+            continue
+        end = cmd.find("\n", i)
+        cmd = cmd[:i] + (cmd[end:] if end >= 0 else "")
+        masked = ws.ic.mask_quotes(cmd)  # 뗀 글자에 든 따옴표가 뒤를 가렸을 수 있다
+
+
 def git_call(p, late):
     """조각 → (git 이 도는 폴더, 하위 명령, 인자들, late). late 는 같은 호출에 앞선 명령이 있고 받는 중이 아닌가다. git 이 아니거나 폴더를 모르면 None."""
     g = ws.ic.git_sub(p.words)
@@ -222,10 +241,8 @@ def main():
     cmd, cwd = data["tool_input"].get("command"), data.get("cwd")
     if not isinstance(cmd, str) or not isinstance(cwd, str) or not os.path.isabs(cwd):
         return 0
-    # 주석 줄은 명령이 아니다
-    ps = [p for p in ws.pieces(cmd.replace("\\\n", ""), cwd) or [] if not (p.words and p.words[0].startswith("#"))]
     calls, late, receiving = [], False, False
-    for p in ps:
+    for p in ws.pieces(commands_only(cmd), cwd) or []:
         c = git_call(p, late and not receiving)
         if c:
             calls.append(c)
