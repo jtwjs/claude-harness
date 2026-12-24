@@ -810,6 +810,18 @@ SCENES = [
     wkg("wkg-pass-var-inside", "AC-22", "T={be}/sub; mkdir -p $T; echo x > $T/f", PASS),
     wkg("wkg-pass-home-reassigned", "AC-23", "HOME=$(mktemp -d); echo x > ~/f", PASS),
     wkg("wkg-pass-for-case-multiline", "AC-8", 'for f in a b; do\n  case "$f" in\n    a) echo x > "$f.txt" ;;\n  esac\ndone', PASS),
+    # 괄호 · 중괄호 묶음에 붙은 저장은 묶음을 열 때의 폴더에 써진다. 괄호 안의 cd 는 밖으로 새지 않는다
+    wkg("wkg-pass-subshell-read-save-here", "AC-8", "(cd {pr2} && git log -1) > out.txt", PASS),
+    wkg("wkg-pass-subshell-var-save-here", "AC-8", "T={other}; (cd $T && ls) > out.txt", PASS),
+    wkg("wkg-pass-nested-subshell-save-here", "AC-8", "((cd {other} && ls) > a.txt) > b.txt", PASS),
+    wkg("wkg-pass-after-subshell-write-here", "AC-8", "(cd {other} && ls); echo x > after.txt", PASS),
+    wkg("wkg-pass-brace-group-save-here", "AC-8", "{ cd {other}; ls; } > out.txt", PASS),
+    wkg("wkg-pass-quoted-paren", "AC-8", 'echo "(cd {other}" > out.txt', PASS),
+    # 예외와 비슷하지만 빼면 안 되는 경우: 괄호 안에서 밖에 쓴다 · 괄호 뒤 저장이 밖이다 · 중괄호 묶음 뒤에는 옮겨 간 폴더가 남는다
+    wkg("wkg-block-subshell-write-inside", "AC-6", "(cd {other} && echo x > f) > out.txt", WKG_BLOCK),
+    wkg("wkg-block-subshell-save-outside", "AC-6", "(cd {be} && ls) > {other}/out.txt", WKG_BLOCK),
+    wkg("wkg-block-after-brace-group", "AC-6", "{ cd {other}; ls; }; echo x > after.txt", WKG_BLOCK),
+    wkg("wkg-block-cd-outside-then-subshell", "AC-6", "cd {other}; (cd {be} && ls) > out.txt", WKG_BLOCK),
     # 예외 하나: 작업 하나의 임시 폴더
     wkg("wkg-pass-job-tmp", "AC-24", "echo x > " + JOB_TMP + "/f", PASS),
     # 예외와 막을 것이 한 줄에 같이 있는 경우
@@ -858,6 +870,12 @@ SCENES = [
     # 지나치게 막는 꼴(설계가 받아들임): 빼는 명령과 커밋을 한 호출에 쓰면 막힌다
     shc("shc-block-unstage-and-commit", "AC-53", "git restore --staged " + SHARED_FILE + " && git commit -m x",
         {"rc": 2, "log": "blocked", "err_has": SHC_NOTICE}),
+    # 미리 보기(커밋을 만들지 않는다)는 판정하지 않는다
+    shc("shc-pass-dry-run", "AC-11", "git commit --dry-run", PASS),
+    shc("shc-pass-short", "AC-11", "git commit --short", PASS),
+    # 예외와 막을 것이 한 줄에 같이 있는 경우 · 예외와 비슷하지만 빼면 안 되는 경우(옵션의 값)
+    shc("shc-block-dry-run-then-commit", "AC-11", "git commit --dry-run && git commit -m x", {"rc": 2, "log": "blocked"}),
+    shc("shc-block-message-dry-run", "AC-11", 'git commit -m "--dry-run"', {"rc": 2, "log": "blocked"}),
     shc("shc-main-clone", "AC-43", "git commit -m x", {"rc": 0, "log": "notworktree"}, project="{main}"),
     shc("shc-pass-merging", "AC-27", "git commit -m x", PASS, setup="wkt_merge"),
     shc("shc-pass-no-shared-worktree", "AC-28", "git commit -m x", PASS, setup="wkt_noshared"),
