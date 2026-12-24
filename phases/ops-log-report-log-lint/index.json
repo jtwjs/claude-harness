@@ -1,0 +1,13 @@
+{
+  "project": "claude-harness",
+  "phase": "ops-log-report-log-lint",
+  "docs": "docs/plans/ops-log-2026-12-24",
+  "after": [],
+  "steps": [
+    { "step": 1, "name": "debugger-report-lines", "status": "pending", "tdd": false },
+    { "step": 2, "name": "service-log-rules", "status": "pending", "tdd": false },
+    { "step": 3, "name": "kits-no-console", "status": "pending", "tdd": false },
+    { "step": 4, "name": "measure-report-before-after", "status": "pending", "tdd": false, "kind": "measure" },
+    { "step": 5, "name": "real-env-lint", "status": "pending", "tdd": false, "kind": "measure" }
+  ]
+}
