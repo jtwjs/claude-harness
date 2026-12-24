@@ -840,7 +840,7 @@ def progress_rows(progress: Optional[dict], width: int, checklists=None, tracks=
     """parse_progress 결과 → 「진행」 묶음: 「진행 이름 막대 끝/전체」 · 끝남 한 줄 · 지금(🟡인 칸마다) · 다음(나머지) · 「순서 밖 일 …」.
     못 읽었으면({"why"}) 「순서 모름」, 없으면 []. 갈래 사이에 빈 줄을 두고, 없는 갈래는 줄이 없다.
     checklists · tracks · prefixes는 모형의 값이다. 지금 하는 칸 옆에 이어진 체크리스트를 보이는 데만 쓴다.
-    높이가 모자라면 끝남부터 빠지고, 지금은 아래 칸부터 하나씩 마지막에 빠진다."""
+    높이가 모자라면 끝남부터 빠지고, 지금은 아래 줄부터 하나씩 마지막에 빠진다."""
     if not progress:
         return []
     if "why" in progress:
@@ -903,7 +903,7 @@ def progress_rows(progress: Optional[dict], width: int, checklists=None, tracks=
             rows.append(Row(ROW_BAND, text, "지금 하는 단계", str(i)))
             keep = max((k for k, x in enumerate(below) if " ◀ 여기" in x), default=0)  # 어디쯤인지는 단계 이름과 같이 남긴다
             rows += [Row(ROW_STEPS, pad + "  " + x, "작은 일의 뒷줄", str(i)) if k > keep else
-                     Row(ROW_BAND, pad + "  " + x, "지금 하는 단계", str(i)) for k, x in enumerate(below)]
+                     Row(ROW_BAND, pad + "  " + x, "지금 하는 단계", f"{i}.{k}") for k, x in enumerate(below)]
         sections.append(rows)
     if later:
         sections.append([Row(ROW_STEPS, pad + x, "남은 단계의 뒷줄") if i else Row(ROW_BAND, "  다음  " + x, "남은 단계")
