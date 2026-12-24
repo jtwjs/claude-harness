@@ -104,12 +104,13 @@ PR 글의 틀 둘에서 「사람이 볼 것」을 Summary 바로 아래로 올�
   - 가드의 남은 항목 세기: `plugins/claude-harness/hooks/lib/pr_merge_ok.py:207`. 절은 같거나 높은 단계의 제목에서 닫힌다(`:215`). 들여 쓴 목록 줄과 「없음」으로 시작하는 줄은 세지 않는다(`:228`)
   - 규칙 후보 읽기: `plugins/claude-harness/skills/conductor/scripts/merge_checks.py:76`. `#`으로 시작하는 줄에서 절을 다시 판정한다(`:84`)
   - 지금 순서를 적은 글은 둘이다: `plugins/claude-harness/skills/pr-write/references/body-template.md:5` · `plugins/claude-harness/skills/pr-write/SKILL.md:93`
-  - 절 이름으로 PR 글을 가리키는 글은 자리를 말하지 않아 순서 바꾸기에는 어긋나지 않는다. 기록을 줄이면 어긋나는 줄은 따로 있다: `skills/sdd/references/ship.md:9`(「위험」 절에 네 칸) · `:17`(회고 초안과 리뷰 기록을 옮긴다) · `:22`(회고 전체를 그대로 둔다) · `:67`(결정마다 고른 안 · 이유 · 버린 대안) · `skills/sdd/references/review.md:108` · `:111` · `:134`(리뷰 결과의 재료와 지운 뒤의 리뷰) · `skills/sdd/references/reflect.md:11` · `:14` · `:48` · `docs/track-common.md:65`(PR 본문 회고에서 막힌 지점을 옮긴다) · `skills/harness-gaps/SKILL.md:144`(겪은 일을 PR의 회고에서 읽는다) · `skills/pr-write/SKILL.md:93` · `:96` · `:97`
+  - 절 이름으로 PR 글을 가리키는 글은 자리를 말하지 않아 순서 바꾸기에는 어긋나지 않는다. 기록을 줄이면 어긋나는 줄은 따로 있다: `skills/sdd/references/ship.md:9`(「위험」 절에 네 칸) · `:17`(회고 초안과 리뷰 기록을 옮긴다) · `:22`(회고 전체를 그대로 둔다) · `:67`(결정마다 고른 안 · 이유 · 버린 대안) · `skills/sdd/references/review.md:108` · `:111` · `:134`(리뷰 결과의 재료와 지운 뒤의 리뷰) · `skills/sdd/references/reflect.md:11` · `:14` · `:48` · `docs/track-common.md:65`(PR 본문 회고에서 막힌 지점을 옮긴다) · `skills/harness-gaps/SKILL.md:144`(겪은 일을 PR의 회고에서 읽는다) · `skills/pr-write/SKILL.md:93` · `:96` · `:97` · `skills/sdd/references/plan.md:198`(세 묶음을 결정 기록에 옮긴다) · `templates/CLAUDE.md.tmpl:30`(회고는 PR 본문에 있다) · `:31`(PR 본문에 결정마다 고른 안 · 이유 · 버린 대안을 쓴다. 까는 레포의 CLAUDE.md에 들어가는 줄이다)
   - 프로그램이 PR 글에서 읽는 것은 남은 항목 · Risk Score 머리 줄 · 후보 줄 셋뿐이다(`.py` · `.sh`에서 PR 본문을 읽는 곳을 찾음, 2026-12-25)
   - `evals/outcome-flow-conductor-close/`의 「결정 기록」 여섯 곳은 시험용 레포의 `decisions/LOG.md`를 말한다. PR 글의 절이 아니라 고치지 않는다
   - `skills/sdd/references/reflect.md:48`은 PR 본문 「레포 밖 고칠 것」을 가리키는데 두 틀에 그 절이 없다. #344~#349 가운데 #345 하나가 회고 안에 `### 레포 밖 고칠 것`으로 썼다
   - 깔아 주는 PR 틀은 `plugins/claude-harness/skills/harness-init/SKILL.md:243`이 깐다. 레포에 이미 있으면 덮지 않는다
   - 업그레이드 표(`skills/harness-init/SKILL.md:79`)에 PR 틀 행이 없다. 업그레이드는 깔린 PR 틀을 건드리지 않는다
+  - 업그레이드 표의 `CLAUDE.md` 「결정 기록」 절 행은 옛 자리를 가리킬 때만 그 절을 바꾼다. 깔린 CLAUDE.md의 옛 「PR 본문」 줄은 잡지 않는다. 깔린 레포에서는 그 줄이 플러그인 글보다 앞서서, 그 행에 안내 한 문장을 더한다(파일은 고치지 않는다. 정함: 지휘)
   - 규칙 글의 바뀐 줄을 PR에 싣는 절(#349의 `## 규칙 글 diff`, 8,308자)은 두 틀에 없다
 - 새 눈 검토: 안 부름(여섯에 걸리는 결정이 없다. 순서와 접기는 이 PR을 되돌리면 돌아온다)
 - 새 눈 검토: 부름(기록 줄이기. 리뷰와 회고의 기준 글을 바꾼다)

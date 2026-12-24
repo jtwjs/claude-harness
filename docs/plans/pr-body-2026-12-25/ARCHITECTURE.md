@@ -1,5 +1,5 @@
 # ARCHITECTURE: PR 글 순서와 접기
-<!-- 설계서 지문: 맨 앞 글=03df2e68 · 기준선=abbe5019 · 추정 모음=56eba7d5 · 스펙 카드=a91de159 · 전체 구조=8be62150 · 가설=4b7ca1e4 · 간단히=e06dec5f · 한 줄 요약=65eac0a0 · 문제=9a6ee826 · 맥락=44fdbec2 · 고른 안과 버린 안=cd24dd01 · 트레이드오프=44a27e66 · 우리 칸=6cd4c4ae · 자세히=6025240d · 목표와 비목표=39f5f47f · 대안 비교=4ef55e24 · 상황별 동작=0f9c5684 · 테스트 계획=a658a4e6 · 열린 질문과 누가 정하나=002a5eb0 · 아주 자세히=d9d5794a · 상세 설계=52f275b2 · 공통 관심사=c855736b · 배포와 롤백=cc15c96b -->
+<!-- 설계서 지문: 맨 앞 글=03df2e68 · 기준선=abbe5019 · 추정 모음=56eba7d5 · 스펙 카드=a91de159 · 전체 구조=8be62150 · 가설=4b7ca1e4 · 간단히=e06dec5f · 한 줄 요약=65eac0a0 · 문제=9a6ee826 · 맥락=165b64d7 · 고른 안과 버린 안=cd24dd01 · 트레이드오프=44a27e66 · 우리 칸=6cd4c4ae · 자세히=6025240d · 목표와 비목표=39f5f47f · 대안 비교=4ef55e24 · 상황별 동작=0f9c5684 · 테스트 계획=a658a4e6 · 열린 질문과 누가 정하나=002a5eb0 · 아주 자세히=d9d5794a · 상세 설계=52f275b2 · 공통 관심사=c855736b · 배포와 롤백=cc15c96b -->
 
 ## 개요
 
@@ -24,10 +24,12 @@
 | `plugins/claude-harness/skills/pr-write/references/body-template.md` | 순서를 바꾸고 확인 기록을 줄여 `## 확인 기록` 아래에 한 번 접는다. 위험 표와 변경 유형을 뺀다. 「사람이 볼 것」 주석에 안 고친 리뷰 지적 줄, 「변경 사항」 주석에 줄 수 기준과 바뀐 규칙 줄 절, 회고 주석에 「레포 밖 고칠 것」을 적는다 | (← 6. 목표와 비목표) |
 | `plugins/claude-harness/skills/pr-write/SKILL.md` | 5단계의 자기 틀이 있는 레포 규칙을 새 자리에 맞춘다 | (← 6. 목표와 비목표) |
 | `plugins/claude-harness/templates/.github/PULL_REQUEST_TEMPLATE.md` | 같은 순서로 맞추고 확인 기록을 같은 기준으로 한 번 접는다 | (← 6. 목표와 비목표) |
-| `plugins/claude-harness/skills/harness-init/SKILL.md` | 업그레이드 표에 PR 틀 행을 더한다 | (← 6. 목표와 비목표) |
+| `plugins/claude-harness/skills/harness-init/SKILL.md` | 업그레이드 표에 PR 틀 행을 더하고, `CLAUDE.md` 「결정 기록」 절 행에 옛 「PR 본문」 줄 안내를 더한다 | (← 6. 목표와 비목표) |
 | `plugins/claude-harness/skills/sdd/references/reflect.md` | 「레포 밖 고칠 것」을 가리키는 줄과 회고를 PR 글로 옮기는 줄을 새 기준에 맞춘다 | (← 6. 목표와 비목표) |
 | `plugins/claude-harness/skills/sdd/references/ship.md` | 세 줄 요약의 위험 줄, 회고 초안과 리뷰 기록을 옮기는 줄, 결정 기록에 쓰는 줄을 새 기준에 맞춘다 | (← 6. 목표와 비목표) |
 | `plugins/claude-harness/skills/sdd/references/review.md` | 리뷰 결과에 싣는 것(안 고친 지적 · 절차가 시킨 줄 · 지운 뒤 생긴 것)을 새 기준에 맞춘다 | (← 6. 목표와 비목표) |
+| `plugins/claude-harness/skills/sdd/references/plan.md` | 결정 세 묶음 가운데 설계 세트에 없는 것만 결정 기록에 옮기게 고친다 | (← 6. 목표와 비목표) |
+| `plugins/claude-harness/templates/CLAUDE.md.tmpl` | 「결정 기록」 절의 회고 자리와 「PR 본문」 줄을 새 기준에 맞춘다 | (← 6. 목표와 비목표) |
 | `plugins/claude-harness/docs/track-common.md` | 보고의 회고 칸이 옮겨 오는 자리를 회고 초안으로 고친다 | (← 6. 목표와 비목표) |
 | `plugins/claude-harness/skills/harness-gaps/SKILL.md` | 후보의 겪은 일 · 까닭 · 횟수를 읽는 자리에 원문 자리 줄을 더한다 | (← 6. 목표와 비목표) |
 | `kits/README.md` | 태그를 `kits-v0.9.0`으로 고친다 | (← 6. 목표와 비목표) |
