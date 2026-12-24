@@ -80,8 +80,9 @@
     {
       "step": 11,
       "name": "fix-retro-pointer-in-claude-md-template",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 a640f9f2. 깔아 주는 CLAUDE.md 틀의 회고 자리 문장을 고쳤다(구현 f00a28da). 무변경 0 · 문법 검사 0 · 더한 줄 1 · 지운 줄 1"
     }
   ],
   "reviews": [
