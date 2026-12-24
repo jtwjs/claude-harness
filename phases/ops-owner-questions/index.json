@@ -14,8 +14,9 @@
     {
       "step": 2,
       "name": "backend-ops-ledger-row",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 0e377413 · 구현 14db9b66. 백엔드 운영 장부 틀에 새 행 1 · 주석 1 · 규칙 따름 줄에 로그 규칙 둘(더한 줄 3 · 지운 줄 1). 무변경 판정 0 · 통과 판정 0"
     },
     {
       "step": 3,
