@@ -27,6 +27,14 @@ SubagentStop 훅. 표준 입력 JSON 하나(agent_type · cwd · agent_transcrip
   까닭은 보고의 까닭 줄 `REVIEW-CLOSED <번호>=<fixed|dropped|refuted>,…` 에서 옮긴다. 줄이 여럿이면 마지막 줄,
   같은 번호가 두 번이거나 꼴 · 낱말이 다르거나 줄이 없으면 unknown 이다. 짐작해 적지 않는다.
   까닭 줄은 결과 줄처럼 지적을 찾을 때 건너뛴다. 칸이 없는 줄은 옛 줄이고, 그 줄이 닫은 지적의 등급과 까닭은 모름이다.
+- 리뷰 줄에 읽은 범위 · 판 · 비용을 남긴다(ADR-121). 머지 판정과 올리는 체크는 이 칸들을 쓰지 않는다. 세는 법은 review_trace.py 에 있다:
+  harness  플러그인 버전 파일의 버전
+  model    대화 기록의 마지막 모델
+  agent    서브에이전트 번호
+  tokens   {"in", "cacheWrite", "cacheRead", "out"} 마지막으로 받은 글 뒤, 메시지 번호마다 한 번
+  tools    {"<도구 이름>": 수} 마지막으로 받은 글 뒤, 도구 번호마다 한 번
+  read     {"given": 준 파일 수, "tool": 읽기 도구로 연 수, "grep" · "shell" · "none": [경로], "diff": diff 파일을 열었나}
+  못 잰 값은 0 으로 적지 않고 칸이나 키를 뺀다. harness 도 없는 줄은 옛 줄이거나 버전을 못 읽은 줄이다.
 - 보고 원문은 git-common-dir 의 claude-harness/ 아래에 남긴다(report_path). 검증을 부르는 스크립트가 같은 이름으로 찾는다.
 - 틀리는 방향: 더 막기. 이어 적어도 되는지 모르면 올리지 않는다. 체크가 없으면 저절로 머지되지 않을 뿐이다.
 - 올리기가 실패하면 systemMessage 한 줄. 어떤 경우에도 종료 0(세션을 막지 않는다).
@@ -410,6 +418,11 @@ def main():
         extra = {}
     try:
         extra["closed"] = closed_column(entry.get("open") if isinstance(entry.get("open"), dict) else {}, done, body)
+    except Exception:
+        pass
+    try:
+        import review_trace
+        extra.update(review_trace.columns(data, body))
     except Exception:
         pass
     reviews.append({"t": at, "sha": sha, "role": role, "new": new, "resolved": done, **extra})
