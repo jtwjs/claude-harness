@@ -1,7 +1,7 @@
-"""워크트리 경계 가드 본체(ADR-064). worktree-guard.sh 가 워크트리 세션일 때만 부른다.
+"""워크트리 경계 가드 본체(ADR-064 · ADR-117). worktree-guard.sh 가 워크트리 세션일 때만 부른다.
 
 입력: 표준 입력의 PreToolUse 훅 JSON. 막으면 stderr 안내 · stdout 첫 줄에 걸린 종류 · 종료 2.
-판정이 애매하면(풀 수 없는 경로 · 대상 없음 · 예외) 종료 0 이다(결정 9).
+판정이 애매하면(풀 수 없는 경로 · 값을 모르는 변수 · 대상 없음 · 예외) 종료 0 이다(결정 9).
 """
 import json
 import os
@@ -14,6 +14,7 @@ FIXED_TEMP = ["/tmp", "/private/tmp", "/var/folders", "/private/var/folders"]
 # git 쓰기 하위 명령(ARCHITECTURE 「ADR 문턱을 못 넘은 기술 결정」). push · fetch · branch · tag · worktree 는 판정하지 않는다
 GIT_WRITE = {"add", "am", "apply", "checkout", "cherry-pick", "clean", "commit", "merge", "mv", "pull",
              "rebase", "reset", "restore", "revert", "rm", "stash", "switch"}
+STASH_READ = {"list", "show"}
 
 
 def exempt_roots():
@@ -32,13 +33,25 @@ def exempt_roots():
     return [os.path.realpath(r) for r in roots if os.path.isabs(r)]
 
 
-def block(kind, target, root):
-    sys.stderr.write(
-        f"🚫 차단됨: 워크트리 밖에 쓰려 한다 — {target}\n"
-        f"이 세션의 워크트리: {root}\n"
-        "소유 경로 밖이면 멈추고 지휘에 보고한다. 꼭 필요하면 고칠 내용을 사용자에게 보이고 "
-        "사용자가 직접 실행하게 한다.\n"
-    )
+def exempted(path):
+    return ws.under(path, exempt_roots()) or ws.in_job_tmp(path)
+
+
+def block(kind, target, root, created=()):
+    """created: 같은 호출의 git worktree add 가 만드는 폴더들."""
+    lines = [
+        f"[worktree-guard] 🚫 차단됨: 워크트리 밖에 쓰려 한다 — {target}",
+        f"이 세션의 워크트리: {root}",
+    ]
+    if ws.under(target, created):
+        lines.append("대신 할 일: 만들기와 쓰기를 호출 둘로 나눠 다시 부른다")
+    if ws.under(target, [p for p, _ in ws.worktrees(root)[1:]]):
+        lines.append("대신 할 일: 공유 파일은 `shared`에서 고친다. 남의 폴더는 지휘에 부탁한다")
+    lines += [
+        "소유 경로 밖이면 멈추고 지휘에 보고한다. 꼭 필요하면 고칠 내용을 사용자에게 보이고 사용자가 직접 실행하게 한다",
+        "여전히 되는 것: 밖 폴더 읽기 · 자기 phase 워크트리(브랜치 `<내 브랜치>--<phase>`)에 쓰기",
+    ]
+    sys.stderr.write("\n".join(lines) + "\n")
     print(kind)
     return 2
 
@@ -53,7 +66,7 @@ def check_write_tool(data, root):
     target = ws.resolve(path, root)
     if target is None:
         return 0
-    if ws.under(target, ws.inside_roots(root)) or ws.under(target, exempt_roots()):
+    if ws.under(target, ws.inside_roots(root)) or exempted(target):
         return 0
     return block("write-tool", target, root)
 
@@ -144,36 +157,54 @@ def write_targets(words):
     return []
 
 
+def created_worktrees(ps):
+    """조각들의 git worktree add 가 만드는 폴더(실제 경로). 못 푼 것은 뺀다."""
+    out = []
+    for p in ps:
+        g = ws.ic.git_sub(p.words)
+        if g is None or p.words[g[1]:g[1] + 2] != ["worktree", "add"]:
+            continue
+        cdir, k = g
+        args = _nonopts(p.words[k + 2:], ("-b", "-B", "--reason"))
+        base = p.base if cdir is None else ws.resolve(cdir, p.base)
+        path = ws.resolve(args[0], base) if args else None
+        if path is not None:
+            out.append(path)
+    return out
+
+
 def check_bash(data, root):
     tool_input = data.get("tool_input")
     if not isinstance(tool_input, dict):
         return 0
     cwd = data.get("cwd")
     cwd = cwd if isinstance(cwd, str) and os.path.isabs(cwd) else root
-    ps = ws.pieces(tool_input.get("command"), cwd)
+    ps = ws.pieces(tool_input.get("command"), cwd, expand=True)
     if not ps:
         return 0
-    inside, exempt = ws.inside_roots(root), exempt_roots()
+    inside, created = ws.inside_roots(root), created_worktrees(ps)
 
     def outside(word, base):
         t = ws.resolve(word, base)
-        if t is None or ws.under(t, inside) or ws.under(t, exempt):
+        if t is None or ws.under(t, inside) or exempted(t):
             return None
         return t
 
     for p in ps:
-        cands = [("redirect", r) for r in p.redirects] + write_targets(p.words)
-        for kind, word in cands:
-            t = outside(word, p.base)
+        cands = [("redirect", r, b) for r, b in zip(p.redirects, p.redirect_bases)]
+        cands += [(kind, word, p.base) for kind, word in write_targets(p.words)]
+        for kind, word, base in cands:
+            t = outside(word, base)
             if t is not None:
-                return block(kind, t, root)
+                return block(kind, t, root, created)
         g = ws.ic.git_sub(p.words)
         if g is not None:
             cdir, k = g
-            if k < len(p.words) and p.words[k] in GIT_WRITE:
+            reads = p.words[k:k + 1] == ["stash"] and p.words[k + 1:k + 2] and p.words[k + 1] in STASH_READ
+            if k < len(p.words) and p.words[k] in GIT_WRITE and not reads:
                 t = outside(cdir if cdir is not None else ".", p.base)
                 if t is not None:
-                    return block("git", t, root)
+                    return block("git", t, root, created)
     return 0
 
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# PreToolUse(Write|Edit · Bash) — 워크트리 경계 가드(ADR-064). 링크된 git 워크트리에서 연 세션이
-#   그 워크트리(같은 레포의 다른 링크된 워크트리 포함) 밖에 쓰려 하면 멈춘다(종료 2).
+# PreToolUse(Write|Edit · Bash) — 워크트리 경계 가드(ADR-064 · ADR-117). 링크된 git 워크트리에서 연 세션이
+#   그 워크트리와 그 phase 워크트리(브랜치 `<내 브랜치>--<phase>`) 밖에 쓰려 하면 멈춘다(종료 2).
 # 워크트리 세션이 아니면(본 클론 · git 아닌 폴더) python3 을 띄우지 않고 출력 없이 끝난다(결정 2).
 # 판정 본체는 lib/worktree_guard.py. 판정이 애매하면 통과다(결정 9). 훅 기록에는 결과와 걸린 종류만 남긴다.
 set -uo pipefail
