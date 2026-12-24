@@ -31,6 +31,8 @@
   - 읽기 도구 호출: `{"type":"assistant","message":{"content":[{"type":"tool_use","id":"toolu_x1","name":"Read","input":{"file_path":"/p/claude-harness/9.9.9/docs/worktrees.md"}}]}}`
   - 그 결과: `{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"toolu_x1","is_error":false}]}}`
   - 일부만 읽은 호출은 `input`에 `offset`이나 `limit`이 있다. 실제 꼴이 이 샘플과 다르다고 step 1의 `summary`가 적었으면 그쪽을 따른다
+  - step 1이 잰 것: 성공한 결과 줄에는 `is_error`가 없거나 null이다. `is_error`가 참일 때만 실패로 본다. 압축 앞의 읽기 줄은 파일에 그대로 남으니 마지막 압축 경계 뒤만 센다. 서브에이전트의 훅도 부모의 `transcript_path`를 받고, 서브에이전트의 읽기는 그 파일에 없다. 메시지가 아닌 줄 종류가 섞여 있으니 모르는 줄은 건너뛴다
+  - 다시 읽어 보기는 2번, 기다림은 0.15초다(step 1)
   - 훅 입력: `{"tool_name":"Bash","tool_input":{"command":"git worktree add ../r-be -b feature/be-x"},"cwd":"/p/r","transcript_path":"/p/t.jsonl"}`
 - 훅 머리 주석의 배경 사고 칸에는 「사용자가 훅으로 막기로 정함(2026-12-24)」을 쓴다(ADR-116의 예외)
 - 훅의 전체 시간 제한 안에서 기다린다. 기다림과 횟수는 step 1의 값이다
