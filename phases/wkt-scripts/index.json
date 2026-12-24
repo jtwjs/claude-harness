@@ -43,6 +43,13 @@
     {
       "step": 7,
       "name": "doc-alignments",
+      "status": "completed",
+      "tdd": false,
+      "summary": "구현 faa15663. 여섯 항목 가운데 다섯을 한 마디씩 이었다: `decisions.md` 둘(나란히 도는 중이면 먼저 멈춘다 · 「계약 먼저」의 조건) · 한 장 둘(상태 파일이 같은 파일이라는 말 · 지울 조건을 보는 명령) · `seat.md` 하나(현황이 폴더 이름도 본다). `seat.md`의 브랜치 표기는 맞대 보니 한 장과 어긋나지 않아 고치지 않았다. 옛 글과 새 글 다섯 쌍은 구현 세션의 끝 메시지에 있고 새 맥락 리뷰에 넘긴다. 구현 세션이 맞대 보다 찾은 뒤따르는 어긋남 셋은 step 8로 넘겼다. `tests_unchanged.py f1f55b87` 종료 0 · `bash scripts/syntax-check.sh` 통과"
+    },
+    {
+      "step": 8,
+      "name": "doc-alignments-follow",
       "status": "pending",
       "tdd": false
     },
