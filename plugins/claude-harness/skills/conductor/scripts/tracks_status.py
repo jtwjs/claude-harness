@@ -2,7 +2,7 @@
 """트랙 현황 — 지휘 세션이 디스패치·예외 판정 전에 보는 표 한 장. 읽기만 한다.
 
 역할 하나 = worktree 하나(`.claude/references/tracks.md` 의 한 행). 종류와 지우는 조건은 `docs/worktrees.md`. worktree마다
-  트랙   → 브랜치 `feature/<트랙>-…` 로 찾고, 안 맞으면 폴더 이름 `<레포>-<트랙>` 으로 찾는다(작업 사이의 역할 worktree 는 브랜치가 없다)
+  트랙   → 브랜치 `feature/<역할>-…` 로 찾고, 안 맞으면 폴더 이름 `<레포>-<역할>` 으로 찾는다(작업 사이의 역할 worktree 는 브랜치가 없다)
   진행   → 그 worktree 의 phases/*/index.json (phases 는 git 에 있어 worktree 마다 따로다)
   마지막 신호 → 최신 커밋 시각과 index.json 수정 시각 중 늦은 것. --stale 분(기본 30)을 넘으면 💤
   막힘   → error·blocked step
@@ -10,7 +10,7 @@
   환경 파일 → worktree_files.py 의 견준 결과(같음 · 다름 · 없음의 개수). 본 클론이거나 목록이 없으면 -, 못 견줬으면 ?
   지울 worktree → phase worktree 만. 부모 worktree 의 phases/<phase>/index.json 에 남은 step 이 없고, 끝 커밋이 부모에 들었고, 안 올린 변경이 없을 때다.
            하나라도 못 보면 내지 않는다. 임시 worktree 는 「임시」로 표시만 한다(PR 이 머지됐는지는 지휘가 본다)
-  후속 이슈 → 열린 `track:<트랙>` + `follow-up` 이슈 수(gh 실패 시 ?)
+  후속 이슈 → 열린 `track:<역할>` + `follow-up` 이슈 수(gh 실패 시 ?)
   겹침   → 기준 브랜치가 아닌 worktree 둘 이상이 같이 바꾸고 있는 파일(기준 브랜치와 갈라진 지점 이후 커밋 + 안 올린 변경).
            병합하면 충돌할 자리다. 표 아래에 파일별로 낸다(2026-10-21 병렬 PR 충돌 3건)
            phase worktree(`<트랙 브랜치>--<phase>`)는 그 트랙 worktree와 겹침으로 세지 않는다. 같은 트랙이라도 별개 PR끼리는 센다
