@@ -10,6 +10,22 @@
       "status": "completed",
       "tdd": false,
       "summary": "테스트 895d40f3 · 세션 수를 역할이 정하게 글 일곱 장을 고쳤다. 무변경 · 문법 검사 통과(9bcf64ac)"
+    },
+    {
+      "step": 2,
+      "name": "review-round1-fixes",
+      "status": "pending",
+      "tdd": false,
+      "summary": ""
+    }
+  ],
+  "reviews": [
+    {
+      "round": 1,
+      "kind": "doc",
+      "commit": "eee93d87",
+      "result": "🔴 0 · 🟡 1(체크) + 맞대기 🟡 8 · 🟢 3 · 확인 필요 1",
+      "open": "step 2에서 고친다"
     }
   ]
 }
