@@ -131,7 +131,6 @@ SWEEP_BLOCK = [
     ("in-sub-add-A", "git add -A", "{wt}/sub"),
     # 예외와 비슷하지만 빼면 안 되는 경우: 긴 옵션 값 뒤에 진짜 -a 가 온다
     ("commit-message-then-a", 'git commit --message "- fix bar" -a', "{wt}"),
-    ("other-worktree-commit-am", "git -C {wt2} commit -am x", "{wt}"),
     # 예외와 막을 것이 한 줄에 같이 있는 경우: 경로를 적은 담기 뒤에 통째 담기가 온다
     ("path-add-then-commit-am", "git add a.txt && git commit -am x", "{wt}"),
 ]
@@ -153,6 +152,8 @@ SWEEP_PASS = [
     ("grep-add-A", "grep -rn 'git add -A' docs", "{wt}"),
     ("heredoc-body-add-A", "git commit -F - <<EOF\ngit add -A 는 쓰지 않는다\nEOF", "{wt}"),
     ("other-repo-add-A", "cd {other} && git add -A", "{wt}"),
+    # 다른 워크트리는 이 세션의 안 폴더가 아니다(하네스 레포 ADR-117). 이 훅은 지나가고 워크트리 가드가 막는다(wkg-block-other-worktree-commit-am)
+    ("other-worktree-commit-am", "git -C {wt2} commit -am x", "{wt}"),
 ]
 
 RESET_HARD_BLOCK = {"rc": 2, "err_has": ["[reset-hard]", "사본을 새로 만든다", "편집 도구", "직접 돌려 달라고 한다"]}
@@ -353,6 +354,40 @@ def no_record(why):
 
 
 SECRET_NOTICE = ["[secret-file-read]", "쓰기 도구로 파일에 쓴다", "여전히 되는 것"]
+
+# ── 워크트리 훅 셋(하네스 레포 ADR-116 · ADR-117) ──────────────────────────
+WKG_NOTICE = ["[worktree-guard]", "여전히 되는 것"]
+WKG_BLOCK = {"rc": 2, "log": "blocked", "err_has": WKG_NOTICE}
+WRF_BLOCK = {"rc": 2, "log": "blocked", "err_has": ["[worktree-read-first]", "docs/worktrees.md", "같은 명령을 다시 부른다",
+                                                  "서브에이전트가 읽은 것은 세지 않는다", "여전히 되는 것"]}
+SHC_NOTICE = ["[shared-commit]", "`shared` 워크트리에서 고치고 먼저 머지한다", "여전히 되는 것"]
+PASS = {"rc": 0, "log": "pass"}
+SHARED_FILE = "packages/contracts/a.ts"
+WT_ADD = "git worktree add ../r-new -b feature/be-new"
+JOB_TMP = "{home}/.claude/jobs/j1/tmp"
+STASH = "sta" + "sh"  # 이 파일을 다루는 명령이 낱말 검사에 걸리지 않게 나눠 적는다
+
+
+def wkg(id_, ac, command, expect, project="{be}", stdin=None):
+    """워크트리 가드 장면 한 줄. 장면 폴더가 시스템 임시 폴더 아래라서, 임시 폴더 예외를 비워 두고 돌린다."""
+    return {"id": id_, "ac": ac, "setup": "wkt", "argv": ["bash", "{hooks}/worktree-guard.sh"],
+            "stdin": stdin or hook_input(command, project), "cwd": project,
+            "env": {"CLAUDE_PROJECT_DIR": project, "CLAUDE_WORKTREE_GUARD_TEMP": "", "TMPDIR": ""}, "expect": expect}
+
+
+def wrf(id_, ac, command, transcript, expect, extra=None):
+    """읽지 않고 열기 훅 장면 한 줄. transcript 는 대화 기록 샘플의 경로(없으면 훅 입력에 넣지 않는다)."""
+    data = {"tool_name": "Bash", "tool_input": {"command": command}, "cwd": "{be}", "session_id": "s-0001", **(extra or {})}
+    if transcript is not None:
+        data["transcript_path"] = transcript
+    return {"id": id_, "ac": ac, "setup": "wkt", "argv": ["bash", "{hooks}/worktree-read-first.sh"],
+            "stdin": json.dumps(data, ensure_ascii=False), "cwd": "{be}", "env": {"CLAUDE_PROJECT_DIR": "{be}"}, "expect": expect}
+
+
+def shc(id_, ac, command, expect, setup="wkt", project="{be}"):
+    """공유 파일 커밋 훅 장면 한 줄."""
+    return {"id": id_, "ac": ac, "setup": setup, "argv": ["bash", "{hooks}/shared-commit.sh"],
+            "stdin": hook_input(command, project), "cwd": project, "env": {"CLAUDE_PROJECT_DIR": project}, "expect": expect}
 
 # ── 장면 표 ─────────────────────────────────────────────────────────────
 SCENES = [
@@ -752,6 +787,97 @@ SCENES = [
     # 전체 상한만 줄이고 gh 호출 제한은 기본값으로 둔다. git 호출 제한(10초)이 먼저 끊으면 max_s 와 이유가 어긋난다
     mrg("mrg-slow-git", "AC-14", "mrg_v_carried", {**no_record("시간 안에 보지 못했다"), "max_s": 8},
         env={"PATH": "{slowpath}", "CLAUDE_PR_MERGE_LEDGER_TIMEOUT": "2"}),
+] + [
+    # 워크트리 가드: 안 폴더는 자기 워크트리와 자기 phase 워크트리(브랜치 `<내 브랜치>--<phase>`)뿐이다
+    wkg("wkg-pass-phase-double-dash", "AC-7", "echo x > {api}/f", PASS),
+    # 예외와 비슷하지만 빼면 안 되는 경우: 줄표가 하나만 붙은 브랜치는 phase 가 아니다
+    wkg("wkg-block-single-dash-branch", "AC-7", "echo x > {pr2}/f", WKG_BLOCK),
+    wkg("wkg-block-shared", "AC-6", "echo x > {shared}/f", {**WKG_BLOCK, "err_has": WKG_NOTICE + ["공유 파일은 `shared`에서 고친다"]}),
+    wkg("wkg-block-other-worktree-commit-am", "AC-32", "git -C {pr2} commit -am x", {**WKG_BLOCK, "log_detail": "git"}),
+    wkg("wkg-block-write-tool-other-worktree", "AC-46", None, {**WKG_BLOCK, "log_detail": "write-tool"},
+        stdin=write_input("{shared}/f", "x", "{be}")),
+    wkg("wkg-main-clone", "AC-9", "echo x > {other}/f", {"rc": 0, "log": "notworktree"}, project="{main}"),
+    wkg("wkg-block-make-and-write", "AC-34", "git worktree add ../r-new -b feature/zz && echo x > ../r-new/f",
+        {**WKG_BLOCK, "err_has": WKG_NOTICE + ["호출 둘로 나눠"]}),
+    # 변수에 담은 경로: 홀로 선 `이름=값` 만 푼다. 다른 꼴로 값을 받은 이름은 판정하지 않는다
+    wkg("wkg-block-var-path", "AC-22", "T={other}; touch $T/f", WKG_BLOCK),
+    wkg("wkg-block-var-from-var", "AC-48", "A={other}; B=$A/y; touch $B/f", WKG_BLOCK),
+    wkg("wkg-block-var-multiline", "AC-22", 'T={other}\nmkdir -p $T/d\necho x > "$T/d/f"', WKG_BLOCK),
+    wkg("wkg-pass-var-command-output", "AC-23", "T=$(mktemp -d); touch $T/f", PASS),
+    wkg("wkg-pass-var-prefix-assign", "AC-48", "T={other} touch $T/f", PASS),
+    wkg("wkg-pass-var-export", "AC-48", "export T={other}; touch $T/f", PASS),
+    wkg("wkg-pass-var-in-condition", "AC-48", "if true; then T={other}; fi; touch $T/f", PASS),
+    wkg("wkg-pass-var-inside", "AC-22", "T={be}/sub; mkdir -p $T; echo x > $T/f", PASS),
+    wkg("wkg-pass-home-reassigned", "AC-23", "HOME=$(mktemp -d); echo x > ~/f", PASS),
+    wkg("wkg-pass-for-case-multiline", "AC-8", 'for f in a b; do\n  case "$f" in\n    a) echo x > "$f.txt" ;;\n  esac\ndone', PASS),
+    # 예외 하나: 작업 하나의 임시 폴더
+    wkg("wkg-pass-job-tmp", "AC-24", "echo x > " + JOB_TMP + "/f", PASS),
+    # 예외와 막을 것이 한 줄에 같이 있는 경우
+    wkg("wkg-block-job-tmp-and-outside", "AC-49", "echo a > " + JOB_TMP + "/a; echo x > {other}/f", WKG_BLOCK),
+    # 예외와 비슷하지만 빼면 안 되는 경우 둘
+    wkg("wkg-block-job-tmp-sibling", "AC-24", "echo x > {home}/.claude/jobs/j1/tmpx/f", WKG_BLOCK),
+    wkg("wkg-block-job-tmp-dotdot", "AC-24", "echo x > " + JOB_TMP + "/../../../settings.json", WKG_BLOCK),
+    # 예외 둘: 임시 보관의 list · show 는 쓰기가 아니다
+    wkg("wkg-pass-stash-list", "AC-24", "git -C {main} " + STASH + " list", PASS),
+    wkg("wkg-pass-stash-show", "AC-49", "git -C {main} " + STASH + " show", PASS),
+    wkg("wkg-block-stash-list-and-outside", "AC-49", "git -C {main} " + STASH + " list; echo x > {other}/f", WKG_BLOCK),
+    wkg("wkg-block-stash-bare", "AC-49", "git -C {main} " + STASH, {**WKG_BLOCK, "log_detail": "git"}),
+    wkg("wkg-block-stash-drop", "AC-49", "git -C {main} " + STASH + " drop", {**WKG_BLOCK, "log_detail": "git"}),
+    # 읽지 않고 열기: 대화 기록의 마지막 압축 뒤에 규칙 글을 통째로 읽은 줄이 있어야 워크트리를 만든다
+    wrf("wrf-block-unread", "AC-1", WT_ADD, "{tr_unread}", {**WRF_BLOCK, "log_detail": "git-add"}),
+    wrf("wrf-pass-read", "AC-2", WT_ADD, "{tr_read}", PASS),
+    wrf("wrf-block-read-before-compact", "AC-3", WT_ADD, "{tr_compacted}", WRF_BLOCK),
+    wrf("wrf-pass-reread-after-compact", "AC-3", WT_ADD, "{tr_reread}", PASS),
+    wrf("wrf-block-partial-read", "AC-29", WT_ADD, "{tr_partial}", WRF_BLOCK),
+    wrf("wrf-block-shell-read", "AC-29", WT_ADD, "{tr_cat}", WRF_BLOCK),
+    wrf("wrf-block-failed-read", "AC-1", WT_ADD, "{tr_failed}", WRF_BLOCK),
+    wrf("wrf-block-files-new", "AC-30", "python3 /p/scripts/worktree_files.py new ../r-new feature/be-new", "{tr_unread}",
+        {**WRF_BLOCK, "log_detail": "files-new"}),
+    wrf("wrf-block-line-continuation", "AC-1", "git worktree \\\n  add ../r-new \\\n  -b feature/be-new", "{tr_unread}", WRF_BLOCK),
+    # 부모 세션이 읽었으면 서브에이전트의 만들기도 지나간다(훅이 받는 기록 경로가 부모 것이다)
+    wrf("wrf-pass-subagent-parent-read", "AC-50", WT_ADD, "{tr_read}", PASS, extra={"agent_id": "a1", "agent_type": "general-purpose"}),
+    wrf("wrf-block-sidechain-read-only", "AC-50", WT_ADD, "{tr_side}", WRF_BLOCK),
+    # 기록을 못 읽으면 지나간다
+    wrf("wrf-pass-no-transcript-path", "AC-36", WT_ADD, None, PASS),
+    wrf("wrf-pass-missing-transcript", "AC-36", WT_ADD, "{base}/none.jsonl", PASS),
+    wrf("wrf-pass-no-tool-lines", "AC-36", WT_ADD, "{tr_empty}", PASS),
+    # 예외와 비슷하지만 막으면 안 되는 경우: 다른 하위 명령 · 따옴표와 heredoc 안 글자
+    wrf("wrf-pass-list", "AC-35", "git worktree list", "{tr_unread}", PASS),
+    wrf("wrf-pass-remove", "AC-35", "git worktree remove ../r-new", "{tr_unread}", PASS),
+    wrf("wrf-pass-files-check", "AC-35", "python3 /p/scripts/worktree_files.py check", "{tr_unread}", PASS),
+    wrf("wrf-pass-commit-message", "AC-5", 'git commit -m "git worktree add 를 설명한다"', "{tr_unread}", PASS),
+    wrf("wrf-pass-heredoc", "AC-5", "cat <<'EOT'\ngit worktree add ../x\nEOT", "{tr_unread}", PASS),
+    wrf("wrf-noword", "AC-35", "ls -la", "{tr_unread}", {"rc": 0, "log": "noword"}),
+    # 공유 파일 커밋: shared 가 아닌 워크트리에서 공유 파일이 담긴 커밋을 막는다
+    shc("shc-block-staged", "AC-11", "git commit -m x", {"rc": 2, "log": "blocked", "err_has": SHC_NOTICE + [SHARED_FILE]}),
+    shc("shc-pass-shared-worktree", "AC-12", "git commit -m x", PASS, project="{shared}"),
+    shc("shc-pass-git-C-shared", "AC-44", "git -C {shared} commit -m x", PASS),
+    shc("shc-block-shared-session-other-worktree", "AC-45", "git -C {be} commit -m x",
+        {"rc": 2, "log": "blocked", "err_has": SHC_NOTICE}, project="{shared}"),
+    shc("shc-pass-other-path-only", "AC-38", "git commit src/x.ts -m x", PASS),
+    # 지나치게 막는 꼴(설계가 받아들임): 빼는 명령과 커밋을 한 호출에 쓰면 막힌다
+    shc("shc-block-unstage-and-commit", "AC-53", "git restore --staged " + SHARED_FILE + " && git commit -m x",
+        {"rc": 2, "log": "blocked", "err_has": SHC_NOTICE}),
+    shc("shc-main-clone", "AC-43", "git commit -m x", {"rc": 0, "log": "notworktree"}, project="{main}"),
+    shc("shc-pass-merging", "AC-27", "git commit -m x", PASS, setup="wkt_merge"),
+    shc("shc-pass-no-shared-worktree", "AC-28", "git commit -m x", PASS, setup="wkt_noshared"),
+    shc("shc-pass-no-list", "AC-19", "git commit -m x", PASS, setup="wkt_nolist"),
+    shc("shc-block-add-then-commit", "AC-26", "git add " + SHARED_FILE + " && git commit -m x",
+        {"rc": 2, "log": "blocked", "err_has": SHC_NOTICE + [SHARED_FILE]}, setup="wkt_clean"),
+    shc("shc-block-commit-path", "AC-26", "git commit " + SHARED_FILE + " -m x", {"rc": 2, "log": "blocked"}, setup="wkt_clean"),
+    shc("shc-block-add-folder-then-commit", "AC-44", "git add packages && git commit -m x",
+        {"rc": 2, "log": "blocked", "err_has": [SHARED_FILE]}, setup="wkt_clean"),
+    shc("shc-block-rm-then-commit", "AC-44", "git rm " + SHARED_FILE + " && git commit -m x", {"rc": 2, "log": "blocked"}, setup="wkt_clean"),
+    # 폴더째 지우거나 폴더로 옮기는 꼴은 인자를 git 에 물어 실제 파일로 푼다
+    shc("shc-block-rm-folder-then-commit", "AC-44", "git rm -r packages && git commit -m x",
+        {"rc": 2, "log": "blocked", "err_has": [SHARED_FILE]}, setup="wkt_clean"),
+    shc("shc-block-mv-into-shared-folder", "AC-44", "git mv src/y.ts packages/contracts/ && git commit -m x",
+        {"rc": 2, "log": "blocked", "err_has": ["packages/contracts/y.ts"]}, setup="wkt_clean"),
+    # 예외와 비슷하지만 막으면 안 되는 경우: 공유 파일이 없는 폴더를 지운다
+    shc("shc-pass-rm-plain-folder", "AC-44", "git rm -r lib && git commit -m x", PASS, setup="wkt_clean"),
+    # 예외와 비슷하지만 막으면 안 되는 경우: 공유 파일 경로가 커밋 메시지에만 있다 · 공유 아닌 파일만 담았다
+    shc("shc-pass-message-has-path", "AC-38", 'git commit -m "' + SHARED_FILE + ' 를 설명"', PASS, setup="wkt_clean"),
+    shc("shc-pass-plain-commit", "AC-11", "git commit -m x", PASS, setup="wkt_clean"),
 ]
 
 
@@ -1195,6 +1321,80 @@ def setup_merge(base, home, env, code=None, doc=None, link=False, twin=None, for
     return names
 
 
+def transcript_rows(name, tool_input, side=False, error=None, n=[0]):
+    """대화 기록의 도구 호출 줄과 결과 줄(가린 샘플). 성공한 결과 줄에는 is_error 가 없다."""
+    n[0] += 1
+    use = {"type": "tool_use", "id": f"toolu_{n[0]}", "name": name, "input": tool_input}
+    result = {"type": "tool_result", "tool_use_id": f"toolu_{n[0]}", **({} if error is None else {"is_error": error})}
+    return [{"type": "assistant", "isSidechain": side, "message": {"content": [use]}},
+            {"type": "user", "isSidechain": side, "message": {"content": [result]}}]
+
+
+def setup_wkt(base, home, env, state="staged", shared=True, listed=True):
+    """본 클론(main)과 워크트리: 역할(be · feature/be-login) · 그 phase(api · feature/be-login--api) · 같은 역할의 다른 PR 브랜치(pr2 ·
+    feature/be-login-pr2) · shared. 레포 밖 폴더 other, 작업 임시 폴더, 대화 기록 샘플 여럿.
+    state: staged 는 be 와 shared 에 공유 파일이 담겨 있고, clean 은 be 에 공유 아닌 파일만 담겨 있고(공유 파일은 고치기만 했다),
+    merge 는 be 가 공유 파일을 고친 브랜치를 병합하는 중이다."""
+    main = new_repo(os.path.join(base, "r"), env)
+    files = {SHARED_FILE: "처음\n", "src/x.ts": "처음\n", "src/y.ts": "처음\n", "lib/z.ts": "처음\n",
+             ".claude/harness.json": json.dumps({"worktree": {"sharedPaths": ["packages/contracts/**"]}} if listed else {})}
+    for rel, text in files.items():
+        os.makedirs(os.path.dirname(os.path.join(main, rel)), exist_ok=True)
+        with open(os.path.join(main, rel), "w", encoding="utf-8") as f:
+            f.write(text)
+    git(main, "add", "-A", env=env)
+    git(main, "commit", "-q", "-m", "처음", env=env)
+    names = {"main": main, "other": os.path.join(base, "other")}
+    os.makedirs(names["other"])
+    os.makedirs(os.path.join(home, ".claude", "jobs", "j1", "tmp"))
+    trees = [("be", "feature/be-login", "main"), ("api", "feature/be-login--api", "feature/be-login"),
+             ("pr2", "feature/be-login-pr2", "main")] + ([("shared", "feature/shared-x", "main")] if shared else [])
+    for key, branch, start in trees:
+        folder = "r-" + {"api": "be-api", "pr2": "be-pr2"}.get(key, key)
+        names[key] = os.path.join(base, folder)
+        git(main, "worktree", "add", "-q", "-b", branch, names[key], start, env=env)
+
+    def change(wt, rel, stage):
+        with open(os.path.join(wt, rel), "a", encoding="utf-8") as f:
+            f.write("고침\n")
+        if stage:
+            git(wt, "add", "--", rel, env=env)
+
+    be = names["be"]
+    if state == "merge":
+        git(main, "checkout", "-q", "-b", "upstream", env=env)
+        change(main, SHARED_FILE, True)
+        git(main, "commit", "-q", "-m", "위에서 고침", env=env)
+        git(main, "checkout", "-q", "main", env=env)
+        git(be, "merge", "-q", "--no-commit", "--no-ff", "upstream", env=env)
+    else:
+        change(be, SHARED_FILE, state == "staged")
+        change(be, "src/x.ts", state == "clean")
+        if shared:
+            change(names["shared"], SHARED_FILE, True)
+
+    doc = "/p/cache/claude-harness/9.9.9/docs/worktrees.md"
+    other = transcript_rows("Bash", {"command": "ls"})
+    noise = [{"type": "attachment"}, {"type": "user", "message": {"content": "안녕"}}]
+    compact = [{"type": "system", "subtype": "compact_boundary"}]
+    records = {
+        "unread": noise + other,
+        "read": other + transcript_rows("Read", {"file_path": doc}) + noise,
+        "compacted": other + transcript_rows("Read", {"file_path": doc}) + compact + other,
+        "reread": other + transcript_rows("Read", {"file_path": doc}) + compact + other + transcript_rows("Read", {"file_path": doc}),
+        "partial": other + transcript_rows("Read", {"file_path": doc, "offset": 10}),
+        "cat": transcript_rows("Bash", {"command": "cat " + doc}),
+        "failed": other + transcript_rows("Read", {"file_path": doc}, error=True),
+        "side": other + transcript_rows("Read", {"file_path": doc}, side=True),
+        "empty": noise,
+    }
+    for name, rows in records.items():
+        names["tr_" + name] = os.path.join(base, f"tr-{name}.jsonl")
+        with open(names["tr_" + name], "w", encoding="utf-8") as f:
+            f.write("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows))
+    return names
+
+
 SETUPS = {**{name: functools.partial(setup_merge, **args) for name, args in MERGE_SETUPS.items()}, "base_sub": setup_base_sub, "base": setup_base,
           "rules": setup_rules, "rules_none": functools.partial(setup_rules, rules=None),
           "rules_noid": functools.partial(setup_rules, rules="# 규칙\n\n- id 가 없는 줄\n"),
@@ -1219,6 +1419,11 @@ SETUPS = {**{name: functools.partial(setup_merge, **args) for name, args in MERG
           "rules_cache_zero": functools.partial(setup_rules, usage=[{**USED, "cache_read_input_tokens": 0}]),
           "rules_cache_absent": functools.partial(setup_rules, usage=[USED]),
           "rules_no_usage": functools.partial(setup_rules, usage=[None]), "sweep": setup_sweep, "idc": setup_idc, "proddb": setup_proddb, "proddb_bad": setup_proddb_bad, "plain": setup_plain, "remote": setup_remote, "format": setup_format, "tdd": setup_tdd, "tdd_rule": setup_tdd_rule}
+
+SETUPS.update({"wkt": setup_wkt, "wkt_clean": functools.partial(setup_wkt, state="clean"),
+               "wkt_merge": functools.partial(setup_wkt, state="merge"),
+               "wkt_noshared": functools.partial(setup_wkt, shared=False),
+               "wkt_nolist": functools.partial(setup_wkt, listed=False)})
 
 SETUPS.update({name + "_fake_" + m: with_fakes(SETUPS[name] if name in SETUPS else fn, [m]) for name, fn, m in (
     ("plain", None, "json"), ("plain", None, "subprocess"), ("mrg_track", None, "pathlib"), ("format", None, "json"),
