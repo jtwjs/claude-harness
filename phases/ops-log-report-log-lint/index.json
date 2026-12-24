@@ -14,8 +14,9 @@
     {
       "step": 2,
       "name": "service-log-rules",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "넘긴 커밋 6c4573e6 · 구현 09459907. 로그 규칙 둘과 paths 넷을 더했다(더함 4 · 지움 2, 3261바이트). 판정 둘 통과. 규칙 목록을 옮겨 적은 다른 글 없음"
     },
     {
       "step": 3,
