@@ -1,4 +1,4 @@
-"""리뷰어의 대화 기록에서 읽은 범위 · 모델 · 토큰 · 도구 수를 세고 하네스 버전을 읽는다(ADR-121).
+"""리뷰어의 대화 기록에서 읽은 범위 · 모델 · 토큰 · 도구 수를 세고, 하네스 버전과 보고의 뺀 지적 줄을 읽는다(ADR-121).
 
 review_status.py 가 부른다. 장부를 읽지도 쓰지도 않고 gh 를 부르지 않는다. review_status.py 를 불러오지 않는다.
 - 대화 줄: type 이 user · assistant 인 줄만 본다. 요청 사본 줄(api-request-blob 등)은 같은 호출이 한 번 더 나와서 세지 않는다.
@@ -7,6 +7,8 @@ review_status.py 가 부른다. 장부를 읽지도 쓰지도 않고 gh 를 부�
 - 마지막 assistant 글이 훅 입력의 마지막 글과 다르면 아직 덜 적힌 기록이다. REREAD_WAIT 초씩 REREADS 번까지 다시 읽고,
   끝까지 다르면 tokens · tools 를 뺀다.
 - 셸 명령은 풀어 읽지 않는다. 명령 글자에 경로가 들어 있는지만 본다. 그래서 shell 목록은 어림이다.
+- 뺀 지적 줄은 `REVIEW-OMITTED <종류>:<까닭>=<수>,…` 나 `REVIEW-OMITTED -` 다. 줄이 여럿이면 마지막 줄을 쓴다.
+  목록에 없는 낱말은 unknown 으로 적고, 꼴이 다른 토막과 두 번 나온 `종류:까닭` 은 unknown 한 건으로 적는다. 짐작해 고치지 않는다.
 - 틀리는 방향: 덜 적기. 못 잰 값은 0 이나 빈 값으로 적지 않고 칸이나 키를 뺀다. 한 칸이 실패해도 다른 칸은 낸다.
 - 경로는 레포 기준 상대 경로만 낸다. 레포 밖 경로는 준 파일로 세지 않는다.
 """
@@ -27,6 +29,12 @@ NO_DIFF = "없음"
 SYNTHETIC = "<synthetic>"
 TOKENS = (("in", "input_tokens"), ("cacheWrite", "cache_creation_input_tokens"),
           ("cacheRead", "cache_read_input_tokens"), ("out", "output_tokens"))
+
+OMITTED = re.compile(r"^REVIEW-OMITTED(?!\S)[ \t]*(.*)$", re.M)   # review_status.py 의 OMITTED 와 같은 줄을 본다
+OMITTED_PART = re.compile(r"([^\s:=]+):([^\s:=]+)=([0-9]+)")
+OMITTED_KIND = ("security", "correctness", "structure", "test", "smell", "doc")
+OMITTED_WHY = ("decided", "unchanged", "checked", "judge", "out-of-scope", "minor", "other")
+UNKNOWN = "unknown"
 
 
 def talk(path):
@@ -216,19 +224,41 @@ def read(rows, cwd):
     return out
 
 
+def omitted(body):
+    """보고의 마지막 뺀 지적 줄 → [{"kind", "why", "n"}]. `-` 면 빈 목록, 줄이 없으면 None."""
+    lines = OMITTED.findall(body)
+    if not lines:
+        return None
+    if lines[-1].strip() == "-":
+        return []
+    lost, out = {"kind": UNKNOWN, "why": UNKNOWN, "n": 1}, {}
+    for i, part in enumerate(lines[-1].split(",")):
+        m = OMITTED_PART.fullmatch(part.strip())
+        if not m:
+            out[i] = dict(lost)
+            continue
+        kind, why, n = m.group(1), m.group(2), int(m.group(3))
+        if n == 0:
+            continue
+        out[(kind, why)] = dict(lost) if (kind, why) in out else {
+            "kind": kind if kind in OMITTED_KIND else UNKNOWN, "why": why if why in OMITTED_WHY else UNKNOWN, "n": n}
+    return list(out.values())
+
+
 def columns(data, body, root=None):
     """훅 입력과 보고 글 → 리뷰 줄에 더할 칸. root 는 받은 글에 ROOT 줄이 없을 때 쓸 레포 폴더(없으면 훅 입력의 작업 폴더)다."""
     makers = [("harness", harness)]
     rows, whole = [], False
     try:
         rows, whole = settled(data.get("agent_transcript_path"), data.get("last_assistant_message"))
-    except Exception:   # 기록을 못 읽어도 하네스 버전은 낸다
+    except Exception:   # 기록을 못 읽어도 하네스 버전과 뺀 지적은 낸다
         pass
     if rows:
         makers += [("model", lambda: model(rows)), ("agent", lambda: agent(rows))]
         if whole:
             makers += [("tokens", lambda: tokens(rows)), ("tools", lambda: tools(rows))]
         makers.append(("read", lambda: read(rows, root or data.get("cwd") or os.getcwd())))
+    makers.append(("omitted", lambda: omitted(body)))
     out = {}
     for name, make in makers:
         try:
