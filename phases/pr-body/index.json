@@ -22,8 +22,9 @@
     {
       "step": 3,
       "name": "project-template-and-upgrade-row",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 7896440a. 깔아 주는 PR 틀을 같은 순서와 접기로 맞추고 업그레이드 표에 안내 행을 더했다(구현 d47b23f0 · 고침 7e73233e). 안 채운 틀: 남은 항목 0 · Risk 머리 줄 없음 · 규칙 후보 0줄(고치기 전과 같다). 옮겨서 틀리게 된 자리 말 하나(아래 → 위)를 고쳤다"
     },
     {
       "step": 4,
