@@ -204,7 +204,7 @@ disable-model-invocation: true
 
 **기본 13**
 - `CLAUDE.md` — ~40줄. **CRITICAL + 링크만.** 검증 명령은 적되 정본은 `harness.json`. 이미 있으면 덮지 않고 기존 줄(예: Next의 `@AGENTS.md`)을 보존한 채 더한다
-- `.claude/harness.json` — `harness.version` ← `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json`의 `version`(어느 플러그인 버전으로 깔았는지. `harness-doctor` 검사 0이 읽는다). `docs.archive`는 아래 「기록 창고」대로 채운다
+- `.claude/harness.json` — `harness.version` ← `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json`의 `version`(어느 플러그인 버전으로 깔았는지. `harness-doctor` 검사 0이 읽는다). `docs.archive`는 아래 「기록 창고」대로, `ops.owner`는 아래 「장부」의 「누가 맡나」대로 채운다
 - `.claude/README.md` — 라우팅 ~10줄
 - `.claude/rules/` 규칙 여덟. 아래 「규칙 깔기」로 깐다
   - `non-obvious-patterns.md`: 플러그인 시드(셸 · CI 함정) + ②의 답 한 줄. 레포 항목은 `---` 아래부터
@@ -254,13 +254,38 @@ disable-model-invocation: true
    ```
 9. 규칙이 안 닿는 곳을 본다: `python3 "$(claude-harness root)/scripts/rule_index.py" gaps`. 출력을 줄이지 않고 그대로 보인다. 종료 2면 이유 한 줄을 보이고 넘어간다
 
-**장부**: 프론트 팩(`fe/…`) · 백엔드 팩(`be/…`)이 판정된 뒤 층마다 레포에 장부를 쓴다(앱마다가 아니다. 같은 층 앱이 둘인 레포는 이번 범위 밖이라 만나면 묻는다). 운영 장부는 팩과 상관없이 모든 레포에 쓴다. 층마다 같은 절차를 쓰고, 층마다 다른 곳만 따로 적는다. 원칙 · 갈래 · 나누는 법은 `${CLAUDE_PLUGIN_ROOT}/templates/stacks/README.md` 「장부」 절이 정본이다(하네스 레포 ADR-032 D2 · 하네스 레포 ADR-052 D4 · 하네스 레포 ADR-055).
+**장부**: 프론트 팩(`fe/…`) · 백엔드 팩(`be/…`)이 판정된 뒤 층마다 레포에 장부를 쓴다(앱마다가 아니다. 같은 층 앱이 둘인 레포는 이번 범위 밖이라 만나면 묻는다). 운영 장부는 팩과 상관없이 보고, 아래 「누가 맡나」의 답에 따라 쓴다. 층마다 같은 절차를 쓰고, 층마다 다른 곳만 따로 적는다. 원칙 · 갈래 · 나누는 법은 `${CLAUDE_PLUGIN_ROOT}/templates/stacks/README.md` 「장부」 절이 정본이다(하네스 레포 ADR-032 D2 · 하네스 레포 ADR-052 D4 · 하네스 레포 ADR-055).
 
 | 층 | 틀(`${CLAUDE_PLUGIN_ROOT}/templates/stacks/` 아래) | 레포 사본(`.claude/rules/`) |
 |---|---|---|
 | 프론트 | `fe/ledger/frontend.md` | `frontend.md` |
 | 백엔드 | `be/ledger/backend.md` · `backend-data.md` · `backend-ops.md` | 같은 이름 세 파일 |
 | 운영 | `ops/ledger/operations.md` | `operations.md` |
+
+**누가 맡나**: 운영 장부를 쓰기 전에 레포마다 한 번 묻는다: 「배포와 서버를 누가 맡나」. 답은 `harness.json` 초안의 `ops.owner`에 적는다(하네스 레포 ADR-120).
+
+| 답 | `ops.owner` | 운영 장부 |
+|---|---|---|
+| 다른 사람이 맡는다 | `other` | 깔지 않는다 |
+| 나는 화면 배포만 한다 | `frontend` | 아래 「화면 배포만일 때 남기는 줄」의 행만 쓴다 |
+| 내가 서버와 DB까지 맡는다 | `full` | 틀 전체를 쓴다 |
+
+- 답 하나를 추천으로 보인다. 배포 흔적(아래 0번) · 백엔드 팩 · DB 설정(§3 ⑩에서 찾은 것)을 본다. 백엔드 팩이나 DB 설정이 있으면 「서버와 DB까지」를, 프론트 팩뿐이면 「화면 배포만」을 추천한다. 본 사실을 추천 옆에 한 줄로 적는다. 그 밖에는 추천 없이 묻는다
+- 답을 못 받으면 `ops.owner`를 적지 않고 운영 장부도 쓰지 않는다. 끝 보고에 「운영: 누가 맡는지 모름」을 적는다. 다음 업그레이드가 한 번 더 묻는다
+- `ops.owner`가 `other`면 아래 0번부터의 운영 장부 줄을 건너뛴다. 프론트 · 백엔드 장부는 그대로 쓴다. 백엔드 운영 장부(`backend-ops.md`)는 이 답과 상관없이 백엔드 팩을 따라 깐다
+- 프론트 · 백엔드 장부 초안의 「규칙 따름: `operations.md` …」 줄이 가리키는 칸이 운영 장부 초안에 하나도 없으면, 그 줄을 「해당 없음: 배포와 서버는 다른 사람이 맡는다」로 쓴다. 하나라도 있으면 그 줄을 그대로 둔다
+
+**화면 배포만일 때 남기는 줄**: `ops.owner`가 `frontend`면 운영 장부 틀에서 아래 행과 줄만 써서 초안을 만든다. 표에 없는 행 · 묶음 · 「멈춤」 줄은 쓰지 않는다. 남는 행이 없는 묶음은 제목도 쓰지 않는다. 장부 제목 바로 아래에 이 줄을 둔다: 「이 장부는 화면 배포만 다룬다. 여기 없는 행과 묶음은 해당 없음이다(다른 사람이 맡는다).」
+
+| 묶음 | 남기는 것(틀의 글자) |
+|---|---|
+| 내보내기 | 호스팅 |
+| 권한과 비밀값 | 배포 권한 꼴(짧게 사는 자격 · 장기 키) · 비밀값 넣는 길 |
+| 되돌리기 | 되돌리는 법 · 되돌리는 기준(숫자) · 되돌리기를 해 봤나 |
+| 멈춤 | 「장기 클라우드 키를 CI 비밀 · 레포에 둔다」 · 「비밀값을 이미지 · 빌드 인자에 넣는다」 두 줄과 절 머리 · 끝의 글 |
+
+- 「되돌리는 법」은 틀의 괄호를 빼고 쓴다. 틀의 행과 같은 행인지는 항목 이름의 괄호 앞까지로 견준다
+- 채점(아래 8번)에는 다른 답과 같은 틀과 같은 기준표를 넘긴다. 채점 에이전트는 장부 머리의 그 줄로 없는 행을 「해당 없음」으로 본다
 
 0. 배포 흔적: Dockerfile · compose 파일 · 워크플로의 배포 잡(§2-c 확인받기 후보와 같은 찾기) · IaC(`*.tf` · `k8s/` · `helm/`) · 플랫폼 설정(`fly.toml` · `vercel.json` · `netlify.toml` · `render.yaml` · `Procfile` · `app.yaml` · `wrangler.toml` · `serverless.yml`)을 찾는다. 하나라도 있으면 「있음」이다. 흔적이 없으면 운영 장부는 틀을 깔고 결정 칸을 전부 「미정: 배포 전」으로 둔다. 갈래 질문에 넣지 않는다. 흔적이 있으면 운영 장부도 위 「갈래」의 답으로 쓴다
 1. 위 「갈래」의 답을 쓴다. 모노레포면 두 층 장부에 같은 답을 쓴다. 답이 없으면 장부를 쓰지 않고 끝 보고에 「장부 없음」을 적는다(다시 묻지 않는다)
@@ -272,7 +297,7 @@ disable-model-invocation: true
 7. 쓰기: 위 표의 틀로 장부 초안을 만든다(쓰는 자리와 승인은 8번). `paths:`는 장마다 틀 주석의 팩 값으로 채우고(모노레포면 `root` 접두) 주석을 지운다. 백엔드 세 장은 `paths:`가 서로 다르다(본 장 API · 보안 · 서비스 / `backend-data.md` 마이그레이션 · 저장소 / `backend-ops.md` 설정 · 워커 · 테스트, 하네스 레포 ADR-052 D6). 기존 레포면 장마다 그 장 묶음이 다루는 파일(본 장은 서비스 경로까지)이 실제로 걸리는지 파일로 보고, 안 걸리면 레포 폴더 이름으로 glob을 고친다. 같은 이름 파일이 있으면 덮지 않고 보고한다. 운영 장부 `paths:`는 틀 주석의 기본값에서 시작해, 레포에서 찾은 배포 파일이 걸리는지 보고 고친다
 8. 확인: 장부 초안을 레포 밖 세션 임시 폴더에 먼저 쓴다. 승인 전에는 레포에 아무 파일도 쓰지 않는다. 초안을 만든 층마다 `ledger-reviewer` 에이전트를 나란히 부른다. 입력은 층(`LAYER`) · 임시 폴더의 초안 경로(`LEDGER`) · 그 층 `${CLAUDE_PLUGIN_ROOT}/templates/stacks/<층>/ledger/checkpoints.md`(`CRITERIA`) · 그 층 틀(`TEMPLATE`) · 범위 「전체」(`SCOPE`)다. 결과(기준마다 ✅ · ❌ · 「배포 전」 수)를 쓰기 승인 diff와 같이 보인다. ❌는 고치거나 「미정」으로 남긴 이유를 적는다. 초안을 다 만든 뒤 `${CLAUDE_PLUGIN_ROOT}/templates/stacks/ledger-lenses.md`로 빠진 관점이 없는지 한 번 본다. 🙋 승인 뒤에만 레포 `.claude/rules/`에 쓴다
 9. 크기: 프론트 장부가 ≈4KB를 넘으면 「장부」 절의 나누는 법대로 나누자고 한다. 백엔드 장부는 ≈4KB를 넘어도 더 나누지 않고, 끝 보고에 장마다 바이트를 적는다(하네스 레포 ADR-052 D6). 운영 장부도 ≈4KB를 넘어도 나누지 않고 끝 보고에 바이트를 적는다
-10. 작업 규칙 줄: CLAUDE.md에는 장부 줄을 넣지 않는다(`paths:`로 자동으로 실린다). 레포에 AGENTS.md가 있으면 층마다 한 줄을 🙋 승인 뒤 넣는다. 프론트는 「프론트 코드를 고치기 전에 `.claude/rules/frontend.md`를 읽는다」, 백엔드는 「백엔드 코드를 고치기 전에 `.claude/rules/backend*.md`를 읽는다」, 운영은 「배포 파일을 고치기 전에 `.claude/rules/operations.md`를 읽는다」. Next의 `<!-- BEGIN:nextjs-agent-rules -->` 블록 안에는 넣지 않는다(`next dev`가 다시 쓴다)
+10. 작업 규칙 줄: CLAUDE.md에는 장부 줄을 넣지 않는다(`paths:`로 자동으로 실린다). 레포에 AGENTS.md가 있으면 층마다 한 줄을 🙋 승인 뒤 넣는다. 프론트는 「프론트 코드를 고치기 전에 `.claude/rules/frontend.md`를 읽는다」, 백엔드는 「백엔드 코드를 고치기 전에 `.claude/rules/backend*.md`를 읽는다」, 운영은 「배포 파일을 고치기 전에 `.claude/rules/operations.md`를 읽는다」. Next의 `<!-- BEGIN:nextjs-agent-rules -->` 블록 안에는 넣지 않는다(`next dev`가 다시 쓴다). 운영 줄은 운영 장부를 깔았을 때만 넣는다
 
 불분명하면 결정 칸은 「미정」이다. 추측으로 채우지 않는다.
 
@@ -327,6 +352,6 @@ python3 "$(claude-harness root)/skills/harness-init/scripts/seat_check.py" hub "
 
 한 번만 돌린다. §4 「기록 창고」에서 이미 돌렸으면 그 결과를 쓴다. 어떤 결과든 레포 설치는 계속한다.
 
-마지막에 **비어 있는 칸을 명시**한다 — `verify.test` 없음 / `verify.$step.test` 없음(이유 한 줄) / `ci.test: deferred` / `tdd.enabled: false` / `release.tool: null` / `stacks.packs: []`(팩 없음) / 레포 고유 ask 줄 없음(§2-c 후보 0) / 장부 없음(층마다: 프론트 팩인데 `.claude/rules/frontend*.md` 없음 · 백엔드 팩인데 `.claude/rules/backend*.md` 없음 · 운영 장부 `.claude/rules/operations.md` 없음).
+마지막에 **비어 있는 칸을 명시**한다 — `verify.test` 없음 / `verify.$step.test` 없음(이유 한 줄) / `ci.test: deferred` / `tdd.enabled: false` / `release.tool: null` / `stacks.packs: []`(팩 없음) / 레포 고유 ask 줄 없음(§2-c 후보 0) / 장부 없음(층마다: 프론트 팩인데 `.claude/rules/frontend*.md` 없음 · 백엔드 팩인데 `.claude/rules/backend*.md` 없음 · 운영 장부 `.claude/rules/operations.md` 없음. `ops.owner`가 `other`면 운영은 「장부 없음」 대신 「운영 장부 없음: 다른 사람이 맡는다」로, 답을 못 받았으면 「운영: 누가 맡는지 모름」으로 적는다).
 
 > 🔴 **비었다는 사실을 말하지 않으면 조용히 죽는다.** 채우라고 강요하지는 않되, **매번 보이게** 남긴다.
