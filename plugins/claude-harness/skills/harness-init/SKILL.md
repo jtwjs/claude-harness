@@ -137,7 +137,7 @@ disable-model-invocation: true
 6. 규칙이 안 닿는 곳을 본다: `python3 "$(claude-harness root)/scripts/rule_index.py" gaps`. 출력을 줄이지 않고 그대로 보인다. 종료 2면 이유 한 줄을 보이고 넘어간다
 
 - 전체 diff를 보여 주고 🙋 승인을 받은 뒤 쓴다. 커밋은 `chore: harness <버전> 업그레이드` 한 건, push는 하지 않는다.
-- 작업 트리가 더럽거나 기능 브랜치 위면 기본 브랜치에서 `git worktree add`로 따로 만들어 한다. 부르기 전에 `${CLAUDE_PLUGIN_ROOT}/docs/worktrees.md`를 통째로 읽는다. 끝나면 그 폴더를 `git worktree remove`로 지운다.
+- 작업 트리가 더럽거나 기능 브랜치 위면 기본 브랜치에서 `git worktree add -b chore/harness-<버전> …`로 새 브랜치와 같이 따로 만들어 한다. 부르기 전에 `${CLAUDE_PLUGIN_ROOT}/docs/worktrees.md`를 통째로 읽는다. 끝나면 그 폴더만 `git worktree remove`로 지우고 브랜치는 남긴다. push하지 않은 업그레이드 커밋이 그 브랜치에 있다. 브랜치 없이 만들었으면 지우지 않고 사용자에게 알린다. `worktree remove`가 거절하면 `--force`를 쓰지 않는다.
 - `harness.json`이 없는 레포는 있는 사본만 고친다. `harness.json`을 새로 만들면 훅이 켜지는 전체 설치가 되므로, 끝에 "전체 설치는 이 스킬을 처음부터"라고 한 줄 안내한다.
 - 끝나면 옛 이름 grep 0건과 `harness.version`을 확인한다. 이름표 「지금」 칸에 든 새 경로(`sdd/references/<이름>.md`) 안의 글자는 옛 이름으로 세지 않는다.
 

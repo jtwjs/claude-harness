@@ -16,7 +16,7 @@
 2. 동시에 도는 phase마다, 검증 세션이 트랙 브랜치에서 worktree와 브랜치 `<트랙 브랜치>-<phase>`(트랙 브랜치 이름 뒤에 `-<phase>`)를 만든다. 지휘 현황이 트랙 표 없는 레포에서도 phase worktree를 같은 트랙으로 묶게 하려는 이름이다. 만들기 전에 `${CLAUDE_PLUGIN_ROOT}/docs/worktrees.md`를 통째로 읽는다.
 3. phase 안 step은 지금 순서 그대로 간다. 테스트 커밋 · 넘김 · 구현 · 판정 둘은 그 phase의 worktree 안에서 한다. 구현 세션 하나가 phase 하나를 맡는다.
 4. 상태 파일(`phases/{task}/index.json`)은 검증 세션이 트랙 worktree에서만 고친다. phase worktree에서는 고치지 않는다.
-5. phase의 마지막 step이 통과하면, 검증 세션이 트랙 worktree에서 phase 브랜치를 트랙 브랜치로 합친다. 그다음 그 구현 세션을 닫고 phase worktree를 지운다. 합친 뒤의 리뷰 수정은 트랙 worktree에서 연 구현 세션이 한다. phase worktree의 세션은 트랙 worktree에 쓰지 못한다.
+5. phase의 마지막 step이 통과하면, 검증 세션이 트랙 worktree에서 phase 브랜치를 트랙 브랜치로 합친다. 그다음 그 구현 세션을 닫고 phase worktree를 지운다. 지우는 조건과 브랜치 지우기는 `${CLAUDE_PLUGIN_ROOT}/docs/worktrees.md` 「치우는 법」을 따른다. 합친 뒤의 리뷰 수정은 트랙 worktree에서 연 구현 세션이 한다. phase worktree의 세션은 트랙 worktree에 쓰지 못한다.
 6. 합칠 때 충돌이 나면, 검증 세션은 충돌을 풀지 않는다. 멈추고 출력과 함께 지휘에 보고한다(재시도 0회). 충돌 횟수는 트랙 보고 판정 재료에 적는다.
 7. `after`가 있는 phase는 선행 phase가 트랙 브랜치에 합쳐진 뒤, 그 트랙 브랜치에서 시작한다.
 8. 실제 환경 step · ③ REVIEW · PR은 모든 phase가 합쳐진 뒤 트랙 worktree에서 한다.
