@@ -17,6 +17,7 @@ import worktree_session as ws  # noqa: E402
 from worktree_guard import _nonopts  # noqa: E402
 
 RECEIVING = ("MERGE_HEAD", "CHERRY_PICK_HEAD", "rebase-merge", "rebase-apply")  # git 폴더에 있으면 받는 중이다
+RECEIVE = {"merge", "cherry-pick", "rebase", "pull"}  # 같은 호출에서 받기를 시작하는 명령
 SHOWN = 10  # 거절문에 보일 파일 수
 FROM_FILE = "--pathspec-from-file"
 PREVIEW = {"--dry-run", "--short", "--porcelain", "--long"}  # 커밋을 만들지 않고 상태만 보인다
@@ -66,6 +67,13 @@ def literal(folder, top, arg):
     """경로 인자의 글자 → 레포 최상위 기준 경로. 위 폴더의 링크만 푼다(절대 경로 인자가 top 과 맞게). 파일 자신이 링크면 그대로 둔다."""
     path = os.path.normpath(os.path.join(os.path.realpath(folder), arg))
     return os.path.relpath(os.path.join(os.path.realpath(os.path.dirname(path)), os.path.basename(path)), top)
+
+
+def spelled(folder, top, args):
+    """경로 인자 중 파일 하나를 글자 그대로 적은 것 → {레포 최상위 기준 경로: 인자}. 변수 · 별표 · 폴더 · 못 푼 낱말은 뺀다."""
+    return {literal(folder, top, a): a for a in args
+            if a and a[0] not in ":~" and not a.endswith("/") and not set(a) & set("$`*?[{")
+            and not os.path.isdir(os.path.join(folder, a))}
 
 
 def tracked_files(folder, arg):
@@ -119,19 +127,19 @@ def commit_paths(args):
     return out
 
 
-def git_call(p):
-    """조각 → (git 이 도는 폴더, 하위 명령, 인자들). git 이 아니거나 폴더를 모르면 None."""
+def git_call(p, late):
+    """조각 → (git 이 도는 폴더, 하위 명령, 인자들, late). late 는 같은 호출에 앞선 명령이 있고 받는 중이 아닌가다. git 이 아니거나 폴더를 모르면 None."""
     g = ws.ic.git_sub(p.words)
     if g is None or p.base is None or g[1] >= len(p.words):
         return None
     folder = p.base if g[0] is None else ws.resolve(g[0], p.base)
-    return (folder, p.words[g[1]], p.words[g[1] + 1:]) if folder else None
+    return (folder, p.words[g[1]], p.words[g[1] + 1:], late) if folder else None
 
 
 def staged_before(calls, top):
-    """같은 호출에서 커밋보다 앞선 add · rm · mv 가 이 워크트리에 담을 것 → (add 의 추적 파일, add 의 새 파일, rm · mv 가 건드리는 파일)."""
+    """같은 호출에서 커밋보다 앞선 add · rm · mv 가 이 워크트리에 담을 것 → (add 의 추적 파일, add 의 새 파일, rm · mv 가 건드리거나 add 에 글자로 적힌 파일)."""
     tracked, new, moved = set(), set(), set()
-    for folder, sub, args in calls:
+    for folder, sub, args, late in calls:
         if sub not in ("add", "rm", "mv") or cs.toplevel(folder) != top:
             continue
         paths = _nonopts(args)
@@ -141,8 +149,12 @@ def staged_before(calls, top):
             except Unknown:  # 이 add 만 뺀다. 이미 담긴 파일은 그대로 본다
                 continue
             tracked |= t
-            if not {"-u", "--update"} & set(args):
+            update = bool({"-u", "--update"} & set(args))
+            if not update:
                 new |= u
+            # 앞선 명령이 바꿀 파일은 아직 git status 에 없다. 글자로 적힌 파일은 바뀐 것으로 본다
+            if late and not {"-n", "--dry-run"} & set(args):
+                moved |= {f for f, a in spelled(folder, top, paths).items() if not update or tracked_files(folder, a)}
         elif sub == "rm":
             moved |= {f for a in paths for f in tracked_files(folder, a)}
         else:
@@ -150,7 +162,7 @@ def staged_before(calls, top):
     return tracked, new, moved
 
 
-def going_in(calls, folder, args, top):
+def going_in(calls, folder, args, late, top):
     """이 커밋에 들어갈 파일 → (종류, 레포 최상위 기준 경로 집합)."""
     paths = commit_paths(args)
     tracked, new, moved = staged_before(calls, top)
@@ -158,13 +170,15 @@ def going_in(calls, folder, args, top):
         staged = set(git(top, "diff", "--cached", "--name-only", "--no-renames", "-z"))
         return "commit", staged | tracked | new | moved
     now, untracked = changed(folder, paths)
+    if late:  # 추적하지 않는 파일은 앞에서 담았을 때만 커밋된다. 그것은 moved 가 센다
+        now |= {f for f, a in spelled(folder, top, paths).items() if tracked_files(folder, a)}
     named = [literal(folder, top, a) for a in paths]
     # 새 파일은 같은 호출에서 담았을 때만 커밋에 들어간다. rm · mv 는 아직 안 돌아 git status 에 안 보인다.
     # 「.」은 레포 맨 위라 모든 파일이 그 아래다
     return "commit-path", now | (untracked & new) | {m for m in moved if "." in named or ws.under(m, named)}
 
 
-def judge(calls, folder, args):
+def judge(calls, folder, args, late):
     """커밋 하나 → 막을 것이면 (종류, 걸린 파일들), 아니면 None."""
     top = cs.toplevel(folder)
     if top is None:
@@ -183,7 +197,7 @@ def judge(calls, folder, args):
                          "레포 최상위 기준 상대 경로 글자만 쓴다(절대 경로와 `..`는 안 된다)\n")
     if not pats:
         return None
-    kind, files = going_in(calls, folder, args, top)
+    kind, files = going_in(calls, folder, args, late, top)
     hits = sorted(f for f in files if whole_read.matches(f, pats))
     return (kind, hits) if hits else None
 
@@ -194,6 +208,7 @@ def block(kind, hits):
         f"[shared-commit] 🚫 차단됨: 공유 파일을 `shared`가 아닌 워크트리에서 커밋하려 한다 — {names}\n"
         "대신 할 일: `shared` 워크트리에서 고치고 먼저 머지한다. 거기서 연 세션이 아니면 지휘에 부탁한다\n"
         "이미 담긴 공유 파일은 `git restore --staged <파일>`로 빼고, 커밋은 다음 호출에서 따로 부른다\n"
+        "안 바뀐 공유 파일을 적어서 막혔으면 그 경로를 빼고 다시 부른다\n"
         "여전히 되는 것: 공유 파일을 뺀 경로만 주는 `git commit <경로> -m`\n"
     )
     print(kind)
@@ -207,12 +222,20 @@ def main():
     cmd, cwd = data["tool_input"].get("command"), data.get("cwd")
     if not isinstance(cmd, str) or not isinstance(cwd, str) or not os.path.isabs(cwd):
         return 0
-    calls = [c for c in map(git_call, ws.pieces(cmd.replace("\\\n", ""), cwd) or []) if c]
-    for i, (folder, sub, args) in enumerate(calls):
+    # 주석 줄은 명령이 아니다
+    ps = [p for p in ws.pieces(cmd.replace("\\\n", ""), cwd) or [] if not (p.words and p.words[0].startswith("#"))]
+    calls, late, receiving = [], False, False
+    for p in ps:
+        c = git_call(p, late and not receiving)
+        if c:
+            calls.append(c)
+            receiving = receiving or c[1] in RECEIVE
+        late = True
+    for i, (folder, sub, args, late) in enumerate(calls):
         if sub != "commit":
             continue
         try:
-            found = judge(calls[:i], folder, args)
+            found = judge(calls[:i], folder, args, late)
         except Unknown:
             continue
         if found:
