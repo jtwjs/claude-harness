@@ -11,7 +11,7 @@ stack-kits 3d46034에서 복사했다. 옛 히스토리는 그 레포에 있다.
 Claude Code에서는 `/claude-harness:project-new`를 쓴다. 손으로 받을 때는 태그를 고정한다.
 
 ```bash
-npx degit jtwjs/claude-harness/kits/kotlin-spring#kits-v0.8.0 my-api   # 또는 nextjs · fullstack · react-vite
+npx degit jtwjs/claude-harness/kits/kotlin-spring#kits-v0.9.0 my-api   # 또는 nextjs · fullstack · react-vite
 cd my-api && git init
 ```
 
