@@ -229,6 +229,9 @@ MERGE_SETUPS = {
     "mrg_first_not_posted": {"files": "risky", "desc": RAN,
                              "code": lambda c: book(row(c["head"], posted=False), row(c["head"], "verify"), verified=c["head"])},
     "mrg_left": {"code": lambda c: book(row(c["head"]), left={"1111111-1": "🟡 남은 지적"})},
+    "mrg_ok_new": {"code": lambda c: book({**row(c["head"]), **NEW_COLS})},
+    "mrg_not_posted_new": {"code": lambda c: book({**row(c["head"], posted=False), **NEW_COLS})},
+    "mrg_left_new": {"code": lambda c: book({**row(c["head"]), **NEW_COLS}, left={"1111111-1": "🟡 남은 지적"})},
     "mrg_verify_row_only": {"code": lambda c: book(row(c["head"], "verify"))},
     "mrg_later_row": {"code": lambda c: book(row(c["head"]), row(c["prev"]))},
     "mrg_listed": {"code": good, "listed": ["repo"]},
@@ -383,6 +386,60 @@ def posted(expect, state="failure", desc=TRACE_TWO_LEFT):
 def block(name, *lines):
     """리뷰 줄의 칸 하나가 장부에 적히는 글자(indent=1, 칸은 넷째 단)."""
     return '"' + name + '": {\n' + ",\n".join("     " + ln for ln in lines) + "\n    }"
+
+
+TWO_FOUND = "- [aaaaaaa-1] 🟡 규칙 없음 a.py:3 — 하나\n- [aaaaaaa-2] 🟡 규칙 없음 a.py:5 — 둘\n\n"
+CODE_REVIEWER, DOC_REVIEWER = "claude-harness:code-reviewer", "claude-harness:design-reviewer"
+NEW_COLS = {"harness": "0.143.0", "model": "sample-model-2", "agent": TRACE_AGENT, "tokens": {"in": 1, "out": 2}, "tools": {"Read": 1},
+            "read": {"given": 1, "tool": 1, "grep": [], "shell": [], "none": []}, "omitted": [{"kind": "smell", "why": "minor", "n": 1}],
+            "held": {"aaaaaaa-1": "refuted"}}
+
+
+def omt(id_, ac, lines, expect, agent=CODE_REVIEWER):
+    """리뷰 끝 훅에 지적 둘과 뺀 지적 줄(lines)이 든 보고를 넣는 장면 한 줄. 가짜 gh 가 체크 올리기를 받아 적는다."""
+    body = TWO_FOUND + lines + "REVIEW-RESULT " + SHA_A + " resolved=-\n"
+    return {"id": id_, "ac": ac, "setup": "post_none", "argv": ["python3", "{hooks}/lib/" + STATUS_SCRIPT],
+            "stdin": json.dumps({"agent_type": agent, "cwd": "{repo}", "last_assistant_message": body}, ensure_ascii=False),
+            "cwd": "{repo}", "env": {"PATH": "{path}"}, "expect": {"rc": 0, "out_lacks": ["리뷰 체크를 올리지 못했다"], **expect}}
+
+
+def left_out(kind, why, n):
+    """리뷰 줄의 omitted 칸에 남는 한 건의 글자."""
+    return f'{{\n      "kind": "{kind}",\n      "why": "{why}",\n      "n": {n}\n     }}'
+
+
+RED_ONE = "🔴 a.py:3 — 하나"
+REFUTED_TWO = "⚠️ 검증이 반박함 · 원래 🔴 a.py:5 — 둘"
+REFUTED_THREE = "⚠️ 검증이 반박함 · 원래 🔴 a.py:9 — 셋"
+HELD_LEFT = ('"aaaaaaa-1": "' + REFUTED_ONE + '"', '"aaaaaaa-2": "' + REFUTED_TWO + '"', '"aaaaaaa-3": "' + REFUTED_THREE + '"')
+THREE_HELD = "남은 지적 크리티컬 0 · 경고 0 · 확인 필요 3"
+
+
+def hld(id_, resolved, lines, expect, verify=True, desc=THREE_HELD):
+    """리뷰 끝 훅에 검증 보고를 넣는 장면 한 줄. 장부에는 🔴 둘 · 앞 검증이 내려 둔 것 하나 · 🟡 하나가 남아 있다."""
+    body = ("ROLE: 검증\n" if verify else "") + "발견 사항\n\n없음\n\n" + lines.get("omitted", "") + "REVIEW-RESULT " + SHA_A + " resolved=" + resolved + "\n" + lines.get("closed", "")
+    return {**omt(id_, "AC-8", "", posted(expect, desc=desc)), "setup": "held_three",
+            "stdin": json.dumps({"agent_type": CODE_REVIEWER, "cwd": "{repo}", "last_assistant_message": body}, ensure_ascii=False)}
+
+
+# AC-7 — 옛 줄만 있는 장부와 같은 줄에 새 칸을 더한 장부를 차례로 두고, 리뷰를 부르는 스크립트의 출력을 견준다
+CALL_TWICE = r"""
+import json, subprocess, sys
+repo, script, extra = sys.argv[1], sys.argv[2], json.loads(sys.argv[3])
+def git(*a):
+    return subprocess.run(["git", *a], cwd=repo, capture_output=True, text=True, check=True).stdout.strip()
+head, branch, book = git("rev-parse", "HEAD"), git("rev-parse", "--abbrev-ref", "HEAD"), repo + "/.git/claude-" + "review.json"
+def call(row, left, kinds):
+    with open(book, "w", encoding="utf-8") as f:
+        json.dump({branch: {"open": left, "reviews": [row]}}, f, ensure_ascii=False)
+    r = subprocess.run([sys.executable, script, "--base", "origin/main", *(["--kinds"] if kinds else [])], cwd=repo, capture_output=True, text=True)
+    return r.returncode, r.stdout, r.stderr
+for name, posted, left, kinds in (("올림", True, {}, False), ("안 올림", False, {}, False), ("남은 지적", True, {head[:7] + "-1": "🟡 a.py:3 — 하나"}, False),
+                                  ("종류", True, {}, True)):
+    old = {"sha": head, "role": "first", "new": [head[:7] + "-1"], "resolved": [], **({"posted": True} if posted else {})}
+    a, b = call(old, left, kinds), call({**old, **extra}, left, kinds)
+    print(name, "같다" if a == b else "다르다", "종료", a[0], "첫 줄", (a[1] or a[2]).splitlines()[:1])
+"""
 
 
 def no_record(why):
@@ -847,6 +904,62 @@ SCENES = [
         posted({**has(TRACE_TWO_NEW, TRACE_HARNESS, '"model": "' + TRACE_MODEL + '"', '"given": 1,\n     "tool": 1', lacks=['"tokens"', '"tools"']), "max_s": 10})),
     # 훅 입력에 마지막 글이 없으면 같다고 볼 수 없어 토큰과 도구 수 칸이 없다
     rvt("rvt-no-last-message", "AC-13", "four", posted(has(TRACE_TWO_NEW, '"given": 4', lacks=['"tokens"', '"tools"'])), said=None),
+    # AC-5 — UTF-8 이 아닌 바이트가 든 줄은 깨진 줄로 건너뛴다. 리뷰 줄 저장 · 체크 올리기 · 나머지 줄에서 센 값은 그대로다
+    rvt("rvt-bad-bytes", "AC-5", "badbytes",
+        posted(has(TRACE_TWO_NEW, block("tokens", '"in": 10', '"cacheWrite": 50', '"cacheRead": 50', '"out": 30'), '"given": 1,\n     "tool": 1'))),
+    # omt(ADR-121) AC-6 — 뺀 지적 줄이 있든 `-` 든 없든 새 지적은 둘이고 체크도 같다. 칸은 차례로 목록 · 빈 목록 · 칸 없음이다
+    omt("omt-line", "AC-6", "REVIEW-OMITTED correctness:unchanged=2,smell:decided=1\n",
+        posted(has(TRACE_TWO_NEW, '"omitted": [\n     ' + left_out("correctness", "unchanged", 2) + ",\n     " + left_out("smell", "decided", 1) + "\n    ]"))),
+    omt("omt-dash", "AC-6", "REVIEW-OMITTED -\n", posted(has(TRACE_TWO_NEW, '"omitted": []'))),
+    omt("omt-no-line", "AC-6", "", posted(has(TRACE_TWO_NEW, TRACE_HARNESS, lacks=['"omitted"']))),
+    # 새 칸의 차례: 하네스 버전 뒤에 뺀 지적이 온다(대화 기록이 없어 그 사이 칸은 없다)
+    omt("omt-order", "AC-6", "REVIEW-OMITTED -\n", has(TRACE_HARNESS + ',\n    "omitted": []')),
+    # 목록에 없는 낱말은 그 낱말만 unknown 이다. 짐작해 고치지 않는다
+    omt("omt-bad-words", "AC-6", "REVIEW-OMITTED perf:unchanged=1,correctness:later=1\n",
+        posted(has(TRACE_TWO_NEW, left_out("unknown", "unchanged", 1), left_out("correctness", "unknown", 1)), ), ),
+    # 수가 0 인 토막은 버린다. 꼴이 다른 토막과 같은 종류:까닭이 두 번 나온 것은 unknown 한 건이다
+    omt("omt-zero-dropped", "AC-6", "REVIEW-OMITTED correctness:unchanged=0,test:minor=3\n",
+        has('"omitted": [\n     ' + left_out("test", "minor", 3) + "\n    ]", lacks=['"n": 0'])),
+    omt("omt-bad-shape", "AC-6", "REVIEW-OMITTED 많이뺐다\n", has(TRACE_TWO_NEW, '"omitted": [\n     ' + left_out("unknown", "unknown", 1) + "\n    ]")),
+    omt("omt-same-pair-twice", "AC-6", "REVIEW-OMITTED correctness:unchanged=1,correctness:unchanged=2\n",
+        has('"omitted": [\n     ' + left_out("unknown", "unknown", 1) + "\n    ]", lacks=['"kind": "correctness"'])),
+    # 줄이 여럿이면 마지막 줄이다. 줄과 결과 줄 사이에 문단이 끼어도 읽는다
+    omt("omt-last-line-wins", "AC-6", "REVIEW-OMITTED smell:minor=4\n\n덧붙이는 문단\n\nREVIEW-OMITTED test:checked=1\n\n",
+        has(TRACE_TWO_NEW, '"omitted": [\n     ' + left_out("test", "checked", 1) + "\n    ]", lacks=['"why": "minor"'])),
+    # 틀과 다른 꼴: 줄에 대괄호 번호를 써도 새 지적이 되지 않는다. 남은 지적과 체크는 줄이 없는 보고와 같다
+    omt("omt-bracket-id-not-finding", "AC-6", "REVIEW-OMITTED [aaaaaaa-9] 🔴 security:minor=1\n", posted(has(TRACE_TWO_NEW, lacks=["aaaaaaa-9"]))),
+    # 글 리뷰어의 줄은 글 장부에 남는다
+    omt("omt-doc-reviewer", "AC-6", "REVIEW-OMITTED doc:unchanged=2\n",
+        {"file_has": [["{repo}/.git/claude-doc-" + "review.json", w] for w in ('"omitted": [\n     ' + left_out("doc", "unchanged", 2) + "\n    ]", TRACE_TWO_NEW)]},
+        agent=DOC_REVIEWER),
+    # hld(ADR-121) AC-8 — 검증이 닫으려 했으나 남긴 🔴 가 까닭 낱말과 함께 남는다. 이미 내려 둔 번호와 🟡 는 들지 않는다.
+    # 남은 지적은 셋 모두 지금처럼 확인 필요로 남고, 🟡 는 지금처럼 닫힌다
+    hld("hld-refuted-fixed", "aaaaaaa-1,aaaaaaa-2,aaaaaaa-3,aaaaaaa-4", {"closed": "REVIEW-CLOSED aaaaaaa-1=refuted,aaaaaaa-2=fixed,aaaaaaa-4=fixed\n"},
+        has(block("held", '"aaaaaaa-1": "refuted"', '"aaaaaaa-2": "fixed"'), *HELD_LEFT, shut(4, "🟡", "fixed"), lacks=['"aaaaaaa-4": "🟡'])),
+    hld("hld-no-line-unknown", "aaaaaaa-1,aaaaaaa-2,aaaaaaa-3,aaaaaaa-4", {},
+        has(block("held", '"aaaaaaa-1": "unknown"', '"aaaaaaa-2": "unknown"'), *HELD_LEFT)),
+    # 까닭 줄의 낱말이 refuted · fixed 가 아니면 unknown 이다
+    hld("hld-other-words-unknown", "aaaaaaa-1,aaaaaaa-2", {"closed": "REVIEW-CLOSED aaaaaaa-1=dropped,aaaaaaa-2=later\n"},
+        has(block("held", '"aaaaaaa-1": "unknown"', '"aaaaaaa-2": "unknown"'), HELD_LEFT[0], HELD_LEFT[1], '"aaaaaaa-4": "🟡'), desc="남은 지적 크리티컬 0 · 경고 1 · 확인 필요 3"),
+    # 검증 줄인데 닫으려 한 🔴 가 없으면 빈 사전이다. 이미 내려 둔 번호만 닫으려 해도 같다
+    hld("hld-none-tried", "aaaaaaa-3,aaaaaaa-4", {"closed": "REVIEW-CLOSED aaaaaaa-3=refuted,aaaaaaa-4=fixed\n"},
+        has('"held": {}', HELD_LEFT[2], '"aaaaaaa-1": "' + RED_ONE + '"'), desc="남은 지적 크리티컬 2 · 경고 0 · 확인 필요 1"),
+    # 뺀 지적 뒤에 온다
+    hld("hld-order", "aaaaaaa-1", {"omitted": "REVIEW-OMITTED -\n", "closed": "REVIEW-CLOSED aaaaaaa-1=refuted\n"},
+        has('"omitted": [],\n    ' + block("held", '"aaaaaaa-1": "refuted"')), desc="남은 지적 크리티컬 1 · 경고 1 · 확인 필요 2"),
+    # 첫 리뷰 줄에는 칸이 없다. 첫 리뷰는 지금처럼 🔴 를 닫는다
+    hld("hld-first-review-no-column", "aaaaaaa-1", {"closed": "REVIEW-CLOSED aaaaaaa-1=fixed\n"},
+        has(shut(1, "🔴", "fixed"), lacks=['"held"']), verify=False, desc="남은 지적 크리티컬 1 · 경고 1 · 확인 필요 1"),
+    # old(ADR-121) AC-7 — 새 칸이 든 줄이어도 머지 가드의 리뷰 기록 판정은 옛 줄과 같은 답이다
+    mrg("old-merge-ok-new-columns", "AC-7", "mrg_ok_new", {"rc": 0}),
+    mrg("old-merge-not-posted-new-columns", "AC-7", "mrg_not_posted_new", no_record("올린 표시가 없다")),
+    mrg("old-merge-left-new-columns", "AC-7", "mrg_left_new", no_record("남은 지적이 있다")),
+    # 리뷰를 부르는 스크립트도 두 장부에서 출력이 글자까지 같다. 이 장면은 고치기 전에도 통과한다
+    {"id": "old-call-same-output", "ac": "AC-7", "setup": "call",
+     "argv": ["python3", "-I", "-c", CALL_TWICE, "{repo}", os.path.join(ROOT, "plugins", "claude-harness", "skills", "sdd", "scripts", "review_call.py"),
+              json.dumps(NEW_COLS, ensure_ascii=False)],
+     "stdin": "", "cwd": "{repo}", "env": {},
+     "expect": {"rc": 0, "out_has": ["올림 같다 종료 0", "안 올림 같다 종료 0", "남은 지적 같다 종료 0", "종류 같다 종료 0", "=== claude-harness:code-reviewer ==="], "out_lacks": ["다르다"]}},
     # 같은 번호가 두 번이면 한쪽 낱말이 틀려도 모름이다
     cls("closed-same-id-twice-one-bad-word", "AC-15", "closed_two", "aaaaaaa-1", has(shut(1, "🟡", "unknown"), lacks=['"why": "fixed"']),
         "REVIEW-CLOSED aaaaaaa-1=later,aaaaaaa-1=fixed\n"),
@@ -1389,9 +1502,9 @@ def setup_trace(base, home, env, kind="four"):
                 + t_say("msg_04", TRACE_SAID, t_use(10, 20, 30, 40)))
     elif kind == "nousage":
         rows = [given([at("src/a.py")])] + t_say("msg_01", TRACE_SAID)
-    elif kind in ("late", "differ"):
+    elif kind in ("late", "differ", "badbytes"):
         rows = ([given([at("src/a.py")])] + t_call("msg_01", "toolu_01", "Read", {"file_path": at("src/a.py")}, t_use(5, 50, 0, 10))
-                + t_say("msg_02", TRACE_SAID if kind == "late" else "다른 글", t_use(5, 0, 50, 20)))
+                + t_say("msg_02", "다른 글" if kind == "differ" else TRACE_SAID, t_use(5, 0, 50, 20)))
     else:
         rows = []
 
@@ -1408,7 +1521,26 @@ def setup_trace(base, home, env, kind="four"):
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     else:
         dump(trace, rows)
+    if kind == "badbytes":      # 셋째 줄 자리에 UTF-8 이 아닌 바이트만 든 줄을 끼운다
+        with open(trace, "rb") as f:
+            lines = f.read().splitlines(keepends=True)
+        with open(trace, "wb") as f:
+            f.write(b"".join(lines[:2]) + b"\xff\xfe\x80 broken\n" + b"".join(lines[2:]))
     return {**names, "trace": trace}
+
+
+def setup_call(base, home, env):
+    """맨몸 원격과 그 클론. main 은 원격에 있고, 브랜치 feature/sample 에 코드 파일 하나를 커밋했다(리뷰를 부르는 스크립트의 레포)."""
+    bare = os.path.join(base, "remote.git")
+    git(base, "init", "-q", "--bare", "-b", "main", bare, env=env)
+    repo = new_repo(os.path.join(base, "clone"), env)
+    git(repo, "remote", "add", "origin", bare, env=env)
+    commit_file(repo, "README.md", "x\n", "처음", env)
+    git(repo, "push", "-q", "origin", "main", env=env)
+    git(repo, "checkout", "-q", "-b", PR_BRANCH, env=env)
+    os.makedirs(os.path.join(repo, "src"))
+    commit_file(repo, "src/app.py", "print(1)\n", "코드", env)
+    return {"repo": repo}
 
 
 def setup_remote(base, home, env):
@@ -1984,6 +2116,10 @@ SETUPS.update({**{"trs_" + k: functools.partial(setup_trs, kind=k)
 
 SETUPS.update({"trace_" + k: functools.partial(setup_trace, kind=k)
                for k in ("four", "fail", "nofiles", "nodiff", "noroot", "synthetic", "nocache", "resume", "broken", "nousage", "late", "differ")})
+SETUPS.update({"trace_badbytes": functools.partial(setup_trace, kind="badbytes"), "call": setup_call,
+               "held_three": functools.partial(setup_rules, gh=True, book={
+                   "open": {"aaaaaaa-1": RED_ONE, "aaaaaaa-2": RED_TWO, "aaaaaaa-3": REFUTED_THREE, "aaaaaaa-4": "🟡 a.py:11 — 넷"},
+                   "reviews": [{"sha": SHA_A, "role": "first", "new": ["aaaaaaa-1", "aaaaaaa-2", "aaaaaaa-3", "aaaaaaa-4"], "resolved": []}]})})
 
 SETUPS.update({name + "_fake_" + m: with_fakes(SETUPS[name] if name in SETUPS else fn, [m]) for name, fn, m in (
     ("plain", None, "json"), ("plain", None, "subprocess"), ("mrg_track", None, "pathlib"), ("format", None, "json"),

@@ -10,11 +10,11 @@
 - docs/hook-authoring.md
 - plugins/claude-harness/hooks/lib/review_status.py (통째로. `closed_reasons()` · `closed_column()` · `findings()` · `new_findings()` · `settle()`이 따라야 할 패턴이다)
 - plugins/claude-harness/hooks/lib/review_trace.py (step 1에서 만든 파일)
-- scripts/hook-scenes.py: `omt-` · `hld-` · `old-`로 시작하는 장면과 그 준비 함수(검증 세션이 쓴 기대 값이다. 고치지 않는다)
+- scripts/hook-scenes.py: `omt-` · `hld-` · `old-`로 시작하는 장면 · `rvt-bad-bytes`와 그 준비 함수(검증 세션이 쓴 기대 값이다. 고치지 않는다)
 
 ## 의도
 
-- 채우는 수용 조건: AC-6 · AC-7 · AC-8. 리뷰어가 쓴 뺀 지적 줄을 리뷰 줄의 `omitted`로 옮기고, 검증이 닫으려 했으나 남긴 🔴를 검증 줄의 `held`로 남긴다. 새 지적의 수와 장부를 읽는 두 곳의 답은 그대로다
+- 채우는 수용 조건: AC-5의 깨진 바이트 · AC-6 · AC-7 · AC-8. 리뷰어가 쓴 뺀 지적 줄을 리뷰 줄의 `omitted`로 옮기고, 검증이 닫으려 했으나 남긴 🔴를 검증 줄의 `held`로 남긴다. 새 지적의 수와 장부를 읽는 두 곳의 답은 그대로다
 
 ## 작업
 
@@ -25,6 +25,7 @@
   - 남은 지적 · 닫는 번호 · 올리는 체크는 한 글자도 바꾸지 않는다. `settle()`의 결과가 지금과 같아야 한다
   - 머리 주석에 `omitted`와 `held`를 적는다
 - `pr_merge_ok.py` · `review_call.py`는 고치지 않는다(R-3)
+- 대화 기록에 UTF-8이 아닌 바이트가 든 줄이 있어도 훅이 멈추지 않게 한다(AC-5). 지금은 `review_status.py`의 `transcript()`가 그 줄에서 예외를 내, 리뷰 줄 저장과 체크 올리기가 둘 다 빠진다. 그 줄은 깨진 줄로 건너뛰고 뒤의 줄은 그대로 읽는다. `review_trace.py`의 읽기도 같다. 장면은 `rvt-bad-bytes`다
 - 가린 샘플: 보고 글의 끝(번호와 커밋은 가짜다)
 
   ```
@@ -37,7 +38,7 @@
 ## Acceptance Criteria
 
 - `bash scripts/syntax-check.sh` 통과
-- `python3 scripts/hook-scenes.py`가 어긋남 0 — 검증 세션이 돌린다. `omt-` · `hld-` · `old-`로 시작하는 장면이 이 step의 수용 조건이다
+- `python3 scripts/hook-scenes.py`가 어긋남 0 — 검증 세션이 돌린다. `omt-` · `hld-` · `old-`로 시작하는 장면과 `rvt-bad-bytes`가 이 step의 수용 조건이다
 
 ## 검증 절차
 
