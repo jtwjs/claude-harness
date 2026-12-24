@@ -587,20 +587,59 @@ def note_mark(text: str) -> Optional[str]:
     return None
 
 
-def _links_mark(cell: str, note_status) -> str:
-    """「할 일」 칸의 노트 링크들 → 합친 표식. 링크가 없거나 못 읽은 노트가 하나라도 있으면 ❔."""
-    titles = [m.split("|")[0].split("#")[0].split("/")[-1].strip() for m in _NOTE_LINK_RE.findall(cell)]
+def _link_titles(cell: str) -> List[str]:
+    """「할 일」 칸의 `[[노트]]` 링크들 → 노트 제목들."""
+    return [m.split("|")[0].split("#")[0].split("/")[-1].strip() for m in _NOTE_LINK_RE.findall(cell)]
+
+
+def _links_mark(titles: List[str], note_status) -> str:
+    """노트 제목들 → 합친 표식. 제목이 없거나 못 읽은 노트가 하나라도 있으면 ❔."""
     marks = [note_status(t) or "❔" for t in titles]
     return _group_mark(marks) if marks and "❔" not in marks else "❔"
 
 
-def parse_progress(text: str, note_status) -> dict:
-    """순서 파일 글 → {"title", "done", "total", "steps": [[칸, …], …], "side": [칸, …]}, 칸은 {"label", "mark", "sub"}.
+def track_marks(text: str) -> Tuple[Dict[str, str], int]:
+    """지휘 장부 글 → (트랙 이름 → 표식, 못 읽은 줄 수). 그 이름의 마지막 여는 줄이 안 닫혔으면 🟡, 닫혔으면 ✅.
+    그만둔(dropped) 여는 줄은 없던 것으로 보고, 그런 줄만 있는 이름은 ⬜. 장부에 없는 이름은 넣지 않는다."""
+    opened: List[Tuple[int, str]] = []
+    closed: Dict[int, bool] = {}  # 여는 줄 번호 → 그만뒀나
+    bad = 0
+    for line in text.split("\n"):
+        if not line.strip():
+            continue
+        try:
+            x = json.loads(line)
+        except (ValueError, RecursionError):
+            x = None
+        if not isinstance(x, dict):
+            bad += 1
+        elif x.get("종류") == "트랙":
+            num, name, closes = x.get("번호"), x.get("트랙"), x.get("닫는 줄")
+            if type(num) is not int or not isinstance(name, str) or ("닫는 줄" in x and type(closes) is not int):
+                bad += 1
+            elif "닫는 줄" in x:
+                closed[closes] = x.get("할 일 처리") == "dropped"
+            else:
+                opened.append((num, name))
+    marks: Dict[str, str] = {}
+    for num, name in opened:
+        if closed.get(num):
+            marks.setdefault(name, "⬜")
+        else:
+            marks[name] = "✅" if num in closed else "🟡"
+    return marks, bad
+
+
+def parse_progress(text: str, note_status, track_status=None) -> dict:
+    """순서 파일 글 → {"title", "done", "total", "steps": [[칸, …], …], "side": [칸, …]}.
+    칸은 {"label", "mark", "sub", "notes": 노트 제목들, "track": 「트랙」 칸 값이나 ""}. 하위 줄을 묶은 칸에는 "parts"(줄마다 sub 없는 칸)도 있다.
     「## 지금 하는 묶음 — 이름 (설명)」 아래 첫 표를 읽는다. 칸 이름은 「짧은 이름」 칸, 비었으면 순서 칸 글자.
     steps 하나가 순서 하나고, 순서 값이 같은 줄은 같은 step에 모인다(같이 도는 일, 전체 수에는 하나).
     `2~7`은 step 여럿(이름이 있으면 칸 하나, 전체 수는 그대로), `1a`는 숫자 1 칸의 하위(sub = [끝, 전체]),
     숫자로 시작하지 않는 순서(`D17`)는 side. 전체 수에는 숫자 순서만 넣는다. 못 읽으면 {"why": 이유}.
-    표식은 「할 일」 칸의 `[[노트]]` 링크에서만 온다. note_status(노트 제목) → 표식 | None."""
+    「단계」 · 「트랙」 칸은 없어도 된다. 묶은 칸의 이름은 하위 줄 가운데 「단계」가 찬 첫 값이고, 없으면 첫 줄의 이름이다.
+    표식은 「트랙」 칸이 찼으면 track_status(트랙 이름), 비었으면 「할 일」 칸의 `[[노트]]` 링크마다 note_status(노트 제목)에서 온다.
+    둘 다 표식 | None을 낸다. None은 ❔."""
     lines = str(text or "").splitlines()
     start = next((i for i, l in enumerate(lines) if _PROGRESS_HEAD_RE.match(l.strip())), None)
     if start is None:
@@ -618,18 +657,26 @@ def parse_progress(text: str, note_status) -> dict:
     if len(rows) < 3 or not rows[0] or rows[0][0] != "순서" or "할 일" not in rows[0]:
         return {"why": "표를 못 읽음"}
     todo_col = rows[0].index("할 일")
-    name_col = rows[0].index("짧은 이름") if "짧은 이름" in rows[0] else None
+
+    def named(r: List[str], head: str) -> str:
+        """그 머리의 칸 글. 칸이 없거나 비었으면(빈 칸을 적는 꼴 포함) ""."""
+        col = rows[0].index(head) if head in rows[0] else len(r)
+        value = r[col] if col < len(r) else ""
+        return "" if value in ("—", "-") else value
+
     steps: List[dict] = []  # {"cells", "count"}: count는 전체 수에 넣을 개수
     by_order: Dict[str, dict] = {}  # 순서 값 → step(같이 도는 일)
     subs: Dict[str, dict] = {}  # 숫자 → 하위 줄을 묶은 칸
     side: List[dict] = []
     for r in rows[2:]:  # 머리 · 구분 줄 다음
         order = r[0] if r else ""
-        mark = _links_mark(r[todo_col] if todo_col < len(r) else "", note_status)
-        name = r[name_col] if name_col is not None and name_col < len(r) else ""
-        if name in ("—", "-"):  # 빈 칸을 적는 꼴
-            name = ""
-        cell = {"label": name or order, "mark": mark, "sub": None}
+        notes = _link_titles(r[todo_col] if todo_col < len(r) else "")
+        name, track = named(r, "짧은 이름"), named(r, "트랙")
+        if track:
+            mark = (track_status(track) if track_status else None) or "❔"
+        else:
+            mark = _links_mark(notes, note_status)
+        cell = {"label": name or order, "mark": mark, "sub": None, "notes": notes, "track": track}
         rng = re.fullmatch(r"(\d+)~(\d+)", order)
         sub = re.fullmatch(r"(\d+)([a-z])", order)
         if not re.match(r"\d", order):
@@ -643,9 +690,10 @@ def parse_progress(text: str, note_status) -> dict:
         elif sub:
             g = subs.get(sub.group(1))
             if g is None:
-                g = subs[sub.group(1)] = {"label": name or sub.group(1), "marks": []}
+                g = subs[sub.group(1)] = {"label": name or sub.group(1), "stage": "", "parts": []}
                 steps.append({"cells": [g], "count": 1})
-            g["marks"].append(mark)
+            g["stage"] = g["stage"] or named(r, "단계")
+            g["parts"].append({k: v for k, v in cell.items() if k != "sub"})
         elif order in by_order:
             by_order[order]["cells"].append(cell)
         else:
@@ -654,9 +702,11 @@ def parse_progress(text: str, note_status) -> dict:
     if not steps and not side:
         return {"why": "표를 못 읽음"}
     for g in subs.values():
-        marks = g.pop("marks")
+        marks = [c["mark"] for c in g["parts"]]
+        g["label"] = g.pop("stage") or g["label"]
         g["mark"] = _group_mark(marks)
         g["sub"] = [marks.count("✅"), len(marks)]
+        g["notes"], g["track"] = [t for c in g["parts"] for t in c["notes"]], ""  # 트랙은 parts에서 본다
     return {"title": title, "total": sum(s["count"] for s in steps),
             "done": sum(s["count"] for s in steps if all(c["mark"] == "✅" for c in s["cells"])),
             "steps": [s["cells"] for s in steps], "side": side}
@@ -3323,6 +3373,7 @@ class BoardLoop:
         self._usage = UsageState()
         self._cpu = CpuMeter()
         self._notes = TodoNotes()
+        self._track_marks = TrackMarks()
         self._track_notes = TrackNotes()
         self.stale = False  # 새 코드를 못 읽어 옛 코드로 도는 중
         self._repo_of: Dict[str, Optional[str]] = {}  # worktree → 레포 경로(git 공통 폴더의 부모)
@@ -3891,7 +3942,8 @@ class BoardLoop:
             "gh": {"ok": gh.get("ok", True), "last_ok": gh.get("last_ok"), "skipped": gh.get("skipped") or []},
             "ledger": self._ledger.model() if conf is not None else None,
             "usage": self._usage.model(),
-            "progress": conductor_progress(conf, lambda title: self._notes.mark(conf, title, now)),
+            "progress": conductor_progress(conf, lambda title: self._notes.mark(conf, title, now),
+                                           lambda track: self._track_marks.mark(conf, track)),
         }
         self._write_model(model, warnings)
         return render_board(model, width, rows)
@@ -4068,6 +4120,28 @@ class TodoNotes:
             with open(path, encoding="utf-8-sig", errors="replace") as f:
                 known = self._marks[path] = (sig, note_mark(f.read()))
         return known[1]
+
+
+class TrackMarks:
+    """지휘 장부의 트랙 이름 → 표식. 바퀴마다 파일 표식만 보고, 바뀌었을 때만 다시 읽는다."""
+
+    def __init__(self):
+        self._known: Optional[tuple] = None  # (경로, 파일 표식, track_marks 결과)
+
+    def mark(self, conf: Optional[dict], track: str) -> Optional[str]:
+        """표식. 지휘 자리나 장부가 없음 · 못 읽음 · 못 읽은 줄이 있는데 이름이 없음이면 None."""
+        try:
+            path = os.path.join(conf["seat"], "ledger.jsonl") if conf and conf.get("seat") else None
+            sig = _file_sig(path) if path else None
+            if sig is None:
+                return None
+            if self._known is None or self._known[:2] != (path, sig):
+                with open(path, encoding="utf-8-sig", errors="replace") as f:
+                    self._known = (path, sig, track_marks(f.read()))
+        except Exception:  # noqa: BLE001 — 장부 하나 때문에 진행 줄 전체가 사라지지 않게
+            return None
+        marks, bad = self._known[2]
+        return marks.get(track, None if bad else "⬜")
 
 
 _NOTE_TASK_RE = re.compile(r"^harness_task:[ \t]*[\"']?([^\s\"'#]+)[\"']?[ \t]*(?:#.*)?$", re.M)
@@ -4263,14 +4337,14 @@ class CpuMeter:
         return 100 * (total - idle) / total if total else None
 
 
-def conductor_progress(conf: Optional[dict], note_status) -> Optional[dict]:
+def conductor_progress(conf: Optional[dict], note_status, track_status=None) -> Optional[dict]:
     """지휘 자리 docs/order.md → parse_progress 결과. 파일이나 지휘 자리가 없으면 None, 못 읽으면 {"why": 이유}."""
     seat_dir = (conf or {}).get("seat")
     if not seat_dir:
         return None
     try:
         with open(os.path.join(seat_dir, "docs", "order.md"), encoding="utf-8", errors="replace") as f:
-            return parse_progress(f.read(), note_status)
+            return parse_progress(f.read(), note_status, track_status)
     except FileNotFoundError:
         return None
     except Exception:  # noqa: BLE001 — 순서 파일 하나 때문에 상태판 바퀴가 오류로 끝나지 않게
