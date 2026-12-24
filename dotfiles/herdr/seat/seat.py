@@ -2022,6 +2022,8 @@ def _bottom_line(keys: str, where: str, width: int) -> str:
 class _PageView:
     """고르지 않고 넘겨만 보는 탭의 넘긴 자리. 칸보다 길면 줄이지 않고 뒤를 자른다."""
 
+    keys = ("up", "down", "pgup", "pgdn", "enter")  # 이 탭이 받는 키
+
     def __init__(self):
         self.top = 0
         self.moves: List[str] = []  # 아직 처리하지 않은 키
@@ -2042,6 +2044,8 @@ class _PageView:
 
 class _ListView:
     """목록 탭 하나의 넘긴 자리 · 고른 줄 · 편 줄. 키는 쌓아 두었다가 그릴 때 그 칸의 크기로 처리한다."""
+
+    keys = ("up", "down", "pgup", "pgdn", "enter")  # 이 탭이 받는 키
 
     def __init__(self):
         self.top = 0  # 0이면 맨 위(칸보다 길면 줄인 모양), 아니면 다 편 목록에서 첫 줄의 자리
@@ -2268,6 +2272,8 @@ def _ended_group(state: dict, width: int, now: float) -> _Group:
 
 class _WaitingView:
     """지휘 대기 탭의 화면 둘(남은 것 · 끝난 것). 넘긴 자리 · 고른 줄 · 편 줄은 화면마다 따로 기억한다. 새로 켜면 남은 것이다."""
+
+    keys = _ListView.keys + ("d",)
 
     def __init__(self):
         self.ended = False  # 끝난 것 화면을 보고 있나
@@ -2596,6 +2602,230 @@ def _draw_usage_tab(model: dict, width: int, rows: int, now: float, view: _PageV
     return view.draw(lines, width, rows), []
 
 
+def _draw_worktree_tab(model: dict, width: int, rows: int, now: float, view: _ListView, clock: str):
+    """워크트리 탭."""
+    return view.draw(["읽는 중"], [], width, rows), []
+
+
+MEMORY_OLD_DAYS = 60  # 이보다 오래 안 고친 노트가 「오래됨」이다. 언제 마지막으로 쓰였는지는 기록이 없다
+_MEMORY_SPLIT = 50  # 칸이 이보다 넓으면 프로젝트와 노트를 나란히, 아니면 한 칸씩 본다
+_MEMORY_TYPE_MIN = 40  # 칸이 이보다 좁으면 노트의 종류 열을 뺀다
+_NOTE_TYPE = {"user": "나", "feedback": "지침", "project": "프로젝트", "reference": "참고", "link": "링크"}
+_LINK_TEXT = "링크라 읽지 않음"
+
+
+def _days_since(at, now: float) -> Optional[int]:
+    """고친 날부터 지난 날수. 시각을 모르면 None."""
+    return max(0, (datetime.fromtimestamp(now).date() - datetime.fromtimestamp(at).date()).days) if _num(at) else None
+
+
+def _is_old(note: dict, now: float) -> bool:
+    return (_days_since(note["mtime"], now) or 0) > MEMORY_OLD_DAYS
+
+
+def _project_gap(p: dict) -> str:
+    """노트를 보일 수 없는 프로젝트의 까닭. 보일 수 있으면 ""."""
+    if p["link"]:
+        return _LINK_TEXT
+    return f"모름 ({_plain(p.get('why'))})" if p["notes"] is None else ""
+
+
+class _MemoryView:
+    """메모리 탭의 고른 자리. 줄 번호가 아니라 프로젝트 폴더 이름과 파일 이름으로 기억해, 목록이 새로 와도 같은 노트를 고른 채다."""
+
+    keys = ("up", "down", "pgup", "pgdn", "enter", "esc")
+
+    def __init__(self):
+        self.moves: List[str] = []  # 아직 처리하지 않은 키
+        self.inside = False  # 노트 칸에 있나. 아니면 프로젝트 칸이다
+        self.project: Optional[str] = None  # 고른 프로젝트의 폴더 이름
+        self.file: Optional[str] = None  # 고른 노트의 파일 이름
+        self.note: Optional[dict] = None  # 화면에 보이는 노트의 내용(read_note의 결과)
+        self._seen_as: Optional[tuple] = None  # 그 내용을 읽은 노트와 그때의 표식
+        self._at = {"projects": 0, "notes": 0}  # 고른 줄의 자리. 고른 것이 사라지면 그 자리의 것을 고른다
+        self._tops = {"projects": 0, "notes": 0}  # 칸마다 첫 줄의 자리
+        self._scroll = 0  # 내용을 넘긴 줄 수
+        self._text: Tuple[Any, List[str]] = (None, [])  # 접은 내용
+
+    def draw(self, projects: List[dict], width: int, rows: int, now: float) -> List[str]:
+        split = width > _MEMORY_SPLIT
+        self._typed = width >= _MEMORY_TYPE_MIN
+        room = max(0, rows - 1)  # 맨 아래는 키 안내
+        # 목록의 높이는 고른 프로젝트가 아니라 가장 긴 목록에 맞춘다: 프로젝트를 바꿔도 아래 내용이 오르내리지 않게
+        most = max([len(projects)] + [len(p["notes"] or []) for p in projects])
+        top = min(1 + most, max(4, room // 2)) if room >= 8 else room
+        self._page = max(1, room - top - 3)
+        self._settle(projects)
+        for k in self.moves:
+            self._move(k, projects, width)
+        self.moves = []
+        p = self._project(projects)
+        left_w = max(18, min(26, width // 3)) if split else width
+        lines: List[str] = []
+        if split:
+            left = self._projects(projects, left_w, top, now)
+            right = self._notes(p, width - left_w - 2, top, now)
+            lines = [l + _sgr(DIM, "│") + " " + r for l, r in zip(left, right)]
+        else:
+            lines = self._notes(p, width, top, now) if self.inside else self._projects(projects, width, top, now)
+        if room > top:
+            lines.append(_sgr(DIM, "─" * left_w + ("┴" + "─" * (width - left_w - 1) if split else "")))
+        lines, where = lines + self._detail(p, width, room - top - 1, now), self._where
+        lines = (lines + [""] * room)[:room]
+        return (lines + [self._bottom(where, width)])[:max(0, rows)]
+
+    # ── 고르기 ──
+    def _project(self, projects: List[dict]) -> dict:
+        return next(p for p in projects if p["dir"] == self.project)
+
+    def _settle(self, projects: List[dict]) -> None:
+        """고른 프로젝트와 노트를 지금 목록에 맞춘다. 사라졌으면 그 자리의 것, 끝이었으면 앞의 것을 고른다."""
+        dirs = [p["dir"] for p in projects]
+        if self.project not in dirs:
+            self.project = dirs[min(self._at["projects"], len(dirs) - 1)]
+            self.inside = False
+        self._at["projects"] = dirs.index(self.project)
+        files = [n["file"] for n in self._project(projects)["notes"] or []]
+        if not files:
+            self.inside = False
+        if not self.inside:
+            self.file = None
+            return
+        if self.file not in files:
+            self.file, self._scroll = files[min(self._at["notes"], len(files) - 1)], 0
+        self._at["notes"] = files.index(self.file)
+
+    def _move(self, k: str, projects: List[dict], width: int) -> None:
+        if k in ("pgup", "pgdn"):
+            if self.inside:
+                last = max(0, len(self._body(width)) - self._page)
+                self._scroll = min(max(0, self._scroll + (self._page if k == "pgdn" else -self._page)), last)
+            return
+        if k == "enter" and not self.inside:
+            self.inside, self._at["notes"], self._tops["notes"], self._scroll = True, 0, 0, 0
+        elif k == "esc":
+            self.inside = False
+        elif k in ("up", "down"):
+            names = [n["file"] for n in self._project(projects)["notes"] or []] if self.inside else [p["dir"] for p in projects]
+            here = names.index(self.file if self.inside else self.project)
+            there = min(max(0, here + (1 if k == "down" else -1)), len(names) - 1)
+            if there != here and self.inside:
+                self.file, self._scroll = names[there], 0
+            elif there != here:
+                self.project, self._tops["notes"] = names[there], 0
+        self._settle(projects)
+
+    # ── 그리기 ──
+    def _window(self, part: str, lines: List[str], room: int, picked: bool) -> List[str]:
+        """고른 줄이 보이게 room줄을 고른다."""
+        at = self._at[part] if picked else 0
+        top = min(max(self._tops[part], at - room + 1), at) if picked else self._tops[part]
+        self._tops[part] = top = max(0, min(top, len(lines) - room))
+        return lines[top:top + room]
+
+    def _projects(self, projects: List[dict], width: int, rows: int, now: float) -> List[str]:
+        """프로젝트 칸. 줄마다 폭이 정확히 width다."""
+        count_w = max(display_width(str(len(p["notes"] or []))) for p in projects)
+        lines = []
+        for p in projects:
+            picked = p["dir"] == self.project
+            mark = "  " if not picked else _sgr(BOLD, "›") + " " if self.inside else _sgr(CYAN, "▶") + " "
+            gap = _project_gap(p)
+            if gap and width - display_width(gap) - 4 < _FILL_MIN:
+                gap = "링크" if p["link"] else "모름"  # 까닭은 노트 칸에 보인다
+            tail = gap or _rpad(str(len(p["notes"])), count_w)
+            old = " " + _sgr(YELLOW, "●") if any(_is_old(n, now) for n in p["notes"] or []) else "" if gap else "  "
+            name = _pad(_plain(p["label"]), max(1, width - 2 - 1 - display_width(tail) - (0 if gap else 2) - 1))
+            lines.append(mark + (_sgr(BOLD, name) if picked else name) + " " + tail + old + " ")
+        head = _pad(f"프로젝트 {len(projects)}", width)
+        return ([_sgr(BOLD, head)] + self._window("projects", lines, rows - 1, True) + [" " * width] * rows)[:rows]
+
+    def _notes(self, p: dict, width: int, rows: int, now: float) -> List[str]:
+        """고른 프로젝트의 노트 칸."""
+        notes, gap = p["notes"] or [], _project_gap(p)
+        label = _plain(p["label"])
+        if gap:
+            return ([_sgr(BOLD, _fit(label, width)), _fit("  " + gap, width)] + [""] * rows)[:rows]
+        old = sum(_is_old(n, now) for n in notes)
+        extra = f"  오래됨 {old}" if old else ""
+        count = f" {len(notes)}"
+        name = _fit(label, max(1, width - display_width(count + extra)))
+        head = _sgr(BOLD, name + count) + _sgr(YELLOW, extra)
+        lines = []
+        for n in notes:
+            picked = self.inside and n["file"] == self.file
+            day = datetime.fromtimestamp(n["mtime"]).strftime("%m-%d") if _num(n["mtime"]) else "모름"
+            cells = [(_plain(n["title"]), None, "<", BOLD if picked else 0)]
+            if self._typed:
+                cells.append((_NOTE_TYPE.get(n["type"], "모름"), 8, "<", DIM))
+            line = _columns(cells + [(day, 5, "<", YELLOW if _is_old(n, now) else DIM)], width)
+            lines.append(_sgr(CYAN, "▶") + line[1:] if picked else line)
+        return ([head] + self._window("notes", lines, rows - 1, self.inside) + [""] * rows)[:rows]
+
+    def _load(self) -> dict:
+        """고른 노트의 내용. 노트나 목록 파일이 바뀌었을 때만 다시 읽는다."""
+        seen = (self.project, self.file, note_marks(self.project, self.file))
+        if self.note is None or seen != self._seen_as:
+            self.note, self._seen_as = read_note(self.project, self.file), seen
+        return self.note
+
+    def _body(self, width: int) -> List[str]:
+        note = self._load()
+        key = (self._seen_as, width)
+        if self._text[0] != key:
+            if note["why"]:
+                lines = [_fit("  " + _plain(note["why"]), width)]
+            else:
+                lines = ["  " + l for part in note["text"].strip("\r\n").split("\n") for l in _wrap(_plain(part), max(2, width - 2))]
+                lines += [_sgr(DIM, _fit("  뒤는 잘림", width))] if note["cut"] else []
+            self._text = (key, lines)
+        return self._text[1]
+
+    def _detail(self, p: dict, width: int, room: int, now: float) -> List[str]:
+        """고른 노트의 제목 줄과 내용."""
+        self._where = ""
+        if room <= 0:
+            return []
+        if not self.inside:
+            return [_sgr(DIM, _fit("Enter로 노트를 고르면 내용이 보인다", width))] if p["notes"] else []
+        n = next(x for x in p["notes"] if x["file"] == self.file)
+        body = self._body(width)
+        days = _days_since(n["mtime"], now)
+        when = "고친 때 모름" if days is None else "오늘 고침" if not days else f"{days}일 전" + ("에 고침" if width >= _MEMORY_TYPE_MIN else "")
+        facts = [_NOTE_TYPE.get(n["type"], "모름")] + (["목록에 줄 없음"] if self.note["listed"] is False else []) + [when]
+        tail = "  " + " · ".join(facts)
+        title = _fit(_plain(n["title"]), max(_FILL_MIN, width - display_width(tail)))
+        head = _sgr(BOLD, title) + _sgr(DIM, _fit(tail, max(1, width - display_width(title))))
+        size = max(1, room - 2)
+        self._scroll = min(self._scroll, max(0, len(body) - size))
+        shown = body[self._scroll:self._scroll + size]
+        if len(body) > size:
+            self._where = f"{self._scroll + 1}–{self._scroll + len(shown)} / {len(body)}"
+        return [head, ""] + shown
+
+    def _bottom(self, where: str, width: int) -> str:
+        if width >= _WIDE_MIN:
+            return _bottom_line("↑ ↓ 고르기 · " + ("PgUp PgDn 내용 · Esc 프로젝트" if self.inside else "Enter 노트"), where, width)
+        keys = (["Esc 프로젝트", "Esc"] if self.inside else ["Enter 노트"] * 2)[width < _MEMORY_TYPE_MIN]
+        hint = _fit(("↑ ↓ 고르기 · " if width >= _MEMORY_TYPE_MIN else "↑ ↓ · ") + keys, width)
+        gap = width - display_width(hint) - display_width(where)
+        return _sgr(DIM, hint + (" " * gap + where if where and gap >= 2 else ""))
+
+
+def _draw_memory_tab(model: dict, width: int, rows: int, now: float, view: _MemoryView, clock: str):
+    """메모리 탭."""
+    memory = model.get("memory") or {"ok": None}  # 옛 코드가 쓴 board.json이면 칸이 없다
+    try:
+        if memory["ok"] and memory["projects"]:
+            return view.draw(memory["projects"], width, rows, now), []
+        text = ("읽는 중" if memory["ok"] is None else "메모리 노트 없음" if memory["ok"]
+                else f"메모리 모름 ({_plain(memory.get('why'))})")
+    except (KeyError, TypeError, ValueError, AttributeError, OverflowError):
+        text = "메모리 모름 (결과 꼴이 다름)"
+    view.moves = []
+    return ([_fit(text, width)] + [""] * rows)[:max(0, rows - 1)] + [_keys_hint("", "", width)][:rows], []
+
+
 @dataclass
 class Tab:
     """아래 칸의 탭 하나. 탭을 더하려면 TABS에 한 줄을 더한다."""
@@ -2607,7 +2837,12 @@ class Tab:
     clock: Any = panel_clock  # (모형, now) → 탭 줄 오른쪽 글
 
 
-TABS = (Tab("상태판", _turn_count, _draw_board_tab), Tab("지휘 대기", _waiting_count, _draw_waiting_tab, _WaitingView),
+def _no_count(model: dict) -> str:
+    return ""
+
+
+TABS = (Tab("상태판", _turn_count, _draw_board_tab), Tab("워크트리", _no_count, _draw_worktree_tab),
+        Tab("메모리", _no_count, _draw_memory_tab, _MemoryView), Tab("지휘 대기", _waiting_count, _draw_waiting_tab, _WaitingView),
         Tab("실수노트", _misses_count, _draw_misses_tab),
         Tab("사용량", _usage_count, _draw_usage_tab, _PageView, _usage_clock))
 
@@ -5103,12 +5338,16 @@ def note_head(text: str) -> dict:
     return out
 
 
+def _target_file(target: str) -> str:
+    return urllib.parse.unquote(target).removeprefix("./")
+
+
 def _index_file(line: str) -> Optional[str]:
     """목록 파일의 한 줄이 노트 하나만의 줄이면 그 파일 이름. 링크가 없거나 여러 파일을 가리키면 None."""
     if not _INDEX_ITEM_RE.match(line):
         return None
-    files = {urllib.parse.unquote(x) for x in _INDEX_TARGET_RE.findall(line)}
-    return files.pop().removeprefix("./") if len(files) == 1 else None
+    files = {_target_file(x) for x in _INDEX_TARGET_RE.findall(line)}
+    return files.pop() if len(files) == 1 else None
 
 
 def index_titles(text: str) -> Dict[str, str]:
@@ -5210,6 +5449,65 @@ def scan_memory(root: str, paths: List[str]) -> dict:
     for p in projects:
         p["label"] = labels[p["dir"]]
     return {"ok": True, "why": None, "projects": sorted(projects, key=lambda p: (-len(p["notes"] or []), p["label"]))}
+
+
+NOTE_BODY_BYTES = 64 * 1024
+
+
+def _note_paths(project: str, name: str) -> Tuple[str, str, str]:
+    """(프로젝트 폴더, 메모리 폴더, 노트). 이름에 경로가 섞였으면 OSError: 메모리 폴더 밖을 가리키지 못하게."""
+    if any(x in ("", ".", "..") or "/" in x or "\0" in x for x in (project, name)):
+        raise OSError("이름이 아님")
+    base = os.path.join(_projects_dir(), project)
+    folder = os.path.join(base, "memory")
+    return base, folder, os.path.join(folder, name)
+
+
+def note_marks(project: str, name: str) -> Tuple[Optional[Tuple[int, int]], ...]:
+    """노트와 목록 파일의 표식(고친 시각 ns, 크기). 없거나 못 읽으면 그 자리가 None. 링크는 따라가지 않는다."""
+    out = []
+    try:
+        _, folder, path = _note_paths(project, name)
+    except OSError:
+        return None, None
+    for x in (path, os.path.join(folder, MEMORY_INDEX)):
+        try:
+            st = os.lstat(x)
+            out.append((st.st_mtime_ns, st.st_size))
+        except OSError:
+            out.append(None)
+    return tuple(out)
+
+
+def read_note(project: str, name: str) -> dict:
+    """보는 칸이 고른 노트의 내용 → {"text", "cut", "why", "mark", "listed"}. 못 읽었으면 why에 까닭이 있다.
+    text는 머리를 뗀 본문이다(본문이 비었으면 글 전체). mark는 읽은 파일의 (고친 시각 ns, 크기)다. listed는 목록 파일에 이 노트의
+    링크가 있나이고 목록 파일을 못 읽었으면 None이다."""
+    out: dict = {"text": "", "cut": False, "why": None, "mark": None, "listed": None}
+    try:
+        paths = _note_paths(project, name)
+        if any(os.path.islink(x) for x in paths):
+            return dict(out, why=_LINK_TEXT)
+        with os.fdopen(os.open(paths[2], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as f:
+            st = os.fstat(f.fileno())
+            if not stat.S_ISREG(st.st_mode):
+                return dict(out, why="못 읽음 (보통 파일이 아님)")
+            data = f.read(NOTE_BODY_BYTES + 1)
+    except OSError as e:
+        why = {FileNotFoundError: "파일이 없음", PermissionError: "권한 없음"}.get(type(e), "파일 오류")
+        return dict(out, why=f"못 읽음 ({why})")
+    text = data[:NOTE_BODY_BYTES].decode("utf-8", errors="replace")
+    head = re.match(r"---[ \t]*\r?\n(?:.*\n)*?---[ \t]*(?:\r?\n|$)", text)
+    body = text[head.end():] if head else text
+    try:
+        index = _read_plain(os.path.join(paths[1], MEMORY_INDEX))
+        listed = any(_target_file(x) == name for x in _INDEX_TARGET_RE.findall(index))
+    except FileNotFoundError:
+        listed = False
+    except OSError:
+        listed = None
+    return dict(out, text=body if body.strip() else text, cut=len(data) > NOTE_BODY_BYTES,
+                mark=(st.st_mtime_ns, st.st_size), listed=listed)
 
 
 def _claude_project_paths() -> List[str]:
@@ -5596,7 +5894,7 @@ VIEW_OPEN_TIMEOUT_S = 5.0  # 주소 받기 · 브라우저 띄우기 각각 이�
 
 
 class Viewer:
-    """오른쪽 아래 칸(탭) 상태와 그리기. 고른 탭 · 고른 줄 · 넘겨 본 자리는 여기에만 둔다. board.json만 읽고 어떤 파일에도 쓰지 않는다."""
+    """오른쪽 아래 칸(탭) 상태와 그리기. 고른 탭 · 고른 줄 · 넘겨 본 자리는 여기에만 둔다. board.json과 메모리 탭에서 고른 노트만 읽고 어떤 파일에도 쓰지 않는다."""
 
     def __init__(self):
         self.state = _state_dir()
@@ -5639,8 +5937,7 @@ class Viewer:
             self.message, self.message_until = "", None  # 앞 탭의 문구가 이 탭의 맨 아래 줄을 가리지 않게
         # 첫 탭은 넘기지도 고르지도 않는다. 기록이 없을 때 누른 키는 쌓지 않는다
         view = self.views[self.tab]
-        if self.tab and self.board is not None and (k in ("up", "down", "pgup", "pgdn", "enter")
-                                                    or k == "d" and isinstance(view, _WaitingView)):
+        if self.tab and self.board is not None and k in view.keys:
             view.moves.append(k)
         if self.tab == 0 and k in tuple("123456789"):
             self.message, ok = self._open(int(k))
