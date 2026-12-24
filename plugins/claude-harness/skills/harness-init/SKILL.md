@@ -81,20 +81,40 @@ disable-model-invocation: true
 | 지운·바뀐 스킬 이름 | 이름표 `${CLAUDE_PLUGIN_ROOT}/skills/harness-init/references/renames.tsv`(옛 이름 · 지금 · 언제, 한 줄에 옛 이름 하나)대로 그 자리만 고친다 |
 | `.claude/README.md` 라우팅 표 | `${CLAUDE_PLUGIN_ROOT}/templates/.claude/README.md` 표와 대조해 빠진 행만 넣는다. 레포가 직접 넣은 행은 둔다 |
 | 레포의 옛 팀 위키 폴더(`_brain/`) | 지우지 않는다. 하네스는 더 이상 깔지도 쓰지도 않는다는 것(하네스 레포 ADR-013)과 `rules/brain.md`가 있으면 그 규칙도 안 쓴다는 것을 한 줄 안내만 한다. 지울지는 레포 주인이 정한다 |
-| `harness.json` | `harness.version`을 `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json` 버전으로. 템플릿에만 있는 최상위 키는 목록만 보여 주고 넣지 않는다(`harness-doctor` §0과 같은 판정). `docs.archive`만 예외다. 없으면 §4 「기록 창고」대로 값을 추천해 보여 주고 🙋 승인 뒤 넣는다 |
+| `harness.json` | `harness.version`을 `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json` 버전으로. 템플릿에만 있는 최상위 키는 목록만 보여 주고 넣지 않는다(`harness-doctor` §0과 같은 판정). 예외는 `docs.archive`와 `ops.owner` 둘이다. `docs.archive`가 없으면 §4 「기록 창고」대로 값을 추천해 보여 주고 🙋 승인 뒤 넣는다. `ops.owner`가 없거나 비었거나 셋 밖의 값이면 §4 「장부」의 「누가 맡나」를 한 번 묻고 🙋 승인 뒤 넣는다. 값이 있으면 다시 묻지 않는다(하네스 레포 ADR-120) |
 | `.gitignore` | `${CLAUDE_PLUGIN_ROOT}/templates/.gitignore.append`의 줄 중 빠진 것만 |
 | `.github/workflows/ci.yml` | 고치지 않는다(파일 자동 수정 없음). 레포 `ci.yml`에 `gitleaks`가 없으면 안내 한 줄만 보인다: 「템플릿 CI에 비밀값 검사 잡 `secret-scan`이 새로 생겼어요. 넣으려면 `${CLAUDE_PLUGIN_ROOT}/templates/.github/workflows/ci.yml`의 그 잡을 이 레포 `ci.yml`로 복사하세요. 앱별 형태면 `ci-gate`의 `needs`에도 `secret-scan`을 넣으세요.」 |
 | `.claude/settings.json` | `${CLAUDE_PLUGIN_ROOT}/templates/.claude/settings.json`의 `permissions.deny` · `permissions.ask` 중 빠진 줄만 보여 주고 🙋 승인 뒤 합친다. 레포가 더한 줄(레포 고유 배포 · 마이그레이션 ask 등)은 둔다. 파일이 없으면 템플릿을 깐다 |
 | 옛 팩 id | `stacks.packs`에 `${CLAUDE_PLUGIN_ROOT}/templates/stacks/README.md` 「옮김표」의 옛 팩 id(프론트 · 백엔드)가 있으면 아래 「규칙」 행보다 먼저 한다. 새 id로 바꾼 `harness.json`을 임시 폴더에 만들어 `--harness`로 준다. 한 옛 규칙이 옮김표에 두 행 이상이면 같은 파일 이름 행이 견줄 짝이고, 다른 이름 행은 새로 깔지 묻는다. 스택 파일로 옮겨 간 줄은 「템플릿에서 지움」으로 보이므로 「스택 파일로 옮김」 표시를 단다. 그 줄에서 「레포 판 유지」를 고르면 같은 줄이 두 파일에 겹칠 수 있다고 알린다(하네스 레포 ADR-052 D3). 승인 뒤 `stacks.packs` 값을 새 id로 바꾼다 |
 | 규칙 (`.claude/rules/`) | 아래 「규칙 견주기」대로 한다. 덮어쓰지 않는다. 레포가 일부러 고친 줄이 섞여 있다 |
 | 규칙이 가리키는 설명 파일 (`.claude/references/`) | 새 판으로 바꾸거나 새로 깔기로 한 규칙이 가리키는 파일을 본다. 새 판은 새 초안의 `references/`에 있다. 레포에 없으면 그 규칙과 같이 깐다고 보여 준다. 빠지면 규칙이 없는 파일을 가리킨다. 레포에 있고 새 판과 다르면 기준 판과 함께 파일마다 3방향으로 견줘 고르게 한다 |
-| 장부 (`.claude/rules/frontend*.md` · `backend*.md` · `operations.md`) | 프론트 팩(`fe/…`)이면 `frontend.md`(나눈 `frontend-*.md` 포함), 백엔드 팩(`be/…`)이면 `backend.md` · `backend-data.md` · `backend-ops.md`를 본다. 운영 장부 `operations.md`는 팩과 상관없이 본다. 없으면 만들지 묻는다(기존 갈래, 운영 장부는 배포 흔적에 따라, §4 「장부」 절차). 거절하면 만들지 않고 끝 보고에 그 층의 「장부 없음」을 적는다. 있으면 견주지 않는다. 틀(`${CLAUDE_PLUGIN_ROOT}/templates/stacks/fe/ledger/` · `be/ledger/` · `ops/ledger/`)에 새로 생긴 항목만 보여 주고 🙋 승인 뒤 「미정」으로 더한다. 채운 결정 · 이유는 바꾸지 않는다. 레포 프론트 · 백엔드 장부에 운영 장부로 옮긴 칸(새 BE · FE 틀의 「규칙 따름: `operations.md` …」 줄이 가리키는 칸)이 채워져 있으면, 그 값을 운영 장부 칸으로 옮기고 원래 행을 「규칙 따름」 한 줄로 바꾸자고 보인다. 🙋 승인 뒤에만 쓰고, 거절하면 두 곳에 그대로 둔다. 이미 깐 BE · FE 장부에 틀의 「멈춤」 절이 없으면 그 절을 보여 주고 🙋 승인 뒤 더한다 |
+| 장부 (`.claude/rules/frontend*.md` · `backend*.md` · `operations.md`) | 프론트 팩(`fe/…`)이면 `frontend.md`(나눈 `frontend-*.md` 포함), 백엔드 팩(`be/…`)이면 `backend.md` · `backend-data.md` · `backend-ops.md`를 본다. 운영 장부 `operations.md`는 팩과 상관없이 보고, 표 아래 「운영 장부 올리기」를 따른다. 프론트 · 백엔드 장부가 없으면 만들지 묻는다(기존 갈래, §4 「장부」 절차). 거절하면 만들지 않고 끝 보고에 그 층의 「장부 없음」을 적는다. 있으면 견주지 않는다. 프론트 · 백엔드 장부는 틀(`${CLAUDE_PLUGIN_ROOT}/templates/stacks/fe/ledger/` · `be/ledger/`)에 새로 생긴 항목만 보여 주고 🙋 승인 뒤 「미정」으로 더한다. 채운 결정 · 이유는 바꾸지 않는다. 레포 프론트 · 백엔드 장부에 운영 장부로 옮긴 칸(새 BE · FE 틀의 「규칙 따름: `operations.md` …」 줄이 가리키는 칸)이 채워져 있고 받을 칸이 운영 장부에 있으면, 그 값을 운영 장부 칸으로 옮기고 원래 행을 「규칙 따름」 한 줄로 바꾸자고 보인다. 🙋 승인 뒤에만 쓰고, 거절하면 두 곳에 그대로 둔다. 이미 깐 BE · FE 장부에 틀의 「멈춤」 절이 없으면 그 절을 보여 주고 🙋 승인 뒤 더한다 |
 | 용어집 `docs/system/glossary.md` | 있으면 고치지 않는다(하네스 레포 ADR-038). 없고 옛 `docs/glossary.md`도 없으면 `${CLAUDE_PLUGIN_ROOT}/templates/docs/system/glossary.md` 틀을 깔지 묻는다(🙋). 옛 `docs/glossary.md`가 있으면 새 틀을 깔지 않는다(용어집이 둘이 된다). 자리가 바뀌었다는 것과 사람이 돌릴 명령 한 줄만 알린다: `mkdir -p docs/system && git mv docs/glossary.md docs/system/glossary.md` |
 | 이미 있는 설계 문서(`docs/` 아래 작업별 폴더 · `docs/retro/`) | 그대로 둔다. 「옛 폴더는 그대로 두고, 새 작업부터 `docs/plans/`와 `docs/system/`을 쓴다」고 한 줄로 안내한다 |
 | 진행 중인 작업(`phases/*/index.json`의 `docs`가 가리키는 폴더) | 건드리지 않는다. 그 작업은 옛 자리에서 끝내고, 세트를 지우지 않는다고 알린다 |
 | 시스템 문서(`docs/system/<관심사>.md`) | 업그레이드가 쓰지 않는다. 다음 작업의 마무리 PR이 그 관심사의 첫 장을 쓴다 |
 | `CLAUDE.md` 「결정 기록」 절 | 옛 자리(`docs/plans/` 밖의 작업별 폴더)를 가리키면 `${CLAUDE_PLUGIN_ROOT}/templates/CLAUDE.md.tmpl` 같은 절의 새 세 줄을 보여 주고 🙋 승인 뒤 바꾼다. 늘 실리는 글이라 그대로 두면 `sdd`가 쓰는 자리와 어긋난다. 레포가 그 절에 직접 더한 줄은 둔다. 이미 쓰는 ADR 관행(`docs/adr/` 등)이 있으면 바꾸지 않는다 |
 | 새로 맞는 팩 | §1-b 스택 판정을 빌드 파일로 다시 돌려 `stacks.packs`에 없는 팩이 나오면 목록만 보여 준다(예: init 뒤에 생긴 팩). 넣으면 그 팩을 더한 `harness.json`으로 아래 「규칙 견주기」를 하고 `stacks.packs`에 더한다 — 🙋 승인 뒤 |
+
+**운영 장부 올리기**: 운영 장부(`.claude/rules/operations.md`)는 `ops.owner`에 따라 아래처럼 한다. `ops.owner`를 모르면 위 `harness.json` 행대로 먼저 묻는다. 답을 못 받으면 운영 장부를 건드리지 않고 끝 보고에 「운영: 누가 맡는지 모름」을 적는다.
+
+| `ops.owner` | 운영 장부 | 하는 일 |
+|---|---|---|
+| `full` | 있음 | 틀(`${CLAUDE_PLUGIN_ROOT}/templates/stacks/ops/ledger/operations.md`)에만 있는 행을 보여 주고 🙋 승인 뒤 더한다. 결정 칸은 「미정」이고, 배포 흔적(§4 「장부」 0번)이 없으면 「미정: 배포 전」이다. 결정 칸이 글자 그대로 「해당 없음: 서버는 다른 사람이 맡는다」인 행이 있으면 「미정」으로 되돌리자고 같이 보인다. 화면 배포만 다루던 장부면 아래 「화면 배포만 다루던 장부를 올릴 때」도 한다 |
+| `frontend` | 있음 | 틀에만 있는 행을 더하지 않는다. §4 「화면 배포만일 때 남기는 줄」에 없는 행 가운데 결정 칸이 글자 그대로 「미정」이거나 「미정: 배포 전」인 행만 「해당 없음: 서버는 다른 사람이 맡는다」로 바꾸자고 보이고 🙋 승인 뒤 바꾼다. 행과 묶음은 지우지 않는다 |
+| `other` | 있음 | 장부를 지우지 않는다. 틀에만 있는 행을 더하지 않는다. 「미정」 행은 `frontend`와 같이 다룬다 |
+| `full` · `frontend` | 없음 | 만들지 한 번 묻는다. 만들면 §4 「장부」 절차로 쓴다. 거절하면 `harness.json`의 `rules.declined`에 `"operations.md": "<이번 하네스 버전>"`을 적고, 끝 보고에 운영 「장부 없음」을 적는다. `rules.declined`에 이번 버전으로 적혀 있으면 묻지 않는다 |
+| `other` | 없음 | 만들지 묻지 않는다. 끝 보고에 「운영 장부 없음: 다른 사람이 맡는다」를 적는다 |
+
+- 채운 칸은 한 글자도 바꾸지 않는다. 「미정: 찾은 것 / 정할 때」처럼 「미정」 뒤에 글이 더 있는 칸과 일부만 정한 칸은 채운 칸이다
+- 있는 행의 항목 이름은 바꾸지 않는다. 행이 같은지는 항목 이름의 괄호 앞까지로 견준다
+- 이미 깔린 프론트 · 백엔드 장부의 「규칙 따름: `operations.md` …」 줄은 고치지 않는다
+
+**화면 배포만 다루던 장부를 올릴 때**: `ops.owner`가 `full`이고 운영 장부가 §4 「화면 배포만일 때 남기는 줄」로 깔린 것이면, 위 `full` 줄에 더해 아래를 같이 보이고 🙋 승인 뒤 쓴다.
+
+- 장부 머리의 「이 장부는 화면 배포만 다룬다. 여기 없는 행과 묶음은 해당 없음이다(다른 사람이 맡는다).」 줄이 글자 그대로 있으면 그 줄을 지운다. 글자가 다르면 지우지 않는다. 그 줄이 남으면 없는 서버 물음이 「해당 없음」으로 읽힌다고 알리고 사람에게 맡긴다
+- 틀에만 있는 묶음은 제목과 표째 더하고, 틀에만 있는 「멈춤」 줄도 더한다
+- 괄호를 빼고 쓴 행(「되돌리는 법」)은 틀의 그 행과 같은 행이다. 행을 하나 더 만들지 않는다. 결정 · 이유는 그대로 두고 항목 이름만 틀의 글로 바꾼다
 
 **규칙 견주기**
 
