@@ -38,6 +38,12 @@
       "status": "pending",
       "tdd": false,
       "kind": "measure"
+    },
+    {
+      "step": 6,
+      "name": "omitted-line-wording",
+      "status": "pending",
+      "tdd": false
     }
   ]
 }
