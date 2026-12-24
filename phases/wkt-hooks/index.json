@@ -36,8 +36,9 @@
     {
       "step": 5,
       "name": "hook-docs",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "구현 ead00d76. 고친 줄을 열어 step 글과 견줬다: 설치 뒤 안내의 훅 이름 두 자리에 새 훅 둘 · phase 브랜치 꼴을 `--`로(한 장의 표 · 만드는 명령 · 이름 규칙 4번 · `implement.md` 2번과 예시 · `terms.md`) · 옛 꼴로 남은 phase 워크트리 한 줄 · 한 장의 훅 절 세 곳을 실제 훅에 맞춤(가드가 통과시키는 자리 · 부모가 읽었으면 서브에이전트도 통과 · revert 중은 막는다). 남은 옛 꼴 grep은 그 안내 한 줄뿐이다. 이름 규칙 4번은 뜻이 바뀌었다(`login`과 `login-api`를 같이 둘 수 있고, 대신 이름 안의 `--`를 금지한다). `tests_unchanged.py 1dc40a92` 종료 0 · `bash scripts/syntax-check.sh` 통과"
     },
     {
       "step": 6,
@@ -49,6 +50,13 @@
     {
       "step": 7,
       "name": "hook-scenes",
+      "status": "pending",
+      "tdd": false,
+      "summary": ""
+    },
+    {
+      "step": 8,
+      "name": "shared-commit-rm-mv",
       "status": "pending",
       "tdd": false,
       "summary": ""
