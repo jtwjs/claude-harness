@@ -95,6 +95,13 @@
       "status": "completed",
       "tdd": false,
       "summary": "테스트 d4e3d89c · 트랙 이름과 PR마다의 브랜치, 다음 PR 브랜치를 여는 법을 적었다. 무변경 · 문법 검사 통과(16a12826)"
+    },
+    {
+      "step": 14,
+      "name": "review-round2-fixes",
+      "status": "pending",
+      "tdd": false,
+      "summary": "테스트 16a12826"
     }
   ]
 }
