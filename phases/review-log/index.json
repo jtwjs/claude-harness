@@ -35,9 +35,10 @@
     {
       "step": 5,
       "name": "real-run",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "AC-12 `python3 scripts/hook-scenes.py`: 장면 481개 · 사본 짝 3개 · 어긋남 0. AC-11 `bash scripts/syntax-check.sh`: 파일 151개 · 실패 0, 버전 파일 셋 0.143.0. 실제 리뷰어 기록 150개에 `review_trace.columns`: 가장 오래 0.006초, 준 파일 수와 갈래의 합이 다른 기록 0. AC-9 코드: 원격 없는 임시 레포에서 고친 플러그인을 붙인 code-reviewer 1회(모델 호출 1회, 0.45달러). 장부의 토큰 넷 · 도구 수 · 모델 · 읽은 범위가 대화 기록에서 따로 센 값과 같고 토큰 칸이 빠지지 않았다. AC-9 글: 이 PR의 글 리뷰 뒤에 견준다. AC-10 `test-reader`: 공개 · 공개인지 모름은 가린 줄과 원문 파일, 비공개는 내용 그대로. 커밋되는 글에 원문이 들어가는 곳 0"
     },
     {
       "step": 6,
@@ -56,8 +57,9 @@
     {
       "step": 8,
       "name": "hidden-findings-wording",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 a50595b7d0d2ced03a5fbeae9c19af2bfdcad8d1 · 구현 a268dfa8. 판정 둘 통과, 파일 둘 · 파일마다 더한 줄 1 · 지운 줄 1. 글 시험을 다시 불러 두 글 모두 막힘 0이고 앞 회의 막힘 셋이 다시 나오지 않았다"
     }
   ]
 }
