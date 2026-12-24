@@ -7,9 +7,9 @@
     {
       "step": 1,
       "name": "body-template-order-and-fold",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 476f6d8b (tdd false: 넘긴 HEAD)",
+      "summary": "테스트 476f6d8b. 본문 틀의 순서를 바꾸고 다섯 절을 접었다(구현 0b73c706 · 고침 d740d584). 없어진 옛 줄은 순서 문장 1 + 접은 절 제목 5. 안 채운 틀: 남은 항목 1 · Risk 못 찾음 · 규칙 후보 0줄",
       "error_message": "1회 되돌림(step AC): 새 주석 둘에 「규칙 후보」 글자가 들어, 안 채운 틀을 규칙 후보 함수에 넣으면 0줄이던 것이 2줄이 됐다. step 글의 문장 탓이라 step 글을 고쳐 다시 넘김"
     },
     {
