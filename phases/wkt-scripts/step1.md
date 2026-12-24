@@ -4,15 +4,15 @@
 
 - CLAUDE.md
 - 아래 설계문서는 적힌 칸만 읽는다. 제목을 grep으로 찾아 그 칸의 줄만 열고, 파일을 통째로 열지 않는다. 모자라면 필요한 칸 이름을 하나 더 찾아 연다
-- docs/plans/wkt-2026-12-24/PRD.md: 「무엇을」 · 「결정」의 「환경 파일」 설명 · 「수용 조건」의 AC-13 ~ AC-18 · AC-40 · AC-41 · AC-51 · AC-52
+- docs/plans/wkt-2026-12-24/PRD.md: 「무엇을」 · 「결정」의 「환경 파일」 설명 · 「수용 조건」의 AC-13 ~ AC-18 · AC-40 · AC-41 · AC-51 · AC-52 · AC-56
 - docs/plans/wkt-2026-12-24/ARCHITECTURE.md: 「불변 규칙」의 R-5 · R-6 · 「경계와 의존 방향」 · 「코드 지도」의 `scripts/worktree_files.py` 행 · 「상세 설계」의 「환경 파일 스크립트」 · 「워크트리의 종류를 가리는 법」
 - docs/plans/wkt-2026-12-24/ADR.md: ADR-116 「결정할 것」의 4행
 - plugins/claude-harness/scripts/ 의 파이썬 파일 하나(인자 읽기 · 종료 코드 · 머리 글의 꼴. 예: `local_verify.py`)
-- plugins/claude-harness/hooks/lib/worktree_session.py(종류를 가리는 규칙. 불러오지 않고 같은 규칙을 이 스크립트에 둔다)
+- plugins/claude-harness/hooks/lib/worktree_session.py(종류를 가리는 함수. 불러 쓴다)
 
 ## 의도
 
-- 채우는 수용 조건: AC-13 · 14 · 15 · 16 · 17 · 18 · 40 · 41 · 51 · 52. 워크트리를 만들 때 환경 파일을 복사하고, 새 작업을 시작할 때 견준다
+- 채우는 수용 조건: AC-13 · 14 · 15 · 16 · 17 · 18 · 40 · 41 · 51 · 52 · 56. 워크트리를 만들 때 환경 파일을 복사하고, 새 작업을 시작할 때 견준다
 - `tdd: false`: 이 레포는 테스트를 두지 않는다(ADR-072). 수용 조건은 검증 세션이 장면으로 돌려 확인한다
 
 ## 작업
@@ -24,7 +24,7 @@
 - 있는 파일은 덮어쓰지 않는다. 링크는 따라가지 않고 복사하지 않는다(`is_symlink()`로 본다). 레포 밖을 가리키는 줄은 복사하지 않는다
 - 「무늬에 맞으면서 git이 무시하는 파일」은 git에 묻는다(`git ls-files --others --ignored --exclude-from=<.worktreeinclude>` 와 `git check-ignore`를 쓰는 식. 무늬를 손으로 풀지 않는다)
 - git을 부를 때 경로 목록은 `-z`로 받아 `\0`으로 나눈다
-- 표준 라이브러리와 git만 쓴다. 훅의 파일을 불러오지 않는다
+- 표준 라이브러리와 git만 쓴다. 워크트리 종류와 `shared`를 가리는 규칙은 이 스크립트에 다시 짜지 않고 `hooks/lib/worktree_session.py`의 함수를 불러 쓴다. 불러오는 법은 `skills/conductor/scripts/tracks_status.py` 머리의 `sys.path.insert(… "hooks" / "lib")`를 따른다. 불러 쓰면 깨지는 것이 있으면 구현하지 않고 검증 세션에 알린다
 
 ## Acceptance Criteria
 
