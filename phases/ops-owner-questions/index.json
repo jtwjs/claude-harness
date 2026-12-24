@@ -70,8 +70,9 @@
     {
       "step": 10,
       "name": "ops-ledger-order-row",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 07cec926 · 구현 77fd2672. 틀 「되돌리기」에 순서 물음 행 · 주석에서 컬럼 뺌(2 1), 설치 스킬 남기는 줄 표 · 화면만 업그레이드 줄(2 2). 무변경 판정 0 · 통과 판정 0"
     }
   ]
 }
