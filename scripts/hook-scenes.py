@@ -911,6 +911,27 @@ SCENES = [
     # 예외와 비슷하지만 막으면 안 되는 경우: 공유 파일 경로가 커밋 메시지에만 있다 · 공유 아닌 파일만 담았다
     shc("shc-pass-message-has-path", "AC-38", 'git commit -m "' + SHARED_FILE + ' 를 설명"', PASS, setup="wkt_clean"),
     shc("shc-pass-plain-commit", "AC-11", "git commit -m x", PASS, setup="wkt_clean"),
+    # 같은 호출에서 고치고 담는 공유 파일: 훅이 돌 때는 아직 안 바뀌어 git 이 모른다. 글자로 적힌 경로로 센다
+    shc("shc-block-edit-add-commit-same-call", "AC-26", "echo y >> " + SHARED_FILE + " && git add " + SHARED_FILE + " && git commit -m x",
+        {"rc": 2, "log": "blocked", "err_has": SHC_NOTICE + [SHARED_FILE]}, setup="wkt_noedit"),
+    shc("shc-block-new-file-add-commit-same-call", "AC-26",
+        "echo y > packages/contracts/new.ts && git add packages/contracts/new.ts && git commit -m x",
+        {"rc": 2, "log": "blocked", "err_has": ["packages/contracts/new.ts"]}, setup="wkt_noedit"),
+    shc("shc-block-edit-commit-path-same-call", "AC-26", "echo y >> " + SHARED_FILE + " && git commit " + SHARED_FILE + " -m x",
+        {"rc": 2, "log": "blocked", "err_has": [SHARED_FILE]}, setup="wkt_noedit"),
+    shc("shc-block-edit-add-commit-lines", "AC-26", "echo y >> " + SHARED_FILE + "\ngit add " + SHARED_FILE + "\ngit commit -m x",
+        {"rc": 2, "log": "blocked"}, setup="wkt_noedit"),
+    shc("shc-pass-same-call-shared-worktree", "AC-12", "echo y >> " + SHARED_FILE + " && git add " + SHARED_FILE + " && git commit -m x",
+        PASS, setup="wkt_noedit", project="{shared}"),
+    shc("shc-pass-same-call-other-file", "AC-38", "echo y >> src/y.ts && git add src/y.ts && git commit -m x", PASS, setup="wkt_noedit"),
+    shc("shc-pass-same-call-add-only", "AC-26", "echo y >> " + SHARED_FILE + " && git add " + SHARED_FILE, PASS, setup="wkt_noedit"),
+    shc("shc-pass-same-call-add-then-preview", "AC-11", "echo y >> " + SHARED_FILE + " && git add " + SHARED_FILE + " && git commit --dry-run",
+        PASS, setup="wkt_noedit"),
+    shc("shc-pass-same-call-merging", "AC-27", "echo ok && git add " + SHARED_FILE + " && git commit -m x", PASS, setup="wkt_merge"),
+    shc("shc-pass-unchanged-shared-no-earlier-command", "AC-26", "git add " + SHARED_FILE + " && git commit -m x", PASS, setup="wkt_noedit"),
+    shc("shc-pass-comment-line-then-unchanged-shared", "AC-26", "# 설명\ngit add " + SHARED_FILE + " && git commit -m x", PASS, setup="wkt_noedit"),
+    shc("shc-pass-same-call-commit-other-path", "AC-38", "echo y >> " + SHARED_FILE + " && git add " + SHARED_FILE + " && git commit src/x.ts -m x",
+        PASS, setup="wkt_noedit"),
 ]
 
 
