@@ -89,6 +89,12 @@
       "name": "fix-review-round-2-findings",
       "status": "pending",
       "tdd": false
+    },
+    {
+      "step": 13,
+      "name": "fix-exception-lines-left",
+      "status": "pending",
+      "tdd": false
     }
   ],
   "reviews": [
