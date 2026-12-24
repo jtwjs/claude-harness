@@ -42,9 +42,9 @@
     {
       "step": 6,
       "name": "last-review-fixes",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": ""
+      "summary": "테스트 5eecd1bf · 마지막 글 리뷰의 🟡 셋(병렬 조건이 도는 phase를 안 셈 · FE 생성 타입 다시 만들기 · 붙임이 맡은 수용 조건의 증거)을 고쳤다. 무변경 · 문법 검사 통과(63ddf04d)"
     }
   ],
   "reviews": [
