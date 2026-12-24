@@ -4,8 +4,26 @@
   "docs": "해당 없음: 설계서 없이 지시문의 「키의 뜻」 표로 한다. 표는 step1.md 「작업」에 옮겼다",
   "after": [],
   "steps": [
-    { "step": 1, "name": "arrow-keys-enter-leave", "status": "pending", "tdd": false, "summary": "테스트 9ebc58fc" },
-    { "step": 2, "name": "key-docs", "status": "pending", "tdd": false },
-    { "step": 3, "name": "real-terminal-keys", "status": "pending", "tdd": false, "kind": "measure" }
+    {
+      "step": 1,
+      "name": "arrow-keys-enter-leave",
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 9ebc58fc · 구현 8ae1c9b0. 좌우 방향키를 탭에서 떼고 들어가기 · 나오기로, 메모리 문서 층, 안내 줄. 판정 둘 통과(문법 검사 150개 · 실패 0)"
+    },
+    {
+      "step": 2,
+      "name": "key-docs",
+      "status": "pending",
+      "tdd": false,
+      "summary": "테스트 8ae1c9b0"
+    },
+    {
+      "step": 3,
+      "name": "real-terminal-keys",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
   ]
 }
