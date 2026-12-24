@@ -76,7 +76,7 @@ disable-model-invocation: true
 - 프론트 팩인데 `.claude/rules/frontend.md`(나눈 `frontend-*.md` 포함)가 없으면 ⚠️ 「장부 없음」. 백엔드 팩인데 `.claude/rules/backend*.md`가 하나도 없으면 ⚠️ 「장부 없음」
 - 장부가 있으면 결정 칸 「미정」 개수를 층마다 수치로 적는다(프론트 `frontend*.md` · 백엔드 `backend*.md`, ⚠️ 아님)
 
-팩과 상관없이(팩 없는 레포 포함) `.claude/rules/operations.md`가 없으면 ⚠️ 「장부 없음」(운영).
+팩과 상관없이(팩 없는 레포 포함) `.claude/rules/operations.md`가 없으면 ⚠️ 「장부 없음」(운영). `.claude/harness.json`의 `ops.owner`가 `other`면 내지 않는다. 배포와 서버를 다른 사람이 맡아 운영 장부를 안 깐 레포다(하네스 레포 ADR-120).
 팩과 상관없이(팩 없는 레포 포함) 운영 장부가 있으면 결정 칸 「미정」 수와 「배포 전」 수를 따로 적는다(⚠️ 아님). 「미정: 배포 전」은 「미정」 수에 넣지 않는다.
 
 **7-b. 릴리스**: `release.tool`이 `"changesets"`인데 `.changeset/config.json`이 없거나, 반대로 `.changeset/`은 있는데 `release.tool`이 `null`이면 ⚠️ — `changeset` 스킬이 0단계에서 잘못 skip 하거나 잘못 돈다.
