@@ -103,6 +103,12 @@
       "status": "completed",
       "tdd": false,
       "summary": "기준 633effe4 · 구현 e0acd9aa. 코틀린 로거 줄의 실패 예시를 WARN 으로 · 필드가 찍히는 전제 한 구절(1 1). 무변경 판정 0 · 통과 판정 0. grep 0 1 1 12"
+    },
+    {
+      "step": 15,
+      "name": "kotlin-checked-date",
+      "status": "pending",
+      "tdd": false
     }
   ],
   "reviews": [
