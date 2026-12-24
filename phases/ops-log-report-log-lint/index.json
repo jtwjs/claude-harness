@@ -22,7 +22,8 @@
       "step": 3,
       "name": "kits-no-console",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "error_message": "무변경 판정 종료 1(1회): 넘긴 커밋 2bb22bd9 뒤 화면 틀의 설정 시험 셋이 바뀌었다. step 글이 구현 세션에 그 셋을 고치게 했다(계획의 흠). 통과 판정은 종료 0"
     },
     {
       "step": 4,
