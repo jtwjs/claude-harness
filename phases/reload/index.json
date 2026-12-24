@@ -36,7 +36,8 @@
       "step": 5,
       "name": "words-docs-version",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 cd92d60d"
     },
     {
       "step": 6,
