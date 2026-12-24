@@ -29,9 +29,10 @@
     {
       "step": 4,
       "name": "measure-report-before-after",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "`claude -p <물음> --system-prompt-file <에이전트 글 본문> --model opus --tools Read Grep Glob Bash --allowedTools Read Grep Glob Bash --setting-sources project --output-format json` 을 원격 없는 임시 레포에서 12번 돌렸다(장면 둘 × 앞 글 · 뒤 글 × 3번, 실행마다 새 폴더, 앞뒤 번갈아). 실제 모델 claude-opus-5-6. 사용량 합계 3.49달러(출력 JSON 의 total_cost_usd 합, 2026-12-24). 오류 0 · 권한 거부 0. 채점(앞 → 뒤, 3번 가운데): 「못 본 근거」 라벨 줄 가 0 → 3 · 나 0 → 3 / 「고칠 곳」을 코드 · 설정 · 바깥 서비스로 가른 줄 가 0 → 3 · 나 0 → 3 / 「다시 시도하면 풀리는지」 줄 가 3 → 3 · 나 0 → 3 / 센 숫자에 명령을 붙임(장면 나) 0 → 3. 차이를 검출하지 못함: 못 본 근거를 이름으로 든 것(라벨 없이 흩어진 것 포함) 가 3 → 3 · 나 3 → 3 / 원인에 ECONNREFUSED(장면 가) 3 → 3 / 거르지 않은 로그의 센 수와 자리(장면 나) 3 → 3. 한계: 장면 둘 · 3번씩이라 체감치다. 이 시험이 띄운 채 남은 프로세스 0(앞뒤 듣는 포트 목록을 견줌, 새로 뜬 것은 시스템 데몬 하나)"
     },
     {
       "step": 5,
