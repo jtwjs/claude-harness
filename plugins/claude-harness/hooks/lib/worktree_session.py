@@ -419,28 +419,30 @@ def _cd_target(args, base, home="~"):
     return resolve(target, base)
 
 
-BRACE = re.compile(r"(?<![^\s;&|])[{}](?![^\s;&|<>])")
+BLOCK_END = {"fi", "done", "esac", "}"}  # 묶음을 닫는 말
+GROUP_WORD = re.compile(r"(?<![^\s;&|])(?:[{}]|fi|done|esac)(?![^\s;&|<>])")
 FUNC_HEAD = re.compile(r"\s*(?:function\s+[^\s()]+\s*(?:\(\s*\))?|[^\s()]+\s*\(\s*\))\s*")
 
 
-def _braces(masked, m2, s, e, closes):
-    """조각 안에서 명령 자리에 있는 중괄호 묶음의 [(자리, 글자)]. m2 는 서브셸 괄호를 지운 글이다."""
+def _group_marks(masked, m2, s, e, closes):
+    """조각 안에서 명령 자리에 있는 중괄호와 fi · done · esac 의 [(자리, 글자)]. m2 는 서브셸 괄호를 지운 글이다."""
     out = []
-    for mt in BRACE.finditer(m2, s, e):
+    for mt in GROUP_WORD.finditer(m2, s, e):
         i = mt.start()
         head = m2[s:i].split()
         if mt.group() == "{":
             real = all(h in KEYWORDS for h in head) or FUNC_HEAD.fullmatch(masked, s, i)
         else:
-            real = all(h == "}" for h in head) or len(masked[:i].rstrip()) - 1 in closes
+            real = all(h in BLOCK_END for h in head) or len(masked[:i].rstrip()) - 1 in closes
         if real:
             out.append((i, mt.group()))
     return out
 
 
-def _redirect_bases(spots, marks, base, saved, braces):
-    """리다이렉트 자리 spots 마다의 기준 폴더. marks 는 조각 안 괄호와 묶음의 [(자리, 글자)]다.
+def _redirect_bases(spots, marks, base, saved, braces, moved):
+    """리다이렉트 자리 spots 마다의 기준 폴더와, 조각 끝의 기준 폴더. marks 는 조각 안 괄호와 묶음의 [(자리, 글자)]다.
     ( … ) 와 { … ; } 뒤의 리다이렉트는 묶음이 시작하기 전에 열려, 여는 자리의 폴더에 쓴다. 짝이 없으면 None(모름).
+    fi · done · esac 뒤도 묶음 전에 열리지만 짝을 세지 않는다. 앞에서 cd 를 했으면(moved) 모름으로 둔다.
     saved 는 바꾸지 않고, braces(열린 중괄호 묶음의 폴더)는 다음 조각을 위해 고친다."""
     saved, target, out = list(saved), base, []
     for _, c in sorted(marks + [(i, ">") for i in spots]):
@@ -452,9 +454,11 @@ def _redirect_bases(spots, marks, base, saved, braces):
             braces.append(base)
         elif c == ")":
             target = base = saved.pop() if saved else None
-        else:
+        elif c == "}":
             target = braces.pop() if braces else None
-    return out
+        elif moved:
+            target = None
+    return out, target
 
 
 def pieces(cmd, cwd, expand=False):
@@ -468,7 +472,7 @@ def pieces(cmd, cwd, expand=False):
     # ( … ) 안의 cd 는 닫는 괄호에서 끝난다. 괄호 짝을 못 맞추면 cd 를 따르지 않는다(덜 막기)
     opens, closes, paired = _subshell_parens(masked)
     m2 = "".join(" " if (i in opens or i in closes) else c for i, c in enumerate(masked))
-    out, base, saved, before, braces = [], cwd, [], "", []
+    out, base, saved, before, braces, moved = [], cwd, [], "", [], False
     track = _Vars() if expand else None
     known = track.known if track else None
     for s, e, sep in _split(m2):
@@ -489,13 +493,16 @@ def pieces(cmd, cwd, expand=False):
         before = sep
         words = _command_words(ic.strip_prefix([_word(w, known) for w in raw]), after_dsemi)
         redirs = [_word(w, known) for _, w in raw_redirs]
-        marks = [(i, masked[i]) for i in range(s, e) if i in opens or i in closes] + _braces(masked, m2, s, e, closes)
-        bases = _redirect_bases([s + i for i, _ in raw_redirs], marks, base, outer, braces)
+        marks = [(i, masked[i]) for i in range(s, e) if i in opens or i in closes] + _group_marks(masked, m2, s, e, closes)
+        bases, group_base = _redirect_bases([s + i for i, _ in raw_redirs], marks, base, outer, braces, moved)
         if not paired and re.search(r"[()]", masked[s:e]):
             bases = [None] * len(redirs)
         out.append(Piece(base, words, redirs, sep, bases))
+        moved = moved or words[:1] == ["cd"]
         if paired and words and words[0] == "cd":
             base = _cd_target(words[1:], base, _word("~", known))
         for _ in range(n_close):
             base = saved.pop() if saved else cwd
+        if sep in ("|", "|&") and marks and max(marks)[1] == "}":
+            base = group_base  # 파이프 앞 묶음은 서브셸에서 돈다. 그 안의 cd 는 파이프 뒤로 새지 않는다
     return out
