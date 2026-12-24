@@ -39,6 +39,13 @@
       "status": "completed",
       "tdd": false,
       "summary": "테스트 1c4e1b14 · 층마다 줄 둘의 조건과 shared가 없는 레포의 절차를 적었다. 무변경 · 문법 검사 통과(ebd5bfb6)"
+    },
+    {
+      "step": 6,
+      "name": "pre-push-doc-fixes",
+      "status": "pending",
+      "tdd": false,
+      "summary": "테스트 2f81832a"
     }
   ]
 }
