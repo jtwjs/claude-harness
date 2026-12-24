@@ -901,7 +901,8 @@ def progress_rows(progress: Optional[dict], width: int, checklists=None, tracks=
             if right:
                 text += " " * (name_w - display_width(label) + gap) + right
             rows.append(Row(ROW_BAND, text, "지금 하는 단계", str(i)))
-            rows += [Row(ROW_STEPS, pad + "  " + x, "작은 일의 뒷줄", str(i)) if k else
+            keep = max((k for k, x in enumerate(below) if " ◀ 여기" in x), default=0)  # 어디쯤인지는 단계 이름과 같이 남긴다
+            rows += [Row(ROW_STEPS, pad + "  " + x, "작은 일의 뒷줄", str(i)) if k > keep else
                      Row(ROW_BAND, pad + "  " + x, "지금 하는 단계", str(i)) for k, x in enumerate(below)]
         sections.append(rows)
     if later:
