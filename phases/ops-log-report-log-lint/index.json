@@ -48,6 +48,12 @@
       "status": "completed",
       "tdd": false,
       "summary": "넘긴 커밋 deb8de9b · 구현 750b5576. 「고칠 곳」 줄에 못 가를 때의 꼴과 「같은 일을 다시 돌리면」을 적었다(더함 1 · 지움 1). 판정 둘 통과"
+    },
+    {
+      "step": 7,
+      "name": "service-log-rules-wording",
+      "status": "pending",
+      "tdd": false
     }
   ],
   "reviews": [
