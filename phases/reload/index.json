@@ -7,15 +7,16 @@
     {
       "step": 1,
       "name": "shared-transcript-reads",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 ff33812a"
+      "summary": "테스트 ff33812a · 구현 401e8dec. 읽기 훅 장면 28개 어긋남 0, 문법 검사 실패 0. 판정 함수를 transcript_reads.py로 옮겼다"
     },
     {
       "step": 2,
       "name": "stage-reread-hook",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 0b7249c5"
     },
     {
       "step": 3,
