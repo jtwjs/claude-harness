@@ -4,7 +4,8 @@
 # 경계: 연결된 git worktree 에서 연 세션의 git commit / 본 클론 · git 아닌 폴더의 세션은 python3 을 띄우지 않고 끝난다
 # 판정: 커밋이 가는 폴더(cd · git -C 를 따라간 곳)의 워크트리로 본다. 공유 파일 목록은 그 워크트리의 .claude/harness.json worktree.sharedPaths 다.
 #   경로 없는 git commit 은 이미 담긴 파일과 같은 호출의 앞선 git add · rm · mv 경로를, 경로를 준 git commit 은 그 경로만 본다.
-#   add 와 commit 의 경로는 풀지 않고 git status 에 넘겨 바뀐 파일을 받는다. rm 과 mv 의 경로는 글자 그대로 무늬와 견준다
+#   add 와 commit 의 경로는 풀지 않고 git status 에 넘겨 바뀐 파일을 받는다. rm 과 mv 의 경로는 git ls-files 로 추적 파일을 받고,
+#   mv 의 새 경로만 글자로 만든다
 # 예외(이유): 병합 · cherry-pick · rebase 중(shared 에서 머지된 것을 받는 커밋이다) · shared 워크트리와 그 임시 · phase 워크트리 · 본 클론 ·
 #   shared 워크트리가 없는 레포(고치러 갈 자리가 없다) · 목록이 없거나 빔
 # 오탐 방지: 따옴표 · heredoc · 커밋 메시지 안 글자는 공통 함수(worktree_session.py pieces)가 가린다

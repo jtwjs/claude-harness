@@ -62,9 +62,34 @@ def changed(folder, args):
 
 
 def literal(folder, top, arg):
-    """git rm · mv 의 경로 인자 → 레포 최상위 기준 경로. 끝의 / 는 남긴다."""
-    path = os.path.relpath(os.path.normpath(os.path.join(os.path.realpath(folder), arg)), top)
-    return path + "/" if arg.endswith("/") else path
+    """경로 인자의 글자 → 레포 최상위 기준 경로."""
+    return os.path.relpath(os.path.normpath(os.path.join(os.path.realpath(folder), arg)), top)
+
+
+def tracked_files(folder, arg):
+    """경로 인자에 걸리는 추적 파일(레포 최상위 기준). git 에서 못 얻으면 빈 목록(그 인자는 판정하지 않는다)."""
+    try:
+        return git(folder, "ls-files", "-z", "--full-name", "--", arg)
+    except Unknown:
+        return []
+
+
+def renamed(folder, top, paths):
+    """git mv 의 경로 인자들 → 옛 경로와 새 경로. 새 경로는 아직 없는 파일이라 받는 쪽 글자에 옮기는 이름을 붙여 만든다."""
+    if len(paths) < 2:
+        return set()
+    into_dir = paths[-1].endswith("/") or os.path.isdir(os.path.join(folder, paths[-1]))
+    target, out = literal(folder, top, paths[-1]), set()
+    for a in paths[:-1]:
+        source = literal(folder, top, a)
+        depth = source.count("/") + 1
+        for f in tracked_files(folder, a):
+            parts = f.split("/")
+            # 별표는 셸이 한 칸 안에서 푼다. git 이 더 깊이 푼 파일은 옮겨지지 않는다
+            if not whole_read.matches("/".join(parts[:depth]), [source]):
+                continue
+            out |= {f, os.path.normpath("/".join([target] + parts[depth - 1 if into_dir else depth:]))}
+    return out
 
 
 def commit_paths(args):
@@ -102,7 +127,7 @@ def git_call(p):
 
 
 def staged_before(calls, top):
-    """같은 호출에서 커밋보다 앞선 add · rm · mv 가 이 워크트리에 담을 것 → (add 의 추적 파일, add 의 새 파일, rm · mv 의 경로)."""
+    """같은 호출에서 커밋보다 앞선 add · rm · mv 가 이 워크트리에 담을 것 → (add 의 추적 파일, add 의 새 파일, rm · mv 가 건드리는 파일)."""
     tracked, new, moved = set(), set(), set()
     for folder, sub, args in calls:
         if sub not in ("add", "rm", "mv") or cs.toplevel(folder) != top:
@@ -116,8 +141,10 @@ def staged_before(calls, top):
             tracked |= t
             if not {"-u", "--update"} & set(args):
                 new |= u
+        elif sub == "rm":
+            moved |= {f for a in paths for f in tracked_files(folder, a)}
         else:
-            moved |= {literal(folder, top, a) for a in paths}
+            moved |= renamed(folder, top, paths)
     return tracked, new, moved
 
 
@@ -129,9 +156,9 @@ def going_in(calls, folder, args, top):
         staged = set(git(top, "diff", "--cached", "--name-only", "--no-renames", "-z"))
         return "commit", staged | tracked | new | moved
     now, untracked = changed(folder, paths)
-    named = [literal(folder, top, a).rstrip("/") for a in paths]
+    named = [literal(folder, top, a) for a in paths]
     # 새 파일은 같은 호출에서 담았을 때만 커밋에 들어간다. rm · mv 는 아직 안 돌아 git status 에 안 보인다
-    return "commit-path", now | (untracked & new) | {m for m in moved if ws.under(m.rstrip("/"), named)}
+    return "commit-path", now | (untracked & new) | {m for m in moved if ws.under(m, named)}
 
 
 def judge(calls, folder, args):
