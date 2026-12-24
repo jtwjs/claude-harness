@@ -5955,20 +5955,26 @@ def parse_env_check(text: str) -> dict:
     return {"kind": kind, "env": dict({k: len(v) for k, v in names.items()}, files=names["diff"] + names["missing"])}
 
 
+# 에이전트 세션은 스스로도 포트를 듣는다. 세션이 띄운 개발 서버는 세션의 자식이라, 부모를 따라가지 않고 듣는 프로세스의 이름만 본다
+_AGENT_COMMANDS = ("claude",)
+
+
 def _lsof_names(text: str) -> List[Tuple[int, str]]:
-    """`lsof -Fpn` 글 → [(pid, n 칸)]."""
+    """`lsof -Fpn` 글 → [(pid, n 칸)]. 이름(c 칸)도 있는 `-Fpcn` 글이면 에이전트 세션의 것은 뺀다."""
     out: List[Tuple[int, str]] = []
     pid = None
     for x in text.split("\n"):
         if x[:1] == "p":
             pid = int(x[1:]) if x[1:].isdigit() else None
+        elif x[:1] == "c" and x[1:] in _AGENT_COMMANDS:
+            pid = None
         elif x[:1] == "n" and pid is not None:
             out.append((pid, x[1:]))
     return out
 
 
 def parse_listeners(text: str) -> List[Tuple[int, int]]:
-    """듣는 소켓의 `lsof -Fpn` 글 → [(pid, 포트)]. IPv4와 IPv6로 두 번 나온 것은 하나로 센다."""
+    """듣는 소켓의 `lsof -Fpcn` 글 → [(pid, 포트)]. 에이전트 세션이 듣는 것은 뺀다. IPv4와 IPv6로 두 번 나온 것은 하나로 센다."""
     found = {(pid, name.rpartition(":")[2]) for pid, name in _lsof_names(text)}
     return sorted((pid, int(port)) for pid, port in found if port.isdigit())
 
@@ -5997,7 +6003,7 @@ def _git_count(path: str, *args: str) -> Optional[int]:
 def _listening() -> Optional[List[Tuple[str, int]]]:
     """[(듣는 프로세스의 작업 폴더, 포트)]. 조회가 실패하면 None."""
     utf8 = {"LC_ALL": "en_US.UTF-8"}  # 없으면 lsof가 한글 폴더 이름을 \x..로 바꿔 낸다
-    code, out, err = _probe(["lsof", "-nP", "-iTCP", "-sTCP:LISTEN", "-Fpn"], **utf8)
+    code, out, err = _probe(["lsof", "-nP", "-iTCP", "-sTCP:LISTEN", "-Fpcn"], **utf8)
     if code == 1 and not out and not err:  # 듣는 것이 없을 때도 1이다
         return []
     if code != 0 and not (code == 1 and out):
@@ -6016,10 +6022,13 @@ def _within(path: str, folder: str) -> bool:
 
 
 def _fetched_at(paths: List[str], base: Optional[str]) -> Optional[float]:
-    """원격 기준 브랜치를 마지막으로 받은 때. FETCH_HEAD는 워크트리마다 따로 있고, 새 커밋 없이 받아도 새로 쓰인다."""
+    """원격 기준 브랜치를 마지막으로 받은 때. 두 곳에서 얻은 시각 가운데 늦은 것이다.
+    FETCH_HEAD는 워크트리마다 따로 있고 새 커밋 없이 받아도 새로 쓰이지만, 다른 ref만 받으면 기준 브랜치 줄이 사라진다.
+    reflog는 그때도 남지만 새 커밋을 받았을 때만 줄이 생긴다."""
     if base is None:
         return None
-    times = []
+    _, last = _git(paths[0], "log", "-g", "-1", "--format=%gd", "--date=unix", f"refs/remotes/origin/{base}")
+    times = [float(x) for x in re.findall(r"@\{(\d+)\}$", last)]
     for path in paths:
         code, out = _git(path, "rev-parse", "--git-path", "FETCH_HEAD")
         if code != 0 or not out:
