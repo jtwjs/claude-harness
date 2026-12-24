@@ -28,16 +28,17 @@
     {
       "step": 4,
       "name": "real-env",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "해당 없음: 글만 바뀐 PR이라 실행할 동작이 없다. `git diff origin/main...HEAD -- plugins`로 옛 자리 표의 첫째 PR 행을 견줬다: 어긋난 행 0. `grep -rn worktree_files plugins/claude-harness/` 0줄"
     },
     {
       "step": 5,
       "name": "old-places-followups",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 1c4e1b14"
+      "summary": "테스트 1c4e1b14 · 층마다 줄 둘의 조건과 shared가 없는 레포의 절차를 적었다. 무변경 · 문법 검사 통과(ebd5bfb6)"
     }
   ]
 }
