@@ -3,7 +3,7 @@
 
 ## 개요
 
-- 바꾸는 코드는 `dotfiles/herdr/seat/seat.py` 한 파일이다. 손 확인 목록 `dotfiles/herdr/seat/HERDR-CHECK.md`에 항목을 더한다. (← 우리 칸)
+- 바꾸는 코드는 `dotfiles/herdr/seat/seat.py` 한 파일이다. 손 확인 목록 `dotfiles/herdr/seat/HERDR-CHECK.md`에 항목을 더하고 `dotfiles/README.md`의 안내 글을 맞춘다. (← 우리 칸)
 - 상태판 프로세스에 뒤 스레드 둘(메모리 훑기 · 워크트리 훑기)을 더하고, 보는 칸에 탭 둘과 지우기를 더한다. (← 전체 구조)
 - 플러그인 파일은 고치지 않는다. 설치된 플러그인의 스크립트를 따로 불러 출력만 읽는다. (← 4. 고른 안과 버린 안)
 
@@ -90,6 +90,7 @@ flowchart LR
 |---|---|---|
 | `dotfiles/herdr/seat/seat.py` | 메모리 훑기 · 워크트리 훑기 · 탭 둘 · 지우기 · 탭 순서 · 끝난 트랙의 상태말 · 표시 문제 넷 | ← 6. 목표와 비목표 |
 | `dotfiles/herdr/seat/HERDR-CHECK.md` | 손 확인 항목을 더한다: 워크트리 탭 · 메모리 탭 · 지우기. 머리의 환경 변수 목록에 새 변수를 더한다 | ← 테스트 계획 |
+| `dotfiles/README.md` | 아래 칸의 키와 탭 설명, `sv` 별칭의 탭 이름 목록을 여섯 탭에 맞춘다. 「읽기만 한다」는 글을 쓰기 예외에 맞춘다 | ← 검증 세션(지휘가 더함, 2026-12-24) |
 
 ## 상세 설계
 

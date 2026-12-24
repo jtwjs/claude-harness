@@ -8,15 +8,17 @@
 - docs/plans/board-tabs-2026-12-24/PRD.md: 「무엇을」 · 「키워드」 · 「상황별 동작」 · 「수용 조건」의 AC-1 · AC-4(사람이 볼 것)
 - docs/plans/board-tabs-2026-12-24/ARCHITECTURE.md: 「불변 규칙」의 R-1 · R-12 · 「코드 지도」의 `HERDR-CHECK.md` 줄 · 「상세 설계」의 `SEAT_TRASH_CMD`
 - .claude/rules/dotfiles-non-obvious-patterns.md: 터미널 · 보안 줄과 터미널 화면 줄. 첫 파일을 쓰기 전에 읽는다
-- 따를 기존 패턴(`dotfiles/herdr/seat/seat.py`에서 이름으로 찾는다): `dotfiles/herdr/seat/HERDR-CHECK.md` 전체
+- 따를 기존 패턴(`dotfiles/herdr/seat/seat.py`에서 이름으로 찾는다): `dotfiles/herdr/seat/HERDR-CHECK.md` 전체 · `dotfiles/README.md`의 아래 칸 설명과 `sv` 별칭 줄
 
 ## 의도
 
-- 채우는 수용 조건: AC-1 · AC-4(사람이 볼 것) — 손 확인 목록에 새 탭 둘과 지우기 항목을 더한다
+- 채우는 수용 조건: AC-1 · AC-4(사람이 볼 것) — 손 확인 목록에 새 탭 둘과 지우기 항목을 더하고, 이 PR로 틀리게 되는 안내 글을 맞춘다
 
 ## 작업
 
-- `dotfiles/herdr/seat/HERDR-CHECK.md`에만 쓴다. 이미 있는 항목의 글은 고치지 않는다. 탭 수나 탭 순서를 적은 줄만 여섯 탭에 맞춘다
+- `dotfiles/herdr/seat/HERDR-CHECK.md`와 `dotfiles/README.md`에 쓴다. `seat.py`는 주석만 고친다. 이미 있는 항목의 글은 고치지 않는다.
+- `dotfiles/README.md`: 「아래 칸의 키」와 그 아래 탭 설명에 새 탭 둘의 키(`↑ ↓` · Enter · Esc · `x` 다음 `y`)와 무엇을 보이는지를 더한다. `sv` 별칭의 탭 이름 목록을 여섯 탭과 새 순서로 맞춘다. 있는 줄을 고치는 데까지만 한다. 새 절을 만들지 않는다
+- 「아래 칸은 읽기만 한다」 · 「어떤 파일에도 쓰지 않는다」는 뜻의 글을 `dotfiles/README.md`와 `seat.py` 주석에서 찾아, 쓰기 예외(ARCHITECTURE R-1)에 맞춰 고친다. 찾은 글자와 고친 줄을 끝 메시지에 적는다. 못 찾았으면 「못 찾음: 찾은 글자」로 적는다 탭 수나 탭 순서를 적은 줄만 여섯 탭에 맞춘다
 - 머리의 환경 변수 목록에 `SEAT_TRASH_CMD`를 더하고, 시험에서만 쓰는 것이라고 적는다
 - 더하는 항목 셋: 워크트리 탭(보기만 · 값과 변수 이름이 안 보임) · 메모리 탭(두 칸 · 폭 50 아래 한 칸씩) · 지우기(지어낸 메모리 폴더로만 · `x` 다음 `y` · 휴지통에서 되돌려 놓기)
 - 지우기 항목에는 실제 메모리 폴더로 시험하지 말라는 말과 `SEAT_CLAUDE_PROJECTS`로 지어낸 폴더를 가리키는 법을 적는다
