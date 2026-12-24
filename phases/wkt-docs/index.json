@@ -15,14 +15,15 @@
       "step": 2,
       "name": "old-places-conductor",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 14c20bfe"
     },
     {
       "step": 3,
       "name": "old-places-sdd-init",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 020739ac"
+      "summary": "테스트 020739ac · implement.md 세 줄 · harness-init 한 줄 · 공통 글 한 줄을 더했다. 무변경 · 문법 검사 통과(14c20bfe)"
     },
     {
       "step": 4,
