@@ -71,9 +71,9 @@
     {
       "step": 10,
       "name": "server-and-fetched-fixes",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 HEAD(넘김 메시지의 커밋)"
+      "summary": "테스트 cae898aa. 구현 75a93834. 판정 둘 종료 0. 검증 세션이 돌림(2026-12-24). 이 컴퓨터의 실제 값(읽기만, 역할 이름과 칸 값): 옛 코드는 dotfiles 서버 [60008, 64380] · plugin 서버 [61078, 63977], 새 코드는 둘 다 서버 없음. 뒤처짐 · 안 올림 · 변경 · 환경 칸은 옛 코드와 같음(dotfiles 1 · 4 · 0 · -, plugin 2 · 0 · 0 · -). 듣는 프로세스 가운데 이름이 claude인 것 13개. 지어낸 레포: 새 커밋을 받은 뒤 PR 머리만 받아 FETCH_HEAD에 기준 브랜치 줄이 0일 때 옛 코드는 모름, 새 코드는 reflog 시각 · 새 커밋 없이 다시 받으면 더 늦은 FETCH_HEAD 시각 · 받은 적 없는 갓 복제는 모름 · 워크트리 안에서 띄운 python 서버의 포트 38777은 보임 · 지어낸 lsof 글에서 claude 둘은 빠지고 node 하나만 남음"
     }
   ],
   "reviews": [
