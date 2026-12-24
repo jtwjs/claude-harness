@@ -1,0 +1,57 @@
+{
+  "project": "claude-harness",
+  "phase": "board-tabs",
+  "docs": "docs/plans/board-tabs-2026-12-24",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "memory-scan",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "worktree-scan",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "memory-tab",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "memory-trash",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "worktree-tab",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 6,
+      "name": "board-status-fixes",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 7,
+      "name": "herdr-check-doc",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 8,
+      "name": "real-screen-check",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
