@@ -8,7 +8,8 @@
       "step": 1,
       "name": "worktrees-doc",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 4198f14c"
     },
     {
       "step": 2,
