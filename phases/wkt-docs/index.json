@@ -85,9 +85,9 @@
     {
       "step": 12,
       "name": "review-fixes",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 c783c35a"
+      "summary": "테스트 c783c35a · 글 리뷰 1회차의 🟡 넷과 🟢 셋을 고쳤다. 무변경 · 문법 검사 통과(d4e3d89c)"
     }
   ]
 }
