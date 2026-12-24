@@ -14,21 +14,23 @@
     {
       "step": 2,
       "name": "omitted-and-held",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 bb709759d568d76634a189e6dbddd2aacf3c7f97"
+      "summary": "테스트 bb709759d568d76634a189e6dbddd2aacf3c7f97 · 구현 1d54c66a. 판정 둘 통과, 장면 481개 · 어긋남 0. omitted · held 가 남고, UTF-8 이 아닌 바이트가 든 기록에서도 훅이 멈추지 않는다"
     },
     {
       "step": 3,
       "name": "reviewer-omitted-line",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 bb709759d568d76634a189e6dbddd2aacf3c7f97 · 구현 93a55264. 판정 둘 통과. `grep -c REVIEW-OMITTED` code-reviewer 1 · design-reviewer 2, 지운 줄 1(`git diff --numstat`)"
     },
     {
       "step": 4,
       "name": "round-record-public",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 bb709759d568d76634a189e6dbddd2aacf3c7f97 · 구현 1aa3cb58. 판정 둘 통과. `grep -c isPrivate` review.md 1 · `grep -c '보안 지적을 가렸다'` doorbell.md 1, 지운 줄 1"
     },
     {
       "step": 5,
