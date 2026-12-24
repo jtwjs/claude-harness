@@ -106,9 +106,9 @@
     {
       "step": 15,
       "name": "review-round3-fixes",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 fb4e00c0"
+      "summary": "테스트 fb4e00c0 · 글 리뷰 3회차 뒤 남은 🟡 둘과 🟢 셋을 고쳤다. 무변경 · 문법 검사 통과(b19b48c0)"
     }
   ]
 }
