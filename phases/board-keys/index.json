@@ -4,7 +4,7 @@
   "docs": "해당 없음: 설계서 없이 지시문의 「키의 뜻」 표로 한다. 표는 step1.md 「작업」에 옮겼다",
   "after": [],
   "steps": [
-    { "step": 1, "name": "arrow-keys-enter-leave", "status": "pending", "tdd": false },
+    { "step": 1, "name": "arrow-keys-enter-leave", "status": "pending", "tdd": false, "summary": "테스트 9ebc58fc" },
     { "step": 2, "name": "key-docs", "status": "pending", "tdd": false },
     { "step": 3, "name": "real-terminal-keys", "status": "pending", "tdd": false, "kind": "measure" }
   ]
