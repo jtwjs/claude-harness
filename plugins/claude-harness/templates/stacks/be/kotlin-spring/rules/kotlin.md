@@ -1,6 +1,6 @@
 ---
 paths: ["**/*.kt", "**/*.kts"]
-checked: 2026-12-20
+checked: 2026-12-24
 ---
 
 # Kotlin 규칙
@@ -22,7 +22,7 @@ checked: 2026-12-20
 
 ## 로그 · 정규식
 
-- **[kotlin-logger]** `println`을 쓰지 않고 로거로 남긴다(`log-no-stdout`). 로거는 클래스마다 하나, `LoggerFactory.getLogger(javaClass)`나 kotlin-logging으로 만든다. 요청 ID는 MDC로 붙인다
+- **[kotlin-logger]** `println`을 쓰지 않고 로거로 남긴다(`log-no-stdout`). 로거는 클래스마다 하나, `LoggerFactory.getLogger(javaClass)`나 kotlin-logging으로 만든다. 요청 ID는 MDC로 붙인다. 바뀌는 값은 문장에 끼우지 않고 필드로 붙인다(`log-fixed-message`). SLF4J 로거면 `log.atInfo().setMessage("stock sync failed").addKeyValue("status", status).log()`다
 - **[kotlin-no-word-boundary]** 마스킹 · 검출 정규식의 경계에 `\b` 대신 `(?<![A-Za-z0-9])`를 쓴다. JDK는 한글을 단어 문자로 봐서 `인증실패Bearer …`의 토큰이 안 가려진다
 
 ## 테스트
