@@ -3461,6 +3461,7 @@ class BoardLoop:
         self._ledger = LedgerState()
         self._usage = UsageState()
         self._memory = MemoryState()
+        self._worktrees = WorktreeState()
         self._cpu = CpuMeter()
         self._notes = TodoNotes()
         self._track_marks = TrackMarks()
@@ -3885,6 +3886,7 @@ class BoardLoop:
         self._ledger.poll(conf, now)
         self._usage.poll(now)
         self._memory.poll(now)
+        self._worktrees.poll(conf, now)
         gh = self._gh or {}
         if not tick.prompt_line:  # timeout과 겹치면 timeout만 넣고 cleanup은 다음 바퀴에
             for rec in self._wake_cleanup(list(gh.get("candidates") or []), tick.conductor_status, target, now):
@@ -4005,6 +4007,8 @@ class BoardLoop:
         if conf is not None:
             count = verify_count(conf)
             cleanup = {"worktrees": list(gh.get("candidates") or []), "verify": list(count) if count else None}
+        works = {info_of[t["track"]]["worktree"]: t["title"] or topic_of(t["track"], now)
+                 for t in tracks if t["track"] in info_of}
         model = {
             "at": now,
             "conductor": ({"name": self.conductor, "state": tick.conductor_status, "use": use_of(found)}
@@ -4034,6 +4038,7 @@ class BoardLoop:
             "ledger": self._ledger.model() if conf is not None else None,
             "usage": self._usage.model(),
             "memory": self._memory.model(),
+            "worktrees": worktree_cell(self._worktrees.model(), conf, self._gh, works),
             "progress": conductor_progress(conf, lambda title: self._notes.mark(conf, title, now),
                                            lambda track: self._track_marks.mark(conf, track),
                                            lambda track: self._track_marks.ended(conf, track)),
@@ -4583,6 +4588,7 @@ def gh_scan(conf: dict, prev: Optional[dict], now: float) -> dict:
     candidates: List[dict] = []
     skipped: List[str] = []
     merged_all: List[dict] = []
+    merged_heads: List[str] = []
     harness: Dict[str, Optional[int]] = {"unreleased": None}
     try:
         for repo in conf.get("repos") or []:
@@ -4625,6 +4631,7 @@ def gh_scan(conf: dict, prev: Optional[dict], now: float) -> dict:
                                 "--json", "number,headRefOid,mergedAt", "--limit", "1"], repo)
                 if got and isinstance(got[0], dict) and got[0].get("headRefOid"):
                     merged[w["branch"]] = got[0]["headRefOid"]
+                    merged_heads.append(got[0]["headRefOid"])
                 if not _worktree_clean(w["path"]):
                     dirty.add(w["path"])  # 상태를 못 읽으면 바뀐 파일이 있다고 본다
                 if not _phases_done(w["path"]):
@@ -4639,7 +4646,8 @@ def gh_scan(conf: dict, prev: Optional[dict], now: float) -> dict:
         out = _run(["git", "--no-optional-locks", "-C", conf["vault"], "rev-list", "--count", "@{u}..HEAD"])
         ahead = int(out.strip()) if out and out.strip().isdigit() else None
     merged_all.sort(key=lambda m: m["merged_at"], reverse=True)
-    return {"ok": True, "last_ok": now, "candidates": candidates, "merged": merged_all, "harness": harness,
+    return {"ok": True, "last_ok": now, "candidates": candidates, "merged": merged_all, "merged_heads": merged_heads,
+            "harness": harness,
             "dotfiles": dotfiles, "vault": {"ahead": ahead}, "skipped": skipped}
 
 
@@ -4663,7 +4671,8 @@ def _gh_failed(prev: Optional[dict]) -> dict:
     """gh 실패 바퀴의 결과: 지난 값을 그대로, 없으면 빈 값."""
     prev = prev or {}
     return {"ok": False, "last_ok": prev.get("last_ok"), "candidates": prev.get("candidates") or [],
-            "merged": prev.get("merged") or [], "harness": prev.get("harness") or {"unreleased": None},
+            "merged": prev.get("merged") or [], "merged_heads": prev.get("merged_heads") or [],
+            "harness": prev.get("harness") or {"unreleased": None},
             "dotfiles": prev.get("dotfiles") or dict(SYNC_UNKNOWN), "vault": prev.get("vault") or {"ahead": None},
             "skipped": prev.get("skipped") or []}
 
@@ -5239,6 +5248,254 @@ class MemoryState:
         except Exception as e:  # noqa: BLE001 — 뒤 훑기가 죽어도 상태판은 돈다. 실패로 보인다
             got = {"ok": False, "why": e.__class__.__name__, "projects": []}
         self._got = dict(got, at=started)
+
+
+# ---- 워크트리 값 (셸). git · lsof · 플러그인의 worktree_files.py check를 뒤에서 부른다. 원격에서 새로 받지 않는다 ----
+
+WORKTREES_EVERY_S = 60
+WORK_EMPTY, WORK_NO_BRANCH = "비어 있음", "브랜치 없음"  # 브랜치 이름이 아닌 「하는 일」
+_ENV_KINDS = {"역할 워크트리": "role", "임시 워크트리": "temp", "phase 워크트리": "phase"}
+_ENV_WORDS = {"같음": "same", "다름": "diff", "없음": "missing"}
+# check가 내는 글자 그대로다(플러그인 scripts/worktree_files.py). 바뀌면 틀린 값 대신 「모름」이 된다
+_ENV_NOTHING = ("본 클론에 .worktreeinclude 이 없다. 견주거나 복사할 것이 없다", "원본에 견줄 환경 파일이 없다")
+_ENV_HINTS = ("빠진 파일은 copy 로 채운다", "다른 파일은 덮어쓰지 않는다")
+
+
+def parse_env_check(text: str) -> dict:
+    """check 출력 → {"kind": role · temp · phase · None, "env": 개수와 파일 이름 · "-"(견줄 것 없음) · None(모름)}.
+    files는 다른 파일이 앞, 없는 파일이 뒤다."""
+    lines = [x for x in text.split("\n") if x]
+    if not lines or not lines[0].startswith("종류: "):
+        return {"kind": None, "env": None}
+    kind = _ENV_KINDS.get(lines[0][len("종류: "):].split(" · ")[0])
+    if len(lines) == 2 and lines[1] in _ENV_NOTHING:
+        return {"kind": kind, "env": "-"}
+    names: Dict[str, List[str]] = {"same": [], "diff": [], "missing": []}
+    for x in lines[1:]:
+        word, sep, name = x.partition("  ")
+        if sep and name and word in _ENV_WORDS:
+            names[_ENV_WORDS[word]].append(name)
+        elif not x.startswith(_ENV_HINTS):
+            return {"kind": kind, "env": None}
+    if not any(names.values()):
+        return {"kind": kind, "env": None}
+    return {"kind": kind, "env": dict({k: len(v) for k, v in names.items()}, files=names["diff"] + names["missing"])}
+
+
+def _lsof_names(text: str) -> List[Tuple[int, str]]:
+    """`lsof -Fpn` 글 → [(pid, n 칸)]."""
+    out: List[Tuple[int, str]] = []
+    pid = None
+    for x in text.split("\n"):
+        if x[:1] == "p":
+            pid = int(x[1:]) if x[1:].isdigit() else None
+        elif x[:1] == "n" and pid is not None:
+            out.append((pid, x[1:]))
+    return out
+
+
+def parse_listeners(text: str) -> List[Tuple[int, int]]:
+    """듣는 소켓의 `lsof -Fpn` 글 → [(pid, 포트)]. IPv4와 IPv6로 두 번 나온 것은 하나로 센다."""
+    found = {(pid, name.rpartition(":")[2]) for pid, name in _lsof_names(text)}
+    return sorted((pid, int(port)) for pid, port in found if port.isdigit())
+
+
+def _probe(args: List[str], **env: str) -> Tuple[Optional[int], str, str]:
+    """바깥 명령 → (종료 코드, 출력, 오류 글). 못 부르거나 시간을 넘기면 코드가 None."""
+    try:
+        r = subprocess.run(args, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8",
+                           errors="replace", timeout=SCAN_TIMEOUT_S, env=dict(os.environ, **env))
+    except (OSError, subprocess.TimeoutExpired):
+        return None, "", ""
+    return r.returncode, r.stdout, r.stderr
+
+
+def _git(path: str, *args: str) -> Tuple[Optional[int], str]:
+    """색인 잠금을 잡지 않는 git → (종료 코드, 끝 줄바꿈을 뗀 출력). 일하는 세션의 git과 다투지 않는다."""
+    code, out, _ = _probe(["git", "--no-optional-locks", "-C", path, *args], GIT_OPTIONAL_LOCKS="0")
+    return code, out.rstrip("\n")
+
+
+def _git_count(path: str, *args: str) -> Optional[int]:
+    code, out = _git(path, "rev-list", "--count", *args)
+    return int(out) if code == 0 and out.isdigit() else None
+
+
+def _listening() -> Optional[List[Tuple[str, int]]]:
+    """[(듣는 프로세스의 작업 폴더, 포트)]. 조회가 실패하면 None."""
+    utf8 = {"LC_ALL": "en_US.UTF-8"}  # 없으면 lsof가 한글 폴더 이름을 \x..로 바꿔 낸다
+    code, out, err = _probe(["lsof", "-nP", "-iTCP", "-sTCP:LISTEN", "-Fpn"], **utf8)
+    if code == 1 and not out and not err:  # 듣는 것이 없을 때도 1이다
+        return []
+    if code != 0 and not (code == 1 and out):
+        return None
+    ports = parse_listeners(out)
+    if not ports:
+        return []
+    pids = ",".join(str(x) for x in sorted({pid for pid, _ in ports}))
+    _, out, _ = _probe(["lsof", "-a", "-d", "cwd", "-Fpn", "-p", pids], **utf8)  # 그 사이 끝난 pid가 있으면 1이다
+    folders = dict(_lsof_names(out))
+    return [(os.path.realpath(folders[pid]), port) for pid, port in ports if pid in folders] if folders else None
+
+
+def _within(path: str, folder: str) -> bool:
+    return path == folder or path.startswith(folder.rstrip("/") + "/")
+
+
+def _fetched_at(paths: List[str], base: Optional[str]) -> Optional[float]:
+    """원격 기준 브랜치를 마지막으로 받은 때. FETCH_HEAD는 워크트리마다 따로 있고, 새 커밋 없이 받아도 새로 쓰인다."""
+    if base is None:
+        return None
+    times = []
+    for path in paths:
+        code, out = _git(path, "rev-parse", "--git-path", "FETCH_HEAD")
+        if code != 0 or not out:
+            continue
+        name = os.path.join(path, out)
+        try:
+            with open(name, encoding="utf-8", errors="replace") as f:
+                if any(f"\tbranch '{base}' of " in line for line in f):
+                    times.append(os.stat(name).st_mtime)
+        except OSError:
+            continue
+    return max(times) if times else None
+
+
+def _worktree_work(path: str, branch: Optional[str], base: Optional[str]) -> Optional[str]:
+    """떠 있는 트랙이 없을 때의 「하는 일」. 브랜치 이름은 풀어 읽지 않는다."""
+    if branch:
+        return WORK_EMPTY if branch == base else branch
+    code, _ = _git(path, "merge-base", "--is-ancestor", "HEAD", "origin/HEAD")
+    return {0: WORK_EMPTY, 1: WORK_NO_BRANCH}.get(code)
+
+
+def _ahead(path: str) -> Optional[int]:
+    """push 안 한 커밋 수. 따라가는 원격 브랜치가 없거나 지워졌으면 어느 원격에도 없는 커밋을 센다."""
+    code, up = _git(path, "rev-parse", "--symbolic-full-name", "@{upstream}")
+    if code == 0 and up.startswith("refs/remotes/"):
+        return _git_count(path, "@{upstream}..HEAD")
+    return None if code is None else _git_count(path, "HEAD", "--not", "--remotes")
+
+
+def _env_check(path: str, script: Optional[str]) -> dict:
+    if script is None or not os.path.isfile(script):
+        return parse_env_check("")
+    return parse_env_check(run_plugin_script([script, "check", path], SCAN_TIMEOUT_S,
+                                             dict(os.environ, GIT_OPTIONAL_LOCKS="0"))[1])
+
+
+def _scan_repo(repo: str, script: Optional[str], listening: Optional[List[Tuple[str, int]]]) -> dict:
+    """레포 하나의 워크트리들. 본 클론은 줄로 싣지 않는다. path와 head는 worktree_cell이 쓰고 뺀다."""
+    name = os.path.basename(repo.rstrip("/"))
+    code, out = _git(repo, "worktree", "list", "--porcelain")
+    trees = parse_worktrees(out) if code == 0 else []
+    if not trees:
+        return {"name": name, "ok": False, "why": "git 실패", "fetched_at": None, "rows": []}
+    for w in trees:
+        w["path"] = os.path.realpath(w["path"])
+    paths = [w["path"] for w in trees]
+    code, ref = _git(repo, "symbolic-ref", "refs/remotes/origin/HEAD")
+    base = ref[len("refs/remotes/origin/"):] if code == 0 and ref.startswith("refs/remotes/origin/") else None
+    ports: Dict[str, set] = {}
+    for folder, port in listening or []:
+        inside = [p for p in paths if _within(folder, p)]
+        if inside:  # 워크트리 안에 워크트리가 있으면 안쪽 것이다
+            ports.setdefault(max(inside, key=len), set()).add(port)
+    prefix = os.path.basename(paths[0]) + "-"
+    rows = []
+    for w in trees[1:]:
+        path = w["path"]
+        code, status = _git(path, "status", "--porcelain")
+        folder = os.path.basename(path)
+        rows.append(dict(_env_check(path, script), path=path, head=w["head"], branch=w["branch"], base=base,
+                         name=folder[len(prefix):] if folder.startswith(prefix) and folder != prefix else folder,
+                         work=_worktree_work(path, w["branch"], base),
+                         behind=_git_count(path, "HEAD..origin/HEAD"), ahead=_ahead(path),
+                         dirty=len(status.splitlines()) if code == 0 else None,
+                         ports=None if listening is None else sorted(ports.get(path, ()))))
+    return {"name": name, "ok": True, "why": None, "fetched_at": _fetched_at(paths, base), "rows": rows}
+
+
+def scan_worktrees(repos: List[str]) -> List[dict]:
+    root = harness_plugin().get("installPath")
+    script = os.path.join(root, "scripts", "worktree_files.py") if isinstance(root, str) and root else None
+    listening = _listening()
+    out = []
+    for repo in repos:
+        try:
+            out.append(_scan_repo(repo, script, listening))
+        except Exception as e:  # noqa: BLE001 — 레포 하나가 실패해도 다른 레포는 싣는다
+            out.append({"name": os.path.basename(repo.rstrip("/")), "ok": False, "why": e.__class__.__name__,
+                        "fetched_at": None, "rows": []})
+    return out
+
+
+def _worktree_row(row: dict, titles: Dict[str, str], gh: dict, gh_ok: bool) -> dict:
+    """모은 줄에 떠 있는 트랙의 제목과 GitHub 조회 결과를 얹는다."""
+    out = {k: v for k, v in row.items() if k not in ("path", "head", "branch", "base")}
+    out["work"] = titles.get(row["path"]) or row["work"]
+    landed = row["head"] in (gh.get("merged_heads") or [])  # 스쿼시로 머지되고 원격 브랜치가 지워져도 push한 커밋이다
+    if landed:
+        out["ahead"] = 0
+    on_branch = bool(row["branch"]) and row["branch"] != row["base"]
+    out["merged"] = on_branch and landed if landed or gh_ok or not on_branch else None
+    if row["kind"] not in ("temp", "phase"):
+        out["removable"] = False  # 역할 워크트리는 머지돼도 남긴다. 종류를 모르면 지워도 된다고 하지 않는다
+    elif not gh_ok:
+        out["removable"] = None
+    else:
+        out["removable"] = (out["ahead"] == 0 and out["dirty"] == 0 and any(
+            c["path"] == row["path"] and c["head"] == row["head"] for c in gh["candidates"]))
+    return out
+
+
+def worktree_cell(got: dict, conf: Optional[dict], gh: Optional[dict], works: Dict[str, Optional[str]]) -> dict:
+    """WorktreeState의 결과 → board.json의 worktrees 칸. works는 떠 있는 트랙의 폴더 → 제목.
+    merged · removable의 None은 GitHub 조회가 실패했거나 아직 안 끝나 모르는 것이다."""
+    if not (conf or {}).get("repos"):
+        return {"ok": False, "why": "지휘 설정 못 읽음", "at": None, "repos": []}
+    gh = gh or {}
+    repos = []
+    for r in got["repos"]:
+        paths = [x["path"] for x in r["rows"]]
+        titles: Dict[str, str] = {}
+        for folder, title in works.items():
+            inside = [p for p in paths if _within(folder, p)]
+            if inside and title:
+                titles.setdefault(max(inside, key=len), title)
+        gh_ok = bool(gh.get("ok")) and r["name"] not in (gh.get("skipped") or [])
+        repos.append(dict(r, rows=[_worktree_row(x, titles, gh, gh_ok) for x in r["rows"]]))
+    return dict(got, repos=repos)
+
+
+class WorktreeState:
+    """워크트리 값의 마지막 결과. 화면은 이것만 그리고, 모으는 일은 뒤의 스레드가 한다."""
+
+    def __init__(self):
+        self._got: dict = {"ok": None, "why": None, "at": None, "repos": []}
+        self._started: Optional[float] = None
+        self._asked: Optional[List[str]] = None  # 마지막에 모은 레포들. 설정이 바뀌면 기다리지 않는다
+        self._thread: Optional[threading.Thread] = None
+
+    def model(self) -> dict:
+        """worktree_cell에 넘길 값. ok는 아직 한 번도 안 끝났으면 None."""
+        return self._got
+
+    def poll(self, conf: Optional[dict], now: float) -> None:
+        repos = (conf or {}).get("repos")
+        if not repos or (self._thread is not None and self._thread.is_alive()):
+            return
+        if self._started is not None and repos == self._asked and 0 <= now - self._started < WORKTREES_EVERY_S:
+            return
+        self._started, self._asked = now, repos
+        self._thread = threading.Thread(target=self._run, args=(repos, now), daemon=True)
+        self._thread.start()
+
+    def _run(self, repos: List[str], started: float) -> None:
+        try:
+            self._got = {"ok": True, "why": None, "at": started, "repos": scan_worktrees(repos)}
+        except Exception as e:  # noqa: BLE001 — 뒤 모으기가 죽어도 상태판은 돈다. 실패로 보인다
+            self._got = {"ok": False, "why": e.__class__.__name__, "at": started, "repos": []}
 
 
 # ---- 보는 칸 (seat.py view): 읽기 전용 터미널 앱. curses 없이 직접 그린다 ----
