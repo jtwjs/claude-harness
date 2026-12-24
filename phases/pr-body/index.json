@@ -15,8 +15,9 @@
     {
       "step": 2,
       "name": "pr-write-own-template-rule",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 cc5906c4. pr-write 글 5단계의 네 문단을 새 자리에 맞췄다(구현 8b3d2569). 더하는 칸의 차례 · 확인 기록 제목이 이미 있으면 또 두지 않음 · 이름이 다른 같은 절 · 틀에 있는 절은 옮기거나 접지 않음이 글에 있다"
     },
     {
       "step": 3,
