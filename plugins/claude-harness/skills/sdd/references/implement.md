@@ -19,9 +19,9 @@
 5. phase의 마지막 step이 통과하면, 검증 세션이 트랙 worktree에서 phase 브랜치를 트랙 브랜치로 합친다. 그다음 그 구현 세션을 닫고 phase worktree를 지운다. 지우는 조건과 브랜치 지우기는 `${CLAUDE_PLUGIN_ROOT}/docs/worktrees.md` 「치우는 법」을 따른다. 합친 뒤의 리뷰 수정은 트랙 worktree에서 연 구현 세션이 한다. phase worktree의 세션은 트랙 worktree에 쓰지 못한다.
 6. 합칠 때 충돌이 나면, 검증 세션은 충돌을 풀지 않는다. 멈추고 출력과 함께 지휘에 보고한다(재시도 0회). 충돌 횟수는 트랙 보고 판정 재료에 적는다.
 7. `after`가 있는 phase는 선행 phase가 트랙 브랜치에 들어온 뒤, 그 트랙 브랜치에서 시작한다.
-8. 실제 환경 step · ③ REVIEW · PR은 모든 phase가 합쳐진 뒤 트랙 worktree에서 한다. 실제 환경 step만 담은 phase(선행이 다른 모든 phase인 것, 예: 붙임 phase)는 worktree를 따로 만들지 않고 트랙 worktree에서 돈다. 그 phase는 검증 세션이 돈다. 실패를 찾아 수정 step이 생기면 그때 트랙 worktree에서 구현 세션을 연다.
+8. 실제 환경 step · ③ REVIEW · PR은 모든 phase가 합쳐진 뒤 트랙 worktree에서 한다. 실제 환경 step만 담은 phase(선행이 다른 모든 phase인 것, 예: 붙임 phase)는 worktree를 따로 만들지 않고 트랙 worktree에서 돈다. 그 phase는 검증 세션이 돈다. 실패를 찾아 수정 step이 생기면 그때 트랙 worktree에서 구현 세션을 연다. 수정 step은 그 phase에 더하고, 고친 뒤 실제 환경 step을 다시 돈다.
 
-나란히 도는 중에 계약 파일을 바꿔야 하면 구현 세션은 멈추고 검증 세션에 알린다. 검증 세션은 지휘에 알린다. phase worktree가 트랙 브랜치를 받는 차례는 정하지 않았다.
+나란히 도는 중에 계약(요청 · 응답 · 에러 꼴)을 바꿔야 하면, 알아챈 구현 세션은 멈추고 검증 세션에 알린다. 검증 세션은 다른 쪽 구현 세션도 지금 step의 끝에서 멈추게 하고 지휘에 알린다. 두 구현 세션이 멈춘 뒤 지휘가 이어 갈 차례를 정한다(정본은 `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/plan.md` §2). phase worktree가 트랙 브랜치를 받는 차례는 정하지 않았다.
 
 예: 계획이 phase `cp-name-create`와 `cp-tag-create`를 냈고, 둘 다 `after`가 없다. 검증 세션은 트랙 worktree에서 계획을 커밋한 뒤 worktree 둘(`<트랙 브랜치>-cp-name-create` · `<트랙 브랜치>-cp-tag-create`)을 만든다. 각 worktree에 첫 step 테스트를 커밋하고, 구현 세션 `-impl` · `-impl2`를 연다. 넘김 · 끝 메시지와 판정은 phase마다 따로 오간다. `cp-name-create`가 끝나면 트랙 브랜치로 합치고 `-impl`을 닫는다. 둘 다 합치면 트랙 worktree에서 실제 환경 step · 리뷰 · PR로 간다.
 
@@ -40,7 +40,7 @@
 - 이름: `<레포>-<트랙>-impl`로 짓는다. 병렬 갈래에서 동시에 하나 더 열면 `<레포>-<트랙>-impl2`로 짓는다(하네스 레포 ADR-038 결정 8). `<트랙>`은 `<역할>-<주제>`이고 작업 내내 같다(정본은 `${CLAUDE_PLUGIN_ROOT}/skills/conductor/references/seat.md` 「세션 종류」). 지휘가 「작업의 끝」에서 `<레포>-<트랙>` 바로 뒤가 `-verify` · `-impl` · `-impl<숫자>`로 끝나는 이름으로 남은 세션을 찾는다.
 - 폴더: 명령의 폴더 값은 그 구현 세션이 쓸 worktree다. 병렬 갈래면 그 phase의 worktree를 넣는다.
 - 실패: 명령이 실패하거나 폴더 신뢰로 거절되면 다시 시도하지 않는다(재시도 0회). 출력과 함께 지휘에 보고하고, 지휘가 연다.
-- 닫기: 검증 세션이 PR을 직접 머지했거나 지휘의 머지 알림을 받으면, 구현 세션을 닫고 지휘에 한 줄 보고한다. 작업 폴더는 지우지 않는다. 역할 워크트리는 남고, 지휘가 「작업의 끝」(`${CLAUDE_PLUGIN_ROOT}/skills/conductor/references/session-end.md`)대로 남은 phase 워크트리와 임시 워크트리만 지운다. 병렬 갈래면 그 phase가 트랙 브랜치로 합쳐질 때 그 구현 세션을 닫는다. 닫는 방법이 지시문에 없으면 닫지 않고, 그 사실을 지휘에 한 줄 보고한다. 지휘가 「작업의 끝」에서 위 「이름」 줄의 꼴로 찾아 닫는다.
+- 닫기: 검증 세션이 PR을 직접 머지했거나 지휘의 머지 알림을 받으면, 구현 세션을 닫고 지휘에 한 줄 보고한다. 다만 혼자 돈 phase 뒤에 병렬 갈래로 넘어가면, 「병렬 갈래」 2번대로 그 앞에서 닫는다. 작업 폴더는 지우지 않는다. 역할 워크트리는 남고, 지휘가 「작업의 끝」(`${CLAUDE_PLUGIN_ROOT}/skills/conductor/references/session-end.md`)대로 남은 phase 워크트리와 임시 워크트리만 지운다. 병렬 갈래면 그 phase가 트랙 브랜치로 합쳐질 때 그 구현 세션을 닫는다. 닫는 방법이 지시문에 없으면 닫지 않고, 그 사실을 지휘에 한 줄 보고한다. 지휘가 「작업의 끝」에서 위 「이름」 줄의 꼴로 찾아 닫는다.
 - 구현 세션은 세션을 열지 않는다. 열어야 한다고 보면 이유를 검증 세션에 보내고 멈춘다.
 - 불분명하면(때가 맞는지 모르면) 열지 않고 지휘에 묻는다.
 
