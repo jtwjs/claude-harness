@@ -8,7 +8,8 @@
       "step": 1,
       "name": "shared-transcript-reads",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 ff33812a"
     },
     {
       "step": 2,
