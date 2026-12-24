@@ -2808,10 +2808,10 @@ class _MemoryView:
 
     def __init__(self):
         self.moves: List[str] = []  # 아직 처리하지 않은 키. 물음을 그만두게 하려고 이 탭이 안 쓰는 키도 받는다
-        self.asked: Optional[dict] = None  # x를 누른 노트: project · file · mark · title · 누른 시각(at)
+        self.asked: Optional[dict] = None  # x를 누른 노트: project · file · mark · title · 누른 시각(at) · 물음을 그렸나(shown)
         self.said: Tuple[str, Optional[float]] = ("", None)  # 지우기의 결과 문구와 지울 시각(None이면 다음 키까지)
         self.notice = ""  # 맨 아래 줄을 대신할 글
-        self.trashed = False  # 이번에 그리며 지우기를 했나. 그 사이 쌓인 키를 버리게 한다
+        self.flush = False  # 이번에 그리며 물음을 띄웠거나 지우기를 했나. 그리기 전에 쌓인 키를 버리게 한다
         self._gone: Dict[Tuple[str, str], float] = {}  # 지운 노트 → 지운 시각. 그 뒤에 훑은 결과가 올 때까지 숨긴다
         self.inside = False  # 노트 칸에 있나. 아니면 프로젝트 칸이다
         self.project: Optional[str] = None  # 고른 프로젝트의 폴더 이름
@@ -2831,6 +2831,8 @@ class _MemoryView:
         """쌓인 키를 처리하고 맨 아래 줄의 글을 정한다. 돌려줌: 그릴 프로젝트들(지운 노트는 뺀 것)."""
         projects = self._left(memory)
         moves, self.moves = self.moves, []
+        if self.asked:
+            self.asked["shown"] = True  # 지난번에 그렸다
         if self.said[1] is not None and now >= self.said[1]:
             self.said = ("", None)
         if projects:
@@ -2840,8 +2842,10 @@ class _MemoryView:
         if a and (now - a["at"] >= ASK_S or (a["project"], a["file"]) != (self.project, self.file) or not projects):
             self.asked = None
         for k in moves if projects else []:
-            if k == "x" and self.asked or k == "y" and not self.asked:
-                continue  # x를 누르고 있는 것과 두 번 누른 것을 터미널은 못 가른다. 물음 없는 y는 앞 문구도 안 지운다
+            if k == "x" and self.asked:
+                continue  # 누르고 있는 것과 두 번 누른 것을 터미널은 못 가른다
+            if k == "y" and not (self.asked and self.asked["shown"]):
+                continue  # 물음을 보기 전에 온 y로는 지우지 않는다. 물음이 없으면 앞 문구도 안 지운다
             asked, self.asked = self.asked, None
             self.said = ("", None)
             if k == "x":
@@ -2877,11 +2881,13 @@ class _MemoryView:
             self.said = ("링크라 지우지 않음" if self.note["why"] == _LINK_TEXT else "못 지움 (내용을 못 읽음)", None)
             return
         n = next(x for x in self._project(projects)["notes"] if x["file"] == self.file)
-        self.asked = {"project": self.project, "file": self.file, "mark": mark, "title": _plain(n["title"]), "at": now}
+        self.asked = {"project": self.project, "file": self.file, "mark": mark, "title": _plain(n["title"]), "at": now,
+                      "shown": False}
+        self.flush = True
 
     def _trash(self, asked: dict) -> None:
         ok, text = trash_note(asked["project"], asked["file"], asked["mark"])
-        self.trashed = True
+        self.flush = True
         if ok:
             self._gone[(asked["project"], asked["file"])] = time.time()
         self.said = (text, time.time() + VIEW_MSG_S if text == TRASHED else None)
@@ -3067,6 +3073,8 @@ def _draw_memory_tab(model: dict, width: int, rows: int, now: float, view: _Memo
     """메모리 탭."""
     memory = model.get("memory") or {"ok": None}  # 옛 코드가 쓴 board.json이면 칸이 없다
     try:
+        if not memory["ok"]:
+            view.leave()
         projects = view.take(memory, width, rows, now) if memory["ok"] else []
         if projects:
             return view.draw(projects, width, rows, now), []
@@ -3074,7 +3082,7 @@ def _draw_memory_tab(model: dict, width: int, rows: int, now: float, view: _Memo
                 else f"메모리 모름 ({_plain(memory.get('why'))})")
     except (KeyError, TypeError, ValueError, AttributeError, OverflowError):
         text = "메모리 모름 (결과 꼴이 다름)"
-    view.moves, view.asked = [], None
+        view.leave()
     return ([_fit(text, width)] + [""] * rows)[:max(0, rows - 1)] + [_keys_hint("", "", width)][:rows], []
 
 
@@ -5595,8 +5603,14 @@ def note_head(text: str) -> dict:
     return out
 
 
+def _nfc(name: str) -> str:
+    """맥의 파일 이름은 한글 자모가 풀려 있을 수 있어, 글에 적힌 이름과 견줄 때 한 꼴로 맞춘다."""
+    return unicodedata.normalize("NFC", name)
+
+
 def _target_file(target: str) -> str:
-    return urllib.parse.unquote(target).removeprefix("./")
+    """링크 → 견줄 파일 이름. 문서 안의 자리(`#` 뒤)는 뗀다."""
+    return _nfc(urllib.parse.unquote(target.split("#")[0]).removeprefix("./"))
 
 
 def _line_files(line: str) -> set:
@@ -5611,8 +5625,8 @@ def _index_file(line: str) -> Optional[str]:
 
 
 def index_without(text: str, name: str) -> Tuple[str, int, int]:
-    """목록 파일 글에서 그 노트만의 줄을 뺀다 → (새 글, 뺀 줄 수, 다른 노트와 같이 있어 남긴 줄 수). 다른 줄은 줄 끝까지 그대로다."""
-    keep, kept = [], 0
+    """목록 파일 글에서 그 노트만의 줄을 뺀다 → (새 글, 뺀 줄 수, 다른 링크와 같이 있어 남긴 줄 수). 다른 줄은 줄 끝까지 그대로다."""
+    name, keep, kept = _nfc(name), [], 0
     lines = re.split(r"(?<=\n)", text)
     for line in lines:
         if _index_file(line) == name:
@@ -5660,7 +5674,7 @@ def _memory_note(folder: str, name: str, titles: Optional[Dict[str, str]]) -> Op
         return note
     if titles is None or not any(head.values()):
         return note
-    return dict(note, title=titles.get(name) or head["name"] or name, type=head["type"])
+    return dict(note, title=titles.get(_nfc(name)) or head["name"] or name, type=head["type"])
 
 
 def _memory_notes(folder: str) -> List[dict]:
@@ -5774,7 +5788,7 @@ def read_note(project: str, name: str) -> dict:
     body = text[head.end():] if head else text
     try:
         index = _read_plain(os.path.join(paths[1], MEMORY_INDEX))
-        listed = any(_target_file(x) == name for x in _INDEX_TARGET_RE.findall(index))
+        listed = any(_target_file(x) == _nfc(name) for x in _INDEX_TARGET_RE.findall(index))
     except FileNotFoundError:
         listed = False
     except OSError:
@@ -5868,7 +5882,7 @@ def trash_note(project: str, name: str, mark: Tuple[int, int]) -> Tuple[bool, st
         dropped, kept = _drop_index_line(os.path.dirname(path), name)
     except OSError:
         return True, "노트는 휴지통에 있음 · 목록 줄은 남음"
-    notes = ["다른 노트와 같이 있는 줄은 남김"] if kept else [] if dropped else ["목록에 줄이 없었음"]
+    notes = ["다른 링크와 같이 있는 줄은 남김"] if kept else [] if dropped else ["목록에 줄이 없었음"]
     return True, " · ".join([TRASHED] + notes)
 
 
@@ -6345,12 +6359,12 @@ class Viewer:
             return "못 엶 · 브라우저 실행 실패", False
         return "스레드 엶", True
 
-    def trashed(self) -> bool:
-        """방금 그리며 메모리 노트를 지웠나(실패한 것 포함). 한 번 물으면 지워진다."""
+    def flush(self) -> bool:
+        """방금 그리며 지우기 물음을 띄웠거나 메모리 노트를 지웠나(실패한 것 포함). 한 번 물으면 지워진다."""
         views = [v for v in self.views if isinstance(v, _MemoryView)]
-        done = any(v.trashed for v in views)
+        done = any(v.flush for v in views)
         for v in views:
-            v.trashed = False
+            v.flush = False
         return done
 
     # ── 그리기 ──
@@ -6444,12 +6458,12 @@ def _view_run(fresh: SelfReload) -> Optional[int]:
                 last = None
                 _write_all(fout, b"\x1b[2J")
             frame = viewer.frame(width, rows, time.time())
-            if viewer.trashed() and is_tty:
-                termios.tcflush(fin, termios.TCIFLUSH)  # 지우는 동안 쌓인 키가 다음 노트에 먹지 않게
-                buf = b""
             if changed or frame != last:
                 _view_draw(fout, frame)
                 last = frame
+            if viewer.flush() and is_tty:
+                termios.tcflush(fin, termios.TCIFLUSH)  # 물음을 보기 전이나 지우는 동안 쌓인 키가 노트를 지우지 않게
+                buf = b""
             try:
                 ready, _, _ = select.select([fin], [], [], VIEW_POLL_S)
             except InterruptedError:
