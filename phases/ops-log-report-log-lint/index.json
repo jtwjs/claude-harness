@@ -4,10 +4,38 @@
   "docs": "docs/plans/ops-log-2026-12-24",
   "after": [],
   "steps": [
-    { "step": 1, "name": "debugger-report-lines", "status": "pending", "tdd": false },
-    { "step": 2, "name": "service-log-rules", "status": "pending", "tdd": false },
-    { "step": 3, "name": "kits-no-console", "status": "pending", "tdd": false },
-    { "step": 4, "name": "measure-report-before-after", "status": "pending", "tdd": false, "kind": "measure" },
-    { "step": 5, "name": "real-env-lint", "status": "pending", "tdd": false, "kind": "measure" }
+    {
+      "step": 1,
+      "name": "debugger-report-lines",
+      "status": "completed",
+      "tdd": false,
+      "summary": "넘긴 커밋 d85bf2e9 · 구현 fad584a5. 에이전트 글에 줄 넷을 더하고 둘을 고쳤다(더함 4 · 지움 2). 판정 둘 통과, 글자 다섯 각 1건"
+    },
+    {
+      "step": 2,
+      "name": "service-log-rules",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "kits-no-console",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "measure-report-before-after",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    },
+    {
+      "step": 5,
+      "name": "real-env-lint",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
   ]
 }
