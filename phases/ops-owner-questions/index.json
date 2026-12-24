@@ -42,20 +42,23 @@
     {
       "step": 6,
       "name": "init-ops-owner-upgrade",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 4312e020 · 구현 5f4f40c9. 설치 스킬 업그레이드 절에 새 키 예외 · 운영 장부 올리기 표 · 화면만 다루던 장부를 올릴 때(22 2), 설정 틀 거절 기록 주석(1 1, 구현 세션이 「권한」 낱말을 남겼고 그대로 받음). 통과 판정 0. grep 다섯 1 1 2 0 0. 무변경 판정은 6~8을 묶어 한 번 돌렸고 step 8의 .claude/harness.json 하나만 걸렸다"
     },
     {
       "step": 7,
       "name": "doctor-ops-owner",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 4312e020 · 구현 7192c471. 점검 스킬 한 줄(1 1). 통과 판정 0. grep 1"
     },
     {
       "step": 8,
       "name": "version-0-141-0",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 4312e020 · 구현 5e216412. 버전 파일 셋 0.141.0(각 1 1). 통과 판정 0. 무변경 판정은 종료 1이다: .claude/harness.json 을 시험 설정 파일로 세는데 이 step의 할 일이 그 파일의 버전 줄이다. 그 파일의 바뀐 줄은 version 한 줄뿐임을 diff 로 봤다. 검증 세션이 먼저 고쳐 넘겼어야 했다"
     },
     {
       "step": 9,
@@ -63,6 +66,12 @@
       "status": "pending",
       "tdd": false,
       "kind": "measure"
+    },
+    {
+      "step": 10,
+      "name": "ops-ledger-order-row",
+      "status": "pending",
+      "tdd": false
     }
   ]
 }
