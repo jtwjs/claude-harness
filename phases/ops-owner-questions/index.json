@@ -78,8 +78,9 @@
     {
       "step": 11,
       "name": "init-ops-owner-gaps",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 6fa504b7 · 구현 da78b9b2. 설치 스킬의 줄 다섯에 추측에 맡겨졌던 자리를 적음(5 5). 무변경 판정 0 · 통과 판정 0. grep 다섯 모두 1"
     }
   ]
 }
