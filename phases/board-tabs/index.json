@@ -7,15 +7,16 @@
     {
       "step": 1,
       "name": "memory-scan",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 f3fc16fd"
+      "summary": "테스트 9be18f77 · 구현 4dece42b. 시험용 herdr 세션에서 상태판을 20바퀴 돌린 뒤 board.json의 memory 칸을 봄: 노트 칸은 file · mtime · title · type 넷뿐, 본문 문장 0건, 링크가 가리키는 밖의 파일 글 0건, 깨진 머리는 파일 이름과 종류 없음, 링크 노트는 type link(AC-14 · AC-3 자료 쪽). `tests_unchanged.py 9be18f77` 종료 0 · `tests_pass.py` 종료 0"
     },
     {
       "step": 2,
       "name": "worktree-scan",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 HEAD(넘김 메시지의 커밋)"
     },
     {
       "step": 3,
