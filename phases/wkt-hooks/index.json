@@ -15,8 +15,9 @@
     {
       "step": 2,
       "name": "session-lib-and-guard",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "구현 bc60f674. 임시 레포(본 클론 · 역할 · `shared` · 임시 · phase 둘 · 줄표 하나 브랜치 · 브랜치 없는 워크트리)에서 `worktree-guard.sh`에 훅 입력을 넣어 고치기 전(기준 브랜치의 훅)과 후를 견줬다: 장면 61 · 통과 61(AC-6 · 7 · 8 · 9 · 22 · 23 · 24 · 25 · 32 · 33 · 34 · 46 · 47 · 48 · 49 · 54와 예외 · 변수 · 여러 줄 꼴). AC-9는 훅 기록의 결과 칸 `notworktree`로 봤다. 조각 함수를 같이 쓰는 `commit-sweep.sh` · `whole-read.sh`는 견줌 24 가운데 22가 전과 같고, 달라진 2(다른 워크트리에 대고 통째로 담기)는 안 폴더가 좁아져 `commit-sweep`이 안 보게 된 것이며 `worktree-guard`가 막는다(종료 2 확인). 가드가 놓치는 길: 전부터 있던 것 1(내용은 지휘에 보냄). `tests_unchanged.py 08c2d0a3` 종료 0 · `bash scripts/syntax-check.sh` 통과. AC-10(표본)은 step 6에서 잰다"
     },
     {
       "step": 3,
