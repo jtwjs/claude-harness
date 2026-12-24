@@ -99,9 +99,9 @@
     {
       "step": 14,
       "name": "review-round2-fixes",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 16a12826"
+      "summary": "테스트 16a12826 · 글 리뷰 2회차의 🟡 셋과 🟢 셋을 고쳤다. 무변경 · 문법 검사 통과(fb4e00c0)"
     }
   ]
 }
