@@ -35,15 +35,16 @@
     {
       "step": 5,
       "name": "worktree-tab",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 HEAD(넘김 메시지의 커밋)"
+      "summary": "테스트 0eb3f97d · 구현 93db89ee. 지어낸 레포(fix2)에서 상태판이 모은 board.json을 `render.py`로 폭 81 · 50 · 30에 그림: 폭 넘는 줄 0, 「3 · 변경 2」로 갈라 보임, 노랑은 12와 「다름 1」뿐이고 0 · `-` · 「비어 있음」은 흐림, 레포 줄에 받은 때, git 아닌 폴더는 「모름 (git 실패)」, 목록 파일 없는 레포는 `-`, 편 줄에 「.env가 원본과 다르다. 값은 안 보인다」, 값과 변수 이름 0건(AC-9 · AC-11 · AC-12). 머지된 PR 장면(AC-10)은 구현 세션이 가짜 gh로 봤고 검증 세션은 step 8에서 본다. `tests_unchanged.py 0eb3f97d` · `tests_pass.py` 종료 0"
     },
     {
       "step": 6,
       "name": "board-status-fixes",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 HEAD(넘김 메시지의 커밋)"
     },
     {
       "step": 7,
