@@ -241,7 +241,7 @@ def collect(root: Path, argv: list, stale: int, use_gh: bool, full: bool = True)
         prog, stuck, idx_mt = progress(wt, track, own_only=bool(track) and "branch" not in w)
         ct = sh(["git", "log", "-1", "--format=%ct"], cwd=wt)
         last = max(float(ct) if ct else 0.0, idx_mt)
-        st = sh(["git", "status", "--porcelain"], cwd=wt)
+        st = sh(["git", "status", "--porcelain", "--untracked-files=normal"], cwd=wt)   # 사용자 설정이 새 파일을 숨겨도 센다
         dirty = "?" if st is None else len(st.splitlines())
         behind = (sh(["git", "rev-list", "--count", f"HEAD..{base}"], cwd=wt) or "?") if full else ""
         is_stale = last and (now - last) > stale * 60 and prog != "—"
