@@ -22,7 +22,8 @@
 - 가린 샘플(`check` 출력): 첫 줄 `종류: 역할 · 원본: /tmp/shop`, 이어 `같음  .env.local` · `다름  .env` · `없음  .env.test`. 줄의 첫 낱말만 세고 파일 이름만 싣는다. 환경 파일을 직접 열지 않는다
 - 플러그인 스크립트는 이미 있는 `run_plugin_script` · `conductor_script`와 같은 길로 설치된 것을 찾아 따로 띄운다. 못 찾으면 모름이다
 - git은 모두 `--no-optional-locks`로 부르고 환경에 `GIT_OPTIONAL_LOCKS=0`을 넣는다. 원격에서 새로 받는 명령(`fetch` · `pull` · `remote update`)을 부르지 않는다
-- 「하는 일」은 ARCHITECTURE 「값을 얻는 곳」의 그 줄대로다. 브랜치 이름의 규칙을 풀어 읽지 않는다
+- 「하는 일」은 ARCHITECTURE 「값을 얻는 곳」의 그 줄대로다. 브랜치 이름의 규칙을 풀어 읽지 않는다. 브랜치 없는 워크트리가 원격 기준 브랜치에 들어 있는지는 `git merge-base --is-ancestor HEAD origin/HEAD`로 본다
+- 「받은 때」는 ARCHITECTURE 「값을 얻는 곳」의 그 줄대로다. 워크트리마다 `git rev-parse --git-path FETCH_HEAD`로 파일을 찾는다. 검증 세션이 보는 것: 지어낸 레포에서 새 커밋 없이 받은 뒤 받은 때가 새로워진다
 - 원격에 안 올린 커밋: 따라가는 원격 브랜치가 있으면 `@{upstream}..HEAD`, 없으면 `git rev-list --count HEAD --not --remotes`. 이미 있는 GitHub 조회 결과(`gh_scan`이 내는 머지된 브랜치와 머리 커밋)에서 지금 커밋과 같은 머리가 있으면 0이다
 - 서버: `lsof -nP -iTCP -sTCP:LISTEN -Fpn` 한 번, 나온 pid를 모아 `lsof -a -d cwd -Fpn -p <pid,…>` 한 번이다. 작업 폴더의 실제 경로가 워크트리 안인 포트만 그 줄에 단다
 - 가린 샘플(`lsof -F`): `p4242` · `n*:3000` 이 한 줄씩. 작업 폴더 쪽은 `p4242` · `fcwd` · `n/tmp/shop-web`
