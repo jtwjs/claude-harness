@@ -1,0 +1,17 @@
+{
+  "project": "claude-harness",
+  "phase": "ops-owner-questions",
+  "docs": "docs/plans/ops-log-2026-12-24",
+  "after": [],
+  "steps": [
+    { "step": 1, "name": "ops-ledger-rows", "status": "pending", "tdd": false },
+    { "step": 2, "name": "backend-ops-ledger-row", "status": "pending", "tdd": false },
+    { "step": 3, "name": "kotlin-log-field", "status": "pending", "tdd": false },
+    { "step": 4, "name": "template-ops-owner-key", "status": "pending", "tdd": false },
+    { "step": 5, "name": "init-ops-owner-install", "status": "pending", "tdd": false },
+    { "step": 6, "name": "init-ops-owner-upgrade", "status": "pending", "tdd": false },
+    { "step": 7, "name": "doctor-ops-owner", "status": "pending", "tdd": false },
+    { "step": 8, "name": "version-0-141-0", "status": "pending", "tdd": false },
+    { "step": 9, "name": "install-upgrade-real-run", "status": "pending", "tdd": false, "kind": "measure" }
+  ]
+}
