@@ -1,4 +1,5 @@
 """대화 기록에서 마지막 압축 뒤에 글을 통째로 읽었는지 본다. worktree_read_first.py 와 stage_reread.py 가 같이 쓴다.
+구현 세션인지(impl_mark)는 stage_reread.py 와 stop_gate.py 가 같이 쓴다.
 
 기록을 끝에서부터 읽는다. 대화 줄(종류가 assistant · user · system)만 보고, 서브에이전트 줄은 뺀다.
 요청 내용을 다시 적은 줄에는 압축 앞의 읽기가 압축 뒤에 다시 나와서, 그 줄을 세면 안 읽은 글이 읽은 것으로 보인다.
@@ -11,6 +12,8 @@ import whole_read  # number · count_lines 를 같이 쓴다. 부르는 훅 본�
 
 RETRIES, WAIT = 2, 0.15  # 읽은 줄이 뒤늦게 적힐 때 다시 읽는 횟수 · 기다림(초). wkt-hooks step 1 이 잰 값
 BLOCK = 1 << 20  # 기록을 끝에서부터 읽는 단위(바이트)
+IMPL_MARK = "세션 역할: 구현"  # 구현 세션의 첫 사람 프롬프트에 드는 글자
+CMD_SKIP = 20  # 첫 사람 프롬프트를 찾을 때 건너뛰는 CLI 명령 줄 수의 상한
 ROW_TYPES = ("assistant", "user", "system")  # 대화 줄의 종류
 READ_MARKS = (b"tool_use", b"tool_result", b"compact_boundary")  # reads 가 볼 줄에 드는 글자
 
@@ -90,3 +93,35 @@ def reads(path, pattern):
         if compacted and called:
             break
     return names, called, compacted
+
+
+def impl_mark(path):
+    """첫 사람 프롬프트에 IMPL_MARK 가 있나. 사람 프롬프트가 없으면 None. 못 열면 OSError(어느 쪽으로 볼지는 부르는 훅이 정한다).
+
+    CLI 가 남긴 명령 줄(<command-… · <local-command-…)은 CMD_SKIP 개까지 건너뛰고 다음 user 글을 본다.
+    """
+    skipped = 0
+    with open(path, encoding="utf-8", errors="replace") as f:
+        for ln in f:
+            if '"user"' not in ln:
+                continue
+            try:
+                row = json.loads(ln)
+            except ValueError:
+                continue
+            msg = row.get("message") if isinstance(row, dict) else None
+            if not isinstance(msg, dict) or msg.get("role") != "user" or row.get("isMeta"):
+                continue
+            content = msg.get("content")
+            if isinstance(content, list):
+                content = "\n".join(p.get("text", "") for p in content
+                                    if isinstance(p, dict) and p.get("type") == "text"
+                                    and isinstance(p.get("text"), str))
+            if isinstance(content, str) and content.strip():
+                if IMPL_MARK in content:
+                    return True
+                if content.lstrip().startswith(("<command-", "<local-command-")) and skipped < CMD_SKIP:
+                    skipped += 1
+                    continue
+                return False
+    return None

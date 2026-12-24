@@ -16,14 +16,16 @@ import subprocess
 import sys
 import time
 
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import transcript_reads as tr  # noqa: E402
+
 CHECK_TIMEOUT = 120   # 검사 하나의 상한(초). 넘기면 프로세스 묶음째 끝내고 지나간다
 TOTAL_BUDGET = 270    # 검사를 다 합친 상한(초). hooks.json 의 timeout 300 안에서 자식까지 끝내고 나오게
 TAIL_LINES = 20       # 알림에 넣는 검사 출력의 끝 줄 수
 GIT_TIMEOUT = 10
 NOT_FOUND_ENDS = (": command not found", ": not found")   # 셸의 명령 없음 줄 끝(bash · zsh / sh · dash). 줄 끝만 본다
 NOT_RUN_CODES = (126, 127)   # 셸이 명령을 못 찾음(127) · 실행할 수 없음(126). 실패로 세지 않고 알린다
-IMPL_MARK = "세션 역할: 구현"
-CMD_SKIP = 20         # 첫 사람 프롬프트를 찾을 때 건너뛰는 CLI 명령 줄 수의 상한
 RUNNING = {}          # 지금 돌던 검사(proc)와 git 최상위(root). 밖에서 끝내라는 신호를 받으면 그 묶음을 죽인다
 
 
@@ -81,38 +83,13 @@ def commands(verify, key):
 
 
 def impl_session(path):
-    """첫 사람 프롬프트에 IMPL_MARK 가 있으면 True. 대화 기록을 못 읽어도 True(테스트를 돌리지 않는 쪽).
-    CLI 가 남긴 명령 줄(<command-… · <local-command-…)은 CMD_SKIP 개까지 건너뛰고 다음 user 글을 본다."""
+    """첫 사람 프롬프트에 구현 세션 표시가 있으면 True. 대화 기록을 못 읽어도 True(테스트를 돌리지 않는 쪽)."""
     if not isinstance(path, str):
         return True
-    skipped = 0
     try:
-        with open(path, encoding="utf-8", errors="replace") as f:
-            for ln in f:
-                if '"user"' not in ln:
-                    continue
-                try:
-                    row = json.loads(ln)
-                except ValueError:
-                    continue
-                msg = row.get("message") if isinstance(row, dict) else None
-                if not isinstance(msg, dict) or msg.get("role") != "user" or row.get("isMeta"):
-                    continue
-                content = msg.get("content")
-                if isinstance(content, list):
-                    content = "\n".join(p.get("text", "") for p in content
-                                        if isinstance(p, dict) and p.get("type") == "text"
-                                        and isinstance(p.get("text"), str))
-                if isinstance(content, str) and content.strip():
-                    if IMPL_MARK in content:
-                        return True
-                    if content.lstrip().startswith(("<command-", "<local-command-")) and skipped < CMD_SKIP:
-                        skipped += 1
-                        continue
-                    return False
+        return tr.impl_mark(path) is not False
     except OSError:
-        pass
-    return True
+        return True
 
 
 def run(root, folder, cmd, deadline):

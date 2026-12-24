@@ -30,7 +30,7 @@ DOC_PATH = re.compile(  # 어느 버전 폴더의 것이든 같은 글이다
     + "|".join(re.escape(d) for docs in STAGE_DOCS.values() for d in docs) + ")", re.S)
 STAGE_LINE = re.compile(r"단계 (시작|끝): (" + "|".join(STAGE_DOCS) + r")(?: · .*)?")
 STAGE_HINT = "단계 ".encode()  # 단계 줄이 들 수 있는 기록 줄만 JSON 으로 읽는다
-IMPL_MARK, IMPL_NAME, IMPL_DOCS = "세션 역할: 구현", "구현 세션", STAGE_DOCS["구현"]
+IMPL_NAME, IMPL_DOCS = "구현 세션", STAGE_DOCS["구현"]
 EDIT_TOOLS = ("Write", "Edit")
 LINE_MAX = 200  # 막힘 글에 옮길 단계 줄의 글자 수
 
@@ -56,32 +56,13 @@ def open_stage(path):
     return None
 
 
-def first_input(path):
-    """기록의 첫 user 글. CLI 가 넣은 줄(isMeta)과 서브에이전트 줄은 건너뛴다. 없으면 빈 글자. 못 열면 OSError."""
-    with open(path, "rb") as f:
-        for line in f:
-            if b'"user"' not in line:
-                continue
-            try:
-                row = json.loads(line)
-            except ValueError:
-                continue
-            if (not isinstance(row, dict) or row.get("type") != "user"
-                    or row.get("isMeta") is True or row.get("isSidechain") is True):
-                continue
-            text = "\n".join(texts(row))
-            if text.strip():
-                return text
-    return ""
-
-
 def current(path):
     """지금 단계 → (이름, 막힘 글에 보일 줄, 글 이름 목록). 단계가 없으면 구현 세션인지 보고, 그것도 아니면 None. 못 열면 OSError."""
     stage = open_stage(path)
     if stage:
         return stage[0], stage[1], STAGE_DOCS[stage[0]]
-    if IMPL_MARK in first_input(path):
-        return IMPL_NAME, IMPL_MARK, IMPL_DOCS
+    if tr.impl_mark(path):
+        return IMPL_NAME, tr.IMPL_MARK, IMPL_DOCS
     return None
 
 
