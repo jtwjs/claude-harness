@@ -714,7 +714,7 @@ def parse_progress(text: str, note_status, track_status=None) -> dict:
 
 # ---- 상태판의 줄: 차례를 달아 모으고, 칸 높이를 넘으면 차례가 큰 것부터 뺀다 (입출력 없음) ----
 
-ROW_BLANK, ROW_STEPS, ROW_MISC, ROW_TRACK, ROW_PANE, ROW_MORE, ROW_BAND, ROW_KEEP = 9, 8, 6, 5, 4, 3, 2, 0
+ROW_BLANK, ROW_PAST, ROW_STEPS, ROW_MISC, ROW_TRACK, ROW_PANE, ROW_MORE, ROW_BAND, ROW_KEEP = 10, 9, 8, 6, 5, 4, 3, 2, 0
 
 
 @dataclass
@@ -787,56 +787,136 @@ def _squeeze(head, body, tail, width: int) -> str:
 _BAND_NAME_W = 24  # 넓은 칸에서 묶음 이름 열의 폭
 
 
-def progress_rows(progress: Optional[dict], width: int) -> List[Row]:
-    """parse_progress 결과 → 「진행」 묶음: 「이름 막대 끝/전체」 · 「지금 …  다음 … → …」 · 「순서 밖 일 …」. 끝난 칸은 뺀다.
-    못 읽었으면({"why"}) 「순서 모름」, 없으면 [].
-    「지금」은 🟡인 칸이고 나머지가 「다음」이다. 차례는 `→`, 같이 도는 일은 `·`로 잇는다. 넘치면 화살표 앞에서, 하나로 한 줄을 넘으면 `·` 앞에서도 줄을 바꾼다."""
+_PROGRESS_COL = 8  # 「  지금  」: 갈래 이름 다음에 글이 시작하는 자리
+
+
+def _arrow_lines(steps: List[List[Tuple[str, int, str]]], room: int) -> List[str]:
+    """[[(이름, 색 번호 · 0, 이름 뒤에 붙는 글), …], …] → 폭에 맞춘 줄들. 차례는 `→`, 같이 도는 일은 `·`로 잇고 그 앞에서 줄을 바꾼다.
+    하나로 한 줄을 넘는 이름만 줄인다."""
+    out: List[str] = []
+    used = 0
+    for i, cells in enumerate(steps):
+        for j, (name, code, tail) in enumerate(cells):
+            lead = "· " if j else "→ " if i else ""
+            name = _fit(name, max(1, room - display_width(lead + tail)))
+            w = display_width(lead + name + tail)
+            text = lead + (_sgr(code, name) if code else name) + tail
+            if out and used + 1 + w <= room:
+                out[-1] += " " + text
+                used += 1 + w
+            else:
+                out.append(text)
+                used = w
+    return out
+
+
+def _progress_checklist(cell: dict, checklists, tracks, prefixes) -> Optional[dict]:
+    """「진행」의 칸 → 이어진 체크리스트 항목. 「트랙」 칸 값으로, 비었으면 노트 제목이 같은 트랙으로 찾는다. 단계가 없는 항목은 뺀다."""
+    if cell.get("track"):
+        names = {cell["track"]}
+    else:
+        names = {t.get("track") for t in tracks or [] if isinstance(t, dict) and t.get("title") in (cell.get("notes") or [])}
+    for item in (checklists or {}).get("items") or []:
+        track = item.get("track")
+        if isinstance(track, str) and names & {track, _short_track(track, prefixes)} and _checklist_count(item)[1]:
+            return item
+    return None
+
+
+def _checklist_brief(item: dict, room: int) -> str:
+    """체크리스트 → 「하는 중인 줄  끝난 수/전체」. 하는 중인 줄이 없으면 안 끝난 첫 줄. 좁으면 글을 줄이고, 그래도 안 되면 ""."""
+    steps = [x for x in item["steps"] if isinstance(x, dict)]
+    now = next((x for x in steps if x.get("status") == "doing"), None)
+    now = now or next((x for x in steps if x.get("status") not in _STEP_CLOSED), {})
+    count = "{}/{}".format(*_checklist_count(item))
+    text = _plain(now.get("step"))
+    left = room - display_width(count) - (2 if text else 0)
+    if left < min(display_width(text), _FILL_MIN):
+        return ""
+    return _fit(text, left) + "  " + count if text else count
+
+
+def progress_rows(progress: Optional[dict], width: int, checklists=None, tracks=None, prefixes=None) -> List[Row]:
+    """parse_progress 결과 → 「진행」 묶음: 「진행 이름 막대 끝/전체」 · 끝남 한 줄 · 지금(🟡인 칸마다) · 다음(나머지) · 「순서 밖 일 …」.
+    못 읽었으면({"why"}) 「순서 모름」, 없으면 []. 갈래 사이에 빈 줄을 두고, 없는 갈래는 줄이 없다.
+    checklists · tracks · prefixes는 모형의 값이다. 지금 하는 칸 옆에 이어진 체크리스트를 보이는 데만 쓴다.
+    높이가 모자라면 끝남부터 빠지고, 지금은 아래 칸부터 하나씩 마지막에 빠진다."""
     if not progress:
         return []
     if "why" in progress:
         return [Row(ROW_BAND, _squeeze("순서 모름: ", progress["why"], "", width), "순서 모름")]
+    wide = width >= _WIDE_MIN
     done, total = progress["done"], progress["total"]
-    count, bar_w = f"{done}/{total}", 11 if width >= _WIDE_MIN else 6
-    name = _plain(progress["title"])
-    room = width - 2 - 2 - display_width(count)
+    count, bar_w = f"{done}/{total}", 11 if wide else 6
+    name, head = _plain(progress["title"]), "진행   "
+    room = width - display_width(head) - 2 - display_width(count)
     if room - 2 - bar_w >= _FILL_MIN:
         room -= 2 + bar_w
     else:
         bar_w = 0
-    name_w = max(1, min(room, max(display_width(name), _BAND_NAME_W if width >= _WIDE_MIN else 0)))
-    rows = [Row(ROW_BAND, _columns([(name, name_w, "<", 0), (_gauge(done, total, bar_w), bar_w, "<", _gauge_color),
-                                    (count, display_width(count), "<", 0)], width), "진행")]
+    name_w = max(1, min(room, max(display_width(name), _BAND_NAME_W if wide else 0)))
+    title = _sgr(BOLD, "진행") + head[2:] + _columns(
+        [(name, name_w, "<", 0), (_gauge(done, total, bar_w), bar_w, "<", _gauge_color), (count, display_width(count), "<", 0)],
+        width - display_width(head), indent=0)
 
     def part(c: dict) -> str:
-        sub = f"({c['sub'][0]}/{c['sub'][1]})" if c.get("sub") and c["sub"][0] else ""
-        return ("" if c["mark"] in ("⬜", "🟡") else c["mark"]) + _plain(c["label"]) + sub
+        return ("" if c["mark"] in ("✅", "⬜", "🟡") else c["mark"]) + _plain(c["label"])
 
-    doing = [c for step in progress["steps"] for c in step if c["mark"] == "🟡"]
-    later = [cells for cells in ([c for c in step if c["mark"] not in ("✅", "🟡")] for step in progress["steps"]) if cells]
-    groups = [("지금 ", doing)] if doing else []
-    groups += [("→ " if i else "다음 ", cells) for i, cells in enumerate(later)]
-    out: List[str] = []
-    keep = 0  # 「지금」이 든 마지막 줄까지는 묶음 줄처럼 끝까지 남긴다. 「지금」이 없으면 첫 줄만 남긴다
-    for lead, cells in groups:
-        pieces = [("· " if j else lead) + part(c) for j, c in enumerate(cells)]
-        group = " ".join(pieces)
-        gap = "  " if lead == "다음 " else " "
-        for text in [group] if out and display_width(out[-1] + gap + group) <= width else pieces:
-            if out and display_width(out[-1] + gap + text) <= width:
-                out[-1] += gap + text
+    steps, room = progress["steps"], max(2, width - _PROGRESS_COL)
+    pad = " " * _PROGRESS_COL
+    past = [" · ".join(part(c) for c in step) for step in steps if all(c["mark"] == "✅" for c in step)]
+    doing = [c for step in steps for c in step if c["mark"] == "🟡"]
+    later = [cells for cells in ([(part(c), 0, "") for c in step if c["mark"] not in ("✅", "🟡")] for step in steps) if cells]
+    sections: List[List[Row]] = []
+    if past:
+        text, cut = " → ".join(past), 0
+        while display_width(text) > room and cut < len(past) - 1:  # 오래된 것부터 뺀다
+            cut += 1
+            text = "… → " + " → ".join(past[cut:])
+        sections.append([Row(ROW_PAST, _sgr(DIM, "  끝남  " + _fit(text, room)), "끝난 단계")])
+    if doing:
+        rows: List[Row] = []
+        gap = 4 if wide else 2
+        name_w = min(room, max(display_width(part(c)) for c in doing))
+        side_w = room - name_w - gap
+        for i, c in enumerate(doing):
+            right, below = "", []
+            if c.get("parts"):
+                here = [x for x in c["parts"] if x["mark"] == "🟡"] or [x for x in c["parts"] if x["mark"] != "✅"][:1]
+                cells = []
+                for x in c["parts"]:
+                    item = _progress_checklist(x, checklists, tracks, prefixes) if x["mark"] == "🟡" else None
+                    tail = " ◀ 여기" if any(x is h for h in here) else ""
+                    tail += " {}/{}".format(*_checklist_count(item)) if item else ""
+                    cells.append([(part(x), DIM if x["mark"] == "✅" else 0, tail)])
+                if display_width(" → ".join(n + tail for [(n, _, tail)] in cells)) <= side_w:
+                    right = _arrow_lines(cells, side_w)[0]
+                else:
+                    below = _arrow_lines(cells, max(2, room - 2))
             else:
-                out.append(_fit(("    " if out else "  ") + text, width))
-            gap = " "
-        if lead == "지금 ":
-            keep = len(out) - 1
-    rows += [Row(ROW_STEPS if i > keep else ROW_BAND, _sgr(DIM, x), "남은 단계의 뒷줄" if i > keep else "남은 단계")
-             for i, x in enumerate(out)]
+                item = _progress_checklist(c, checklists, tracks, prefixes)
+                right = _checklist_brief(item, side_w) if item else ""
+            label = _fit(part(c), name_w)
+            text = (pad if i else "  " + _sgr(CYAN, "지금") + "  ") + _sgr(BOLD, label)
+            if right:
+                text += " " * (name_w - display_width(label) + gap) + right
+            rows.append(Row(ROW_BAND, text, "지금 하는 단계", str(i)))
+            rows += [Row(ROW_STEPS, pad + "  " + x, "작은 일의 뒷줄", str(i)) if k else
+                     Row(ROW_BAND, pad + "  " + x, "지금 하는 단계", str(i)) for k, x in enumerate(below)]
+        sections.append(rows)
+    if later:
+        sections.append([Row(ROW_STEPS, pad + x, "남은 단계의 뒷줄") if i else Row(ROW_BAND, "  다음  " + x, "남은 단계")
+                         for i, x in enumerate(_arrow_lines(later, room))])
+    # 제목은 묶음 제목(head)으로 두지 않는다. 끝남만 있는 묶음에서 끝남이 빠질 때 「끝/전체」까지 같이 빠지지 않게
+    out = [Row(ROW_BAND, title, "진행")]
+    for i, rows in enumerate(sections):
+        out += ([Row(ROW_BLANK, "")] if i else []) + rows
     side = [part(c) for c in progress["side"] if c["mark"] in ("🟡", "❔")]
     if side:
         name = "순서 밖 일"
-        rows += [Row(ROW_STEPS, "  " + (x.replace(name, _sgr(DIM, name), 1) if not i else x), name)
-                 for i, x in enumerate(_fold([f"{name} {side[0]}"] + side[1:], width - 2))]
-    return _group_rows(_styled_head("진행", "", width), rows)
+        out += [Row(ROW_STEPS, "  " + (x.replace(name, _sgr(DIM, name), 1) if not i else x), name)
+                for i, x in enumerate(_fold([f"{name} {side[0]}"] + side[1:], width - 2))]
+    return [replace(r, group="진행") for r in out]
 
 
 # ---- 지휘 장부 현황 그리기 (입출력 없음). 상태는 플러그인의 `state --json`이 가르고 여기서는 다시 판정하지 않는다 ----
@@ -1285,7 +1365,8 @@ def _board_rows(model: dict, width: int) -> List[Row]:
     if count:
         tracks = _group_rows(_styled_head(f"일하는 트랙 {count}", clock, width), tracks)
     # 트랙이 없으면 시각을 둘 제목이 없어 맨 아래 줄에 둔다
-    return (out + tracks + blank + progress_rows(model.get("progress"), width) + blank
+    progress = progress_rows(model.get("progress"), width, model.get("checklists"), model.get("tracks"), prefixes)
+    return (out + tracks + blank + progress + blank
             + _machine_rows(model, width, "" if count else clock))
 
 
