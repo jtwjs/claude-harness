@@ -8,7 +8,8 @@
       "step": 1,
       "name": "memory-scan",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 f3fc16fd"
     },
     {
       "step": 2,
