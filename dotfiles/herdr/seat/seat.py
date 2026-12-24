@@ -847,7 +847,7 @@ def _progress_band(steps: List[List[dict]], width: int) -> List[Row]:
         cell -= 1
     if not cell:
         return [Row(ROW_BAND, "  " + _sgr(BOLD, label), "단계 이름")] if label else []
-    band = " ".join(_sgr(CYAN, "━" * wide(cell)) if n else _sgr(DIM, ("━" if d else "─") * cell) for d, n in zip(done, now))
+    band = " ".join(_sgr(CYAN, "█" * wide(cell)) if n else _sgr(DIM, ("▆" if d else "▂") * cell) for d, n in zip(done, now))
 
     left = "모두 끝남" if all(done) else f"끝난 단계 {sum(done)}개" if any(done) else ""
     after = next((_step_name(x) for x, d, n in list(zip(steps, done, now))[first or 0:] if not d and not n), "")
