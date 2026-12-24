@@ -103,6 +103,12 @@
       "name": "add-rejected-option-to-decision-line",
       "status": "pending",
       "tdd": false
+    },
+    {
+      "step": 15,
+      "name": "add-rejected-option-to-shipped-pr-template",
+      "status": "pending",
+      "tdd": false
     }
   ],
   "reviews": [
