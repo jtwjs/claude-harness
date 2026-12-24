@@ -35,9 +35,9 @@
     {
       "step": 5,
       "name": "spec-phase-test2-fixes",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": ""
+      "summary": "테스트 0c00b2a6 · 글 시험 2회차의 빈칸 여섯(계약 견주기를 수용 조건에서 뺌 · 스펙과 붙임의 예외 · 멈추는 때)을 메웠다. 무변경 · 문법 검사 통과(2417b96b)"
     }
   ],
   "reviews": [
