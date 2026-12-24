@@ -35,8 +35,9 @@
     {
       "step": 5,
       "name": "init-ops-owner-install",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 92e8e6fd · 구현 9ca5fa5e. 설치 스킬 「4. 생성」 · 「7. 검증」에 누가 맡나 묻기 · 남기는 줄 표 · 끝 보고(29 4). 무변경 판정 0 · 통과 판정 0. grep 다섯 1 1 2 1 0 · 바뀐 줄은 모두 207줄 뒤"
     },
     {
       "step": 6,
