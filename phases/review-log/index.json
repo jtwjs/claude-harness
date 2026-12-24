@@ -4,10 +4,37 @@
   "docs": "docs/plans/review-log-2026-12-25",
   "after": [],
   "steps": [
-    { "step": 1, "name": "trace-columns", "status": "pending", "tdd": false },
-    { "step": 2, "name": "omitted-and-held", "status": "pending", "tdd": false },
-    { "step": 3, "name": "reviewer-omitted-line", "status": "pending", "tdd": false },
-    { "step": 4, "name": "round-record-public", "status": "pending", "tdd": false },
-    { "step": 5, "name": "real-run", "status": "pending", "tdd": false, "kind": "measure" }
+    {
+      "step": 1,
+      "name": "trace-columns",
+      "status": "pending",
+      "tdd": false,
+      "summary": "테스트 0187e586e0a5aa185cc152185713566f204e36cb"
+    },
+    {
+      "step": 2,
+      "name": "omitted-and-held",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "reviewer-omitted-line",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "round-record-public",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "real-run",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
   ]
 }
