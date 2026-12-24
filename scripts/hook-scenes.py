@@ -822,6 +822,17 @@ SCENES = [
     wkg("wkg-block-subshell-save-outside", "AC-6", "(cd {be} && ls) > {other}/out.txt", WKG_BLOCK),
     wkg("wkg-block-after-brace-group", "AC-6", "{ cd {other}; ls; }; echo x > after.txt", WKG_BLOCK),
     wkg("wkg-block-cd-outside-then-subshell", "AC-6", "cd {other}; (cd {be} && ls) > out.txt", WKG_BLOCK),
+    # 조건문 · 반복문 끝(fi · done · esac)에 붙은 상대 경로 저장은, 앞에서 폴더를 옮겼으면 판정하지 않는다(낱말의 짝은 세지 않는다)
+    wkg("wkg-pass-if-cd-read-save", "AC-8", "if cd {pr2}; then ls; fi > out.txt", PASS),
+    wkg("wkg-block-if-save-outside-absolute", "AC-6", "if cd {other}; then ls; fi > {other}/out.txt", WKG_BLOCK),
+    wkg("wkg-block-if-no-cd-save-other-worktree", "AC-6", "if true; then ls; fi > ../r-be-pr2/out.txt", WKG_BLOCK),
+    wkg("wkg-block-if-cd-write-inside", "AC-6", "if cd {other}; then echo x > f; fi", WKG_BLOCK),
+    wkg("wkg-block-word-done-not-command", "AC-6", "cd {other}; echo done > f", WKG_BLOCK),
+    # 블록을 닫는 말 바로 뒤의 닫는 중괄호 · 파이프 앞 중괄호 묶음(cd 가 파이프 뒤로 새지 않는다)
+    wkg("wkg-pass-brace-after-fi-save-here", "AC-8", "{ cd {other}; if true; then ls; fi } > out.txt", PASS),
+    wkg("wkg-pass-brace-pipe-save-here", "AC-8", "{ cd {pr2} && ls; } | tee out.txt", PASS),
+    wkg("wkg-block-brace-pipe-write-inside", "AC-6", "{ cd {other}; echo x > f; } | cat", WKG_BLOCK),
+    wkg("wkg-block-brace-and-then-write", "AC-6", "{ cd {other}; ls; } && echo x > f", WKG_BLOCK),
     # 예외 하나: 작업 하나의 임시 폴더
     wkg("wkg-pass-job-tmp", "AC-24", "echo x > " + JOB_TMP + "/f", PASS),
     # 예외와 막을 것이 한 줄에 같이 있는 경우
