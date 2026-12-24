@@ -21,15 +21,16 @@
     {
       "step": 3,
       "name": "compact-notice-doc-path",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 5bcb9e45"
+      "summary": "테스트 5bcb9e45 · 구현 fd9b1d42. 안내 장면 11개와 새 훅 장면 48개 어긋남 0, 문법 검사 실패 0"
     },
     {
       "step": 4,
       "name": "removable-ignored-files",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 d73b7ff3"
     },
     {
       "step": 5,
