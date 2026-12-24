@@ -4,10 +4,37 @@
   "docs": "docs/plans/pr-body-2026-12-25",
   "after": [],
   "steps": [
-    { "step": 1, "name": "body-template-order-and-fold", "status": "pending", "tdd": false },
-    { "step": 2, "name": "pr-write-own-template-rule", "status": "pending", "tdd": false },
-    { "step": 3, "name": "project-template-and-upgrade-row", "status": "pending", "tdd": false },
-    { "step": 4, "name": "reflect-line-and-kits-tag", "status": "pending", "tdd": false },
-    { "step": 5, "name": "real-run", "status": "pending", "tdd": false, "kind": "measure" }
+    {
+      "step": 1,
+      "name": "body-template-order-and-fold",
+      "status": "pending",
+      "tdd": false,
+      "summary": "테스트 7f45f2b4 (tdd false: 넘긴 HEAD)"
+    },
+    {
+      "step": 2,
+      "name": "pr-write-own-template-rule",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "project-template-and-upgrade-row",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "reflect-line-and-kits-tag",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "real-run",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
   ]
 }
