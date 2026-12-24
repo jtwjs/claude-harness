@@ -50,9 +50,9 @@
     {
       "step": 7,
       "name": "phase-cleanup-and-rebuild",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 2c86964c"
+      "summary": "테스트 2c86964c · 상태 파일이 없을 때 phase를 지우는 길과 다시 만드는 기준을 적었다. 무변경 · 문법 검사 통과(45d05761)"
     }
   ]
 }
