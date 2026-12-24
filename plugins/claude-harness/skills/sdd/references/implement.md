@@ -10,7 +10,7 @@
 
 ## 병렬 갈래 (나눔 모드)
 
-선행이 트랙 브랜치에 들어와(phase worktree에서 합쳐졌거나 트랙 worktree에서 바로 끝났다) 지금 시작할 수 있는 phase가 둘 이상이면(`after`가 없는 phase는 처음부터 시작할 수 있다), 검증 세션은 그 phase들을 구현 세션 여럿으로 동시에 돌린다(하네스 레포 ADR-038(서로 기대지 않는 phase는 phase마다 worktree를 따로 두고 동시에 돌린다)). 한 검증 세션이 동시에 여는 구현 세션은 2개까지다(시험값, 하네스 레포 ADR-038 결정 7). 셋째 phase는 먼저 끝난 phase를 합친 뒤 연다. 지금 시작할 수 있는 phase가 하나뿐이면, 이 갈래를 쓰지 않고 위처럼 한 worktree · 구현 세션 하나로 돈다.
+선행이 트랙 브랜치에 들어와(phase worktree에서 합쳐졌거나 트랙 worktree에서 바로 끝났다) 지금 시작할 수 있는 phase와 phase worktree에서 돌고 있는 phase를 합쳐 둘 이상이면(`after`가 없는 phase는 처음부터 시작할 수 있다), 검증 세션은 그 phase들을 구현 세션 여럿으로 동시에 돌린다(하네스 레포 ADR-038(서로 기대지 않는 phase는 phase마다 worktree를 따로 두고 동시에 돌린다)). 한 검증 세션이 동시에 여는 구현 세션은 2개까지다(시험값, 하네스 레포 ADR-038 결정 7). 셋째 phase는 먼저 끝난 phase를 합친 뒤 연다. 돌고 있는 phase가 없고 지금 시작할 수 있는 phase가 하나뿐이면, 이 갈래를 쓰지 않고 위처럼 한 worktree · 구현 세션 하나로 돈다.
 
 1. 검증 세션이 트랙 worktree(트랙 브랜치를 건 worktree)에서 계획을 커밋한다.
 2. 동시에 도는 phase마다, 검증 세션이 트랙 브랜치에서 worktree와 브랜치 `<트랙 브랜치>-<phase>`(트랙 브랜치 이름 뒤에 `-<phase>`)를 만든다. 지휘 현황이 트랙 표 없는 레포에서도 phase worktree를 같은 트랙으로 묶게 하려는 이름이다. 만들기 전에 `${CLAUDE_PLUGIN_ROOT}/docs/worktrees.md`를 통째로 읽는다. 혼자 돈 phase(예: 스펙 phase)를 트랙 worktree의 구현 세션이 맡았으면, 이 worktree들을 만들기 전에 그 구현 세션을 닫는다. 동시에 여는 구현 세션은 닫은 것을 빼고 센다.
