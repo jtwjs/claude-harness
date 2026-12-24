@@ -32,7 +32,7 @@ PR이 여러 개인 작업은 마지막 PR 전까지 PR마다 구현 세션만 �
      git -C <레포> branch -D <브랜치>
      ```
 
-     - 남은 phase worktree는 `${CLAUDE_PLUGIN_ROOT}/docs/worktrees.md` 「치우는 법」의 조건 셋을 보고 지운다. phase 브랜치에는 PR이 없어서 위 셋으로 볼 수 없다
+     - 남은 phase worktree는 `${CLAUDE_PLUGIN_ROOT}/docs/worktrees.md` 「치우는 법」의 조건 셋을 보고 지운다. phase 브랜치에는 PR이 없어서 위 셋으로 볼 수 없다. 상태 파일이 없을 때의 길도 그 절을 따른다
      - `worktree remove`가 거절하면 `--force`를 쓰지 않고 남은 파일을 사용자에게 알린다. 잠금으로 거절되면 잠금을 쥔 pid가 끝났는지 `ps -p <pid>`로 보고, 끝났을 때만 `git -C <레포> worktree unlock <경로>`
    - 역할 워크트리: 작업이 머지됐고 위 셋을 채웠으면, 폴더를 기준 브랜치의 끝에 브랜치 없이 두고 끝난 로컬 브랜치를 지운다. 셋을 못 채웠으면 브랜치를 그대로 두고 멈춘다. 스쿼시로 머지한 브랜치는 `-d`가 거절해서 `-D`를 쓴다
 
