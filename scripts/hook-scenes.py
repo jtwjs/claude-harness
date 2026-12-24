@@ -348,6 +348,43 @@ THREE = ("- [aaaaaaa-1] 🟡 규칙 sample-rule-one a.py:3 — 하나\n- [aaaaaa
 USED = {"input_tokens": 10, "cache_creation_input_tokens": 5, "output_tokens": 20}
 
 
+# rvt(ADR-121) — 리뷰 줄에 읽은 범위 · 판 · 비용이 남는다. 대화 기록은 준비 함수(setup_trace)가 지어낸다
+with open(os.path.join(ROOT, "plugins", "claude-harness", ".claude-plugin", "plugin.json"), encoding="utf-8") as _f:
+    PLUGIN_VERSION = json.load(_f)["version"]
+TRACE_AGENT = "a0000000000000001"
+TRACE_MODEL = "sample-model-2"
+TRACE_SAID = ("- [aaaaaaa-1] 🟡 규칙 없음 a.py:3 — 하나\n- [aaaaaaa-2] 🟡 규칙 없음 a.py:5 — 둘\n"
+              "\nREVIEW-RESULT " + SHA_A + " resolved=-\n")
+TRACE_TWO_NEW = '"new": [\n     "aaaaaaa-1",\n     "aaaaaaa-2"\n    ]'
+TRACE_TWO_LEFT = "남은 지적 크리티컬 0 · 경고 2 · 확인 필요 0"
+TRACE_COLS = ['"model"', '"agent"', '"tokens"', '"tools"', '"read"']   # 대화 기록에서 나오는 다섯 칸
+TRACE_HARNESS = '"harness": "' + PLUGIN_VERSION + '"'
+
+
+def rvt(id_, ac, kind, expect, said=TRACE_SAID, path="{trace}", agent="claude-harness:code-reviewer"):
+    """리뷰 끝 훅에 지어낸 대화 기록을 넣는 장면 한 줄. said 가 None 이면 훅 입력에 마지막 글이 없고,
+    path 가 None 이면 대화 기록 경로가 없다. 가짜 gh 가 체크 올리기를 받아 적는다."""
+    data = {"agent_type": agent, "cwd": "{repo}"}
+    if said is not None:
+        data["last_assistant_message"] = said
+    if path is not None:
+        data["agent_transcript_path"] = path
+    return {"id": id_, "ac": ac, "setup": "trace_" + kind, "argv": ["python3", "{hooks}/lib/" + STATUS_SCRIPT],
+            "stdin": json.dumps(data, ensure_ascii=False), "cwd": "{repo}", "env": {"PATH": "{path}"},
+            "expect": {"rc": 0, "out_lacks": ["리뷰 체크를 올리지 못했다"], **expect}}
+
+
+def posted(expect, state="failure", desc=TRACE_TWO_LEFT):
+    """체크 올리기가 지금과 같다: 가짜 gh 가 받은 판정과 설명 글."""
+    said = [["{base}/gh.log", "state=" + state + " "], ["{base}/gh.log", "description=" + desc + "\n"]]
+    return {**expect, "file_has": expect.get("file_has", []) + said}
+
+
+def block(name, *lines):
+    """리뷰 줄의 칸 하나가 장부에 적히는 글자(indent=1, 칸은 넷째 단)."""
+    return '"' + name + '": {\n' + ",\n".join("     " + ln for ln in lines) + "\n    }"
+
+
 def no_record(why):
     """리뷰 기록 때문에 통과하지 못함: 첫 줄은 report, 둘째 줄은 「리뷰 기록」으로 시작하는 그 까닭이다."""
     return {"rc": 1, "out_has": ["report\n리뷰 기록", why]}
@@ -761,6 +798,55 @@ SCENES = [
     same(cls("same-close-all-with-line", "AC-6", "post_two", "aaaaaaa-1,aaaaaaa-2", has('"open": {}'),
              "REVIEW-CLOSED aaaaaaa-1=fixed,aaaaaaa-2=dropped\n"), "success", "남은 지적 없음"),
     same(cls("same-close-all-no-line", "AC-6", "post_two", "aaaaaaa-1,aaaaaaa-2", has('"open": {}')), "success", "남은 지적 없음"),
+    # rvt(ADR-121) AC-1 — 준 파일 넷이 읽기 도구 · 그 파일을 가리킨 Grep · 셸 명령의 경로 · 어디에도 없음으로 하나씩 갈린다.
+    # 지운 파일과 레포 밖 파일은 준 파일로 세지 않고, 폴더를 가리킨 Grep · Glob · 파일 이름만 든 셸 명령은 읽은 것으로 세지 않는다
+    rvt("rvt-read-four", "AC-1", "four",
+        has(block("read", '"given": 4', '"tool": 1', '"grep": [\n      "src/b.py"\n     ]', '"shell": [\n      "src/c.py"\n     ]',
+                  '"none": [\n      "docs/d.md"\n     ]', '"diff": true'), lacks=["gone.py", "outside.py", "{base}"])),
+    # 실패한 읽기 도구는 읽은 것이 아니다(그 파일은 셸의 절대 경로로 간다). 요청 사본 줄의 읽기는 세지 않는다. 경로는 정규화해 견준다
+    rvt("rvt-read-failed-blob-normalized", "AC-1", "fail",
+        has(block("read", '"given": 3', '"tool": 1', '"grep": []', '"shell": [\n      "src/a.py"\n     ]',
+                  '"none": [\n      "src/b.py"\n     ]', '"diff": false'))),
+    # 받은 글에 FILES 줄이 없으면 읽은 범위 칸이 없고, DIFF 가 없음이면 diff 키만 없다. ROOT 줄이 없으면 레포 최상위 폴더 기준이다
+    rvt("rvt-read-no-files", "AC-1", "nofiles", has('"tools": {', lacks=['"read"'])),
+    rvt("rvt-read-no-diff", "AC-1", "nodiff", has(block("read", '"given": 1', '"tool": 1', '"grep": []', '"shell": []', '"none": []'), lacks=['"diff"'])),
+    rvt("rvt-read-no-root", "AC-1", "noroot",
+        has(block("read", '"given": 1', '"tool": 0', '"grep": []', '"shell": []', '"none": [\n      "src/a.py"\n     ]', '"diff": false'))),
+    # AC-2 — 하네스 버전은 플러그인 버전 파일의 값이고 모델은 대화 기록의 마지막 모델이다. 새 칸은 지금 칸들 뒤에 이 차례로 온다
+    rvt("rvt-version-model-order", "AC-2", "four",
+        has('"closed": {},\n    ' + TRACE_HARNESS + ',\n    "model": "' + TRACE_MODEL + '",\n    "agent": "' + TRACE_AGENT + '",\n    "tokens": {',
+            lacks=["sample-model-1"])),
+    # 마지막 줄의 모델이 <synthetic> 이거나 비면 건너뛰고 그 앞의 모델을 쓴다
+    rvt("rvt-model-skips-synthetic", "AC-2", "synthetic", has('"model": "sample-model-1"', lacks=["synthetic"])),
+    # AC-3 — 한 메시지가 세 줄로 나뉘고 요청 사본 줄이 섞여도 토큰은 메시지 번호마다, 도구는 도구 번호마다 한 번 센다
+    rvt("rvt-tokens-once-per-message", "AC-3", "four", has(block("tokens", '"in": 7', '"cacheWrite": 115', '"cacheRead": 350', '"out": 135'))),
+    rvt("rvt-tools-once-per-id", "AC-3", "four", has('"Read": 2', '"Grep": 2', '"Bash": 2', '"Glob": 1')),
+    # 어느 메시지에도 없는 값은 0 이 아니라 그 키가 없다
+    rvt("rvt-tokens-key-absent", "AC-3", "nocache", has(block("tokens", '"in": 10', '"cacheWrite": 5', '"out": 20'), lacks=['"cacheRead"'])),
+    # AC-4 — 이어 부른 기록: 토큰과 도구 수는 둘째로 받은 글 뒤의 값만이고, 읽은 범위는 첫 부름에서 읽은 파일도 센다
+    rvt("rvt-resumed", "AC-4", "resume",
+        has(block("tokens", '"in": 11', '"cacheWrite": 22', '"cacheRead": 33', '"out": 44'), block("tools", '"Bash": 1'),
+            '"given": 1,\n     "tool": 1', lacks=['"Read"'])),
+    # AC-5 — 대화 기록이 없거나 깨졌거나 사용량이 없어도 리뷰 줄 저장과 체크 올리기는 지금과 같다. 못 잰 칸은 0 이 아니라 없다
+    rvt("rvt-no-path", "AC-5", "four", posted(has(TRACE_TWO_NEW, TRACE_HARNESS, lacks=TRACE_COLS)), path=None),
+    rvt("rvt-missing-file", "AC-5", "four", posted(has(TRACE_TWO_NEW, TRACE_HARNESS, lacks=TRACE_COLS)), path="{base}/none.jsonl"),
+    rvt("rvt-broken-lines", "AC-5", "broken", posted(has(TRACE_TWO_NEW, TRACE_HARNESS, lacks=TRACE_COLS))),
+    rvt("rvt-no-usage", "AC-5", "nousage",
+        posted(has(TRACE_TWO_NEW, TRACE_HARNESS, '"model": "' + TRACE_MODEL + '"', '"tools": {}', lacks=['"tokens"', '"in": 0', '"out": 0']))),
+    # 글 리뷰어도 같은 칸을 글 장부에 남긴다
+    rvt("rvt-doc-reviewer", "AC-2", "four",
+        {"file_has": [["{repo}/.git/claude-doc-" + "review.json", w] for w in (TRACE_HARNESS, '"tokens": {', '"given": 4')]},
+        agent="claude-harness:design-reviewer"),
+    # AC-13 — 마지막 글이 훅 입력과 같으면 마지막 메시지의 값까지 적는다(rvt-tokens-once-per-message 가 같은 기록이다).
+    # 훅이 도는 중에 마지막 줄이 더해지면 다시 읽어 적는다: 대화 기록 자리가 이름 붙은 파이프라, 열 때마다 준비 함수가 띄운 쪽이 글을 준다.
+    # 앞의 열기와 0.13초 넘게 떨어진 열기(다시 읽기)부터 마지막 줄이 든 글을 준다
+    rvt("rvt-last-line-late", "AC-13", "late",
+        posted({**has(block("tokens", '"in": 10', '"cacheWrite": 50', '"cacheRead": 50', '"out": 30'), block("tools", '"Read": 1')), "max_s": 10})),
+    # 끝까지 다르면 토큰과 도구 수 칸만 없다. 읽은 범위 · 하네스 버전 · 모델 · 장부 저장 · 체크 올리기는 그대로다
+    rvt("rvt-last-line-differs", "AC-13", "differ",
+        posted({**has(TRACE_TWO_NEW, TRACE_HARNESS, '"model": "' + TRACE_MODEL + '"', '"given": 1,\n     "tool": 1', lacks=['"tokens"', '"tools"']), "max_s": 10})),
+    # 훅 입력에 마지막 글이 없으면 같다고 볼 수 없어 토큰과 도구 수 칸이 없다
+    rvt("rvt-no-last-message", "AC-13", "four", posted(has(TRACE_TWO_NEW, '"given": 4', lacks=['"tokens"', '"tools"'])), said=None),
     # 같은 번호가 두 번이면 한쪽 낱말이 틀려도 모름이다
     cls("closed-same-id-twice-one-bad-word", "AC-15", "closed_two", "aaaaaaa-1", has(shut(1, "🟡", "unknown"), lacks=['"why": "fixed"']),
         "REVIEW-CLOSED aaaaaaa-1=later,aaaaaaa-1=fixed\n"),
@@ -1197,6 +1283,132 @@ def setup_rules(base, home, env, rules=RULE_FILE_TEXT, link=False, book=None, us
         os.chmod(tool, 0o755)
         names["path"] = os.path.join(base, "bin") + os.pathsep + env["PATH"]
     return names
+
+
+def t_use(i, cw, cr, out):
+    return {"input_tokens": i, "cache_creation_input_tokens": cw, "cache_read_input_tokens": cr, "output_tokens": out}
+
+
+def t_user(content):
+    return {"type": "user", "agentId": TRACE_AGENT, "isSidechain": True, "message": {"role": "user", "content": content}}
+
+
+def t_row(mid, part, usage, model):
+    msg = {"role": "assistant", "id": mid, "model": model, "content": [part]}
+    if usage is not None:
+        msg["usage"] = usage
+    return {"type": "assistant", "agentId": TRACE_AGENT, "isSidechain": True, "message": msg}
+
+
+def t_call(mid, tid, name, tool_input, usage=None, model=TRACE_MODEL, error=False):
+    """도구 호출 한 줄과 그 결과 한 줄."""
+    result = {"type": "tool_result", "tool_use_id": tid, "content": "x", **({"is_error": True} if error else {})}
+    return [t_row(mid, {"type": "tool_use", "id": tid, "name": name, "input": tool_input}, usage, model), t_user([result])]
+
+
+def t_say(mid, text, usage=None, model=TRACE_MODEL):
+    return [t_row(mid, {"type": "text", "text": text}, usage, model)]
+
+
+def t_blob(rows):
+    """요청 사본 줄: 같은 글이 type 만 다르게 한 번 더 나온다."""
+    return [{**r, "type": "api-request-blob"} for r in rows]
+
+
+FIFO_FEED = r"""
+import os, sys, time
+fifo, stale, full = sys.argv[1:4]
+last, late = None, False
+while os.path.exists(fifo):
+    try:
+        fd = os.open(fifo, os.O_WRONLY | os.O_NONBLOCK)
+    except OSError:
+        time.sleep(0.005)
+        continue
+    if last is not None and time.monotonic() - last >= 0.13:
+        late = True
+    with open(full if late else stale, "rb") as f:
+        os.write(fd, f.read())
+    os.close(fd)
+    last = time.monotonic()
+    time.sleep(0.02)
+"""
+
+
+def setup_trace(base, home, env, kind="four"):
+    """리뷰 끝 훅의 레포(setup_rules, 가짜 gh)와 지어낸 리뷰어 대화 기록(trace). kind 가 기록의 꼴을 정한다."""
+    names = setup_rules(base, home, env, gh=True)
+    repo = names["repo"]
+    diff = os.path.join(base, "review.diff")
+
+    def given(files, diff_line="DIFF: " + diff, root=True):
+        return t_user("ROLE: 첫 리뷰\nCOMMIT: " + SHA_A + "\n" + ("ROOT: " + repo + "\n" if root else "") + diff_line + "\nFILES:\n"
+                      + "".join("- " + f + "\n" for f in files) + "CRITERIA: " + os.path.join(base, "criteria.md") + "\n")
+
+    def at(rel):
+        return os.path.join(repo, rel)
+
+    one = t_use(2, 100, 0, 10)
+    if kind == "four":
+        grep_b = t_call("msg_01", "toolu_03", "Grep", {"pattern": "x", "path": at("src/b.py")}, t_use(2, 100, 0, 40), "sample-model-1")
+        sed_c = t_call("msg_02", "toolu_04", "Bash", {"command": "sed -n 1,20p src/c.py"}, t_use(3, 10, 100, 30))
+        three = t_use(1, 0, 50, 5)
+        rows = ([given([at("src/a.py"), at("src/b.py"), at("src/c.py"), at("docs/d.md"), at("src/gone.py") + " (지움)",
+                        os.path.join(base, "outside.py")])]
+                + t_call("msg_01", "toolu_01", "Read", {"file_path": diff}, one, "sample-model-1")
+                + t_blob(t_call("msg_01", "toolu_01", "Read", {"file_path": diff}, one, "sample-model-1"))
+                + t_call("msg_01", "toolu_02", "Read", {"file_path": at("src/a.py")}, one, "sample-model-1")
+                + grep_b + sed_c + t_blob(sed_c) + sed_c[:1]          # 같은 도구 번호가 대화 줄에 한 번 더 나온다
+                + t_call("msg_03", "toolu_05", "Grep", {"pattern": "x", "path": at("src")}, three)
+                + t_call("msg_03", "toolu_06", "Bash", {"command": "wc -l d.md gone.py"}, three)
+                + t_call("msg_03", "toolu_07", "Glob", {"pattern": "docs/d.md", "path": repo}, three)
+                + t_say("msg_04", TRACE_SAID, t_use(1, 5, 200, 60)))
+    elif kind == "fail":
+        rows = ([given([at("src/a.py"), at("src/b.py"), at("src/c.py")])]
+                + t_call("msg_01", "toolu_01", "Read", {"file_path": at("src/a.py")}, one, error=True)
+                + t_call("msg_02", "toolu_02", "Bash", {"command": "cat " + at("src/a.py")}, one)
+                + t_blob(t_call("msg_03", "toolu_03", "Read", {"file_path": at("src/b.py")}, one))
+                + t_call("msg_04", "toolu_04", "Read", {"file_path": at("src/../src/c.py")}, one)
+                + t_say("msg_05", TRACE_SAID, one))
+    elif kind == "nofiles":
+        rows = [t_user("MODE: 맞대기\nDESIGN: " + os.path.join(base, "d.md") + "\n")] + t_say("msg_01", TRACE_SAID, one)
+    elif kind == "nodiff":
+        rows = ([given([at("src/a.py")], diff_line="DIFF: 없음")] + t_call("msg_01", "toolu_01", "Read", {"file_path": at("src/a.py")}, one)
+                + t_say("msg_02", TRACE_SAID, one))
+    elif kind == "noroot":
+        rows = [given([at("src/a.py")], root=False)] + t_say("msg_01", TRACE_SAID, one)
+    elif kind == "synthetic":
+        rows = ([given([at("src/a.py")])] + t_say("msg_01", "중간 글", one, "sample-model-1") + t_say("msg_02", "끊김", None, "")
+                + t_say("msg_03", TRACE_SAID, None, "<synthetic>"))
+    elif kind == "nocache":
+        rows = [given([at("src/a.py")])] + t_say("msg_01", TRACE_SAID, USED)
+    elif kind == "resume":
+        rows = ([given([at("src/a.py")])] + t_call("msg_01", "toolu_01", "Read", {"file_path": at("src/a.py")}, t_use(5, 50, 0, 10))
+                + t_say("msg_02", "첫 보고\nREVIEW-RESULT " + SHA_A + " resolved=-\n", t_use(5, 0, 50, 20))
+                + [t_user("[알림] 이어서 본다")] + t_call("msg_03", "toolu_02", "Bash", {"command": "git log -1"}, t_use(1, 2, 3, 4))
+                + t_say("msg_04", TRACE_SAID, t_use(10, 20, 30, 40)))
+    elif kind == "nousage":
+        rows = [given([at("src/a.py")])] + t_say("msg_01", TRACE_SAID)
+    elif kind in ("late", "differ"):
+        rows = ([given([at("src/a.py")])] + t_call("msg_01", "toolu_01", "Read", {"file_path": at("src/a.py")}, t_use(5, 50, 0, 10))
+                + t_say("msg_02", TRACE_SAID if kind == "late" else "다른 글", t_use(5, 0, 50, 20)))
+    else:
+        rows = []
+
+    def dump(path, some):
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in some) if kind != "broken" else "{깨진 줄\n{또 깨진 줄\n")
+
+    trace = os.path.join(base, "agent-" + TRACE_AGENT + ".jsonl")
+    if kind == "late":
+        stale, full = os.path.join(base, "stale.jsonl"), os.path.join(base, "full.jsonl")
+        dump(stale, rows[:-1]), dump(full, rows)
+        os.mkfifo(trace)
+        subprocess.Popen([sys.executable, "-I", "-c", FIFO_FEED, trace, stale, full], stdin=subprocess.DEVNULL,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    else:
+        dump(trace, rows)
+    return {**names, "trace": trace}
 
 
 def setup_remote(base, home, env):
@@ -1769,6 +1981,9 @@ SETUPS.update({**{"trs_" + k: functools.partial(setup_trs, kind=k)
                "wkt_noedit": functools.partial(setup_wkt, state="noedit"),
                "wkt_noshared": functools.partial(setup_wkt, shared=False),
                "wkt_nolist": functools.partial(setup_wkt, listed=False)})
+
+SETUPS.update({"trace_" + k: functools.partial(setup_trace, kind=k)
+               for k in ("four", "fail", "nofiles", "nodiff", "noroot", "synthetic", "nocache", "resume", "broken", "nousage", "late", "differ")})
 
 SETUPS.update({name + "_fake_" + m: with_fakes(SETUPS[name] if name in SETUPS else fn, [m]) for name, fn, m in (
     ("plain", None, "json"), ("plain", None, "subprocess"), ("mrg_track", None, "pathlib"), ("format", None, "json"),
