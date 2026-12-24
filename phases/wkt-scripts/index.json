@@ -1,0 +1,53 @@
+{
+  "project": "claude-harness",
+  "phase": "wkt-scripts",
+  "docs": "docs/plans/wkt-2026-12-24",
+  "after": [
+    "wkt-hooks"
+  ],
+  "steps": [
+    {
+      "step": 1,
+      "name": "worktree-files-script",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "tracks-status",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "command-lines",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "version-bump",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 6,
+      "name": "shared-commit-trailing-words",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 7,
+      "name": "doc-alignments",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "real-env",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
