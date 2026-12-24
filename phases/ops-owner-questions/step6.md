@@ -17,7 +17,7 @@
 
 ## 작업
 
-고칠 파일은 `plugins/claude-harness/skills/harness-init/SKILL.md` 하나다. 이 step은 「## 0. 이미 깔린 레포: 업그레이드 모드」만 고친다. 이 step이 지킬 것: 업그레이드는 운영 장부에서 결정 칸이 글자 그대로 「미정」이거나 「미정: 배포 전」인 칸만 바꾼다. 예외는 `ops.owner`가 `full`일 때뿐이다(R-1 · R-2의 예외 문장을 읽는다). 어긋나 보이면 쓰지 않고 검증 세션에 알린다.
+고칠 파일은 `plugins/claude-harness/skills/harness-init/SKILL.md`와 설정 틀(아래 4번의 주석 한 곳)이다. 스킬 글은 「## 0. 이미 깔린 레포: 업그레이드 모드」만 고친다. 이 step이 지킬 것: 업그레이드는 운영 장부에서 결정 칸이 글자 그대로 「미정」이거나 「미정: 배포 전」인 칸만 바꾼다. 예외는 `ops.owner`가 `full`일 때뿐이다(R-1 · R-2의 예외 문장을 읽는다). 어긋나 보이면 쓰지 않고 검증 세션에 알린다.
 
 1. 표의 `harness.json` 행에서 예외 문장을 바꾼다.
 
@@ -56,12 +56,18 @@
    - 괄호를 빼고 쓴 행(「되돌리는 법」)은 틀의 그 행과 같은 행이다. 행을 하나 더 만들지 않는다. 결정 · 이유는 그대로 두고 항목 이름만 틀의 글로 바꾼다
    ```
 
+4. `plugins/claude-harness/templates/.claude/harness.json`의 `rules` 블록 주석에서 낱말 하나를 넓힌다. 이 step이 `rules.declined`에 `operations.md`도 적게 해서다. 그 파일의 다른 글자는 그대로 둔다.
+
+   - 지금: `업그레이드 모드가 권한 규칙 파일을 거절하면`
+   - 새 글자: `업그레이드 모드가 규칙 파일이나 운영 장부를 거절하면`
+
 ## Acceptance Criteria
 
 - `bash scripts/syntax-check.sh` 종료 0 (`verify.test`는 비어 있다: 이 레포에는 테스트가 없다)
 - `f=plugins/claude-harness/skills/harness-init/SKILL.md; grep -cF '**운영 장부 올리기**:' $f; grep -cF '**화면 배포만 다루던 장부를 올릴 때**:' $f; grep -cF '해당 없음: 서버는 다른 사람이 맡는다' $f; grep -cF '`docs.archive`만 예외다' $f; grep -cF '운영 장부는 배포 흔적에 따라' $f` 가 차례로 `1` `1` `2` `0` `0`이다
 - 기준 커밋(이 step을 넘겨받은 커밋)과의 `git diff --numstat`에서 이 파일의 지운 줄이 2다(표의 두 행)
 - 「## 1. 진단」 제목 줄부터 파일 끝까지는 이 step에서 바뀌지 않았다
+- 설정 틀의 `git diff --numstat`이 `1	1`이고 `python3 -c 'import json;json.load(open("plugins/claude-harness/templates/.claude/harness.json"))'`가 종료 0이다
 
 ## 검증 절차
 

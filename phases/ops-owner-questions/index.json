@@ -21,14 +21,16 @@
     {
       "step": 3,
       "name": "kotlin-log-field",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 0cca16b1 · 구현 539a64df. 코틀린 스택 규칙 kotlin-logger 줄에 addKeyValue 꼴 · checked 날짜(2 2). 무변경 판정 0 · 통과 판정 0. 규칙 id 12 그대로"
     },
     {
       "step": 4,
       "name": "template-ops-owner-key",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 0cca16b1 · 구현 e91cecc3 + 586d9556(빈칸 줄 하나를 새 커밋으로 지움). 설정 틀에 ops.owner 키(5 0) · 스택 안내 글 운영 줄(1 1). 무변경 판정 0 · 통과 판정 0. JSON 읽힘 · owner 빈 값"
     },
     {
       "step": 5,
