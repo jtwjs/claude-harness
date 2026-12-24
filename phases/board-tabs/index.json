@@ -14,21 +14,23 @@
     {
       "step": 2,
       "name": "worktree-scan",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 HEAD(넘김 메시지의 커밋)"
+      "summary": "테스트 063b5556 · 구현 b12df87c · 고침 50eea027. 지어낸 레포(원격 있는 레포의 워크트리 넷 · 목록 파일 없는 레포 · git 아닌 폴더)에서 상태판을 돌린 board.json: behind 12 · ahead 3과 dirty 2 · 브랜치 없는 워크트리 「비어 있음」 · 다름 1과 포트 38555 · env \"-\" · 「git 실패」. 값과 변수 이름 0건(AC-12 자료), 색인 파일 다섯의 고친 시각 그대로(AC-13), 새 커밋 없이 `git fetch` 뒤 받은 때가 없음에서 시각으로 바뀜. `tests_unchanged.py 063b5556` · `tests_pass.py` 종료 0"
     },
     {
       "step": 3,
       "name": "memory-tab",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 667ff8ba · 구현 9ee1a594. `render.py`(Viewer.frame)로 메모리 탭을 폭 81 · 50 · 30에 그림: 탭 순서 여섯, 폭 넘는 줄 0, 폭 81 두 칸 · 폭 50 한 칸 · 폭 30 종류 열 빠짐, 오래됨 4(지어낸 61 · 70 · 90 · 138일), 61일부터 날짜 노랑, 깨진 머리는 파일 이름과 「모름」, 링크 노트는 「링크라 읽지 않음」이고 가리키는 글 0건(AC-2 · AC-3). `tests_unchanged.py 667ff8ba` · `tests_pass.py` 종료 0"
     },
     {
       "step": 4,
       "name": "memory-trash",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 HEAD(넘김 메시지의 커밋)"
     },
     {
       "step": 5,
