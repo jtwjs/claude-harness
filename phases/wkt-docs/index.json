@@ -7,9 +7,9 @@
     {
       "step": 1,
       "name": "worktrees-doc",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 4198f14c"
+      "summary": "테스트 4198f14c · 한 장(181줄)과 낱말 넷을 썼다. 무변경 · 문법 검사 통과(020739ac)"
     },
     {
       "step": 2,
@@ -21,7 +21,8 @@
       "step": 3,
       "name": "old-places-sdd-init",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 020739ac"
     },
     {
       "step": 4,
