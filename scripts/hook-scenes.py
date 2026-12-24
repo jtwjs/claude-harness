@@ -405,6 +405,19 @@ def srr(id_, ac, transcript, expect, command=None, extra=None, cwd="{be}", setup
             "stdin": json.dumps(data, ensure_ascii=False), "cwd": cwd, "env": {"CLAUDE_PROJECT_DIR": cwd}, "expect": expect}
 
 
+TRS_LINE = "- r-be-api (feature/be-login--api, 부모 r-be, 환경 파일 "
+TRS_HEAD = "여기에만 있는 무시 파일 "
+TRS_SECRET = "hunter2-sample-value"   # 무시 파일 안의 가짜 값. 출력 어디에도 나오면 안 된다
+
+
+def trs(id_, ac, kind, expect):
+    """현황 스크립트의 지울 줄 장면 한 줄. gh 는 부르지 않는다."""
+    return {"id": id_, "ac": ac, "setup": "trs_" + kind,
+            "argv": ["python3", "{hooks}/../skills/conductor/scripts/tracks_status.py", "--no-gh"], "cwd": "{main}",
+            "expect": {"rc": 0, **expect, "out_has": [TRS_LINE, "무시 파일은 이름만 견준다"] + expect.get("out_has", []),
+                       "out_lacks": [TRS_SECRET] + expect.get("out_lacks", [])}}
+
+
 ACN_HEAD = "지금 단계의 글: "
 ACN_TAIL = " — 파일을 고치거나 커밋하기 전에 읽기 도구로 통째로 읽는다.\n"
 
@@ -984,6 +997,18 @@ SCENES = [
     srr("srr-pass-blob-stage-line", "AC-26", "{tr_s_blob_stage}", PASS),
     srr("srr-pass-no-harness", "AC-26", "{tr_s_unread}", PASS, cwd="{other}"),
     srr("srr-pass-big-nocompact", "AC-4", "{tr_s_big}", {**PASS, "max_s": 1.0}, setup="wkt_big"),
+    # ── 지울 워크트리 줄의 무시 파일(reload): 그 워크트리에만 있는 것을 이름만 낸다 ──
+    trs("trs-two", "AC-17", "two", {"out_has": [TRS_HEAD + "2: ", ".env.local", "cache/"], "out_count": [(TRS_HEAD, 1)],
+                                    "out_lacks": ["a.bin", "TOKEN"]}),
+    trs("trs-none", "AC-18", "none", {"out_has": [TRS_HEAD + "없음)"]}),
+    trs("trs-none-same-names", "AC-18", "same", {"out_has": [TRS_HEAD + "없음)"], "out_lacks": [".env.local"]}),
+    trs("trs-seven", "AC-19", "seven", {"out_has": [TRS_HEAD + "7: ", "그 밖에 2개)"], "out_count": [(".secret", 5)]}),
+    trs("trs-inside-shared-folder", "AC-27", "inside", {"out_has": [TRS_HEAD + "1: ", "cache/ 안 2개"], "out_lacks": ["b.bin", "c.bin"]}),
+    trs("trs-names-korean-and-deep", "AC-17", "names", {"out_has": [TRS_HEAD + "2: ", "메모 파일.secret", "src/deep/"],
+                                                        "out_lacks": ["\\353", '"메모', "k.secret"]}),
+    # 위 장면의 깊은 자리: git 은 무시 파일만 든 추적 안 된 폴더를 폴더 줄과 파일 줄로 같이 낸다. 폴더 한 줄로 세고 그 아래 파일은 따로 내지 않는다
+    trs("trs-dangling-link", "AC-17", "link", {"out_has": [TRS_HEAD + "1: ", ".env.local"]}),
+    trs("trs-none-dangling-link-both", "AC-18", "link_same", {"out_has": [TRS_HEAD + "없음)"]}),
     # ── 압축 뒤 안내의 단계 글 경로 줄(reload) ──
     acn("acn-path-line", "AC-14", "{tr_s_unread}", {"out_has": [ACN_HEAD + acn_doc("review.md") + ACN_TAIL, "지금 단계: 단계 시작: 리뷰 · x\n"],
                                                      "out_count": [(ACN_HEAD, 1)], "out_max": 8000}),
@@ -1686,7 +1711,47 @@ SETUPS = {**{name: functools.partial(setup_merge, **args) for name, args in MERG
           "rules_cache_absent": functools.partial(setup_rules, usage=[USED]),
           "rules_no_usage": functools.partial(setup_rules, usage=[None]), "sweep": setup_sweep, "idc": setup_idc, "proddb": setup_proddb, "proddb_bad": setup_proddb_bad, "plain": setup_plain, "remote": setup_remote, "format": setup_format, "tdd": setup_tdd, "tdd_rule": setup_tdd_rule}
 
-SETUPS.update({"wkt_rules": functools.partial(setup_wkt, rules=True), "wkt_big": functools.partial(setup_wkt, big=True), "wkt": setup_wkt, "wkt_clean": functools.partial(setup_wkt, state="clean"),
+def setup_trs(base, home, env, kind="none"):
+    """지울 phase 워크트리(r-be-api, 부모 r-be)가 있는 레포. kind 가 무시 파일을 어디에 둘지 정한다.
+    무시 규칙은 워크트리가 같이 쓰는 info/exclude 에 둔다. 파일 안에는 가짜 값이 있다."""
+    names = setup_wkt(base, home, env, state="noedit")
+    api, be = names["api"], names["be"]
+    with open(os.path.join(names["main"], ".git", "info", "exclude"), "a", encoding="utf-8") as f:
+        f.write(".env.local\ncache/\n*.secret\n")
+    os.makedirs(os.path.join(be, "phases", "api"))
+    with open(os.path.join(be, "phases", "api", "index.json"), "w", encoding="utf-8") as f:
+        json.dump({"steps": [{"step": 1, "status": "completed"}]}, f)
+
+    def put(wt, rel):
+        os.makedirs(os.path.dirname(os.path.join(wt, rel)), exist_ok=True)
+        with open(os.path.join(wt, rel), "w", encoding="utf-8") as f:
+            f.write(f"TOKEN={TRS_SECRET}-{os.path.basename(wt)}\n")
+
+    if kind == "two":
+        put(api, ".env.local"), put(api, "cache/a.bin")
+    elif kind == "same":      # 이름이 같으면 값이 달라도 「여기에만」이 아니다
+        for wt in (api, be):
+            put(wt, ".env.local"), put(wt, "cache/a.bin")
+    elif kind == "seven":
+        for i in range(7):
+            put(api, f"f{i}.secret")
+    elif kind == "inside":    # 부모에도 있는 폴더: 안까지 이름으로 견준다
+        put(be, "cache/a.bin")
+        for rel in ("cache/a.bin", "cache/b.bin", "cache/sub/c.bin"):
+            put(api, rel)
+    elif kind == "names":     # 한글 · 공백 이름과 깊은 자리의 파일
+        put(api, "메모 파일.secret"), put(api, "src/deep/k.secret")
+    elif kind == "link":      # 끊긴 링크도 이름으로 있다. 따라가지 않는다
+        os.symlink(os.path.join(base, "nowhere"), os.path.join(api, ".env.local"))
+    elif kind == "link_same":
+        for wt in (api, be):
+            os.symlink(os.path.join(base, "nowhere"), os.path.join(wt, ".env.local"))
+    return names
+
+
+SETUPS.update({**{"trs_" + k: functools.partial(setup_trs, kind=k)
+                  for k in ("none", "two", "same", "seven", "inside", "names", "link", "link_same")},
+               "wkt_rules": functools.partial(setup_wkt, rules=True), "wkt_big": functools.partial(setup_wkt, big=True), "wkt": setup_wkt, "wkt_clean": functools.partial(setup_wkt, state="clean"),
                "wkt_merge": functools.partial(setup_wkt, state="merge"),
                "wkt_noedit": functools.partial(setup_wkt, state="noedit"),
                "wkt_noshared": functools.partial(setup_wkt, shared=False),
