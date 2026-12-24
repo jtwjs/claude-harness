@@ -1,0 +1,46 @@
+{
+  "project": "claude-harness",
+  "phase": "wkt-hooks",
+  "docs": "docs/plans/wkt-2026-12-24",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "measure-transcript",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    },
+    {
+      "step": 2,
+      "name": "session-lib-and-guard",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "read-first-hook",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "shared-commit-hook",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "hook-docs",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 6,
+      "name": "measure-sample-and-real-env",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
