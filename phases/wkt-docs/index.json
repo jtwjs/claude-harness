@@ -74,6 +74,13 @@
       "status": "completed",
       "tdd": false,
       "summary": "테스트 4c30cea3 · 남은 이름 어긋남 셋을 맞췄다. 무변경 · 문법 검사 통과(15eb0c2a)"
+    },
+    {
+      "step": 11,
+      "name": "third-test-fixes",
+      "status": "pending",
+      "tdd": false,
+      "summary": "테스트 15eb0c2a"
     }
   ]
 }
