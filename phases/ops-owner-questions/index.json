@@ -114,8 +114,9 @@
     {
       "step": 16,
       "name": "service-checked-date",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 5eedc69d · 구현 6d39c330. 서버 서비스 규칙 머리의 checked 날짜를 2026-12-20으로 되돌림(1 1). 첫 PR이 바꾼 줄이다. 무변경 판정 0 · 통과 판정 0"
     }
   ],
   "reviews": [
@@ -153,6 +154,11 @@
           "grade": "확인 필요",
           "text": "규칙 감사: 겹침 · 빈칸 여섯(kotlin-logging 필드 꼴 없음 · 코드 예시의 예외 여부 · 관점 지도에 없는 묶음 둘 · 백엔드 운영 장부 두 행이 가까이 읽힘 · 꺼졌다 켜지기를 말하는 칸 셋 · 값은 필드로가 두 파일에 따로)",
           "fixed": "안 고침: 지휘가 다음 후보로 두기로 정했다"
+        },
+        {
+          "grade": "🟡",
+          "text": "구현 세션이 짚음: 첫 PR이 서버 서비스 규칙 머리의 checked 날짜도 바꿨는데 다른 기술 줄은 확인하지 않았다",
+          "fixed": true
         }
       ]
     }
