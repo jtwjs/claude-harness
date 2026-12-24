@@ -38,6 +38,13 @@
       "status": "completed",
       "tdd": false,
       "summary": "테스트 0c00b2a6 · 글 시험 2회차의 빈칸 여섯(계약 견주기를 수용 조건에서 뺌 · 스펙과 붙임의 예외 · 멈추는 때)을 메웠다. 무변경 · 문법 검사 통과(2417b96b)"
+    },
+    {
+      "step": 6,
+      "name": "last-review-fixes",
+      "status": "pending",
+      "tdd": false,
+      "summary": ""
     }
   ],
   "reviews": [
@@ -47,6 +54,13 @@
       "commit": "eee93d87",
       "result": "🔴 0 · 🟡 1(체크) + 맞대기 🟡 8 · 🟢 3 · 확인 필요 1",
       "open": "step 2에서 고친다"
+    },
+    {
+      "round": 2,
+      "kind": "doc",
+      "commit": "3eb7ff5a",
+      "result": "체크 리뷰 지적 없음(1회차 지적 풀림) · 손으로 부른 리뷰(plan.md · implement.md) 🔴 0 · 🟡 3",
+      "open": "step 6에서 고친다"
     }
   ]
 }
