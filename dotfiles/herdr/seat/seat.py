@@ -2602,9 +2602,152 @@ def _draw_usage_tab(model: dict, width: int, rows: int, now: float, view: _PageV
     return view.draw(lines, width, rows), []
 
 
+BEHIND_MANY = 10  # 기준 브랜치보다 이만큼 뒤처지면 노랗다(사용자가 정함, 2026-12-24)
+FETCH_OLD_S = 24 * 3600  # 기준 브랜치를 받은 지 이보다 오래면 뒤처짐을 그대로 믿기 어렵다
+WORK_EMPTY, WORK_NO_BRANCH = "비어 있음", "브랜치 없음"  # 브랜치 이름이 아닌 「하는 일」
+_WT_WORK_MIN = 10  # 「하는 일」이 이보다 좁아지면 뒤 열부터 뺀다
+_WT_HEADS = ("뒤처짐", "안 올림", "환경 파일", "서버")
+_WT_KIND = {"role": "역할 워크트리", "temp": "임시 워크트리", "phase": "phase 워크트리"}
+
+
+def _subject(name: str) -> str:
+    """이름 뒤에 「이」나 「가」를 붙인다. 영어 글자와 숫자는 읽는 소리로 가른다."""
+    last = name[-1:].lower()
+    closed = (ord(last) - ord("가")) % 28 != 0 if "가" <= last <= "힣" else last in tuple("lmnr013678")
+    return name + ("이" if closed else "가")
+
+
+def _worktree_cells(x: dict) -> List[Tuple[str, int]]:
+    """줄의 뒤처짐 · 안 올림 · 환경 파일 · 서버 → [(글, 색)]. None은 못 읽은 것이라 「모름」이다."""
+    behind, ahead, dirty, env, ports = x["behind"], x["ahead"], x["dirty"], x["env"], x["ports"]
+    parts = ["모름" if ahead is None else str(ahead)] if ahead != 0 else []
+    if dirty != 0 and not (dirty is None and ahead is None):
+        parts.append("변경 " + ("모름" if dirty is None else str(dirty)))
+    if env is None or env == "-":
+        env_cell = ("-", DIM) if env else ("모름", 0)
+    else:
+        off = [f"{word} {env[k]}" for k, word in (("diff", "다름"), ("missing", "없음")) if env[k]]
+        env_cell = (" · ".join(off), YELLOW) if off else ("같음", 0)
+    return [("모름", 0) if behind is None else (str(behind), 0 if 0 < behind < BEHIND_MANY else YELLOW if behind else DIM),
+            (" · ".join(parts), 0) if parts else ("0", DIM),
+            env_cell,
+            ("모름", 0) if ports is None else (f"{ports[0]}" + (f" 외 {len(ports) - 1}" if ports[1:] else ""), 0) if ports else ("-", DIM)]
+
+
+def _worktree_body(x: dict, hidden: List[Tuple[str, str]], cut: bool) -> str:
+    """줄을 펴면 나오는 까닭. 환경 파일은 이름만 낸다."""
+    out = [" · ".join(f"{head} {text}" for head, text in hidden)] if hidden else []
+    if cut:
+        out.append(f"하는 일 {_plain(x['work'])}")
+    env, ports = x["env"], x["ports"] or []
+    if isinstance(env, dict):
+        files = [_plain(f) for f in env["files"]]
+        diff, missing = files[:env["diff"]], files[env["diff"]:]
+        if diff:
+            out.append(f"{_subject(', '.join(diff))} 원본과 다르다. 값은 안 보인다")
+        if missing:
+            out.append(f"{_subject(', '.join(missing))} 원본에는 있는데 여기에 없다")
+    elif env is None:
+        out.append("환경 파일을 원본과 견주지 못했다")
+    if len(ports) > 1:
+        out.append("서버 " + ", ".join(map(str, ports)))
+    if (x["behind"] or 0) >= BEHIND_MANY:
+        out.append(f"원격 기준 브랜치보다 {x['behind']} 커밋 뒤처졌다")
+    out.append(_WT_KIND.get(x["kind"], "워크트리 종류 모름") + (" · 머지됨" if x["merged"] else ""))
+    return "\n".join(out)
+
+
+def _fetched_text(at, now: float) -> str:
+    """기준 브랜치를 받은 때. 하루가 넘었으면 노랗고 아니면 흐리다."""
+    days = _days_since(at, now)
+    if days is None:
+        return _sgr(DIM, "받은 때 모름")
+    text = "오늘 받음" if not days else "어제 받음" if days == 1 else f"{days}일 전 받음"
+    return _sgr(YELLOW if now - at > FETCH_OLD_S else DIM, text)
+
+
+def _worktree_groups(repos: List[dict], width: int, now: float) -> Tuple[str, List[_Group]]:
+    """(표 머리 줄, 레포마다의 묶음). 좁으면 서버 · 환경 파일부터 열을 빼고, 뺀 값은 편 글에 낸다."""
+    rows = [x for r in repos for x in r["rows"]]
+    cells = {id(x): _worktree_cells(x) for x in rows}
+    name_w = min(max([display_width(_plain(x["name"])) for x in rows] + [4]), 16 if width >= _WIDE_MIN else 10 if width >= 40 else 8)
+    widths = [max([display_width(h)] + [display_width(cells[id(x)][i][0]) for x in rows]) for i, h in enumerate(_WT_HEADS)]
+
+    def room() -> int:
+        return width - 2 - name_w - 2 - sum(w + 2 for w in widths)
+
+    while widths and room() < _WT_WORK_MIN:
+        widths.pop()
+    shown, work_w = len(widths), max(1, room())
+
+    def line(name: str, work: str, tail: str, values: List[Tuple[str, int]], color: int = 0) -> str:
+        """tail은 「하는 일」 뒤에 붙는 흐린 말이다. color를 주면 줄 전체가 그 색이다."""
+        text = _fit(work, max(1, work_w - display_width(tail)))
+
+        def paint(cell: str) -> str:
+            dim = color or (DIM if work == WORK_EMPTY else 0)
+            return (_sgr(dim, cell[:len(text)]) if dim else cell[:len(text)]) + _sgr(DIM, cell[len(text):])
+
+        return _columns([(name, name_w, "<", color), (text + tail, work_w, "<", paint)]
+                        + [(v, w, "<", color or c) for (v, c), w in zip(values, widths)], width)
+
+    def row(repo: str, x: dict) -> _Line:
+        gone = x["removable"] is True
+        work = "머지됨, 지워도 됨" if gone else "모름" if x["work"] is None else _plain(x["work"])
+        marks = [] if gone else [w for w, on in (("임시", x["kind"] == "temp"), ("phase", x["kind"] == "phase"), ("머지됨", x["merged"])) if on]
+        tail = "  " + " · ".join(marks) if marks else ""
+        if work_w - display_width(tail) < 4:
+            tail = ""
+        values = cells[id(x)]
+        cut = gone or display_width(work + tail) > work_w
+        hidden = [(h, v) for h, (v, _) in list(zip(_WT_HEADS, values))[shown:]]
+        return _Line(line(_plain(x["name"]), work, tail, values, DIM if gone else 0), 1, (repo, x["name"]),
+                     _worktree_body(x, hidden, cut and x["work"] is not None), 6)
+
+    head = line("역할", "하는 일", "", [(h, 0) for h in _WT_HEADS], DIM)
+    rule = _Line("  " + _sgr(DIM, "─" * max(1, width - 2)))
+    groups = []
+    for r in repos:
+        lines = [row(r["name"], x) for x in r["rows"] if x["removable"] is not True]
+        gone = [row(r["name"], x) for x in r["rows"] if x["removable"] is True]
+        if not r["ok"]:
+            lines = [_Line(_fit(f"  모름 ({_plain(r['why'])})", width))]
+        elif not r["rows"]:
+            lines = [_Line(_fit("  워크트리 없음", width))]
+        name = _sgr(DIM, _fit(_plain(r["name"]), max(1, width - 18)))
+        title = head if len(repos) == 1 else clip_ansi(f"  {name}  {_fetched_text(r['fetched_at'], now)}", width)
+        groups.append(_Group(title, lines + ([rule] + gone if gone else [])))
+    return head, groups
+
+
 def _draw_worktree_tab(model: dict, width: int, rows: int, now: float, view: _ListView, clock: str):
-    """워크트리 탭."""
-    return view.draw(["읽는 중"], [], width, rows), []
+    """워크트리 탭. 보기만 한다. 파일을 바꾸는 키를 두지 않는다."""
+    cell = model.get("worktrees") or {"ok": None}  # 옛 코드가 쓴 board.json이면 칸이 없다
+    groups: List[_Group] = []
+    try:
+        if not cell["ok"]:
+            first = ["읽는 중" if cell["ok"] is None else _fit(f"워크트리 모름 ({_plain(cell.get('why'))})", width)]
+        else:
+            repos = cell["repos"]
+            head, groups = _worktree_groups(repos, width, now)
+            title = f"워크트리 {sum(len(r['rows']) for r in repos)}"
+            extra = "  눈여겨볼 칸만 노랗다"
+            facts = [_fetched_text(repos[0]["fetched_at"], now)] if len(repos) == 1 else []
+            facts.append(_sgr(DIM, f"{_when(cell['at'], now)}에 잼"))
+            while facts and display_width(title + _plain("  ".join(facts))) + 2 > width:
+                facts.pop()
+            right = "  ".join(facts)
+            left = width - display_width(title) - display_width(_plain(right))
+            if display_width(extra) + 2 > left:
+                extra = ""
+            first = [_sgr(BOLD, _fit(title, width)) + extra + (" " * (left - display_width(extra)) + right if right else ""), ""]
+            first += [head] if len(repos) > 1 else []
+            if (model.get("gh") or {}).get("ok") is False:
+                groups[-1].lines += [_Line("  " + _sgr(DIM, "─" * max(1, width - 2))),
+                                     _Line(_fit("  지워도 되는지 모름 (GitHub 조회 실패)", width))]
+    except (KeyError, TypeError, ValueError, AttributeError, IndexError, OverflowError):
+        first, groups = [_fit("워크트리 모름 (결과 꼴이 다름)", width)], []
+    return view.draw(first, groups, width, rows), []
 
 
 MEMORY_OLD_DAYS = 60  # 이보다 오래 안 고친 노트가 「오래됨」이다. 언제 마지막으로 쓰였는지는 기록이 없다
@@ -5736,7 +5879,6 @@ class MemoryState:
 # ---- 워크트리 값 (셸). git · lsof · 플러그인의 worktree_files.py check를 뒤에서 부른다. 원격에서 새로 받지 않는다 ----
 
 WORKTREES_EVERY_S = 60
-WORK_EMPTY, WORK_NO_BRANCH = "비어 있음", "브랜치 없음"  # 브랜치 이름이 아닌 「하는 일」
 _ENV_KINDS = {"역할 워크트리": "role", "임시 워크트리": "temp", "phase 워크트리": "phase"}
 _ENV_WORDS = {"같음": "same", "다름": "diff", "없음": "missing"}
 # check가 내는 글자 그대로다(플러그인 scripts/worktree_files.py). 바뀌면 틀린 값 대신 「모름」이 된다
