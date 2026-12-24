@@ -71,9 +71,9 @@
     {
       "step": 10,
       "name": "name-leftovers",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 4c30cea3"
+      "summary": "테스트 4c30cea3 · 남은 이름 어긋남 셋을 맞췄다. 무변경 · 문법 검사 통과(15eb0c2a)"
     }
   ]
 }
