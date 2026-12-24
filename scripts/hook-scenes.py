@@ -362,6 +362,7 @@ TRACE_TWO_NEW = '"new": [\n     "aaaaaaa-1",\n     "aaaaaaa-2"\n    ]'
 TRACE_TWO_LEFT = "남은 지적 크리티컬 0 · 경고 2 · 확인 필요 0"
 TRACE_COLS = ['"model"', '"agent"', '"tokens"', '"tools"', '"read"']   # 대화 기록에서 나오는 다섯 칸
 TRACE_HARNESS = '"harness": "' + PLUGIN_VERSION + '"'
+SEALED_LEFT = "zzzzzzz-9"   # 다른 브랜치에 남아 있던 지적의 번호
 
 
 def rvt(id_, ac, kind, expect, said=TRACE_SAID, path="{trace}", agent="claude-harness:code-reviewer"):
@@ -907,6 +908,9 @@ SCENES = [
     # AC-5 — UTF-8 이 아닌 바이트가 든 줄은 깨진 줄로 건너뛴다. 리뷰 줄 저장 · 체크 올리기 · 나머지 줄에서 센 값은 그대로다
     rvt("rvt-bad-bytes", "AC-5", "badbytes",
         posted(has(TRACE_TWO_NEW, block("tokens", '"in": 10', '"cacheWrite": 50', '"cacheRead": 50', '"out": 30'), '"given": 1,\n     "tool": 1'))),
+    # 장부를 쓰다 실패해도 옛 장부가 남는다: 장부 폴더에 새 파일을 못 만들면 다른 브랜치의 남은 지적이 그대로고 이번 줄은 없다
+    {**rvt("rvt-save-fails-keeps-book", "AC-5", "sealed", {}),
+     "expect": has(SEALED_LEFT, lacks=['"aaaaaaa-1"'])},
     # omt(ADR-121) AC-6 — 뺀 지적 줄이 있든 `-` 든 없든 새 지적은 둘이고 체크도 같다. 칸은 차례로 목록 · 빈 목록 · 칸 없음이다
     omt("omt-line", "AC-6", "REVIEW-OMITTED correctness:unchanged=2,smell:decided=1\n",
         posted(has(TRACE_TWO_NEW, '"omitted": [\n     ' + left_out("correctness", "unchanged", 2) + ",\n     " + left_out("smell", "decided", 1) + "\n    ]"))),
@@ -2116,7 +2120,17 @@ SETUPS.update({**{"trs_" + k: functools.partial(setup_trs, kind=k)
 
 SETUPS.update({"trace_" + k: functools.partial(setup_trace, kind=k)
                for k in ("four", "fail", "nofiles", "nodiff", "noroot", "synthetic", "nocache", "resume", "broken", "nousage", "late", "differ")})
-SETUPS.update({"trace_badbytes": functools.partial(setup_trace, kind="badbytes"), "call": setup_call,
+def setup_sealed(base, home, env):
+    """다른 브랜치의 남은 지적이 든 장부를 두고, 장부 폴더에 새 파일을 못 만들게 한다(쓰기 실패)."""
+    names = setup_trace(base, home, env, kind="nousage")
+    book = os.path.join(names["repo"], RVW_BOOK)
+    with open(book, "w", encoding="utf-8") as f:
+        json.dump({"other-branch": {"open": {SEALED_LEFT: "🔴 a.py:1 — 남은 지적"}, "reviews": []}}, f, ensure_ascii=False, indent=1)
+    os.chmod(os.path.dirname(book), 0o555)
+    return names
+
+
+SETUPS.update({"trace_badbytes": functools.partial(setup_trace, kind="badbytes"), "trace_sealed": setup_sealed, "call": setup_call,
                "held_three": functools.partial(setup_rules, gh=True, book={
                    "open": {"aaaaaaa-1": RED_ONE, "aaaaaaa-2": RED_TWO, "aaaaaaa-3": REFUTED_THREE, "aaaaaaa-4": "🟡 a.py:11 — 넷"},
                    "reviews": [{"sha": SHA_A, "role": "first", "new": ["aaaaaaa-1", "aaaaaaa-2", "aaaaaaa-3", "aaaaaaa-4"], "resolved": []}]})})
