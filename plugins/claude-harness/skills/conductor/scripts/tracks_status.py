@@ -3,13 +3,14 @@
 
 역할 하나 = worktree 하나(`.claude/references/tracks.md` 의 한 행). 종류와 지우는 조건은 `docs/worktrees.md`. worktree마다
   트랙   → 브랜치 `feature/<역할>-…` 로 찾고, 안 맞으면 폴더 이름 `<레포>-<역할>` 으로 찾는다(작업 사이의 역할 worktree 는 브랜치가 없다)
-  진행   → 그 worktree 의 phases/*/index.json (phases 는 git 에 있어 worktree 마다 따로다)
+  진행   → 그 worktree 의 phases/*/index.json (phases 는 git 에 있어 worktree 마다 따로다).
+           폴더 이름으로 트랙을 찾은 브랜치 없는 worktree 는 이름이 그 트랙으로 시작하는 phase 만 센다(기준 브랜치에는 다른 트랙의 phase 도 있다)
   마지막 신호 → 최신 커밋 시각과 index.json 수정 시각 중 늦은 것. --stale 분(기본 30)을 넘으면 💤
   막힘   → error·blocked step
   뒤처짐 → 기준 브랜치(마지막으로 받은 것)보다 몇 커밋 뒤인지. 못 세면 ?
   환경 파일 → worktree_files.py 의 견준 결과(같음 · 다름 · 없음의 개수). 본 클론이거나 목록이 없으면 -, 못 견줬으면 ?
   지울 worktree → phase worktree 만. 부모 worktree 의 phases/<phase>/index.json 에 남은 step 이 없고, 끝 커밋이 부모에 들었고, 안 올린 변경이 없을 때다.
-           하나라도 못 보면 내지 않는다. 임시 worktree 는 「임시」로 표시만 한다(PR 이 머지됐는지는 지휘가 본다)
+           하나라도 못 보면 내지 않는다. 환경 파일은 조건이 아니라서 줄에 개수만 붙인다. 임시 worktree 는 「임시」로 표시만 한다(PR 이 머지됐는지는 지휘가 본다)
   후속 이슈 → 열린 `track:<역할>` + `follow-up` 이슈 수(gh 실패 시 ?)
   겹침   → 기준 브랜치가 아닌 worktree 둘 이상이 같이 바꾸고 있는 파일(기준 브랜치와 갈라진 지점 이후 커밋 + 안 올린 변경).
            병합하면 충돌할 자리다. 표 아래에 파일별로 낸다(2026-10-21 병렬 PR 충돌 3건)
@@ -101,7 +102,7 @@ def track_for(branch: str, tracks: list) -> str:
 
 
 def folder_track(name: str, repo: str, tracks: list) -> str:
-    """폴더 이름 `<레포>-<트랙>` · `<레포>-<트랙>-…` 의 트랙. 아니면 빈 문자열."""
+    """폴더 이름 `<레포>-<역할>` · `<레포>-<역할>-…` 의 역할. 아니면 빈 문자열."""
     return track_for(name[len(repo) + 1:], tracks) if name.startswith(repo + "-") else ""
 
 
@@ -139,8 +140,8 @@ def env_cell(path: str, wts: list) -> str:
     return " · ".join(f"{k} {states.count(k)}" for k in kinds if k in states) or "0개"
 
 
-def progress(wt: Path, track: str) -> tuple:
-    """(표시 문자열, 막힘 여부, index.json 최신 mtime). 트랙 접두 phase 를 먼저, 미완료 중 최근 것."""
+def progress(wt: Path, track: str, own_only: bool = False) -> tuple:
+    """(표시 문자열, 막힘 여부, index.json 최신 mtime). 트랙 접두 phase 를 먼저, 미완료 중 최근 것. own_only 면 그 트랙의 phase 만."""
     phases = load_phases(wt / "phases")
     newest = 0.0
     cands = []
@@ -149,6 +150,8 @@ def progress(wt: Path, track: str) -> tuple:
             continue
         mt = (wt / "phases" / name / "index.json").stat().st_mtime
         newest = max(newest, mt)
+        if own_only and name != track and not name.startswith(track + "-"):
+            continue
         steps = [s for s in idx.get("steps", []) if s.get("status") != "obsolete"]
         left = [s for s in steps if s.get("status") not in DONE]
         if left:
@@ -235,7 +238,7 @@ def collect(root: Path, argv: list, stale: int, use_gh: bool, full: bool = True)
         real = os.path.realpath(wt)
         origin = worktree_files.origin(real, wts) if real in dict(wts) else (None, None, True)
         track = track_for(br, tracks) or folder_track(wt.name, repo, tracks)
-        prog, stuck, idx_mt = progress(wt, track)
+        prog, stuck, idx_mt = progress(wt, track, own_only=bool(track) and "branch" not in w)
         ct = sh(["git", "log", "-1", "--format=%ct"], cwd=wt)
         last = max(float(ct) if ct else 0.0, idx_mt)
         st = sh(["git", "status", "--porcelain"], cwd=wt)
@@ -285,7 +288,7 @@ def print_table(rows: list, touched: dict, tracks: list, base: str, stale: int) 
     if done:
         print(f"\n지울 worktree {len(done)} — phase worktree. 부모에 합쳐졌고 남은 step 과 안 올린 변경이 없다. `docs/worktrees.md` 「치우는 법」대로 지운다")
         for r in done:
-            print(f"- {r[3]} ({r[4]}, 부모 {r[-1]})")
+            print(f"- {r[3]} ({r[4]}, 부모 {r[-1]}, 환경 파일 {r[9]})")
     ov = overlaps(touched, rows)
     if ov:
         print(f"\n겹침 {len(ov)} — 진행 중 worktree 둘 이상이 같이 바꾸는 파일(기준 {base}). 병합하면 충돌한다. conductor §5")

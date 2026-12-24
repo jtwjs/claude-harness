@@ -81,8 +81,8 @@ def patterns(listfile):
     return [x for x in lines if x and x[0] not in "#!"]
 
 
-def survey(source, listfile):
-    """원본에서 → (복사할 파일들, 알릴 것 [(까닭, 파일 이름이나 무늬 줄)])."""
+def pick(source, listfile):
+    """원본에서 → (복사할 파일들, 목록에 맞지만 뺀 것 [(까닭, 파일 이름)])."""
     files, notes = [], []
     others = [f for f in matched(source, "--others", listfile) if not f.endswith("/")]  # / 로 끝나면 안에 든 다른 레포다
     ign = ignored(source, others)
@@ -96,14 +96,19 @@ def survey(source, listfile):
             notes.append(("보통 파일이 아님", f))
         else:
             files.append(f)
-    notes += [("git 이 추적하는 파일", f) for f in sorted(set(matched(source, "--cached", listfile)))]
+    return sorted(files), notes
+
+
+def remarks(source, listfile):
+    """목록에서 더 알릴 것 [(까닭, 파일 이름이나 무늬 줄)]. 무늬 줄마다 원본을 훑어서 느리다. 복사할 때만 부른다."""
+    notes = [("git 이 추적하는 파일", f) for f in sorted(set(matched(source, "--cached", listfile)))]
     for p in patterns(listfile):
         if p.startswith("~") or ".." in p.split("/"):
             notes.append(("레포 밖을 가리키는 줄", p))
         elif not git(source, "ls-files", "-z", "--others", "--cached", "--ignored", f"--exclude={p}"):
             outside = p.startswith("/") and os.path.lexists(p)
             notes.append(("레포 밖을 가리키는 줄" if outside else "아무 파일에도 안 맞는 무늬", p))
-    return sorted(files), notes
+    return notes
 
 
 def opened(path):
@@ -173,7 +178,7 @@ def compare(path, wts):
     if source is None or listfile is None:
         return None
     out = {}
-    for f in survey(source, listfile)[0]:
+    for f in pick(source, listfile)[0]:
         try:
             s = state(source, path, f)
         except OSError:
@@ -185,7 +190,8 @@ def compare(path, wts):
 def fill(path, wts):
     """빠진 파일을 복사하고 결과를 낸다. 못 복사한 것이 있으면 1."""
     source, listfile = origin(path, wts)[1], include_list(wts[0][0])
-    files, notes = survey(source, listfile)
+    files, notes = pick(source, listfile)
+    notes += remarks(source, listfile)
     tracked, failed = set(matched(path, "--cached", listfile)), []
     for f in files:
         try:
@@ -221,7 +227,7 @@ def check(path, wts):
     if not result:
         print("원본에 견줄 환경 파일이 없다")
     if MISSING in result.values():
-        print("빠진 파일은 copy 로 채운다")
+        print("빠진 파일은 copy 로 채운다. copy 가 복사하지 않고 까닭을 내면 그 까닭을 알린다")
     if DIFF in result.values():
         print("다른 파일은 덮어쓰지 않는다. 일부러 다르게 둔 값인지 보고 정한다")
     return 1 if set(result.values()) - {SAME} else 0
