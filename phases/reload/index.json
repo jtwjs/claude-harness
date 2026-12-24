@@ -58,9 +58,9 @@
     {
       "step": 8,
       "name": "impl-mark-after-cli-command",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 9362b672"
+      "summary": "테스트 9362b672 · 구현 a7792b9f. 전체 장면 440개 어긋남 0, 문법 검사 실패 0. 끝 훅의 구현 세션 판정은 이 컴퓨터 세션 기록 1,019개에서 고치기 전과 모두 같다. 명령 줄 뒤에 구현 표시가 오는 실제 기록은 0개다"
     }
   ],
   "reviews": [
@@ -71,7 +71,7 @@
         {
           "grade": "🟡",
           "text": "첫 입력 앞에 CLI 명령 줄이 있는 구현 세션을 못 알아본다(코드 리뷰 0a97bb4-1)",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟢",
