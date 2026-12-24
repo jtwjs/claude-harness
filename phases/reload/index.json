@@ -28,9 +28,9 @@
     {
       "step": 4,
       "name": "removable-ignored-files",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 d73b7ff3"
+      "summary": "테스트 d73b7ff3 · 구현 a9b30268. 현황 장면 8개 어긋남 0, 문법 검사 실패 0. git 실패 때의 ? 는 장면이 없다(구현 세션이 함수로만 봄)"
     },
     {
       "step": 5,
