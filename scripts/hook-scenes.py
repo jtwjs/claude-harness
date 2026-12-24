@@ -881,6 +881,13 @@ SCENES = [
     wrf("wrf-pass-commit-message", "AC-5", 'git commit -m "git worktree add 를 설명한다"', "{tr_unread}", PASS),
     wrf("wrf-pass-heredoc", "AC-5", "cat <<'EOT'\ngit worktree add ../x\nEOT", "{tr_unread}", PASS),
     wrf("wrf-noword", "AC-35", "ls -la", "{tr_unread}", {"rc": 0, "log": "noword"}),
+    # 줄 끝 주석: 주석 안의 글자는 명령이 아니고, 주석이 뒤에 붙어도 앞의 명령은 그대로 본다(reload AC-21)
+    wrf("wrf-pass-comment-only", "AC-21", "ls -la  # git worktree add ../x 는 나중에", "{tr_unread}", PASS),
+    wrf("wrf-pass-comment-line", "AC-21", "# git worktree add ../x\nls -la", "{tr_unread}", PASS),
+    wrf("wrf-block-trailing-comment", "AC-21", WT_ADD + "  # 새 워크트리", "{tr_unread}", WRF_BLOCK),
+    wrf("wrf-block-comment-apostrophe", "AC-21", "ls  # it's listed\n" + WT_ADD + "  # that's it", "{tr_unread}", WRF_BLOCK),
+    # 대화 줄만 센다: 요청 내용을 다시 적은 줄 안의 압축 앞 읽기는 압축 뒤 읽기가 아니다(reload AC-11 · R-5)
+    wrf("wrf-block-blob-read", "AC-11", WT_ADD, "{tr_blob}", WRF_BLOCK),
     # 공유 파일 커밋: shared 가 아닌 워크트리에서 공유 파일이 담긴 커밋을 막는다
     shc("shc-block-staged", "AC-11", "git commit -m x", {"rc": 2, "log": "blocked", "err_has": SHC_NOTICE + [SHARED_FILE]}),
     shc("shc-pass-shared-worktree", "AC-12", "git commit -m x", PASS, project="{shared}"),
@@ -1467,6 +1474,9 @@ def setup_wkt(base, home, env, state="staged", shared=True, listed=True):
         "failed": other + transcript_rows("Read", {"file_path": doc}, error=True),
         "side": other + transcript_rows("Read", {"file_path": doc}, side=True),
         "empty": noise,
+        # 요청 내용을 다시 적은 줄: 압축 앞의 읽기가 압축 뒤에 다시 나온다. 대화 줄이 아니라서 세지 않는다
+        "blob": other + transcript_rows("Read", {"file_path": doc}) + compact + other
+                + [{**r, "type": "api-request-blob"} for r in transcript_rows("Read", {"file_path": doc})],
     }
     for name, rows in records.items():
         names["tr_" + name] = os.path.join(base, f"tr-{name}.jsonl")
