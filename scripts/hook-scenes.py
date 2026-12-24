@@ -938,6 +938,16 @@ SCENES = [
     shc("shc-pass-same-call-add-then-preview", "AC-11", "echo y >> " + SHARED_FILE + " && git add " + SHARED_FILE + " && git commit --dry-run",
         PASS, setup="wkt_noedit"),
     shc("shc-pass-same-call-merging", "AC-27", "echo ok && git add " + SHARED_FILE + " && git commit -m x", PASS, setup="wkt_merge"),
+    # 줄 끝 주석은 명령의 인자가 아니다. 따옴표 안과 낱말 가운데의 # 은 주석이 아니다
+    shc("shc-block-trailing-comment", "AC-11", "git commit -m x # note", {"rc": 2, "log": "blocked", "err_has": [SHARED_FILE]}),
+    shc("shc-block-comment-then-next-line-commit", "AC-11", "git status # note\ngit commit -m x", {"rc": 2, "log": "blocked"}),
+    shc("shc-block-comment-quote-then-commit", "AC-11", "# don't\ngit commit -m x", {"rc": 2, "log": "blocked"}),
+    shc("shc-block-message-hash-title", "AC-11", 'git commit -m "# 제목"', {"rc": 2, "log": "blocked"}),
+    shc("shc-block-message-hash-inside-word", "AC-11", "git commit -m fix#12", {"rc": 2, "log": "blocked"}),
+    shc("shc-pass-other-path-trailing-comment", "AC-38", "git commit src/x.ts -m x # note", PASS),
+    shc("shc-pass-quoted-hash-path-only", "AC-38", "git commit '#a.ts' -m x", PASS),
+    shc("shc-pass-hash-inside-word-path-only", "AC-38", "git commit a#b.ts -m x", PASS),
+    shc("shc-pass-commit-only-in-comment", "AC-11", "git status # 다음은; git commit -m x", PASS),
     # 같은 호출에서 받기(병합 등)를 시작했으면 글자로 세지 않는다. 받기가 커밋 뒤에 있으면 센다
     shc("shc-pass-same-call-receive-started", "AC-27", "git merge other-branch ; git add " + SHARED_FILE + " && git commit -m x",
         PASS, setup="wkt_noedit"),
