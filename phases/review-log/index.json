@@ -49,6 +49,13 @@
     {
       "step": 7,
       "name": "hidden-findings-file",
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 c3fbba3dc9a3c8ce4e3a3d5425ab4da5bc7999aa · 구현 1412f8d9. 판정 둘 통과. 글 시험에서 막힘 셋(지휘를 거쳐 묻기와 부딪침 · 회차 기록을 HEAD에서 찾음 · PR이 여럿일 때)이 나와 step 8로 고친다"
+    },
+    {
+      "step": 8,
+      "name": "hidden-findings-wording",
       "status": "pending",
       "tdd": false
     }
