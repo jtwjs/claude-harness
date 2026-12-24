@@ -64,9 +64,16 @@
     {
       "step": 9,
       "name": "session-names-and-second-test-fixes",
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 64e32e16 · 세션 이름의 뜻과 닫는 꼴, 머지 확인 명령, 트랙 표를 만드는 자리를 적었다. 무변경 · 문법 검사 통과(4c30cea3)"
+    },
+    {
+      "step": 10,
+      "name": "name-leftovers",
       "status": "pending",
       "tdd": false,
-      "summary": "테스트 64e32e16"
+      "summary": "테스트 4c30cea3"
     }
   ]
 }
