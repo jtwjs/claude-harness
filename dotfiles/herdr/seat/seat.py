@@ -5369,14 +5369,6 @@ def _worktree_work(path: str, branch: Optional[str], base: Optional[str]) -> Opt
     return {0: WORK_EMPTY, 1: WORK_NO_BRANCH}.get(code)
 
 
-def _ahead(path: str) -> Optional[int]:
-    """push 안 한 커밋 수. 따라가는 원격 브랜치가 없거나 지워졌으면 어느 원격에도 없는 커밋을 센다."""
-    code, up = _git(path, "rev-parse", "--symbolic-full-name", "@{upstream}")
-    if code == 0 and up.startswith("refs/remotes/"):
-        return _git_count(path, "@{upstream}..HEAD")
-    return None if code is None else _git_count(path, "HEAD", "--not", "--remotes")
-
-
 def _env_check(path: str, script: Optional[str]) -> dict:
     if script is None or not os.path.isfile(script):
         return parse_env_check("")
@@ -5410,7 +5402,9 @@ def _scan_repo(repo: str, script: Optional[str], listening: Optional[List[Tuple[
         rows.append(dict(_env_check(path, script), path=path, head=w["head"], branch=w["branch"], base=base,
                          name=folder[len(prefix):] if folder.startswith(prefix) and folder != prefix else folder,
                          work=_worktree_work(path, w["branch"], base),
-                         behind=_git_count(path, "HEAD..origin/HEAD"), ahead=_ahead(path),
+                         behind=_git_count(path, "HEAD..origin/HEAD"),
+                         # 따라가는 브랜치는 보지 않는다. 그것이 기준 브랜치면 이미 올린 커밋도 세진다
+                         ahead=_git_count(path, "HEAD", "--not", "--remotes"),
                          dirty=len(status.splitlines()) if code == 0 else None,
                          ports=None if listening is None else sorted(ports.get(path, ()))))
     return {"name": name, "ok": True, "why": None, "fetched_at": _fetched_at(paths, base), "rows": rows}
