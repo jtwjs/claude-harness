@@ -71,8 +71,9 @@
     {
       "step": 10,
       "name": "review-round-2-fixes",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 23b596e1ad1dedbcc622fccf97d14a5a2f94d125 · 구현 bc144e7d · 759c70bb. 판정 둘 통과, 장면 482개 · 어긋남 0(새 장면 `rvt-save-fails-keeps-book`은 고치기 전에 어긋났다). 임시 레포의 두 워크트리에서 끝 훅을 간격 0으로 20번 겹쳐 띄운 결과: 고치기 전 깨진 장부 7 · 한쪽 줄이 덮임 13, 고친 뒤 깨진 장부 0 · 한쪽 줄이 덮임 20. 남은 임시 파일 0"
     }
   ],
   "reviews": [
@@ -114,12 +115,12 @@
         {
           "grade": "🟡",
           "text": "7ef667a-1(코드 · 원래 있던 문제) 끝 훅 둘이 동시에 저장하면 장부가 깨지고 다음 리뷰가 다른 브랜치의 남은 지적까지 지운다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟡",
           "text": "7ef667a-1(글) `phases/`를 지운 뒤 체크리스트가 다시 돌면 가린 보안 지적의 번호가 앞 회차와 겹친다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         }
       ]
     }
