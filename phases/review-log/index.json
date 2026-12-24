@@ -7,15 +7,16 @@
     {
       "step": 1,
       "name": "trace-columns",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 0187e586e0a5aa185cc152185713566f204e36cb"
+      "summary": "테스트 0187e586e0a5aa185cc152185713566f204e36cb · 구현 5dc4fcb8. 판정 둘 통과, 장면 459개 · 어긋남 0. 리뷰 줄에 harness · model · agent · tokens · tools · read 가 남는다"
     },
     {
       "step": 2,
       "name": "omitted-and-held",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 bb709759d568d76634a189e6dbddd2aacf3c7f97"
     },
     {
       "step": 3,
