@@ -28,15 +28,16 @@
     {
       "step": 4,
       "name": "memory-trash",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 HEAD(넘김 메시지의 커밋)"
+      "summary": "테스트 cf791449 · 구현 08b16855. `seat.py view`를 가짜 터미널에 띄워 키를 보내고(`ptydrive.py`), 가짜 휴지통 명령으로 지어낸 폴더의 앞뒤를 해시로 견줌. x y: 그 노트만 휴지통 자리로 가고 목록에서 그 줄만 빠짐(AC-4). x 뒤 6초 뒤 y · x ↓ y · x 열 번 · 프로젝트 칸의 x y: 폴더 그대로(AC-5). 링크 노트 · x와 y 사이에 고쳐진 노트 · 실패하는 휴지통 명령 · 5초 넘기는 명령: 안 지워지고 까닭이 보임, 밖의 파일 그대로(AC-6). 목록에 줄 없는 노트는 노트만 가고 목록 그대로, 줄 둘은 둘 다 빠짐, 다른 노트와 같이 있는 줄은 남음(AC-7). x y 세 번: 위에서 셋이 지워지고 하나 남음(AC-8). 노트에 쓰는 unlink · remove · rmtree · move 0건(grep). `tests_unchanged.py cf791449` · `tests_pass.py` 종료 0"
     },
     {
       "step": 5,
       "name": "worktree-tab",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 HEAD(넘김 메시지의 커밋)"
     },
     {
       "step": 6,
