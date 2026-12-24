@@ -329,8 +329,17 @@ def load(path):
 
 
 def save(path, book):
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(book, f, ensure_ascii=False, indent=1)
+    tmp = f"{path}.{os.getpid()}.tmp"   # 다 쓴 뒤 한 번에 바꾼다. 두 훅이 장부에 바로 쓰면 깨져서 빈 장부로 읽힌다
+    try:
+        with open(tmp, "w", encoding="utf-8") as f:
+            if os.path.exists(path):
+                os.chmod(tmp, os.stat(path).st_mode & 0o7777)
+            json.dump(book, f, ensure_ascii=False, indent=1)
+        os.replace(tmp, path)
+    except BaseException:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+        raise
 
 
 def base_settings(top, ref="origin/HEAD"):
