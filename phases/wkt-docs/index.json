@@ -1,0 +1,33 @@
+{
+  "project": "claude-harness",
+  "phase": "wkt-docs",
+  "docs": "docs/plans/wkt-2026-12-24",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "worktrees-doc",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "old-places-conductor",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "old-places-sdd-init",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "real-env",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
