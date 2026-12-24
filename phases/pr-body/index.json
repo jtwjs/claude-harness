@@ -44,8 +44,9 @@
     {
       "step": 6,
       "name": "fill-gaps-found-by-doc-test",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 4636f9c7. 글 시험에서 나온 빈칸 셋을 메웠다(구현 207c4039): 틀의 「사람이 볼 것」이 첫 섹션 바로 아래일 때 더하는 칸의 자리 · 안 고친 지적 줄의 번호 · 바뀐 규칙 줄을 뽑는 법. 안 채운 틀: 남은 항목 1 · Risk 못 찾음 · 규칙 후보 0줄(같음). 이 브랜치의 실제 diff를 `-U0`으로 뽑아 접어 넣으면 남은 항목 0과 1 · Risk 하나 · 규칙 후보는 회고의 한 줄만 읽혔다"
     }
   ]
 }
