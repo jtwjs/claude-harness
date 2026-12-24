@@ -97,6 +97,12 @@
       "status": "completed",
       "tdd": false,
       "summary": "테스트 d99d4430. 구현 세션이 짚은 예외가 빠진 줄 둘을 고쳤다(구현 2e8e7f68). 무변경 0 · 문법 검사 0 · 파일마다 더한 줄 1 · 지운 줄 1"
+    },
+    {
+      "step": 14,
+      "name": "add-rejected-option-to-decision-line",
+      "status": "pending",
+      "tdd": false
     }
   ],
   "reviews": [
