@@ -358,7 +358,10 @@ export default defineConfig([
   {
     files: ["src/**/*.{ts,tsx}"],
     ignores: TEST_FILES,
-    rules: { "no-restricted-syntax": restrictedSyntax(syntax.noExportDefault) },
+    rules: {
+      "no-console": ["error", { allow: ["warn", "error"] }],
+      "no-restricted-syntax": restrictedSyntax(syntax.noExportDefault),
+    },
   },
   {
     // 호출 자리는 "이름 있는 함수 하나 부르기"만. 여러 줄 로직은 핸들러로 뺀다(harness rules react-named-handler)
