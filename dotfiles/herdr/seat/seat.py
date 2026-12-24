@@ -15,12 +15,14 @@ import re
 import shlex
 import shutil
 import signal
+import stat
 import subprocess
 import sys
 import tempfile
 import threading
 import time
 import unicodedata
+import urllib.parse
 import uuid
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta, timezone
@@ -3458,6 +3460,7 @@ class BoardLoop:
         self._inbox = InboxReader()
         self._ledger = LedgerState()
         self._usage = UsageState()
+        self._memory = MemoryState()
         self._cpu = CpuMeter()
         self._notes = TodoNotes()
         self._track_marks = TrackMarks()
@@ -3881,6 +3884,7 @@ class BoardLoop:
         self._gh_poll(conf, now)
         self._ledger.poll(conf, now)
         self._usage.poll(now)
+        self._memory.poll(now)
         gh = self._gh or {}
         if not tick.prompt_line:  # timeout과 겹치면 timeout만 넣고 cleanup은 다음 바퀴에
             for rec in self._wake_cleanup(list(gh.get("candidates") or []), tick.conductor_status, target, now):
@@ -4029,6 +4033,7 @@ class BoardLoop:
             "gh": {"ok": gh.get("ok", True), "last_ok": gh.get("last_ok"), "skipped": gh.get("skipped") or []},
             "ledger": self._ledger.model() if conf is not None else None,
             "usage": self._usage.model(),
+            "memory": self._memory.model(),
             "progress": conductor_progress(conf, lambda title: self._notes.mark(conf, title, now),
                                            lambda track: self._track_marks.mark(conf, track),
                                            lambda track: self._track_marks.ended(conf, track)),
@@ -5055,6 +5060,185 @@ class UsageState:
             self._why, self._progress = None, {"read": got.get("읽은 파일"), "total": got.get("전체")}
         else:
             self._got, self._why, self._progress = got, None, None
+
+
+# ---- 메모리 노트 목록 (셸). Claude 프로젝트 폴더마다 있는 memory/ 를 뒤에서 훑는다. 본문은 싣지 않는다 ----
+
+MEMORY_EVERY_S = 30
+MEMORY_INDEX = "MEMORY.md"  # 노트마다 한 줄씩 링크를 적은 목록 파일. 노트로 세지 않는다
+NOTE_HEAD_BYTES = 4096
+NOTE_TYPES = ("user", "feedback", "project", "reference")
+_INDEX_ITEM_RE = re.compile(r"\s*[-*+]\s+")
+_INDEX_TARGET_RE = re.compile(r"\]\(\s*<?([^)>]*?)>?\s*\)")
+_INDEX_TITLE_RE = re.compile(r"\[((?:[^\[\]]|\[[^\[\]]*\])*)\]\(")  # 제목 안의 [ ]는 한 겹까지
+
+
+def note_head(text: str) -> dict:
+    """노트 글 → {"name", "type"}. 머리가 없거나 안 닫혔으면 둘 다 None. 모르는 종류도 None."""
+    out: Dict[str, Optional[str]] = {"name": None, "type": None}
+    lines = [x.rstrip() for x in text.split("\n")]
+    if lines[0] != "---" or "---" not in lines[1:]:
+        return out
+    parent = ""
+    for x in lines[1:lines.index("---", 1)]:
+        m = re.match(r"([ \t]*)([A-Za-z_]+):[ \t]*(.*)", x)
+        if not m:
+            continue
+        nested, key, value = bool(m.group(1)), m.group(2), m.group(3).strip("\"'")
+        if not nested:
+            parent = key
+        if key == "name" and not nested:
+            out["name"] = value or None
+        elif key == "type" and (not nested or parent == "metadata"):
+            out["type"] = value if value in NOTE_TYPES else None
+    return out
+
+
+def _index_file(line: str) -> Optional[str]:
+    """목록 파일의 한 줄이 노트 하나만의 줄이면 그 파일 이름. 링크가 없거나 여러 파일을 가리키면 None."""
+    if not _INDEX_ITEM_RE.match(line):
+        return None
+    files = {urllib.parse.unquote(x) for x in _INDEX_TARGET_RE.findall(line)}
+    return files.pop().removeprefix("./") if len(files) == 1 else None
+
+
+def index_titles(text: str) -> Dict[str, str]:
+    """목록 파일 글 → {파일 이름: 링크 글}. 같은 파일의 줄이 둘이면 앞의 것."""
+    out: Dict[str, str] = {}
+    for line in text.split("\n"):
+        name, title = _index_file(line), _INDEX_TITLE_RE.search(line)
+        if name and title and title.group(1).strip():
+            out.setdefault(name, title.group(1).strip())
+    return out
+
+
+def _read_plain(path: str, limit: int = -1) -> str:
+    """링크를 따라가지 않고 앞 limit 바이트를 읽는다. 링크면 OSError."""
+    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as f:
+        return f.read(limit).decode("utf-8", errors="replace")
+
+
+def _memory_note(folder: str, name: str, titles: Optional[Dict[str, str]]) -> Optional[dict]:
+    """노트 하나의 목록 줄. 노트가 아니면(폴더 · 사라짐) None. titles가 None이면 목록 파일을 못 읽은 것이다."""
+    path = os.path.join(folder, name)
+    note = {"file": name, "title": name, "type": None, "mtime": None}
+    try:
+        st = os.lstat(path)
+    except FileNotFoundError:
+        return None
+    except OSError:
+        return note
+    note["mtime"] = st.st_mtime
+    if stat.S_ISLNK(st.st_mode):
+        return dict(note, type="link")
+    if not stat.S_ISREG(st.st_mode):
+        return None
+    try:
+        head = note_head(_read_plain(path, NOTE_HEAD_BYTES))
+    except OSError:
+        return note
+    if titles is None or not any(head.values()):
+        return note
+    return dict(note, title=titles.get(name) or head["name"] or name, type=head["type"])
+
+
+def _memory_notes(folder: str) -> List[dict]:
+    """메모리 폴더 하나의 노트들, 새로 고친 것부터. 폴더가 없으면 빈 목록, 못 읽으면 OSError."""
+    try:
+        names = os.listdir(folder)
+    except (FileNotFoundError, NotADirectoryError):
+        return []
+    try:
+        titles: Optional[Dict[str, str]] = index_titles(_read_plain(os.path.join(folder, MEMORY_INDEX)))
+    except FileNotFoundError:
+        titles = {}
+    except OSError:
+        titles = None
+    notes = [_memory_note(folder, x, titles) for x in names
+             if x.endswith(".md") and not x.startswith(".") and x.lower() != MEMORY_INDEX.lower()]
+    return sorted((x for x in notes if x), key=lambda x: (-(x["mtime"] or 0), x["file"]))
+
+
+def _project_labels(dirs: List[str], paths: List[str]) -> Dict[str, str]:
+    """폴더 이름 → 보일 이름. 경로를 하나로 못 되찾으면 폴더 이름에서 홈 부분만 뗀다."""
+    found: Dict[str, set] = {}
+    for p in paths:
+        found.setdefault(project_dir(p), set()).add(p.rstrip("/"))
+    known = {d: next(iter(found[d])) for d in dirs if len(found.get(d, ())) == 1}
+    names = {d: os.path.basename(p) for d, p in known.items()}
+    home = project_dir(os.path.expanduser("~")) + "-"
+    out = {}
+    for d in dirs:
+        label = names.get(d)
+        if label and list(names.values()).count(label) > 1:
+            label = f"{os.path.basename(os.path.dirname(known[d]))}/{label}"
+        out[d] = label or d.removeprefix(home) or d
+    return out
+
+
+def scan_memory(root: str, paths: List[str]) -> dict:
+    """프로젝트 폴더 → memory 칸(at은 부르는 쪽이 넣는다). 링크인 폴더는 안을 훑지 않는다. 노트가 많은 프로젝트부터."""
+    try:
+        dirs = [x for x in os.listdir(root) if os.path.isdir(os.path.join(root, x))]
+    except OSError:
+        return {"ok": False, "why": "프로젝트 폴더 못 읽음", "projects": []}
+    projects = []
+    for d in dirs:
+        base = os.path.join(root, d)
+        folder = os.path.join(base, "memory")
+        if os.path.islink(base) or os.path.islink(folder):
+            projects.append({"dir": d, "link": True, "notes": []})
+            continue
+        try:
+            notes = _memory_notes(folder)
+        except OSError as e:
+            projects.append({"dir": d, "link": False, "notes": None,
+                             "why": "권한 없음" if isinstance(e, PermissionError) else "메모리 폴더 못 읽음"})
+            continue
+        if notes:
+            projects.append({"dir": d, "link": False, "notes": notes})
+    labels = _project_labels([p["dir"] for p in projects], paths)
+    for p in projects:
+        p["label"] = labels[p["dir"]]
+    return {"ok": True, "why": None, "projects": sorted(projects, key=lambda p: (-len(p["notes"] or []), p["label"]))}
+
+
+def _claude_project_paths() -> List[str]:
+    """Claude 설정 파일이 아는 프로젝트 경로들. 못 읽으면 빈 목록이고, 이름은 폴더 이름으로 보인다."""
+    try:
+        with open(_claude_json_path(), encoding="utf-8") as f:
+            return list(json.load(f)["projects"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return []
+
+
+class MemoryState:
+    """메모리 노트 목록의 마지막 결과. 화면은 이것만 그리고, 훑는 일은 뒤의 스레드가 한다."""
+
+    def __init__(self):
+        self._got: dict = {"ok": None, "why": None, "at": None, "projects": []}
+        self._started: Optional[float] = None
+        self._thread: Optional[threading.Thread] = None
+
+    def model(self) -> dict:
+        """화면에 넘길 값. ok는 아직 한 번도 안 끝났으면 None. at은 훑기 시작한 시각이다."""
+        return self._got
+
+    def poll(self, now: float) -> None:
+        if self._thread is not None and self._thread.is_alive():
+            return
+        if self._started is not None and 0 <= now - self._started < MEMORY_EVERY_S:
+            return
+        self._started = now
+        self._thread = threading.Thread(target=self._run, args=(now,), daemon=True)
+        self._thread.start()
+
+    def _run(self, started: float) -> None:
+        try:
+            got = scan_memory(_projects_dir(), _claude_project_paths())
+        except Exception as e:  # noqa: BLE001 — 뒤 훑기가 죽어도 상태판은 돈다. 실패로 보인다
+            got = {"ok": False, "why": e.__class__.__name__, "projects": []}
+        self._got = dict(got, at=started)
 
 
 # ---- 보는 칸 (seat.py view): 읽기 전용 터미널 앱. curses 없이 직접 그린다 ----
