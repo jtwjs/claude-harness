@@ -1,6 +1,6 @@
 ---
 paths: ["**/*.kt", "**/*.kts"]
-checked: 2026-12-24
+checked: 2026-12-20
 ---
 
 # Kotlin 규칙
