@@ -15,8 +15,9 @@
     {
       "step": 2,
       "name": "read-step-names",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 6eb48986(tdd: false) · 구현 acc65a2c. 판정 둘 종료 0(테스트 무변경 · 문법 검사 파일 146개 실패 0). 새 칸이 없는 지어낸 순서 파일로 띄운 화면 넷(81x22 · 50x22 · 30x22 · 81x12)이 바꾸기 전과 같다. 장부 샘플 표식 ✅ · 🟡 · ⬜ · ⬜, 깨진 줄을 더하면 없는 이름만 None, 장부가 없으면 모두 None. 「단계」 · 「트랙」 칸을 쓴 순서 파일을 `seat.py board`로 띄워 같은 노트를 쓰는 작은 일 넷이 ✅ · 🟡 · ⬜ · ⬜로 갈리고 22일 전에 닫힌 트랙이 ✅인 것을 board.json에서 확인"
     },
     {
       "step": 3,
