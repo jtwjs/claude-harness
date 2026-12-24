@@ -14,6 +14,13 @@
     {
       "step": 2,
       "name": "review-round1-fixes",
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 92501d66 · 글 리뷰 1회차 지적을 고치고 스펙 → FE · BE → 붙임 구조를 적었다. 무변경 · 문법 검사 통과(0ad264cb)"
+    },
+    {
+      "step": 3,
+      "name": "spec-phase-gaps",
       "status": "pending",
       "tdd": false,
       "summary": ""
