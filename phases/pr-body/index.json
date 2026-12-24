@@ -51,27 +51,37 @@
     {
       "step": 7,
       "name": "slim-body-template",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 d2dea5c0. 본문 틀에서 「위험」 절과 변경 유형을 빼고 확인 기록을 한 번 접었다(구현 ce1dfca3). 무변경 0 · 문법 검사 0. 제목 차례가 AC-1과 같고 `<details>` 1 · 작은 제목 넷. 안 채운 틀: 남은 항목 1 · Risk 못 찾음 · 후보 0줄"
     },
     {
       "step": 8,
       "name": "slim-shipped-template-and-pr-write",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 c65a2393. 깔아 주는 틀을 한 번 접고 pr-write 5단계 세 구절과 업그레이드 안내 둘을 고쳤다(구현 c30975aa · 8f3cba43). 안 채운 깔아 주는 틀: 남은 항목 0 · Risk 없음 · 후보 0줄(같음). 옛 줄 찾는 글자: 옛 글 1 · 새 글 0"
     },
     {
       "step": 9,
       "name": "align-docs-that-write-or-read-records",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 c65a2393. 절차 글 일곱 파일의 열두 문장을 새 기준에 맞췄다(구현 69e1be6d). 무변경 0 · 문법 검사 0. 옛 말 grep 0줄(범위 plugins/)"
     },
     {
       "step": 10,
       "name": "run-slim-bodies-through-readers",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "`python3 step10.py`(스크래치)로 고치지 않은 `human_left` · `RISK` · `_rules`에 넣음. 볼 것 없음 (0, Risk 하나, 후보 3) · 하나 남음 (1, 하나, 3) · 안 채운 틀 (1, 못 찾음, 0). 절마다 접은 꼴과 한 번 접은 꼴이 (1, 하나, 3)으로 같고 읽은 후보 줄도 같다. 규칙 글 diff(-U0, 1,872자, 안에 후보 글자 1)를 접어 넣어도 (1, 하나, 3). 안 채운 깔아 주는 틀 (0, 없음, 0). 옛 말 `grep -rnE` 0줄(plugins/). 가드 · 점검 코드 변경 0파일. `gh api markdown`으로 그리면 접힌 글 안에 h3 넷 · h4 하나 · ul 넷, 날 ### 0"
+    },
+    {
+      "step": 11,
+      "name": "fix-retro-pointer-in-claude-md-template",
+      "status": "pending",
+      "tdd": false
     }
   ],
   "reviews": [
