@@ -35,23 +35,25 @@
     {
       "step": 5,
       "name": "words-docs-version",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 cd92d60d"
+      "summary": "테스트 cd92d60d · 구현 84bcf983 · 677a9dbc. 전체 장면 436개 어긋남 0, 문법 검사 실패 0. 무변경 판정은 종료 1(.claude/harness.json): 바뀐 것은 이 step이 시킨 버전 줄 하나이고 장면 파일은 그대로다"
     },
     {
       "step": 6,
       "name": "replay-past-transcripts",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "2026-12-22 뒤 세션 기록 120개(압축 있는 것 50)의 수정 · 커밋 호출 2,377번에 판정을 댔다. 막히면 안 되는 세 부류의 막힘 0(압축 앞 · 압축 없는 세션 호출 930, 단계 끝 28, 단계 줄도 구현 표시도 없음 818). 막혔을 자리 76묶음(압축 51번, 세션 20개). 그 뒤 단계 줄로 가르면 같은 단계 42 · 낡은 단계 줄 10 · 못 가름 24. 고른 120호출에서 레포 함수(unread)와 결과 같음 120. 75묶음은 작업 폴더가 지금 없어 하네스 레포였다고 가정했다"
     },
     {
       "step": 7,
       "name": "real-env-run",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "이 검증 세션의 실제 기록(약 5MB)으로 레포의 훅을 돌렸다. 단계 글을 다시 읽기 전: 수정 · 커밋 종료 2(상세 수정:구현 · 커밋:구현), git status 종료 0(noword), 서브에이전트 표시 종료 0. 다시 읽은 뒤: 수정 · 커밋 종료 0. 걸린 시간 수정 0.07~0.08초 · 커밋 0.10~0.11초 · 다른 셸 0.02초(세 번씩). 압축 뒤 안내는 경로 줄 하나, 481자. 현황은 임시 레포 장면 8개로 봤다"
     }
   ]
 }
