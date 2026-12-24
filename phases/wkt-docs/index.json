@@ -57,9 +57,9 @@
     {
       "step": 8,
       "name": "shared-without-contract",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 45d05761"
+      "summary": "테스트 45d05761 · 한 장의 shared 절과 트랙 틀의 목록 줄에서 계약을 뺐다. 무변경 · 문법 검사 통과(64e32e16)"
     }
   ]
 }
