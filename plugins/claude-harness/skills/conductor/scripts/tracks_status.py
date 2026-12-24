@@ -10,7 +10,8 @@
   뒤처짐 → 기준 브랜치(마지막으로 받은 것)보다 몇 커밋 뒤인지. 못 세면 ?
   환경 파일 → worktree_files.py 의 견준 결과(같음 · 다름 · 없음의 개수). 본 클론이거나 목록이 없으면 -, 못 견줬으면 ?
   지울 worktree → phase worktree 만. 부모 worktree 의 phases/<phase>/index.json 에 남은 step 이 없고, 끝 커밋이 부모에 들었고, 안 올린 변경이 없을 때다.
-           하나라도 못 보면 내지 않는다. 환경 파일은 조건이 아니라서 줄에 개수만 붙인다. 임시 worktree 는 「임시」로 표시만 한다(PR 이 머지됐는지는 지휘가 본다)
+           하나라도 못 보면 내지 않는다. 환경 파일은 조건이 아니라서 줄에 개수만 붙인다.
+           그 worktree 에만 있는 무시 파일도 조건이 아니고, 이름만 견줘 줄에 붙인다(값은 읽지 않는다). 임시 worktree 는 「임시」로 표시만 한다(PR 이 머지됐는지는 지휘가 본다)
   후속 이슈 → 열린 `track:<역할>` + `follow-up` 이슈 수(gh 실패 시 ?)
   겹침   → 기준 브랜치가 아닌 worktree 둘 이상이 같이 바꾸고 있는 파일(기준 브랜치와 갈라진 지점 이후 커밋 + 안 올린 변경).
            병합하면 충돌할 자리다. 표 아래에 파일별로 낸다(2026-10-21 병렬 PR 충돌 3건)
@@ -47,6 +48,7 @@ try:
 except ImportError:
     worktree_files = None
 
+SHOWN = 5  # 지울 줄에 이름을 낼 무시 파일 수
 DONE = {"completed", "done"}  # done 은 허용 밖이지만 옛 기록에 있어 완료로 센다
 
 
@@ -140,6 +142,42 @@ def env_cell(path: str, wts: list) -> str:
     return " · ".join(f"{k} {states.count(k)}" for k in kinds if k in states) or "0개"
 
 
+def ignored(wt, *args):
+    """워크트리의 무시 항목(최상위 기준 상대 경로, 폴더는 끝이 /). git 이 실패하면 None."""
+    r = subprocess.run(["git", "--literal-pathspecs", "ls-files", "--others", "--ignored", "--exclude-standard", "-z", *args],
+                       cwd=wt, capture_output=True)
+    return [os.fsdecode(x) for x in r.stdout.split(b"\0") if x] if r.returncode == 0 else None
+
+
+def only_here(wt, parent) -> str:
+    """워크트리에만 있는 무시 파일의 개수와 이름. 부모에 같은 이름이 있는지만 보고 파일을 열지 않는다. 못 세면 ?."""
+    entries = ignored(wt, "--directory")
+    if entries is None:
+        return "?"
+
+    def missing(name):
+        return not os.path.lexists(os.path.join(parent, name.rstrip("/")))   # 링크는 따라가지 않는다
+
+    folders = tuple(e for e in entries if e.endswith("/"))
+    # git 은 무시 파일만 든 추적 안 된 폴더를 폴더 줄과 파일 줄로 같이 낸다. 낸 폴더 아래의 것은 그 폴더 한 줄로 센다
+    tops = sorted(e for e in entries if not any(e != d and e.startswith(d) for d in folders))
+    names = [e for e in tops if not e.endswith("/") and missing(e)]
+    for d in (e for e in tops if e.endswith("/")):
+        if missing(d):
+            names.append(d)
+            continue
+        inside = ignored(wt, "--", d)
+        if inside is None:
+            return "?"
+        n = sum(map(missing, inside))
+        if n:
+            names.append(f"{d} 안 {n}개")
+    if not names:
+        return "없음"
+    shown = " · ".join(names[:SHOWN]) + (f" · 그 밖에 {len(names) - SHOWN}개" if len(names) > SHOWN else "")
+    return f"{len(names)}: " + os.fsencode(shown).decode("utf-8", "replace")
+
+
 def progress(wt: Path, track: str, own_only: bool = False) -> tuple:
     """(표시 문자열, 막힘 여부, index.json 최신 mtime). 트랙 접두 phase 를 먼저, 미완료 중 최근 것. own_only 면 그 트랙의 phase 만."""
     phases = load_phases(wt / "phases")
@@ -221,8 +259,9 @@ def ago(sec: float) -> str:
 
 def collect(root: Path, argv: list, stale: int, use_gh: bool, full: bool = True) -> tuple:
     """(rows, touched, tracks, base).
-    rows = (rank, mark, track, worktree, branch, 진행, 마지막 신호, 안 올린 변경, 뒤처짐, 환경 파일, 후속 이슈, 임시인가, 지울 것이면 부모 이름).
-    full 이 아니면(상태줄 · 세션 시작 훅) 뒤처짐과 환경 파일은 재지 않는다."""
+    rows = (rank, mark, track, worktree, branch, 진행, 마지막 신호, 안 올린 변경, 뒤처짐, 환경 파일, 후속 이슈, 임시인가, 지울 것이면 부모 이름,
+            지울 것이면 여기에만 있는 무시 파일).
+    full 이 아니면(상태줄 · 세션 시작 훅) 뒤처짐과 환경 파일 · 무시 파일은 재지 않는다."""
     tracks = tracks_of(root)
     base = base_ref(root, argv)
     base_br = base.split("/", 1)[-1]
@@ -258,7 +297,8 @@ def collect(root: Path, argv: list, stale: int, use_gh: bool, full: bool = True)
         rows.append((rank, mark, track or "-", wt.name, br, prog,
                      ago(now - last) if last else "-", str(dirty), behind,
                      env_cell(real, wts) if full else "",
-                     followups(root, track) if use_gh else "", temp, parent))
+                     followups(root, track) if use_gh else "", temp, parent,
+                     only_here(wt, origin[1]) if full and parent else ""))
     return rows, touched, tracks, base
 
 
@@ -273,22 +313,22 @@ def compact_line(rows: list, touched: dict) -> str:
 
 
 def print_table(rows: list, touched: dict, tracks: list, base: str, stale: int) -> None:
-    keep = sorted(r for r in rows if not r[-1])
-    done = sorted(r for r in rows if r[-1])
+    keep = sorted(r for r in rows if not r[-2])
+    done = sorted(r for r in rows if r[-2])
     if not keep and not done:
         print("worktree 가 없다")
         return
     print("| | 트랙 | worktree | 브랜치 | 진행 | 마지막 신호 | 안 올린 변경 | 뒤처짐 | 환경 파일 | 후속 이슈 |")
     print("|---|---|---|---|---|---|---|---|---|---|")
     for r in keep:
-        mark = f"{r[1]} 임시" if r[-2] and r[1] != "임시" else r[1]
-        print("| " + " | ".join((mark,) + r[2:-2]) + " |")
+        mark = f"{r[1]} 임시" if r[-3] and r[1] != "임시" else r[1]
+        print("| " + " | ".join((mark,) + r[2:-3]) + " |")
     print(f"\n⛔ 막힌 step · 💤 {stale}분 넘게 신호 없음 · … 진행 중 · ✓ 남은 step 이 안 보임 · 임시 임시 worktree(PR 이 머지되면 지운다) · 기준 지휘가 앉은 기준 브랜치")
     print(f"뒤처짐 = 마지막으로 받은 {base} 보다 뒤인 커밋 수 · 환경 파일 = 원본과 견준 결과(- 견줄 것 없음) · ? 못 셈")
     if done:
-        print(f"\n지울 worktree {len(done)} — phase worktree. 부모에 합쳐졌고 남은 step 과 안 올린 변경이 없다. `docs/worktrees.md` 「치우는 법」대로 지운다")
+        print(f"\n지울 worktree {len(done)} — phase worktree. 부모에 합쳐졌고 남은 step 과 안 올린 변경이 없다. `docs/worktrees.md` 「치우는 법」대로 지운다. 무시 파일은 이름만 견준다")
         for r in done:
-            print(f"- {r[3]} ({r[4]}, 부모 {r[-1]}, 환경 파일 {r[9]})")
+            print(f"- {r[3]} ({r[4]}, 부모 {r[-2]}, 환경 파일 {r[9]}, 여기에만 있는 무시 파일 {r[-1]})")
     ov = overlaps(touched, rows)
     if ov:
         print(f"\n겹침 {len(ov)} — 진행 중 worktree 둘 이상이 같이 바꾸는 파일(기준 {base}). 병합하면 충돌한다. conductor §5")

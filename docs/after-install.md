@@ -83,6 +83,7 @@
 
 - `tdd-guard` · `auto-format` · `cadence-reminder` · `weekly-readiness-check` · `prod-db-check`
 - `rule_log`(판정 · 실림 기록과 압축 뒤 알림)
+- `stage-reread`(파일 수정 도구는 늘, 셸은 명령에 `commit`이라는 글자가 있을 때만)
 - `whole-read`(설치된 이 플러그인의 글을 읽을 때는 어느 폴더에서나)
 - `stop-gate`(`harness.json`의 `hooks.stopGate`가 `true`일 때만)
 
@@ -102,6 +103,7 @@
 - `identifier-pre-push`: push할 때만 낸다
 - `worktree-guard` · `commit-sweep` · `shared-commit`: 워크트리 세션에서만 낸다. `shared-commit`은 명령에 `commit`이라는 글자가 있을 때만 낸다
 - `worktree-read-first`: 명령에 `worktree`라는 글자가 있을 때만 낸다
+- `stage-reread`: 파일 수정 도구는 늘 내고, 셸은 명령에 `commit`이라는 글자가 있을 때만 낸다
 
 ## 목록 파일을 두면 알아 둘 것
 

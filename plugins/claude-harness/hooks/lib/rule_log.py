@@ -3,7 +3,7 @@
 
 SubagentStop(^claude-harness:rule-judge$) · InstructionsLoaded · SessionStart(compact) · 막는 훅의 EXIT 처리 · UserPromptSubmit(signal).
 배경 사고: 규칙을 깔기만 하고 어느 규칙이 실렸고 어겨졌는지 본 적이 없다.
-after-compact 는 단계 · 스킬 · 규칙 글과, 끝나지 않은 step 이 있는 작업의 상태 파일 · 설계서 자리(위치 줄)를 다시 싣는다
+after-compact 는 단계 · 단계 글의 경로 · 스킬 · 규칙 글과, 끝나지 않은 step 이 있는 작업의 상태 파일 · 설계서 자리(위치 줄)를 다시 싣는다
 경계: judge · loaded · after-compact 는 레포 최상위에 .claude/harness.json 이 있을 때만 / deny 는 훅이 막은 모든 곳
   / signal 은 모든 레포에서, lib/prompt_kind.py 가 사람이 친 글로 본 프롬프트만(표준 출력은 늘 비어 있다)
 판정: 막지 않는다. 받은 줄을 세기만 한다
@@ -455,10 +455,22 @@ def others_line(n):
     return f"그 밖에 {n}개: 상한을 넘어 이름도 싣지 못했다. 압축 전에 실렸던 규칙 파일이 더 있다.\n"
 
 
-def reload_text(mark, stage, skills, places, bodies, names, others=0):
+def stage_docs_line(path):
+    """지금 단계에서 다시 읽을 글의 경로 줄(하네스 레포 ADR-119). 단계가 없거나 못 얻으면 빈 글."""
+    try:
+        import stage_reread   # 단계와 글의 짝은 막는 훅 한 곳에만 있다
+        docs = stage_reread.needed(path)
+    except Exception:
+        return ""
+    return f"지금 단계의 글: {' · '.join(docs)} — 파일을 고치거나 커밋하기 전에 읽기 도구로 통째로 읽는다.\n" if docs else ""
+
+
+def reload_text(mark, stage, docs, skills, places, bodies, names, others=0):
     out = [f"[압축 뒤 다시 싣기] 표식 {mark}\n"]
     if stage:
         out.append(f"지금 단계: {stage}\n")
+    if docs:
+        out.append(docs)
     if skills:
         out.append(f"쓰던 스킬: {', '.join(skills)} — 이 스킬의 글을 다시 읽고 이어 간다.\n")
     if stage:
@@ -506,6 +518,7 @@ def after_compact(data):
             if r.get("reason") in RELOAD_REASONS and r.get("file"):
                 files[r["file"]] = files.get(r["file"]) or r.get("trigger")
     stage, skills = stage_and_skills(data.get("transcript_path"))
+    docs = stage_docs_line(data.get("transcript_path"))
     works = open_works(repo)
     places = works_text(works)
     mark = secrets.token_hex(3)
@@ -520,16 +533,16 @@ def after_compact(data):
     bodies, names = [], []
     for i, (head, body) in enumerate(cands):
         rest = names + [h for h, _ in cands[i + 1:]]
-        base_len = len(reload_text(mark, stage, skills, places, bodies + [(head, body)], []))
+        base_len = len(reload_text(mark, stage, docs, skills, places, bodies + [(head, body)], []))
         if base_len + (len(NAMES_HEAD) if rest else 0) + sum(len(f"- {h}\n") for h in rest) <= RELOAD_LIMIT:
             bodies.append((head, body))
         else:
             names.append(head)
-    if not (stage or skills or places or bodies or names):
+    if not (stage or docs or skills or places or bodies or names):
         return
-    shown = names_fit(len(reload_text(mark, stage, skills, places, bodies, [])), names)
+    shown = names_fit(len(reload_text(mark, stage, docs, skills, places, bodies, [])), names)
     dropped = len(names) - shown
-    text = reload_text(mark, stage, skills, places, bodies, names[:shown], dropped)
+    text = reload_text(mark, stage, docs, skills, places, bodies, names[:shown], dropped)
     sys.stdout.write(text)
     sys.stdout.flush()
     try:   # 못 써도 낸 글은 그대로다
