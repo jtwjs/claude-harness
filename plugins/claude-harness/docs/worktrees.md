@@ -203,9 +203,11 @@ lsof -a -p <PID> -d cwd              # 그 프로세스의 작업 폴더를 본�
 
 phase 워크트리를 지울 조건
 
-1. 부모 워크트리의 상태 파일(`phases/<phase>/index.json`)에 그 phase의 남은 step이 없다
+1. 부모 워크트리의 상태 파일(`phases/<phase>/index.json`. `sdd` 글의 `phases/{task}/index.json`과 같은 파일이다)에 그 phase의 남은 step이 없다
 2. phase 브랜치의 끝이 부모 브랜치에 들어 있다
 3. 안 올린 변경이 없다
+
+현황 스크립트(`python3 "$(claude-harness root)/skills/conductor/scripts/tracks_status.py"`)의 「지울 worktree」에 나온 phase 워크트리가 이 셋을 채운 것이다.
 
 부모 워크트리에 상태 파일이 없으면(마무리 때 지운다), 첫째 조건 대신 부모 브랜치의 PR이 머지됐는지를 PR 번호로 본다. 둘째와 셋째 조건은 그대로 다 채워야 한다. 부모 브랜치가 이미 지워져 둘째를 볼 수 없으면, 지우지 않고 사람에게 알린다. 이 길은 손으로 치울 때만 쓴다.
 
