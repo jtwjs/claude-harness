@@ -7,7 +7,8 @@
 #   add 와 commit 의 경로는 풀지 않고 git status 에 넘겨 바뀐 파일을 받는다. rm 과 mv 의 경로는 git ls-files 로 추적 파일을 받고,
 #   mv 의 새 경로만 글자로 만든다
 # 예외(이유): 병합 · cherry-pick · rebase 중(shared 에서 머지된 것을 받는 커밋이다) · shared 워크트리와 그 임시 · phase 워크트리 · 본 클론 ·
-#   shared 워크트리가 없는 레포(고치러 갈 자리가 없다) · 목록이 없거나 빔
+#   shared 워크트리가 없는 레포(고치러 갈 자리가 없다) · 목록이 없거나 빔 ·
+#   미리 보기(--dry-run · --short · --porcelain · --long. 커밋을 만들지 않는다)
 # 오탐 방지: 따옴표 · heredoc · 커밋 메시지 안 글자는 공통 함수(worktree_session.py pieces)가 가린다
 # 틀리는 방향: 덜 막기. 하나만 더 막는다: 담긴 공유 파일을 빼는 명령과 커밋을 한 호출에 쓰면 막힌다(훅은 명령보다 먼저 돈다). 호출 둘로 나누면 지나간다
 # 오류 처리: python3 없음 · 설정이 JSON 이 아님 · git 상태를 못 읽음 · 본체 예외면 지나간다(종료 0). 본체는 lib/shared_commit.py

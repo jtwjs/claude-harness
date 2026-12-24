@@ -13,8 +13,8 @@ from collections import namedtuple
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import identifier_check as ic  # noqa: E402  mask_quotes · _heredoc_delim · strip_prefix 를 가져다 쓴다(고치지 않는다)
 
-# 명령 조각: 기준 폴더(풀 수 없는 cd 뒤면 None) · 낱말(앞말 뗌) · 리다이렉트 쓰기 대상 · 뒤 구분자
-Piece = namedtuple("Piece", "base words redirects sep")
+# 명령 조각: 기준 폴더(풀 수 없는 cd 뒤면 None) · 낱말(앞말 뗌) · 리다이렉트 쓰기 대상 · 뒤 구분자 · 리다이렉트마다의 기준 폴더
+Piece = namedtuple("Piece", "base words redirects sep redirect_bases")
 UNRESOLVED = "$?"  # 따옴표를 못 푼 낱말 자리. resolve 가 None 을 돌려준다
 PHASE_SEP = "--"  # phase 브랜치는 <부모 브랜치>--<phase> 다. 「-」 하나는 같은 역할의 다른 PR 브랜치다
 SHARED_NAME = re.compile(r"(?:^|-)shared$|-shared-tmp-.+$")
@@ -298,7 +298,7 @@ def _split(m):
 
 
 def _scan(o, m):
-    """조각 원문 o · 가린 조각 m(같은 길이) → (원문 낱말 목록, 리다이렉트 쓰기 대상의 원문 목록)."""
+    """조각 원문 o · 가린 조각 m(같은 길이) → (원문 낱말 목록, 리다이렉트 쓰기 대상의 [(자리, 원문)])."""
     words, redirs, cur, i, n = [], [], None, 0, len(m)
     while i < n:
         c = m[i]
@@ -335,7 +335,7 @@ def _scan(o, m):
             if not target:
                 continue
             if op in (">", ">>", ">|", "&>", "&>>") or (op == ">&" and not target.isdigit() and target != "-"):
-                redirs.append(target)
+                redirs.append((s, target))
             continue
         if cur is None:
             cur = i
@@ -419,6 +419,44 @@ def _cd_target(args, base, home="~"):
     return resolve(target, base)
 
 
+BRACE = re.compile(r"(?<![^\s;&|])[{}](?![^\s;&|<>])")
+FUNC_HEAD = re.compile(r"\s*(?:function\s+[^\s()]+\s*(?:\(\s*\))?|[^\s()]+\s*\(\s*\))\s*")
+
+
+def _braces(masked, m2, s, e, closes):
+    """조각 안에서 명령 자리에 있는 중괄호 묶음의 [(자리, 글자)]. m2 는 서브셸 괄호를 지운 글이다."""
+    out = []
+    for mt in BRACE.finditer(m2, s, e):
+        i = mt.start()
+        head = m2[s:i].split()
+        if mt.group() == "{":
+            real = all(h in KEYWORDS for h in head) or FUNC_HEAD.fullmatch(masked, s, i)
+        else:
+            real = all(h == "}" for h in head) or len(masked[:i].rstrip()) - 1 in closes
+        if real:
+            out.append((i, mt.group()))
+    return out
+
+
+def _redirect_bases(spots, marks, base, saved, braces):
+    """리다이렉트 자리 spots 마다의 기준 폴더. marks 는 조각 안 괄호와 묶음의 [(자리, 글자)]다.
+    ( … ) 와 { … ; } 뒤의 리다이렉트는 묶음이 시작하기 전에 열려, 여는 자리의 폴더에 쓴다. 짝이 없으면 None(모름).
+    saved 는 바꾸지 않고, braces(열린 중괄호 묶음의 폴더)는 다음 조각을 위해 고친다."""
+    saved, target, out = list(saved), base, []
+    for _, c in sorted(marks + [(i, ">") for i in spots]):
+        if c == ">":
+            out.append(target)
+        elif c == "(":
+            saved.append(base)
+        elif c == "{":
+            braces.append(base)
+        elif c == ")":
+            target = base = saved.pop() if saved else None
+        else:
+            target = braces.pop() if braces else None
+    return out
+
+
 def pieces(cmd, cwd, expand=False):
     """명령 → 조각 목록. 끝 표시를 못 찾은 heredoc 이 있으면 None(그 명령은 판정하지 않는다).
     expand 면 같은 명령 안에서 글자로 대입한 변수를 푼다(_Vars)."""
@@ -430,12 +468,13 @@ def pieces(cmd, cwd, expand=False):
     # ( … ) 안의 cd 는 닫는 괄호에서 끝난다. 괄호 짝을 못 맞추면 cd 를 따르지 않는다(덜 막기)
     opens, closes, paired = _subshell_parens(masked)
     m2 = "".join(" " if (i in opens or i in closes) else c for i, c in enumerate(masked))
-    out, base, saved, before = [], cwd, [], ""
+    out, base, saved, before, braces = [], cwd, [], "", []
     track = _Vars() if expand else None
     known = track.known if track else None
     for s, e, sep in _split(m2):
         n_open = sum(1 for i in range(s, e) if i in opens)
         n_close = sum(1 for i in range(s, e) if i in closes)
+        outer = list(saved)
         saved.extend([base] * n_open)
         if not m2[s:e].strip():
             for _ in range(n_close):
@@ -449,8 +488,12 @@ def pieces(cmd, cwd, expand=False):
             known = track.known
         before = sep
         words = _command_words(ic.strip_prefix([_word(w, known) for w in raw]), after_dsemi)
-        redirs = [_word(w, known) for w in raw_redirs]
-        out.append(Piece(base, words, redirs, sep))
+        redirs = [_word(w, known) for _, w in raw_redirs]
+        marks = [(i, masked[i]) for i in range(s, e) if i in opens or i in closes] + _braces(masked, m2, s, e, closes)
+        bases = _redirect_bases([s + i for i, _ in raw_redirs], marks, base, outer, braces)
+        if not paired and re.search(r"[()]", masked[s:e]):
+            bases = [None] * len(redirs)
+        out.append(Piece(base, words, redirs, sep, bases))
         if paired and words and words[0] == "cd":
             base = _cd_target(words[1:], base, _word("~", known))
         for _ in range(n_close):

@@ -191,9 +191,10 @@ def check_bash(data, root):
         return t
 
     for p in ps:
-        cands = [("redirect", r) for r in p.redirects] + write_targets(p.words)
-        for kind, word in cands:
-            t = outside(word, p.base)
+        cands = [("redirect", r, b) for r, b in zip(p.redirects, p.redirect_bases)]
+        cands += [(kind, word, p.base) for kind, word in write_targets(p.words)]
+        for kind, word, base in cands:
+            t = outside(word, base)
             if t is not None:
                 return block(kind, t, root, created)
         g = ws.ic.git_sub(p.words)

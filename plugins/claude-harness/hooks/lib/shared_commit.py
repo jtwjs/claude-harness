@@ -19,10 +19,11 @@ from worktree_guard import _nonopts  # noqa: E402
 RECEIVING = ("MERGE_HEAD", "CHERRY_PICK_HEAD", "rebase-merge", "rebase-apply")  # git 폴더에 있으면 받는 중이다
 SHOWN = 10  # 거절문에 보일 파일 수
 FROM_FILE = "--pathspec-from-file"
+PREVIEW = {"--dry-run", "--short", "--porcelain", "--long"}  # 커밋을 만들지 않고 상태만 보인다
 
 
 class Unknown(Exception):
-    """판단할 자료를 못 읽었다. 그 커밋은 판정하지 않는다."""
+    """판단할 자료를 못 읽었거나 커밋을 만들지 않는 명령이다. 그 커밋은 판정하지 않는다."""
 
 
 def git(folder, *args):
@@ -94,13 +95,13 @@ def renamed(folder, top, paths):
 
 
 def commit_paths(args):
-    """git commit 인자 → 경로 인자들. 경로를 파일에서 읽는 꼴이면 Unknown."""
+    """git commit 인자 → 경로 인자들. 경로를 파일에서 읽는 꼴이거나 미리 보기면 Unknown."""
     out, i = [], 0
     while i < len(args):
         a = args[i]
         if a == "--":
             return out + args[i + 1:]
-        if a == FROM_FILE or a.startswith(FROM_FILE + "="):
+        if a in PREVIEW or a == FROM_FILE or a.startswith(FROM_FILE + "="):
             raise Unknown
         if a in cs.COMMIT_LONG_VALUE:
             i += 1
