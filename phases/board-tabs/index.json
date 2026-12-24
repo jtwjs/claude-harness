@@ -42,15 +42,16 @@
     {
       "step": 6,
       "name": "board-status-fixes",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 HEAD(넘김 메시지의 커밋)"
+      "summary": "테스트 f84ff930 · 구현 f171687a. 옛 코드와 새 코드로 같은 지어낸 순서 파일을 그림(`prog.py` · `narrow.py`): 「트랙」 칸의 `지휘가 직접`과 백틱 이름이 옛 코드는 둘 다 「모름」, 새 코드는 둘 다 「하는 중」(AC-16). 3/12 · 머지 기다림이 폭 30은 수와 말, 폭 27 · 22는 말만 보임(옛 코드는 27 · 22에서 둘 다 빠짐)(AC-17). 모르는 다음 단계는 「정리 모름」, 지금 단계 둘은 단계 이름 줄로 나뉨(AC-18). 끝난 트랙(AC-15)은 조건 셋(쉼 · PR 모두 머지 · 단계 글 「마무리」)을 코드에서 읽었고 구현 세션이 가짜 herdr로 돌림. 검증 세션은 화면으로 돌리지 못함. `tests_unchanged.py f84ff930` · `tests_pass.py` 종료 0"
     },
     {
       "step": 7,
       "name": "herdr-check-doc",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 f84ff930 · 구현 835ce98f. README의 아래 칸 키 줄 · 새 탭 설명 둘 · `sv` 별칭의 탭 여섯 · 「진행」 설명 넷, 손 확인 목록 19 · 20 · 21번과 `SEAT_TRASH_CMD`(시험에서만 쓴다) 줄을 diff로 읽음. 더한 줄에 홈 경로 0건. 「읽기만 한다」는 글은 README에서 못 찾음(찾은 글자: 읽기만 · 읽기 전용 · 어떤 파일에도 · 파일을 바꾸 · 파일에 쓰지 · 쓰지 않는다), seat.py 주석 세 곳은 step 4 커밋에서 고쳐짐"
     },
     {
       "step": 8,
