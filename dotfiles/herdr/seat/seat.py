@@ -2612,6 +2612,7 @@ _MEMORY_SPLIT = 50  # 칸이 이보다 넓으면 프로젝트와 노트를 나�
 _MEMORY_TYPE_MIN = 40  # 칸이 이보다 좁으면 노트의 종류 열을 뺀다
 _NOTE_TYPE = {"user": "나", "feedback": "지침", "project": "프로젝트", "reference": "참고", "link": "링크"}
 _LINK_TEXT = "링크라 읽지 않음"
+ASK_S = 5.0  # x를 누른 뒤 이만큼 y가 없으면 그만둔다
 
 
 def _days_since(at, now: float) -> Optional[int]:
@@ -2633,10 +2634,13 @@ def _project_gap(p: dict) -> str:
 class _MemoryView:
     """메모리 탭의 고른 자리. 줄 번호가 아니라 프로젝트 폴더 이름과 파일 이름으로 기억해, 목록이 새로 와도 같은 노트를 고른 채다."""
 
-    keys = ("up", "down", "pgup", "pgdn", "enter", "esc")
-
     def __init__(self):
-        self.moves: List[str] = []  # 아직 처리하지 않은 키
+        self.moves: List[str] = []  # 아직 처리하지 않은 키. 물음을 그만두게 하려고 이 탭이 안 쓰는 키도 받는다
+        self.asked: Optional[dict] = None  # x를 누른 노트: project · file · mark · title · 누른 시각(at)
+        self.said: Tuple[str, Optional[float]] = ("", None)  # 지우기의 결과 문구와 지울 시각(None이면 다음 키까지)
+        self.notice = ""  # 맨 아래 줄을 대신할 글
+        self.trashed = False  # 이번에 그리며 지우기를 했나. 그 사이 쌓인 키를 버리게 한다
+        self._gone: Dict[Tuple[str, str], float] = {}  # 지운 노트 → 지운 시각. 그 뒤에 훑은 결과가 올 때까지 숨긴다
         self.inside = False  # 노트 칸에 있나. 아니면 프로젝트 칸이다
         self.project: Optional[str] = None  # 고른 프로젝트의 폴더 이름
         self.file: Optional[str] = None  # 고른 노트의 파일 이름
@@ -2647,18 +2651,89 @@ class _MemoryView:
         self._scroll = 0  # 내용을 넘긴 줄 수
         self._text: Tuple[Any, List[str]] = (None, [])  # 접은 내용
 
-    def draw(self, projects: List[dict], width: int, rows: int, now: float) -> List[str]:
-        split = width > _MEMORY_SPLIT
-        self._typed = width >= _MEMORY_TYPE_MIN
+    def leave(self) -> None:
+        """탭을 떠나거나 목록이 없어졌다. 물음과 남은 키를 버린다: 돌아왔을 때 뒤늦게 지워지지 않게."""
+        self.moves, self.asked, self.said, self.notice = [], None, ("", None), ""
+
+    def take(self, memory: dict, width: int, rows: int, now: float) -> List[dict]:
+        """쌓인 키를 처리하고 맨 아래 줄의 글을 정한다. 돌려줌: 그릴 프로젝트들(지운 노트는 뺀 것)."""
+        projects = self._left(memory)
+        moves, self.moves = self.moves, []
+        if self.said[1] is not None and now >= self.said[1]:
+            self.said = ("", None)
+        if projects:
+            self._layout(projects, rows)
+            self._settle(projects)
+        a = self.asked
+        if a and (now - a["at"] >= ASK_S or (a["project"], a["file"]) != (self.project, self.file) or not projects):
+            self.asked = None
+        for k in moves if projects else []:
+            if k == "x" and self.asked or k == "y" and not self.asked:
+                continue  # x를 누르고 있는 것과 두 번 누른 것을 터미널은 못 가른다. 물음 없는 y는 앞 문구도 안 지운다
+            asked, self.asked = self.asked, None
+            self.said = ("", None)
+            if k == "x":
+                self._ask(projects, now)
+            elif k == "y":
+                self._trash(asked)
+                projects = self._left(memory)
+                if projects:
+                    self._settle(projects)
+                break  # 지우는 동안과 직후에 온 키는 버린다
+            else:
+                self._move(k, projects, width)
+        self.notice = self._question(self.asked["title"], width) if self.asked else self.said[0]
+        return projects
+
+    def _left(self, memory: dict) -> List[dict]:
+        at = memory.get("at") or 0
+        self._gone = {x: t for x, t in self._gone.items() if t >= at}
+        if not self._gone:
+            return memory["projects"]
+        left = [dict(p, notes=[n for n in p["notes"] if (p["dir"], n["file"]) not in self._gone]) if p["notes"] else p
+                for p in memory["projects"]]
+        return [p for p, was in zip(left, memory["projects"]) if p["notes"] or not was["notes"]]
+
+    # ── 지우기 ──
+    def _ask(self, projects: List[dict], now: float) -> None:
+        if not self.inside:
+            return
+        if self._seen_as is None or self._seen_as[:2] != (self.project, self.file):
+            self._load()
+        mark = self.note["mark"]  # 화면에 보인 내용의 표식이다. 여기서 다시 읽지 않는다
+        if mark is None:
+            self.said = ("링크라 지우지 않음" if self.note["why"] == _LINK_TEXT else "못 지움 (내용을 못 읽음)", None)
+            return
+        n = next(x for x in self._project(projects)["notes"] if x["file"] == self.file)
+        self.asked = {"project": self.project, "file": self.file, "mark": mark, "title": _plain(n["title"]), "at": now}
+
+    def _trash(self, asked: dict) -> None:
+        ok, text = trash_note(asked["project"], asked["file"], asked["mark"])
+        self.trashed = True
+        if ok:
+            self._gone[(asked["project"], asked["file"])] = time.time()
+        self.said = (text, time.time() + VIEW_MSG_S if text == TRASHED else None)
+
+    @staticmethod
+    def _question(title: str, width: int) -> str:
+        last = title[-1:]
+        open_end = "가" <= last <= "힣" and (ord(last) - ord("가")) % 28 == 0
+        what = "를" if open_end else "을"
+        tails = (f"{what} 휴지통으로 보낸다 · y 지우기 · 다른 키는 그만둔다", f"{what} 휴지통으로 · y 지우기", " y 지우기")
+        tail = next((t for t in tails if width - display_width(t) - 4 >= 12), tails[-1])
+        return _sgr(YELLOW, _fit("「" + _fit(title, max(1, width - display_width(tail) - 4)) + "」" + tail, width))
+
+    def _layout(self, projects: List[dict], rows: int) -> None:
         room = max(0, rows - 1)  # 맨 아래는 키 안내
         # 목록의 높이는 고른 프로젝트가 아니라 가장 긴 목록에 맞춘다: 프로젝트를 바꿔도 아래 내용이 오르내리지 않게
         most = max([len(projects)] + [len(p["notes"] or []) for p in projects])
-        top = min(1 + most, max(4, room // 2)) if room >= 8 else room
-        self._page = max(1, room - top - 3)
-        self._settle(projects)
-        for k in self.moves:
-            self._move(k, projects, width)
-        self.moves = []
+        self._room, self._top = room, min(1 + most, max(4, room // 2)) if room >= 8 else room
+        self._page = max(1, room - self._top - 3)
+
+    def draw(self, projects: List[dict], width: int, rows: int, now: float) -> List[str]:
+        self._layout(projects, rows)
+        room, top, split = self._room, self._top, width > _MEMORY_SPLIT
+        self._typed = width >= _MEMORY_TYPE_MIN
         p = self._project(projects)
         left_w = max(18, min(26, width // 3)) if split else width
         lines: List[str] = []
@@ -2804,10 +2879,14 @@ class _MemoryView:
         return [head, ""] + shown
 
     def _bottom(self, where: str, width: int) -> str:
-        if width >= _WIDE_MIN:
-            return _bottom_line("↑ ↓ 고르기 · " + ("PgUp PgDn 내용 · Esc 프로젝트" if self.inside else "Enter 노트"), where, width)
-        keys = (["Esc 프로젝트", "Esc"] if self.inside else ["Enter 노트"] * 2)[width < _MEMORY_TYPE_MIN]
-        hint = _fit(("↑ ↓ 고르기 · " if width >= _MEMORY_TYPE_MIN else "↑ ↓ · ") + keys, width)
+        if width >= _WIDE_MIN and not self.inside:
+            return _bottom_line("↑ ↓ 고르기 · Enter 노트", where, width)
+        if width >= _WIDE_MIN + 5:
+            hint = "Tab 다음 탭 · ↑ ↓ · PgUp PgDn 내용 · Esc 프로젝트 · x y 지우기"
+        else:
+            keys = (["Esc 프로젝트", "Esc"] if self.inside else ["Enter 노트"] * 2)[width < _MEMORY_TYPE_MIN]
+            hint = _fit(("↑ ↓ 고르기 · " if width >= _MEMORY_TYPE_MIN else "↑ ↓ · ") + keys
+                        + (" · x y 지우기" if self.inside else ""), width)
         gap = width - display_width(hint) - display_width(where)
         return _sgr(DIM, hint + (" " * gap + where if where and gap >= 2 else ""))
 
@@ -2816,13 +2895,14 @@ def _draw_memory_tab(model: dict, width: int, rows: int, now: float, view: _Memo
     """메모리 탭."""
     memory = model.get("memory") or {"ok": None}  # 옛 코드가 쓴 board.json이면 칸이 없다
     try:
-        if memory["ok"] and memory["projects"]:
-            return view.draw(memory["projects"], width, rows, now), []
+        projects = view.take(memory, width, rows, now) if memory["ok"] else []
+        if projects:
+            return view.draw(projects, width, rows, now), []
         text = ("읽는 중" if memory["ok"] is None else "메모리 노트 없음" if memory["ok"]
                 else f"메모리 모름 ({_plain(memory.get('why'))})")
     except (KeyError, TypeError, ValueError, AttributeError, OverflowError):
         text = "메모리 모름 (결과 꼴이 다름)"
-    view.moves = []
+    view.moves, view.asked = [], None
     return ([_fit(text, width)] + [""] * rows)[:max(0, rows - 1)] + [_keys_hint("", "", width)][:rows], []
 
 
@@ -5342,12 +5422,28 @@ def _target_file(target: str) -> str:
     return urllib.parse.unquote(target).removeprefix("./")
 
 
+def _line_files(line: str) -> set:
+    """한 줄의 링크들이 가리키는 파일. `[[이름]]` 꼴은 세지 않는다."""
+    return {_target_file(x) for x in _INDEX_TARGET_RE.findall(line)}
+
+
 def _index_file(line: str) -> Optional[str]:
     """목록 파일의 한 줄이 노트 하나만의 줄이면 그 파일 이름. 링크가 없거나 여러 파일을 가리키면 None."""
-    if not _INDEX_ITEM_RE.match(line):
-        return None
-    files = {_target_file(x) for x in _INDEX_TARGET_RE.findall(line)}
+    files = _line_files(line) if _INDEX_ITEM_RE.match(line) else set()
     return files.pop() if len(files) == 1 else None
+
+
+def index_without(text: str, name: str) -> Tuple[str, int, int]:
+    """목록 파일 글에서 그 노트만의 줄을 뺀다 → (새 글, 뺀 줄 수, 다른 노트와 같이 있어 남긴 줄 수). 다른 줄은 줄 끝까지 그대로다."""
+    keep, kept = [], 0
+    lines = re.split(r"(?<=\n)", text)
+    for line in lines:
+        if _index_file(line) == name:
+            continue
+        files = _line_files(line)
+        kept += name in files and len(files) > 1
+        keep.append(line)
+    return "".join(keep), len(lines) - len(keep), kept
 
 
 def index_titles(text: str) -> Dict[str, str]:
@@ -5508,6 +5604,95 @@ def read_note(project: str, name: str) -> dict:
         listed = None
     return dict(out, text=body if body.strip() else text, cut=len(data) > NOTE_BODY_BYTES,
                 mark=(st.st_mtime_ns, st.st_size), listed=listed)
+
+
+TRASH_TIMEOUT_S = 5
+TRASHED = "휴지통으로 보냄"
+
+
+def _trash_target(project: str, name: str, mark: Tuple[int, int]) -> Tuple[Optional[str], str]:
+    """지워도 되는 노트인지 디스크에서 다시 본다 → (노트 경로, "") 또는 (None, 까닭)."""
+    try:
+        paths = _note_paths(project, name)
+        if any(os.path.islink(x) for x in paths):
+            return None, "링크라 지우지 않음"
+        _, folder, path = paths
+        st = os.lstat(path)
+    except FileNotFoundError:
+        return None, "못 지움 (파일이 없음)"
+    except OSError:
+        return None, "못 지움 (노트를 못 읽음)"
+    if not stat.S_ISREG(st.st_mode) or name.lower() == MEMORY_INDEX.lower():
+        return None, "못 지움 (노트가 아님)"
+    home = os.path.join(os.path.realpath(_projects_dir()), project, "memory")
+    if os.path.realpath(folder) != home or os.path.dirname(os.path.realpath(path)) != home:
+        return None, "못 지움 (메모리 폴더 밖임)"
+    if (st.st_mtime_ns, st.st_size) != mark:
+        return None, "바뀌어서 지우지 않음"
+    return os.path.abspath(path), ""
+
+
+def _drop_index_line(folder: str, name: str) -> Tuple[int, int]:
+    """목록 파일에서 그 노트의 줄을 뺀다 → (뺀 줄 수, 남긴 줄 수). 못 뺐으면 OSError.
+    읽고 쓰는 사이 다른 세션이 고쳤으면 다시 읽는다. 두 번 다시 읽어도 바뀌면 그만둔다."""
+    path = os.path.join(folder, MEMORY_INDEX)
+
+    def mark(st) -> tuple:
+        return st.st_ino, st.st_mtime_ns, st.st_size
+
+    for _ in range(3):
+        if os.path.islink(folder) or os.path.islink(os.path.dirname(folder)):
+            break
+        try:
+            with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as f:
+                st = os.fstat(f.fileno())
+                text = f.read().decode("utf-8", errors="surrogateescape")  # 못 읽는 바이트도 그대로 되쓴다
+        except FileNotFoundError:
+            return 0, 0
+        new, dropped, kept = index_without(text, name)
+        if not dropped:
+            return 0, kept
+        fd, tmp = tempfile.mkstemp(prefix=".memory-index-", suffix=".tmp", dir=folder)
+        try:
+            with os.fdopen(fd, "wb") as f:
+                f.write(new.encode("utf-8", errors="surrogateescape"))
+                os.fchmod(f.fileno(), stat.S_IMODE(st.st_mode))
+            if mark(os.lstat(path)) == mark(st):
+                os.replace(tmp, path)
+                return dropped, kept
+        finally:
+            if os.path.lexists(tmp):
+                os.unlink(tmp)  # 쓰다 만 임시 파일. 노트가 아니다
+    raise OSError("그 사이 바뀜")
+
+
+def trash_note(project: str, name: str, mark: Tuple[int, int]) -> Tuple[bool, str]:
+    """메모리 노트 하나를 휴지통으로 보내고, 됐으면 같은 폴더 목록 파일에서 그 노트의 줄을 뺀다 → (휴지통에 갔나, 문구).
+    보는 칸이 파일을 바꾸는 유일한 자리다. 노트를 직접 지우는 호출은 쓰지 않는다. mark는 화면에 내용을 읽은 때의 표식이다."""
+    path, why = _trash_target(project, name, mark)
+    if path is None:
+        return False, why
+    # SEAT_TRASH_CMD는 시험에서만 쓴다: 실제 휴지통 대신 지어낸 자리로 옮기는 명령을 끼운다
+    exe = os.environ.get("SEAT_TRASH_CMD") or "/usr/bin/trash"
+    unsure = False, "휴지통에 갔는지 모름 · 목록 줄은 안 건드림"
+    try:
+        code = subprocess.run([exe, path], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                              stderr=subprocess.DEVNULL, timeout=TRASH_TIMEOUT_S).returncode
+    except subprocess.TimeoutExpired:
+        return unsure
+    except OSError:
+        return False, "못 지움 (휴지통 명령을 못 부름)"
+    left = os.path.lexists(path)
+    if code != 0:
+        return (False, f"못 지움 (휴지통 명령이 종료 {code})") if left else unsure
+    if left:
+        return False, "못 지움 (휴지통 명령이 옮기지 않음)"
+    try:
+        dropped, kept = _drop_index_line(os.path.dirname(path), name)
+    except OSError:
+        return True, "노트는 휴지통에 있음 · 목록 줄은 남음"
+    notes = ["다른 노트와 같이 있는 줄은 남김"] if kept else [] if dropped else ["목록에 줄이 없었음"]
+    return True, " · ".join([TRASHED] + notes)
 
 
 def _claude_project_paths() -> List[str]:
@@ -5790,7 +5975,7 @@ class WorktreeState:
             self._got = {"ok": False, "why": e.__class__.__name__, "at": started, "repos": []}
 
 
-# ---- 보는 칸 (seat.py view): 읽기 전용 터미널 앱. curses 없이 직접 그린다 ----
+# ---- 보는 칸 (seat.py view): 터미널 앱. 메모리 지우기(trash_note) 하나만 빼고 파일을 읽기만 한다. curses 없이 직접 그린다 ----
 
 _ANSI_TOKEN_RE = re.compile(r"\x1b\[[0-9;:?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[@-Z\\-_]")
 
@@ -5860,7 +6045,7 @@ VIEW_ESC_WAIT_S = 0.05  # Esc 뒤 이만큼 글자가 없으면 Esc 하나(화�
 _VIEW_KEYS = {b"\x1b[A": "up", b"\x1b[B": "down", b"\x1b[C": "right", b"\x1b[D": "left",
               b"\x1bOA": "up", b"\x1bOB": "down", b"\x1bOC": "right", b"\x1bOD": "left",
               b"\x1b[Z": "backtab", b"\x1b[5~": "pgup", b"\x1b[6~": "pgdn", b"\t": "tab", b"\r": "enter", b"\n": "enter",
-              b" ": "space", b"j": "down", b"k": "up", b"d": "d", b"q": "quit", b"\x03": "quit",
+              b" ": "space", b"j": "down", b"k": "up", b"d": "d", b"x": "x", b"y": "y", b"q": "quit", b"\x03": "quit",
               **{str(d).encode(): str(d) for d in range(1, 10)}}
 _VIEW_SEQ_RE = re.compile(rb"\x1b(?:\[[0-9;?]*[@-~]|O[@-~])")
 
@@ -5894,7 +6079,8 @@ VIEW_OPEN_TIMEOUT_S = 5.0  # 주소 받기 · 브라우저 띄우기 각각 이�
 
 
 class Viewer:
-    """오른쪽 아래 칸(탭) 상태와 그리기. 고른 탭 · 고른 줄 · 넘겨 본 자리는 여기에만 둔다. board.json과 메모리 탭에서 고른 노트만 읽고 어떤 파일에도 쓰지 않는다."""
+    """오른쪽 아래 칸(탭) 상태와 그리기. 고른 탭 · 고른 줄 · 넘겨 본 자리는 여기에만 둔다. board.json과 메모리 탭에서 고른 노트를 읽는다.
+    파일을 바꾸는 예외는 하나다: 메모리 노트 하나를 휴지통에 보내고 같은 폴더 목록 파일에서 그 줄을 뺀다(trash_note)."""
 
     def __init__(self):
         self.state = _state_dir()
@@ -5932,12 +6118,19 @@ class Viewer:
         if k == "quit":
             return True
         turn = {"tab": 1, "right": 1, "backtab": -1, "left": -1}.get(k)
+        view = self.views[self.tab]
+        if isinstance(view, _MemoryView):
+            if turn or self.board is None:
+                view.leave()
+            else:
+                view.moves.append(k)
+            if not turn:
+                return False
         if turn:
             self.tab = (self.tab + turn) % len(TABS)
             self.message, self.message_until = "", None  # 앞 탭의 문구가 이 탭의 맨 아래 줄을 가리지 않게
         # 첫 탭은 넘기지도 고르지도 않는다. 기록이 없을 때 누른 키는 쌓지 않는다
-        view = self.views[self.tab]
-        if self.tab and self.board is not None and k in view.keys:
+        if self.tab and self.board is not None and not turn and k in view.keys:
             view.moves.append(k)
         if self.tab == 0 and k in tuple("123456789"):
             self.message, ok = self._open(int(k))
@@ -5976,6 +6169,14 @@ class Viewer:
             return "못 엶 · 브라우저 실행 실패", False
         return "스레드 엶", True
 
+    def trashed(self) -> bool:
+        """방금 그리며 메모리 노트를 지웠나(실패한 것 포함). 한 번 물으면 지워진다."""
+        views = [v for v in self.views if isinstance(v, _MemoryView)]
+        done = any(v.trashed for v in views)
+        for v in views:
+            v.trashed = False
+        return done
+
     # ── 그리기 ──
     def frame(self, width: int, rows: int, now: float) -> List[str]:
         model = self.board or {}
@@ -5994,6 +6195,8 @@ class Viewer:
         if self.message_until is not None and now >= self.message_until:
             self.message, self.message_until = "", None
         bottom = self.message or (STALE_MSG if self.stale else "")
+        if self.board is not None:
+            bottom = self.message or getattr(self.views[self.tab], "notice", "") or bottom  # 물음은 다른 글에 가리지 않는다
         if bottom:
             lines = lines[:rows - 1] + [""] * (rows - 1 - len(lines)) + [bottom]
         # 화면 줄이 모두 지나는 한 곳: 바깥 글의 신호를 거른 뒤 신호는 0칸으로 세어 자른다
@@ -6065,6 +6268,9 @@ def _view_run(fresh: SelfReload) -> Optional[int]:
                 last = None
                 _write_all(fout, b"\x1b[2J")
             frame = viewer.frame(width, rows, time.time())
+            if viewer.trashed() and is_tty:
+                termios.tcflush(fin, termios.TCIFLUSH)  # 지우는 동안 쌓인 키가 다음 노트에 먹지 않게
+                buf = b""
             if changed or frame != last:
                 _view_draw(fout, frame)
                 last = frame
@@ -6113,7 +6319,7 @@ def _parser() -> argparse.ArgumentParser:
     tr = sub.add_parser("track", help="트랙 칸을 띄운다")
     bd = sub.add_parser("board", help="상태판")
     sub.add_parser("bar", help="탭 줄 오른쪽 한 줄(board.json만 읽는다)")
-    sub.add_parser("view", help="오른쪽 칸: 내 일과 지난 일(읽기 전용, 숫자 키로 스레드 열기)")
+    sub.add_parser("view", help="오른쪽 칸: 탭 여섯(읽기만 한다. 메모리 탭의 노트 지우기만 예외)")
     for sp in (up, tr, bd):
         sp.add_argument("--session")
     for sp in (up, tr):
