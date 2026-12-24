@@ -818,10 +818,20 @@ def _step_name(step: List[dict]) -> str:
     return " · ".join(_plain(c["label"]) for c in step)
 
 
+def _now_steps(steps: List[List[dict]]) -> List[bool]:
+    """단계마다 지금 단계인가: 🟡인 칸이 있는 단계. 하나도 없으면, 안 끝난 첫 단계에 ❔인 칸이 있을 때 그 단계(모르는 것이 「바로 다음」으로 보이지 않게)."""
+    now = [any(c["mark"] == "🟡" for c in step) for step in steps]
+    if not any(now):
+        i = next((i for i, step in enumerate(steps) if any(c["mark"] != "✅" for c in step)), None)
+        if i is not None:
+            now[i] = any(c["mark"] == "❔" for c in steps[i])
+    return now
+
+
 def _progress_band(steps: List[List[dict]], width: int) -> List[Row]:
     """단계들 → 띠 한 줄과 그 밑의 이름 한 줄. 지금 단계의 칸은 다른 칸의 1.5배다. 칸이 1글자도 안 되면 지금 단계의 이름만 있다."""
     done = [all(c["mark"] == "✅" for c in step) for step in steps]
-    now = [any(c["mark"] == "🟡" for c in step) for step in steps]
+    now = _now_steps(steps)
     first = now.index(True) if any(now) else None
     label = ""
     if first is not None:
@@ -844,26 +854,23 @@ def _progress_band(steps: List[List[dict]], width: int) -> List[Row]:
     after = _fit(after, width - 2)
     at = min(2 + (cell + 1) * (first or 0), width - display_width(label))  # 첫 지금 단계 앞에는 넓은 칸이 없다
 
-    def place(*names) -> Optional[str]:
-        """(자리, 글, 색)들 → 한 줄. 이름 사이가 2칸보다 좁으면 None."""
-        out, used = "", 0
-        for x, text, code in names:
-            if text:
-                if x < used + 2:  # 첫 이름은 들여쓰기 2
-                    return None
-                out += " " * (x - used) + (_sgr(code, text) if code else text)
-                used = x + display_width(text)
-        return out
-
-    ours = [(2, left, DIM), (at, label, BOLD)]
-    names = place(*ours, (width - display_width(after), after, 0)) or place(*ours) or place(ours[1])
+    if label and 2 + display_width(left) + 2 > at:  # 지금 단계 이름과 닿은 이름만 뺀다
+        left = ""
+    end = at + display_width(label) if label else 2 + display_width(left) if left else 0
+    if width - display_width(after) < end + 2:
+        after = ""
+    names, used = "", 0
+    for x, text, code in ((2, left, DIM), (at, label, BOLD), (width - display_width(after), after, 0)):
+        if text:
+            names += " " * (x - used) + (_sgr(code, text) if code else text)
+            used = x + display_width(text)
     return [Row(ROW_BAND, "  " + band, "단계 띠")] + ([Row(ROW_BAND, names, "단계 이름")] if names else [])
 
 
 def progress_rows(progress: Optional[dict], width: int, checklists=None, tracks=None, prefixes=None, ledger=None,
                   at: Optional[float] = None) -> List[Row]:
     """parse_progress 결과 → 「진행」 묶음: 「진행 이름 끝/전체」 · 단계 띠 · 띠 밑 이름 · 지금 단계들의 일 목록 · 「순서 밖 일 …」.
-    못 읽었으면({"why"}) 「순서 모름」, 없으면 []. 지금 단계(🟡인 칸이 있는 단계)가 없으면 목록이 없다.
+    못 읽었으면({"why"}) 「순서 모름」, 없으면 []. 지금 단계(_now_steps)가 없으면 목록이 없다.
     checklists · tracks · prefixes · ledger · at은 모형의 값이다. 일의 상태 말에만 쓴다."""
     if not progress:
         return []
@@ -883,7 +890,8 @@ def progress_rows(progress: Optional[dict], width: int, checklists=None, tracks=
         lead = "{}/{}  ".format(*_checklist_count(item)) if item else ""
         return line(_plain(c["label"]), lead + word, BOLD, lambda text: text[:-len(word)] + _sgr(CYAN, word))
 
-    works = [x for step in progress["steps"] if any(c["mark"] == "🟡" for c in step) for c in step for x in c.get("parts") or [c]]
+    works = [x for step, now in zip(progress["steps"], _now_steps(progress["steps"])) if now
+             for c in step for x in c.get("parts") or [c]]
     rows: List[Row] = []
     past = [c for c in works if c["mark"] == "✅"]
     if past:
