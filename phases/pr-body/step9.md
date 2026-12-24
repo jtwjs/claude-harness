@@ -31,7 +31,7 @@
 17줄(「1. 지우기 전에 회고 초안」)의 첫 문장을 바꾼다. 뒤의 두 문장은 그대로 둔다.
 
 - 지금: `지우기 전에 회고 초안(`phases/<묶음>/retro.md`)과 `index.json`의 `reviews`를 PR 본문에 넣을 글로 옮긴다.`
-- 새: `지우기 전에 회고 초안(`phases/<묶음>/retro.md`)과 `index.json`의 `reviews`에서 PR 본문에 넣을 글을 줄여 뽑는다. 뽑는 것은 `${CLAUDE_PLUGIN_ROOT}/skills/pr-write/references/body-template.md`의 「리뷰 결과」 · 「회고」 주석에 있다. 지우는 커밋을 만든 뒤 그 앞 커밋의 40자를 PR 본문 「결정 기록」의 원문 줄에 쓴다. PR을 만든 뒤 그 커밋에서 회고 초안이 읽히는지 본다(`git show <커밋>:phases/<묶음>/retro.md`).`
+- 새: `지우기 전에 회고 초안(`phases/<묶음>/retro.md`)과 `index.json`의 `reviews`에서 PR 본문에 넣을 글을 줄여 뽑는다. 뽑는 것은 `${CLAUDE_PLUGIN_ROOT}/skills/pr-write/references/body-template.md`의 「리뷰 결과」 · 「회고」 주석에 있다. 지우는 커밋을 만든 뒤 그 앞 커밋의 40자를 PR 본문 「결정 기록」의 원문 줄에 쓴다. PR을 만든 뒤 그 커밋에서 회고 초안이 읽히는지 본다(`git show <커밋>:phases/<묶음>/retro.md`). 공개 레포이고 안 고친 보안 지적이 있으면 원문 줄을 두지 않고, 고친 지적과 막힌 지점을 PR 본문에 한 줄씩 쓴다. 보안 지적의 내용은 쓰지 않는다.`
 
 22줄(「- REFLECT 산출물」)의 마지막 문장을 바꾼다.
 

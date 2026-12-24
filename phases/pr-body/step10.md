@@ -22,8 +22,8 @@
 3. 새 꼴의 글에 이 브랜치의 규칙 글 diff를 `-U0`으로 뽑아 「변경 사항」 뒤에 접어 넣은 글. 기대: 남은 항목 수 · Risk Score · 후보 줄이 2와 같다
 4. 채우지 않은 깔아 주는 틀. 기대: 남은 항목 0 · Risk Score 머리 줄 없음 · 후보 0줄
 5. 옛 말이 남았는지: `grep -rnE '「위험」 절|회고 전체와|결정마다 고른 안 · 이유|접힌 「회고」 안에|네 칸과 Risk Score' plugins/` 가 0줄. 찾은 글자와 범위를 summary에 적는다
-7. 새 꼴의 글을 GitHub 마크다운 API(`gh api markdown -f mode=gfm`)로 그려 접힌 글 안에 `<h3>` 넷과 `<ul>`이 나오는지 본다. PR 글을 고치기 전에 접는 꼴이 깨지지 않는지 미리 보는 것이다
 6. 가드와 점검 코드가 안 바뀌었는지: `git diff --name-only origin/main...HEAD -- plugins/claude-harness/hooks plugins/claude-harness/skills/conductor/scripts` 가 빈 출력
+7. 새 꼴의 글을 GitHub 마크다운 API(`gh api markdown -f mode=gfm`)로 그려 접힌 글 안에 `<h3>` 넷과 `<ul>`이 나오는지 본다. PR 글을 고치기 전에 접는 꼴이 깨지지 않는지 미리 보는 것이다
 
 ## Acceptance Criteria
 
