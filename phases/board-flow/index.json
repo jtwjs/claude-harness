@@ -44,20 +44,23 @@
     {
       "step": 6,
       "name": "band-and-list",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 94e11793 · d47ca196(tdd: false) · 구현 72637636 · 91a24983. 판정 둘 종료 0. 실제 명령으로 띄운 화면 55장(지어낸 자료): 폭 81 · 50 · 30 · 24 · 22에서 줄이 칸 폭 이하, 띠의 칸 수 = 단계 수 · 지금 칸이 더 넓고 청록 · 굵게 없음, 상태 말(오늘 끝남 · 월-일 끝남 · 끝남 · 하는 중 · 모름 · 미룸 · 바로 다음 · 그 뒤 n개 · 그 앞 n개 끝남)이 글대로다. 높이 22→8에서 끝난 일 → 그 뒤 → 바로 다음 차례로 빠지고 띠와 하는 중인 일이 남는다. 「진행」 밖의 줄은 여섯 크기 모두 기준 브랜치와 같다. 고쳐 다시 넘긴 것 1회(띠 밑 이름이 빠지는 법 · 상태를 모르는 단계, 둘 다 step 글이 덜 정한 자리). 「머지 기다림」은 그리는 함수에 지어낸 현황을 넣어 열 가지를 봤고(OPEN이 있을 때만) 화면으로는 못 봤다"
     },
     {
       "step": 7,
       "name": "docs-band-and-list",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "구현 fba3c553. 판정 둘 종료 0. README 예시 표를 그대로 띄운 화면이 README 예시 화면과 글자까지 같다. `◀ 여기`는 dotfiles에 없다"
     },
     {
       "step": 8,
       "name": "screens-band-and-list",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "step 6 · 7의 화면 확인을 이 step에서 했다. 미확인: 「머지 기다림」의 실제 화면(시험 환경은 장부 현황을 못 읽는다) · 체크리스트가 이어진 줄의 「끝난 수/전체」 · 실제 터미널에서 띠가 어떻게 보이는지"
     }
   ],
   "reviews": [
