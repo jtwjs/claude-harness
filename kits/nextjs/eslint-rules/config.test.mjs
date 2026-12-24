@@ -149,6 +149,35 @@ describe("루트 app/ 라우트 파일", () => {
   });
 });
 
+describe("디버그 출력(no-console)", () => {
+  it("console.log 는 막힌다", async () => {
+    expect(
+      await errorsOf(
+        'export const a = () => console.log("x");\n',
+        "src/shared/lib/x.ts",
+      ),
+    ).toContain("no-console");
+  });
+
+  it("console.error 와 console.warn 은 통과한다", async () => {
+    expect(
+      await errorsOf(
+        'export const a = () => console.error("x");\nexport const b = () => console.warn("x");\n',
+        "src/shared/lib/x.ts",
+      ),
+    ).toEqual([]);
+  });
+
+  it("app/ 아래 파일의 console.log 도 막힌다", async () => {
+    expect(
+      await errorsOf(
+        'export const a = () => console.log("x");\n',
+        "app/probe/x.ts",
+      ),
+    ).toContain("no-console");
+  });
+});
+
 describe("접근성(jsx-a11y recommended)", () => {
   it("eslint-config-next 가 켜지 않던 규칙도 에러로 잡는다", async () => {
     expect(

@@ -96,6 +96,24 @@ describe("eslint.config.js", () => {
     ).toHaveLength(2);
   });
 
+  it("console.log 는 막힌다", async () => {
+    expect(
+      await errorsOf(
+        'export const a = () => console.log("x");\n',
+        "src/shared/lib/x.ts",
+      ),
+    ).toContain("no-console");
+  });
+
+  it("console.error 와 console.warn 은 통과한다", async () => {
+    expect(
+      await errorsOf(
+        'export const a = () => console.error("x");\nexport const b = () => console.warn("x");\n',
+        "src/shared/lib/x.ts",
+      ),
+    ).toEqual([]);
+  });
+
   describe("하네스 프론트 팩 넘김 목록(KIT-HANDOFF) — 일부러 위반한 코드", () => {
     it("1-1 배럴의 export * 를 막는다", async () => {
       expect(
