@@ -60,6 +60,13 @@
       "status": "completed",
       "tdd": false,
       "summary": "구현 e737b291. step 4의 장면 45에 지우기 · 이름 바꾸기 장면 21을 더해 다시 돌렸다: 장면 66 · 통과 66. 막힘: 공유 폴더째 지우기 · 공유 파일을 다른 폴더나 맨 위로 옮기기 · 보통 파일이나 폴더를 공유 폴더로 옮기기 · 하위 폴더로 옮겨 간 뒤의 같은 꼴 · 여러 줄 꼴. 통과: 공유 파일이 없는 폴더 지우기 · 보통 파일끼리 옮기기 · 지운 뒤 다른 경로만 커밋 · git 상태를 못 읽을 때 · 없는 경로 · `shared`에서. 같은 꼴의 놓치는 길 1을 구현 세션이 더 찾았다(내용은 지휘에 보냄). `tests_unchanged.py 2f7fad01` 종료 0 · `bash scripts/syntax-check.sh` 통과"
+    },
+    {
+      "step": 9,
+      "name": "shared-commit-dot",
+      "status": "pending",
+      "tdd": false,
+      "summary": ""
     }
   ]
 }
