@@ -14,15 +14,16 @@
     {
       "step": 2,
       "name": "stage-reread-hook",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 0b7249c5"
+      "summary": "테스트 0b7249c5 · 구현 c7669b15. 새 훅 장면 46개 어긋남 0, 전체 장면 415개 어긋남 0, 문법 검사 실패 0"
     },
     {
       "step": 3,
       "name": "compact-notice-doc-path",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 5bcb9e45"
     },
     {
       "step": 4,
