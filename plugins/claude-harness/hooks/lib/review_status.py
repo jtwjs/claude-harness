@@ -418,6 +418,11 @@ def main():
     sha, resolved = results[-1]
     claimed = [] if resolved == "-" else resolved.split(",")
     path = ledger_path(cwd, sort)
+    try:   # 대화 기록을 기다리는 일은 장부를 읽기 전에 끝낸다. 장부를 읽고 쓰는 사이에 기다리면 다른 워크트리가 적은 줄을 덮는다
+        import review_trace
+        trace = review_trace.columns(data, body)
+    except Exception:
+        trace = {}
     book = load(path)
     branch = git(cwd, "rev-parse", "--abbrev-ref", "HEAD")
     entry = book.get(branch) if isinstance(book.get(branch), dict) else {}
@@ -432,11 +437,7 @@ def main():
         extra["closed"] = closed_column(entry.get("open") if isinstance(entry.get("open"), dict) else {}, done, body)
     except Exception:
         pass
-    try:
-        import review_trace
-        extra.update(review_trace.columns(data, body))
-    except Exception:
-        pass
+    extra.update(trace)
     if role == VERIFY:
         try:
             extra["held"] = held_column(entry.get("open") if isinstance(entry.get("open"), dict) else {}, claimed, body)
