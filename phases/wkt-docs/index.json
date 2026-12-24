@@ -43,9 +43,16 @@
     {
       "step": 6,
       "name": "pre-push-doc-fixes",
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 2f81832a · 글 시험이 짚은 한 장과 정리 절차의 빈틈을 고쳤다. 무변경 · 문법 검사 통과(2c86964c)"
+    },
+    {
+      "step": 7,
+      "name": "phase-cleanup-and-rebuild",
       "status": "pending",
       "tdd": false,
-      "summary": "테스트 2f81832a"
+      "summary": "테스트 2c86964c"
     }
   ]
 }
