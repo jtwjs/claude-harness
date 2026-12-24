@@ -875,6 +875,10 @@ SCENES = [
         {"rc": 2, "log": "blocked", "err_has": ["packages/contracts/y.ts"]}, setup="wkt_clean"),
     # 예외와 비슷하지만 막으면 안 되는 경우: 공유 파일이 없는 폴더를 지운다
     shc("shc-pass-rm-plain-folder", "AC-44", "git rm -r lib && git commit -m x", PASS, setup="wkt_clean"),
+    # 커밋에 준 경로가 레포 맨 위일 때도 앞선 지우기를 잇는다
+    shc("shc-block-rm-then-commit-dot", "AC-44", "git rm " + SHARED_FILE + " && git commit . -m x",
+        {"rc": 2, "log": "blocked", "err_has": [SHARED_FILE]}, setup="wkt_noedit"),
+    shc("shc-pass-rm-plain-folder-commit-dot", "AC-44", "git rm -r lib && git commit . -m x", PASS, setup="wkt_noedit"),
     # 예외와 비슷하지만 막으면 안 되는 경우: 공유 파일 경로가 커밋 메시지에만 있다 · 공유 아닌 파일만 담았다
     shc("shc-pass-message-has-path", "AC-38", 'git commit -m "' + SHARED_FILE + ' 를 설명"', PASS, setup="wkt_clean"),
     shc("shc-pass-plain-commit", "AC-11", "git commit -m x", PASS, setup="wkt_clean"),
@@ -1334,7 +1338,7 @@ def setup_wkt(base, home, env, state="staged", shared=True, listed=True):
     """본 클론(main)과 워크트리: 역할(be · feature/be-login) · 그 phase(api · feature/be-login--api) · 같은 역할의 다른 PR 브랜치(pr2 ·
     feature/be-login-pr2) · shared. 레포 밖 폴더 other, 작업 임시 폴더, 대화 기록 샘플 여럿.
     state: staged 는 be 와 shared 에 공유 파일이 담겨 있고, clean 은 be 에 공유 아닌 파일만 담겨 있고(공유 파일은 고치기만 했다),
-    merge 는 be 가 공유 파일을 고친 브랜치를 병합하는 중이다."""
+    merge 는 be 가 공유 파일을 고친 브랜치를 병합하는 중이다, noedit 는 아무것도 고치지 않았다."""
     main = new_repo(os.path.join(base, "r"), env)
     files = {SHARED_FILE: "처음\n", "src/x.ts": "처음\n", "src/y.ts": "처음\n", "lib/z.ts": "처음\n",
              ".claude/harness.json": json.dumps({"worktree": {"sharedPaths": ["packages/contracts/**"]}} if listed else {})}
@@ -1367,7 +1371,7 @@ def setup_wkt(base, home, env, state="staged", shared=True, listed=True):
         git(main, "commit", "-q", "-m", "위에서 고침", env=env)
         git(main, "checkout", "-q", "main", env=env)
         git(be, "merge", "-q", "--no-commit", "--no-ff", "upstream", env=env)
-    else:
+    elif state != "noedit":
         change(be, SHARED_FILE, state == "staged")
         change(be, "src/x.ts", state == "clean")
         if shared:
@@ -1422,6 +1426,7 @@ SETUPS = {**{name: functools.partial(setup_merge, **args) for name, args in MERG
 
 SETUPS.update({"wkt": setup_wkt, "wkt_clean": functools.partial(setup_wkt, state="clean"),
                "wkt_merge": functools.partial(setup_wkt, state="merge"),
+               "wkt_noedit": functools.partial(setup_wkt, state="noedit"),
                "wkt_noshared": functools.partial(setup_wkt, shared=False),
                "wkt_nolist": functools.partial(setup_wkt, listed=False)})
 

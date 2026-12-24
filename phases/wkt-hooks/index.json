@@ -64,9 +64,9 @@
     {
       "step": 9,
       "name": "shared-commit-dot",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": ""
+      "summary": "구현 cf95f145. 고치기 전 훅에서 장면 셋이 지나가는 것을 먼저 재현했다(공유 파일을 지우거나 옮긴 뒤 레포 맨 위를 가리키는 경로로 커밋). 고친 뒤 공유 파일 커밋 장면 80 · 통과 80(앞의 66에 14를 더함: 맨 위의 `.` · `./` · 절대 경로 · 하위 폴더에서 `..` · 절대 경로 `git mv`와, 그대로 통과해야 하는 다섯). 장면 검사에 대표 둘을 더해 전체 장면 314 · 어긋남 0. `tests_unchanged.py 2a05c6ad` 종료 0 · `bash scripts/syntax-check.sh` 통과"
     }
   ]
 }
