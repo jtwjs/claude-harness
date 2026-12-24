@@ -110,6 +110,12 @@
       "status": "completed",
       "tdd": false,
       "summary": "기준 ee4bc262 · 구현 05378b07. 코틀린 규칙 머리의 checked 날짜를 2026-12-20으로 되돌림(1 1). 무변경 판정 0 · 통과 판정 0. 기준 브랜치와의 차이는 kotlin-logger 줄 하나(1 1)"
+    },
+    {
+      "step": 16,
+      "name": "service-checked-date",
+      "status": "pending",
+      "tdd": false
     }
   ],
   "reviews": [
