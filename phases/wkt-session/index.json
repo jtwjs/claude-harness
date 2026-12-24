@@ -1,0 +1,15 @@
+{
+  "project": "claude-harness",
+  "phase": "wkt-session",
+  "docs": "docs/plans/wkt-2026-12-24",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "session-count",
+      "status": "pending",
+      "tdd": false,
+      "summary": ""
+    }
+  ]
+}
