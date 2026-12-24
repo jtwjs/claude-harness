@@ -22,8 +22,9 @@
     {
       "step": 3,
       "name": "read-first-hook",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "구현 2ec47b3d. 대화 기록 샘플(step 1이 잰 줄 꼴)을 만들어 `worktree-read-first.sh`에 훅 입력을 넣었다: 장면 42 · 통과 42(AC-1 · 2 · 3 · 4 · 5 · 29 · 30 · 35 · 36과 서브에이전트 · 기록 꼴 · 여러 줄 꼴). 막는 장면마다 거절문이 `[worktree-read-first]`로 시작하고 한 장의 경로 · 다시 부르라는 말 · 서브에이전트 한 마디 · 여전히 되는 것이 있는지 같이 봤다. 부모가 읽은 기록에 서브에이전트의 입력 꼴(`agent_id`)로 넣으면 통과한다. `worktree` 글자가 없는 명령은 훅 기록의 결과 칸이 `noword`다(python3을 띄우지 않는다). 막는 장면은 기다림 때문에 0.5초쯤 걸리고 통과는 0.1초 안이다(이 컴퓨터에서 한 번씩 잰 값). 훅이 놓치는 길 3(그중 1은 설계가 정한 「따옴표 안은 보지 않는다」다. 내용은 지휘에 보냄). AC-50(실제 세션)은 step 6에서 본다. `tests_unchanged.py d57c7f3d` 종료 0 · `bash scripts/syntax-check.sh` 통과"
     },
     {
       "step": 4,
