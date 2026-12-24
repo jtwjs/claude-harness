@@ -6,8 +6,8 @@
   여러 글에 따로 적은 사실(프론트 틀 둘 · kit 버전 인용 · 머지 조건)은 이 한 스크립트의 표로 잠근다.
 
 장면 표 SCENES: 한 줄 = dict 하나. 키는 id · ac · setup(준비 함수 이름) · argv · stdin · cwd · env · expect.
-  expect 의 키(rc · err_has · err_lacks · out_has · out_lacks · log · log_detail · max_s · absent · file_has)는 적은 것만 견준다. log 는 훅 기록 마지막 줄의
-  결과 칸이고, log_detail 은 그 줄의 상세 칸이다. max_s 는 걸린 시간(초)의 상한이고, absent 는 장면이 끝난 뒤 있으면 안 되는 파일 경로 목록이다.
+  expect 의 키(rc · err_has · err_lacks · out_has · out_lacks · out_max · out_count · log · log_detail · max_s · absent · file_has)는 적은 것만 견준다. log 는 훅 기록 마지막 줄의
+  결과 칸이고, log_detail 은 그 줄의 상세 칸이다. max_s 는 걸린 시간(초)의 상한이고, out_max 는 stdout 글자 수의 상한이고, out_count 는 (글자, stdout 에 나오는 횟수) 목록이고, absent 는 장면이 끝난 뒤 있으면 안 되는 파일 경로 목록이다.
   file_has 는 장면이 끝난 뒤 [파일 경로, 들어 있어야 하는 글자] 짝의 목록이다.
   argv · stdin · cwd · env 값 안의 {hooks} · {home} · {words} 와 준비 함수가 돌려준 이름({repo} 등)을 바꿔 넣는다.
   기대 값과 준비 함수는 검증 세션이 쓴다.
@@ -403,6 +403,24 @@ def srr(id_, ac, transcript, expect, command=None, extra=None, cwd="{be}", setup
         data["transcript_path"] = transcript
     return {"id": id_, "ac": ac, "setup": setup, "argv": ["bash", "{hooks}/stage-reread.sh"],
             "stdin": json.dumps(data, ensure_ascii=False), "cwd": cwd, "env": {"CLAUDE_PROJECT_DIR": cwd}, "expect": expect}
+
+
+ACN_HEAD = "지금 단계의 글: "
+ACN_TAIL = " — 파일을 고치거나 커밋하기 전에 읽기 도구로 통째로 읽는다.\n"
+
+
+def acn_doc(name):
+    """압축 뒤 안내가 내는 단계 글의 절대 경로. 레포의 플러그인 폴더에서 푼다."""
+    return os.path.realpath(os.path.join(HOOKS, "..", "skills", "sdd", "references", name))
+
+
+def acn(id_, ac, transcript, expect, setup="wkt"):
+    """압축 뒤 안내 장면 한 줄. expect 에 rc 가 없으면 0 이다."""
+    data = {"session_id": "s-0001", "cwd": "{be}", "hook_event_name": "SessionStart", "source": "compact"}
+    if transcript is not None:
+        data["transcript_path"] = transcript
+    return {"id": id_, "ac": ac, "setup": setup, "argv": ["python3", "{hooks}/lib/rule_log.py", "after-compact"],
+            "stdin": json.dumps(data, ensure_ascii=False), "cwd": "{be}", "expect": {"rc": 0, **expect}}
 
 
 def shc(id_, ac, command, expect, setup="wkt", project="{be}"):
@@ -945,6 +963,11 @@ SCENES = [
     srr("srr-block-commit-continued", "AC-2", "{tr_s_unread}", srr_block("커밋", "리뷰", "review.md", "단계 시작: 리뷰 · x"), command="git \\\n  commit \\\n  -m x"),
     srr("srr-block-commit-heredoc-message", "AC-2", "{tr_s_unread}", srr_block("커밋", "리뷰", "review.md", "단계 시작: 리뷰 · x"),
         command="git commit -F - <<'EOT'\n제목\nEOT"),
+    # 세션이 자주 쓰는 꼴: 메시지를 $(cat <<'EOF' … EOF) 로 준다. 본문의 아포스트로피와 # 은 명령이 아니다
+    srr("srr-block-commit-heredoc-in-sub", "AC-2", "{tr_s_unread}", srr_block("커밋", "리뷰", "review.md", "단계 시작: 리뷰 · x"),
+        command="git commit -m \"$(cat <<'EOF'\nfix: it's done  # 1\n\nEOF\n)\""),
+    srr("srr-pass-heredoc-in-sub-reread", "AC-3", "{tr_s_reread}", PASS,
+        command="git commit -m \"$(cat <<'EOF'\nfix: it's done  # 1\n\nEOF\n)\""),
     # 읽은 것으로 세지 않는 것: 일부만 · 셸로 · 실패한 읽기 · 서브에이전트 줄 · 요청 내용을 다시 적은 줄 · 다른 단계의 글
     srr("srr-block-partial-and-shell-read", "AC-11", "{tr_s_partial}", srr_block("수정", "리뷰", "review.md", "단계 시작: 리뷰 · x")),
     srr("srr-block-other-stage-doc", "AC-11", "{tr_s_other_doc}", srr_block("수정", "리뷰", "review.md", "단계 시작: 리뷰 · x")),
@@ -961,6 +984,26 @@ SCENES = [
     srr("srr-pass-blob-stage-line", "AC-26", "{tr_s_blob_stage}", PASS),
     srr("srr-pass-no-harness", "AC-26", "{tr_s_unread}", PASS, cwd="{other}"),
     srr("srr-pass-big-nocompact", "AC-4", "{tr_s_big}", {**PASS, "max_s": 1.0}, setup="wkt_big"),
+    # ── 압축 뒤 안내의 단계 글 경로 줄(reload) ──
+    acn("acn-path-line", "AC-14", "{tr_s_unread}", {"out_has": [ACN_HEAD + acn_doc("review.md") + ACN_TAIL, "지금 단계: 단계 시작: 리뷰 · x\n"],
+                                                     "out_count": [(ACN_HEAD, 1)], "out_max": 8000}),
+    acn("acn-path-line-design-two", "AC-14", "{tr_s_design_half}",
+        {"out_has": [acn_doc("interview.md"), acn_doc("design.md"), ACN_TAIL], "out_count": [(ACN_HEAD, 1)]}),
+    acn("acn-path-line-moved-stage", "AC-14", "{tr_s_moved}", {"out_has": [ACN_HEAD + acn_doc("implement.md") + ACN_TAIL],
+                                                                "out_lacks": ["references/plan.md"]}),
+    acn("acn-none-ended", "AC-15", "{tr_s_ended_before}", {"out_lacks": [ACN_HEAD]}),
+    acn("acn-none-ended-after-compact", "AC-15", "{tr_s_ended_after}", {"out_lacks": [ACN_HEAD]}),
+    acn("acn-none-nostage", "AC-15", "{tr_s_nostage}", {"out_lacks": [ACN_HEAD]}),
+    acn("acn-none-other-stage-name", "AC-15", "{tr_s_other_stage}", {"out_lacks": [ACN_HEAD]}),
+    acn("acn-none-no-transcript", "AC-15", None, {"out_lacks": [ACN_HEAD]}),
+    acn("acn-none-missing-transcript", "AC-15", "{base}/none.jsonl", {"out_lacks": [ACN_HEAD]}),
+    # 긴 규칙 본문이 상한을 채워도 경로 줄은 남고, 전체는 상한 안이다. 못 실은 본문은 이름으로 남는다
+    acn("acn-path-line-within-limit", "AC-16", "{tr_s_unread}",
+        {"out_has": [ACN_HEAD + acn_doc("review.md") + ACN_TAIL, "이름만 싣는다", "--- .claude/rules/long0.md"],
+         "out_count": [(ACN_HEAD, 1)], "out_max": 8000}, setup="wkt_rules"),
+    # 구현 세션: 단계 줄이 없어도 구현 글 경로 줄을 낸다. 다른 줄이 하나도 없어도 안내를 낸다
+    acn("acn-path-line-impl-session", "AC-25", "{tr_s_impl_unread}",
+        {"out_has": ["[압축 뒤 다시 싣기]", ACN_HEAD + acn_doc("implement.md") + ACN_TAIL], "out_count": [(ACN_HEAD, 1)]}),
     # 줄 끝 주석: 주석 안의 글자는 명령이 아니고, 주석이 뒤에 붙어도 앞의 명령은 그대로 본다(reload AC-21)
     wrf("wrf-pass-comment-only", "AC-21", "ls -la  # git worktree add ../x 는 나중에", "{tr_unread}", PASS),
     wrf("wrf-pass-comment-line", "AC-21", "# git worktree add ../x\nls -la", "{tr_unread}", PASS),
@@ -1497,7 +1540,7 @@ def transcript_rows(name, tool_input, side=False, error=None, n=[0]):
             {"type": "user", "isSidechain": side, "message": {"content": [result]}}]
 
 
-def setup_wkt(base, home, env, state="staged", shared=True, listed=True, big=False):
+def setup_wkt(base, home, env, state="staged", shared=True, listed=True, big=False, rules=False):
     """본 클론(main)과 워크트리: 역할(be · feature/be-login) · 그 phase(api · feature/be-login--api) · 같은 역할의 다른 PR 브랜치(pr2 ·
     feature/be-login-pr2) · shared. 레포 밖 폴더 other, 작업 임시 폴더, 대화 기록 샘플 여럿.
     state: staged 는 be 와 shared 에 공유 파일이 담겨 있고, clean 은 be 에 공유 아닌 파일만 담겨 있고(공유 파일은 고치기만 했다),
@@ -1595,6 +1638,16 @@ def setup_wkt(base, home, env, state="staged", shared=True, listed=True, big=Fal
         names["tr_" + name] = os.path.join(base, f"tr-{name}.jsonl")
         with open(names["tr_" + name], "w", encoding="utf-8") as f:
             f.write("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows))
+    if rules:   # 압축 전에 실렸던 긴 규칙 파일 셋: 본문을 다 실으면 안내의 상한을 넘는다
+        os.makedirs(os.path.join(base, "rule-log"))
+        os.makedirs(os.path.join(be, ".claude", "rules"))
+        with open(os.path.join(base, "rule-log", time.strftime("%Y-%m") + ".jsonl"), "w", encoding="utf-8") as log:
+            for i in range(3):
+                rel = f".claude/rules/long{i}.md"
+                with open(os.path.join(be, rel), "w", encoding="utf-8") as f:
+                    f.write(f"# 긴 규칙 {i}\n\n" + "- 가린 샘플 규칙 줄이다\n" * 250)
+                log.write(json.dumps({"session": "s-0001", "at": "실림", "reason": "path_glob_match", "file": rel,
+                                      "trigger": "src/x.ts"}, ensure_ascii=False) + "\n")
     names["tr_s_notjson"] = os.path.join(base, "tr-s-notjson.jsonl")
     with open(names["tr_s_notjson"], "w", encoding="utf-8") as f:
         f.write("JSON 이 아닌 줄\n{반쯤\n")
@@ -1633,7 +1686,7 @@ SETUPS = {**{name: functools.partial(setup_merge, **args) for name, args in MERG
           "rules_cache_absent": functools.partial(setup_rules, usage=[USED]),
           "rules_no_usage": functools.partial(setup_rules, usage=[None]), "sweep": setup_sweep, "idc": setup_idc, "proddb": setup_proddb, "proddb_bad": setup_proddb_bad, "plain": setup_plain, "remote": setup_remote, "format": setup_format, "tdd": setup_tdd, "tdd_rule": setup_tdd_rule}
 
-SETUPS.update({"wkt_big": functools.partial(setup_wkt, big=True), "wkt": setup_wkt, "wkt_clean": functools.partial(setup_wkt, state="clean"),
+SETUPS.update({"wkt_rules": functools.partial(setup_wkt, rules=True), "wkt_big": functools.partial(setup_wkt, big=True), "wkt": setup_wkt, "wkt_clean": functools.partial(setup_wkt, state="clean"),
                "wkt_merge": functools.partial(setup_wkt, state="merge"),
                "wkt_noedit": functools.partial(setup_wkt, state="noedit"),
                "wkt_noshared": functools.partial(setup_wkt, shared=False),
@@ -1751,6 +1804,11 @@ def run_scene(scene):
         for s in exp.get(key, []):
             if (s in stream) != want:
                 bad.append(f"{key} {s!r}")
+    if "out_max" in exp and len(r.stdout) > exp["out_max"]:
+        bad.append(f"stdout {len(r.stdout)}자(상한 {exp['out_max']})")
+    for word, want in fill(exp.get("out_count", []), names):
+        if r.stdout.count(word) != want:
+            bad.append(f"out_count {word!r} {r.stdout.count(word)}번(기대 {want})")
     for p in left:
         bad.append(f"있으면 안 되는 파일 {os.path.basename(p)}")
     for path, want in lacking:
