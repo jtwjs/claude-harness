@@ -1,6 +1,6 @@
 ---
 paths: ["**/service/**", "**/application/**", "**/worker/**", "**/scheduler/**", "**/listener/**", "**/*Service.kt", "**/*Worker.kt", "**/*Scheduler.kt", "**/*Listener.kt", "**/*.service.ts", "**/client/**", "**/*Client.kt", "**/*Gateway.kt", "**/*.client.ts"]
-checked: 2026-12-24
+checked: 2026-12-20
 ---
 
 # 서비스 규칙
