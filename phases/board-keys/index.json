@@ -14,16 +14,17 @@
     {
       "step": 2,
       "name": "key-docs",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 8ae1c9b0"
+      "summary": "테스트 8ae1c9b0 · 구현 2d45f8b7. README 「아래 칸의 키」와 HERDR-CHECK 17 · 19 · 20 · 21번을 새 키로. 판정 둘 통과, `grep -cE 'PgUp|PgDn|앞 탭'` 두 글 0"
     },
     {
       "step": 3,
       "name": "real-terminal-keys",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "가짜 터미널(pty)에 `seat.py board`(빈 답을 하는 가짜 herdr · 지어낸 지휘 폴더 · 메모리 · 워크트리)와 `seat.py view`를 띄우고 키의 바이트를 보냈다. 검사 187개 중 185 통과, 2개는 검사가 탭 줄의 시각 글자를 안 걸러 난 것이라 시각을 지우고 따로 돌려 통과. 본 것: 여섯 탭 폭 81 · 50 · 30에서 키 없는 화면이 맨 아래 줄 빼고 7b491b60과 같음 · `\\x1b[C` `\\x1b[D` `\\x1bOC` `\\x1bOD`로 탭 안 바뀜 · Tab과 `\\x1b[Z`가 여섯 탭을 앞뒤로 돎 · 목록 탭 셋의 펴기와 접기 · 메모리 세 층(60줄 노트 끝까지와 처음까지, 두 줄 노트) · 문서 층 지우기(남은 노트 있음 · 없음) · 보던 노트가 사라진 뒤의 y · 안내 줄 폭"
     }
   ]
 }
