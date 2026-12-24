@@ -62,8 +62,9 @@ def changed(folder, args):
 
 
 def literal(folder, top, arg):
-    """경로 인자의 글자 → 레포 최상위 기준 경로."""
-    return os.path.relpath(os.path.normpath(os.path.join(os.path.realpath(folder), arg)), top)
+    """경로 인자의 글자 → 레포 최상위 기준 경로. 위 폴더의 링크만 푼다(절대 경로 인자가 top 과 맞게). 파일 자신이 링크면 그대로 둔다."""
+    path = os.path.normpath(os.path.join(os.path.realpath(folder), arg))
+    return os.path.relpath(os.path.join(os.path.realpath(os.path.dirname(path)), os.path.basename(path)), top)
 
 
 def tracked_files(folder, arg):
@@ -157,8 +158,9 @@ def going_in(calls, folder, args, top):
         return "commit", staged | tracked | new | moved
     now, untracked = changed(folder, paths)
     named = [literal(folder, top, a) for a in paths]
-    # 새 파일은 같은 호출에서 담았을 때만 커밋에 들어간다. rm · mv 는 아직 안 돌아 git status 에 안 보인다
-    return "commit-path", now | (untracked & new) | {m for m in moved if ws.under(m, named)}
+    # 새 파일은 같은 호출에서 담았을 때만 커밋에 들어간다. rm · mv 는 아직 안 돌아 git status 에 안 보인다.
+    # 「.」은 레포 맨 위라 모든 파일이 그 아래다
+    return "commit-path", now | (untracked & new) | {m for m in moved if "." in named or ws.under(m, named)}
 
 
 def judge(calls, folder, args):
