@@ -67,6 +67,12 @@
     "archive": ""
   },
 
+  "ops": {
+    "$comment": "owner: 배포와 서버를 누가 맡나. \"other\"(다른 사람이 맡는다) · \"frontend\"(화면 배포만 한다) · \"full\"(서버와 DB까지 맡는다). harness-init 이 물어서 채운다. 키가 없거나 비었거나 셋 밖의 값이면 모르는 것으로 보고 다음 설치 · 업그레이드가 묻는다. 맡는 사람이 바뀌면 사람이 이 값을 고친다.",
+    "owner": ""
+  },
+    
+
   "hooks": {
     "$comment": "wholeRead: 프롬프트 글을 잘라 읽지 못하게 하는 훅(whole-read)의 설정이다. 키가 없거나 빈 목록이면 기본 자리(.claude/references/ 아래 글과 이 플러그인의 설치된 글)를 본다. 레포 기준 패턴 목록(예: [\"prompts/**\"])을 적으면 프로젝트 자리는 그 목록만 본다. 끄려면 false 를 적는다. stopGate: 참이면 차례가 끝날 때 바뀐 파일이 있으면 verify.typecheck 를 돌려 오류면 한 번 막고, 바뀐 부분 테스트(verify.$step.test)의 실패는 알리기만 한다(stop-gate 훅).",
     "stopGate": false
