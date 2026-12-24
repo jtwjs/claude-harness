@@ -958,6 +958,8 @@ SCENES = [
     srr("srr-block-impl-unread", "AC-8", "{tr_s_impl_unread}", srr_block("수정", "구현 세션", "implement.md", "세션 역할: 구현")),
     srr("srr-block-impl-commit", "AC-8", "{tr_s_impl_unread}", srr_block("커밋", "구현 세션", "implement.md", "세션 역할: 구현"), command="git commit -m x"),
     srr("srr-pass-impl-reread", "AC-8", "{tr_s_impl_reread}", PASS),
+    srr("srr-block-impl-after-cli-command", "AC-8", "{tr_s_impl_after_cmd}", srr_block("수정", "구현 세션", "implement.md", "세션 역할: 구현")),
+    srr("srr-pass-mark-not-in-first-prompt", "AC-8", "{tr_s_cmd_then_plain}", PASS),
     srr("srr-pass-subagent", "AC-9", "{tr_s_unread}", PASS, extra={"agent_id": "a1", "agent_type": "general-purpose"}),
     srr("srr-pass-subagent-commit", "AC-9", "{tr_s_unread}", PASS, command="git commit -m x", extra={"agent_id": "a1", "agent_type": "general-purpose"}),
     # 예외와 비슷하지만 막으면 안 되는 것: 커밋이 아닌 git · 글자로만 든 커밋
@@ -1029,6 +1031,9 @@ SCENES = [
     # 구현 세션: 단계 줄이 없어도 구현 글 경로 줄을 낸다. 다른 줄이 하나도 없어도 안내를 낸다
     acn("acn-path-line-impl-session", "AC-25", "{tr_s_impl_unread}",
         {"out_has": ["[압축 뒤 다시 싣기]", ACN_HEAD + acn_doc("implement.md") + ACN_TAIL], "out_count": [(ACN_HEAD, 1)]}),
+    acn("acn-path-line-impl-after-cli-command", "AC-25", "{tr_s_impl_after_cmd}",
+        {"out_has": [ACN_HEAD + acn_doc("implement.md") + ACN_TAIL], "out_count": [(ACN_HEAD, 1)]}),
+    acn("acn-none-mark-not-in-first-prompt", "AC-25", "{tr_s_cmd_then_plain}", {"out_lacks": [ACN_HEAD]}),
     # 줄 끝 주석: 주석 안의 글자는 명령이 아니고, 주석이 뒤에 붙어도 앞의 명령은 그대로 본다(reload AC-21)
     wrf("wrf-pass-comment-only", "AC-21", "ls -la  # git worktree add ../x 는 나중에", "{tr_unread}", PASS),
     wrf("wrf-pass-comment-line", "AC-21", "# git worktree add ../x\nls -la", "{tr_unread}", PASS),
@@ -1644,6 +1649,14 @@ def setup_wkt(base, home, env, state="staged", shared=True, listed=True, big=Fal
         "s_nostage": say("리뷰를 이어 간다") + other + compact + other,
         "s_impl_unread": impl_first + other + compact + other,
         "s_impl_reread": impl_first + other + compact + sdd_read("implement.md") + other,
+        # 첫 입력 앞에 CLI 가 남긴 명령 줄이 있다. 건너뛰고 그다음 user 글을 첫 입력으로 본다
+        "s_impl_after_cmd": [{"type": "user", "message": {"role": "user", "content": "<command-name>/effort</command-name>\n<command-args>medium</command-args>"}},
+                             {"type": "user", "message": {"role": "user", "content": "<local-command-stdout>Set effort</local-command-stdout>"}}]
+                            + impl_first + other + compact + other,
+        # 명령 줄 다음의 첫 사람 글에 표시가 없으면 구현 세션이 아니다. 뒤에 온 글의 표시는 세지 않는다
+        "s_cmd_then_plain": [{"type": "user", "message": {"role": "user", "content": "<command-name>/effort</command-name>"}},
+                             {"type": "user", "message": {"role": "user", "content": "안녕"}}]
+                            + impl_first + other + compact + other,
         "s_partial": start + sdd_read("review.md") + compact + sdd_read("review.md", offset=10)
                      + transcript_rows("Bash", {"command": "cat " + SRR_DOCS + "review.md"})
                      + transcript_rows("Read", {"file_path": SRR_DOCS + "review.md"}, error=True)
