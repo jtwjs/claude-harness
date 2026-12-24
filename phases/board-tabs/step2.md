@@ -24,7 +24,7 @@
 - git은 모두 `--no-optional-locks`로 부르고 환경에 `GIT_OPTIONAL_LOCKS=0`을 넣는다. 원격에서 새로 받는 명령(`fetch` · `pull` · `remote update`)을 부르지 않는다
 - 「하는 일」은 ARCHITECTURE 「값을 얻는 곳」의 그 줄대로다. 브랜치 이름의 규칙을 풀어 읽지 않는다. 브랜치 없는 워크트리가 원격 기준 브랜치에 들어 있는지는 `git merge-base --is-ancestor HEAD origin/HEAD`로 본다
 - 「받은 때」는 ARCHITECTURE 「값을 얻는 곳」의 그 줄대로다. 워크트리마다 `git rev-parse --git-path FETCH_HEAD`로 파일을 찾는다. 검증 세션이 보는 것: 지어낸 레포에서 새 커밋 없이 받은 뒤 받은 때가 새로워진다
-- 원격에 안 올린 커밋: 따라가는 원격 브랜치가 있으면 `@{upstream}..HEAD`, 없으면 `git rev-list --count HEAD --not --remotes`. 이미 있는 GitHub 조회 결과(`gh_scan`이 내는 머지된 브랜치와 머리 커밋)에서 지금 커밋과 같은 머리가 있으면 0이다
+- 원격에 안 올린 커밋: `git rev-list --count HEAD --not --remotes`(어느 원격 브랜치에도 없는 커밋). 이미 있는 GitHub 조회 결과(`gh_scan`이 내는 머지된 브랜치와 머리 커밋)에서 지금 커밋과 같은 머리가 있으면 0이다
 - 서버: `lsof -nP -iTCP -sTCP:LISTEN -Fpn` 한 번, 나온 pid를 모아 `lsof -a -d cwd -Fpn -p <pid,…>` 한 번이다. 작업 폴더의 실제 경로가 워크트리 안인 포트만 그 줄에 단다
 - 가린 샘플(`lsof -F`): `p4242` · `n*:3000` 이 한 줄씩. 작업 폴더 쪽은 `p4242` · `fcwd` · `n/tmp/shop-web`
 - `WorktreeState`: `LedgerState`와 같은 꼴, 60초마다. 레포 하나가 실패해도 다른 레포는 싣는다
