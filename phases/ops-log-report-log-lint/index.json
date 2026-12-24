@@ -41,6 +41,12 @@
       "tdd": false,
       "kind": "measure",
       "summary": "Node 24.22.3, 의존성은 `pnpm install --frozen-lockfile` 로 다시 깔았다(먼저 깔린 것에 네이티브 묶음이 빠져 시험이 시작 오류를 냈다). `pnpm lint` 틀 셋 종료 0. `pnpm test` 종료 0(react-vite 116 · nextjs 25 · fullstack web 116 통과). 어김 심기 `pnpm exec eslint <심은 파일>`: console.log 는 틀 셋 src 와 nextjs app 에서 종료 1 · no-console 1건, console.error · console.warn 은 종료 0. 심은 파일은 지웠고 `git status --short` 빈 출력. service.md: 규칙 id 2 · paths 넷 있음 · 3261바이트. 남은 것: push 뒤 틀 CI"
+    },
+    {
+      "step": 6,
+      "name": "debugger-fix-place-wording",
+      "status": "pending",
+      "tdd": false
     }
   ]
 }
