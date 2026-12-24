@@ -28,9 +28,9 @@
     {
       "step": 4,
       "name": "spec-phase-test-fixes",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": ""
+      "summary": "테스트 73dbbaa2 · 글 시험 1회차의 빈칸 여덟(스펙 phase의 검증 · 계약 견주기 · 계약을 바꿔야 할 때 · 붙임 phase의 수정 step)을 메웠다. 무변경 · 문법 검사 통과(105a80d5)"
     }
   ],
   "reviews": [
