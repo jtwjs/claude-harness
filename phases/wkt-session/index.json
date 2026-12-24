@@ -7,9 +7,9 @@
     {
       "step": 1,
       "name": "session-count",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": ""
+      "summary": "테스트 895d40f3 · 세션 수를 역할이 정하게 글 일곱 장을 고쳤다. 무변경 · 문법 검사 통과(9bcf64ac)"
     }
   ]
 }
