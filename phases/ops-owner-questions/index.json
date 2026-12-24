@@ -85,8 +85,9 @@
     {
       "step": 12,
       "name": "init-ops-owner-reader-gaps",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 f22f0d6f · 구현 cb487b6f. 설치 스킬의 줄 넷(묻는 자리 · 설정 파일을 못 쓰고 끝날 때 · 누가 맡는지 모를 때 규칙 따름 줄 · 줄여 둔 묶음의 제목)(4 4). 무변경 판정 0 · 통과 판정 0. grep 1 1 1 1 0"
     }
   ]
 }
