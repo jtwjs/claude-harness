@@ -9,8 +9,8 @@ worktree 하나 = 트랙 작업 하나(`.claude/references/tracks.md`). worktree
   후속 이슈 → 열린 `track:<트랙>` + `follow-up` 이슈 수(gh 실패 시 ?)
   겹침   → 기준 브랜치가 아닌 worktree 둘 이상이 같이 바꾸고 있는 파일(기준 브랜치와 갈라진 지점 이후 커밋 + 안 올린 변경).
            병합하면 충돌할 자리다. 표 아래에 파일별로 낸다(2026-10-21 병렬 PR 충돌 3건)
-           phase worktree(`<트랙 브랜치>-<phase>`)는 그 트랙 worktree와 겹침으로 세지 않는다. 같은 트랙이라도 별개 PR끼리는 센다
-           (하네스 레포 ADR-038). 진행 중 worktree끼리 브랜치 앞부분 + `-` 로만 묶는다(`feature/zed-ph` 는 `feature/zed` 에 묶이고 `feature/zedx` 는 아니다)
+           phase worktree(`<트랙 브랜치>--<phase>`)는 그 트랙 worktree와 겹침으로 세지 않는다. 같은 트랙이라도 별개 PR끼리는 센다
+           (하네스 레포 ADR-038). 진행 중 worktree끼리 브랜치 앞부분 + `--` 로만 묶는다(`feature/zed--ph` 는 `feature/zed` 에 묶이고 `feature/zed-ph` 는 아니다)
 정렬: ⛔ → 💤 → 진행 중 → 끝남.
 
 아이디어 출처: 동료 레포 레인 보드(작업 × 단계 · 멈춤 감지, MIT — 코드는 가져오지 않음). 2026-10-18.
@@ -142,8 +142,8 @@ def changed(wt: Path, base: str) -> set:
 
 def overlaps(by_track: dict, rows: list = ()) -> list:
     """[(파일, [worktree…])] — 진행 중 worktree 둘 이상이 같이 바꾸는 파일. 트랙 이름으로는 묶지 않고 브랜치로만 묶는다.
-    phase worktree(`<트랙 브랜치>-<phase>`)는 그 트랙 worktree와 겹침으로 세지 않는다. 같은 트랙이라도 별개 PR끼리는 센다
-    (하네스 레포 ADR-038). 열쇠는 겹침 대상 브랜치 중 내 브랜치와 같거나 내 브랜치가 `<그것>-` 로 시작하는 것 가운데 가장 짧은 것.
+    phase worktree(`<트랙 브랜치>--<phase>`)는 그 트랙 worktree와 겹침으로 세지 않는다. 같은 트랙이라도 별개 PR끼리는 센다
+    (하네스 레포 ADR-038). 열쇠는 겹침 대상 브랜치 중 내 브랜치와 같거나 내 브랜치가 `<그것>--` 로 시작하는 것 가운데 가장 짧은 것.
     기준 · 끝난 worktree(by_track 밖)는 열쇠가 되지 않는다. `(detached)` 는 worktree 마다 따로 센다."""
     branch_of = {r[3]: r[4] for r in rows}
     branches = {branch_of[w] for w in by_track if branch_of.get(w) not in (None, "(detached)")}
@@ -152,7 +152,7 @@ def overlaps(by_track: dict, rows: list = ()) -> list:
         b = branch_of.get(w)
         if b in (None, "(detached)"):
             return "\0" + w
-        return min((o for o in branches if b == o or b.startswith(o + "-")), key=len)
+        return min((o for o in branches if b == o or b.startswith(o + "--")), key=len)
 
     seen = {}
     for name, files in by_track.items():
