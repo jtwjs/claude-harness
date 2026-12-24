@@ -40,6 +40,12 @@
       "tdd": false,
       "kind": "measure",
       "summary": "임시 폴더의 스크립트로 `pr_merge_ok.human_left` · `RISK` · `merge_checks._rules`에 새 틀의 글을 넣었다. 볼 것 없음 0 · 둘 중 하나 남음 1 · 안 채운 틀 1에 Risk 못 찾음 · 「없음」 아래 맨 글 두 줄 0 · 접힌 회고의 규칙 후보 3줄(접지 않은 글과 같음) · 바뀐 규칙 줄 절을 접어도 0과 1 그대로 · 안 채운 깔아 주는 틀 0에 Risk 없음 · 깔아 주는 틀을 채워 칸을 더한 글은 확인 기록 제목 1개에 남은 항목 1. `python3 tests_pass.py` 종료 0(문법 검사 파일 150개 실패 0). `git diff --name-only origin/main...HEAD -- hooks skills/conductor/scripts` 빈 출력"
+    },
+    {
+      "step": 6,
+      "name": "fill-gaps-found-by-doc-test",
+      "status": "pending",
+      "tdd": false
     }
   ]
 }
