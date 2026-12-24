@@ -928,6 +928,12 @@ SCENES = [
     shc("shc-pass-same-call-add-then-preview", "AC-11", "echo y >> " + SHARED_FILE + " && git add " + SHARED_FILE + " && git commit --dry-run",
         PASS, setup="wkt_noedit"),
     shc("shc-pass-same-call-merging", "AC-27", "echo ok && git add " + SHARED_FILE + " && git commit -m x", PASS, setup="wkt_merge"),
+    # 같은 호출에서 받기(병합 등)를 시작했으면 글자로 세지 않는다. 받기가 커밋 뒤에 있으면 센다
+    shc("shc-pass-same-call-receive-started", "AC-27", "git merge other-branch ; git add " + SHARED_FILE + " && git commit -m x",
+        PASS, setup="wkt_noedit"),
+    shc("shc-block-same-call-receive-after-commit", "AC-26",
+        "echo y >> " + SHARED_FILE + " && git add " + SHARED_FILE + " && git commit -m x ; git merge other-branch",
+        {"rc": 2, "log": "blocked", "err_has": [SHARED_FILE]}, setup="wkt_noedit"),
     shc("shc-pass-unchanged-shared-no-earlier-command", "AC-26", "git add " + SHARED_FILE + " && git commit -m x", PASS, setup="wkt_noedit"),
     shc("shc-pass-comment-line-then-unchanged-shared", "AC-26", "# 설명\ngit add " + SHARED_FILE + " && git commit -m x", PASS, setup="wkt_noedit"),
     shc("shc-pass-same-call-commit-other-path", "AC-38", "echo y >> " + SHARED_FILE + " && git add " + SHARED_FILE + " && git commit src/x.ts -m x",
