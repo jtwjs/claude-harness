@@ -9,7 +9,8 @@
       "name": "body-template-order-and-fold",
       "status": "pending",
       "tdd": false,
-      "summary": "테스트 7f45f2b4 (tdd false: 넘긴 HEAD)"
+      "summary": "테스트 476f6d8b (tdd false: 넘긴 HEAD)",
+      "error_message": "1회 되돌림(step AC): 새 주석 둘에 「규칙 후보」 글자가 들어, 안 채운 틀을 규칙 후보 함수에 넣으면 0줄이던 것이 2줄이 됐다. step 글의 문장 탓이라 step 글을 고쳐 다시 넘김"
     },
     {
       "step": 2,
