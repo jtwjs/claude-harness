@@ -21,9 +21,9 @@
     {
       "step": 3,
       "name": "spec-phase-gaps",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": ""
+      "summary": "테스트 79263124 · 세 단계 구조에서 추측할 자리(세션 닫기 · 붙임 phase를 도는 쪽 · 다른 트랙이 쓰는 계약)를 메웠다. 무변경 · 문법 검사 통과(359a7dc9)"
     }
   ],
   "reviews": [
