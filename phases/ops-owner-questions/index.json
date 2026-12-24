@@ -4,14 +4,61 @@
   "docs": "docs/plans/ops-log-2026-12-24",
   "after": [],
   "steps": [
-    { "step": 1, "name": "ops-ledger-rows", "status": "pending", "tdd": false },
-    { "step": 2, "name": "backend-ops-ledger-row", "status": "pending", "tdd": false },
-    { "step": 3, "name": "kotlin-log-field", "status": "pending", "tdd": false },
-    { "step": 4, "name": "template-ops-owner-key", "status": "pending", "tdd": false },
-    { "step": 5, "name": "init-ops-owner-install", "status": "pending", "tdd": false },
-    { "step": 6, "name": "init-ops-owner-upgrade", "status": "pending", "tdd": false },
-    { "step": 7, "name": "doctor-ops-owner", "status": "pending", "tdd": false },
-    { "step": 8, "name": "version-0-141-0", "status": "pending", "tdd": false },
-    { "step": 9, "name": "install-upgrade-real-run", "status": "pending", "tdd": false, "kind": "measure" }
+    {
+      "step": 1,
+      "name": "ops-ledger-rows",
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 7feb0936 · 구현 56f2d093. 운영 장부 틀에 새 행 9 · 주석 줄 9(더한 줄 18 · 지운 줄 0). 무변경 판정 0 · 통과 판정 0. 행 찾기 9 · 멈춤 줄 5"
+    },
+    {
+      "step": 2,
+      "name": "backend-ops-ledger-row",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "kotlin-log-field",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "template-ops-owner-key",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "init-ops-owner-install",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 6,
+      "name": "init-ops-owner-upgrade",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 7,
+      "name": "doctor-ops-owner",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 8,
+      "name": "version-0-141-0",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 9,
+      "name": "install-upgrade-real-run",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
   ]
 }
