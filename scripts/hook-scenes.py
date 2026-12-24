@@ -833,6 +833,9 @@ SCENES = [
     wkg("wkg-pass-brace-pipe-save-here", "AC-8", "{ cd {pr2} && ls; } | tee out.txt", PASS),
     wkg("wkg-block-brace-pipe-write-inside", "AC-6", "{ cd {other}; echo x > f; } | cat", WKG_BLOCK),
     wkg("wkg-block-brace-and-then-write", "AC-6", "{ cd {other}; ls; } && echo x > f", WKG_BLOCK),
+    # 묶은 명령은 본 클론으로 옮겨 부른다. 가드는 이것을 밖 쓰기로 보지 않는다
+    wkg("wkg-pass-files-new-doc-form", "AC-8",
+        '(cd {main} && python3 "$(claude-harness root)/scripts/worktree_files.py" new ../r-new feature/be-new origin/main)', PASS),
     # 예외 하나: 작업 하나의 임시 폴더
     wkg("wkg-pass-job-tmp", "AC-24", "echo x > " + JOB_TMP + "/f", PASS),
     # 예외와 막을 것이 한 줄에 같이 있는 경우
@@ -865,6 +868,13 @@ SCENES = [
     wrf("wrf-pass-missing-transcript", "AC-36", WT_ADD, "{base}/none.jsonl", PASS),
     wrf("wrf-pass-no-tool-lines", "AC-36", WT_ADD, "{tr_empty}", PASS),
     # 예외와 비슷하지만 막으면 안 되는 경우: 다른 하위 명령 · 따옴표와 heredoc 안 글자
+    # 한 장이 적은 꼴 그대로: 괄호로 감싸고 폴더를 옮긴 뒤 플러그인 자리의 스크립트를 부른다
+    wrf("wrf-block-files-new-doc-form", "AC-30",
+        '(cd {main} && python3 "$(claude-harness root)/scripts/worktree_files.py" new ../r-new feature/be-new origin/main)', "{tr_unread}",
+        {**WRF_BLOCK, "log_detail": "files-new"}),
+    wrf("wrf-pass-files-new-doc-form-read", "AC-2",
+        '(cd {main} && python3 "$(claude-harness root)/scripts/worktree_files.py" new ../r-new feature/be-new origin/main)', "{tr_read}", PASS),
+    wrf("wrf-pass-files-copy-doc-form", "AC-35", 'python3 "$(claude-harness root)/scripts/worktree_files.py" copy', "{tr_unread}", PASS),
     wrf("wrf-pass-list", "AC-35", "git worktree list", "{tr_unread}", PASS),
     wrf("wrf-pass-remove", "AC-35", "git worktree remove ../r-new", "{tr_unread}", PASS),
     wrf("wrf-pass-files-check", "AC-35", "python3 /p/scripts/worktree_files.py check", "{tr_unread}", PASS),

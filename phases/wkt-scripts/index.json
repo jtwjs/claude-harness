@@ -23,8 +23,9 @@
     {
       "step": 3,
       "name": "command-lines",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "구현 97cc3c88. 한 장 · `dispatch.md` · `implement.md`의 만드는 명령을 묶은 명령으로 바꾸고, 새 작업을 시작할 때의 `check` · `copy`와 종료 코드마다 할 일을 적었다. `terms.md`에 낱말 둘. 옛 글과 새 글 18쌍은 구현 세션의 끝 메시지에 있고 새 맥락 리뷰에 넘긴다. 검증 세션이 한 것: 글에 적힌 꼴(괄호로 감싸 폴더를 옮긴 뒤 부름)의 명령을 임시 레포에서 실제로 돌림(종료 0 · 환경 파일 복사됨 · 부른 뒤 세션 폴더 그대로 · 레포 밖에서 부르면 git의 오류와 코드 128) · 그 꼴을 훅 장면 넷으로 더함(한 장을 안 읽은 세션은 막힘 · 읽은 세션은 통과 · `copy`는 통과 · 가드는 밖 쓰기로 보지 않음). 장면 검사 전체 355개 · 어긋남 0. 받아들인 것: `git worktree add`가 1로 끝나면 스크립트의 1(못 복사함)과 종료 코드가 겹친다. 출력으로 갈린다. `tests_unchanged.py a6abcf34` 종료 0 · `bash scripts/syntax-check.sh` 통과"
     },
     {
       "step": 4,
