@@ -78,9 +78,9 @@
     {
       "step": 11,
       "name": "third-test-fixes",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 15eb0c2a"
+      "summary": "테스트 15eb0c2a · 첫 작업이 멈추는 곳 · 트랙 표를 만드는 자리 · 주제 이름 규칙 · 다음 작업이 폴더를 쓰고 있을 때의 정리를 고쳤다. 무변경 · 문법 검사 통과(c783c35a)"
     }
   ]
 }
