@@ -1,0 +1,41 @@
+{
+  "project": "claude-harness",
+  "phase": "board-flow",
+  "docs": "",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "measure-before",
+      "status": "completed",
+      "tdd": false,
+      "kind": "measure",
+      "summary": "기준 cbb49c6a. herdr 시험 세션에 붙여 `seat.py board --session <시험 세션> --interval 1`을 임시 폴더의 지어낸 자료(SEAT_STATE_DIR · SEAT_CONDUCTOR_CONF · SEAT_INBOX_DIR · SEAT_NOTIFY_LOG 등)로 돌려 화면 넷(81x22 · 50x22 · 30x22 · 81x12)을 세션 임시 폴더에 남겼다. 넷 다 「진행」 묶음이 있고 가장 긴 줄이 칸 폭 이하(81 · 50 · 30 · 81)"
+    },
+    {
+      "step": 2,
+      "name": "read-step-names",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "draw-three-parts",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "docs-progress",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "real-board",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
