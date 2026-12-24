@@ -1,5 +1,5 @@
 # ARCHITECTURE: 리뷰 장부에 읽은 범위 · 판 · 비용 · 뺀 지적 남기기
-<!-- 설계서 지문: 맨 앞 글=5d193fe1 · 기준선=54e66295 · 추정 모음=a1673911 · 스펙 카드=5a83a819 · 전체 구조=508b0528 · 가설=6bd2da7b · 간단히=e06dec5f · 한 줄 요약=52f870ae · 문제=67448ab5 · 맥락=42e196b3 · 고른 안과 버린 안=3dea343b · 트레이드오프=ca37267b · 우리 칸=94ff88e8 · 자세히=6025240d · 목표와 비목표=e0472bd4 · 대안 비교=eacc5240 · 상황별 동작=12c42bbc · 테스트 계획=8e2632ff · 열린 질문과 누가 정하나=9149c1d2 · 아주 자세히=d9d5794a · 상세 설계=e1971006 · 공통 관심사=2d560345 · 배포와 롤백=20f4542c -->
+<!-- 설계서 지문: 맨 앞 글=5d193fe1 · 기준선=54e66295 · 추정 모음=a72a28f7 · 스펙 카드=5a83a819 · 전체 구조=508b0528 · 가설=6bd2da7b · 간단히=e06dec5f · 한 줄 요약=52f870ae · 문제=67448ab5 · 맥락=42e196b3 · 고른 안과 버린 안=8dd2567c · 트레이드오프=ca37267b · 우리 칸=94ff88e8 · 자세히=6025240d · 목표와 비목표=e0472bd4 · 대안 비교=eacc5240 · 상황별 동작=83ad0439 · 테스트 계획=6b0fe8a2 · 열린 질문과 누가 정하나=9149c1d2 · 아주 자세히=d9d5794a · 상세 설계=e1971006 · 공통 관심사=5bfb3b38 · 배포와 롤백=20f4542c -->
 
 ## 개요
 
@@ -11,7 +11,7 @@
 flowchart TB
   subgraph 글
     A1[리뷰어 글 둘<br/>뺀 지적 줄 ★]
-    A2[회차 기록 글 · 마무리 글 · 지휘 메시지 표 ★]
+    A2[회차 기록 글 · 마무리 글 · 지휘의 작업 끝 글 ★]
   end
   subgraph 훅
     H1[review_status.py<br/>리뷰 줄을 만든다 ★]
@@ -82,9 +82,9 @@ flowchart LR
 | `plugins/claude-harness/hooks/lib/review_status.py` | 새 모듈을 불러 리뷰 줄에 칸을 더한다. 검증 줄에 `held`를 더한다. 뺀 지적 줄을 지적 찾기에서 건너뛴다. 머리 주석에 새 칸을 적는다 | (← 4. 고른 안과 버린 안) |
 | `plugins/claude-harness/agents/code-reviewer.md` | 출력 형식에 뺀 지적 줄과 낱말 | (← 10. 상세 설계) |
 | `plugins/claude-harness/agents/design-reviewer.md` | 글 리뷰의 출력에 뺀 지적 줄과 낱말 | (← 10. 상세 설계) |
-| `plugins/claude-harness/skills/sdd/references/review.md` | 「회차 기록」에 공개 판정 · 가린 줄 · 지휘에 보내기. 「검증이 반박한 🔴」의 「빼라」 답 줄 | (← 8. 상황별 동작) |
+| `plugins/claude-harness/skills/sdd/references/review.md` | 「회차 기록」에 공개 판정 · 가린 줄 · 원문 파일에 적기. 「검증이 반박한 🔴」의 「빼라」 답 줄 | (← 8. 상황별 동작) |
 | `plugins/claude-harness/skills/sdd/references/ship.md` · `plugins/claude-harness/skills/pr-write/references/body-template.md` | 회차 기록에서 PR 글을 뽑는 줄이 가린 줄과 맞는지 보고, 어긋나는 줄만 고친다 | (← 검증 세션) |
-| `plugins/claude-harness/skills/conductor/references/doorbell.md` | 메시지 표에 한 줄: 가린 지적의 번호와 원문을 받으면 지휘가 공개되지 않는 자리에 적는다 | (← 4. 고른 안과 버린 안) |
+| `plugins/claude-harness/skills/conductor/references/session-end.md` | 「작업의 끝」에 한 줄: 지휘가 원문 파일을 읽어 공개되지 않는 자리로 옮기고, 회차 기록의 안 고친 번호와 맞춰 본다. 비면 작업 폴더를 지우지 않는다 | (← 4. 고른 안과 버린 안) |
 | `plugins/claude-harness/docs/track-common.md` | 보고 틀에 가린 지적을 보내는 줄이 필요한지 보고, 필요하면 한 줄 | (← 검증 세션) |
 | `scripts/hook-scenes.py` | AC-1 ~ AC-8 · AC-13의 장면. 기대 값은 검증 세션이 쓴다 | (← 우리 칸) |
 | 버전 파일 셋(`plugins/claude-harness/.claude-plugin/plugin.json` · `.claude-plugin/marketplace.json` · `.claude/harness.json`) | 0.143.0. 검증 세션이 고친다 | (← 우리 칸) |
@@ -146,9 +146,9 @@ flowchart LR
 
 - 공개 판정: 세션이 `gh repo view --json isPrivate -q .isPrivate`를 돌린다. 출력이 `true`면 비공개다. `false`이거나 명령이 실패하거나 다른 출력이면 공개로 본다
 - 가린 줄: `{"grade": "<등급>", "text": "보안 지적 <리뷰 번호>", "fixed": <true · "아직 안 고침" · "안 고침" · "사용자가 빼기로 함">}`. 체크리스트가 찾아 리뷰 번호가 없는 지적은 `보안 지적 체크-<차례>`다
-- 가릴 때 세션은 번호와 원문(지적 글 · 안 고친 이유 · 사용자 답)을 지휘에 메시지로 보낸다. 지휘가 없으면 사용자에게 채팅으로 보인다
+- 가릴 때 세션은 번호와 원문(지적 글 · 안 고친 이유 · 사용자 답)을 git 공용 폴더의 `claude-harness/hidden-findings/` 아래 파일에 적는다. 파일은 브랜치마다 하나이고 덧붙이기만 한다. 지휘가 없으면 파일에만 남는다
 - 고친 뒤에는 `fixed`만 `true`로 바꾼다. 글은 그대로 둔다
-- 다음 첫 리뷰의 `DECIDED`에 싣는 「빼라」 답의 글은 회차 기록이 아니라 이 세션의 대화나 지휘에게서 가져온다
+- 다음 첫 리뷰의 `DECIDED`에 싣는 「빼라」 답의 글은 회차 기록이 아니라 원문 파일에서 가져온다
 
 ## 공통 관심사
 
@@ -173,4 +173,4 @@ flowchart LR
 - 세는 코드를 새 모듈에 둔다. 주체: 트랙. (← 4. 고른 안과 버린 안)
 - 이어 부른 리뷰어의 토큰과 도구 수는 마지막으로 받은 글 뒤만 세고, 읽은 범위는 처음부터 센다. 주체: 트랙. (← 4. 고른 안과 버린 안)
 - 세는 법의 세부 다섯과 마지막 글 견주기. 주체: 지휘(2026-12-25). (← 9. 열린 질문과 누가 정하나)
-- 지휘가 받아 적는다는 줄은 지휘의 메시지 표에 둔다. 주체: 트랙. (← 4. 고른 안과 버린 안)
+- 지휘가 옮기고 번호를 맞추는 줄은 지휘의 「작업의 끝」에 둔다. 원문 파일의 이름과 꼴은 트랙이 정했다. 주체: 사용자(AI 추천 수용, 2026-12-25) · 이름과 꼴은 트랙. (← 4. 고른 안과 버린 안)
