@@ -1,0 +1,40 @@
+{
+  "project": "claude-harness",
+  "phase": "hook-slim-danger",
+  "docs": "docs/plans/plugin-hook-slim-2026-12-26",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "record-time-and-test",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "add-shell-parse",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "one-danger-body",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "replay-past-commands",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    },
+    {
+      "step": 5,
+      "name": "real-env-and-time",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}

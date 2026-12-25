@@ -1,0 +1,61 @@
+# Step 3: one-danger-body
+
+## 읽어야 할 파일
+
+- CLAUDE.md
+- docs/hook-authoring.md (통째로. 훅을 고치기 전에 읽는다)
+- 아래 설계문서는 적힌 칸만 읽는다. 제목을 grep으로 찾아 그 칸의 줄만 열고, 파일을 통째로 열지 않는다. 모자라면 필요한 칸 이름을 하나 더 찾아 연다
+- docs/plans/plugin-hook-slim-2026-12-26/PRD.md: 「무엇을」 · 「수용 조건」의 AC-1 · AC-2 · AC-3 · AC-17 · AC-18 · 「결정」
+- docs/plans/plugin-hook-slim-2026-12-26/ARCHITECTURE.md: 「불변 규칙」의 R-1 · R-2 · R-3 · R-4 · R-8 · 「상세 설계」의 「위험한 명령 막기의 본체」 · 「코드 지도」의 이 step의 파일
+- docs/plans/plugin-hook-slim-2026-12-26/ADR.md: 훅의 구조
+- plugins/claude-harness/hooks/block-dangerous-bash.sh
+- plugins/claude-harness/hooks/lib/bash_danger.py (새로)
+- plugins/claude-harness/hooks/deny-patterns.yaml
+- plugins/claude-harness/hooks/lib/shell_parse.py
+- plugins/claude-harness/hooks/lib/conductor.py · plugins/claude-harness/hooks/lib/verify_busy.py (함수를 불러 쓴다. 고치지 않는다)
+- plugins/claude-harness/hooks/lib/pr_merge_ok.py · plugins/claude-harness/hooks/lib/prod_db.py (지금처럼 따로 띄운다. 고치지 않는다)
+- plugins/claude-harness/scripts/rule_index.py (`deny-patterns.yaml`을 읽는다. 새 칸이 있어도 읽히는지 본다)
+
+## 의도
+
+- 채우는 수용 조건: AC-1 · AC-2 · AC-3 · AC-17 · AC-18 — 프로그램을 여러 번 띄우던 확인을 줄이고, 글 속 글자로 막지 않는다
+
+## 작업
+
+- `bash_danger.py`는 표준 입력으로 훅 입력 JSON을 받는다. 정상으로 끝나면 표준 출력 첫 줄이 `danger<탭><결과><탭><상세>`다. 결과는 `pass` · `blocked` · `ask` · `noinput` · `noyaml`이다. `ask`면 둘째 줄부터 지금의 확인 JSON이다. 막는 알림은 표준 오류에 쓴다. 종료 코드는 막음이면 2, 나머지는 0이다
+- 껍데기는 첫 줄이 이 꼴이 아니면 본체가 죽은 것으로 본다. 종료 코드만 보지 않는다. 파일을 못 찾은 파이썬도 종료 2를 낸다
+- 확인 차례 · 알림 글 · 훅 기록의 상세 글자는 지금과 같게 둔다. 머지 조건을 적은 주석(「# PR 머지」로 시작하는 줄부터)은 껍데기에 남긴다. `scripts/hook-scenes.py`가 그 줄을 찾는다
+- 금지 패턴은 이렇게 본다
+  1. 모든 패턴을 `grep -qE` 한 번에 넣어, 원문과 따옴표를 비운 글을 이어 붙인 것에 대 본다. 안 걸리면 끝이다
+  2. 걸리면 지금 규칙(`ignore_quoted` · `exclude` · `match_all`) 그대로 패턴마다 본다. 정규식은 `grep -E`로만 읽는다
+  3. 걸린 패턴은 `runnable`의 조각 가운데 명령 자리의 낱말이 그 패턴의 `at` 칸에 있는 조각에만, 같은 규칙으로 다시 대 본다. 한 조각이라도 걸리면 막는다. `None`이면 막는다
+- `deny-patterns.yaml`의 패턴마다 `at` 칸(명령 자리의 낱말 목록)을 더한다. git 패턴은 하위 명령까지 적는다. 정규식은 고치지 않는다. 「지나치게 막는 꼴」 · 「놓치는 꼴」 주석은 바뀐 것만 맞추고, 새로 놓치는 꼴은 개수만 적는다
+- 리뷰 스크립트 막기도 같은 두 단계로 본다. 파이썬이 그 파일을 돌리거나 그 파일이 명령 자리에 오면 막는다. 지금 안 걸리던 꼴은 새로 막지 않는다
+- 지휘 자리의 `-R` · gh 계정 · 머지 글자 · 검사 상한 · 운영 DB의 판정은 지금과 같다. 지금 규칙을 옮기기만 한다. 글 속 글자를 푸는 일은 여기에 하지 않는다
+- 머지와 운영 DB 판정기는 따로 띄운다. 운영 DB 판정기는 레포의 `.claude/harness.json`에 `guard.prodDb`가 있거나 그 파일을 못 읽을 때만 띄운다
+- 본체가 죽으면 껍데기가 이렇게 한다. python3이 아예 없는 때는 지금 그대로다
+  - 따옴표를 비운 글에 PR 머지 글자가 있으면 종료 2로 막는다. 알림은 「판정하지 못했다」이고, 기록 상세는 `danger-dead-merge`다
+  - 운영 DB 판정기를 지금 규칙대로 부른다. 막는 답이 오거나 그것도 죽으면 막는다
+  - 둘 다 아니면 `systemMessage`가 든 JSON으로 경고를 내고 종료 0이다. 기록 결과는 `error`다
+  - 명령 글을 못 꺼내면 입력 원문에서 머지 글자를 찾는다
+- 표준 모듈과 이름이 같은 파일이 작업 폴더에 있어도 그 파일을 부르지 않는다. 지금 장면 `hks-fake-bdb-*`가 본다
+- `tdd: false` 사유: 하네스 레포 ADR-072(플러그인에는 테스트를 두지 않는다). 장면은 검증 세션이 `scripts/hook-scenes.py`에 먼저 쓴다. 구현 세션은 그 파일을 고치지 않는다
+- 막는 훅이 놓치는 길을 찾으면 레포 글과 커밋에 쓰지 않는다. 개수만 쓰고, 내용은 검증 세션에 메시지로 보낸다
+
+## Acceptance Criteria
+
+- `bash scripts/syntax-check.sh` 통과
+- 검증 세션이 고른 장면이 모두 통과한다. 고르지 않은 장면의 결과는 바뀌지 않는다
+
+## 검증 절차
+
+1. 검증 세션이 장면과 판정 스크립트를 돌린다. 구현 세션은 `syntax-check.sh`만 돌린다
+2. ARCHITECTURE.md의 의존 방향과 불변 규칙을 대 본다
+3. 결과는 검증 세션이 `phases/hook-slim-danger/index.json`에 적는다
+
+## 금지사항
+
+- hook 우회 · 자동 생성물 직접 수정 · `.claude/rules/`가 금지한 의존 방향 위반 · 요청 범위 밖 수정 · **테스트 파일 수정**(구현 step에서) 금지.
+- 쌓기만 하는 기록(로그 · 회고 · `docs/` 의 지난 설계 · ADR 본문 · `phases/*/`)은 이름 · 경로를 일괄 바꿀 때도 고치지 않는다. 「옛 이름 grep 0」은 이 파일들을 빼고 센다.
+- `~/.claude` 아래(대화 기록 · 원장 · 설정)를 읽지 않는다. 레포 안 `.claude/`와 스킬이 시키는 플러그인 스킬 문서(`~/.claude/plugins/`)는 예외다.
+- 규칙 파일과 `docs/hook-authoring.md`를 고치지 않는다. 고쳐야 하면 멈추고 알린다.
