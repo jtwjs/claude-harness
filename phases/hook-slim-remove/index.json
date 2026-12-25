@@ -1,0 +1,12 @@
+{
+  "project": "claude-harness",
+  "phase": "hook-slim-remove",
+  "docs": "docs/plans/plugin-hook-slim-2026-12-26",
+  "after": [],
+  "steps": [
+    { "step": 1, "name": "remove-hypothesis-gate", "status": "pending", "tdd": false },
+    { "step": 2, "name": "version-line-only", "status": "pending", "tdd": false },
+    { "step": 3, "name": "silent-scoring", "status": "pending", "tdd": false },
+    { "step": 4, "name": "real-env-check", "status": "pending", "tdd": false, "kind": "measure" }
+  ]
+}
