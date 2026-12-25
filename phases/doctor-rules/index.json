@@ -81,6 +81,13 @@
       "summary": "테스트 b2a83fc814cd070377adcfe8f0b59dd00b0732ec. 커밋 70f43394. 판정 둘 종료 0, 장면 510 · 어긋남 0",
       "status": "completed",
       "tdd": false
+    },
+    {
+      "step": 12,
+      "name": "fix-review-round-3",
+      "summary": "",
+      "status": "pending",
+      "tdd": false
     }
   ],
   "reviews": [
@@ -109,6 +116,17 @@
       "at": "2026-12-25T18:30:57+09:00",
       "head": "bd0f575a00a38927d9f5dc604bd49d61e36c3e00",
       "issues": []
+    },
+    {
+      "at": "2026-12-25T18:33:10+09:00",
+      "head": "9233606bdac5090f206f95adf743922a774e923a",
+      "issues": [
+        {
+          "grade": "🟡",
+          "text": "PR 본문 틀의 「리뷰 결과」 주석에 고친 보안 지적의 예외가 없어 review.md와 다른 말을 함(9233606-1, 글 리뷰)",
+          "fixed": "아직 안 고침"
+        }
+      ]
     }
   ]
 }
