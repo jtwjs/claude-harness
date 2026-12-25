@@ -14,7 +14,8 @@
     {
       "step": 2,
       "name": "sdd-stage-and-review-text",
-      "status": "pending",
+      "summary": "테스트 d67a1c07a3dfce4669ee8c45395799f18eb341f3. 커밋 2cf1399e. 판정 둘 종료 0, 장면 510 · 어긋남 0. 바로 들어가는 표에 설계 · 리뷰가 있고 완료 기준 표에 단계 여섯이 다 있음. 「다섯」 글자 0줄",
+      "status": "completed",
       "tdd": false
     },
     {
