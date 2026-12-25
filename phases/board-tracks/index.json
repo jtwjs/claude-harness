@@ -21,15 +21,16 @@
     {
       "step": 3,
       "name": "draw-track-groups",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 53e53fc441a17a9b6507d6238813bd287c26338f"
+      "summary": "테스트 53e53fc441a17a9b6507d6238813bd287c26338f · 구현 842272c1 · 급한 차례로 줄 세우고, 「진행」의 일 목록을 빼고, 「끝난 일」을 넣는다"
     },
     {
       "step": 4,
       "name": "fold-when-short",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 842272c147034f3721c350b367b5e2665043dd01"
     },
     {
       "step": 5,
