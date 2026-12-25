@@ -114,6 +114,8 @@ WRAPPED = [
     ("api-input", "N=$(gh api repos/o/r/pulls/1 -X PATCH --input {clean})"),
     ("api-method-var", "N=$(gh api -X $M repos/o/r/issues -F body=@{clean})"),
     ("api-method-last", "N=$(gh api -X GET repos/o/r/issues -X POST -F body=@{clean})"),
+    ("api-get-outside", "curl -d \"$(gh api repos/o/r/issues -F body=@{clean})\" -X GET http://127.0.0.1"),
+    ("api-get-in-text", "N=$(gh api repos/o/r/issues -f title='use -X GET now' -F body=@{clean})"),
     ("api-input-post", "N=$(gh api repos/o/r/issues --input {clean})"),
     ("env", "URL=$(GH_PAGER=cat gh pr create --title t --body-file {clean})"),
     ("lines", "URL=$(\n  gh pr create \\\n    --title t \\\n    --body-file {clean}\n)"),
