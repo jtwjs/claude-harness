@@ -447,18 +447,37 @@ API_OPTS = {
 }
 API_OBJECTS = {"pulls", "issues"}  # 주소의 칸
 API_WRITES = {"PATCH", "POST", "PUT"}
-# 글 옵션이 하나라도 있을 때만 쓰기로 보는 명령
-_COMMENT = {"-c": TEXT, "--comment": TEXT, "-r": OTHER, "-R": OTHER}
-_RELEASE = {"-n": TEXT, "--notes": TEXT, "-t": TEXT, "--title": TEXT, "-F": BODY, "--notes-file": BODY, "-R": OTHER}
-GH_TEXT_OPTS = {
+
+
+def _others(names):
+    return dict.fromkeys(names.split(), OTHER)
+
+
+# 명령마다 읽을 옵션. GH_OBJECTS × GH_ACTIONS 는 늘 쓰기이고, 나머지는 글 옵션이 하나라도 있을 때만 쓰기다
+_REPO = _others("-R --repo")
+_BODY = {"-b": TEXT, "--body": TEXT, "-F": BODY, "--body-file": BODY, **_REPO}
+_WRITE = {
+    **_BODY, "-t": TEXT, "--title": TEXT,
+    **_others("-a --assignee --attach -B --base --blocked-by --blocking -H --head -l --label -m --milestone --parent -p --project"
+              " --recover -r --reviewer -T --template --type --add-assignee --add-blocked-by --add-blocking --add-label"
+              " --add-project --add-reviewer --add-sub-issue --remove-assignee --remove-blocked-by --remove-blocking"
+              " --remove-label --remove-project --remove-reviewer --remove-sub-issue"),
+}
+_COMMENT = {"-c": TEXT, "--comment": TEXT, **_REPO, **_others("-r --reason --duplicate-of")}
+_RELEASE = {
+    "-n": TEXT, "--notes": TEXT, "-t": TEXT, "--title": TEXT, "-F": BODY, "--notes-file": BODY, **_REPO,
+    **_others("--discussion-category --notes-start-tag --tag --target"),
+}
+GH_OPTS = {
+    **{(o, a): _WRITE for o in GH_OBJECTS for a in GH_ACTIONS},
     ("issue", "close"): _COMMENT, ("issue", "reopen"): _COMMENT, ("pr", "close"): _COMMENT, ("pr", "reopen"): _COMMENT,
-    ("pr", "merge"): {"-b": TEXT, "--body": TEXT, "-t": TEXT, "--subject": TEXT, "-F": BODY, "--body-file": BODY,
-                      "-A": OTHER, "-R": OTHER},
-    ("pr", "review"): {"-b": TEXT, "--body": TEXT, "-F": BODY, "--body-file": BODY, "-R": OTHER},
+    ("pr", "merge"): {**_BODY, "-t": TEXT, "--subject": TEXT, **_others("-A --author-email --match-head-commit")},
+    ("pr", "review"): {**_BODY, **_others("--attach")},
     ("release", "create"): _RELEASE, ("release", "edit"): _RELEASE,
-    ("repo", "create"): {"-d": TEXT, "--description": TEXT, "-g": OTHER, "-h": OTHER, "-l": OTHER, "-p": OTHER,
-                         "-r": OTHER, "-s": OTHER, "-t": OTHER},
-    ("repo", "edit"): {"-d": TEXT, "--description": TEXT, "-h": OTHER},
+    ("repo", "create"): {"-d": TEXT, "--description": TEXT, **_others(
+        "-g --gitignore --hash-algorithm -h --homepage -l --license -p --template -r --remote -s --source -t --team")},
+    ("repo", "edit"): {"-d": TEXT, "--description": TEXT, **_others(
+        "--add-topic --default-branch -h --homepage --remove-topic --squash-merge-commit-message --visibility")},
 }
 REDIRECT = re.compile(r"\d*[<>]+")
 # 값 글자를 지울 옵션: 경로 · 레포 이름은 내보내지 않는다. 앞은 줄 처음 · 공백 · 구분 기호, 값은 따옴표로 싼 것 포함
@@ -695,13 +714,11 @@ def is_api_write(args, method, has_text):
 
 def read_gh(cmd, start, orig, masked):
     """조각 → GhCall. 보는 gh 명령이 아니면 None. 검사와 is_outgoing 이 같이 쓰는 하나뿐인 판정이다(ADR-123)."""
-    if is_gh_write(strip_prefix(masked.split())):
-        return GhCall(False, True, [(p, False) for p in body_files(strip_prefix(words_of(orig)))], [])
     words = seg_words(start, orig, masked)
     head = strip_prefix([w.masked for w in words])
     words = words[len(words) - len(head):]
     api = head[:2] == ["gh", "api"]
-    kinds = API_OPTS if api else GH_TEXT_OPTS.get(gh_verb(head))
+    kinds = API_OPTS if api else GH_OPTS.get(gh_verb(head))
     if kinds is None:
         return None
     opts, args = read_options(words[2 if api else 3:], kinds)
@@ -721,23 +738,8 @@ def read_gh(cmd, start, orig, masked):
             erase.append(path_span(cmd, w, value))
     if api and args:
         erase.append((args[0].start, args[0].end))
-    writes = is_api_write(args, method, has_text) if api else has_text
+    writes = is_api_write(args, method, has_text) if api else has_text or is_gh_write(head)
     return GhCall(api, writes, files if writes else [], [x for x in erase if x])
-
-
-def body_files(toks):
-    """gh 쓰기 토큰 → --body-file · -F 값 목록(「-」 표준 입력은 뺀다)."""
-    out = []
-    for i, t in enumerate(toks):
-        if t in ("--body-file", "-F") and i + 1 < len(toks):
-            v = toks[i + 1]
-        elif t.startswith("--body-file="):
-            v = t.split("=", 1)[1]
-        else:
-            continue
-        if v and v != "-":
-            out.append(v)
-    return out
 
 
 def check_gh_text(chk, cmd):
