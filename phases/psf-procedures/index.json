@@ -32,6 +32,12 @@
       "status": "completed",
       "tdd": false,
       "summary": "글 시험 2회차의 네 자리. 테스트 69b487cb"
+    },
+    {
+      "step": 5,
+      "name": "drop-phrase-and-version",
+      "status": "pending",
+      "tdd": false
     }
   ],
   "reviews": []
