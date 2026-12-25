@@ -1,0 +1,10 @@
+{
+  "project": "claude-harness",
+  "phase": "scene-check-queue",
+  "docs": "",
+  "after": [],
+  "steps": [
+    { "step": 1, "name": "wait-in-line", "status": "pending", "tdd": false },
+    { "step": 2, "name": "try-with-fake-scenes", "status": "pending", "tdd": false, "kind": "measure" }
+  ]
+}
