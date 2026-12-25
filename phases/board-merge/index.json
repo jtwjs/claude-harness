@@ -50,15 +50,16 @@
     {
       "step": 7,
       "name": "open-design-docs",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 ca95baea83c08605aa901dad9999bd40177bd3b6(tdd: false)"
+      "summary": "테스트 fbd40eb1(tdd: false) · 열린 설계서를 내 차례에 센다. 가짜 명령으로 AC-11 ~ AC-13 확인. seat.py 7,011줄(이 기능 63줄을 빼면 6,948줄)"
     },
     {
       "step": 8,
       "name": "guides",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 12392f8631b423b0bf90bc3fc2e03912081cb343(tdd: false)"
     },
     {
       "step": 9,
