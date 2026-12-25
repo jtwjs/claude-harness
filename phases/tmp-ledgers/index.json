@@ -1,0 +1,33 @@
+{
+  "project": "claude-harness",
+  "phase": "tmp-ledgers",
+  "docs": "docs/plans/plugin-tmp-ledgers-2026-12-25",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "edit-frontend-ledger",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "edit-backend-ledger",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "edit-operations-ledger",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "walk-through-upgrade",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
