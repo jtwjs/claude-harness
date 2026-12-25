@@ -43,15 +43,16 @@
     {
       "step": 6,
       "name": "late-promises-first",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 87546a0b556fe175d3fbbcd1901a46aafc4a3493(tdd: false)"
+      "summary": "테스트 dd472b92(tdd: false) · 날짜 지난 약속이 지휘 대기 탭 맨 위에 한 번씩만 나온다. 저장된 값의 복사본에서 사라진 줄 0. seat.py 6,948줄"
     },
     {
       "step": 7,
       "name": "open-design-docs",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 ca95baea83c08605aa901dad9999bd40177bd3b6(tdd: false)"
     },
     {
       "step": 8,
