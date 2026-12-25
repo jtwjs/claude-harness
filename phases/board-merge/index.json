@@ -76,6 +76,13 @@
       "tdd": false,
       "kind": "measure",
       "summary": "테스트 a535cf084f73c78f6cc36d69e04ecbd357305cd0(tdd: false)"
+    },
+    {
+      "step": 11,
+      "name": "keep-merges",
+      "status": "pending",
+      "tdd": false,
+      "summary": "테스트 cc2c864f0d924181bb2d2cb271328132f032f77e(tdd: false)"
     }
   ]
 }
