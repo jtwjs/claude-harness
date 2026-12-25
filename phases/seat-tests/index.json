@@ -58,9 +58,9 @@
     {
       "step": 8,
       "name": "review-fixes",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 6a01e24f(tdd: false, 그때 HEAD)"
+      "summary": "테스트 6a01e24f(tdd: false), 구현 0a04b416. 무변경 · 통과 판정 0. 머지 전 검사 다섯 장면 기대대로(SEAT_UNDER_TEST를 멀쩡한 사본으로 두고 레포를 고장 낸 장면도 종료 1 · gh 0번). 시험 보강 뒤 망가뜨린 사본 60 · 실패 60. dotfiles 전체 시험 통과"
     }
   ],
   "reviews": [
@@ -91,7 +91,7 @@
         {
           "grade": "🟡",
           "text": "상태판 손 확인 목록이 자동 테스트가 없다고 함",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟢",
@@ -101,7 +101,7 @@
         {
           "grade": "🟢",
           "text": "셸에 남은 SEAT_UNDER_TEST가 머지 전 검사를 다른 파일로 돌림",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟢",
