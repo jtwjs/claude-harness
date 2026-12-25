@@ -1,0 +1,47 @@
+{
+  "project": "claude-harness",
+  "phase": "design-procedure",
+  "docs": "docs/plans/plugin-tmp-design-led-2026-12-25",
+  "after": [
+    "design-ledger"
+  ],
+  "steps": [
+    {
+      "step": 1,
+      "name": "brief-uses-ledger",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "critique-first-look",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "reconcile-raises",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "plan-review-gates",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "browser-sizes",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 6,
+      "name": "real-run",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "project": "claude-harness",
+  "phase": "design-ledger",
+  "docs": "docs/plans/plugin-tmp-design-led-2026-12-25",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "add-ledger-template",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "recognize-ledger-name",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "install-ledger",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "read-ledger",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "real-run",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
