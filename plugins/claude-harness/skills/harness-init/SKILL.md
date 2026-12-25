@@ -100,7 +100,7 @@ disable-model-invocation: true
 **디자인 장부 올리기**: 화면이 있는지는 §4 「장부」의 「화면이 있나」로 가른다. 화면이 없으면 묻지 않는다.
 
 - 화면이 있고 디자인 장부가 없으면 만들지 한 번 묻는다. 만들면 §4 「장부」 절차의 기존 갈래로 쓴다. 거절하면 `harness.json`의 `rules.declined`에 `"design.md": "<이번 하네스 버전>"`을 적고, 끝 보고에 「장부 없음(디자인)」을 적는다. `rules.declined`에 이번 버전으로 적혀 있으면 묻지 않는다
-- 디자인 장부가 있으면 틀(`${CLAUDE_PLUGIN_ROOT}/templates/stacks/design/ledger/design.md`)에만 있는 행을 보여 주고 🙋 승인 뒤 「미정」으로 더한다. 같은 항목인지는 항목 이름의 괄호 앞까지로 견준다. 채운 결정 · 이유는 바꾸지 않는다
+- 디자인 장부가 있으면 틀(`${CLAUDE_PLUGIN_ROOT}/templates/stacks/design/ledger/design.md`)에만 있는 행을 보여 주고 🙋 승인 뒤 「미정」으로 더한다. 같은 항목인지는 항목 이름의 괄호 앞까지로 견준다. 채운 결정 · 이유는 바꾸지 않는다. 레포에 프론트 장부가 있는데 디자인 장부에 「프론트 장부가 없다」로 바꿔 쓴 두 줄이 남아 있으면, 틀의 두 줄로 되돌리자고 같이 보인다
 
 **운영 장부 올리기**: 운영 장부(`.claude/rules/operations.md`)는 `ops.owner`에 따라 아래처럼 한다. `ops.owner`를 모르면 위 `harness.json` 행대로 먼저 묻는다. 답을 못 받으면 운영 장부를 건드리지 않고 끝 보고에 「운영: 누가 맡는지 모름」을 적는다.
 
