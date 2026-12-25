@@ -78,9 +78,9 @@
     {
       "step": 11,
       "name": "key-rows-by-group",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 116a7ffececf4b1b56b27b43cfd5687cb8ccaea0"
+      "summary": "테스트 8f5eda67da02b57db39a7dbd46487e6652ac0e5d · 구현 1825903b · 줄을 묶음의 순번으로 모은다. 승인된 화면 넷은 글자와 색이 같다"
     }
   ],
   "reviews": [
@@ -91,12 +91,12 @@
         {
           "grade": "🟡",
           "text": "116a7ff-1 이름이 같은 트랙 묶음 둘 가운데 하나를 접으면 다른 묶음의 줄이 수도 안 적힌 채 사라진다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟡",
           "text": "되돌린 동작의 글: 화면에서 없어진 말 「바로 다음」을 쓰는 설명 한 줄",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟢",
