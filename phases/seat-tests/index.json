@@ -22,7 +22,8 @@
       "step": 3,
       "name": "local-verify-seat-tests",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 8af1bfdd(tdd: false, 그때 HEAD)"
     },
     {
       "step": 4,
