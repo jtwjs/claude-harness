@@ -14,15 +14,16 @@
     {
       "step": 2,
       "name": "add-shell-parse",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 fa29d4682ffc9b6dcafb9eb6a23c06ad9c4ac66b"
+      "summary": "테스트 fa29d468. 구현 223ada1b. shell_parse 모듈. 직접 부른 77가지가 파이썬 3.9 · 3.15에서 어긋남 0. 걸린 지난 명령 127개의 판정이 시제품과 모두 같다(70개 풀림)"
     },
     {
       "step": 3,
       "name": "one-danger-body",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 ad39b82f4d5094f9d221f1fd97aa376705fb5228"
     },
     {
       "step": 4,
