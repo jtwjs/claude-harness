@@ -753,7 +753,7 @@ class Row:
     text: str
     name: str = ""  # 뺐을 때 「높이 모자라 숨김」에 적을 이름. ""이면 적지 않는다
     unit: str = ""
-    track: str = ""  # 트랙의 줄이면 그 트랙. 한 트랙의 줄들은 같이 접힌다
+    track: str = ""  # 트랙의 줄이면 그 묶음의 열쇠. 이름은 겹칠 수 있어 순번을 쓴다. 열쇠가 같은 줄들은 같이 접힌다
     fold: str = ""  # 그 트랙을 한 줄로 접은 글
     group: str = ""  # 속한 묶음
     head: bool = False  # 묶음 제목. 묶음의 다른 줄이 다 빠지면 같이 빠진다
@@ -874,7 +874,7 @@ def _step_name(step: List[dict]) -> str:
 
 
 def _now_steps(steps: List[List[dict]]) -> List[bool]:
-    """단계마다 지금 단계인가: 🟡인 칸이 있는 단계. 하나도 없으면, 안 끝난 첫 단계에 ❔인 칸이 있을 때 그 단계(모르는 것이 「바로 다음」으로 보이지 않게)."""
+    """단계마다 지금 단계인가: 🟡인 칸이 있는 단계. 하나도 없으면, 안 끝난 첫 단계에 ❔인 칸이 있을 때 그 단계(모르는 것이 「다음: 」으로 보이지 않게)."""
     now = [any(c["mark"] == "🟡" for c in step) for step in steps]
     if not any(now):
         i = next((i for i, step in enumerate(steps) if any(c["mark"] != "✅" for c in step)), None)
@@ -1452,14 +1452,14 @@ def _track_rows(groups: List[TrackGroup], width: int, whole: bool = False) -> Li
     if width >= _WIDE_MIN and short["stage"] and full["stage"]:  # 펼친 줄과 접은 줄의 열을 맞춘다
         full["name"] = short["name"] = min(short["name"], full["name"])
     out: List[Row] = []
-    for g in groups:
+    for i, g in enumerate(groups):
         fold = _track_head(g, short, width)
         if not g.panes or g.kind == "held" and not whole:
-            out.append(Row(ROW_KEEP if g.kind == "urgent" else ROW_LINE, fold, track=g.track))
+            out.append(Row(ROW_KEEP if g.kind == "urgent" else ROW_LINE, fold, track=str(i)))
             continue
         lines = [fold if g.kind == "held" else _track_head(g, full, width)] + [_pane_line(t, width) for t in g.panes]
         lines += [_fit(f"    ⏸ {why}", width) for why in _reasons(g.panes)]
-        out += [Row(ROW_URGENT if g.kind == "urgent" else ROW_RUN, text, track=g.track, fold=fold) for text in lines]
+        out += [Row(ROW_URGENT if g.kind == "urgent" else ROW_RUN, text, track=str(i), fold=fold) for text in lines]
     return out
 
 
