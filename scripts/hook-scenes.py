@@ -72,6 +72,16 @@ def log_session(id_, head, command, want):
                                 ensure_ascii=False)}
 
 
+VHG_NOTICE = {"rc": 0, "log": "notice", "log_detail": "1", "out_lacks": ["permissionDecision"],
+              "out_has": ['"hookEventName": "PreToolUse"', '"additionalContext": "[var-hangul] $B 바로 뒤에', "${B}처럼"]}
+VHG_QUIET = {"rc": 0, "log": "pass", "out_max": 0}
+
+
+def vhg(id_, command, expect):
+    """변수 뒤 한글 알림 훅 장면 한 줄. 알리는 장면은 AC-4, 안 알리는 장면은 AC-5 다."""
+    return {**bdb(id_, "AC-4" if expect["log"] == "notice" else "AC-5", command, expect), "argv": ["bash", "{hooks}/var-hangul.sh"]}
+
+
 def idc(id_, ac, hook, command, expect, cwd="{repo}", setup="idc"):
     """이름 검사 장면 한 줄. hook 은 push 직전 검사가 있는 세션이면 "on", 없으면 "off"."""
     return {"id": id_, "ac": ac, "setup": setup,
@@ -684,6 +694,29 @@ SCENES = [
          {"rc": 0, "log": "blocked", "out_has": ['"permissionDecision": "deny"', "[tdd-guard]"]}, ["json"]),
     fake("hks-fake-seat", "seat_fake_json", "conductor-context.sh", SESSION_START,
          {"rc": 0, "log": "shown", "out_has": ["[지휘 현황] 대상 레포 0"]}, ["json"]),
+    # 변수 바로 뒤에 한글이 붙은 명령을 알린다(ADR-122). 늘 종료 0 이고, 셸이 값을 넣지 않는 자리는 알리지 않는다
+    vhg("vhg-notice-double-quote", 'echo "$B를 읽고"', VHG_NOTICE),
+    vhg("vhg-notice-bare", "echo $B를", VHG_NOTICE),
+    vhg("vhg-notice-jamo", 'echo "$Bㄱ"', VHG_NOTICE),
+    vhg("vhg-notice-heredoc-open", "cat <<EOF\n그의 '$B를'\nEOF", VHG_NOTICE),
+    vhg("vhg-notice-single-in-double", "echo \"'$B를'\"", VHG_NOTICE),
+    vhg("vhg-notice-both-quotes", "echo '$A를' \"$B를\"", VHG_NOTICE),
+    vhg("vhg-notice-after-heredoc", "cat <<'EOF'\n$A를\nEOF\necho \"$B를\"", VHG_NOTICE),
+    vhg("vhg-notice-after-comment-quote", "# don't\necho \"$B를\"", VHG_NOTICE),
+    vhg("vhg-notice-many", 'echo "$B를 $C를 $D를 $E를 $B를"',
+        {"rc": 0, "log": "notice", "log_detail": "4", "out_has": ["$B · $C · $D 외 1개 바로 뒤에"], "out_lacks": ["$E"]}),
+    vhg("vhg-quiet-single-quote", "echo '$B를'", VHG_QUIET),
+    vhg("vhg-quiet-ansi-quote", "echo $'it\\'s $B를'", VHG_QUIET),
+    vhg("vhg-quiet-heredoc-quoted", "cat <<'EOF'\n\"$B를\"\nEOF", VHG_QUIET),
+    vhg("vhg-quiet-commit-heredoc", "git commit -m \"$(cat <<'EOF'\nfix: $B를 고친다\n\nEOF\n)\"", VHG_QUIET),
+    vhg("vhg-quiet-backslash", 'echo "\\$B를"', VHG_QUIET),
+    vhg("vhg-quiet-comment", "ls # $B를", VHG_QUIET),
+    vhg("vhg-quiet-braces", 'echo "${B}를"', {"rc": 0, "log": "noword", "out_max": 0}),
+    vhg("vhg-quiet-positional", 'echo "$1를"', {"rc": 0, "log": "noword", "out_max": 0}),
+    vhg("vhg-quiet-space", 'echo "$B 를"', {"rc": 0, "log": "noword", "out_max": 0}),
+    vhg("vhg-quiet-no-dollar", "echo 한글", {"rc": 0, "log": "noword", "out_max": 0}),
+    {**vhg("vhg-broken-input", "", {"rc": 0, "log": "error", "out_max": 0}), "stdin": '{"tool_input": {"command": "echo $B를'},
+    fake("hks-fake-var-hangul", "plain_fake_json", "var-hangul.sh", hook_input('echo "$B를"'), VHG_NOTICE, ["json"]),
     bdb("bdb-keep-fish", "AC-5", "fish <<EOF\ncat .env\nEOF", {"rc": 2}),
     bdb("bdb-keep-backtick-echo", "AC-5", 'echo "`cat .env`"', {"rc": 2}),
     bdb("bdb-keep-backtick-commit", "AC-5", 'git commit -m "`cat .env`"', {"rc": 2}),

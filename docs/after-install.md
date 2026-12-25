@@ -77,6 +77,7 @@
 - `worktree-guard` · `commit-sweep` · `shared-commit`(셋 다 워크트리 세션에서만)
 - `worktree-read-first`(어느 세션에서든, 명령에 `worktree`라는 글자가 있을 때만)
 - `hypothesis-gate` · `conductor-context`(둘 다 지휘 자리일 때만 출력)
+- `var-hangul`(명령의 변수 바로 뒤에 한글이 붙었을 때 알리기만 한다. 막지 않는다)
 - `rule_log`(거절 기록만)
 
 `.claude/harness.json`이 있는 레포에서만 도는 훅:
