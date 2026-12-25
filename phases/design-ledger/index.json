@@ -21,9 +21,9 @@
     {
       "step": 3,
       "name": "install-ledger",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 6ce5f859 · 구현 70863624, 판정 통과. 실제로 따라간 뒤 덧고침 넘김"
+      "summary": "테스트 f08c9349 · 구현 70863624 · f77e743a · c8cd4b8a. 판정 통과. 따라가 본 뒤의 덧고침 다섯 곳과 되돌리기 한 줄까지"
     },
     {
       "step": 4,
@@ -35,7 +35,7 @@
     {
       "step": 5,
       "name": "real-run",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
       "kind": "measure",
       "summary": "AC-1: vue 레포에 초안 design.md, paths가 Home.vue · base.css에 걸림, 「나만」이면 세 칸 해당 없음. AC-2: 명령줄 레포에 초안 없음, 끝 보고 「디자인 장부 없음: 화면이 없다」. AC-5: 심은 둘(색 값 · 숫자 없는 화면 크기) ❌, 다른 칸 오탐 0. AC-6: step 2 요약. 덧고침 뒤 문구만 다시 봄"
