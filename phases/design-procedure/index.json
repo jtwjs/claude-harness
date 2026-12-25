@@ -51,9 +51,16 @@
     {
       "step": 6,
       "name": "real-run",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "새 맥락 에이전트 다섯이 임시 레포 넷에서 글을 따라갔다. AC-7 장부의 정한 칸 넷을 묻지 않고 `장부대로`로 씀 · AC-8 전이표 행(해당 없음 하나 뺌)과 보드가 16개로 맞음 · AC-9 최근 시안이 변경이라 쪼개지 않음(다른 기능의 승인은 뺌) · AC-10 `시안 없음` 이유를 결정 묶음에 올리고 쪼갬 · AC-11 `올린 것:` 줄이 장부 칸 이름을 댐 · AC-12 실사용자에게 넘길 글에 브리프 · PRD 경로와 보드 이름이 없음 · AC-13 `화면 대조 미실행:` 줄이 있음. 캔버스 발행 · 스크린샷 · 평가자 실제 호출은 미확인. 막힌 곳은 step 8"
+    },
+    {
+      "step": 8,
+      "name": "real-run-gaps",
+      "status": "pending",
+      "tdd": false
     }
   ]
 }
