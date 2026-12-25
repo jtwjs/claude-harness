@@ -49,15 +49,16 @@
     {
       "step": 7,
       "name": "show-moved-asks",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 8087ea30f85844130645be34e9637cb657cc8f74"
+      "summary": "테스트 8087ea30f85844130645be34e9637cb657cc8f74 · 구현 084283b5 · 「지휘 대기」 탭에 「옮긴 것」과 간 곳을 보인다"
     },
     {
       "step": 8,
       "name": "skip-role-worktrees",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 084283b506e7854985945e9d3c42cc134cfe4898"
     },
     {
       "step": 9,
