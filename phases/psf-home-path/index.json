@@ -1,0 +1,10 @@
+{
+  "project": "claude-harness",
+  "phase": "psf-home-path",
+  "docs": "docs/plans/plugin-tmp-small-fix-2026-12-25",
+  "after": [],
+  "steps": [
+    { "step": 1, "name": "drop-home-path-check", "status": "pending", "tdd": false, "summary": "테스트 c121d62fdda72c7f0636abcd3dd229d1ccdb4a74" }
+  ],
+  "reviews": []
+}
