@@ -3626,13 +3626,13 @@ def _name_role(name: str) -> Tuple[str, Optional[str]]:
 
 def recent_lines(wakes, ledger, merged, prefixes, n: int = 6, title_of=None, topic_of=None) -> List[dict]:
     """title_of(트랙) · topic_of(트랙, 시각)은 줄 끝에 붙일 무슨 일을 이 차례로 찾는다.
-    깨움 기록 · 장부 · 머지 목록 → {at, text} 시각 순(같은 시각은 들어온 순) 마지막 n개. 시각을 못 읽는 줄은 건너뛴다."""
+    깨움 기록 · 장부 · 머지 목록 → {at, text} 시각 순(같은 시각은 들어온 순) 마지막 n개. 최근 머지 셋은 늘 넣는다. 시각을 못 읽는 줄은 건너뛴다."""
     rows: List[Tuple[float, str]] = []
-    ledger = list(ledger or [])  # 부르는 쪽은 한 번만 돌 수 있는 생성기를 넘긴다. 아래에서 두 번 돈다
+    ledger = [r for r in ledger or [] if isinstance(r, dict)]  # 부르는 쪽은 한 번만 돌 수 있는 생성기를 넘긴다. 아래에서 두 번 돈다
     by_session: Dict[str, dict] = {}
     by_name: Dict[str, List[Tuple[float, dict]]] = {}
     for r in ledger:
-        if isinstance(r, dict) and r.get("kind") == "start":
+        if r.get("kind") == "start":
             if r.get("session_id"):
                 by_session[r["session_id"]] = r
             began = _epoch_of(r.get("started_at"))
@@ -3679,8 +3679,6 @@ def recent_lines(wakes, ledger, merged, prefixes, n: int = 6, title_of=None, top
                 track, role = pane_of(e.get("name"), at)
                 rows.append((at, f"깨움 {who(track, role)} {e.get('state')} {e.get('minutes', 0)}분{named(track, at)}"))
     for r in ledger:
-        if not isinstance(r, dict):
-            continue
         if r.get("kind") == "start" and r.get("role") in _ROLE_LABEL:
             at = _epoch_of(r.get("started_at"))
             if at is not None:
@@ -3696,7 +3694,9 @@ def recent_lines(wakes, ledger, merged, prefixes, n: int = 6, title_of=None, top
         if isinstance(at, (int, float)) and not isinstance(at, bool):
             rows.append((float(at), f"머지 {m.get('repo')}#{m.get('number')} {m.get('title')}"))
     rows.sort(key=lambda x: x[0])  # 안정 정렬: 같은 시각은 들어온 순
-    return [{"at": at, "text": text} for at, text in rows[-n:]] if n > 0 else []
+    merges = [i for i, (_, text) in enumerate(rows) if text.startswith("머지 ")][-3:]
+    picked = sorted(range(len(rows)), key=lambda i: (i in merges, i))[-n:] if n > 0 else []
+    return [{"at": rows[i][0], "text": rows[i][1]} for i in sorted(picked)]
 
 
 # ---- 지휘 입력 줄 판정 (입출력 없음) ----
