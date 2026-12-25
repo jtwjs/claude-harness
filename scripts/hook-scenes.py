@@ -6,8 +6,8 @@
   여러 글에 따로 적은 사실(프론트 틀 둘 · kit 버전 인용 · 머지 조건)은 이 한 스크립트의 표로 잠근다.
 
 장면 표 SCENES: 한 줄 = dict 하나. 키는 id · ac · setup(준비 함수 이름) · argv · stdin · cwd · env · expect.
-  expect 의 키(rc · err_has · err_lacks · out_has · out_lacks · out_max · out_count · log · log_detail · log_session · log_repo · max_s · absent · file_has)는 적은 것만 견준다. log 는 훅 기록 마지막 줄의
-  결과 칸이고, log_detail 은 그 줄의 상세 칸이고, log_session 은 그 줄의 세션 칸이고, log_repo 는 그 줄의 레포 칸이다(빈 칸이면 빈 글). max_s 는 걸린 시간(초)의 상한이고, out_max 는 stdout 글자 수의 상한이고, out_count 는 (글자, stdout 에 나오는 횟수) 목록이고, absent 는 장면이 끝난 뒤 있으면 안 되는 파일 경로 목록이다.
+  expect 의 키(rc · err_has · err_lacks · out_has · out_lacks · out_max · out_count · log · log_detail · log_session · log_repo · log_ms · max_s · absent · file_has)는 적은 것만 견준다. log 는 훅 기록 마지막 줄의
+  결과 칸이고, log_detail 은 그 줄의 상세 칸이고, log_session 은 그 줄의 세션 칸이고, log_repo 는 그 줄의 레포 칸이다(빈 칸이면 빈 글). log_ms 가 참이면 시간 칸이 0보다 큰 숫자, 거짓이면 아니어야 한다. max_s 는 걸린 시간(초)의 상한이고, out_max 는 stdout 글자 수의 상한이고, out_count 는 (글자, stdout 에 나오는 횟수) 목록이고, absent 는 장면이 끝난 뒤 있으면 안 되는 파일 경로 목록이다.
   file_has 는 장면이 끝난 뒤 [파일 경로, 들어 있어야 하는 글자] 짝의 목록이다.
   argv · stdin · cwd · env 값 안의 {hooks} · {home} · {words} 와 준비 함수가 돌려준 이름({repo} 등)을 바꿔 넣는다.
   기대 값과 준비 함수는 검증 세션이 쓴다.
@@ -70,6 +70,17 @@ def log_session(id_, head, command, want):
     return {**bdb(id_, "AC-8", command, {"rc": 0, "log": "pass", "log_session": want}),
             "stdin": json.dumps({**head, "tool_name": "Bash", "tool_input": {"command": command}, "cwd": "{repo}"},
                                 ensure_ascii=False)}
+
+
+# 실제로 있는 대화 기록 파일 자리에는 장면마다 있는 파일({words})을 쓴다. 훅 기록은 파일이 있는지만 본다
+SEEN = {"session_id": "s-0001", "transcript_path": "{words}"}
+
+
+def early(id_, hook, cwd, expect):
+    """워크트리가 아닌 폴더에서 일찍 끝나는 워크트리 훅 장면. 기록에 세션과 걸린 시간이 남는다."""
+    return {"id": id_, "ac": "AC-7", "setup": "plain", "argv": ["bash", "{hooks}/" + hook],
+            "stdin": json.dumps({**SEEN, "tool_name": "Bash", "tool_input": {"command": "git commit -m x"}, "cwd": cwd}, ensure_ascii=False),
+            "cwd": cwd, "env": {"CLAUDE_PROJECT_DIR": cwd}, "expect": {"rc": 0, "log": "notworktree", "out_max": 0, "log_ms": True, **expect}}
 
 
 VHG_NOTICE = {"rc": 0, "log": "notice", "log_detail": "1", "out_lacks": ["permissionDecision"],
@@ -264,6 +275,92 @@ SESSION_START = '{"hook_event_name": "SessionStart", "session_id": "s-0001"}'
 def deny(name):
     """위험 명령 훅이 그 항목 이름으로 막음."""
     return {"rc": 2, "log": "blocked", "log_detail": "deny:" + name, "err_has": ["[" + name + "]"]}
+
+
+# 위험한 명령 여섯: 항목 이름 → 명령. 훅에는 글자로만 넣는다(실행하지 않는다). 이 파일을 다루는 명령이 걸리지 않게 낱말을 나눠 적는다
+DANGER = {
+    "protected-force-push": "git " + PUSH_WORD + " " + FORCE_OPT + " origin main",
+    "reset-hard": "git reset --ha" + "rd HEAD~1",
+    "protected-branch-delete": "git branch -" + "D main",
+    "commit-no-verify": "git commit " + SKIP_OPT + " -m x",
+    "push-no-verify": "git " + PUSH_WORD + " " + SKIP_OPT + " origin feature/x",
+    "rm-rf-root-home": "r" + "m -rf ~",
+}
+READ_SECRET = "ca" + "t .env"
+STATUS_BLOCK = {"rc": 2, "log": "blocked", "log_detail": "review-status-direct"}
+DB_WRITE = "mysql -h {dbhost} -e 'DROP TABLE sample'"
+DB_BLOCK = {"rc": 2, "log": "blocked", "log_detail": "prodDb"}
+ACCOUNT_ENV = {"CLAUDE_GH_ACCOUNTS": "{accounts}", "CLAUDE_GH_ACTIVE": "reader"}
+ACCOUNT_BLOCK = {"rc": 2, "log": "blocked", "log_detail": "gh-account", "err_has": ["writer", "reader"]}
+DEAD_MERGE = {"rc": 2, "log": "blocked", "log_detail": "danger-dead-merge", "err_has": ["판정하지 못했다"]}
+DEAD_WARN = {"rc": 0, "log": "error", "out_has": ["systemMessage"]}
+
+
+def danger_scenes():
+    """위험한 글자가 어디에 있느냐로 갈리는 장면. {} 자리에 명령이 들어간다."""
+    out, status_run = [], "python3 hooks/lib/" + STATUS_SCRIPT
+    # 여섯은 글자로 본다. 글 속이든 주석이든 막는다(사용자, 2026-12-26)
+    for name, cmd in DANGER.items():
+        out += [bdb("dgr-direct-" + name, "AC-18", cmd, deny(name)),
+                bdb("dgr-shell-body-" + name, "AC-18", "bash <<'EOF'\n" + cmd + "\nEOF", deny(name)),
+                bdb("dgr-file-body-" + name, "AC-18", "cat > note.md <<'EOF'\n" + cmd + "\nEOF", deny(name)),
+                bdb("dgr-comment-" + name, "AC-18", "# " + cmd + "\nls", deny(name))]
+    # 리뷰 스크립트는 명령 자리에 있는 것만 막는다. 앞에 다른 것을 둔 꼴은 지금 막히는 그대로 막힌다
+    for id_, form in {
+        "sudo": "sudo {}", "env": "env A=1 {}", "time": "time {}", "nohup": "nohup {}", "command": "command {}", "exec": "exec {}",
+        "abs-path": "/usr/bin/{}", "assign": "A=1 {}", "after-and": "cd /tmp && {}", "after-newline": "ls\n{}",
+        "bash-c": "bash -c '{}'", "eval": 'eval "{}"', "ssh": "ssh host '{}'", "timeout": "timeout 5 {}", "find-exec": "find . -exec {} \\;",
+        "xargs": "ls | xargs {}", "function": "f() { {}; }; f", "if-then": "if true; then {}; fi", "case-arm": "case a in a) {};; esac",
+        "subst": 'echo "$({})"', "assign-only": 'X="{}"; $X', "open-quote": "{}; echo 'a",
+        "printf": "printf '%s' '{}' | bash", "body-subst": "cat > note.md <<EOF\n$({})\nEOF", "body-pipe-shell": "cat <<'EOF' | sh\n{}\nEOF",
+        "body-then-direct": "cat > note.md <<'EOF'\n{}\nEOF\n{}",
+        # 주석이 아닌 # 뒤
+        "hash-in-word": "echo a#b && {}", "hash-length": "x=abc; echo ${#x} && {}", "hash-strip": "echo ${x##*/} && {}", "hash-count": "echo $# && {}",
+        "hash-next-line": "# 글\n{}", "hash-next-line-quote": "# it's\n{}", "hash-next-line-backslash": "# 글 \\\n{}", "hash-line-end-next": "ls # 글\n{}",
+        "hash-single-quote": "echo '# 글' && {}", "hash-double-quote": 'echo "# 글" && {}', "hash-escaped": "echo \\# && {}",
+        "hash-after-quote": "echo 'a'#b && {}", "hash-arith": "echo $((2#101)) && {}",
+    }.items():
+        out.append(bdb("dgr-lead-" + id_, "AC-3", form.replace("{}", status_run), STATUS_BLOCK))
+    # 글을 쓴 명령의 다른 조각이 모두 아는 안전한 낱말일 때만 지나간다. 하나라도 모르면 막는다
+    body = "cat > f.sh <<'EOF'\n{}\nEOF\n"
+    out += [bdb("dgr-beside-status-" + k, "AC-3", (body + v).replace("{}", status_run), STATUS_BLOCK) for k, v in {
+        "shell": "bash f.sh", "source": ". ./f.sh", "stdin": "sh < f.sh", "chmod": "chmod +x f.sh && ./f.sh", "path": "./f.sh", "path-safe-name": "./cat f.sh", "variable": "$SHELL f.sh",
+        "sudo-shell": "sudo -s < f.sh", "assign-sudo-shell": "A=1 sudo -s < f.sh", "make": "make -f f.sh", "unknown-tool": "sometool f.sh",
+        "git-commit": "git commit -F f.sh", "git-option": "git -c a.b=c status", "subst": 'echo "$(./f.sh)"', "feed": "cat f.sh > >(sh)"}.items()]
+    # 비밀 파일은 여섯처럼 글자로 본다. 같은 꼴이 모두 막힌다(사용자, 2026-12-26)
+    for name, cmd, ac, want in (("status", status_run, "AC-3", BDB_PASS), ("secret", READ_SECRET, "AC-1", deny("secret-file-read"))):
+        out += [bdb("dgr-text-" + name + "-" + k, ac, v.replace("{}", cmd), want) for k, v in {
+            "body": body.rstrip("\n"), "body-tee": body.replace("cat > ", "tee ").rstrip("\n"), "python-body": "python3 - <<'EOF'\n{}\nEOF",
+            "body-quoted-subst": "cat > note.md <<'EOF'\n$({})\nEOF",
+            "then-safe": "cd /tmp && " + body + "ls -la && grep -n a f.sh | head -3; wc -l f.sh; echo done",
+            "then-git": body + "git add f.sh && git -C . status && git diff --stat", "then-gh": body + "gh pr view 7", "then-python": body + "python3 tools/check.py",
+            "assign": "F=f.sh; " + body + "cat $F"}.items()]
+    out += [
+        bdb("dgr-comment-status", "AC-3", "# " + status_run + "\nls", BDB_PASS),
+        bdb("dgr-comment-status-line-end", "AC-3", "ls # " + status_run, BDB_PASS),
+        bdb("dgr-secret-body-then-direct", "AC-2", "cat > note.md <<'EOF'\nx\nEOF\n" + READ_SECRET, deny("secret-file-read")),
+        bdb("dgr-secret-semi", "AC-2", "ls; " + READ_SECRET, deny("secret-file-read")),
+        bdb("dgr-secret-subst", "AC-2", 'echo "$(' + READ_SECRET + ')"', deny("secret-file-read")),
+        # 치환 안의 인자를 두 번 세면 본문 속 글자가 설명된 것으로 빠진다
+        bdb("dgr-status-argument-in-subst-then-shell", "AC-3", 'echo "$(python3 tools/check.py hooks/lib/' + STATUS_SCRIPT + ')"\ncat > f.sh <<\'EOF\'\n' + status_run + "\nEOF\nbash f.sh", STATUS_BLOCK),
+        bdb("dgr-status-argument-beside-shell", "AC-3", "python3 tools/check.py hooks/lib/" + STATUS_SCRIPT + "; bash scripts/x.sh", BDB_PASS),
+    ]
+    return out
+
+
+def pdb(id_, cwd, command, expect):
+    """운영 DB 설정을 어느 폴더에서 찾는지 보는 장면. 지금 훅의 답과 같아야 한다."""
+    return {**bdb(id_, "AC-17", command, expect), "setup": "proddb_places", "cwd": cwd, "stdin": hook_input(command, cwd)}
+
+
+def kept(id_, setup, command, expect, env=None):
+    """판정 본체로 옮겨도 답이 같아야 하는 확인의 장면. {accounts} 는 계정 목록 파일이다."""
+    return {**bdb(id_, "AC-2", command, expect), "setup": setup if setup == "checks" else "acc_" + setup, "env": env or {}}
+
+
+def dead(id_, how, command, expect, setup="dead_plain"):
+    """판정 본체가 죽은 장면. how 는 죽는 법이다(exit: 종료 1 · gone: 파일이 없어 파이썬이 종료 2 · quiet: 결과 줄 없이 종료 0)."""
+    return {**bdb(id_, "AC-17", command, expect), "setup": setup, "argv": ["bash", "{" + how + "}/block-dangerous-bash.sh"]}
 
 
 def fake(id_, setup, hook, stdin, expect, modules, env=None):
@@ -773,15 +870,41 @@ SCENES = [
      "stdin": '{"hook_event_name": "SessionStart", "session_id": "s-0001"}', "cwd": "{repo}", "env": {},
      "expect": {"rc": 0, "log": "clean", "out_lacks": ["못 막는"]}},
     # 훅 기록의 세션 칸: 막은 줄 · 지나간 줄 · 입력을 읽고 버리던 훅에 session_id 가 남는다. 못 뽑으면 빈 칸이다
-    bdb("log-session-blocked", "AC-8", "cat .env", {"rc": 2, "log": "blocked", "log_session": "s-0001"}),
-    bdb("log-session-pass", "AC-8", "ls -la", {"rc": 0, "log": "pass", "log_session": "s-0001"}),
+    {**log_session("log-session-blocked", SEEN, "cat .env", "s-0001"),
+     "expect": {"rc": 2, "log": "blocked", "log_session": "s-0001", "log_ms": True}},
+    log_session("log-session-pass", SEEN, "ls -la", "s-0001"),
     {"id": "log-session-read-and-drop", "ac": "AC-8", "setup": "format", "argv": ["bash", "{hooks}/prod-db-check.sh"],
      "stdin": '{"hook_event_name": "SessionStart", "session_id": "s-0001"}', "cwd": "{repo}", "env": {},
      "expect": {"rc": 0, "log": "clean", "log_session": "s-0001"}},
-    log_session("log-session-missing", {}, "ls -la", ""),
-    log_session("log-session-bad-letter", {"session_id": "s 0001;x"}, "ls -la", ""),
-    log_session("log-session-word-in-command", {"session_id": "s-0001"}, "echo '\"session_id\": \"s-9999\"'", "s-0001"),
-    log_session("log-session-only-in-command", {}, "echo '\"session_id\": \"s-9999\"'", ""),
+    log_session("log-session-missing", {"transcript_path": "{words}"}, "ls -la", ""),
+    log_session("log-session-bad-letter", {**SEEN, "session_id": "s 0001;x"}, "ls -la", ""),
+    log_session("log-session-word-in-command", SEEN, "echo '\"session_id\": \"s-9999\"'", "s-0001"),
+    log_session("log-session-only-in-command", {"transcript_path": "{words}"}, "echo '\"session_id\": \"s-9999\"'", ""),
+    # 시험으로 돈 줄: 셸 명령 훅이 입력을 받았는데 대화 기록 파일이 없으면 세션 칸이 test 다. 다른 도구와 빈 입력은 test 가 아니다
+    log_session("log-test-no-transcript", {"session_id": "s-0001"}, "ls -la", "test"),
+    log_session("log-test-missing-file", {**SEEN, "transcript_path": "{base}/none.jsonl"}, "ls -la", "test"),
+    log_session("log-test-path-only-in-command", {"session_id": "s-0001"}, "echo '\"transcript_path\": \"{words}\"'", "test"),
+    log_session("log-test-word-in-command", SEEN, "echo '\"transcript_path\": \"/none\"'", "s-0001"),
+    {**bdb("log-test-not-for-edit", "AC-8", "", {"rc": 0, "log_session": "s-0001"}), "stdin": edit_input("{repo}/a.md")},
+    {**bdb("log-test-not-for-empty", "AC-8", "", {"rc": 0, "log": "noinput", "log_session": ""}), "stdin": ""},
+    # 걸린 시간: 어느 길로 끝나도 0보다 큰 숫자다. 나노초를 모르는 date 면 빈칸이고 훅은 그대로 돈다
+    {**log_session("log-ms-pass", SEEN, "ls -la", "s-0001"), "ac": "AC-6",
+     "expect": {"rc": 0, "log": "pass", "log_session": "s-0001", "out_max": 0, "log_ms": True}},
+    {**bdb("log-ms-empty-input", "AC-6", "", {"rc": 0, "log": "noinput", "log_ms": True}), "stdin": ""},
+    {**log_session("log-ms-old-date", SEEN, "ls -la", "s-0001"), "ac": "AC-6", "setup": "old_date", "env": {"PATH": "{path}"},
+     "expect": {"rc": 0, "log": "pass", "log_session": "s-0001", "out_max": 0, "log_ms": False}},
+    {**log_session("log-fail-keeps-pass", SEEN, "ls -la", ""), "ac": "AC-6", "env": {"CLAUDE_HARNESS_HOOK_LOG": "{base}/none/x.tsv"},
+     "expect": {"rc": 0, "out_max": 0}},
+    {**log_session("log-fail-keeps-block", SEEN, "cat .env", ""), "ac": "AC-6", "env": {"CLAUDE_HARNESS_HOOK_LOG": "{base}/none/x.tsv"},
+     "expect": {"rc": 2, "err_has": ["[secret-file-read]"]}},
+    early("log-early-guard", "worktree-guard.sh", "{repo}", {"log_session": "s-0001"}),
+    early("log-early-sweep", "commit-sweep.sh", "{repo}", {"log_session": "s-0001"}),
+    early("log-early-shared", "shared-commit.sh", "{repo}", {"log_session": "s-0001"}),
+    early("log-early-guard-no-git", "worktree-guard.sh", "{base}", {"log_session": "s-0001"}),
+    early("log-early-sweep-no-git", "commit-sweep.sh", "{base}", {"log_session": "s-0001"}),
+    early("log-early-shared-no-git", "shared-commit.sh", "{base}", {"log_session": "s-0001"}),
+    {"id": "log-usage-test-apart", "ac": "AC-8", "setup": "usage_log", "argv": ["bash", "{hooks}/../../../scripts/hook-usage.sh"],
+     "cwd": "{base}", "env": {}, "expect": {"rc": 0, "out_has": ["시험으로 돈 줄 2개(위에서 뺌)", "pass          3        9     3.0"]}},
     # step 5 — 위험 명령 훅: 비밀 파일 읽기는 막는 범위 그대로, 알림만 고친다(규칙 이름 · 대신 할 일 · 여전히 되는 것)
     bdb("bdb-heredoc-body-notice", "AC-4", "gh issue create --title t --body-file - <<EOF\ncat .env 를 읽지 말 것\nEOF",
         {"rc": 2, "err_has": SECRET_NOTICE}),
@@ -898,6 +1021,49 @@ SCENES = [
     # 지금 통과하는 것은 계속 통과한다(제목 속 글자 · 예시 파일)
     bdb("bdb-pass-title-word", "AC-5", "gh pr create --title 'cat .env 막기' --body-file /tmp/b.md", {"rc": 0}),
     bdb("bdb-pass-env-example", "AC-5", "cat .env.example", {"rc": 0}),
+    # 위험한 명령 막기: 글 속 글자는 지나가고, 실행되는 자리의 것은 그대로 막는다
+    *danger_scenes(),
+    bdb("dgr-status-as-argument", "AC-3", "python3 tools/check.py hooks/lib/" + STATUS_SCRIPT, BDB_PASS),
+    bdb("dgr-status-in-code", "AC-3", "python3 -c 'print(\"" + STATUS_SCRIPT + "\")'", BDB_PASS),
+    bdb("dgr-status-variable-read", "AC-3", "F=hooks/lib/" + STATUS_SCRIPT + "; wc -l $F", BDB_PASS),
+    bdb("dgr-status-variable-run", "AC-3", "F=hooks/lib/" + STATUS_SCRIPT + "; python3 $F", STATUS_BLOCK),
+    bdb("dgr-status-variable-head", "AC-3", "F=hooks/lib/" + STATUS_SCRIPT + "\n$F --post", STATUS_BLOCK),
+    bdb("dgr-status-python-option", "AC-3", "python3 -u hooks/lib/" + STATUS_SCRIPT, STATUS_BLOCK),
+    bdb("dgr-status-sudo", "AC-3", "sudo python3 hooks/lib/" + STATUS_SCRIPT, STATUS_BLOCK),
+    bdb("dgr-status-shell-body", "AC-3", "bash <<'EOF'\npython3 hooks/lib/" + STATUS_SCRIPT + "\nEOF", STATUS_BLOCK),
+    # 운영 DB 설정을 찾는 자리
+    pdb("pdb-place-sub", "{repo}/sub", DB_WRITE, DB_BLOCK),
+    pdb("pdb-place-worktree", "{wt}", DB_WRITE, DB_BLOCK),
+    pdb("pdb-place-cd", "{other}", "cd {repo} && " + DB_WRITE, DB_BLOCK),
+    pdb("pdb-place-cd-sub", "{other}", "cd {repo}/sub && " + DB_WRITE, DB_BLOCK),
+    pdb("pdb-place-cd-home", "{other}", "cd ~/pdbhome && " + DB_WRITE, DB_BLOCK),
+    pdb("pdb-place-git-c", "{other}", "git -C {repo} status && " + DB_WRITE, DB_BLOCK),
+    pdb("pdb-place-back-to-cwd", "{repo}", "cd {other} && " + DB_WRITE, DB_BLOCK),
+    pdb("pdb-place-not-git", "{repo}", "cd {base} && " + DB_WRITE, DB_BLOCK),
+    pdb("pdb-place-none", "{other}", DB_WRITE, BDB_PASS),
+    pdb("pdb-place-read", "{repo}", "mysql -h {dbhost} -e 'SELECT 1'", BDB_PASS),
+    pdb("pdb-place-broken-config", "{broken}", DB_WRITE, BDB_PASS),
+    # 본체로 옮기는 확인 셋: 지휘 자리의 -R · gh 쓰기 계정 · 검사 상한. 답이 지금과 같다
+    kept("kept-seat-no-repo", "seat", "gh issue create --title t --body b", {"rc": 2, "log": "blocked", "log_detail": "seat", "err_has": ["-R <owner>/<repo>"]}),
+    kept("kept-seat-second-part", "seat", "gh pr view 1 -R " + PR_REPO + " && gh pr comment 1 --body b", {"rc": 2, "log": "blocked", "log_detail": "seat"}),
+    kept("kept-seat-joined-line", "seat", "gh issue create --title t \\\n  -R " + PR_REPO, BDB_PASS),
+    kept("kept-seat-read", "seat", "gh issue list", BDB_PASS),
+    kept("kept-not-seat", "plain", "gh issue create --title t --body b", BDB_PASS),
+    kept("kept-account-other", "plain", "gh pr create -R " + PR_REPO + " --title t", ACCOUNT_BLOCK, ACCOUNT_ENV),
+    kept("kept-account-same", "plain", "gh pr create -R " + PR_REPO + " --title t", BDB_PASS, {**ACCOUNT_ENV, "CLAUDE_GH_ACTIVE": "writer"}),
+    kept("kept-account-switch", "plain", "gh auth switch -u writer && gh pr create -R " + PR_REPO + " --title t", BDB_PASS, ACCOUNT_ENV),
+    kept("kept-account-quoted", "plain", "echo 'gh pr create -R " + PR_REPO + "'", BDB_PASS, ACCOUNT_ENV),
+    kept("kept-account-other-owner", "plain", "gh pr create -R someone/x --title t", BDB_PASS, ACCOUNT_ENV),
+    kept("kept-busy", "checks", "npm test", {"rc": 2, "log": "blocked", "log_detail": "verify-busy"}, {"CLAUDE_VERIFY_PS": "{ps}"}),
+    kept("kept-busy-elsewhere", "checks", "npm test", {"rc": 0, "log": "pass"}, {"CLAUDE_VERIFY_PS": "{ps}", "CLAUDE_VERIFY_MAX": "3"}),
+    kept("kept-busy-not-check", "checks", "ls", BDB_PASS, {"CLAUDE_VERIFY_PS": "{ps}"}),
+    # 판정 본체가 죽으면 밖으로 나가는 둘은 막고, 나머지는 사용자 화면에 경고를 낸다
+    *[s for how in ("exit", "gone", "quiet") for s in (
+        dead("dead-" + how + "-merge", how, "gh pr merge 7 --squash", DEAD_MERGE),
+        dead("dead-" + how + "-ls", how, "ls -la", DEAD_WARN))],
+    dead("dead-merge-word-quoted", "exit", "echo 'gh pr merge 7'", DEAD_WARN),
+    dead("dead-db-write", "exit", DB_WRITE, DB_BLOCK, setup="dead_proddb"),
+    dead("dead-db-read", "exit", "mysql -h {dbhost} -e 'SELECT 1'", DEAD_WARN, setup="dead_proddb"),
     # step 6 — 이름 검사: 식별자가 걸린 것이 아닌 막음이 실제 까닭을 말한다. 종료 코드는 그대로다
     idc("idc-body-var-notice-on", "AC-6", "on", "B={clean} && gh pr create --title t --body-file $B",
         {"rc": 2, "err_has": [VAR_NOTICE, "경로를 글자로 적어 다시 부른다"], "err_lacks": ["개인 식별자가 있다", WORD]}),
@@ -1628,6 +1794,26 @@ def setup_plain(base, home, env):
     return {"repo": repo}
 
 
+def setup_old_date(base, home, env):
+    """나노초(%N)를 모르는 date 가 앞에 있는 환경. 그런 date 는 글자 N 을 그대로 낸다."""
+    names = setup_plain(base, home, env)
+    bin_ = os.path.join(base, "bin")
+    os.makedirs(bin_)
+    with open(os.path.join(bin_, "date"), "w", encoding="utf-8") as f:
+        f.write("#!/bin/sh\nexec /bin/date \"$(printf '%s' \"$1\" | sed 's/%N/N/g')\"\n")
+    os.chmod(os.path.join(bin_, "date"), 0o755)
+    return {**names, "path": bin_ + os.pathsep + os.environ["PATH"]}
+
+
+def setup_usage_log(base, home, env):
+    """집계가 읽는 훅 기록. 실제 줄 셋(하나는 세션 칸이 없는 옛 줄)과 시험 줄 둘이다."""
+    now = time.strftime("%Y-%m-%dT%H:%M:%S")
+    with open(env["CLAUDE_HARNESS_HOOK_LOG"], "w", encoding="utf-8") as f:
+        for tail in ("3000\t\ts-0001", "3000\t\t", "3000\t", "70000\t\ttest", "80000\t\ttest"):
+            f.write(f"{now}\tr\tsample-hook\tpass\t{tail}\n")
+    return {}
+
+
 RULE_FILE_TEXT = "# 규칙\n\n- **[sample-rule-one]** 가린 샘플 규칙 하나\n- **[sample-rule-two]** 가린 샘플 규칙 둘\n"
 
 
@@ -1923,6 +2109,59 @@ def setup_proddb(base, home, env, readable=True):
         with open(os.path.join(repo, ".env.prod"), "w", encoding="utf-8") as f:
             f.write(f"SCENE_DB_URL=jdbc:mysql://{host}:3306/app\n")
     return {"repo": repo, "dbhost": host}
+
+
+def setup_proddb_places(base, home, env):
+    """운영 DB 설정을 찾는 자리들: 가드 레포(하위 폴더 · 워크트리 · 홈 아래 링크) · 하네스가 없는 레포 · 설정이 깨진 레포."""
+    names = setup_proddb(base, home, env)
+    repo = names["repo"]
+    git(repo, "add", "-f", ".", env=env)
+    git(repo, "commit", "-q", "-m", "처음", env=env)
+    wt = os.path.join(base, "pdb-wt")
+    git(repo, "worktree", "add", "-q", "-b", "side", wt, env=env)
+    os.makedirs(os.path.join(repo, "sub"))
+    os.symlink(repo, os.path.join(home, "pdbhome"))
+    broken = new_repo(os.path.join(base, "broken"), env)
+    os.makedirs(os.path.join(broken, ".claude"))
+    with open(os.path.join(broken, ".claude", "harness.json"), "w", encoding="utf-8") as f:
+        f.write("{")
+    return {**names, "wt": wt, "other": new_repo(os.path.join(base, "other"), env), "broken": broken}
+
+
+def with_accounts(setup):
+    """준비 함수가 만든 것에 gh 계정 목록 파일을 더한다."""
+    def make(base, home, env):
+        path = os.path.join(base, "accounts.txt")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(PR_REPO.split("/")[0] + " writer\n")
+        return {**setup(base, home, env), "accounts": path}
+    return make
+
+
+def setup_checks(base, home, env):
+    """검사 명령이 적힌 레포와, 그 검사가 둘 도는 가짜 프로세스 목록."""
+    names = setup_plain(base, home, env)
+    os.makedirs(os.path.join(names["repo"], ".claude"))
+    with open(os.path.join(names["repo"], ".claude", "harness.json"), "w", encoding="utf-8") as f:
+        json.dump({"verify": {"test": "npm test"}}, f)
+    with open(os.path.join(base, "ps.txt"), "w", encoding="utf-8") as f:
+        f.write("npm test\nnpm test\n")
+    return {**names, "ps": os.path.join(base, "ps.txt")}
+
+
+def setup_dead(base, home, env, inner=setup_plain):
+    """훅 폴더의 사본 셋. 사본마다 판정 본체(lib/bash_danger.py)가 다른 법으로 죽는다."""
+    names = inner(base, home, env)
+    for how, text in (("exit", "raise SystemExit(1)\n"), ("gone", None), ("quiet", "")):
+        names[how] = os.path.join(base, "plugin-" + how, "hooks")
+        shutil.copytree(HOOKS, names[how], ignore=shutil.ignore_patterns("__pycache__"))
+        body = os.path.join(names[how], "lib", "bash_danger.py")
+        if text is not None:
+            with open(body, "w", encoding="utf-8") as f:
+                f.write(text)
+        elif os.path.exists(body):
+            os.remove(body)
+    return names
 
 
 def setup_proddb_bad(base, home, env):
@@ -2404,7 +2643,9 @@ SETUPS = {**{name: functools.partial(setup_merge, **args) for name, args in MERG
                                                                {**USED, "cache_read_input_tokens": 500}]),
           "rules_cache_zero": functools.partial(setup_rules, usage=[{**USED, "cache_read_input_tokens": 0}]),
           "rules_cache_absent": functools.partial(setup_rules, usage=[USED]),
-          "rules_no_usage": functools.partial(setup_rules, usage=[None]), "sweep": setup_sweep, "idc": setup_idc, "proddb": setup_proddb, "proddb_bad": setup_proddb_bad, "plain": setup_plain, "remote": setup_remote, "format": setup_format, "tdd": setup_tdd, "tdd_rule": setup_tdd_rule}
+          "rules_no_usage": functools.partial(setup_rules, usage=[None]), "sweep": setup_sweep, "idc": setup_idc, "proddb": setup_proddb, "proddb_bad": setup_proddb_bad, "proddb_places": setup_proddb_places, "dead_plain": setup_dead, "checks": setup_checks,
+          "acc_plain": with_accounts(setup_plain), "acc_seat": with_accounts(setup_seat),
+          "dead_proddb": functools.partial(setup_dead, inner=setup_proddb), "plain": setup_plain, "old_date": setup_old_date, "usage_log": setup_usage_log, "remote": setup_remote, "format": setup_format, "tdd": setup_tdd, "tdd_rule": setup_tdd_rule}
 
 def setup_trs(base, home, env, kind="none"):
     """지울 phase 워크트리(r-be-api, 부모 r-be)가 있는 레포. kind 가 무시 파일을 어디에 둘지 정한다.
@@ -2693,14 +2934,14 @@ def fill(value, names):
 
 
 def last_log(log):
-    """훅 기록 마지막 줄의 (결과 칸, 상세 칸, 세션 칸, 레포 칸). 없는 칸은 None."""
+    """훅 기록 마지막 줄의 (결과 칸, 상세 칸, 세션 칸, 레포 칸, 시간 칸). 없는 칸은 None."""
     try:
         with open(log, encoding="utf-8") as f:
             lines = [ln for ln in f.read().splitlines() if ln]
     except OSError:
-        return None, None, None, None
+        return None, None, None, None, None
     cols = lines[-1].split("\t") if lines else []
-    return tuple(cols[i] if len(cols) > i else None for i in (3, 5, 6, 1))
+    return tuple(cols[i] if len(cols) > i else None for i in (3, 5, 6, 1, 4))
 
 
 def run_scene(scene):
@@ -2734,7 +2975,7 @@ def run_scene(scene):
         except subprocess.TimeoutExpired:
             return [f"✗ 장면 {sid}: {SCENE_TIMEOUT}초 안에 안 끝남"]
         took = time.monotonic() - started
-        got_log, got_detail, got_session, got_repo = last_log(log)
+        got_log, got_detail, got_session, got_repo, got_ms = last_log(log)
         left = [p for p in fill(scene.get("expect", {}).get("absent", []), names) if os.path.exists(p)]
         lacking = []
         for path, want in fill(scene.get("expect", {}).get("file_has", []), names):
@@ -2782,6 +3023,8 @@ def run_scene(scene):
         bad.append(f"훅 기록 세션 {got_session!r}(기대 {exp['log_session']!r})")
     if exp.get("log_repo") is not None and got_repo != exp["log_repo"]:
         bad.append(f"훅 기록 레포 {got_repo!r}(기대 {exp['log_repo']!r})")
+    if exp.get("log_ms") is not None and bool(re.fullmatch(r"[1-9][0-9]*", got_ms or "")) != exp["log_ms"]:
+        bad.append(f"훅 기록 시간 {got_ms!r}(기대 {'0보다 큰 숫자' if exp['log_ms'] else '빈칸'})")
     if exp.get("max_s") is not None and took > exp["max_s"]:
         bad.append(f"걸린 시간 {took:.1f}초(상한 {exp['max_s']}초)")
     return [f"✗ 장면 {sid}({scene.get('ac', '?')}): " + " · ".join(bad)] if bad else []

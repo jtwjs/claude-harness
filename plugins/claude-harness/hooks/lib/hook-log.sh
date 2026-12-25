@@ -1,5 +1,7 @@
 # 훅 발화 기록 — 지금 모델에서 그 훅이 아직 일을 하는지 근거를 쌓는다(0.27.0).
-# 한 줄 = 시각 \t 레포 \t 훅 \t 결과 \t ms \t 상세 \t 세션. 세션은 훅 입력의 session_id 이고, 입력을 읽지 않았거나 못 뽑으면 빈 칸이다(0.144.0 앞의 줄에는 이 칸이 없다). 레포 밖에 쌓고(머신 전체) 레포에는 쓰지 않는다.
+# 한 줄 = 시각 \t 레포 \t 훅 \t 결과 \t ms \t 상세 \t 세션. 세션은 훅 입력의 session_id 이고, 입력을 읽지 않았거나 못 뽑으면 빈 칸이다(0.144.0 앞의 줄에는 이 칸이 없다).
+#   셸 명령 훅의 입력에 실제로 있는 대화 기록 파일이 없으면 시험으로 돈 줄이라 session_id 대신 test 를 적는다.
+# ms 는 hook_log_on_exit 부터 기록까지 걸린 시간이다. 1 보다 작으면 1 이고, 나노초(%N)를 모르는 date 면 빈 칸이다. 레포 밖에 쌓고(머신 전체) 레포에는 쓰지 않는다.
 # 레포 칸은 훅이 정한 레포(REPO_ROOT), 없으면 세션을 연 폴더(CLAUDE_PROJECT_DIR, 없으면 지금 폴더)의 이름이다. 레포가 아닌 폴더도 이름을 적는다.
 #   홈 폴더는 이름 대신 ~ 를 적고, 이름이 비면(/) ? 다. 경로는 적지 않는다. 옛 줄의 ? 는 훅이 레포를 정하지 않은 것이다
 # 집계는 하네스 레포 scripts/hook-usage.sh. 기록 실패는 훅 동작에 영향을 주지 않는다.
@@ -8,21 +10,33 @@
 #   옛 자리(~/.claude/harness-hook-log.tsv · .1)는 건드리지 않는다
 HOOK_LOG_DIR="$HOME/.claude/harness-hook-log"
 hook_now_ms() { python3 -c 'import time; print(int(time.time()*1000))' 2>/dev/null || echo 0; }
-# 훅 입력의 session_id 를 HOOK_SID 에 둔다. 못 찾거나 허용하지 않는 글자가 있으면 빈 값. 새 프로세스를 띄우지 않는다.
+# 훅 입력에서 글자 값 하나를 HOOK_FIELD 에 둔다. 못 찾으면 빈 값. 새 프로세스를 띄우지 않는다.
 #   입력 전체가 아니라 앞 4,000자만 본다(긴 Write 입력). 명령 글 안의 "session_id" 는 JSON 에서 따옴표가 \" 로 적혀 안 걸린다
-hook_sid() { # $1 훅 입력
+hook_field() { # $1 훅 입력 · $2 칸 이름
   local rest="${1:0:4000}" re='^[[:space:]]*:[[:space:]]*"([^"]*)"'
+  HOOK_FIELD=""
+  case "$rest" in *"\"$2\""*) rest="${rest#*\"$2\"}" ;; *) return 0 ;; esac
+  [[ "$rest" =~ $re ]] && HOOK_FIELD="${BASH_REMATCH[1]}"
+  return 0
+}
+# 세션 칸의 값을 HOOK_SID 에 둔다. 시험으로 돈 셸 명령이면 test, 아니면 session_id. 못 찾거나 허용하지 않는 글자가 있으면 빈 값
+hook_sid() { # $1 훅 입력
   HOOK_SID=""
-  case "$rest" in *'"session_id"'*) rest="${rest#*\"session_id\"}" ;; *) return 0 ;; esac
-  [[ "$rest" =~ $re ]] || return 0
+  hook_field "$1" tool_name
+  if [ "$HOOK_FIELD" = Bash ]; then
+    hook_field "$1" transcript_path
+    # 역슬래시가 든 경로는 JSON 을 풀어야 읽혀서 있는지 못 본다. 실제 줄을 시험으로 세지 않게 test 로 적지 않는다
+    case "$HOOK_FIELD" in *\\*) ;; *) [ -f "$HOOK_FIELD" ] || { HOOK_SID=test; return 0; } ;; esac
+  fi
+  hook_field "$1" session_id
   # 글자를 다 적는다 — a-z 같은 범위는 로캘에 따라 다른 글자까지 받을 수 있다
-  case "${BASH_REMATCH[1]}" in
+  case "$HOOK_FIELD" in
     *[!0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_-]*) ;;
-    *) HOOK_SID="${BASH_REMATCH[1]}" ;;
+    *) HOOK_SID="$HOOK_FIELD" ;;
   esac
 }
-hook_log() { # $1 훅 · $2 결과 · $3 ms(선택) · $4 상세(선택, 탭·줄바꿈은 공백으로)
-  local detail="${4:-}" repo="${REPO_ROOT:-${CLAUDE_PROJECT_DIR:-${PWD:-}}}" home="${HOME:-}" now file; detail="${detail//$'\t'/ }"; detail="${detail//$'\n'/ }"
+hook_log() { # $1 훅 · $2 결과 · $3 ms(선택, 비우면 HOOK_START 부터 잰다) · $4 상세(선택, 탭·줄바꿈은 공백으로)
+  local detail="${4:-}" repo="${REPO_ROOT:-${CLAUDE_PROJECT_DIR:-${PWD:-}}}" home="${HOME:-}" ms="${3:-}" now end file; detail="${detail//$'\t'/ }"; detail="${detail//$'\n'/ }"
   # 레포 이름은 basename 대신 치환으로 — 모든 Bash 호출마다 기록해서 프로세스 하나(약 3ms)도 아낀다
   while [ "$repo" != "${repo%/}" ]; do repo="${repo%/}"; done
   while [ "$home" != "${home%/}" ]; do home="${home%/}"; done
@@ -32,8 +46,14 @@ hook_log() { # $1 훅 · $2 결과 · $3 ms(선택) · $4 상세(선택, 탭·�
   else
     repo="${repo##*/}"; repo="${repo//$'\t'/ }"; repo="${repo//$'\n'/ }"; repo="${repo:-?}"
   fi
-  # 달 이름은 시각 값(YYYY-MM-DDTHH:MM:SS)의 앞 7자 — date 를 한 번만 부른다
-  now=$(date +%Y-%m-%dT%H:%M:%S)
+  # 달 이름은 시각 값(YYYY-MM-DDTHH:MM:SS)의 앞 7자다. 끝 시각(나노초)도 같이 받아 date 를 한 번만 부른다
+  now=$(date '+%Y-%m-%dT%H:%M:%S %s%N'); end="${now#* }"; now="${now%% *}"
+  if [ -z "$ms" ]; then
+    case "${HOOK_START:-x}${end:-x}" in
+      *[!0123456789]*) ;;
+      *) ms=$(( (end - HOOK_START) / 1000000 )); [ "$ms" -ge 1 ] || ms=1 ;;
+    esac
+  fi
   if [ -n "${CLAUDE_HARNESS_HOOK_LOG:-}" ]; then
     file="$CLAUDE_HARNESS_HOOK_LOG"
   else
@@ -45,7 +65,7 @@ hook_log() { # $1 훅 · $2 결과 · $3 ms(선택) · $4 상세(선택, 탭·�
   fi
   hook_sid "${HOOK_INPUT:-}"
   # 리다이렉트 실패(기록 폴더 없음)도 숨기려고 묶음 밖에서 stderr 를 버린다 — `>>f 2>/dev/null` 은 >> 가 먼저라 못 숨긴다
-  { printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$now" "$repo" "$1" "$2" "${3:-}" "${detail:0:200}" "$HOOK_SID" \
+  { printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$now" "$repo" "$1" "$2" "$ms" "${detail:0:200}" "$HOOK_SID" \
     >>"$file"; } 2>/dev/null || true
 }
 # 끝나는 모든 경로에서 정확히 한 줄(ADR-016 D11). 훅 맨 위에서 부르고, 경로마다 HOOK_RESULT(필요하면 HOOK_MS · HOOK_DETAIL)를
@@ -55,7 +75,18 @@ hook_log() { # $1 훅 · $2 결과 · $3 ms(선택) · $4 상세(선택, 탭·�
 # 원래 종료 코드와 표준 출력은 그대로다 — trap 안에서 exit 하지 않고 출력은 버린다.
 hook_log_on_exit() { # $1 훅
   HOOK_NAME="$1"; HOOK_RESULT=""; HOOK_MS=""; HOOK_DETAIL=""; HOOK_INPUT=""
+  HOOK_START=$(date +%s%N 2>/dev/null)
   trap 'hook_log "$HOOK_NAME" "${HOOK_RESULT:-unknown}" "$HOOK_MS" "$HOOK_DETAIL"; hook_log_deny' EXIT
+}
+# 입력을 두 번에 나눠 받는다(워크트리 훅 셋). 일찍 끝나는 길은 기록이 보는 앞부분만 있으면 된다. 통째로 read 하면 긴 Write 에서 느리다.
+hook_read_head() { # 앞부분만 HOOK_INPUT 에. 뒤가 더 있으면 HOOK_MORE=1
+  HOOK_MORE=""
+  IFS= read -r -d '' -n 4000 HOOK_INPUT 2>/dev/null && HOOK_MORE=1
+  return 0
+}
+# 나머지를 붙인다. 글자 수로 가르지 않는다: read -n 은 bash 3.2 에서 바이트로 세어, 한글이 든 입력은 4,000자보다 짧게 끊긴다
+hook_read_rest() {
+  [ -z "$HOOK_MORE" ] || HOOK_INPUT="$HOOK_INPUT$(cat 2>/dev/null || true)"
 }
 HOOK_LIB_DIR="${BASH_SOURCE[0]%/*}"
 hook_log_deny() {

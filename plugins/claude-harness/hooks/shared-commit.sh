@@ -15,9 +15,12 @@
 # 오류 처리: python3 없음 · 설정이 JSON 이 아님 · git 상태를 못 읽음 · 본체 예외면 지나간다(종료 0). 본체는 lib/shared_commit.py
 # 훅 기록에는 결과와 걸린 종류만 남긴다. 명령 원문 · 파일 이름은 남기지 않는다.
 set -uo pipefail
-. "$(dirname "${BASH_SOURCE[0]}")/lib/hook-log.sh" 2>/dev/null || hook_log_on_exit() { :; }
+. "$(dirname "${BASH_SOURCE[0]}")/lib/hook-log.sh" 2>/dev/null || {
+  hook_log_on_exit() { :; }; hook_read_head() { :; }; hook_read_rest() { HOOK_INPUT=$(cat 2>/dev/null || true); }
+}
 hook_log_on_exit shared-commit   # notworktree · nopython · pass · blocked · error
 
+hook_read_head   # 일찍 끝나는 길의 기록에도 세션이 남게 git 앞에서 받는다
 base="${CLAUDE_PROJECT_DIR:-$PWD}"
 dirs=$(git -C "$base" rev-parse --path-format=absolute --git-dir --git-common-dir 2>/dev/null) \
   || { HOOK_RESULT=notworktree; exit 0; }
@@ -27,7 +30,7 @@ if [ -z "$gitdir" ] || [ -z "$commondir" ] || [ "$gitdir" = "$commondir" ]; then
   HOOK_RESULT=notworktree; exit 0
 fi
 
-HOOK_INPUT=$(cat 2>/dev/null || true)
+hook_read_rest
 # 빠른 길: commit 이라는 글자가 없으면 python3 을 띄우지 않는다
 case "$HOOK_INPUT" in
   *commit*) ;;

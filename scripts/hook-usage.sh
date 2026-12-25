@@ -19,10 +19,13 @@ import os, sys, datetime, collections
 days = int(sys.argv[1])
 files = [f for f in sys.argv[2:] if os.path.isfile(f)]
 cut = (datetime.datetime.now() - datetime.timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%S")
-n = collections.Counter(); ms = collections.Counter(); repos = collections.defaultdict(set); first = None
+n = collections.Counter(); ms = collections.Counter(); repos = collections.defaultdict(set); first = None; tests = 0
 for line in (l for f in files for l in open(f, encoding="utf-8", errors="replace")):
     f = line.rstrip("\n").split("\t")
     if len(f) < 4 or f[0] < cut:
+        continue
+    if len(f) > 6 and f[6] == "test":  # 시험으로 돈 줄(lib/hook-log.sh 의 세션 칸)
+        tests += 1
         continue
     first = first or f[0]
     n[(f[2], f[3])] += 1; repos[f[2]].add(f[1])
@@ -33,4 +36,5 @@ print(f"{'훅':<22}{'결과':<9}{'건수':>6}{'합계 초':>9}{'평균 초':>8} 
 for (h, o), c in sorted(n.items()):
     t = ms[(h, o)] / 1000
     print(f"{h:<22}{o:<9}{c:>6}{t:>9.0f}{t / c:>8.1f}  {len(repos[h])}")
+print(f"시험으로 돈 줄 {tests}개(위에서 뺌)")
 PY
