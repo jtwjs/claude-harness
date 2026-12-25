@@ -53,6 +53,13 @@
       "tdd": false,
       "kind": "measure",
       "summary": "`python3 scripts/hook-scenes.py` 장면 510 · 어긋남 0, `--self-check` 변이 넷 모두 잡음. 크기: 7,465바이트 규칙의 임시 레포에서 고치기 전 알림 1 → 뒤 0. 글 분류: `review_kind.needs`에 여덟 파일을 하나씩 넣어 모두 기록 → 글(doc-review). `doctor.py`를 이 레포에서 돌려 검사 17개 · 🔴 0, 크기 항목 없음(늘 실리는 양과 장부 크기는 남긴 항목). `rule_index.py check` 오류 0"
+    },
+    {
+      "step": 8,
+      "name": "fix-after-text-test",
+      "summary": "",
+      "status": "pending",
+      "tdd": false
     }
   ]
 }
