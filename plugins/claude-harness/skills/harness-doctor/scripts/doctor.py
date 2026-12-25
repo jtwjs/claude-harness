@@ -4,9 +4,12 @@
 Usage:
     doctor.py [--model <모델 ID>]   # 지금 폴더의 레포를 본다. 모델 ID 는 덜기 점검(11)에만 쓴다
 
-출력: 검사 줄 → 셈 한 줄 → 먼저 고칠 것 한 줄.
+출력: 검사 줄 → 셈 한 줄 → 먼저 고칠 것 한 줄 → 「화면: <경로>」 한 줄.
     검사 번호는 점검 스킬의 것이다. 다시 매기지 않는다. 훅과 이미 깔린 글이 이 번호를 부른다. 8 은 비어 있다.
     표시: 🔴 · ⚠️ · ✅ · 확인 못 함. 「해당 없음」은 볼 것이 없는 검사이고 「알림」은 알리기만 하는 줄이다.
+
+쓰는 파일은 결과 화면 하나다: 레포의 .claude/reports/harness-doctor.html. 덮어쓴다.
+    git 에서 제외되지 않은 자리거나 링크면 레포 밖 임시 폴더에 쓴다. 못 써도 종료 코드는 바뀌지 않는다.
 
 이미 있는 스크립트의 판정은 여기에 다시 쓰지 않는다. 불러서 종료 코드와 낸 줄을 옮긴다.
 불렀는데 약속한 꼴의 줄이 없으면(도중에 죽음 등) ✅ 로 내지 않고 「확인 못 함」으로 낸다.
@@ -16,6 +19,7 @@ Exit: 0 고칠 것 없음(「확인 못 함」이 있어도 0) · 1 🔴 나 ⚠
 from __future__ import annotations
 
 import argparse
+import datetime
 import json
 import os
 import re
@@ -23,6 +27,7 @@ import shlex
 import signal
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from typing import NamedTuple
 from urllib.parse import unquote
@@ -33,12 +38,14 @@ PLUGIN = Path(__file__).resolve().parents[3]
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(PLUGIN / "scripts"))
 import rule_index  # noqa: E402  규칙 파일의 머리와 코드 블록을 읽는 법은 여기가 정본이다
+import doctor_html  # noqa: E402
 
 TIMEOUT = 20   # 바깥 명령 하나의 제한(초)
 
 RED, WARN, OK, UNKNOWN = "🔴", "⚠️", "✅", "확인 못 함"
 NONE, NOTE = "해당 없음", "알림"   # 고칠 것으로 세지 않는다
 UPGRADE = "harness-init 업그레이드 모드(§0)를 돌린다"
+SCREEN = "harness-doctor.html"
 NO_SEAT = ("지휘 설정이 없다", "이 폴더는 지휘 자리가 아니다", "설정에 secondBrain 칸이 없다")   # seat_check.py 의 「건너뜀」 가운데 볼 것이 없는 것
 DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 
@@ -55,6 +62,14 @@ class Row(NamedTuple):
     where: str = ""
     fix: str = ""
     detail: tuple = ()   # 부른 스크립트가 낸 줄 그대로
+
+
+class Score(NamedTuple):
+    now: float
+    cells: dict   # 칸 → (이름, 점수, 만점. 모르면 0)
+    before: float | None = None
+    date: str = ""
+    note: str = ""   # 앞 점수가 없는 까닭
 
 
 class Out(NamedTuple):
@@ -85,6 +100,7 @@ class Ctx:
         self.config = root / ".claude" / "harness.json"
         self.broken = ""   # harness.json 을 못 읽은 까닭
         self._rule_check = None
+        self.score: Score | None = None   # 14 가 채운다. 화면의 막대가 쓴다
         self._harness: dict = {}
         if not self.config.exists():
             return
@@ -1110,7 +1126,7 @@ def doc_hub(ctx, no, name):
     if r.code == 0 and r.out.startswith("허브 있음"):
         return [Row(OK, no, name, one_line(r.out))]
     if r.out.startswith(("허브 없음", "건너뜀")):
-        return [Row(WARN, no, name, r.lines[0], ".claude/harness.json", "\n".join(r.lines[1:]) or "허브를 연결하거나 docs.archive 를 고친다")]
+        return [Row(WARN, no, name, r.lines[0], ".claude/harness.json", " · ".join(r.lines[1:]) or "허브를 연결하거나 docs.archive 를 고친다")]
     raise Unknown(one_line(r.out.partition(":")[2]) if r.out.startswith("확인 못 함") else r.why())
 
 
@@ -1212,9 +1228,9 @@ def main_repo(ctx) -> Path:
 
 
 def score_cells(data) -> tuple:
-    """(총점, {칸: (이름, 점수)}). 꼴이 다르면 ValueError."""
+    """(총점, {칸: (이름, 점수, 만점)}). 꼴이 다르면 ValueError. 만점은 없으면 0 이다."""
     try:
-        return data["total"] + 0, {k: (str(v["name"]), v["score"] + 0) for k, v in data["categories"].items()}
+        return data["total"] + 0, {k: (str(v["name"]), v["score"] + 0, (v.get("max") or 0) + 0) for k, v in data["categories"].items()}
     except (AttributeError, KeyError, TypeError) as e:
         raise ValueError(f"점수 칸이 없거나 꼴이 다르다({type(e).__name__})")
 
@@ -1231,16 +1247,19 @@ def check_score(ctx):
         dates = sorted(d.name for d in reports.iterdir()
                        if DATE.fullmatch(d.name) and (d / file).is_file()) if reports.is_dir() else []
         if not dates:
+            ctx.score = Score(now, cells, note="견줄 점수 없음")
             return [Row(NOTE, no, name, f"지금 {now}점 · 견줄 점수 없음")]
         before, old = score_cells(json.loads((reports / dates[-1] / file).read_text(encoding="utf-8")))
     except (OSError, ValueError, RecursionError) as e:
+        ctx.score = Score(now, cells, note="앞 점수를 못 읽음")
         return [Row(NOTE, no, name, f"지금 {now}점 · 앞 점수를 못 읽음: {one_line(e)}")]
+    ctx.score = Score(now, cells, before, dates[-1])
     text = f"지금 {now}점 · 앞 점수 {before}점({dates[-1]})"
     if main.resolve() != ctx.root.resolve():
         text += " · 앞 점수는 본 레포에서 잼"
     if now >= before:
         return [Row(OK, no, name, text)]
-    fell = [f"{k} {label} {old[k][1]}→{got}" for k, (label, got) in cells.items() if k in old and got < old[k][1]]
+    fell = [f"{k} {label} {old[k][1]}→{got}" for k, (label, got, _) in cells.items() if k in old and got < old[k][1]]
     return [Row(WARN, no, name, f"{text} · 떨어진 칸: {', '.join(fell) or '총점만'}",
                 fix="떨어진 칸의 문서가 코드를 따라왔는지 본다")]
 
@@ -1292,6 +1311,30 @@ def first_fix(rows):
     return next((r for m in (RED, WARN) for r in rows if r.mark == m), None)
 
 
+def screen_folder(ctx) -> Path:
+    """화면을 쓸 폴더. git 이 제외한 .claude/reports 가 아니면 레포 밖 임시 폴더다."""
+    folder = ctx.root / ".claude" / "reports"
+    if folder.resolve() == ctx.root.resolve() / ".claude" / "reports" and not (folder / SCREEN).is_symlink():
+        try:
+            if run(["git", "check-ignore", "-q", f".claude/reports/{SCREEN}"], cwd=ctx.root).code == 0:
+                folder.mkdir(parents=True, exist_ok=True)
+                return folder
+        except Unknown:   # git 이 없다
+            pass
+    return Path(tempfile.mkdtemp(prefix="harness-doctor-"))
+
+
+def show_screen(ctx, rows, first, counts) -> str:
+    """화면을 쓰고 마지막에 낼 줄을 돌려준다."""
+    try:
+        page = doctor_html.render(ctx.root.name, datetime.date.today().isoformat(), rows, first, counts, ctx.score)
+        path = screen_folder(ctx) / SCREEN
+        path.write_text(page, encoding="utf-8", errors="replace")
+        return f"화면: {path}"
+    except Exception as e:   # 화면을 못 만들어도 점검 결과는 그대로다
+        return f"화면: 못 만듦: {type(e).__name__} {one_line(e)}"
+
+
 def report(checks, ctx) -> int:
     rows = [r for no, name, fn in checks for r in guarded(no, name, fn, ctx)]
     for r in rows:
@@ -1302,6 +1345,7 @@ def report(checks, ctx) -> int:
     print(f"검사 {len(checks)}개 · " + " · ".join(f"{m} {n}" for m, n in counts.items()))
     print("먼저 고칠 것: " + (head_line(first) if first else "없음")
           + (f" · 확인 못 함 {counts[UNKNOWN]}개" if counts[UNKNOWN] else ""))
+    print(show_screen(ctx, rows, first, counts))
     return 1 if first else 0
 
 
