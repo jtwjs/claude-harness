@@ -1,5 +1,5 @@
 {
-  "agentPushNotifEnabled": true,
+  "agentPushNotifEnabled": false,
   "cleanupPeriodDays": 180,
   "effortLevel": "medium",
   "enabledPlugins": {
@@ -53,16 +53,6 @@
     }
   },
   "hooks": {
-    "Notification": [
-      {
-        "hooks": [
-          {
-            "command": "afplay /System/Library/Sounds/Glass.aiff -v 1.0",
-            "type": "command"
-          }
-        ]
-      }
-    ],
     "PostToolBatch": [
       {
         "hooks": [
@@ -111,10 +101,6 @@
       {
         "hooks": [
           {
-            "command": "afplay /System/Library/Sounds/Funk.aiff -v 1.0",
-            "type": "command"
-          },
-          {
             "command": "f='__HOME__/.claude/hooks/korean-reply.py'; [ -f \"$f\" ] || exit 0; exec python3 \"$f\"",
             "timeout": 5,
             "type": "command"
@@ -134,7 +120,7 @@
     ]
   },
   "includeCoAuthoredBy": false,
-  "inputNeededNotifEnabled": true,
+  "inputNeededNotifEnabled": false,
   "modelSettings": {
     "claude-fable-5-2": {
       "effortLevel": "medium"
