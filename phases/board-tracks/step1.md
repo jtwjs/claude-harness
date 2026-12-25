@@ -21,8 +21,8 @@
 - `link_ledger(tracks: Dict[str, Tuple[List[str], str, str]], names) -> Dict[str, str]`를 새로 만든다. 값은 (트랙 이름들, 폴더에서 `<레포>-`를 뗀 이름, 브랜치에서 `feature/`를 뗀 이름)이다. 입출력이 없는 함수다
 - `_once`에서 `info_of`를 만든 뒤 한 번 부른다. 폴더 · 브랜치 · 레포는 `info_of`에 이미 있다. git을 더 부르지 않는다
 - 모형의 `tracks[]`마다 `ledger_track`(이은 장부 이름 또는 `None`)을 싣는다
-- 제목(`title_of`) · 무슨 일(`topic_of`) · 끝났나(`track_merged`) · PR 글(`ledger_notes`) · 「칸 없음」 판정(`ledger_rows`의 `shown`)이 `ledger_track`을 쓴다. 이은 이름이 없으면 지금 이름으로 찾던 대로 둔다. 단, 이은 이름이 없는 트랙이 장부 이름과 글자가 같다고 「칸 없음」에서 빠지지는 않게 한다(같은 차례에서 둘이 맞은 경우다)
-- 장부의 마지막 읽기가 됐는데(`ledger.ok`가 참) 이은 이름이 없으면 이름 줄에 「장부 이름 못 찾음」을 붙인다. 읽기가 실패했으면 붙이지 않는다
+- 제목(`title_of`) · 무슨 일(`topic_of`) · 끝났나(`track_merged`) · PR 글(`ledger_notes`) · 「칸 없음」 판정(`ledger_rows`의 `shown`)이 `ledger_track`을 쓴다. `ledger_track`이 `None`으로 실린 트랙은 PR 글과 끝났나를 장부에서 가져오지 않는다(「PR 모름」). 제목과 무슨 일만 지금 이름으로 찾는다. 무슨 일은 이은 이름에 지금 이름들을 더해 찾는다(「오늘」 줄이 같은 이름의 끝난 트랙도 찾는다). 이은 이름이 없는 트랙이 장부 이름과 글자가 같다고 「칸 없음」에서 빠지지는 않게 한다(같은 차례에서 둘이 맞은 경우다)
+- 장부의 마지막 읽기가 됐고(`ledger.ok`가 참) 장부가 있고 「도는 트랙」 칸도 읽혔는데 이은 이름이 없으면 이름 줄에 「장부 이름 못 찾음」을 붙인다. 하나라도 아니면 붙이지 않는다
 - `tracks[]`에 `ledger_track`이 없는 옛 `board.json`도 그려진다
 
 고정할 규칙
