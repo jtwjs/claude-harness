@@ -21,15 +21,16 @@
     {
       "step": 3,
       "name": "todo-tab",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 5afc960f9a68f9c29a88a5d7610ee5ffd2d40bf7(tdd: false)"
+      "summary": "테스트 dc669600(tdd: false) · 할 일 탭이 세 상황 모두 81칸 × 32줄에 들어간다. seat.py 6,809줄"
     },
     {
       "step": 4,
       "name": "track-folders-and-folding",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 a03913e2f5f6b3b4c509b9d24ea96ede15d5fdfe(tdd: false)"
     },
     {
       "step": 5,
