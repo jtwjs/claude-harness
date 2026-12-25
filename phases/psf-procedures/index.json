@@ -1,0 +1,21 @@
+{
+  "project": "claude-harness",
+  "phase": "psf-procedures",
+  "docs": "phases/psf-procedures",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "conductor-and-worktree-docs",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "sdd-and-principle-docs",
+      "status": "pending",
+      "tdd": false
+    }
+  ],
+  "reviews": []
+}
