@@ -36,8 +36,9 @@
     {
       "step": 5,
       "name": "bump-version",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 c0ac2b70. 구현 ee393ff0(0.149.0). 판정 둘 종료 0"
     },
     {
       "step": 6,
