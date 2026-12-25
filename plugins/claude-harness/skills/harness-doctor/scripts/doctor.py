@@ -335,7 +335,9 @@ def check_verify(ctx):
         rows += app_roots(ctx, v, no, name, at)
     path = ctx.root / "CLAUDE.md"
     text = read_text(path) if path.exists() else ""
-    count, blurred = 0, []
+    # CLAUDE.md 가 「@글」로 부르는 글은 같이 실리지만 여기서는 열지 않는다
+    called = re.findall(r"(?m)(?:^|\s)@([\w./~-]+\.md)\b", re.sub(r"`[^`]*`", "", text))
+    count, blurred, elsewhere = 0, [], []
     for root in v.apps:
         commands = v.commands(root)
         count += len(commands)
@@ -345,12 +347,17 @@ def check_verify(ctx):
                 continue
             if unsure:
                 blurred.append(f"{v.label(root, key)}: {cmd}")
+            elif called:
+                elsewhere.append(f"{v.label(root, key)}: {cmd}")
             else:
                 rows.append(Row(WARN, no, name, f"{v.label(root, key)} 의 명령이 CLAUDE.md 에 없음: {cmd}", "CLAUDE.md",
                                 "CLAUDE.md 를 harness.json 에 맞춘다. 정본은 harness.json 이다"))
         if "test" in commands and not v.step_test(root):
             rows.append(Row(WARN, no, name, f'{v.label(root, "$step.test")} 가 비어 step 판정마다 전체 테스트가 돈다', at,
                             "harness-init 의 $step.test 제안 줄을 본다"))
+    if elsewhere:
+        rows.append(Row(UNKNOWN, no, name, f"CLAUDE.md 에 없는 명령 {len(elsewhere)}개. CLAUDE.md 가 부르는 글에 있을 수 있음: {', '.join(called)}",
+                        "CLAUDE.md", detail=tuple(elsewhere)))
     every = set().union(*(v.values(r) for r in v.apps))
     if blurred:
         rows.append(Row(UNKNOWN, no, name, f"CLAUDE.md 에 있지만 어느 앱의 것인지 가를 수 없는 명령 {len(blurred)}개", "CLAUDE.md",
@@ -546,11 +553,16 @@ BUILD = re.compile(r"(?:build\.gradle(?:\.kts)?|pom\.xml|package\.json)")
 SKIP_BUILD = re.compile(r"(?:^|/)(?:templates|node_modules)/|fixtures")
 
 
-def tracked(ctx) -> list:
-    r = run(["git", "ls-files", "-z"], cwd=ctx.root)
+def git_files(ctx, *options) -> list:
+    r = run(["git", "ls-files", "-z", *options], cwd=ctx.root)
     if r.code:
         raise Unknown(f"git 이 추적하는 파일을 못 읽음: {r.why()}")
     return [p for p in r.out.split("\0") if p]
+
+
+def repo_files(ctx) -> list:
+    """레포에 있는 파일. 아직 git 에 더하지 않은 새 파일도 든다. git 이 무시하는 것은 뺀다."""
+    return git_files(ctx, "--cached", "--others", "--exclude-standard")
 
 
 def renamed_packs() -> dict:
@@ -613,7 +625,7 @@ def rule_files(ctx, *patterns) -> list:
 
 
 def stack_packs(ctx, no, name):
-    at, files, moved = ".claude/harness.json", tracked(ctx), renamed_packs()
+    at, files, moved = ".claude/harness.json", repo_files(ctx), renamed_packs()
     packs = pack_list(ctx)
     rows = [Row(WARN, no, name, f"옛 팩 이름: {p} → {moved[p]}", at, UPGRADE) for p, _ in packs if p in moved]
     packs = [(moved.get(p, p), root) for p, root in packs]
@@ -715,10 +727,14 @@ def check_ignore(ctx):
         else:
             continue
         rows.append(Row(WARN, no, name, f"{label} 이 {why}", ".gitignore", "루트 .gitignore 에 빠진 줄을 더한다"))
-    if kept := [f for f in tracked(ctx) if os.path.basename(f) == ".env"]:
+    held = git_files(ctx)
+    if kept := [f for f in held if os.path.basename(f) == ".env"]:
         rows.append(Row(WARN, no, name, f"이미 git 에 올라간 .env {len(kept)}개. .gitignore 에 있어도 듣지 않는다", ", ".join(kept),
                         "git 에서 빼고, 비밀값이 들었으면 새로 발급한다"))
-    return rows or [Row(OK, no, name, ".claude/reports/ 와 .env 가 .gitignore 로 제외됨")]
+    rows = rows or [Row(OK, no, name, ".claude/reports/ 와 .env 가 .gitignore 로 제외됨")]
+    if near := [f for f in held if os.path.basename(f).startswith(".env.") and not re.search(r"example|sample|template|dist", os.path.basename(f))]:
+        rows.append(Row(NOTE, no, name, f"git 에 올라간 .env.* {len(near)}개. 비밀값이 들었는지 본다", ", ".join(near)))
+    return rows
 
 
 def ask_exists(ctx, files, cmd, open_end) -> bool | None:
@@ -730,15 +746,16 @@ def ask_exists(ctx, files, cmd, open_end) -> bool | None:
         return [read_text(ctx.root / f) for f in files if test(os.path.basename(f), f) and (ctx.root / f).is_file()]
 
     words = cmd.split()
-    m = re.fullmatch(r"(?:npm run|(?:pnpm|yarn|bun)(?: run)?) ([\w:.-]+)", cmd)
-    if m and m.group(1) not in ("exec", "dlx", "publish", "run", "x"):
+    if m := re.fullmatch(r"(?:npm|pnpm|yarn|bun)( run)? ([\w:.-]+)", cmd):
         scripts = [json.loads(t).get("scripts") or {} for t in texts(lambda b, f: b == "package.json")]
-        return any(named(m.group(1), s) for s in scripts)
+        found = any(named(m.group(2), s) for s in scripts)
+        if found or m.group(1):   # run 이 없으면 기본 명령이나 깔린 도구일 수 있다
+            return found
     if len(words) == 2 and words[0] == "make" and not words[1].startswith("-"):
-        makes = texts(lambda b, f: f in ("Makefile", "makefile", "GNUmakefile"))
+        makes = texts(lambda b, f: b in ("Makefile", "makefile", "GNUmakefile"))
         targets = {t for x in makes for g in re.findall(r"^([^\s#:=][^:=#\n]*):(?!=)", x, re.M) for t in g.split()}
         found = named(words[1], targets)
-        return found or (None if any(re.search(r"^-?include\s|^[^\s:#]*%", x, re.M) for x in makes) else False)
+        return found or (None if any(re.search(r"^-?include\s|^[^\s:#]*[%$]", x, re.M) for x in makes) else False)
     places = texts(lambda b, f: BUILD.fullmatch(b) or re.fullmatch(r"\.github/workflows/[^/]+\.ya?ml", f))
     if words and words[0].endswith("gradlew") and len(words) == 2:
         task = words[1].rsplit(":", 1)[-1]
@@ -759,7 +776,7 @@ def check_ask(ctx):
     asks = [str(a) for a in asks if a not in common]
     if not asks:
         return [Row(NONE, no, name, "틀의 공통 줄 말고는 확인받기 줄이 없음")]
-    files, rows, unsure = tracked(ctx), [], []
+    files, rows, unsure = repo_files(ctx), [], []
     for a in asks:
         m = re.fullmatch(r"Bash\((.*?)(\s\*|:\*|\*)?\)", a)
         got = ask_exists(ctx, files, m.group(1).strip(), m.group(2) == "*") if m and "*" not in m.group(1) else None
@@ -839,8 +856,8 @@ def doc_refs(doc, words):
         for raw in ticks:
             if path := path_of(raw, False):
                 yield Ref(doc, no, path, False, text[:text.index(f"`{raw}`")])
-        for m in re.finditer(r"\]\(\s*<?([^)\s>]+)", re.sub(r"`[^`]*`", "", text)):
-            if path := path_of(m.group(1), True):
+        for m in re.finditer(r"\]\(\s*(?:<([^<>]+)>|((?:[^()\s]|\([^()\s]*\))+))", re.sub(r"`[^`]*`", "", text)):
+            if path := path_of((m.group(1) or m.group(2)).replace(" ", "%20"), True):
                 yield Ref(doc, no, path, True, "")
 
 
@@ -849,7 +866,7 @@ class Tree:
 
     def __init__(self, ctx):
         self.root = ctx.root
-        files = tracked(ctx)
+        files = repo_files(ctx)
         folders = {f[:i] for f in files for i, c in enumerate(f) if c == "/"}
         self.names = {os.path.basename(d) for d in folders}
         self.tails = {p[i:] for p in (*files, *folders) for i in (0, *(j + 1 for j, c in enumerate(p) if c == "/"))}
@@ -888,13 +905,14 @@ def told_by_rules(ctx) -> set:
 
 
 def refs_forward(ctx, no, name):
+    here = known_names(ctx.root / ".claude")   # 옛 이름과 같은 이름을 레포가 제 스킬로 쓸 수 있다
     old, tree, rows, refs, seen = renamed_skills(), Tree(ctx), [], [], 0
     for doc in docs(ctx, "CLAUDE.md", ".claude/README.md", ".claude/references", RULES):
         words = list(doc_words(ctx, doc))
         routed = {(n, w) for n, w in routes(ctx)} if doc == README else set()   # 라우팅 표의 이름은 4 가 낸다
         for n, _, ticks in words:
             rows += [Row(WARN, no, name, f"옛 스킬 이름: {w}", f"{doc}:{n}", f"지금은 {old[skill_name(w)]}")
-                     for w in ticks if skill_name(w) in old and (n, w) not in routed]
+                     for w in ticks if skill_name(w) in old and w.removeprefix("/") not in here and (n, w) not in routed]
         refs += doc_refs(doc, words)
     by_rules = told_by_rules(ctx)
     told = {r for r in refs if (r.doc, r.path.removeprefix("./")) in by_rules}
@@ -904,7 +922,9 @@ def refs_forward(ctx, no, name):
         at = f"{r.doc}:{r.line}"
         if r in made:
             continue
-        if r.link:
+        if r.link and os.path.normpath(os.path.join(os.path.dirname(r.doc), r.path)).startswith(".."):
+            vague.append(f"{at} {r.path}")   # 레포 밖을 가리킨다. GitHub 의 이슈 · 다른 레포일 수 있다
+        elif r.link:
             rows.append(Row(RED, no, name, f"링크가 가리킨 파일이 없음: {r.path}", at, "실제 경로로 고치거나 지운다"))
         elif os.path.normpath(r.path).split("/")[0] in tree.names:
             rows.append(Row(WARN, no, name, f"적힌 경로가 없음: {r.path}", at, "실제 경로로 고치거나 지운다"))
@@ -926,11 +946,11 @@ def refs_backward(ctx, no, name):
     refs = docs(ctx, ".claude/references")
     if not refs:
         return [Row(NONE, no, name, ".claude/references 에 글이 없음")]
-    said = "\n".join(read_text(ctx.root / d) for d in docs(ctx, "CLAUDE.md", RULES))
+    said = "\n".join(read_text(ctx.root / d) for d in docs(ctx, "CLAUDE.md", RULES, *(f".claude/{x}" for x in ("skills", "agents", "commands"))))
     by_skill = {p.name for p in (PLUGIN / "templates/.claude/references").glob("*.md")}   # 규칙이 아니라 플러그인 스킬이 연다
     dead = [d for d in refs if os.path.basename(d) not in by_skill
             and not re.search(r"(?<![\w.-])" + re.escape(os.path.basename(d)), said)]
-    return [Row(WARN, no, name, "규칙이나 CLAUDE.md 가 부르지 않는 글. 아무도 열지 않는다", d, "여는 때를 규칙에 적거나 지운다")
+    return [Row(WARN, no, name, "CLAUDE.md · 규칙 · 레포의 스킬이 부르지 않는 글", d, "여는 때를 규칙에 적거나 지운다")
             for d in dead] or [Row(OK, no, name, f"references {len(refs)}개를 여는 자리가 있음")]
 
 
@@ -985,21 +1005,29 @@ def routes(ctx) -> list:
             for w in rule_index.ticked(list(row.values())[1]) if re.fullmatch(r"/?[a-z0-9:-]*[a-z][a-z0-9:-]*", w)]
 
 
+def known_names(base) -> set:
+    """base 폴더의 스킬 · 에이전트 · 명령 이름."""
+    commands = base / "commands"
+    return ({p.parent.name for p in base.glob("skills/*/SKILL.md")} | {p.stem for p in base.glob("agents/**/*.md")}
+            | {p.relative_to(commands).with_suffix("").as_posix().replace("/", ":") for p in commands.rglob("*.md")})
+
+
 def check_routes(ctx):
     no, name = "4", "라우팅 표"
     if not (ctx.root / README).is_file():
         return [Row(NONE, no, name, f"{README} 가 없음")]
-    names, old = set(), renamed_skills()
-    for base in (PLUGIN, ctx.root / ".claude"):
-        names |= {p.parent.name for p in base.glob("skills/*/SKILL.md")} | {p.stem for p in base.glob("agents/**/*.md")}
-    commands = ctx.root / ".claude/commands"
-    names |= {p.relative_to(commands).with_suffix("").as_posix().replace("/", ":") for p in commands.rglob("*.md")}
+    names, old = known_names(PLUGIN) | known_names(ctx.root / ".claude"), renamed_skills()
     told = routes(ctx)
     if not told:
         raise Unknown("라우팅 표에서 이름을 하나도 못 읽음")
-    return [Row(WARN, no, name, f"표에 적힌 것이 없음: {w}", f"{README}:{n}",
-                f"지금은 {old[skill_name(w)]}" if skill_name(w) in old else "실제 이름으로 고치거나 그 행을 지운다")
-            for n, w in told if skill_name(w) not in names] or [Row(OK, no, name, f"이름 {len(told)}개가 모두 있음")]
+    lost = [(n, w) for n, w in told if skill_name(w) not in names]
+    ours = [(n, w) for n, w in lost if skill_name(w) in old or w.removeprefix("/").startswith("claude-harness:")]
+    rows = [Row(WARN, no, name, f"표에 적힌 것이 없음: {w}", f"{README}:{n}",
+                f"지금은 {old[skill_name(w)]}" if skill_name(w) in old else "실제 이름으로 고치거나 그 행을 지운다") for n, w in ours]
+    if rest := [x for x in lost if x not in ours]:
+        rows.append(Row(UNKNOWN, no, name, f"찾지 못한 이름 {len(rest)}개. 다른 플러그인 · 내장 · 사용자 폴더의 스킬은 스크립트가 못 본다", README,
+                        detail=tuple(f"{README}:{n} {w}" for n, w in rest)))
+    return rows or [Row(OK, no, name, f"이름 {len(told)}개가 모두 있음")]
 
 
 ALWAYS_LIMIT = 10240   # 바이트. cadence-reminder.sh 의 SCOPE_MAX_BYTES 와 같은 값이다
