@@ -130,7 +130,10 @@ RISKY_GH = [
     ("ansi-quote", "gh pr create --title $'it\\'s' --body-file {dirty}"),
     ("ansi-quote-dashes", "gh pr create --title $'don\\'t drop -- keep it' --body-file {dirty}"),
     ("ansi-quote-option", "gh pr create -t $'don\\'t use ls -l' -F {dirty}"),
-    ("ansi-quote-procsub", "gh pr create -t $'don\\'t use <(' -F{dirty}"),
+    ("ansi-quote-procsub", "gh pr create -t $'don\\'t use <(' -F {dirty}"),
+    # 아래 둘은 새 읽기가 놓치고 옛 읽기(body_files)가 찾는다. 옛 읽기를 지우면 어긋난다
+    ("old-reader-backtick", "gh pr create -t `git log -1 --format=%h -- README.md` --body-file {dirty}"),
+    ("old-reader-backtick-edit", "gh pr edit 1 --title `git log -1 --format=%h -- README.md` -F {dirty}"),
     ("ansi-quote-paired", "gh pr create -t $'a\\'l --body-file t' -F {dirty} # it's"),
     ("ansi-quote-edit", "gh pr edit 1 --title $'it\\'s' -F {dirty}"),
 ]
@@ -833,8 +836,11 @@ SCENES = [
     # 예외와 막을 것이 한 줄에 같이 있는 경우: 식별자 걸림이 같이 있으면 지금 머리를 쓰고 까닭을 한 줄 더한다
     *[idc("idc-unsplit-notice-" + n, "AC-1", "on", c,
           {"rc": 2, "err_has": [UNSPLIT_NOTICE, '--title "'], "err_lacks": ["개인 식별자가 있다", WORD]})
-      for n, c in [("pr", "gh pr create --title $'it\\'s' --body-file {clean}"),
+      for n, c in [("merge", "gh pr merge 1 --subject $'it\\'s' --body-file {clean}"),
                    ("api", "gh api " + API_ADDR + " -X PATCH -f title=$'it\\'s' -F body=@{clean}")]],
+    *[idc("idc-unsplit-old-" + n, "AC-2", "on", c, {"rc": 0, "out_max": 0})
+      for n, c in [("create", "gh pr create --title $'it\\'s' --body-file {clean}"),
+                   ("comment", "gh issue comment 1 -R $'it\\'s' -F {clean}")]],
     idc("idc-unsplit-no-file", "AC-2", "on", "gh pr comment 1 --body $'it\\'s'", {"rc": 0, "out_max": 0}),
     idc("idc-body-var-with-word", "AC-6", "on", "B={clean} && gh pr create --title " + WORD + " --body-file $B",
         {"rc": 2, "err_has": ["개인 식별자가 있다", "명령 1째 줄", VAR_NOTICE], "err_lacks": [WORD]}),
