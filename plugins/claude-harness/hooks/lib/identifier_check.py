@@ -447,20 +447,42 @@ API_OPTS = {
 }
 API_OBJECTS = {"pulls", "issues"}  # 주소의 칸
 API_WRITES = {"PATCH", "POST", "PUT"}
-# 글 옵션이 하나라도 있을 때만 쓰기로 보는 명령
-_COMMENT = {"-c": TEXT, "--comment": TEXT, "-r": OTHER, "-R": OTHER}
-_RELEASE = {"-n": TEXT, "--notes": TEXT, "-t": TEXT, "--title": TEXT, "-F": BODY, "--notes-file": BODY, "-R": OTHER}
-GH_TEXT_OPTS = {
-    ("issue", "close"): _COMMENT, ("issue", "reopen"): _COMMENT, ("pr", "close"): _COMMENT, ("pr", "reopen"): _COMMENT,
-    ("pr", "merge"): {"-b": TEXT, "--body": TEXT, "-t": TEXT, "--subject": TEXT, "-F": BODY, "--body-file": BODY,
-                      "-A": OTHER, "-R": OTHER},
-    ("pr", "review"): {"-b": TEXT, "--body": TEXT, "-F": BODY, "--body-file": BODY, "-R": OTHER},
-    ("release", "create"): _RELEASE, ("release", "edit"): _RELEASE,
-    ("repo", "create"): {"-d": TEXT, "--description": TEXT, "-g": OTHER, "-h": OTHER, "-l": OTHER, "-p": OTHER,
-                         "-r": OTHER, "-s": OTHER, "-t": OTHER},
-    ("repo", "edit"): {"-d": TEXT, "--description": TEXT, "-h": OTHER},
+
+
+def _others(names):
+    return dict.fromkeys(names.split(), OTHER)
+
+
+# 명령마다 읽을 옵션. GH_OBJECTS × GH_ACTIONS 는 늘 쓰기이고, 나머지는 글 옵션이 하나라도 있을 때만 쓰기다
+_REPO = _others("-R --repo")
+_BODY = {"-b": TEXT, "--body": TEXT, "-F": BODY, "--body-file": BODY, **_REPO}
+_WRITE = {
+    **_BODY, "-t": TEXT, "--title": TEXT,
+    **_others("-a --assignee --attach -B --base --blocked-by --blocking -H --head -l --label -m --milestone --parent -p --project"
+              " --recover -r --reviewer -T --template --type --add-assignee --add-blocked-by --add-blocking --add-label"
+              " --add-project --add-reviewer --add-sub-issue --remove-assignee --remove-blocked-by --remove-blocking"
+              " --remove-label --remove-project --remove-reviewer --remove-sub-issue"),
 }
-REDIRECT = re.compile(r"\d*[<>]+")
+_COMMENT = {"-c": TEXT, "--comment": TEXT, **_REPO, **_others("-r --reason --duplicate-of")}
+_RELEASE = {
+    "-n": TEXT, "--notes": TEXT, "-t": TEXT, "--title": TEXT, "-F": BODY, "--notes-file": BODY, **_REPO,
+    **_others("--discussion-category --notes-start-tag --tag --target"),
+}
+GH_OPTS = {
+    **{(o, a): _WRITE for o in GH_OBJECTS for a in GH_ACTIONS},
+    ("issue", "close"): _COMMENT, ("issue", "reopen"): _COMMENT, ("pr", "close"): _COMMENT, ("pr", "reopen"): _COMMENT,
+    ("pr", "merge"): {**_BODY, "-t": TEXT, "--subject": TEXT, **_others("-A --author-email --match-head-commit")},
+    ("pr", "review"): {**_BODY, **_others("--attach")},
+    ("release", "create"): _RELEASE, ("release", "edit"): _RELEASE,
+    ("repo", "create"): {"-d": TEXT, "--description": TEXT, **_others(
+        "-g --gitignore --hash-algorithm -h --homepage -l --license -p --template -r --remote -s --source -t --team")},
+    ("repo", "edit"): {"-d": TEXT, "--description": TEXT, **_others(
+        "--add-topic --default-branch -h --homepage --remove-topic --squash-merge-commit-message --visibility")},
+}
+PROC_SUB = ("<(", ">(")  # 프로세스 치환 — 리다이렉트가 아니라 값이다
+REDIRECT = re.compile(r"\d*[<>]+(?!\()")
+# 가린 글의 낱말 하나. 프로세스 치환은 안의 공백까지 한 낱말로 읽어, 안쪽 명령의 옵션을 gh 옵션으로 읽지 않는다
+SEG_WORD = re.compile(r"(?:[<>]\((?:[^()]|\([^()]*\))*\)?|\S)+")
 # 값 글자를 지울 옵션: 경로 · 레포 이름은 내보내지 않는다. 앞은 줄 처음 · 공백 · 구분 기호, 값은 따옴표로 싼 것 포함
 VALUE_OPT = re.compile(
     r"((?:^|(?<=[\s;&|(]))(?:--body-file|-F|-C|-R|--repo|cd)(?:=|[ \t]+))"
@@ -627,9 +649,9 @@ GhCall = namedtuple("GhCall", "api writes files erase")
 def seg_words(start, orig, masked):
     """조각 → Word 목록. 가린 글에서 나눠 본문 안 공백에 끊기지 않는다. 줄 이음 · 붙은 리다이렉트 · 하위 셸의 닫는 괄호는 뗀다."""
     out = []
-    for m in re.finditer(r"\S+", masked):
+    for m in SEG_WORD.finditer(masked):
         a, word = m.start(), m.group(0)
-        cut = re.search(r"[<>]", word)
+        cut = re.search(r"[<>](?!\()", word)
         if cut and not REDIRECT.match(word):
             word = word[:cut.start()]
         if "(" not in word:
@@ -695,13 +717,11 @@ def is_api_write(args, method, has_text):
 
 def read_gh(cmd, start, orig, masked):
     """조각 → GhCall. 보는 gh 명령이 아니면 None. 검사와 is_outgoing 이 같이 쓰는 하나뿐인 판정이다(ADR-123)."""
-    if is_gh_write(strip_prefix(masked.split())):
-        return GhCall(False, True, [(p, False) for p in body_files(strip_prefix(words_of(orig)))], [])
     words = seg_words(start, orig, masked)
     head = strip_prefix([w.masked for w in words])
     words = words[len(words) - len(head):]
     api = head[:2] == ["gh", "api"]
-    kinds = API_OPTS if api else GH_TEXT_OPTS.get(gh_verb(head))
+    kinds = API_OPTS if api else GH_OPTS.get(gh_verb(head))
     if kinds is None:
         return None
     opts, args = read_options(words[2 if api else 3:], kinds)
@@ -721,23 +741,8 @@ def read_gh(cmd, start, orig, masked):
             erase.append(path_span(cmd, w, value))
     if api and args:
         erase.append((args[0].start, args[0].end))
-    writes = is_api_write(args, method, has_text) if api else has_text
+    writes = is_api_write(args, method, has_text) if api else has_text or is_gh_write(head)
     return GhCall(api, writes, files if writes else [], [x for x in erase if x])
-
-
-def body_files(toks):
-    """gh 쓰기 토큰 → --body-file · -F 값 목록(「-」 표준 입력은 뺀다)."""
-    out = []
-    for i, t in enumerate(toks):
-        if t in ("--body-file", "-F") and i + 1 < len(toks):
-            v = toks[i + 1]
-        elif t.startswith("--body-file="):
-            v = t.split("=", 1)[1]
-        else:
-            continue
-        if v and v != "-":
-            out.append(v)
-    return out
 
 
 def check_gh_text(chk, cmd):
@@ -796,7 +801,7 @@ def check_body_file(chk, path, is_json=False):
         with open(path, encoding="utf-8-sig") as f:
             body = f.read()
     except (OSError, UnicodeDecodeError):
-        chk.hits.append(("본문 파일을 읽지 못했다", None))  # 내보낼 글을 못 본 채 통과시키지 않는다
+        chk.hits.append((BODY_UNREAD_PLACE, None))  # 내보낼 글을 못 본 채 통과시키지 않는다
         return
     before = len(chk.hits)
     for n, line in enumerate(body.split("\n"), 1):
@@ -864,6 +869,9 @@ def scan_segments(chk, cmd, cwd):
             for p, is_json in call.files:
                 if "$" in p or "`" in p:  # 풀 수 없는 경로 — 판정은 못 읽은 것과 같다. 알림만 까닭을 가른다
                     chk.hits.append((BODY_VAR_PLACE, None))
+                    continue
+                if p.startswith(PROC_SUB):  # 명령의 출력이라 미리 볼 수 없다
+                    chk.hits.append((BODY_UNREAD_PLACE, None))
                     continue
                 check_body_file(chk, resolve(cur, p), is_json)
     return gh_write
@@ -1008,6 +1016,7 @@ def check_plain_push(names, chk, cmd, cwd):
 
 # ── 알림 ──
 
+BODY_UNREAD_PLACE = "본문 파일을 읽지 못했다"
 BODY_VAR_PLACE = "본문 파일 경로에 변수가 있어 읽지 못했다"
 BODY_VAR_TODO = "본문 파일 경로를 글자로 적어 다시 부른다(예: --body-file /tmp/pr-body.md). 변수 · 명령 치환으로 적은 경로는 내보낼 글을 미리 볼 수 없다"
 RAW_GH_TODO = ("gh 쓰기 명령을 따로 찾지 못했지만 글 안의 gh 낱말 때문에 내보내는 명령으로 봤다. "
