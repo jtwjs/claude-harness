@@ -15,7 +15,8 @@
       "step": 2,
       "name": "add-shell-parse",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 fa29d4682ffc9b6dcafb9eb6a23c06ad9c4ac66b"
     },
     {
       "step": 3,
