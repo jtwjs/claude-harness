@@ -37,13 +37,14 @@
       "name": "doctor-html",
       "status": "pending",
       "tdd": false,
-      "summary": "테스트 fa951f7f15d4809e179f686f58c062ded2321e7f"
+      "summary": "테스트 fa951f7f15d4809e179f686f58c062ded2321e7f · ebed7388. 판정 둘 종료 0. 임시 레포 셋에서 화면의 검사 줄 · 셈 · 먼저 고칠 것이 표준 출력과 같고 git status가 안 바뀜. 남은 것: 브라우저로 본 모양(Aside가 로컬 파일을 못 엶)"
     },
     {
       "step": 6,
       "name": "doctor-skill-text",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 ebed7388c67d3eb54fb69b579aa3f8130cff5bbd"
     },
     {
       "step": 7,
