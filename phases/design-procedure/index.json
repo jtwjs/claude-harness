@@ -97,6 +97,12 @@
       "status": "completed",
       "tdd": false,
       "summary": "기준 0ddaa216 · 구현 219c3d6e · 3b8ed746. plan.md 한 줄, 글자가 step과 같음, 판정 둘 종료 0"
+    },
+    {
+      "step": 14,
+      "name": "audit-conflicts",
+      "status": "pending",
+      "tdd": false
     }
   ],
   "reviews": [
