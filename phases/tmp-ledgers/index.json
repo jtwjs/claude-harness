@@ -36,9 +36,16 @@
     {
       "step": 5,
       "name": "fix-lost-meaning",
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 2b19a93b. de026e8e: 맞대기에서 나온 다섯 자리를 되살렸다. tests_unchanged 0 · tests_pass 0"
+    },
+    {
+      "step": 6,
+      "name": "fix-upgrade-move",
       "status": "pending",
       "tdd": false,
-      "summary": "테스트 2b19a93b"
+      "summary": "테스트 de026e8e"
     }
   ]
 }
