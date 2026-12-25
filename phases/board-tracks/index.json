@@ -28,15 +28,16 @@
     {
       "step": 4,
       "name": "fold-when-short",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 842272c147034f3721c350b367b5e2665043dd01"
+      "summary": "테스트 842272c147034f3721c350b367b5e2665043dd01 · 구현 6ca8b9e4 · 모자란 만큼만 ①~⑨ 차례로 줄이고, 빠진 트랙은 수를 적는다"
     },
     {
       "step": 5,
       "name": "add-tracks-tab",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 6ca8b9e473846e5d4720913b7e0445c8b71583e2"
     },
     {
       "step": 6,
