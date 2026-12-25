@@ -53,7 +53,7 @@ paths: ["src/**/*.ts", "src/**/*.tsx"]
 | 로딩 · 빈 결과 · 오류마다 화면 상태와 다시 시도 가능 여부 | | | | |
 | 두 번 처리되면 안 되는 제출 | | | | |
 
-규칙 따름: 서버 상태 도구와 키 규칙 · 바꾼 뒤 무효화는 `hooks.md` 「서버 상태 쓰기와 무효화」(nextjs는 `nextjs.md` 「데이터」) · 폼 검증은 `react-components.md` 「폼」. react-vite에서 `entities/<도메인>/api/`를 고칠 때는 `hooks.md`가, 폼 스키마 파일을 고칠 때는 `react-components.md`가 저절로 실리지 않으니 먼저 열어 읽는다
+규칙 따름: 서버 상태 도구와 키 규칙 · 바꾼 뒤 무효화는 `hooks.md` 「서버 상태 쓰기와 무효화」(nextjs는 `nextjs.md` 「데이터」) · 폼 검증은 `react-components.md` 「폼」. react-vite에서 `entities/<도메인>/api/`를 고칠 때는 `hooks.md`가 저절로 실리지 않으니 먼저 열어 읽는다. 폼 스키마 파일을 고칠 때는 react-vite와 nextjs 모두 `react-components.md`를 먼저 열어 읽는다
 
 냄새 따름: `inconsistent_failures`
 
@@ -112,7 +112,7 @@ paths: ["src/**/*.ts", "src/**/*.tsx"]
 | 기능마다 잴 것(한 번 써 봄 · 다시 씀 · 전환, 숫자를 보는 곳) | | | | |
 | 보내지 않을 값(개인정보. 사용자 구분은 내부 ID) | | | | |
 
-나눔: 화면에서만 아는 행동은 이 장부에서, 서버가 확정한 결과는 `backend-ops.md` 「운영」에서 센다
+나눔: 화면에서만 아는 행동은 이 장부에서, 서버가 확정한 결과는 `backend-ops.md` 「운영」에서 센다. 둘 다 세면 숫자가 두 배가 된다
 
 <!-- 안 정하면:
 - 분석 도구: 보내는 코드가 화면마다 흩어져 이벤트가 빠지거나 두 번 간다
