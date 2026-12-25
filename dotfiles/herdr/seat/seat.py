@@ -389,6 +389,28 @@ def open_tracks(ledger_lines) -> list:
             and r.get("session_id") not in closed]
 
 
+HOLD_WORK_MIN = 2  # 대기 트랙의 칸이 쉰 뒤 이만큼 이어서 일하면 대기를 푼다
+
+
+def held_tracks(ledger_lines) -> Tuple[Dict[str, float], Dict[str, float]]:
+    """시작 기록 → (대기 트랙 → 대기로 적은 시각, 풀린 트랙 → 풀린 시각). `unhold` 줄이나 그 트랙의 새 `start` 줄이 대기를 푼다."""
+    held: Dict[str, float] = {}
+    freed: Dict[str, float] = {}
+    for r in _json_lines(ledger_lines):
+        kind = r.get("kind")
+        track = str(r.get("track") or r.get("name"))
+        at = _epoch_of(r.get("started_at") if kind == "start" else r.get("at"))
+        if at is None:
+            continue
+        if kind == "hold" and track not in held:
+            held[track] = at
+            freed.pop(track, None)
+        elif kind in ("unhold", "start") and track in held:
+            del held[track]
+            freed[track] = at
+    return held, freed
+
+
 def close_record(start: dict, total: int, last_ts, now: float) -> dict:
     started = datetime.fromisoformat(start["started_at"]).timestamp()
     end = last_ts if last_ts is not None else now
@@ -3962,6 +3984,40 @@ def cmd_track(h: Herdr, a) -> int:
     return 0
 
 
+def cmd_hold(a) -> int:
+    """떠 있는 트랙을 대기로 적거나(기본) 푼다(--off). 상태판이 다음 바퀴에 읽는다."""
+    path = os.path.join(_state_dir(), "tracks.jsonl")
+    lines = _read_lines(path)
+    if not lines and _unreadable(path):
+        _warn("트랙 기록을 못 읽었다. 아무것도 적지 않았다")
+        return 2
+    names = {str(t.get("track") or t.get("name")) for t in open_tracks(lines)}
+    if a.track in names:
+        found = {a.track}
+    else:
+        prefixes = [os.path.basename(r.rstrip("/")) for r in (conductor_conf() or {}).get("repos") or []]
+        found = {n for n in names if _short_track(n, prefixes) == a.track}
+        try:
+            with open(os.path.join(_state_dir(), "board.json"), encoding="utf-8") as f:
+                found |= {str(t.get("track")) for t in json.load(f)["tracks"] if t.get("ledger_track") == a.track} & names
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            pass  # 상태판이 돈 적이 없으면 장부 이름으로는 못 찾는다
+    if len(found) != 1:
+        what = f"{len(found)}개가 맞는다. 전체 이름으로 부른다" if found else "떠 있는 트랙에서 못 찾았다"
+        some = ", ".join(_plain(n) for n in sorted(found or names))
+        _warn(f"{_plain(a.track)}: {what}. 아무것도 적지 않았다" + (f" ({'맞은 것' if found else '떠 있는 트랙'}: {some})" if some else ""))
+        return 2
+    track = found.pop()
+    name, held = _plain(track), track in held_tracks(lines)[0]
+    if held != a.off:
+        print(f"{name}: " + ("대기가 아니다. 그대로 둔다" if a.off else "이미 대기다. 그대로 둔다"))
+        return 0
+    rec = {"kind": "unhold" if a.off else "hold", "track": track, "at": _iso(time.time())}
+    _append_jsonl(path, dict(rec, by="command") if a.off else rec)
+    print(f"{name}: " + ("대기를 풀었다. 시간 초과를 지금부터 다시 잰다" if a.off else "대기로 적었다. 시간 초과로 깨우지 않는다"))
+    return 0
+
+
 def _projects_dir() -> str:
     return os.environ.get("SEAT_CLAUDE_PROJECTS") or os.path.expanduser("~/.claude/projects")
 
@@ -4049,6 +4105,7 @@ class BoardLoop:
         self._first_q = True  # 첫 바퀴는 이미 있던 질문으로 울리지 않는다
         self._blocked_prev: set = set()  # 지난 바퀴 blocked step이 있던 트랙
         self._unblocked_at: Dict[str, float] = {}  # 트랙 → blocked가 풀린 것을 본 바퀴 시각
+        self._rested: Dict[str, float] = {}  # 대기 뒤에 쉰 것을 본 칸 → 그 대기를 적은 시각
         self.conductor = conductor
         self.timeout_min = timeout_min
         self.board = Board(conductor, timeout_s=timeout_min * 60)
@@ -4126,6 +4183,21 @@ class BoardLoop:
 
         self._gh_thread = threading.Thread(target=run, daemon=True)
         self._gh_thread.start()
+
+    # ── 대기 ──
+    def _worked_again(self, rows: List[dict], held_of: Dict[str, float], names_of: Dict[str, set]) -> List[str]:
+        """대기로 적은 뒤 쉰 것을 본 칸이 다시 HOLD_WORK_MIN 넘게 일하는 트랙들. 적을 때부터 하던 일은 세지 않는다."""
+        self._rested = {n: at for n, at in self._rested.items() if held_of.get(n) == at}  # 풀렸거나 새로 적은 대기는 다시 본다
+        again = set()
+        for row in rows:
+            name = row["name"]
+            if name not in held_of:
+                continue
+            if row["status"] in READY_STATES:
+                self._rested[name] = held_of[name]
+            elif row["status"] == "working" and name in self._rested and row["minutes"] >= HOLD_WORK_MIN:
+                again.add(name)
+        return [track for track, names in names_of.items() if names & again]
 
     # ── 한 바퀴 ──
     def once(self, now: float, width: int = 80, rows: Optional[int] = None) -> str:
@@ -4404,7 +4476,11 @@ class BoardLoop:
                 if track not in thread_of or last > thread_of[track][0]:
                     thread_of[track] = (last, str(th.get("id")))
         waiting = {n for track in waiting_tracks for n in names_of.get(track, set())}
+        held, freed = held_tracks(ledger)
+        for track, at in freed.items():
+            restart_of[track] = max(restart_of.get(track, at), at)
         restarts = {n: at for track, at in restart_of.items() for n in names_of.get(track, set())}
+        held_of = {n: held[track] for track in held for n in names_of.get(track, set())}  # 대기 트랙의 칸 → 대기로 적은 시각
 
         # 지휘 칸은 이 바퀴의 목록에서만 지휘 이름으로 다룬다(herdr 이름은 다시 붙이지 않는다). 부를 때는 칸 id로 부른다
         ws_labels = self._ws_labels()
@@ -4420,10 +4496,13 @@ class BoardLoop:
         conductor_unknown = found is None and (candidates > 1 or not ws_labels)
 
         tick = self.board.tick(agents, now, tracks={t.get("name") for t in opened},
-                               waiting=waiting, restarts=restarts,
+                               waiting=waiting | set(held_of), restarts=restarts,
                                track_of={t.get("name"): t.get("track") or t.get("name") for t in opened})
         for title, body in tick.notifications:
             self._notify(title, body, warnings)
+        for track in self._worked_again(tick.rows, held_of, names_of):
+            _append_jsonl(self.ledger_path, {"kind": "unhold", "track": track, "at": _iso(now), "by": "work"})
+            del held[track]
 
         # 「결정 대기」: 보이는 프로젝트의 사람 몫 Stopped 질문 중 처음 본 것. 첫 바퀴는 울리지 않는다
         for pname, p in visible:
@@ -4556,7 +4635,10 @@ class BoardLoop:
                 "phase": phase,
                 "step": tp["step"],
                 "blocked": tp["blocked"],
-                "waiting": bool(row.get("waiting")),
+                "waiting": name in waiting,  # 답 대기만. 대기는 held에 싣는다
+                "held": held.get(track),
+                "timed_out": row["timed_out"],
+                "asked": track in asked_tracks,
                 "minutes": row["minutes"],
                 "use": use_of(agent_of.get(name)),
                 "worktree": _tilde(cwd) if isinstance(cwd, str) else None,
@@ -6604,7 +6686,22 @@ def _view_run(fresh: SelfReload) -> Optional[int]:
         signal.signal(signal.SIGWINCH, prev_winch)
 
 
-LOCAL_CMDS = {"bar": cmd_bar, "view": cmd_view}
+LOCAL_CMDS = {"bar": cmd_bar, "view": cmd_view, "hold": cmd_hold}
+
+
+HOLD_HELP = f"""떠 있는 트랙을 대기로 적는다. 대기 트랙은 오래 쉬어도 시간 초과로 알리거나 지휘를 깨우지 않는다.
+승인 창 알림은 그대로 난다.
+
+  seat.py hold <트랙>        대기로 적는다
+  seat.py hold <트랙> --off  대기를 푼다
+
+저절로 풀리는 때
+  - 그 트랙의 새 세션을 띄웠을 때
+  - 대기로 적은 뒤 한 번 쉰 칸이 다시 {HOLD_WORK_MIN}분 넘게 이어서 일할 때
+    (적을 때 하고 있던 일은 세지 않는다. 상태판을 다시 켜면 쉰 것을 다시 한 번 봐야 한다)
+풀리면 그때부터 시간 초과를 다시 잰다.
+
+종료 코드: 적었거나 이미 그 상태면 0, 트랙을 못 찾거나 둘 이상이면 2(아무것도 적지 않는다)"""
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -6615,6 +6712,10 @@ def _parser() -> argparse.ArgumentParser:
     bd = sub.add_parser("board", help="상태판")
     sub.add_parser("bar", help="탭 줄 오른쪽 한 줄(board.json만 읽는다)")
     sub.add_parser("view", help="오른쪽 칸: 탭 여섯(읽기만 한다. 메모리 탭의 노트 지우기만 예외)")
+    hd = sub.add_parser("hold", help="일부러 멈춘 트랙을 대기로 적는다. 시간 초과로 지휘를 깨우지 않는다",
+                        formatter_class=argparse.RawDescriptionHelpFormatter, description=HOLD_HELP)
+    hd.add_argument("track", help="떠 있는 트랙의 이름(레포 이름을 뗀 짧은 이름도 된다)이나 장부 이름")
+    hd.add_argument("--off", action="store_true", help="대기를 푼다")
     for sp in (up, tr, bd):
         sp.add_argument("--session")
     for sp in (up, tr):
