@@ -124,7 +124,7 @@ launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.claude-harness.dot
 
 - 고친 뒤에는 레포 최상위에서 `bash scripts/syntax-check.sh`를 돌린다. herdr를 업데이트하면 `herdr/seat/HERDR-CHECK.md`를 한 번 돈다.
 - 고친 PR이 머지되면 자동 받기가 묻지 않고 깐다. 떠 있는 상태판과 보는 칸은 깔린 `seat.py`가 바뀐 것을 보고 스스로 새 코드로 다시 뜬다. 보는 칸은 다시 뜨면 첫 탭으로 돌아간다. 새 코드가 안 돌면 옛 코드로 돌면서 「새 코드 못 읽음 · 옛 코드로 도는 중」을 보인다.
-- 동기화 목록(`sync.sh`의 `CONFIG_FILES`)을 바꾼 PR은 머지 뒤 `sync.sh`를 한 번 더 돌려야 깔린다. 처음 받는 동기화는 옛 목록으로 돌기 때문이다.
+- `sync.sh`가 바뀐 PR(동기화 목록 `CONFIG_FILES`를 바꾼 PR 포함)은 main에 다음 커밋이 올 때까지 옛 동작으로 남는다. 처음 받는 동기화는 옛 `sync.sh`로 돌고, 자동 받기는 새 커밋이 있을 때만 돌기 때문이다. 바로 받으려면 `sync.sh`를 한 번 더 돌린다.
 - 아래 칸의 키: 탭은 Tab(다음) · Shift+Tab(이전)으로만 바꾼다. → 들어가기(Enter), ← 나오기(Esc). 워크트리 · 지휘 대기 · 실수노트 탭에서 ↑ ↓ 줄 고르기 · → 고른 줄의 전체 글 펴기 · ← 접기 · Enter 펴기와 접기, 메모리 탭은 프로젝트 · 노트 · 문서 세 층이고 → 한 층 들어가기 · ← 한 층 나오기 · ↑ ↓ 프로젝트와 노트 층에서는 고르기, 문서 층에서는 내용을 한 줄씩 넘기기 · x 다음 y 노트와 문서 층에서 그 노트를 휴지통으로 보내기, 지휘 대기 탭에서 d 「남은 것」과 「끝난 것」 바꾸기, 트랙 · 사용량 탭에서 ↑ ↓ 한 줄씩 넘겨 보기, 숫자는 첫 탭에서 그 줄의 Inbox 스레드 열기, q 끝
 - 탭은 상태판 · 트랙 · 워크트리 · 메모리 · 지휘 대기 · 실수노트 · 사용량 차례로 일곱이다.
 - 트랙 탭은 모든 트랙을 접지 않고 보인다. 대기 트랙도 칸 줄까지 보인다. 탭 이름의 수는 칸 없는 트랙까지 센 것이고, 못 읽었으면 `?`다.
@@ -288,4 +288,4 @@ CPU와 메모리는 두 곳에 보인다. 못 읽은 값은 「모름」이다.
 - 첫 적용 뒤 Claude Code가 설정 형식을 바꿔(예: `opus` → `opus[1m]`) 다음 `./sync.sh`가 멈출 수 있다. 버릴 거면 `git checkout -- .`, 맞으면 commit·push 한다.
 - 상태줄 스크립트를 추가하면 `sync.sh`의 `STATUS_SCRIPTS`에, 그 밖의 단일 파일은 `EXTRA_FILES`에 넣는다. 안 넣으면 export도 import도 안 된다.
 - 하네스 스크립트를 부르는 파일은 그 스크립트가 하네스 레포 main에 머지되고 받기 clone이 받은 뒤에야 돈다. 하네스가 없으면 그 조각만 비고 오류는 내지 않는다.
-- 테스트는 레포 최상위에서 `python3 -m unittest discover -s dotfiles/tests -p 'test_*.py'`로 돈다. sync.sh 테스트 5개다.
+- 테스트는 레포 최상위에서 `python3 -m unittest discover -s dotfiles/tests -p 'test_*.py'`로 돈다. sync.sh 테스트와 상태판 테스트(`test_seat.py`)다. 상태판이 바뀐 PR에서는 `scripts/local-verify.sh`도 상태판 테스트를 돌린다.
