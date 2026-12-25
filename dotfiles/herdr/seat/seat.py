@@ -582,6 +582,11 @@ def _link_titles(cell: str) -> List[str]:
     return [m.split("|")[0].split("#")[0].split("/")[-1].strip() for m in _NOTE_LINK_RE.findall(cell)]
 
 
+def _unlinked(cell: str) -> str:
+    """「할 일」 칸의 글에서 `[[노트|보일 글]]`은 보일 글로, `[[노트]]`는 노트 이름으로 바꾼 글."""
+    return _NOTE_LINK_RE.sub(lambda m: m[1].partition("|")[2].strip() or _link_titles(m[0])[0], cell)
+
+
 def _links_mark(titles: List[str], note_status) -> str:
     """노트 제목들 → 합친 표식. 제목이 없거나 못 읽은 노트가 하나라도 있으면 ❔."""
     marks = [note_status(t) or "❔" for t in titles]
@@ -622,11 +627,11 @@ def track_marks(text: str) -> Tuple[Dict[str, str], int]:
 
 def parse_progress(text: str, note_status, track_status=None) -> dict:
     """순서 파일 글 → {"title", "done", "total", "steps": [[칸, …], …], "side": [칸, …]}.
-    칸은 {"label", "mark", "sub", "notes": 노트 제목들, "track": 「트랙」 칸 값이나 ""}. 하위 줄을 묶은 칸에는 "parts"(줄마다 sub 없는 칸)도 있다.
+    칸은 {"label", "mark", "sub", "notes": 노트 제목들, "track": 「트랙」 칸 값이나 "", "todo": 링크 괄호를 벗긴 「할 일」 글(묶은 칸은 "")}. 하위 줄을 묶은 칸에는 "parts"(줄마다 sub 없는 칸)도 있다.
     「## 지금 하는 묶음 — 이름 (설명)」 아래 첫 표를 읽는다. 칸 이름은 「짧은 이름」 칸, 비었으면 순서 칸 글자.
-    steps 하나가 순서 하나고, 순서 값이 같은 줄은 같은 step에 모인다(같이 도는 일, 전체 수에는 하나).
-    `2~7`은 step 여럿(이름이 있으면 칸 하나, 전체 수는 그대로), `1a`는 숫자 1 칸의 하위(sub = [끝, 전체]),
-    숫자로 시작하지 않는 순서(`D17`)는 side. 전체 수에는 숫자 순서만 넣는다. 못 읽으면 {"why": 이유}.
+    steps 하나가 막대 한 칸이다. total은 steps의 개수, done은 모든 칸이 ✅인 step의 개수다.
+    순서 값이 같은 줄은 같은 step에 모인다(같이 도는 일). 이름 없는 `2~7`은 step 여섯, 이름이 있으면 하나다.
+    `6b` · `6e-2`는 숫자 6 칸의 하위(sub = [끝, 전체]), 숫자로 시작하지 않는 순서(`D17`)는 side. 못 읽으면 {"why": 이유}.
     「단계」 · 「트랙」 칸은 없어도 된다. 묶은 칸의 이름은 하위 줄 가운데 「단계」가 찬 첫 값이고, 없으면 첫 줄의 이름이다.
     「트랙」 칸은 백틱을 벗겨 읽고, 트랙 이름 꼴이 아니면 빈 칸으로 본다.
     표식은 「트랙」 칸이 찼으면 track_status(트랙 이름), 비었으면 「할 일」 칸의 `[[노트]]` 링크마다 note_status(노트 제목)에서 온다.
@@ -655,13 +660,14 @@ def parse_progress(text: str, note_status, track_status=None) -> dict:
         value = r[col] if col < len(r) else ""
         return "" if value in ("—", "-") else value
 
-    steps: List[dict] = []  # {"cells", "count"}: count는 전체 수에 넣을 개수
-    by_order: Dict[str, dict] = {}  # 순서 값 → step(같이 도는 일)
+    steps: List[List[dict]] = []
+    by_order: Dict[str, List[dict]] = {}  # 순서 값 → step(같이 도는 일)
     subs: Dict[str, dict] = {}  # 숫자 → 하위 줄을 묶은 칸
     side: List[dict] = []
     for r in rows[2:]:  # 머리 · 구분 줄 다음
         order = r[0] if r else ""
-        notes = _link_titles(r[todo_col] if todo_col < len(r) else "")
+        todo = r[todo_col] if todo_col < len(r) else ""
+        notes = _link_titles(todo)
         name, track = named(r, "짧은 이름"), named(r, "트랙").strip("` ")
         if not _TRACK_CELL_RE.fullmatch(track):
             track = ""  # 「지휘가 직접」처럼 트랙 이름이 아닌 글은 빈 칸이다
@@ -669,29 +675,24 @@ def parse_progress(text: str, note_status, track_status=None) -> dict:
             mark = (track_status(track) if track_status else None) or "❔"
         else:
             mark = _links_mark(notes, note_status)
-        cell = {"label": name or order, "mark": mark, "sub": None, "notes": notes, "track": track}
+        cell = {"label": name or order, "mark": mark, "sub": None, "notes": notes, "track": track, "todo": _unlinked(todo)}
         rng = re.fullmatch(r"(\d+)~(\d+)", order)
-        sub = re.fullmatch(r"(\d+)([a-z])", order)
+        sub = re.fullmatch(r"(\d+)[a-z](?:-\d+)?", order)
         if not re.match(r"\d", order):
             side.append(cell)
         elif rng and 0 <= int(rng.group(2)) - int(rng.group(1)) < _PROGRESS_RANGE_MAX:
-            nums = range(int(rng.group(1)), int(rng.group(2)) + 1)
-            if name:
-                steps.append({"cells": [cell], "count": len(nums)})
-            else:
-                steps += [{"cells": [{**cell, "label": str(n)}], "count": 1} for n in nums]
+            steps += [[cell]] if name else [[{**cell, "label": str(n)}] for n in range(int(rng.group(1)), int(rng.group(2)) + 1)]
         elif sub:
             g = subs.get(sub.group(1))
             if g is None:
-                g = subs[sub.group(1)] = {"label": name or sub.group(1), "stage": "", "parts": []}
-                steps.append({"cells": [g], "count": 1})
+                g = subs[sub.group(1)] = {"label": name or sub.group(1), "stage": "", "todo": "", "parts": []}
+                steps.append([g])
             g["stage"] = g["stage"] or named(r, "단계")
             g["parts"].append({k: v for k, v in cell.items() if k != "sub"})
-        elif order in by_order:
-            by_order[order]["cells"].append(cell)
         else:
-            by_order[order] = {"cells": [cell], "count": int(bool(re.fullmatch(r"\d+", order)))}
-            steps.append(by_order[order])
+            if order not in by_order:
+                steps.append(by_order.setdefault(order, []))
+            by_order[order].append(cell)
     if not steps and not side:
         return {"why": "표를 못 읽음"}
     for g in subs.values():
@@ -700,9 +701,8 @@ def parse_progress(text: str, note_status, track_status=None) -> dict:
         g["mark"] = _group_mark(marks)
         g["sub"] = [marks.count("✅"), len(marks)]
         g["notes"], g["track"] = [t for c in g["parts"] for t in c["notes"]], ""  # 트랙은 parts에서 본다
-    return {"title": title, "total": sum(s["count"] for s in steps),
-            "done": sum(s["count"] for s in steps if all(c["mark"] == "✅" for c in s["cells"])),
-            "steps": [s["cells"] for s in steps], "side": side}
+    return {"title": title, "total": len(steps), "done": sum(all(c["mark"] == "✅" for c in s) for s in steps),
+            "steps": steps, "side": side}
 
 
 # ---- 상태판의 줄: 차례를 달아 모으고, 칸 높이를 넘으면 차례가 큰 것부터 뺀다 (입출력 없음) ----
