@@ -60,6 +60,31 @@
       "status": "completed",
       "tdd": false,
       "summary": "테스트 4f888629. 6d0be444: 예외의 개수를 세던 말을 뺐다. tests_unchanged 0 · tests_pass 0"
+    },
+    {
+      "step": 9,
+      "name": "fix-e2e-mode",
+      "status": "pending",
+      "tdd": false,
+      "summary": "테스트 6d0be444"
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-25T17:16:18+09:00",
+      "head": "f5444d0789087fe9d0d228281df2c5227897a6b4",
+      "issues": [
+        {
+          "grade": "🟡",
+          "text": "f5444d0-1 스테이징이 없는 레포에서 새 E2E 칸과 E2E 규칙이 다른 방식을 말한다",
+          "fixed": "아직 안 고침"
+        },
+        {
+          "grade": "🟡",
+          "text": "f5444d0-2 서버 설정 칸의 추천 지시가 레포 사본에서 지워지는 주석에 있다",
+          "fixed": "설계대로 둔다. 레포 사본에 안 남는 것을 알고 정했다(지휘, 2026-12-25)"
+        }
+      ]
     }
   ]
 }
