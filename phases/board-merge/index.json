@@ -35,16 +35,17 @@
     {
       "step": 5,
       "name": "tracks-tab",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 bfc3cd02540127d459bbf38fc9f1f73ddcd231a2(tdd: false)",
+      "summary": "테스트 f51a7b34(tdd: false) · 트랙마다 단계 · 세션 · 폴더가 한 묶음이고 워크트리 탭이 없다. 세 상황이 81칸 × 32줄에 들어간다. seat.py 6,937줄",
       "error_message": "줄 수: seat.py 6,968줄로 R-8(6,950줄보다 적다)을 넘었다. 쉬는 워크트리를 옛 표로 그리게 한 step 글이 까닭이라 글을 고쳤다"
     },
     {
       "step": 6,
       "name": "late-promises-first",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 87546a0b556fe175d3fbbcd1901a46aafc4a3493(tdd: false)"
     },
     {
       "step": 7,
