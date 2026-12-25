@@ -8,7 +8,8 @@
       "step": 1,
       "name": "version-only-unchanged",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 92585a0a"
     },
     {
       "step": 2,

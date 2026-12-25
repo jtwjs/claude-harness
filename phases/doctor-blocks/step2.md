@@ -20,7 +20,7 @@
 
 - `hook-log.sh`의 `hook_log`가 줄 끝에 일곱째 칸으로 세션 id를 쓴다. 앞 여섯 칸의 글자와 차례는 그대로다. 파일 머리의 「한 줄 = …」 설명도 고친다.
 - 세션 id는 `HOOK_INPUT`의 앞 4,000자에서 `"session_id"` 칸의 값을 셸의 글자 맞추기로 뽑는다. macOS의 bash 3.2에서 돌아야 한다. `grep` · `sed` · `python3` · `$(...)`를 새로 부르지 않는다. 값에 영문 · 숫자 · `-` · `_`가 아닌 글자가 있거나 못 찾으면 빈 칸이다.
-- 아래 훅은 입력을 받는 줄에서 `HOOK_INPUT`에도 담는다. `cat`을 부르는 횟수와 자리는 그대로 둔다.
+- 아래 훅은 입력을 받는 줄에서 `HOOK_INPUT`에도 담는다. 읽는 자리는 그대로 둔다. 읽고 버리던 훅은 꼴을 바꾸기 전에 macOS의 bash 3.2에서 프로세스 수를 잰다. 늘지 않는 꼴(예: `HOOK_INPUT=$(</dev/stdin)`)을 고른다. 그런 꼴이 없으면 고치지 않고 잰 값과 함께 검증 세션에 알린다.
   - 다른 변수에 담던 훅: `auto-format.sh` · `stop-gate.sh` · `whole-read.sh` · `hypothesis-gate.sh`
   - 읽고 버리던 훅: `cadence-reminder.sh` · `conductor-context.sh` · `prod-db-check.sh` · `weekly-readiness-check.sh`
 - `hypothesis-gate.sh`는 프롬프트 글을 어디에도 남기지 않는다고 적혀 있다. 그 약속을 지킨다. `HOOK_INPUT`에는 세션 id를 뽑을 수 있는 만큼만 남기거나, `unset _in` 자리에서 `HOOK_INPUT`을 세션 칸만 든 짧은 글로 바꾼다.
