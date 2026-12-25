@@ -118,6 +118,14 @@ WRAPPED = [
     ("api-get-in-text", "N=$(gh api repos/o/r/issues -f title='use -X GET now' -F body=@{clean})"),
     ("api-get-escaped", "N=$(gh api repos/o/r/issues -f title=\\' x' -X GET now' -F body=@{clean})"),
     ("api-input-post", "N=$(gh api repos/o/r/issues --input {clean})"),
+    # 방법이 GET 이어도 본문 파일 옵션이 있으면 막는다. 방법을 읽지 않는다
+    ("api-get", "N=$(gh api -X GET repos/o/r/issues -F q=@{clean})"),
+    ("api-get-long", "N=$(gh api --method=GET repos/o/r/issues --input {clean})"),
+    ("api-get-quoted-path", "N=$(gh api \"repos/$R/issues\" -X GET -F q=@{clean})"),
+    ("api-then-get", "N=$(gh api \"repos/o/r/issues\" -F body=@{clean}; curl -X GET http://127.0.0.1)"),
+    ("api-pipe-get", "N=$(gh api repos/o/r/issues -F \"body=@{clean}\" | xargs curl -X GET)"),
+    ("api-note-get", "N=$(gh api repos/o/r/issues -F body=@{clean} # -X GET\n)"),
+    ("next-api-get", "echo $(gh pr comment 1 --body b) $(gh api -X GET repos/o/r/issues -F q=@{clean})"),
     ("env", "URL=$(GH_PAGER=cat gh pr create --title t --body-file {clean})"),
     ("lines", "URL=$(\n  gh pr create \\\n    --title t \\\n    --body-file {clean}\n)"),
     ("after-cd", "cd {repo} && URL=$(gh pr create --title t --body-file {clean})"),
@@ -135,13 +143,11 @@ WRAPPED_OK = [
     ("single", "echo '`gh pr create --title t --body-file {clean}`'"),
     ("heredoc", "cat <<'EOF'\nURL=$(gh pr create --title t --body-file {clean})\nEOF"),
     ("number", "gh pr edit $(gh pr view --json number -q .number) --body-file {clean}"),
-    ("api-get", "N=$(gh api -X GET repos/o/r/issues -F q=@{clean})"),
-    ("api-get-long", "N=$(gh api --method=GET repos/o/r/issues --input {clean})"),
-    ("api-get-quoted-path", "N=$(gh api \"repos/o/r/issues\" -X GET -F q=@{clean})"),
-    ("api-get-header", "N=$(gh api -H 'Accept: a/b' repos/o/r/issues -X \"GET\" -F q=@{clean})"),
+    ("api-read-get", "N=$(gh api -X GET \"repos/$R/issues\" -f state=all)"),
+    ("api-read-paginate", "N=$(gh api -H 'Accept: a/b' \"repos/o/r/issues\" --paginate -q '.[].number' | head -1)"),
     ("api-read", "N=$(gh api repos/o/r/pulls/1 --jq .title)"),
     ("api-raw-at", "N=$(gh api repos/o/r/issues -f title=t -f body=@someone)"),
-    ("next-read", "echo $(gh pr comment 1 --body b) $(gh api -X GET repos/o/r/issues -F q=@{clean})"),
+    ("next-read", "echo $(gh pr comment 1 --body b) $(gh api -X GET repos/o/r/issues -f state=all)"),
     ("after-grep", "gh pr view 1 | grep -F x; URL=$(gh pr create --title t --body b)"),
 ]
 
@@ -899,7 +905,7 @@ SCENES = [
         {"rc": 2, "err_has": [GH_WORD_NOTICE, "상대 경로", "진짜 gh 쓰기면"], "err_lacks": ["{home}", WORD, GH_NONE]}, cwd="{hrepo}"),
     # 감싼 gh 쓰기: 본문 파일이 있으면 막고 따로 부르라고 알린다. 예외와 막을 것이 한 줄에 같이 있는 경우도 본다
     *[idc("idc-wrapped-" + n, "AC-11", "on", c,
-          {"rc": 2, "err_has": [WRAP_NOTICE, "gh 명령만 따로 부른다", "따로 부르면 지나간다"], "err_lacks": ["개인 식별자가 있다", WORD]})
+          {"rc": 2, "err_has": [WRAP_NOTICE, "gh 명령만 따로 부른다", "읽기(gh api -X GET)도", "따로 부르면 지나간다"], "err_lacks": ["개인 식별자가 있다", WORD]})
       for n, c in WRAPPED],
     idc("idc-wrapped-off", "AC-11", "off", WRAPPED[0][1], {"rc": 2, "err_has": [WRAP_NOTICE]}),
     *[idc("idc-wrapped-pass-" + n, "AC-12", "on", c, {"rc": 0, "out_max": 0}) for n, c in WRAPPED_OK],
