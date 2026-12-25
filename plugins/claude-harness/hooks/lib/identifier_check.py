@@ -479,7 +479,10 @@ GH_OPTS = {
     ("repo", "edit"): {"-d": TEXT, "--description": TEXT, **_others(
         "--add-topic --default-branch -h --homepage --remove-topic --squash-merge-commit-message --visibility")},
 }
-REDIRECT = re.compile(r"\d*[<>]+")
+PROC_SUB = ("<(", ">(")  # 프로세스 치환 — 리다이렉트가 아니라 값이다
+REDIRECT = re.compile(r"\d*[<>]+(?!\()")
+# 가린 글의 낱말 하나. 프로세스 치환은 안의 공백까지 한 낱말로 읽어, 안쪽 명령의 옵션을 gh 옵션으로 읽지 않는다
+SEG_WORD = re.compile(r"(?:[<>]\((?:[^()]|\([^()]*\))*\)?|\S)+")
 # 값 글자를 지울 옵션: 경로 · 레포 이름은 내보내지 않는다. 앞은 줄 처음 · 공백 · 구분 기호, 값은 따옴표로 싼 것 포함
 VALUE_OPT = re.compile(
     r"((?:^|(?<=[\s;&|(]))(?:--body-file|-F|-C|-R|--repo|cd)(?:=|[ \t]+))"
@@ -646,9 +649,9 @@ GhCall = namedtuple("GhCall", "api writes files erase")
 def seg_words(start, orig, masked):
     """조각 → Word 목록. 가린 글에서 나눠 본문 안 공백에 끊기지 않는다. 줄 이음 · 붙은 리다이렉트 · 하위 셸의 닫는 괄호는 뗀다."""
     out = []
-    for m in re.finditer(r"\S+", masked):
+    for m in SEG_WORD.finditer(masked):
         a, word = m.start(), m.group(0)
-        cut = re.search(r"[<>]", word)
+        cut = re.search(r"[<>](?!\()", word)
         if cut and not REDIRECT.match(word):
             word = word[:cut.start()]
         if "(" not in word:
@@ -798,7 +801,7 @@ def check_body_file(chk, path, is_json=False):
         with open(path, encoding="utf-8-sig") as f:
             body = f.read()
     except (OSError, UnicodeDecodeError):
-        chk.hits.append(("본문 파일을 읽지 못했다", None))  # 내보낼 글을 못 본 채 통과시키지 않는다
+        chk.hits.append((BODY_UNREAD_PLACE, None))  # 내보낼 글을 못 본 채 통과시키지 않는다
         return
     before = len(chk.hits)
     for n, line in enumerate(body.split("\n"), 1):
@@ -866,6 +869,9 @@ def scan_segments(chk, cmd, cwd):
             for p, is_json in call.files:
                 if "$" in p or "`" in p:  # 풀 수 없는 경로 — 판정은 못 읽은 것과 같다. 알림만 까닭을 가른다
                     chk.hits.append((BODY_VAR_PLACE, None))
+                    continue
+                if p.startswith(PROC_SUB):  # 명령의 출력이라 미리 볼 수 없다
+                    chk.hits.append((BODY_UNREAD_PLACE, None))
                     continue
                 check_body_file(chk, resolve(cur, p), is_json)
     return gh_write
@@ -1010,6 +1016,7 @@ def check_plain_push(names, chk, cmd, cwd):
 
 # ── 알림 ──
 
+BODY_UNREAD_PLACE = "본문 파일을 읽지 못했다"
 BODY_VAR_PLACE = "본문 파일 경로에 변수가 있어 읽지 못했다"
 BODY_VAR_TODO = "본문 파일 경로를 글자로 적어 다시 부른다(예: --body-file /tmp/pr-body.md). 변수 · 명령 치환으로 적은 경로는 내보낼 글을 미리 볼 수 없다"
 RAW_GH_TODO = ("gh 쓰기 명령을 따로 찾지 못했지만 글 안의 gh 낱말 때문에 내보내는 명령으로 봤다. "
