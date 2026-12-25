@@ -57,15 +57,15 @@
     {
       "step": 8,
       "name": "fix-after-text-test",
-      "summary": "테스트 7faa1ff621d00886d737baf879acb9be109b8b41. 커밋 b6c4f507 · e5ddce8b. 장면 모음 어긋남 2: 머지 조건 글 둘의 첫 문장이 바뀌어 hook-scenes.py의 닻이 못 찾음. 앞 커밋의 「어긋남 0」은 결과를 보기 전에 적은 틀린 기록",
-      "status": "pending",
+      "summary": "테스트 7faa1ff621d00886d737baf879acb9be109b8b41. 커밋 b6c4f507 · e5ddce8b. 장면 모음 어긋남 2: 머지 조건 글 둘의 첫 문장이 바뀌어 hook-scenes.py의 닻이 못 찾음. 앞 커밋의 「어긋남 0」은 결과를 보기 전에 적은 틀린 기록. 닻은 60b8fc8b에서 고침. 마지막 글(4cf980b4)에서 장면 510 · 어긋남 0, 변이 넷 모두 잡음",
+      "status": "completed",
       "tdd": false
     },
     {
       "step": 9,
       "name": "fix-after-second-text-test",
-      "summary": "",
-      "status": "pending",
+      "summary": "테스트 8721d9a3b6c21bb8010aa70e89d1eca1ddb5483d. 커밋 f05626e7 · 4cf980b4. 판정 둘 종료 0, 장면 510 · 어긋남 0, 변이 넷 모두 잡음",
+      "status": "completed",
       "tdd": false
     }
   ]
