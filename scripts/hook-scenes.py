@@ -2349,9 +2349,9 @@ MERGE_WORDS = {1: "규칙 파일 변경 0", 2: "Risk", 3: "사람이 볼 것", 4
 # MERGE_DOC 을 가리켜야 하는 자리와 그 자리를 찾는 닻(줄 번호가 아니라 글자)
 MERGE_LINK = "docs/merge-conditions.md"
 MERGE_DOCS = [
-    ("plugins/claude-harness/skills/conductor/SKILL.md", "자동 머지 조건을 채운 PR은 트랙이 머지하고"),
+    ("plugins/claude-harness/skills/conductor/SKILL.md", "자동 머지 조건을 채우고 예외에 걸리지 않은 PR은 트랙이 머지하고"),
     ("plugins/claude-harness/skills/conductor/references/decisions.md", "- **트랙이 머지**"),
-    ("plugins/claude-harness/docs/track-common.md", "의 조건을 모두 채우고 그 글의"),
+    ("plugins/claude-harness/docs/track-common.md", "의 조건을 모두 채우고, 그 글의"),
     ("plugins/claude-harness/docs/track-common.md", "- 위 조건을 하나라도 못 채운 PR은 트랙이 머지하지 않는다"),
     ("plugins/claude-harness/skills/pr-write/SKILL.md", "- 누가 머지하나:"),
     ("plugins/claude-harness/skills/pr-write/SKILL.md", "- `gh pr merge`는 `block-dangerous-bash`가 그 PR을 읽어"),
