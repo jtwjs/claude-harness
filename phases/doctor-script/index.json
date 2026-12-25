@@ -1,0 +1,51 @@
+{
+  "project": "claude-harness",
+  "phase": "doctor-script",
+  "docs": "docs/plans/doctor-2026-12-25",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "move-score",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "doctor-frame",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "doctor-config-checks",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "doctor-doc-checks",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "doctor-html",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 6,
+      "name": "doctor-skill-text",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 7,
+      "name": "real-run",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
