@@ -3473,11 +3473,13 @@ def head_branch(local: str, upstream_ref: Optional[str]) -> str:
 def cleanup_candidates(worktrees: list, merged: dict, dirty: set, seat_dir: str,
                        unfinished: frozenset = frozenset()) -> list:
     """주 worktree 아님 · 지휘 자리 아님 · 잠기지 않음 · 바뀐 파일 없음 · 머지된 PR 머리와 HEAD가 같음 ·
-    끝나지 않은(또는 못 읽은) phase가 없음. phase 하나를 PR 둘로 내면 앞 PR 머지 뒤에도 아직 일하는 worktree다."""
+    끝나지 않은(또는 못 읽은) phase가 없음. phase 하나를 PR 둘로 내면 앞 PR 머지 뒤에도 아직 일하는 worktree다.
+    임시(폴더 이름에 -tmp-)나 phase(브랜치에 --) 워크트리만 본다. 역할 워크트리는 머지돼도 다음 일에 다시 쓴다."""
     return [w for w in worktrees
             if not w.get("main") and w.get("path") != seat_dir and not w.get("locked")
             and w.get("path") not in dirty and w.get("path") not in unfinished and w.get("branch") in merged
-            and merged[w["branch"]] == w.get("head")]
+            and merged[w["branch"]] == w.get("head")
+            and ("-tmp-" in os.path.basename(w["path"]) or "--" in w["branch"])]
 
 
 # 검사 수 — 하네스 hooks/lib/verify_busy.py와 같은 규칙(그 파일을 부르지 않고 규칙만 옮긴다)
