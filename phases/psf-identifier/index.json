@@ -11,6 +11,12 @@
       "tdd": false,
       "summary": "테스트 b9cfe85b · 구현 e05cf22a · b9cfe85b · b3aeaca3. 옵션 읽는 함수 하나. 이름 검사 장면 102개 어긋남 0",
       "error_message": "장면: idc-risky-procsub-on · off가 종료 0(기대 2). b9cfe85b에서 막던 꼴이 열렸다"
+    },
+    {
+      "step": 2,
+      "name": "ansi-quote-body-file",
+      "status": "pending",
+      "tdd": false
     }
   ]
 }

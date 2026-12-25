@@ -126,6 +126,8 @@ RISKY_GH = [
     ("procsub-apart", "gh pr create --title t --body-file <(cat {dirty})"),
     ("glued-file", "gh pr create --title t -F{dirty}"),
     ("alias-new", "gh issue new --title t --body-file {dirty}"),
+    ("ansi-quote", "gh pr create --title $'it\\'s' --body-file {dirty}"),
+    ("ansi-quote-edit", "gh pr edit 1 --title $'it\\'s' -F {dirty}"),
 ]
 
 def sweep(id_, ac, command, expect, cwd="{wt}", project="{wt}"):
@@ -578,6 +580,8 @@ API_BLOCK = [
     ("raw-at", "gh api " + API_ADDR + " -X PATCH -f body=@" + WORD),
     ("after-read", "gh api " + API_WORD_ADDR + " && gh api " + API_ADDR + " -X PATCH -f body=" + WORD),
     ("addr-and-body", "gh api " + API_WORD_ADDR + " -f title=" + WORD),
+    ("ansi-quote", "gh api " + API_ADDR + " -X PATCH -f title=$'it\\'s' -F body=@{dirty}"),
+    ("ansi-quote-input", "gh api " + API_ADDR + " -X PATCH -H $'a: it\\'s' --input {dirty}"),
     ("procsub", "gh api " + API_ADDR + " -X PATCH -F body=@<(cat {dirty})"),
     ("procsub-input", "gh api " + API_ADDR + " -X PATCH --input <(cat {dirty})"),
     ("procsub-inner-get", "gh api " + API_ADDR + " --input <(curl -X GET http://127.0.0.1/a)"),
@@ -593,6 +597,7 @@ API_PASS = [
     ("clean-write", "gh api " + API_WORD_ADDR + "/1 -X PATCH -f body=글"),
     ("clean-quoted", "gh api \"" + API_WORD_ADDR + "/1\" -X PATCH -F body=@{clean}"),
     ("clean-redirect", "(gh api " + API_WORD_ADDR + "/1 -X PATCH -F body=@{clean}>/dev/null 2>&1)"),
+    ("clean-ansi-quote", "gh api " + API_WORD_ADDR + "/1 -X PATCH -f title=$'it\\'s' -F body=@{clean}"),
     ("clean-input", "gh api " + API_WORD_ADDR + " --input {cjson}"),
     ("read-and-write", "gh api " + API_WORD_ADDR + " && gh api " + API_ADDR + " -X PATCH -f body=글"),
 ]
