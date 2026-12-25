@@ -681,6 +681,22 @@ def undecided(files) -> tuple:
     return open_, early
 
 
+def design_ledger(ctx, no, name, has_front):
+    files = rule_files(ctx, "design.md")
+    real = [f for f in files if re.search(r"^# 디자인 장부\s*$", read_text(f), re.M)]
+    rows = [Row(WARN, no, name, "장부가 아닌 design.md: 이름 때문에 규칙 검사에서 빠짐", f.relative_to(ctx.root).as_posix(),
+                "장부가 아니면 파일 이름을 바꾼다") for f in files if f not in real]
+    declined = section(ctx, "rules").get("declined")
+    version = read_json(PLUGIN / ".claude-plugin/plugin.json").get("version")
+    if real:
+        rows.append(Row(NOTE, no, name, f"디자인 장부의 「미정」 {sum(undecided(real))}개"))
+    elif isinstance(declined, dict) and declined.get("design.md") == version:
+        rows.append(Row(NOTE, no, name, "장부 없음(디자인): 이번 버전에서 만들지 않기로 함"))
+    elif has_front:
+        rows.append(Row(WARN, no, name, "장부 없음(디자인)", ".claude/rules", UPGRADE))
+    return rows
+
+
 def ledgers(ctx, no, name):
     rows, layers = [], {p.split("/")[0] for p in (renamed_packs().get(p, p) for p, _ in pack_list(ctx))}
     for layer, label, patterns in (("fe", "프론트", ("frontend.md", "frontend-*.md")), ("be", "백엔드", ("backend*.md",))):
@@ -689,6 +705,7 @@ def ledgers(ctx, no, name):
             rows.append(Row(NOTE, no, name, f"{label} 장부의 「미정」 {sum(undecided(files))}개"))
         elif layer in layers:
             rows.append(Row(WARN, no, name, f"장부 없음({label})", ".claude/rules", UPGRADE))
+    rows += design_ledger(ctx, no, name, "fe" in layers)
     files = rule_files(ctx, "operations.md")
     if files:
         open_, early = undecided(files)
@@ -1053,7 +1070,7 @@ def always_loaded(ctx, no, name):
 
 
 def ledger_size(ctx, no, name):
-    files = rule_files(ctx, "frontend*.md", "backend*.md", "operations.md")
+    files = rule_files(ctx, "frontend*.md", "backend*.md", "design.md", "operations.md")
     if not files:
         return [Row(NONE, no, name, "장부가 없음")]
     sizes = [(f.stat().st_size, f.relative_to(ctx.root).as_posix()) for f in files]

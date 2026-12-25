@@ -2416,6 +2416,187 @@ SETUPS.update({name + "_fake_" + m: with_fakes(SETUPS[name] if name in SETUPS el
     ("proddb", None, "json"), ("tdd", None, "json"), ("seat", setup_seat, "json"))})
 
 
+# ── 지휘 장부: 바뀐 판정과 옮긴 일 ────────────────────────────────────────
+LEDGER_SCRIPT = os.path.join(ROOT, "plugins", "claude-harness", "skills", "conductor", "scripts", "track_ledger.py")
+# 장부 명령 하나를 부르고, 장부 파일이 바이트까지 그대로인지와 state --json 의 칸을 짧은 줄로 낸다. 종료 코드는 그 명령의 것이다
+LEDGER_CALL = """
+import json, pathlib, subprocess, sys
+script, args = sys.argv[1], sys.argv[2:]
+book = pathlib.Path("ledger.jsonl")
+before = book.read_bytes()
+r = subprocess.run([sys.executable, script, *args], capture_output=True, text=True)
+sys.stdout.write(r.stdout)
+sys.stderr.write(r.stderr)
+print("장부 그대로" if book.read_bytes() == before else "장부에 더함" if book.read_bytes().startswith(before) else "장부를 고침")
+got = subprocess.run([sys.executable, script, "state", "--json"], capture_output=True, text=True)
+state = json.loads(got.stdout)
+for name in ("남은 부탁", "다음 약속", "막힌 것", "끝난 것", "옮긴 것", "못 읽은 줄"):
+    cell = state.get(name)
+    print("칸 " + name + ":", "없음" if cell is None else " ".join(
+        str(x.get("번호", x.get("개수"))) + ("+" + str(x["딸린 줄"]) if "딸린 줄" in x else "")
+        + (">" + str(x["옮긴 줄"]) + ">" + str(x["마지막 줄"]) if "옮긴 줄" in x else "") for x in cell["items"]) + ".")
+sys.exit(r.returncode)
+"""
+
+
+def ldg_row(n, kind, text=None, days=1, **cells):
+    at = time.strftime("%Y-%m-%dT12:00:00+00:00", time.gmtime(time.time() - days * 86400))
+    names = {"track": "트랙", "title": "제목", "titles": "제목 붙는 줄", "closes": "닫는 줄", "into": "옮긴 줄",
+             "replaces": "바꾸는 줄", "date": "날짜", "task": "할 일 처리"}
+    row = {"번호": n, "시각": at, "종류": kind, "글": text, **{names[k]: v for k, v in cells.items()}}
+    return {k: v for k, v in row.items() if v is not None}
+
+
+LEDGER_BOOKS = {
+    # 판정 1 → 2 → 3. 부탁 4. 낱말 「파랑」은 1에만 있다
+    "chain": [ldg_row(1, "판정", "버튼 색은 파랑", 4, track="web"), ldg_row(2, "판정", "버튼 색은 초록", 3, replaces=1),
+              ldg_row(3, "판정", "테마를 따른다", 2, replaces=2), ldg_row(4, "부탁", "번역 점검")],
+    # 열린 부탁 1 · 2, 끝난 부탁 3(닫는 줄 4), 약속 5(날짜 있음), 막힘 6, 판정 7, 트랙 8, 제목 줄 9(부탁 1)
+    "open": [ldg_row(1, "부탁", "번역 점검", 3), ldg_row(2, "부탁", "문서 정리", 3), ldg_row(3, "부탁", "아이콘 교체", 3),
+             ldg_row(4, "부탁", "바꿔 끼움", 2, closes=3), ldg_row(5, "약속", "속도 재기", 2, date="2099-01-02"),
+             ldg_row(6, "막힘", "열쇠 없음", 2, track="web"), ldg_row(7, "판정", "여백은 넓게", 2),
+             ldg_row(8, "트랙", "화면 고치기", 2, track="web"), ldg_row(9, "부탁", None, 1, titles=1, title="사전확인")],
+    # 부탁 1 → 2 → 3. 1과 2는 옮겨 닫혔고 3이 열려 있다
+    "moved": [ldg_row(1, "부탁", "번역 점검", 5), ldg_row(2, "부탁", "문서 정리", 5), ldg_row(3, "부탁", "출시 준비", 5),
+              ldg_row(4, "부탁", None, 4, closes=1, into=2), ldg_row(5, "부탁", "한데 모음", 3, closes=2, into=3)],
+    # 부탁 1을 트랙 2로 옮겼다
+    "to_track": [ldg_row(1, "부탁", "번역 점검", 3), ldg_row(2, "트랙", "화면 고치기", 3, track="web"),
+                 ldg_row(3, "부탁", None, 2, closes=1, into=2)],
+    # 위에 더해 그 트랙을 그만뒀다
+    "dropped": [ldg_row(1, "부탁", "번역 점검", 3), ldg_row(2, "트랙", "화면 고치기", 3, track="web"),
+                ldg_row(3, "부탁", None, 2, closes=1, into=2),
+                ldg_row(4, "트랙", "안 하기로 함", 1, track="web", closes=2, task="dropped")],
+    # 9일 전에 옮긴 부탁 둘. 1은 열린 3으로, 2는 닫힌 4로 갔다
+    "old": [ldg_row(1, "부탁", "번역 점검", 12), ldg_row(2, "부탁", "문서 정리", 12), ldg_row(3, "부탁", "출시 준비", 12),
+            ldg_row(4, "부탁", "지난 준비", 12), ldg_row(5, "부탁", None, 9, closes=1, into=3),
+            ldg_row(6, "부탁", None, 9, closes=2, into=4), ldg_row(7, "부탁", "다 함", 8, closes=4)],
+    # 손으로 고쳐 서로를 가리키는 판정 둘
+    "loop": [ldg_row(1, "판정", "버튼 색은 파랑", 2, replaces=2), ldg_row(2, "판정", "버튼 색은 초록", 1, replaces=1)],
+    # 새 칸이 틀린 자리에 있는 줄 둘
+    "wrong_cells": [ldg_row(1, "부탁", "번역 점검", 2, replaces=1), ldg_row(2, "부탁", "문서 정리", 1, into=1)],
+    # 같은 낱말이 든 부탁 23
+    "many": [ldg_row(n, "부탁", f"번역 점검 {n}차") for n in range(1, 24)],
+    # 날짜가 같은 약속 둘
+    "same_date": [ldg_row(1, "약속", "속도 재기", 2, date="2099-01-02"), ldg_row(2, "약속", "크기 재기", 2, date="2099-01-02")],
+    # 손으로 고쳐 번호 2가 겹쳤다. 앞의 것은 글이 없는 제목 줄이고 뒤의 것은 1을 바꾼 판정이다
+    "twin": [ldg_row(1, "판정", "버튼 색은 파랑", 3), ldg_row(2, "부탁", None, 2, titles=1, title="사전확인"),
+             ldg_row(2, "판정", "버튼 색은 초록", 1, replaces=1)],
+    # 영어 낱말이 든 판정
+    "latin": [ldg_row(1, "판정", "Button 색은 파랑")],
+}
+# moved 에 더해 열린 부탁이 하나 더 있다
+LEDGER_BOOKS["moved_more"] = LEDGER_BOOKS["moved"] + [ldg_row(6, "부탁", "다음 출시")]
+# 또 난 실수 셋. 「고칠 것」이 M-1은 비었고 M-2는 프로그램 자리, M-3은 못 막는 까닭이다. M-4는 비었지만 글로만 막은 실수다
+LEDGER_MISSES = """## 원장
+
+| ID | 원인 | 장치 날짜 | 장치 종류 | 놓인 자리 | 고칠 것 |
+|---|---|---|---|---|---|
+| M-1 | 번역을 빼먹음 | 2026-03-02 | 글 · 절차 | docs/a.md | |
+| M-2 | 기록을 안 함 | 2026-03-02 | 글 · 절차 | docs/b.md | scripts/check.sh |
+| M-3 | 말투가 딱딱함 | 2026-03-02 | 글 · 절차 | docs/c.md | 프로그램으로 못 막음: 뜻을 읽어야 안다 |
+| M-4 | 시험 계정이 남음 | 2026-03-02 | 글 · 절차 | docs/d.md | |
+
+## 기록
+
+- 2026-03-05 · M-1 · 또 빠짐
+- 2026-03-05 · M-2 · 또 안 함
+- 2026-03-05 · M-3 · 또 딱딱함
+- 2026-03-01 · M-4 · 둘이 남음
+"""
+
+
+def setup_ledger(base, home, env, rows=()):
+    names = setup_seat(base, home, env)
+    for name, text in (("ledger.jsonl", "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows)), ("misses.md", LEDGER_MISSES)):
+        with open(os.path.join(names["repo"], name), "w", encoding="utf-8") as f:
+            f.write(text)
+    env["CLAUDE_CONDUCTOR_INBOX"] = os.path.join(base, "inbox")   # 스레드가 없는 질문함
+    os.makedirs(os.path.join(base, "inbox", "projects"))
+    return names
+
+
+SETUPS["ledger_none"] = setup_seat   # 지휘 자리만 있고 장부가 없다
+SETUPS.update({"ledger_" + k: functools.partial(setup_ledger, rows=rows) for k, rows in LEDGER_BOOKS.items()})
+
+
+def ldg(id_, ac, book, args, rc, *wants, lacks=(), err=(), cwd="{repo}", book_has=()):
+    return {"id": "ldg-" + id_, "ac": ac, "setup": "ledger_" + book, "argv": ["python3", "-c", LEDGER_CALL, LEDGER_SCRIPT, *args], "cwd": cwd,
+            "expect": {"rc": rc, "out_has": list(wants), "out_lacks": list(lacks), "err_has": list(err), "err_lacks": ["unrecognized", "invalid"], "file_has": [list(x) for x in book_has]}}
+
+
+SAME, ADDED = "장부 그대로", "장부에 더함"
+SCENES += [
+    # 바뀐 판정 잇기
+    ldg("replaces", "AC-1", "chain", ["add", "판정", "새 결정", "--replaces", "3"], 0, ADDED, "칸 못 읽은 줄: .",
+        book_has=[("{repo}/ledger.jsonl", '"바꾸는 줄":3')]),
+    ldg("replaces-none", "AC-2", "chain", ["add", "판정", "새 결정", "--replaces", "99"], 2, SAME, err=["#99 줄이 없음"]),
+    ldg("replaces-ask", "AC-2", "chain", ["add", "판정", "새 결정", "--replaces", "4"], 2, SAME, err=["#4", "판정이 아니"]),
+    ldg("replaces-on-ask", "AC-2", "chain", ["add", "부탁", "새 부탁", "--seat", "--replaces", "1"], 2, SAME, err=["--replaces는 판정에만 씀"]),
+    ldg("replaces-again", "AC-12", "chain", ["add", "판정", "새 결정", "--replaces", "1"], 2, SAME, err=["#1", "이미 바뀜", "#3"]),
+    # 옮김
+    ldg("into", "AC-3", "open", ["close", "1", "--into", "2"], 0, ADDED, "#1 부탁 옮김 → #2", "칸 남은 부탁: 2+1.", "칸 끝난 것: 3.", "칸 옮긴 것: 1>2>2."),
+    ldg("into-text", "AC-3", "open", ["close", "1", "같이 본다", "--into", "2"], 0, ADDED, "칸 옮긴 것: 1>2>2."),
+    ldg("into-track", "AC-13", "open", ["close", "1", "--into", "8"], 0, ADDED, "칸 옮긴 것: 1>8>8."),
+    ldg("into-date", "8. 상황별 동작", "open", ["close", "5", "--into", "2"], 0, ADDED, "날짜 2099-01-02는 #2에 없음"),
+    ldg("into-same-date", "8. 상황별 동작", "same_date", ["close", "1", "--into", "2"], 0, ADDED, "#1 약속 옮김 → #2", lacks=["에 없음"]),
+    ldg("into-carries", "8. 상황별 동작", "moved_more", ["close", "3", "--into", "6"], 0, ADDED, "딸린 줄 2: #6으로 같이 옮겨 감", "- #1 번역 점검",
+        "- #2 문서 정리", "칸 남은 부탁: 6+3.", "칸 옮긴 것: 1>2>6 2>3>6 3>6>6."),
+    ldg("into-title-row", "AC-4", "open", ["close", "2", "--into", "9"], 2, SAME, err=["#9은 제목 줄"]),
+    ldg("into-none", "AC-4", "open", ["close", "1", "--into", "99"], 2, SAME, err=["#99 줄이 없음"]),
+    ldg("into-closed", "AC-4", "open", ["close", "1", "--into", "3"], 2, SAME, err=["#3은 이미 닫힘"]),
+    ldg("into-self", "AC-4", "open", ["close", "1", "--into", "1"], 2, SAME, err=["자기 자신"]),
+    ldg("into-decision", "AC-13", "open", ["close", "1", "--into", "7"], 2, SAME, err=["부탁 · 약속 · 트랙으로만 옮김"]),
+    ldg("into-block", "AC-13", "open", ["close", "1", "--into", "6"], 2, SAME, err=["부탁 · 약속 · 트랙으로만 옮김"]),
+    ldg("into-from-block", "8. 상황별 동작", "open", ["close", "6", "--into", "1"], 2, SAME),
+    ldg("into-dropped", "8. 상황별 동작", "open", ["close", "8", "--into", "1", "--dropped", "안 함"], 2, SAME),
+    ldg("into-moved", "8. 상황별 동작", "moved", ["add", "부탁", "새 부탁", "--seat"], 0, "칸 남은 부탁: 3+2 6.", "칸 옮긴 것: 1>2>3 2>3>3.", "칸 끝난 것: ."),
+    ldg("into-closed-moved", "8. 상황별 동작", "moved", ["close", "3", "--into", "1"], 2, SAME, err=["#1은 이미 닫힘", "#3으로 옮겨짐"]),
+    ldg("into-old", "AC-14", "old", ["state"], 0, SAME, "칸 옮긴 것: 1>3>3."),
+    ldg("into-recent", "AC-14", "dropped", ["state"], 0, SAME, "칸 옮긴 것: 1>2>2."),
+    # 글 없이 닫기
+    ldg("bare-ask", "AC-5", "open", ["close", "1"], 2, SAME, "칸 남은 부탁: 1 2.", err=["글 없이 닫지 않음", "--into"]),
+    ldg("bare-promise", "AC-5", "open", ["close", "5"], 2, SAME, "칸 다음 약속: 5.", err=["글 없이 닫지 않음"]),
+    ldg("bare-block", "AC-5", "open", ["close", "6"], 0, ADDED, "칸 막힌 것: ."),
+    ldg("text-ask", "AC-5", "open", ["close", "1", "다 봄"], 0, ADDED, "칸 끝난 것: 1 3.", "칸 옮긴 것: ."),
+    # 받은 줄을 닫을 때
+    ldg("carried-close", "8. 상황별 동작", "moved", ["close", "3", "냈다"], 0, ADDED, "딸린 줄 2", "- #1 번역 점검", "- #2 문서 정리"),
+    ldg("carried-drop", "AC-13", "to_track", ["close", "2", "--dropped", "안 함"], 0, ADDED, "딸린 줄 1", "- #1 번역 점검"),
+    ldg("carried-done", "8. 상황별 동작", "to_track", ["done", "web", "--check"], 1, SAME, "딸린 줄 1", "- #1 번역 점검"),
+    ldg("carried-done-end", "8. 상황별 동작", "to_track", ["done", "web", "--result", "고침", "--without", "pr", "--without", "inbox"], 0, ADDED,
+        "트랙 web 끝", "딸린 줄 1: 안 끝난 것이 있으면 다시 적는다", "- #1 번역 점검"),
+    # state
+    ldg("state-plain", "8. 상황별 동작", "open", ["state"], 0, SAME, lacks=["딸린 줄"]),
+    ldg("state-carried", "8. 상황별 동작", "moved", ["state"], 0, "출시 준비 (#3) · 딸린 줄 2"),
+    ldg("state-track", "8. 상황별 동작", "to_track", ["state"], 0, " · 딸린 줄 1"),
+    ldg("state-misses", "AC-6", "open", ["state"], 0, "또 난 실수 3", "또 난 실수 중 고칠 것이 빈 것 1: M-1\n"),
+    ldg("state-wrong-cells", "ARCHITECTURE 칸", "wrong_cells", ["state"], 0, "칸 못 읽은 줄: 2."),
+    # 찾기
+    ldg("find-chain", "AC-1", "chain", ["find", "1"], 0, SAME, "#1 판정", "트랙 web", "버튼 색은 파랑", "바뀜: #2 → #3", "지금 판정 #3", "테마를 따른다"),
+    ldg("find-hash", "10. 상세 설계", "chain", ["find", "#1"], 0, "바뀜: #2 → #3"),
+    ldg("find-last", "AC-1", "chain", ["find", "3"], 0, "바꾸는 줄: #2", lacks=["바뀜:", "지금 판정"]),
+    ldg("find-word", "AC-10", "chain", ["find", "파랑"], 0, "1개 찾음 (읽은 줄 4 · 못 읽은 줄 0)", "바뀜: #2 → #3", "테마를 따른다"),
+    ldg("find-title", "AC-10", "open", ["find", "사전확인"], 0, "1개 찾음", "#1 부탁", "번역 점검", "제목: 사전확인"),
+    ldg("find-title-row", "8. 상황별 동작", "open", ["find", "9"], 0, "#9: #1의 제목 줄", "#1 부탁"),
+    ldg("find-close-row", "8. 상황별 동작", "open", ["find", "4"], 0, "#4: #3의 닫는 줄", "#3 부탁", "닫힘 ", "바꿔 끼움"),
+    ldg("find-close-text", "AC-10", "open", ["find", "바꿔"], 0, "1개 찾음", "#3 부탁"),
+    ldg("find-moved", "AC-11", "moved", ["find", "1"], 0, "옮김 ", "#2 → #3 (열림)", lacks=["닫힘"]),
+    ldg("find-moved-text", "8. 상황별 동작", "moved", ["find", "2"], 0, "#3 (열림)", "옮긴 글: 한데 모음", "딸린 줄 1: #1"),
+    ldg("find-carried", "AC-11", "moved", ["find", "3"], 0, "딸린 줄 2: #1 · #2"),
+    ldg("find-dropped", "AC-13", "dropped", ["find", "1"], 0, "#2 (그만둠)"),
+    ldg("find-ended", "8. 상황별 동작", "old", ["find", "2"], 0, "#4 (끝남)"),
+    ldg("find-loop", "R-6", "loop", ["find", "1"], 0, "#1 판정", "버튼 색은 파랑"),
+    ldg("find-none", "8. 상황별 동작", "chain", ["find", "99"], 2, SAME, err=["#99 줄이 없음"]),
+    ldg("find-no-word", "8. 상황별 동작", "chain", ["find", "없는말"], 0, "0개 찾음 (읽은 줄 4 · 못 읽은 줄 0)"),
+    ldg("find-many", "8. 상황별 동작", "many", ["find", "번역"], 0, "23개 찾음", "뒤의 20개만 보임", "번역 점검 4차", lacks=["번역 점검 3차"]),
+    ldg("find-case", "AC-10", "latin", ["find", "bUTTON"], 0, "1개 찾음", "Button 색은 파랑"),
+    ldg("find-twin", "R-6", "twin", ["find", "1"], 0, SAME, "버튼 색은 파랑", "바뀜: #2"),
+    {"id": "ldg-find-elsewhere", "ac": "8. 상황별 동작", "setup": "ledger_chain", "argv": ["python3", LEDGER_SCRIPT, "find", "1"], "cwd": "{home}",
+     "expect": {"rc": 0, "out_has": ["바뀜: #2 → #3"]}},
+    {"id": "ldg-find-no-book", "ac": "8. 상황별 동작", "setup": "ledger_none", "argv": ["python3", LEDGER_SCRIPT, "find", "1"], "cwd": "{repo}",
+     "expect": {"rc": 2, "err_has": ["지휘 장부가 아직 없음"]}},
+]
+
+
 # ── 격리 환경 ───────────────────────────────────────────────────────────
 DROP_ENV = re.compile(r"^(GIT_ASKPASS|SSH_ASKPASS|GIT_CONFIG_COUNT|GIT_CONFIG_KEY_.*|GIT_CONFIG_VALUE_.*|GIT_CONFIG_PARAMETERS"
                       r"|GIT_DIR|GIT_WORK_TREE|GIT_INDEX_FILE|GIT_COMMON_DIR|CLAUDE_PRIVATE_WORDS|CLAUDE_GH_ACCOUNTS"
