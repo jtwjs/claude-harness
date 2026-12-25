@@ -1,6 +1,6 @@
 {
   "harness": {
-    "version": "0.146.0"
+    "version": "0.147.0"
   },
   "git": {
     "baseBranch": "main"
@@ -28,6 +28,9 @@
       "plugins/claude-harness/skills/sdd/references/review-criteria.md",
       "plugins/claude-harness/skills/sdd/references/design.md",
       "plugins/claude-harness/skills/sdd/references/reflect.md",
+      "plugins/claude-harness/skills/sdd/references/plan.md",
+      "plugins/claude-harness/skills/sdd/references/implement.md",
+      "plugins/claude-harness/skills/sdd/references/ship.md",
       "docs/hook-authoring.md",
       "plugins/claude-harness/agents/code-reviewer.md",
       "plugins/claude-harness/agents/design-reviewer.md",
@@ -38,6 +41,11 @@
       "plugins/claude-harness/agents/incident-judge.md",
       "plugins/claude-harness/agents/web-fact-checker.md",
       "plugins/claude-harness/skills/conductor/references/decisions.md",
+      "plugins/claude-harness/skills/conductor/references/dispatch.md",
+      "plugins/claude-harness/docs/worktrees.md",
+      "plugins/claude-harness/docs/track-common.md",
+      "plugins/claude-harness/docs/merge-conditions.md",
+      "plugins/claude-harness/templates/.claude/references/tracks.md",
       "plugins/claude-harness/skills/pr-write/references/risk-score.md",
       "plugins/claude-harness/docs/principles/**"
     ]

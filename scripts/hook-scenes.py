@@ -13,10 +13,10 @@
   기대 값과 준비 함수는 검증 세션이 쓴다.
 격리: 장면마다 임시 폴더 하나에 가짜 홈 · 가짜 목록 · 스크래치 레포를 만든다. 훅 기록 경로를 그 안으로 돌리고
   git 자격 증명 · 설정을 넘기는 환경 변수를 지운다(.claude/rules/non-obvious-patterns.md 「GIT_TERMINAL_PROMPT=0」 줄).
-사본 짝 COPIES: 프론트 틀 둘(허용한 차이 줄만 받음) · kit 버전 인용 ↔ 가장 높은 kits-v 태그 · 머지 조건 글 다섯 ↔ pr_merge_ok.py 조건.
+사본 짝 COPIES: 프론트 틀 둘(허용한 차이 줄만 받음) · kit 버전 인용 ↔ 가장 높은 kits-v 태그 · 머지 조건 글(가리키는 자리 포함) ↔ pr_merge_ok.py 조건.
 
 쓰는 법: python3 scripts/hook-scenes.py               모든 장면 · 사본 짝
-         python3 scripts/hook-scenes.py --self-check  일부러 틀린 사본 셋을 이 검사가 잡는지 본다
+         python3 scripts/hook-scenes.py --self-check  일부러 틀린 사본 넷을 이 검사가 잡는지 본다
 종료 코드: 0 어긋남 없음(--self-check: 세 변이를 다 잡음) · 1 어긋남 있음(--self-check: 하나라도 못 잡음)
 표준 라이브러리만 쓴다. 플러그인 파일은 읽고 실행만 한다(고치지 않는다).
 """
@@ -2498,13 +2498,18 @@ FRONT_ALLOWED = [
 
 KIT_README = "kits/README.md"
 MERGE_CODE = "plugins/claude-harness/hooks/lib/pr_merge_ok.py"
-# pr_merge_ok.py docstring 조건 번호 → 글에서 찾을 핵심 낱말. 조건 수가 바뀌면 이 표가 어긋남을 낸다
-MERGE_WORDS = {1: "규칙 파일 변경 0", 2: "Risk", 3: "사람이 볼 것", 4: "CI 체크 전부 통과", 5: "리뷰 체크", 6: "리뷰 기록"}
-# 조건 목록을 적은 글 다섯과 그 문단을 찾는 닻(줄 번호가 아니라 문단 글자)
+# 조건을 풀어 적는 글은 이 한 장이다
+MERGE_DOC = "plugins/claude-harness/docs/merge-conditions.md"
+# pr_merge_ok.py docstring 조건 번호 → MERGE_DOC 의 같은 번호 줄 굵은 글자에서 찾을 핵심 낱말. 조건 수가 바뀌면 이 표가 어긋남을 낸다
+MERGE_WORDS = {1: "규칙 파일 변경 0", 2: "Risk", 3: "사람이 볼 것", 4: "CI 체크 전부 통과", 5: "리뷰 체크 성공", 6: "리뷰 기록"}
+# MERGE_DOC 을 가리켜야 하는 자리와 그 자리를 찾는 닻(줄 번호가 아니라 글자)
+MERGE_LINK = "docs/merge-conditions.md"
 MERGE_DOCS = [
-    ("plugins/claude-harness/skills/conductor/SKILL.md", "머지 가드(`hooks/lib/pr_merge_ok.py`)는 이 조건을 기계로 본다"),
+    ("plugins/claude-harness/skills/conductor/SKILL.md", "자동 머지 조건을 채우고 예외에 걸리지 않은 PR은 트랙이 머지하고"),
     ("plugins/claude-harness/skills/conductor/references/decisions.md", "- **트랙이 머지**"),
+    ("plugins/claude-harness/docs/track-common.md", "의 조건을 모두 채우고, 그 글의"),
     ("plugins/claude-harness/docs/track-common.md", "- 위 조건을 하나라도 못 채운 PR은 트랙이 머지하지 않는다"),
+    ("plugins/claude-harness/skills/pr-write/SKILL.md", "- 누가 머지하나:"),
     ("plugins/claude-harness/skills/pr-write/SKILL.md", "- `gh pr merge`는 `block-dangerous-bash`가 그 PR을 읽어"),
     ("plugins/claude-harness/hooks/block-dangerous-bash.sh", "# PR 머지 — 훅이 그 PR 을 한 번 읽어"),
 ]
@@ -2576,10 +2581,18 @@ def merge_conditions(text):
     return {int(n): ln for n, ln in re.findall(r"^  (\d+)\. (.*)$", block, re.M)}
 
 
+def merge_doc_conditions(text):
+    """MERGE_DOC 의 「## 조건」 절 번호 줄 → {번호: 굵은 글자}. 절이 없으면 None."""
+    m = re.search(r"^## 조건\n(.*?)(?=^## |\Z)", text, re.S | re.M)
+    return {int(n): bold for n, bold in re.findall(r"^(\d+)\. \*\*(.+?)\*\*", m.group(1), re.M)} if m else None
+
+
 def paragraph(text, anchor):
     lines = text.splitlines()
     for i, ln in enumerate(lines):
         if anchor in ln:
+            if ln.lstrip().startswith("- "):   # 목록 줄은 그 줄 하나다. 옆 줄의 글자로 통과하지 않게 한다
+                return ln
             comment = ln.lstrip().startswith("#") and not ln.lstrip().startswith("##")
             out = [ln]
             for nxt in lines[i + 1:]:
@@ -2593,16 +2606,20 @@ def paragraph(text, anchor):
 def check_merge(overrides, notes):
     conds = merge_conditions(read_text(MERGE_CODE, overrides))
     if sorted(conds) != sorted(MERGE_WORDS):
-        return [f"✗ 머지 조건: {MERGE_CODE} 조건 번호 {sorted(conds)} ≠ 대응표 {sorted(MERGE_WORDS)} — 대응표와 글 다섯을 같이 고친다"]
+        return [f"✗ 머지 조건: {MERGE_CODE} 조건 번호 {sorted(conds)} ≠ 대응표 {sorted(MERGE_WORDS)} — 대응표와 머지 조건 글을 같이 고친다"]
     bad = []
+    said = merge_doc_conditions(read_text(MERGE_DOC, overrides))
+    if said is None:
+        bad.append(f"✗ 머지 조건: {MERGE_DOC}에서 「## 조건」 절을 못 찾음")
+    else:
+        bad += [f"✗ 머지 조건: {MERGE_DOC}에 조건 {n}({word})이 없다"
+                for n, word in sorted(MERGE_WORDS.items()) if word not in said.get(n, "")]
     for rel, anchor in MERGE_DOCS:
         para = paragraph(read_text(rel, overrides), anchor)
         if para is None:
             bad.append(f"✗ 머지 조건: {rel}에서 닻 {anchor!r}을 못 찾음")
-            continue
-        for n, word in sorted(MERGE_WORDS.items()):
-            if word not in para:
-                bad.append(f"✗ 머지 조건: {rel}의 조건 문단에 조건 {n}({word!r})이 없다")
+        elif MERGE_LINK not in para:
+            bad.append(f"✗ 머지 조건: {rel}의 {anchor!r} 자리가 {MERGE_LINK}를 안 가리킨다")
     return bad
 
 
@@ -2642,10 +2659,17 @@ def self_check():
     print(f"{'✓' if caught else '✗'} 변이 2: {path}에 허용 밖 한 줄 → {'잡음' if caught else '못 잡음'}")
     ok &= bool(caught)
 
-    rel = MERGE_DOCS[-1][0]
-    over = {rel: read_text(rel, {}).replace(MERGE_WORDS[6], "")}
-    caught = [b for b in check_merge(over, []) if rel in b and "조건 6" in b]
-    print(f"{'✓' if caught else '✗'} 변이 3: {rel}에서 조건 6 낱말을 뺌 → {'잡음' if caught else '못 잡음'}")
+    lines = read_text(MERGE_DOC, {}).splitlines(keepends=True)
+    over = {MERGE_DOC: "".join(ln.replace(MERGE_WORDS[6], "") if ln.startswith("6. ") else ln for ln in lines)}
+    caught = [b for b in check_merge(over, []) if MERGE_DOC in b and "조건 6" in b]
+    print(f"{'✓' if caught else '✗'} 변이 3: {MERGE_DOC}의 조건 6 줄에서 낱말을 뺌 → {'잡음' if caught else '못 잡음'}")
+    ok &= bool(caught)
+
+    rel, anchor = next(x for x in MERGE_DOCS if x[0].endswith("track-common.md"))
+    lines = read_text(rel, {}).splitlines(keepends=True)
+    over = {rel: "".join(ln.replace(MERGE_LINK, "") if anchor in ln else ln for ln in lines)}
+    caught = [b for b in check_merge(over, []) if rel in b and anchor in b]
+    print(f"{'✓' if caught else '✗'} 변이 4: {rel}의 두 자리 가운데 하나에서만 경로를 뺌 → {'잡음' if caught else '못 잡음'}")
     ok &= bool(caught)
     return 0 if ok else 1
 

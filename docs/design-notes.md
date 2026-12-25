@@ -13,14 +13,14 @@
 | 층 | 로드 | 크기 |
 |---|---|---|
 | `CLAUDE.md` | 매 세션 | ~40줄. CRITICAL + 링크만 |
-| `.claude/rules/*.md` | 그 파일을 열 때만(`paths:` 필수) | 파일당 ≈10KB 이하 |
+| `.claude/rules/*.md` | 그 파일을 열 때만(`paths:` 필수) | 상한 없음. 설명은 `references/`에 둔다 |
 | `.claude/references/*.md` | rules의 트리거로 직접 열 때만 | 길어도 된다(평소 0) |
 
 판정 한 줄: **"이걸 안 읽고 코드를 쓰면 규칙을 어기게 되나?"** → 예면 `rules/`, 아니오면 `references/`. 폴더별 하위 `CLAUDE.md` 대신 `paths:` glob을 쓴다(코드가 import하지 않는 폴더 — 예: `_brain/` — 만 예외).
 
 ## 3. 로드 예산
 
-- `paths:` 없는 rules 합계 ≈10KB · 개별 rules 파일 ≈10KB — `harness-doctor` 검사 5가 잰다. `paths:`는 빈도를 줄이지 크기를 줄이지 않는다.
+- `paths:` 없는 rules 합계 ≈10KB — `harness-doctor` 검사 5가 잰다. `paths:`는 빈도를 줄이지 크기를 줄이지 않는다.
 - 플러그인 상시 비용은 **컴포넌트(스킬·에이전트)당 ≤180토큰**. 상시 비용을 키우는 것은 본문이 아니라 **`description` 길이뿐**이다. 스킬 하나는 공짜가 아니다 — 한 줄로 끝나는 규칙을 스킬로 만들지 않는다.
 - 쉬는 스킬을 로드 경로 밖에 모아 두는 폴더(옛 `incubator/`)는 두지 않는다 — 비어 있는 채로 구조 설명에 자리만 차지했다(나간 것: `design-*` 셋은 `skills/`로, `brain-recall`은 전역 CLAUDE.md가 같은 일을 해서 삭제). 쉬는 스킬은 지우고 되살릴 때 git 이력에서 꺼내며, 그때 부르는 쪽(주로 `sdd`)에 호출 지점을 같이 넣는다.
 - 스킬을 늘리거나 줄인 릴리스마다 `claude plugin details`로 재서 아래 표에 한 줄 남긴다.
