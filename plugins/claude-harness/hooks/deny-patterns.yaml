@@ -12,13 +12,8 @@
 #   ignore_quoted : (선택) true 면 작은따옴표·큰따옴표 안 문자열을 비우고 매칭한다.
 #                   문자열 안의 텍스트(커밋 메시지, printf 인자)가 플래그로 읽히는 오탐을 막는다.
 #                   파일 경로가 따옴표에 싸이는 패턴(secret-file-read)에는 켜지 않는다.
-#   skip_text     : true 면 걸린 글자가 글 속(여러 줄 본문 · 셸 주석)에만 있고 같은 명령의 다른 조각이 모두 아는 안전한 낱말일 때 지나간다.
-#                   조각으로 못 나누거나 모르는 낱말이 하나라도 있으면 막는다. 낱말 목록은 lib/bash_danger.py 의 SAFE_WORDS 에 있다.
-#                   이 칸이 없는 패턴은 글 속이든 주석이든 걸리면 막는다.
 #   title         : 사용자에게 표시될 차단 사유 한 줄
 #   reason        : 왜 금지인지 (사고 이력·정책)
-#
-# 조각으로 가르면서 새로 놓치는 꼴: 6개.
 #
 # 추가/수정 시: hook 스크립트는 변경 없이 이 파일만 고치면 됨.
 
@@ -84,6 +79,5 @@ patterns:
     # 패턴에 두 종류 따옴표가 다 들어가 바깥 따옴표 없이 적는다. 훅 파서는 값 양끝의 따옴표 글자를 모두 벗기니 패턴 끝을 따옴표로 두지 않는다.
     pattern: ^(([^"'|;&(`{]|"[^"]*"|'[^']*')*([|;&(`{]+|"[^"]*\$\(|"[^"`]*`))*[[:space:]]*(([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*|(sudo|time|xargs|env|nohup)([[:space:]]+-[^[:space:]]*([[:space:]]+[^-[:space:]|;&"'][^[:space:]|;&"']*)?)*)[[:space:]]+)*\\?([^[:space:]|;&"'/]*/)*(cat|less|more|head|tail|bat|xxd|nl|strings)[[:space:]][^|;&]*(\.env(\.[A-Za-z0-9_.-]+)?|id_rsa|id_ed25519|\.pem|\.p12|credentials(\.json)?)(\b|$)
     exclude: '\.env\.(example|sample|template|dist)\b'
-    skip_text: true
     title: "비밀 파일 내용 출력 (.env·개인키·credentials)"
     reason: "환경변수·개인키·자격증명을 콘솔/로그로 노출 금지. 한 번 노출되면 회수·교체 비용이 크다. 값 확인은 안전한 경로로. 질문 · PR 본문 같은 글 속 파일 이름에 걸렸으면 그 글은 쓰기 도구로 파일에 쓴다(heredoc 대신 Write 로 쓰고 --body-file · -F 로 넘긴다). 여전히 되는 것: .env.example 같은 틀 파일 읽기 · 비밀 파일이 있는지만 보기(ls · test -f)."

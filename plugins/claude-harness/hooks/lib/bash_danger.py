@@ -4,7 +4,7 @@
   ask 면 둘째 줄부터 확인 JSON 이다. 막는 알림은 표준 오류에 쓴다. 종료 코드는 막음이면 2, 나머지는 0 이다.
   첫 줄이 이 꼴이 아니면 껍데기는 본체가 죽은 것으로 본다.
 확인 차례: 금지 패턴 → 지휘 자리 → gh 계정 → 리뷰 스크립트 → PR 머지 → 검사 상한 → 운영 DB.
-비밀 파일과 리뷰 스크립트는 지금 규칙에 걸린 뒤에만 조각으로 갈라 글인지 명령인지 본다. 나머지 금지 패턴은 글 속이든 주석이든 걸리면 막는다.
+금지 패턴은 글 속이든 주석이든 걸리면 막는다. 리뷰 스크립트는 지금 규칙에 걸린 뒤에만 조각으로 갈라 글인지 명령인지 본다.
 안 걸리던 꼴을 새로 막지 않는다.
 틀리는 방향: 더 막기. 나누지 못했거나 모르는 낱말이면 막는다.
 머지(pr_merge_ok.py)와 운영 DB(prod_db.py) 판정기는 따로 띄운다. 그 둘이 죽으면 지나가지 않는다.
@@ -80,7 +80,6 @@ def read_patterns(text):
             "pattern": field("pattern"), "exclude": field("exclude"),
             "extras": [p.strip().strip('"').strip("'") for p in extras],
             "unquote": field("ignore_quoted").lower() == "true",
-            "skip_text": field("skip_text").lower() == "true",
             "title": field("title"), "reason": field("reason"),
         })
     return out
@@ -90,27 +89,14 @@ def unquoted(text):
     return re.sub(r"'[^']*'|\"[^\"]*\"", "''", text)
 
 
-def hit_texts(p, texts):
-    """패턴 하나를 글마다 대 본다. 걸린 글의 번호. grep 은 글이 몇 개든 조건마다 한 번만 띄운다."""
-    lines, owner = [], []
-    for k, t in enumerate(texts):
-        part = (unquoted(t) if p["unquote"] else t).split("\n")
-        lines += part
-        owner += [k] * len(part)
-    joined = "\n".join(lines) + "\n"
+def hits(p, cmd):
+    """패턴 하나가 명령에 걸리나."""
+    text = (unquoted(cmd) if p["unquote"] else cmd) + "\n"
 
     def found(pattern):
-        r = grep([pattern], joined, "-n")
-        if r.returncode != 0:
-            return set()
-        return {owner[int(ln.split(b":", 1)[0]) - 1] for ln in r.stdout.splitlines() if ln[:1].isdigit()}
+        return grep([pattern], text, "-q").returncode == 0
 
-    hits = found(p["pattern"])
-    if hits and p["exclude"]:
-        hits -= found(p["exclude"])
-    for extra in p["extras"]:
-        hits = hits and hits & found(extra)
-    return hits
+    return found(p["pattern"]) and not (p["exclude"] and found(p["exclude"])) and all(map(found, p["extras"]))
 
 
 def first_words(pieces):
@@ -152,13 +138,8 @@ def check_patterns(cmd):
     if not patterns or grep([p["pattern"] for p in patterns], cmd + "\n" + unquoted(cmd) + "\n", "-q").returncode == 1:
         return
     for p in patterns:
-        if not hit_texts(p, [cmd]):
+        if not hits(p, cmd):
             continue
-        if p["skip_text"]:
-            from shell_parse import runnable
-            pieces = runnable(cmd)
-            if pieces is not None and not hit_texts(p, [x.text for x in pieces]) and only_safe(pieces, first_words(pieces)):
-                continue
         # 머리에 규칙 이름(id)을 붙인다 — 어느 규칙이 막았는지 알림에서 가른다(하네스 레포 docs/hook-authoring.md 기준 2)
         raise Done("blocked", "deny:" + p["id"], "🚫 [%s] 차단됨: %s\n   사유: %s\n" % (p["id"], p["title"], p["reason"]))
 
@@ -292,10 +273,10 @@ def check_status_script(cmd):
     pieces = runnable(cmd)
     if pieces is not None:
         words = first_words(pieces)
-        hits = [p.text.strip() for p in pieces if calls_status(p.text)]
-        if not any(runs_status(text, pieces, words) for text in hits):
+        called = [p.text.strip() for p in pieces if calls_status(p.text)]
+        if not any(runs_status(text, pieces, words) for text in called):
             # 파이썬의 인자이거나 돌리지 않는 변수로 설명되는 자리의 수. 명령 치환 안의 조각은 바깥 조각의 글에도 들어 있어서 한 번만 센다
-            explained = sum(t.count(STATUS_FILE) for t in hits if not any(t != o and t in o for o in hits))
+            explained = sum(t.count(STATUS_FILE) for t in called if not any(t != o and t in o for o in called))
             # 새로 놓치는 꼴: 8개
             if cmd.count(STATUS_FILE) <= explained or only_safe(pieces, words):
                 return
