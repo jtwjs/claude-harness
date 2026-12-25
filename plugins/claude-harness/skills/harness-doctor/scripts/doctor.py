@@ -35,6 +35,7 @@ TIMEOUT = 20   # 바깥 명령 하나의 제한(초)
 RED, WARN, OK, UNKNOWN = "🔴", "⚠️", "✅", "확인 못 함"
 NONE, NOTE = "해당 없음", "알림"   # 고칠 것으로 세지 않는다
 UPGRADE = "harness-init 업그레이드 모드(§0)를 돌린다"
+NO_SEAT = ("지휘 설정이 없다", "이 폴더는 지휘 자리가 아니다", "설정에 secondBrain 칸이 없다")   # seat_check.py 의 「건너뜀」 가운데 볼 것이 없는 것
 DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 
@@ -141,7 +142,10 @@ def check_seat(ctx):
     no, name = "10", "지휘 자리 연결"
     r = script(ctx, PLUGIN / "skills/harness-init/scripts/seat_check.py", "links", ctx.root)
     if r.code == 0 and r.out.startswith("건너뜀"):
-        return [Row(NONE, no, name, one_line(r.out.partition(":")[2]))]
+        why = one_line(r.out.partition(":")[2])
+        if why not in NO_SEAT:   # 지휘 설정을 못 읽었다. 연결을 못 본 것이지 볼 것이 없는 것이 아니다
+            raise Unknown(why)
+        return [Row(NONE, no, name, why)]
     if r.code == 0 and r.lines:
         return [Row(OK, no, name, "끊긴 연결 없음", detail=r.said)]
     cut = sum(x.startswith(WARN) for x in r.lines)
@@ -152,11 +156,11 @@ def check_seat(ctx):
 
 def check_baseline(ctx):
     no, name = "11", "덜기 점검"
-    if not ctx.model:
-        raise Unknown("모델 ID 모름")
-    r = script(ctx, HERE / "eval_baseline.py", "--root", ctx.root, "--", ctx.model)
+    r = script(ctx, HERE / "eval_baseline.py", "--root", ctx.root, "--", ctx.model or "모름")   # 볼 레포인지는 모델 ID 없이도 안다
     if r.code == 0 and r.out.startswith("해당 없음"):
         return [Row(NONE, no, name, one_line(r.out.partition(":")[2]))]
+    if not ctx.model:
+        raise Unknown("모델 ID 모름")
     if r.code == 0 and r.lines:
         return [Row(OK, no, name, one_line(r.out))]
     if r.code == 1 and r.out.startswith(WARN):
@@ -208,7 +212,8 @@ def rules_gaps(ctx, no, name):
 def rules_missing(ctx, no, name):
     r = script(ctx, PLUGIN / "scripts/rule_lay.py", "--root", ctx.root, "missing")
     if r.code or not r.lines:
-        return [Row(UNKNOWN, no, name, r.why(), detail=r.said)]
+        why = r.why()
+        return [Row(UNKNOWN, no, name, why, detail=tuple(x for x in r.said if x.strip() not in why))]
     want = tuple(x for x in r.lines if x.startswith("권함 |"))
     rest = tuple(x for x in r.said if x not in want)
     if r.lines == ("빠진 것 없음",):
