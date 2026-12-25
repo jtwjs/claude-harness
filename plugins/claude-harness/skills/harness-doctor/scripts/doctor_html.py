@@ -33,6 +33,7 @@ header span, .sub, dt, .no { color: var(--text-2); }
 .first h2 { margin: 0 0 10px; font-size: 14px; color: var(--text-2); }
 .first .what { font-size: 25px; line-height: 1.4; font-weight: 700; margin: 8px 0 14px; }
 .first dl { font-size: 17px; }
+.first ul { margin: 6px 0 0; padding: 0; list-style: none; } .first li { padding: 7px 0; border-top: 1px solid var(--border); }
 dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; margin: 0; } dd { margin: 0; }
 code, .detail { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .92em; word-break: normal; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
@@ -78,8 +79,14 @@ def first_card(first, unknown) -> str:
     left = f'<p class="sub">확인 못 한 것이 {unknown}개 있다. 아래에 까닭이 있다.</p>' if unknown else ""
     if not first:
         return f'<section class="card first {"blue" if unknown else "green"}"><h2>먼저 고칠 것</h2><p class="what">없음</p>{left}</section>'
-    return (f'<section class="card first {TONE[first.mark]}"><h2>먼저 고칠 것</h2>{mark(first.mark)} {title(first)}'
-            f'<p class="what">{esc(first.text)}</p>{facts(first)}{left}</section>')
+    top = first[0]
+    if len(first) == 1:
+        body = f'{mark(top.mark)} {title(top)}<p class="what">{esc(top.text)}</p>{facts(top)}'
+    else:
+        items = "".join(f"<li>{title(r)} {esc(r.text)}{f' <code>{esc(r.where)}</code>' if r.where else ''}</li>" for r in first)
+        body = (f'{mark(top.mark)}<p class="what">{esc(top.fix)}</p>'
+                f'<p class="sub">고치는 법이 같은 {esc(top.mark)} {len(first)}개</p><ul>{items}</ul>')
+    return f'<section class="card first {TONE[top.mark]}"><h2>먼저 고칠 것</h2>{body}{left}</section>'
 
 
 def score_cards(score) -> str:
@@ -112,7 +119,7 @@ def bars(score) -> str:
 
 
 def render(repo_name, date, rows, first, counts, score) -> str:
-    """rows 는 doctor.py 의 Row 목록, score 는 Score 나 None. 다른 값을 새로 구하지 않는다."""
+    """rows 는 doctor.py 의 Row 목록, first 는 그 가운데 고른 묶음(없으면 빈 목록), score 는 Score 나 None. 다른 값을 새로 구하지 않는다."""
     order = list(TONE)
     rows = sorted(rows, key=lambda r: order.index(r.mark))
     tall = "".join(result(r) for r in rows if r.mark in OPEN)

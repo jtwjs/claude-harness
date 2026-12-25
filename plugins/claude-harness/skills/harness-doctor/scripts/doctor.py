@@ -714,7 +714,7 @@ def check_ignore(ctx):
             why = "이 컴퓨터의 설정으로만 제외됨. 다른 클론에는 없다"
         else:
             continue
-        rows.append(Row(WARN, no, name, f"{label} 이 {why}", ".gitignore", f"루트 .gitignore 에 {label} 를 더한다"))
+        rows.append(Row(WARN, no, name, f"{label} 이 {why}", ".gitignore", "루트 .gitignore 에 빠진 줄을 더한다"))
     return rows or [Row(OK, no, name, ".claude/reports/ 와 .env 가 .gitignore 로 제외됨")]
 
 
@@ -1307,8 +1307,21 @@ def count_marks(rows) -> dict:
     return {m: sum(r.mark == m for r in rows) for m in (RED, WARN, OK, UNKNOWN, NONE)}
 
 
-def first_fix(rows):
-    return next((r for m in (RED, WARN) for r in rows if r.mark == m), None)
+def first_fix(rows) -> list:
+    """먼저 고칠 것. 첫 🔴 하나나, 고치는 법이 같은 ⚠️ 가운데 가장 많은 묶음이다. 없으면 빈 목록."""
+    if red := next((r for r in rows if r.mark == RED), None):
+        return [red]
+    groups: dict = {}
+    for i, r in enumerate(rows):
+        if r.mark == WARN:
+            groups.setdefault(r.fix or i, []).append(r)
+    return max(groups.values(), key=len, default=[])   # 크기가 같으면 먼저 나온 묶음이다
+
+
+def first_line(first) -> str:
+    if len(first) < 2:
+        return head_line(first[0]) if first else "없음"
+    return f"{first[0].mark} {first[0].fix} · 고치는 법이 같은 것 {len(first)}개: " + ", ".join(f"{r.no} {r.name}" for r in first)
 
 
 def screen_folder(ctx) -> Path:
@@ -1343,7 +1356,7 @@ def report(checks, ctx) -> int:
             print("    " + x)
     counts, first = count_marks(rows), first_fix(rows)
     print(f"검사 {len(checks)}개 · " + " · ".join(f"{m} {n}" for m, n in counts.items()))
-    print("먼저 고칠 것: " + (head_line(first) if first else "없음")
+    print("먼저 고칠 것: " + first_line(first)
           + (f" · 확인 못 함 {counts[UNKNOWN]}개" if counts[UNKNOWN] else ""))
     print(show_screen(ctx, rows, first, counts))
     return 1 if first else 0
