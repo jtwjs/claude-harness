@@ -93,9 +93,52 @@ PUSH_WORD = "pu" + "sh"
 PUSH = PUSH_WORD  # 이 파일을 다루는 명령이 낱말 검사에 걸리지 않게 나눠 적는다
 VAR_NOTICE = "본문 파일 경로에 변수가 있어 읽지 못했다"
 UNSPLIT_NOTICE = "따옴표를 풀 수 없어 본문 파일을 고르지 못했다"
+WRAP_NOTICE = "감싸서 본문 파일을 보지 못했다"
 GH_WORD_NOTICE = "글 안의 gh 낱말 때문에 내보내는 명령으로 봤다"
 GH_NONE = "gh 쓰기 명령은 없다"
 GH_WORD_GREP = "git grep -nE '(gh pr|gh issue) (create|edit|comment) -|git " + PUSH + " -' -- ."
+
+# ADR-123 — 감싼 gh 쓰기. 본문 파일은 깨끗한 것이라, 막힌 까닭은 감싼 것 하나다
+WRAPPED = [
+    ("pr", "URL=$(gh pr create --title t --body-file {clean})"),
+    ("pr-short", "URL=$(gh pr create --title t -F {clean})"),
+    ("pr-eq", "URL=$(gh pr create --title t --body-file={clean})"),
+    ("pr-new", "URL=$(gh pr new --title t --body-file {clean})"),
+    ("quoted", "URL=\"$(gh pr create --title t --body-file {clean})\""),
+    ("quoted-inner", "URL=\"$(gh pr create --title \"a b\" --body-file \"{clean}\")\""),
+    ("backtick", "URL=`gh pr create --title t --body-file {clean}`"),
+    ("issue", "echo $(gh issue create --title t --body-file {clean})"),
+    ("merge", "OUT=$(gh pr merge 1 --squash --body-file {clean})"),
+    ("release", "URL=$(gh release create v1 --notes-file {clean})"),
+    ("api-field", "N=$(gh api repos/o/r/issues -F body=@{clean})"),
+    ("api-input", "N=$(gh api repos/o/r/pulls/1 -X PATCH --input {clean})"),
+    ("api-method-var", "N=$(gh api -X $M repos/o/r/issues -F body=@{clean})"),
+    ("api-method-last", "N=$(gh api -X GET repos/o/r/issues -X POST -F body=@{clean})"),
+    ("api-input-post", "N=$(gh api repos/o/r/issues --input {clean})"),
+    ("env", "URL=$(GH_PAGER=cat gh pr create --title t --body-file {clean})"),
+    ("lines", "URL=$(\n  gh pr create \\\n    --title t \\\n    --body-file {clean}\n)"),
+    ("after-cd", "cd {repo} && URL=$(gh pr create --title t --body-file {clean})"),
+    ("in-cd", "cd $(gh pr create --title t --body-file {clean})"),
+    ("after-read", "N=$(gh pr view --json number) && URL=$(gh pr create --title t --body-file {clean})"),
+    ("with-example", "echo '$(gh pr view)' $(gh pr create --title t --body-file {clean})"),
+]
+WRAPPED_OK = [
+    ("read", "N=$(gh pr view 1 --json body)"),
+    ("read-quoted", "N=\"$(gh pr list --json number)\""),
+    ("no-file", "URL=$(gh pr create --title t --body b)"),
+    ("comment", "OUT=$(gh pr comment 1 --body b)"),
+    ("stdin", "printf b | cat && URL=$(gh pr create --title t --body-file -)"),
+    ("commit", "git commit -m 'URL=$(gh pr create --title t --body-file {clean}) 꼴을 막는다'"),
+    ("single", "echo '`gh pr create --title t --body-file {clean}`'"),
+    ("heredoc", "cat <<'EOF'\nURL=$(gh pr create --title t --body-file {clean})\nEOF"),
+    ("number", "gh pr edit $(gh pr view --json number -q .number) --body-file {clean}"),
+    ("api-get", "N=$(gh api -X GET repos/o/r/issues -F q=@{clean})"),
+    ("api-get-long", "N=$(gh api --method=GET repos/o/r/issues --input {clean})"),
+    ("api-read", "N=$(gh api repos/o/r/pulls/1 --jq .title)"),
+    ("api-raw-at", "N=$(gh api repos/o/r/issues -f title=t -f body=@someone)"),
+    ("after-grep", "gh pr view 1 | grep -F x; URL=$(gh pr create --title t --body b)"),
+]
+
 
 def prepush(id_, ac, branch, expect):
     """push 직전 검사 장면 한 줄: git 이 주는 줄(새 브랜치) 하나를 표준 입력으로 넣는다."""
@@ -848,6 +891,15 @@ SCENES = [
         {"rc": 2, "err_has": ["개인 식별자가 있다", "본문 파일 2째 줄"], "err_lacks": [VAR_NOTICE, WORD]}),
     idc("idc-gh-word-net-on", "AC-15", "on", "cd {hrepo}\n" + GH_WORD_GREP,
         {"rc": 2, "err_has": [GH_WORD_NOTICE, "상대 경로", "진짜 gh 쓰기면"], "err_lacks": ["{home}", WORD, GH_NONE]}, cwd="{hrepo}"),
+    # 감싼 gh 쓰기: 본문 파일이 있으면 막고 따로 부르라고 알린다. 예외와 막을 것이 한 줄에 같이 있는 경우도 본다
+    *[idc("idc-wrapped-" + n, "AC-11", "on", c,
+          {"rc": 2, "err_has": [WRAP_NOTICE, "gh 명령만 따로 부른다", "따로 부르면 지나간다"], "err_lacks": ["개인 식별자가 있다", WORD]})
+      for n, c in WRAPPED],
+    idc("idc-wrapped-off", "AC-11", "off", WRAPPED[0][1], {"rc": 2, "err_has": [WRAP_NOTICE]}),
+    *[idc("idc-wrapped-pass-" + n, "AC-12", "on", c, {"rc": 0, "out_max": 0}) for n, c in WRAPPED_OK],
+    *[{**idc("idc-wrapped-unreadable-" + n, "AC-11", "on", c, {"rc": rc}),
+       "argv": ["python3", "{hooks}/lib/identifier_check.py", "--contract-unreadable"]}
+      for n, c, rc in [("write", WRAPPED[0][1], 2), ("read", WRAPPED_OK[0][1], 0)]],
     # 조각 읽기가 못 고르는 진짜 gh 쓰기($(…) 안)도 이 안전망이 잡는다. 알림이 「gh 쓰기 명령은 없다」고 단정하지 않는다
     idc("idc-gh-word-net-real-write", "AC-15", "on", "URL=$(gh pr create --title " + WORD + " --body-file {clean})",
         {"rc": 2, "err_has": ["개인 식별자가 있다", "진짜 gh 쓰기면"], "err_lacks": [GH_NONE, WORD]}),
