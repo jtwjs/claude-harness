@@ -1964,6 +1964,7 @@ class _Line:
     key: Any = None  # 고른 줄을 기억할 이름(장부 번호). None이면 고를 수 없다
     body: str = ""  # 펴면 보일 글. 바깥 글 그대로다
     indent: int = 2  # 편 글의 들여쓰기
+    drawn: Sequence[str] = ()  # 이미 그려 둔 편 줄들. 있으면 body 대신 색까지 그대로 쓴다
 
 
 @dataclass
@@ -2058,7 +2059,7 @@ class _ListView:
     def __init__(self):
         self.top = 0  # 0이면 맨 위(칸보다 길면 줄인 모양), 아니면 다 편 목록에서 첫 줄의 자리
         self.picked: Any = None  # 고른 줄의 이름
-        self.opened: Any = None  # 편 줄의 이름
+        self.opened: set = set()  # 편 줄의 이름들. 이 목록은 하나까지만 편다
         self.moves: List[str] = []  # 아직 처리하지 않은 키
         self._full: List[_Line] = []  # 다 편 목록
         self._at: Optional[int] = None  # 지난번 고른 줄의 자리. 앞줄이 늘거나 줄면 그만큼 따라 옮긴다
@@ -2083,13 +2084,9 @@ class _ListView:
         keys = [x.key for g in self._groups for x in g.lines if x.key is not None]
         if self.picked not in keys:
             self._drop()
-        elif self.opened not in keys:
-            self.opened = None
-        groups = [_Group(g.head, [y for x in g.lines for y in [x] + self._body(x)]) for g in self._groups]
-        full = list(self._first)
-        for i, g in enumerate(groups):
-            full += ([_Line("")] if i else []) + [_Line(g.head)] + g.lines
-        self._full = full = full + self._foot
+        self.opened &= set(keys)
+        groups, full = self._spread()
+        self._full = full
         self._short, self._page = full[:self._room], self._room
         if len(full) > self._room and groups:
             self._short, self._page = _fold_groups(self._first, groups, self._foot, self._room)
@@ -2102,16 +2099,31 @@ class _ListView:
         if self.picked is not None and not self._seen():
             self._show()
 
+    def _spread(self) -> Tuple[List[_Group], List[_Line]]:
+        """편 글을 끼운 (묶음들, 목록 전체의 줄들)."""
+        groups = [_Group(g.head, [y for x in g.lines for y in [x] + self._body(x)]) for g in self._groups]
+        full = list(self._first)
+        for i, g in enumerate(groups):
+            full += ([_Line("")] if i else []) + [_Line(g.head)] + g.lines
+        return groups, full + self._foot
+
     def _drop(self) -> None:
         """고름과 펴기를 같이 푼다. 넘긴 자리보다 앞에 펴 있던 글만큼 자리를 당겨 보던 줄이 밀리지 않게 한다."""
-        for i, x in enumerate(self._full):
-            if x.key is not None and x.key == self.opened:
-                self.top -= min(len(self._body(x)), max(0, self.top - i - 1))
-        self.picked = self.opened = None
+        self.top -= sum(min(len(self._body(x)), max(0, self.top - i - 1)) for i, x in enumerate(self._full))
+        self.picked, self.opened = None, set()
+
+    def _turn(self, fold: bool) -> bool:
+        """고른 줄을 펴거나 접는다. 돌려줌: 바뀌었나."""
+        want = set() if fold else {self.picked}
+        changed = want != self.opened
+        self.opened = want
+        return changed
 
     def _body(self, x: _Line) -> List[_Line]:
-        if x.key is None or x.key != self.opened:
+        if x.key is None or x.key not in self.opened:
             return []
+        if x.drawn:
+            return [_Line(l) for l in x.drawn]
         indent = x.indent if self._width - x.indent >= _BODY_MIN else 2
         return [_Line(" " * indent + _sgr(DIM, l)) for part in x.body.splitlines()
                 for l in _wrap(_plain(part), max(2, self._width - indent))]
@@ -2155,10 +2167,8 @@ class _ListView:
                     self._drop()
                     self._lay()
         elif k in ("enter", "right", "left", "esc"):
-            fold = k in ("left", "esc") or (k == "enter" and self.opened == self.picked)
-            want = None if fold else self.picked
-            if self.picked is not None and want != self.opened:
-                self.opened = want
+            fold = k in ("left", "esc") or (k == "enter" and self.picked in self.opened)
+            if self.picked is not None and self._turn(fold):
                 self._lay()
                 self._show()
         elif self.picked is None:
@@ -2188,6 +2198,32 @@ class _ListView:
             self._drop()
             self.top = 0
             self._lay()
+
+
+class _ManyView(_ListView):
+    """여러 줄을 같이 펴는 목록. 사용자가 펴거나 접은 줄만 기억한다. 나머지는 모두 폈을 때 칸에 다 들어가면 모두 펴고, 아니면 맨 앞 줄만 편다."""
+
+    def __init__(self):
+        super().__init__()
+        self.chosen: Dict[Any, bool] = {}  # 사용자가 바꾼 줄의 이름 → 폈나
+
+    def _lay(self) -> None:
+        keys = [x.key for g in self._groups for x in g.lines if x.key is not None]
+        self.chosen = {key: on for key, on in self.chosen.items() if key in keys}
+        self.opened = set(keys)
+        fits = len(self._spread()[1]) <= self._room
+        self.opened = {key for i, key in enumerate(keys) if self.chosen.get(key, fits or i == 0)}
+        super()._lay()
+
+    def _drop(self) -> None:
+        """고름만 푼다. 편 줄은 그대로 둔다."""
+        self.picked = None
+
+    def _turn(self, fold: bool) -> bool:
+        changed = (self.picked in self.opened) == fold
+        if changed:
+            self.chosen[self.picked] = not fold
+        return changed
 
 
 def _waiting_text(x: dict) -> str:
@@ -4722,7 +4758,7 @@ class BoardLoop:
         if conf is not None:
             count = verify_count(conf)
             cleanup = {"worktrees": list(gh.get("candidates") or []), "verify": list(count) if count else None}
-        works = {info_of[t["track"]]["worktree"]: t["title"] or topic_of(t["track"], now)
+        works = {info_of[t["track"]]["worktree"]: (t["track"], t["title"] or topic_of(t["track"], now))
                  for t in tracks if t["track"] in info_of}
         model = {
             "at": now,
@@ -6341,8 +6377,9 @@ def _worktree_row(row: dict, titles: Dict[str, str], gh: dict, gh_ok: bool) -> d
     return out
 
 
-def worktree_cell(got: dict, conf: Optional[dict], gh: Optional[dict], works: Dict[str, Optional[str]]) -> dict:
-    """WorktreeState의 결과 → board.json의 worktrees 칸. works는 떠 있는 트랙의 폴더 → 제목.
+def worktree_cell(got: dict, conf: Optional[dict], gh: Optional[dict], works: Dict[str, Tuple[str, Optional[str]]]) -> dict:
+    """WorktreeState의 결과 → board.json의 worktrees 칸. works는 떠 있는 트랙의 폴더 → (트랙 이름, 제목).
+    줄마다 그 폴더에서 도는 트랙들의 이름을 tracks에 싣는다.
     merged · removable의 None은 GitHub 조회가 실패했거나 아직 안 끝나 모르는 것이다."""
     if not (conf or {}).get("repos"):
         return {"ok": False, "why": "지휘 설정 못 읽음", "at": None, "repos": []}
@@ -6351,12 +6388,17 @@ def worktree_cell(got: dict, conf: Optional[dict], gh: Optional[dict], works: Di
     for r in got["repos"]:
         paths = [x["path"] for x in r["rows"]]
         titles: Dict[str, str] = {}
-        for folder, title in works.items():
+        tracks: Dict[str, List[str]] = {}
+        for folder, (track, title) in works.items():
             inside = [p for p in paths if _within(folder, p)]
-            if inside and title:
-                titles.setdefault(max(inside, key=len), title)
+            if not inside:
+                continue
+            path = max(inside, key=len)
+            tracks.setdefault(path, []).append(track)
+            if title:
+                titles.setdefault(path, title)
         gh_ok = bool(gh.get("ok")) and r["name"] not in (gh.get("skipped") or [])
-        repos.append(dict(r, rows=[_worktree_row(x, titles, gh, gh_ok) for x in r["rows"]]))
+        repos.append(dict(r, rows=[dict(_worktree_row(x, titles, gh, gh_ok), tracks=tracks.get(x["path"], [])) for x in r["rows"]]))
     return dict(got, repos=repos)
 
 
@@ -6529,7 +6571,7 @@ class Viewer:
 
     # ── 키 ──
     def key(self, k: str) -> bool:
-        """키 하나를 처리한다. 돌려줌: 끝내나. 숫자 키는 첫 탭에서만 그 줄 스레드를 plannotator로 연다."""
+        """키 하나를 처리한다. 돌려줌: 끝내나. 숫자 키는 지금 탭이 번호를 보였을 때만 그 줄 스레드를 plannotator로 연다."""
         if k == "quit":
             return True
         turn = {"tab": 1, "backtab": -1}.get(k)
@@ -6544,10 +6586,11 @@ class Viewer:
         if turn:
             self.tab = (self.tab + turn) % len(TABS)
             self.message, self.message_until = "", None  # 앞 탭의 문구가 이 탭의 맨 아래 줄을 가리지 않게
+            self.row_threads = []  # 앞 탭의 번호로 열리지 않게
         # 첫 탭은 넘기지도 고르지도 않는다. 기록이 없을 때 누른 키는 쌓지 않는다
         if self.tab and self.board is not None and not turn and k in view.keys:
             view.moves.append(k)
-        if self.tab == 0 and k in tuple("123456789"):
+        if self.row_threads and k in tuple("123456789"):
             self.message, ok = self._open(int(k))
             self.message_until = time.time() + VIEW_MSG_S if ok else None
         return False
