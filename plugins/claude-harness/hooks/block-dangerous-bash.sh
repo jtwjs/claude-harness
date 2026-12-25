@@ -141,8 +141,8 @@ if printf '%s\n' "$cmd" | awk '{gsub(/&&|\|\||;|\|/, "\n"); print}' \
   HOOK_RESULT=blocked HOOK_DETAIL=review-status-direct; exit 2
 fi
 
-# PR 머지 — 훅이 그 PR 을 한 번 읽어 조건(규칙 파일 변경 0 · Risk Score 30 이하 · 「사람이 볼 것」에 남은 항목 없음 · CI 체크 전부 통과 · 바뀐 파일의 종류에 맞는 리뷰 체크가 머리 커밋에서 성공 · 그 리뷰 체크마다 이 컴퓨터의 리뷰 기록이 있음)을 모두 채우면 확인 없이 통과(ADR-026 D5 · ADR-044 · ADR-077 D6 · ADR-112).
-# 기준 브랜치 .claude/harness.json 의 review.requireReviewCheck 가 false 인 레포는 리뷰 체크 조건을 빼고 본다(ADR-072).
+# PR 머지 — 훅이 그 PR 을 한 번 읽어 머지 조건을 모두 채우면 확인 없이 통과(ADR-026 D5 · ADR-044 · ADR-072 · ADR-077 D6 · ADR-112).
+# 조건과 예외는 docs/merge-conditions.md 에 있다.
 # 통과 못 하면 판정기가 fix(조건은 채웠고 꼴만 틀림 + 다시 부를 명령) 또는 report(조건 미충족 · 못 읽음)를 낸다. 판정은 lib/pr_merge_ok.py.
 # text(머지 명령이 아닌 글 안 머지 글자)는 트랙 쪽에서 머지를 시키지 않고 긴 글을 파일로 넘기라고 차단한다.
 # 트랙 쪽(지휘 설정에 seat 가 있고 지금 폴더가 지휘 자리가 아님)은 확인 창 대신 차단(exit 2)한다 — 머지를 정하는 자리는 지휘 하나(ADR-042). 지휘 자리 · 설정 없음은 사람 확인(ask).

@@ -5,7 +5,7 @@ checked: 2026-12-20
 
 # E2E 규칙 (Playwright)
 
-방식은 장부(`.claude/rules/frontend.md`) 「스테이징」 값으로 정한다. 있으면 「풀 E2E」, 없거나 미정이면 「피처 테스트」다.
+방식은 장부(`.claude/rules/frontend.md`) 「스테이징」 값으로 정한다. 있으면 「풀 E2E」, 없거나 미정이면 「피처 테스트」다. 장부 「풀 E2E를 CI가 어디에 붙여 돌리나」가 「서버를 직접 띄움」이면, 스테이징이 없어도 「핵심 사용자 흐름」의 E2E는 「풀 E2E」다.
 
 ## 구조
 
@@ -18,12 +18,12 @@ checked: 2026-12-20
 - **[e2e-fixture-provide]** fixture 함수의 두 번째 인자는 `use` 대신 `provide`로 쓴다. `use`면 react-hooks 린트가 훅으로 보고 막는다
 - **[e2e-kebab-case]** `e2e/`의 폴더 · 파일도 kebab-case다 (장치: eslint `check-file/filename-naming-convention` @ `e2e/**/*.ts` · eslint `check-file/folder-naming-convention` @ `e2e/**/*.ts`)
 
-## 풀 E2E (스테이징 있음)
+## 풀 E2E
 
 - **[e2e-full-checks]** 실제 서버 · DB에 붙어 저장 뒤 새로고침해도 남는지 · 권한 · 화면과 서버의 계약을 본다
 - **[e2e-staging-in-ledger]** 스테이징 주소와, CI가 서버를 직접 띄우는지 스테이징에 붙는지는 장부에 적는다. 계정 · 비밀값은 장부 · 규칙에 적지 않고 CI 비밀값으로 넘긴다
 
-## 피처 테스트 (스테이징 없음)
+## 피처 테스트
 
 API를 가짜로 바꾸고 화면 흐름과 브라우저 동작만 본다. 서버와의 계약 · 저장은 못 잡는다.
 
