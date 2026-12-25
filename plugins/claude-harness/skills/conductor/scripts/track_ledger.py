@@ -48,6 +48,9 @@ Usage:
                           --hypothesis "<글>" [--output "<글>"] [--after-deploy "<글>"] [--track T]
                                                    # 끝 보고의 올릴 것을 대기함에 적는다. 없는 칸은 「없음」으로 준다
     track_ledger.py state [--json]                 # 지금 상태. 어디서 불러도 된다
+    track_ledger.py find <번호 또는 낱말>           # 줄을 찾아 바뀜 · 옮김 · 닫힘 · 딸린 줄과 같이 보인다. 어디서 불러도 된다
+                                                   # 번호는 12와 "#12"를 받는다. #은 따옴표가 없으면 셸이 주석으로 읽는다
+                                                   # 낱말은 대소문자를 가리지 않고 글 · 제목 · 닫는 글 · 트랙에서 찾는다. 뒤의 FIND_SHOW개까지 보인다
     --at은 이미 있던 일을 옮겨 적을 때 쓴다. 시간대가 없으면 이 맥의 시간대로 읽는다
 
 state가 읽는 주인: Inbox(inbox_read.py) · GitHub(gh, CLAUDE_CONDUCTOR_GH로 바꿔 끼움) · 세컨드브레인의 할 일 노트 · <지휘 자리>/misses.md.
@@ -102,6 +105,7 @@ queue는 세컨드브레인의 대기함 파일 끝에 한 줄을 덧붙이고 �
 
 쓰는 명령은 지휘 자리에서만 돈다.
 종료 코드: 0 됨 · 1 남은 것이 있거나 못 씀 · 2 잘못 부름. 이유는 stderr 한 줄.
+    find는 없는 번호 · 없는 장부면 2, 낱말이 0개면 0이다.
 """
 import argparse
 import fcntl
@@ -1182,16 +1186,16 @@ def miss_to_block(path: Path, text: str) -> str:
     return key
 
 
-def find_row(led, number: int) -> dict:
-    row = next((r for r in led.rows if r["번호"] == number), None)
+def find_row(rows, bad, number: int) -> dict:
+    row = next((r for r in rows if r["번호"] == number), None)
     if row is None:
-        raise Stop(f"#{number} 줄이 없음" + (f" (못 읽은 줄 {len(led.bad)})" if led.bad else ""))
+        raise Stop(f"#{number} 줄이 없음" + (f" (못 읽은 줄 {len(bad)})" if bad else ""))
     return row
 
 
 def check_replaces(led, number: int) -> None:
     """판정 number를 새 판정으로 바꿔도 되나. 안 되면 Stop."""
-    row = find_row(led, number)
+    row = find_row(led.rows, led.bad, number)
     if row["종류"] != "판정" or "닫는 줄" in row:
         raise Stop(f"#{number}은 판정이 아니라 바꾸지 않음")
     later = trail(number, replaced(led.rows))
@@ -1205,7 +1209,7 @@ def check_into(led, row: dict, number: int) -> dict:
         raise Stop(f"--into는 {' · '.join(TITLED)}에만 씀 (#{row['번호']}은 {row['종류']})")
     if number == row["번호"]:
         raise Stop(f"자기 자신으로 옮기지 않음 (#{number})")
-    to = find_row(led, number)
+    to = find_row(led.rows, led.bad, number)
     if "닫는 줄" in to or "제목 붙는 줄" in to or to["종류"] not in (*TITLED, "트랙"):
         what = "닫는 줄" if "닫는 줄" in to else "제목 줄" if "제목 붙는 줄" in to else to["종류"]
         raise Stop(f"열린 부탁 · 약속 · 트랙으로만 옮김 (#{number}은 {what})")
@@ -1272,7 +1276,7 @@ def cmd_title(a) -> int:
     path = ledger_path()
     title = one_line(a.title, "제목")
     with Ledger(path) as led:
-        row = find_row(led, a.number)
+        row = find_row(led.rows, led.bad, a.number)
         for cell in ("닫는 줄", "제목 붙는 줄"):
             if cell in row:
                 raise Stop(f"#{a.number}은 다른 줄에 딸린 줄이라 제목을 붙이지 않음 ({cell} #{row[cell]})")
@@ -1294,7 +1298,7 @@ def cmd_close(a) -> int:
     text = one_line(a.text, "글") if a.text is not None else None
     dropped = one_line(a.dropped, "이유") if a.dropped is not None else None
     with Ledger(path) as led:
-        row = find_row(led, a.number)
+        row = find_row(led.rows, led.bad, a.number)
         kind = row["종류"]
         if "닫는 줄" in row:
             raise Stop(f"#{a.number}은 닫는 줄이라 닫지 않음")
@@ -1618,6 +1622,101 @@ def cmd_state(a) -> int:
     return 0 if state["장부"]["ok"] else 1
 
 
+FIND_SHOW = 20
+
+
+def owner_of(row: dict):
+    """닫는 줄 · 제목 줄이 딸린 원래 줄의 번호. 다른 줄은 None."""
+    return row.get("닫는 줄", row.get("제목 붙는 줄"))
+
+
+def describe_rows(rows):
+    """줄 하나 → 사람용 글 줄 목록을 만드는 함수. 표시는 모두 뒤에 적은 줄에서 계산한다."""
+    by_number = {}
+    for r in rows:
+        by_number.setdefault(r["번호"], r)
+    closing = {r["닫는 줄"]: r for r in rows if "닫는 줄" in r}
+    later, links, loads = replaced(rows), moved(rows), carried(rows)
+
+    def day(r):
+        return _minute(parse_time(r["시각"]))[0]
+
+    def whole(text):
+        return clean(text, len(text))
+
+    def status(number):
+        if number not in by_number:
+            return "못 읽음"
+        end = closing.get(number)
+        return "열림" if end is None else "그만둠" if end.get("할 일 처리") == "dropped" else "끝남"
+
+    def chain(numbers):
+        return " → ".join(f"#{n}" for n in numbers)
+
+    def describe(r):
+        n, out = r["번호"], []
+        if owner_of(r) is not None:  # 원래 줄을 못 읽어 딸린 줄만 남았다
+            out = [f"원래 줄 #{owner_of(r)}은 못 읽음"]
+        if "글" in r:
+            out.append(whole(r["글"]))
+        title = title_of(r, rows)
+        if title:
+            out.append(f"제목: {whole(title)}")
+        if "바꾸는 줄" in r:
+            out.append(f"바꾸는 줄: #{r['바꾸는 줄']}")
+        after = trail(n, later)
+        if after:
+            last = by_number[after[-1]]
+            out += [f"바뀜: {chain(after)}", f"지금 판정 #{last['번호']} ({day(last)}): {whole(last['글'])}"]
+        end = closing.get(n)
+        if n in links:
+            path = trail(n, links) or [links[n]]
+            out.append(f"옮김 {day(end)}: {chain(path)} ({status(path[-1])})")
+            if "글" in end:
+                out.append(f"옮긴 글: {whole(end['글'])}")
+        elif end is not None:
+            name = "그만둠" if status(n) == "그만둠" else "닫힘"
+            out.append(f"{name} {day(end)}" + (f": {whole(end['글'])}" if "글" in end else " (글 없음)"))
+        if n in loads:
+            out.append(f"딸린 줄 {len(loads[n])}: " + " · ".join(f"#{x}" for x in loads[n]))
+        return [f"#{n} {r['종류']} {day(r)}" + (f" · 트랙 {r['트랙']}" if "트랙" in r else "")] + [f"    {x}" for x in out]
+
+    return describe
+
+
+def cmd_find(a) -> int:
+    seat = conductor.seat()
+    if seat is None:
+        raise Stop("지휘 설정에 지휘 자리가 없음")
+    word = one_line(a.what, "찾을 낱말")
+    try:
+        rows, bad = _parse((seat / "ledger.jsonl").read_bytes())
+    except FileNotFoundError:
+        raise Stop("지휘 장부가 아직 없음")
+    numbers = {r["번호"] for r in rows}
+
+    def origin(r):
+        owner = owner_of(r)
+        return owner if owner in numbers else r["번호"]
+
+    number = re.fullmatch(r"#?(\d+)", word, re.ASCII)
+    if number:
+        row = find_row(rows, bad, int(number.group(1)))
+        if owner_of(row) is not None:
+            print(f"#{row['번호']}: #{owner_of(row)}의 {'닫는 줄' if '닫는 줄' in row else '제목 줄'}")
+        shown = [origin(row)]
+    else:
+        key = word.casefold()
+        found = {origin(r) for r in rows if any(key in r.get(c, "").casefold() for c in ("글", "제목", "트랙"))}
+        shown = sorted(found)[-FIND_SHOW:]
+        print(f"{len(found)}개 찾음 (읽은 줄 {len(rows)} · 못 읽은 줄 {len(bad)})"
+              + (f" · 뒤의 {FIND_SHOW}개만 보임" if len(found) > FIND_SHOW else ""))
+    describe = describe_rows(rows)
+    for n in shown:
+        print("\n".join(describe(find_row(rows, bad, n))))
+    return 0
+
+
 class _Parser(argparse.ArgumentParser):
     def error(self, message):
         raise Stop(message)
@@ -1674,6 +1773,10 @@ def build_parser() -> argparse.ArgumentParser:
     c = sub.add_parser("state", allow_abbrev=False, help="지금 상태를 보인다")
     c.add_argument("--json", action="store_true", help="화면용 데이터")
     c.set_defaults(run=cmd_state)
+
+    c = sub.add_parser("find", allow_abbrev=False, help="번호나 낱말로 줄을 찾아 지금 줄까지 보인다")
+    c.add_argument("what", metavar="번호 또는 낱말", help="12 · \"#12\" · 낱말")
+    c.set_defaults(run=cmd_find)
     return p
 
 
