@@ -138,6 +138,7 @@ WRAPPED_OK = [
     ("api-get-long", "N=$(gh api --method=GET repos/o/r/issues --input {clean})"),
     ("api-read", "N=$(gh api repos/o/r/pulls/1 --jq .title)"),
     ("api-raw-at", "N=$(gh api repos/o/r/issues -f title=t -f body=@someone)"),
+    ("next-read", "echo $(gh pr comment 1 --body b) $(gh api -X GET repos/o/r/issues -F q=@{clean})"),
     ("after-grep", "gh pr view 1 | grep -F x; URL=$(gh pr create --title t --body b)"),
 ]
 

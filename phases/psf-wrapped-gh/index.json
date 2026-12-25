@@ -4,7 +4,21 @@
   "docs": "docs/plans/plugin-tmp-small-fix-2026-12-25",
   "after": [],
   "steps": [
-    { "step": 1, "name": "block-wrapped-gh-write", "status": "pending", "tdd": false },
-    { "step": 2, "name": "measure-old-and-new", "status": "pending", "tdd": false, "kind": "measure" }
+    {
+      "step": 1,
+      "name": "block-wrapped-gh-write",
+      "status": "completed",
+      "tdd": false,
+      "error_message": "장면 어긋남 2: 방법이 GET인지 가르는 조건이 넓어 감싼 쓰기 두 꼴이 지나감. 돌려보내 고침",
+      "summary": "테스트 fd05eb1a. 구현 1d53f73b · 240856c0. 이름 검사 장면 어긋남 0"
+    },
+    {
+      "step": 2,
+      "name": "measure-old-and-new",
+      "status": "completed",
+      "tdd": false,
+      "kind": "measure",
+      "summary": "실제 명령 4,866개: 전에 막음 → 지나감 0, 새로 막힘 6(모두 감싼 쓰기), 감싼 쓰기 18개 모두 막힘. 만든 명령 18만 개: 전에 막음 → 지나감 0. 셸로 실제 돌린 꼴: 본문 파일이 넘어간 1,310개 모두 막힘. 조건을 뺀 사본 7개를 장면이 모두 잡음. `bash hooks/identifier-check.sh`에 가짜 낱말 목록: 감싼 쓰기 종료 2, 따로 부른 쓰기 · 감싼 읽기 종료 0"
+    }
   ]
 }
