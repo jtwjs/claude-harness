@@ -14,27 +14,31 @@
     {
       "step": 2,
       "name": "recognize-ledger-name",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 6ce5f859 · 구현 32fe36cb. 장부 고르기: design.md 나옴, design-tokens.md 안 나옴, 화면 밖 파일은 닿은 장부 없음. 규칙 틀 검사 246개 오류 0"
     },
     {
       "step": 3,
       "name": "install-ledger",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 6ce5f859 · 구현 70863624, 판정 통과. 실제로 따라간 뒤 덧고침 넘김"
     },
     {
       "step": 4,
       "name": "read-ledger",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 6ce5f859 · 구현 8ebb5708. 판정 둘 통과"
     },
     {
       "step": 5,
       "name": "real-run",
       "status": "pending",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "AC-1: vue 레포에 초안 design.md, paths가 Home.vue · base.css에 걸림, 「나만」이면 세 칸 해당 없음. AC-2: 명령줄 레포에 초안 없음, 끝 보고 「디자인 장부 없음: 화면이 없다」. AC-5: 심은 둘(색 값 · 숫자 없는 화면 크기) ❌, 다른 칸 오탐 0. AC-6: step 2 요약. 덧고침 뒤 문구만 다시 봄"
     }
   ]
 }
