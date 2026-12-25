@@ -237,7 +237,7 @@ fi
 C="$HOME/.claude"
 A="$HOME/.agents"
 CCS="$HOME/.config/ccstatusline"
-STATUS_SCRIPTS="statusline-5hr-segment.sh statusline-skill-hints.sh statusline-sdd.py statusline-session-name.sh"   # ccstatusline custom-command 가 부르는 스크립트
+STATUS_SCRIPTS="statusline-5hr-segment.sh statusline-sdd.py statusline-session-name.sh"   # ccstatusline custom-command 가 부르는 스크립트
 EXTRA_FILES="hooks/korean-reply.py"   # settings.json 이 부르는 훅
 MY_SKILL_SKIP="synced aside-browser herdr"   # 계정 동기화 · Aside 앱 관리 · 설치된 herdr가 정본(받기 단계가 만든다) → 옮기지 않음
 # herdr · Ghostty 설정 · 상태판(seat.py) · 셸 alias. 레포 → ~/.config 받기만 한다(레포가 정본, export하지 않는다).

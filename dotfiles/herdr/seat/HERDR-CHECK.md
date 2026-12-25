@@ -2,7 +2,7 @@
 
 값 · 칸 이름은 시험용으로 쓰고, 실제 지휘 자리에서는 돌리지 않는다.
 
-herdr를 업데이트할 때 한 번 돈다. 자동 테스트가 없어서(ADR-072), herdr 기능에 기대는 동작만 여기서 손으로 본다.
+herdr를 업데이트할 때 한 번 돈다. 자동 테스트(`dotfiles/tests/test_seat.py`)는 가짜 herdr로 돌아서, 진짜 herdr 기능에 기대는 동작은 여기서 손으로 본다.
 시험은 따로 연 herdr 세션(`--session <시험 세션>`)과 임시 상태 폴더(`SEAT_STATE_DIR=$(mktemp -d)`)에서 한다.
 지휘 설정 · Inbox · 알림도 환경 변수로 임시 자리에 돌린다: `SEAT_CONDUCTOR_CONF`(설정 파일) · `SEAT_INBOX_DIR`(폴더) · `SEAT_NOTIFY_LOG`(알림을 적을 파일). 네 변수는 상태판과 보는 칸이 도는 칸에도 들어가야 한다.
 메모리 노트 지우기(21번)는 휴지통 명령을 `SEAT_TRASH_CMD`(노트 경로를 인자 하나로 받는 실행 파일)로 바꿀 수 있다. 시험에서만 쓴다. 없으면 `/usr/bin/trash`를 부른다.
