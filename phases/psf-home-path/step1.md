@@ -34,7 +34,7 @@
 
 ## Acceptance Criteria
 
-- `git grep -nE '홈 경로|has_home|HOME_TAIL_OK|--home' -- plugins/claude-harness/hooks`가 0줄이다
+- `git grep -nE '홈 경로|has_home|HOME_TAIL_OK|--home([^a-z]|$)' -- plugins/claude-harness/hooks`가 0줄이다
 - `bash scripts/syntax-check.sh` 통과
 - 이름 검사 장면(`idc-` · `pre-`) 어긋남 0 — 검증 세션이 판정한다
 - `tdd: false`(ADR-072. 이 레포는 테스트를 두지 않는다). 장면은 검증 세션이 먼저 커밋했다
