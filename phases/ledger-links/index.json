@@ -49,9 +49,9 @@
     {
       "step": 7,
       "name": "doc-gaps",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 b90b604b. step 5보다 먼저 한다"
+      "summary": "테스트 b90b604b. 구현 cafef72e. 판정 둘 종료 0. 글 시험 2회차에서 채운 넷은 다시 안 나옴"
     }
   ],
   "reviews": [
