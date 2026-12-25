@@ -21,15 +21,16 @@
     {
       "step": 3,
       "name": "doctor-config-checks",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 5305903d9c6faa363d1eabab72852ef8775fd082"
+      "summary": "테스트 5305903d9c6faa363d1eabab72852ef8775fd082 · 5e84b93e · 9fac6dd6. 판정 둘 종료 0. 단일 앱 · 앱별 임시 레포에서 열두 가지를 깨뜨려 모두 잡고 되돌리면 같음. 한 번 돌려보냄: 앱별 레포에서 한 앱의 검증 명령이 빠져도 통과하던 것"
     },
     {
       "step": 4,
       "name": "doctor-doc-checks",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 9fac6dd6ae9ef26d0d2ac2e24a9905f2061b2b39"
     },
     {
       "step": 5,
