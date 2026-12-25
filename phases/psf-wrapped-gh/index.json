@@ -10,7 +10,7 @@
       "status": "completed",
       "tdd": false,
       "error_message": "장면 어긋남 2: 방법이 GET인지 가르는 조건이 넓어 감싼 쓰기 두 꼴이 지나감. 돌려보내 고침",
-      "summary": "테스트 fd05eb1a. 구현 1d53f73b · 240856c0. 이름 검사 장면 어긋남 0"
+      "summary": "테스트 90d94130. 구현 1d53f73b · 240856c0 · 962d73e3. 이름 검사 장면 188개 어긋남 0"
     },
     {
       "step": 2,
@@ -29,7 +29,7 @@
         {
           "grade": "🟡",
           "text": "5ee364f-1: 감싼 gh api의 -X GET 앞에 따옴표가 있으면 읽기를 쓰기로 보고 막는다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟢",
