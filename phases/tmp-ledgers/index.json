@@ -64,9 +64,16 @@
     {
       "step": 9,
       "name": "fix-e2e-mode",
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 6d0be444. 7320dd20: 넣은 글자가 E2E 규칙과 부딪쳐 step 10에서 바꾼다. tests_unchanged 0 · tests_pass 0"
+    },
+    {
+      "step": 10,
+      "name": "fix-e2e-rule",
       "status": "pending",
       "tdd": false,
-      "summary": "테스트 6d0be444"
+      "summary": "테스트 7320dd20"
     }
   ],
   "reviews": [
