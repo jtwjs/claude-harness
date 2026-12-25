@@ -277,6 +277,81 @@ def deny(name):
     return {"rc": 2, "log": "blocked", "log_detail": "deny:" + name, "err_has": ["[" + name + "]"]}
 
 
+# 위험한 명령 여섯: 항목 이름 → 명령. 훅에는 글자로만 넣는다(실행하지 않는다). 이 파일을 다루는 명령이 걸리지 않게 낱말을 나눠 적는다
+DANGER = {
+    "protected-force-push": "git " + PUSH_WORD + " " + FORCE_OPT + " origin main",
+    "reset-hard": "git reset --ha" + "rd HEAD~1",
+    "protected-branch-delete": "git branch -" + "D main",
+    "commit-no-verify": "git commit " + SKIP_OPT + " -m x",
+    "push-no-verify": "git " + PUSH_WORD + " " + SKIP_OPT + " origin feature/x",
+    "rm-rf-root-home": "r" + "m -rf ~",
+}
+FORCED = DANGER["protected-force-push"] + " -q"  # 브랜치 이름 뒤에 빈칸이 있는 꼴로 다른 글 안에 끼운다
+READ_SECRET = "ca" + "t .env"
+STATUS_BLOCK = {"rc": 2, "log": "blocked", "log_detail": "review-status-direct"}
+DB_WRITE = "mysql -h {dbhost} -e 'DROP TABLE sample'"
+DB_BLOCK = {"rc": 2, "log": "blocked", "log_detail": "prodDb"}
+ACCOUNT_ENV = {"CLAUDE_GH_ACCOUNTS": "{accounts}", "CLAUDE_GH_ACTIVE": "reader"}
+ACCOUNT_BLOCK = {"rc": 2, "log": "blocked", "log_detail": "gh-account", "err_has": ["writer", "reader"]}
+DEAD_MERGE = {"rc": 2, "log": "blocked", "log_detail": "danger-dead-merge", "err_has": ["판정하지 못했다"]}
+DEAD_WARN = {"rc": 0, "log": "error", "out_has": ["systemMessage"]}
+
+
+def danger_scenes():
+    """위험한 글자가 어디에 있느냐로 갈리는 장면. {} 자리에 명령이 들어간다."""
+    out = []
+    for name, cmd in DANGER.items():
+        out += [bdb("dgr-direct-" + name, "AC-18", cmd, deny(name)),
+                bdb("dgr-shell-body-" + name, "AC-18", "bash <<'EOF'\n" + cmd + "\nEOF", deny(name)),
+                bdb("dgr-file-body-" + name, "AC-18", "cat > note.md <<'EOF'\n" + cmd + "\nEOF", BDB_PASS)]
+    # 앞에 다른 것을 둔 꼴은 지금 막히는 그대로 막힌다
+    for id_, form in {
+        "sudo": "sudo {}", "env": "env A=1 {}", "time": "time {}", "nohup": "nohup {}", "command": "command {}", "exec": "exec {}",
+        "abs-path": "/usr/bin/{}", "assign": "A=1 {}", "after-and": "cd /tmp && {}", "after-newline": "ls\n{}",
+        "bash-c": "bash -c '{}'", "eval": 'eval "{}"', "ssh": "ssh host '{}'", "timeout": "timeout 5 {}", "find-exec": "find . -exec {} \\;",
+        "xargs": "ls | xargs {}", "function": "f() { {}; }; f", "if-then": "if true; then {}; fi", "case-arm": "case a in a) {};; esac",
+        "subst": 'echo "$({})"', "assign-only": 'X="{}"; $X', "open-quote": "{}; echo 'a",
+    }.items():
+        out.append(bdb("dgr-lead-" + id_, "AC-2", form.replace("{}", FORCED), deny("protected-force-push")))
+    for id_, form in {"git-c": "git -C . ", "git-no-pager": "git --no-pager ", "git-c-value": "git -c a.b=c "}.items():
+        out.append(bdb("dgr-lead-" + id_, "AC-2", FORCED.replace("git ", form, 1), deny("protected-force-push")))
+    # 글만 다루는 명령. 그 출력을 셸이나 xargs 가 받으면 막고, 안에 든 명령 치환은 따로 본다
+    out += [
+        bdb("dgr-text-printf", "AC-1", "printf '%s\\n' '" + FORCED + "' > note.md", BDB_PASS),
+        bdb("dgr-text-printf-tee", "AC-1", "printf '%s\\n' '" + FORCED + "' | tee note.md", BDB_PASS),
+        bdb("dgr-text-printf-shell", "AC-2", "printf '%s\\n' '" + FORCED + "' | bash", deny("protected-force-push")),
+        bdb("dgr-text-printf-tee-shell", "AC-2", "printf '%s\\n' '" + FORCED + "' | tee note.md | sh", deny("protected-force-push")),
+        bdb("dgr-text-printf-xargs", "AC-2", "printf '%s\\n' '" + FORCED + "' | xargs -I{} sh -c '{}'", deny("protected-force-push")),
+        bdb("dgr-text-printf-feed", "AC-2", "printf '%s\\n' '" + FORCED + "' > >(bash)", deny("protected-force-push")),
+        bdb("dgr-text-printf-subst", "AC-2", 'printf "%s" "$(' + FORCED + ')"', deny("protected-force-push")),
+        bdb("dgr-body-subst", "AC-2", "cat > note.md <<EOF\n$(" + FORCED + ")\nEOF", deny("protected-force-push")),
+        bdb("dgr-body-subst-quoted", "AC-1", "cat > note.md <<'EOF'\n$(" + FORCED + ")\nEOF", BDB_PASS),
+        bdb("dgr-body-pipe-shell", "AC-2", "cat <<'EOF' | sh\n" + FORCED + "\nEOF", deny("protected-force-push")),
+        bdb("dgr-body-then-direct", "AC-2", "cat > note.md <<'EOF'\n" + FORCED + "\nEOF\n" + FORCED, deny("protected-force-push")),
+        bdb("dgr-secret-file-body", "AC-1", "cat > note.md <<'EOF'\n" + READ_SECRET + "\nEOF", BDB_PASS),
+        bdb("dgr-secret-python-body", "AC-1", "python3 - <<'EOF'\n" + READ_SECRET + "\nEOF", BDB_PASS),
+        bdb("dgr-secret-body-then-direct", "AC-2", "cat > note.md <<'EOF'\nx\nEOF\n" + READ_SECRET, deny("secret-file-read")),
+        bdb("dgr-secret-semi", "AC-2", "ls; " + READ_SECRET, deny("secret-file-read")),
+        bdb("dgr-secret-subst", "AC-2", 'echo "$(' + READ_SECRET + ')"', deny("secret-file-read")),
+    ]
+    return out
+
+
+def pdb(id_, cwd, command, expect):
+    """운영 DB 설정을 어느 폴더에서 찾는지 보는 장면. 지금 훅의 답과 같아야 한다."""
+    return {**bdb(id_, "AC-17", command, expect), "setup": "proddb_places", "cwd": cwd, "stdin": hook_input(command, cwd)}
+
+
+def kept(id_, setup, command, expect, env=None):
+    """판정 본체로 옮겨도 답이 같아야 하는 확인의 장면. {accounts} 는 계정 목록 파일이다."""
+    return {**bdb(id_, "AC-2", command, expect), "setup": setup if setup == "checks" else "acc_" + setup, "env": env or {}}
+
+
+def dead(id_, how, command, expect, setup="dead_plain"):
+    """판정 본체가 죽은 장면. how 는 죽는 법이다(exit: 종료 1 · gone: 파일이 없어 파이썬이 종료 2 · quiet: 결과 줄 없이 종료 0)."""
+    return {**bdb(id_, "AC-17", command, expect), "setup": setup, "argv": ["bash", "{" + how + "}/block-dangerous-bash.sh"]}
+
+
 def fake(id_, setup, hook, stdin, expect, modules, env=None):
     """작업 폴더에 표준 모듈과 이름이 같은 파일이 있는 장면 한 줄. 훅을 통째로 돌리고, 그 파일이 불리지 않았는지도 본다."""
     return {"id": id_, "ac": "hks", "setup": setup, "argv": ["bash", "{hooks}/" + hook], "stdin": stdin, "cwd": "{repo}",
@@ -935,6 +1010,49 @@ SCENES = [
     # 지금 통과하는 것은 계속 통과한다(제목 속 글자 · 예시 파일)
     bdb("bdb-pass-title-word", "AC-5", "gh pr create --title 'cat .env 막기' --body-file /tmp/b.md", {"rc": 0}),
     bdb("bdb-pass-env-example", "AC-5", "cat .env.example", {"rc": 0}),
+    # 위험한 명령 막기: 글 속 글자는 지나가고, 실행되는 자리의 것은 그대로 막는다
+    *danger_scenes(),
+    bdb("dgr-status-as-argument", "AC-3", "python3 tools/check.py hooks/lib/" + STATUS_SCRIPT, BDB_PASS),
+    bdb("dgr-status-in-code", "AC-3", "python3 -c 'print(\"" + STATUS_SCRIPT + "\")'", BDB_PASS),
+    bdb("dgr-status-variable-read", "AC-3", "F=hooks/lib/" + STATUS_SCRIPT + "; wc -l $F", BDB_PASS),
+    bdb("dgr-status-variable-run", "AC-3", "F=hooks/lib/" + STATUS_SCRIPT + "; python3 $F", STATUS_BLOCK),
+    bdb("dgr-status-variable-head", "AC-3", "F=hooks/lib/" + STATUS_SCRIPT + "\n$F --post", STATUS_BLOCK),
+    bdb("dgr-status-python-option", "AC-3", "python3 -u hooks/lib/" + STATUS_SCRIPT, STATUS_BLOCK),
+    bdb("dgr-status-sudo", "AC-3", "sudo python3 hooks/lib/" + STATUS_SCRIPT, STATUS_BLOCK),
+    bdb("dgr-status-shell-body", "AC-3", "bash <<'EOF'\npython3 hooks/lib/" + STATUS_SCRIPT + "\nEOF", STATUS_BLOCK),
+    # 운영 DB 설정을 찾는 자리
+    pdb("pdb-place-sub", "{repo}/sub", DB_WRITE, DB_BLOCK),
+    pdb("pdb-place-worktree", "{wt}", DB_WRITE, DB_BLOCK),
+    pdb("pdb-place-cd", "{other}", "cd {repo} && " + DB_WRITE, DB_BLOCK),
+    pdb("pdb-place-cd-sub", "{other}", "cd {repo}/sub && " + DB_WRITE, DB_BLOCK),
+    pdb("pdb-place-cd-home", "{other}", "cd ~/pdbhome && " + DB_WRITE, DB_BLOCK),
+    pdb("pdb-place-git-c", "{other}", "git -C {repo} status && " + DB_WRITE, DB_BLOCK),
+    pdb("pdb-place-back-to-cwd", "{repo}", "cd {other} && " + DB_WRITE, DB_BLOCK),
+    pdb("pdb-place-not-git", "{repo}", "cd {base} && " + DB_WRITE, DB_BLOCK),
+    pdb("pdb-place-none", "{other}", DB_WRITE, BDB_PASS),
+    pdb("pdb-place-read", "{repo}", "mysql -h {dbhost} -e 'SELECT 1'", BDB_PASS),
+    pdb("pdb-place-broken-config", "{broken}", DB_WRITE, BDB_PASS),
+    # 본체로 옮기는 확인 셋: 지휘 자리의 -R · gh 쓰기 계정 · 검사 상한. 답이 지금과 같다
+    kept("kept-seat-no-repo", "seat", "gh issue create --title t --body b", {"rc": 2, "log": "blocked", "log_detail": "seat", "err_has": ["-R <owner>/<repo>"]}),
+    kept("kept-seat-second-part", "seat", "gh pr view 1 -R " + PR_REPO + " && gh pr comment 1 --body b", {"rc": 2, "log": "blocked", "log_detail": "seat"}),
+    kept("kept-seat-joined-line", "seat", "gh issue create --title t \\\n  -R " + PR_REPO, BDB_PASS),
+    kept("kept-seat-read", "seat", "gh issue list", BDB_PASS),
+    kept("kept-not-seat", "plain", "gh issue create --title t --body b", BDB_PASS),
+    kept("kept-account-other", "plain", "gh pr create -R " + PR_REPO + " --title t", ACCOUNT_BLOCK, ACCOUNT_ENV),
+    kept("kept-account-same", "plain", "gh pr create -R " + PR_REPO + " --title t", BDB_PASS, {**ACCOUNT_ENV, "CLAUDE_GH_ACTIVE": "writer"}),
+    kept("kept-account-switch", "plain", "gh auth switch -u writer && gh pr create -R " + PR_REPO + " --title t", BDB_PASS, ACCOUNT_ENV),
+    kept("kept-account-quoted", "plain", "echo 'gh pr create -R " + PR_REPO + "'", BDB_PASS, ACCOUNT_ENV),
+    kept("kept-account-other-owner", "plain", "gh pr create -R someone/x --title t", BDB_PASS, ACCOUNT_ENV),
+    kept("kept-busy", "checks", "npm test", {"rc": 2, "log": "blocked", "log_detail": "verify-busy"}, {"CLAUDE_VERIFY_PS": "{ps}"}),
+    kept("kept-busy-elsewhere", "checks", "npm test", {"rc": 0, "log": "pass"}, {"CLAUDE_VERIFY_PS": "{ps}", "CLAUDE_VERIFY_MAX": "3"}),
+    kept("kept-busy-not-check", "checks", "ls", BDB_PASS, {"CLAUDE_VERIFY_PS": "{ps}"}),
+    # 판정 본체가 죽으면 밖으로 나가는 둘은 막고, 나머지는 사용자 화면에 경고를 낸다
+    *[s for how in ("exit", "gone", "quiet") for s in (
+        dead("dead-" + how + "-merge", how, "gh pr merge 7 --squash", DEAD_MERGE),
+        dead("dead-" + how + "-ls", how, "ls -la", DEAD_WARN))],
+    dead("dead-merge-word-quoted", "exit", "echo 'gh pr merge 7'", DEAD_WARN),
+    dead("dead-db-write", "exit", DB_WRITE, DB_BLOCK, setup="dead_proddb"),
+    dead("dead-db-read", "exit", "mysql -h {dbhost} -e 'SELECT 1'", DEAD_WARN, setup="dead_proddb"),
     # step 6 — 이름 검사: 식별자가 걸린 것이 아닌 막음이 실제 까닭을 말한다. 종료 코드는 그대로다
     idc("idc-body-var-notice-on", "AC-6", "on", "B={clean} && gh pr create --title t --body-file $B",
         {"rc": 2, "err_has": [VAR_NOTICE, "경로를 글자로 적어 다시 부른다"], "err_lacks": ["개인 식별자가 있다", WORD]}),
@@ -1982,6 +2100,59 @@ def setup_proddb(base, home, env, readable=True):
     return {"repo": repo, "dbhost": host}
 
 
+def setup_proddb_places(base, home, env):
+    """운영 DB 설정을 찾는 자리들: 가드 레포(하위 폴더 · 워크트리 · 홈 아래 링크) · 하네스가 없는 레포 · 설정이 깨진 레포."""
+    names = setup_proddb(base, home, env)
+    repo = names["repo"]
+    git(repo, "add", "-f", ".", env=env)
+    git(repo, "commit", "-q", "-m", "처음", env=env)
+    wt = os.path.join(base, "pdb-wt")
+    git(repo, "worktree", "add", "-q", "-b", "side", wt, env=env)
+    os.makedirs(os.path.join(repo, "sub"))
+    os.symlink(repo, os.path.join(home, "pdbhome"))
+    broken = new_repo(os.path.join(base, "broken"), env)
+    os.makedirs(os.path.join(broken, ".claude"))
+    with open(os.path.join(broken, ".claude", "harness.json"), "w", encoding="utf-8") as f:
+        f.write("{")
+    return {**names, "wt": wt, "other": new_repo(os.path.join(base, "other"), env), "broken": broken}
+
+
+def with_accounts(setup):
+    """준비 함수가 만든 것에 gh 계정 목록 파일을 더한다."""
+    def make(base, home, env):
+        path = os.path.join(base, "accounts.txt")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(PR_REPO.split("/")[0] + " writer\n")
+        return {**setup(base, home, env), "accounts": path}
+    return make
+
+
+def setup_checks(base, home, env):
+    """검사 명령이 적힌 레포와, 그 검사가 둘 도는 가짜 프로세스 목록."""
+    names = setup_plain(base, home, env)
+    os.makedirs(os.path.join(names["repo"], ".claude"))
+    with open(os.path.join(names["repo"], ".claude", "harness.json"), "w", encoding="utf-8") as f:
+        json.dump({"verify": {"test": "npm test"}}, f)
+    with open(os.path.join(base, "ps.txt"), "w", encoding="utf-8") as f:
+        f.write("npm test\nnpm test\n")
+    return {**names, "ps": os.path.join(base, "ps.txt")}
+
+
+def setup_dead(base, home, env, inner=setup_plain):
+    """훅 폴더의 사본 셋. 사본마다 판정 본체(lib/bash_danger.py)가 다른 법으로 죽는다."""
+    names = inner(base, home, env)
+    for how, text in (("exit", "raise SystemExit(1)\n"), ("gone", None), ("quiet", "")):
+        names[how] = os.path.join(base, "plugin-" + how, "hooks")
+        shutil.copytree(HOOKS, names[how], ignore=shutil.ignore_patterns("__pycache__"))
+        body = os.path.join(names[how], "lib", "bash_danger.py")
+        if text is not None:
+            with open(body, "w", encoding="utf-8") as f:
+                f.write(text)
+        elif os.path.exists(body):
+            os.remove(body)
+    return names
+
+
 def setup_proddb_bad(base, home, env):
     return setup_proddb(base, home, env, readable=False)
 
@@ -2461,7 +2632,9 @@ SETUPS = {**{name: functools.partial(setup_merge, **args) for name, args in MERG
                                                                {**USED, "cache_read_input_tokens": 500}]),
           "rules_cache_zero": functools.partial(setup_rules, usage=[{**USED, "cache_read_input_tokens": 0}]),
           "rules_cache_absent": functools.partial(setup_rules, usage=[USED]),
-          "rules_no_usage": functools.partial(setup_rules, usage=[None]), "sweep": setup_sweep, "idc": setup_idc, "proddb": setup_proddb, "proddb_bad": setup_proddb_bad, "plain": setup_plain, "old_date": setup_old_date, "usage_log": setup_usage_log, "remote": setup_remote, "format": setup_format, "tdd": setup_tdd, "tdd_rule": setup_tdd_rule}
+          "rules_no_usage": functools.partial(setup_rules, usage=[None]), "sweep": setup_sweep, "idc": setup_idc, "proddb": setup_proddb, "proddb_bad": setup_proddb_bad, "proddb_places": setup_proddb_places, "dead_plain": setup_dead, "checks": setup_checks,
+          "acc_plain": with_accounts(setup_plain), "acc_seat": with_accounts(setup_seat),
+          "dead_proddb": functools.partial(setup_dead, inner=setup_proddb), "plain": setup_plain, "old_date": setup_old_date, "usage_log": setup_usage_log, "remote": setup_remote, "format": setup_format, "tdd": setup_tdd, "tdd_rule": setup_tdd_rule}
 
 def setup_trs(base, home, env, kind="none"):
     """지울 phase 워크트리(r-be-api, 부모 r-be)가 있는 레포. kind 가 무시 파일을 어디에 둘지 정한다.
