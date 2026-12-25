@@ -2429,6 +2429,43 @@ def _ledger_top(ledger, width: int, now: float, name: str = "") -> Tuple[List[st
 
 
 _ENDED_OLD = "플러그인이 옛 판이라 끝난 것을 받지 못함"
+_MOVED_OLD = "플러그인이 옛 판이라 옮긴 것을 받지 못함"
+
+
+def _moved_places(state: dict) -> Dict[int, str]:
+    """장부 줄 번호 → 옮긴 일이 간 곳의 이름: 열린 부탁 · 약속의 제목이나 도는 트랙의 이름. 못 읽은 칸은 건너뛴다."""
+    out: Dict[int, str] = {}
+    for name in ("남은 부탁", "날짜 지남", "다음 약속", "도는 트랙"):
+        cell = state.get(name)
+        for x in cell["items"] if isinstance(cell, dict) and cell.get("ok") else []:
+            text = f"트랙 {_plain(x['트랙'])}" if name == "도는 트랙" else _waiting_text(x)
+            if text and x.get("번호") is not None:
+                out[x["번호"]] = text
+    return out
+
+
+def _moved_group(state: dict, width: int, now: float) -> _Group:
+    """다른 줄로 옮긴 부탁 · 약속: 옮긴 날 · 제목 · 간 곳. 늦게 옮긴 것이 위다. 간 곳을 못 찾으면 장부의 줄 번호다. 펴면 맡긴 글과 간 곳이다.
+    「옮긴 것」 칸이 없으면(옛 플러그인의 결과) 「없음」이 아니라 「모름」이다."""
+    cell = state.get("옮긴 것")
+    if not isinstance(cell, dict) or not cell["ok"]:
+        why = _plain(cell["why"]) if isinstance(cell, dict) else _MOVED_OLD
+        return _Group(_styled_head("옮긴 것 ?", "", width), [_Line(_fit(f"  모름 ({why})", width))])
+    places = _moved_places(state)
+    today = datetime.fromtimestamp(now).date()
+    rows = []
+    for at, x in sorted(((_epoch_of(x.get("닫은 시각")), x) for x in cell["items"]),
+                        key=lambda p: (p[0] is None, -(p[0] or 0), -p[1]["번호"])):
+        end = datetime.fromtimestamp(at) if at is not None else None
+        day = "" if end is None else "오늘" if end.date() == today else end.strftime("%m-%d")
+        rows.append((day, x, places.get(x["마지막 줄"]) or f"장부 {x['마지막 줄']}번 줄"))
+    gap = 5 if width >= _WIDE_MIN else 2
+    room = width - 2 - 5 - 2 * gap  # 제목과 간 곳이 나눠 쓰는 폭. 간 곳은 절반까지다
+    place_w = min(max([display_width(p) + 2 for _, _, p in rows] or [0]), max(0, room // 2))
+    lines = [_Line(_columns([(day, 5, "<", 2), (_waiting_text(x), None, "<", 0), (f"→ {place}", place_w, "<", 0)], width, gap=gap),
+                   1, ("옮긴 것", x["번호"]), f"맡긴 글: {x.get('글') or ''}\n간 곳: {place}", 2 + 5 + gap)
+             for day, x, place in rows]
+    return _Group(_styled_head(f"옮긴 것 {len(rows)}", "", width), lines or [_Line(_sgr(2, "  없음"))])
 
 
 def _ended_group(state: dict, width: int, now: float) -> _Group:
@@ -2500,7 +2537,7 @@ def _draw_waiting_tab(model: dict, width: int, rows: int, now: float, view: _Wai
         elif state is not None and view.ended:
             groups = [_ended_group(state, width, now)]
         elif state is not None:
-            groups = [_asks_group(state, width), _promises_group(state, width, now)]
+            groups = [_asks_group(state, width), _promises_group(state, width, now), _moved_group(state, width, now)]
     except (KeyError, TypeError, ValueError, AttributeError):  # 플러그인의 결과 꼴이 바뀌어도 칸은 돈다
         first, groups = ["모름 (결과 꼴이 다름)"], []
     top = [_waiting_pick(view.ended, width)] + ([""] if rows >= _TAB_GAP_ROWS - 2 else [])  # 탭 줄 아래 빈 줄과 대략 같은 높이에서 띄운다(경고 줄이 있으면 한 줄 어긋난다)
