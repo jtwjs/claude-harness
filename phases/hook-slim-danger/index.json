@@ -23,7 +23,8 @@
       "name": "one-danger-body",
       "status": "pending",
       "tdd": false,
-      "summary": "테스트 ad39b82f4d5094f9d221f1fd97aa376705fb5228"
+      "summary": "테스트 88bec902dd72068d064e4130bed76365d85817ab",
+      "error_message": "1회차(aae74347): 장면 242개와 판정 둘은 통과. 글을 파일에 쓰고 같은 명령에서 돌리는 꼴이 새로 풀려, 장면을 더해 돌려보냄"
     },
     {
       "step": 4,
