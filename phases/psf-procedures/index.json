@@ -43,8 +43,9 @@
     {
       "step": 6,
       "name": "doc-review-fixes",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "글 리뷰 1회차의 경고 둘. 2348bb4c · 9d068f8a. 테스트 de4d575c · d6105702"
     }
   ],
   "reviews": [
@@ -55,12 +56,12 @@
         {
           "grade": "🟡",
           "text": "2e2e8ab-1 「함께 고칠 자리」를 적을 칸이 트랙 보고 틀에 없다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟡",
           "text": "2e2e8ab-2 새 이름을 누가 정하는지 설계 글과 트랙 공통 글 · 지휘 글이 다르게 말한다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         }
       ]
     }
