@@ -7,12 +7,20 @@
     {
       "step": 1,
       "name": "conductor-and-worktree-docs",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "지휘 · 워크트리 글 네 파일. 테스트 c5970497"
     },
     {
       "step": 2,
       "name": "sdd-and-principle-docs",
+      "status": "completed",
+      "tdd": false,
+      "summary": "설계 · 계획 · 회고 · 원칙 글 여섯 파일. 자리 옮김 a8ec1ae8. 테스트 15ba5d7f"
+    },
+    {
+      "step": 3,
+      "name": "doc-trial-fixes",
       "status": "pending",
       "tdd": false
     }
