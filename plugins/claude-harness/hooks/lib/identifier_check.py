@@ -15,8 +15,8 @@
 argv[1] 이 --contract-unreadable 이면(경로 계약을 못 읽어 목록 자리를 모름) 내보내는 명령만 stderr 알림 · 종료 2,
 아니면 종료 0(하네스 레포 ADR-071 결정 8).
 argv[1] 이 --pre-push 이면(identifier-pre-push.sh 가 부른다, 하네스 레포 ADR-079) 명령 글자가 아니라 git 이 표준 입력으로 준 줄을 본다:
-  --pre-push --list <목록> --home <홈> <원격 이름> <원격 URL>. stdout 걸린 개수는 걸렸을 때만 쓴다(오류로 막으면 없다).
-목록 파일은 한 줄에 정규식 하나다. 알림에는 낱말 원문을 쓰지 않는다(자리와 「목록 N째 줄」 · 「홈 경로」만). 표준 라이브러리만 쓴다.
+  --pre-push --list <목록> <원격 이름> <원격 URL>. stdout 걸린 개수는 걸렸을 때만 쓴다(오류로 막으면 없다).
+목록 파일은 한 줄에 정규식 하나다. 알림에는 낱말 원문을 쓰지 않는다(자리와 「목록 N째 줄」만). 표준 라이브러리만 쓴다.
 """
 import json
 import os
@@ -31,7 +31,6 @@ import warnings
 from collections import namedtuple
 
 MAX_SHOWN = 20
-HOME_TAIL_OK = re.compile(r"[A-Za-z0-9._-]")  # 홈 경로 바로 뒤가 이 글자면 다른 경로다
 ENV_ASSIGN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
 PREFIX_WORDS = {"command", "exec", "time", "nohup"}
 COMMIT_MARK = "\x01IDC "
@@ -131,10 +130,8 @@ def read_words(path):
 
 
 class Checker:
-    def __init__(self, words, home):
+    def __init__(self, words):
         self.words = words
-        home = unicodedata.normalize("NFC", home or "").rstrip("/")
-        self.home = home  # 비었으면(원래 비었거나 "/") 홈 경로는 보지 않는다
         self.hits = []  # (자리 글, 종류 글)
         self.raw_gh = False  # gh 쓰기 조각은 없는데 원문 낱말 안전망(raw_exits)으로 본 줄에서 걸렸나 — 알림에만 쓴다
 
@@ -143,14 +140,10 @@ class Checker:
         for n, w in self.words:
             if w.search(text_n):
                 self.hits.append((place, f"목록 {n}째 줄"))
-        if self.home and self.has_home(unicodedata.normalize("NFC", text)):
-            self.hits.append((place, "홈 경로"))
 
     def redact(self, text):
-        """알림에 쓸 자리 글(파일 경로)에서 목록 낱말 · 홈 경로 구간을 「…」로 가린다(리뷰 반영, ADR-061 결정 7)."""
+        """알림에 쓸 자리 글(파일 경로)에서 목록 낱말 구간을 「…」로 가린다(리뷰 반영, ADR-061 결정 7)."""
         text = unicodedata.normalize("NFC", text)
-        if self.home:
-            text = text.replace(self.home, "…")
         cover = [False] * len(text)
         for _, w in self.words:
             for m in w.finditer(text):
@@ -165,17 +158,6 @@ class Checker:
                 out.append(ch)
             prev = hid
         return "".join(out)
-
-    def has_home(self, text):
-        start = 0
-        while True:
-            i = text.find(self.home, start)
-            if i < 0:
-                return False
-            j = i + len(self.home)
-            if j >= len(text) or not HOME_TAIL_OK.match(text[j]):
-                return True
-            start = i + 1
 
 
 # ── 명령 고르기 ──
@@ -861,7 +843,7 @@ def check_json_text(chk, body, seen):
         value = json.loads(body)
     except ValueError:
         return
-    found = Checker(chk.words, chk.home)
+    found = Checker(chk.words)
     for text in json_strings(value):
         for line in text.splitlines():
             found.check("본문 파일의 JSON 값", line)
@@ -1107,7 +1089,7 @@ BODY_WRAPPED_TODO = ("감싸지 말고 gh 명령만 따로 부른다(예: gh pr 
 # 식별자가 걸린 것이 아니라 내보낼 글을 못 본 자리 → 할 일
 UNSEEN_TODOS = {BODY_VAR_PLACE: BODY_VAR_TODO, BODY_UNSPLIT_PLACE: BODY_UNSPLIT_TODO, BODY_WRAPPED_PLACE: BODY_WRAPPED_TODO}
 RAW_GH_TODO = ("gh 쓰기 명령을 따로 찾지 못했지만 글 안의 gh 낱말 때문에 내보내는 명령으로 봤다. "
-               "진짜 gh 쓰기면 걸린 글자를 고치고, 검색이면 검색 도구로 하고 경로는 상대 경로로 적어 다시 부른다")
+               "진짜 gh 쓰기면 걸린 글자를 고치고, 검색이면 검색 도구로 다시 한다")
 
 
 def report(chk, list_path, hint=None):
@@ -1332,7 +1314,7 @@ def check_pre_push(names, chk, lines, url):
     # 견줄 커밋: 나가는 줄이 하나이고 원격에 이미 있는 브랜치일 때만, 그 원격 sha(로컬에 있을 때). 아니면 줄을 빼지 않는다
     base = local.get(outgoing[0]) if len(outgoing) == 1 and outgoing[0].strip("0") else None
     remote_refs = ask_remote(".", url) if new else None
-    found = Checker(chk.words, chk.home)
+    found = Checker(chk.words)
     check_commits(found, ".", commits, known + (remote_refs.commits if remote_refs else []), base)
     if found.hits and not new:  # 걸렸을 때만 묻는다 — 다른 이름으로 이미 나간 커밋일 수 있다
         remote_refs = ask_remote(".", url)
@@ -1363,9 +1345,9 @@ def report_push(names, chk, list_path, tag, hint):
 
 
 def main_pre_push(args):
-    if len(args) != 6 or args[0] != "--list" or args[2] != "--home" or not args[1] or not args[3]:
+    if len(args) != 4 or args[0] != "--list" or not args[1]:
         raise ValueError("인자를 못 읽음")
-    _, list_path, _, home, _, url = args
+    _, list_path, _, url = args
     if not os.path.exists(list_path):
         sys.stderr.write(
             f"{PUSH_TAG} 세션을 열 때 있던 목록 파일이 없어져 식별자 검사를 못 한다({list_path})\n"
@@ -1382,7 +1364,7 @@ def main_pre_push(args):
         return 2
     # 나가는 것은 원래 객체다 — 바꿔 보여 주는 객체(git replace)를 보지 않는다
     os.environ["GIT_NO_REPLACE_OBJECTS"] = "1"
-    names, chk = Checker(words, home), Checker(words, home)
+    names, chk = Checker(words), Checker(words)
     hint = check_pre_push(names, chk, read_push_lines(sys.stdin.buffer.read()), url)
     if not names.hits and not chk.hits:
         return 0
@@ -1398,9 +1380,9 @@ def run_pre_push(args):
         return 2
 
 
-def check_push_command(cmd, cwd, words, home, list_path, plain_only):
+def check_push_command(cmd, cwd, words, list_path, plain_only):
     """git 과 push 글자가 있는 명령 검사 → 종료 코드. 건너뛰는 글자는 main 이 먼저 봤다."""
-    names, chk, hint = Checker(words, home), Checker(words, home), None
+    names, chk, hint = Checker(words), Checker(words), None
     try:
         if plain_only:
             os.environ["GIT_NO_REPLACE_OBJECTS"] = "1"
@@ -1442,14 +1424,13 @@ def main():
     cwd = data.get("cwd") or ""
     if not os.path.isdir(cwd):
         cwd = os.getcwd()
-    home = os.environ.get("HOME", "")
     if names_push(cmd):
         kind = skip_word(cmd)
         if kind:
             report_skip(kind)
             return 2
-        return check_push_command(cmd, cwd, words, home, list_path, sys.argv[2:] != ["--hook", "on"])
-    chk = Checker(words, home)
+        return check_push_command(cmd, cwd, words, list_path, sys.argv[2:] != ["--hook", "on"])
+    chk = Checker(words)
     scan_command(chk, cmd, cwd)
     if not chk.hits:
         return 0

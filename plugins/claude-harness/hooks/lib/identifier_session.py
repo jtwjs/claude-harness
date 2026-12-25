@@ -69,12 +69,12 @@ def find_list():
     return os.path.abspath(p) if p and os.path.exists(p) else None
 
 
-def hook_command(hook, words, home):
+def hook_command(hook, words):
     """git 이 sh 로 돌리는 글. 뒤에 git 이 원격 이름과 URL 을 붙이므로 exec 줄이 맨 끝이어야 한다."""
     gone = " ".join(shlex.quote(line) for line in GONE)
     return (
         f"if [ ! -f {shlex.quote(hook)} ]; then printf '%s\\n' {gone} >&2; exit 1; fi; "
-        f"exec bash {shlex.quote(hook)} --list {shlex.quote(words)} --home {shlex.quote(home)}"
+        f"exec bash {shlex.quote(hook)} --list {shlex.quote(words)}"
     )
 
 
@@ -210,7 +210,7 @@ def main():
     hook = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "identifier-pre-push.sh")
     if not os.path.isfile(hook):
         raise SessionError("nohook")
-    command = hook_command(hook, words, home)
+    command = hook_command(hook, words)
     if "\n" in command:  # 조각은 한 줄이어야 한다
         raise SessionError("newline")
     line = snippet_on(command)
