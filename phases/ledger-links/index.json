@@ -42,9 +42,32 @@
     {
       "step": 6,
       "name": "review-fixes",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 b90b604b33f9446b6a9fb17399882a2e76c51489. step 5보다 먼저 한다"
+      "summary": "테스트 b90b604b. 구현 2ea0e90d. 판정 둘 종료 0, ldg- 장면 57 어긋남 0. 번호가 겹친 장부의 표시가 부정확한 것은 두었다(손으로 고친 장부에서만 난다)"
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-25T19:11:58+09:00",
+      "head": "483ca323fcd69e881f6a28fa8b209da6ee0f0ea0",
+      "issues": [
+        {
+          "grade": "🟡",
+          "text": "483ca32-1 지워도 장면이 못 잡는 동작 셋: done 성공 때 딸린 줄 알림 · 옮길 때 「같이 옮겨 감」 알림 · 받은 줄이 닫혀도 7일은 「옮긴 것」에 싣기",
+          "fixed": true
+        },
+        {
+          "grade": "🟢",
+          "text": "번호가 겹친 장부에서 find가 KeyError로 멈춤",
+          "fixed": true
+        },
+        {
+          "grade": "🟢",
+          "text": "장면 누락 다섯: 제목 줄로 못 옮김 · 날짜가 같으면 알림 없음 · 지휘 자리 밖에서 find · 대소문자 · 장부 없음",
+          "fixed": true
+        }
+      ]
     }
   ]
 }
