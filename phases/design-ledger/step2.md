@@ -14,15 +14,23 @@
 
 ## 작업
 
-장부 이름을 적은 곳에 디자인 장부를 더한다. 그 밖의 글은 고치지 않는다.
+장부 이름을 적은 곳에 디자인 장부를 더한다. 그 밖의 글은 고치지 않는다. 찾은 글자: `operations.md` · `operations\.md` · `프론트 · 백엔드`.
 
-- `plugins/claude-harness/scripts/rule_index.py`의 `LEDGER`: 지금 `r"(?:(?:frontend|backend)[\w-]*|operations)\.md\Z"` → `r"(?:(?:frontend|backend)[\w-]*|operations|design)\.md\Z"`
-- `plugins/claude-harness/skills/harness-doctor/scripts/doctor.py`: `ledgers`의 층 목록에 `("fe", "디자인", ("design.md",))`를 더한다. `ledger_size`의 무늬에 `"design.md"`를 더한다
-- 이름 목록 `` `frontend*.md` · `backend*.md` · `operations.md` ``를 `` `frontend*.md` · `backend*.md` · `design.md` · `operations.md` ``로 바꾼다: `plugins/claude-harness/skills/harness-doctor/SKILL.md` · `plugins/claude-harness/agents/rule-judge.md` · `plugins/claude-harness/skills/sdd/references/reflect.md`(앞의 `.claude/rules/`는 그대로) · `plugins/claude-harness/templates/.claude/rules/every-change.md`(사용자 허락을 받은 뒤에만)
-- `plugins/claude-harness/agents/code-reviewer.md`: 「(프론트 · 백엔드 · 운영)」 → 「(프론트 · 백엔드 · 디자인 · 운영)」, 이름 앞부분 목록에 `` `design.md` ``를 더한다. 디자인은 파일이 하나라 앞부분이 아니라 이름 전체다
+- `plugins/claude-harness/scripts/rule_index.py`의 `LEDGER`: `r"(?:(?:frontend|backend)[\w-]*|operations)\.md\Z"` → `r"(?:(?:frontend|backend)[\w-]*|operations|design)\.md\Z"`
+- `plugins/claude-harness/skills/harness-doctor/scripts/doctor.py`
+  - `ledgers`의 층 목록 끝에 `("fe", "디자인", ("design.md",))`를 더한다
+  - `ledger_size`의 `"operations.md"` 앞에 `"design.md"`를 더한다
+- 이름 목록 `` `frontend*.md` · `backend*.md` · `operations.md` ``를 `` `frontend*.md` · `backend*.md` · `design.md` · `operations.md` ``로 바꾼다(앞에 `.claude/rules/`가 붙은 줄은 그대로 두고 이름만 더한다)
+  - `plugins/claude-harness/skills/harness-doctor/SKILL.md`
+  - `plugins/claude-harness/agents/rule-judge.md`
+  - `plugins/claude-harness/skills/sdd/references/reflect.md`
+  - `plugins/claude-harness/templates/.claude/rules/every-change.md`: 사용자가 2026-12-25에 이 줄의 이 글자만 허락했다. 다른 글자는 고치지 않는다
+- `plugins/claude-harness/agents/code-reviewer.md`의 「멈춤」 예외 줄
+  - 「(프론트 · 백엔드 · 운영)」 → 「(프론트 · 백엔드 · 디자인 · 운영)」
+  - 「이름 앞부분(`frontend*` · `backend*` · `operations*`)이 같은 파일이다.」 → 「이름 앞부분(`frontend*` · `backend*` · `operations*`)이 같은 파일이다. 디자인 층은 `design.md` 하나다.」
 
 - `tdd: false`: 이 레포에는 테스트가 없다(ADR-072)
-- 기다림: doctor 트랙의 셋째 PR 머지와 `every-change.md`의 사용자 허락. 검증 세션이 넘기기 전에는 시작하지 않는다. 줄 번호를 믿지 말고 글자로 찾는다
+- 줄 번호를 믿지 말고 글자로 찾는다. 지금 글자가 여기 적힌 것과 다르면 고치지 말고 알린다
 
 ## Acceptance Criteria
 

@@ -16,13 +16,37 @@
 
 ## 작업
 
-- `plugins/claude-harness/agents/ledger-reviewer.md`: `LAYER` 뜻을 「층 이름: 프론트 · 백엔드 · 디자인 · 운영」으로
-- `plugins/claude-harness/skills/ledger-audit/SKILL.md`: 머리 설명 · 범위 인자 · 층 판정 · 층 표에 디자인을 더한다. 판정은 「프론트와 같은 화면 프레임워크가 있으면 읽는다」다. 층 표 줄은 `| 디자인 | `design/ledger/design.md` | `design/ledger/checkpoints.md` |`
-- `plugins/claude-harness/templates/stacks/ledger-lenses.md`: 표에 「디자인 장부 묶음」 열을 더한다. 새 관점 줄 `화면의 모양과 말 | 이 변경이 다른 화면에서도 같아야 하는 모양 · 동작 · 말을 정하나?`의 디자인 칸은 `design.md`의 묶음 넷이다. 「오류와 실패」 줄의 디자인 칸은 「화면을 넘는 동작」이고 나머지는 「없음」이다. 채점 기준 목록에도 디자인 파일을 더한다
-- `plugins/claude-harness/skills/sdd/references/interview.md`와 `plan.md`의 장부 줄: 이름 목록에 `design.md`를, 층 목록에 디자인을 더한다. `interview.md`의 과제 목록에는 화면을 더한다
+**1. `plugins/claude-harness/agents/ledger-reviewer.md`**: `LAYER` 뜻 「층 이름: 프론트 · 백엔드 · 운영」 → 「층 이름: 프론트 · 백엔드 · 디자인 · 운영」
+
+**2. `plugins/claude-harness/skills/ledger-audit/SKILL.md`**
+
+- `description`: 「장부 틀(프론트 · 백엔드 · 운영)」 → 「장부 틀(프론트 · 백엔드 · 디자인 · 운영)」
+- `argument-hint`: 「백엔드 | 운영」 → 「백엔드 | 디자인 | 운영」
+- 「대상 잡기」 2번: 「전체 · 프론트 · 백엔드 · 운영 · 규칙」 → 「전체 · 프론트 · 백엔드 · 디자인 · 운영 · 규칙」
+- 「대상 잡기」 3번의 「- 운영: 늘 읽는다.」 앞에 한 줄: `- 디자인: 프론트와 같은 화면 프레임워크 의존성이 있는 앱 폴더가 있으면 읽는다.`
+- 「읽기」 층 표의 「운영」 행 앞에: `| 디자인 | `design/ledger/design.md` | `design/ledger/checkpoints.md` |`
+
+**3. `plugins/claude-harness/templates/stacks/ledger-lenses.md`**
+
+- 첫 문장 「프론트 · 백엔드 · 운영 장부 묶음」 → 「프론트 · 백엔드 · 디자인 · 운영 장부 묶음」
+- 채점 기준 목록의 `` `ops/ledger/checkpoints.md` `` 앞에 `` `design/ledger/checkpoints.md` · ``를 더한다
+- 표의 「운영 장부 묶음」 열 앞에 「디자인 장부 묶음」 열을 더한다(머리 구분 줄도). 이미 있는 줄의 디자인 칸은 「없음」이고, 「오류와 실패」 줄만 `` `design.md` 「화면을 넘는 동작」 ``이다
+- 「구조와 API」 줄 바로 뒤에 새 줄:
+
+> | 화면의 모양과 말 | 이 변경이 다른 화면에서도 같아야 하는 모양 · 동작 · 말을 정하나? | 없음 | 없음 | `design.md` 「정본과 범위」 · `design.md` 「화면을 넘는 동작」 · `design.md` 「문구」 · `design.md` 「확인」 | 없음 |
+
+**4. `plugins/claude-harness/skills/sdd/references/interview.md`의 장부 줄**
+
+- 「프론트 · 백엔드 · 배포 · 운영 과제이고」 → 「화면 · 프론트 · 백엔드 · 배포 · 운영 과제이고」
+- 이름 목록 `` `backend*.md` · `operations.md` `` → `` `backend*.md` · `design.md` · `operations.md` ``
+
+**5. `plugins/claude-harness/skills/sdd/references/plan.md`의 장부 줄**
+
+- 이름 목록을 4번과 같게 바꾼다
+- 「같은 층(프론트 · 백엔드 · 운영)」 → 「같은 층(프론트 · 백엔드 · 디자인 · 운영)」
 
 - `tdd: false`: 이 레포에는 테스트가 없다(ADR-072)
-- 기다림: doctor 트랙의 셋째 PR 머지와 ledgers 트랙의 PR 머지. 검증 세션이 넘기기 전에는 시작하지 않는다. 줄 번호를 믿지 말고 글자로 찾는다
+- 줄 번호를 믿지 말고 글자로 찾는다. 지금 글자가 여기 적힌 것과 다르면 고치지 말고 알린다
 
 ## Acceptance Criteria
 
