@@ -1,0 +1,10 @@
+{
+  "project": "claude-harness",
+  "phase": "psf-wrapped-gh",
+  "docs": "docs/plans/plugin-tmp-small-fix-2026-12-25",
+  "after": [],
+  "steps": [
+    { "step": 1, "name": "block-wrapped-gh-write", "status": "pending", "tdd": false },
+    { "step": 2, "name": "measure-old-and-new", "status": "pending", "tdd": false, "kind": "measure" }
+  ]
+}
