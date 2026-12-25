@@ -970,8 +970,33 @@ def _track_note(x: dict) -> str:
     return _plain(" · ".join(parts))
 
 
+def running_names(ledger: Optional[dict]) -> Tuple[List[str], bool]:
+    """장부 「도는 트랙」의 이름들과, 그 목록을 믿을 수 있나. 마지막 읽기가 실패했거나 장부가 없거나 그 칸을 못 읽었으면 믿지 않는다."""
+    try:
+        state = ledger["state"]
+        cell = state["도는 트랙"]
+        return [x["트랙"] for x in cell["items"] if isinstance(x["트랙"], str)], bool(ledger["ok"] and state["장부"]["있음"] and cell["ok"])
+    except Exception:  # noqa: BLE001 — 장부가 없거나 결과 꼴이 다르면 아무것도 못 잇는다
+        return [], False
+
+
+def link_ledger(tracks: Dict[str, Tuple[List[str], str, str]], names) -> Dict[str, str]:
+    """칸의 트랙 → 장부 이름. tracks의 값은 (트랙 이름들, 레포 이름을 뗀 폴더 이름, feature/를 뗀 브랜치 이름).
+    이름 → 폴더 → 브랜치 차례로 글자가 같은 것을 찾고, 서로 하나씩만 맞을 때 잇는다. 여럿이 맞은 것은 뒤 차례에서도 쓰지 않는다."""
+    out: Dict[str, str] = {}
+    free, left = set(tracks), {n for n in names if n}
+    for keys in (lambda v: v[0], lambda v: [v[1]], lambda v: [v[2]]):
+        hits = [(track, name) for track in free for name in left if name in keys(tracks[track])]
+        for track, name in hits:
+            if sum(track == t or name == n for t, n in hits) == 1:
+                out[track] = name
+        free -= {track for track, _ in hits}
+        left -= {name for _, name in hits}
+    return out
+
+
 def ledger_notes(ledger: Optional[dict], names) -> Dict[str, str]:
-    """칸이 떠 있는 트랙 이름들(names) 가운데 장부에 도는 트랙으로 있는 것 → 이름 줄에 붙일 글."""
+    """장부 이름들(names) 가운데 도는 트랙으로 있는 것 → 이름 줄에 붙일 글."""
     try:
         return {x["트랙"]: _track_note(x) for x in ledger["state"]["도는 트랙"]["items"] if x["트랙"] in names}
     except Exception:  # noqa: BLE001 — 장부가 없거나 결과 꼴이 다르면 모두 「PR 모름」으로 보인다
@@ -1005,7 +1030,7 @@ def own_asks(state: dict) -> List[dict]:
 
 def ledger_rows(ledger: Optional[dict], width: int, shown, at) -> Tuple[List[Row], List[Row], int]:
     """BoardLoop의 장부 현황 {ok, why, at, state} → (맨 위에 둘 줄, 칸 없는 트랙 줄, 칸 없는 트랙 수). 지휘 설정이 없으면(None) 빈 것.
-    shown은 칸이 떠 있어 이름 줄에 보이는 트랙, at은 상태판이 값을 모은 시각."""
+    shown은 이름 줄에 보이는 트랙들의 장부 이름(못 이은 트랙은 None), at은 상태판이 값을 모은 시각."""
     if ledger is None:
         return [], [], 0
     try:
@@ -1380,8 +1405,20 @@ def _board_rows(model: dict, width: int) -> List[Row]:
     for t in model.get("tracks") or []:
         if isinstance(t, dict):
             groups.setdefault(str(t.get("track") or ""), []).append(t)
-    names = set(groups) | {_short_track(n, prefixes) for n in groups}  # 장부에는 레포 이름을 뗀 짧은 이름으로 적힌다
+    if all("ledger_track" in panes[0] for panes in groups.values()):
+        names = {panes[0]["ledger_track"] for panes in groups.values()}
+    else:  # 옛 코드가 쓴 board.json: 이은 이름이 없어 트랙 이름과 짧은 이름으로 찾는다
+        names = set(groups) | {_short_track(n, prefixes) for n in groups}
     notes = ledger_notes(model.get("ledger"), names)
+    listed = running_names(model.get("ledger"))[1]
+
+    def note_of(track: str, short: str, pane: dict) -> str:
+        if "ledger_track" not in pane:
+            return notes.get(track, notes.get(short, "PR 모름"))
+        if pane["ledger_track"] is None:
+            return "PR 모름 · 장부 이름 못 찾음" if listed else "PR 모름"
+        return notes.get(pane["ledger_track"], "PR 모름")
+
     top, ghosts, away = ledger_rows(model.get("ledger"), width, names, model.get("at"))
 
     out = [Row(ROW_KEEP, _fit(f"⚠ {_plain(w)}", width)) for w in model.get("warnings") or []]
@@ -1395,7 +1432,7 @@ def _board_rows(model: dict, width: int) -> List[Row]:
     tracks: List[Row] = []
     for track, panes in groups.items():
         short = _short_track(track, prefixes)
-        tracks += _track_rows(track, panes, _plain(short), notes.get(track, notes.get(short, "PR 모름")), width)
+        tracks += _track_rows(track, panes, _plain(short), note_of(track, short, panes[0]), width)
     tracks += ghosts
     count = len(groups) + away
     if count:
@@ -4315,6 +4352,18 @@ class BoardLoop:
                 info_of[track] = {"track": track, "short": _short_track(track, prefixes), "repo": self._repo(cwd),
                                   "worktree": os.path.realpath(cwd), "branch": self._branch(cwd)}
 
+        # 장부 현황은 뒤의 스레드가 바꾸므로 한 바퀴에 한 번만 받아, 이름 잇기와 그리기가 같은 값을 본다
+        ledger_now = self._ledger.model()
+        book = ledger_now if conf is not None else None
+        link_keys: Dict[str, Tuple[List[str], str, str]] = {}
+        for track in names_of:
+            info = info_of.get(track) or {}
+            folder, repo = os.path.basename(info.get("worktree") or ""), os.path.basename(info.get("repo") or "")
+            branch = info.get("branch") or ""
+            link_keys[track] = ([track, _short_track(track, prefixes)], _short_track(folder, [repo] if repo else []),
+                                branch[len("feature/"):] if branch.startswith("feature/") else branch)
+        ledger_track = link_ledger(link_keys, running_names(book)[0])
+
         inbox = self._inbox.read(_inbox_dir())
         if not inbox["ok"]:
             warnings.append(f"Inbox 못 읽음({inbox['why']})" if inbox["why"] else "Inbox 없음")
@@ -4442,12 +4491,14 @@ class BoardLoop:
 
         def title_of(track: str) -> Optional[str]:
             """사람이 읽는 트랙 이름: 할 일 노트 제목 → Inbox 스레드 이름 → None(코드로 보인다)."""
-            return (self._track_notes.title(conf, track, _short_track(track, prefixes), now)
+            linked = ledger_track.get(track)
+            return ((self._track_notes.title(conf, linked, linked, now) if linked else None)
+                    or self._track_notes.title(conf, track, _short_track(track, prefixes), now)
                     or thread_title.get(track, (False, None))[1])
 
         def topic_of(track: str, at: float) -> Optional[str]:
             """「오늘」 줄에서 title_of로 못 찾은 트랙의 무슨 일: 장부에서 그 트랙을 연 줄의 글."""
-            return ledger_topic(self._ledger.model(), (track, _short_track(track, prefixes)), at)
+            return ledger_topic(ledger_now, (ledger_track.get(track, track), track, _short_track(track, prefixes)), at)
 
         shown = [row for row in tick.rows if row["name"] in watched]
         sessions = claude_sessions()
@@ -4459,7 +4510,6 @@ class BoardLoop:
 
         agent_of = {ag.get("name"): ag for ag in agents}
         panes = []
-        book = self._ledger.model() if conf is not None else None  # 지휘 장부 현황
         for row in shown:
             start = latest.get(row["name"]) or {}
             track = str(start.get("track") or row["name"])
@@ -4469,7 +4519,7 @@ class BoardLoop:
                           "session": session_status(agent_of.get(row["name"]) or {}, sessions),
                           "asked": track in asked_tracks, "stopped": track in stopped_tracks,
                           "ended": phase_of[row["name"]]["text"] == PHASE_CLOSING
-                          and track_merged(book, (track, _short_track(track, prefixes)))})
+                          and track in ledger_track and track_merged(book, (ledger_track[track],))})
         word_of = {row["name"]: word for row, word in zip(shown, track_words(panes))}
         labels = {ag["pane_id"]: sidebar_label(ws_labels.get(str(ag.get("workspace_id"))),
                                                ag.get("terminal_title_stripped"), ag.get("name"))
@@ -4496,6 +4546,7 @@ class BoardLoop:
             tracks.append({
                 "name": name,
                 "track": track,
+                "ledger_track": ledger_track.get(track),
                 "role": start.get("role"),
                 "project": project,
                 "thread": thread,
