@@ -238,11 +238,19 @@ C="$HOME/.claude"
 A="$HOME/.agents"
 CCS="$HOME/.config/ccstatusline"
 STATUS_SCRIPTS="statusline-5hr-segment.sh statusline-skill-hints.sh statusline-sdd.py statusline-session-name.sh"   # ccstatusline custom-command 가 부르는 스크립트
-EXTRA_FILES="bin/daily-hub daily-hub.json hooks/korean-reply.py"   # 하루 마감 페이지 래퍼·설정(claude-harness scripts/daily-hub) · settings.json 이 부르는 훅
+EXTRA_FILES="hooks/korean-reply.py"   # settings.json 이 부르는 훅
 MY_SKILL_SKIP="synced aside-browser herdr"   # 계정 동기화 · Aside 앱 관리 · 설치된 herdr가 정본(받기 단계가 만든다) → 옮기지 않음
 # herdr · Ghostty 설정 · 상태판(seat.py) · 셸 alias. 레포 → ~/.config 받기만 한다(레포가 정본, export하지 않는다).
 # ~/.config/herdr 에는 소켓 · 로그 · 세션 파일이 있어 폴더를 통째로 지우거나 덮지 않고 이 파일들만 쓴다.
 CONFIG_FILES="herdr/config.toml herdr/seat/seat.py ghostty/config.ghostty zsh/aliases.zsh"
+
+# 두 스킬 폴더가 서로 다른 실폴더이고 내용이 같으면 0. 다르거나 못 읽으면 1.
+# 한계: 실행 권한만 다른 것은 같다고 본다(diff는 권한을 안 본다).
+same_skill() {   # same_skill <폴더 a> <폴더 b>
+  [ -d "$1" ] && [ -d "$2" ] && [ ! -L "$1" ] && [ ! -L "$2" ] || return 1
+  [ ! "$1" -ef "$2" ] || return 1
+  diff -rq -x .DS_Store "$1" "$2" >/dev/null 2>&1 || return 1
+}
 
 # herdr 스킬은 설치된 herdr의 `herdr --skill` 출력으로 만든다(herdr를 올려도 스킬이 낡지 않게).
 # 출력이 이상하면 기존 파일을 지킨다. $C만 쓴다(테스트가 이 함수만 떼어 C=<임시>로 돈다).
@@ -406,6 +414,7 @@ if [ $FIRST -eq 0 ]; then
     n="$(basename "$d")"
     [ -L "${d%/}" ] && continue                         # npx skills 링크는 agents/ 쪽으로
     case " $MY_SKILL_SKIP " in *" $n "*) continue ;; esac
+    if same_skill "${d%/}" "$A/skills/$n"; then continue; fi   # 아직 링크로 안 바뀐 사본. 레포에 다시 들어가면 자동 받기가 멈춘다. agents/ 쪽이 옮긴다
     cp -R "${d%/}" "$REPO/claude/skills/$n"
   done
   rm -rf "$REPO/agents" && mkdir -p "$REPO/agents"
@@ -491,7 +500,6 @@ cp "$P/settings.json" "$C/settings.json"
 cp "$REPO/claude/CLAUDE.md" "$C/CLAUDE.md"
 [ -d "$REPO/claude/output-styles" ] && mkdir -p "$C/output-styles" && cp "$REPO"/claude/output-styles/*.md "$C/output-styles/"
 for x in $EXTRA_FILES; do [ -f "$REPO/claude/$x" ] && mkdir -p "$(dirname "$C/$x")" && cp "$REPO/claude/$x" "$C/$x"; done
-[ -f "$C/bin/daily-hub" ] && chmod +x "$C/bin/daily-hub"
 for s in $STATUS_SCRIPTS; do
   cp "$REPO/claude/$s" "$C/$s" && chmod +x "$C/$s"
 done
@@ -506,7 +514,21 @@ for d in "$REPO"/claude/skills/*/; do
 done
 for d in "$REPO"/agents/skills/*/; do
   n="$(basename "$d")"
+  relink=0
+  if [ ! -e "$REPO/claude/skills/$n" ] && [ -d "$C/skills/$n" ] && [ ! -L "$C/skills/$n" ] && [ ! "$C/skills/$n" -ef "$A/skills/$n" ]; then   # 레포에 두 벌이면 일부러 둔 것. 같은 폴더(skills 전체가 링크)면 옮길 사본이 없다
+    # 새로 깔기 전의 짝과도 견준다. 레포에 새 판이 온 때 옛 판끼리 같은 사본이 남지 않게
+    if same_skill "$C/skills/$n" "$A/skills/$n" || same_skill "$C/skills/$n" "${d%/}"; then
+      relink=1
+    else
+      echo "⚠️  스킬 $n: ~/.claude/skills와 ~/.agents/skills의 내용이 다르거나 못 읽어 그대로 둡니다"
+    fi
+  fi
   rm -rf "$A/skills/$n" && cp -R "${d%/}" "$A/skills/$n"
+  if [ $relink -eq 1 ]; then
+    mkdir -p "$BK/skills"
+    mv "$C/skills/$n" "$BK/skills/$n"
+    echo "ℹ️  스킬 $n: 같은 사본을 링크로 바꿨습니다(옛 폴더: $BK/skills/$n)"
+  fi
   [ -e "$C/skills/$n" ] || ln -s "../../.agents/skills/$n" "$C/skills/$n"   # 이미 실폴더면 그쪽이 정본
 done
 herdr_skill

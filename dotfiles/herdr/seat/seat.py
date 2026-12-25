@@ -351,16 +351,6 @@ def local_midnight(now: float) -> float:
     return d.replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
 
 
-def fmt_tokens(n) -> str:
-    if n is None:
-        return "?"
-    if n < 1000:
-        return str(n)
-    if n < 1_000_000:
-        return f"{n // 1000}k"
-    return f"{n / 1_000_000:.1f}M"
-
-
 def fmt_elapsed(seconds) -> str:
     if seconds is None:
         return "-"
@@ -505,31 +495,6 @@ def _pad(s: str, w: int) -> str:
 
 
 _ROLE_LABEL = {"verify": "검증", "impl": "구현", "solo": "하나"}
-# 트랙 칸 뒤 열 너비: 칸 · 상태 · 몇 분째 · 걸린 시간 · 출력
-_COLS = (4, 7, 7, 11, 5)
-_BLOCKED_MARK = "← 승인 창"
-
-
-def render(header: str, rows: list, width: int = 80) -> str:
-    rest = sum(_COLS) + len(_COLS) + 1 + display_width(_BLOCKED_MARK)
-    names = [str(r.get("track") or "") for r in rows]
-    track_w = max(4, min(max([display_width(n) for n in names] + [4]), width - rest))
-    lines = [_fit(header, width)]
-
-    def line(cells, tail=""):
-        parts = [_pad(cells[0], track_w)] + [_pad(c, w) for c, w in zip(cells[1:], _COLS)]
-        text = " ".join(parts)
-        if tail:
-            text += " " + tail
-        return _fit(text.rstrip(), width)
-
-    lines.append(line(["트랙", "칸", "상태", "몇 분째", "걸린 시간", "출력"]))
-    for name, r in zip(names, rows):
-        minutes = f"{r.get('minutes', 0)}분" + ("⏰" if r.get("timed_out") else "")
-        cells = [name, _ROLE_LABEL.get(r.get("role"), "-"), str(r.get("status")), minutes,
-                 fmt_elapsed(r.get("elapsed")), fmt_tokens(r.get("tokens"))]
-        lines.append(line(cells, _BLOCKED_MARK if r.get("status") == "blocked" else ""))
-    return "\n".join(lines) + "\n"
 
 
 # ---- 새 상태판: 단계 읽기와 그리기 (입출력 없음) ----
@@ -4391,10 +4356,6 @@ class BoardLoop:
                 "output_today": None, "warnings": warnings, "repo_prefixes": [], "projects": [], "my_turn": [],
                 "tracks": [], "threads": [], "done_today": {"decisions": 0, "merges": 0},
                 "inbox": {"ok": False, "url": None}, "cleanup": None, "gh": {"ok": True, "last_ok": None}}
-
-    @staticmethod
-    def _phase(cwd) -> str:
-        return track_phase(cwd)["text"]
 
     def _wakes_today(self, now: float) -> List[float]:
         """오늘(로컬 자정 뒤) 넣은 timeout 깨움 시각들. cleanup · sync 깨움(wake 키 있음)은 빼고 센다."""
