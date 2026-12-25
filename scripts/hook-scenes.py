@@ -154,10 +154,19 @@ WRAPPED_OK = [
 ]
 
 
+HOME_ONLY = [
+    ("title", "gh pr create --body-file {clean} --title {hrepo}"),
+    ("body", "gh pr edit 1 --body '자리: {hrepo}/r.md'"),
+    ("body-file", "gh pr edit 1 --body-file {homebody}"),
+    ("api", "gh api repos/o/r/issues/1/comments -f body={hrepo}"),
+    ("gh-word", "cd {hrepo}\n" + GH_WORD_GREP),
+]
+
+
 def prepush(id_, ac, branch, expect):
     """push 직전 검사 장면 한 줄: git 이 주는 줄(새 브랜치) 하나를 표준 입력으로 넣는다."""
     return {"id": id_, "ac": ac, "setup": "idc",
-            "argv": ["bash", "{hooks}/identifier-pre-push.sh", "--list", "{words}", "--home", "{home}", "origin", "{bare}"],
+            "argv": ["bash", "{hooks}/identifier-pre-push.sh", "--list", "{words}", "origin", "{bare}"],
             "stdin": "refs/heads/" + branch + " {" + branch + "} refs/heads/" + branch + " " + "0" * 40 + "\n",
             "cwd": "{repo}", "env": {}, "expect": expect}
 
@@ -168,7 +177,7 @@ def prepush_base(id_, ac, branches, expect):
         "refs/heads/" + b + " {" + b + "} refs/heads/" + b + " " + ("0" * 40 if b.startswith("new-") else "{tip}") + "\n"
         for b in branches)
     return {"id": id_, "ac": ac, "setup": "base",
-            "argv": ["bash", "{hooks}/identifier-pre-push.sh", "--list", "{words}", "--home", "{home}", "origin", "{bare}"],
+            "argv": ["bash", "{hooks}/identifier-pre-push.sh", "--list", "{words}", "origin", "{bare}"],
             "stdin": lines, "cwd": "{repo}", "env": {}, "expect": expect}
 
 
@@ -903,8 +912,8 @@ SCENES = [
         {"rc": 2, "err_has": ["개인 식별자가 있다", "명령 1째 줄", VAR_NOTICE], "err_lacks": [WORD]}),
     idc("idc-body-word-line", "AC-7", "on", "gh pr create --title t --body-file {dirty}",
         {"rc": 2, "err_has": ["개인 식별자가 있다", "본문 파일 2째 줄"], "err_lacks": [VAR_NOTICE, WORD]}),
-    idc("idc-gh-word-net-on", "AC-15", "on", "cd {hrepo}\n" + GH_WORD_GREP,
-        {"rc": 2, "err_has": [GH_WORD_NOTICE, "상대 경로", "진짜 gh 쓰기면"], "err_lacks": ["{home}", WORD, GH_NONE]}, cwd="{hrepo}"),
+    idc("idc-gh-word-net-on", "AC-15", "on", "cd " + WORD + "\n" + GH_WORD_GREP,
+        {"rc": 2, "err_has": [GH_WORD_NOTICE, "진짜 gh 쓰기면"], "err_lacks": ["상대 경로", WORD, GH_NONE]}, cwd="{hrepo}"),
     # 감싼 gh 쓰기: 본문 파일이 있으면 막고 따로 부르라고 알린다. 예외와 막을 것이 한 줄에 같이 있는 경우도 본다
     *[idc("idc-wrapped-" + n, "AC-11", "on", c,
           {"rc": 2, "err_has": [WRAP_NOTICE, "gh 명령만 따로 부른다", "읽기(gh api -X GET)도", "따로 부르면 지나간다"], "err_lacks": ["개인 식별자가 있다", WORD]})
@@ -920,9 +929,15 @@ SCENES = [
     idc("idc-gh-word-rel-on", "AC-15", "on", GH_WORD_GREP, {"rc": 0}, cwd="{hrepo}"),
     idc("idc-gh-word-off", "AC-15", "off", "cd {hrepo}\n" + GH_WORD_GREP,
         {"rc": 2, "err_has": ["정해진 꼴이 아니다"]}, cwd="{hrepo}"),
-    # 예외와 비슷하지만 빼면 안 되는 경우: 진짜 gh 쓰기 명령의 제목에 든 홈 경로는 gh 낱말 까닭을 달지 않고 지금처럼 막는다
-    idc("idc-gh-real-write-home", "AC-15", "on", "gh pr create --title {hrepo} --body-file {clean}",
-        {"rc": 2, "err_has": ["개인 식별자가 있다", "홈 경로"], "err_lacks": [GH_WORD_NOTICE, "{home}"]}, cwd="{hrepo}"),
+    # 진짜 gh 쓰기 명령의 제목에 든 목록 낱말은 gh 낱말 까닭을 달지 않고 막는다
+    idc("idc-gh-real-write-word", "AC-15", "on", "gh pr create --title " + WORD + " --body-file {clean}",
+        {"rc": 2, "err_has": ["개인 식별자가 있다"], "err_lacks": [GH_WORD_NOTICE, WORD]}, cwd="{hrepo}"),
+    # 홈 경로만 든 글은 지나간다(사용자, 2026-12-25). 목록 낱말이 같이 있으면 그 낱말로만 막는다
+    *[idc("idc-home-pass-" + n, "홈 경로", "on", c, {"rc": 0, "out_max": 0}, cwd="{hrepo}") for n, c in HOME_ONLY],
+    *[idc("idc-home-with-word-" + n, "홈 경로", "on", c + " " + WORD,
+          {"rc": 2, "err_has": ["목록 1째 줄"], "err_lacks": ["홈 경로", WORD]}, cwd="{hrepo}") for n, c in HOME_ONLY if n in ("title", "api", "gh-word")],
+    prepush("pre-home-only-passes", "홈 경로", "homel", {"rc": 0, "log": "pass"}),
+    idc("idc-plain-home-only-off", "홈 경로", "off", "git -C {repo} " + PUSH + " origin homel", {"rc": 0}),
     idc("idc-log-then-gh-word-on", "AC-23", "on",
         "git log --oneline | grep -c " + PUSH + "; gh pr create --title t --body-file {dirty}",
         {"rc": 2, "err_has": ["본문 파일 2째 줄"], "err_lacks": [WORD]}),
@@ -937,10 +952,10 @@ SCENES = [
         "git " + PUSH + " origin moved; gh pr create --title t --body-file {dirty}",
         {"rc": 2, "err_has": ["본문 파일 2째 줄"]}),
     # Bash 단계가 안 보게 된 커밋은 push 직전 검사가 본다: 처음 공개되는 줄은 거기서 막힌다
-    prepush("pre-fresh-blocked", "AC-9", "fresh", {"rc": 2, "log": "blocked", "err_has": ["c.md:1"], "err_lacks": ["{home}"]}),
+    prepush("pre-fresh-blocked", "AC-9", "fresh", {"rc": 2, "log": "blocked", "err_has": ["c.md:1"], "err_lacks": [WORD]}),
     # push 직전 검사가 없는 세션의 길은 그대로다
     idc("idc-plain-fresh-off", "AC-22", "off", "git -C {repo} " + PUSH + " origin fresh",
-        {"rc": 2, "err_has": ["c.md:1"], "err_lacks": ["{home}"]}),
+        {"rc": 2, "err_has": ["c.md:1"], "err_lacks": [WORD]}),
     idc("idc-moved-bash-off", "AC-22", "off", "git " + PUSH + " origin moved", {"rc": 2}),
     idc("idc-cd-redirect-off", "AC-24", "off", "cd {repo}&>/dev/null && git " + PUSH + " origin fresh", {"rc": 2}),
     idc("idc-cd-redirect-on", "AC-24", "on", "cd {repo}&>/dev/null && git " + PUSH + " origin fresh", {"rc": 0}),
@@ -950,7 +965,7 @@ SCENES = [
 ] + [
     # step 8 — 줄 빼기: 올리는 그 브랜치의 원격 최신 파일에 글자까지 같은 줄이 있을 때만 뺀다
     prepush_base("pre-moved-line-passes", "AC-1", ["mv"], {"rc": 0, "log": "pass"}),
-    prepush_base("pre-new-line-blocked", "AC-2", ["fresh"], {"rc": 2, "log": "blocked", "err_has": ["c.md:1"], "err_lacks": ["{home}"]}),
+    prepush_base("pre-new-line-blocked", "AC-2", ["fresh"], {"rc": 2, "log": "blocked", "err_has": ["c.md:1"], "err_lacks": [WORD]}),
     prepush_base("pre-moved-line-word-path", "AC-3", ["pw"], {"rc": 2, "log": "blocked", "err_has": ["파일 경로"], "err_lacks": [WORD]}),
     # 예외와 막을 것이 한 커밋에 같이 있는 경우: 옮긴 줄은 빼도 메시지의 목록 낱말은 막는다
     prepush_base("pre-moved-line-word-message", "AC-3", ["msg"], {"rc": 2, "log": "blocked", "err_lacks": [WORD, "b.md:1"]}),
@@ -962,7 +977,7 @@ SCENES = [
     prepush_base("pre-two-branches-moved-line", "AC-27", ["mv", "clean"], {"rc": 2, "log": "blocked"}),
     # 예외와 비슷하지만 빼면 안 되는 경우: 받아 둔 서브모듈에만 있는 줄(submodule.recurse 가 켜져 있어도 뺀 것으로 세지 않는다)
     {"id": "pre-submodule-only-line", "ac": "AC-26", "setup": "base_sub",
-     "argv": ["bash", "{hooks}/identifier-pre-push.sh", "--list", "{words}", "--home", "{home}", "origin", "{bare}"],
+     "argv": ["bash", "{hooks}/identifier-pre-push.sh", "--list", "{words}", "origin", "{bare}"],
      "stdin": "refs/heads/sm {sm} refs/heads/sm {tip}\n", "cwd": "{repo}", "env": {},
      "expect": {"rc": 2, "log": "blocked", "err_has": ["new.md:1"]}},
     # 하위 폴더에서 불러도 원격 최신 트리 전체에서 찾는다
@@ -1602,10 +1617,10 @@ def new_repo(path, env):
 
 
 def setup_plain(base, home, env):
-    """원격 없는 레포. 지난 커밋 셋의 더한 줄에 가짜 홈 경로가 있다."""
+    """원격 없는 레포. 지난 커밋 셋의 더한 줄에 목록 낱말이 있다."""
     repo = new_repo(os.path.join(base, "plain"), env)
     for i in range(3):
-        commit_file(repo, f"n{i}.md", f"메모 {i}: {home}/work/n{i}.txt\n", f"메모 {i}", env)
+        commit_file(repo, f"n{i}.md", f"메모 {i}: {WORD}/work/n{i}.txt\n", f"메모 {i}", env)
     return {"repo": repo}
 
 
@@ -1802,12 +1817,12 @@ def setup_call(base, home, env):
 
 
 def setup_remote(base, home, env):
-    """맨몸 원격과 그 클론. main 은 원격에 있고 a.md 에 가짜 홈 경로 줄이 있다. moved · fresh · pathword 는 로컬에만 있다."""
+    """맨몸 원격과 그 클론. main 은 원격에 있고 a.md 에 목록 낱말이 든 줄이 있다. moved · fresh · pathword · homel 은 로컬에만 있다. homel 이 더한 줄에는 홈 경로만 있다."""
     bare = os.path.join(base, "remote.git")
     git(base, "init", "-q", "--bare", "-b", "main", bare, env=env)
     repo = new_repo(os.path.join(base, "clone"), env)
     git(repo, "remote", "add", "origin", bare, env=env)
-    line = f"자리: {home}/work/a.txt\n"
+    line = f"자리: {WORD}/work/a.txt\n"
     commit_file(repo, "a.md", line, "a", env)
     git(repo, "push", "-q", "origin", "main", env=env)
     names = {"repo": repo, "bare": bare}
@@ -1818,7 +1833,10 @@ def setup_remote(base, home, env):
     names["moved"] = commit_file(repo, "b.md", line, "a.md 줄을 b.md 로 옮김", env)
 
     git(repo, "checkout", "-q", "-b", "fresh", "main", env=env)
-    names["fresh"] = commit_file(repo, "c.md", f"새 자리: {home}/work/new.txt\n", "새 줄", env)
+    names["fresh"] = commit_file(repo, "c.md", f"새 자리: {WORD}/work/new.txt\n", "새 줄", env)
+
+    git(repo, "checkout", "-q", "-b", "homel", "main", env=env)
+    names["homel"] = commit_file(repo, "h.md", f"자리: {home}/work/new.txt\n", f"메모 {home}/work", env)
 
     git(repo, "checkout", "-q", "-b", "pathword", "main", env=env)
     names["pathword"] = commit_file(repo, f"{WORD}-notes.md", line, "같은 줄 · 이름에 목록 낱말", env)
@@ -1970,12 +1988,15 @@ def setup_idc(base, home, env):
     dirty = os.path.join(base, "body-dirty.md")
     with open(dirty, "w", encoding="utf-8") as f:
         f.write("본문\n" + WORD + " 가 든 줄\n")
+    homebody = os.path.join(base, "body-home.md")
+    with open(homebody, "w", encoding="utf-8") as f:
+        f.write(f"자리: {hrepo}/r.md\n")
     # gh api 의 본문 JSON. 낱말의 첫 글자가 \\u 꼴이라 글자 그대로는 안 보인다
     ujson, cjson = os.path.join(base, "body-u.json"), os.path.join(base, "body-c.json")
     for path, body in ((ujson, "\\u007a" + WORD[1:]), (cjson, "본문")):
         with open(path, "w", encoding="utf-8") as f:
             f.write('{"title": "t", "body": "' + body + '"}\n')
-    names.update(hrepo=hrepo, clean=clean, dirty=dirty, ujson=ujson, cjson=cjson)
+    names.update(hrepo=hrepo, clean=clean, dirty=dirty, homebody=homebody, ujson=ujson, cjson=cjson)
     return names
 
 
@@ -2030,7 +2051,7 @@ def setup_base(base, home, env):
     git(base, "init", "-q", "--bare", "-b", "main", bare, env=env)
     repo = new_repo(os.path.join(base, "clone"), env)
     git(repo, "remote", "add", "origin", bare, env=env)
-    l1, l2, l3 = (f"자리: {home}/work/a.txt\n", f"옛 자리: {home}/work/old.txt\n", f"옆 자리: {home}/work/side.txt\n")
+    l1, l2, l3 = (f"자리: {WORD}/work/a.txt\n", f"옛 자리: {WORD}/work/old.txt\n", f"옆 자리: {WORD}/work/side.txt\n")
     commit_file(repo, "a.md", l1, "a", env)
     os.makedirs(os.path.join(repo, "d"))
     commit_file(repo, os.path.join("d", "k.txt"), "x\n", "하위 폴더", env)
@@ -2060,7 +2081,7 @@ def setup_base(base, home, env):
     on("mv"); move_a()
     names["mv"] = commit_file(repo, "b.md", l1, "a.md 줄을 b.md 로 옮김", env)
     on("fresh")
-    names["fresh"] = commit_file(repo, "c.md", f"새 자리: {home}/work/new.txt\n", "새 줄", env)
+    names["fresh"] = commit_file(repo, "c.md", f"새 자리: {WORD}/work/new.txt\n", "새 줄", env)
     on("pw")
     names["pw"] = commit_file(repo, f"{WORD}-notes.md", l1, "같은 줄 · 이름에 목록 낱말", env)
     on("msg"); move_a()
@@ -2085,7 +2106,7 @@ def setup_base_sub(base, home, env):
     bare = os.path.join(base, "remote.git")
     git(base, "init", "-q", "--bare", "-b", "main", bare, env=env)
     inner = new_repo(os.path.join(base, "inner"), env)
-    line = f"안쪽 자리: {home}/work/inner.txt\n"
+    line = f"안쪽 자리: {WORD}/work/inner.txt\n"
     commit_file(inner, "in.md", line, "안쪽", env)
     repo = new_repo(os.path.join(base, "clone"), env)
     git(repo, "remote", "add", "origin", bare, env=env)
