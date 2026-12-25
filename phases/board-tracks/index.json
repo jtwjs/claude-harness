@@ -56,15 +56,16 @@
     {
       "step": 8,
       "name": "skip-role-worktrees",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 084283b506e7854985945e9d3c42cc134cfe4898"
+      "summary": "테스트 084283b506e7854985945e9d3c42cc134cfe4898 · 구현 f22111db · 임시와 phase 워크트리만 지울 폴더로 센다"
     },
     {
       "step": 9,
       "name": "update-board-docs",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 f22111db21a8250b86303cb48b83c75231c409c4"
     },
     {
       "step": 10,
