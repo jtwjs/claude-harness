@@ -8,7 +8,8 @@
       "step": 1,
       "name": "record-time-and-test",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 b070f20af1bdc416ab8d61bb071defdc4d81ca38"
     },
     {
       "step": 2,
