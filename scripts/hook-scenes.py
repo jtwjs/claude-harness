@@ -328,9 +328,19 @@ def danger_scenes():
         bdb("dgr-body-subst-quoted", "AC-1", "cat > note.md <<'EOF'\n$(" + FORCED + ")\nEOF", BDB_PASS),
         bdb("dgr-body-pipe-shell", "AC-2", "cat <<'EOF' | sh\n" + FORCED + "\nEOF", deny("protected-force-push")),
         bdb("dgr-body-then-direct", "AC-2", "cat > note.md <<'EOF'\n" + FORCED + "\nEOF\n" + FORCED, deny("protected-force-push")),
+        # 셸 주석은 지나가고(사용자, 2026-12-26), 주석이 아닌 # 뒤의 명령은 막는다
+        *[bdb("dgr-comment-" + k, "AC-1", v, BDB_PASS) for k, v in {
+            "line": "# " + FORCED + "\nls", "line-end": "ls # " + FORCED, "after-semi": "ls;# " + FORCED}.items()],
+        *[bdb("dgr-hash-" + k, "AC-2", v + FORCED, deny("protected-force-push")) for k, v in {
+            "in-word": "echo a#b && ", "length": "x=abc; echo ${#x} && ", "strip": "echo ${x##*/} && ", "count": "echo $# && ",
+            "next-line": "# 글\n", "next-line-quote": "# it's\n", "next-line-backslash": "# 글 \\\n", "line-end-next": "ls # 글\n",
+            "single-quote": "echo '# 글' && ", "double-quote": 'echo "# 글" && ', "escaped": "echo \\# && ", "after-quote": "echo 'a'#b && ",
+            "arith": "echo $((2#101)) && "}.items()],
         # 글을 파일에 쓰고 같은 명령에서 돌린다
         *[bdb("dgr-written-" + k, "AC-2", "cat > f.sh <<'EOF'\n" + FORCED + "\nEOF\n" + v, deny("protected-force-push"))
-          for k, v in {"shell": "bash f.sh", "source": ". ./f.sh", "stdin": "sh < f.sh", "pipe": "cat f.sh | bash", "chmod": "chmod +x f.sh && ./f.sh"}.items()],
+          for k, v in {"shell": "bash f.sh", "source": ". ./f.sh", "stdin": "sh < f.sh", "pipe": "cat f.sh | bash", "chmod": "chmod +x f.sh && ./f.sh",
+                       "path": "./f.sh", "variable-head": "$SHELL f.sh", "sudo-shell": "sudo -s < f.sh"}.items()],
+        bdb("dgr-written-system-path", "AC-1", "cat > note.md <<'EOF'\n" + FORCED + "\nEOF\n/usr/bin/wc -l note.md", BDB_PASS),
         bdb("dgr-written-printf", "AC-2", "printf '%s\\n' '" + FORCED + "' > f.sh; sh f.sh", deny("protected-force-push")),
         bdb("dgr-written-status", "AC-3", "cat > f.sh <<'EOF'\npython3 hooks/lib/" + STATUS_SCRIPT + "\nEOF\nbash f.sh", STATUS_BLOCK),
         bdb("dgr-written-only-added", "AC-1", "cat > note.md <<'EOF'\n" + FORCED + "\nEOF\ngit add note.md", BDB_PASS),
