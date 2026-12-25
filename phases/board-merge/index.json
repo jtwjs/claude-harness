@@ -1,0 +1,70 @@
+{
+  "project": "claude-harness",
+  "phase": "board-merge",
+  "docs": "docs/plans/dotfiles-tidy-2026-12-26",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "progress-count",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "top-board",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "todo-tab",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "track-folders-and-folding",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "tracks-tab",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 6,
+      "name": "late-promises-first",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 7,
+      "name": "open-design-docs",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 8,
+      "name": "guides",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 9,
+      "name": "break-each-spot",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    },
+    {
+      "step": 10,
+      "name": "real-environment",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
