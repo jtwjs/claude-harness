@@ -29,8 +29,6 @@ Usage:
     - Gradle · Maven 설정 파일 안에서 뺀 테스트는 안 본다
     - archunit 은 검사의 이름과 꺼 둔 표시만 본다. 본체를 다른 검사로 바꿔도 「켜짐」으로 나온다
 
-크기는 머리를 빼고 센다. 머리는 모델에 실리기 전에 떼어진다.
-
 Exit: 0 정상 · 1 check 가 오류를 찾음 · 2 쓰는 법이 틀렸거나 폴더를 못 읽음
 """
 import argparse
@@ -49,9 +47,7 @@ TEMPLATES = PLUGIN / "templates"
 HOOK_FILE = PLUGIN / "hooks" / "deny-patterns.yaml"
 LEDGER = re.compile(r"(?:(?:frontend|backend)[\w-]*|operations)\.md\Z")
 MADE_LATER = (".claude/observations.md",)   # 쓰면서 생기는 파일. 없어도 깨진 것이 아니다
-SIZE_LIMIT = 4096
 GAP_FOLDERS = 20   # gaps 가 내는 폴더 줄의 상한
-SIZE_EXEMPT = ("code-smells.md",)   # 냄새 목록은 크기 상한을 걸지 않는다
 
 ID = r"[a-z0-9]+(?:-[a-z0-9]+)+"
 RULE = re.compile(rf"- \*\*\[({ID})\]\*\*((?:\s*\((?:권함|사람)\))*)\s*(.*)\Z")
@@ -395,7 +391,6 @@ def load_rule_file(path, shown):
         start = next((i + 1 for i in range(1, len(lines)) if lines[i].rstrip() == "---"), 0)
 
     f["lines"], f["start"] = lines, start
-    f["size"] = len("\n".join(lines if f["errors"] else lines[start:]).encode("utf-8")) + 1
 
     cur, gap = None, False
     for no, ln in visible(lines, start):
@@ -1265,8 +1260,6 @@ def cmd_check(files, rules, project, root, template, as_js, removed=()):
         errors += [f"{f['shown']}:{no} {msg}" for no, msg in f["errors"]]
         if "paths" in head and not head["paths"] and not (template and head.get("code")):
             errors.append(f"{f['shown']}:1 paths: 가 비었음. 어느 파일에도 안 걸린다")
-        if f["size"] > SIZE_LIMIT and f["shown"].rsplit("/", 1)[-1] not in SIZE_EXEMPT:
-            notes.append(f"{f['shown']} 본문 크기 {f['size']}바이트. {SIZE_LIMIT}바이트를 넘음")
         done = set()
         for no, raw in f["refs"]:
             ref = file_ref(raw)
