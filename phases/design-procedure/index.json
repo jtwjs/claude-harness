@@ -80,6 +80,13 @@
     {
       "step": 11,
       "name": "own-regressions",
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 3931d6d7 · 구현 5c17cf5d. 파일 둘 세 곳, 글자가 step과 같음, 판정 둘 종료 0"
+    },
+    {
+      "step": 12,
+      "name": "board-list-order",
       "status": "pending",
       "tdd": false
     }
