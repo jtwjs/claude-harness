@@ -305,7 +305,7 @@ def danger_scenes():
                 bdb("dgr-shell-body-" + name, "AC-18", "bash <<'EOF'\n" + cmd + "\nEOF", deny(name)),
                 bdb("dgr-file-body-" + name, "AC-18", "cat > note.md <<'EOF'\n" + cmd + "\nEOF", deny(name)),
                 bdb("dgr-comment-" + name, "AC-18", "# " + cmd + "\nls", deny(name))]
-    # 비밀 파일과 리뷰 스크립트는 명령 자리에 있는 것만 막는다. 앞에 다른 것을 둔 꼴은 지금 막히는 그대로 막힌다
+    # 리뷰 스크립트는 명령 자리에 있는 것만 막는다. 앞에 다른 것을 둔 꼴은 지금 막히는 그대로 막힌다
     for id_, form in {
         "sudo": "sudo {}", "env": "env A=1 {}", "time": "time {}", "nohup": "nohup {}", "command": "command {}", "exec": "exec {}",
         "abs-path": "/usr/bin/{}", "assign": "A=1 {}", "after-and": "cd /tmp && {}", "after-newline": "ls\n{}",
@@ -322,15 +322,16 @@ def danger_scenes():
     }.items():
         out.append(bdb("dgr-lead-" + id_, "AC-3", form.replace("{}", status_run), STATUS_BLOCK))
     # 글을 쓴 명령의 다른 조각이 모두 아는 안전한 낱말일 때만 지나간다. 하나라도 모르면 막는다
-    for name, cmd, ac, block in (("status", status_run, "AC-3", STATUS_BLOCK), ("secret", READ_SECRET, "AC-2", deny("secret-file-read"))):
-        body = "cat > f.sh <<'EOF'\n" + cmd + "\nEOF\n"
-        out += [bdb("dgr-beside-" + name + "-" + k, ac, body + v, block) for k, v in {
-            "shell": "bash f.sh", "source": ". ./f.sh", "stdin": "sh < f.sh", "chmod": "chmod +x f.sh && ./f.sh", "path": "./f.sh", "path-safe-name": "./cat f.sh", "variable": "$SHELL f.sh",
-            "sudo-shell": "sudo -s < f.sh", "assign-sudo-shell": "A=1 sudo -s < f.sh", "make": "make -f f.sh", "unknown-tool": "sometool f.sh",
-            "git-commit": "git commit -F f.sh", "git-option": "git -c a.b=c status", "subst": 'echo "$(./f.sh)"', "feed": "cat f.sh > >(sh)"}.items()]
-        out += [bdb("dgr-text-" + name + "-" + k, "AC-1" if name == "secret" else ac, v, BDB_PASS) for k, v in {
-            "body": body.rstrip("\n"), "body-tee": body.replace("cat > ", "tee ").rstrip("\n"), "python-body": "python3 - <<'EOF'\n" + cmd + "\nEOF",
-            "body-quoted-subst": "cat > note.md <<'EOF'\n$(" + cmd + ")\nEOF",
+    body = "cat > f.sh <<'EOF'\n{}\nEOF\n"
+    out += [bdb("dgr-beside-status-" + k, "AC-3", (body + v).replace("{}", status_run), STATUS_BLOCK) for k, v in {
+        "shell": "bash f.sh", "source": ". ./f.sh", "stdin": "sh < f.sh", "chmod": "chmod +x f.sh && ./f.sh", "path": "./f.sh", "path-safe-name": "./cat f.sh", "variable": "$SHELL f.sh",
+        "sudo-shell": "sudo -s < f.sh", "assign-sudo-shell": "A=1 sudo -s < f.sh", "make": "make -f f.sh", "unknown-tool": "sometool f.sh",
+        "git-commit": "git commit -F f.sh", "git-option": "git -c a.b=c status", "subst": 'echo "$(./f.sh)"', "feed": "cat f.sh > >(sh)"}.items()]
+    # 비밀 파일은 여섯처럼 글자로 본다. 같은 꼴이 모두 막힌다(사용자, 2026-12-26)
+    for name, cmd, ac, want in (("status", status_run, "AC-3", BDB_PASS), ("secret", READ_SECRET, "AC-1", deny("secret-file-read"))):
+        out += [bdb("dgr-text-" + name + "-" + k, ac, v.replace("{}", cmd), want) for k, v in {
+            "body": body.rstrip("\n"), "body-tee": body.replace("cat > ", "tee ").rstrip("\n"), "python-body": "python3 - <<'EOF'\n{}\nEOF",
+            "body-quoted-subst": "cat > note.md <<'EOF'\n$({})\nEOF",
             "then-safe": "cd /tmp && " + body + "ls -la && grep -n a f.sh | head -3; wc -l f.sh; echo done",
             "then-git": body + "git add f.sh && git -C . status && git diff --stat", "then-gh": body + "gh pr view 7", "then-python": body + "python3 tools/check.py",
             "assign": "F=f.sh; " + body + "cat $F"}.items()]
