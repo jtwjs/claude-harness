@@ -87,9 +87,9 @@
     {
       "step": 12,
       "name": "review-fixes",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 77cbe94b43d5de184085880a2a44fd0f0f40ba93(tdd: false)"
+      "summary": "테스트 7c6b12eb(tdd: false) · herdr를 한 번 못 읽어도 접은 것이 그대로다(키로 접고 빈 목록과 트랙 모름을 사이에 그려 확인). README와 손 확인 목록을 코드에 맞춤. seat.py 7,010줄(설계서를 세는 63줄을 빼면 6,947줄)"
     }
   ],
   "reviews": [
@@ -105,12 +105,12 @@
         {
           "grade": "🟡",
           "text": "herdr를 한 번 못 읽으면 트랙 탭에서 펴고 접은 것이 풀린다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟡",
           "text": "README와 손 확인 목록에 실제 화면과 다른 줄과 빠진 말이 있다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟢",
