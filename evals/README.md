@@ -2,7 +2,7 @@
 
 `claude plugin eval`로 같은 과제를 플러그인 있음 / 없음(기본 Claude)으로 돌려 점수 차이(Δ)를 본다. 판정 흐름과 결정(A1~A5)은 ADR-018이 정본이다. 이 폴더는 그 결정대로 만든 case와 돌리는 법만 둔다.
 
-- 과제: 합성(A2 ①). 자동 입구 8개(`python3 scripts/always-on.py plugins/claude-harness`의 skill 목록, 첫 점검 때. `why` · `how`를 수동 호출로 바꾸면(2026-12-06 결정, 실제 변경은 다른 트랙) 6개가 된다. 두 스킬의 발동 case 4개는 아래 「태그」 항목에 적은 대로 남겨 둔다)마다 떠야 할 과제 1개 + 안 떠야 할 과제 1개. 문장은 `evals/trigger/evals.json` 정답표(0.41.0 기준으로 맞춘 것)에서 골랐다. `sdd`는 REVIEW 과제를 하나 더 둬서 `code-reviewer`를 잰다(ADR-018 B-2)
+- 과제: 합성(A2 ①). 자동 입구 8개(`python3 scripts/always-on.py plugins/claude-harness`의 skill 목록, 첫 점검 때. `why` · `how`를 수동 호출로 바꾸면(2026-12-06 결정, 실제 변경은 다른 트랙) 6개가 된다. 슬랙 · 노션 글쓰기 스킬을 뺀 뒤(2026-12-26)에는 4개다. `why` · `how`의 발동 case 4개는 아래 「태그」 항목에 적은 대로 남겨 둔다)마다 떠야 할 과제 1개 + 안 떠야 할 과제 1개. 문장은 `evals/trigger/evals.json` 정답표(0.41.0 기준으로 맞춘 것)에서 골랐다. `sdd`는 REVIEW 과제를 하나 더 둬서 `code-reviewer`를 잰다(ADR-018 B-2)
 - 채점: 기본 모델이 안 하는 하네스 고유 결과만 본다. 전부 regex(결정적 채점기)라 LLM 채점기가 없다 → `--judge-model`이 필요 없다. 기본 모델도 하는 행동(요구사항부터 · 근거부터)은 기준으로 쓰지 않았다
 - `fired`(`tool_used: Skill`, arm 없음)는 `--ablation with-without`에서 표시만 되고 점수에 안 들어간다. `--ablation none`(부품 변형)에서는 점수에 든다 — 변형과 통째 있음을 비교할 땐 fired 를 뺀 채점기 점수로 본다. 안 떠야 할 과제의 `not-fired`는 `min: 0 · max: 0 · arm: both`라 두 쪽 모두 점수에 든다
 - 턴 상한: 스킬 · 참조를 읽고도 답할 만큼(12 이상, git 과제 20, 리뷰 30). 턴 상한에 걸린 실행은 점수가 아니라 「무효」다 → `scripts/eval-tally.py`가 따로 센다
@@ -21,18 +21,14 @@
 | `how-quiet-general` | how | 안 떠야 (how#18) | `no-code-walk` `파일:줄` 없음 · `not-fired` | — |
 | `conductor-fire-contract` | conductor | 떠야 (conductor#4) | `contract-label` `contract-change` · `follow-up-issue` `follow-up` | `skills/conductor/references/decisions.md` |
 | `conductor-quiet-metaphor` | conductor | 안 떠야 (conductor#14) | `no-track-flow` · `not-fired` | — |
-| `slack-writing-fire-notice` | slack-writing | 떠야 (slack#1) | `no-greeting` 인사 · 맺음말 없음 · `no-em-dash` | `docs/principles/write-for-readers.md` |
-| `slack-writing-quiet-oauth` | slack-writing | 안 떠야 (slack#18) | `answers-scope` `channels:history` · `not-fired` | — |
-| `notion-writing-fire-proposal` | notion-writing | 떠야 (notion#6) | `machine-check` 「em dash 0」 검사 줄 · `decision-section` · `no-h1` | `docs/principles/write-for-readers.md` |
-| `notion-writing-quiet-export` | notion-writing | 안 떠야 (notion#18) | `answers-export` · `not-fired` | — |
 | `pr-write-fire-body` | pr-write | 떠야 (pr#1) | `risk-score` 「Risk Score」 · `merge-gate` 「자동 머지」 판정 | `skills/pr-write/references/risk-score.md` |
 | `pr-write-quiet-convention` | pr-write | 안 떠야 (pr#19) | `no-pr-body` Risk Score 없음 · `not-fired` | — |
 | `commit-fire-split` | commit | 떠야 (commit#2) | `plan-first` 커밋 계획(「포함 파일」) · `waits-approval` trace에 `git commit` 실행 없음 | `hooks/hooks.json` |
 | `commit-quiet-hook` | commit | 안 떠야 (commit#16) | `answers-lint-staged` · `not-fired` | — |
 
-- 괄호 = `evals/trigger/evals.json`의 스킬 · 번호(1부터). 문장은 과제가 돌 만큼만 덧붙였다(예: why#9에 근거 주장 한 줄, notion#6에 항목 3개)
-- 떠야 할 과제 9개 · 안 떠야 할 과제 8개. 안 떠야 할 과제는 뺄 부품이 없어 변형을 두지 않는다
-- 태그(2026-12-06, ADR-020 ⑤-1b): 과정 · 판단 스킬 몫은 `fire` 5개 · `quiet` 4개다. 취향 스킬 4개(`commit` · `pr-write` · `slack-writing` · `notion-writing`)의 8개는 `taste-fire` · `taste-quiet`라서 덜기 점수 · 부품 변형에서 빠지고, 아래 「취향 스킬 발동 확인」으로만 돈다
+- 괄호 = `evals/trigger/evals.json`의 스킬 · 번호(1부터). 문장은 과제가 돌 만큼만 덧붙였다(예: why#9에 근거 주장 한 줄)
+- 떠야 할 과제 7개 · 안 떠야 할 과제 6개. 안 떠야 할 과제는 뺄 부품이 없어 변형을 두지 않는다
+- 태그(2026-12-06, ADR-020 ⑤-1b): 과정 · 판단 스킬 몫은 `fire` 5개 · `quiet` 4개다. 취향 스킬 2개(`commit` · `pr-write`)의 4개는 `taste-fire` · `taste-quiet`라서 덜기 점수 · 부품 변형에서 빠지고, 아래 「취향 스킬 발동 확인」으로만 돈다
 - `why` · `how` 발동 case(`why-fire-claim` · `why-quiet-concept` · `how-fire-placement` · `how-quiet-general`)는 수동 호출 전환(2026-12-06) 뒤 다시 잴 자리로 남긴다. 전환 뒤 발동 결과는 의미 없다
 - `scaffold.sh`가 있는 4개(`sdd-fire-review` · `how-fire-placement` · `pr-write-fire-body` · `commit-fire-split`)는 실행 폴더에 작은 레포를 만든다 → `--scaffold`가 필요하다. git 과제 3개는 `allowed_tools`에 `Bash(git:*)`가 있어 `--allow-tools "Bash(git:*)"`가 필요하다
 

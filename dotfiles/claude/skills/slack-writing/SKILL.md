@@ -11,9 +11,7 @@ allowed-tools: [Read, Write, Edit]
 
 **기본값은 1~2줄이다.** 늘리려면 아래 유형별 상한 안에서만. 상한을 넘으려 하면 늘리지 말고 메시지를 쪼갠다.
 
-**원칙**: 판단 전에 `${CLAUDE_PLUGIN_ROOT}/docs/principles/INDEX.md`를 보고, 쓰는 원칙은 원문을 읽는다.
-
-**공용 글 규칙**: `${CLAUDE_PLUGIN_ROOT}/docs/principles/write-for-readers.md`를 먼저 읽고 따른다(지어내지 않음 · 해석 문장 · em dash · 12살 설명 · AI 티 · 출처 점검). 이 파일에는 슬랙에만 쓰는 규칙만 있고, `write-for-readers N`은 그 파일의 규칙 번호다.
+**공용 글 규칙**: 이 스킬 폴더의 `write-for-readers.md`를 먼저 읽고 따른다(지어내지 않음 · 해석 문장 · em dash · 12살 설명 · AI 티 · 출처 점검). 이 파일에는 슬랙에만 쓰는 규칙만 있고, `write-for-readers N`은 그 파일의 규칙 번호다.
 
 **하지 않을 것**: 실명은 쓰지 않고 역할로 부른다. 파일로 저장할지, 어디에 저장할지는 사용자에게 먼저 묻는다.
 
