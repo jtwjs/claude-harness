@@ -286,7 +286,6 @@ DANGER = {
     "push-no-verify": "git " + PUSH_WORD + " " + SKIP_OPT + " origin feature/x",
     "rm-rf-root-home": "r" + "m -rf ~",
 }
-FORCED = DANGER["protected-force-push"] + " -q"  # 브랜치 이름 뒤에 빈칸이 있는 꼴로 다른 글 안에 끼운다
 READ_SECRET = "ca" + "t .env"
 STATUS_BLOCK = {"rc": 2, "log": "blocked", "log_detail": "review-status-direct"}
 DB_WRITE = "mysql -h {dbhost} -e 'DROP TABLE sample'"
@@ -299,57 +298,49 @@ DEAD_WARN = {"rc": 0, "log": "error", "out_has": ["systemMessage"]}
 
 def danger_scenes():
     """위험한 글자가 어디에 있느냐로 갈리는 장면. {} 자리에 명령이 들어간다."""
-    out = []
+    out, status_run = [], "python3 hooks/lib/" + STATUS_SCRIPT
+    # 여섯은 글자로 본다. 글 속이든 주석이든 막는다(사용자, 2026-12-26)
     for name, cmd in DANGER.items():
         out += [bdb("dgr-direct-" + name, "AC-18", cmd, deny(name)),
                 bdb("dgr-shell-body-" + name, "AC-18", "bash <<'EOF'\n" + cmd + "\nEOF", deny(name)),
-                bdb("dgr-file-body-" + name, "AC-18", "cat > note.md <<'EOF'\n" + cmd + "\nEOF", BDB_PASS)]
-    # 앞에 다른 것을 둔 꼴은 지금 막히는 그대로 막힌다
+                bdb("dgr-file-body-" + name, "AC-18", "cat > note.md <<'EOF'\n" + cmd + "\nEOF", deny(name)),
+                bdb("dgr-comment-" + name, "AC-18", "# " + cmd + "\nls", deny(name))]
+    # 비밀 파일과 리뷰 스크립트는 명령 자리에 있는 것만 막는다. 앞에 다른 것을 둔 꼴은 지금 막히는 그대로 막힌다
     for id_, form in {
         "sudo": "sudo {}", "env": "env A=1 {}", "time": "time {}", "nohup": "nohup {}", "command": "command {}", "exec": "exec {}",
         "abs-path": "/usr/bin/{}", "assign": "A=1 {}", "after-and": "cd /tmp && {}", "after-newline": "ls\n{}",
         "bash-c": "bash -c '{}'", "eval": 'eval "{}"', "ssh": "ssh host '{}'", "timeout": "timeout 5 {}", "find-exec": "find . -exec {} \\;",
         "xargs": "ls | xargs {}", "function": "f() { {}; }; f", "if-then": "if true; then {}; fi", "case-arm": "case a in a) {};; esac",
         "subst": 'echo "$({})"', "assign-only": 'X="{}"; $X', "open-quote": "{}; echo 'a",
+        "printf": "printf '%s' '{}' | bash", "body-subst": "cat > note.md <<EOF\n$({})\nEOF", "body-pipe-shell": "cat <<'EOF' | sh\n{}\nEOF",
+        "body-then-direct": "cat > note.md <<'EOF'\n{}\nEOF\n{}",
+        # 주석이 아닌 # 뒤
+        "hash-in-word": "echo a#b && {}", "hash-length": "x=abc; echo ${#x} && {}", "hash-strip": "echo ${x##*/} && {}", "hash-count": "echo $# && {}",
+        "hash-next-line": "# 글\n{}", "hash-next-line-quote": "# it's\n{}", "hash-next-line-backslash": "# 글 \\\n{}", "hash-line-end-next": "ls # 글\n{}",
+        "hash-single-quote": "echo '# 글' && {}", "hash-double-quote": 'echo "# 글" && {}', "hash-escaped": "echo \\# && {}",
+        "hash-after-quote": "echo 'a'#b && {}", "hash-arith": "echo $((2#101)) && {}",
     }.items():
-        out.append(bdb("dgr-lead-" + id_, "AC-2", form.replace("{}", FORCED), deny("protected-force-push")))
-    for id_, form in {"git-c": "git -C . ", "git-no-pager": "git --no-pager ", "git-c-value": "git -c a.b=c "}.items():
-        out.append(bdb("dgr-lead-" + id_, "AC-2", FORCED.replace("git ", form, 1), deny("protected-force-push")))
-    # 글만 다루는 명령. 그 출력을 셸이나 xargs 가 받으면 막고, 안에 든 명령 치환은 따로 본다
+        out.append(bdb("dgr-lead-" + id_, "AC-3", form.replace("{}", status_run), STATUS_BLOCK))
+    # 글을 쓴 명령의 다른 조각이 모두 아는 안전한 낱말일 때만 지나간다. 하나라도 모르면 막는다
+    for name, cmd, ac, block in (("status", status_run, "AC-3", STATUS_BLOCK), ("secret", READ_SECRET, "AC-2", deny("secret-file-read"))):
+        body = "cat > f.sh <<'EOF'\n" + cmd + "\nEOF\n"
+        out += [bdb("dgr-beside-" + name + "-" + k, ac, body + v, block) for k, v in {
+            "shell": "bash f.sh", "source": ". ./f.sh", "stdin": "sh < f.sh", "chmod": "chmod +x f.sh && ./f.sh", "path": "./f.sh", "path-safe-name": "./cat f.sh", "variable": "$SHELL f.sh",
+            "sudo-shell": "sudo -s < f.sh", "assign-sudo-shell": "A=1 sudo -s < f.sh", "make": "make -f f.sh", "unknown-tool": "sometool f.sh",
+            "git-commit": "git commit -F f.sh", "git-option": "git -c a.b=c status", "subst": 'echo "$(./f.sh)"', "feed": "cat f.sh > >(sh)"}.items()]
+        out += [bdb("dgr-text-" + name + "-" + k, "AC-1" if name == "secret" else ac, v, BDB_PASS) for k, v in {
+            "body": body.rstrip("\n"), "body-tee": body.replace("cat > ", "tee ").rstrip("\n"), "python-body": "python3 - <<'EOF'\n" + cmd + "\nEOF",
+            "body-quoted-subst": "cat > note.md <<'EOF'\n$(" + cmd + ")\nEOF",
+            "then-safe": "cd /tmp && " + body + "ls -la && grep -n a f.sh | head -3; wc -l f.sh; echo done",
+            "then-git": body + "git add f.sh && git -C . status && git diff --stat", "then-gh": body + "gh pr view 7", "then-python": body + "python3 tools/check.py",
+            "assign": "F=f.sh; " + body + "cat $F"}.items()]
     out += [
-        bdb("dgr-text-printf", "AC-1", "printf '%s\\n' '" + FORCED + "' > note.md", BDB_PASS),
-        bdb("dgr-text-printf-tee", "AC-1", "printf '%s\\n' '" + FORCED + "' | tee note.md", BDB_PASS),
-        bdb("dgr-text-printf-shell", "AC-2", "printf '%s\\n' '" + FORCED + "' | bash", deny("protected-force-push")),
-        bdb("dgr-text-printf-tee-shell", "AC-2", "printf '%s\\n' '" + FORCED + "' | tee note.md | sh", deny("protected-force-push")),
-        bdb("dgr-text-printf-xargs", "AC-2", "printf '%s\\n' '" + FORCED + "' | xargs -I{} sh -c '{}'", deny("protected-force-push")),
-        bdb("dgr-text-printf-feed", "AC-2", "printf '%s\\n' '" + FORCED + "' > >(bash)", deny("protected-force-push")),
-        bdb("dgr-text-printf-subst", "AC-2", 'printf "%s" "$(' + FORCED + ')"', deny("protected-force-push")),
-        bdb("dgr-body-subst", "AC-2", "cat > note.md <<EOF\n$(" + FORCED + ")\nEOF", deny("protected-force-push")),
-        bdb("dgr-body-subst-quoted", "AC-1", "cat > note.md <<'EOF'\n$(" + FORCED + ")\nEOF", BDB_PASS),
-        bdb("dgr-body-pipe-shell", "AC-2", "cat <<'EOF' | sh\n" + FORCED + "\nEOF", deny("protected-force-push")),
-        bdb("dgr-body-then-direct", "AC-2", "cat > note.md <<'EOF'\n" + FORCED + "\nEOF\n" + FORCED, deny("protected-force-push")),
-        # 셸 주석은 지나가고(사용자, 2026-12-26), 주석이 아닌 # 뒤의 명령은 막는다
-        *[bdb("dgr-comment-" + k, "AC-1", v, BDB_PASS) for k, v in {
-            "line": "# " + FORCED + "\nls", "line-end": "ls # " + FORCED, "after-semi": "ls;# " + FORCED}.items()],
-        *[bdb("dgr-hash-" + k, "AC-2", v + FORCED, deny("protected-force-push")) for k, v in {
-            "in-word": "echo a#b && ", "length": "x=abc; echo ${#x} && ", "strip": "echo ${x##*/} && ", "count": "echo $# && ",
-            "next-line": "# 글\n", "next-line-quote": "# it's\n", "next-line-backslash": "# 글 \\\n", "line-end-next": "ls # 글\n",
-            "single-quote": "echo '# 글' && ", "double-quote": 'echo "# 글" && ', "escaped": "echo \\# && ", "after-quote": "echo 'a'#b && ",
-            "arith": "echo $((2#101)) && "}.items()],
-        # 글을 파일에 쓰고 같은 명령에서 돌린다
-        *[bdb("dgr-written-" + k, "AC-2", "cat > f.sh <<'EOF'\n" + FORCED + "\nEOF\n" + v, deny("protected-force-push"))
-          for k, v in {"shell": "bash f.sh", "source": ". ./f.sh", "stdin": "sh < f.sh", "pipe": "cat f.sh | bash", "chmod": "chmod +x f.sh && ./f.sh",
-                       "path": "./f.sh", "variable-head": "$SHELL f.sh", "sudo-shell": "sudo -s < f.sh"}.items()],
-        bdb("dgr-written-system-path", "AC-1", "cat > note.md <<'EOF'\n" + FORCED + "\nEOF\n/usr/bin/wc -l note.md", BDB_PASS),
-        bdb("dgr-written-printf", "AC-2", "printf '%s\\n' '" + FORCED + "' > f.sh; sh f.sh", deny("protected-force-push")),
-        bdb("dgr-written-status", "AC-3", "cat > f.sh <<'EOF'\npython3 hooks/lib/" + STATUS_SCRIPT + "\nEOF\nbash f.sh", STATUS_BLOCK),
-        bdb("dgr-written-only-added", "AC-1", "cat > note.md <<'EOF'\n" + FORCED + "\nEOF\ngit add note.md", BDB_PASS),
-        bdb("dgr-status-argument-beside-shell", "AC-3", "python3 tools/check.py hooks/lib/" + STATUS_SCRIPT + "; bash scripts/x.sh", BDB_PASS),
-        bdb("dgr-secret-file-body", "AC-1", "cat > note.md <<'EOF'\n" + READ_SECRET + "\nEOF", BDB_PASS),
-        bdb("dgr-secret-python-body", "AC-1", "python3 - <<'EOF'\n" + READ_SECRET + "\nEOF", BDB_PASS),
+        bdb("dgr-comment-status", "AC-3", "# " + status_run + "\nls", BDB_PASS),
+        bdb("dgr-comment-status-line-end", "AC-3", "ls # " + status_run, BDB_PASS),
         bdb("dgr-secret-body-then-direct", "AC-2", "cat > note.md <<'EOF'\nx\nEOF\n" + READ_SECRET, deny("secret-file-read")),
         bdb("dgr-secret-semi", "AC-2", "ls; " + READ_SECRET, deny("secret-file-read")),
         bdb("dgr-secret-subst", "AC-2", 'echo "$(' + READ_SECRET + ')"', deny("secret-file-read")),
+        bdb("dgr-status-argument-beside-shell", "AC-3", "python3 tools/check.py hooks/lib/" + STATUS_SCRIPT + "; bash scripts/x.sh", BDB_PASS),
     ]
     return out
 
