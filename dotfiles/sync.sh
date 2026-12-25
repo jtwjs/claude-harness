@@ -238,7 +238,7 @@ C="$HOME/.claude"
 A="$HOME/.agents"
 CCS="$HOME/.config/ccstatusline"
 STATUS_SCRIPTS="statusline-5hr-segment.sh statusline-skill-hints.sh statusline-sdd.py statusline-session-name.sh"   # ccstatusline custom-command 가 부르는 스크립트
-EXTRA_FILES="bin/daily-hub daily-hub.json hooks/korean-reply.py"   # 하루 마감 페이지 래퍼·설정(claude-harness scripts/daily-hub) · settings.json 이 부르는 훅
+EXTRA_FILES="hooks/korean-reply.py"   # settings.json 이 부르는 훅
 MY_SKILL_SKIP="synced aside-browser herdr"   # 계정 동기화 · Aside 앱 관리 · 설치된 herdr가 정본(받기 단계가 만든다) → 옮기지 않음
 # herdr · Ghostty 설정 · 상태판(seat.py) · 셸 alias. 레포 → ~/.config 받기만 한다(레포가 정본, export하지 않는다).
 # ~/.config/herdr 에는 소켓 · 로그 · 세션 파일이 있어 폴더를 통째로 지우거나 덮지 않고 이 파일들만 쓴다.
@@ -500,7 +500,6 @@ cp "$P/settings.json" "$C/settings.json"
 cp "$REPO/claude/CLAUDE.md" "$C/CLAUDE.md"
 [ -d "$REPO/claude/output-styles" ] && mkdir -p "$C/output-styles" && cp "$REPO"/claude/output-styles/*.md "$C/output-styles/"
 for x in $EXTRA_FILES; do [ -f "$REPO/claude/$x" ] && mkdir -p "$(dirname "$C/$x")" && cp "$REPO/claude/$x" "$C/$x"; done
-[ -f "$C/bin/daily-hub" ] && chmod +x "$C/bin/daily-hub"
 for s in $STATUS_SCRIPTS; do
   cp "$REPO/claude/$s" "$C/$s" && chmod +x "$C/$s"
 done
@@ -521,7 +520,7 @@ for d in "$REPO"/agents/skills/*/; do
     if same_skill "$C/skills/$n" "$A/skills/$n" || same_skill "$C/skills/$n" "${d%/}"; then
       relink=1
     else
-      echo "⚠️  스킬 $n: ~/.claude/skills와 ~/.agents/skills의 내용이 달라 그대로 둡니다"
+      echo "⚠️  스킬 $n: ~/.claude/skills와 ~/.agents/skills의 내용이 다르거나 못 읽어 그대로 둡니다"
     fi
   fi
   rm -rf "$A/skills/$n" && cp -R "${d%/}" "$A/skills/$n"
