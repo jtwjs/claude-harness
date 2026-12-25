@@ -296,7 +296,7 @@ def check_status_script(cmd):
         if not any(runs_status(text, pieces, words) for text in hits):
             # 파이썬의 인자이거나 돌리지 않는 변수로 설명되는 자리의 수. 명령 치환 안의 조각은 바깥 조각의 글에도 들어 있어서 한 번만 센다
             explained = sum(t.count(STATUS_FILE) for t in hits if not any(t != o and t in o for o in hits))
-            # 새로 놓치는 꼴: 5개
+            # 새로 놓치는 꼴: 8개
             if cmd.count(STATUS_FILE) <= explained or only_safe(pieces, words):
                 return
     raise Done("blocked", "review-status-direct",
