@@ -33,8 +33,7 @@ BUSY = "다른 sync.sh가 돌고 있어"
 BUSY_RC = 75
 # 목록은 sync.sh에서 읽는다. 따로 적으면 sync.sh에 파일을 더할 때마다 가짜 레포에 그 파일이 없어 실패한다
 CONFIG_FILES = re.search(r'^CONFIG_FILES="([^"]+)"', SYNC.read_text(encoding="utf-8"), re.M).group(1).split()
-STATUS_SCRIPTS = ["statusline-5hr-segment.sh", "statusline-skill-hints.sh", "statusline-sdd.py",
-                  "statusline-session-name.sh"]
+STATUS_SCRIPTS = ["statusline-5hr-segment.sh", "statusline-sdd.py", "statusline-session-name.sh"]
 
 
 class 가짜_맥(unittest.TestCase):

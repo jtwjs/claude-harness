@@ -9,14 +9,14 @@
 
 ## 빠른 시작
 
-새 맥에서 Claude Code를 설치하고 한 번 로그인한 뒤([설치 방법](https://code.claude.com/docs/en/setup)) 실행한다. 상태줄 3줄째와 `daily-hub`는 `python3`가 필요하다(Xcode 명령줄 도구의 `/usr/bin/python3`로 충분).
+새 맥에서 Claude Code를 설치하고 한 번 로그인한 뒤([설치 방법](https://code.claude.com/docs/en/setup)) 실행한다. 상태줄 3줄째는 `python3`가 필요하다(Xcode 명령줄 도구의 `/usr/bin/python3`로 충분).
 
 ```bash
 brew install jq oven-sh/bun/bun
 brew install herdr     # 지휘 자리 seat.py · herdr 연동 SessionStart 훅
 brew install gh        # seat.py · 하네스(인증은 아래 체크리스트의 gh auth login)
 brew install --cask ghostty         # ghostty/config.ghostty를 받는 터미널
-# Node(npx) 필요: MCP 서버 context7이 npx로 뜬다(설치 방법은 자유, brew · nvm 등)
+# Node(npx)는 `npx skills`로 스킬을 더 받을 때만 필요하다(설치 방법은 자유, brew · nvm 등)
 brew install --cask font-d2coding   # Ghostty 한글 글꼴(ghostty/config.ghostty)
 bun add -g ccstatusline@2.2.19
 curl -fsSL https://plannotator.ai/install.sh -o /tmp/pn-install.sh && bash /tmp/pn-install.sh --minimal --verify-attestation   # plannotator 바이너리만(훅·설정은 플러그인이 맡는다)
@@ -29,15 +29,15 @@ mkdir -p ~/.config/claude-harness   # 비공개 목록 자리: ~/.config/claude-
 
 | 옮기는 것 | 레포 위치 |
 |---|---|
-| 상태줄 4줄: ① 모델·컨텍스트·5시간·주간 사용량 ② worktree·브랜치·변경·세션 이름 ③ SDD 진행·마지막 요청(지휘 자리면 트랙 요약) ④ 하네스 스킬 권고 | `ccstatusline/settings.json`, `claude/statusline-*` |
-| 하루 마감 페이지 래퍼 `daily-hub`(하네스 `scripts/daily-hub` 호출, 연 날 기록)와 설정(vault 학습 폴더) | `claude/bin/daily-hub`, `claude/daily-hub.json` |
+| 상태줄 3줄: ① 모델·컨텍스트·5시간·주간 사용량 ② worktree·브랜치·변경·세션 이름 ③ SDD 진행·마지막 요청(지휘 자리면 트랙 요약) | `ccstatusline/settings.json`, `claude/statusline-*` |
 | effort(기본 모델 `model`은 맥마다 따로 둬서 안 넣는다), Opus 5.5 자동 압축 400k(2026-10-31), 전체 화면 TUI, 알림 토글(푸시 둘 다 끔), 미리 허용한 명령 | `claude/settings.json` |
 | 한국어 답변 훅: 세션이 영어로 쓰면 한국어로 돌아오게 알린다(판정 · 예외 · 한계는 파일 머리 주석). 나르는 목록에 처음 더한 받기에서는 설정만 깔리고 파일이 빠진다. `sync.sh`를 한 번 더 돌리면 켜진다 | `claude/hooks/korean-reply.py`, `claude/settings.json` |
 | 플러그인 4개 켬: claude-harness, karpathy-skills, claude-md-management, plannotator (understand-anything은 등록만, 꺼 둠) | `claude/settings.json` |
 | 전역 `CLAUDE.md` | `claude/CLAUDE.md` |
 | output style (`finn-brief` 등) | `claude/output-styles/` |
 | `npx skills`로 받은 스킬: find-skills 등 | `agents/skills/` |
-| MCP 서버 context7 | `claude/mcp-servers.json` |
+| 두 폴더에 다 있는 스킬: 내용이 같으면 `agents/skills/`에만 두고 `~/.claude/skills`에는 링크로 잇는다. `plannotator-annotate` · `-inbox` · `-last` · `-review`는 사본이 아니다. plannotator 설치기가 Claude용과 공용을 다르게 깔아서 두 벌을 둔다 | `agents/skills/`, `claude/skills/` |
+| MCP 서버 context7(원격 주소, 키 없이 붙는다). 물을 때 라이브러리 번호와 버전을 같이 적으면(예: `/vercel/next.js` 15) 라이브러리 찾기를 건너뛴다 | `claude/mcp-servers.json` |
 | herdr 설정(자체 알림 · 소리 끔) → `~/.config/herdr/config.toml` | `herdr/config.toml` |
 | Ghostty 설정(글꼴) → `~/.config/ghostty/config.ghostty` | `ghostty/config.ghostty` |
 | 지휘 자리 스크립트 `up` · `track` · `board` → `~/.config/herdr/seat/seat.py` | `herdr/seat/seat.py` |
@@ -124,7 +124,7 @@ launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.claude-harness.dot
 
 - 고친 뒤에는 레포 최상위에서 `bash scripts/syntax-check.sh`를 돌린다. herdr를 업데이트하면 `herdr/seat/HERDR-CHECK.md`를 한 번 돈다.
 - 고친 PR이 머지되면 자동 받기가 묻지 않고 깐다. 떠 있는 상태판과 보는 칸은 깔린 `seat.py`가 바뀐 것을 보고 스스로 새 코드로 다시 뜬다. 보는 칸은 다시 뜨면 첫 탭으로 돌아간다. 새 코드가 안 돌면 옛 코드로 돌면서 「새 코드 못 읽음 · 옛 코드로 도는 중」을 보인다.
-- 동기화 목록(`sync.sh`의 `CONFIG_FILES`)을 바꾼 PR은 머지 뒤 `sync.sh`를 한 번 더 돌려야 깔린다. 처음 받는 동기화는 옛 목록으로 돌기 때문이다.
+- `sync.sh`가 바뀐 PR(동기화 목록 `CONFIG_FILES`를 바꾼 PR 포함)은 main에 다음 커밋이 올 때까지 옛 동작으로 남는다. 처음 받는 동기화는 옛 `sync.sh`로 돌고, 자동 받기는 새 커밋이 있을 때만 돌기 때문이다. 바로 받으려면 `sync.sh`를 한 번 더 돌린다.
 - 아래 칸의 키: 탭은 Tab(다음) · Shift+Tab(이전)으로만 바꾼다. → 들어가기(Enter), ← 나오기(Esc). 워크트리 · 지휘 대기 · 실수노트 탭에서 ↑ ↓ 줄 고르기 · → 고른 줄의 전체 글 펴기 · ← 접기 · Enter 펴기와 접기, 메모리 탭은 프로젝트 · 노트 · 문서 세 층이고 → 한 층 들어가기 · ← 한 층 나오기 · ↑ ↓ 프로젝트와 노트 층에서는 고르기, 문서 층에서는 내용을 한 줄씩 넘기기 · x 다음 y 노트와 문서 층에서 그 노트를 휴지통으로 보내기, 지휘 대기 탭에서 d 「남은 것」과 「끝난 것」 바꾸기, 트랙 · 사용량 탭에서 ↑ ↓ 한 줄씩 넘겨 보기, 숫자는 첫 탭에서 그 줄의 Inbox 스레드 열기, q 끝
 - 탭은 상태판 · 트랙 · 워크트리 · 메모리 · 지휘 대기 · 실수노트 · 사용량 차례로 일곱이다.
 - 트랙 탭은 모든 트랙을 접지 않고 보인다. 대기 트랙도 칸 줄까지 보인다. 탭 이름의 수는 칸 없는 트랙까지 센 것이고, 못 읽었으면 `?`다.
@@ -279,6 +279,7 @@ CPU와 메모리는 두 곳에 보인다. 못 읽은 값은 「모름」이다.
 - 비밀값(API 키·토큰 모양)이나 회사 식별자가 보이면 `sync.sh`가 멈춘다. 회사 식별자 목록은 공개 레포에 두지 않고 `~/.config/claude-harness/company-patterns`(한 줄에 정규식 하나, 빈 줄 · 주석 줄 · 줄 앞뒤 공백 · CRLF · BOM 없이)에 둔다. 파일이 비었거나 빈 줄 · 줄 앞뒤 공백 · CR · BOM이 있으면 멈추고, 파일을 읽을 수 없거나 정규식 문법이 틀리면(대부분의 문법 오류) grep 오류로 멈춘다. 이 파일이 없으면 회사 식별자 검사만 건너뛴다.
 - `.gitignore` 허용 목록에 있는 것만 올라간다.
 - 훅·권한·플러그인·상태줄·MCP가 바뀌면 diff를 보여 주고 [y/N] 확인 뒤에만 적용한다. 자동 받기(`--yes`)만 이 확인을 건너뛴다. 머지된 PR의 실행 설정이 사람 눈 없이 깔리는 대가를 받아들였다(`sync-auto-2026-12-18` 작업의 결정).
+- 받기는 이 맥에 이미 있는 MCP 서버의 값을 바꾸지 않고 알리기만 한다. 레포의 값이 바뀌면 그 변경을 받은 뒤 맥마다 한 번 손으로 바꾼다. 안 바꾸면 다음 받기가 멈춘다. 그때 멈춤 안내대로 commit하면 레포가 옛 값으로 되돌아간다. context7은 `claude mcp remove --scope user context7` 다음에 `claude mcp add-json --scope user context7 '{"type":"http","url":"https://mcp.context7.com/mcp"}'`로 바꾼다.
 - 적용 전 원래 파일을 `~/.claude/backups/dotfiles-날짜/`에 백업한다.
 - 홈 경로는 `__HOME__`으로 저장해 사용자 이름이 다른 맥에서도 맞는다.
 
@@ -287,4 +288,4 @@ CPU와 메모리는 두 곳에 보인다. 못 읽은 값은 「모름」이다.
 - 첫 적용 뒤 Claude Code가 설정 형식을 바꿔(예: `opus` → `opus[1m]`) 다음 `./sync.sh`가 멈출 수 있다. 버릴 거면 `git checkout -- .`, 맞으면 commit·push 한다.
 - 상태줄 스크립트를 추가하면 `sync.sh`의 `STATUS_SCRIPTS`에, 그 밖의 단일 파일은 `EXTRA_FILES`에 넣는다. 안 넣으면 export도 import도 안 된다.
 - 하네스 스크립트를 부르는 파일은 그 스크립트가 하네스 레포 main에 머지되고 받기 clone이 받은 뒤에야 돈다. 하네스가 없으면 그 조각만 비고 오류는 내지 않는다.
-- 테스트는 레포 최상위에서 `python3 -m unittest discover -s dotfiles/tests -p 'test_*.py'`로 돈다. sync.sh 테스트 5개다.
+- 테스트는 레포 최상위에서 `python3 -m unittest discover -s dotfiles/tests -p 'test_*.py'`로 돈다. sync.sh 테스트와 상태판 테스트(`test_seat.py`)다. 상태판이 바뀐 PR에서는 `scripts/local-verify.sh`도 상태판 테스트를 돌린다.
