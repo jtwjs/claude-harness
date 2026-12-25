@@ -21,8 +21,9 @@
     {
       "step": 3,
       "name": "var-hangul-notice",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 58b470ee · 구현 3a8cc381. 무변경 판정과 문법 검사 종료 0. 장면 모음 어긋남 0. 실제 명령 45,708개(2026-12-25에 모음): 본체까지 간 것 45 · 알림 23 · 잘못 알림 0. 안 알린 것은 모두 셸이 글자 그대로 두는 자리. 실제 세션에 보이는지는 step 7. AC-4 · AC-5"
     },
     {
       "step": 4,
