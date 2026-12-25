@@ -381,11 +381,11 @@ def _json_lines(lines):
 
 
 def open_tracks(ledger_lines) -> list:
-    """시작 줄은 있고 합계 줄이 없는 verify · impl 트랙의 시작 줄."""
+    """시작 줄은 있고 합계 줄이 없는 트랙 칸(ROLES)의 시작 줄."""
     rows = list(_json_lines(ledger_lines))
     closed = {r.get("session_id") for r in rows if r.get("kind") == "close"}
     return [r for r in rows
-            if r.get("kind") == "start" and r.get("role") in ("verify", "impl")
+            if r.get("kind") == "start" and r.get("role") in ROLES
             and r.get("session_id") not in closed]
 
 
@@ -482,7 +482,7 @@ def _pad(s: str, w: int) -> str:
     return s + " " * (w - display_width(s))
 
 
-_ROLE_LABEL = {"verify": "검증", "impl": "구현"}
+_ROLE_LABEL = {"verify": "검증", "impl": "구현", "solo": "하나"}
 # 트랙 칸 뒤 열 너비: 칸 · 상태 · 몇 분째 · 걸린 시간 · 출력
 _COLS = (4, 7, 7, 11, 5)
 _BLOCKED_MARK = "← 승인 창"
@@ -3425,8 +3425,11 @@ def sync_line(dotfiles, now: float) -> Optional[str]:
 
 
 def _name_role(name: str) -> Tuple[str, Optional[str]]:
-    """칸 이름 <트랙>-verify|impl|impl<숫자> → (트랙, 역할 글). 역할이 없으면 (이름, None)."""
-    m = re.search(r"-(verify|impl)\d*$", name)
+    """칸 이름 <트랙>-verify|solo|impl|impl<숫자> → (트랙, 역할 글). 역할이 없으면 (이름, None).
+    NAME_MAX자인 이름은 줄인 것일 수 있어(pane_name) 짐작하지 않고 그대로 낸다."""
+    if len(name) >= NAME_MAX:
+        return name, None
+    m = re.search(r"-(verify|impl|solo)\d*$", name)
     if m and (m.group(1) == "impl" or m.end(1) == len(name)):  # 숫자 꼬리는 구현만(둘째 구현 세션 -impl2)
         return name[:m.start()], _ROLE_LABEL[m.group(1)]
     return name, None
@@ -3437,11 +3440,29 @@ def recent_lines(wakes, ledger, merged, prefixes, n: int = 6, title_of=None, top
     깨움 기록 · 장부 · 머지 목록 → {at, text} 시각 순(같은 시각은 들어온 순) 마지막 n개. 시각을 못 읽는 줄은 건너뛴다."""
     rows: List[Tuple[float, str]] = []
     ledger = list(ledger or [])  # 부르는 쪽은 한 번만 돌 수 있는 생성기를 넘긴다. 아래에서 두 번 돈다
-    track_of = {r.get("session_id"): r.get("track") for r in ledger
-                if isinstance(r, dict) and r.get("kind") == "start" and r.get("session_id")}
+    by_session: Dict[str, dict] = {}
+    by_name: Dict[str, List[Tuple[float, dict]]] = {}
+    for r in ledger:
+        if isinstance(r, dict) and r.get("kind") == "start":
+            if r.get("session_id"):
+                by_session[r["session_id"]] = r
+            began = _epoch_of(r.get("started_at"))
+            if began is not None:
+                by_name.setdefault(str(r.get("name") or ""), []).append((began, r))
 
-    def who(name) -> str:
-        track, role = _name_role(str(name or ""))
+    def pane_of(name, at: float, session_id=None) -> Tuple[str, Optional[str]]:
+        """그 시각의 칸 이름 → (트랙, 역할 글). 시작 기록에서 찾고, 없으면 이름에서 읽는다.
+        이름은 다시 쓰이므로 at보다 늦지 않은 시작 기록 가운데 가장 늦은 것을 쓴다."""
+        name = str(name or "")
+        start = by_session.get(session_id) if session_id else None
+        if start is None:
+            before = [x for x in by_name.get(name, []) if x[0] <= at]
+            start = max(before, key=lambda x: x[0])[1] if before else None
+        if start is None or not start.get("track"):
+            return _name_role(name)
+        return str(start["track"]), _ROLE_LABEL.get(start.get("role"))
+
+    def who(track: str, role) -> str:
         return " ".join(x for x in (_short_track(track, prefixes), role) if x)
 
     def named(track, at: float) -> str:
@@ -3463,8 +3484,8 @@ def recent_lines(wakes, ledger, merged, prefixes, n: int = 6, title_of=None, top
             continue
         for e in w["entries"]:
             if isinstance(e, dict):
-                rows.append((at, f"깨움 {who(e.get('name'))} {e.get('state')} {e.get('minutes', 0)}분"
-                                 + named(_name_role(str(e.get("name") or ""))[0], at)))
+                track, role = pane_of(e.get("name"), at)
+                rows.append((at, f"깨움 {who(track, role)} {e.get('state')} {e.get('minutes', 0)}분{named(track, at)}"))
     for r in ledger:
         if not isinstance(r, dict):
             continue
@@ -3476,8 +3497,8 @@ def recent_lines(wakes, ledger, merged, prefixes, n: int = 6, title_of=None, top
         elif r.get("kind") == "close":
             at = _epoch_of(r.get("closed_at"))
             if at is not None:
-                track = track_of.get(r.get("session_id")) or _name_role(str(r.get("name") or ""))[0]
-                rows.append((at, f"닫힘 {who(r.get('name'))} {fmt_elapsed(r.get('elapsed_s'))}{named(track, at)}"))
+                track, role = pane_of(r.get("name"), at, r.get("session_id"))
+                rows.append((at, f"닫힘 {who(track, role)} {fmt_elapsed(r.get('elapsed_s'))}{named(track, at)}"))
     for m in merged or []:
         at = m.get("merged_at") if isinstance(m, dict) else None
         if isinstance(at, (int, float)) and not isinstance(at, bool):
@@ -3573,8 +3594,10 @@ def input_state(screen: str) -> str:
 
 SEAT_LABEL = "seat"
 TAB_COMMAND, TAB_BACK = "지휘", "뒤"  # 트랙 탭은 트랙을 열 때 트랙 이름으로 생긴다
-ROLES = ("verify", "impl")
-NAME_RE = re.compile(r"[a-z][a-z0-9_-]{0,31}")
+ROLES = ("verify", "impl", "solo")
+NAME_MAX = 32  # herdr가 받는 칸 이름의 길이
+NAME_RE = re.compile(r"[a-z][a-z0-9_-]{0,%d}" % (NAME_MAX - 1))
+LONG_NAME_RE = re.compile(r"[a-z][a-z0-9_-]*")  # 줄이기 전 이름: 길이만 빼고 NAME_RE와 같다
 
 
 class HerdrError(Exception):
@@ -3782,8 +3805,16 @@ def cmd_up(h: Herdr, a) -> int:
     return 0
 
 
-def _track_name(track: str, role: str, claude_args: List[str]) -> str:
-    """herdr 칸 이름. 구현은 claude 인자 -n이 <트랙>-impl<숫자>면 그 이름(같은 트랙 둘째 구현 세션), 아니면 <트랙>-<역할>."""
+def pane_name(track: str, tail: str) -> str:
+    """herdr 칸 이름 <트랙><꼬리>. NAME_MAX자를 넘으면 트랙 이름의 앞부분만 남기고 꼬리(-verify · -impl2 등)는 그대로 둔다.
+    원래 트랙 이름은 시작 기록(_ledger_start)의 track 칸에 있다."""
+    if len(track) + len(tail) <= NAME_MAX:
+        return track + tail
+    return track[:max(0, NAME_MAX - len(tail))].rstrip("-_") + tail
+
+
+def _track_tail(track: str, role: str, claude_args: List[str]) -> str:
+    """칸 이름의 꼬리. 구현은 claude 인자 -n이 <트랙>-impl<숫자>면 -impl<숫자>(같은 트랙 둘째 구현 세션), 아니면 -<역할>."""
     n = None
     for i, x in enumerate(claude_args):
         if x in ("-n", "--name") and i + 1 < len(claude_args):
@@ -3791,8 +3822,12 @@ def _track_name(track: str, role: str, claude_args: List[str]) -> str:
         elif x.startswith("--name="):
             n = x[len("--name="):]
     if role == "impl" and n and re.fullmatch(re.escape(f"{track}-impl") + r"\d+", n):
-        return n
-    return f"{track}-{role}"
+        return n[len(track):]
+    return f"-{role}"
+
+
+def _track_name(track: str, role: str, claude_args: List[str]) -> str:
+    return pane_name(track, _track_tail(track, role, claude_args))
 
 
 SHELL_WAIT_S = 60  # 새 칸의 셸이 준비되기를 기다리는 시간. 맥이 바쁠 때 6.2초 걸렸다(2026-12 실측)
@@ -3826,7 +3861,8 @@ def cmd_track(h: Herdr, a) -> int:
     # 이름 검사는 탭을 만들기 전에 한다
     agents = h("agent", "list").get("agents", [])
     if any(ag.get("name") == name for ag in agents):
-        _warn(f"{name} 에이전트가 이미 있다")
+        full = a.track + _track_tail(a.track, a.role, a.claude_args)
+        _warn(f"{name} 에이전트가 이미 있다" + (f". {full}을 {NAME_MAX}자로 줄인 이름이다" if full != name else ""))
         return 2
     # 트랙 탭 = seat 워크스페이스에서 라벨이 트랙 이름인 탭
     tab = next((t.get("tab_id") for t in h("tab", "list", "--workspace", ws).get("tabs", [])
@@ -3845,7 +3881,7 @@ def cmd_track(h: Herdr, a) -> int:
     else:
         panes = [p for p in h("pane", "list", "--workspace", ws).get("panes", []) if p.get("tab_id") == tab]
         if a.role == "impl":  # 같은 트랙 검증 칸(없으면 탭 첫 칸)의 오른쪽 반
-            vpane = next((ag.get("pane_id") for ag in agents if ag.get("name") == f"{a.track}-verify"), None)
+            vpane = next((ag.get("pane_id") for ag in agents if ag.get("name") == pane_name(a.track, "-verify")), None)
             base = vpane if vpane in {p.get("pane_id") for p in panes} else panes[0]["pane_id"]
             new_pane = h("pane", "split", base, "--direction", "right", "--ratio", "0.5", "--cwd", cwd,
                          "--no-focus")["pane"]["pane_id"]
@@ -6558,11 +6594,15 @@ def main(argv) -> int:
         return 2
     if a.cmd == "track":
         if a.role not in ROLES:
-            _warn(f"--role은 verify · impl 중 하나다: {a.role!r}")
+            _warn(f"--role은 {' · '.join(ROLES)} 중 하나다: {a.role!r}")
+            return 2
+        full = a.track + _track_tail(a.track, a.role, a.claude_args)
+        if not LONG_NAME_RE.fullmatch(full):  # 줄이면서 잘려 나갈 뒷부분의 틀린 글자도 거절한다
+            _warn(f"이름 {full}이 {LONG_NAME_RE.pattern}에 맞지 않는다")
             return 2
         name = _track_name(a.track, a.role, a.claude_args)
         if not NAME_RE.fullmatch(name):
-            _warn(f"이름 {name}이 [a-z][a-z0-9_-]{{0,31}}에 맞지 않는다")
+            _warn(f"이름 {name}이 {NAME_RE.pattern}에 맞지 않는다")
             return 2
     if os.environ.get("HERDR_ENV") != "1" and not a.session:
         _warn("herdr 칸 밖이다. 기본 세션을 건드리지 않으려고 --session 없이는 herdr를 부르지 않는다")
