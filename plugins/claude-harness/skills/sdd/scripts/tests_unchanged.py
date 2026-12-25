@@ -40,7 +40,8 @@ def git_z(root, *args) -> list:
 
 
 def only_version_changed(root, sha, path) -> bool:
-    """넘긴 커밋과 지금 작업 폴더의 JSON 이 `harness.version` 말고 같은가. 어느 쪽이든 못 읽으면 False(바뀐 것으로 둔다)."""
+    """넘긴 커밋의 JSON 이 세 곳(머리 커밋 · 스테이징 · 작업 폴더)과 모두 `harness.version` 말고 같은가.
+    한 곳이라도 없거나 못 읽으면 False(바뀐 것으로 둔다)."""
     def rest(raw):
         d = json.loads(raw.decode("utf-8"))
         if not isinstance(d, dict):
@@ -49,12 +50,17 @@ def only_version_changed(root, sha, path) -> bool:
             d["harness"].pop("version", None)
         return json.dumps(d, sort_keys=True)   # 글자로 견준다 — 파이썬의 == 는 true 와 1 을 같게 본다
 
+    def stored(rev):
+        r = subprocess.run(["git", "show", f"{rev}:{path}"], cwd=root, capture_output=True)
+        if r.returncode:
+            raise ValueError(f"{rev}:{path} 를 못 읽음")
+        return rest(r.stdout)
+
     now = Path(root, path)
     try:
         if now.is_symlink():
             return False
-        old = subprocess.run(["git", "show", f"{sha}:{path}"], cwd=root, capture_output=True)
-        return old.returncode == 0 and rest(old.stdout) == rest(now.read_bytes())
+        return stored(sha) == stored("HEAD") == stored("") == rest(now.read_bytes())   # ":<경로>" 는 스테이징이다
     except (OSError, ValueError, RecursionError):   # 깨진 JSON · 깨진 글자도 ValueError
         return False
 
