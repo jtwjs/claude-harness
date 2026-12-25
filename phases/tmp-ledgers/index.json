@@ -14,15 +14,16 @@
     {
       "step": 2,
       "name": "edit-backend-ledger",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 7c838ca5"
+      "summary": "테스트 7c838ca5. 8aa54654: 백엔드 장부 칸 셋을 빼고 풀어 썼다. db.md는 허락받은 한 줄만 바뀌었다. tests_unchanged 0 · tests_pass 0 · 계획한 글자와 cmp 같음"
     },
     {
       "step": 3,
       "name": "edit-operations-ledger",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 8aa54654"
     },
     {
       "step": 4,
