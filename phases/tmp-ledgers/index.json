@@ -57,9 +57,9 @@
     {
       "step": 8,
       "name": "fix-exception-count",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 4f888629"
+      "summary": "테스트 4f888629. 6d0be444: 예외의 개수를 세던 말을 뺐다. tests_unchanged 0 · tests_pass 0"
     }
   ]
 }
