@@ -62,10 +62,9 @@
 |---|---|
 | `~/.claude/gh-accounts.txt` | `owner 계정` 한 줄. 그 owner 레포에 이슈 · PR · 릴리스를 쓰는 gh 명령은 그 계정일 때만 통과 |
 | `~/.claude/conductor.json` | 지휘 자리 · 대상 레포 목록 · 세컨드브레인 경로 |
-| `~/.claude/hypothesis-ledger.jsonl` | `hypothesis-gate`가 시킨 판정의 기록(추가만) |
 | `~/.config/claude-harness/company-patterns` | 목록 파일. 밖으로 내보내면 안 되는 낱말을 한 줄에 정규식 하나로 적는다 |
 
-- `conductor.json`을 읽는 것: `conductor` · `conductor-context` · `hypothesis-gate` · `harness-init` · `harness-doctor`
+- `conductor.json`을 읽는 것: `conductor` · `conductor-context` · `harness-init` · `harness-doctor`
 - 목록 파일이 있을 때만 식별자 검사가 켜진다
 
 ## 훅이 도는 곳
@@ -76,7 +75,7 @@
 - `identifier-check` · `identifier-session` · `identifier-pre-push`(셋 다 목록 파일이 있을 때만)
 - `worktree-guard` · `commit-sweep` · `shared-commit`(셋 다 워크트리 세션에서만)
 - `worktree-read-first`(어느 세션에서든, 명령에 `worktree`라는 글자가 있을 때만)
-- `hypothesis-gate` · `conductor-context`(둘 다 지휘 자리일 때만 출력)
+- `conductor-context`(지휘 자리일 때만 출력)
 - `var-hangul`(명령의 변수 바로 뒤에 한글이 붙었을 때 알리기만 한다. 막지 않는다)
 - `rule_log`(거절 기록만)
 
