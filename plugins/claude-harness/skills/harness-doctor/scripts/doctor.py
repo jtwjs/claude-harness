@@ -224,9 +224,18 @@ def said_in(cmd, text) -> bool:
     return bool(re.search(r"(?<![\w./-])" + re.escape(cmd) + r"(?![\w:/-])", text))
 
 
+CD = re.compile(r"cd\s+([^\s;&|)]+)")
+
+
+def moved(folder, line) -> str | None:
+    """「cd 폴더」뿐인 줄이면 옮긴 폴더. 아니면 None."""
+    m = re.fullmatch(CD.pattern + r"\s*(?:#.*)?", line.strip().removeprefix("$ "))
+    return norm_root(os.path.join(folder, m.group(1).strip("'\""))) if m else None
+
+
 def fenced_commands(text, word):
-    """제목에 word 가 든 절의 셸 코드 블록에서 (줄 번호, 명령). 이어 쓴 줄은 붙인다."""
-    level, fence, shell, joined, start = 0, "", False, "", 0
+    """제목에 word 가 든 절의 셸 코드 블록에서 (줄 번호, 폴더, 명령). 이어 쓴 줄은 붙인다."""
+    level, fence, shell, joined, start, folder = 0, "", False, "", 0, "."
     for no, line in enumerate(text.splitlines(), 1):
         body = line.strip()
         if fence:
@@ -240,16 +249,53 @@ def fenced_commands(text, word):
                     continue
                 cmd = re.sub(r"\s+#.*$", "", joined).removeprefix("$ ").strip()
                 joined = ""
-                if cmd and not cmd.startswith("#"):
-                    yield start, cmd
+                if (to := moved(folder, cmd)) is not None:
+                    folder = to
+                elif cmd and not cmd.startswith("#"):
+                    yield start, folder, cmd
             continue
         m = re.match(r"(`{3,}|~{3,})\s*(\w*)", body)
         if m:
-            fence, shell = m.group(1), m.group(2).lower() in ("", "bash", "sh", "shell", "zsh", "console")
+            fence, shell, folder = m.group(1), m.group(2).lower() in ("", "bash", "sh", "shell", "zsh", "console"), "."
             continue
         m = re.match(r"(#{1,6})\s+(.*)", line)
         if m and (not level or len(m.group(1)) <= level):
             level = len(m.group(1)) if word in m.group(2) else 0
+
+
+def names_app(text, apps) -> bool:
+    words = {w for a in apps if a != "." for w in (a, os.path.basename(a))}
+    return any(re.search(r"(?<![\w-])" + re.escape(w) + r"(?![\w-])", text) for w in words)
+
+
+def told_apps(cmd, text, apps) -> tuple:
+    """앱이 여럿일 때 CLAUDE.md 가 이 명령을 어느 앱의 것으로 적었나. (앱 폴더 묶음, 앱을 안 밝힌 줄이 있나, 못 가른 줄이 있나)
+
+    「cd 앱 && 명령」이나 코드 블록에서 cd 한 뒤의 줄은 그 앱의 것이다. 제목이나 같은 줄에 앱 이름이 있으면 못 가른다."""
+    owners, shared, unsure, heads, fence, folder = set(), False, False, [], "", "."
+    for line in text.splitlines():
+        if m := re.match(r"\s*(`{3,}|~{3,})", line):
+            fence, folder = ("" if fence else m.group(1)), "."
+            continue
+        if not fence and (m := re.match(r"(#{1,6})\s", line)):
+            heads = [(n, h) for n, h in heads if n < len(m.group(1))] + [(len(m.group(1)), line)]
+        if fence and (to := moved(folder, line)) is not None:
+            folder = to
+            continue
+        for part in [line] if fence else re.split(r"`+", line):
+            if not said_in(cmd, part):
+                continue
+            before = part[:part.index(cmd)]
+            cds = list(CD.finditer(before))
+            if cds and ")" not in before[cds[-1].end():]:
+                owners.add(norm_root(os.path.join(folder, cds[-1].group(1).strip("'\""))))
+            elif folder != ".":
+                owners.add(folder)
+            elif names_app(line.replace(cmd, ""), apps) or any(names_app(h, apps) for _, h in heads):
+                unsure = True
+            else:
+                shared = True
+    return owners, shared, unsure
 
 
 def check_verify(ctx):
@@ -262,21 +308,30 @@ def check_verify(ctx):
         rows += app_roots(ctx, v, no, name, at)
     path = ctx.root / "CLAUDE.md"
     text = read_text(path) if path.exists() else ""
-    count = 0
+    count, blurred = 0, []
     for root in v.apps:
         commands = v.commands(root)
         count += len(commands)
         for key, cmd in commands.items():
-            if not said_in(cmd, text):
+            owners, shared, unsure = (told_apps(cmd, text, v.apps) if len(v.apps) > 1 else (set(), said_in(cmd, text), False))
+            if root in owners or shared:
+                continue
+            if unsure:
+                blurred.append(f"{v.label(root, key)}: {cmd}")
+            else:
                 rows.append(Row(WARN, no, name, f"{v.label(root, key)} 의 명령이 CLAUDE.md 에 없음: {cmd}", "CLAUDE.md",
                                 "CLAUDE.md 를 harness.json 에 맞춘다. 정본은 harness.json 이다"))
         if "test" in commands and not v.step_test(root):
             rows.append(Row(WARN, no, name, f'{v.label(root, "$step.test")} 가 비어 step 판정마다 전체 테스트가 돈다', at,
                             "harness-init 의 $step.test 제안 줄을 본다"))
     every = set().union(*(v.values(r) for r in v.apps))
-    for line, cmd in fenced_commands(text, "검증"):
-        root, bare = v.place(cmd)
-        if cmd not in every and bare not in (v.values(root) if root in v.apps else ()):
+    if blurred:
+        rows.append(Row(UNKNOWN, no, name, f"CLAUDE.md 에 있지만 어느 앱의 것인지 가를 수 없는 명령 {len(blurred)}개", "CLAUDE.md",
+                        detail=tuple(blurred)))
+    for line, folder, cmd in fenced_commands(text, "검증"):
+        root, bare = v.place(cmd, folder)
+        mine = every if root == "." else v.values(root)
+        if bare not in mine and not all(x.strip() in mine for x in bare.split("&&")):
             rows.append(Row(WARN, no, name, f"CLAUDE.md 의 검증 명령이 verify 에 없음: {cmd}", f"CLAUDE.md:{line}",
                             "CLAUDE.md 를 harness.json 에 맞춘다. 정본은 harness.json 이다"))
     if not count and not rows:
