@@ -33,8 +33,9 @@
     {
       "step": 5,
       "name": "rule-lines",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "커밋 8aaf1a72. 사용자가 새 글을 허락(2026-12-26)해 세 자리를 그 글 그대로 바꿈. 문법 검사 종료 0"
     },
     {
       "step": 6,
