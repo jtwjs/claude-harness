@@ -28,8 +28,9 @@
     {
       "step": 4,
       "name": "track-done-queue-notice",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 1920a7fc · 구현 0eddba0b. 무변경 판정과 문법 검사 종료 0. 가짜 장부 · 대기함 8경우가 기대대로이고 「남은 것」은 모두 비어 있음. 종료 코드가 고치기 전과 같은 것은 구현 세션이 임시 자리에서 14번 견줌. AC-6"
     },
     {
       "step": 5,
