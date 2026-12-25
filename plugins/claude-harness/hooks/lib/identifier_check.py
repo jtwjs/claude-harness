@@ -782,6 +782,7 @@ WRAPPED_GH = re.compile(
     r"(?:\$\(|`)(?:\s|\\\n|[A-Za-z_]\w*=(?:'[^']*'|\"[^\"]*\"|[^\s'\"])*\s|(?:" + "|".join(sorted(PREFIX_WORDS)) + r")\s)*gh(?=\s|\\\n)")
 WRAPPED_FILE = r"(?!['\"]?-(?:['\")`\s]|$))['\"]?[^\s)`=]"  # 옵션 값의 첫 글자. 「-」(표준 입력)는 뺀다
 WRAPPED_METHOD = re.compile(r"(?<!\S)(?:-X(?:\s+|=)?|--method(?:\s+|=))(\S+)")
+WRAPPED_QUOTED = re.compile(r"'[^']*'|\"[^\"$`\\]*\"")  # 안에서 아무것도 실행되지 않는 닫힌 따옴표 글
 WRAPPED_API_PATH = re.compile(r"(?<![\w.-])(?:" + "|".join(sorted(API_OBJECTS)) + r")(?![\w.-])", re.I)
 
 
@@ -808,9 +809,11 @@ def wrapped_gh_write(orig, masked):
         text = orig[m.end():end].replace("\\\n", "")
         verb = text.split()[:2]
         if verb[:1] == ["api"]:
-            # 읽기: 방법이 모두 GET 이고, 따옴표 · 괄호 · 백틱이 처음 나오기 전에 적혀 있다. 그 뒤의 글자는 글이나 바깥 명령일 수 있다
+            # 읽기: 방법이 모두 GET 이고, 닫힌 따옴표 글을 뺀 앞부분에 방법이 있다. 남은 따옴표 · 괄호 · 백틱 뒤는 글이나 바깥 명령일 수 있다.
+            # 역슬래시에서 먼저 끊는다 — 막은 따옴표를 여는 따옴표로 읽으면 글 속 GET 이 밖으로 나온다
             methods = {x.strip("'\"`)").upper() for x in WRAPPED_METHOD.findall(text)}
-            plain = re.split(r"['\"()`]", text, maxsplit=1)[0]
+            plain = WRAPPED_QUOTED.sub("Q", text.partition("\\")[0])
+            plain = re.split(r"['\"()`]", plain, maxsplit=1)[0]
             if not WRAPPED_API_PATH.search(text) or (methods == {"GET"} and WRAPPED_METHOD.search(plain)):
                 continue
             kinds = API_OPTS
