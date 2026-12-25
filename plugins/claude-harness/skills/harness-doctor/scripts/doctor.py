@@ -1312,7 +1312,7 @@ def check_score(ctx):
         if not dates:
             ctx.score = Score(now, cells, note="견줄 점수 없음")
             return [Row(NOTE, no, name, f"지금 {now}점 · 견줄 점수 없음")]
-        # 채점 훅은 마지막 두 점수를 견줘 떨어짐을 알린다. 가장 최근 것만 보면 이미 떨어진 점수와 견주게 된다
+        # 마지막 두 점수 중 높은 것과 견준다. 가장 최근 것만 보면 이미 떨어진 점수와 견주게 된다
         last = [(d, *score_cells(json.loads((reports / d / file).read_text(encoding="utf-8")))) for d in reversed(dates[-2:])]
         date, before, old = max(last, key=lambda x: x[1])
     except (OSError, ValueError, RecursionError) as e:
