@@ -42,7 +42,8 @@ seat_unchanged() {
 if seat_unchanged; then
   echo "상태판이 안 바뀌어 시험을 건너뜀"
 else
-  python3 -m unittest discover -s dotfiles/tests -p 'test_seat.py' || exit 1
+  # SEAT_UNDER_TEST가 셸에 남아 있으면 레포의 seat.py가 아닌 파일을 시험하고 통과할 수 있다
+  env -u SEAT_UNDER_TEST python3 -m unittest discover -s dotfiles/tests -p 'test_seat.py' || exit 1
 fi
 
 exec python3 plugins/claude-harness/scripts/local_verify.py
