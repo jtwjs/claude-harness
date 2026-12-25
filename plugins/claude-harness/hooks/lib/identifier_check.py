@@ -808,8 +808,10 @@ def wrapped_gh_write(orig, masked):
         text = orig[m.end():end].replace("\\\n", "")
         verb = text.split()[:2]
         if verb[:1] == ["api"]:
+            # 읽기: 방법이 모두 GET 이고, 따옴표 · 괄호 · 백틱이 처음 나오기 전에 적혀 있다. 그 뒤의 글자는 글이나 바깥 명령일 수 있다
             methods = {x.strip("'\"`)").upper() for x in WRAPPED_METHOD.findall(text)}
-            if not WRAPPED_API_PATH.search(text) or methods == {"GET"}:
+            plain = re.split(r"['\"()`]", text, maxsplit=1)[0]
+            if not WRAPPED_API_PATH.search(text) or (methods == {"GET"} and WRAPPED_METHOD.search(plain)):
                 continue
             kinds = API_OPTS
         else:
