@@ -14,9 +14,9 @@
     {
       "step": 2,
       "name": "hook-log-session-column",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 73802e09"
+      "summary": "테스트 73802e09 · 구현 cba83f4e. 무변경 판정과 문법 검사 종료 0. 장면 모음 어긋남 0. stop-gate · whole-read를 실제로 막히게 해 고치기 전과 종료 코드 · 알림 · 거절 줄이 같음. 칸 수가 섞인 기록의 집계 같음. 프로세스 수는 구현 세션이 잼: 훅 넷은 하나 줄고 다섯은 같음(step 7에서 다시 잰다). AC-8"
     },
     {
       "step": 3,
