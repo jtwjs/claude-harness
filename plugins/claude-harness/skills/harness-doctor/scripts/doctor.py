@@ -1258,7 +1258,7 @@ def check_score(ctx):
     if main.resolve() != ctx.root.resolve():
         text += " · 앞 점수는 본 레포에서 잼"
     if now >= before:
-        return [Row(OK, no, name, text)]
+        return [Row(NOTE, no, name, f"{text} · 떨어지지 않음")]   # 점수가 좋다는 뜻으로 읽히지 않게 ✅ 로 내지 않는다
     fell = [f"{k} {label} {old[k][1]}→{got}" for k, (label, got, _) in cells.items() if k in old and got < old[k][1]]
     return [Row(WARN, no, name, f"{text} · 떨어진 칸: {', '.join(fell) or '총점만'}",
                 fix="떨어진 칸의 문서가 코드를 따라왔는지 본다")]
