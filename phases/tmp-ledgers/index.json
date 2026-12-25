@@ -71,9 +71,9 @@
     {
       "step": 10,
       "name": "fix-e2e-rule",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 7320dd20"
+      "summary": "테스트 7320dd20. eb949e29: E2E의 방식을 e2e.md 하나로 모았다. 규칙 네 줄은 사용자 허락(2026-12-25). tests_unchanged 0 · tests_pass 0"
     }
   ],
   "reviews": [
@@ -84,7 +84,7 @@
         {
           "grade": "🟡",
           "text": "f5444d0-1 스테이징이 없는 레포에서 새 E2E 칸과 E2E 규칙이 다른 방식을 말한다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟡",
