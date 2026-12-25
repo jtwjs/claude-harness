@@ -67,6 +67,36 @@
       "summary": "테스트 8721d9a3b6c21bb8010aa70e89d1eca1ddb5483d. 커밋 f05626e7 · 4cf980b4. 판정 둘 종료 0, 장면 510 · 어긋남 0, 변이 넷 모두 잡음",
       "status": "completed",
       "tdd": false
+    },
+    {
+      "step": 10,
+      "name": "fix-review-round-1",
+      "summary": "",
+      "status": "pending",
+      "tdd": false
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-25T18:11:48+09:00",
+      "head": "8b2c2c9b77ef12d009814c71b030ae2dbde9440d",
+      "issues": [
+        {
+          "grade": "🟡",
+          "text": "risk-score.md가 PR 본문에 적는 머지 판정의 셋을 다시 풀어 적음(8b2c2c9-1, 글 리뷰)",
+          "fixed": "아직 안 고침"
+        },
+        {
+          "grade": "🟢",
+          "text": "hook-scenes.py 머리말의 종료 코드 설명이 「세 변이」로 남음. 실제는 넷(코드 리뷰)",
+          "fixed": "제안이라 이 레포의 리뷰 기준(유실 · 보안 · 약속 위반 · 지금 깨지는 것)에 안 듦. 다음 후보"
+        },
+        {
+          "grade": "🟢",
+          "text": "글 대조가 코드에 없는 조건을 더한 것과 숫자를 바꾼 것(Risk 30 → 50)을 못 잡음. 앞 버전도 같음(코드 리뷰)",
+          "fixed": "제안이고 회귀가 아님. 다음 후보"
+        }
+      ]
     }
   ]
 }
