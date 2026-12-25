@@ -59,6 +59,6 @@ disable-model-invocation: true
 | 결과가 | 다음 |
 |---|---|
 | 만들 기능·고칠 버그 | "`sdd`로 이어갈까요? (① 계획부터)" — 예면 `sdd`가 이 결과를 DESIGN 1단계 입력으로 받는다 |
-| 보낼 답·문서 | 글 쓰는 스킬이 있으면 넘긴다. 없으면 `${CLAUDE_PLUGIN_ROOT}/docs/principles/write-for-readers.md`를 읽고 여기서 쓴다 |
+| 보낼 답·문서 | 이 세션의 스킬 목록에 글 쓰는 스킬이 있으면 넘긴다. 없으면 `${CLAUDE_PLUGIN_ROOT}/docs/principles/write-for-readers.md`를 읽고 초안을 화면에 낸다. 길이와 높임은 받는 사람에 맞추고, 받는 사람을 모르면 묻는다 |
 | 내린 결정 | 4줄(결정·대안·고른 이유·감수한 대가)을 화면에 내고 저장 위치를 묻는다 |
 | 그냥 확인 | 판정표로 끝. 저장하지 않는다 |
