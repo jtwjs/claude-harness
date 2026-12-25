@@ -57,7 +57,7 @@ disable-model-invocation: true
 | 14 | 점수 | 지금 점수와 앞 점수(마지막 자동 채점 둘 가운데 높은 쪽). 떨어진 칸. 떨어졌는지만 보고, 점수가 좋은지는 가르지 않는다 | 떨어진 칸의 문서가 코드를 따라왔는지 본다 |
 
 - `paths:`를 붙이면 늘 실리는 양(5)이 줄 뿐이다. 맞는 파일을 만지면 그 규칙이 통째로 실린다. 그래서 설명은 `references/`로 내린다
-- 장부(`frontend*.md` · `backend*.md` · `operations.md`)는 커도 `references/`로 옮기지 않는다. 옮기면 `paths:` 자동 실림과 코드 리뷰 멈춤 절이 꺼진다(하네스 레포 ADR-052 D6 · 하네스 레포 ADR-055 D2 · D8)
+- 장부(`frontend*.md` · `backend*.md` · `design.md` · `operations.md`)는 커도 `references/`로 옮기지 않는다. 옮기면 `paths:` 자동 실림과 코드 리뷰 멈춤 절이 꺼진다(하네스 레포 ADR-052 D6 · 하네스 레포 ADR-055 D2 · D8)
 
 표시의 뜻:
 

@@ -683,7 +683,8 @@ def undecided(files) -> tuple:
 
 def ledgers(ctx, no, name):
     rows, layers = [], {p.split("/")[0] for p in (renamed_packs().get(p, p) for p, _ in pack_list(ctx))}
-    for layer, label, patterns in (("fe", "프론트", ("frontend.md", "frontend-*.md")), ("be", "백엔드", ("backend*.md",))):
+    for layer, label, patterns in (("fe", "프론트", ("frontend.md", "frontend-*.md")), ("be", "백엔드", ("backend*.md",)),
+                                   ("fe", "디자인", ("design.md",))):
         files = rule_files(ctx, *patterns)
         if files:
             rows.append(Row(NOTE, no, name, f"{label} 장부의 「미정」 {sum(undecided(files))}개"))
@@ -1053,7 +1054,7 @@ def always_loaded(ctx, no, name):
 
 
 def ledger_size(ctx, no, name):
-    files = rule_files(ctx, "frontend*.md", "backend*.md", "operations.md")
+    files = rule_files(ctx, "frontend*.md", "backend*.md", "design.md", "operations.md")
     if not files:
         return [Row(NONE, no, name, "장부가 없음")]
     sizes = [(f.stat().st_size, f.relative_to(ctx.root).as_posix()) for f in files]
