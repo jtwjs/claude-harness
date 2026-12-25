@@ -1667,7 +1667,7 @@ def describe_rows(rows):
         after = trail(n, later)
         if after:
             last = by_number[after[-1]]
-            out += [f"바뀜: {chain(after)}", f"지금 판정 #{last['번호']} ({day(last)}): {whole(last['글'])}"]
+            out += [f"바뀜: {chain(after)}", f"지금 판정 #{last['번호']} ({day(last)}): {whole(last.get('글', '(글 없음)'))}"]
         end = closing.get(n)
         if n in links:
             path = trail(n, links) or [links[n]]
