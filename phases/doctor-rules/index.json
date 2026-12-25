@@ -28,27 +28,31 @@
     {
       "step": 4,
       "name": "drop-size-limit",
-      "status": "pending",
+      "summary": "테스트 0396af230d120f314bbb9363b16cc960e895f560. 커밋 25f019aa. 판정 둘 종료 0, 장면 510 · 어긋남 0. 본문 7,465바이트 규칙을 둔 임시 레포(HOME 격리)에서 고치기 전은 크기 알림을 내고 뒤는 안 냄. 종료 코드는 전후 같음(check 0 · doctor 1)",
+      "status": "completed",
       "tdd": false
     },
     {
       "step": 5,
       "name": "rule-files",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "검증 세션이 고침. 커밋 647af177과 CLAUDE.md 테스트 문장 커밋. 바뀐 규칙 파일은 허락받은 여섯뿐, 글자는 step 글에서 뽑아 넣음. 채우지 않은 PR 틀 둘을 _rules에 넣으면 후보 0줄"
     },
     {
       "step": 6,
       "name": "doc-paths-and-observations",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 442c6f551f5de411457ed2a7185facf607831688. docPaths 여덟은 검증 세션이 커밋(442c6f55). 여덟 파일 모두 고치기 전 기록 → 뒤 글(doc-review). 커밋 36a0c9cb. 판정 둘 종료 0, 버린 셋이 까닭과 함께 있음"
     },
     {
       "step": 7,
       "name": "real-environment",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "`python3 scripts/hook-scenes.py` 장면 510 · 어긋남 0, `--self-check` 변이 넷 모두 잡음. 크기: 7,465바이트 규칙의 임시 레포에서 고치기 전 알림 1 → 뒤 0. 글 분류: `review_kind.needs`에 여덟 파일을 하나씩 넣어 모두 기록 → 글(doc-review). `doctor.py`를 이 레포에서 돌려 검사 17개 · 🔴 0, 크기 항목 없음(늘 실리는 양과 장부 크기는 남긴 항목). `rule_index.py check` 오류 0"
     }
   ]
 }
