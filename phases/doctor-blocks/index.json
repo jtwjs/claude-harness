@@ -42,8 +42,9 @@
     {
       "step": 6,
       "name": "pr-edit-and-plan-lines",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 a0dea896 · 구현 ad16b6ac. 무변경 판정과 문법 검사 종료 0. 새 줄 둘이 step 글자와 같고 두 파일 모두 더한 줄 1 · 지운 줄 0. AC-2"
     },
     {
       "step": 7,
