@@ -4,11 +4,11 @@
   "docs": "docs/plans/dotfiles-tidy-2026-12-26",
   "after": [],
   "steps": [
-    { "step": 1, "name": "context7-remote", "status": "pending", "tdd": false },
-    { "step": 2, "name": "link-same-skills", "status": "pending", "tdd": false },
-    { "step": 3, "name": "move-writing-skills", "status": "pending", "tdd": false },
-    { "step": 4, "name": "remove-daily-hub", "status": "pending", "tdd": false },
-    { "step": 5, "name": "remove-seat-dead-code", "status": "pending", "tdd": false },
-    { "step": 6, "name": "temp-home-check", "status": "pending", "tdd": false, "kind": "measure" }
+    {"step": 1, "name": "context7-remote", "status": "completed", "tdd": false, "summary": "기준 42ba4ccb · 구현 da063790. 연결을 원격 주소로, 전역 지침에 한 줄. export 꼴과 바이트 같음, 테스트 67개 통과"},
+    {"step": 2, "name": "link-same-skills", "status": "pending", "tdd": false},
+    {"step": 3, "name": "move-writing-skills", "status": "pending", "tdd": false},
+    {"step": 4, "name": "remove-daily-hub", "status": "pending", "tdd": false},
+    {"step": 5, "name": "remove-seat-dead-code", "status": "pending", "tdd": false},
+    {"step": 6, "name": "temp-home-check", "status": "pending", "tdd": false, "kind": "measure"}
   ]
 }
