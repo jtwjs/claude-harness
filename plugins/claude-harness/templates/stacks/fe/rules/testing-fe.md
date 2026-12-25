@@ -14,7 +14,7 @@ checked: 2026-12-20
 | `entities`의 `model/` 계산 · `lib/` 함수(`shared` · 슬라이스) | Vitest 단위, 목 0개 | 규칙 · 파생 계산 · 범용 함수. 쓸지는 `testing.md` §0 | 대상 옆 `*.test.ts` |
 | 재사용 컴포넌트(장부 「스토리 대상 자리」, 미정이면 `shared/ui` · `entities/ui` · 디자인 시스템 패키지) 가운데 `story-two-states`에 걸리는 것 | Storybook 스토리. play는 상호작용에만 | 상태별 모양(빈 · 로딩 · 에러). 긴 텍스트는 그 스토리 안에서 같이 본다. 부품별 Vitest는 쓰지 않는다 | 컴포넌트 폴더 안 `*.stories.tsx` |
 | `features` · `widgets` 흐름 | Vitest + Testing Library + MSW, 통합 | 완료 기준에 든 흐름. 예: 목록 · 필터 · 빈 화면 · 에러 · 재시도 · 콜백으로 올리는 이동 | 대상 옆 `*.test.tsx` |
-| `pages` 핵심 여정 | Playwright E2E(POM), 적게. 방식은 장부 「스테이징」 값(`e2e.md`) | 회귀 비용이 큰 흐름만 | `e2e/specs/*.spec.ts` |
+| `pages` 핵심 여정 | Playwright E2E(POM), 적게. 방식은 `e2e.md` | 회귀 비용이 큰 흐름만 | `e2e/specs/*.spec.ts` |
 
 짝 테스트 검사(`tdd-guard`)가 막는 자리는 `entities`의 `model/`(React 훅 제외)과 `shared/lib`다. 훅 파일(`use-*.ts`)과 `features` · `widgets`의 `model/` 계산은 그 슬라이스의 통합 테스트가 맡는다. 분기 없는 `shared` 래퍼는 이 검사가 못 걸러서 리뷰가 거른다. Next의 async 서버 컴포넌트는 `nextjs.md`의 `next-no-async-render-test`를 따른다.
 
