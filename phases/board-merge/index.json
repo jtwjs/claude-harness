@@ -37,7 +37,8 @@
       "name": "tracks-tab",
       "status": "pending",
       "tdd": false,
-      "summary": "테스트 bfc3cd02540127d459bbf38fc9f1f73ddcd231a2(tdd: false)"
+      "summary": "테스트 bfc3cd02540127d459bbf38fc9f1f73ddcd231a2(tdd: false)",
+      "error_message": "줄 수: seat.py 6,968줄로 R-8(6,950줄보다 적다)을 넘었다. 쉬는 워크트리를 옛 표로 그리게 한 step 글이 까닭이라 글을 고쳤다"
     },
     {
       "step": 6,
