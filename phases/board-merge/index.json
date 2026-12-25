@@ -28,15 +28,16 @@
     {
       "step": 4,
       "name": "track-folders-and-folding",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 a03913e2f5f6b3b4c509b9d24ea96ede15d5fdfe(tdd: false)"
+      "summary": "테스트 9b013cf7(tdd: false) · 실수노트 · 메모리 · 지휘 대기 탭의 키 동작이 앞과 같다(저장된 값 복사본, 화면 1,950개). seat.py 6,852줄"
     },
     {
       "step": 5,
       "name": "tracks-tab",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 bfc3cd02540127d459bbf38fc9f1f73ddcd231a2(tdd: false)"
     },
     {
       "step": 6,
