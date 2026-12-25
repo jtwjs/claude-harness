@@ -8,7 +8,8 @@
       "step": 1,
       "name": "move-score",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 53a2bea813866c2e924d77cc11ae958c768c31d8"
     },
     {
       "step": 2,
