@@ -7,15 +7,16 @@
     {
       "step": 1,
       "name": "link-ledger-names",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 59454b6942113ff3e8ce3f48f5b80f9d1dec8a1b"
+      "summary": "테스트 59454b6942113ff3e8ce3f48f5b80f9d1dec8a1b · 구현 7d27ffeb · 이름 → 폴더 → 브랜치로 하나씩만 맞을 때 장부와 잇는다"
     },
     {
       "step": 2,
       "name": "hold-tracks",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 7d27ffeb359dcd6bfa435666b1d01b8c518607bd"
     },
     {
       "step": 3,
