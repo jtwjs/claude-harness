@@ -4,8 +4,8 @@
   "docs": "docs/plans/plugin-tmp-cdt-ledger-2026-12-25",
   "after": [],
   "steps": [
-    { "step": 1, "name": "link-rows-and-state", "status": "pending", "tdd": false },
-    { "step": 2, "name": "find-command", "status": "pending", "tdd": false },
+    { "step": 1, "name": "link-rows-and-state", "status": "pending", "tdd": false, "summary": "테스트 633c9af24677ca69675297f11942cdee009dd6bc" },
+    { "step": 2, "name": "find-command", "status": "pending", "tdd": false, "summary": "테스트 633c9af24677ca69675297f11942cdee009dd6bc" },
     { "step": 3, "name": "ledger-docs", "status": "pending", "tdd": false },
     { "step": 4, "name": "real-ledger-check", "status": "pending", "tdd": false, "kind": "measure" },
     { "step": 5, "name": "bump-version", "status": "pending", "tdd": false }
