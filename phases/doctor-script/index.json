@@ -7,15 +7,16 @@
     {
       "step": 1,
       "name": "move-score",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 53a2bea813866c2e924d77cc11ae958c768c31d8"
+      "summary": "테스트 53a2bea813866c2e924d77cc11ae958c768c31d8 · 874d2d40. 판정 둘 종료 0, 장면 510 · 어긋남 0. 채점 두 출력의 점수가 같고(34), 임시 레포에서 떨어짐 알림이 /harness-doctor를 가리키며 자동 채점은 JSON 하나만 남김. 옛 이름은 이름 바꿈 표에만 있음"
     },
     {
       "step": 2,
       "name": "doctor-frame",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 874d2d407d949b98609b56d52c6c8f3fbcb18807"
     },
     {
       "step": 3,
