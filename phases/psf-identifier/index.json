@@ -7,9 +7,9 @@
     {
       "step": 1,
       "name": "gh-write-shapes",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 ec81e3df"
+      "summary": "테스트 ec81e3df · 구현 e05cf22a. 쓰기 꼴은 막고 읽기 · 깨끗한 쓰기는 지나간다. 이름 검사 장면 102개 통과"
     }
   ]
 }
