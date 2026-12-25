@@ -1,0 +1,14 @@
+{
+  "project": "claude-harness",
+  "phase": "dotfiles-tidy",
+  "docs": "docs/plans/dotfiles-tidy-2026-12-26",
+  "after": [],
+  "steps": [
+    { "step": 1, "name": "context7-remote", "status": "pending", "tdd": false },
+    { "step": 2, "name": "link-same-skills", "status": "pending", "tdd": false },
+    { "step": 3, "name": "move-writing-skills", "status": "pending", "tdd": false },
+    { "step": 4, "name": "remove-daily-hub", "status": "pending", "tdd": false },
+    { "step": 5, "name": "remove-seat-dead-code", "status": "pending", "tdd": false },
+    { "step": 6, "name": "temp-home-check", "status": "pending", "tdd": false, "kind": "measure" }
+  ]
+}
