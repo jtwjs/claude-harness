@@ -1444,21 +1444,21 @@ def _reasons(panes: List[dict]) -> List[str]:
     return out
 
 
-def _track_rows(groups: List[TrackGroup], width: int) -> List[Row]:
-    """줄 세운 트랙들 → 이름 줄 · 칸 줄 · 막힌 사유. 대기 트랙과 칸 없는 트랙은 처음부터 한 줄이다."""
+def _track_rows(groups: List[TrackGroup], width: int, whole: bool = False) -> List[Row]:
+    """줄 세운 트랙들 → 이름 줄 · 칸 줄 · 막힌 사유. 대기 트랙과 칸 없는 트랙은 처음부터 한 줄이다.
+    whole이면(「트랙」 탭) 대기 트랙도 「대기」가 적힌 이름 줄 아래에 칸 줄을 편다."""
     short = _head_widths(groups, width, True)
     full = _head_widths(groups, width, False)
     if width >= _WIDE_MIN and short["stage"] and full["stage"]:  # 펼친 줄과 접은 줄의 열을 맞춘다
         full["name"] = short["name"] = min(short["name"], full["name"])
     out: List[Row] = []
     for g in groups:
-        if g.kind == "held" or not g.panes:
-            text = _track_head(g, short, width)
-            out.append(Row(ROW_KEEP if g.kind == "urgent" else ROW_LINE, text, track=g.track))
-            continue
-        lines = [_track_head(g, full, width)] + [_pane_line(t, width) for t in g.panes]
-        lines += [_fit(f"    ⏸ {why}", width) for why in _reasons(g.panes)]
         fold = _track_head(g, short, width)
+        if not g.panes or g.kind == "held" and not whole:
+            out.append(Row(ROW_KEEP if g.kind == "urgent" else ROW_LINE, fold, track=g.track))
+            continue
+        lines = [fold if g.kind == "held" else _track_head(g, full, width)] + [_pane_line(t, width) for t in g.panes]
+        lines += [_fit(f"    ⏸ {why}", width) for why in _reasons(g.panes)]
         out += [Row(ROW_URGENT if g.kind == "urgent" else ROW_RUN, text, track=g.track, fold=fold) for text in lines]
     return out
 
@@ -2787,6 +2787,38 @@ def _draw_usage_tab(model: dict, width: int, rows: int, now: float, view: _PageV
     return view.draw(lines, width, rows), []
 
 
+def _away_unknown(model: dict, width: int, now: float) -> List[str]:
+    """칸 없는 트랙을 다 못 읽었으면 까닭을 적은 줄. 다 읽었으면 []."""
+    name, ledger = "칸 없는 트랙 ", model.get("ledger")
+    if ledger is None:
+        return [_fit(name + "모름 (지휘 설정 못 읽음)", width)]
+    try:
+        lines, state = _ledger_top(ledger, width, now, name)
+        if state is None:
+            return lines if ledger.get("ok") is not None else [_fit(name + "읽는 중", width)]
+        _running_tracks(state)
+        lost = ledger_rows(ledger, width, model.get("at"))[1]
+        return lines + ([_fit(lost, width)] if lost else [])
+    except (KeyError, TypeError, ValueError, AttributeError):  # 플러그인의 결과 꼴이 바뀌어도 칸은 돈다
+        return [_fit(name + "모름 (결과 꼴이 다름)", width)]
+
+
+def _tracks_count(model: dict) -> str:
+    """칸 없는 트랙까지 센 트랙 수. 못 읽었거나, 하나도 안 보이는데 칸 없는 트랙을 모르면 「?」."""
+    if model.get("blind") or "tracks" not in model:
+        return "?"
+    return str(len(track_groups(model)) or ("?" if _away_unknown(model, _WIDE_MIN, 0) else 0))
+
+
+def _draw_tracks_tab(model: dict, width: int, rows: int, now: float, view: _PageView, clock: str):
+    """트랙 탭: 접지 않은 트랙 전체."""
+    if model.get("blind") or "tracks" not in model:
+        lines = ["트랙 모름"]
+    else:
+        lines = _away_unknown(model, width, now) + [r.text for r in _track_rows(track_groups(model), width, whole=True)]
+    return view.draw(lines or ["트랙 없음"], width, rows), []
+
+
 BEHIND_MANY = 10  # 기준 브랜치보다 이만큼 뒤처지면 노랗다(사용자가 정함, 2026-12-24)
 FETCH_OLD_S = 24 * 3600  # 기준 브랜치를 받은 지 이보다 오래면 뒤처짐을 그대로 믿기 어렵다
 WORK_EMPTY, WORK_NO_BRANCH = "비어 있음", "브랜치 없음"  # 브랜치 이름이 아닌 「하는 일」
@@ -3264,7 +3296,8 @@ def _no_count(model: dict) -> str:
     return ""
 
 
-TABS = (Tab("상태판", _turn_count, _draw_board_tab), Tab("워크트리", _no_count, _draw_worktree_tab),
+TABS = (Tab("상태판", _turn_count, _draw_board_tab), Tab("트랙", _tracks_count, _draw_tracks_tab, _PageView),
+        Tab("워크트리", _no_count, _draw_worktree_tab),
         Tab("메모리", _no_count, _draw_memory_tab, _MemoryView), Tab("지휘 대기", _waiting_count, _draw_waiting_tab, _WaitingView),
         Tab("실수노트", _misses_count, _draw_misses_tab),
         Tab("사용량", _usage_count, _draw_usage_tab, _PageView, _usage_clock))
@@ -6801,7 +6834,7 @@ def _parser() -> argparse.ArgumentParser:
     tr = sub.add_parser("track", help="트랙 칸을 띄운다")
     bd = sub.add_parser("board", help="상태판")
     sub.add_parser("bar", help="탭 줄 오른쪽 한 줄(board.json만 읽는다)")
-    sub.add_parser("view", help="오른쪽 칸: 탭 여섯(읽기만 한다. 메모리 탭의 노트 지우기만 예외)")
+    sub.add_parser("view", help="오른쪽 칸: 탭 일곱(읽기만 한다. 메모리 탭의 노트 지우기만 예외)")
     hd = sub.add_parser("hold", help="일부러 멈춘 트랙을 대기로 적는다. 시간 초과로 지휘를 깨우지 않는다",
                         formatter_class=argparse.RawDescriptionHelpFormatter, description=HOLD_HELP)
     hd.add_argument("track", help="떠 있는 트랙의 이름(레포 이름을 뗀 짧은 이름도 된다)이나 장부 이름")
