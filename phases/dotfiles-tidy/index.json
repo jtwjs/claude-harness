@@ -3,6 +3,29 @@
   "phase": "dotfiles-tidy",
   "docs": "docs/plans/dotfiles-tidy-2026-12-26",
   "after": [],
+  "reviews": [
+    {
+      "at": "2026-12-26T00:32:10+09:00",
+      "head": "bd0e1d5282227105ba34cc743a21630b93ecd9ac",
+      "issues": [
+        {
+          "grade": "🟡",
+          "text": "bd0e1d5-1 옛 context7 값이 남은 컴퓨터는 이 변경을 받은 뒤 다음 자동 받기에서 멈춘다",
+          "fixed": true
+        },
+        {
+          "grade": "🟡",
+          "text": "bd0e1d5-2 스킬 폴더 전체가 링크인 컴퓨터에서 스킬이 자기를 가리키는 링크로 바뀐다",
+          "fixed": true
+        },
+        {
+          "grade": "🟢",
+          "text": "이미 깔린 하루 마감 파일이 남는다",
+          "fixed": "지우지 않기로 정한 일. PR 본문에 목록을 적는다"
+        }
+      ]
+    }
+  ],
   "steps": [
     {
       "step": 1,
@@ -57,31 +80,9 @@
     {
       "step": 8,
       "name": "fix-review-round1",
-      "status": "pending",
-      "tdd": false
-    }
-  ],
-  "reviews": [
-    {
-      "at": "2026-12-26T00:32:10+09:00",
-      "head": "bd0e1d5282227105ba34cc743a21630b93ecd9ac",
-      "issues": [
-        {
-          "grade": "🟡",
-          "text": "bd0e1d5-1 옛 context7 값이 남은 컴퓨터는 이 변경을 받은 뒤 다음 자동 받기에서 멈춘다",
-          "fixed": "아직 안 고침"
-        },
-        {
-          "grade": "🟡",
-          "text": "bd0e1d5-2 스킬 폴더 전체가 링크인 컴퓨터에서 스킬이 자기를 가리키는 링크로 바뀐다",
-          "fixed": "아직 안 고침"
-        },
-        {
-          "grade": "🟢",
-          "text": "이미 깔린 하루 마감 파일이 남는다",
-          "fixed": "지우지 않기로 정한 일. PR 본문에 목록을 적는다"
-        }
-      ]
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 cadfad14 · 구현 0a5fa8c2. 리뷰 경고 둘을 고쳤다. 임시 홈 장면 아홉 개 실패 0(고치기 전 코드로는 폴더 전체가 링크인 장면이 실패), 테스트 67개 통과. 폴더 전체가 링크인 홈의 보통 받기는 이 PR 전에도 멈췄고 지금도 멈춘다"
     }
   ]
 }
