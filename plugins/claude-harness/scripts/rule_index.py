@@ -45,7 +45,7 @@ from pathlib import Path
 PLUGIN = Path(__file__).resolve().parent.parent
 TEMPLATES = PLUGIN / "templates"
 HOOK_FILE = PLUGIN / "hooks" / "deny-patterns.yaml"
-LEDGER = re.compile(r"(?:(?:frontend|backend)[\w-]*|operations)\.md\Z")
+LEDGER = re.compile(r"(?:(?:frontend|backend)[\w-]*|operations|design)\.md\Z")
 MADE_LATER = (".claude/observations.md",)   # 쓰면서 생기는 파일. 없어도 깨진 것이 아니다
 GAP_FOLDERS = 20   # gaps 가 내는 폴더 줄의 상한
 

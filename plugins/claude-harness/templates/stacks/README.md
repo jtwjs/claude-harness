@@ -43,6 +43,8 @@ be/                 백엔드 공통 층. pack.md 없음
     pack.md         fe/<스택>/pack.md 와 같은 칸
     rules/*.md      그 스택 고유 규칙(프레임워크 글자)
     references/*.md 그 규칙이 가리키는 설명(있는 팩만)
+design/             디자인 층. 팩 · pack.md · rules/ 없음
+  ledger/           디자인 장부 틀 · 채점 기준만(rules/ 밖에 둔다)
 ops/                운영 층. 팩 · pack.md · rules/ 없음
   ledger/           운영 장부 틀 · 채점 기준만(rules/ 밖에 둔다)
 ```
@@ -53,10 +55,11 @@ ops/                운영 층. 팩 · pack.md · rules/ 없음
 
 ## 장부
 
-장부는 레포의 프론트 · 백엔드 구현 방법과 배포 · 운영 결정이다. 레포 `.claude/rules/`에 두고, `paths:`가 맞는 파일을 만질 때 실린다. 레포에 계속 두는 문서이고 작업마다 만들지 않는다.
+장부는 레포의 프론트 · 백엔드 구현 방법, 화면을 넘는 디자인 결정, 배포 · 운영 결정이다. 레포 `.claude/rules/`에 두고, `paths:`가 맞는 파일을 만질 때 실린다. 레포에 계속 두는 문서이고 작업마다 만들지 않는다.
 
 - 프론트: 레포 `.claude/rules/frontend.md`. 틀은 `fe/ledger/frontend.md`, 다 쓴 뒤 돌리는 채점 기준은 `fe/ledger/checkpoints.md`다(하네스 레포 ADR-032 D2)
 - 백엔드: 레포 `.claude/rules/backend.md` · `backend-data.md` · `backend-ops.md`. 틀은 `be/ledger/`의 같은 이름 세 파일, 채점 기준은 `be/ledger/checkpoints.md`다(하네스 레포 ADR-052 D4)
+- 디자인: 레포 `.claude/rules/design.md`. 틀은 `design/ledger/design.md`, 채점 기준은 `design/ledger/checkpoints.md`다. 팩과 상관없이 화면이 있는 레포에만 깐다. 여러 화면에서 같아야 하는 디자인 결정만 적는다(하네스 레포 ADR-126)
 - 운영: 레포 `.claude/rules/operations.md`. 틀은 `ops/ledger/operations.md`, 채점 기준은 `ops/ledger/checkpoints.md`다. 팩과 상관없이 본다. 배포와 서버를 누가 맡는지(`.claude/harness.json`의 `ops.owner`)에 따라 갈린다. 다른 사람이 맡으면 깔지 않고, 화면 배포만 하면 `harness-init`의 남기는 줄만 깔고, 서버까지 맡으면 틀 전체를 깐다(하네스 레포 ADR-120). 배포 흔적이 없으면 결정 칸이 「미정: 배포 전」이다(하네스 레포 ADR-055 D1 · D6)
 
 공통 원칙:
@@ -66,7 +69,7 @@ ops/                운영 층. 팩 · pack.md · rules/ 없음
 - 결정만 짧게 쓴다. 개념 설명 · 원칙은 장부에 넣지 않는다
 - 결정이 바뀌면 ADR과 같은 PR에서 장부를 고친다
 
-작성 갈래(`harness-init`이 묻는다. 두 층 공통):
+작성 갈래(`harness-init`이 묻는다. 층 공통):
 
 - 처음 레포: 요구사항 · 구조 문서를 읽고 쓴다. 문서가 없으면 틀만 깔고 결정 칸을 「미정」으로 둔다
 - 기존 레포: 코드에서 지금 쓰는 결정을 근거 경로와 함께 적는다. 근거를 못 찾았거나 방식이 섞여 있으면 「미정」과 찾은 것을 적는다. 새 결정을 만들지 않는다
