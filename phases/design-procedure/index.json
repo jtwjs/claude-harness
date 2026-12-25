@@ -101,6 +101,13 @@
     {
       "step": 14,
       "name": "audit-conflicts",
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 9d2db645 · 구현 bb24f083. 여섯 곳 가운데 셋을 넣음, 판정 둘 종료 0. 나머지 셋은 step의 글자가 다른 줄과 부딪혀 step 15에서 고친 글자로 넣는다"
+    },
+    {
+      "step": 15,
+      "name": "audit-conflicts-rest",
       "status": "pending",
       "tdd": false
     }
