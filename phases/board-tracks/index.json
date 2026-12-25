@@ -14,15 +14,16 @@
     {
       "step": 2,
       "name": "hold-tracks",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 7d27ffeb359dcd6bfa435666b1d01b8c518607bd"
+      "summary": "테스트 7d27ffeb359dcd6bfa435666b1d01b8c518607bd · 구현 53e53fc4 · hold 명령과 풀리는 길 셋, 대기 트랙은 시간 초과로 안 깨운다"
     },
     {
       "step": 3,
       "name": "draw-track-groups",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 53e53fc441a17a9b6507d6238813bd287c26338f"
     },
     {
       "step": 4,
