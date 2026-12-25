@@ -27,6 +27,10 @@ SubagentStop 훅. 표준 입력 JSON 하나(agent_type · cwd · agent_transcrip
   까닭은 보고의 까닭 줄 `REVIEW-CLOSED <번호>=<fixed|dropped|refuted>,…` 에서 옮긴다. 줄이 여럿이면 마지막 줄,
   같은 번호가 두 번이거나 꼴 · 낱말이 다르거나 줄이 없으면 unknown 이다. 짐작해 적지 않는다.
   까닭 줄은 결과 줄처럼 지적을 찾을 때 건너뛴다. 칸이 없는 줄은 옛 줄이고, 그 줄이 닫은 지적의 등급과 까닭은 모름이다.
+- 리뷰 줄에 새 지적의 등급과 자리를 남긴다. 닫힌 뒤에도 센다. 머지 판정과 올리는 체크는 이 칸을 쓰지 않는다:
+  found    {"<번호>": {"grade": "<🔴 · 🟡 · ⚠️ · unknown>", "at": "<경로:줄 · 경로:줄-줄>"}} 새 번호마다. 새 지적이 없으면 빈 사전이다
+  자리는 첫 「—」 앞에서 등급과 규칙 표시를 뗀 나머지가 자리로 시작할 때 그 첫 자리만 적는다. 다른 말로 시작하거나
+  「—」가 없거나 `/` · `~` 로 시작하는 경로면 at 을 뺀다. 지적의 글은 넣지 않는다. 칸이 없는 줄은 옛 줄이거나 칸을 만들다 오류가 난 줄이다.
 - 리뷰 줄에 읽은 범위 · 판 · 비용 · 뺀 지적을 남긴다(ADR-121). 머지 판정과 올리는 체크는 이 칸들을 쓰지 않는다. 세는 법은 review_trace.py 에 있다:
   harness  플러그인 버전 파일의 버전
   model    대화 기록의 마지막 모델
@@ -75,6 +79,8 @@ GRADE = re.compile("(🔴|🟡|⚠)️?")
 RULE_ID = r"[a-z0-9-]{1,80}"   # 규칙 기록(rule_log.py)의 id 꼴과 같다
 # 지적 글 맨 앞의 규칙 표시: `<등급> [확인 필요] [냄새 <id>( · <id>)*] 규칙 없음` 또는 `… 규칙 <id>( · <id>)*`
 RULE_TAG = re.compile(rf"\S+\s+(?:확인 필요\s+)?(?:냄새\s+[^\s·]+(?:\s*·\s*[^\s·]+)*\s+)?규칙\s+(없음|{RULE_ID}(?:\s*·\s*{RULE_ID})*)(?=\s|$)")
+GRADE_TAG = re.compile(r"\S+\s+(?:확인 필요\s+)?")   # 규칙 표시가 없는 지적 글의 맨 앞
+AT = re.compile(r"\s*`?([^\s`:,·/~][^\s`:,·]*:[0-9]+(?:-[0-9]+)?)`?(?=[\s,·]|$)")
 RULES_TIMEOUT = 5.0
 POST_FAILED = "리뷰 체크를 올리지 못했다 — push 뒤 리뷰를 다시 부른다"
 
@@ -226,6 +232,26 @@ def closed_column(before, done, body):
     """리뷰 줄에 더할 closed 칸. done 은 이 리뷰가 실제로 닫은 번호다."""
     why = closed_reasons(body)
     return {n: {"grade": closed_grade(before.get(n)), "why": why.get(n, UNKNOWN)} for n in done}
+
+
+def found_at(text):
+    """지적 글(`<등급> <글>`) → 첫 자리 `경로:줄`. 첫 「—」 앞이 자리로 시작하지 않으면 None."""
+    head, dash, _ = text.partition("—")
+    tag = RULE_TAG.match(head) or GRADE_TAG.match(head)
+    m = AT.match(head, tag.end()) if dash and tag else None
+    return m.group(1) if m else None
+
+
+def found_column(opened, new):
+    """리뷰 줄에 더할 found 칸. 새 번호마다 등급과, 읽히면 자리. 지적의 글은 넣지 않는다."""
+    out = {}
+    for n in new:
+        text = opened.get(n, "")
+        out[n] = {"grade": closed_grade(text)}
+        at = found_at(text)
+        if at:
+            out[n]["at"] = at
+    return out
 
 
 def held_column(before, claimed, body):
@@ -444,6 +470,10 @@ def main():
         extra = {}
     try:
         extra["closed"] = closed_column(entry.get("open") if isinstance(entry.get("open"), dict) else {}, done, body)
+    except Exception:
+        pass
+    try:
+        extra["found"] = found_column(opened, new)
     except Exception:
         pass
     extra.update(trace)

@@ -11,6 +11,7 @@ after-compact 는 단계 · 단계 글의 경로 · 스킬 · 규칙 글과, 끝
 판정 줄의 칸: call(부른 번호) · branch · nth(몇 번째 판정, 1이나 2)는 한 번 부른 것의 모든 줄에, tokens 는 첫 줄에만 쓴다.
 cache_read(캐시에서 읽은 토큰, ADR-114)도 첫 줄에만 쓴다. 사용량을 못 쟀으면 칸이 없다 — 칸이 없는 줄은 「기록 없음」이고 0 은 잰 값이다.
   branch · nth 는 정한 꼴(파일 위 상수)일 때만 쓴다. 칸이 없으면 「모름」이다(하네스 레포 ADR-096)
+모든 줄의 칸: harness(플러그인 버전 파일의 버전). 칸이 없는 줄은 옛 줄이거나 버전을 못 읽은 줄이다.
 오탐 방지: 꼴이 맞는 줄만 읽는다. 까닭 글 · 명령 글 · 걸린 글자는 어떤 칸에도 쓰지 않는다(비밀값이 섞일 수 있다)
   - 거절 줄의 tool · cmd · detail · call 은 정한 꼴(파일 위 상수)만 통과한다. cmd 는 따옴표 · heredoc 을 가린 글에서 뽑아
     프로그램 이름과, 정해 둔 프로그램이면 바로 다음 낱말이 목록에 있을 때만 그 하위 명령을 남긴다 — 옵션의 값 · 인자가 들어가지 않는다
@@ -148,10 +149,20 @@ def now():
     return datetime.datetime.now().astimezone()
 
 
+def harness_column():
+    """줄에 더할 harness 칸. 버전을 못 읽으면 빈 사전이라 칸만 빠진다."""
+    try:
+        import review_trace
+        version = review_trace.harness()
+    except Exception:
+        return {}
+    return {"harness": version} if version else {}
+
+
 def base(data, repo, at, source):
     repo.read_state()
     return {"t": now().isoformat(timespec="seconds"), "repo": repo.name, "session": data.get("session_id"),
-            "at": at, "commit": repo.commit, "dirty": repo.dirty, "source": source}
+            "at": at, "commit": repo.commit, "dirty": repo.dirty, "source": source, **harness_column()}
 
 
 def log_dir():
@@ -655,7 +666,7 @@ def signal(data):
         cwd = os.getcwd()
     repo = Repo(cwd, DENY_GIT_BUDGET)   # 레포 이름만. git 상태는 읽지 않는다
     append([{"t": now().isoformat(timespec="seconds"), "repo": repo.name, "session": data.get("session_id"),
-             "at": "신호", "signal": word}])
+             "at": "신호", "signal": word, **harness_column()}])
 
 
 def main(argv):

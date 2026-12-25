@@ -8,6 +8,9 @@
   꼴 셋이다: 다른 터미널 앱에 넣는 따옴표 안 push · 다른 git을 고른 push(앞에 `PATH=<다른 git 폴더>`를 붙이거나 git을 다른 경로로 부름) · `ssh`로 넘겨 도는 push.
   남는 구멍(사용자 결정): `$(…)`로 감싼 gh 쓰기(예: `URL=$(gh pr create --body-file <파일>)`)는 조각 읽기가 못 골라
   본문 파일을 검사하지 않고 통과한다. 다시 볼 조건: 그 꼴로 본문의 식별자가 나간 일이 한 번이라도 날 때.
+보는 gh 쓰기(하네스 레포 ADR-123): `gh pr` · `gh issue`의 만들기 · 고치기 · 댓글, `gh api`로 PR · 이슈에 쓰는 것,
+  글 옵션이 있을 때만 이슈 · PR 닫기와 다시 열기 · PR 머지 · PR 리뷰 · 릴리스와 레포의 만들기 · 고치기. 읽기는 지나간다.
+  `gh api`의 주소와 본문 파일 경로는 나가는 글이 아니라서 지우고 본다. 못 보는 길은 열셋이다(개수만 적는다).
 출력: 막으면 stderr 알림 · 종료 2 · stdout 까닭(걸린 개수 · 건너뛰는 글자면 skip · 정해진 꼴이 아니면 form · 오류면 없음).
   통과면 종료 0, 출력 없음.
 argv[1] 이 --contract-unreadable 이면(경로 계약을 못 읽어 목록 자리를 모름) 내보내는 명령만 stderr 알림 · 종료 2,
@@ -26,6 +29,7 @@ import sys
 import tempfile
 import unicodedata
 import warnings
+from collections import namedtuple
 
 MAX_SHOWN = 20
 HOME_TAIL_OK = re.compile(r"[A-Za-z0-9._-]")  # 홈 경로 바로 뒤가 이 글자면 다른 경로다
@@ -373,22 +377,33 @@ def _mask(cmd, no_arith):
     return "".join(out), (arith_starts[0] if arith_starts else None)
 
 
-def segments(cmd):
-    """&& · || · ; · | · & · 줄바꿈으로 나눈 (원래 조각, 가린 조각) 목록. 따옴표 안에서는 나누지 않는다."""
+def segment_spans(cmd):
+    """&& · || · ; · | · & · 줄바꿈으로 나눈 (조각이 시작하는 자리, 원래 조각, 가린 조각) 목록. 따옴표 안에서는 나누지 않는다."""
     masked = mask_quotes(cmd)
     segs, start = [], 0
     for m in re.finditer(r"&&|\|\||[;|&\n]", masked):
-        segs.append((cmd[start:m.start()], masked[start:m.start()]))
+        segs.append((start, cmd[start:m.start()], masked[start:m.start()]))
         start = m.end()
-    segs.append((cmd[start:], masked[start:]))
-    return [(o, m) for o, m in segs if m.strip()]
+    segs.append((start, cmd[start:], masked[start:]))
+    return [x for x in segs if x[2].strip()]
 
 
-def words_of(seg):
+def segments(cmd):
+    """segment_spans 에서 자리를 뺀 (원래 조각, 가린 조각) 목록."""
+    return [(o, m) for _, o, m in segment_spans(cmd)]
+
+
+def shlex_words(seg):
+    """shlex 로 나눈 낱말. 못 나누면 None."""
     try:
         return shlex.split(seg, comments=False, posix=True)
     except ValueError:
-        return [t.strip("'\"") for t in seg.split()]
+        return None
+
+
+def words_of(seg):
+    words = shlex_words(seg)
+    return [t.strip("'\"") for t in seg.split()] if words is None else words
 
 
 def strip_prefix(toks):
@@ -427,6 +442,54 @@ def resolve(base, d):
 
 GH_OBJECTS = {"pr", "issue"}
 GH_ACTIONS = {"create", "edit", "comment"}
+GH_ALIASES = {"new": "create"}
+# gh 옵션의 종류(ADR-123): 글 · 본문 파일 · 이름=값(값이 @파일이면 본문 파일) · JSON 본문 파일 · 방법 · 그 밖에 값을 받는 옵션.
+# 값을 안 받는 옵션은 적지 않는다. 그 밖의 것은 그 값을 주소나 다른 옵션으로 잘못 읽지 않으려고 적는다
+TEXT, BODY, FIELD, JSON_BODY, METHOD, OTHER = "text", "body", "field", "json", "method", "other"
+API_OPTS = {
+    "-f": TEXT, "--raw-field": TEXT, "-F": FIELD, "--field": FIELD, "--input": JSON_BODY, "-X": METHOD, "--method": METHOD,
+    "-H": OTHER, "--header": OTHER, "-q": OTHER, "--jq": OTHER, "-t": OTHER, "--template": OTHER,
+    "-p": OTHER, "--preview": OTHER, "--cache": OTHER, "--hostname": OTHER,
+}
+API_OBJECTS = {"pulls", "issues"}  # 주소의 칸
+API_WRITES = {"PATCH", "POST", "PUT"}
+
+
+def _others(names):
+    return dict.fromkeys(names.split(), OTHER)
+
+
+# 명령마다 읽을 옵션. GH_OBJECTS × GH_ACTIONS 는 늘 쓰기이고, 나머지는 글 옵션이 하나라도 있을 때만 쓰기다.
+# GH_OBJECTS × GH_ACTIONS 의 본문 파일은 이 표로 읽은 것에 body_files 가 읽은 것을 더한다
+_REPO = _others("-R --repo")
+_BODY = {"-b": TEXT, "--body": TEXT, "-F": BODY, "--body-file": BODY, **_REPO}
+_WRITE = {
+    **_BODY, "-t": TEXT, "--title": TEXT,
+    **_others("-a --assignee --attach -B --base --blocked-by --blocking -H --head -l --label -m --milestone --parent -p --project"
+              " --recover -r --reviewer -T --template --type --add-assignee --add-blocked-by --add-blocking --add-label"
+              " --add-project --add-reviewer --add-sub-issue --remove-assignee --remove-blocked-by --remove-blocking"
+              " --remove-label --remove-project --remove-reviewer --remove-sub-issue"),
+}
+_COMMENT = {"-c": TEXT, "--comment": TEXT, **_REPO, **_others("-r --reason --duplicate-of")}
+_RELEASE = {
+    "-n": TEXT, "--notes": TEXT, "-t": TEXT, "--title": TEXT, "-F": BODY, "--notes-file": BODY, **_REPO,
+    **_others("--discussion-category --notes-start-tag --tag --target"),
+}
+GH_OPTS = {
+    **{(o, a): _WRITE for o in GH_OBJECTS for a in GH_ACTIONS},
+    ("issue", "close"): _COMMENT, ("issue", "reopen"): _COMMENT, ("pr", "close"): _COMMENT, ("pr", "reopen"): _COMMENT,
+    ("pr", "merge"): {**_BODY, "-t": TEXT, "--subject": TEXT, **_others("-A --author-email --match-head-commit")},
+    ("pr", "review"): {**_BODY, **_others("--attach")},
+    ("release", "create"): _RELEASE, ("release", "edit"): _RELEASE,
+    ("repo", "create"): {"-d": TEXT, "--description": TEXT, **_others(
+        "-g --gitignore --hash-algorithm -h --homepage -l --license -p --template -r --remote -s --source -t --team")},
+    ("repo", "edit"): {"-d": TEXT, "--description": TEXT, **_others(
+        "--add-topic --default-branch -h --homepage --remove-topic --squash-merge-commit-message --visibility")},
+}
+PROC_SUB = ("<(", ">(")  # 프로세스 치환 — 리다이렉트가 아니라 값이다
+REDIRECT = re.compile(r"\d*[<>]+(?!\()")
+# 가린 글의 낱말 하나. 프로세스 치환은 안의 공백까지 한 낱말로 읽어, 안쪽 명령의 옵션을 gh 옵션으로 읽지 않는다
+SEG_WORD = re.compile(r"(?:[<>]\((?:[^()]|\([^()]*\))*\)?|\S)+")
 # 값 글자를 지울 옵션: 경로 · 레포 이름은 내보내지 않는다. 앞은 줄 처음 · 공백 · 구분 기호, 값은 따옴표로 싼 것 포함
 VALUE_OPT = re.compile(
     r"((?:^|(?<=[\s;&|(]))(?:--body-file|-F|-C|-R|--repo|cd)(?:=|[ \t]+))"
@@ -573,8 +636,91 @@ def scan_log(chk, text, paths=True, added=None):
 
 # ── 본체 ──
 
+def gh_verb(toks):
+    """gh 토큰 → (대상, 행동). 별칭은 본래 이름으로 읽는다. gh 가 아니거나 짧으면 None."""
+    if len(toks) < 3 or toks[0] != "gh":
+        return None
+    return toks[1], GH_ALIASES.get(toks[2], toks[2])
+
+
 def is_gh_write(toks):
-    return len(toks) >= 3 and toks[0] == "gh" and toks[1] in GH_OBJECTS and toks[2] in GH_ACTIONS
+    verb = gh_verb(toks)
+    return verb is not None and verb[0] in GH_OBJECTS and verb[1] in GH_ACTIONS
+
+
+Word = namedtuple("Word", "start end masked text")  # 명령 글자 안 자리 · 가린 낱말 · 따옴표를 푼 낱말
+# api: gh api 조각인가 · writes: 공개 글을 쓰나 · files: [(본문 파일 경로, JSON 인가)] · erase: 지울 (시작, 끝) 자리
+# unsplit: 쓰기인데 따옴표를 못 풀어 본문 파일을 못 고르나(body_files 로도 읽는 여섯 명령은 늘 거짓)
+GhCall = namedtuple("GhCall", "api writes files unsplit erase")
+
+
+def seg_words(start, orig, masked):
+    """조각 → Word 목록. 가린 글에서 나눠 본문 안 공백에 끊기지 않는다. 줄 이음 · 붙은 리다이렉트 · 하위 셸의 닫는 괄호는 뗀다."""
+    out = []
+    for m in SEG_WORD.finditer(masked):
+        a, word = m.start(), m.group(0)
+        cut = re.search(r"[<>](?!\()", word)
+        if cut and not REDIRECT.match(word):
+            word = word[:cut.start()]
+        if "(" not in word:
+            word = word.rstrip(")")
+        text = orig[a:a + len(word)].replace("\\\n", "")
+        if text:
+            out.append(Word(start + a, start + a + len(word), word, " ".join(words_of(text))))
+    return out
+
+
+def read_options(words, kinds):
+    """낱말 → ([(종류, 값, 값이 든 Word)], [옵션이 아닌 Word]). 네 꼴(-X 값 · -X값 · --이름 값 · --이름=값)을 같은 뜻으로 읽는다."""
+    opts, args, i = [], [], 0
+    while i < len(words):
+        w = words[i]
+        t = w.text
+        i += 1
+        if REDIRECT.match(w.masked):
+            i += 1 if REDIRECT.fullmatch(w.masked) else 0  # 「> 파일」처럼 떨어져 있으면 파일까지 넘긴다
+            continue
+        if t == "--":
+            args += words[i:]
+            break
+        if t.startswith("--"):
+            name, eq, value = t.partition("=")
+            glued = bool(eq)
+        elif t.startswith("-") and len(t) > 1:  # 값 없는 짧은 옵션은 앞에 묶일 수 있다(-iX PATCH)
+            k = next((k for k in range(1, len(t)) if "-" + t[k] in kinds), 0)
+            name, value = "-" + t[k], t[k + 1:]
+            glued = bool(value)
+            value = value[1:] if value.startswith("=") else value
+        else:
+            args.append(w)
+            continue
+        if name not in kinds:
+            continue
+        if not glued:
+            if i >= len(words):
+                break
+            w = words[i]
+            value = w.text
+            i += 1
+        opts.append((kinds[name], value, w))
+    return opts, args
+
+
+def path_span(cmd, w, path):
+    """Word 안에서 path 가 있는 자리. 따옴표가 중간에 끼어 못 찾으면 None — 지우지 않아 더 막는 쪽으로 틀린다."""
+    if w.text == path:
+        return w.start, w.end
+    i = cmd.rfind(path, w.start, w.end)
+    return (i, i + len(path)) if i >= 0 else None
+
+
+def is_api_write(args, method, has_text):
+    """gh api 가 PR · 이슈에 쓰나. 방법이 변수면 읽기인지 몰라 값 옵션이 있을 때 쓰기로 본다."""
+    if not args or not API_OBJECTS & set(re.split(r"[?#]", args[0].text)[0].lower().split("/")):
+        return False
+    if method is None or "$" in method or "`" in method:
+        return has_text
+    return method.upper() in API_WRITES
 
 
 def body_files(toks):
@@ -592,13 +738,64 @@ def body_files(toks):
     return out
 
 
+def read_gh(cmd, start, orig, masked):
+    """조각 → GhCall. 보는 gh 명령이 아니면 None. 검사와 is_outgoing 이 같이 쓰는 하나뿐인 판정이다(ADR-123)."""
+    words = seg_words(start, orig, masked)
+    head = strip_prefix([w.masked for w in words])
+    words = words[len(words) - len(head):]
+    api = head[:2] == ["gh", "api"]
+    kinds = API_OPTS if api else GH_OPTS.get(gh_verb(head))
+    if kinds is None:
+        return None
+    opts, args = read_options(words[2 if api else 3:], kinds)
+    method, has_text, files, erase = None, False, [], []
+    for kind, value, w in opts:
+        if kind == METHOD:
+            method = value  # 여러 번 주면 gh 는 마지막 것을 쓴다
+        elif kind != OTHER:
+            has_text = True
+        if kind == FIELD:
+            value = value.partition("=")[2]
+            if not value.startswith("@"):
+                continue
+            value = value[1:]
+        if kind in (FIELD, BODY, JSON_BODY) and value and value != "-":
+            files.append((value, kind == JSON_BODY))
+            erase.append(path_span(cmd, w, value))
+    if api and args:
+        erase.append((args[0].start, args[0].end))
+    writes = is_api_write(args, method, has_text) if api else has_text or is_gh_write(head)
+    # 두 읽기는 다르게 틀린다. 합치면 전에 막던 명령이 지나간다. 별칭(new)은 전부터 보던 여섯 명령이 아니다
+    old = strip_prefix(masked.split())
+    seen_before = is_gh_write(old) and old[2] in GH_ACTIONS
+    if seen_before:
+        for path in body_files(strip_prefix(words_of(orig))):
+            if (path, False) not in files:
+                files.append((path, False))
+    # 새로 보는 명령은 따옴표를 못 풀면 본문 파일을 고르지 않는다. 글자가 있는지만 보고 막는다. $'…\'…' 는 shlex 가 나눠도 믿지 않는다
+    unsplit = writes and not seen_before and (shlex_words(orig) is None or ("$'" in orig and "\\'" in orig)) and any(
+        name in orig for name, kind in kinds.items() if kind in (BODY, FIELD, JSON_BODY))
+    return GhCall(api, writes, files if writes else [], unsplit, [x for x in erase if x])
+
+
 def check_gh_text(chk, cmd):
-    """명령 글자 전체를 줄마다 본다. 내보내지 않는 경로 값(--body-file · -F · cd · -C · -R · --repo)은 지운다.
+    """명령 글자 전체를 줄마다 본다. 내보내지 않는 경로 값(--body-file · -F · cd · -C · -R · --repo)과
+    read_gh 가 고른 자리(gh api 주소 · 본문 파일 경로)는 지운다. gh api 의 -F 값은 글일 수 있어 그 조각에는 VALUE_OPT 를 걸지 않는다.
     옵션은 따옴표 밖에서만 찾는다(본문 안 「cd 낱말」 같은 글자를 지우지 않게). 값은 같은 길이 공백으로 바꿔
     줄바꿈 · 명령 줄 번호를 그대로 둔다."""
     chars = list(cmd)
+    erase, api_spans = [], []
+    for start, orig, masked in segment_spans(cmd):
+        call = read_gh(cmd, start, orig, masked)
+        if call:
+            erase += call.erase
+            if call.api:
+                api_spans.append((start, start + len(orig)))
     for m in VALUE_OPT.finditer(mask_quotes(cmd)):
-        for i in range(m.start(2), m.end(2)):
+        if not any(a <= m.start() < b for a, b in api_spans):
+            erase.append(m.span(2))
+    for a, b in erase:
+        for i in range(a, b):
             if chars[i] != "\n":
                 chars[i] = " "
     text = "".join(chars)
@@ -606,15 +803,44 @@ def check_gh_text(chk, cmd):
         chk.check(f"명령 {n}째 줄", line)
 
 
-def check_body_file(chk, path):
+def json_strings(value):
+    """JSON 값 안의 글(키 포함)을 하나씩 낸다."""
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, dict):
+        for k, v in value.items():
+            yield k
+            yield from json_strings(v)
+    elif isinstance(value, list):
+        for v in value:
+            yield from json_strings(v)
+
+
+def check_json_text(chk, body, seen):
+    """JSON 이면 \\u 와 \\n 을 푼 글을 줄마다 본다. 글자 그대로 볼 때 이미 걸린 종류(seen)는 다시 알리지 않는다."""
+    try:
+        value = json.loads(body)
+    except ValueError:
+        return
+    found = Checker(chk.words, chk.home)
+    for text in json_strings(value):
+        for line in text.splitlines():
+            found.check("본문 파일의 JSON 값", line)
+    chk.hits += [h for h in dict.fromkeys(found.hits) if h[1] not in seen]
+
+
+def check_body_file(chk, path, is_json=False):
     try:
         with open(path, encoding="utf-8-sig") as f:
             body = f.read()
     except (OSError, UnicodeDecodeError):
-        chk.hits.append(("본문 파일을 읽지 못했다", None))  # 내보낼 글을 못 본 채 통과시키지 않는다
+        chk.hits.append((BODY_UNREAD_PLACE, None))  # 내보낼 글을 못 본 채 통과시키지 않는다
         return
+    before = len(chk.hits)
     for n, line in enumerate(body.split("\n"), 1):
         chk.check(f"본문 파일 {n}째 줄", line)
+    if is_json:
+        check_json_text(chk, body, {kind for _, kind in chk.hits[before:]})
 
 
 # 원문 낱말 나누기: 공백 · 셸 구분 글자로만 나눈다. 따옴표에 붙은 글자(「"git」)는 따로 선 낱말이 아니다
@@ -643,12 +869,13 @@ def scan_command(chk, cmd, cwd):
 
 
 def is_outgoing(cmd):
-    """명령이 내보내는 명령(git push · gh PR/이슈 쓰기)인가. scan_command 가 출구를 고르는 판정 그대로(안전망 포함)."""
-    for _, masked in segments(cmd):
+    """명령이 내보내는 명령(git push · gh 쓰기)인가. scan_command 가 출구를 고르는 판정 그대로(안전망 포함)."""
+    for start, orig, masked in segment_spans(cmd):
         mtoks = strip_prefix(masked.split())
         if not mtoks:
             continue
-        if is_gh_write(mtoks):
+        call = read_gh(cmd, start, orig, masked)
+        if call and call.writes:
             return True
         g = git_sub(mtoks)
         if g is not None and g[1] < len(mtoks) and mtoks[g[1]] == "push":
@@ -660,23 +887,28 @@ def scan_segments(chk, cmd, cwd):
     """조각마다 gh 쓰기 조각의 본문 파일을 검사한다 → gh 쓰기 조각을 골랐나."""
     cur = cwd
     gh_write = False
-    for orig, masked in segments(cmd):
+    for start, orig, masked in segment_spans(cmd):
         mtoks = strip_prefix(masked.split())
         if not mtoks:
             continue
-        toks = strip_prefix(words_of(orig))
         if mtoks[0] == "cd":
+            toks = strip_prefix(words_of(orig))
             if len(toks) >= 2 and "$" not in toks[1] and "`" not in toks[1]:  # 풀 수 없는 값이면 폴더를 바꾸지 않는다(결정 4)
                 cur = resolve(cur, toks[1])
             continue
-        if is_gh_write(mtoks):
+        call = read_gh(cmd, start, orig, masked)
+        if call and call.writes:
             gh_write = True
-            for p in body_files(toks):
+            if call.unsplit:
+                chk.hits.append((BODY_UNSPLIT_PLACE, None))
+            for p, is_json in call.files:
                 if "$" in p or "`" in p:  # 풀 수 없는 경로 — 판정은 못 읽은 것과 같다. 알림만 까닭을 가른다
                     chk.hits.append((BODY_VAR_PLACE, None))
                     continue
-                check_body_file(chk, resolve(cur, p))
-            continue
+                if p.startswith(PROC_SUB):  # 명령의 출력이라 미리 볼 수 없다
+                    chk.hits.append((BODY_UNREAD_PLACE, None))
+                    continue
+                check_body_file(chk, resolve(cur, p), is_json)
     return gh_write
 
 
@@ -819,28 +1051,33 @@ def check_plain_push(names, chk, cmd, cwd):
 
 # ── 알림 ──
 
+BODY_UNREAD_PLACE = "본문 파일을 읽지 못했다"
 BODY_VAR_PLACE = "본문 파일 경로에 변수가 있어 읽지 못했다"
 BODY_VAR_TODO = "본문 파일 경로를 글자로 적어 다시 부른다(예: --body-file /tmp/pr-body.md). 변수 · 명령 치환으로 적은 경로는 내보낼 글을 미리 볼 수 없다"
+BODY_UNSPLIT_PLACE = "따옴표를 풀 수 없어 본문 파일을 고르지 못했다"
+BODY_UNSPLIT_TODO = "제목 · 본문은 큰따옴표로 싸서 다시 부른다(예: --title \"it's done\"). $'…' 안에 \\' 를 쓴 꼴은 풀 수 없다. 줄 끝 주석에 따옴표가 있으면 주석을 뺀다"
+# 식별자가 걸린 것이 아니라 내보낼 글을 못 본 자리 → 할 일
+UNSEEN_TODOS = {BODY_VAR_PLACE: BODY_VAR_TODO, BODY_UNSPLIT_PLACE: BODY_UNSPLIT_TODO}
 RAW_GH_TODO = ("gh 쓰기 명령을 따로 찾지 못했지만 글 안의 gh 낱말 때문에 내보내는 명령으로 봤다. "
                "진짜 gh 쓰기면 걸린 글자를 고치고, 검색이면 검색 도구로 하고 경로는 상대 경로로 적어 다시 부른다")
 
 
 def report(chk, list_path, hint=None):
-    hits = chk.hits
-    var_only = all(place == BODY_VAR_PLACE for place, _ in hits)
-    if var_only:  # 식별자가 걸린 것이 아니다 — 「개인 식별자가 있다」로 말하지 않는다
-        sys.stderr.write(f"🚫 차단됨: {BODY_VAR_PLACE} — 내보낼 글을 못 본 채 내보내지 않는다\n{BODY_VAR_TODO}\n")
-        print(len(hits))
+    places = {place for place, _ in chk.hits}
+    unseen = [(place, todo) for place, todo in UNSEEN_TODOS.items() if place in places]
+    hits = [h for h in chk.hits if h[0] not in UNSEEN_TODOS]
+    if not hits:  # 식별자가 걸린 것이 아니다 — 「개인 식별자가 있다」로 말하지 않는다
+        for place, todo in unseen:
+            sys.stderr.write(f"🚫 차단됨: {place} — 내보낼 글을 못 본 채 내보내지 않는다\n{todo}\n")
+        print(len(chk.hits))
         return
-    hits = [h for h in hits if h[0] != BODY_VAR_PLACE]
     lines = [f"🚫 차단됨: 내보낼 글에 개인 식별자가 있다(목록: {list_path})"]
     for place, kind in hits[:MAX_SHOWN]:
         lines.append(f"- {place} — {kind}" if kind else f"- {place}")
     if len(hits) > MAX_SHOWN:
         lines.append(f"… 외 {len(hits) - MAX_SHOWN}개")
     lines.append("걸린 줄을 고친 뒤 다시 부른다. 오탐이면 우회하지 말고 사람에게 알린다 — 사람이 목록 파일을 고치거나 직접 push한다")
-    if len(hits) < len(chk.hits):
-        lines.append(f"또: {BODY_VAR_PLACE}. {BODY_VAR_TODO}")
+    lines += [f"또: {place}. {todo}" for place, todo in unseen]
     if chk.raw_gh:
         lines.append(RAW_GH_TODO)
     if hint:
