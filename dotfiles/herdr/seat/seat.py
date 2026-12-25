@@ -627,7 +627,8 @@ def track_marks(text: str) -> Tuple[Dict[str, str], int]:
 
 def parse_progress(text: str, note_status, track_status=None) -> dict:
     """순서 파일 글 → {"title", "done", "total", "steps": [[칸, …], …], "side": [칸, …]}.
-    칸은 {"label", "mark", "sub", "notes": 노트 제목들, "track": 「트랙」 칸 값이나 "", "todo": 링크 괄호를 벗긴 「할 일」 글(묶은 칸은 "")}. 하위 줄을 묶은 칸에는 "parts"(줄마다 sub 없는 칸)도 있다.
+    칸은 {"label", "mark", "sub", "notes": 노트 제목들, "track": 「트랙」 칸 값이나 "",
+    "todo": 링크 괄호를 벗긴 「할 일」 글(묶은 칸은 "")}. 하위 줄을 묶은 칸에는 "parts"(줄마다 sub 없는 칸)도 있다.
     「## 지금 하는 묶음 — 이름 (설명)」 아래 첫 표를 읽는다. 칸 이름은 「짧은 이름」 칸, 비었으면 순서 칸 글자.
     steps 하나가 막대 한 칸이다. total은 steps의 개수, done은 모든 칸이 ✅인 step의 개수다.
     순서 값이 같은 줄은 같은 step에 모인다(같이 도는 일). 이름 없는 `2~7`은 step 여섯, 이름이 있으면 하나다.
@@ -1289,7 +1290,8 @@ def track_groups(model: dict) -> List[TrackGroup]:
             kind, word = ("urgent", WORD_STUCK) if name in stuck else ("away", WORD_NO_PANE)
             if kind == "urgent":
                 note = " · ".join(x for x in (WORD_NO_PANE, note) if x)
-            out.append(TrackGroup(kind, name, _plain(name), _plain(name), [], pr, "단계 모름", "", note, word, "", 0, [name], stuck.get(name, [])))
+            out.append(TrackGroup(kind, name, _plain(name), _plain(name), [], pr, "단계 모름", "", note, word, "",
+                                  names=[name], stuck=stuck.get(name, [])))
     return sorted(out, key=lambda g: (_GROUP_KINDS.index(g.kind), g.word == WORD_USER))
 
 
@@ -1371,7 +1373,8 @@ def _plan_lines(item: dict, width: int) -> List[str]:
         steps = [x.get("step") for x in item.get("steps") or [] if x.get("status") == status]
         more = f" 외 {len(steps) - 1}개" if status == "doing" and len(steps) > 1 else ""
         if steps:
-            out.append(_columns([(head, _ROLE_W, "<", DIM), (_squeeze("", steps[0], more, width - _ROLE_W - 6), None, "<", 0)], width, indent=4))
+            text = _squeeze("", steps[0], more, width - _ROLE_W - 6)
+            out.append(_columns([(head, _ROLE_W, "<", DIM), (text, None, "<", 0)], width, indent=4))
     return out
 
 
@@ -2804,7 +2807,8 @@ def _tracks_groups(model: dict, width: int, now: float) -> List[_Group]:
     count = _tracks_count(model)
     out = [_Group(_styled_head(f"트랙 {count}", "", width), tracks or [_Line(_sgr(DIM, "  모름" if count == "?" else "  없음"))])]
     cl = model.get("checklists") or {}
-    extra = "".join(f"  {text}" for n, text in ((cl.get("bad"), f"{cl.get('bad')}줄 못 읽음"), (cl.get("failed"), f"파일 {cl.get('failed')}개 못 읽음")) if n)
+    extra = f"  {cl['bad']}줄 못 읽음" if cl.get("bad") else ""
+    extra += f"  파일 {cl['failed']}개 못 읽음" if cl.get("failed") else ""
     if cl.get("stalled"):
         checks.append(_Line(_sgr(DIM, _fit(f"  멈춘 체크리스트 {cl['stalled']}개", width))))
     if not (model.get("inbox") or {}).get("ok"):
@@ -2826,8 +2830,6 @@ def _draw_tracks_tab(model: dict, width: int, rows: int, now: float, view: _Many
 BEHIND_MANY = 10  # 기준 브랜치보다 이만큼 뒤처지면 노랗다(사용자가 정함, 2026-12-24)
 FETCH_OLD_S = 24 * 3600  # 기준 브랜치를 받은 지 이보다 오래면 뒤처짐을 그대로 믿기 어렵다
 WORK_EMPTY, WORK_NO_BRANCH = "비어 있음", "브랜치 없음"  # 브랜치 이름이 아닌 「하는 일」
-_WT_WORK_MIN = 10  # 「하는 일」이 이보다 좁아지면 뒤 열부터 뺀다
-_WT_HEADS = ("뒤처짐", "안 올림", "환경 파일", "서버")
 _WT_KIND = {"role": "역할 워크트리", "temp": "임시 워크트리", "phase": "phase 워크트리"}
 
 
@@ -2838,28 +2840,32 @@ def _subject(name: str) -> str:
     return name + ("이" if closed else "가")
 
 
-def _worktree_cells(x: dict) -> List[Tuple[str, int]]:
-    """줄의 뒤처짐 · 안 올림 · 환경 파일 · 서버 → [(글, 색)]. None은 못 읽은 것이라 「모름」이다."""
-    behind, ahead, dirty, env, ports = x["behind"], x["ahead"], x["dirty"], x["env"], x["ports"]
-    parts = ["모름" if ahead is None else str(ahead)] if ahead != 0 else []
-    if dirty != 0 and not (dirty is None and ahead is None):
-        parts.append("변경 " + ("모름" if dirty is None else str(dirty)))
-    if env is None or env == "-":
-        env_cell = ("-", DIM) if env else ("모름", 0)
-    else:
+def _folder_cells(x: dict, files: bool) -> List[Tuple[str, int]]:
+    """워크트리 하나 → [(글, 색)]. None은 못 읽은 것이라 「모름」이다. 뒤처짐과 안 올림은 0이어도 적는다. files면 환경 파일의 이름도 적는다."""
+    def known(value) -> str:
+        return "모름" if value is None else str(value)
+
+    env, ports = x["env"], x["ports"]
+    out = [(_plain(x["name"]), 0), (f"뒤처짐 {known(x['behind'])}", YELLOW if (x["behind"] or 0) >= BEHIND_MANY else 0),
+           (f"안 올림 {known(x['ahead'])}", 0)]
+    if x["dirty"] != 0:
+        out.append((f"변경 {known(x['dirty'])}", 0))
+    if env is None:
+        out.append(("환경 파일 모름", 0))
+    elif env != "-":
         off = [f"{word} {env[k]}" for k, word in (("diff", "다름"), ("missing", "없음")) if env[k]]
-        env_cell = (" · ".join(off), YELLOW) if off else ("같음", 0)
-    return [("모름", 0) if behind is None else (str(behind), 0 if 0 < behind < BEHIND_MANY else YELLOW if behind else DIM),
-            (" · ".join(parts), 0) if parts else ("0", DIM),
-            env_cell,
-            ("모름", 0) if ports is None else (f"{ports[0]}" + (f" 외 {len(ports) - 1}" if ports[1:] else ""), 0) if ports else ("-", DIM)]
+        names = f" ({', '.join(map(_plain, env['files']))})" if files else ""
+        if off:
+            out.append((f"환경 파일 {' · '.join(off)}{names}", YELLOW))
+    if ports != []:
+        out.append(("서버 " + ("모름" if ports is None else ", ".join(map(str, ports))), 0))
+    marks = (("임시", x["kind"] == "temp"), ("phase", x["kind"] == "phase"), ("머지됨", x["merged"]))
+    return out + [(word, DIM) for word, on in marks if on]
 
 
-def _worktree_body(x: dict, hidden: List[Tuple[str, str]], cut: bool) -> str:
+def _worktree_body(x: dict, cut: bool) -> str:
     """줄을 펴면 나오는 까닭. 환경 파일은 이름만 낸다."""
-    out = [" · ".join(f"{head} {text}" for head, text in hidden)] if hidden else []
-    if cut:
-        out.append(f"하는 일 {_plain(x['work'])}")
+    out = [f"하는 일 {_plain(x['work'])}"] if cut else []
     env, ports = x["env"], x["ports"] or []
     if isinstance(env, dict):
         files = [_plain(f) for f in env["files"]]
@@ -2888,65 +2894,28 @@ def _fetched_text(at, now: float) -> str:
 
 
 def _folder_lines(x: dict, width: int) -> List[str]:
-    """트랙이 쓰는 워크트리 하나 → 「폴더」 뒤에 둘 줄들. 뒤처짐과 안 올림은 0이어도 적는다."""
-    (behind, behind_color), _, (env, env_color), _ = _worktree_cells(x)
-    cells = [(_plain(x["name"]), 0), (f"뒤처짐 {behind}", behind_color), (f"안 올림 {'모름' if x['ahead'] is None else x['ahead']}", 0)]
-    if x["dirty"] != 0:
-        cells.append((f"변경 {'모름' if x['dirty'] is None else x['dirty']}", 0))
-    if isinstance(x["env"], dict) and x["env"]["files"]:
-        cells.append((f"환경 파일 {env} ({', '.join(map(_plain, x['env']['files']))})", env_color))
-    elif x["env"] is None:
-        cells.append(("환경 파일 모름", 0))
-    if x["ports"] != []:
-        cells.append(("서버 " + ("모름" if x["ports"] is None else ", ".join(map(str, x["ports"]))), 0))
-    cells += [(mark, DIM) for mark in _worktree_marks(x)]
-    return _fold([_sgr(color, _fit(text, width)) if color else text for text, color in cells], width)
+    """트랙이 쓰는 워크트리 하나 → 「폴더」 뒤에 둘 줄들."""
+    return _fold([_sgr(color, _fit(text, width)) if color else text for text, color in _folder_cells(x, True)], width)
 
 
-def _worktree_marks(x: dict) -> List[str]:
-    return [w for w, on in (("임시", x["kind"] == "temp"), ("phase", x["kind"] == "phase"), ("머지됨", x["merged"])) if on]
+def _rest_line(repo: str, x: dict, width: int) -> _Line:
+    """쉬는 워크트리 하나 → 한 줄. 하는 일이 맨 뒤라 좁으면 먼저 잘린다. 지워도 되는 것은 줄 전체가 흐리다."""
+    gone = x["removable"] is True
+    cells = [c for c in _folder_cells(x, False) if not (gone and c[0] == "머지됨")]
+    work = "모름" if x["work"] is None else _plain(x["work"])
+    cells.append(("머지됨, 지워도 됨", DIM) if gone else (work, DIM if work == WORK_EMPTY else 0))
+    plain = "  " + " · ".join(text for text, _ in cells)
+    if gone:
+        line = "  " + _sgr(DIM, _fit(plain[2:], max(1, width - 2)))
+    else:
+        line = clip_ansi("  " + " · ".join(_sgr(color, text) if color else text for text, color in cells), width)
+    cut = x["work"] is not None and (gone or display_width(plain) > width)
+    return _Line(line, 1, ("폴더", repo, _plain(x["name"])), _worktree_body(x, cut), 6)
 
 
 def _rest_lines(repos: List[dict], width: int, now: float) -> List[_Line]:
-    """쉬는 워크트리의 줄들: 표 머리 → 레포마다 이름과 받은 때, 그 아래 워크트리. repos의 rows는 쉬는 것뿐이다.
-    좁으면 서버 · 환경 파일부터 열을 빼고, 뺀 값은 편 글에 낸다."""
-    rows = [x for r in repos for x in r["rows"]]
-    cells = {id(x): _worktree_cells(x) for x in rows}
-    name_w = min(max([display_width(_plain(x["name"])) for x in rows] + [4]), 16 if width >= _WIDE_MIN else 10 if width >= 40 else 8)
-    widths = [max([display_width(h)] + [display_width(cells[id(x)][i][0]) for x in rows]) for i, h in enumerate(_WT_HEADS)]
-
-    def room() -> int:
-        return width - 2 - name_w - 2 - sum(w + 2 for w in widths)
-
-    while widths and room() < _WT_WORK_MIN:
-        widths.pop()
-    shown, work_w = len(widths), max(1, room())
-
-    def line(name: str, work: str, tail: str, values: List[Tuple[str, int]], color: int = 0) -> str:
-        """tail은 「하는 일」 뒤에 붙는 흐린 말이다. color를 주면 줄 전체가 그 색이다."""
-        text = _fit(work, max(1, work_w - display_width(tail)))
-
-        def paint(cell: str) -> str:
-            dim = color or (DIM if work == WORK_EMPTY else 0)
-            return (_sgr(dim, cell[:len(text)]) if dim else cell[:len(text)]) + _sgr(DIM, cell[len(text):])
-
-        return _columns([(name, name_w, "<", color), (text + tail, work_w, "<", paint)]
-                        + [(v, w, "<", color or c) for (v, c), w in zip(values, widths)], width)
-
-    def row(repo: str, x: dict) -> _Line:
-        gone = x["removable"] is True
-        work = "머지됨, 지워도 됨" if gone else "모름" if x["work"] is None else _plain(x["work"])
-        marks = [] if gone else _worktree_marks(x)
-        tail = "  " + " · ".join(marks) if marks else ""
-        if work_w - display_width(tail) < 4:
-            tail = ""
-        values = cells[id(x)]
-        cut = gone or display_width(work + tail) > work_w
-        hidden = [(h, v) for h, (v, _) in list(zip(_WT_HEADS, values))[shown:]]
-        return _Line(line(_plain(x["name"]), work, tail, values, DIM if gone else 0), 1, ("폴더", repo, _plain(x["name"])),
-                     _worktree_body(x, hidden, cut and x["work"] is not None), 6)
-
-    out = [_Line(line("역할", "하는 일", "", [(h, 0) for h in _WT_HEADS], DIM))] if rows else []
+    """레포마다 이름과 받은 때, 그 아래 쉬는 워크트리. repos의 rows는 쉬는 것뿐이다."""
+    out = []
     for r in repos:
         name = _sgr(DIM, _fit(_plain(r["name"]), max(1, width - 18)))
         old = _num(r["fetched_at"]) and now - r["fetched_at"] > FETCH_OLD_S
@@ -2954,7 +2923,7 @@ def _rest_lines(repos: List[dict], width: int, now: float) -> List[_Line]:
             out.append(_Line(clip_ansi(f"  {name}  모름 ({_plain(r['why'])})", width)))
         elif r["rows"] or old:
             out.append(_Line(clip_ansi(f"  {name}  {_fetched_text(r['fetched_at'], now)}", width)))
-        out += [row(r["name"], x) for x in sorted(r["rows"], key=lambda x: x["removable"] is True)]
+        out += [_rest_line(r["name"], x, width) for x in sorted(r["rows"], key=lambda x: x["removable"] is True)]
     return out
 
 
