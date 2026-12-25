@@ -8,7 +8,8 @@
       "step": 1,
       "name": "progress-count",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 ad20619ddfd617e8f8e273605d6fb8dfe1193f77(tdd: false)"
     },
     {
       "step": 2,
