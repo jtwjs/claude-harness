@@ -1,0 +1,69 @@
+{
+  "project": "claude-harness",
+  "phase": "board-tracks",
+  "docs": "docs/plans/dotfiles-board-tracks-2026-12-25",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "link-ledger-names",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "hold-tracks",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "draw-track-groups",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "fold-when-short",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "add-tracks-tab",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 6,
+      "name": "wake-on-sync-stall",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 7,
+      "name": "show-moved-asks",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 8,
+      "name": "skip-role-worktrees",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 9,
+      "name": "update-board-docs",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 10,
+      "name": "check-in-real-seat",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
