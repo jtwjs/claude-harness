@@ -36,8 +36,9 @@
     {
       "step": 5,
       "name": "drop-phrase-and-version",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "구절 하나 지움 5294a7e2 · 버전 0.153.0 742ead24. 테스트 2b4f20b4"
     }
   ],
   "reviews": []
