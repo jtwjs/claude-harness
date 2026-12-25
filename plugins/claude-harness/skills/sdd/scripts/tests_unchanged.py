@@ -7,14 +7,16 @@
   python3 tests_unchanged.py <테스트 커밋 sha>
 
 보는 범위: 그 커밋 뒤 커밋 · 스테이징 · 작업 트리 변경 · 추적 전 새 파일. 테스트 파일과 `.claude/harness.json`
-(테스트 명령을 바꿔 테스트를 끄는 길)을 본다.
+(테스트 명령을 바꿔 테스트를 끄는 길)을 본다. 그 파일에서 `harness.version` 값만 바뀌었으면 뺀다(버전 올리기).
 보지 않는 것(새 맥락 리뷰가 본다): 테스트 도구 설정(pytest.ini · conftest.py · jest.config 등) · 무시된(.gitignore ·
 info/exclude) 경로 · skip-worktree · 서브모듈 안 · 아래 패턴 밖 테스트 자리(testdata/ · tests.py · *_spec.rb · *.cy.ts 등).
 종료 코드: 0 테스트 파일 무변경 · 1 바뀐 테스트 파일 있음(목록) · 2 인자 · 커밋 · git 오류
 """
+import json
 import re
 import subprocess
 import sys
+from pathlib import Path
 
 # 테스트 파일 — TS *.test/*.spec · __tests__ · tests/ · JVM src/test · *Test.kt · py test_* · *_test.py/go · 셸 test.sh
 TEST_FILE = re.compile(r"(\.(test|spec)\.[^/]+$|(^|/)__tests__/|(^|/)tests?/|(^|/)src/test/|Tests?\.(kt|java)$"
@@ -37,6 +39,26 @@ def git_z(root, *args) -> list:
     return [p for p in r.stdout.split("\0") if p]
 
 
+def only_version_changed(root, sha, path) -> bool:
+    """넘긴 커밋과 지금 작업 폴더의 JSON 이 `harness.version` 말고 같은가. 어느 쪽이든 못 읽으면 False(바뀐 것으로 둔다)."""
+    def rest(raw):
+        d = json.loads(raw.decode("utf-8"))
+        if not isinstance(d, dict):
+            raise ValueError("맨 위가 객체가 아니다")
+        if isinstance(d.get("harness"), dict):
+            d["harness"].pop("version", None)
+        return json.dumps(d, sort_keys=True)   # 글자로 견준다 — 파이썬의 == 는 true 와 1 을 같게 본다
+
+    now = Path(root, path)
+    try:
+        if now.is_symlink():
+            return False
+        old = subprocess.run(["git", "show", f"{sha}:{path}"], cwd=root, capture_output=True)
+        return old.returncode == 0 and rest(old.stdout) == rest(now.read_bytes())
+    except (OSError, ValueError, RecursionError):   # 깨진 JSON · 깨진 글자도 ValueError
+        return False
+
+
 def main(argv) -> int:
     if len(argv) != 1:
         print("사용: tests_unchanged.py <테스트 커밋 sha>", file=sys.stderr)
@@ -54,7 +76,8 @@ def main(argv) -> int:
     except GitError as e:
         print(f"테스트 무변경: 판정할 수 없다 — {e}", file=sys.stderr)
         return 2
-    hits = sorted({p for p in changed if p in WATCH or (TEST_FILE.search(p) and not NOT_TEST.search(p))})
+    hits = sorted({p for p in changed if (p in WATCH and not only_version_changed(root, sha, p))
+                   or (TEST_FILE.search(p) and not NOT_TEST.search(p))})
     if not hits:
         print(f"테스트 무변경: {sha} 뒤 테스트 파일 무변경")
         return 0
