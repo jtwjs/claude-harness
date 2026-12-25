@@ -6,8 +6,8 @@
   여러 글에 따로 적은 사실(프론트 틀 둘 · kit 버전 인용 · 머지 조건)은 이 한 스크립트의 표로 잠근다.
 
 장면 표 SCENES: 한 줄 = dict 하나. 키는 id · ac · setup(준비 함수 이름) · argv · stdin · cwd · env · expect.
-  expect 의 키(rc · err_has · err_lacks · out_has · out_lacks · out_max · out_count · log · log_detail · log_session · max_s · absent · file_has)는 적은 것만 견준다. log 는 훅 기록 마지막 줄의
-  결과 칸이고, log_detail 은 그 줄의 상세 칸이고, log_session 은 그 줄의 세션 칸이다(빈 칸이면 빈 글). max_s 는 걸린 시간(초)의 상한이고, out_max 는 stdout 글자 수의 상한이고, out_count 는 (글자, stdout 에 나오는 횟수) 목록이고, absent 는 장면이 끝난 뒤 있으면 안 되는 파일 경로 목록이다.
+  expect 의 키(rc · err_has · err_lacks · out_has · out_lacks · out_max · out_count · log · log_detail · log_session · log_repo · max_s · absent · file_has)는 적은 것만 견준다. log 는 훅 기록 마지막 줄의
+  결과 칸이고, log_detail 은 그 줄의 상세 칸이고, log_session 은 그 줄의 세션 칸이고, log_repo 는 그 줄의 레포 칸이다(빈 칸이면 빈 글). max_s 는 걸린 시간(초)의 상한이고, out_max 는 stdout 글자 수의 상한이고, out_count 는 (글자, stdout 에 나오는 횟수) 목록이고, absent 는 장면이 끝난 뒤 있으면 안 되는 파일 경로 목록이다.
   file_has 는 장면이 끝난 뒤 [파일 경로, 들어 있어야 하는 글자] 짝의 목록이다.
   argv · stdin · cwd · env 값 안의 {hooks} · {home} · {words} 와 준비 함수가 돌려준 이름({repo} 등)을 바꿔 넣는다.
   기대 값과 준비 함수는 검증 세션이 쓴다.
@@ -123,6 +123,9 @@ RISKY_GH = [
     ("source", "builtin source f; gh pr create --title t --body-file $B"),
     ("read", '"read" B; gh pr create --title t --body-file $B'),
     ("procsub", "gh pr create --title t --body-file=<(cat {dirty})"),
+    ("procsub-apart", "gh pr create --title t --body-file <(cat {dirty})"),
+    ("glued-file", "gh pr create --title t -F{dirty}"),
+    ("alias-new", "gh issue new --title t --body-file {dirty}"),
 ]
 
 def sweep(id_, ac, command, expect, cwd="{wt}", project="{wt}"):
@@ -554,6 +557,89 @@ def shc(id_, ac, command, expect, setup="wkt", project="{be}"):
             "stdin": hook_input(command, project), "cwd": project, "env": {"CLAUDE_PROJECT_DIR": project}, "expect": expect}
 
 # ── 장면 표 ─────────────────────────────────────────────────────────────
+# ADR-123 — gh api 와 다른 gh 글쓰기. 주소의 낱말은 나가는 글이 아니다
+API_ADDR = "repos/o/r/pulls/1"
+API_WORD_ADDR = "repos/o/" + WORD + "/issues"
+API_BLOCK = [
+    ("patch-f", "gh api " + API_ADDR + " -X PATCH -f body=" + WORD),
+    ("patch-field", "gh api " + API_ADDR + " -X PATCH -F body=" + WORD),
+    ("no-method-f", "gh api repos/o/r/issues -f title=" + WORD),
+    ("no-method-field", "gh api repos/o/r/issues -F title=" + WORD),
+    ("no-method-input", "gh api repos/o/r/issues --input {dirty}"),
+    ("quoted", "gh api \"repos/o/r/pulls/1\" -X \"PATCH\" -f \"body=글 " + WORD + "\""),
+    ("long", "gh api --method PATCH " + API_ADDR + " --raw-field body=" + WORD),
+    ("long-eq", "gh api --method=PATCH " + API_ADDR + " --field=body=" + WORD),
+    ("glued", "gh api -XPATCH " + API_ADDR + " -fbody=" + WORD),
+    ("post", "gh api repos/o/r/issues/1/comments -X POST -f body=" + WORD),
+    ("put", "gh api repos/o/r/pulls/1/reviews/2 -X PUT -f body=" + WORD),
+    ("file", "gh api " + API_ADDR + " -X PATCH -F body=@{dirty}"),
+    ("file-quoted", "gh api " + API_ADDR + " -X PATCH -F \"body=@{dirty}\""),
+    ("input-u", "gh api " + API_ADDR + " -X PATCH --input {ujson}"),
+    ("raw-at", "gh api " + API_ADDR + " -X PATCH -f body=@" + WORD),
+    ("after-read", "gh api " + API_WORD_ADDR + " && gh api " + API_ADDR + " -X PATCH -f body=" + WORD),
+    ("addr-and-body", "gh api " + API_WORD_ADDR + " -f title=" + WORD),
+    ("procsub", "gh api " + API_ADDR + " -X PATCH -F body=@<(cat {dirty})"),
+    ("procsub-input", "gh api " + API_ADDR + " -X PATCH --input <(cat {dirty})"),
+    ("procsub-inner-get", "gh api " + API_ADDR + " --input <(curl -X GET http://127.0.0.1/a)"),
+    ("lines", "gh api " + API_ADDR + " \\\n  -X PATCH \\\n  -f body=" + WORD),
+    ("redirect", "(gh api " + API_ADDR + " -X PATCH -F body=@{dirty} >/dev/null 2>&1)"),
+    ("var-method", "M=PATCH; gh api " + API_ADDR + " -X \"$M\" -f body=" + WORD),
+]
+API_PASS = [
+    ("read", "gh api " + API_WORD_ADDR),
+    ("read-get-f", "gh api " + API_WORD_ADDR + " -X GET -f q=" + WORD),
+    ("read-method-get", "gh api --method GET " + API_WORD_ADDR + " -f q=" + WORD),
+    ("read-method-eq", "gh api --method=GET " + API_WORD_ADDR + " -F q=" + WORD),
+    ("clean-write", "gh api " + API_WORD_ADDR + "/1 -X PATCH -f body=글"),
+    ("clean-quoted", "gh api \"" + API_WORD_ADDR + "/1\" -X PATCH -F body=@{clean}"),
+    ("clean-redirect", "(gh api " + API_WORD_ADDR + "/1 -X PATCH -F body=@{clean}>/dev/null 2>&1)"),
+    ("clean-input", "gh api " + API_WORD_ADDR + " --input {cjson}"),
+    ("read-and-write", "gh api " + API_WORD_ADDR + " && gh api " + API_ADDR + " -X PATCH -f body=글"),
+]
+TALK_WORD = "글 " + WORD
+GH_TALK = [   # 이름 · 글 옵션이 없는 명령 · 글 옵션
+    ("issue-close", "gh issue close 1", "--comment"),
+    ("issue-reopen", "gh issue reopen 1", "-c"),
+    ("pr-close", "gh pr close 1", "-c"),
+    ("pr-reopen", "gh pr reopen 1", "--comment"),
+    ("pr-merge", "gh pr merge 1 --squash", "--body"),
+    ("pr-merge-subject", "gh pr merge 1 --squash", "-t"),
+    ("pr-review", "gh pr review 1 --approve", "-b"),
+    ("release-create", "gh release create v1", "--notes"),
+    ("release-new", "gh release new v1", "-n"),
+    ("release-edit", "gh release edit v1", "--title"),
+    ("repo-create", "gh repo create o/r --public", "--description"),
+    ("repo-edit", "gh repo edit o/r", "-d"),
+]
+GH_TALK_FILE = [
+    ("pr-merge-file", "gh pr merge 1 --squash --body-file "),
+    ("pr-review-file", "gh pr review 1 --comment -F "),
+    ("release-file", "gh release create v1 --notes-file "),
+    ("release-file-eq", "gh release edit v1 --notes-file="),
+]
+
+
+def tun(kind, rc, name=None):
+    """테스트 무변경 판정 장면 한 줄."""
+    return {"id": "tun-" + kind, "ac": "AC-4" if rc else "AC-5", "setup": "unch_" + kind,
+            "argv": ["python3", "{hooks}/../skills/sdd/scripts/tests_unchanged.py", "{sha}"], "cwd": "{repo}",
+            "expect": {"rc": rc, "out_has": [name] if name else ["무변경"]}}
+
+
+def rlh(id_, mode, data, want):
+    """규칙 기록 줄에 하네스 판이 남는지 보는 장면 한 줄."""
+    return {"id": id_, "ac": "AC-7", "setup": "rules", "argv": ["python3", "{hooks}/lib/rule_log.py", *mode],
+            "stdin": json.dumps({"cwd": "{repo}", "session_id": "s-0001", **data}, ensure_ascii=False), "cwd": "{repo}",
+            "expect": {"rc": 0, **logged(want, '"harness": "' + PLUGIN_VERSION + '"')}}
+
+
+def hlr(id_, hook, cwd, project, want):
+    """훅 기록의 레포 칸 장면 한 줄. whole-read 는 레포를 스스로 정하고 identifier-check 는 정하지 않는다."""
+    return {"id": id_, "ac": "AC-8", "setup": "idc", "argv": ["bash", "{hooks}/" + hook + ".sh"],
+            "stdin": hook_input("echo a", cwd), "cwd": cwd, "env": {"CLAUDE_PROJECT_DIR": project} if project else {},
+            "expect": {"rc": 0, "log": "pass", "log_repo": want}}
+
+
 SCENES = [
     {
         "id": "idc-local-push-word",
@@ -923,7 +1009,7 @@ SCENES = [
         has(block("read", '"given": 1', '"tool": 0', '"grep": []', '"shell": []', '"none": [\n      "src/a.py"\n     ]', '"diff": false'))),
     # AC-2 — 하네스 버전은 플러그인 버전 파일의 값이고 모델은 대화 기록의 마지막 모델이다. 새 칸은 지금 칸들 뒤에 이 차례로 온다
     rvt("rvt-version-model-order", "AC-2", "four",
-        has('"closed": {},\n    ' + TRACE_HARNESS + ',\n    "model": "' + TRACE_MODEL + '",\n    "agent": "' + TRACE_AGENT + '",\n    "tokens": {',
+        has('"closed": {},\n    "found": {', TRACE_HARNESS + ',\n    "model": "' + TRACE_MODEL + '",\n    "agent": "' + TRACE_AGENT + '",\n    "tokens": {',
             lacks=["sample-model-1"])),
     # 마지막 줄의 모델이 <synthetic> 이거나 비면 건너뛰고 그 앞의 모델을 쓴다
     rvt("rvt-model-skips-synthetic", "AC-2", "synthetic", has('"model": "sample-model-1"', lacks=["synthetic"])),
@@ -1372,6 +1458,34 @@ SCENES = [
     shc("shc-pass-comment-line-then-unchanged-shared", "AC-26", "# 설명\ngit add " + SHARED_FILE + " && git commit -m x", PASS, setup="wkt_noedit"),
     shc("shc-pass-same-call-commit-other-path", "AC-38", "echo y >> " + SHARED_FILE + " && git add " + SHARED_FILE + " && git commit src/x.ts -m x",
         PASS, setup="wkt_noedit"),
+    # ADR-123 AC-1 · AC-2 · AC-10 — 공개 글을 쓰는 gh 명령은 글과 본문 파일을 보고, 읽기 · 주소 · 글 없는 명령은 지나간다
+    *[idc("idc-api-" + n, "AC-1", "on", c, {"rc": 2, "err_lacks": [WORD]}) for n, c in API_BLOCK],
+    *[idc("idc-api-" + n, "AC-2", "on", c, {"rc": 0, "out_max": 0, "err_lacks": ["걸린"]}) for n, c in API_PASS],
+    *[idc("idc-talk-" + n, "AC-10", "on", c + " " + o + " \"" + TALK_WORD + "\"", {"rc": 2}) for n, c, o in GH_TALK],
+    *[idc("idc-quiet-" + n, "AC-10", "on", "cd {hrepo} && " + c, {"rc": 0}) for n, c, o in GH_TALK],
+    *[idc("idc-talk-" + n, "AC-10", "on", c + "{dirty}", {"rc": 2}) for n, c in GH_TALK_FILE],
+    *[idc("idc-quiet-" + n, "AC-10", "on", c + "{clean}", {"rc": 0}) for n, c in GH_TALK_FILE],
+    # AC-4 · AC-5 — 머리 커밋 · 스테이징 · 작업 폴더 가운데 한 곳만 바뀌어도 잡고, 셋이 다 같으면 지나간다
+    tun("committed", 1, "a.test.ts"), tun("staged", 1, "a.test.ts"), tun("added", 1, "new.test.ts"),
+    tun("other", 0), tun("reverted", 0),
+    # AC-6 — 리뷰 줄에 새 지적의 등급과 자리만 남고 글은 안 남는다
+    rvt("rvt-found", "AC-6", "four",
+        has('"found": {\n     "aaaaaaa-1": {\n      "grade": "🟡",\n      "at": "a.py:3"\n     },\n     "aaaaaaa-2": {\n      "grade": "⚠️"\n     },\n'
+            '     "aaaaaaa-3": {\n      "grade": "🔴"\n     }\n    }'),
+        said="- [aaaaaaa-1] 🟡 규칙 없음 a.py:3 — 하나 — 근거 z.py:9\n- [aaaaaaa-2] ⚠️ 확인 필요 규칙 없음 — 둘\n"
+             "- [aaaaaaa-3] 🔴 규칙 없음 설명만 있음 — 근거 c.py:7\n\nREVIEW-RESULT " + SHA_A + " resolved=-\n"),
+    # AC-7 — 규칙 기록의 줄마다 하네스 판이 남는다(판정 줄은 rlg 장면과 같은 입력이다)
+    {**rlg("rlg-harness", "rules_cache", logged('"tokens": 70', '"harness": "' + PLUGIN_VERSION + '"')), "ac": "AC-7"},
+    rlh("rlh-loaded", ["loaded"], {"file_path": "{repo}/.claude/rules/sample.md"}, '"at": "실림"'),
+    rlh("rlh-deny", ["deny", "sample-hook", "deny:sample"], {"tool_name": "Bash", "tool_input": {"command": "ls"}}, '"at": "거절"'),
+    rlh("rlh-signal", ["signal"], {"prompt": "이거 매번 틀린다"}, '"at": "신호"'),
+    # AC-8 — 훅 기록의 레포 칸은 비지 않고, 홈 폴더는 이름 대신 ~ 다
+    hlr("hlr-unset-repo", "identifier-check", "{repo}", "{hrepo}", "proj"),
+    hlr("hlr-unset-pwd", "identifier-check", "{hrepo}", None, "proj"),
+    hlr("hlr-unset-home", "identifier-check", "{home}", "{home}", "~"),
+    hlr("hlr-unset-home-slash", "identifier-check", "{home}", "{home}/", "~"),
+    hlr("hlr-set-repo", "whole-read", "{hrepo}", "{home}", "proj"),
+    hlr("hlr-set-home", "whole-read", "{home}", "{home}", "~"),
 ]
 
 
@@ -1767,8 +1881,36 @@ def setup_idc(base, home, env):
     dirty = os.path.join(base, "body-dirty.md")
     with open(dirty, "w", encoding="utf-8") as f:
         f.write("본문\n" + WORD + " 가 든 줄\n")
-    names.update(hrepo=hrepo, clean=clean, dirty=dirty)
+    # gh api 의 본문 JSON. 낱말의 첫 글자가 \\u 꼴이라 글자 그대로는 안 보인다
+    ujson, cjson = os.path.join(base, "body-u.json"), os.path.join(base, "body-c.json")
+    for path, body in ((ujson, "\\u007a" + WORD[1:]), (cjson, "본문")):
+        with open(path, "w", encoding="utf-8") as f:
+            f.write('{"title": "t", "body": "' + body + '"}\n')
+    names.update(hrepo=hrepo, clean=clean, dirty=dirty, ujson=ujson, cjson=cjson)
     return names
+
+
+def setup_unchanged(base, home, env, kind="other"):
+    """테스트를 넘긴 커밋(sha) 뒤에 한 곳만 바뀐 레포. kind 가 바뀐 자리다."""
+    repo = new_repo(os.path.join(base, "unch"), env)
+    commit_file(repo, "a.test.ts", "처음\n", "테스트", env)
+    sha = commit_file(repo, "b.ts", "처음\n", "테스트를 넘긴다", env)
+    if kind == "other":
+        commit_file(repo, "b.ts", "구현\n", "구현", env)
+    elif kind == "staged":
+        with open(os.path.join(repo, "a.test.ts"), "a", encoding="utf-8") as f:
+            f.write("고침\n")
+        git(repo, "add", "a.test.ts", env=env)
+        git(repo, "restore", "--source=HEAD", "--worktree", "a.test.ts", env=env)
+    elif kind == "added":
+        commit_file(repo, "new.test.ts", "새 테스트\n", "새 테스트", env)
+        os.remove(os.path.join(repo, "new.test.ts"))
+    else:   # committed · reverted
+        commit_file(repo, "a.test.ts", "고침\n", "테스트를 고친다", env)
+        git(repo, "restore", "--source=" + sha, "--worktree", "a.test.ts", env=env)
+        if kind == "reverted":
+            git(repo, "commit", "-q", "-am", "되돌린다", env=env)
+    return {"repo": repo, "sha": sha}
 
 
 def setup_sweep(base, home, env):
@@ -2099,6 +2241,7 @@ def setup_wkt(base, home, env, state="staged", shared=True, listed=True, big=Fal
 
 
 SETUPS = {**{name: functools.partial(setup_merge, **args) for name, args in MERGE_SETUPS.items()}, "base_sub": setup_base_sub, "base": setup_base,
+          **{"unch_" + k: functools.partial(setup_unchanged, kind=k) for k in ("other", "staged", "added", "committed", "reverted")},
           "rules": setup_rules, "rules_none": functools.partial(setup_rules, rules=None),
           "rules_noid": functools.partial(setup_rules, rules="# 규칙\n\n- id 가 없는 줄\n"),
           "rules_link": functools.partial(setup_rules, link=True),
@@ -2228,14 +2371,14 @@ def fill(value, names):
 
 
 def last_log(log):
-    """훅 기록 마지막 줄의 (결과 칸, 상세 칸, 세션 칸). 없는 칸은 None."""
+    """훅 기록 마지막 줄의 (결과 칸, 상세 칸, 세션 칸, 레포 칸). 없는 칸은 None."""
     try:
         with open(log, encoding="utf-8") as f:
             lines = [ln for ln in f.read().splitlines() if ln]
     except OSError:
-        return None, None, None
+        return None, None, None, None
     cols = lines[-1].split("\t") if lines else []
-    return tuple(cols[i] if len(cols) > i else None for i in (3, 5, 6))
+    return tuple(cols[i] if len(cols) > i else None for i in (3, 5, 6, 1))
 
 
 def run_scene(scene):
@@ -2269,7 +2412,7 @@ def run_scene(scene):
         except subprocess.TimeoutExpired:
             return [f"✗ 장면 {sid}: {SCENE_TIMEOUT}초 안에 안 끝남"]
         took = time.monotonic() - started
-        got_log, got_detail, got_session = last_log(log)
+        got_log, got_detail, got_session, got_repo = last_log(log)
         left = [p for p in fill(scene.get("expect", {}).get("absent", []), names) if os.path.exists(p)]
         lacking = []
         for path, want in fill(scene.get("expect", {}).get("file_has", []), names):
@@ -2315,6 +2458,8 @@ def run_scene(scene):
         bad.append(f"훅 기록 상세 {got_detail!r}(기대 {exp['log_detail']!r})")
     if exp.get("log_session") is not None and got_session != exp["log_session"]:
         bad.append(f"훅 기록 세션 {got_session!r}(기대 {exp['log_session']!r})")
+    if exp.get("log_repo") is not None and got_repo != exp["log_repo"]:
+        bad.append(f"훅 기록 레포 {got_repo!r}(기대 {exp['log_repo']!r})")
     if exp.get("max_s") is not None and took > exp["max_s"]:
         bad.append(f"걸린 시간 {took:.1f}초(상한 {exp['max_s']}초)")
     return [f"✗ 장면 {sid}({scene.get('ac', '?')}): " + " · ".join(bad)] if bad else []
