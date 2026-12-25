@@ -35,8 +35,9 @@
     {
       "step": 5,
       "name": "seat-solo-long-name",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 f32478b5 · 구현 85113ae6. 무변경 판정과 문법 검사 종료 0. pane_name을 길이 1~59 · 꼬리 넷으로 돌려 어긋남 0, 32자까지는 옛 이름과 같음. 같은 줄인 이름을 두 트랙이 쓴 장부에서 지난 일 줄이 그 시각의 원래 이름으로 나옴. solo는 열린 트랙으로 세고 「하나」로 보임. 실제 칸 열기는 step 7. 남는 한계: 자른 자리의 -를 뗀 31자 이름은 시작 기록이 지워졌으면 잘린 이름으로 보임. AC-7"
     },
     {
       "step": 6,
