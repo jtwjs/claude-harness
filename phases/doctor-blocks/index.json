@@ -57,8 +57,9 @@
     {
       "step": 8,
       "name": "version-only-three-places",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 fdbd40c5 · 구현 d5693ae4. 무변경 판정과 문법 검사 종료 0. 임시 레포에서 고치기 전(origin/main)과 나란히 4경우 + step 1의 9경우를 다시 돌려 기대대로. AC-3"
     }
   ]
 }
