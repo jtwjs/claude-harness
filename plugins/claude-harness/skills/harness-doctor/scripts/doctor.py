@@ -25,11 +25,15 @@ import subprocess
 import sys
 from pathlib import Path
 from typing import NamedTuple
+from urllib.parse import unquote
 
 sys.dont_write_bytecode = True   # 설치 폴더에 __pycache__ 를 남기지 않는다
 
 PLUGIN = Path(__file__).resolve().parents[3]
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(PLUGIN / "scripts"))
+import rule_index  # noqa: E402  규칙 파일의 머리와 코드 블록을 읽는 법은 여기가 정본이다
+
 TIMEOUT = 20   # 바깥 명령 하나의 제한(초)
 
 RED, WARN, OK, UNKNOWN = "🔴", "⚠️", "✅", "확인 못 함"
@@ -80,6 +84,7 @@ class Ctx:
         self.root, self.model = root, model
         self.config = root / ".claude" / "harness.json"
         self.broken = ""   # harness.json 을 못 읽은 까닭
+        self._rule_check = None
         self._harness: dict = {}
         if not self.config.exists():
             return
@@ -96,6 +101,12 @@ class Ctx:
         if self.broken:
             raise Unknown("harness.json 을 못 읽어 견줄 값이 없음")
         return self._harness
+
+    def rule_check(self) -> Out:
+        """규칙 검사의 출력. 2 와 13 이 같이 쓴다. 한 번만 돌린다."""
+        if self._rule_check is None:
+            self._rule_check = script(self, PLUGIN / "scripts/rule_index.py", "--root", self.root, "check")
+        return self._rule_check
 
 
 def one_line(text) -> str:
@@ -616,20 +627,28 @@ def stack_packs(ctx, no, name):
     return [Row(OK, no, name, f"팩 {len(packs)}개가 빌드 파일 · 규칙과 맞음")]
 
 
+def table_rows(text):
+    """마크다운 표의 줄마다 (줄 번호, 표 차례, {머리 칸: 값}). 구분 줄은 뺀다."""
+    head, count = None, 0
+    for no, line in enumerate(text.splitlines(), 1):
+        if not line.lstrip().startswith("|"):
+            head = None
+            continue
+        cells = [c.strip() for c in re.split(r"(?<!\\)\|", re.sub(r"^\s*\||(?<!\\)\|\s*$", "", line))]
+        if head is None:
+            head, count = cells, count + 1
+        elif not all(re.fullmatch(r":?-+:?", c) for c in cells):
+            yield no, count, dict(zip(head, cells))
+
+
 def undecided(files) -> tuple:
     """장부의 결정 칸에서 (「미정」 수, 「미정: 배포 전」 수)."""
     open_, early = 0, 0
     for f in files:
-        col = None
-        for line in read_text(f).splitlines():
-            if not line.lstrip().startswith("|"):
-                col = None
-                continue
-            cells = [c.strip().strip("「」*") for c in re.split(r"(?<!\\)\|", line.strip().strip("|"))]
-            if col is None:
-                col = cells.index("결정") if "결정" in cells else -1
-            elif 0 <= col < len(cells) and cells[col].startswith("미정"):
-                later = re.match(r"미정\s*:\s*배포 전", cells[col])
+        for _, _, row in table_rows(read_text(f)):
+            cell = row.get("결정", "").strip("「」*")
+            if cell.startswith("미정"):
+                later = re.match(r"미정\s*:\s*배포 전", cell)
                 early, open_ = early + bool(later), open_ + (not later)
     return open_, early
 
@@ -650,13 +669,6 @@ def ledgers(ctx, no, name):
         rows.append(Row(NONE, no, name, "운영 장부: 배포와 서버를 다른 사람이 맡음"))
     else:
         rows.append(Row(WARN, no, name, "장부 없음(운영)", ".claude/rules/operations.md", UPGRADE))
-    return rows
-
-
-def check_stacks(ctx):
-    rows = []
-    for name, fn in (("스택 팩", stack_packs), ("장부", ledgers)):
-        rows += guarded("7-a", name, lambda c: fn(c, "7-a", name), ctx)
     return rows
 
 
@@ -742,6 +754,366 @@ def check_ask(ctx):
     return rows or [Row(OK, no, name, f"확인받기 줄 {len(asks)}개의 명령이 레포에 있음")]
 
 
+# ── 2 · 3 · 4 · 5 · 6 · 12: 글과 실제 ───────────────────────
+
+RULES = ".claude/rules"
+
+
+def docs(ctx, *places) -> list:
+    """레포 폴더에서 본 글의 경로. 폴더를 주면 그 아래 *.md 전부다."""
+    found = []
+    for place in places:
+        path = ctx.root / place
+        found += sorted(path.rglob("*.md")) if path.is_dir() else [path] if path.is_file() else []
+    return [p.relative_to(ctx.root).as_posix() for p in found]
+
+
+def body_start(lines) -> int:
+    """머리(--- 사이) 다음 줄의 차례. 머리가 없으면 0."""
+    if not lines or lines[0].rstrip() != "---":
+        return 0
+    return next((i + 1 for i in range(1, len(lines)) if lines[i].rstrip() == "---"), 0)
+
+
+def template_lines(name) -> set:
+    """플러그인 틀의 같은 이름 파일에 있는 줄."""
+    files = [f for pat in (name, name + ".tmpl") for f in (PLUGIN / "templates").rglob(pat)]
+    return {x.strip() for f in files for x in read_text(f).splitlines()}
+
+
+def renamed_skills() -> dict:
+    """옛 스킬 이름 → 이름 바꿈 표의 「지금」 칸. harness 는 흔한 낱말이라 뺀다."""
+    rows = [x.split("\t") for x in read_text(PLUGIN / "skills/harness-init/references/renames.tsv").splitlines()[1:]]
+    return {c[0]: c[1] for c in rows if len(c) > 1 and c[0] != "harness"}
+
+
+def skill_name(raw) -> str:
+    return raw.removeprefix("/").removeprefix("claude-harness:")
+
+
+class Ref(NamedTuple):
+    doc: str
+    line: int
+    path: str
+    link: bool
+    before: str   # 같은 줄에서 앞에 적힌 글
+
+
+def path_of(raw, link) -> str:
+    """레포 안 경로일 수 있는 글자면 그 경로. 아니면 빈 글."""
+    if re.search(r"[<>{}*$…\s]|://", raw) or raw.startswith(("~", "/", "@", "-")) or re.match(r"[a-z]+:", raw):
+        return ""
+    path = re.sub(r"(?::\d+(?:[-:,]\d+)*|#.*)$", "", raw)
+    return (unquote(path) if link else path) if link or "/" in path else ""
+
+
+def doc_words(ctx, doc):
+    """틀에서 온 줄을 뺀 (줄 번호, 글, 백틱 안의 글 목록)."""
+    lines, common = read_text(ctx.root / doc).splitlines(), template_lines(os.path.basename(doc))
+    for no, text in rule_index.visible(lines, body_start(lines)):
+        if text.strip() and lines[no - 1].strip() not in common:
+            yield no, text, rule_index.ticked(text)
+
+
+def doc_refs(doc, words):
+    for no, text, ticks in words:
+        for raw in ticks:
+            if path := path_of(raw, False):
+                yield Ref(doc, no, path, False, text[:text.index(f"`{raw}`")])
+        for m in re.finditer(r"\]\(\s*<?([^)\s>]+)", re.sub(r"`[^`]*`", "", text)):
+            if path := path_of(m.group(1), True):
+                yield Ref(doc, no, path, True, "")
+
+
+class Tree:
+    """레포에 있는 경로."""
+
+    def __init__(self, ctx):
+        self.root = ctx.root
+        files = tracked(ctx)
+        folders = {f[:i] for f in files for i, c in enumerate(f) if c == "/"}
+        self.names = {os.path.basename(d) for d in folders}
+        self.tails = {p[i:] for p in (*files, *folders) for i in (0, *(j + 1 for j, c in enumerate(p) if c == "/"))}
+
+    def spots(self, ref) -> list:
+        return [os.path.normpath(os.path.join(at, ref.path)) for at in (".", os.path.dirname(ref.doc), ".claude")]
+
+    def has(self, ref) -> bool:
+        if any((self.root / s).exists() for s in self.spots(ref)) or os.path.normpath(ref.path) in self.tails:
+            return True
+        return "플러그인" in ref.before and (PLUGIN / ref.path).exists()
+
+    def ignored(self, refs) -> set:
+        """git 이 무시하는 경로. 만들어지는 파일이라 없어도 된다. 폴더 꼴로도 묻는다."""
+        asks = {x: s for r in refs for s in self.spots(r) if not s.startswith("..") for x in (s, s + "/")}
+        if not asks:
+            return set()
+        r = run(["git", "-c", "core.quotePath=false", "check-ignore", "--no-index", "--", *asks], cwd=self.root)
+        if r.code not in (0, 1):
+            raise Unknown(f"git 이 무시하는 경로를 못 읽음: {r.why()}")
+        hits = {asks.get(x) for x in r.lines}
+        return {ref for ref in refs if hits & set(self.spots(ref))}
+
+
+def told_by_rules(ctx) -> set:
+    """규칙 검사(13)가 이미 낸 (규칙 파일, 가리킨 경로). 그 검사가 못 돌았으면 거를 것도 없다."""
+    got = set()
+    try:
+        lines = ctx.rule_check().lines
+    except Unknown:
+        return got
+    for x in lines:
+        if m := re.match(r"(?:오류|알림) (.+?\.md):\d+ (?:깨짐: (.+?) 가 없음|(?:가리킨 파일이|장부) 없음: (.+))$", x):
+            got.add((m.group(1), m.group(2) or m.group(3)))
+    return got
+
+
+def refs_forward(ctx, no, name):
+    old, tree, rows, refs, seen = renamed_skills(), Tree(ctx), [], [], 0
+    for doc in docs(ctx, "CLAUDE.md", ".claude/README.md", ".claude/references", RULES):
+        words = list(doc_words(ctx, doc))
+        routed = {(n, w) for n, w in routes(ctx)} if doc == README else set()   # 라우팅 표의 이름은 4 가 낸다
+        for n, _, ticks in words:
+            rows += [Row(WARN, no, name, f"옛 스킬 이름: {w}", f"{doc}:{n}", f"지금은 {old[skill_name(w)]}")
+                     for w in ticks if skill_name(w) in old and (n, w) not in routed]
+        refs += doc_refs(doc, words)
+    told = told_by_rules(ctx)
+    lost = [r for r in refs if not tree.has(r) and (r.doc, r.path.removeprefix("./")) not in told]
+    made, vague = tree.ignored(lost), []
+    for r in lost:
+        at = f"{r.doc}:{r.line}"
+        if r in made:
+            continue
+        if r.link:
+            rows.append(Row(RED, no, name, f"링크가 가리킨 파일이 없음: {r.path}", at, "실제 경로로 고치거나 지운다"))
+        elif os.path.normpath(r.path).split("/")[0] in tree.names:
+            rows.append(Row(WARN, no, name, f"적힌 경로가 없음: {r.path}", at, "실제 경로로 고치거나 지운다"))
+        else:
+            vague.append(f"{at} {r.path}")
+    count = len(refs) - len(vague) - len(made)
+    if not rows:
+        rows.append(Row(OK, no, name, (f"경로 {count}개가 있음" if count else "틀에서 온 줄 말고는 확인할 경로가 없음") + (f" · 판정 안 한 글자 {len(vague)}개" if vague else "")))
+    if vague:
+        rows.append(Row(NOTE, no, name, f"경로인지 가르지 못해 판정 안 한 글자 {len(vague)}개", detail=tuple(vague)))
+    return rows
+
+
+def refs_backward(ctx, no, name):
+    refs = docs(ctx, ".claude/references")
+    if not refs:
+        return [Row(NONE, no, name, ".claude/references 에 글이 없음")]
+    said = "\n".join(read_text(ctx.root / d) for d in docs(ctx, "CLAUDE.md", RULES))
+    by_skill = {p.name for p in (PLUGIN / "templates/.claude/references").glob("*.md")}   # 규칙이 아니라 플러그인 스킬이 연다
+    dead = [d for d in refs if os.path.basename(d) not in by_skill
+            and not re.search(r"(?<![\w.-])" + re.escape(os.path.basename(d)), said)]
+    return [Row(WARN, no, name, "규칙이나 CLAUDE.md 가 부르지 않는 글. 아무도 열지 않는다", d, "여는 때를 규칙에 적거나 지운다")
+            for d in dead] or [Row(OK, no, name, f"references {len(refs)}개를 여는 자리가 있음")]
+
+
+def old_brief(ctx, no, name):
+    path = ctx.root / ".claude/references/track-brief.md"
+    if path.is_file() and re.search(r"step 범위|## 의존", read_text(path)):
+        return [Row(NOTE, no, name, "옛 지시문 틀 사본이 있다. 지시문은 플러그인 틀로 쓴다", ".claude/references/track-brief.md")]
+    return [Row(OK, no, name, "옛 사본 없음")]
+
+
+def parts(no, *checks):
+    """따로 도는 검사 묶음. 하나를 확인하지 못해도 나머지 줄은 낸다."""
+    def check(ctx):
+        rows = []
+        for name, fn in checks:
+            rows += guarded(no, name, lambda c: fn(c, no, name), ctx)
+        return rows
+    return check
+
+
+def empty_traps(ctx, no, name):
+    shown = f"{RULES}/non-obvious-patterns.md"
+    if not (ctx.root / shown).is_file():
+        return [Row(WARN, no, name, "함정을 적는 파일이 없음", shown, UPGRADE)]
+    lines = read_text(ctx.root / shown).splitlines()
+    text = [x for _, x in rule_index.visible(lines, body_start(lines))]
+    text = text[text.index("---") + 1:] if "---" in text else text
+    count = sum(bool(x.strip()) and not x.startswith("#") for x in text)
+    if not count:
+        return [Row(WARN, no, name, "시드 말고 적힌 것이 없음", shown, "겪고도 안 적은 함정이 있는지 본다")]
+    return [Row(OK, no, name, f"함정 {sum(bool(re.match(r'[-*+] ', x)) for x in text) or count}줄")]
+
+
+def empty_glossary(ctx, no, name):
+    shown, old = "docs/system/glossary.md", "docs/glossary.md"
+    if not (ctx.root / shown).is_file():
+        if (ctx.root / old).is_file():
+            return [Row(WARN, no, name, f"옛 자리에만 있음. {shown} 로 옮긴다", old, UPGRADE)]
+        return [Row(WARN, no, name, "용어집이 없음", shown, UPGRADE)]
+    count = sum(any(row.values()) for _, _, row in table_rows(read_text(ctx.root / shown)))
+    if not count:
+        return [Row(WARN, no, name, "용어집 표에 항목이 없음", shown, UPGRADE)]
+    return [Row(OK, no, name, f"용어 {count}개")]
+
+
+README = ".claude/README.md"
+
+
+def routes(ctx) -> list:
+    """라우팅 표에 적힌 (줄 번호, 이름). 첫 표의 둘째 칸이다."""
+    return [(no, w) for no, table, row in table_rows(read_text(ctx.root / README)) if table == 1 and len(row) > 1
+            for w in rule_index.ticked(list(row.values())[1]) if re.fullmatch(r"/?[a-z0-9:-]*[a-z][a-z0-9:-]*", w)]
+
+
+def check_routes(ctx):
+    no, name = "4", "라우팅 표"
+    if not (ctx.root / README).is_file():
+        return [Row(NONE, no, name, f"{README} 가 없음")]
+    names, old = set(), renamed_skills()
+    for base in (PLUGIN, ctx.root / ".claude"):
+        names |= {p.parent.name for p in base.glob("skills/*/SKILL.md")} | {p.stem for p in base.glob("agents/**/*.md")}
+    commands = ctx.root / ".claude/commands"
+    names |= {p.relative_to(commands).with_suffix("").as_posix().replace("/", ":") for p in commands.rglob("*.md")}
+    told = routes(ctx)
+    if not told:
+        raise Unknown("라우팅 표에서 이름을 하나도 못 읽음")
+    return [Row(WARN, no, name, f"표에 적힌 것이 없음: {w}", f"{README}:{n}",
+                f"지금은 {old[skill_name(w)]}" if skill_name(w) in old else "실제 이름으로 고치거나 그 행을 지운다")
+            for n, w in told if skill_name(w) not in names] or [Row(OK, no, name, f"이름 {len(told)}개가 모두 있음")]
+
+
+ALWAYS_LIMIT = 10240   # 바이트. cadence-reminder.sh 의 SCOPE_MAX_BYTES 와 같은 값이다
+
+
+def always_loaded(ctx, no, name):
+    sizes, unread = {}, []
+    for doc in docs(ctx, RULES):
+        text = read_text(ctx.root / doc)
+        try:
+            if "paths" not in rule_index.read_head(text.splitlines())[0]:
+                sizes[doc] = len(text.encode())
+        except rule_index.Bad as e:
+            unread.append(f"{doc}: {e}")
+    kept = {d: n for d, n in sizes.items() if os.path.basename(d) != "code-smells.md"}
+    total, big = sum(kept.values()), sorted(kept, key=kept.get, reverse=True)
+    text = f"paths: 없는 규칙 {len(kept)}개 {total:,}바이트 · 임계 {ALWAYS_LIMIT:,}"
+    rows = [Row(WARN, no, name, text, big[0], "큰 것부터 paths: 를 붙일 수 있는지 본다", tuple(f"{kept[d]:,}바이트 {d}" for d in big))
+            if total > ALWAYS_LIMIT else Row(OK, no, name, text)]
+    if unread:
+        rows.append(Row(UNKNOWN, no, name, f"머리를 못 읽어 합에서 뺀 규칙 {len(unread)}개", detail=tuple(unread)))
+    return rows
+
+
+def ledger_size(ctx, no, name):
+    files = rule_files(ctx, "frontend*.md", "backend*.md", "operations.md")
+    if not files:
+        return [Row(NONE, no, name, "장부가 없음")]
+    sizes = [(f.stat().st_size, f.relative_to(ctx.root).as_posix()) for f in files]
+    return [Row(NOTE, no, name, f"장부 {len(sizes)}개 {sum(n for n, _ in sizes):,}바이트",
+                detail=tuple(f"{n:,}바이트 {f}" for n, f in sorted(sizes, reverse=True)))]
+
+
+def line_counts(ctx, no, name):
+    hook = read_text(PLUGIN / "hooks/cadence-reminder.sh")
+    rows, said = [], []
+    for label, key, places in (("CLAUDE.md", "CLAUDE_MAX_LINES", ["CLAUDE.md"]), (".claude/rules 합계", "RULES_MAX_LINES", [RULES])):
+        m = re.search(rf"^{key}=(\d+)", hook, re.M)
+        if not m:
+            raise Unknown(f"cadence-reminder.sh 에서 {key} 를 못 읽음")
+        count = sum(read_text(ctx.root / d).count("\n") for d in docs(ctx, *places))
+        said.append(f"{label} {count}줄(임계 {m.group(1)})")
+        if count > int(m.group(1)):
+            rows.append(Row(WARN, no, name, said[-1], places[0], "안 쓰는 줄을 지우거나 references 로 내린다"))
+    return rows or [Row(OK, no, name, " · ".join(said))]
+
+
+PART_LIMIT = 180   # 구성 요소 하나의 상시 토큰. 하네스 레포 docs/design-notes.md §3
+
+
+def tokens(raw) -> int:
+    raw = raw.replace(",", "")
+    return round(float(raw[:-1]) * 1000) if raw.endswith("k") else int(raw)
+
+
+def plugin_load(ctx, no, name):
+    r = run(["claude", "plugin", "details", "claude-harness"], cwd=ctx.root)
+    if r.code:
+        raise Unknown(r.why())
+    total = re.search(r"Always-on:\s+~?([\d.,]+k?) tok", r.out)
+    table = re.search(r"^\s*component\s+always-on\s+on-invoke\s*\n((?:[ \t]*\S+[ \t]+~?[\d.,]+k?[ \t]+~?[\d.,]+k?[ \t]*\n)+)", r.out, re.M)
+    if not total or not table:
+        raise Unknown("claude plugin details 의 출력 꼴이 다름")
+    big = sorted(((tokens(c[1].lstrip("~")), c[0]) for c in map(str.split, table.group(1).splitlines())), reverse=True)
+    big = [(n, c) for n, c in big if n > PART_LIMIT]
+    mine = (ctx.root / "plugins/claude-harness").is_dir()
+    text = f"설치된 플러그인이 늘 싣는 양 약 {tokens(total.group(1)):,}토큰"
+    if not big:
+        return [Row(OK if mine else NOTE, no, name, f"{text} · {PART_LIMIT}토큰 넘는 구성 요소 없음")]
+    return [Row(WARN if mine else NOTE, no, name, f"{text} · {PART_LIMIT}토큰 넘는 구성 요소 {len(big)}개",
+                fix="큰 것부터 description 을 줄인다" if mine else "", detail=tuple(f"약 {n}토큰 {c}" for n, c in big))]
+
+
+def check_repeats(ctx):
+    no, name, shown = "6", "되풀이된 일", ".claude/observations.md"
+    if not (ctx.root / shown).is_file():
+        return [Row(NOTE, no, name, "아직 안 셌다")]
+    m = re.search(r"^## 열린 것[^\n]*\n(.*?)(?=^## |\Z)", read_text(ctx.root / shown), re.M | re.S)
+    if not m:
+        raise Unknown("observations.md 에서 「열린 것」 절을 못 찾음")
+    rows = [row for _, _, row in table_rows(m.group(1)) if any(row.values())]
+    if any(not re.match(r"\d+", row.get("횟수", "")) for row in rows):
+        raise Unknown("「열린 것」 표에 횟수를 못 읽는 줄이 있음")
+    often = [(int(re.match(r"\d+", row["횟수"]).group()), row.get("범위", ""), row.get("패턴", "")) for row in rows]
+    often = sorted((x for x in often if x[0] >= 2), key=lambda x: -x[0])
+    return [Row(NOTE, no, name, f"열린 것 {len(rows)}줄 · 두 번 이상 나온 것 {len(often)}줄. 옮길지는 승격 문턱으로 정한다" if often
+                else f"열린 것 {len(rows)}줄 · 두 번 나온 것 없음",
+                detail=tuple(f"{n}회 · {scope} · {what}" for n, scope, what in often))]
+
+
+def doc_places(ctx, no, name):
+    rows = [Row(WARN, no, name, "규칙 파일이 없음", f"{RULES}/{f}", UPGRADE)
+            for f in ("system-docs.md", "promotion.md") if not (ctx.root / RULES / f).is_file()]
+    if "archive" not in section(ctx, "docs"):
+        rows.append(Row(WARN, no, name, "docs.archive 칸이 없음", ".claude/harness.json", UPGRADE))
+    return rows or [Row(OK, no, name, "문서 규칙과 docs.archive 가 있음")]
+
+
+def dated_docs(ctx, no, name):
+    if not (ctx.root / "docs/system").is_dir():
+        return [Row(NONE, no, name, "docs/system 이 없음")]
+    hits = [f"{d}:{i} {m.group(0)}" for d in docs(ctx, "docs/system") for i, x in enumerate(read_text(ctx.root / d).splitlines(), 1)
+            if (m := re.search(r"ADR-\d+|\d{4}-\d{2}-\d{2}", x))]
+    return [Row(NOTE, no, name, f"ADR 번호나 날짜가 있는 줄 {len(hits)}개", detail=tuple(hits)) if hits
+            else Row(OK, no, name, "ADR 번호나 날짜가 없음")]
+
+
+def left_plans(ctx, no, name):
+    r = run(["bash", PLUGIN / "scripts/base-branch.sh", ctx.root], cwd=ctx.root)
+    if r.code or not r.out.strip():
+        raise Unknown(r.why())
+    base = f"origin/{r.out.strip()}"
+    r = run(["git", "-c", "core.quotePath=false", "ls-tree", "-d", "--name-only", base, "docs/plans/"], cwd=ctx.root)
+    if r.code:
+        raise Unknown(f"{base} 를 못 읽음: {r.why()}")
+    if not r.lines:
+        return [Row(OK, no, name, f"{base} 의 docs/plans 에 남은 폴더 없음")]
+    p = run(["gh", "pr", "list", "--state", "open", "--limit", "200", "--json", "number,body,files"], cwd=ctx.root)
+    if p.code:
+        raise Unknown(f"남은 폴더 {len(r.lines)}개 · 열린 PR 을 못 읽음: {p.why()}")
+    prs = json.loads(p.out)
+    said = "\n".join(str(x.get("body")) + "\n" + "\n".join(f["path"] for f in x.get("files") or []) for x in prs)
+    left = [d for d in r.lines if os.path.basename(d) not in said]
+    return [Row(NOTE, no, name, f"열린 PR 과 이어지지 않는 폴더 {len(left)}개. 마무리가 빠진 작업일 수 있다", base, detail=tuple(left)) if left
+            else Row(OK, no, name, f"남은 폴더 {len(r.lines)}개가 모두 열린 PR 과 이어짐")]
+
+
+def doc_hub(ctx, no, name):
+    if section(ctx, "docs").get("archive") != "hub":
+        return [Row(NONE, no, name, 'docs.archive 가 "hub" 가 아님')]
+    r = script(ctx, PLUGIN / "skills/harness-init/scripts/seat_check.py", "hub", ctx.root)
+    if r.code == 0 and r.out.startswith("허브 있음"):
+        return [Row(OK, no, name, one_line(r.out))]
+    if r.out.startswith(("허브 없음", "건너뜀")):
+        return [Row(WARN, no, name, r.lines[0], ".claude/harness.json", "\n".join(r.lines[1:]) or "허브를 연결하거나 docs.archive 를 고친다")]
+    raise Unknown(one_line(r.out.partition(":")[2]) if r.out.startswith("확인 못 함") else r.why())
+
+
 # ── 10 · 11 · 13 · 14: 이미 있는 스크립트를 부른다 ──────────
 
 def check_seat(ctx):
@@ -791,7 +1163,7 @@ def first_file(lines) -> str:
 
 
 def rules_check(ctx, no, name):
-    r = script(ctx, PLUGIN / "scripts/rule_index.py", "--root", ctx.root, "check")
+    r = ctx.rule_check()
     total = re.match(r"규칙 (\d+)개 · 오류 (\d+) · 알림 (\d+)$", r.lines[-1]) if r.lines else None
     if r.code not in (0, 1) or not total:
         raise Unknown(r.why())
@@ -829,14 +1201,6 @@ def rules_missing(ctx, no, name):
         rows.append(Row(WARN, no, name, f"안 깔린 규칙 {len(want)}개", ".claude/rules", UPGRADE, want))
     if rest:
         rows.append(Row(NOTE, no, name, "일부러 뺀 것일 수 있는 규칙", detail=rest))
-    return rows
-
-
-def check_rules(ctx):
-    """셋은 따로 돈다. 하나를 확인하지 못해도 나머지 둘의 줄은 낸다."""
-    rows = []
-    for name, fn in (("규칙 검사", rules_check), ("규칙이 안 닿는 곳", rules_gaps), ("빠진 표준 규칙", rules_missing)):
-        rows += guarded("13", name, lambda c: fn(c, "13", name), ctx)
     return rows
 
 
@@ -885,13 +1249,20 @@ CHECKS = [   # 번호 차례
     ("0", "버전과 키 차이", check_version),
     ("1", "검증 명령", check_verify),
     ("1-b", "CI 워크플로", check_ci),
-    ("7-a", "스택 팩과 장부", check_stacks),
+    ("2", "경로와 참조", parts("2", ("경로와 참조", refs_forward), ("references 를 여는 자리", refs_backward), ("지시문 틀 사본", old_brief))),
+    ("3", "빈 축적소", parts("3", ("함정 목록", empty_traps), ("용어집", empty_glossary))),
+    ("4", "라우팅 표", check_routes),
+    ("5", "로드량", parts("5", ("늘 실리는 규칙", always_loaded), ("장부 크기", ledger_size), ("줄 수", line_counts),
+                       ("플러그인 상시 로드량", plugin_load))),
+    ("6", "되풀이된 일", check_repeats),
+    ("7-a", "스택 팩과 장부", parts("7-a", ("스택 팩", stack_packs), ("장부", ledgers))),
     ("7-b", "릴리스", check_release),
     ("7-c", "gitignore", check_ignore),
     ("7-d", "확인받기", check_ask),
     ("10", "지휘 자리 연결", check_seat),
     ("11", "덜기 점검", check_baseline),
-    ("13", "규칙 검사", check_rules),
+    ("12", "문서 구조", parts("12", ("문서 자리", doc_places), ("시스템 문서", dated_docs), ("남은 설계 폴더", left_plans), ("허브", doc_hub))),
+    ("13", "규칙 검사", parts("13", ("규칙 검사", rules_check), ("규칙이 안 닿는 곳", rules_gaps), ("빠진 표준 규칙", rules_missing))),
     ("14", "점수", check_score),
 ]
 
