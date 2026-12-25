@@ -50,9 +50,16 @@
     {
       "step": 7,
       "name": "fix-answer-and-reasons",
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 adb172df. 4f888629: 답을 고른 뒤 쓸 글과 빠진 까닭 둘. tests_unchanged 0 · tests_pass 0"
+    },
+    {
+      "step": 8,
+      "name": "fix-exception-count",
       "status": "pending",
       "tdd": false,
-      "summary": "테스트 adb172df"
+      "summary": "테스트 4f888629"
     }
   ]
 }
