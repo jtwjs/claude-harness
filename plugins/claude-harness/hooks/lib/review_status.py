@@ -27,6 +27,19 @@ SubagentStop 훅. 표준 입력 JSON 하나(agent_type · cwd · agent_transcrip
   까닭은 보고의 까닭 줄 `REVIEW-CLOSED <번호>=<fixed|dropped|refuted>,…` 에서 옮긴다. 줄이 여럿이면 마지막 줄,
   같은 번호가 두 번이거나 꼴 · 낱말이 다르거나 줄이 없으면 unknown 이다. 짐작해 적지 않는다.
   까닭 줄은 결과 줄처럼 지적을 찾을 때 건너뛴다. 칸이 없는 줄은 옛 줄이고, 그 줄이 닫은 지적의 등급과 까닭은 모름이다.
+- 리뷰 줄에 읽은 범위 · 판 · 비용 · 뺀 지적을 남긴다(ADR-121). 머지 판정과 올리는 체크는 이 칸들을 쓰지 않는다. 세는 법은 review_trace.py 에 있다:
+  harness  플러그인 버전 파일의 버전
+  model    대화 기록의 마지막 모델
+  agent    서브에이전트 번호
+  tokens   {"in", "cacheWrite", "cacheRead", "out"} 마지막으로 받은 글 뒤, 메시지 번호마다 한 번
+  tools    {"<도구 이름>": 수} 마지막으로 받은 글 뒤, 도구 번호마다 한 번
+  read     {"given": 준 파일 수, "tool": 읽기 도구로 연 수, "grep" · "shell" · "none": [경로], "diff": diff 파일을 열었나}
+  omitted  [{"kind", "why", "n"}] 보고의 뺀 지적 줄 `REVIEW-OMITTED <종류>:<까닭>=<수>,…`. `-` 면 빈 목록, 줄이 없으면 칸이 없다(안 적음)
+           뺀 지적 줄은 결과 줄처럼 지적을 찾을 때 건너뛴다. 새 지적의 수는 이 줄이 있든 없든 같다
+  못 잰 값은 0 으로 적지 않고 칸이나 키를 뺀다. harness 도 없는 줄은 옛 줄이거나 버전을 못 읽은 줄이다.
+- 검증 줄에 검증이 닫으려 했으나 남긴 🔴 를 남긴다(ADR-121). 머지 판정과 올리는 체크는 이 칸을 쓰지 않는다:
+  held     {"<번호>": "<refuted · fixed · unknown>"} 이번에 확인 필요로 내린 번호만. 앞 검증이 이미 내려 둔 번호는 넣지 않는다
+  까닭은 까닭 줄의 낱말이다. refuted · fixed 가 아니거나 줄이 없으면 unknown 이다. 닫으려 한 🔴 가 없으면 빈 사전이다.
 - 보고 원문은 git-common-dir 의 claude-harness/ 아래에 남긴다(report_path). 검증을 부르는 스크립트가 같은 이름으로 찾는다.
 - 틀리는 방향: 더 막기. 이어 적어도 되는지 모르면 올리지 않는다. 체크가 없으면 저절로 머지되지 않을 뿐이다.
 - 올리기가 실패하면 systemMessage 한 줄. 어떤 경우에도 종료 0(세션을 막지 않는다).
@@ -55,6 +68,7 @@ CLOSED = re.compile(r"^REVIEW-CLOSED[ \t]+(.*)$", re.M)
 CLOSED_PART = re.compile(r"([0-9a-f]{7}-\d+)=(\S*)")
 CLOSED_WHY = ("fixed", "dropped", "refuted")
 UNKNOWN = "unknown"
+OMITTED = re.compile(r"^REVIEW-OMITTED(?!\S)")   # review_trace.py 의 OMITTED 와 같은 줄을 본다
 FINDING_ID = re.compile(r"\[([0-9a-f]{7}-\d+)\]")
 HEAD_ID = re.compile(r"\s*[-*]\s*\[([0-9a-f]{7}-\d+)\]")
 GRADE = re.compile("(🔴|🟡|⚠)️?")
@@ -68,7 +82,7 @@ POST_FAILED = "리뷰 체크를 올리지 못했다 — push 뒤 리뷰를 다�
 def transcript(path):
     rows = []
     try:
-        with open(path, encoding="utf-8") as f:
+        with open(path, "rb") as f:   # 글자로 열면 UTF-8 이 아닌 바이트 하나에 읽기가 멈춘다
             for ln in f:
                 try:
                     rows.append(json.loads(ln))
@@ -120,7 +134,7 @@ def findings(body):
     같은 번호는 등급이 있는 첫 줄을 쓰고, 어느 줄에도 등급이 없으면 확인 필요(⚠️)로 센다."""
     found, bare = {}, {}
     for line in body.splitlines():
-        if RESULT.match(line) or CLOSED.match(line):
+        if RESULT.match(line) or CLOSED.match(line) or OMITTED.match(line):
             continue
         for m in FINDING_ID.finditer(line):
             n = m.group(1)
@@ -140,7 +154,7 @@ def new_findings(body, before, claimed, past, skip=()):
     앞 지적과 번호도 글도 같은 줄은 앞 지적을 다시 말한 것이라 새 지적이 아니다. skip 의 번호는 보지 않는다."""
     items = list(findings(body).items())
     for line in body.splitlines():   # 한 보고에서 같은 번호를 두 번 단 지적
-        if CLOSED.match(line):
+        if CLOSED.match(line) or OMITTED.match(line):
             continue
         m = HEAD_ID.match(line)
         v = graded(line[m.end():]) if m else None
@@ -212,6 +226,12 @@ def closed_column(before, done, body):
     """리뷰 줄에 더할 closed 칸. done 은 이 리뷰가 실제로 닫은 번호다."""
     why = closed_reasons(body)
     return {n: {"grade": closed_grade(before.get(n)), "why": why.get(n, UNKNOWN)} for n in done}
+
+
+def held_column(before, claimed, body):
+    """검증 줄에 더할 held 칸. 검증이 닫으려 했으나 이번에 확인 필요로 내려 남긴 🔴 의 번호와 까닭."""
+    why = closed_reasons(body)
+    return {n: why[n] if why.get(n) in ("refuted", "fixed") else UNKNOWN for n in claimed if before.get(n, "").startswith("🔴")}
 
 
 def rule_tag(text):
@@ -309,8 +329,17 @@ def load(path):
 
 
 def save(path, book):
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(book, f, ensure_ascii=False, indent=1)
+    tmp = f"{path}.{os.getpid()}.tmp"   # 다 쓴 뒤 한 번에 바꾼다. 두 훅이 장부에 바로 쓰면 깨져서 빈 장부로 읽힌다
+    try:
+        with open(tmp, "w", encoding="utf-8") as f:
+            if os.path.exists(path):
+                os.chmod(tmp, os.stat(path).st_mode & 0o7777)
+            json.dump(book, f, ensure_ascii=False, indent=1)
+        os.replace(tmp, path)
+    except BaseException:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+        raise
 
 
 def base_settings(top, ref="origin/HEAD"):
@@ -398,6 +427,11 @@ def main():
     sha, resolved = results[-1]
     claimed = [] if resolved == "-" else resolved.split(",")
     path = ledger_path(cwd, sort)
+    try:   # 대화 기록을 기다리는 일은 장부를 읽기 전에 끝낸다. 장부를 읽고 쓰는 사이에 기다리면 다른 워크트리가 적은 줄을 덮는다
+        import review_trace
+        trace = review_trace.columns(data, body)
+    except Exception:
+        trace = {}
     book = load(path)
     branch = git(cwd, "rev-parse", "--abbrev-ref", "HEAD")
     entry = book.get(branch) if isinstance(book.get(branch), dict) else {}
@@ -412,6 +446,12 @@ def main():
         extra["closed"] = closed_column(entry.get("open") if isinstance(entry.get("open"), dict) else {}, done, body)
     except Exception:
         pass
+    extra.update(trace)
+    if role == VERIFY:
+        try:
+            extra["held"] = held_column(entry.get("open") if isinstance(entry.get("open"), dict) else {}, claimed, body)
+        except Exception:
+            pass
     reviews.append({"t": at, "sha": sha, "role": role, "new": new, "resolved": done, **extra})
     book[branch] = {**entry, "open": opened, "reviews": reviews}
     save(path, book)
