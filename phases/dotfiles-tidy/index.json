@@ -4,11 +4,54 @@
   "docs": "docs/plans/dotfiles-tidy-2026-12-26",
   "after": [],
   "steps": [
-    {"step": 1, "name": "context7-remote", "status": "completed", "tdd": false, "summary": "기준 42ba4ccb · 구현 da063790. 연결을 원격 주소로, 전역 지침에 한 줄. export 꼴과 바이트 같음, 테스트 67개 통과"},
-    {"step": 2, "name": "link-same-skills", "status": "completed", "tdd": false, "summary": "기준 7b01eb26 · 구현 3d95b977. 같은 사본은 백업으로 옮기고 링크로 잇는다. 임시 홈 장면에서 링크 전환 · 다름 · 못 읽음 · 이어 돌리기 통과, 테스트 67개 통과"},
-    {"step": 3, "name": "move-writing-skills", "status": "completed", "tdd": false, "summary": "기준 5ee36c10 · 구현 d8ffb915. 슬랙 스킬은 개인 스킬로 옮기고 노션 스킬은 지웠다. 규칙 12줄이 플러그인 글과 같음, 옛 이름 0줄, 테스트 67개 통과"},
-    {"step": 4, "name": "remove-daily-hub", "status": "completed", "tdd": false, "summary": "기준 d45d7712 · 구현 aec390e3. 하루 마감 페이지를 치웠다. 이름 0줄, 임시 홈 여섯 장면 실패 0, 테스트 67개 통과"},
-    {"step": 5, "name": "remove-seat-dead-code", "status": "completed", "tdd": false, "summary": "기준 96ce4d7b · 구현 58fa0d82. 안 불리는 정의 다섯을 지웠다. 나머지 정의는 앞뒤가 같음(구문 트리 비교), --help 종료 0, 테스트 67개 통과"},
-    {"step": 6, "name": "temp-home-check", "status": "completed", "tdd": false, "kind": "measure", "summary": "실제 dotfiles 파일로 임시 홈 여섯 장면(새 홈 · 옛 홈 이어 받기 · 한 글자 다름 · 못 읽음 · 업데이트로 실폴더가 됨 · 레포에 새 판): 확인 48개 통과 · 실패 0. 고치기 전 코드로 돌리면 11개 실패. `claude mcp list`에서 context7 원격 주소 연결됨. 새 판으로 업데이트된 스킬은 전과 같이 멈추고 사람에게 보인다"}
+    {
+      "step": 1,
+      "name": "context7-remote",
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 42ba4ccb · 구현 da063790. 연결을 원격 주소로, 전역 지침에 한 줄. export 꼴과 바이트 같음, 테스트 67개 통과"
+    },
+    {
+      "step": 2,
+      "name": "link-same-skills",
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 7b01eb26 · 구현 3d95b977. 같은 사본은 백업으로 옮기고 링크로 잇는다. 임시 홈 장면에서 링크 전환 · 다름 · 못 읽음 · 이어 돌리기 통과, 테스트 67개 통과"
+    },
+    {
+      "step": 3,
+      "name": "move-writing-skills",
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 5ee36c10 · 구현 d8ffb915. 슬랙 스킬은 개인 스킬로 옮기고 노션 스킬은 지웠다. 규칙 12줄이 플러그인 글과 같음, 옛 이름 0줄, 테스트 67개 통과"
+    },
+    {
+      "step": 4,
+      "name": "remove-daily-hub",
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 d45d7712 · 구현 aec390e3. 하루 마감 페이지를 치웠다. 이름 0줄, 임시 홈 여섯 장면 실패 0, 테스트 67개 통과"
+    },
+    {
+      "step": 5,
+      "name": "remove-seat-dead-code",
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 96ce4d7b · 구현 58fa0d82. 안 불리는 정의 다섯을 지웠다. 나머지 정의는 앞뒤가 같음(구문 트리 비교), --help 종료 0, 테스트 67개 통과"
+    },
+    {
+      "step": 6,
+      "name": "temp-home-check",
+      "status": "completed",
+      "tdd": false,
+      "kind": "measure",
+      "summary": "실제 dotfiles 파일로 임시 홈 여섯 장면(새 홈 · 옛 홈 이어 받기 · 한 글자 다름 · 못 읽음 · 업데이트로 실폴더가 됨 · 레포에 새 판): 확인 48개 통과 · 실패 0. 고치기 전 코드로 돌리면 11개 실패. `claude mcp list`에서 context7 원격 주소 연결됨. 새 판으로 업데이트된 스킬은 전과 같이 멈추고 사람에게 보인다"
+    },
+    {
+      "step": 7,
+      "name": "clarify-writing-handoff",
+      "status": "pending",
+      "tdd": false
+    }
   ]
 }
