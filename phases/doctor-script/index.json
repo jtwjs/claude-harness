@@ -28,15 +28,16 @@
     {
       "step": 4,
       "name": "doctor-doc-checks",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 9fac6dd6ae9ef26d0d2ac2e24a9905f2061b2b39"
+      "summary": "테스트 9fac6dd6ae9ef26d0d2ac2e24a9905f2061b2b39 · fa951f7f. 판정 둘 종료 0. 이 레포 전체 약 4.2초. 틀만 깐 임시 레포에서 2번 · 4번 경고 0, 링크 · 백틱 · 트리거 · 옛 이름 · 라우팅 · 용어집을 깨뜨려 모두 잡고 되돌리면 같음. 가를 수 없는 글자는 개수로만 나옴"
     },
     {
       "step": 5,
       "name": "doctor-html",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 fa951f7f15d4809e179f686f58c062ded2321e7f"
     },
     {
       "step": 6,
