@@ -1,0 +1,52 @@
+{
+  "project": "claude-harness",
+  "phase": "seat-tests",
+  "docs": "docs/plans/dotfiles-tidy-2026-12-26",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "seat-tests",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "drop-hint-segment",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "local-verify-seat-tests",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "readme-guides",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "rule-lines",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 6,
+      "name": "break-each-guard",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    },
+    {
+      "step": 7,
+      "name": "real-environment",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
