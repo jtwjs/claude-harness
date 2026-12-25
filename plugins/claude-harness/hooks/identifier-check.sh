@@ -9,8 +9,6 @@
 #   들어갔으면 건너뛰는 글자 · gh 쓰기 글 · 본문 파일만 보고, 나가는 커밋은 pre-push 하나가 본다(ADR-091). 안 들어갔으면 정해진 꼴만 통과시킨다
 # 남는 구멍(ADR-091): 세션이 받은 환경과 git이 아닌 것으로 도는 push는 push 직전 검사가 있는 세션에서 어느 검사도 안 볼 수 있다.
 #   꼴 셋이다: 다른 터미널 앱에 넣는 따옴표 안 push · 다른 git을 고른 push(앞에 `PATH=<다른 git 폴더>`를 붙이거나 git을 다른 경로로 부름) · `ssh`로 넘겨 도는 push
-# 남는 구멍(사용자 결정): `$(…)`로 감싼 gh 쓰기(예: `URL=$(gh pr create --body-file <파일>)`)는 조각 읽기가 못 골라
-#   본문 파일을 검사하지 않고 통과한다. 다시 볼 조건: 그 꼴로 본문의 식별자가 나간 일이 한 번이라도 날 때
 # 검사 본체는 lib/identifier_check.py. 알림에 낱말 원문을 쓰지 않고, 훅 기록에는 걸린 개수만 남긴다.
 set -uo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/lib/hook-log.sh" 2>/dev/null || hook_log_on_exit() { :; }

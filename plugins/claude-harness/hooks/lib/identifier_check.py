@@ -6,11 +6,10 @@
   나가는 커밋은 pre-push 하나가 본다(ADR-091). off 는 정해진 꼴의 push 만 통과시키고 그 커밋을 여기서 본다.
   남는 구멍(ADR-091): 세션이 받은 환경과 git이 아닌 것으로 도는 push는 push 직전 검사가 있는 세션에서 어느 검사도 안 볼 수 있다.
   꼴 셋이다: 다른 터미널 앱에 넣는 따옴표 안 push · 다른 git을 고른 push(앞에 `PATH=<다른 git 폴더>`를 붙이거나 git을 다른 경로로 부름) · `ssh`로 넘겨 도는 push.
-  남는 구멍(사용자 결정): `$(…)`로 감싼 gh 쓰기(예: `URL=$(gh pr create --body-file <파일>)`)는 조각 읽기가 못 골라
-  본문 파일을 검사하지 않고 통과한다. 다시 볼 조건: 그 꼴로 본문의 식별자가 나간 일이 한 번이라도 날 때.
 보는 gh 쓰기(하네스 레포 ADR-123): `gh pr` · `gh issue`의 만들기 · 고치기 · 댓글, `gh api`로 PR · 이슈에 쓰는 것,
   글 옵션이 있을 때만 이슈 · PR 닫기와 다시 열기 · PR 머지 · PR 리뷰 · 릴리스와 레포의 만들기 · 고치기. 읽기는 지나간다.
-  `gh api`의 주소와 본문 파일 경로는 나가는 글이 아니라서 지우고 본다. 못 보는 길은 열셋이다(개수만 적는다).
+  `gh api`의 주소와 본문 파일 경로는 나가는 글이 아니라서 지우고 본다. 못 보는 길은 열여섯이다(개수만 적는다).
+  `$(…)`나 백틱으로 감싼 gh 쓰기에 본문 파일이 있으면 읽지 않고 막는다(사용자, 2026-12-25).
 출력: 막으면 stderr 알림 · 종료 2 · stdout 까닭(걸린 개수 · 건너뛰는 글자면 skip · 정해진 꼴이 아니면 form · 오류면 없음).
   통과면 종료 0, 출력 없음.
 argv[1] 이 --contract-unreadable 이면(경로 계약을 못 읽어 목록 자리를 모름) 내보내는 명령만 stderr 알림 · 종료 2,
@@ -778,6 +777,46 @@ def read_gh(cmd, start, orig, masked):
     return GhCall(api, writes, files if writes else [], unsplit, [x for x in erase if x])
 
 
+# 감싼 gh 가 시작하는 자리: $( 나 백틱 뒤에 공백 · 줄 이음 · 환경 변수 대입 · PREFIX_WORDS 만 끼고 gh 가 온다
+WRAPPED_GH = re.compile(
+    r"(?:\$\(|`)(?:\s|\\\n|[A-Za-z_]\w*=(?:'[^']*'|\"[^\"]*\"|[^\s'\"])*\s|(?:" + "|".join(sorted(PREFIX_WORDS)) + r")\s)*gh(?=\s|\\\n)")
+WRAPPED_FILE = r"(?!['\"]?-(?:['\")`\s]|$))['\"]?[^\s)`=]"  # 옵션 값의 첫 글자. 「-」(표준 입력)는 뺀다
+WRAPPED_API_PATH = re.compile(r"(?<![\w.-])(?:" + "|".join(sorted(API_OBJECTS)) + r")(?![\w.-])", re.I)
+
+
+def has_body_option(text, kinds):
+    """글에 본문 파일 옵션이 있나. 이름=값 옵션(FIELD)은 값이 @파일일 때만 센다."""
+    for name, kind in kinds.items():
+        if kind not in (BODY, FIELD, JSON_BODY):
+            continue
+        sep = r"(?:\s+|=)" if name.startswith("--") else r"(?:\s+|=)?"
+        key = r"['\"]?[^\s=]+=['\"]?@" if kind == FIELD else ""
+        if re.search(r"(?<!\S)" + re.escape(name) + sep + key + WRAPPED_FILE, text):
+            return True
+    return False
+
+
+def wrapped_gh_write(orig, masked):
+    """조각에 본문 파일이 든 감싼 gh 쓰기가 있나. 안쪽을 풀어 읽지 않고 글자로만 본다(ADR-123).
+    시작 자리가 가려졌으면 글 속 예시로 보고 뺀다. 여는 큰따옴표 바로 뒤는 실행되는 꼴이라 본다.
+    백틱 짝은 세지 않는다. 더 막는 쪽으로 틀린다.
+    gh api 의 방법은 읽지 않는다. GET 이어도 본문 파일 옵션이 있으면 막는다."""
+    starts = [m for m in WRAPPED_GH.finditer(orig)
+              if masked[m.start()] == orig[m.start()] or masked[max(m.start() - 1, 0)] == '"']
+    for m in starts:
+        text = orig[m.end():].replace("\\\n", "")
+        verb = text.split()[:2]
+        if verb[:1] == ["api"]:
+            if not WRAPPED_API_PATH.search(text):
+                continue
+            kinds = API_OPTS
+        else:
+            kinds = GH_OPTS.get(gh_verb(["gh"] + verb), {})
+        if has_body_option(text, kinds):
+            return True
+    return False
+
+
 def check_gh_text(chk, cmd):
     """명령 글자 전체를 줄마다 본다. 내보내지 않는 경로 값(--body-file · -F · cd · -C · -R · --repo)과
     read_gh 가 고른 자리(gh api 주소 · 본문 파일 경로)는 지운다. gh api 의 -F 값은 글일 수 있어 그 조각에는 VALUE_OPT 를 걸지 않는다.
@@ -871,6 +910,8 @@ def scan_command(chk, cmd, cwd):
 def is_outgoing(cmd):
     """명령이 내보내는 명령(git push · gh 쓰기)인가. scan_command 가 출구를 고르는 판정 그대로(안전망 포함)."""
     for start, orig, masked in segment_spans(cmd):
+        if wrapped_gh_write(orig, masked):
+            return True
         mtoks = strip_prefix(masked.split())
         if not mtoks:
             continue
@@ -886,8 +927,11 @@ def is_outgoing(cmd):
 def scan_segments(chk, cmd, cwd):
     """조각마다 gh 쓰기 조각의 본문 파일을 검사한다 → gh 쓰기 조각을 골랐나."""
     cur = cwd
-    gh_write = False
+    gh_write = wrapped = False
     for start, orig, masked in segment_spans(cmd):
+        if not wrapped and wrapped_gh_write(orig, masked):
+            wrapped = True
+            chk.hits.append((BODY_WRAPPED_PLACE, None))
         mtoks = strip_prefix(masked.split())
         if not mtoks:
             continue
@@ -1056,8 +1100,12 @@ BODY_VAR_PLACE = "본문 파일 경로에 변수가 있어 읽지 못했다"
 BODY_VAR_TODO = "본문 파일 경로를 글자로 적어 다시 부른다(예: --body-file /tmp/pr-body.md). 변수 · 명령 치환으로 적은 경로는 내보낼 글을 미리 볼 수 없다"
 BODY_UNSPLIT_PLACE = "따옴표를 풀 수 없어 본문 파일을 고르지 못했다"
 BODY_UNSPLIT_TODO = "제목 · 본문은 큰따옴표로 싸서 다시 부른다(예: --title \"it's done\"). $'…' 안에 \\' 를 쓴 꼴은 풀 수 없다. 줄 끝 주석에 따옴표가 있으면 주석을 뺀다"
+BODY_WRAPPED_PLACE = "gh 글쓰기를 $(…)나 백틱으로 감싸서 본문 파일을 보지 못했다"
+BODY_WRAPPED_TODO = ("감싸지 말고 gh 명령만 따로 부른다(예: gh pr create --title \"…\" --body-file /tmp/pr-body.md). "
+                     "주소가 필요하면 그 출력에서 읽는다. 읽기(gh api -X GET)도 본문 파일 옵션이 있으면 막힌다. "
+                     "본문 파일이 없는데 막혔으면 뒤 명령의 -F 를 본문 파일로 센 것이다. 둘 다 따로 부르면 지나간다")
 # 식별자가 걸린 것이 아니라 내보낼 글을 못 본 자리 → 할 일
-UNSEEN_TODOS = {BODY_VAR_PLACE: BODY_VAR_TODO, BODY_UNSPLIT_PLACE: BODY_UNSPLIT_TODO}
+UNSEEN_TODOS = {BODY_VAR_PLACE: BODY_VAR_TODO, BODY_UNSPLIT_PLACE: BODY_UNSPLIT_TODO, BODY_WRAPPED_PLACE: BODY_WRAPPED_TODO}
 RAW_GH_TODO = ("gh 쓰기 명령을 따로 찾지 못했지만 글 안의 gh 낱말 때문에 내보내는 명령으로 봤다. "
                "진짜 gh 쓰기면 걸린 글자를 고치고, 검색이면 검색 도구로 하고 경로는 상대 경로로 적어 다시 부른다")
 
