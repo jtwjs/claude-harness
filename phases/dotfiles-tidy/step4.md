@@ -14,7 +14,8 @@
 
 1. `git rm -r scripts/daily-hub dotfiles/claude/bin/daily-hub dotfiles/claude/daily-hub.json`
 2. `dotfiles/sync.sh`: `EXTRA_FILES`에서 `bin/daily-hub`와 `daily-hub.json`을 빼고 주석을 남은 것에 맞춘다(`# settings.json 이 부르는 훅`). `chmod +x "$C/bin/daily-hub"` 줄을 지운다. 이미 깔린 파일을 지우는 코드는 넣지 않는다.
-3. `dotfiles/README.md`: 표의 `daily-hub` 행을 지운다. 빠른 시작 앞 문장의 「상태줄 3줄째와 `daily-hub`는」을 「상태줄 3줄째는」으로 고친다.
+3. `dotfiles/sync.sh`의 스킬 알림 글 「내용이 달라 그대로 둡니다」를 「내용이 다르거나 못 읽어 그대로 둡니다」로 고친다. 못 읽은 사본에도 나오는 글이라 까닭을 맞춘다(step 2 판정에서 찾음).
+4. `dotfiles/README.md`: 표의 `daily-hub` 행을 지운다. 빠른 시작 앞 문장의 「상태줄 3줄째와 `daily-hub`는」을 「상태줄 3줄째는」으로 고친다.
 
 ## Acceptance Criteria
 

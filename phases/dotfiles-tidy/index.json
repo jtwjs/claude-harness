@@ -5,7 +5,7 @@
   "after": [],
   "steps": [
     {"step": 1, "name": "context7-remote", "status": "completed", "tdd": false, "summary": "기준 42ba4ccb · 구현 da063790. 연결을 원격 주소로, 전역 지침에 한 줄. export 꼴과 바이트 같음, 테스트 67개 통과"},
-    {"step": 2, "name": "link-same-skills", "status": "pending", "tdd": false},
+    {"step": 2, "name": "link-same-skills", "status": "completed", "tdd": false, "summary": "기준 7b01eb26 · 구현 3d95b977. 같은 사본은 백업으로 옮기고 링크로 잇는다. 임시 홈 장면에서 링크 전환 · 다름 · 못 읽음 · 이어 돌리기 통과, 테스트 67개 통과"},
     {"step": 3, "name": "move-writing-skills", "status": "pending", "tdd": false},
     {"step": 4, "name": "remove-daily-hub", "status": "pending", "tdd": false},
     {"step": 5, "name": "remove-seat-dead-code", "status": "pending", "tdd": false},
