@@ -1,5 +1,5 @@
 # ARCHITECTURE: 하네스 점검과 알고 있는 흠 고치기
-<!-- 설계서 지문: 맨 앞 글=8020b65e · 기준선=f568cd80 · 추정 모음=7dc335e7 · 스펙 카드=dcccc6fc · 전체 구조=55912f19 · 가설=4f0b8a63 · 간단히=e06dec5f · 한 줄 요약=e56e2970 · 문제=ea218901 · 맥락=63a6048e · 고른 안과 버린 안=be927742 · 트레이드오프=967dc53b · 우리 칸=714d3c2b · 자세히=6025240d · 목표와 비목표=fb6e4816 · 대안 비교=27c66b58 · 상황별 동작=7f5f4f3a · 테스트 계획=0d57ad88 · 열린 질문과 누가 정하나=81562830 · 아주 자세히=d9d5794a · 상세 설계=0e28062d · 공통 관심사=7cc93954 · 배포와 롤백=661b8320 -->
+<!-- 설계서 지문: 맨 앞 글=8020b65e · 기준선=f568cd80 · 추정 모음=7dc335e7 · 스펙 카드=dcccc6fc · 전체 구조=55912f19 · 가설=4f0b8a63 · 간단히=e06dec5f · 한 줄 요약=e56e2970 · 문제=ea218901 · 맥락=63a6048e · 고른 안과 버린 안=be927742 · 트레이드오프=967dc53b · 우리 칸=714d3c2b · 자세히=6025240d · 목표와 비목표=ae8e8b38 · 대안 비교=27c66b58 · 상황별 동작=7f5f4f3a · 테스트 계획=0d57ad88 · 열린 질문과 누가 정하나=81562830 · 아주 자세히=d9d5794a · 상세 설계=0e28062d · 공통 관심사=7cc93954 · 배포와 롤백=661b8320 -->
 
 ## 개요
 
@@ -116,7 +116,7 @@ flowchart LR
 | 1 | `scripts/hook-usage.sh` | 칸이 여섯인 줄과 일곱인 줄이 섞여도 맞는지 확인한다. 맞으면 고치지 않는다 | 테스트 계획 |
 | 1 | `scripts/hook-scenes.py` | 알림 훅과 세션 칸의 장면 | 우리 칸 |
 | 1 | `P/skills/conductor/scripts/track_ledger.py` | 올림 대기 줄이 없으면 알린다 | 8. 상황별 동작 |
-| 1 | `P/skills/pr-write/SKILL.md` | `gh pr edit`가 실패할 때 쓸 명령 | 6. 목표와 비목표 |
+| 1 | `P/skills/pr-write/SKILL.md` | `gh pr edit`의 projectCards 오류 때 할 일 | 6. 목표와 비목표 |
 | 1 | `dotfiles/herdr/seat/seat.py` | `solo`와 긴 칸 이름 | 4. 고른 안과 버린 안 |
 | 2 | `P/skills/harness-doctor/scripts/doctor.py` · `doctor_html.py` (새 파일) | 답이 정해진 검사 · 결과 화면 | 10. 상세 설계 |
 | 2 | `P/skills/harness-doctor/scripts/score.py` · `references/scoring-rubric.md` | `harness-score` 폴더에서 옮긴다 | 4. 고른 안과 버린 안 |
@@ -163,10 +163,9 @@ flowchart LR
 - 둘 다 없으면 알림에 한 줄을 더한다. 대기함을 못 읽으면 「모름」과 까닭을 낸다. 둘 다 「알림」에만 넣고 「남은 것」에는 넣지 않는다. 그래서 종료 코드가 그대로다 (← 8. 상황별 동작)
 - 지휘 설정에 세컨드브레인이 없으면 이 확인을 하지 않는다 (← 검증 세션)
 
-### `gh pr edit` 대신 쓸 명령
+### `gh pr edit`의 projectCards 오류
 
-- `gh pr edit`가 실패하면 REST로 고친다. projectCards 오류가 나온 것도 실패로 본다. 본문은 `gh api -X PATCH repos/<owner>/<repo>/pulls/<번호> -F body=@<파일>`이고, 제목은 `-f title=…`이다 (← 6. 목표와 비목표)
-- 고친 뒤 본문을 다시 읽어 바뀌었는지 본다. 이 오류는 실패로 표시되지 않을 때가 있다 (← 검증 세션)
+- 이 오류는 `gh`가 2.73.0보다 낮을 때 난다. `pr-write`에는 `gh --version`을 보고 사용자에게 올려 달라고 한 뒤 같은 명령을 다시 부르라고 적는다. 다른 명령은 적지 않는다 (← 6. 목표와 비목표)
 
 ### 상태판 도구
 

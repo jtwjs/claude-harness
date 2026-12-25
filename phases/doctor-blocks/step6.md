@@ -1,21 +1,28 @@
-# Step 6: plan-line
+# Step 6: pr-edit-and-plan-lines
 
 ## 읽어야 할 파일
 
 - CLAUDE.md
 - 아래 설계문서는 적힌 칸만 읽는다. 제목을 grep으로 찾아 그 칸의 줄만 열고, 파일을 통째로 열지 않는다. 모자라면 필요한 칸 이름을 하나 더 찾아 연다
 - docs/plans/doctor-2026-12-25/PRD.md: 「무엇을」 · 「수용 조건」의 AC-2
-- docs/plans/doctor-2026-12-25/ARCHITECTURE.md: 「불변 규칙」의 R-2 · 「상세 설계」의 「무변경 판정」
+- docs/plans/doctor-2026-12-25/ARCHITECTURE.md: 「불변 규칙」의 R-2 · 「상세 설계」의 「무변경 판정」 · 「`gh pr edit`의 projectCards 오류」
+- plugins/claude-harness/skills/pr-write/SKILL.md: 98번째 줄
 - plugins/claude-harness/skills/sdd/references/plan.md: 73번째 줄
 
 ## 의도
 
-- 채우는 수용 조건: AC-2 — 무변경 판정에 걸릴 일을 계획에서 거른다
+- 채우는 수용 조건: AC-2 — 무변경 판정에 걸릴 일을 계획에서 거른다. `pr-write`의 줄은 PRD 「범위」의 PR 1 목표를 채운다
 - `tdd: false` — 글만 바뀐다.
 
 ## 작업
 
-글만 고친다. 아래 새 글자를 그대로 넣는다. `pr-write` 글은 이 step에서 고치지 않는다. 사용자의 답을 받은 뒤 따로 넘긴다.
+글만 고친다. 아래 새 글자를 그대로 넣는다.
+
+- `plugins/claude-harness/skills/pr-write/SKILL.md`: 「PR을 만든 뒤 본문을 고칠 때는」으로 시작하는 줄 바로 아래에 한 줄을 더한다. 사용자가 정한 글이다(2026-12-25).
+
+  ```text
+  `gh pr edit`에서 `projectCards` 오류가 나오면 `gh`가 2.73.0보다 낮은 것이다. 같은 명령을 되풀이하거나 다른 명령으로 돌아가지 않는다. `gh --version`을 보고, 사용자에게 `gh`를 올려 달라고 한 뒤 같은 명령을 다시 부른다.
+  ```
 
 - `plugins/claude-harness/skills/sdd/references/plan.md`: 「**TDD 판정**」 줄 바로 아래에 한 줄을 더한다.
 
@@ -26,8 +33,8 @@
 ## Acceptance Criteria
 
 - `bash scripts/syntax-check.sh` 종료 0 (`verify.test`)
-- 새 줄이 위 글자와 똑같다
-- `git diff --numstat`에서 이 파일이 더한 줄 1 · 지운 줄 0이다
+- 새 줄 둘이 위 글자와 똑같다
+- `git diff --numstat`에서 두 파일이 각각 더한 줄 1 · 지운 줄 0이다
 
 ## 검증 절차
 

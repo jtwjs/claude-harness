@@ -15,7 +15,8 @@
       "step": 2,
       "name": "hook-log-session-column",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 73802e09"
     },
     {
       "step": 3,
@@ -37,7 +38,7 @@
     },
     {
       "step": 6,
-      "name": "plan-line",
+      "name": "pr-edit-and-plan-lines",
       "status": "pending",
       "tdd": false
     },
