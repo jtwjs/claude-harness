@@ -1477,7 +1477,7 @@ def _count_line(model: dict, stuck: int, width: int) -> str:
     plain = "  ".join(f"{name} {n}" for name, n, _ in cells)
     if display_width(plain) > width:
         return _fit(plain, width)
-    text = "  ".join(f"{name} {n}" if n == "?" else _sgr(DIM if n == "0" else color, f"{name} {n}") for name, n, color in cells)
+    text = "  ".join(f"{name} {n}" if n in ("?", "0?") else _sgr(DIM if n == "0" else color, f"{name} {n}") for name, n, color in cells)
     clock = f"{_hhmm(model['at'])} 기준" if model.get("at") is not None else ""
     gap = width - display_width(plain) - display_width(clock)
     return text + (" " * gap + _sgr(DIM, clock) if clock and gap >= 2 else "")
@@ -1701,7 +1701,7 @@ def _turn_what(group: List[dict]) -> str:
 
 def _turn_wait(group: List[dict], now: float) -> str:
     """묶음에서 가장 오래 기다린 시간. 잴 것이 없으면 ""."""
-    mins = [(now - f["since"]) // 60 for f in group if f.get("kind") == "question" and _num(f.get("since"))]
+    mins = [(now - f["since"]) // 60 for f in group if f.get("kind") in ("question", "doc") and _num(f.get("since"))]
     mins += [f.get("minutes", 0) for f in group if f.get("kind") == "blocked"]
     return wait_age(max(mins)) if mins else ""
 
@@ -1718,9 +1718,11 @@ def _panel_turn(model: dict, width: int, now: float, clock: str) -> Tuple[List[s
     groups = turn_groups(model.get("my_turn"))
 
     count = _turn_count(model)
-    lines: List[str] = [_styled_head(f"내 차례 {count}", clock, width, color=0 if count in ("0", "?") else YELLOW)]
+    lines: List[str] = [_styled_head(f"내 차례 {count}", clock, width, color=YELLOW if count.strip("0?") else 0)]
     if not inbox.get("ok"):
         lines.append("  Inbox 없음")
+    if not model.get("docs_ok"):
+        lines.append(_fit("  열린 설계서 모름", width))
 
     names, whats, waits = [], [], []
     for g in groups:
@@ -1751,7 +1753,7 @@ def _panel_turn(model: dict, width: int, now: float, clock: str) -> Tuple[List[s
         if thread and url:
             styled = f"\x1b]8;;{url}#thread={_plain(thread)}\x1b\\{styled}\x1b]8;;\x1b\\"
         lines.append(styled)
-    if not groups and inbox.get("ok"):
+    if not groups and inbox.get("ok") and model.get("docs_ok"):
         n = len({str(t.get("track") or t.get("name") or "") for t in tracks})
         lines.append(_sgr(2, _fit(f"  없음 · 트랙 {n}개는 쓰는 중(위 상태판)" if n else "  없음", width)))
     return lines, row_threads, key_rows
@@ -1919,7 +1921,10 @@ def urgent_line(model: dict, width: int, now: float) -> Optional[str]:
 
 
 def _turn_count(model: dict) -> str:
-    return str(len(turn_groups(model.get("my_turn")))) if (model.get("inbox") or {}).get("ok") else "?"
+    """내 차례 수. Inbox를 못 읽었으면 「?」, 열린 설계서를 모르면 뒤에 「?」. 위 상태판 · 탭 이름 · 탭 줄 오른쪽이 같이 쓴다."""
+    if not (model.get("inbox") or {}).get("ok"):
+        return "?"
+    return f"{len(turn_groups(model.get('my_turn')))}{'' if model.get('docs_ok') else '?'}"
 
 
 def _waiting_count(model: dict) -> str:
@@ -3779,6 +3784,8 @@ def input_state(screen: str) -> str:
 
 # ---- 셸: herdr · 파일 · 시계 (여기부터 입출력이 있다) ----
 
+DOCS_EVERY_S = 10.0  # 열린 설계서를 이만큼마다 읽는다
+DOCS_TIMEOUT_S = 2.0
 SEAT_LABEL = "seat"
 TAB_COMMAND, TAB_BACK = "지휘", "뒤"  # 트랙 탭은 트랙을 열 때 트랙 이름으로 생긴다
 ROLES = ("verify", "impl", "solo")
@@ -4236,6 +4243,8 @@ class BoardLoop:
         self._first_q = True  # 첫 바퀴는 이미 있던 질문으로 울리지 않는다
         self._blocked_prev: set = set()  # 지난 바퀴 blocked step이 있던 트랙
         self._unblocked_at: Dict[str, float] = {}  # 트랙 → blocked가 풀린 것을 본 바퀴 시각
+        self._docs: Optional[List[dict]] = None  # 마지막으로 읽은 열린 설계서들. 못 읽었으면 None
+        self._docs_at: Optional[float] = None
         self._rested: Dict[str, float] = {}  # 대기 뒤에 쉰 것을 본 칸 → 그 대기를 적은 시각
         self.conductor = conductor
         self.timeout_min = timeout_min
@@ -4521,6 +4530,41 @@ class BoardLoop:
             common = out.strip() if out else ""
             self._repo_of[cwd] = os.path.realpath(os.path.dirname(common.rstrip("/"))) if common else None
         return self._repo_of[cwd]
+
+    def _open_docs(self, conf: Optional[dict], now: float) -> Optional[List[dict]]:
+        """열린 설계서들. DOCS_EVERY_S마다 읽고 사이의 바퀴는 앞 결과를 쓴다. 지휘 설정이 없거나 못 읽었으면 None."""
+        if conf is None:
+            return None
+        if self._docs_at is None or not 0 <= now - self._docs_at < DOCS_EVERY_S:
+            self._docs_at, self._docs = now, None
+            try:
+                self._docs = self._read_docs(conf)
+            except (OSError, ValueError, TypeError, AttributeError, RecursionError):  # 명령이 없거나 출력 꼴이 다르다
+                pass
+        return self._docs
+
+    def _read_docs(self, conf: dict) -> Optional[List[dict]]:
+        """plannotator에 열린 화면 → 지휘 레포나 지휘 자리의 설계서들 {"path", "real", "project", "since"}. 경로는 모형에 싣지 않는다."""
+        code, out, _ = _run_group(["plannotator", "sessions", "--json"], DOCS_TIMEOUT_S)
+        screens = json.loads(out) if code == 0 else None
+        if not isinstance(screens, list):
+            return None
+        docs: Dict[str, dict] = {}
+        for x in screens:
+            since = _epoch_of(str(x.get("startedAt")).replace("Z", "+00:00"))  # 파이썬 3.10까지는 Z를 못 읽는다
+            for path in (x.get("target") or "").split(", "):
+                if os.path.basename(path) != "DESIGN-DOC.md" or not os.path.isabs(path):
+                    continue
+                real = os.path.realpath(path)
+                repo = self._repo(os.path.dirname(real))
+                if repo in conf["repos"]:
+                    project = os.path.basename(repo.rstrip("/"))
+                elif conf.get("seat") and _within(real, conf["seat"]):
+                    project = "지휘"
+                else:
+                    continue
+                docs.setdefault(real, {"path": path, "real": real, "project": project, "since": since})
+        return list(docs.values())
 
     def _tab_bar_width(self) -> Optional[int]:
         """이 칸이 있는 탭의 폭. 탭 줄 오른쪽 글(bar)이 들어갈지 셀 때 쓴다. 못 읽으면 None."""
@@ -4814,6 +4858,19 @@ class BoardLoop:
             })
         for pane, label in labels.items():  # 트랙이 아닌 칸(지휘 · 손으로 연 세션)은 이름만
             self._report_meta(pane, label, now, warnings)
+        docs = self._open_docs(conf, now)
+        doc_threads = set()
+        for d in docs or []:
+            # 그 파일이 붙은 스레드. 여럿이면 설계서가 와 있는 것, 늦은 것이 먼저다
+            has = [(bool(th.get("doc")), th.get("last_at") or 0, str(th.get("id")), pname) for pname, p in visible
+                   for th in p.get("threads") or []
+                   if not th.get("archived") and any(x in (d["path"], d["real"]) for x in th.get("paths") or [])]
+            _, _, tid, project = max(has, default=(False, 0, None, d["project"]))
+            inside = [t for t, i in info_of.items() if _within(d["real"], i["worktree"])]
+            track = links.get(tid) or max(inside, key=lambda t: len(info_of[t]["worktree"]), default=None)
+            tid = tid or thread_of.get(track, (0, None))[1]
+            doc_threads.add(tid)
+            my_turn.append({"kind": "doc", "since": d["since"], "project": project, "thread": tid, "track": track})
         # 스레드 · 사용자 차례: 보이는 프로젝트에서 이어졌거나 사람 몫(열린 질문 · 설계서 · 열린 PR)이 있는 스레드
         threads: List[dict] = []
         decisions = 0
@@ -4825,7 +4882,7 @@ class BoardLoop:
                 track = links.get(tid)
                 decisions += sum(1 for at in th.get("picked") or [] if at >= midnight)
                 open_prs = [pr for pr in th.get("pulls") or [] if pr.get("state") == "open" and not pr.get("archived")]
-                if track is None and not (th.get("open") or th.get("doc") or open_prs):
+                if track is None and tid not in doc_threads and not (th.get("open") or th.get("doc") or open_prs):
                     continue
                 threads.append({"id": tid, "project": pname, "name": th.get("name"), "track": track,
                                 "last_at": th.get("last_at")})
@@ -4877,6 +4934,7 @@ class BoardLoop:
             "harness": {"unreleased": (gh.get("harness") or {}).get("unreleased"), "installed": harness_installed()},
             "dotfiles": gh.get("dotfiles") or dict(SYNC_UNKNOWN),
             "inbox": {"ok": inbox["ok"], "url": inbox["url"]},
+            "docs_ok": docs is not None,
             "checklists": pick_checklists(visible, links, now) if conf is not None else None,
             "cleanup": cleanup,
             "machine": {"usage": read_usage(now), "cpu": self._cpu.read(), "memory": read_memory()},
@@ -5652,11 +5710,11 @@ def bar_text(model, now: float) -> str:
     """board.json 모형 → 탭 줄 한 줄. 좁으면 맥 값을 메모리 · CPU · 메모리 모자람 순서로 뺀다. 꼴이 다르면 「seat -」."""
     if not isinstance(model, dict):
         return "seat -"
-    at, my_turn = model.get("at"), model.get("my_turn")
-    if isinstance(at, bool) or not isinstance(at, (int, float)) or not isinstance(my_turn, list):
+    at = model.get("at")
+    if isinstance(at, bool) or not isinstance(at, (int, float)) or not isinstance(model.get("my_turn"), list):
         return "seat -"
     try:
-        text = f"내 차례 {len(turn_groups(my_turn))} · {datetime.fromtimestamp(at).strftime('%H:%M')}"
+        text = f"내 차례 {_turn_count(model)} · {datetime.fromtimestamp(at).strftime('%H:%M')}"
     except (OverflowError, OSError, ValueError):
         return "seat -"
     if now - at > BAR_STALE_S:
@@ -5825,8 +5883,13 @@ class LedgerState:
 
 
 def run_plugin_script(args: List[str], timeout_s: float, env: Optional[dict] = None) -> Tuple[Optional[int], str, str]:
-    """플러그인 스크립트를 부른다 → (종료 코드, 표준 출력, 표준 오류). 시간을 넘기면 자식까지 끊고 (None, "", 이유)."""
-    p = subprocess.Popen([sys.executable] + args, env=env, stdin=subprocess.DEVNULL,
+    """플러그인 스크립트를 부른다. 돌려주는 것은 _run_group과 같다."""
+    return _run_group([sys.executable] + args, timeout_s, env)
+
+
+def _run_group(args: List[str], timeout_s: float, env: Optional[dict] = None) -> Tuple[Optional[int], str, str]:
+    """명령을 부른다 → (종료 코드, 표준 출력, 표준 오류). 시간을 넘기면 자식까지 끊고 (None, "", 이유)."""
+    p = subprocess.Popen(args, env=env, stdin=subprocess.DEVNULL,
                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8",
                          errors="replace", start_new_session=True)
     try:
@@ -5836,7 +5899,7 @@ def run_plugin_script(args: List[str], timeout_s: float, env: Optional[dict] = N
             os.killpg(p.pid, signal.SIGKILL)  # 파이프를 잡은 자식까지 끝낸다
         except OSError:
             pass
-        p.communicate()
+        p.wait()  # 남은 출력을 기다리지 않는다: 무리를 벗어난 자식이 파이프를 잡고 있으면 끝나지 않는다
         return None, "", f"{timeout_s}초 안에 안 끝남"
     return p.returncode, out, err
 
