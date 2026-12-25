@@ -53,7 +53,7 @@ paths: ["src/**/*.ts", "src/**/*.tsx"]
 | 로딩 · 빈 결과 · 오류마다 화면 상태와 다시 시도 가능 여부 | | | | |
 | 두 번 처리되면 안 되는 제출 | | | | |
 
-규칙 따름: 서버 상태 도구와 키 규칙 · 바꾼 뒤 무효화는 `hooks.md` 「서버 상태 쓰기와 무효화」(nextjs는 `nextjs.md` 「데이터」) · 폼 검증은 `react-components.md` 「폼」
+규칙 따름: 서버 상태 도구와 키 규칙 · 바꾼 뒤 무효화는 `hooks.md` 「서버 상태 쓰기와 무효화」(nextjs는 `nextjs.md` 「데이터」) · 폼 검증은 `react-components.md` 「폼」. react-vite에서 `entities/<도메인>/api/`나 폼 스키마 파일을 고칠 때는 이 두 파일이 저절로 실리지 않으니 먼저 열어 읽는다
 
 냄새 따름: `inconsistent_failures`
 
