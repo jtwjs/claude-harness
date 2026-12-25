@@ -108,8 +108,9 @@
     {
       "step": 15,
       "name": "audit-conflicts-rest",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 f30fc9b3 · 구현 69abb04a. 파일 넷 여섯 곳, 글자가 step과 같음, 판정 둘 종료 0. 구현 세션이 다시 맞대 부딪히는 것 없음"
     }
   ],
   "reviews": [
