@@ -14,9 +14,9 @@
     {
       "step": 2,
       "name": "drop-hint-segment",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 e4e54b5f"
+      "summary": "테스트 e4e54b5f, 구현 7a053261. 무변경 · 통과 판정 0, 받기 시험 16개 통과. 권고 칸이 깔린 임시 홈에서 세 번 받아 모두 종료 0, 2 · 3회차 바뀐 것 없음, 깔린 스크립트는 남음. 1회차 출력에 「cp: 파일 없음」 한 줄이 나온다(받기 전의 옛 sync.sh가 돌던 회차)"
     },
     {
       "step": 3,
