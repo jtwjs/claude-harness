@@ -10,7 +10,7 @@
   본문 파일을 검사하지 않고 통과한다. 다시 볼 조건: 그 꼴로 본문의 식별자가 나간 일이 한 번이라도 날 때.
 보는 gh 쓰기(하네스 레포 ADR-123): `gh pr` · `gh issue`의 만들기 · 고치기 · 댓글, `gh api`로 PR · 이슈에 쓰는 것,
   글 옵션이 있을 때만 이슈 · PR 닫기와 다시 열기 · PR 머지 · PR 리뷰 · 릴리스와 레포의 만들기 · 고치기. 읽기는 지나간다.
-  `gh api`의 주소와 본문 파일 경로는 나가는 글이 아니라서 지우고 본다. 못 보는 길은 여섯이다(개수만 적는다).
+  `gh api`의 주소와 본문 파일 경로는 나가는 글이 아니라서 지우고 본다. 못 보는 길은 열둘이다(개수만 적는다).
 출력: 막으면 stderr 알림 · 종료 2 · stdout 까닭(걸린 개수 · 건너뛰는 글자면 skip · 정해진 꼴이 아니면 form · 오류면 없음).
   통과면 종료 0, 출력 없음.
 argv[1] 이 --contract-unreadable 이면(경로 계약을 못 읽어 목록 자리를 모름) 내보내는 명령만 stderr 알림 · 종료 2,
@@ -393,11 +393,17 @@ def segments(cmd):
     return [(o, m) for _, o, m in segment_spans(cmd)]
 
 
-def words_of(seg):
+def shlex_words(seg):
+    """shlex 로 나눈 낱말. 못 나누면 None."""
     try:
         return shlex.split(seg, comments=False, posix=True)
     except ValueError:
-        return [t.strip("'\"") for t in seg.split()]
+        return None
+
+
+def words_of(seg):
+    words = shlex_words(seg)
+    return [t.strip("'\"") for t in seg.split()] if words is None else words
 
 
 def strip_prefix(toks):
@@ -715,6 +721,20 @@ def is_api_write(args, method, has_text):
     return method.upper() in API_WRITES
 
 
+def body_files(opts):
+    """read_options 의 옵션 → [(본문 파일 경로, JSON 인가, 값이 든 Word)]."""
+    files = []
+    for kind, value, w in opts:
+        if kind == FIELD:
+            value = value.partition("=")[2]
+            if not value.startswith("@"):
+                continue
+            value = value[1:]
+        if kind in (FIELD, BODY, JSON_BODY) and value and value != "-":
+            files.append((value, kind == JSON_BODY, w))
+    return files
+
+
 def read_gh(cmd, start, orig, masked):
     """조각 → GhCall. 보는 gh 명령이 아니면 None. 검사와 is_outgoing 이 같이 쓰는 하나뿐인 판정이다(ADR-123)."""
     words = seg_words(start, orig, masked)
@@ -725,20 +745,19 @@ def read_gh(cmd, start, orig, masked):
     if kinds is None:
         return None
     opts, args = read_options(words[2 if api else 3:], kinds)
-    method, has_text, files, erase = None, False, [], []
-    for kind, value, w in opts:
+    method, has_text = None, False
+    for kind, value, _ in opts:
         if kind == METHOD:
             method = value  # 여러 번 주면 gh 는 마지막 것을 쓴다
         elif kind != OTHER:
             has_text = True
-        if kind == FIELD:
-            value = value.partition("=")[2]
-            if not value.startswith("@"):
-                continue
-            value = value[1:]
-        if kind in (FIELD, BODY, JSON_BODY) and value and value != "-":
-            files.append((value, kind == JSON_BODY))
-            erase.append(path_span(cmd, w, value))
+    picked = body_files(opts)
+    files = [(path, is_json) for path, is_json, _ in picked]
+    erase = [path_span(cmd, w, path) for path, _, w in picked]
+    if shlex_words(orig) is None:
+        # 가림이 뒤 옵션을 덮었을 수 있어 원문으로 한 번 더 읽는다. 본문 파일만 더하고 쓰기 판정은 첫 읽기를 따른다
+        raw, _ = read_options(seg_words(start, orig, orig.replace("\\\n", "  ")), kinds)
+        files = list(dict.fromkeys(files + [(path, is_json) for path, is_json, _ in body_files(raw)]))
     if api and args:
         erase.append((args[0].start, args[0].end))
     writes = is_api_write(args, method, has_text) if api else has_text or is_gh_write(head)
