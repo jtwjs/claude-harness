@@ -57,8 +57,8 @@
     {
       "step": 8,
       "name": "fix-after-text-test",
-      "summary": "",
-      "status": "pending",
+      "summary": "테스트 7faa1ff621d00886d737baf879acb9be109b8b41. 커밋 b6c4f507 · e5ddce8b. 판정 둘 종료 0, 장면 어긋남 0. 구현 세션이 둘레와 안 맞는 여섯을 찾아 다시 고침",
+      "status": "completed",
       "tdd": false
     }
   ]
