@@ -1,6 +1,6 @@
 {
   "agentPushNotifEnabled": true,
-  "cleanupPeriodDays": 90,
+  "cleanupPeriodDays": 180,
   "effortLevel": "medium",
   "enabledPlugins": {
     "andrej-karpathy-skills@karpathy-skills": true,
