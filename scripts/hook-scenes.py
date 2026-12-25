@@ -269,7 +269,7 @@ def deny(name):
 def fake(id_, setup, hook, stdin, expect, modules, env=None):
     """작업 폴더에 표준 모듈과 이름이 같은 파일이 있는 장면 한 줄. 훅을 통째로 돌리고, 그 파일이 불리지 않았는지도 본다."""
     return {"id": id_, "ac": "hks", "setup": setup, "argv": ["bash", "{hooks}/" + hook], "stdin": stdin, "cwd": "{repo}",
-            "env": env or {}, "expect": {**expect, "absent": ["{repo}/" + m + ".py.loaded" for m in modules]}}
+            "env": env or {}, "expect": {**expect, "absent": expect.get("absent", []) + ["{repo}/" + m + ".py.loaded" for m in modules]}}
 # 머지 가드가 리뷰 장부를 본다(하네스 레포 ADR-112). 이 파일을 다루는 명령이 낱말 검사에 걸리지 않게 이름은 나눠 적는다
 CODE_CHECK = "code" + "-review"
 VERIFY_CHECK = CODE_CHECK + "-verify"
@@ -849,12 +849,16 @@ SCENES = [
          {"rc": 0, "log": "formatted"}, ["json"], env={"PATH": "{path}"}),
     fake("hks-fake-cadence", "cadence_fake_json", "cadence-reminder.sh", SESSION_START,
          {"rc": 0, "log": "drift", "out_has": ["하네스 0.0.1 → "]}, ["json"]),
-    fake("hks-fake-readiness-compare", "ready_fake_json", "weekly-readiness-check.sh", SESSION_START,
-         {"rc": 0, "log": "warn", "log_detail": "50→40 · 채점 시작", "out_has": ["50점에서 40점으로 떨어졌다", "먼저 고칠 것이 필요하면 /harness-doctor 를 직접 실행"],
-          "out_lacks": ["harness-" + "score"]}, ["json"],
-         env={"CLAUDE_READINESS_SYNC": "1"}),
+    # 세션 시작에는 버전 차이 한 줄만 낸다. 고침 커밋 · 글 크기가 문턱을 넘어도 말하지 않고, 이 훅이 옛날에 남긴 권고 파일만 지운다
+    fake("hks-cadence-version-only", "cadence_noisy", "cadence-reminder.sh", SESSION_START,
+         {"rc": 0, "log": "drift", "out_has": ["하네스 0.0.1 → "], "out_count": [["⚠️", 2]], "out_lacks": ["fix:", "CLAUDE.md", "첫 세션"],
+          "absent": ["{hint}", "{hint}.doctor-date"], "file_has": [["{hints}/other-tool", "다른 도구"]]}, []),
+    fake("hks-cadence-same-version", "cadence_same", "cadence-reminder.sh", SESSION_START,
+         {"rc": 0, "log": "clean", "out_max": 0, "absent": ["{hint}", "{hint}.doctor-date"], "file_has": [["{hints}/other-tool", "다른 도구"]]}, []),
+    # 채점은 조용히 돈다. 앞 점수가 떨어져 있어도 글을 내지 않는다
     fake("hks-fake-readiness-days", "ready_fake_datetime", "weekly-readiness-check.sh", SESSION_START,
-         {"rc": 0, "log": "warn", "log_detail": "50→40 · 채점 시작", "out_has": ["50점에서 40점으로 떨어졌다"]}, ["datetime"],
+         {"rc": 0, "log": "scoring", "out_max": 0, "absent": ["{hint}.readiness", "{hint}.readiness-seen"],
+          "file_has": [["{repo}/.claude/reports/{today}/ai-readiness-score.json", "total"], ["{hints}/other-tool", "다른 도구"]]}, ["datetime"],
          env={"CLAUDE_READINESS_SYNC": "1"}),
     fake("hks-fake-proddb", "proddb_fake_json", "prod-db-check.sh", SESSION_START,
          {"rc": 0, "log": "notice", "out_has": ["못 막는", "systemMessage"]}, ["json"]),
@@ -1935,6 +1939,32 @@ def setup_cadence(base, home, env):
     return {"repo": repo}
 
 
+def old_hints(home, repo, *tails):
+    """옛 훅이 남긴 상태줄 권고 파일과, 다른 도구가 같은 폴더에 둔 파일."""
+    hints = os.path.join(home, ".claude", "skill-hints")
+    os.makedirs(hints)
+    hint = os.path.join(hints, repo.replace("/", "-"))
+    for path in [hint + t for t in tails] + [os.path.join(hints, "other-tool")]:
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("다른 도구\n" if path.endswith("other-tool") else "harness-doctor — 옛 권고\n")
+    return {"hint": hint, "hints": hints}
+
+
+def setup_cadence_noisy(base, home, env, same=False):
+    """옛 알림의 문턱을 모두 넘긴 레포: 100줄 CLAUDE.md 뒤에 fix: 커밋 셋. same 이면 버전이 설치본과 같다."""
+    names = setup_cadence(base, home, env)
+    repo = names["repo"]
+    if same:
+        with open(os.path.join(HOOKS, "..", ".claude-plugin", "plugin.json"), encoding="utf-8") as f:
+            version = json.load(f)["version"]
+        with open(os.path.join(repo, ".claude", "harness.json"), "w", encoding="utf-8") as f:
+            json.dump({"harness": {"version": version}}, f)
+    commit_file(repo, "CLAUDE.md", "줄\n" * 100, "docs: 글", env)
+    for i in range(3):
+        commit_file(repo, "a.md", f"{i}\n", f"fix: {i}", env)
+    return {**names, **old_hints(home, repo, "", ".doctor-date")}
+
+
 def setup_ready(base, home, env):
     """활발한 레포(최근 사흘에 커밋 21개). 오래된 채점 결과가 둘 있고 뒤의 것이 10점 낮다."""
     repo = new_repo(os.path.join(base, "ready"), env)
@@ -1951,7 +1981,7 @@ def setup_ready(base, home, env):
         os.makedirs(folder)
         with open(os.path.join(folder, "ai-readiness-score.json"), "w", encoding="utf-8") as f:
             json.dump({"total": total, "categories": {"a": {"name": "문서", "score": total}}}, f, ensure_ascii=False)
-    return {"repo": repo}
+    return {"repo": repo, "today": time.strftime("%Y-%m-%d"), **old_hints(home, repo, ".readiness", ".readiness-seen")}
 
 
 def setup_seat(base, home, env):
@@ -2439,9 +2469,10 @@ SETUPS.update({"trace_badbytes": functools.partial(setup_trace, kind="badbytes")
                    "open": {"aaaaaaa-1": RED_ONE, "aaaaaaa-2": RED_TWO, "aaaaaaa-3": REFUTED_THREE, "aaaaaaa-4": "🟡 a.py:11 — 넷"},
                    "reviews": [{"sha": SHA_A, "role": "first", "new": ["aaaaaaa-1", "aaaaaaa-2", "aaaaaaa-3", "aaaaaaa-4"], "resolved": []}]})})
 
+SETUPS.update({"cadence_noisy": setup_cadence_noisy, "cadence_same": functools.partial(setup_cadence_noisy, same=True)})
 SETUPS.update({name + "_fake_" + m: with_fakes(SETUPS[name] if name in SETUPS else fn, [m]) for name, fn, m in (
     ("plain", None, "json"), ("plain", None, "subprocess"), ("mrg_track", None, "pathlib"), ("format", None, "json"),
-    ("cadence", setup_cadence, "json"), ("ready", setup_ready, "json"), ("ready", setup_ready, "datetime"),
+    ("cadence", setup_cadence, "json"), ("ready", setup_ready, "datetime"),
     ("proddb", None, "json"), ("tdd", None, "json"), ("seat", setup_seat, "json"))})
 
 
