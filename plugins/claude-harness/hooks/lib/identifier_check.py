@@ -803,9 +803,8 @@ def wrapped_gh_write(orig, masked):
     gh api 의 방법은 읽지 않는다. GET 이어도 본문 파일 옵션이 있으면 막는다."""
     starts = [m for m in WRAPPED_GH.finditer(orig)
               if masked[m.start()] == orig[m.start()] or masked[max(m.start() - 1, 0)] == '"']
-    ends = [m.start() for m in starts[1:]] + [len(orig)]
-    for m, end in zip(starts, ends):
-        text = orig[m.end():end].replace("\\\n", "")
+    for m in starts:
+        text = orig[m.end():].replace("\\\n", "")
         verb = text.split()[:2]
         if verb[:1] == ["api"]:
             if not WRAPPED_API_PATH.search(text):
