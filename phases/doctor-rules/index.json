@@ -71,8 +71,8 @@
     {
       "step": 10,
       "name": "fix-review-round-1",
-      "summary": "",
-      "status": "pending",
+      "summary": "테스트 a31bce563b603ddcba55ff5bba6a294e7c36843a. 커밋 c05aaa44. 판정 둘 종료 0, 장면 510 · 어긋남 0, 조건 셋을 적은 글은 정본과 4.6단계뿐",
+      "status": "completed",
       "tdd": false
     }
   ],
@@ -84,7 +84,7 @@
         {
           "grade": "🟡",
           "text": "risk-score.md가 PR 본문에 적는 머지 판정의 셋을 다시 풀어 적음(8b2c2c9-1, 글 리뷰)",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟢",
