@@ -16,7 +16,7 @@
 사본 짝 COPIES: 프론트 틀 둘(허용한 차이 줄만 받음) · kit 버전 인용 ↔ 가장 높은 kits-v 태그 · 머지 조건 글(가리키는 자리 포함) ↔ pr_merge_ok.py 조건.
 
 쓰는 법: python3 scripts/hook-scenes.py               모든 장면 · 사본 짝
-         python3 scripts/hook-scenes.py --self-check  일부러 틀린 사본 셋을 이 검사가 잡는지 본다
+         python3 scripts/hook-scenes.py --self-check  일부러 틀린 사본 넷을 이 검사가 잡는지 본다
 종료 코드: 0 어긋남 없음(--self-check: 세 변이를 다 잡음) · 1 어긋남 있음(--self-check: 하나라도 못 잡음)
 표준 라이브러리만 쓴다. 플러그인 파일은 읽고 실행만 한다(고치지 않는다).
 """
