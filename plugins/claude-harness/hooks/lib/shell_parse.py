@@ -1,6 +1,7 @@
 """셸 명령 한 줄에서 실제로 실행되는 조각을 가른다. 위험한 명령 막기가 글 속 글자와 명령을 가를 때 쓴다.
 
 runnable(cmd)    셸이 실행하는 조각의 목록. 나누지 못하면 None 이고, 부르는 쪽은 덜 막지 않는다
+program(text)    조각의 명령 자리에 적힌 글자 그대로. 아는 명령인지 볼 때 쓴다
 head_words(text) 조각에서 앞에 붙는 낱말을 뗀 낱말 목록. 첫 낱말이 명령 자리의 프로그램이다
 
 틀리는 방향: 더 많이 내놓는다. 글인지 명령인지 모르면 명령으로 본다.
@@ -681,19 +682,34 @@ def runnable(cmd):
     return [Piece(c.text, [x.text for x in c.next]) for c in found]
 
 
-def head_words(text):
-    """조각의 원문에서 앞에 붙는 낱말을 뗀 낱말 목록. 첫 낱말은 경로와 맨 앞 역슬래시를 뗀 프로그램 이름이다.
-
-    따옴표는 풀고 리다이렉트는 뺀다. 변수 대입뿐이거나 읽지 못하면 빈 목록이다.
-    앞에 붙는 명령의 모르는 옵션은 떼지 않고 첫 낱말로 낸다. 뒤 낱말이 옵션의 값일 수 있어서, 그것을 프로그램으로 내면 덜 막는다.
-    부르는 쪽은 모르는 낱말과 빈 목록을 막는 쪽으로 본다."""
+def _lone_words(text):
+    """조각의 원문 → 낱말 목록. 읽지 못하면 빈 목록."""
     try:
         r = _Reader(text, 0, _Budget(len(text)), lone=True)
         r.commands(0, None, None, [])
     except _Unsplit:
         return []
     direct = [c for c in r.cmds if c.up is None]
-    if not direct:
-        return []
-    _, words = _strip(direct[0].words)
+    return direct[0].words if direct else []
+
+
+def program(text):
+    """조각의 명령 자리에 적힌 낱말. 경로를 떼지 않는다. 앞에 붙는 명령을 경로로 불렀으면 그 경로다.
+
+    변수 대입뿐이면 빈 글이다. 명령이 없거나(sudo -s · 리다이렉트뿐) 읽지 못하면 None 이고, 부르는 쪽은 모르는 명령으로 본다."""
+    words = _lone_words(text)
+    gone, rest = _strip(words)
+    for w in words[:len(words) - len(rest)]:
+        if "/" in w.value and _name(w.value) in PREFIXES:
+            return w.value
+    return rest[0] if rest else "" if words and not gone else None
+
+
+def head_words(text):
+    """조각의 원문에서 앞에 붙는 낱말을 뗀 낱말 목록. 첫 낱말은 경로와 맨 앞 역슬래시를 뗀 프로그램 이름이다.
+
+    따옴표는 풀고 리다이렉트는 뺀다. 변수 대입뿐이거나 읽지 못하면 빈 목록이다.
+    앞에 붙는 명령의 모르는 옵션은 떼지 않고 첫 낱말로 낸다. 뒤 낱말이 옵션의 값일 수 있어서, 그것을 프로그램으로 내면 덜 막는다.
+    부르는 쪽은 모르는 낱말과 빈 목록을 막는 쪽으로 본다."""
+    _, words = _strip(_lone_words(text))
     return [_name(words[0])] + words[1:] if words else []

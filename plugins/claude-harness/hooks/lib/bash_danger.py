@@ -4,7 +4,8 @@
   ask 면 둘째 줄부터 확인 JSON 이다. 막는 알림은 표준 오류에 쓴다. 종료 코드는 막음이면 2, 나머지는 0 이다.
   첫 줄이 이 꼴이 아니면 껍데기는 본체가 죽은 것으로 본다.
 확인 차례: 금지 패턴 → 지휘 자리 → gh 계정 → 리뷰 스크립트 → PR 머지 → 검사 상한 → 운영 DB.
-금지 패턴과 리뷰 스크립트는 지금 규칙에 걸린 뒤에만 조각으로 갈라 글인지 명령인지 본다. 안 걸리던 꼴을 새로 막지 않는다.
+비밀 파일과 리뷰 스크립트는 지금 규칙에 걸린 뒤에만 조각으로 갈라 글인지 명령인지 본다. 나머지 금지 패턴은 글 속이든 주석이든 걸리면 막는다.
+안 걸리던 꼴을 새로 막지 않는다.
 틀리는 방향: 더 막기. 나누지 못했거나 모르는 낱말이면 막는다.
 머지(pr_merge_ok.py)와 운영 DB(prod_db.py) 판정기는 따로 띄운다. 그 둘이 죽으면 지나가지 않는다.
 """
@@ -19,12 +20,14 @@ if LIB not in sys.path:
     sys.path.insert(0, LIB)  # 껍데기가 -I 로 부른다. 작업 폴더의 같은 이름 파일은 불러오지 않는다
 YAML = os.path.join(os.path.dirname(LIB), "deny-patterns.yaml")
 
-# 글만 다루는 낱말: 받은 글을 내보내기만 하는 명령이다. 지난 명령에서 헛막음이 나온 낱말만 지휘가 보고 더한다
-TEXT_WORDS = {"printf"}
-# 셸을 부르는 낱말
-SHELL_CALLS = {"sh", "bash", "zsh", "dash", "ksh", "ash", "fish", "ssh", "eval", "source", ".", "su"}
-# 파이프로 받은 글을 돌리는 낱말
-RUNS_INPUT = SHELL_CALLS | {"xargs"}
+# 글자가 글 속에만 있을 때 같은 명령에 있어도 되는 낱말. 모르는 낱말이 하나라도 있으면 막는다.
+# 늘리는 기준: 지난 명령에서 본문 쓰기와 같이 나온 낱말만 지휘가 보고 더한다. 파일을 읽어 돌릴 수 있는 도구는 넣지 않는다.
+# git commit 과 push 는 git 훅을 돌려서, sed 는 명령을 돌리는 판이 있어서 뺐다
+SAFE_WORDS = {"cat", "tee", "printf", "echo", "cd", "ls", "grep", "head", "tail", "cut", "wc", "mkdir", "mktemp", "date", "read", "[", "set", "exit", "wait", "ps",
+              "for", "done", "fi", "esac", "}"}
+SAFE_SUBCOMMANDS = {"git": {"status", "diff", "log", "show", "add", "rev-parse", "ls-remote"}, "gh": {"pr", "issue", "api"}}
+# 변수로 받은 스크립트를 돌리는 낱말
+RUNS_INPUT = {"sh", "bash", "zsh", "dash", "ksh", "ash", "fish", "ssh", "eval", "source", ".", "su", "xargs"}
 STATUS_FILE = "review_status.py"
 STATUS_CALL = re.compile(r"python[0-9.]*\s.*review_status\.py|^\s*\S*review_status\.py(?:\s|$)")
 PYTHON = re.compile(r"python[0-9.]*")
@@ -77,7 +80,7 @@ def read_patterns(text):
             "pattern": field("pattern"), "exclude": field("exclude"),
             "extras": [p.strip().strip('"').strip("'") for p in extras],
             "unquote": field("ignore_quoted").lower() == "true",
-            "at": [a.split() for a in field("at").split(",") if a.strip()],
+            "skip_text": field("skip_text").lower() == "true",
             "title": field("title"), "reason": field("reason"),
         })
     return out
@@ -122,21 +125,21 @@ def first_words(pieces):
     return words
 
 
-def is_only_text(piece, words):
-    """글만 다루는 명령이고 그 출력을 돌리는 것이 없나. 받는 쪽이 무엇인지 모르면 돌린다고 본다."""
-    head = words(piece.text)
-    if not head or head[0] not in TEXT_WORDS or ">(" in piece.text:
+def only_safe(pieces, words):
+    """같은 명령의 모든 조각이 아는 안전한 낱말인가. 경로로 부른 것 · 명령이 없는 것 · 못 읽은 것은 모르는 낱말이다."""
+    from shell_parse import program
+    for text in {p.text for p in pieces}:
+        name = program(text)
+        if name in SAFE_SUBCOMMANDS:
+            args = words(text)[1:]
+            while name == "git" and args[:1] == ["-C"]:
+                args = args[2:]
+            if args[:1] and args[0] in SAFE_SUBCOMMANDS[name]:
+                continue
+        elif name == "" or name in SAFE_WORDS or (name and PYTHON.fullmatch(name)):  # 빈 글은 변수 대입뿐인 조각이다
+            continue
         return False
-    for text in piece.next:
-        after = words(text)
-        if not after or after[0] in RUNS_INPUT or after[0][:1] in "$`" or re.search(r"\bxargs\b", text):
-            return False
     return True
-
-
-def may_run_written(pieces, words):
-    """글을 파일에 쓰고 같은 명령에서 돌릴 수 있나. 셸이나 chmod 를 부르면 그렇다고 본다. 파일 이름은 맞춰 보지 않는다."""
-    return any(set(words(p.text)[:1]) & (SHELL_CALLS | {"chmod"}) for p in pieces)
 
 
 def check_patterns(cmd):
@@ -148,22 +151,14 @@ def check_patterns(cmd):
     # 거의 모든 명령은 여기서 끝난다. grep 이 오류를 내면(1 보다 큰 종료) 패턴마다 다시 본다
     if not patterns or grep([p["pattern"] for p in patterns], cmd + "\n" + unquoted(cmd) + "\n", "-q").returncode == 1:
         return
-    pieces = words = None
     for p in patterns:
         if not hit_texts(p, [cmd]):
             continue
-        if words is None:
+        if p["skip_text"]:
             from shell_parse import runnable
             pieces = runnable(cmd)
-            words = first_words(pieces)
-        if pieces is not None:
-            for k in sorted(hit_texts(p, [x.text for x in pieces])):
-                head = words(pieces[k].text)
-                if any(head[:1] == at[:1] and set(at[1:]) <= set(head) for at in p["at"]) or not is_only_text(pieces[k], words):
-                    break
-            else:
-                if not may_run_written(pieces, words):
-                    continue
+            if pieces is not None and not hit_texts(p, [x.text for x in pieces]) and only_safe(pieces, first_words(pieces)):
+                continue
         # 머리에 규칙 이름(id)을 붙인다 — 어느 규칙이 막았는지 알림에서 가른다(하네스 레포 docs/hook-authoring.md 기준 2)
         raise Done("blocked", "deny:" + p["id"], "🚫 [%s] 차단됨: %s\n   사유: %s\n" % (p["id"], p["title"], p["reason"]))
 
@@ -278,6 +273,14 @@ def assigned(text):
     return set(re.findall(r"(?:^|\s)([A-Za-z_][A-Za-z0-9_]*)\+?=", text))
 
 
+def runs_status(text, pieces, words):
+    """걸린 조각이 리뷰 상태 스크립트를 돌리나. 파이썬의 인자와 돌리지 않는 변수만 아니라고 본다."""
+    head = words(text)
+    if not head and assigned(text):
+        return variable_is_run(assigned(text), pieces, words)
+    return not (head and PYTHON.fullmatch(head[0])) or python_runs_status(head[1:], text)
+
+
 def check_status_script(cmd):
     """리뷰 상태 스크립트 직접 부르기 — 이 스크립트는 리뷰가 끝날 때 끝 훅만 부른다. 체크를 올리고 리뷰 장부를 쓰기 때문이다.
 
@@ -289,24 +292,12 @@ def check_status_script(cmd):
     pieces = runnable(cmd)
     if pieces is not None:
         words = first_words(pieces)
-        unused = 0  # 파이썬의 인자이거나 돌리지 않는 변수라서 푼 자리의 수
-        for p in pieces:
-            if not calls_status(p.text):
-                continue
-            head = words(p.text)
-            if not head and assigned(p.text):
-                bad = variable_is_run(assigned(p.text), pieces, words)
-                unused += p.text.count(STATUS_FILE)
-            elif head and PYTHON.fullmatch(head[0]):
-                bad = python_runs_status(head[1:], p.text)
-                unused += p.text.count(STATUS_FILE)
-            else:
-                bad = not is_only_text(p, words)
-            if bad:
-                break
-        else:
-            # 나머지는 글이라서 푸는 것이다
-            if cmd.count(STATUS_FILE) <= unused or not may_run_written(pieces, words):
+        hits = [p.text.strip() for p in pieces if calls_status(p.text)]
+        if not any(runs_status(text, pieces, words) for text in hits):
+            # 파이썬의 인자이거나 돌리지 않는 변수로 설명되는 자리의 수. 명령 치환 안의 조각은 바깥 조각의 글에도 들어 있어서 한 번만 센다
+            explained = sum(t.count(STATUS_FILE) for t in hits if not any(t != o and t in o for o in hits))
+            # 새로 놓치는 꼴: 5개
+            if cmd.count(STATUS_FILE) <= explained or only_safe(pieces, words):
                 return
     raise Done("blocked", "review-status-direct",
                "🚫 차단됨: [review-status-direct] 리뷰 상태 스크립트는 리뷰가 끝날 때 훅이 부른다 — 직접 부르지 않는다 (ADR-044)\n"
