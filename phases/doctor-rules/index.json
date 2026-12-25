@@ -1,0 +1,51 @@
+{
+  "project": "claude-harness",
+  "phase": "doctor-rules",
+  "docs": "docs/plans/doctor-2026-12-25",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "merge-conditions-doc",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "sdd-stage-and-review-text",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "chosen-rules-in-procedures",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "drop-size-limit",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "rule-files",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 6,
+      "name": "doc-paths-and-observations",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 7,
+      "name": "real-environment",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
