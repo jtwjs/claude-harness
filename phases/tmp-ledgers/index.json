@@ -7,15 +7,16 @@
     {
       "step": 1,
       "name": "edit-frontend-ledger",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 25aaac69"
+      "summary": "테스트 25aaac69. 7c838ca5: 프론트 장부 칸 다섯을 빼고 하나를 넣었다. tests_unchanged 0 · tests_pass 0 · 계획한 글자와 cmp 같음"
     },
     {
       "step": 2,
       "name": "edit-backend-ledger",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 7c838ca5"
     },
     {
       "step": 3,
