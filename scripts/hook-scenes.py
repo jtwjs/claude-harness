@@ -131,6 +131,7 @@ RISKY_GH = [
     ("ansi-quote-dashes", "gh pr create --title $'don\\'t drop -- keep it' --body-file {dirty}"),
     ("ansi-quote-option", "gh pr create -t $'don\\'t use ls -l' -F {dirty}"),
     ("ansi-quote-procsub", "gh pr create -t $'don\\'t use <(' -F{dirty}"),
+    ("ansi-quote-paired", "gh pr create -t $'a\\'l --body-file t' -F {dirty} # it's"),
     ("ansi-quote-edit", "gh pr edit 1 --title $'it\\'s' -F {dirty}"),
 ]
 
