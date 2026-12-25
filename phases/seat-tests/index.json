@@ -7,14 +7,16 @@
     {
       "step": 1,
       "name": "seat-tests",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 fc29847b. `python3 -m unittest discover -s dotfiles/tests -p 'test_seat.py'` 44개 통과, 약 4초(세 번 3.8~4.0초). 빈 홈에서도 통과. 앞뒤로 실제 상태 폴더 · 신뢰 설정 · 메모리 노트를 견줌: 바뀐 것은 켜진 상태판의 board.json과, 시험 없이도 바뀌는 신뢰 설정 파일뿐이고 시험의 흔적 0. 망가뜨린 사본 46개를 미리 돌려 46개 실패(본 측정은 step 6)"
     },
     {
       "step": 2,
       "name": "drop-hint-segment",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 e4e54b5f"
     },
     {
       "step": 3,
