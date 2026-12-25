@@ -1,7 +1,7 @@
 ---
 name: ledger-audit
-description: 기존 레포를 장부 틀(프론트 · 백엔드 · 운영) 칸으로 읽기만 해서, 칸마다 지금 상태 · 근거 경로와 멈춤 위반 · 개선할 것(to-be · Before 숫자 · 재는 법)을 마크다운 한 장으로 레포 밖에 쓰고 장부 검토 에이전트로 채점한다. 범위가 「규칙」이면 장부 대신 표준 규칙을 코드와 견준다. 레포에 장부를 까는 건 `harness-init`, 레포 전체를 장으로 읽는 건 `tutorial`. 부르는 쪽은 사람이다(`/ledger-audit`).
-argument-hint: [레포 경로] [범위: 전체 | 프론트 | 백엔드 | 운영 | <묶음 이름> | 규칙] [저장 폴더]
+description: 기존 레포를 장부 틀(프론트 · 백엔드 · 디자인 · 운영) 칸으로 읽기만 해서, 칸마다 지금 상태 · 근거 경로와 멈춤 위반 · 개선할 것(to-be · Before 숫자 · 재는 법)을 마크다운 한 장으로 레포 밖에 쓰고 장부 검토 에이전트로 채점한다. 범위가 「규칙」이면 장부 대신 표준 규칙을 코드와 견준다. 레포에 장부를 까는 건 `harness-init`, 레포 전체를 장으로 읽는 건 `tutorial`. 부르는 쪽은 사람이다(`/ledger-audit`).
+argument-hint: [레포 경로] [범위: 전체 | 프론트 | 백엔드 | 디자인 | 운영 | <묶음 이름> | 규칙] [저장 폴더]
 allowed-tools: [Read, Glob, Grep, Bash, Write, Edit, Agent]
 disable-model-invocation: true
 ---
@@ -13,10 +13,11 @@ disable-model-invocation: true
 ## 대상 잡기
 
 1. 시작 시각을 `date +%s`로 잰다.
-2. 인자를 나눈다. 폴더 경로 첫째는 대상 레포, 둘째는 저장 폴더다. 「전체 · 프론트 · 백엔드 · 운영 · 규칙」이나 그 밖의 말은 범위다. 레포 경로가 없으면 지금 작업 폴더의 git 최상위를 쓰고, git이 아니면 지금 폴더를 쓴다. 범위가 없으면 「전체」다.
+2. 인자를 나눈다. 폴더 경로 첫째는 대상 레포, 둘째는 저장 폴더다. 「전체 · 프론트 · 백엔드 · 디자인 · 운영 · 규칙」이나 그 밖의 말은 범위다. 레포 경로가 없으면 지금 작업 폴더의 git 최상위를 쓰고, git이 아니면 지금 폴더를 쓴다. 범위가 없으면 「전체」다.
 3. 층을 판정한다(팩과 상관없이). 범위가 「규칙」이면 건너뛴다.
    - 프론트: 화면 프레임워크 의존성(`package.json`의 react · next · vue · svelte · angular 같은 것)이 있는 앱 폴더가 있으면 읽는다.
    - 백엔드: 서버 빌드 파일(`build.gradle*` · `pom.xml` · `nest-cli.json` · `go.mod` 같은 것)이나 서버 프레임워크 의존성이 있는 앱 폴더가 있으면 읽는다.
+   - 디자인: 프론트와 같은 화면 프레임워크 의존성이 있는 앱 폴더가 있으면 읽는다.
    - 운영: 늘 읽는다.
    - 같은 층 앱이 둘 이상이면 한 번 묻는다. 답이 없으면 이름 순 첫 앱만 읽고, 나머지는 「안 읽은 곳」에 적는다.
 4. 범위를 확인한다.
@@ -43,6 +44,7 @@ disable-model-invocation: true
 |---|---|---|
 | 프론트 | `fe/ledger/frontend.md` | `fe/ledger/checkpoints.md` |
 | 백엔드 | `be/ledger/backend.md` · `be/ledger/backend-data.md` · `be/ledger/backend-ops.md` | `be/ledger/checkpoints.md` |
+| 디자인 | `design/ledger/design.md` | `design/ledger/checkpoints.md` |
 | 운영 | `ops/ledger/operations.md` | `ops/ledger/checkpoints.md` |
 
 칸마다 네 칸을 쓴다.
