@@ -172,6 +172,7 @@ class 상태판_한_바퀴(임시_자리):
         """상태판 한 바퀴. 상태판을 통째로 부르는 자리는 여기 하나다. status: 트랙 칸의 역할 → 상태."""
         self.h.agents = [self.agent(BOSS, BOSS_PANE, self.boss)]
         self.h.agents += [self.agent(f"shop-{role}", f"p-{role}", st) for role, st in status.items()]
+        self.board._read_docs = lambda conf: []  # 지휘 설정이 있으면 진짜 plannotator를 부른다
         self.board._once(now, 100, 40)
 
     @staticmethod
