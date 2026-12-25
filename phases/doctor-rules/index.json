@@ -60,6 +60,13 @@
       "summary": "테스트 7faa1ff621d00886d737baf879acb9be109b8b41. 커밋 b6c4f507 · e5ddce8b. 장면 모음 어긋남 2: 머지 조건 글 둘의 첫 문장이 바뀌어 hook-scenes.py의 닻이 못 찾음. 앞 커밋의 「어긋남 0」은 결과를 보기 전에 적은 틀린 기록",
       "status": "pending",
       "tdd": false
+    },
+    {
+      "step": 9,
+      "name": "fix-after-second-text-test",
+      "summary": "",
+      "status": "pending",
+      "tdd": false
     }
   ]
 }
