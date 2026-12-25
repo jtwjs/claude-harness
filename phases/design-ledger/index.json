@@ -43,9 +43,9 @@
     {
       "step": 6,
       "name": "review-fixes",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": ""
+      "summary": "403b1f6f. 임시 레포 넷에서 doctor.py를 돌림: 장부 있음 → 「미정」 7개 · 없음 → 「장부 없음(디자인)」 · 이름만 같은 rules/api/design.md → 「장부가 아닌 design.md」 · 이번 버전에 거절 → 「만들지 않기로 함」. syntax-check · rule_index --template check · tests_unchanged · tests_pass · gate 모두 종료 0"
     }
   ],
   "reviews": [
@@ -56,32 +56,32 @@
         {
           "grade": "🟡",
           "text": "코드 72e0858-1: 장부가 아닌 design.md가 알림 없이 규칙 검사에서 빠지고 점검은 장부로 센다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟡",
           "text": "코드 72e0858-2: 디자인 장부를 거절한 레포에도 「장부 없음(디자인)」 경고가 나온다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟢",
           "text": "코드: 프론트 팩이 없는 화면 레포는 디자인 장부가 없어도 점검이 알리지 않는다(점검 글에 한계로 적는다)",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟡",
           "text": "글 72e0858-1: 디자인 채점 기준의 AGENTS.md 줄이 답 없는 자리를 가리킨다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟡",
           "text": "글 72e0858-2: 접근성 칸의 「해당 없음: 혼자 쓰는 도구」가 적는 법의 조건과 다르다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟡",
           "text": "맞대기: 코드 리뷰어의 「그 파일에서는」이 디자인 장부만 가리키게 읽힌다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟡",
