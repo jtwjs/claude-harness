@@ -28,9 +28,9 @@
     {
       "step": 4,
       "name": "readme-guides",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 4b450c42(tdd: false, 그때 HEAD)"
+      "summary": "테스트 4b450c42(tdd: false), 구현 bae96f8a. 무변경 · 통과 판정 0. README 더한 줄 2 · 지운 줄 2, 새 글이 step 글과 글자까지 같음"
     },
     {
       "step": 5,
@@ -42,16 +42,18 @@
     {
       "step": 6,
       "name": "break-each-guard",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "bae96f8a에서 seat.py 사본을 한 자리씩 바꾸고 SEAT_UNDER_TEST로 test_seat.py를 돌림. 그대로인 사본 통과. 망가뜨린 사본 46 · 실패한 사본 46(필수 둘 포함). 링크와 경로 이름은 막는 자리가 여럿이라 모두 바꾼 사본으로 봄"
     },
     {
       "step": 7,
       "name": "real-environment",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "bae96f8a에서 돌림. 권고 칸이 깔린 임시 홈: 세 번 받아 종료 0, 2 · 3회차 바뀐 것 없음. 되돌린 판(권고 스크립트가 없는 홈): 1회차 0, 2 · 3회차 종료 1, `--first`로 풀리고 이어서 0. 머지 전 검사 네 장면 기대대로(사본에서 훅 장면은 통과로 고정). `--help` 0, origin/main과 상태판 폴더 차이 0줄. `python3 -m unittest discover -s dotfiles/tests -p 'test_*.py'` 111개 통과, 31초. 머지 뒤 상태판 · 상태줄이 뜨는지는 머지 전이라 못 봄"
     }
   ]
 }
