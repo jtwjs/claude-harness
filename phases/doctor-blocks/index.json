@@ -1,0 +1,51 @@
+{
+  "project": "claude-harness",
+  "phase": "doctor-blocks",
+  "docs": "docs/plans/doctor-2026-12-25",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "version-only-unchanged",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "hook-log-session-column",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "var-hangul-notice",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "track-done-queue-notice",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "seat-solo-long-name",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 6,
+      "name": "plan-line",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 7,
+      "name": "real-run",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
