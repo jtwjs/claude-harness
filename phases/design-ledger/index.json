@@ -50,9 +50,9 @@
     {
       "step": 7,
       "name": "audit-fixes",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": ""
+      "summary": "c7e9db45. diff가 step 글자와 같음. syntax-check · rule_index --template check · tests_unchanged · tests_pass 종료 0"
     }
   ],
   "reviews": [
