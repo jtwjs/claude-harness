@@ -7,21 +7,23 @@
     {
       "step": 1,
       "name": "progress-count",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 ad20619ddfd617e8f8e273605d6fb8dfe1193f77(tdd: false)"
+      "summary": "테스트 ad20619d(tdd: false) · 전체 수 · 막대 · 끝난 수가 한 목록에서 나온다"
     },
     {
       "step": 2,
       "name": "top-board",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 00ae51d3(tdd: false) · 세 상황이 81칸 × 22줄에 들어가고 「지금」 · 「다음」도 빠지지 않는다. 장부 값의 꼴이 다를 때 멈추는 곳 하나는 step 3 앞에서 고친다"
     },
     {
       "step": 3,
       "name": "todo-tab",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 5afc960f9a68f9c29a88a5d7610ee5ffd2d40bf7(tdd: false)"
     },
     {
       "step": 4,
