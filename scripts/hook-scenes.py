@@ -126,6 +126,7 @@ WRAPPED = [
     ("api-pipe-get", "N=$(gh api repos/o/r/issues -F \"body=@{clean}\" | xargs curl -X GET)"),
     ("api-note-get", "N=$(gh api repos/o/r/issues -F body=@{clean} # -X GET\n)"),
     ("next-api-get", "echo $(gh pr comment 1 --body b) $(gh api -X GET repos/o/r/issues -F q=@{clean})"),
+    ("backtick-inner", "U=`gh pr create --title \"$(gh pr view 1 -q .title)\" --body-file {clean}`"),
     ("api-number", "gh api -X PATCH repos/o/r/pulls/$(gh api repos/o/r/pulls --jq .[0].number) -F body=@{clean}"),
     ("env", "URL=$(GH_PAGER=cat gh pr create --title t --body-file {clean})"),
     ("lines", "URL=$(\n  gh pr create \\\n    --title t \\\n    --body-file {clean}\n)"),
