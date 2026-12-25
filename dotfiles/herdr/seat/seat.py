@@ -1140,13 +1140,13 @@ def _hhmm(epoch) -> str:
 
 
 def _fold(parts: List[str], width: int, sep: str = " · ") -> List[str]:
-    """sep 단위로 칸 너비에 맞춰 여러 줄로 접는다."""
+    """sep 단위로 칸 너비에 맞춰 여러 줄로 접는다. 색을 입힌 글은 width에 맞춰 잘라서 넘긴다."""
     out: List[str] = []
     for part in parts:
-        if out and display_width(out[-1] + sep + part) <= width:
+        if out and display_width(_plain(out[-1] + sep + part)) <= width:
             out[-1] += sep + part
         else:
-            out.append(_fit(part, width))
+            out.append(part if "\x1b" in part else _fit(part, width))
     return out
 
 
@@ -1299,16 +1299,17 @@ _IMPL_W = 7  # 「구현 2」
 _NOTE_MIN = 8  # 줄 끝 글이 들어갈 자리가 이보다 좁으면 뺀다
 
 
+def _widest(texts) -> int:
+    return max((display_width(x) for x in texts), default=0)
+
+
 def _head_widths(groups: List[TrackGroup], width: int, fold: bool) -> Dict[str, int]:
     """이름 줄 열의 폭. 0이면 그 열이 없다. fold면 상태와 구현 수가 있는 한 줄이다. age는 상태 열에 시간도 넣나(1 · 0).
     좁으면 구현 수 → PR과 단계 → 끝난 step 수 → 시간 차례로 뺀다. 이름과 상태는 남긴다."""
-    def most(texts) -> int:
-        return max((display_width(x) for x in texts), default=0)
-
-    longest = most(g.name for g in groups)
-    word = most(g.word for g in groups) if fold else 0
-    w = {"stage": max(13, most(f"{g.pr} · {g.stage}" for g in groups)), "count": max(5, most(g.count for g in groups)),
-         "state": max(17, most(f"{g.word} {g.age}" for g in groups)) if fold else 0,
+    longest = _widest(g.name for g in groups)
+    word = _widest(g.word for g in groups) if fold else 0
+    w = {"stage": max(13, _widest(f"{g.pr} · {g.stage}" for g in groups)), "count": max(5, _widest(g.count for g in groups)),
+         "state": max(17, _widest(f"{g.word} {g.age}" for g in groups)) if fold else 0,
          "impl": _IMPL_W if fold and any(g.impls > 1 for g in groups) else 0}
     age, room = 1, 0
     for key in ("", "impl", "stage", "count", "state"):
@@ -1350,11 +1351,17 @@ def _reasons(panes: List[dict]) -> List[str]:
     return out
 
 
+def _check_items(model: dict) -> List[dict]:
+    """체크리스트들. 늦게 바뀐 것부터. 같은 이름이 또 있으면 twin이 참이다."""
+    items = [i for i in (model.get("checklists") or {}).get("items") or [] if isinstance(i, dict)]
+    seen = [_plain(i.get("name")) for i in items]
+    items = [dict(i, twin=seen.count(name) > 1) for i, name in zip(items, seen)]
+    return sorted(items, key=lambda i: i["updated_at"] if _num(i.get("updated_at")) else 0, reverse=True)
+
+
 def _track_check(model: dict, track: str) -> dict:
     """그 트랙에 이어진 단계 있는 체크리스트 가운데 가장 늦게 바뀐 것. 없으면 {}."""
-    items = [i for i in (model.get("checklists") or {}).get("items") or [] if isinstance(i, dict)]
-    linked = [i for i in items if i.get("steps") and i.get("track") == track]
-    return max(linked, key=lambda i: i["updated_at"] if _num(i.get("updated_at")) else 0, default={})
+    return next((i for i in _check_items(model) if i.get("steps") and i.get("track") == track), {})
 
 
 def _plan_lines(item: dict, width: int) -> List[str]:
@@ -1368,9 +1375,8 @@ def _plan_lines(item: dict, width: int) -> List[str]:
     return out
 
 
-def _track_rows(groups: List[TrackGroup], width: int, whole: bool = False, plans: Optional[Dict[str, List[str]]] = None) -> List[Row]:
-    """줄 세운 트랙들 → 이름 줄 · 칸 줄 · 막힌 사유 · 「지금」과 「다음」(plans: 트랙 → 두 줄). 대기 트랙과 칸 없는 트랙은 처음부터 한 줄이다.
-    whole이면(「트랙」 탭) 대기 트랙도 「대기」가 적힌 이름 줄 아래에 칸 줄을 편다."""
+def _track_rows(groups: List[TrackGroup], width: int, plans: Optional[Dict[str, List[str]]] = None) -> List[Row]:
+    """줄 세운 트랙들 → 이름 줄 · 칸 줄 · 막힌 사유 · 「지금」과 「다음」(plans: 트랙 → 두 줄). 대기 트랙과 칸 없는 트랙은 처음부터 한 줄이다."""
     short = _head_widths(groups, width, True)
     full = _head_widths(groups, width, False)
     if width >= _WIDE_MIN and short["stage"] and full["stage"]:  # 펼친 줄과 접은 줄의 열을 맞춘다
@@ -1378,8 +1384,8 @@ def _track_rows(groups: List[TrackGroup], width: int, whole: bool = False, plans
     out: List[Row] = []
     for i, g in enumerate(groups):
         fold = _track_head(g, short, width)
-        panes = [] if g.kind == "held" and not whole else g.panes
-        lines = [_track_head(g, full, width) if panes and g.kind != "held" else fold] + [_pane_line(t, width) for t in panes]
+        panes = [] if g.kind == "held" else g.panes
+        lines = [_track_head(g, full, width) if panes else fold] + [_pane_line(t, width) for t in panes]
         lines += [_fit(f"    ⏸ {why}", width) for why in [*g.stuck, *_reasons(g.panes)]]
         out += [Row(ROW_URGENT if g.kind == "urgent" else ROW_RUN, text, track=str(i), fold=fold) for text in lines]
         plan = (plans or {}).get(g.track, []) if panes else []
@@ -1964,7 +1970,9 @@ class _Line:
     key: Any = None  # 고른 줄을 기억할 이름(장부 번호). None이면 고를 수 없다
     body: str = ""  # 펴면 보일 글. 바깥 글 그대로다
     indent: int = 2  # 편 글의 들여쓰기
-    drawn: Sequence[str] = ()  # 이미 그려 둔 편 줄들. 있으면 body 대신 색까지 그대로 쓴다
+    drawn: Sequence["_Line"] = ()  # 이미 그려 둔 편 줄들. 있으면 body 대신 색까지 그대로 쓴다
+    auto: bool = False  # 여럿을 펴는 목록에서 저절로 펴는 이름 줄. 앞의 네 칸은 고름과 펴짐 표시 자리다
+    thread: str = ""  # 숫자 키로 여는 설계서 줄이면 그 스레드 id. 글은 목록이 번호와 함께 적는다
 
 
 @dataclass
@@ -2055,11 +2063,12 @@ class _ListView:
     """목록 탭 하나의 넘긴 자리 · 고른 줄 · 편 줄. 키는 쌓아 두었다가 그릴 때 그 칸의 크기로 처리한다."""
 
     keys = ("up", "down", "pgup", "pgdn", "enter", "right", "left", "esc")  # 이 탭이 받는 키
+    hint = "↑ ↓ 줄 고르기 · → 펴기 · ← 접기"
 
     def __init__(self):
         self.top = 0  # 0이면 맨 위(칸보다 길면 줄인 모양), 아니면 다 편 목록에서 첫 줄의 자리
         self.picked: Any = None  # 고른 줄의 이름
-        self.opened: set = set()  # 편 줄의 이름들. 이 목록은 하나까지만 편다
+        self.opened: List[Any] = []  # 편 줄의 이름들. 이 목록은 하나까지만 편다. 바깥 값이라 집합에 못 넣는 꼴도 온다
         self.moves: List[str] = []  # 아직 처리하지 않은 키
         self._full: List[_Line] = []  # 다 편 목록
         self._at: Optional[int] = None  # 지난번 고른 줄의 자리. 앞줄이 늘거나 줄면 그만큼 따라 옮긴다
@@ -2077,14 +2086,14 @@ class _ListView:
         lines = [_sgr(CYAN, "▶") + x.text[1:] if x.key is not None and x.key == self.picked else x.text for x in shown]
         lines = (lines + [""] * (self._room - len(lines)))[:max(0, rows - 1)]
         where = f"{self.top + 1}–{self.top + len(shown)} / {len(self._full)}" if self.top else ""
-        return (lines + [_bottom_line("↑ ↓ 줄 고르기 · → 펴기 · ← 접기", where, width)])[:max(0, rows)]
+        return (lines + [_bottom_line(self.hint, where, width)])[:max(0, rows)]
 
     def _lay(self) -> None:
         """편 글을 끼워 줄 목록을 다시 만들고 넘긴 자리를 맞춘다. 고른 줄 · 편 줄이 없어졌으면 푼다."""
         keys = [x.key for g in self._groups for x in g.lines if x.key is not None]
         if self.picked not in keys:
             self._drop()
-        self.opened &= set(keys)
+        self.opened = [key for key in self.opened if key in keys]
         groups, full = self._spread()
         self._full = full
         self._short, self._page = full[:self._room], self._room
@@ -2110,11 +2119,11 @@ class _ListView:
     def _drop(self) -> None:
         """고름과 펴기를 같이 푼다. 넘긴 자리보다 앞에 펴 있던 글만큼 자리를 당겨 보던 줄이 밀리지 않게 한다."""
         self.top -= sum(min(len(self._body(x)), max(0, self.top - i - 1)) for i, x in enumerate(self._full))
-        self.picked, self.opened = None, set()
+        self.picked, self.opened = None, []
 
     def _turn(self, fold: bool) -> bool:
         """고른 줄을 펴거나 접는다. 돌려줌: 바뀌었나."""
-        want = set() if fold else {self.picked}
+        want = [] if fold else [self.picked]
         changed = want != self.opened
         self.opened = want
         return changed
@@ -2123,7 +2132,7 @@ class _ListView:
         if x.key is None or x.key not in self.opened:
             return []
         if x.drawn:
-            return [_Line(l) for l in x.drawn]
+            return list(x.drawn)
         indent = x.indent if self._width - x.indent >= _BODY_MIN else 2
         return [_Line(" " * indent + _sgr(DIM, l)) for part in x.body.splitlines()
                 for l in _wrap(_plain(part), max(2, self._width - indent))]
@@ -2201,19 +2210,35 @@ class _ListView:
 
 
 class _ManyView(_ListView):
-    """여러 줄을 같이 펴는 목록. 사용자가 펴거나 접은 줄만 기억한다. 나머지는 모두 폈을 때 칸에 다 들어가면 모두 펴고, 아니면 맨 앞 줄만 편다."""
+    """여러 줄을 같이 펴는 목록. 사용자가 펴거나 접은 줄만 기억한다.
+    나머지 가운데 auto인 줄은 그것들을 모두 폈을 때 칸에 다 들어가면 모두 펴고, 아니면 맨 앞 줄만 편다."""
 
     def __init__(self):
         super().__init__()
         self.chosen: Dict[Any, bool] = {}  # 사용자가 바꾼 줄의 이름 → 폈나
+        self._docs: List[_Line] = []  # 번호를 받은 설계서 줄들
 
     def _lay(self) -> None:
-        keys = [x.key for g in self._groups for x in g.lines if x.key is not None]
-        self.chosen = {key: on for key, on in self.chosen.items() if key in keys}
-        self.opened = set(keys)
-        fits = len(self._spread()[1]) <= self._room
-        self.opened = {key for i, key in enumerate(keys) if self.chosen.get(key, fits or i == 0)}
+        lines = [x for g in self._groups for x in g.lines if x.key is not None]
+        auto = [x.key for x in lines if x.auto]
+        self.chosen = {key: on for key, on in self.chosen.items() if any(x.key == key for x in lines)}
+        self.opened = auto
+        if len(self._spread()[1]) > self._room:
+            self.opened = auto[:1]
+        self.opened = [x.key for x in lines if self.chosen.get(x.key, x.key in self.opened)]
+        for x in lines:
+            if x.auto:
+                x.text = ("  ▾ " if x.key in self.opened else "  ▸ ") + x.text[4:]
+        self._docs = [x for x in self._spread()[1] if x.thread][:9]
+        for i, x in enumerate(self._docs, 1):
+            x.text = f"    {i} 설계서"
+        self.hint = _ListView.hint + (" · 숫자 = 설계서 열기" if self._docs else "")
         super()._lay()
+
+    def threads(self) -> List[Optional[str]]:
+        """숫자 키 n마다 스레드 id. 화면에 없는 줄의 자리는 None이다."""
+        shown = set(self._shown())
+        return [x.thread if x in shown else None for x in self._docs]
 
     def _drop(self) -> None:
         """고름만 푼다. 편 줄은 그대로 둔다."""
@@ -2708,13 +2733,94 @@ def _tracks_count(model: dict) -> str:
     return str(len(track_groups(model)) or ("?" if _away_unknown(model, _WIDE_MIN, 0) else 0))
 
 
-def _draw_tracks_tab(model: dict, width: int, rows: int, now: float, view: _PageView, clock: str):
-    """트랙 탭: 접지 않은 트랙 전체."""
+def _block_heads(rows: List[Tuple[str, str, Tuple[int, int], str, int]], width: int) -> List[str]:
+    """(이름, PR과 단계, (끝난 수, 전체), 오른쪽 글, 그 색)들 → 열을 맞춘 이름 줄들. 좁으면 막대 → PR과 단계 → 수 → 오른쪽 글 차례로 뺀다."""
+    counts = [f"{done}/{total}" if total else "" for _, _, (done, total), _, _ in rows]
+    right = _widest(x[3] for x in rows)
+    w = {"bar": (10 if width >= _WIDE_MIN else 5) if any(counts) else 0, "stage": _widest(x[1] for x in rows), "count": _widest(counts),
+         "right": max(_FILL_MIN, right) if right else 0}
+    longest, room = _widest(x[0] for x in rows), 0
+    for key in ("", *w):
+        if key:
+            w[key] = 0
+        room = width - 4 - sum(2 + x for x in w.values() if x)
+        if room >= min(longest, _NAME_MIN):
+            break
+    name_w = max(1, min(room, max(_NAME_W, longest)))
+    out = []
+    for (name, stage, (done, total), text, color), count in zip(rows, counts):
+        cells = [(name, name_w, "<", BOLD), (stage, w["stage"], "<", DIM),
+                 (_gauge(done, total, w["bar"]) if total else "", w["bar"], "<", _gauge_color), (count, w["count"], "<", 0)]
+        out.append(_columns(cells + ([(text, None, ">", color)] if w["right"] else []), width, indent=4))
+    return out
+
+
+def _check_lines(item: dict, width: int, now: float) -> List[_Line]:
+    """체크리스트 하나를 편 줄들: 단계들과, 승인한 설계서가 있으면 그 줄."""
+    out = [_Line(l) for st in item.get("steps") or [] if isinstance(st, dict) for l in _step_lines(st, width, now)]
+    if item.get("doc") and isinstance(item.get("thread"), str):
+        out.append(_Line("    설계서", thread=item["thread"]))
+    return out
+
+
+def _track_side(g: TrackGroup) -> Tuple[str, int]:
+    """트랙 이름 줄의 오른쪽 끝 → (글, 색): 급한 까닭 · 「대기 n시간」 · 「칸 없음」, 그 밖에는 짧은 이름."""
+    if g.kind == "urgent":
+        return g.word, YELLOW if g.word == WORD_USER else RED
+    if g.kind == "held":
+        return f"{g.word} {g.age}", DIM
+    return (g.word if g.kind == "away" else g.short if g.short != g.name else ""), DIM
+
+
+def _track_body(g: TrackGroup, checks: List[dict], folders: List[str], width: int, now: float) -> List[_Line]:
+    """트랙 하나를 편 줄들: 끝 글 → 체크리스트마다 단계와 설계서 → 「세션」 → 막힌 까닭 → 「폴더」."""
+    out = [_Line(_sgr(DIM, _fit("    " + g.note, width)))] if g.note else []
+    for i, item in enumerate(checks):
+        if i:
+            done, total = _checklist_count(item)
+            out.append(_Line(_sgr(BOLD, _fit(f"    {_checklist_name(item)}  {done}/{total}", width))))
+        out += _check_lines(item, width, now)
+    out += [_Line("    " + _sgr(DIM, "세션") + _pane_line(t, width - 6)[2:]) for t in g.panes]
+    out += [_Line(_fit(f"    ⏸ {why}", width)) for why in [*g.stuck, *_reasons(g.panes)]]
+    return out + [_Line("    " + (" " * 4 if i else _sgr(DIM, "폴더")) + "  " + x) for i, x in enumerate(folders or ["모름"])]
+
+
+def _tracks_groups(model: dict, width: int, now: float) -> List[_Group]:
+    """트랙 탭의 묶음들: 트랙들 → 트랙 없는 체크리스트 → 쉬는 워크트리."""
+    groups, items = track_groups(model), _check_items(model)
+    folders, rest = _worktree_parts(model, width, now)
+    loose = [i for i in items if i.get("track") not in {g.track for g in groups}]
+    heads = _block_heads([(g.name, f"{g.pr} · {g.stage}", _checklist_count(_track_check(model, g.track)), *_track_side(g)) for g in groups]
+                         + [(_checklist_name(i), "", _checklist_count(i), "", 0) for i in loose], width)
+    bodies = [_track_body(g, [i for i in items if i.get("track") == g.track], folders.get(g.track, []), width, now) for g in groups]
+    bodies += [_check_lines(i, width, now) for i in loose]
+    keys = [("트랙", g.track) for g in groups] + [("체크리스트", i.get("thread")) for i in loose]
+    blocks = [_Line(head, 1, key, drawn=body, auto=True) for head, key, body in zip(heads, keys, bodies)]
+    tracks, checks = blocks[:len(groups)], blocks[len(groups):]
+    for part in (tracks, checks):
+        for x in part[:-1]:
+            x.drawn = [*x.drawn, _Line("")]  # 편 묶음과 다음 이름 줄 사이
+
+    count = _tracks_count(model)
+    out = [_Group(_styled_head(f"트랙 {count}", "", width), tracks or [_Line(_sgr(DIM, "  모름" if count == "?" else "  없음"))])]
+    cl = model.get("checklists") or {}
+    extra = "".join(f"  {text}" for n, text in ((cl.get("bad"), f"{cl.get('bad')}줄 못 읽음"), (cl.get("failed"), f"파일 {cl.get('failed')}개 못 읽음")) if n)
+    if cl.get("stalled"):
+        checks.append(_Line(_sgr(DIM, _fit(f"  멈춘 체크리스트 {cl['stalled']}개", width))))
+    if not (model.get("inbox") or {}).get("ok"):
+        checks.append(_Line(_fit("  모름 (Inbox 없음)", width)))
+    if checks or extra:
+        out.append(_Group(_styled_head("트랙 없는 체크리스트", "", width, extra), checks))
+    return out + [rest]
+
+
+def _draw_tracks_tab(model: dict, width: int, rows: int, now: float, view: _ManyView, clock: str):
+    """트랙 탭: 트랙마다 단계 · 세션 · 폴더를 한 묶음으로 펴고 접는다."""
     if model.get("blind") or "tracks" not in model:
-        lines = ["트랙 모름"]
-    else:
-        lines = _away_unknown(model, width, now) + [r.text for r in _track_rows(track_groups(model), width, whole=True)]
-    return view.draw(lines or ["트랙 없음"], width, rows), []
+        return view.draw(["트랙 모름"], [], width, rows), []
+    first = _away_unknown(model, width, now)
+    lines = view.draw(first + [""] if first else [], _tracks_groups(model, width, now), width, rows)
+    return lines, view.threads()
 
 
 BEHIND_MANY = 10  # 기준 브랜치보다 이만큼 뒤처지면 노랗다(사용자가 정함, 2026-12-24)
@@ -2781,8 +2887,29 @@ def _fetched_text(at, now: float) -> str:
     return _sgr(YELLOW if now - at > FETCH_OLD_S else DIM, text)
 
 
-def _worktree_groups(repos: List[dict], width: int, now: float) -> Tuple[str, List[_Group]]:
-    """(표 머리 줄, 레포마다의 묶음). 좁으면 서버 · 환경 파일부터 열을 빼고, 뺀 값은 편 글에 낸다."""
+def _folder_lines(x: dict, width: int) -> List[str]:
+    """트랙이 쓰는 워크트리 하나 → 「폴더」 뒤에 둘 줄들. 뒤처짐과 안 올림은 0이어도 적는다."""
+    (behind, behind_color), _, (env, env_color), _ = _worktree_cells(x)
+    cells = [(_plain(x["name"]), 0), (f"뒤처짐 {behind}", behind_color), (f"안 올림 {'모름' if x['ahead'] is None else x['ahead']}", 0)]
+    if x["dirty"] != 0:
+        cells.append((f"변경 {'모름' if x['dirty'] is None else x['dirty']}", 0))
+    if isinstance(x["env"], dict) and x["env"]["files"]:
+        cells.append((f"환경 파일 {env} ({', '.join(map(_plain, x['env']['files']))})", env_color))
+    elif x["env"] is None:
+        cells.append(("환경 파일 모름", 0))
+    if x["ports"] != []:
+        cells.append(("서버 " + ("모름" if x["ports"] is None else ", ".join(map(str, x["ports"]))), 0))
+    cells += [(mark, DIM) for mark in _worktree_marks(x)]
+    return _fold([_sgr(color, _fit(text, width)) if color else text for text, color in cells], width)
+
+
+def _worktree_marks(x: dict) -> List[str]:
+    return [w for w, on in (("임시", x["kind"] == "temp"), ("phase", x["kind"] == "phase"), ("머지됨", x["merged"])) if on]
+
+
+def _rest_lines(repos: List[dict], width: int, now: float) -> List[_Line]:
+    """쉬는 워크트리의 줄들: 표 머리 → 레포마다 이름과 받은 때, 그 아래 워크트리. repos의 rows는 쉬는 것뿐이다.
+    좁으면 서버 · 환경 파일부터 열을 빼고, 뺀 값은 편 글에 낸다."""
     rows = [x for r in repos for x in r["rows"]]
     cells = {id(x): _worktree_cells(x) for x in rows}
     name_w = min(max([display_width(_plain(x["name"])) for x in rows] + [4]), 16 if width >= _WIDE_MIN else 10 if width >= 40 else 8)
@@ -2809,60 +2936,50 @@ def _worktree_groups(repos: List[dict], width: int, now: float) -> Tuple[str, Li
     def row(repo: str, x: dict) -> _Line:
         gone = x["removable"] is True
         work = "머지됨, 지워도 됨" if gone else "모름" if x["work"] is None else _plain(x["work"])
-        marks = [] if gone else [w for w, on in (("임시", x["kind"] == "temp"), ("phase", x["kind"] == "phase"), ("머지됨", x["merged"])) if on]
+        marks = [] if gone else _worktree_marks(x)
         tail = "  " + " · ".join(marks) if marks else ""
         if work_w - display_width(tail) < 4:
             tail = ""
         values = cells[id(x)]
         cut = gone or display_width(work + tail) > work_w
         hidden = [(h, v) for h, (v, _) in list(zip(_WT_HEADS, values))[shown:]]
-        return _Line(line(_plain(x["name"]), work, tail, values, DIM if gone else 0), 1, (repo, x["name"]),
+        return _Line(line(_plain(x["name"]), work, tail, values, DIM if gone else 0), 1, ("폴더", repo, _plain(x["name"])),
                      _worktree_body(x, hidden, cut and x["work"] is not None), 6)
 
-    head = line("역할", "하는 일", "", [(h, 0) for h in _WT_HEADS], DIM)
-    rule = _Line("  " + _sgr(DIM, "─" * max(1, width - 2)))
-    groups = []
+    out = [_Line(line("역할", "하는 일", "", [(h, 0) for h in _WT_HEADS], DIM))] if rows else []
     for r in repos:
-        lines = [row(r["name"], x) for x in r["rows"] if x["removable"] is not True]
-        gone = [row(r["name"], x) for x in r["rows"] if x["removable"] is True]
-        if not r["ok"]:
-            lines = [_Line(_fit(f"  모름 ({_plain(r['why'])})", width))]
-        elif not r["rows"]:
-            lines = [_Line(_fit("  워크트리 없음", width))]
         name = _sgr(DIM, _fit(_plain(r["name"]), max(1, width - 18)))
-        title = head if len(repos) == 1 else clip_ansi(f"  {name}  {_fetched_text(r['fetched_at'], now)}", width)
-        groups.append(_Group(title, lines + ([rule] + gone if gone else [])))
-    return head, groups
+        old = _num(r["fetched_at"]) and now - r["fetched_at"] > FETCH_OLD_S
+        if not r["ok"]:
+            out.append(_Line(clip_ansi(f"  {name}  모름 ({_plain(r['why'])})", width)))
+        elif r["rows"] or old:
+            out.append(_Line(clip_ansi(f"  {name}  {_fetched_text(r['fetched_at'], now)}", width)))
+        out += [row(r["name"], x) for x in sorted(r["rows"], key=lambda x: x["removable"] is True)]
+    return out
 
 
-def _draw_worktree_tab(model: dict, width: int, rows: int, now: float, view: _ListView, clock: str):
-    """워크트리 탭. 보기만 한다. 파일을 바꾸는 키를 두지 않는다."""
+def _worktree_parts(model: dict, width: int, now: float) -> Tuple[Dict[str, List[str]], _Group]:
+    """워크트리 값 → (트랙 이름마다 「폴더」 줄들, 「쉬는 워크트리」 묶음). 못 읽었으면 폴더가 없고 묶음에 까닭이 있다."""
     cell = model.get("worktrees") or {"ok": None}  # 옛 코드가 쓴 board.json이면 칸이 없다
-    groups: List[_Group] = []
+    folders: Dict[str, List[str]] = {}
     try:
         if not cell["ok"]:
-            first = ["읽는 중" if cell["ok"] is None else _fit(f"워크트리 모름 ({_plain(cell.get('why'))})", width)]
-        else:
-            repos = cell["repos"]
-            head, groups = _worktree_groups(repos, width, now)
-            title = f"워크트리 {sum(len(r['rows']) for r in repos)}"
-            extra = "  눈여겨볼 칸만 노랗다"
-            facts = [_fetched_text(repos[0]["fetched_at"], now)] if len(repos) == 1 else []
-            facts.append(_sgr(DIM, f"{_when(cell['at'], now)}에 잼"))
-            while facts and display_width(title + _plain("  ".join(facts))) + 2 > width:
-                facts.pop()
-            right = "  ".join(facts)
-            left = width - display_width(title) - display_width(_plain(right))
-            if display_width(extra) + 2 > left:
-                extra = ""
-            first = [_sgr(BOLD, _fit(title, width)) + extra + (" " * (left - display_width(extra)) + right if right else ""), ""]
-            first += [head] if len(repos) > 1 else []
-            if (model.get("gh") or {}).get("ok") is False:
-                groups[-1].lines += [_Line("  " + _sgr(DIM, "─" * max(1, width - 2))),
-                                     _Line(_fit("  지워도 되는지 모름 (GitHub 조회 실패)", width))]
+            why = "읽는 중" if cell["ok"] is None else f"모름 ({_plain(cell.get('why'))})"
+            return {}, _Group(_styled_head("쉬는 워크트리 ?", "", width), [_Line(_fit("  " + why, width))])
+        for x in (x for r in cell["repos"] for x in r["rows"]):
+            for track in x.get("tracks") or []:
+                folders.setdefault(track, []).extend(_folder_lines(x, width - 10))
+        repos = [dict(r, rows=[x for x in r["rows"] if not x.get("tracks")]) for r in cell["repos"]]
+        n = sum(len(r["rows"]) for r in repos)
+        lines = _rest_lines(repos, width, now)
+        if not n and all(r["ok"] for r in repos):
+            lines.append(_Line(_sgr(DIM, "  없음")))
+        if (model.get("gh") or {}).get("ok") is False:
+            lines.append(_Line(_fit("  지워도 되는지 모름 (GitHub 조회 실패)", width)))
+        count = f"{n}" if all(r["ok"] for r in repos) else f"{n or ''}?"
+        return folders, _Group(_styled_head(f"쉬는 워크트리 {count}", f"{_when(cell['at'], now)}에 잼", width), lines)
     except (KeyError, TypeError, ValueError, AttributeError, IndexError, OverflowError):
-        first, groups = [_fit("워크트리 모름 (결과 꼴이 다름)", width)], []
-    return view.draw(first, groups, width, rows), []
+        return {}, _Group(_styled_head("쉬는 워크트리 ?", "", width), [_Line(_fit("  모름 (결과 꼴이 다름)", width))])
 
 
 MEMORY_OLD_DAYS = 60  # 이보다 오래 안 고친 노트가 「오래됨」이다. 언제 마지막으로 쓰였는지는 기록이 없다
@@ -3194,10 +3311,9 @@ def _no_count(model: dict) -> str:
     return ""
 
 
-TABS = (Tab("할 일", _turn_count, _draw_todo_tab), Tab("트랙", _tracks_count, _draw_tracks_tab, _PageView),
-        Tab("워크트리", _no_count, _draw_worktree_tab),
-        Tab("메모리", _no_count, _draw_memory_tab, _MemoryView), Tab("지휘 대기", _waiting_count, _draw_waiting_tab, _WaitingView),
-        Tab("실수노트", _misses_count, _draw_misses_tab),
+TABS = (Tab("할 일", _turn_count, _draw_todo_tab), Tab("트랙", _tracks_count, _draw_tracks_tab, _ManyView),
+        Tab("지휘 대기", _waiting_count, _draw_waiting_tab, _WaitingView), Tab("실수노트", _misses_count, _draw_misses_tab),
+        Tab("메모리", _no_count, _draw_memory_tab, _MemoryView),
         Tab("사용량", _usage_count, _draw_usage_tab, _PageView, _usage_clock))
 
 
@@ -4758,7 +4874,7 @@ class BoardLoop:
         if conf is not None:
             count = verify_count(conf)
             cleanup = {"worktrees": list(gh.get("candidates") or []), "verify": list(count) if count else None}
-        works = {info_of[t["track"]]["worktree"]: (t["track"], t["title"] or topic_of(t["track"], now))
+        works = {t["track"]: (info_of[t["track"]]["worktree"], t["title"] or topic_of(t["track"], now))
                  for t in tracks if t["track"] in info_of}
         model = {
             "at": now,
@@ -6378,7 +6494,7 @@ def _worktree_row(row: dict, titles: Dict[str, str], gh: dict, gh_ok: bool) -> d
 
 
 def worktree_cell(got: dict, conf: Optional[dict], gh: Optional[dict], works: Dict[str, Tuple[str, Optional[str]]]) -> dict:
-    """WorktreeState의 결과 → board.json의 worktrees 칸. works는 떠 있는 트랙의 폴더 → (트랙 이름, 제목).
+    """WorktreeState의 결과 → board.json의 worktrees 칸. works는 떠 있는 트랙의 이름 → (폴더, 제목).
     줄마다 그 폴더에서 도는 트랙들의 이름을 tracks에 싣는다.
     merged · removable의 None은 GitHub 조회가 실패했거나 아직 안 끝나 모르는 것이다."""
     if not (conf or {}).get("repos"):
@@ -6389,7 +6505,7 @@ def worktree_cell(got: dict, conf: Optional[dict], gh: Optional[dict], works: Di
         paths = [x["path"] for x in r["rows"]]
         titles: Dict[str, str] = {}
         tracks: Dict[str, List[str]] = {}
-        for folder, (track, title) in works.items():
+        for track, (folder, title) in works.items():
             inside = [p for p in paths if _within(folder, p)]
             if not inside:
                 continue
