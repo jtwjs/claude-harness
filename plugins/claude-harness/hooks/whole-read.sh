@@ -24,6 +24,7 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 hook_log_on_exit whole-read   # 끝나는 모든 경로에서 기록 한 줄 — pass · blocked(partial · grep · bash:<명령> 뒤에 :<파일 바이트 수>) · skip(off · error)
 command -v python3 >/dev/null 2>&1 || { HOOK_RESULT=skip HOOK_DETAIL=error; exit 0; }
 input=$(cat 2>/dev/null || true)
+HOOK_INPUT="$input"   # 기록의 세션 칸 · 막았을 때 거절 줄(lib/rule_log.py deny)이 쓴다
 # 빠른 길: 읽는 명령의 낱말이 하나도 없는 셸 입력은 python 을 띄우지 않고 지나간다. 낱말은 lib/whole_read.py READERS 와 같다
 #   (egrep · fgrep 은 grep 에 들어 있다). 다른 도구의 입력은 둘째 줄에 안 맞아 늘 python 으로 간다
 case "$input" in
@@ -44,7 +45,7 @@ EOF
 [ "$REPO_ROOT" = - ] && REPO_ROOT=""
 [ -n "$REPO_ROOT" ] || REPO_ROOT="$PWD"
 if [ "$rc" = 2 ]; then
-  HOOK_RESULT=blocked HOOK_INPUT="$input"   # 거절 줄이 남는다(lib/rule_log.py deny)
+  HOOK_RESULT=blocked
   exit 2
 fi
 [ "$rc" = 0 ] || { HOOK_RESULT=skip HOOK_DETAIL=error; }

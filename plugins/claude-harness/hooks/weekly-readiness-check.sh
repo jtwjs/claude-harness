@@ -18,7 +18,7 @@
 set -uo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/lib/hook-log.sh" 2>/dev/null || hook_log_on_exit() { :; }
 hook_log_on_exit weekly-readiness-check   # 끝나는 모든 경로에서 기록 한 줄 — 경로마다 HOOK_RESULT 를 정하고 exit
-cat >/dev/null 2>&1 || true   # hook 입력(JSON) 소비
+IFS= read -r -d '' HOOK_INPUT 2>/dev/null || true   # hook 입력(JSON) 소비 — 기록의 세션 칸에만 쓴다
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PLUGIN_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"          # 🔴 채점기는 '플러그인'에, 리포트는 '프로젝트'에

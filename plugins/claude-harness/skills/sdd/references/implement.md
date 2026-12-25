@@ -80,7 +80,7 @@ step마다 이 순서로 돈다. 테스트 · 판정은 검증 세션, 구현은
    - 종료 2(커밋 · 설정 오류)면 판정하지 않고 출력과 함께 멈춘다
    - 둘 다 0이면 그 step을 `completed` + `summary` 한 줄(`테스트 <sha>` 포함)로 적고 다음 step으로 간다
    - 판정 범위: 모든 세션 모드(하나 모드 포함)에서 step마다 `verify."$step".test`(바뀐 부분)를 쓴다. 전체 `test`는 PR 직전 한 번이다(`${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/ship.md` 「⑤ 마무리(SHIP)」). `$step.test`가 비면 지금처럼 전체로 돈다. 이 빈칸은 `harness-doctor`가 보인다
-   - 트랙 안에서 `$step.test`를 채우면 검증 세션이 테스트 커밋에 같이 넣는다. 테스트 커밋 뒤에 `.claude/harness.json`이 바뀌면 `tests_unchanged.py`가 종료 1을 낸다
+   - 트랙 안에서 `$step.test`를 채우면 검증 세션이 테스트 커밋에 같이 넣는다. 테스트 커밋 뒤에 `.claude/harness.json`에서 `harness.version` 값 말고 다른 것이 바뀌면 `tests_unchanged.py`가 종료 1을 낸다
 6. 재판정: 구현 세션이 「테스트가 틀렸다」고 멈추면, 검증 세션은 무변경 판정을 먼저 돌린다. 테스트가 틀렸으면 고쳐 새 테스트 커밋을 만들고 새 sha로 3부터 다시 한다. 테스트가 맞으면 이유를 붙여 구현 세션에 돌려보낸다. 그래도 갈리면 사람(지휘)에게 간다.
 
 - `tdd: false` step은 1~2를 건너뛴다. 3에서 검증 세션은 지금 HEAD sha(기존 테스트 파일을 고칠 일이 있으면 직접 고친 그 커밋)를 넘기고, 5의 두 판정을 다 돈다 — 구현이 테스트를 못 고치는 것은 이 step에도 같다.

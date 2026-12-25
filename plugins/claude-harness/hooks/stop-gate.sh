@@ -16,6 +16,7 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 hook_log_on_exit stop-gate   # 끝나는 모든 경로에서 기록 한 줄 — skip · pass · blocked(typecheck) · warn
 command -v python3 >/dev/null 2>&1 || { HOOK_RESULT=skip HOOK_DETAIL=error; exit 0; }
 input=$(cat 2>/dev/null || true)
+HOOK_INPUT="$input"   # 기록의 세션 칸 · 막았을 때 거절 줄(lib/rule_log.py deny)이 쓴다
 # python 출력: 첫 줄은 기록용(결과 \t 상세 \t git 최상위, 빈 칸은 -), 둘째 줄은 있을 때만 훅이 낼 JSON 한 줄
 out=$(printf '%s' "$input" | python3 "$HERE/lib/stop_gate.py" 2>/dev/null)
 rc=$?
@@ -31,6 +32,5 @@ EOF
 if [ "$rc" != 0 ] || [ -z "$HOOK_RESULT" ]; then
   HOOK_RESULT=skip HOOK_DETAIL=error; exit 0
 fi
-[ "$HOOK_RESULT" = blocked ] && HOOK_INPUT="$input"   # 거절 줄이 남는다(lib/rule_log.py deny)
 [ -n "$body" ] && printf '%s\n' "$body"
 exit 0
