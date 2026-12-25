@@ -54,7 +54,8 @@
 ## 검증 절차
 
 1. 검증 세션이 위 경우를 돌린다. 가짜 지휘 자리(임시 홈)에서도 한 번 돌린다
-2. 결과는 검증 세션이 `phases/doctor-script/index.json`에 적는다
+2. 가짜 지휘 자리의 결과는 `seat_check.py links`를 직접 돌린 출력 · 종료 코드와 견준다. 지금 점검이 내던 것이 빠지면 안 된다
+3. 결과는 검증 세션이 `phases/doctor-script/index.json`에 적는다
 
 ## 금지사항
 
