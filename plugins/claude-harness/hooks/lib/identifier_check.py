@@ -459,7 +459,8 @@ def _others(names):
     return dict.fromkeys(names.split(), OTHER)
 
 
-# 명령마다 읽을 옵션. GH_OBJECTS × GH_ACTIONS 는 늘 쓰기이고, 나머지는 글 옵션이 하나라도 있을 때만 쓰기다
+# 명령마다 읽을 옵션. GH_OBJECTS × GH_ACTIONS 는 늘 쓰기이고, 나머지는 글 옵션이 하나라도 있을 때만 쓰기다.
+# GH_OBJECTS × GH_ACTIONS 의 본문 파일은 이 표로 읽은 것에 body_files 가 읽은 것을 더한다
 _REPO = _others("-R --repo")
 _BODY = {"-b": TEXT, "--body": TEXT, "-F": BODY, "--body-file": BODY, **_REPO}
 _WRITE = {
@@ -649,7 +650,7 @@ def is_gh_write(toks):
 
 Word = namedtuple("Word", "start end masked text")  # 명령 글자 안 자리 · 가린 낱말 · 따옴표를 푼 낱말
 # api: gh api 조각인가 · writes: 공개 글을 쓰나 · files: [(본문 파일 경로, JSON 인가)] · erase: 지울 (시작, 끝) 자리
-# unsplit: 쓰기인데 따옴표를 못 풀어 본문 파일을 못 고르나
+# unsplit: 쓰기인데 따옴표를 못 풀어 본문 파일을 못 고르나(body_files 로도 읽는 여섯 명령은 늘 거짓)
 GhCall = namedtuple("GhCall", "api writes files unsplit erase")
 
 
@@ -722,6 +723,21 @@ def is_api_write(args, method, has_text):
     return method.upper() in API_WRITES
 
 
+def body_files(toks):
+    """gh 쓰기 토큰 → --body-file · -F 값 목록(「-」 표준 입력은 뺀다)."""
+    out = []
+    for i, t in enumerate(toks):
+        if t in ("--body-file", "-F") and i + 1 < len(toks):
+            v = toks[i + 1]
+        elif t.startswith("--body-file="):
+            v = t.split("=", 1)[1]
+        else:
+            continue
+        if v and v != "-":
+            out.append(v)
+    return out
+
+
 def read_gh(cmd, start, orig, masked):
     """조각 → GhCall. 보는 gh 명령이 아니면 None. 검사와 is_outgoing 이 같이 쓰는 하나뿐인 판정이다(ADR-123)."""
     words = seg_words(start, orig, masked)
@@ -749,8 +765,15 @@ def read_gh(cmd, start, orig, masked):
     if api and args:
         erase.append((args[0].start, args[0].end))
     writes = is_api_write(args, method, has_text) if api else has_text or is_gh_write(head)
-    # 따옴표를 못 풀면 본문 파일을 고르지 않는다. 글자가 있는지만 보고 막는다. $'…\'…' 는 shlex 가 나눠도 믿지 않는다
-    unsplit = writes and (shlex_words(orig) is None or ("$'" in orig and "\\'" in orig)) and any(
+    # 두 읽기는 다르게 틀린다. 합치면 전에 막던 명령이 지나간다. 별칭(new)은 전부터 보던 여섯 명령이 아니다
+    old = strip_prefix(masked.split())
+    seen_before = is_gh_write(old) and old[2] in GH_ACTIONS
+    if seen_before:
+        for path in body_files(strip_prefix(words_of(orig))):
+            if (path, False) not in files:
+                files.append((path, False))
+    # 새로 보는 명령은 따옴표를 못 풀면 본문 파일을 고르지 않는다. 글자가 있는지만 보고 막는다. $'…\'…' 는 shlex 가 나눠도 믿지 않는다
+    unsplit = writes and not seen_before and (shlex_words(orig) is None or ("$'" in orig and "\\'" in orig)) and any(
         name in orig for name, kind in kinds.items() if kind in (BODY, FIELD, JSON_BODY))
     return GhCall(api, writes, files if writes else [], unsplit, [x for x in erase if x])
 
