@@ -54,6 +54,61 @@
       "tdd": false,
       "kind": "measure",
       "summary": "bae96f8a에서 돌림. 권고 칸이 깔린 임시 홈: 세 번 받아 종료 0, 2 · 3회차 바뀐 것 없음. 되돌린 판(권고 스크립트가 없는 홈): 1회차 0, 2 · 3회차 종료 1, `--first`로 풀리고 이어서 0. 머지 전 검사 네 장면 기대대로(사본에서 훅 장면은 통과로 고정). `--help` 0, origin/main과 상태판 폴더 차이 0줄. `python3 -m unittest discover -s dotfiles/tests -p 'test_*.py'` 111개 통과, 31초. 머지 뒤 상태판 · 상태줄이 뜨는지는 머지 전이라 못 봄"
+    },
+    {
+      "step": 8,
+      "name": "review-fixes",
+      "status": "pending",
+      "tdd": false,
+      "summary": "테스트 6a01e24f(tdd: false, 그때 HEAD)"
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-26",
+      "head": "bfe449522de8475681d505a17d5e85f059e23ccc",
+      "issues": [
+        {
+          "grade": "🟡",
+          "text": "설정 받기 · 폴더 지우기 깨움에서 지휘가 일하는 때와 입력 줄을 못 읽는 때를 시험하지 않음",
+          "fixed": true
+        },
+        {
+          "grade": "🟡",
+          "text": "두 깨움에서 거절된 뒤와 상태판이 다시 뜬 뒤를 시험하지 않음",
+          "fixed": true
+        },
+        {
+          "grade": "🟡",
+          "text": "답 대기를 막힌 step으로만 시험함(열린 질문 · 사람이 적은 대기가 빠짐)",
+          "fixed": true
+        },
+        {
+          "grade": "🟡",
+          "text": "신뢰 설정 백업의 권한과 링크인 설정 파일을 시험하지 않음",
+          "fixed": true
+        },
+        {
+          "grade": "🟡",
+          "text": "상태판 손 확인 목록이 자동 테스트가 없다고 함",
+          "fixed": "아직 안 고침"
+        },
+        {
+          "grade": "🟢",
+          "text": "휴지통이 안 옮긴 때 · 크기가 같은 바뀐 노트 · 목록 파일의 권한 · 시작 실패 뒤의 첫 글을 시험하지 않음",
+          "fixed": true
+        },
+        {
+          "grade": "🟢",
+          "text": "셸에 남은 SEAT_UNDER_TEST가 머지 전 검사를 다른 파일로 돌림",
+          "fixed": "아직 안 고침"
+        },
+        {
+          "grade": "🟢",
+          "text": "한 바퀴에 깨움 하나만 넣기 · 같은 이름의 트랙 막기를 시험하지 않음",
+          "fixed": "급하지 않다는 제안이고 이번 수용 조건 밖이라 다음 후보로 남긴다"
+        }
+      ]
     }
   ]
 }
