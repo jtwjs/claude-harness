@@ -3,6 +3,7 @@
 #   ③ gh pr merge 는 자동 머지 조건(ADR-026 D5)을 못 채우면 트랙 쪽은 차단(꼴만 틀리면 바른 명령 · 아니면 지휘에 보고, ADR-042), 지휘 자리 · 설정 없음은 사람 확인(ask) ④ harness.json guard.prodDb 운영 DB 조회 밖 SQL·운영 프로필 실행 차단
 # stdin: { tool_input: { command: "..." } }
 # exit 2 = 차단 (Claude가 stderr 메시지를 deny 사유로 인식)
+# 판정은 lib/bash_danger.py 한 번에 한다. 이 껍데기는 본체를 부르고, 본체가 죽었을 때의 방향을 정한다.
 set -uo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/lib/hook-log.sh" 2>/dev/null || hook_log_on_exit() { :; }
 hook_log_on_exit block-dangerous-bash   # 끝나는 모든 경로에서 기록 한 줄 — blocked(exit 2) · ask · pass 로 가른다
@@ -16,199 +17,58 @@ fi
 
 input=$(cat 2>/dev/null || true)
 HOOK_INPUT="$input"
-# 코드를 -c 나 표준입력으로 넘기는 python3 는 -I 로 격리해서 부른다 — 표준 모듈만 불러오게 한다. 다른 훅도 같다(내장 모듈만 쓰는 lib/hook-log.sh 는 그대로 둔다)
-cmd=$(printf '%s' "$input" | python3 -I -c "import json,sys; print(json.load(sys.stdin).get('tool_input',{}).get('command',''))" 2>/dev/null || echo "")
-
-[ -z "$cmd" ] && { HOOK_RESULT=noinput; exit 0; }
-
-# 플러그인 hooks/ 안에 정책 데이터가 같이 있다.
-# ⚠️ 이 훅만 harness.json 게이팅 없이 항상 동작한다 (하네스 미설치 레포도 보호).
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-YAML="$SCRIPT_DIR/deny-patterns.yaml"
-[ -f "$YAML" ] || { HOOK_RESULT=noyaml; exit 0; }
-
-# python3 로 YAML 파싱 후, 명령에 매칭되는 첫 패턴을 stdout에 (id|title|reason) 한 줄로 출력.
-# PyYAML 없이 표준 라이브러리만 사용: 단순 키-값 YAML이라 정규식으로 추출.
-matched=$(CMD="$cmd" YAML_PATH="$YAML" python3 -I <<'PY'
-import os, re, sys
-
-cmd = os.environ["CMD"]
-text = open(os.environ["YAML_PATH"], encoding="utf-8").read()
-
-# 패턴 블록 분리: 각 entry는 "- id:" 로 시작
-entries = re.split(r'(?m)^\s*-\s+id:\s*', text)[1:]
-
-import subprocess
-
-def grep_match(pattern: str, s: str) -> bool:
-    # 시스템 grep -E 로 일관성 유지 (shell 스크립트와 동일 엔진)
-    r = subprocess.run(
-        ["grep", "-qE", pattern],
-        input=s, text=True
-    )
-    return r.returncode == 0
-
-for entry in entries:
-    def field(name, default=""):
-        m = re.search(rf'(?m)^\s*{name}:\s*(.+?)\s*$', entry)
-        return m.group(1).strip().strip('"').strip("'") if m else default
-
-    id_     = entry.splitlines()[0].strip().strip('"').strip("'")
-    pattern = field("pattern")
-    title   = field("title")
-    reason  = field("reason")
-
-    if not pattern:
-        continue
-
-    # ignore_quoted: 따옴표 안 문자열을 비우고 매칭 (커밋 메시지·printf 인자 속 "-n" 오탐 방지)
-    target = cmd
-    if field("ignore_quoted").lower() == "true":
-        target = re.sub(r"'[^']*'|\"[^\"]*\"", "''", cmd)
-
-    if not grep_match(pattern, target):
-        continue
-
-    # exclude: 매칭되면 이 항목은 차단하지 않는다 (.env.example 같은 템플릿 파일)
-    excl = field("exclude")
-    if excl and grep_match(excl, target):
-        continue
-
-    # match_all 처리 (yaml list)
-    ma_block = re.search(r'(?ms)^\s*match_all:\s*\n((?:\s+-\s+.+\n?)+)', entry)
-    if ma_block:
-        extras = re.findall(r'^\s+-\s+(.+?)\s*$', ma_block.group(1), re.M)
-        ok = all(grep_match(p.strip().strip('"').strip("'"), target) for p in extras)
-        if not ok:
-            continue
-
-    print(f"{id_}|{title}|{reason}")
-    sys.exit(0)
-
-sys.exit(0)
-PY
-)
-
-if [ -n "$matched" ]; then
-  title=$(printf '%s' "$matched" | awk -F'|' '{print $2}')
-  reason=$(printf '%s' "$matched" | awk -F'|' '{print $3}')
-  # 머리에 규칙 이름(id)을 붙인다 — 어느 규칙이 막았는지 알림에서 가른다(하네스 레포 docs/hook-authoring.md 기준 2)
-  printf '🚫 [%s] 차단됨: %s\n   사유: %s\n' "${matched%%|*}" "$title" "$reason" >&2
-  HOOK_RESULT=blocked HOOK_DETAIL="deny:${matched%%|*}"; exit 2
-fi
-
-# GitHub 쓰기 계정 — ~/.claude/gh-accounts.txt 에 「owner 계정」 줄이 있으면, 그 owner 레포에 이슈·PR·릴리스를 쓰는 명령은
-# 활성 gh 계정이 그 계정일 때만 통과(2026-10-15). 다른 계정이면 에러 없이 그 계정 이름으로 올라간다(jtwjs/claude-harness #1~3·#7 실측).
-# 같은 명령 안에 gh auth switch -u <계정> 이 먼저 있으면 통과. 목록 파일이 없으면 아무것도 안 한다.
-# 지휘 자리(~/.claude/conductor.json seat)에서는 gh 쓰기에 -R/--repo 필수 (ADR-003, 2026-10-31). 없으면 cwd(vault) 레포가 owner 가 되어
-# 지휘가 다른 레포에 쓸 이슈·댓글이 vault 레포에 생긴다. 지휘 설정이 없으면 이 절은 아무것도 안 한다.
-unqw=$(printf '%s' "$cmd" | sed -E "s/'[^']*'//g; s/\"[^\"]*\"//g")
-# 조각마다 본다(\\+줄바꿈 이어 쓰기를 먼저 붙인 뒤 &&·||·;·| 로 나눈 각 명령) — 앞 조각의 -R 이 뒤 조각을 덮지 않게. label·pr ready 도 쓰기 (ADR-003 개정, REVIEW 1회차)
-no_r=""
-while IFS= read -r seg; do
-  printf '%s' "$seg" | grep -Eq 'gh[[:space:]]+((issue|pr|release)[[:space:]]+(create|comment|edit|close|reopen|review|delete|merge|ready)|label[[:space:]]+(create|edit|delete|clone))\b' \
-    && ! printf '%s' "$seg" | grep -Eq '(^|[[:space:]])(-R|--repo)([[:space:]=]|$)' && no_r=1
-done <<EOF_SEGS
-$(printf '%s' "$unqw" | sed -e ':a' -e '/\\$/N; s/\\\n/ /; ta' | awk '{gsub(/&&|\|\||;|\|/, "\n"); print}')
-EOF_SEGS
-if [ -n "$no_r" ] && python3 "$SCRIPT_DIR/lib/conductor.py" is-seat "$PWD" 2>/dev/null; then
-  printf '🚫 차단됨: 지휘 자리에서는 -R <owner>/<repo> 로 대상 레포를 적는다\n   사유: -R 이 없으면 지금 폴더의 레포에 이슈·댓글이 생긴다 (conductor ADR-003)\n' >&2
-  HOOK_RESULT=blocked HOOK_DETAIL=seat; exit 2
-fi
-
-GH_ACCOUNTS="${CLAUDE_GH_ACCOUNTS:-$HOME/.claude/gh-accounts.txt}"
-if [ -f "$GH_ACCOUNTS" ]; then
-  unqg=$(printf '%s' "$cmd" | sed -E "s/'[^']*'//g; s/\"[^\"]*\"//g")
-  if printf '%s' "$unqg" | grep -Eq 'gh[[:space:]]+(issue|pr|release)[[:space:]]+(create|comment|edit|close|reopen|review|delete|merge)\b'; then
-    owner=$(printf '%s' "$unqg" | grep -Eo '(-R|--repo)[[:space:]=]+[^[:space:]/]+/' | head -1 | sed -E 's/^(-R|--repo)[[:space:]=]+//; s#/$##')
-    [ -z "$owner" ] && owner=$(git remote get-url origin 2>/dev/null | sed -E 's#^(https://[^/]+/|git@[^:]+:)##; s#/.*##')
-    need=$(awk -v o="$owner" '$1==o{print $2; exit}' "$GH_ACCOUNTS" 2>/dev/null)
-    if [ -n "$owner" ] && [ -n "$need" ] && ! printf '%s' "$unqg" | grep -Eq "gh[[:space:]]+auth[[:space:]]+switch[[:space:]].*-u[[:space:]]+$need\b"; then
-      active="${CLAUDE_GH_ACTIVE:-$(gh config get -h github.com user 2>/dev/null)}"
-      if [ "$active" != "$need" ]; then
-        printf '🚫 차단됨: %s 레포는 %s 계정으로 쓴다\n   사유: 지금 gh 활성 계정은 %s — 그대로 두면 그 이름으로 올라간다. gh auth switch -u %s 로 바꾸고(같은 명령 앞에 붙여도 된다) 끝나면 원래 계정으로 되돌린다 (%s)\n' "$owner" "$need" "${active:-알 수 없음}" "$need" "$GH_ACCOUNTS" >&2
-        HOOK_RESULT=blocked HOOK_DETAIL=gh-account; exit 2
-      fi
-    fi
-  fi
-fi
-
-# 리뷰 상태 스크립트 직접 부르기 — 이 스크립트는 리뷰가 끝날 때 끝 훅만 부른다. 체크를 올리고 리뷰 장부를 쓰기 때문이다. 메인 세션 · 서브에이전트 모두 막는다(ADR-044)
-# 리뷰 체크를 손으로 올리는 명령은 여기서 막지 않는다. 손으로 올린 체크는 머지 가드가 리뷰 기록으로 거른다(하네스 레포 ADR-112)
-if printf '%s\n' "$cmd" | awk '{gsub(/&&|\|\||;|\|/, "\n"); print}' \
-      | grep -Eq 'python[0-9.]*[[:space:]].*review_status\.py|^[[:space:]]*[^[:space:]]*review_status\.py([[:space:]]|$)'; then
-  printf '🚫 차단됨: [review-status-direct] 리뷰 상태 스크립트는 리뷰가 끝날 때 훅이 부른다 — 직접 부르지 않는다 (ADR-044)\n   리뷰 결과가 필요하면 PR 머리 커밋에서 새 맥락 리뷰어를 부른다: 코드는 code-reviewer, 글은 design-reviewer\n   이 파일을 읽으려던 것이면 Read 도구로 읽는다\n' >&2
-  HOOK_RESULT=blocked HOOK_DETAIL=review-status-direct; exit 2
-fi
+HOOKS="$(dirname "${BASH_SOURCE[0]}")"
 
 # PR 머지 — 훅이 그 PR 을 한 번 읽어 머지 조건을 모두 채우면 확인 없이 통과(ADR-026 D5 · ADR-044 · ADR-072 · ADR-077 D6 · ADR-112).
 # 조건과 예외는 docs/merge-conditions.md 에 있다.
 # 통과 못 하면 판정기가 fix(조건은 채웠고 꼴만 틀림 + 다시 부를 명령) 또는 report(조건 미충족 · 못 읽음)를 낸다. 판정은 lib/pr_merge_ok.py.
 # text(머지 명령이 아닌 글 안 머지 글자)는 트랙 쪽에서 머지를 시키지 않고 긴 글을 파일로 넘기라고 차단한다.
 # 트랙 쪽(지휘 설정에 seat 가 있고 지금 폴더가 지휘 자리가 아님)은 확인 창 대신 차단(exit 2)한다 — 머지를 정하는 자리는 지휘 하나(ADR-042). 지휘 자리 · 설정 없음은 사람 확인(ask).
-unq=$(printf '%s' "$cmd" | sed -E "s/'[^']*'//g; s/\"[^\"]*\"//g")
-if printf '%s' "$unq" | grep -Eq 'gh[[:space:]]+pr[[:space:]]+merge\b'; then
-  # 통과해도 여기서 끝내지 않는다 — 아래 검사(운영 DB · 검사 상한)를 끝까지 돌린다. 판정기는 단순한 머지 명령 하나만 통과시킨다
-  if verdict=$(python3 "$SCRIPT_DIR/lib/pr_merge_ok.py" "$cmd" 2>/dev/null); then
-    HOOK_DETAIL=pr-merge-ok
-  else
-    kind=$(printf '%s\n' "$verdict" | sed -n 1p)
-    why=$(printf '%s\n' "$verdict" | sed -n 2p | tr -d '\000-\037"\\' | head -c 600)
-    fixcmd=$(printf '%s\n' "$verdict" | sed -n 3p | tr -d '\000-\037' | head -c 300)
-    [ -z "$why" ] && why="판정 실패"
-    # 리뷰 기록이 모자라 멈춘 머지를 훅 기록에서 따로 센다(ADR-112). 이유 글의 글자로 세지 않고, 판정기가 report 의 셋째 줄에 쓴 표시로 센다(ADR-113).
-    # 셋째 줄은 fix 일 때만 다시 부를 명령으로 쓴다 — report 의 표시가 명령으로 나가는 길은 없다
-    record=""
-    [ "$kind" = report ] && [ "$fixcmd" = record ] && record=-record
-    if python3 -I -c 'import os, sys; sys.path.insert(0, sys.argv[1]); import conductor; sys.exit(0 if conductor.seat() is not None and not conductor.is_seat(os.getcwd()) else 1)' "$SCRIPT_DIR/lib" 2>/dev/null; then
-      if [ "$kind" = text ]; then
-        printf '🚫 차단됨: 머지 명령이 아닌 글에 머지 글자가 있다\n   긴 글은 파일(Write · -F/--body-file)로 넘긴다\n' >&2
-        HOOK_RESULT=blocked HOOK_DETAIL=pr-merge-text; exit 2
-      fi
-      if [ "$kind" = fix ] && [ -n "$fixcmd" ]; then
-        printf '🚫 차단됨: 머지 명령 꼴이 다르다 — %s\n   이 명령을 혼자 한 번의 Bash 호출로 다시 부른다: %s\n' "$why" "$fixcmd" >&2
-        HOOK_RESULT=blocked HOOK_DETAIL=pr-merge-fix; exit 2
-      fi
-      printf '🚫 차단됨: 자동 머지 조건 미충족 — %s\n   머지하지 않고 판정 재료를 지휘에 보고한다 (ADR-042)\n' "$why" >&2
-      HOOK_RESULT=blocked HOOK_DETAIL="pr-merge-report$record"; exit 2
-    fi
-    printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"PR 머지는 사람 확인 — 자동 머지 조건 미충족: %s (ADR-026 D5)"}}\n' "$why"
-    HOOK_RESULT=ask HOOK_DETAIL="pr-merge$record"; exit 0
-  fi
+# 본체가 죽어도 머지는 지나가지 않는다. 아래 「본체가 죽음」이 머지 글자를 보고 막는다.
+
+# 종료 코드는 본체 것만 본다. 막는 알림은 본체가 stderr 에 쓴다. 표준 출력 첫 줄은 danger<탭>결과<탭>상세<탭>레포 다
+out=$(printf '%s' "$input" 2>/dev/null | python3 -I "$HOOKS/lib/bash_danger.py"; exit "${PIPESTATUS[1]}"); rc=$?
+first="${out%%$'\n'*}"; rest="${first#danger$'\t'}"
+if [ "$rest" != "$first" ]; then
+  result="${rest%%$'\t'*}"; rest="${rest#*$'\t'}"
+  HOOK_DETAIL="${rest%%$'\t'*}"
+  case "$rc:$result" in
+    2:blocked|0:pass|0:ask|0:noinput|0:noyaml)
+      HOOK_RESULT="$result"
+      REPO_ROOT="${rest#*$'\t'}"   # 훅 기록의 레포 칸이 쓴다
+      [ "$result" = ask ] && printf '%s\n' "${out#*$'\n'}"
+      exit "$rc" ;;
+  esac
 fi
 
-# 운영 DB — 레포의 .claude/harness.json guard.prodDb 가 있을 때만 (2026-10-13). 판별은 lib/prod_db.py:
-# harness.json 에 적힌 위치(spring:<프로필> · env:<파일>:<키>)에서 호스트를 디스크로 읽는다. 값은 어디에도 옮기지 않는다.
-#   ① 운영 DB 를 가리키는 명령(호스트·그 값을 담은 변수 이름)에 쓰기 SQL·SQL 파일 실행 → 차단. 조회(SELECT)는 허용
-#   ② 운영을 가리키는 Spring 프로필(같은 호스트면 자동) · switches(Node) 로 실행 → 차단
-# 대상 레포 (ADR-004, 2026-10-31): 명령이 `cd <경로> &&|;` 또는 `git -C <경로>` 로 시작하면 그 경로의 레포로 판정한다 —
-# 지휘 자리(하네스 없는 폴더)에서 다른 레포를 건드리는 명령이 가드를 지나가지 않게. 경로가 없거나 git 이 아니면 cwd.
+# 본체가 죽음 — 결과 줄이 없으면 죽은 것이다. 종료 코드로는 못 가른다: 파일을 못 연 python3 도 종료 2 를 낸다.
+# 머지와 운영 DB 는 막고, 나머지는 사용자 화면에 경고를 내고 지나간다(하네스 레포 ADR-129 설계).
+cmd=$(printf '%s' "$input" | python3 -I -c "import json,sys; print(json.load(sys.stdin).get('tool_input',{}).get('command',''))" 2>/dev/null || echo "")
+if [ -n "$cmd" ]; then
+  unq=$(printf '%s' "$cmd" | sed -E "s/'[^']*'//g; s/\"[^\"]*\"//g")
+else
+  cmd="$input"; unq="$input"   # 명령을 못 꺼내면 입력 원문에서 찾는다
+fi
+if printf '%s' "$unq" | grep -Eq 'gh[[:space:]]+pr[[:space:]]+merge\b'; then
+  printf '🚫 차단됨: 위험한 명령 막기가 죽어 PR 머지를 판정하지 못했다\n   머지하지 않고 사람에게 알린다. 훅 파일 lib/bash_danger.py 가 도는지 확인한다\n' >&2
+  HOOK_RESULT=blocked HOOK_DETAIL=danger-dead-merge; exit 2
+fi
+# 운영 DB 설정을 찾는 차례는 본체의 named_repo · judge 와 같다: 명령 머리의 cd · git -C 레포 → 지금 폴더의 레포
 tgt=$(printf '%s' "$cmd" | sed -nE 's/^[[:space:]]*cd[[:space:]]+([^;&[:space:]]+)[[:space:]]*(&&|;).*/\1/p; s/^[[:space:]]*git[[:space:]]+-C[[:space:]]+([^;&[:space:]]+).*/\1/p' | head -1)
 tgt="${tgt/#\~/$HOME}"
 REPO_ROOT=""
 [ -n "$tgt" ] && [ -d "$tgt" ] && REPO_ROOT="$(git -C "$tgt" rev-parse --show-toplevel 2>/dev/null)"
-# 검사 상한 (ADR-007, 2026-10-31): 직접 친 검사 명령은 이 머신에서 도는 검사가 상한(CLAUDE_VERIFY_MAX, 기본 2) 이상이면 막는다.
-# 명령은 바꾸지 않는다 — 바꿔 넣기(updatedInput)는 자동 승인이나 승인 창과 짝이라 쓰지 않는다. 세션이 하나면 닿지 않는다.
-VROOT="${REPO_ROOT:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
-if python3 "$SCRIPT_DIR/lib/verify_busy.py" match "$VROOT" "$cmd" 2>/dev/null; then
-  if n=$(python3 "$SCRIPT_DIR/lib/verify_busy.py" busy "$VROOT" 2>/dev/null); then
-    printf '🚫 차단됨: 다른 세션 검사 %s개 중 — 30초 뒤 다시 실행\n   사유: 검사 동시 실행 상한(CLAUDE_VERIFY_MAX, 기본 2). 여러 세션이 전체 검사를 동시에 돌리면 머신이 멈춘다 (ADR-007)\n' "$n" >&2
-    HOOK_RESULT=blocked HOOK_DETAIL=verify-busy; exit 2
+[ -f "$REPO_ROOT/.claude/harness.json" ] || REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null)"
+if [ -n "$REPO_ROOT" ] && [ -f "$REPO_ROOT/.claude/harness.json" ]; then
+  prod=$(python3 "$HOOKS/lib/prod_db.py" check "$REPO_ROOT" "$cmd" 2>/dev/null); prc=$?
+  if [ "$prc" -ne 0 ]; then
+    printf '🚫 차단됨: 운영 DB 가드 오류\n   사유: lib/prod_db.py 가 종료 코드 %s 로 죽었다 — 판별 못 한 명령은 통과시키지 않는다. harness.json guard.prodDb 와 설정 파일을 확인한다\n' "$prc" >&2
+    HOOK_RESULT=blocked HOOK_DETAIL=prodDb-error; exit 2
+  fi
+  if [ -n "$prod" ]; then
+    printf '🚫 차단됨: %s\n   사유: %s\n' "${prod%%|*}" "${prod#*|}" >&2
+    HOOK_RESULT=blocked HOOK_DETAIL=prodDb; exit 2
   fi
 fi
-# 머리 레포에 하네스가 없으면 cwd 레포로 다시 본다 — `git -C ../docs pull && ./gradlew bootRun …` 이 cwd 가드를 지나가지 않게(REVIEW 1회차)
-[ -n "$REPO_ROOT" ] && [ ! -f "$REPO_ROOT/.claude/harness.json" ] && REPO_ROOT=""
-[ -n "$REPO_ROOT" ] || REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || { HOOK_RESULT=pass; exit 0; }
-[ -f "$REPO_ROOT/.claude/harness.json" ] || { HOOK_RESULT=pass; exit 0; }
-prod=$(python3 "$SCRIPT_DIR/lib/prod_db.py" check "$REPO_ROOT" "$cmd" 2>/dev/null); prc=$?
-# 판별이 죽으면 막는다(fail-closed). guard.prodDb 가 없는 레포는 설정을 읽자마자 끝나 여기 올 일이 없다 — 10-13 리뷰: 조용히 통과했다
-if [ "$prc" -ne 0 ]; then
-  printf '🚫 차단됨: 운영 DB 가드 오류\n   사유: lib/prod_db.py 가 종료 코드 %s 로 죽었다 — 판별 못 한 명령은 통과시키지 않는다. harness.json guard.prodDb 와 설정 파일을 확인한다\n' "$prc" >&2
-  HOOK_RESULT=blocked HOOK_DETAIL=prodDb-error; exit 2
-fi
-if [ -n "$prod" ]; then
-  printf '🚫 차단됨: %s\n   사유: %s\n' "${prod%%|*}" "${prod#*|}" >&2
-  HOOK_RESULT=blocked HOOK_DETAIL=prodDb; exit 2
-fi
-
-HOOK_RESULT=pass; exit 0
+printf '{"systemMessage":"⚠️ 위험한 명령 막기가 죽어 이 명령을 확인하지 못했다. PR 머지와 운영 DB 만 막는다. 훅 파일 lib/bash_danger.py 가 도는지 확인한다"}\n'
+HOOK_RESULT=error HOOK_DETAIL=danger-dead; exit 0
