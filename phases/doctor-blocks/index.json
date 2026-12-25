@@ -7,9 +7,9 @@
     {
       "step": 1,
       "name": "version-only-unchanged",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 92585a0a"
+      "summary": "테스트 2b765fbf · 구현 56e6135b. 무변경 판정과 문법 검사 종료 0. 임시 레포 9경우: 버전만 바뀐 3경우 종료 0, verify도 · 깨짐 · 지움 · harness 칸 없음 · 버전+테스트 · 테스트만 종료 1. AC-2 · AC-3"
     },
     {
       "step": 2,
