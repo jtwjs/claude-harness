@@ -3558,6 +3558,7 @@ def link_threads(projects: List[dict], tracks: List[dict]) -> Dict[str, str]:
 
 # ---- 최근 일 · 릴리스 재료 (입출력 없음) ----
 
+SYNC_WAKE_READS = 4  # 커밋 조회를 이만큼 이어 멈춤으로 보면 지휘를 깨운다
 SYNC_STALL_S = 3600  # 새 커밋을 이만큼 못 받으면 보인다. 자동 받기는 15분마다라 네 번 이어 못 받은 것이다
 
 def count_first_parent(commits, sha: Optional[str]) -> Optional[int]:
@@ -3666,6 +3667,9 @@ def recent_lines(wakes, ledger, merged, prefixes, n: int = 6, title_of=None, top
             continue
         if w.get("wake") == "cleanup":
             rows.append((at, f"정리 깨움 {w.get('repo')} {os.path.basename(str(w.get('path') or '').rstrip('/'))}"))
+            continue
+        if w.get("wake") == "sync":
+            rows.append((at, "설정 자동 받기 깨움"))
             continue
         if "wake" in w or not isinstance(w.get("entries"), list):
             continue
@@ -4218,6 +4222,9 @@ class BoardLoop:
         self._gh_thread: Optional[threading.Thread] = None
         self._meta: Dict[str, Tuple[tuple, float]] = {}  # 칸 → (지난 보고 값, 보고 시각)
         self._cleanup_sig: Optional[tuple] = None  # (경로, 종류, 이유) 같은 이유가 이어지면 한 번만 쓴다
+        self._sync_sig: Optional[tuple] = None  # (받는 폴더의 커밋, 종류, 이유) 위와 같다
+        self._sync_seen: Tuple[Any, Any] = (None, None)  # 마지막으로 센 조회의 (시각, 받는 폴더의 커밋)
+        self._sync_reads = 0  # 그 커밋에서 이어 멈춤으로 보인 조회 수
         self._inbox = InboxReader()
         self._ledger = LedgerState()
         self._usage = UsageState()
@@ -4246,6 +4253,8 @@ class BoardLoop:
         # 켤 때 이미 깨운 worktree를 다시 채운다: 다시 켜도 같은 경로로 두 번 깨우지 않는다
         self._woken = {r.get("path") for r in _json_lines(_read_lines(self.wake_path))
                        if r.get("kind") == "delivered" and r.get("wake") == "cleanup" and r.get("path")}
+        self._sync_woken = {r.get("head") for r in _json_lines(_read_lines(self.wake_path))
+                            if r.get("kind") == "delivered" and r.get("wake") == "sync" and r.get("head")}
 
     # ── 알림 ──
     def _notify(self, title: str, body: str, warnings: List[str]) -> None:
@@ -4349,7 +4358,7 @@ class BoardLoop:
         return track_phase(cwd)["text"]
 
     def _wakes_today(self, now: float) -> List[float]:
-        """오늘(로컬 자정 뒤) 넣은 timeout 깨움 시각들. cleanup 깨움(wake 키 있음)은 빼고 센다."""
+        """오늘(로컬 자정 뒤) 넣은 timeout 깨움 시각들. cleanup · sync 깨움(wake 키 있음)은 빼고 센다."""
         mid = local_midnight(now)
         out = []
         for r in _json_lines(_read_lines(self.wake_path)):
@@ -4411,27 +4420,64 @@ class BoardLoop:
         return {str(w.get("workspace_id")): str(w.get("label") or "")
                 for w in spaces if isinstance(w, dict)} if isinstance(spaces, list) else {}
 
+    def _not_ready(self, conductor_status: Optional[str], target: str) -> Optional[str]:
+        """지휘 칸 target에 지금 글을 넣으면 안 되는 이유. 넣어도 되면 None."""
+        if conductor_status is None:
+            return "no conductor"
+        if conductor_status not in READY_STATES:
+            return f"conductor {conductor_status}"
+        try:
+            state = input_state(self.h.text("agent", "read", target, "--source", "visible", "--format", "ansi"))
+        except HerdrError:
+            state = "unknown"
+        if state == "draft":
+            return "conductor typing"
+        return None if state == "empty" else "conductor input unknown"
+
+    def _wake_sync(self, dotfiles, conductor_status: Optional[str], target: str, now: float) -> List[dict]:
+        """설정 자동 받기가 이어 멈춰 있으면 지휘 칸 target을 한 번 깨운다. 돌려줌: wake.jsonl에 쓸 줄들.
+        같은 멈춤은 받는 폴더의 커밋으로 가른다: 커밋이 그대로면 못 받은 가장 오래된 커밋도 그대로다."""
+        d = dotfiles if isinstance(dotfiles, dict) else {}
+        head, read_at = d.get("head"), d.get("read_at")
+        if not isinstance(head, str) or not head or not _num(read_at):
+            return []
+        line = sync_line(d, now)
+        if read_at != self._sync_seen[0]:  # 조회가 실패하면 앞 값이 그대로 와서 세지 않는다
+            if line is None or head != self._sync_seen[1]:
+                self._sync_reads = 0
+            self._sync_reads += line is not None
+            self._sync_seen = (read_at, head)
+        if line is None or self._sync_reads < SYNC_WAKE_READS or head in self._sync_woken:
+            return []
+        kind, reason = "deferred", self._not_ready(conductor_status, target)
+        if reason is None:  # 넣기 직전 다시 본다: 조회 뒤에 받았을 수 있다
+            fresh = _checkout_head(sync_checkout())
+            if fresh is None:
+                reason = "checkout unreadable"
+            elif fresh != head:
+                reason = "checkout changed"
+                self._sync_reads = 0
+        if reason is None:
+            try:
+                self.h("agent", "prompt", target, f"[seat] sync {line}")
+            except HerdrError as e:
+                kind, reason = "failed", f"prompt failed {e.code}"
+            else:
+                self._sync_woken.add(head)
+                kind, reason = "delivered", ""
+        sig = (head, kind, reason)
+        if sig == self._sync_sig:
+            return []
+        self._sync_sig = sig
+        return [{"at": _iso(now), "wake": "sync", "head": head, "kind": kind, "reason": reason}]
+
     def _wake_cleanup(self, candidates: list, conductor_status: Optional[str], target: str, now: float) -> List[dict]:
         """새 지울 후보 하나로 지휘 칸 target을 깨운다. 넣기 규칙은 timeout과 같다. 돌려줌: wake.jsonl에 쓸 줄들."""
         new = next((c for c in candidates if c.get("path") and c["path"] not in self._woken), None)
         if new is None:
             return []
         repo, path = new.get("repo"), new["path"]
-        reason = None
-        if conductor_status is None:
-            reason = "no conductor"
-        elif conductor_status not in READY_STATES:
-            reason = f"conductor {conductor_status}"
-        else:
-            try:
-                state = input_state(self.h.text("agent", "read", target, "--source", "visible",
-                                                "--format", "ansi"))
-            except HerdrError:
-                state = "unknown"
-            if state == "draft":
-                reason = "conductor typing"
-            elif state != "empty":
-                reason = "conductor input unknown"
+        reason = self._not_ready(conductor_status, target)
         if reason is None:
             # 넣기 직전 다시 본다: 스캔 뒤(또는 gh 실패로 남은 지난 후보) worktree가 바뀌었으면 넣지 않는다.
             # git이 실패해도 넣지 않는다. 깨운 집합에 넣지 않아 다시 깨끗해지면 깨운다
@@ -4684,8 +4730,11 @@ class BoardLoop:
         self._memory.poll(now)
         self._worktrees.poll(conf, now)
         gh = self._gh or {}
-        if not tick.prompt_line:  # timeout과 겹치면 timeout만 넣고 cleanup은 다음 바퀴에
-            for rec in self._wake_cleanup(list(gh.get("candidates") or []), tick.conductor_status, target, now):
+        if not tick.prompt_line:  # 한 바퀴에 하나만 넣는다: timeout → sync → cleanup. 밀린 것은 다음 바퀴에
+            recs = self._wake_sync(gh.get("dotfiles"), tick.conductor_status, target, now)
+            if not any(rec["kind"] == "delivered" for rec in recs):
+                recs += self._wake_cleanup(list(gh.get("candidates") or []), tick.conductor_status, target, now)
+            for rec in recs:
                 _append_jsonl(self.wake_path, rec)
 
         starts = [r for r in _json_lines(ledger) if r.get("kind") == "start"]
@@ -5441,7 +5490,7 @@ def gh_scan(conf: dict, prev: Optional[dict], now: float) -> dict:
                 candidates.append({"repo": name, "path": w["path"], "head": w.get("head")})
     except _GhFailed:
         return _gh_failed(prev)
-    dotfiles = sync_scan(prev)
+    dotfiles = sync_scan(prev, now)
     ahead = None
     if conf.get("vault"):
         out = _run(["git", "--no-optional-locks", "-C", conf["vault"], "rev-list", "--count", "@{u}..HEAD"])
@@ -5455,17 +5504,24 @@ def gh_scan(conf: dict, prev: Optional[dict], now: float) -> dict:
 SYNC_UNKNOWN = {"behind": None, "since": None, "lost": False}
 
 
-def sync_scan(prev: Optional[dict]) -> dict:
+def _checkout_head(checkout: Optional[str]) -> Optional[str]:
+    """받는 폴더의 HEAD. 폴더가 정해지지 않았거나 못 읽으면 None."""
+    out = _run(["git", "--no-optional-locks", "-C", checkout, "rev-parse", "HEAD"]) if checkout else None
+    return (out or "").strip() or None
+
+
+def sync_scan(prev: Optional[dict], now: float) -> dict:
     """받는 폴더(이 맥 machine.json의 syncCheckout)가 원격 main보다 얼마나 뒤인지. 폴더가 정해지지 않았거나 못 읽으면 빈 값.
-    로컬 origin/main은 받기가 멈추면 같이 낡을 수 있어 gh로 읽는다."""
+    로컬 origin/main은 받기가 멈추면 같이 낡을 수 있어 gh로 읽는다.
+    head는 받는 폴더의 커밋, read_at은 조회가 된 시각이다. 커밋 조회가 실패하면 앞 값이 그대로 가서 read_at이 안 바뀐다."""
     checkout = sync_checkout()
-    head = _run(["git", "--no-optional-locks", "-C", checkout, "rev-parse", "HEAD"]) if checkout else None
-    if not head or not head.strip():
+    head = _checkout_head(checkout)
+    if head is None:
         return dict(SYNC_UNKNOWN)
     commits = _commit_rows(["api", "repos/{owner}/{repo}/commits?per_page=100"], checkout)
     if commits is None:
         return (prev or {}).get("dotfiles") or dict(SYNC_UNKNOWN)
-    return sync_gap(commits, head.strip())
+    return dict(sync_gap(commits, head), head=head, read_at=now)
 
 
 def _gh_failed(prev: Optional[dict]) -> dict:
