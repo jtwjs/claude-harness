@@ -715,6 +715,9 @@ def check_ignore(ctx):
         else:
             continue
         rows.append(Row(WARN, no, name, f"{label} 이 {why}", ".gitignore", "루트 .gitignore 에 빠진 줄을 더한다"))
+    if kept := [f for f in tracked(ctx) if os.path.basename(f) == ".env"]:
+        rows.append(Row(WARN, no, name, f"이미 git 에 올라간 .env {len(kept)}개. .gitignore 에 있어도 듣지 않는다", ", ".join(kept),
+                        "git 에서 빼고, 비밀값이 들었으면 새로 발급한다"))
     return rows or [Row(OK, no, name, ".claude/reports/ 와 .env 가 .gitignore 로 제외됨")]
 
 
@@ -893,8 +896,9 @@ def refs_forward(ctx, no, name):
             rows += [Row(WARN, no, name, f"옛 스킬 이름: {w}", f"{doc}:{n}", f"지금은 {old[skill_name(w)]}")
                      for w in ticks if skill_name(w) in old and (n, w) not in routed]
         refs += doc_refs(doc, words)
-    told = told_by_rules(ctx)
-    lost = [r for r in refs if not tree.has(r) and (r.doc, r.path.removeprefix("./")) not in told]
+    by_rules = told_by_rules(ctx)
+    told = {r for r in refs if (r.doc, r.path.removeprefix("./")) in by_rules}
+    lost = [r for r in refs if r not in told and not tree.has(r)]
     made, vague = tree.ignored(lost), []
     for r in lost:
         at = f"{r.doc}:{r.line}"
@@ -906,9 +910,13 @@ def refs_forward(ctx, no, name):
             rows.append(Row(WARN, no, name, f"적힌 경로가 없음: {r.path}", at, "실제 경로로 고치거나 지운다"))
         else:
             vague.append(f"{at} {r.path}")
-    count = len(refs) - len(vague) - len(made)
+    count = sum(r not in told and r not in made for r in refs) - len(vague)
     if not rows:
-        rows.append(Row(OK, no, name, (f"경로 {count}개가 있음" if count else "틀에서 온 줄 말고는 확인할 경로가 없음") + (f" · 판정 안 한 글자 {len(vague)}개" if vague else "")))
+        elsewhere = len({(r.doc, r.path) for r in told})
+        said = [f"경로 {count}개가 있음" if count or told else "틀에서 온 줄 말고는 확인할 경로가 없음"]
+        said += [f"없는 경로 {elsewhere}개는 13에 나온다"] if told else []
+        said += [f"판정 안 한 글자 {len(vague)}개"] if vague else []
+        rows.append(Row(NOTE if told else OK, no, name, " · ".join(said)))
     if vague:
         rows.append(Row(NOTE, no, name, f"경로인지 가르지 못해 판정 안 한 글자 {len(vague)}개", detail=tuple(vague)))
     return rows
@@ -1178,6 +1186,16 @@ def first_file(lines) -> str:
     return m.group(1) if m else ""
 
 
+def rule_error_fix(lines) -> str:
+    """규칙 검사의 오류 줄을 푸는 법. 가리킨 글이 플러그인 틀에 있으면 규칙이 아니라 안 깔린 글이 문제다."""
+    heads = [x for x in lines if x.startswith("오류 ")]
+    lacks = [x for x in heads if (m := re.search(r"가리킨 파일이 없음: (\S+)$", x)) and rule_index.template_has(m.group(1))]
+    if len(lacks) == len(heads):
+        return UPGRADE
+    fix = "아래 줄마다 규칙 파일을 고친다"
+    return f"{fix}. 가리킨 글이 플러그인 틀에 있는 {len(lacks)}개는 {UPGRADE}" if lacks else fix
+
+
 def rules_check(ctx, no, name):
     r = ctx.rule_check()
     total = re.match(r"규칙 (\d+)개 · 오류 (\d+) · 알림 (\d+)$", r.lines[-1]) if r.lines else None
@@ -1187,7 +1205,7 @@ def rules_check(ctx, no, name):
     rows, extra = [], tuple(r.err.splitlines())
     if errors:
         lines = rule_blocks(r.lines, "오류 ")
-        rows.append(Row(RED, no, name, f"오류 {errors}개", first_file(lines), "아래 줄마다 규칙 파일을 고친다", lines))
+        rows.append(Row(RED, no, name, f"오류 {errors}개", first_file(lines), rule_error_fix(lines), lines))
     if notes:
         lines = rule_blocks(r.lines, "알림 ")
         rows.append(Row(WARN, no, name, f"알림 {notes}개", first_file(lines), "아래 줄을 보고 고칠지 사용자가 정한다", lines))
@@ -1249,12 +1267,14 @@ def check_score(ctx):
         if not dates:
             ctx.score = Score(now, cells, note="견줄 점수 없음")
             return [Row(NOTE, no, name, f"지금 {now}점 · 견줄 점수 없음")]
-        before, old = score_cells(json.loads((reports / dates[-1] / file).read_text(encoding="utf-8")))
+        # 채점 훅은 마지막 두 점수를 견줘 떨어짐을 알린다. 가장 최근 것만 보면 이미 떨어진 점수와 견주게 된다
+        last = [(d, *score_cells(json.loads((reports / d / file).read_text(encoding="utf-8")))) for d in reversed(dates[-2:])]
+        date, before, old = max(last, key=lambda x: x[1])
     except (OSError, ValueError, RecursionError) as e:
         ctx.score = Score(now, cells, note="앞 점수를 못 읽음")
         return [Row(NOTE, no, name, f"지금 {now}점 · 앞 점수를 못 읽음: {one_line(e)}")]
-    ctx.score = Score(now, cells, before, dates[-1])
-    text = f"지금 {now}점 · 앞 점수 {before}점({dates[-1]})"
+    ctx.score = Score(now, cells, before, date)
+    text = f"지금 {now}점 · 앞 점수 {before}점({date})"
     if main.resolve() != ctx.root.resolve():
         text += " · 앞 점수는 본 레포에서 잼"
     if now >= before:
