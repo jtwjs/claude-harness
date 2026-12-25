@@ -14,15 +14,16 @@
     {
       "step": 2,
       "name": "doctor-frame",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 874d2d407d949b98609b56d52c6c8f3fbcb18807"
+      "summary": "테스트 874d2d407d949b98609b56d52c6c8f3fbcb18807 · 6a0b8732 · 5305903d. 판정 둘 종료 0. 이 레포 네 검사 약 2초, 하네스 없음 종료 2, 검사 하나 예외는 그 줄만 확인 못 함. 지휘 자리 결과가 seat_check links를 직접 돌린 것과 같음. 한 번 돌려보냄: 못 읽은 지휘 설정이 해당 없음으로 나오던 것"
     },
     {
       "step": 3,
       "name": "doctor-config-checks",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 5305903d9c6faa363d1eabab72852ef8775fd082"
     },
     {
       "step": 4,
