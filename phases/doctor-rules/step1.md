@@ -44,7 +44,7 @@
 
 ## 예외
 
-- 리뷰 체크를 끈 레포: 기준 브랜치의 `.claude/harness.json`에 `review.requireReviewCheck: false`가 있으면 5와 6을 빼고 센다(하네스 레포 ADR-072)
+- 리뷰 체크를 끈 레포: 기준 브랜치의 `.claude/harness.json`에 `review.requireReviewCheck: false`가 있으면 5와 6을 빼고 센다(하네스 레포 ADR-072). 새 세션 리뷰를 돌렸고 🟡 이상(확인 필요 포함)이 남았으면 아래 「체크리스트의 지적」과 똑같이 한다
 - 체크리스트의 지적: 가드는 새 세션 리뷰의 지적만 본다. 리뷰 체크리스트의 결과 표에 🟡 이상(확인 필요 포함)이 남았으면, 위 조건을 다 채웠어도 트랙은 머지하지 않고 보고한다. 지휘는 채팅의 머지 질문 줄에 사용자 답을 먼저 받은 뒤 머지 명령을 부른다. 다른 조건이 다 채워졌으면 확인 창 없이 머지되기 때문이다
 
 ## PR 본문의 「자동 머지 조건」
@@ -65,17 +65,17 @@ PR 본문에는 PR을 쓸 때 알 수 있는 셋만 적는다: Risk 30 이하 ·
 1. `P/skills/conductor/SKILL.md` 「사용자에게 올리는 현황」의 「자동 머지 조건을 채운 PR은」 문단
    - 「머지 가드(`hooks/lib/pr_merge_ok.py`)는 이 조건을 기계로 본다: …」부터 「… 새 세션 리뷰 실행도 가드가 본다.」까지 → 「조건과 예외는 `${CLAUDE_PLUGIN_ROOT}/docs/merge-conditions.md`에 있고, 머지 가드가 기계로 본다.」
    - 「예외: 가드는 새 세션 리뷰의 지적만 본다. …」부터 「… 확인 창 없이 머지되기 때문이다.」까지 → 「리뷰 체크리스트에 지적이 남았으면 머지 명령을 부르기 전에 `${CLAUDE_PLUGIN_ROOT}/docs/merge-conditions.md` 「예외」를 따른다.」 아래에서 「예외 문장」이라고 하면 이 문장이다
-   - 「규칙 파일(`CLAUDE.md` · … · `CLAUDE.md.tmpl`)이 바뀐 PR이면」 → 「규칙 파일(범위는 같은 글 「조건」 1번)이 바뀐 PR이면」
+   - 「규칙 파일(`CLAUDE.md` · … · `CLAUDE.md.tmpl`)이 바뀐 PR이면」 → 「규칙 파일(범위는 `${CLAUDE_PLUGIN_ROOT}/docs/merge-conditions.md` 「조건」 1번)이 바뀐 PR이면」
 2. `P/skills/conductor/references/decisions.md` 「트랙이 머지」
-   - 첫머리의 「Risk 0~30 · … 리뷰 기록이 있음을 모두 채우면」 → 「`${CLAUDE_PLUGIN_ROOT}/docs/merge-conditions.md`의 조건을 모두 채우고 그 글의 「예외」에도 걸리지 않으면」
+   - 첫머리의 「Risk 0~30 · … 리뷰 기록이 있음을 모두 채우면」 → 「`${CLAUDE_PLUGIN_ROOT}/docs/merge-conditions.md`의 조건을 모두 채우고 그 글의 「체크리스트의 지적」에도 걸리지 않으면」
    - 「머지 가드는 규칙 파일 변경 0 · …」부터 「…(리뷰 지적은 새 세션 리뷰 것만).」까지를 뺀다
    - 「남은 항목은 PR 본문 「사람이 볼 것」 절에서 …(하네스 레포 ADR-077 D6).」 한 문장을 뺀다
    - 「예외: …」 → 예외 문장
    - 같은 파일 「트랙이 정함」의 규칙 파일 괄호는 머지 조건이 아니라 지휘를 거칠 일의 범위다. 그대로 둔다
-3. `P/docs/track-common.md` 「진행 방식」: 「`conductor` §1 「트랙이 머지」의 조건(…)을 모두 채우면」 → 「`${CLAUDE_PLUGIN_ROOT}/docs/merge-conditions.md`의 조건을 모두 채우고 그 글의 「예외」에도 걸리지 않으면」
+3. `P/docs/track-common.md` 「진행 방식」: 「`conductor` §1 「트랙이 머지」의 조건(…)을 모두 채우면」 → 「`${CLAUDE_PLUGIN_ROOT}/docs/merge-conditions.md`의 조건을 모두 채우고 그 글의 「체크리스트의 지적」에도 걸리지 않으면」
 4. 같은 파일의 바로 다음 줄: 「머지 가드는 규칙 파일 변경 0 · …」부터 「… 조건을 빼고 센다(하네스 레포 ADR-072).」까지 → 「조건과 예외는 위 글에만 있다(`${CLAUDE_PLUGIN_ROOT}/docs/merge-conditions.md`).」 「예외: …」 → 예외 문장
 5. `P/skills/pr-write/SKILL.md` 4.6단계
-   - 「누가 머지하나」 줄의 첫 문장 → 「지휘 아래 트랙 세션은 `${CLAUDE_PLUGIN_ROOT}/docs/merge-conditions.md`의 조건을 모두 채우고 그 글의 「예외」에도 걸리지 않을 때만 직접 머지한다(하네스 레포 ADR-026 D2).」 뒤 문장들은 둔다
+   - 「누가 머지하나」 줄의 첫 문장 → 「지휘 아래 트랙 세션은 `${CLAUDE_PLUGIN_ROOT}/docs/merge-conditions.md`의 조건을 모두 채우고 그 글의 「체크리스트의 지적」에도 걸리지 않을 때만 직접 머지한다(하네스 레포 ADR-026 D2).」 뒤 문장들은 둔다
    - 「`gh pr merge`는 `block-dangerous-bash`가 …」부터 「… 사람 확인(ask)으로 돌린다(하네스 레포 ADR-026 D5).」까지 → 「`gh pr merge`는 `block-dangerous-bash`가 그 PR을 읽어 `${CLAUDE_PLUGIN_ROOT}/docs/merge-conditions.md`의 조건을 다 채웠을 때만 확인 없이 통과시키고, 아니면 사람 확인(ask)으로 돌린다(하네스 레포 ADR-026 D5).」 `--auto` 문장부터는 둔다
    - 「자동 머지 조건 충족」 줄과 심각도 줄은 PR 본문을 채우는 법이라 둔다
 6. `P/hooks/block-dangerous-bash.sh`의 「PR 머지」 주석: 첫 두 줄을 아래 둘로 바꾼다. 코드 줄과 알림 글은 한 글자도 바꾸지 않는다(R-2 · R-3)
@@ -90,7 +90,7 @@ PR 본문에는 PR을 쓸 때 알 수 있는 셋만 적는다: Risk 30 이하 ·
 - `MERGE_DOC = "plugins/claude-harness/docs/merge-conditions.md"`를 새로 둔다. 이 글의 「## 조건」 절에서 번호 줄(`<n>. **…**`)마다 `MERGE_WORDS`의 같은 번호 낱말이 굵은 글자 안에 있는지 본다. 번호나 낱말이 없으면 `✗ 머지 조건: <파일>에 조건 <n>(<낱말>)이 없다`를 낸다. 절을 못 찾으면 그것도 어긋남이다
 - `MERGE_WORDS`는 새 글의 굵은 글자에 맞춘다: 5는 「리뷰 체크 성공」이다. 나머지는 그대로다
 - 코드의 조건 번호와 대응표를 견주는 첫 검사는 남긴다. 알림 글의 「글 다섯」은 「머지 조건 글」로 바꾼다
-- `MERGE_DOCS`는 가리키는 자리 여섯의 파일과 닻이다. `track-common.md`는 두 줄이라 닻도 둘이다. 닻이 있는 자리에 `docs/merge-conditions.md`가 있는지만 본다. 없으면 `✗ 머지 조건: <파일>의 <닻> 자리가 docs/merge-conditions.md를 안 가리킨다`를 낸다. 닻을 못 찾으면 지금처럼 어긋남이다
+- `MERGE_DOCS`는 가리키는 자리의 파일 다섯과 닻 일곱이다. `track-common.md`와 `pr-write`(「누가 머지하나」 · 「`gh pr merge`는」)는 두 줄이라 닻도 둘씩이다. `conductor/SKILL.md`의 닻은 「자동 머지 조건을 채운 PR은 트랙이 머지하고」로 바꾼다. 닻이 있는 자리에 `docs/merge-conditions.md`가 있는지만 본다. 없으면 `✗ 머지 조건: <파일>의 <닻> 자리가 docs/merge-conditions.md를 안 가리킨다`를 낸다. 닻을 못 찾으면 지금처럼 어긋남이다
 - 닻이 목록 줄(`- `로 시작)이면 그 줄 하나만 본다. 옆 목록 줄의 경로로 통과하지 않게 하려는 것이다. 닻이 주석이나 문단이면 지금의 `paragraph`대로 본다
 - `self_check`의 변이 3은 새 글의 조건 6 줄에서 낱말을 뺀 사본으로 바꾼다. 변이 4를 더한다: `track-common.md`의 두 자리 가운데 하나에서만 경로를 뺀 사본을 잡는다
 
