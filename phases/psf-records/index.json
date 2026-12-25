@@ -1,0 +1,26 @@
+{
+  "project": "claude-harness",
+  "phase": "psf-records",
+  "docs": "docs/plans/plugin-tmp-small-fix-2026-12-25",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "review-found-column",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "rule-log-harness-column",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "hook-log-repo-column",
+      "status": "pending",
+      "tdd": false
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "project": "claude-harness",
+  "phase": "psf-identifier",
+  "docs": "docs/plans/plugin-tmp-small-fix-2026-12-25",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "gh-write-shapes",
+      "status": "pending",
+      "tdd": false
+    }
+  ]
+}

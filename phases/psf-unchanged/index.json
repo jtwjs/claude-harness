@@ -1,0 +1,14 @@
+{
+  "project": "claude-harness",
+  "phase": "psf-unchanged",
+  "docs": "docs/plans/plugin-tmp-small-fix-2026-12-25",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "unchanged-three-places",
+      "status": "pending",
+      "tdd": false
+    }
+  ]
+}

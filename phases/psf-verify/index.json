@@ -1,0 +1,25 @@
+{
+  "project": "claude-harness",
+  "phase": "psf-verify",
+  "docs": "docs/plans/plugin-tmp-small-fix-2026-12-25",
+  "after": [
+    "psf-identifier",
+    "psf-unchanged",
+    "psf-records"
+  ],
+  "steps": [
+    {
+      "step": 1,
+      "name": "add-scenes",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "real-environment",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
