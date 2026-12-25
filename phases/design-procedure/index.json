@@ -1,0 +1,59 @@
+{
+  "project": "claude-harness",
+  "phase": "design-procedure",
+  "docs": "docs/plans/plugin-tmp-design-led-2026-12-25",
+  "after": [
+    "design-ledger"
+  ],
+  "steps": [
+    {
+      "step": 1,
+      "name": "brief-uses-ledger",
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 c9f8e1de · 구현 07181005. design-brief.md 한 파일, 새 글자가 step과 같음, syntax-check 156개 실패 0"
+    },
+    {
+      "step": 2,
+      "name": "critique-first-look",
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 07181005 · 구현 ed1c6007. design-critique.md 한 파일, `grep -c 2초` 0, syntax-check 실패 0. 「대상 사용자 한 줄」은 step 4의 덧고침으로 넣는다"
+    },
+    {
+      "step": 3,
+      "name": "reconcile-raises",
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 ed1c6007 · 구현 33ff6874. design-reconcile.md 한 파일, diff가 step 글자와 같음, 판정 둘 종료 0. 「맞는 칸 없음」 보고 줄과 브라우저 도구는 step 4의 덧고침으로 넣는다"
+    },
+    {
+      "step": 4,
+      "name": "plan-review-gates",
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 b2775ba8 · 구현 5fd65ea6. diff가 step 글자와 같음, 판정 둘 종료 0. 구현 세션이 짚은 차례 · 칸 이름은 step 7에서 고친다"
+    },
+    {
+      "step": 5,
+      "name": "browser-sizes",
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 b2775ba8 · 구현 ba14d524. 허락한 글자와 같음, rule_index --template check 247개 오류 0 알림 0"
+    },
+    {
+      "step": 7,
+      "name": "order-words",
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 08a21c36 · 구현 77e9647a. 파일 둘, diff가 step 글자와 같음, 판정 둘 종료 0"
+    },
+    {
+      "step": 6,
+      "name": "real-run",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
