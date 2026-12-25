@@ -8,7 +8,8 @@
       "step": 1,
       "name": "link-ledger-names",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 59454b6942113ff3e8ce3f48f5b80f9d1dec8a1b"
     },
     {
       "step": 2,
