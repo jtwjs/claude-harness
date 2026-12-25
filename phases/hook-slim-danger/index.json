@@ -7,9 +7,9 @@
     {
       "step": 1,
       "name": "record-time-and-test",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 b070f20af1bdc416ab8d61bb071defdc4d81ca38"
+      "summary": "테스트 b070f20a. 구현 d558ec73. 어느 길로 끝나도 시간 칸과 세션 칸이 남는다. 시험 줄은 test로 갈라 집계에서 뺀다. 테스트 무변경 · syntax-check 통과. 관련 장면 211개 어긋남 0"
     },
     {
       "step": 2,
