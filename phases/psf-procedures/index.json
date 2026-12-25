@@ -29,8 +29,9 @@
     {
       "step": 4,
       "name": "doc-trial-fixes-2",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "글 시험 2회차의 네 자리. 테스트 69b487cb"
     }
   ],
   "reviews": []
