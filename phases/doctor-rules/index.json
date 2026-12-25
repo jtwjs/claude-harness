@@ -7,8 +7,9 @@
     {
       "step": 1,
       "name": "merge-conditions-doc",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 7f2d137c4353efc0c08aabaa1397322a4193e97d. 커밋 5f0daed4 · 1d10cd89 · 5d013479. 판정 둘 종료 0, 장면 510 · 어긋남 0, 변이 넷 모두 잡음. 새 글이 step 글과 같고 pr_merge_ok.py는 그대로, 훅은 주석 둘만 바뀜"
     },
     {
       "step": 2,
