@@ -42,6 +42,11 @@ def screen(*lines, top=RULE, bottom=RULE):
     return "\n".join(["앞의 대화", top, f"❯ {first}", *(f"  {x}" for x in rest), bottom, "  아래 상태줄", ""])
 
 
+# 지금 넣으면 안 되는 때: (까닭, 지휘 칸 상태, 지휘 칸 화면)
+NOT_NOW = (("쓰던 글이 있다", "idle", screen("쓰던 글")), ("입력 줄을 못 읽는다", "idle", "???"),
+           ("지휘가 일하는 중이다", "working", screen()))
+
+
 class FakeHerdr:
     """herdr 대신 부른 인자를 적는다. 진짜 herdr를 부를 길이 없다."""
 
@@ -98,9 +103,9 @@ class 임시_자리(unittest.TestCase):
         self.addCleanup(lambda: [t.join(10) for t in threading.enumerate() if t not in before])
         self.trash_exits(0)
 
-    def trash_exits(self, code):
-        """가짜 휴지통. 받은 경로를 적고, 0이면 옮기고 아니면 그대로 두고 실패한다."""
-        move = f'mv "$1" "{self.trashed}/"' if code == 0 else ":"
+    def trash_exits(self, code, moves=True):
+        """가짜 휴지통. 받은 경로를 적고, 0이면 옮기고 아니면 그대로 두고 실패한다. moves=False면 0이어도 안 옮긴다."""
+        move = f'mv "$1" "{self.trashed}/"' if code == 0 and moves else ":"
         exe = self.bin / "trash"
         exe.write_text(f'#!/bin/sh\nprintf "%s\\n" "$1" >> "{self.trash_log}"\n{move}\nexit {code}\n', encoding="utf-8")
         exe.chmod(0o755)
@@ -182,6 +187,11 @@ class 상태판_한_바퀴(임시_자리):
         rows = [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines()] if path.exists() else []
         return [r for r in rows if r["kind"] == kind]
 
+    def keep(self, records):
+        """상태판처럼 깨움 기록을 남긴다. 다시 뜬 상태판이 이것을 읽는다."""
+        for rec in records:
+            seat._append_jsonl(self.board.wake_path, rec)
+
     def assert_woke_once(self):
         self.assertEqual([pane for pane, _ in self.h.prompts()], [BOSS_PANE])
         self.assertIn("shop-verify", self.h.prompts()[0][1])
@@ -201,8 +211,7 @@ class 오래_쉰_트랙이_있을_때(상태판_한_바퀴):
         self.assertEqual(len(self.wakes("delivered")), 1)
 
     def test_지금_못_넣는_때면_미루고_되면_그때_한_번_넣는다(self):
-        for why, boss, text in (("쓰던 글이 있다", "idle", screen("쓰던 글")), ("입력 줄을 못 읽는다", "idle", "???"),
-                                ("지휘가 일하는 중이다", "working", screen())):
+        for why, boss, text in NOT_NOW:
             with self.subTest(why):
                 self.setUp()
                 self.boss, self.h.screen = boss, text
@@ -259,6 +268,30 @@ class 쉬는_것이_정상인_트랙(상태판_한_바퀴):
                 self.assertEqual(len(self.h.prompts()), times)
 
 
+    def test_사람이_대기로_적은_트랙은_깨우지_않는다(self):
+        self.open_track("verify")
+        seat._append_jsonl(str(self.state / "tracks.jsonl"), {"kind": "hold", "track": "shop", "at": seat._iso(T0)})
+        self.round(T0, verify="idle")
+        self.round(LONG, verify="idle")
+        self.assertEqual(self.h.prompts(), [])
+
+    def test_Inbox에_열린_질문이_있으면_깨우지_않는다(self):
+        for why, asked, times in (("열린 질문", [{"id": "o1", "prompt": "?", "stopped": False}], 0), ("답한 질문", [], 1)):
+            with self.subTest(why):
+                self.setUp()
+                work = self.repo("work")
+                (self.tmp / "none.json").write_text(json.dumps({"repos": [str(work)]}), encoding="utf-8")
+                thread = {"id": "q1", "name": "shop · 질문", "open": asked}
+                got = {"ok": True, "url": None, "bad": 0, "why": None,
+                       "projects": [{"project": {"root": str(work)}, "threads": [thread]}]}
+                self.board._inbox.read = lambda root, got=got: got
+                self.board._gh_poll = lambda *a: None  # 지휘 설정이 있으면 진짜 gh를 부른다
+                self.open_track("verify", cwd=work)
+                self.round(T0, verify="idle")
+                self.round(LONG, verify="idle")
+                self.assertEqual(len(self.h.prompts()), times)
+
+
 class 설정_받기가_멈췄을_때(상태판_한_바퀴):
     def setUp(self):
         super().setUp()
@@ -273,7 +306,7 @@ class 설정_받기가_멈췄을_때(상태판_한_바퀴):
         for i in range(start, start + times):
             now = T0 + i * 300
             seen = {"head": self.head, "read_at": now, "behind": 2, "since": T0 - 7200, "lost": False}
-            self.board._wake_sync(seen, status, BOSS_PANE, now)
+            self.keep(self.board._wake_sync(seen, status, BOSS_PANE, now))
 
     def test_이어_멈춰_있으면_한_번만_넣는다(self):
         self.look(seat.SYNC_WAKE_READS - 1)
@@ -281,12 +314,30 @@ class 설정_받기가_멈췄을_때(상태판_한_바퀴):
         self.look(3, start=seat.SYNC_WAKE_READS - 1)
         self.assertEqual([pane for pane, _ in self.h.prompts()], [BOSS_PANE])
 
-    def test_쓰던_글이_있으면_미루고_비면_한_번_넣는다(self):
-        self.h.screen = screen("쓰던 글")
-        self.look(seat.SYNC_WAKE_READS + 1)
-        self.assertEqual(self.h.prompts(), [])
-        self.h.screen = screen()
-        self.look(2, start=seat.SYNC_WAKE_READS + 1)
+    def test_지금_못_넣는_때면_미루고_되면_그때_한_번_넣는다(self):
+        for why, boss, text in NOT_NOW:
+            with self.subTest(why):
+                self.setUp()
+                self.h.screen = text
+                self.look(seat.SYNC_WAKE_READS + 1, status=boss)
+                self.assertEqual(self.h.prompts(), [])
+                self.h.screen = screen()
+                self.look(2, start=seat.SYNC_WAKE_READS + 1)
+                self.assertEqual(len(self.h.prompts()), 1)
+
+    def test_herdr가_넣기를_거절하면_다시_넣는다(self):
+        self.h.fail[("agent", "prompt")] = "agent_not_ready"
+        self.look(seat.SYNC_WAKE_READS)
+        self.assertEqual(len(self.wakes("failed")), 1)
+        self.h.fail.clear()
+        self.h.calls.clear()
+        self.look(2, start=seat.SYNC_WAKE_READS)
+        self.assertEqual(len(self.h.prompts()), 1)
+
+    def test_상태판이_다시_떠도_또_넣지_않는다(self):
+        self.look(seat.SYNC_WAKE_READS)
+        self.board = seat.BoardLoop(self.h, BOSS, IDLE_MIN)
+        self.look(seat.SYNC_WAKE_READS + 1, start=seat.SYNC_WAKE_READS)
         self.assertEqual(len(self.h.prompts()), 1)
 
     def test_그_사이_받았으면_넣지_않는다(self):
@@ -301,19 +352,37 @@ class 지울_폴더가_있을_때(상태판_한_바퀴):
         self.folder = self.repo("done")
         self.found = [{"repo": "shop", "path": str(self.folder), "head": self.git(self.folder, "rev-parse", "HEAD")}]
 
-    def wake(self, times=1):
+    def wake(self, times=1, status="idle"):
         for i in range(times):
-            self.board._wake_cleanup(self.found, "idle", BOSS_PANE, T0 + i)
+            self.keep(self.board._wake_cleanup(self.found, status, BOSS_PANE, T0 + i))
 
     def test_깨끗하면_한_번만_넣는다(self):
         self.wake(3)
         self.assertEqual([pane for pane, _ in self.h.prompts()], [BOSS_PANE])
 
-    def test_쓰던_글이_있으면_미루고_비면_한_번_넣는다(self):
-        self.h.screen = screen("쓰던 글")
+    def test_지금_못_넣는_때면_미루고_되면_그때_한_번_넣는다(self):
+        for why, boss, text in NOT_NOW:
+            with self.subTest(why):
+                self.setUp()
+                self.h.screen = text
+                self.wake(2, status=boss)
+                self.assertEqual(self.h.prompts(), [])
+                self.h.screen = screen()
+                self.wake(2)
+                self.assertEqual(len(self.h.prompts()), 1)
+
+    def test_herdr가_넣기를_거절하면_다시_넣는다(self):
+        self.h.fail[("agent", "prompt")] = "agent_not_ready"
+        self.wake()
+        self.assertEqual(len(self.wakes("failed")), 1)
+        self.h.fail.clear()
+        self.h.calls.clear()
         self.wake(2)
-        self.assertEqual(self.h.prompts(), [])
-        self.h.screen = screen()
+        self.assertEqual(len(self.h.prompts()), 1)
+
+    def test_상태판이_다시_떠도_또_넣지_않는다(self):
+        self.wake()
+        self.board = seat.BoardLoop(self.h, BOSS, IDLE_MIN)
         self.wake(2)
         self.assertEqual(len(self.h.prompts()), 1)
 
@@ -343,6 +412,12 @@ class 새_트랙을_열_때(임시_자리):
         h = FakeHerdr()
         h.fail[("agent", "start")] = "agent_not_ready"
         self.assertEqual(self.open(h), 3)
+        self.assertEqual(h.prompts(), [])
+
+    def test_시작이_실패하면_첫_글을_넣지_않는다(self):
+        h = FakeHerdr()
+        h.fail[("agent", "start")] = "agent_failed"
+        self.assertEqual(self.open(h), 1)
         self.assertEqual(h.prompts(), [])
 
 
@@ -382,9 +457,19 @@ class 폴더_신뢰_쓰기(임시_자리):
         left = {p.name for p in self.backups.iterdir()}
         new = left - set(old) - {"memo.txt"}
         self.assertEqual(len(new), 1)
-        self.assertEqual((self.backups / new.pop()).read_text(encoding="utf-8"), original)
+        backup = self.backups / new.pop()
+        self.assertEqual(backup.read_text(encoding="utf-8"), original)
+        self.assertEqual(stat.S_IMODE(backup.stat().st_mode), 0o600)  # 설정 전체의 사본이라 다른 계정이 못 읽게
         self.assertEqual(left & set(old), set(old[-(seat.TRUST_BACKUP_KEEP - 1):]))
         self.assertIn("memo.txt", left)
+
+    def test_설정_파일이_링크면_링크를_두고_원본을_고친다(self):
+        real = self.tmp / "real.json"
+        self.claude_json.rename(real)
+        self.claude_json.symlink_to(real)
+        self.assertTrue(self.write())
+        self.assertTrue(self.claude_json.is_symlink())
+        self.assertTrue(json.loads(real.read_text(encoding="utf-8"))["projects"]["/tmp/shop"]["hasTrustDialogAccepted"])
 
     def test_깨진_파일은_덮지_않는다(self):
         for text in ("{깨짐", "", "[]", '{"projects": []}', '{"projects": {"/tmp/shop": 1}}'):
@@ -446,15 +531,24 @@ class 노트_하나_지우기(메모리_폴더):
         return seat.trash_note(project, name, mark or self.mark(self.folder / name))[0]
 
     def test_그_노트만_휴지통에_가고_그_노트만의_줄만_빠진다(self):
+        self.index.chmod(0o640)
         self.assertTrue(self.trash())
         self.assertEqual(self.trash_calls(), [str(self.folder / "a.md")])
         self.assertEqual((self.trashed / "a.md").read_text(encoding="utf-8"), "a.md의 글\n")
         self.assertEqual(sorted(p.name for p in self.folder.iterdir()), ["MEMORY.md", "b.md"])
         self.assertEqual(self.index_text(), self.INDEX.replace("- [가](a.md) — 첫째\n", ""))
+        self.assertEqual(stat.S_IMODE(self.index.stat().st_mode), 0o640)
 
     def test_본_뒤_바뀐_노트는_지우지_않는다(self):
         seen = self.mark(self.folder / "a.md")
         (self.folder / "a.md").write_text("다른 세션이 고친 글\n", encoding="utf-8")
+        self.assertFalse(self.trash(mark=seen))
+        self.assert_nothing_trashed()
+
+    def test_크기가_같아도_고친_시각이_바뀌었으면_지우지_않는다(self):
+        ns, size = seen = self.mark(self.folder / "a.md")
+        os.utime(self.folder / "a.md", ns=(ns, ns + 1_000_000_000))
+        self.assertEqual(self.mark(self.folder / "a.md")[1], size)
         self.assertFalse(self.trash(mark=seen))
         self.assert_nothing_trashed()
 
@@ -483,12 +577,14 @@ class 노트_하나_지우기(메모리_폴더):
                 self.assertFalse(self.trash(name, project))
                 self.assert_nothing_trashed()
 
-    def test_휴지통_명령이_실패하면_노트와_목록이_그대로다(self):
-        self.trash_exits(1)
-        self.assertFalse(self.trash())
-        self.assertEqual(len(self.trash_calls()), 1)
-        self.assertTrue((self.folder / "a.md").exists())
-        self.assertEqual(self.index_text(), self.INDEX)
+    def test_휴지통에_못_갔으면_노트와_목록이_그대로다(self):
+        for why, code in (("명령이 실패했다", 1), ("성공이라면서 안 옮겼다", 0)):
+            with self.subTest(why):
+                self.trash_exits(code, moves=False)
+                self.assertFalse(self.trash())
+                self.assertEqual(self.trash_calls()[-1:], [str(self.folder / "a.md")])
+                self.assertTrue((self.folder / "a.md").exists())
+                self.assertEqual(self.index_text(), self.INDEX)
 
     def test_목록을_쓰는_사이_자꾸_바뀌면_그쪽_글을_남긴다(self):
         real, added = seat.index_without, []
