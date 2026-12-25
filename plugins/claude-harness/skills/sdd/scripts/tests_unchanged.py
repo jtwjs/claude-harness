@@ -6,7 +6,8 @@
 
   python3 tests_unchanged.py <테스트 커밋 sha>
 
-보는 범위: 그 커밋 뒤 커밋 · 스테이징 · 작업 트리 변경 · 추적 전 새 파일. 테스트 파일과 `.claude/harness.json`
+보는 범위: 그 커밋을 세 곳(머리 커밋 · 스테이징 · 작업 폴더)과 따로 견준다. 한 곳에서만 달라도 바뀐 것이다. 추적 전 새 파일도 본다.
+세 곳이 모두 같으면 통과한다. 사이의 커밋에서 고쳤다가 커밋으로 되돌린 것은 남은 결과가 같아서 통과한다. 테스트 파일과 `.claude/harness.json`
 (테스트 명령을 바꿔 테스트를 끄는 길)을 본다. 그 파일에서 `harness.version` 값만 바뀌었으면 뺀다(버전 올리기).
 보지 않는 것(새 맥락 리뷰가 본다): 테스트 도구 설정(pytest.ini · conftest.py · jest.config 등) · 무시된(.gitignore ·
 info/exclude) 경로 · skip-worktree · 서브모듈 안 · 아래 패턴 밖 테스트 자리(testdata/ · tests.py · *_spec.rb · *.cy.ts 등).
@@ -77,8 +78,9 @@ def main(argv) -> int:
         return 2
     root = top.stdout.strip()
     try:
-        changed = (git_z(root, "diff", "--no-renames", "--name-only", "-z", sha)
-                   + git_z(root, "ls-files", "--others", "--exclude-standard", "-z"))
+        changed = git_z(root, "ls-files", "--others", "--exclude-standard", "-z")
+        for place in ([sha, "HEAD"], ["--cached", sha], [sha]):   # 머리 커밋 · 스테이징 · 작업 폴더
+            changed += git_z(root, "diff", "--no-renames", "--name-only", "-z", *place, "--")
     except GitError as e:
         print(f"테스트 무변경: 판정할 수 없다 — {e}", file=sys.stderr)
         return 2
