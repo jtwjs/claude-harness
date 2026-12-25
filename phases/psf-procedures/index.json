@@ -39,7 +39,30 @@
       "status": "completed",
       "tdd": false,
       "summary": "구절 하나 지움 5294a7e2 · 버전 0.153.0 742ead24. 테스트 2b4f20b4"
+    },
+    {
+      "step": 6,
+      "name": "doc-review-fixes",
+      "status": "pending",
+      "tdd": false
     }
   ],
-  "reviews": []
+  "reviews": [
+    {
+      "at": "2026-12-25T21:23:32+09:00",
+      "head": "2e2e8ab38b067f5b0e56eb1e05da6f41f13260a1",
+      "issues": [
+        {
+          "grade": "🟡",
+          "text": "2e2e8ab-1 「함께 고칠 자리」를 적을 칸이 트랙 보고 틀에 없다",
+          "fixed": "아직 안 고침"
+        },
+        {
+          "grade": "🟡",
+          "text": "2e2e8ab-2 새 이름을 누가 정하는지 설계 글과 트랙 공통 글 · 지휘 글이 다르게 말한다",
+          "fixed": "아직 안 고침"
+        }
+      ]
+    }
+  ]
 }
