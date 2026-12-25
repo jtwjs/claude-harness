@@ -42,16 +42,17 @@
     {
       "step": 6,
       "name": "doctor-skill-text",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 ebed7388c67d3eb54fb69b579aa3f8130cff5bbd"
+      "summary": "테스트 ebed7388c67d3eb54fb69b579aa3f8130cff5bbd · 6fb1f3ce. 판정 둘 종료 0. 글 20,821 → 12,729바이트. 검사 번호와 이름이 doctor.py와 같고 문서 품질 절은 글자 그대로. 옛 글에서 빠진 것은 죽은 절 하나"
     },
     {
       "step": 7,
       "name": "real-run",
       "status": "pending",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "테스트 6fb1f3cef38b3d9bffa1c8e434f17f94b9e22932"
     }
   ]
 }
