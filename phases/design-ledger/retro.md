@@ -25,3 +25,4 @@
   - 안 고침: 색 · 글자 · 간격 값의 자리와 토큰 파일 자리가 두 곳에 적힐 수 있다
   - 다음 후보: `rule-user-only` · 회고 글 · 규칙 판정 글이 장부를 이름만으로 가른다. 제목이 디자인 장부가 아닌 `design.md`는 규칙 보호에서도 빠진다. 규칙 줄이라 이 PR에서 고치지 않고 점검의 경고로 알린다
   - 감사에서 넘친 줄(기술 사실): `templates/stacks/ops/ledger/operations.md:4` · `templates/.claude/rules/secrets.md:10` · `.claude/rules/non-obvious-patterns.md:5` · `:7` · `:18`
+  - 웹 확인: 슬래시 없는 glob이 하위 폴더에도 걸린다 · `NEXT_PUBLIC_`과 `VITE_` 값이 브라우저 코드에 들어간다는 맞음. `rule-writing.md:44`의 「`src/**`는 어느 깊이의 `src`에도 걸리고 `/src/**`는 맨 위만 걸린다」는 확인 못 함(공식 문서의 규칙 `paths` 표에 그 꼴이 없다). 이 PR이 바꾼 줄이 아니라 다음 후보로 둔다
