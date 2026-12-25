@@ -35,15 +35,16 @@
     {
       "step": 5,
       "name": "add-tracks-tab",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 6ca8b9e473846e5d4720913b7e0445c8b71583e2"
+      "summary": "테스트 6ca8b9e473846e5d4720913b7e0445c8b71583e2 · 구현 7d036d2e · 둘째 탭 「트랙」에 접지 않은 전체를 보인다"
     },
     {
       "step": 6,
       "name": "wake-on-sync-stall",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 7d036d2e7871f129f4ef4f4303aa2f9434361d56"
     },
     {
       "step": 7,
