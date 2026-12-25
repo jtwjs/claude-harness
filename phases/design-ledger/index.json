@@ -8,7 +8,8 @@
       "step": 1,
       "name": "add-ledger-template",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 bd2a1c67"
     },
     {
       "step": 2,
