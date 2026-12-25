@@ -35,9 +35,9 @@
     {
       "step": 5,
       "name": "doctor-html",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 fa951f7f15d4809e179f686f58c062ded2321e7f · ebed7388. 판정 둘 종료 0. 임시 레포 셋에서 화면의 검사 줄 · 셈 · 먼저 고칠 것이 표준 출력과 같고 git status가 안 바뀜. 남은 것: 브라우저로 본 모양(Aside가 로컬 파일을 못 엶)"
+      "summary": "테스트 fa951f7f15d4809e179f686f58c062ded2321e7f · ebed7388. 판정 둘 종료 0. 임시 레포 셋에서 화면의 검사 줄 · 셈 · 먼저 고칠 것이 표준 출력과 같고 git status가 안 바뀜. 남은 것: 브라우저로 본 모양(Aside가 로컬 파일을 못 엶) · 704e1f51 점수가 안 떨어지면 알림. 지휘가 넓은 창 · 좁은 창 · 어두운 설정을 봄. 배치는 사용자가 이대로 두기로 함"
     },
     {
       "step": 6,
@@ -48,11 +48,17 @@
     },
     {
       "step": 7,
+      "name": "first-fix-group",
+      "status": "pending",
+      "tdd": false,
+      "summary": "테스트 704e1f5103078b17b55f23d54b4338795b75fb49"
+    },
+    {
+      "step": 8,
       "name": "real-run",
       "status": "pending",
       "tdd": false,
-      "kind": "measure",
-      "summary": "테스트 6fb1f3cef38b3d9bffa1c8e434f17f94b9e22932"
+      "kind": "measure"
     }
   ]
 }
