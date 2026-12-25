@@ -7,7 +7,7 @@
     {"step": 1, "name": "context7-remote", "status": "completed", "tdd": false, "summary": "기준 42ba4ccb · 구현 da063790. 연결을 원격 주소로, 전역 지침에 한 줄. export 꼴과 바이트 같음, 테스트 67개 통과"},
     {"step": 2, "name": "link-same-skills", "status": "completed", "tdd": false, "summary": "기준 7b01eb26 · 구현 3d95b977. 같은 사본은 백업으로 옮기고 링크로 잇는다. 임시 홈 장면에서 링크 전환 · 다름 · 못 읽음 · 이어 돌리기 통과, 테스트 67개 통과"},
     {"step": 3, "name": "move-writing-skills", "status": "completed", "tdd": false, "summary": "기준 5ee36c10 · 구현 d8ffb915. 슬랙 스킬은 개인 스킬로 옮기고 노션 스킬은 지웠다. 규칙 12줄이 플러그인 글과 같음, 옛 이름 0줄, 테스트 67개 통과"},
-    {"step": 4, "name": "remove-daily-hub", "status": "pending", "tdd": false},
+    {"step": 4, "name": "remove-daily-hub", "status": "completed", "tdd": false, "summary": "기준 d45d7712 · 구현 aec390e3. 하루 마감 페이지를 치웠다. 이름 0줄, 임시 홈 여섯 장면 실패 0, 테스트 67개 통과"},
     {"step": 5, "name": "remove-seat-dead-code", "status": "pending", "tdd": false},
     {"step": 6, "name": "temp-home-check", "status": "pending", "tdd": false, "kind": "measure"}
   ]
