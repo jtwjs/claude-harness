@@ -63,9 +63,9 @@
     {
       "step": 9,
       "name": "update-board-docs",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 f22111db21a8250b86303cb48b83c75231c409c4"
+      "summary": "테스트 f22111db21a8250b86303cb48b83c75231c409c4 · 구현 9fe1b8c5 · README · HERDR-CHECK · 용어집을 새 화면과 명령에 맞춘다"
     },
     {
       "step": 10,
