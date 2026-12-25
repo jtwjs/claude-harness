@@ -72,10 +72,10 @@
     {
       "step": 10,
       "name": "real-environment",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
       "kind": "measure",
-      "summary": "테스트 a535cf084f73c78f6cc36d69e04ecbd357305cd0(tdd: false)"
+      "summary": "테스트 124ffeb1(tdd: false) · 실제 값의 새 복사본과 지어낸 세 상황으로 옛 화면과 견줌: 빠진 것 하나(최근 머지 셋)를 step 11로 고침. 옛 값과 새 값을 서로 바꿔 그려도 예외 없음. 보는 칸 1,728번 그림 통과. seat.py 7,011줄(설계서 63줄을 빼면 6,948줄). dotfiles 시험 120개 통과"
     },
     {
       "step": 11,
