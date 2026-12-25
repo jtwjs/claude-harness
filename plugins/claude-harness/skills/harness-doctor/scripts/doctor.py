@@ -131,12 +131,563 @@ def script(ctx: Ctx, path: Path, *args) -> Out:
     return run([sys.executable, path, *args], cwd=ctx.root)
 
 
-# ── 검사 ─────────────────────────────────────────────────
+# ── 0 · 1 · 1-b · 7: 설정과 실제 ───────────────────────────
 
-def check_config(ctx):
-    """0. harness.json 이 깨졌을 때만 부른다."""
-    return [Row(RED, "0", "버전과 키 차이", f"harness.json 을 읽을 수 없다: {ctx.broken}", ".claude/harness.json", "JSON 을 고친다")]
+def read_text(path: Path) -> str:
+    try:
+        return path.read_text(encoding="utf-8")
+    except (OSError, ValueError) as e:
+        raise Unknown(f"{path.name} 을 못 읽음: {one_line(e)}")
 
+
+def read_json(path: Path) -> dict:
+    try:
+        data = json.loads(read_text(path))
+    except (ValueError, RecursionError) as e:
+        raise Unknown(f"{path.name} 을 JSON 으로 못 읽음: {one_line(e)}")
+    if not isinstance(data, dict):
+        raise Unknown(f"{path.name} 의 맨 위가 객체가 아님")
+    return data
+
+
+def section(ctx, key) -> dict:
+    """harness.json 의 칸 하나. 옛 레포에는 없을 수 있다."""
+    got = ctx.harness.get(key)
+    if got is None:
+        return {}
+    if not isinstance(got, dict):
+        raise Unknown(f"harness.json 의 {key} 칸이 객체가 아님")
+    return got
+
+
+def check_version(ctx):
+    no, name, at = "0", "버전과 키 차이", ".claude/harness.json"
+    if ctx.broken:
+        return [Row(RED, no, name, f"harness.json 을 읽을 수 없다: {ctx.broken}", at, "JSON 을 고친다")]
+    want = read_json(PLUGIN / ".claude-plugin/plugin.json").get("version")
+    got = section(ctx, "harness").get("version")
+    template = read_json(PLUGIN / "templates/.claude/harness.json")
+    lacks = [k for k in template if k not in ctx.harness and k != "$comment"]
+    extra = [k for k in ctx.harness if k not in template and k != "$comment"]
+    detail = tuple(f"{label}: {', '.join(keys)}" for label, keys in
+                   (("틀에만 있는 키", lacks), ("레포에만 있는 키", extra)) if keys)
+    if got != want:
+        return [Row(WARN, no, name, f"하네스 버전 {got or '비어 있음'} · 플러그인 {want}", at, UPGRADE, detail)]
+    if detail:
+        return [Row(NOTE, no, name, f"버전 {got} 같음 · 키 차이 있음. 받아들일 키는 사람이 정한다", detail=detail)]
+    return [Row(OK, no, name, f"버전 {got} · 키 차이 없음")]
+
+
+STAGES = ("format", "lint", "typecheck", "test", "build")   # CI 틀의 단계 이름이자 verify 의 키
+
+
+def norm_root(raw) -> str:
+    return os.path.normpath(str(raw).strip() or ".")
+
+
+class Verify:
+    """harness.json 의 verify. 앱별이면 앱별만 읽는다(훅과 같다). 단일 앱이면 apps 의 키가 「.」 하나다."""
+
+    def __init__(self, ctx):
+        raw = {k: v for k, v in section(ctx, "verify").items() if k != "$comment"}
+        apps = {norm_root(k): v for k, v in raw.items() if not k.startswith("$") and isinstance(v, dict)}
+        self.per_app = bool(apps)
+        self.mixed = [k for k, v in raw.items() if self.per_app and (k.startswith("$") or not isinstance(v, dict))]
+        self.apps = apps or {".": raw}
+
+    def commands(self, root) -> dict:
+        return {k: v.strip() for k, v in self.apps.get(root, {}).items()
+                if not k.startswith("$") and isinstance(v, str) and v.strip()}
+
+    def step_test(self, root) -> str:
+        step = self.apps.get(root, {}).get("$step")
+        got = step.get("test") if isinstance(step, dict) else None
+        return got.strip() if isinstance(got, str) else ""
+
+    def values(self, root) -> set:
+        return {*self.commands(root).values(), self.step_test(root)} - {""}
+
+    def label(self, root, key) -> str:
+        return f'verify["{root}"].{key}' if self.per_app else f"verify.{key}"
+
+    def place(self, cmd, root=".") -> tuple:
+        """(앱 폴더, 명령). 「cd 앱 && 명령」은 그 앱의 명령이다."""
+        m = re.fullmatch(r"\(?\s*cd\s+(\S+)\s*&&\s*(.*?)\s*\)?", cmd)
+        if not m:
+            return root, cmd
+        inner = m.group(2) + (")" if "(" in m.group(2) and m.group(2).count("(") > m.group(2).count(")") else "")
+        return norm_root(os.path.join(root, m.group(1).strip("'\""))), inner
+
+
+def said_in(cmd, text) -> bool:
+    """명령이 글에 그대로 있나. pnpm test 가 pnpm test:e2e 에 걸리지 않게 앞뒤 글자를 본다."""
+    return bool(re.search(r"(?<![\w./-])" + re.escape(cmd) + r"(?![\w:/-])", text))
+
+
+def fenced_commands(text, word):
+    """제목에 word 가 든 절의 셸 코드 블록에서 (줄 번호, 명령). 이어 쓴 줄은 붙인다."""
+    level, fence, shell, joined, start = 0, "", False, "", 0
+    for no, line in enumerate(text.splitlines(), 1):
+        body = line.strip()
+        if fence:
+            if body.startswith(fence) and not body.strip(fence[0]):
+                fence = joined = ""
+            elif level and shell:
+                start = start if joined else no
+                joined += body
+                if joined.endswith("\\"):
+                    joined = joined[:-1].rstrip() + " "
+                    continue
+                cmd = re.sub(r"\s+#.*$", "", joined).removeprefix("$ ").strip()
+                joined = ""
+                if cmd and not cmd.startswith("#"):
+                    yield start, cmd
+            continue
+        m = re.match(r"(`{3,}|~{3,})\s*(\w*)", body)
+        if m:
+            fence, shell = m.group(1), m.group(2).lower() in ("", "bash", "sh", "shell", "zsh", "console")
+            continue
+        m = re.match(r"(#{1,6})\s+(.*)", line)
+        if m and (not level or len(m.group(1)) <= level):
+            level = len(m.group(1)) if word in m.group(2) else 0
+
+
+def check_verify(ctx):
+    no, name, at = "1", "검증 명령", ".claude/harness.json"
+    v, rows = Verify(ctx), []
+    if v.mixed:
+        rows.append(Row(WARN, no, name, f"앱별 키와 단일 앱 키가 섞임: {', '.join(v.mixed)}. 훅은 앱별만 읽는다", at,
+                        "단일 앱 키를 지운다"))
+    if v.per_app:
+        rows += app_roots(ctx, v, no, name, at)
+    path = ctx.root / "CLAUDE.md"
+    text = read_text(path) if path.exists() else ""
+    count = 0
+    for root in v.apps:
+        commands = v.commands(root)
+        count += len(commands)
+        for key, cmd in commands.items():
+            if not said_in(cmd, text):
+                rows.append(Row(WARN, no, name, f"{v.label(root, key)} 의 명령이 CLAUDE.md 에 없음: {cmd}", "CLAUDE.md",
+                                "CLAUDE.md 를 harness.json 에 맞춘다. 정본은 harness.json 이다"))
+        if "test" in commands and not v.step_test(root):
+            rows.append(Row(WARN, no, name, f'{v.label(root, "$step.test")} 가 비어 step 판정마다 전체 테스트가 돈다', at,
+                            "harness-init 의 $step.test 제안 줄을 본다"))
+    every = set().union(*(v.values(r) for r in v.apps))
+    for line, cmd in fenced_commands(text, "검증"):
+        root, bare = v.place(cmd)
+        if cmd not in every and bare not in (v.values(root) if root in v.apps else ()):
+            rows.append(Row(WARN, no, name, f"CLAUDE.md 의 검증 명령이 verify 에 없음: {cmd}", f"CLAUDE.md:{line}",
+                            "CLAUDE.md 를 harness.json 에 맞춘다. 정본은 harness.json 이다"))
+    if not count and not rows:
+        return [Row(NONE, no, name, "verify 에 적힌 명령이 없음")]
+    return rows or [Row(OK, no, name, f"명령 {count}개가 CLAUDE.md 와 같음")]
+
+
+def app_roots(ctx, v, no, name, at):
+    rows = [Row(WARN, no, name, f"verify 의 앱 폴더가 없음: {r}", at, "앱 폴더 이름을 고친다")
+            for r in v.apps if not (ctx.root / r).is_dir()]
+    if "stacks" not in ctx.harness:
+        return [*rows, Row(UNKNOWN, no, name, "stacks 칸이 없어 verify 의 앱 폴더와 팩의 앱 폴더를 견줄 수 없음")]
+    packs = {root for _, root in pack_list(ctx)}
+    for label, odd in (("verify 에만 있는", set(v.apps) - packs), ("stacks.packs 에만 있는", packs - set(v.apps))):
+        if odd:
+            rows.append(Row(WARN, no, name, f"{label} 앱 폴더: {', '.join(sorted(odd))}", at, "두 칸의 앱 폴더를 맞춘다"))
+    return rows
+
+
+# CI 워크플로. YAML 라이브러리가 없어 줄 단위로 읽는다
+
+class Step(NamedTuple):
+    name: str
+    root: str
+    runs: tuple   # (줄 번호, 명령)
+
+
+def plain(raw) -> str:
+    """YAML 한 줄 값에서 따옴표와 뒤 설명을 뗀다."""
+    raw = raw.strip()
+    if raw[:1] == '"':
+        m = re.match(r'"(?:[^"\\]|\\.)*"', raw)
+        try:
+            return json.loads(m.group(0)) if m else raw
+        except ValueError:
+            return raw
+    if raw[:1] == "'":
+        m = re.match(r"'((?:[^']|'')*)'", raw)
+        return m.group(1).replace("''", "'") if m else raw
+    return re.sub(r"\s+#.*$", "", raw)
+
+
+def indent(line) -> int:
+    return len(line) - len(line.lstrip(" "))
+
+
+def blank(line) -> bool:
+    return not line.strip() or line.lstrip().startswith("#")
+
+
+def run_value(lines, i, depth) -> list:
+    """lines[i] 의 run: 값. (줄 번호, 명령) 목록. depth 는 run 키의 들여쓰기다."""
+    raw = lines[i].split("run:", 1)[1].strip()
+    more, j = [], i + 1
+    while j < len(lines) and (not lines[j].strip() or indent(lines[j]) > depth):
+        if lines[j].strip():
+            more.append((j + 1, lines[j].strip()))
+        j += 1
+    if not re.fullmatch(r"[|>][+-]?\d?[+-]?(\s+#.*)?", raw):
+        return [(i + 1, plain(" ".join([raw, *(x for _, x in more if not x.startswith("#"))])))]
+    if raw[0] == ">":
+        return [(more[0][0], " ".join(x for _, x in more))] if more else []
+    got, held = [], None
+    for no, x in more:
+        if held:
+            no, x = held[0], held[1] + x
+        held = (no, x[:-1].rstrip() + " ") if x.endswith("\\") else None
+        if not held and not x.startswith("#"):
+            got.append((no, x))
+    return got
+
+
+def ci_jobs(text) -> dict:
+    """잡 이름 → Step 목록."""
+    lines = text.splitlines()
+    top = next((i for i, x in enumerate(lines) if re.match(r"jobs:\s*(#.*)?$", x)), None)
+    if top is None:
+        raise Unknown("ci.yml 에서 jobs: 를 못 찾음")
+    found = r"working-directory:\s*([^\s,}]+)"
+    base = next((m.group(1) for x in lines[:top] if not blank(x) and (m := re.search(found, x))), ".")
+    jobs, job, wide, in_steps, item = {}, None, None, None, None
+    for i in range(top + 1, len(lines)):
+        line = lines[i]
+        if blank(line):
+            continue
+        deep = indent(line)
+        if deep == 0:
+            break
+        wide = deep if wide is None else wide
+        if deep == wide:
+            job = {"root": base, "steps": []}
+            jobs[line.strip().split(":")[0].strip("'\"")] = job
+            in_steps = item = None
+            continue
+        if in_steps is not None and (deep < in_steps or deep == in_steps and not line.lstrip().startswith("- ")):
+            in_steps = item = None
+        if in_steps is None:
+            if re.match(r"\s*steps:\s*(#.*)?$", line):
+                in_steps = deep
+            elif m := re.search(found, line):
+                job["root"] = m.group(1)
+            continue
+        if line.lstrip().startswith("- ") and (item is None or deep == item):
+            item = deep
+            job["steps"].append({"key": deep + 2 + indent(line[deep + 2:])})
+            line, deep = line[:deep] + "  " + line[deep + 2:], job["steps"][-1]["key"]
+        step = job["steps"][-1] if job["steps"] else None
+        m = re.match(r"\s*(name|run|working-directory):", line)
+        if step and m and deep == step["key"]:
+            step[m.group(1)] = (run_value([*lines[:i], line, *lines[i + 1:]], i, deep) if m.group(1) == "run"
+                                else plain(line.split(":", 1)[1]))
+    return {n: [Step(s.get("name", ""), norm_root(plain(s.get("working-directory", j["root"]))), tuple(s.get("run", ())))
+                for s in j["steps"]] for n, j in jobs.items()}
+
+
+def setup_lines() -> set:
+    """CI 틀과 스택 팩에 적힌 줄. 여기 있는 run 은 하네스가 깐 것이다. 틀의 앱별 꼴은 주석으로 들어 있다."""
+    files = [PLUGIN / "templates/.github/workflows/ci.yml", *(PLUGIN / "templates/stacks").glob("*/*/pack.md")]
+    return {re.sub(r"^#?\s*(?:- )?(?:run:\s*)?", "", x.strip()).strip() for f in files for x in read_text(f).splitlines()}
+
+
+SIDE_JOBS = ("secret-scan", "changes", "ci-gate")   # 앱을 검증하지 않는 틀의 잡
+PLACEHOLDER = re.compile(r"(?<!\$)\{\{[A-Z_]+\}\}")
+
+
+def check_ci(ctx):
+    no, name, shown = "1-b", "CI 워크플로", ".github/workflows/ci.yml"
+    path = ctx.root / shown
+    if not path.exists():
+        return [Row(NONE, no, name, f"{shown} 이 없음")]
+    text = read_text(path)
+    rows = [Row(RED, no, name, f"플레이스홀더가 남음: {m.group(0)}. 워크플로가 통째로 무효다", f"{shown}:{i}",
+                "harness-init 의 fill_ci.py 로 채운다")
+            for i, x in enumerate(text.splitlines(), 1) if (m := PLACEHOLDER.search(x))]
+    return rows + (guarded(no, name, lambda c: ci_drift(c, text, no, name, shown), ctx) if not rows else
+                   [Row(UNKNOWN, no, name, "플레이스홀더를 채운 뒤에 run 줄을 견줄 수 있음")])
+
+
+def ci_drift(ctx, text, no, name, shown):
+    v, jobs = Verify(ctx), ci_jobs(text)
+    known, rows, unsure, total = setup_lines(), [], [], 0
+    for steps in (s for j, s in jobs.items() if j != "secret-scan"):
+        for step in steps:
+            key = step.name.strip().lower()
+            for line, cmd in step.runs:
+                total += 1
+                root, bare = v.place(cmd, step.root)
+                want = v.commands(root).get(key)
+                late = key == "test" and not want and "test deferred" in cmd
+                if bare in v.values(root) or late or (cmd in known and "test deferred" not in cmd):
+                    continue
+                if key in STAGES and root in v.apps:
+                    now = f"지금 값: {want}" if want else "지금은 비어 있음"
+                    rows.append(Row(WARN, no, name, f"CI 의 {key} 단계가 {v.label(root, key)} 와 다른 명령을 돌림: {cmd} · {now}",
+                                    f"{shown}:{line}", "ci.yml 을 harness.json 의 verify 에 맞춘다"))
+                else:
+                    unsure.append(f"{shown}:{line} {cmd}")
+    if not total:
+        raise Unknown("ci.yml 에서 run 줄을 하나도 못 읽음")
+    rows += ci_shape(ctx, v, jobs, no, name, shown)
+    if unsure:
+        rows.append(Row(UNKNOWN, no, name, f"verify 의 명령인지 가를 수 없는 run 줄 {len(unsure)}개", detail=tuple(unsure)))
+    return rows or [Row(OK, no, name, f"run 줄 {total}개가 verify 나 CI 틀과 같음")]
+
+
+def ci_shape(ctx, v, jobs, no, name, shown):
+    rows, apps = [], {j: s for j, s in jobs.items() if j not in SIDE_JOBS}
+    if not any(v.commands(r).get("test") for r in v.apps):
+        if section(ctx, "ci").get("test") != "deferred":
+            rows.append(Row(WARN, no, name, 'verify.test 가 비었는데 ci.test 가 "deferred" 가 아님', ".claude/harness.json",
+                            'verify.test 를 채우거나 ci.test 에 "deferred" 를 적는다'))
+        if not any(s.name.strip().lower() == "test" for steps in apps.values() for s in steps):
+            rows.append(Row(WARN, no, name, "test 단계가 없음. 테스트가 없다는 사실이 CI 에 안 보인다", shown,
+                            "ci.yml 틀의 test 단계를 되살린다"))
+    if v.per_app and len(apps) == 1 and len(v.apps) > 1:
+        rows.append(Row(WARN, no, name, "verify 는 앱별인데 CI 는 잡 하나임", shown, "ci.yml 틀의 앱별 꼴로 바꾼다"))
+    elif v.per_app and apps and "ci-gate" not in jobs:
+        rows.append(Row(WARN, no, name, "앱별 잡이 있는데 ci-gate 잡이 없음", shown, "ci.yml 틀의 ci-gate 잡을 넣는다"))
+    return rows
+
+
+# 7-a. 스택 팩과 장부. 판정표의 정본은 templates/stacks/README.md 다
+
+BUILD = re.compile(r"(?:build\.gradle(?:\.kts)?|pom\.xml|package\.json)")
+SKIP_BUILD = re.compile(r"(?:^|/)(?:templates|node_modules)/|fixtures")
+
+
+def tracked(ctx) -> list:
+    r = run(["git", "ls-files", "-z"], cwd=ctx.root)
+    if r.code:
+        raise Unknown(f"git 이 추적하는 파일을 못 읽음: {r.why()}")
+    return [p for p in r.out.split("\0") if p]
+
+
+def renamed_packs() -> dict:
+    """「옮김표」의 옛 팩 id → 새 팩 id."""
+    got = dict(re.findall(r"^\| 팩 id \| `([^`]+)` \| `([^`]+)` \|", read_text(PLUGIN / "templates/stacks/README.md"), re.M))
+    if not got:
+        raise Unknown("스택 팩 옮김표를 못 읽음")
+    return got
+
+
+def pack_list(ctx) -> list:
+    """[(팩 id, 앱 폴더)]."""
+    packs = section(ctx, "stacks").get("packs") or []
+    try:
+        return [(p["pack"].strip(), norm_root(p.get("root") or ".")) for p in packs]
+    except (AttributeError, KeyError, TypeError):
+        raise Unknown("harness.json 의 stacks.packs 꼴이 다름")
+
+
+def detect(ctx, files) -> tuple:
+    """빌드 파일로 정한 ([(팩 id, 앱 폴더, 파일)], [가를 수 없는 까닭])."""
+    found, unsure = [], []
+    catalog = any("org.springframework.boot" in read_text(ctx.root / f) for f in files
+                  if f.endswith(".versions.toml") and (ctx.root / f).is_file())
+    for f in files:
+        folder, base = os.path.split(f)
+        if not BUILD.fullmatch(base) or SKIP_BUILD.search(f) or not (ctx.root / f).is_file():
+            continue
+        root = folder or "."
+        if base == "package.json":
+            try:
+                deps = read_json(ctx.root / f).get("dependencies") or {}
+            except Unknown as e:
+                unsure.append(f"{f}: {e}")
+                continue
+            if "next" in deps:
+                found.append(("fe/nextjs", root, f))
+            elif "react" in deps and any(os.path.dirname(x) == folder and os.path.basename(x).startswith("vite.config.")
+                                         for x in files):
+                found.append(("fe/react-vite", root, f))
+            if "@nestjs/core" in deps:
+                found.append(("be/nestjs", root, f))
+            continue
+        lines = [x for x in read_text(ctx.root / f).splitlines() if "apply false" not in x]
+        if any("org.springframework.boot" in x or catalog and re.search(r"libs\.plugins\.[\w.]*boot", x) for x in lines):
+            if any(x.startswith((folder + "/" if folder else "") + "src/main/kotlin/") for x in files):
+                found.append(("be/kotlin-spring", root, f))
+            else:
+                unsure.append(f"{f}: Spring 인데 src/main/kotlin 이 없어 표로 팩을 정할 수 없음")
+    return found, unsure
+
+
+def inside(path, root) -> bool:
+    return root == "." or path == root or path.startswith(root + "/")
+
+
+def rule_files(ctx, *patterns) -> list:
+    folder = ctx.root / ".claude" / "rules"
+    return sorted({p for pat in patterns for p in folder.rglob(pat)}) if folder.is_dir() else []
+
+
+def stack_packs(ctx, no, name):
+    at, files, moved = ".claude/harness.json", tracked(ctx), renamed_packs()
+    packs = pack_list(ctx)
+    rows = [Row(WARN, no, name, f"옛 팩 이름: {p} → {moved[p]}", at, UPGRADE) for p, _ in packs if p in moved]
+    packs = [(moved.get(p, p), root) for p, root in packs]
+    found, unsure = detect(ctx, files)
+    free = [(p, root, f) for p, root, f in found if not any(p == q and inside(root, r) for q, r in packs)]
+    if free and "stacks" not in ctx.harness:
+        rows.append(Row(NOTE, no, name, f"stacks 칸이 없는 레포. 빌드 파일로 정해지는 팩 {len(free)}개",
+                        detail=tuple(f"{f} → {p}" for p, _, f in free)))
+    else:
+        rows += [Row(WARN, no, name, f"빌드 파일은 있는데 팩이 안 적힘: {p} ({root})", f, UPGRADE) for p, root, f in free]
+    builds = [f for f in files if BUILD.fullmatch(os.path.basename(f))]
+    for p, root in packs:
+        if not any(inside(os.path.dirname(f) or ".", root) for f in builds):
+            rows.append(Row(WARN, no, name, f"팩은 적혔는데 빌드 파일이 없음: {p} ({root})", at, "stacks.packs 를 실제 앱 폴더에 맞춘다"))
+        folders = [PLUGIN / "templates/stacks" / x / "rules" for x in (p.split("/")[0], p)]
+        names = {r.name for d in folders for r in d.glob("*.md")}
+        if not names:
+            rows.append(Row(WARN, no, name, f"모르는 팩 이름: {p}", at, "templates/stacks 의 팩 이름으로 고친다"))
+        elif not rule_files(ctx, *names):
+            rows.append(Row(WARN, no, name, f"팩은 적혔는데 그 팩의 규칙 파일이 하나도 없음: {p} ({root})", ".claude/rules", UPGRADE))
+    if unsure:
+        rows.append(Row(UNKNOWN, no, name, f"팩을 정할 수 없는 빌드 파일 {len(unsure)}개", detail=tuple(unsure)))
+    if rows:
+        return rows
+    if not packs:
+        return [Row(NONE, no, name, "빌드 파일로 정해지는 팩이 없음")]
+    return [Row(OK, no, name, f"팩 {len(packs)}개가 빌드 파일 · 규칙과 맞음")]
+
+
+def undecided(files) -> tuple:
+    """장부의 결정 칸에서 (「미정」 수, 「미정: 배포 전」 수)."""
+    open_, early = 0, 0
+    for f in files:
+        col = None
+        for line in read_text(f).splitlines():
+            if not line.lstrip().startswith("|"):
+                col = None
+                continue
+            cells = [c.strip().strip("「」*") for c in re.split(r"(?<!\\)\|", line.strip().strip("|"))]
+            if col is None:
+                col = cells.index("결정") if "결정" in cells else -1
+            elif 0 <= col < len(cells) and cells[col].startswith("미정"):
+                later = re.match(r"미정\s*:\s*배포 전", cells[col])
+                early, open_ = early + bool(later), open_ + (not later)
+    return open_, early
+
+
+def ledgers(ctx, no, name):
+    rows, layers = [], {p.split("/")[0] for p in (renamed_packs().get(p, p) for p, _ in pack_list(ctx))}
+    for layer, label, patterns in (("fe", "프론트", ("frontend.md", "frontend-*.md")), ("be", "백엔드", ("backend*.md",))):
+        files = rule_files(ctx, *patterns)
+        if files:
+            rows.append(Row(NOTE, no, name, f"{label} 장부의 「미정」 {sum(undecided(files))}개"))
+        elif layer in layers:
+            rows.append(Row(WARN, no, name, f"장부 없음({label})", ".claude/rules", UPGRADE))
+    files = rule_files(ctx, "operations.md")
+    if files:
+        open_, early = undecided(files)
+        rows.append(Row(NOTE, no, name, f"운영 장부의 「미정」 {open_}개 · 「배포 전」 {early}개"))
+    elif section(ctx, "ops").get("owner") == "other":
+        rows.append(Row(NONE, no, name, "운영 장부: 배포와 서버를 다른 사람이 맡음"))
+    else:
+        rows.append(Row(WARN, no, name, "장부 없음(운영)", ".claude/rules/operations.md", UPGRADE))
+    return rows
+
+
+def check_stacks(ctx):
+    rows = []
+    for name, fn in (("스택 팩", stack_packs), ("장부", ledgers)):
+        rows += guarded("7-a", name, lambda c: fn(c, "7-a", name), ctx)
+    return rows
+
+
+def check_release(ctx):
+    no, name = "7-b", "릴리스"
+    tool, folder = section(ctx, "release").get("tool"), ctx.root / ".changeset"
+    if tool == "changesets" and not (folder / "config.json").is_file():
+        return [Row(WARN, no, name, 'release.tool 은 "changesets" 인데 .changeset/config.json 이 없음', ".claude/harness.json",
+                    "Changesets 를 깔거나 release.tool 을 null 로 둔다")]
+    if not tool and folder.is_dir():
+        return [Row(WARN, no, name, ".changeset/ 이 있는데 release.tool 이 비어 있음", ".claude/harness.json",
+                    'release.tool 에 "changesets" 를 적는다')]
+    return [Row(OK, no, name, f"release.tool {tool}") if tool else Row(NONE, no, name, "릴리스 도구를 안 씀")]
+
+
+def check_ignore(ctx):
+    no, name, rows = "7-c", "gitignore", []
+    for label, probe in ((".claude/reports/", ".claude/reports/x"), (".env", ".env")):
+        r = run(["git", "check-ignore", "--no-index", "-v", probe], cwd=ctx.root)
+        if r.code not in (0, 1):
+            raise Unknown(r.why())
+        m = re.match(r"(.*):\d+:(.*)\t", r.out)
+        source, pattern = m.groups() if m else ("", "!")
+        if pattern.startswith("!"):
+            why = "git 에서 제외돼 있지 않음"
+        elif os.path.isabs(source) or os.path.basename(source) != ".gitignore":
+            why = "이 컴퓨터의 설정으로만 제외됨. 다른 클론에는 없다"
+        else:
+            continue
+        rows.append(Row(WARN, no, name, f"{label} 이 {why}", ".gitignore", f"루트 .gitignore 에 {label} 를 더한다"))
+    return rows or [Row(OK, no, name, ".claude/reports/ 와 .env 가 .gitignore 로 제외됨")]
+
+
+def ask_exists(ctx, files, cmd, open_end) -> bool | None:
+    """확인받기 줄의 명령이 레포에 있나. None 은 가를 수 없음. open_end 는 이름 뒤에 * 가 바로 붙은 꼴이다."""
+    def named(want, names):
+        return any(x == want or open_end and x.startswith(want) for x in names)
+
+    def texts(test):
+        return [read_text(ctx.root / f) for f in files if test(os.path.basename(f), f) and (ctx.root / f).is_file()]
+
+    words = cmd.split()
+    m = re.fullmatch(r"(?:npm run|(?:pnpm|yarn|bun)(?: run)?) ([\w:.-]+)", cmd)
+    if m and m.group(1) not in ("exec", "dlx", "publish", "run", "x"):
+        scripts = [json.loads(t).get("scripts") or {} for t in texts(lambda b, f: b == "package.json")]
+        return any(named(m.group(1), s) for s in scripts)
+    if len(words) == 2 and words[0] == "make" and not words[1].startswith("-"):
+        makes = texts(lambda b, f: f in ("Makefile", "makefile", "GNUmakefile"))
+        targets = {t for x in makes for g in re.findall(r"^([^\s#:=][^:=#\n]*):(?!=)", x, re.M) for t in g.split()}
+        found = named(words[1], targets)
+        return found or (None if any(re.search(r"^-?include\s|^[^\s:#]*%", x, re.M) for x in makes) else False)
+    places = texts(lambda b, f: BUILD.fullmatch(b) or re.fullmatch(r"\.github/workflows/[^/]+\.ya?ml", f))
+    if words and words[0].endswith("gradlew") and len(words) == 2:
+        task = words[1].rsplit(":", 1)[-1]
+        return any(re.search(r"\b" + re.escape(task) + ("" if open_end else r"\b"), t) for t in places) or None
+    script = next((w for w in words[:2] if "/" in w), None)
+    if script and (ctx.root / script).is_file():
+        return True
+    return any(cmd in t for t in places) or None
+
+
+def check_ask(ctx):
+    no, name, shown = "7-d", "확인받기", ".claude/settings.json"
+    if not (ctx.root / shown).exists():
+        return [Row(NONE, no, name, f"{shown} 이 없음")]
+    mine = read_json(ctx.root / shown)
+    common = read_json(PLUGIN / "templates/.claude/settings.json")["permissions"]["ask"]
+    asks = (mine.get("permissions") or {}).get("ask") or []
+    asks = [str(a) for a in asks if a not in common]
+    if not asks:
+        return [Row(NONE, no, name, "틀의 공통 줄 말고는 확인받기 줄이 없음")]
+    files, rows, unsure = tracked(ctx), [], []
+    for a in asks:
+        m = re.fullmatch(r"Bash\((.*?)(\s\*|:\*|\*)?\)", a)
+        got = ask_exists(ctx, files, m.group(1).strip(), m.group(2) == "*") if m and "*" not in m.group(1) else None
+        if got is None:
+            unsure.append(a)
+        elif not got:
+            rows.append(Row(WARN, no, name, f"없는 명령을 가리킴: {a}", shown,
+                            "바뀐 이름으로 고친다. 그대로 두면 새 이름은 확인 없이 돈다"))
+    if unsure:
+        rows.append(Row(UNKNOWN, no, name, f"레포에서 찾을 수 없거나 가를 수 없는 줄 {len(unsure)}개", detail=tuple(unsure)))
+    return rows or [Row(OK, no, name, f"확인받기 줄 {len(asks)}개의 명령이 레포에 있음")]
+
+
+# ── 10 · 11 · 13 · 14: 이미 있는 스크립트를 부른다 ──────────
 
 def check_seat(ctx):
     no, name = "10", "지휘 자리 연결"
@@ -276,6 +827,13 @@ def check_score(ctx):
 
 
 CHECKS = [   # 번호 차례
+    ("0", "버전과 키 차이", check_version),
+    ("1", "검증 명령", check_verify),
+    ("1-b", "CI 워크플로", check_ci),
+    ("7-a", "스택 팩과 장부", check_stacks),
+    ("7-b", "릴리스", check_release),
+    ("7-c", "gitignore", check_ignore),
+    ("7-d", "확인받기", check_ask),
     ("10", "지휘 자리 연결", check_seat),
     ("11", "덜기 점검", check_baseline),
     ("13", "규칙 검사", check_rules),
@@ -337,7 +895,7 @@ def main() -> int:
     try:
         ctx = Ctx(find_root(), args.model.strip())
         if ctx.config.exists():
-            return report([("0", "버전과 키 차이", check_config), *CHECKS] if ctx.broken else CHECKS, ctx)
+            return report(CHECKS, ctx)
         seat = [c for c in CHECKS if c[2] is check_seat]
         if script(ctx, PLUGIN / "hooks/lib/conductor.py", "is-seat", ctx.root).code == 0:
             print("지휘 자리라 연결만 본다. .claude/harness.json 이 없어 나머지 검사는 보지 않았다")
