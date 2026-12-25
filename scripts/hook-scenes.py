@@ -340,6 +340,8 @@ def danger_scenes():
         bdb("dgr-secret-body-then-direct", "AC-2", "cat > note.md <<'EOF'\nx\nEOF\n" + READ_SECRET, deny("secret-file-read")),
         bdb("dgr-secret-semi", "AC-2", "ls; " + READ_SECRET, deny("secret-file-read")),
         bdb("dgr-secret-subst", "AC-2", 'echo "$(' + READ_SECRET + ')"', deny("secret-file-read")),
+        # 치환 안의 인자를 두 번 세면 본문 속 글자가 설명된 것으로 빠진다
+        bdb("dgr-status-argument-in-subst-then-shell", "AC-3", 'echo "$(python3 tools/check.py hooks/lib/' + STATUS_SCRIPT + ')"\ncat > f.sh <<\'EOF\'\n' + status_run + "\nEOF\nbash f.sh", STATUS_BLOCK),
         bdb("dgr-status-argument-beside-shell", "AC-3", "python3 tools/check.py hooks/lib/" + STATUS_SCRIPT + "; bash scripts/x.sh", BDB_PASS),
     ]
     return out
