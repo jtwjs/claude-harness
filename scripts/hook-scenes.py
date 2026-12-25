@@ -328,6 +328,13 @@ def danger_scenes():
         bdb("dgr-body-subst-quoted", "AC-1", "cat > note.md <<'EOF'\n$(" + FORCED + ")\nEOF", BDB_PASS),
         bdb("dgr-body-pipe-shell", "AC-2", "cat <<'EOF' | sh\n" + FORCED + "\nEOF", deny("protected-force-push")),
         bdb("dgr-body-then-direct", "AC-2", "cat > note.md <<'EOF'\n" + FORCED + "\nEOF\n" + FORCED, deny("protected-force-push")),
+        # 글을 파일에 쓰고 같은 명령에서 돌린다
+        *[bdb("dgr-written-" + k, "AC-2", "cat > f.sh <<'EOF'\n" + FORCED + "\nEOF\n" + v, deny("protected-force-push"))
+          for k, v in {"shell": "bash f.sh", "source": ". ./f.sh", "stdin": "sh < f.sh", "pipe": "cat f.sh | bash", "chmod": "chmod +x f.sh && ./f.sh"}.items()],
+        bdb("dgr-written-printf", "AC-2", "printf '%s\\n' '" + FORCED + "' > f.sh; sh f.sh", deny("protected-force-push")),
+        bdb("dgr-written-status", "AC-3", "cat > f.sh <<'EOF'\npython3 hooks/lib/" + STATUS_SCRIPT + "\nEOF\nbash f.sh", STATUS_BLOCK),
+        bdb("dgr-written-only-added", "AC-1", "cat > note.md <<'EOF'\n" + FORCED + "\nEOF\ngit add note.md", BDB_PASS),
+        bdb("dgr-status-argument-beside-shell", "AC-3", "python3 tools/check.py hooks/lib/" + STATUS_SCRIPT + "; bash scripts/x.sh", BDB_PASS),
         bdb("dgr-secret-file-body", "AC-1", "cat > note.md <<'EOF'\n" + READ_SECRET + "\nEOF", BDB_PASS),
         bdb("dgr-secret-python-body", "AC-1", "python3 - <<'EOF'\n" + READ_SECRET + "\nEOF", BDB_PASS),
         bdb("dgr-secret-body-then-direct", "AC-2", "cat > note.md <<'EOF'\nx\nEOF\n" + READ_SECRET, deny("secret-file-read")),
