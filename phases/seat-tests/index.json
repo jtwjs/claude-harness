@@ -21,15 +21,16 @@
     {
       "step": 3,
       "name": "local-verify-seat-tests",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 8af1bfdd(tdd: false, 그때 HEAD)"
+      "summary": "테스트 8af1bfdd(tdd: false), 구현 4b450c42. 무변경 · 통과 판정 0. 원격 없는 사본과 가짜 gh로 네 장면: 바뀜+시험 실패 종료 1 · gh 0번 / 안 바뀜 건너뜀 줄 · 시험 안 돌림 · 체크 1번 / 기준 없음+시험 실패 종료 1 · gh 0번 / 바뀜+시험 통과 종료 0 · 체크 1번. 사본에서는 앞 단계인 훅 장면을 통과로 고정했다(늘 성공하는 가짜 gh가 「올리기 실패」 장면 4개와 부딪힌다). 실제 훅 장면과 함께 도는 것은 PR 전 실행에서 본다"
     },
     {
       "step": 4,
       "name": "readme-guides",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 4b450c42(tdd: false, 그때 HEAD)"
     },
     {
       "step": 5,
