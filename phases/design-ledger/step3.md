@@ -74,6 +74,8 @@ design/             디자인 층. 팩 · pack.md · rules/ 없음
 - 같은 파일 「장부」 1번: 「모노레포면 두 층 장부에 같은 답을 쓴다.」 → 「모노레포면 층마다 같은 답을 쓴다.」
 - `plugins/claude-harness/templates/stacks/README.md`: 「작성 갈래(`harness-init`이 묻는다. 두 층 공통):」 → 「작성 갈래(`harness-init`이 묻는다. 층 공통):」
 
+- `plugins/claude-harness/skills/harness-init/SKILL.md` 「디자인 장부 올리기」의 둘째 줄(「디자인 장부가 있으면 …」) 끝에 더한다: `. 레포에 프론트 장부가 있는데 디자인 장부에 「프론트 장부가 없다」로 바꿔 쓴 두 줄이 남아 있으면, 틀의 두 줄로 되돌리자고 같이 보인다`
+
 - `tdd: false`: 이 레포에는 테스트가 없다(ADR-072)
 - 줄 번호를 믿지 말고 글자로 찾는다. 지금 글자가 여기 적힌 것과 다르면 고치지 말고 알린다
 
