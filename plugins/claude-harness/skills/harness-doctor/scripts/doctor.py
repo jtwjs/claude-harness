@@ -1047,7 +1047,7 @@ def check_routes(ctx):
     return rows or [Row(OK, no, name, f"이름 {len(told)}개가 모두 있음")]
 
 
-ALWAYS_LIMIT = 10240   # 바이트. cadence-reminder.sh 의 SCOPE_MAX_BYTES 와 같은 값이다
+ALWAYS_LIMIT = 10240   # 바이트. 늘 실리는 규칙의 합
 
 
 def always_loaded(ctx, no, name):
@@ -1078,16 +1078,16 @@ def ledger_size(ctx, no, name):
                 detail=tuple(f"{n:,}바이트 {f}" for n, f in sorted(sizes, reverse=True)))]
 
 
+CLAUDE_MAX_LINES = 80    # 템플릿 46줄 · README 목표 ~40줄의 2배
+RULES_MAX_LINES = 400    # 정할 때 템플릿 rules 4개 180줄의 2배 + 여유
+
+
 def line_counts(ctx, no, name):
-    hook = read_text(PLUGIN / "hooks/cadence-reminder.sh")
     rows, said = [], []
-    for label, key, places in (("CLAUDE.md", "CLAUDE_MAX_LINES", ["CLAUDE.md"]), (".claude/rules 합계", "RULES_MAX_LINES", [RULES])):
-        m = re.search(rf"^{key}=(\d+)", hook, re.M)
-        if not m:
-            raise Unknown(f"cadence-reminder.sh 에서 {key} 를 못 읽음")
+    for label, limit, places in (("CLAUDE.md", CLAUDE_MAX_LINES, ["CLAUDE.md"]), (".claude/rules 합계", RULES_MAX_LINES, [RULES])):
         count = sum(read_text(ctx.root / d).count("\n") for d in docs(ctx, *places))
-        said.append(f"{label} {count}줄(임계 {m.group(1)})")
-        if count > int(m.group(1)):
+        said.append(f"{label} {count}줄(임계 {limit})")
+        if count > limit:
             rows.append(Row(WARN, no, name, said[-1], places[0], "안 쓰는 줄을 지우거나 references 로 내린다"))
     return rows or [Row(OK, no, name, " · ".join(said))]
 
