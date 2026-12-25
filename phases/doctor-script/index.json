@@ -71,9 +71,9 @@
     {
       "step": 10,
       "name": "review-fix-2",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 3c24bd6bdd88999295eec007d377cb37a03e7a4f"
+      "summary": "테스트 3c24bd6bdd88999295eec007d377cb37a03e7a4f · 51884208. 판정 둘 종료 0. 못 보는 이름은 「확인 못 함」, 옛 이름과 claude-harness: 이름은 ⚠️. 같은 종류 일곱도 임시 레포에서 확인. 앞 step의 깨뜨리기 다시 통과(단순 오타 둘이 「확인 못 함」이 된 것은 뜻한 것), 장면 510 · 어긋남 0"
     }
   ],
   "reviews": [
@@ -120,12 +120,12 @@
         {
           "grade": "🟡",
           "text": "라우팅 표의 다른 플러그인 · 내장 스킬을 없음으로 단정하고 지우라고 함",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟡",
           "text": "확인받기 줄의 패키지 매니저 기본 명령을 없는 명령으로 단정함",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟢",
