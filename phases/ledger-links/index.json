@@ -6,8 +6,8 @@
   "steps": [
     { "step": 1, "name": "link-rows-and-state", "status": "completed", "tdd": false, "summary": "테스트 633c9af24677ca69675297f11942cdee009dd6bc · 구현 8d0c424e · 바꾸는 줄 · 옮긴 줄 칸과 잇기 계산, state의 옮긴 것. 장면 31개(ldg-, find 빼고) 어긋남 0, 판정 둘 종료 0" },
     { "step": 2, "name": "find-command", "status": "completed", "tdd": false, "summary": "테스트 633c9af24677ca69675297f11942cdee009dd6bc · 구현 c9a5661a · find 명령. 장면 48개(ldg-) 어긋남 0, 판정 둘 종료 0" },
-    { "step": 3, "name": "ledger-docs", "status": "pending", "tdd": false, "summary": "테스트 633c9af24677ca69675297f11942cdee009dd6bc" },
-    { "step": 4, "name": "real-ledger-check", "status": "pending", "tdd": false, "kind": "measure" },
+    { "step": 3, "name": "ledger-docs", "status": "completed", "tdd": false, "summary": "테스트 633c9af24677ca69675297f11942cdee009dd6bc · 구현 7137c02a · fe914622 · 장부와 실수 원장 글. 글 없는 닫기 0줄, 판정 둘 종료 0, 장면 558개 어긋남 0" },
+    { "step": 4, "name": "real-ledger-check", "status": "completed", "tdd": false, "kind": "measure", "summary": "임시 폴더에서 돌림. (1) 실제 장부 사본에 origin/main 판과 새 판의 state --json: 새 칸 둘(옮긴 것 · 고칠 것 빈 또 난 실수)을 빼고 같음, 글 출력도 같음, 못 읽은 줄 0 · 0, 장부 그대로. AC-7 글은 옮긴 것만 빼라고 했으나 놓친 것의 새 칸도 뺐다. 이 자리에는 Inbox · 실수 원장 · 볼트를 붙이지 않아 그 칸들은 두 판 모두 못 읽음이다. (2) 새 칸이 든 장부를 origin/main 판이 읽음: 못 읽은 줄 0. (3) 지어낸 장부에서 여섯을 차례로 부름: 없는 번호 · 판정 아닌 줄 · 닫힌 줄 · 글 없는 닫기 종료 2이고 장부 그대로. (4) 상태판의 끝난 것 그리기에 새 state를 넣음: 예외 없음" },
     { "step": 5, "name": "bump-version", "status": "pending", "tdd": false }
   ]
 }
