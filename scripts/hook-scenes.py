@@ -6,8 +6,8 @@
   여러 글에 따로 적은 사실(프론트 틀 둘 · kit 버전 인용 · 머지 조건)은 이 한 스크립트의 표로 잠근다.
 
 장면 표 SCENES: 한 줄 = dict 하나. 키는 id · ac · setup(준비 함수 이름) · argv · stdin · cwd · env · expect.
-  expect 의 키(rc · err_has · err_lacks · out_has · out_lacks · out_max · out_count · log · log_detail · log_session · log_repo · max_s · absent · file_has)는 적은 것만 견준다. log 는 훅 기록 마지막 줄의
-  결과 칸이고, log_detail 은 그 줄의 상세 칸이고, log_session 은 그 줄의 세션 칸이고, log_repo 는 그 줄의 레포 칸이다(빈 칸이면 빈 글). max_s 는 걸린 시간(초)의 상한이고, out_max 는 stdout 글자 수의 상한이고, out_count 는 (글자, stdout 에 나오는 횟수) 목록이고, absent 는 장면이 끝난 뒤 있으면 안 되는 파일 경로 목록이다.
+  expect 의 키(rc · err_has · err_lacks · out_has · out_lacks · out_max · out_count · log · log_detail · log_session · log_repo · log_ms · max_s · absent · file_has)는 적은 것만 견준다. log 는 훅 기록 마지막 줄의
+  결과 칸이고, log_detail 은 그 줄의 상세 칸이고, log_session 은 그 줄의 세션 칸이고, log_repo 는 그 줄의 레포 칸이다(빈 칸이면 빈 글). log_ms 가 참이면 시간 칸이 0보다 큰 숫자, 거짓이면 아니어야 한다. max_s 는 걸린 시간(초)의 상한이고, out_max 는 stdout 글자 수의 상한이고, out_count 는 (글자, stdout 에 나오는 횟수) 목록이고, absent 는 장면이 끝난 뒤 있으면 안 되는 파일 경로 목록이다.
   file_has 는 장면이 끝난 뒤 [파일 경로, 들어 있어야 하는 글자] 짝의 목록이다.
   argv · stdin · cwd · env 값 안의 {hooks} · {home} · {words} 와 준비 함수가 돌려준 이름({repo} 등)을 바꿔 넣는다.
   기대 값과 준비 함수는 검증 세션이 쓴다.
@@ -70,6 +70,17 @@ def log_session(id_, head, command, want):
     return {**bdb(id_, "AC-8", command, {"rc": 0, "log": "pass", "log_session": want}),
             "stdin": json.dumps({**head, "tool_name": "Bash", "tool_input": {"command": command}, "cwd": "{repo}"},
                                 ensure_ascii=False)}
+
+
+# 실제로 있는 대화 기록 파일 자리에는 장면마다 있는 파일({words})을 쓴다. 훅 기록은 파일이 있는지만 본다
+SEEN = {"session_id": "s-0001", "transcript_path": "{words}"}
+
+
+def early(id_, hook, cwd, expect):
+    """워크트리가 아닌 폴더에서 일찍 끝나는 워크트리 훅 장면. 기록에 세션과 걸린 시간이 남는다."""
+    return {"id": id_, "ac": "AC-7", "setup": "plain", "argv": ["bash", "{hooks}/" + hook],
+            "stdin": json.dumps({**SEEN, "tool_name": "Bash", "tool_input": {"command": "git commit -m x"}, "cwd": cwd}, ensure_ascii=False),
+            "cwd": cwd, "env": {"CLAUDE_PROJECT_DIR": cwd}, "expect": {"rc": 0, "log": "notworktree", "out_max": 0, "log_ms": True, **expect}}
 
 
 VHG_NOTICE = {"rc": 0, "log": "notice", "log_detail": "1", "out_lacks": ["permissionDecision"],
@@ -773,15 +784,41 @@ SCENES = [
      "stdin": '{"hook_event_name": "SessionStart", "session_id": "s-0001"}', "cwd": "{repo}", "env": {},
      "expect": {"rc": 0, "log": "clean", "out_lacks": ["못 막는"]}},
     # 훅 기록의 세션 칸: 막은 줄 · 지나간 줄 · 입력을 읽고 버리던 훅에 session_id 가 남는다. 못 뽑으면 빈 칸이다
-    bdb("log-session-blocked", "AC-8", "cat .env", {"rc": 2, "log": "blocked", "log_session": "s-0001"}),
-    bdb("log-session-pass", "AC-8", "ls -la", {"rc": 0, "log": "pass", "log_session": "s-0001"}),
+    {**log_session("log-session-blocked", SEEN, "cat .env", "s-0001"),
+     "expect": {"rc": 2, "log": "blocked", "log_session": "s-0001", "log_ms": True}},
+    log_session("log-session-pass", SEEN, "ls -la", "s-0001"),
     {"id": "log-session-read-and-drop", "ac": "AC-8", "setup": "format", "argv": ["bash", "{hooks}/prod-db-check.sh"],
      "stdin": '{"hook_event_name": "SessionStart", "session_id": "s-0001"}', "cwd": "{repo}", "env": {},
      "expect": {"rc": 0, "log": "clean", "log_session": "s-0001"}},
-    log_session("log-session-missing", {}, "ls -la", ""),
-    log_session("log-session-bad-letter", {"session_id": "s 0001;x"}, "ls -la", ""),
-    log_session("log-session-word-in-command", {"session_id": "s-0001"}, "echo '\"session_id\": \"s-9999\"'", "s-0001"),
-    log_session("log-session-only-in-command", {}, "echo '\"session_id\": \"s-9999\"'", ""),
+    log_session("log-session-missing", {"transcript_path": "{words}"}, "ls -la", ""),
+    log_session("log-session-bad-letter", {**SEEN, "session_id": "s 0001;x"}, "ls -la", ""),
+    log_session("log-session-word-in-command", SEEN, "echo '\"session_id\": \"s-9999\"'", "s-0001"),
+    log_session("log-session-only-in-command", {"transcript_path": "{words}"}, "echo '\"session_id\": \"s-9999\"'", ""),
+    # 시험으로 돈 줄: 셸 명령 훅이 입력을 받았는데 대화 기록 파일이 없으면 세션 칸이 test 다. 다른 도구와 빈 입력은 test 가 아니다
+    log_session("log-test-no-transcript", {"session_id": "s-0001"}, "ls -la", "test"),
+    log_session("log-test-missing-file", {**SEEN, "transcript_path": "{base}/none.jsonl"}, "ls -la", "test"),
+    log_session("log-test-path-only-in-command", {"session_id": "s-0001"}, "echo '\"transcript_path\": \"{words}\"'", "test"),
+    log_session("log-test-word-in-command", SEEN, "echo '\"transcript_path\": \"/none\"'", "s-0001"),
+    {**bdb("log-test-not-for-edit", "AC-8", "", {"rc": 0, "log_session": "s-0001"}), "stdin": edit_input("{repo}/a.md")},
+    {**bdb("log-test-not-for-empty", "AC-8", "", {"rc": 0, "log": "noinput", "log_session": ""}), "stdin": ""},
+    # 걸린 시간: 어느 길로 끝나도 0보다 큰 숫자다. 나노초를 모르는 date 면 빈칸이고 훅은 그대로 돈다
+    {**log_session("log-ms-pass", SEEN, "ls -la", "s-0001"), "ac": "AC-6",
+     "expect": {"rc": 0, "log": "pass", "log_session": "s-0001", "out_max": 0, "log_ms": True}},
+    {**bdb("log-ms-empty-input", "AC-6", "", {"rc": 0, "log": "noinput", "log_ms": True}), "stdin": ""},
+    {**log_session("log-ms-old-date", SEEN, "ls -la", "s-0001"), "ac": "AC-6", "setup": "old_date", "env": {"PATH": "{path}"},
+     "expect": {"rc": 0, "log": "pass", "log_session": "s-0001", "out_max": 0, "log_ms": False}},
+    {**log_session("log-fail-keeps-pass", SEEN, "ls -la", ""), "ac": "AC-6", "env": {"CLAUDE_HARNESS_HOOK_LOG": "{base}/none/x.tsv"},
+     "expect": {"rc": 0, "out_max": 0}},
+    {**log_session("log-fail-keeps-block", SEEN, "cat .env", ""), "ac": "AC-6", "env": {"CLAUDE_HARNESS_HOOK_LOG": "{base}/none/x.tsv"},
+     "expect": {"rc": 2, "err_has": ["[secret-file-read]"]}},
+    early("log-early-guard", "worktree-guard.sh", "{repo}", {"log_session": "s-0001"}),
+    early("log-early-sweep", "commit-sweep.sh", "{repo}", {"log_session": "s-0001"}),
+    early("log-early-shared", "shared-commit.sh", "{repo}", {"log_session": "s-0001"}),
+    early("log-early-guard-no-git", "worktree-guard.sh", "{base}", {"log_session": "s-0001"}),
+    early("log-early-sweep-no-git", "commit-sweep.sh", "{base}", {"log_session": "s-0001"}),
+    early("log-early-shared-no-git", "shared-commit.sh", "{base}", {"log_session": "s-0001"}),
+    {"id": "log-usage-test-apart", "ac": "AC-8", "setup": "usage_log", "argv": ["bash", "{hooks}/../../../scripts/hook-usage.sh"],
+     "cwd": "{base}", "env": {}, "expect": {"rc": 0, "out_has": ["시험으로 돈 줄 2개(위에서 뺌)", "pass          3        9     3.0"]}},
     # step 5 — 위험 명령 훅: 비밀 파일 읽기는 막는 범위 그대로, 알림만 고친다(규칙 이름 · 대신 할 일 · 여전히 되는 것)
     bdb("bdb-heredoc-body-notice", "AC-4", "gh issue create --title t --body-file - <<EOF\ncat .env 를 읽지 말 것\nEOF",
         {"rc": 2, "err_has": SECRET_NOTICE}),
@@ -1628,6 +1665,26 @@ def setup_plain(base, home, env):
     return {"repo": repo}
 
 
+def setup_old_date(base, home, env):
+    """나노초(%N)를 모르는 date 가 앞에 있는 환경. 그런 date 는 글자 N 을 그대로 낸다."""
+    names = setup_plain(base, home, env)
+    bin_ = os.path.join(base, "bin")
+    os.makedirs(bin_)
+    with open(os.path.join(bin_, "date"), "w", encoding="utf-8") as f:
+        f.write("#!/bin/sh\nexec /bin/date \"$(printf '%s' \"$1\" | sed 's/%N/N/g')\"\n")
+    os.chmod(os.path.join(bin_, "date"), 0o755)
+    return {**names, "path": bin_ + os.pathsep + os.environ["PATH"]}
+
+
+def setup_usage_log(base, home, env):
+    """집계가 읽는 훅 기록. 실제 줄 셋(하나는 세션 칸이 없는 옛 줄)과 시험 줄 둘이다."""
+    now = time.strftime("%Y-%m-%dT%H:%M:%S")
+    with open(env["CLAUDE_HARNESS_HOOK_LOG"], "w", encoding="utf-8") as f:
+        for tail in ("3000\t\ts-0001", "3000\t\t", "3000\t", "70000\t\ttest", "80000\t\ttest"):
+            f.write(f"{now}\tr\tsample-hook\tpass\t{tail}\n")
+    return {}
+
+
 RULE_FILE_TEXT = "# 규칙\n\n- **[sample-rule-one]** 가린 샘플 규칙 하나\n- **[sample-rule-two]** 가린 샘플 규칙 둘\n"
 
 
@@ -2404,7 +2461,7 @@ SETUPS = {**{name: functools.partial(setup_merge, **args) for name, args in MERG
                                                                {**USED, "cache_read_input_tokens": 500}]),
           "rules_cache_zero": functools.partial(setup_rules, usage=[{**USED, "cache_read_input_tokens": 0}]),
           "rules_cache_absent": functools.partial(setup_rules, usage=[USED]),
-          "rules_no_usage": functools.partial(setup_rules, usage=[None]), "sweep": setup_sweep, "idc": setup_idc, "proddb": setup_proddb, "proddb_bad": setup_proddb_bad, "plain": setup_plain, "remote": setup_remote, "format": setup_format, "tdd": setup_tdd, "tdd_rule": setup_tdd_rule}
+          "rules_no_usage": functools.partial(setup_rules, usage=[None]), "sweep": setup_sweep, "idc": setup_idc, "proddb": setup_proddb, "proddb_bad": setup_proddb_bad, "plain": setup_plain, "old_date": setup_old_date, "usage_log": setup_usage_log, "remote": setup_remote, "format": setup_format, "tdd": setup_tdd, "tdd_rule": setup_tdd_rule}
 
 def setup_trs(base, home, env, kind="none"):
     """지울 phase 워크트리(r-be-api, 부모 r-be)가 있는 레포. kind 가 무시 파일을 어디에 둘지 정한다.
@@ -2693,14 +2750,14 @@ def fill(value, names):
 
 
 def last_log(log):
-    """훅 기록 마지막 줄의 (결과 칸, 상세 칸, 세션 칸, 레포 칸). 없는 칸은 None."""
+    """훅 기록 마지막 줄의 (결과 칸, 상세 칸, 세션 칸, 레포 칸, 시간 칸). 없는 칸은 None."""
     try:
         with open(log, encoding="utf-8") as f:
             lines = [ln for ln in f.read().splitlines() if ln]
     except OSError:
-        return None, None, None, None
+        return None, None, None, None, None
     cols = lines[-1].split("\t") if lines else []
-    return tuple(cols[i] if len(cols) > i else None for i in (3, 5, 6, 1))
+    return tuple(cols[i] if len(cols) > i else None for i in (3, 5, 6, 1, 4))
 
 
 def run_scene(scene):
@@ -2734,7 +2791,7 @@ def run_scene(scene):
         except subprocess.TimeoutExpired:
             return [f"✗ 장면 {sid}: {SCENE_TIMEOUT}초 안에 안 끝남"]
         took = time.monotonic() - started
-        got_log, got_detail, got_session, got_repo = last_log(log)
+        got_log, got_detail, got_session, got_repo, got_ms = last_log(log)
         left = [p for p in fill(scene.get("expect", {}).get("absent", []), names) if os.path.exists(p)]
         lacking = []
         for path, want in fill(scene.get("expect", {}).get("file_has", []), names):
@@ -2782,6 +2839,8 @@ def run_scene(scene):
         bad.append(f"훅 기록 세션 {got_session!r}(기대 {exp['log_session']!r})")
     if exp.get("log_repo") is not None and got_repo != exp["log_repo"]:
         bad.append(f"훅 기록 레포 {got_repo!r}(기대 {exp['log_repo']!r})")
+    if exp.get("log_ms") is not None and bool(re.fullmatch(r"[1-9][0-9]*", got_ms or "")) != exp["log_ms"]:
+        bad.append(f"훅 기록 시간 {got_ms!r}(기대 {'0보다 큰 숫자' if exp['log_ms'] else '빈칸'})")
     if exp.get("max_s") is not None and took > exp["max_s"]:
         bad.append(f"걸린 시간 {took:.1f}초(상한 {exp['max_s']}초)")
     return [f"✗ 장면 {sid}({scene.get('ac', '?')}): " + " · ".join(bad)] if bad else []
