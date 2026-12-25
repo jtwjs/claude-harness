@@ -85,8 +85,8 @@
     {
       "step": 12,
       "name": "fix-review-round-3",
-      "summary": "",
-      "status": "pending",
+      "summary": "테스트 87b4483847edcd431f367a01b1174f49c21726e3. 커밋 1d224f9c. 판정 둘 종료 0, 문법 실패 0",
+      "status": "completed",
       "tdd": false
     }
   ],
@@ -124,7 +124,7 @@
         {
           "grade": "🟡",
           "text": "PR 본문 틀의 「리뷰 결과」 주석에 고친 보안 지적의 예외가 없어 review.md와 다른 말을 함(9233606-1, 글 리뷰)",
-          "fixed": "아직 안 고침"
+          "fixed": true
         }
       ]
     }
