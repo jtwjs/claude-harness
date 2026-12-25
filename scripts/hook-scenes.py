@@ -92,6 +92,7 @@ def idc(id_, ac, hook, command, expect, cwd="{repo}", setup="idc"):
 PUSH_WORD = "pu" + "sh"
 PUSH = PUSH_WORD  # 이 파일을 다루는 명령이 낱말 검사에 걸리지 않게 나눠 적는다
 VAR_NOTICE = "본문 파일 경로에 변수가 있어 읽지 못했다"
+UNSPLIT_NOTICE = "따옴표를 풀 수 없어 본문 파일을 고르지 못했다"
 GH_WORD_NOTICE = "글 안의 gh 낱말 때문에 내보내는 명령으로 봤다"
 GH_NONE = "gh 쓰기 명령은 없다"
 GH_WORD_GREP = "git grep -nE '(gh pr|gh issue) (create|edit|comment) -|git " + PUSH + " -' -- ."
@@ -127,6 +128,9 @@ RISKY_GH = [
     ("glued-file", "gh pr create --title t -F{dirty}"),
     ("alias-new", "gh issue new --title t --body-file {dirty}"),
     ("ansi-quote", "gh pr create --title $'it\\'s' --body-file {dirty}"),
+    ("ansi-quote-dashes", "gh pr create --title $'don\\'t drop -- keep it' --body-file {dirty}"),
+    ("ansi-quote-option", "gh pr create -t $'don\\'t use ls -l' -F {dirty}"),
+    ("ansi-quote-procsub", "gh pr create -t $'don\\'t use <(' -F{dirty}"),
     ("ansi-quote-edit", "gh pr edit 1 --title $'it\\'s' -F {dirty}"),
 ]
 
@@ -597,7 +601,9 @@ API_PASS = [
     ("clean-write", "gh api " + API_WORD_ADDR + "/1 -X PATCH -f body=글"),
     ("clean-quoted", "gh api \"" + API_WORD_ADDR + "/1\" -X PATCH -F body=@{clean}"),
     ("clean-redirect", "(gh api " + API_WORD_ADDR + "/1 -X PATCH -F body=@{clean}>/dev/null 2>&1)"),
-    ("clean-ansi-quote", "gh api " + API_WORD_ADDR + "/1 -X PATCH -f title=$'it\\'s' -F body=@{clean}"),
+    ("ansi-quote-no-file", "gh api " + API_WORD_ADDR + "/1 -X PATCH -f title=$'it\\'s'"),
+    ("ansi-quote-read", "gh api " + API_WORD_ADDR + " --jq $'it\\'s'"),
+    ("ansi-quote-read-field", "gh api -X GET " + API_WORD_ADDR + " -F q=$'it\\'s'"),
     ("clean-input", "gh api " + API_WORD_ADDR + " --input {cjson}"),
     ("read-and-write", "gh api " + API_WORD_ADDR + " && gh api " + API_ADDR + " -X PATCH -f body=글"),
 ]
@@ -824,6 +830,11 @@ SCENES = [
     idc("idc-body-var-notice-off", "AC-6", "off", "B={clean} && gh pr create --title t --body-file $B",
         {"rc": 2, "err_has": [VAR_NOTICE, "경로를 글자로 적어 다시 부른다"], "err_lacks": ["개인 식별자가 있다", WORD]}),
     # 예외와 막을 것이 한 줄에 같이 있는 경우: 식별자 걸림이 같이 있으면 지금 머리를 쓰고 까닭을 한 줄 더한다
+    *[idc("idc-unsplit-notice-" + n, "AC-1", "on", c,
+          {"rc": 2, "err_has": [UNSPLIT_NOTICE, '--title "'], "err_lacks": ["개인 식별자가 있다", WORD]})
+      for n, c in [("pr", "gh pr create --title $'it\\'s' --body-file {clean}"),
+                   ("api", "gh api " + API_ADDR + " -X PATCH -f title=$'it\\'s' -F body=@{clean}")]],
+    idc("idc-unsplit-no-file", "AC-2", "on", "gh pr comment 1 --body $'it\\'s'", {"rc": 0, "out_max": 0}),
     idc("idc-body-var-with-word", "AC-6", "on", "B={clean} && gh pr create --title " + WORD + " --body-file $B",
         {"rc": 2, "err_has": ["개인 식별자가 있다", "명령 1째 줄", VAR_NOTICE], "err_lacks": [WORD]}),
     idc("idc-body-word-line", "AC-7", "on", "gh pr create --title t --body-file {dirty}",
