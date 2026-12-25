@@ -42,15 +42,16 @@
     {
       "step": 6,
       "name": "wake-on-sync-stall",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 7d036d2e7871f129f4ef4f4303aa2f9434361d56"
+      "summary": "테스트 7d036d2e7871f129f4ef4f4303aa2f9434361d56 · 구현 8087ea30 · 자동 받기가 네 번 이어 멈추면 지휘를 한 번 깨운다"
     },
     {
       "step": 7,
       "name": "show-moved-asks",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 8087ea30f85844130645be34e9637cb657cc8f74"
     },
     {
       "step": 8,
