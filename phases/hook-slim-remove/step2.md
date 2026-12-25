@@ -26,6 +26,7 @@
 3. `skills/harness-doctor/scripts/doctor.py`(지휘 승인, 2026-12-26. 아래 줄만 고친다):
    - `line_counts`가 훅 파일에서 읽던 두 값을 이 파일의 상수로 옮긴다: `CLAUDE_MAX_LINES = 80` · `RULES_MAX_LINES = 400`. 훅 파일 읽기와 못 읽었을 때의 `Unknown`은 없앤다. 출력 글자는 그대로다.
    - `ALWAYS_LIMIT` 줄에서 훅을 가리키는 주석을 고친다.
+4. `skills/harness-doctor/SKILL.md`: 없앤 세션 시작 알림을 가리키는 말 둘을 맞춘다(지휘 승인, 2026-12-26). 32행에서 「세션 시작 알림처럼」을, 36행에서 「훅과」를 뺀다. 다른 줄은 고치지 않는다.
 
 ## Acceptance Criteria
 
