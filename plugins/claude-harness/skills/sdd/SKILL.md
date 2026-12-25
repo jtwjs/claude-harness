@@ -80,6 +80,17 @@ flowchart LR
 - 단계 이름은 여섯이다: 설계 · 계획 · 구현 · 리뷰 · 회고 · 마무리
 - 세션이 바뀌거나 대화가 요약된 뒤 이어 가면 시작 줄 끝에 ` · 이어서`를 붙인다. 대화가 요약된 뒤에는 훅(`stage-reread`)이 마지막 단계 줄로 다시 읽을 글을 정하니, 단계가 바뀌면 줄을 바로 쓴다
 
+단계마다 아래가 맞을 때만 `단계 끝:` 줄을 쓴다.
+
+| 단계 | 완료 기준 |
+|---|---|
+| 설계 | 설계서 최종본이 승인됐고, 세 장을 쓴 뒤 구현 시작 관문(`gate.py`)이 종료 0이고, Readiness 채점에 ❌가 없거나 남긴 까닭이 적혀 있다 |
+| 계획 | 계획이 승인됐고, step 파일의 미해결 `⚠️`가 0개다 |
+| 구현 | 모든 step의 `status`가 `completed`다 |
+| 리뷰 | `references/review.md`가 부르라고 한 리뷰가 다 끝났고, 고치지 않은 🔴 · 🟡 · 확인 필요마다 사람의 답이나 안 고친 이유가 적혀 있다 |
+| 회고 | `references/reflect.md` 「④ REFLECT — 출구 조건」이 맞는다 |
+| 마무리 | PR이 열렸고, 지운 설계 세트가 PR 본문에 적은 sha에서 읽히고, 마무리 보고를 냈다. 지울 세트가 없으면 가운데 것은 보지 않는다. `references/ship.md` 「지우지 않고 알리는 때」에 걸렸으면 그 까닭을 마무리 보고에 적은 것으로 가운데 것을 채운다. 원격이나 PR을 안 쓰는 레포면 PR도 보지 않는다 |
+
 ### ① 계획
 
 DESIGN과 PLAN은 한 단계지만 게이트가 둘이다 — 묻는 것이 다르다("무엇을 왜"가 굳었나 / "어떻게 쪼갰나").
@@ -88,16 +99,20 @@ DESIGN과 PLAN은 한 단계지만 게이트가 둘이다 — 묻는 것이 다�
 
 ## 단계로 바로 들어가기
 
-사람이 단계 하나만 하자고 하면(계획 · 시안 그리기 · 시안 평가 · 화면 대조) 처음부터 돌지 않고 그 단계 글부터 Read로 읽는다.
+사람이 단계 하나만 하자고 하면(설계 · 계획 · 리뷰 · 시안 그리기 · 시안 평가 · 화면 대조) 처음부터 돌지 않고 그 단계 글부터 Read로 읽는다.
 
 | 단계 | 읽을 글 | 그 단계가 읽는 앞 결과 |
 |---|---|---|
+| 설계 | `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/interview.md`, 이어서 `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/design.md` | 없음. 받은 요청에서 시작한다 |
 | 계획 | `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/plan.md` | 세 장(PRD · ARCHITECTURE · ADR) |
+| 리뷰 | `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/review.md` | 커밋한 변경. 세 장은 있으면 읽는다 |
 | 시안 그리기 | `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/design-brief.md` | 세 장 |
 | 시안 평가 | `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/design-critique.md` | 시안(레포 캔버스) |
 | 화면 대조 | `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/design-reconcile.md` | 승인된 시안과 구현 화면 |
 
-- 앞 결과가 없으면 무엇이 없는지 한 줄로 알리고 앞 단계로 간다. 관문(설계 확정 · 계획 승인)은 건너뛰지 않는다
+- 설계만 시켰으면 위 「단계의 시작과 끝」의 설계 완료 기준에서 Readiness 채점 결과를 보고하고 멈춘다. 계획으로 넘어가지 않는다
+- 리뷰만 시켰으면 지적을 보고하고 멈춘다. 고치는 것은 사용자가 시켰을 때만 한다. 세 장이 없어도 리뷰한다. 그때 체크리스트에서 세 장과 견주는 축은 「해당 없음: 설계 문서 없음」으로 적고, `phases/`가 없으면 회차 기록 대신 보고에 적는다
+- 리뷰 말고는, 앞 결과가 없으면 무엇이 없는지 한 줄로 알리고 앞 단계로 간다. 관문(설계 확정 · 계획 승인)은 건너뛰지 않는다
 - 단계가 애매하면 묻는다
 
 ## 재개
