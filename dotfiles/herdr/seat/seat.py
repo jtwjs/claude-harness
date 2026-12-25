@@ -6951,7 +6951,7 @@ def _parser() -> argparse.ArgumentParser:
     tr = sub.add_parser("track", help="트랙 칸을 띄운다")
     bd = sub.add_parser("board", help="상태판")
     sub.add_parser("bar", help="탭 줄 오른쪽 한 줄(board.json만 읽는다)")
-    sub.add_parser("view", help="오른쪽 칸: 탭 일곱(읽기만 한다. 메모리 탭의 노트 지우기만 예외)")
+    sub.add_parser("view", help="오른쪽 칸: 탭 여섯(읽기만 한다. 메모리 탭의 노트 지우기만 예외)")
     hd = sub.add_parser("hold", help="일부러 멈춘 트랙을 대기로 적는다. 시간 초과로 지휘를 깨우지 않는다",
                         formatter_class=argparse.RawDescriptionHelpFormatter, description=HOLD_HELP)
     hd.add_argument("track", help="떠 있는 트랙의 이름(레포 이름을 뗀 짧은 이름도 된다)이나 장부 이름")
