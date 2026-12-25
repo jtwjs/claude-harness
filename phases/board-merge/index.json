@@ -80,9 +80,9 @@
     {
       "step": 11,
       "name": "keep-merges",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 cc2c864f0d924181bb2d2cb271328132f032f77e(tdd: false)"
+      "summary": "테스트 124ffeb1(tdd: false) · 「오늘」에 최근 머지 셋을 늘 넣는다. 지어낸 기록 여덟 경우와 실제 기록에서 확인. seat.py 7,011줄(설계서를 세는 63줄을 빼면 6,948줄)"
     }
   ]
 }
