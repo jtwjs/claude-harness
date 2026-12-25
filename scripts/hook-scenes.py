@@ -17,12 +17,15 @@
 
 쓰는 법: python3 scripts/hook-scenes.py               모든 장면 · 사본 짝
          python3 scripts/hook-scenes.py --self-check  일부러 틀린 사본 넷을 이 검사가 잡는지 본다
-종료 코드: 0 어긋남 없음(--self-check: 세 변이를 다 잡음) · 1 어긋남 있음(--self-check: 하나라도 못 잡음)
+줄 서기: 여러 세션이 전체 검사를 같이 돌리면 컴퓨터가 버거워져서, 다른 전체 검사가 돌고 있으면 끝날 때까지 최대 4분 기다린다.
+  --self-check 는 줄을 서지 않는다. 이름 없는 무거운 일은 `lockf -k /tmp/claude-harness-hook-scenes-$(id -u).lock <명령>` 으로 같은 줄에 세울 수 있다.
+종료 코드: 0 어긋남 없음(--self-check: 세 변이를 다 잡음) · 1 어긋남 있음(--self-check: 하나라도 못 잡음) · 차례가 안 와 돌리지 않음
 표준 라이브러리만 쓴다. 플러그인 파일은 읽고 실행만 한다(고치지 않는다).
 """
 import base64
 import copy
 import difflib
+import fcntl
 import functools
 import json
 import os
@@ -39,6 +42,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HOOKS = os.path.join(ROOT, "plugins", "claude-harness", "hooks")
 WORD = "zzsecretword"
 SCENE_TIMEOUT = 60
+LOCK_PATH = f"/tmp/claude-harness-hook-scenes-{os.getuid()}.lock"   # 레포나 $TMPDIR 안이면 세션마다 달라 줄이 안 선다
+LOCK_WAIT = 240   # 초
 
 
 def edit_input(file_path, cwd="{repo}"):
@@ -3228,11 +3233,39 @@ def self_check():
     return 0 if ok else 1
 
 
+def wait_turn():
+    """전체 검사의 차례를 기다린다. 돌아도 되면 True, 상한까지 차례가 안 오면 False.
+
+    잠금은 닫지 않고 프로세스가 끝날 때까지 쥔다. 파일을 지우면 두 검사가 서로 다른 파일을 잠글 수 있어 지우지 않는다."""
+    try:
+        fd = os.open(LOCK_PATH, os.O_RDONLY | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+        deadline = time.monotonic() + LOCK_WAIT
+        told = False
+        while True:
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                return True
+            except BlockingIOError:
+                if not told:
+                    print(f"다른 장면 검사가 끝나기를 기다린다(최대 {LOCK_WAIT / 60:g}분). 이 명령은 시간 제한 10분으로 부른다",
+                          file=sys.stderr, flush=True)
+                    told = True
+                if time.monotonic() >= deadline:
+                    print("차례가 오지 않아 장면 검사를 돌리지 않았다", file=sys.stderr, flush=True)
+                    return False
+                time.sleep(1)
+    except OSError as e:
+        print(f"장면 검사의 줄을 서지 못해 그대로 돈다: {e}", file=sys.stderr, flush=True)
+        return True
+
+
 def main(argv):
     if argv[1:] == ["--self-check"]:
         return self_check()
     if argv[1:]:
         print("쓰는 법: python3 scripts/hook-scenes.py [--self-check]", file=sys.stderr)
+        return 1
+    if not wait_turn():
         return 1
     return 1 if run_all(SCENES, {}) else 0
 
