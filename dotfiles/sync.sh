@@ -515,7 +515,7 @@ done
 for d in "$REPO"/agents/skills/*/; do
   n="$(basename "$d")"
   relink=0
-  if [ ! -e "$REPO/claude/skills/$n" ] && [ -d "$C/skills/$n" ] && [ ! -L "$C/skills/$n" ]; then   # 레포에 두 벌이면 일부러 둔 것
+  if [ ! -e "$REPO/claude/skills/$n" ] && [ -d "$C/skills/$n" ] && [ ! -L "$C/skills/$n" ] && [ ! "$C/skills/$n" -ef "$A/skills/$n" ]; then   # 레포에 두 벌이면 일부러 둔 것. 같은 폴더(skills 전체가 링크)면 옮길 사본이 없다
     # 새로 깔기 전의 짝과도 견준다. 레포에 새 판이 온 때 옛 판끼리 같은 사본이 남지 않게
     if same_skill "$C/skills/$n" "$A/skills/$n" || same_skill "$C/skills/$n" "${d%/}"; then
       relink=1
