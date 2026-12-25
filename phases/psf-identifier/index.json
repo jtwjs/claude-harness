@@ -15,8 +15,32 @@
     {
       "step": 2,
       "name": "ansi-quote-body-file",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 200d1b3b. 이름 검사 장면 110개 어긋남 0. 실제 명령 4,866개와 따옴표를 섞어 만든 명령 40,000개에서 전에 막던 것이 지나가는 경우 0. 읽기 71개 중 막힘 0"
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-25T17:44:11",
+      "head": "89da1f75a1ced1cc4a5028b97a24c560f9683e8d",
+      "issues": [
+        {
+          "grade": "🟡",
+          "text": "작은따옴표가 든 $'…' 뒤의 본문 파일을 못 골라, 전에 막던 명령이 지나간다(89da1f7-1)",
+          "fixed": true
+        },
+        {
+          "grade": "🟢",
+          "text": "gh repo edit의 대상 레포 이름이 목록에 걸리면 설명이 깨끗해도 막힌다",
+          "fixed": "더 막는 쪽으로 틀리고, 꼴마다 예외를 더하지 않기로 했다"
+        },
+        {
+          "grade": "🟢",
+          "text": "못 보는 길의 개수가 맞는지 다시 세라",
+          "fixed": true
+        }
+      ]
     }
   ]
 }
