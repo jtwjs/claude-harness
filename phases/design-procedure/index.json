@@ -87,8 +87,9 @@
     {
       "step": 12,
       "name": "board-list-order",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 a71967d4 · 구현 26357d71. 한 줄, 글자가 step과 같음, 판정 둘 종료 0. 손으로 따라간 예: PRD에 「공유 메모」 · 「공유 설정」 둘이 있고 브리프에 앞 것만 있으면(전이표 6행 · 보드 6개) ③은 6=6으로 지나가지만 ①에서 「공유 설정」이 걸린다. 시안 평가에서는 PM 줄의 「PRD의 화면 ↔ 보드」에서 한 번 더 걸린다"
     }
   ]
 }
