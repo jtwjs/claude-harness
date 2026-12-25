@@ -4,7 +4,13 @@
   "docs": "docs/plans/plugin-tmp-small-fix-2026-12-25",
   "after": [],
   "steps": [
-    { "step": 1, "name": "drop-home-path-check", "status": "pending", "tdd": false, "summary": "테스트 c121d62fdda72c7f0636abcd3dd229d1ccdb4a74" }
+    {
+      "step": 1,
+      "name": "drop-home-path-check",
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 c121d62fdda72c7f0636abcd3dd229d1ccdb4a74 · 장면 201개 어긋남 0(전에는 22) · 실제 명령 4,866개를 앞 판과 견줌: 전에 지나간 것이 막힘 0, 풀린 것 74개는 모두 홈 경로만으로 막히던 것 · 세션 시작 훅이 넣은 글로 임시 원격에 진짜 push(bash · zsh): 홈 경로만 든 커밋은 올라가고 목록 낱말이 든 커밋은 막힘"
+    }
   ],
   "reviews": []
 }
