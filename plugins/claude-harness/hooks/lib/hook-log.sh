@@ -1,5 +1,7 @@
 # 훅 발화 기록 — 지금 모델에서 그 훅이 아직 일을 하는지 근거를 쌓는다(0.27.0).
 # 한 줄 = 시각 \t 레포 \t 훅 \t 결과 \t ms \t 상세 \t 세션. 세션은 훅 입력의 session_id 이고, 입력을 읽지 않았거나 못 뽑으면 빈 칸이다(0.144.0 앞의 줄에는 이 칸이 없다). 레포 밖에 쌓고(머신 전체) 레포에는 쓰지 않는다.
+# 레포 칸은 훅이 정한 레포(REPO_ROOT), 없으면 세션을 연 폴더(CLAUDE_PROJECT_DIR, 없으면 지금 폴더)의 이름이다. 레포가 아닌 폴더도 이름을 적는다.
+#   홈 폴더는 이름 대신 ~ 를 적고, 이름이 비면(/) ? 다. 경로는 적지 않는다. 옛 줄의 ? 는 훅이 레포를 정하지 않은 것이다
 # 집계는 하네스 레포 scripts/hook-usage.sh. 기록 실패는 훅 동작에 영향을 주지 않는다.
 # 자리: 환경변수 CLAUDE_HARNESS_HOOK_LOG 가 있으면 그 파일 하나(시험용). 없으면 ~/.claude/harness-hook-log/<YYYY-MM>.tsv —
 #   달마다 파일 하나에 쌓고 크기로 자르지 않는다. 훅은 기록 파일을 지우거나 옮기지 않는다(지우는 일은 기록을 세는 쪽, ADR-090 D1).
@@ -20,8 +22,16 @@ hook_sid() { # $1 훅 입력
   esac
 }
 hook_log() { # $1 훅 · $2 결과 · $3 ms(선택) · $4 상세(선택, 탭·줄바꿈은 공백으로)
-  local detail="${4:-}" repo="${REPO_ROOT:-?}" now file; detail="${detail//$'\t'/ }"; detail="${detail//$'\n'/ }"
+  local detail="${4:-}" repo="${REPO_ROOT:-${CLAUDE_PROJECT_DIR:-${PWD:-}}}" home="${HOME:-}" now file; detail="${detail//$'\t'/ }"; detail="${detail//$'\n'/ }"
   # 레포 이름은 basename 대신 치환으로 — 모든 Bash 호출마다 기록해서 프로세스 하나(약 3ms)도 아낀다
+  while [ "$repo" != "${repo%/}" ]; do repo="${repo%/}"; done
+  while [ "$home" != "${home%/}" ]; do home="${home%/}"; done
+  # -ef 는 링크를 거친 홈 폴더도 같은 폴더로 본다(git 은 링크를 푼 경로를 준다)
+  if [ -n "$home" ] && { [ "$repo" = "$home" ] || [ "$repo" -ef "$home" ]; }; then
+    repo='~'
+  else
+    repo="${repo##*/}"; repo="${repo//$'\t'/ }"; repo="${repo//$'\n'/ }"; repo="${repo:-?}"
+  fi
   # 달 이름은 시각 값(YYYY-MM-DDTHH:MM:SS)의 앞 7자 — date 를 한 번만 부른다
   now=$(date +%Y-%m-%dT%H:%M:%S)
   if [ -n "${CLAUDE_HARNESS_HOOK_LOG:-}" ]; then
@@ -35,7 +45,7 @@ hook_log() { # $1 훅 · $2 결과 · $3 ms(선택) · $4 상세(선택, 탭·�
   fi
   hook_sid "${HOOK_INPUT:-}"
   # 리다이렉트 실패(기록 폴더 없음)도 숨기려고 묶음 밖에서 stderr 를 버린다 — `>>f 2>/dev/null` 은 >> 가 먼저라 못 숨긴다
-  { printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$now" "${repo##*/}" "$1" "$2" "${3:-}" "${detail:0:200}" "$HOOK_SID" \
+  { printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$now" "$repo" "$1" "$2" "${3:-}" "${detail:0:200}" "$HOOK_SID" \
     >>"$file"; } 2>/dev/null || true
 }
 # 끝나는 모든 경로에서 정확히 한 줄(ADR-016 D11). 훅 맨 위에서 부르고, 경로마다 HOOK_RESULT(필요하면 HOOK_MS · HOOK_DETAIL)를
