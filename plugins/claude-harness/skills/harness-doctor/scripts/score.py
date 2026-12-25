@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""AI-Readiness Cartography — repo scorer (v2 rubric, 100 points, 7 categories).
+"""AI-Readiness — repo scorer (v2 rubric, 100 points, 7 categories).
 
 Audits a repository against the 7-category AI-Ready rubric and emits structured
-findings, ROI-ranked actions, and a JSON scorecard suitable for the dashboard
-template at assets/template.html.
+findings, ROI-ranked actions, and a JSON scorecard.
 
 Usage:
     python score.py [repo_path]                # default: .
     python score.py /path/to/repo --json out.json
+    python score.py . --json -                 # JSON only to stdout, no file
     python score.py . --markdown               # human-readable to stdout (default)
 
 Pure stdlib — no external dependencies.
@@ -912,7 +912,7 @@ def render_markdown(report: Report) -> str:
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("repo", nargs="?", default=".", help="repo path (default: cwd)")
-    p.add_argument("--json", dest="json_out", help="write JSON report to this path")
+    p.add_argument("--json", dest="json_out", help="write JSON report to this path (- : print only the JSON to stdout)")
     p.add_argument("--markdown", action="store_true", help="emit markdown to stdout (default)")
     p.add_argument("--quiet", action="store_true", help="suppress stdout output")
     args = p.parse_args()
@@ -924,6 +924,10 @@ def main() -> int:
 
     report = build_report(repo)
     payload = serialize(report)
+
+    if args.json_out == "-":
+        print(json.dumps(payload, indent=2, ensure_ascii=False))
+        return 0
 
     if args.json_out:
         Path(args.json_out).write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")

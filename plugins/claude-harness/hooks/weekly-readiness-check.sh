@@ -33,7 +33,7 @@ case "$COMMON" in */.git) [ -d "${COMMON%/.git}" ] && REPO_ROOT="${COMMON%/.git}
 cd "$REPO_ROOT" 2>/dev/null || { HOOK_RESULT=norepo HOOK_DETAIL="cd 실패"; exit 0; }
 command -v python3 >/dev/null 2>&1 || { HOOK_RESULT=nopython; exit 0; }
 
-SCORER="$PLUGIN_ROOT/skills/harness-score/scripts/score.py"
+SCORER="$PLUGIN_ROOT/skills/harness-doctor/scripts/score.py"
 [ -f "$SCORER" ] || { HOOK_RESULT=noscorer; exit 0; }
 OUT_DIR=".claude/reports"
 DATE="$(date +%F)"
@@ -80,7 +80,7 @@ case "$cmp_line" in
     printf 'ai-readiness — %s→%s점\n' "$before" "$after" > "$HINT_FILE" 2>/dev/null || true
     if [ "$(cat "$SEEN_FILE" 2>/dev/null)" != "$rdate" ]; then
       # ⚠️ 큰따옴표를 쓰지 않는다 — JSON 으로 직접 싼다.
-      msg="AI-Readiness 점수가 ${before}점에서 ${after}점으로 떨어졌다(${rdate} 채점, 떨어진 범주: ${fell:-총점만}). 뭔가 들어왔는데 문서가 안 따라왔다는 신호다 — 사용자에게 한 줄로 알리고, 대시보드와 할 일 목록이 필요하면 /harness-score 를 직접 실행하라고 안내한다."
+      msg="AI-Readiness 점수가 ${before}점에서 ${after}점으로 떨어졌다(${rdate} 채점, 떨어진 범주: ${fell:-총점만}). 뭔가 들어왔는데 문서가 안 따라왔다는 신호다 — 사용자에게 한 줄로 알리고, 검사 결과와 먼저 고칠 것이 필요하면 /harness-doctor 를 직접 실행하라고 안내한다."
       printf '%s\n' "$rdate" > "$SEEN_FILE" 2>/dev/null || true
     fi
     ;;
