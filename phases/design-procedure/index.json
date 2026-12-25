@@ -76,6 +76,12 @@
       "status": "completed",
       "tdd": false,
       "summary": "기준 18246688 · 구현 f9231291(열 곳) · d1dff956(한 곳). 글자가 step과 같음, 판정 둘 종료 0. 디자이너 줄은 사용자가 고른 안과 부딪혀 넣지 않음"
+    },
+    {
+      "step": 11,
+      "name": "own-regressions",
+      "status": "pending",
+      "tdd": false
     }
   ]
 }
