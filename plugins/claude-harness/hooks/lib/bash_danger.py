@@ -21,8 +21,10 @@ YAML = os.path.join(os.path.dirname(LIB), "deny-patterns.yaml")
 
 # 글만 다루는 낱말: 받은 글을 내보내기만 하는 명령이다. 지난 명령에서 헛막음이 나온 낱말만 지휘가 보고 더한다
 TEXT_WORDS = {"printf"}
+# 셸을 부르는 낱말
+SHELL_CALLS = {"sh", "bash", "zsh", "dash", "ksh", "ash", "fish", "ssh", "eval", "source", ".", "su"}
 # 파이프로 받은 글을 돌리는 낱말
-RUNS_INPUT = {"sh", "bash", "zsh", "dash", "ksh", "ash", "fish", "ssh", "eval", "source", ".", "su", "xargs"}
+RUNS_INPUT = SHELL_CALLS | {"xargs"}
 STATUS_FILE = "review_status.py"
 STATUS_CALL = re.compile(r"python[0-9.]*\s.*review_status\.py|^\s*\S*review_status\.py(?:\s|$)")
 PYTHON = re.compile(r"python[0-9.]*")
@@ -132,6 +134,11 @@ def is_only_text(piece, words):
     return True
 
 
+def may_run_written(pieces, words):
+    """글을 파일에 쓰고 같은 명령에서 돌릴 수 있나. 셸이나 chmod 를 부르면 그렇다고 본다. 파일 이름은 맞춰 보지 않는다."""
+    return any(set(words(p.text)[:1]) & (SHELL_CALLS | {"chmod"}) for p in pieces)
+
+
 def check_patterns(cmd):
     try:
         with open(YAML, encoding="utf-8") as f:
@@ -155,7 +162,8 @@ def check_patterns(cmd):
                 if any(head[:1] == at[:1] and set(at[1:]) <= set(head) for at in p["at"]) or not is_only_text(pieces[k], words):
                     break
             else:
-                continue
+                if not may_run_written(pieces, words):
+                    continue
         # 머리에 규칙 이름(id)을 붙인다 — 어느 규칙이 막았는지 알림에서 가른다(하네스 레포 docs/hook-authoring.md 기준 2)
         raise Done("blocked", "deny:" + p["id"], "🚫 [%s] 차단됨: %s\n   사유: %s\n" % (p["id"], p["title"], p["reason"]))
 
@@ -281,20 +289,25 @@ def check_status_script(cmd):
     pieces = runnable(cmd)
     if pieces is not None:
         words = first_words(pieces)
+        unused = 0  # 파이썬의 인자이거나 돌리지 않는 변수라서 푼 자리의 수
         for p in pieces:
             if not calls_status(p.text):
                 continue
             head = words(p.text)
             if not head and assigned(p.text):
                 bad = variable_is_run(assigned(p.text), pieces, words)
+                unused += p.text.count(STATUS_FILE)
             elif head and PYTHON.fullmatch(head[0]):
                 bad = python_runs_status(head[1:], p.text)
+                unused += p.text.count(STATUS_FILE)
             else:
                 bad = not is_only_text(p, words)
             if bad:
                 break
         else:
-            return
+            # 나머지는 글이라서 푸는 것이다
+            if cmd.count(STATUS_FILE) <= unused or not may_run_written(pieces, words):
+                return
     raise Done("blocked", "review-status-direct",
                "🚫 차단됨: [review-status-direct] 리뷰 상태 스크립트는 리뷰가 끝날 때 훅이 부른다 — 직접 부르지 않는다 (ADR-044)\n"
                "   리뷰 결과가 필요하면 PR 머리 커밋에서 새 맥락 리뷰어를 부른다: 코드는 code-reviewer, 글은 design-reviewer\n"
