@@ -57,23 +57,25 @@
     {
       "step": 8,
       "name": "guides",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 12392f8631b423b0bf90bc3fc2e03912081cb343(tdd: false)"
+      "summary": "테스트 d0d6f6a5(tdd: false) · 설명 글 셋을 여섯 탭 화면에 맞춘다. 옛 탭 이름 0줄, 탭 차례와 이름은 TABS와 같음"
     },
     {
       "step": 9,
       "name": "break-each-spot",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "테스트 a535cf084f73c78f6cc36d69e04ecbd357305cd0(tdd: false) · 새 맥락이 고른 40곳을 망가뜨려 처음 34곳, 빈 자리 여섯을 확인 도구에 더한 뒤 40곳을 잡음. 그대로인 사본은 통과"
     },
     {
       "step": 10,
       "name": "real-environment",
       "status": "pending",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "테스트 a535cf084f73c78f6cc36d69e04ecbd357305cd0(tdd: false)"
     }
   ]
 }
