@@ -25,6 +25,12 @@
       "tdd": false,
       "summary": "글 시험에서 나온 빈틈 여덟 자리. 테스트 77c7c358 · 5d86cc04",
       "error_message": "6번 자리 1의 step 글이 지시문 12번과 어긋나 한 번 멈춤. step 글을 고침"
+    },
+    {
+      "step": 4,
+      "name": "doc-trial-fixes-2",
+      "status": "pending",
+      "tdd": false
     }
   ],
   "reviews": []
