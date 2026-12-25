@@ -59,6 +59,13 @@
     {
       "step": 8,
       "name": "real-run-gaps",
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 cfd863b2 · 구현 dbce0588. 파일 다섯, 글자가 step과 같음, 판정 둘 종료 0. 구현 세션이 짚은 하나는 step 9"
+    },
+    {
+      "step": 9,
+      "name": "first-look-no-table",
       "status": "pending",
       "tdd": false
     }
