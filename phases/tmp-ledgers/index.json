@@ -32,6 +32,13 @@
       "tdd": false,
       "kind": "measure",
       "summary": "`python3 upgrade.py now`(레포 밖 임시 스크립트. 고친 장부 행의 글을 스크립트로 옮겨 따라감): 고치기 전 틀로 채운 칸 132 · 같은 칸으로 봄 122(설명만 바뀐 27 포함) · 더하자고 보일 행 1(풀 E2E를 CI가 어디에 붙여 돌리나) · 바꾸자고 보일 행 1(운영 설정으로 띄우는 테스트) · 그대로 둘 행 9 · 적용 뒤 글자까지 그대로 131/131. 이름 전체로 견줬으면 새 칸으로 보였을 행 29. `python3 ac.py now`: AC-1~7 통과(칸 124 · 고치기 전 132)"
+    },
+    {
+      "step": 5,
+      "name": "fix-lost-meaning",
+      "status": "pending",
+      "tdd": false,
+      "summary": "테스트 2b19a93b"
     }
   ]
 }
