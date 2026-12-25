@@ -2276,31 +2276,41 @@ def _asks_group(state: dict, width: int) -> _Group:
     return _Group(_styled_head(f"안 끝낸 부탁 {len(items)}", "", width, extra), lines or [_Line(_sgr(2, "  없음"))])
 
 
-def _promises_group(state: dict, width: int, now: float) -> _Group:
-    """다시 확인하기로 한 것: 지난 것 → 가까운 날 순 → 날짜 없는 것의 수.
-    장부가 센 「오늘」이 지금 날짜와 다르면(앞 값이 묵었다) 「오늘」 · 「내일」을 쓰지 않는다."""
-    past, coming = state["날짜 지남"], state["다음 약속"]
-    today = state["장부"]["오늘"]
-    fresh = today == datetime.fromtimestamp(now).date().isoformat()
-    tomorrow = (date.fromisoformat(today) + timedelta(days=1)).isoformat()
-    rows: List[Tuple[str, int, dict]] = []  # (날짜 칸, 색, 약속)
-    for x in past["items"]:
+def _promise_lines(rows: List[Tuple[str, int, dict]], cell: dict, width: int) -> List[_Line]:
+    """(날짜 칸, 색, 약속)들 → 줄들. 칸을 못 읽었으면 「모름」과 까닭이 뒤에 붙는다."""
+    day_w = max([display_width(d) for d, _, _ in rows] or [0])
+    lines = [_Line(_columns([(day, day_w, "<", code), (_waiting_text(x), None, "<", 0)], width),
+                   1, x.get("번호"), str(x.get("글") or ""), 2 + day_w + 2) for day, code, x in rows]
+    return lines if cell["ok"] else lines + [_Line(_fit(f"  모름 ({_plain(cell['why'])})", width))]
+
+
+def _late_groups(state: dict, width: int, now: float) -> List[_Group]:
+    """날짜가 지났거나 오늘인 약속의 묶음. 하나도 없으면 묶음이 없다.
+    장부가 센 「오늘」이 지금 날짜와 다르면(앞 값이 묵었다) 「오늘」을 쓰지 않는다. 앞으로의 것의 「내일」도 같다."""
+    cell, rows = state["날짜 지남"], []
+    fresh = state["장부"]["오늘"] == datetime.fromtimestamp(now).date().isoformat()
+    for x in cell["items"]:
         day = x["날짜"][5:]
         if x.get("오늘"):
             rows.append(("오늘", YELLOW, x) if fresh else (day, DIM, x))
         else:
             rows.append((f"{day} 지남", RED, x))
+    head = f"날짜 지남 {len(rows) if cell['ok'] else '?'}"
+    lines = _promise_lines(rows, cell, width)
+    return [_Group(_styled_head(head, "", width, color=YELLOW), lines)] if lines else []
+
+
+def _promises_group(state: dict, width: int, now: float) -> _Group:
+    """앞으로 다시 확인할 것: 가까운 날 순 → 날짜 없는 것의 수."""
+    coming = state["다음 약속"]
+    fresh = state["장부"]["오늘"] == datetime.fromtimestamp(now).date().isoformat()
+    tomorrow = (date.fromisoformat(state["장부"]["오늘"]) + timedelta(days=1)).isoformat()
     dated = sorted((x for x in coming["items"] if "날짜" in x), key=lambda x: (x["날짜"], x["번호"]))
-    rows += [("내일", YELLOW, x) if fresh and x["날짜"] == tomorrow else (x["날짜"][5:], DIM, x) for x in dated]
-    day_w = max([display_width(d) for d, _, _ in rows] or [0])
-    lines = [_Line(_columns([(day, day_w, "<", code), (_waiting_text(x), None, "<", 0)], width),
-                   1, x.get("번호"), str(x.get("글") or ""), 2 + day_w + 2) for day, code, x in rows]
+    rows = [("내일", YELLOW, x) if fresh and x["날짜"] == tomorrow else (x["날짜"][5:], DIM, x) for x in dated]
+    lines = _promise_lines(rows, coming, width)
     undated = len(coming["items"]) - len(dated)
     if undated:
         lines.append(_Line(_sgr(2, _fit(f"  날짜 없는 것 {undated}건", width)), undated))
-    for cell in (past, coming):
-        if not cell["ok"]:
-            lines.append(_Line(_fit(f"  모름 ({_plain(cell['why'])})", width)))
     extra = "  가까운 날 순" if width >= _WIDE_MIN else ""
     return _Group(_styled_head("다시 확인하기로 한 것", "", width, extra), lines or [_Line(_sgr(2, "  없음"))])
 
@@ -2426,7 +2436,8 @@ def _draw_waiting_tab(model: dict, width: int, rows: int, now: float, view: _Wai
         elif state is not None and view.ended:
             groups = [_ended_group(state, width, now)]
         elif state is not None:
-            groups = [_asks_group(state, width), _promises_group(state, width, now), _moved_group(state, width, now)]
+            groups = _late_groups(state, width, now)
+            groups += [_asks_group(state, width), _promises_group(state, width, now), _moved_group(state, width, now)]
     except (KeyError, TypeError, ValueError, AttributeError):  # 플러그인의 결과 꼴이 바뀌어도 칸은 돈다
         first, groups = ["모름 (결과 꼴이 다름)"], []
     top = [_waiting_pick(view.ended, width)] + ([""] if rows >= _TAB_GAP_ROWS - 2 else [])  # 탭 줄 아래 빈 줄과 대략 같은 높이에서 띄운다(경고 줄이 있으면 한 줄 어긋난다)
@@ -2902,7 +2913,7 @@ def _rest_line(repo: str, x: dict, width: int) -> _Line:
     """쉬는 워크트리 하나 → 한 줄. 하는 일이 맨 뒤라 좁으면 먼저 잘린다. 지워도 되는 것은 줄 전체가 흐리다."""
     gone = x["removable"] is True
     cells = [c for c in _folder_cells(x, False) if not (gone and c[0] == "머지됨")]
-    work = "모름" if x["work"] is None else _plain(x["work"])
+    work = "하는 일 모름" if x["work"] is None else _plain(x["work"])
     cells.append(("머지됨, 지워도 됨", DIM) if gone else (work, DIM if work == WORK_EMPTY else 0))
     plain = "  " + " · ".join(text for text, _ in cells)
     if gone:
