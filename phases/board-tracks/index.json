@@ -70,9 +70,10 @@
     {
       "step": 10,
       "name": "check-in-real-seat",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "통과 · 고친 것 0 · 따로 연 herdr 시험 세션(`herdr --session <시험 세션> server`)에 모델을 부르지 않는 가짜 칸 5개를 두고 `seat.py board` · `seat.py view` · `seat.py hold`를 돌렸다. 깨움 둘: 대기 트랙은 시간 초과 깨움 0번, 안 부른 트랙과 `--off` 뒤에는 1번씩 · 자동 받기는 최신일 때 0번, 멈추면 1번, 상태판을 다시 켜도 그대로 1번. 「트랙」 탭 · 색 · 승인 창 트랙이 맨 위로 오는 것도 봤다. 실제 시작 기록과 깨움 기록에 시험 이름 0. 화면 넷은 `origin/main` 코드와 나란히 그렸다. 실제 자료는 `board.json` 사본을 폭 81 · 46으로 그렸고 두 번 세는 트랙이 없다. 못 본 것: 비교 페이지의 브라우저 그림(Aside의 로컬 파일 접근이 꺼짐) · 실제 herdr에서 2분 넘게 일해 대기가 풀리는 것 · 자동 받기 「모름」 깨움 · 옮긴 것 절차(셋은 가짜 herdr로만 봄)"
     }
   ]
 }
