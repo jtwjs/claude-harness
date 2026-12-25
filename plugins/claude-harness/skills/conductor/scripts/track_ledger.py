@@ -75,6 +75,8 @@ done은 먼저 확인한다: 열린 질문 · 안 닫은 막힘 · 안 머지된
     log 줄이 있으면 다 쓴 것이다. 줄은 「트랙 <이름> 끝」과 PR 번호로 찾는다(할 일 노트의 이름은 바뀔 수 있다). 쓰다 실패하면 state의 「볼트에 덜 적음」에 보이고, 다시 부르면 빠진 것만 쓴다.
     log의 가장 이른 줄보다 먼저 닫힌 트랙은 log가 옮겨진 것으로 보고, 덜 적음으로 세지도 다시 쓰지도 않는다.
     트랙 이름은 다시 쓰인다. 질문 · 막힘 · PR · log 줄은 트랙을 연 시각 뒤의 것만 센다.
+    올림 대기 줄이 장부에도 대기함에도 없으면 「알림」에 한 줄을 보인다. 종료 코드를 바꾸지 않는다. 설정에 secondBrain이 없으면 보지 않는다.
+        대기함에 손으로 적은 줄은 키의 # 뒤(트랙)와 날짜만 견준다. 키 앞의 허브 이름은 견주지 못해, 이름이 같은 다른 허브의 트랙 줄도 있는 것으로 본다.
 
 queue는 세컨드브레인의 대기함 파일 끝에 한 줄을 덧붙이고 장부에 그 키를 판정 줄로 남긴다. 커밋은 하지 않는다.
     설정(conductor.json secondBrain 아래, 모두 선택 칸)
@@ -1265,6 +1267,12 @@ def open_criteria(text: str):
     return found
 
 
+def queued_days(track: str) -> list:
+    """대기함에서 키의 마지막 # 뒤가 이 트랙인 줄의 날짜들. 날짜를 못 읽은 줄은 뺀다. 대기함을 못 읽으면 예외."""
+    found = queue_rows(queue_file().read_text(encoding="utf-8", errors="replace"))
+    return [day for day, key in found if day is not None and "#" in key and key.rpartition("#")[2] == track]
+
+
 def check_track(row: dict, rows, bad, task, without):
     """트랙을 끝내도 되나 → {"left": 남거나 모르는 것, "notes": 알릴 것, "prs", "task", "projects"}. 쓰지 않는다."""
     track, since = row["트랙"], parse_time(row["시각"])
@@ -1273,6 +1281,9 @@ def check_track(row: dict, rows, bad, task, without):
     jobs["inbox"] = read_inbox
     if rel:
         jobs["note"] = lambda: note_file(rel).read_text(encoding="utf-8")
+    in_ledger = any(r.get("올림 키") and r.get("트랙") == track and parse_time(r["시각"]) >= since for r in rows)
+    if not in_ledger and (conductor.load() or {}).get("secondBrain") is not None:
+        jobs["queue"] = lambda: queued_days(track)
     owners = gather(jobs)
     left, notes = [], []
 
@@ -1319,6 +1330,13 @@ def check_track(row: dict, rows, bad, task, without):
     broken = [n for n, raw in bad if track in raw]
     if broken:
         left.append(f"막힘 모름: 장부의 못 읽은 줄에 이 트랙 이름이 있음 ({', '.join(map(str, broken))}행)")
+
+    if "queue" in owners:
+        days, why = owners["queue"]
+        if why:
+            notes.append(f"올림 대기 줄 모름: 장부에는 없고 대기함을 못 읽음 ({why})")
+        elif not any(day >= since.astimezone().date().isoformat() for day in days):  # 대기함의 날짜는 이 맥의 시간대다
+            notes.append("올림 대기 줄 없음: 장부와 대기함에서 이 트랙의 줄을 못 찾음 (올릴 것이 없으면 그대로 둔다)")
 
     if rel:
         text, why = owners["note"]
