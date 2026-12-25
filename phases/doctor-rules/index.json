@@ -21,7 +21,8 @@
     {
       "step": 3,
       "name": "chosen-rules-in-procedures",
-      "status": "pending",
+      "summary": "테스트 d5e307be1ce1caf5a8a1cd6490d5fe1cf1f5b2ba. 커밋 83c782a8. 판정 둘 종료 0, 장면 510 · 어긋남 0. 절차 글 일곱에 고른 줄이 step 글자대로 들어갔고, 에이전트 글에서 함수형을 기본으로 시키던 말 0줄",
+      "status": "completed",
       "tdd": false
     },
     {
