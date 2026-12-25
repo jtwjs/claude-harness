@@ -37,6 +37,7 @@ mkdir -p ~/.config/claude-harness   # 비공개 목록 자리: ~/.config/claude-
 | 전역 `CLAUDE.md` | `claude/CLAUDE.md` |
 | output style (`finn-brief` 등) | `claude/output-styles/` |
 | `npx skills`로 받은 스킬: find-skills 등 | `agents/skills/` |
+| 두 폴더에 다 있는 스킬: 내용이 같으면 `agents/skills/`에만 두고 `~/.claude/skills`에는 링크로 잇는다. `plannotator-annotate` · `-inbox` · `-last` · `-review`는 사본이 아니다. plannotator 설치기가 Claude용과 공용을 다르게 깔아서 두 벌을 둔다 | `agents/skills/`, `claude/skills/` |
 | MCP 서버 context7(원격 주소, 키 없이 붙는다). 물을 때 라이브러리 번호와 버전을 같이 적으면(예: `/vercel/next.js` 15) 라이브러리 찾기를 건너뛴다 | `claude/mcp-servers.json` |
 | herdr 설정(자체 알림 · 소리 끔) → `~/.config/herdr/config.toml` | `herdr/config.toml` |
 | Ghostty 설정(글꼴) → `~/.config/ghostty/config.ghostty` | `ghostty/config.ghostty` |
