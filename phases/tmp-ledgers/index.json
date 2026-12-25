@@ -46,6 +46,13 @@
       "status": "completed",
       "tdd": false,
       "summary": "테스트 de026e8e. adb172df: 받을 칸이 찼을 때의 문장과 거절했을 때의 문장, 저절로 안 실리는 규칙 문장. tests_unchanged 0 · tests_pass 0"
+    },
+    {
+      "step": 7,
+      "name": "fix-answer-and-reasons",
+      "status": "pending",
+      "tdd": false,
+      "summary": "테스트 adb172df"
     }
   ]
 }
