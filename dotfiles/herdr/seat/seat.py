@@ -2223,13 +2223,12 @@ class _ManyView(_ListView):
 
     def __init__(self):
         super().__init__()
-        self.chosen: Dict[Any, bool] = {}  # 사용자가 바꾼 줄의 이름 → 폈나
+        self.chosen: Dict[Any, bool] = {}  # 사용자가 바꾼 줄의 이름 → 폈나. 목록을 한 번 못 읽어도 풀리지 않게, 없는 이름도 지우지 않는다
         self._docs: List[_Line] = []  # 번호를 받은 설계서 줄들
 
     def _lay(self) -> None:
         lines = [x for g in self._groups for x in g.lines if x.key is not None]
         auto = [x.key for x in lines if x.auto]
-        self.chosen = {key: on for key, on in self.chosen.items() if any(x.key == key for x in lines)}
         self.opened = auto
         if len(self._spread()[1]) > self._room:
             self.opened = auto[:1]
