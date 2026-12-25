@@ -20,9 +20,12 @@
     옛 상태     트랙을 닫는 줄에만. 바꾸기 전 할 일 노트의 status
     실수        부탁에만. 이 부탁이 막으려는 실수의 ID(실수 원장 misses.md의 원인). 없어도 된다
     올림 키     판정에만. queue가 대기함에 쓴 줄의 키
+    바꾸는 줄   판정에만(닫는 줄 말고). 이 판정이 바꾼 앞 판정의 번호. 옛 판정 하나를 바꾸는 판정은 하나다
+    옮긴 줄     부탁 · 약속을 닫는 줄에만. 닫은 일을 맡은 줄의 번호. 끝난 것이 아니라 옮긴 것이다
+    바뀜 · 옮김 · 딸린 줄(그 줄로 옮겨 온 줄. 거쳐 온 줄도 든다)은 적지 않고 읽을 때 위 두 칸에서 계산한다
 
 깨진 줄: JSON 객체가 아니거나, 번호 · 종류 · 시각을 못 읽거나, 다른 칸의 꼴이 위와 다르거나, 여는 줄에 글이 없거나,
-    제목 붙는 줄에 제목이 없거나 닫는 줄이 같이 있거나 종류가 부탁 · 약속이 아닌 줄.
+    제목 붙는 줄에 제목이 없거나 닫는 줄이 같이 있거나 종류가 부탁 · 약속이 아니거나, 바꾸는 줄 · 옮긴 줄이 위에 적은 자리 밖에 있는 줄.
     사람이 손으로 고치다 틀린 줄도 여기 든다. 그대로 두고 따로 센다.
 잠금: 지휘 폴더에 flock을 건다. 장부 파일에 걸면 거부된 명령이 빈 장부를 만든다.
 
@@ -34,8 +37,10 @@ Usage:
                                                    # owner/repo#번호 · github.com/owner/repo 아래 주소. --seat는 어느 트랙 · 레포의
                                                    # 일도 아닌 지휘 자리의 일이다. 장부에 칸으로 남지 않고 --track과 같이 쓰지 않는다
     track_ledger.py add 부탁 "<글>" --miss <ID> <--track T | --link … | --seat>   # 아직 못 막은 실수를 부탁으로 올린다. 열린 부탁 하나만 한 실수를 가리킨다
+    track_ledger.py add 판정 "<글>" --replaces <번호>  # 앞 판정을 바꾼다. 이미 바뀐 판정은 가리킬 수 없다
     track_ledger.py title <번호> "<제목>"           # 이미 적은 부탁 · 약속에 제목을 붙인다. 다시 부르면 뒤의 것이 보인다
-    track_ledger.py close <번호> ["<글>"]           # 부탁 · 막힘 · 약속
+    track_ledger.py close <번호> "<글>"             # 부탁 · 약속 · 막힘. 글은 막힘만 없어도 된다
+    track_ledger.py close <번호> --into <번호> ["<글>"]  # 부탁 · 약속을 열린 부탁 · 약속 · 트랙으로 옮긴다
     track_ledger.py close <번호> --dropped "<이유>"  # 그만둔 트랙
     track_ledger.py done <트랙> --result "<성과>" [--task done|keep] [--without pr] [--without inbox]
     track_ledger.py done <트랙> --check             # 확인만 하고 쓰지 않는다
@@ -50,7 +55,10 @@ state가 읽는 주인: Inbox(inbox_read.py) · GitHub(gh, CLAUDE_CONDUCTOR_GH�
     --json은 {"장부": …, "<칸 이름>": {"ok", "why", "items"}, …}. 장부가 없거나 못 읽으면 "장부"만 있다.
     「막힌 것」 · 「남은 부탁」 · 「다음 약속」의 「시각」은 그 줄을 장부에 적은 시각이다(상태판이 기다린 시간을 센다).
     「끝난 트랙」 칸은 --json에만 있다. 닫힌 지 ENDED_DAYS일 안인 트랙의 이름 · 글 · 연 시각 · 닫은 시각이다(상태판이 지난 일의 이름을 찾는다).
-    「끝난 것」 칸도 --json에만 있다. 닫힌 지 ENDED_DAYS일 안인 부탁 · 약속의 번호 · 종류 · 글 · 적은 시각 · 닫은 시각이고, 있으면 제목 · 닫는 글이다. 칸의 「며칠」은 ENDED_DAYS다(상태판이 끝난 것을 보인다).
+    「끝난 것」 칸도 --json에만 있다. 닫힌 지 ENDED_DAYS일 안인 부탁 · 약속의 번호 · 종류 · 글 · 적은 시각 · 닫은 시각이고, 있으면 제목 · 닫는 글이다. 칸의 「며칠」은 ENDED_DAYS다(상태판이 끝난 것을 보인다). 옮긴 것은 없다.
+    「옮긴 것」 칸도 --json에만 있다. 다른 줄로 옮긴 부탁 · 약속의 번호 · 종류 · 글 · 적은 시각 · 닫은 시각 · 옮긴 줄 · 마지막 줄이고, 있으면 제목이다.
+        마지막 줄(옮김을 끝까지 따라간 줄)이 열려 있거나 옮긴 지 ENDED_DAYS일 안이면 싣는다. 칸의 「며칠」은 ENDED_DAYS다.
+    「남은 부탁」 · 「날짜 지남」 · 「다음 약속」 · 「도는 트랙」의 「딸린 줄」은 그 줄로 옮겨 온 줄의 수다. 없으면 칸이 없다.
     「실수」 칸도 --json에만 있다. 다른 칸의 꼴에 둘을 더한다. 못 읽었으면 items와 「못 읽은 줄」은 비고 「최근 7일」은 null이다.
         items       [{"ID", "원인", "고칠 것", "묶음", "횟수", "마지막", "최근 기록"}] 원장의 차례. 막은 실수는 없다. 기록이 없으면 횟수 0 · 마지막과 최근 기록 null
                     최근 기록은 「마지막」 날의 「기록」 글이다. 그날 것이 여럿이면 파일에서 가장 뒤의 것
@@ -63,11 +71,13 @@ state가 읽는 주인: Inbox(inbox_read.py) · GitHub(gh, CLAUDE_CONDUCTOR_GH�
         queueSince 없음   대기함을 세기 시작할 날짜 없음: 세지 않음 (secondBrain.queueSince)
         셈                명령을 거치지 않은 대기 줄: <수>
         못 읽음 · 늦음    명령을 거치지 않은 대기 줄: 모름 (<까닭>)
-    「놓친 것」의 「열린 원인」은 「실수」의 items 수다. 「남은 부탁」의 「실수」는 그 실수가 지금 items에 있을 때만 싣는다.
+    「놓친 것」의 「열린 원인」은 「실수」의 items 수다. 「고칠 것 빈 또 난 실수」는 「또 난 실수」 가운데 「고칠 것」이 빈 원인의 ID 목록이다. 「남은 부탁」의 「실수」는 그 실수가 지금 items에 있을 때만 싣는다.
 
 실수 원장(misses.md): 손으로 고친다. 상태는 적지 않고 read_misses가 계산한다.
     「## 원장」 표  ID · 원인 · 장치 날짜 · 장치 종류(코드 · 검사 또는 글 · 절차) · 놓인 자리 · 고칠 것. 장치가 없으면 장치 칸 셋을 비운다
     「## 기록」 줄  - YYYY-MM-DD · ID · 글
+
+딸린 줄이 있는 줄을 닫으면(close · done, done --check도) 딸린 줄의 번호와 글을 알린다. 종료 코드를 바꾸지 않는다.
 
 done은 먼저 확인한다: 열린 질문 · 안 닫은 막힘 · 안 머지된 PR · 할 일 노트의 빈 「끝 기준」. 하나라도 남거나 모르면 아무것도 쓰지 않는다.
     「손으로 볼 것」의 끝에는 트랙 이름 없는 열린 부탁을 모두 보인다(번호 · 제목이나 글 · 링크). 0개면 내지 않는다. 종료 코드를 바꾸지 않는다.
@@ -165,7 +175,8 @@ def _is_text(v) -> bool:
 _CELLS = {"트랙": lambda v: isinstance(v, str) and bool(TRACK_RE.fullmatch(v)), "글": _is_text, "제목": _is_text,
           "제목 붙는 줄": _is_number, "할 일 노트": _is_text,
           "링크": lambda v: isinstance(v, list) and all(_is_text(x) for x in v), "날짜": is_date, "닫는 줄": _is_number,
-          "할 일 처리": _is_text, "옛 상태": _is_text, "실수": _is_text, "올림 키": _is_text}
+          "할 일 처리": _is_text, "옛 상태": _is_text, "실수": _is_text, "올림 키": _is_text,
+          "바꾸는 줄": _is_number, "옮긴 줄": _is_number}
 
 
 def _parse_row(raw: bytes):
@@ -179,6 +190,10 @@ def _parse_row(raw: bytes):
     except (ValueError, TypeError, RecursionError):
         return None
     if any(k in row and not ok(row[k]) for k, ok in _CELLS.items()):
+        return None
+    if "바꾸는 줄" in row and (row["종류"] != "판정" or "닫는 줄" in row):
+        return None
+    if "옮긴 줄" in row and (row["종류"] not in TITLED or "닫는 줄" not in row):
         return None
     if "제목 붙는 줄" in row:
         return row if "제목" in row and "닫는 줄" not in row and row["종류"] in TITLED else None
@@ -227,6 +242,35 @@ def title_of(row, rows):
     """줄의 제목. 그 줄에 붙은 마지막 제목 줄이 줄 자신의 「제목」 칸보다 앞선다. 없으면 None."""
     given = [r["제목"] for r in rows if r.get("제목 붙는 줄") == row["번호"]]
     return given[-1] if given else row.get("제목")
+
+
+def trail(number, links) -> list:
+    """links(옛 번호 → 다음 번호)를 따라 number 뒤로 거친 번호들. 한 번 지난 번호에서 멈춘다."""
+    out, at = [], links.get(number)
+    while at is not None and at != number and at not in out:
+        out.append(at)
+        at = links.get(at)
+    return out
+
+
+def replaced(rows) -> dict:
+    """바뀐 판정의 번호 → 그것을 바꾼 판정의 번호."""
+    return {r["바꾸는 줄"]: r["번호"] for r in rows if "바꾸는 줄" in r}
+
+
+def moved(rows) -> dict:
+    """옮긴 부탁 · 약속의 번호 → 바로 받은 줄의 번호."""
+    closing = {r["닫는 줄"]: r for r in rows if "닫는 줄" in r}
+    return {n: r["옮긴 줄"] for n, r in closing.items() if "옮긴 줄" in r}
+
+
+def carried(rows) -> dict:
+    """받은 줄의 번호 → 딸린 줄의 번호들(번호순). 다른 줄을 거쳐 온 것도 든다."""
+    links, out = moved(rows), {}
+    for n in sorted(links):
+        for at in trail(n, links):
+            out.setdefault(at, []).append(n)
+    return out
 
 
 # ---- 쓰기
@@ -695,16 +739,34 @@ def ended_tracks(rows, since: datetime) -> list:
 
 
 def ended_asks(rows, since: datetime) -> list:
-    """since 뒤에 닫힌 부탁 · 약속 → 번호 · 종류 · 글 · 적은 시각 · 닫은 시각, 있으면 제목 · 닫는 글. 장부에 적힌 차례다."""
+    """since 뒤에 닫힌 부탁 · 약속 → 번호 · 종류 · 글 · 적은 시각 · 닫은 시각, 있으면 제목 · 닫는 글. 옮긴 것은 뺀다. 장부에 적힌 차례다."""
     closing = {r["닫는 줄"]: r for r in rows if r["종류"] in TITLED and "닫는 줄" in r}
     out = []
     for r in rows:
         end = closing.get(r["번호"])
-        if r["종류"] not in TITLED or "닫는 줄" in r or "제목 붙는 줄" in r or end is None or parse_time(end["시각"]) < since:
+        if r["종류"] not in TITLED or "닫는 줄" in r or "제목 붙는 줄" in r or end is None or "옮긴 줄" in end \
+                or parse_time(end["시각"]) < since:
             continue
         title = title_of(r, rows)
         out.append({**{k: r[k] for k in ("번호", "종류", "글", "시각")}, "닫은 시각": end["시각"],
                     **({"제목": title} if title else {}), **({"닫는 글": end["글"]} if "글" in end else {})})
+    return out
+
+
+def moved_asks(rows, since: datetime) -> list:
+    """다른 줄로 옮긴 부탁 · 약속 가운데 마지막 줄이 열려 있거나 since 뒤에 옮긴 것. 장부에 적힌 차례다."""
+    links, opened = moved(rows), {r["번호"] for r in open_rows(rows)}
+    at = {r["닫는 줄"]: r["시각"] for r in rows if "닫는 줄" in r}
+    out = []
+    for r in rows:
+        if r["종류"] not in TITLED or "닫는 줄" in r or "제목 붙는 줄" in r or r["번호"] not in links:
+            continue
+        last = (trail(r["번호"], links) or [links[r["번호"]]])[-1]
+        if last not in opened and parse_time(at[r["번호"]]) < since:
+            continue
+        title = title_of(r, rows)
+        out.append({**{k: r[k] for k in ("번호", "종류", "글", "시각")}, "닫은 시각": at[r["번호"]],
+                    "옮긴 줄": links[r["번호"]], "마지막 줄": last, **({"제목": title} if title else {})})
     return out
 
 
@@ -943,8 +1005,11 @@ def build_state(rows, bad, seat: Path, today: str) -> dict:
     jobs["missing"] = lambda: vault_missing(closed_tracks(rows))
     owners = gather(jobs)
 
+    loads = carried(rows)
+
     def plain(r):
-        return {k: r[k] for k in ("번호", "트랙", "글", "날짜") if k in r}
+        return {**{k: r[k] for k in ("번호", "트랙", "글", "날짜") if k in r},
+                **({"딸린 줄": len(loads[r["번호"]])} if r["번호"] in loads else {})}
 
     def titled(r):
         title = title_of(r, rows)
@@ -970,6 +1035,7 @@ def build_state(rows, bad, seat: Path, today: str) -> dict:
     misses, misses_why = owners["misses"]
     to_block = [x for x in misses["원인"] if x["묶음"] != BLOCKED] if misses else []
     miss_ids = {x["ID"] for x in to_block}
+    unplanned = [x["ID"] for x in to_block if x["묶음"] == "또 난 실수" and not x["고칠 것"]]
 
     def asked(r):
         x = titled(r)
@@ -988,7 +1054,8 @@ def build_state(rows, bad, seat: Path, today: str) -> dict:
         "끝난 트랙": _cell(ended_tracks(rows, now() - timedelta(days=ENDED_DAYS))),
         "남은 부탁": _cell(asked(r) for r in opened if r["종류"] == "부탁"),
         "끝난 것": {**_cell(ended_asks(rows, now() - timedelta(days=ENDED_DAYS))), "며칠": ENDED_DAYS},
-        "놓친 것": _cell([] if misses_why else [{"열린 원인": len(to_block)}], misses_why),
+        "옮긴 것": {**_cell(moved_asks(rows, now() - timedelta(days=ENDED_DAYS))), "며칠": ENDED_DAYS},
+        "놓친 것": _cell([] if misses_why else [{"열린 원인": len(to_block), "고칠 것 빈 또 난 실수": unplanned}], misses_why),
         "실수": {**_cell(to_block, misses_why), "최근 7일": misses["최근 7일"] if misses else None,
                "못 읽은 줄": misses["못 읽은 줄"] if misses else []},
         "다음 약속": _cell([x for x in dated if x["날짜"] > today] + [titled(r) for r in promises if "날짜" not in r]),
@@ -1010,6 +1077,10 @@ def clean(text: str, limit: int = TEXT_MAX) -> str:
     return text if len(text) <= limit else text[:limit - 1] + "…"
 
 
+def _load(x: dict) -> str:
+    return f" · 딸린 줄 {x['딸린 줄']}" if "딸린 줄" in x else ""
+
+
 def _track_line(x: dict) -> str:
     parts, unknown = [x["트랙"]], []
     many = len({p["레포"] for p in x["PR"]["items"]}) > 1
@@ -1024,7 +1095,7 @@ def _track_line(x: dict) -> str:
         unknown.append("할 일 모름")
     else:
         parts.append(f"할 일 {x['할 일']['items'][0]['상태'].split()[0]}" if x["할 일"]["items"] else "할 일 노트 없음")
-    return " · ".join(parts) + (f" ({' · '.join(unknown)})" if unknown else "")
+    return " · ".join(parts) + (f" ({' · '.join(unknown)})" if unknown else "") + _load(x)
 
 
 def _short_date(day: str, today: str) -> str:
@@ -1041,7 +1112,7 @@ def render_state(state: dict) -> str:
 
     def note(x):
         head = f"{x['트랙']}: " if "트랙" in x else ""
-        return f"{head}{clean(x.get('제목') or x['글'])} (#{x['번호']})"
+        return f"{head}{clean(x.get('제목') or x['글'])} (#{x['번호']}){_load(x)}"
 
     def due(x):
         return f"{_short_date(x['날짜'], today)}{' 오늘' if x.get('오늘') else ''} {note(x)}"
@@ -1072,6 +1143,9 @@ def render_state(state: dict) -> str:
         if len(items) > SHOW:
             lines.append(f"외 {len(items) - SHOW}개")
         if name == "놓친 것":
+            for ids in (x["고칠 것 빈 또 난 실수"] for x in items):
+                if ids:
+                    lines.append(f"또 난 실수 중 고칠 것이 빈 것 {len(ids)}: " + " · ".join(clean(k, len(k)) for k in ids))
             broken = state["실수"]["못 읽은 줄"]
             lines += [f"못 읽은 줄 {x['행']}행: {clean(x['이유'])}" for x in broken[:SHOW]]
             if len(broken) > SHOW:
@@ -1108,6 +1182,47 @@ def miss_to_block(path: Path, text: str) -> str:
     return key
 
 
+def find_row(led, number: int) -> dict:
+    row = next((r for r in led.rows if r["번호"] == number), None)
+    if row is None:
+        raise Stop(f"#{number} 줄이 없음" + (f" (못 읽은 줄 {len(led.bad)})" if led.bad else ""))
+    return row
+
+
+def check_replaces(led, number: int) -> None:
+    """판정 number를 새 판정으로 바꿔도 되나. 안 되면 Stop."""
+    row = find_row(led, number)
+    if row["종류"] != "판정" or "닫는 줄" in row:
+        raise Stop(f"#{number}은 판정이 아니라 바꾸지 않음")
+    later = trail(number, replaced(led.rows))
+    if later:
+        raise Stop(f"#{number}은 이미 바뀜. 지금 판정은 #{later[-1]}")
+
+
+def check_into(led, row: dict, number: int) -> dict:
+    """row를 number 줄로 옮겨도 되나 → 받는 줄. 안 되면 Stop."""
+    if row["종류"] not in TITLED:
+        raise Stop(f"--into는 {' · '.join(TITLED)}에만 씀 (#{row['번호']}은 {row['종류']})")
+    if number == row["번호"]:
+        raise Stop(f"자기 자신으로 옮기지 않음 (#{number})")
+    to = find_row(led, number)
+    if "닫는 줄" in to or "제목 붙는 줄" in to or to["종류"] not in (*TITLED, "트랙"):
+        what = "닫는 줄" if "닫는 줄" in to else "제목 줄" if "제목 붙는 줄" in to else to["종류"]
+        raise Stop(f"열린 부탁 · 약속 · 트랙으로만 옮김 (#{number}은 {what})")
+    if number in _closed_numbers(led.rows):
+        later = trail(number, moved(led.rows))
+        raise Stop(f"#{number}은 이미 닫힘" + (f" (#{later[-1]}으로 옮겨짐)" if later else ""))
+    return to
+
+
+def print_carried(row: dict, rows, into=None) -> None:
+    """row를 닫을 때 그 줄에 딸린 줄을 알린다. 없으면 내지 않는다."""
+    texts = {r["번호"]: r.get("글", "") for r in rows}
+    numbers = carried(rows).get(row["번호"], [])
+    print_list(f"딸린 줄 {len(numbers)}: " + (f"#{into}으로 같이 옮겨 감" if into else "안 끝난 것이 있으면 다시 적는다"),
+               [f"#{n} {texts.get(n, '')}" for n in numbers])
+
+
 def cmd_add(a) -> int:
     path = ledger_path()
     if a.track is not None and not TRACK_RE.fullmatch(a.track):
@@ -1118,6 +1233,8 @@ def cmd_add(a) -> int:
         raise Stop(f"--title은 {' · '.join(TITLED)}에만 씀")
     if a.miss is not None and a.kind != "부탁":
         raise Stop("--miss는 부탁에만 씀")
+    if a.replaces is not None and a.kind != "판정":
+        raise Stop("--replaces는 판정에만 씀")
     links = [one_line(x, "링크") for x in a.link]
     if a.seat and (a.kind != "부탁" or a.track is not None):
         raise Stop("--seat는 --track 없는 부탁에만 씀")
@@ -1132,8 +1249,11 @@ def cmd_add(a) -> int:
            "제목": one_line(a.title, "제목") if a.title is not None else None,
            "할 일 노트": todo_path(a.todo) if a.todo is not None else None,
            "링크": links, "날짜": due_date(a.date),
-           "실수": miss_to_block(path.parent / "misses.md", a.miss) if a.miss is not None else None}
+           "실수": miss_to_block(path.parent / "misses.md", a.miss) if a.miss is not None else None,
+           "바꾸는 줄": a.replaces}
     with Ledger(path) as led:
+        if a.replaces is not None:
+            check_replaces(led, a.replaces)
         for r in open_rows(led.rows) if row["실수"] else []:
             if r["종류"] == "부탁" and r.get("실수") == row["실수"]:
                 raise Stop(f"실수 {row['실수']}의 부탁이 이미 열려 있음 (#{r['번호']})")
@@ -1152,9 +1272,7 @@ def cmd_title(a) -> int:
     path = ledger_path()
     title = one_line(a.title, "제목")
     with Ledger(path) as led:
-        row = next((r for r in led.rows if r["번호"] == a.number), None)
-        if row is None:
-            raise Stop(f"#{a.number} 줄이 없음" + (f" (못 읽은 줄 {len(led.bad)})" if led.bad else ""))
+        row = find_row(led, a.number)
         for cell in ("닫는 줄", "제목 붙는 줄"):
             if cell in row:
                 raise Stop(f"#{a.number}은 다른 줄에 딸린 줄이라 제목을 붙이지 않음 ({cell} #{row[cell]})")
@@ -1171,12 +1289,12 @@ def cmd_close(a) -> int:
     path = ledger_path()
     if a.text is not None and a.dropped is not None:
         raise Stop("글과 --dropped는 같이 쓰지 않음")
+    if a.into is not None and a.dropped is not None:
+        raise Stop("--into와 --dropped는 같이 쓰지 않음")
     text = one_line(a.text, "글") if a.text is not None else None
     dropped = one_line(a.dropped, "이유") if a.dropped is not None else None
     with Ledger(path) as led:
-        row = next((r for r in led.rows if r["번호"] == a.number), None)
-        if row is None:
-            raise Stop(f"#{a.number} 줄이 없음" + (f" (못 읽은 줄 {len(led.bad)})" if led.bad else ""))
+        row = find_row(led, a.number)
         kind = row["종류"]
         if "닫는 줄" in row:
             raise Stop(f"#{a.number}은 닫는 줄이라 닫지 않음")
@@ -1190,9 +1308,19 @@ def cmd_close(a) -> int:
             raise Stop(f"트랙은 done으로 끝낸다. 그만뒀으면 close {a.number} --dropped \"<이유>\"")
         if kind != "트랙" and dropped is not None:
             raise Stop(f"--dropped는 트랙에만 씀 (#{a.number}은 {kind})")
+        to = check_into(led, row, a.into) if a.into is not None else None
+        if kind in TITLED and text is None and to is None:
+            raise Stop(f"{kind}은 글 없이 닫지 않음: close {a.number} \"<어떻게 끝났나>\" 또는 close {a.number} --into <옮길 번호>")
         new = led.append({"시각": stamp(now()), "종류": kind, "트랙": row.get("트랙"), "글": dropped or text,
-                          "닫는 줄": a.number, "할 일 처리": "dropped" if dropped else None})
-    print(f"#{a.number} {kind} 닫음 (#{new['번호']})")
+                          "닫는 줄": a.number, "할 일 처리": "dropped" if dropped else None, "옮긴 줄": a.into})
+        rows = led.rows
+    if to is None:
+        print(f"#{a.number} {kind} 닫음 (#{new['번호']})")
+    else:
+        print(f"#{a.number} {kind} 옮김 → #{a.into} (#{new['번호']})")
+        if "날짜" in row and to.get("날짜") != row["날짜"]:
+            print(f"날짜 {row['날짜']}는 #{a.into}에 없음")
+    print_carried(row, rows, a.into)
     return 0
 
 
@@ -1456,9 +1584,12 @@ def cmd_done(a) -> int:
         print_list("남은 것", left)
         if left and not a.check:
             raise Stop(f"트랙 {track}을 끝으로 적지 않음. 아무것도 쓰지 않았다", 1)
-        if not a.check:
+        if a.check:
+            print_carried(row, led.rows)
+        else:
             end = led.append(end)
             print(f"#{row['번호']} 트랙 {track} 끝 (#{end['번호']})" + (f" · 할 일 처리 {task}" if task else ""))
+            print_carried(row, led.rows)  # 볼트에 못 써서 멈춰도 보이게 먼저 낸다
             finish(row, end, first=True)
         rows = led.rows
     print_hand_checks(row, got, rows, path.parent)
@@ -1507,6 +1638,7 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("--title", metavar="제목", help="상태판에 보일 짧은 한 줄. 부탁 · 약속만")
     c.add_argument("--miss", metavar="ID", help="이 부탁이 막으려는 실수. 실수 원장의 원인 ID. 부탁만")
     c.add_argument("--seat", action="store_true", help="어느 트랙 · 레포의 일도 아닌 지휘 자리의 부탁. --track 없는 부탁만")
+    c.add_argument("--replaces", type=int, metavar="번호", help="이 판정이 바꾸는 앞 판정. 판정만")
     c.set_defaults(run=cmd_add)
 
     c = sub.add_parser("title", allow_abbrev=False, help="이미 적은 부탁 · 약속에 제목을 붙인다")
@@ -1517,6 +1649,7 @@ def build_parser() -> argparse.ArgumentParser:
     c = sub.add_parser("close", allow_abbrev=False, help="부탁 · 막힘 · 약속을 닫는다")
     c.add_argument("number", type=int, metavar="번호")
     c.add_argument("text", nargs="?", metavar="글")
+    c.add_argument("--into", type=int, metavar="번호", help="끝낸 것이 아니라 이 줄로 옮긴다. 부탁 · 약속만")
     c.add_argument("--dropped", metavar="이유", help="그만둔 트랙을 장부에서만 닫는다")
     c.set_defaults(run=cmd_close)
 
