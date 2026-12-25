@@ -6,8 +6,8 @@
   여러 글에 따로 적은 사실(프론트 틀 둘 · kit 버전 인용 · 머지 조건)은 이 한 스크립트의 표로 잠근다.
 
 장면 표 SCENES: 한 줄 = dict 하나. 키는 id · ac · setup(준비 함수 이름) · argv · stdin · cwd · env · expect.
-  expect 의 키(rc · err_has · err_lacks · out_has · out_lacks · out_max · out_count · log · log_detail · max_s · absent · file_has)는 적은 것만 견준다. log 는 훅 기록 마지막 줄의
-  결과 칸이고, log_detail 은 그 줄의 상세 칸이다. max_s 는 걸린 시간(초)의 상한이고, out_max 는 stdout 글자 수의 상한이고, out_count 는 (글자, stdout 에 나오는 횟수) 목록이고, absent 는 장면이 끝난 뒤 있으면 안 되는 파일 경로 목록이다.
+  expect 의 키(rc · err_has · err_lacks · out_has · out_lacks · out_max · out_count · log · log_detail · log_session · max_s · absent · file_has)는 적은 것만 견준다. log 는 훅 기록 마지막 줄의
+  결과 칸이고, log_detail 은 그 줄의 상세 칸이고, log_session 은 그 줄의 세션 칸이다(빈 칸이면 빈 글). max_s 는 걸린 시간(초)의 상한이고, out_max 는 stdout 글자 수의 상한이고, out_count 는 (글자, stdout 에 나오는 횟수) 목록이고, absent 는 장면이 끝난 뒤 있으면 안 되는 파일 경로 목록이다.
   file_has 는 장면이 끝난 뒤 [파일 경로, 들어 있어야 하는 글자] 짝의 목록이다.
   argv · stdin · cwd · env 값 안의 {hooks} · {home} · {words} 와 준비 함수가 돌려준 이름({repo} 등)을 바꿔 넣는다.
   기대 값과 준비 함수는 검증 세션이 쓴다.
@@ -63,6 +63,13 @@ def bdb(id_, ac, command, expect):
     """위험 명령 훅 장면 한 줄."""
     return {"id": id_, "ac": ac, "setup": "plain", "argv": ["bash", "{hooks}/block-dangerous-bash.sh"],
             "stdin": hook_input(command), "cwd": "{repo}", "env": {}, "expect": expect}
+
+
+def log_session(id_, head, command, want):
+    """훅 기록의 세션 칸 장면. head 는 입력 맨 앞에 두는 칸이다(실제 훅 입력도 session_id 가 앞에 온다)."""
+    return {**bdb(id_, "AC-8", command, {"rc": 0, "log": "pass", "log_session": want}),
+            "stdin": json.dumps({**head, "tool_name": "Bash", "tool_input": {"command": command}, "cwd": "{repo}"},
+                                ensure_ascii=False)}
 
 
 def idc(id_, ac, hook, command, expect, cwd="{repo}", setup="idc"):
@@ -588,6 +595,16 @@ SCENES = [
     {"id": "pdb-no-guard-silent", "ac": "AC-18", "setup": "format", "argv": ["bash", "{hooks}/prod-db-check.sh"],
      "stdin": '{"hook_event_name": "SessionStart", "session_id": "s-0001"}', "cwd": "{repo}", "env": {},
      "expect": {"rc": 0, "log": "clean", "out_lacks": ["못 막는"]}},
+    # 훅 기록의 세션 칸: 막은 줄 · 지나간 줄 · 입력을 읽고 버리던 훅에 session_id 가 남는다. 못 뽑으면 빈 칸이다
+    bdb("log-session-blocked", "AC-8", "cat .env", {"rc": 2, "log": "blocked", "log_session": "s-0001"}),
+    bdb("log-session-pass", "AC-8", "ls -la", {"rc": 0, "log": "pass", "log_session": "s-0001"}),
+    {"id": "log-session-read-and-drop", "ac": "AC-8", "setup": "format", "argv": ["bash", "{hooks}/prod-db-check.sh"],
+     "stdin": '{"hook_event_name": "SessionStart", "session_id": "s-0001"}', "cwd": "{repo}", "env": {},
+     "expect": {"rc": 0, "log": "clean", "log_session": "s-0001"}},
+    log_session("log-session-missing", {}, "ls -la", ""),
+    log_session("log-session-bad-letter", {"session_id": "s 0001;x"}, "ls -la", ""),
+    log_session("log-session-word-in-command", {"session_id": "s-0001"}, "echo '\"session_id\": \"s-9999\"'", "s-0001"),
+    log_session("log-session-only-in-command", {}, "echo '\"session_id\": \"s-9999\"'", ""),
     # step 5 — 위험 명령 훅: 비밀 파일 읽기는 막는 범위 그대로, 알림만 고친다(규칙 이름 · 대신 할 일 · 여전히 되는 것)
     bdb("bdb-heredoc-body-notice", "AC-4", "gh issue create --title t --body-file - <<EOF\ncat .env 를 읽지 말 것\nEOF",
         {"rc": 2, "err_has": SECRET_NOTICE}),
@@ -2177,14 +2194,14 @@ def fill(value, names):
 
 
 def last_log(log):
-    """훅 기록 마지막 줄의 (결과 칸, 상세 칸). 없으면 둘 다 None."""
+    """훅 기록 마지막 줄의 (결과 칸, 상세 칸, 세션 칸). 없는 칸은 None."""
     try:
         with open(log, encoding="utf-8") as f:
             lines = [ln for ln in f.read().splitlines() if ln]
     except OSError:
-        return None, None
+        return None, None, None
     cols = lines[-1].split("\t") if lines else []
-    return cols[3] if len(cols) > 3 else None, cols[5] if len(cols) > 5 else None
+    return tuple(cols[i] if len(cols) > i else None for i in (3, 5, 6))
 
 
 def run_scene(scene):
@@ -2218,7 +2235,7 @@ def run_scene(scene):
         except subprocess.TimeoutExpired:
             return [f"✗ 장면 {sid}: {SCENE_TIMEOUT}초 안에 안 끝남"]
         took = time.monotonic() - started
-        got_log, got_detail = last_log(log)
+        got_log, got_detail, got_session = last_log(log)
         left = [p for p in fill(scene.get("expect", {}).get("absent", []), names) if os.path.exists(p)]
         lacking = []
         for path, want in fill(scene.get("expect", {}).get("file_has", []), names):
@@ -2262,6 +2279,8 @@ def run_scene(scene):
         bad.append(f"훅 기록 {got_log!r}(기대 {exp['log']!r})")
     if exp.get("log_detail") is not None and got_detail != exp["log_detail"]:
         bad.append(f"훅 기록 상세 {got_detail!r}(기대 {exp['log_detail']!r})")
+    if exp.get("log_session") is not None and got_session != exp["log_session"]:
+        bad.append(f"훅 기록 세션 {got_session!r}(기대 {exp['log_session']!r})")
     if exp.get("max_s") is not None and took > exp["max_s"]:
         bad.append(f"걸린 시간 {took:.1f}초(상한 {exp['max_s']}초)")
     return [f"✗ 장면 {sid}({scene.get('ac', '?')}): " + " · ".join(bad)] if bad else []

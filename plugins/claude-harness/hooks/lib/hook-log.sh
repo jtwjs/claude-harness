@@ -1,11 +1,24 @@
 # 훅 발화 기록 — 지금 모델에서 그 훅이 아직 일을 하는지 근거를 쌓는다(0.27.0).
-# 한 줄 = 시각 \t 레포 \t 훅 \t 결과 \t ms \t 상세. 레포 밖에 쌓고(머신 전체) 레포에는 쓰지 않는다.
+# 한 줄 = 시각 \t 레포 \t 훅 \t 결과 \t ms \t 상세 \t 세션. 세션은 훅 입력의 session_id 이고, 입력을 읽지 않았거나 못 뽑으면 빈 칸이다(0.144.0 앞의 줄에는 이 칸이 없다). 레포 밖에 쌓고(머신 전체) 레포에는 쓰지 않는다.
 # 집계는 하네스 레포 scripts/hook-usage.sh. 기록 실패는 훅 동작에 영향을 주지 않는다.
 # 자리: 환경변수 CLAUDE_HARNESS_HOOK_LOG 가 있으면 그 파일 하나(시험용). 없으면 ~/.claude/harness-hook-log/<YYYY-MM>.tsv —
 #   달마다 파일 하나에 쌓고 크기로 자르지 않는다. 훅은 기록 파일을 지우거나 옮기지 않는다(지우는 일은 기록을 세는 쪽, ADR-090 D1).
 #   옛 자리(~/.claude/harness-hook-log.tsv · .1)는 건드리지 않는다
 HOOK_LOG_DIR="$HOME/.claude/harness-hook-log"
 hook_now_ms() { python3 -c 'import time; print(int(time.time()*1000))' 2>/dev/null || echo 0; }
+# 훅 입력의 session_id 를 HOOK_SID 에 둔다. 못 찾거나 허용하지 않는 글자가 있으면 빈 값. 새 프로세스를 띄우지 않는다.
+#   입력 전체가 아니라 앞 4,000자만 본다(긴 Write 입력). 명령 글 안의 "session_id" 는 JSON 에서 따옴표가 \" 로 적혀 안 걸린다
+hook_sid() { # $1 훅 입력
+  local rest="${1:0:4000}" re='^[[:space:]]*:[[:space:]]*"([^"]*)"'
+  HOOK_SID=""
+  case "$rest" in *'"session_id"'*) rest="${rest#*\"session_id\"}" ;; *) return 0 ;; esac
+  [[ "$rest" =~ $re ]] || return 0
+  # 글자를 다 적는다 — a-z 같은 범위는 로캘에 따라 다른 글자까지 받을 수 있다
+  case "${BASH_REMATCH[1]}" in
+    *[!0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_-]*) ;;
+    *) HOOK_SID="${BASH_REMATCH[1]}" ;;
+  esac
+}
 hook_log() { # $1 훅 · $2 결과 · $3 ms(선택) · $4 상세(선택, 탭·줄바꿈은 공백으로)
   local detail="${4:-}" repo="${REPO_ROOT:-?}" now file; detail="${detail//$'\t'/ }"; detail="${detail//$'\n'/ }"
   # 레포 이름은 basename 대신 치환으로 — 모든 Bash 호출마다 기록해서 프로세스 하나(약 3ms)도 아낀다
@@ -20,13 +33,15 @@ hook_log() { # $1 훅 · $2 결과 · $3 ms(선택) · $4 상세(선택, 탭·�
     # 달 파일은 없을 때만 0600 으로 만든다(하위 셸 안 umask 라 훅의 umask 는 그대로, 프로세스는 달마다 한 번). 있으면 권한을 안 건드린다
     [ -e "$file" ] || { ( umask 077; : >>"$file" ); } 2>/dev/null || :
   fi
+  hook_sid "${HOOK_INPUT:-}"
   # 리다이렉트 실패(기록 폴더 없음)도 숨기려고 묶음 밖에서 stderr 를 버린다 — `>>f 2>/dev/null` 은 >> 가 먼저라 못 숨긴다
-  { printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$now" "${repo##*/}" "$1" "$2" "${3:-}" "${detail:0:200}" \
+  { printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$now" "${repo##*/}" "$1" "$2" "${3:-}" "${detail:0:200}" "$HOOK_SID" \
     >>"$file"; } 2>/dev/null || true
 }
 # 끝나는 모든 경로에서 정확히 한 줄(ADR-016 D11). 훅 맨 위에서 부르고, 경로마다 HOOK_RESULT(필요하면 HOOK_MS · HOOK_DETAIL)를
 # 정한 뒤 exit 한다. 쓰는 곳이 EXIT trap 하나뿐이라 두 줄이 될 수 없고, 결과를 못 정한 채 끝나도 unknown 으로 남는다.
-# 막은 것(blocked)은 규칙 기록에도 한 줄 남긴다(lib/rule_log.py deny, ADR-078). 막는 훅은 읽은 입력을 HOOK_INPUT 에 둔다.
+# 막은 것(blocked)은 규칙 기록에도 한 줄 남긴다(lib/rule_log.py deny, ADR-078). 입력을 읽는 훅은 읽은 입력을 HOOK_INPUT 에 둔다(세션 칸 · 거절 줄이 쓴다).
+# 입력을 읽고 버리던 훅은 cat 대신 read 로 받는다: $(cat …)는 프로세스가 하나 늘고, 표준 입력이 닫혀 있으면 끝나지 않는다(bash 3.2 에서 잼).
 # 원래 종료 코드와 표준 출력은 그대로다 — trap 안에서 exit 하지 않고 출력은 버린다.
 hook_log_on_exit() { # $1 훅
   HOOK_NAME="$1"; HOOK_RESULT=""; HOOK_MS=""; HOOK_DETAIL=""; HOOK_INPUT=""

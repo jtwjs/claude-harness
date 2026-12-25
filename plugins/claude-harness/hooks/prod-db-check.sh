@@ -6,7 +6,7 @@
 set -uo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/lib/hook-log.sh" 2>/dev/null || hook_log_on_exit() { :; }
 hook_log_on_exit prod-db-check   # 끝나는 모든 경로에서 기록 한 줄 — 경로마다 HOOK_RESULT 를 정하고 exit
-cat >/dev/null 2>&1 || true
+IFS= read -r -d '' HOOK_INPUT 2>/dev/null || true   # 기록의 세션 칸에만 쓴다
 command -v python3 >/dev/null 2>&1 || { HOOK_RESULT=nopython; exit 0; }
 REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || { HOOK_RESULT=norepo; exit 0; }
 [ -f "$REPO_ROOT/.claude/harness.json" ] || { HOOK_RESULT=nocfg; exit 0; }

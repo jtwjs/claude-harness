@@ -8,6 +8,8 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 . "$HERE/lib/hook-log.sh" 2>/dev/null || hook_log_on_exit() { :; }
 hook_log_on_exit hypothesis-gate   # 끝나는 모든 경로에서 기록 한 줄 — off · ledgerfail · noseat · nonhuman
 _in="$(cat 2>/dev/null)"   # 훅 입력(프롬프트 원문)은 세션 간 메시지 턴 판별에만 쓰고 어디에도 남기지 않는다
+# 기록의 세션 칸에 쓸 session_id 만 HOOK_INPUT 에 옮긴다 — 프롬프트 글은 담지 않는다
+hook_sid "$_in" 2>/dev/null && HOOK_INPUT="{\"session_id\":\"$HOOK_SID\"}"
 command -v python3 >/dev/null 2>&1 || { HOOK_RESULT=nopython; exit 0; }
 # 지휘 자리가 아니면 조용히 빠진다 — 사람 프롬프트는 지휘로 온다(ADR-028 결정 6). 트랙 · 작업자 세션의 지시문 · 알림이
 # 원장에 섞이지 않고, 그 세션들의 턴마다 붙던 append 호출도 사라진다. 원장 안내를 내지 않아 원장도 쌓이지 않는다
