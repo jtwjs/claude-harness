@@ -851,15 +851,10 @@ def _now_steps(steps: List[List[dict]]) -> List[bool]:
     return now
 
 
-def _progress_band(steps: List[List[dict]], width: int) -> List[Row]:
-    """단계들 → 띠 한 줄과 그 밑의 이름 한 줄. 지금 단계의 칸은 다른 칸의 1.5배다. 칸이 1글자도 안 되면 지금 단계의 이름만 있다."""
+def _progress_band(steps: List[List[dict]], width: int) -> str:
+    """단계들 → 막대 한 줄. 단계 하나가 한 칸이고, 지금 단계의 칸은 다른 칸의 1.5배다. 칸이 1글자도 안 되면 ""."""
     done = [all(c["mark"] == "✅" for c in step) for step in steps]
     now = _now_steps(steps)
-    first = now.index(True) if any(now) else None
-    label = ""
-    if first is not None:
-        more = f" 외 {sum(now) - 1}개" if sum(now) > 1 else ""
-        label = _fit(_step_name(steps[first]), max(1, width - 2 - display_width(more))) + more
 
     def wide(w: int) -> int:
         return max(w + 1, w * 3 // 2)
@@ -869,48 +864,18 @@ def _progress_band(steps: List[List[dict]], width: int) -> List[Row]:
     while cell and sum(wide(cell) if n else cell for n in now) > room:
         cell -= 1
     if not cell:
-        return [Row(ROW_BAND, "  " + _sgr(BOLD, label), "단계 이름")] if label else []
-    band = " ".join(_sgr(CYAN, "█" * wide(cell)) if n else _sgr(DIM, ("▆" if d else "▂") * cell) for d, n in zip(done, now))
-
-    left = "모두 끝남" if all(done) else f"끝난 단계 {sum(done)}개" if any(done) else ""
-    after = ""
-    following = next((x for x, d, n in list(zip(steps, done, now))[first or 0:] if not d and not n), None)
-    if following is not None:
-        unsure = " 모름" if any(c["mark"] == "❔" for c in following) else ""
-        after = _fit(_step_name(following), max(1, width - 2 - display_width(unsure))) + unsure
-    at = min(2 + (cell + 1) * (first or 0), width - display_width(label))  # 첫 지금 단계 앞에는 넓은 칸이 없다
-
-    if label and 2 + display_width(left) + 2 > at:  # 지금 단계 이름과 닿은 이름만 뺀다
-        left = ""
-    end = at + display_width(label) if label else 2 + display_width(left) if left else 0
-    if after:  # 자리가 모자라면 「다음: 」을 먼저 빼고, 그래도 닿으면 이름도 뺀다
-        after = next((x for x in ("다음: " + after, after) if width - display_width(x) >= end + 2), "")
-    names, used = "", 0
-    for x, text, code in ((2, left, DIM), (at, label, BOLD), (width - display_width(after), after, 0)):
-        if text:
-            names += " " * (x - used) + (_sgr(code, text) if code else text)
-            used = x + display_width(text)
-    return [Row(ROW_BAND, "  " + band, "단계 띠")] + ([Row(ROW_BAND, names, "단계 이름")] if names else [])
+        return ""
+    return "  " + " ".join(_sgr(CYAN, "█" * wide(cell)) if n else _sgr(DIM, ("▆" if d else "▂") * cell) for d, n in zip(done, now))
 
 
-def progress_rows(progress: Optional[dict], width: int) -> List[Row]:
-    """parse_progress 결과 → 「진행」 묶음: 「진행 이름 끝/전체」 · 단계 띠 · 띠 밑 이름 · 「순서 밖 일 …」.
-    못 읽었으면({"why"}) 「순서 모름」, 없으면 []."""
-    if not progress:
-        return []
-    if "why" in progress:
-        return [Row(ROW_BAND, _squeeze("순서 모름: ", progress["why"], "", width), "순서 모름")]
-    count, head = f"{progress['done']}/{progress['total']}", "진행  "
-    title = _pad(_plain(progress["title"]), max(1, width - display_width(head) - 2 - display_width(count)))
-    # 제목은 묶음 제목(head)으로 두지 않는다. 아래 줄이 다 빠질 때 「끝/전체」까지 같이 빠지지 않게
-    out = [Row(ROW_BAND, _sgr(BOLD, "진행") + head[2:] + title + "  " + count, "진행")] + _progress_band(progress["steps"], width)
+def _known_name(cell: dict) -> str:
+    """칸의 이름. 상태를 모르면 뒤에 「모름」을 붙인다."""
+    return _plain(cell["label"]) + (" 모름" if cell["mark"] == "❔" else "")
 
-    side = [("" if c["mark"] == "🟡" else c["mark"]) + _plain(c["label"]) for c in progress["side"] if c["mark"] in ("🟡", "❔")]
-    if side:
-        name = "순서 밖 일"
-        out += [Row(ROW_STEPS, "  " + (x.replace(name, _sgr(DIM, name), 1) if not i else x), name)
-                for i, x in enumerate(_fold([f"{name} {side[0]}"] + side[1:], width - 2))]
-    return [replace(r, group="진행") for r in out]
+
+def _order_unknown(progress: dict, width: int) -> str:
+    """순서 파일을 못 읽었을 때의 한 줄."""
+    return _squeeze("순서 모름: ", progress["why"], "", width)
 
 
 # ---- 지휘 장부 현황 그리기 (입출력 없음). 상태는 플러그인의 `state --json`이 가르고 여기서는 다시 판정하지 않는다 ----
@@ -1174,12 +1139,12 @@ def _hhmm(epoch) -> str:
     return datetime.fromtimestamp(epoch).strftime("%H:%M") if epoch is not None else "-"
 
 
-def _fold(parts: List[str], width: int) -> List[str]:
-    """「 · 」 단위로 칸 너비에 맞춰 여러 줄로 접는다."""
+def _fold(parts: List[str], width: int, sep: str = " · ") -> List[str]:
+    """sep 단위로 칸 너비에 맞춰 여러 줄로 접는다."""
     out: List[str] = []
     for part in parts:
-        if out and display_width(out[-1] + " · " + part) <= width:
-            out[-1] += " · " + part
+        if out and display_width(out[-1] + sep + part) <= width:
+            out[-1] += sep + part
         else:
             out.append(_fit(part, width))
     return out
@@ -1385,9 +1350,15 @@ def _reasons(panes: List[dict]) -> List[str]:
     return out
 
 
-def _plan_lines(items: List[dict], width: int) -> List[str]:
-    """트랙 하나에 이어진 체크리스트들 → 가장 늦게 바뀐 것의 「지금」(하는 중인 첫 줄)과 「다음」(남은 첫 줄)."""
-    item = max(items, key=lambda i: i["updated_at"] if _num(i.get("updated_at")) else 0, default={})
+def _track_check(model: dict, track: str) -> dict:
+    """그 트랙에 이어진 단계 있는 체크리스트 가운데 가장 늦게 바뀐 것. 없으면 {}."""
+    items = [i for i in (model.get("checklists") or {}).get("items") or [] if isinstance(i, dict)]
+    linked = [i for i in items if i.get("steps") and i.get("track") == track]
+    return max(linked, key=lambda i: i["updated_at"] if _num(i.get("updated_at")) else 0, default={})
+
+
+def _plan_lines(item: dict, width: int) -> List[str]:
+    """체크리스트 하나 → 「지금」(하는 중인 첫 줄)과 「다음」(남은 첫 줄)."""
     out = []
     for head, status in (("지금", "doing"), ("다음", "todo")):
         steps = [x.get("step") for x in item.get("steps") or [] if x.get("status") == status]
@@ -1397,8 +1368,8 @@ def _plan_lines(items: List[dict], width: int) -> List[str]:
     return out
 
 
-def _track_rows(groups: List[TrackGroup], width: int, whole: bool = False, checks: Sequence[dict] = ()) -> List[Row]:
-    """줄 세운 트랙들 → 이름 줄 · 칸 줄 · 막힌 사유 · 「지금」과 「다음」(checks가 있을 때). 대기 트랙과 칸 없는 트랙은 처음부터 한 줄이다.
+def _track_rows(groups: List[TrackGroup], width: int, whole: bool = False, plans: Optional[Dict[str, List[str]]] = None) -> List[Row]:
+    """줄 세운 트랙들 → 이름 줄 · 칸 줄 · 막힌 사유 · 「지금」과 「다음」(plans: 트랙 → 두 줄). 대기 트랙과 칸 없는 트랙은 처음부터 한 줄이다.
     whole이면(「트랙」 탭) 대기 트랙도 「대기」가 적힌 이름 줄 아래에 칸 줄을 편다."""
     short = _head_widths(groups, width, True)
     full = _head_widths(groups, width, False)
@@ -1411,17 +1382,19 @@ def _track_rows(groups: List[TrackGroup], width: int, whole: bool = False, check
         lines = [_track_head(g, full, width) if panes and g.kind != "held" else fold] + [_pane_line(t, width) for t in panes]
         lines += [_fit(f"    ⏸ {why}", width) for why in [*g.stuck, *_reasons(g.panes)]]
         out += [Row(ROW_URGENT if g.kind == "urgent" else ROW_RUN, text, track=str(i), fold=fold) for text in lines]
-        plan = _plan_lines([c for c in checks if c.get("steps") and c.get("track") == g.track], width) if panes else []
+        plan = (plans or {}).get(g.track, []) if panes else []
         out += [Row(ROW_PLAN, text, unit=str(i), track=str(i)) for text in plan]
     return out
 
 
 def _next_rows(progress: Optional[dict], width: int) -> List[Row]:
     """parse_progress 결과 → 「다음에 열 일」 묶음: 안 끝난 첫 일의 이름과 할 일, 그다음 일의 이름. 순서 파일이 없으면 []."""
-    if not progress or "why" in progress:
-        return progress_rows(progress, width)  # 「순서 모름」
+    if not progress:
+        return []
+    if "why" in progress:
+        return [Row(ROW_BAND, _order_unknown(progress, width), "순서 모름")]
     left = [x for step in progress["steps"] for c in step for x in c.get("parts") or [c] if x["mark"] != "✅"]
-    names = [_plain(x["label"]) + (" 모름" if x["mark"] == "❔" else "") for x in left[:2]]
+    names = [_known_name(x) for x in left[:2]]
     rows = [Row(ROW_BAND, _fit("  ▶ " + names[0] if names else "  모두 끝남", width), "다음에 열 일")]
     rows += [Row(ROW_STEPS, _fit("    " + _plain(x["todo"]), width), "할 일") for x in left[:1] if x["todo"]]
     rows += [Row(ROW_STEPS, _fit("  그다음  " + x, width), "그다음") for x in names[1:]]
@@ -1523,8 +1496,8 @@ def _board_rows(model: dict, width: int) -> List[Row]:
     if groups:
         held = sum(g.kind == "held" for g in groups)
         head = f"일하는 트랙 {len(groups) - held}" + (f" · 대기 {held}" if held else "")
-        checks = [c for c in (model.get("checklists") or {}).get("items") or [] if isinstance(c, dict)]
-        out += _group_rows(_styled_head(head, "", width), _track_rows(groups, width, checks=checks) + away)
+        plans = {g.track: _plan_lines(_track_check(model, g.track), width) for g in groups}
+        out += _group_rows(_styled_head(head, "", width), _track_rows(groups, width, plans=plans) + away)
     elif not model.get("blind"):
         out += [Row(ROW_KEEP, _fit("일하는 트랙 없음", width))] + away + blank + _next_rows(model.get("progress"), width)
     return out + blank + _machine_rows(model, width)
@@ -1630,10 +1603,7 @@ def _columns(cells, width: int, gap: int = 2, indent: int = 2) -> str:
 _STEP_MARK = {"done": "✓", "doing": "▶", "waiting": "⏸", "todo": "○", "dropped": "✕"}
 _STEP_CLOSED = ("done", "dropped")
 _CHECK_INDENT = 6  # 「    ✓ 」
-_CHECK_NAME_MIN = 10  # 체크리스트 이름 자리가 이보다 좁아지면 막대를 뺀다
-_DOC_W = 8  # 체크리스트 오른쪽 「3 설계서」 열의 폭
 _RECENT_SIDE_MAX = 30  # 「오늘」 오른쪽 열의 폭 상한
-_RECENT_KEEP = 3  # 칸이 모자라도 체크리스트가 「오늘」에 남겨 두는 줄 수
 
 
 def _wrap(s: str, w: int) -> List[str]:
@@ -1693,159 +1663,6 @@ def _checklist_name(item: dict) -> str:
     if item.get("twin"):  # 같은 이름의 스레드가 다른 프로젝트에도 있다
         name += f" ({_plain(item.get('project')) or '프로젝트 모름'})"
     return name
-
-
-def _checklist_layout(items: List[dict], width: int) -> Tuple[int, int, int, int]:
-    """머리 줄 열의 폭 (이름, 막대, 건수, 설계서). 모든 줄이 같이 쓴다. 0이면 그 열이 없다.
-    좁으면 막대를 먼저 빼고, 이름을 한 칸까지 줄여도 안 들어가면 설계서 열을 뺀다."""
-    wide = width >= _WIDE_MIN
-    counts = [_checklist_count(i) for i in items if i.get("steps")]
-    count_w = max(display_width(f"{d}/{t}") for d, t in counts) + 1 if counts else 0
-    bar_w = (10 if wide else 5) if counts else 0
-    doc_w = _DOC_W if any(i.get("doc") for i in items) else 0
-
-    def room() -> int:
-        return width - 2 - sum(w + 2 for w in (bar_w, count_w, doc_w) if w)
-
-    if room() < _CHECK_NAME_MIN:
-        bar_w = 0
-    if doc_w and room() < 1:
-        count_w = max(0, count_w - 1)
-        if room() < 1:
-            return _checklist_layout([dict(i, doc=None) for i in items], width)
-    names = [display_width(_checklist_name(i)) for i in items]
-    return min(max([26 if wide else 16] + names), max(1, room())), bar_w, count_w, doc_w
-
-
-def _checklist_head(item: dict, layout: Tuple[int, int, int, int], key: str, width: int) -> str:
-    """체크리스트의 머리 한 줄: 이름 · 막대 · 끝난 수/전체 · 「숫자 설계서」. 단계가 없는 것은 이름과 설계서만 있다."""
-    name_w, bar_w, count_w, doc_w = layout
-    d, t = _checklist_count(item)
-    if item.get("steps"):
-        cells = [(_checklist_name(item), name_w, "<", BOLD), (_gauge(d, t, bar_w), bar_w, "<", _gauge_color),
-                 (f"{d}/{t}", count_w, ">", 0)]
-    else:
-        cells = [(_checklist_name(item), name_w + sum(w + 2 for w in (bar_w, count_w) if w), "<", BOLD)]
-    doc = f"{key or ' '} 설계서" if item.get("doc") else ""
-    return _columns(cells + [(doc, doc_w, "<", lambda c: c[:2] + _sgr(DIM, c[2:]) if doc else c)], width)
-
-
-def _checklist_views(item: dict, width: int, now: float) -> Tuple[List[str], List[str], List[Tuple[List[str], int]], int]:
-    """체크리스트 하나 → (다 편 줄들, 끝난 줄을 접은 한 줄 이하, 안 끝난 덩이마다 (화면 줄들, 단계 수), 먼저 남길 덩이 자리).
-    남은 단계(todo)는 「→」로 이어 한 줄, 한 덩이다."""
-    steps = [x for x in item.get("steps") or [] if isinstance(x, dict)]
-    todo = [_plain(x.get("step")) for x in steps if x.get("status") == "todo"]
-    drawn = [(x.get("status"), _step_lines(x, width, now)) for x in steps if x.get("status") != "todo"]
-    rest = [_fit("    " + " → ".join(todo), width)] if todo else []
-    full = [l for _, ls in drawn for l in ls] + rest
-    marks = [x.get("status") for x in steps]
-    words = [f"{word} {marks.count(st)}개" for st, word in (("done", "끝"), ("dropped", "그만둠")) if st in marks]
-    fold = [_fit("    ✓ " + " · ".join(words), width)] if words else []
-    still = [(st, ls) for st, ls in drawn if st not in _STEP_CLOSED]
-    focus = next((i for i, (st, _) in enumerate(still) if st == "doing"), 0)
-    return full, fold, [(ls, 1) for _, ls in still] + ([(rest, len(todo))] if todo else []), focus
-
-
-def _checklist_partial(fold: List[str], still: List[Tuple[List[str], int]], focus: int, room: int) -> List[str]:
-    """접어도 room줄을 넘는 체크리스트: 하는 중 줄과 그 뒤 줄을 먼저 남기고, 못 보인 단계는 수만 적는다."""
-    if not still:
-        return fold[:max(room, 0)]
-    picked, used = {focus}, len(still[focus][0])
-    for i in list(range(focus + 1, len(still))) + list(range(focus - 1, -1, -1)):
-        need = used + len(still[i][0]) + (1 if len(picked) + 1 < len(still) else 0)
-        if need + len(fold) > room:
-            break
-        picked.add(i)
-        used += len(still[i][0])
-    out = [l for i in sorted(picked) for l in still[i][0]]
-    left = sum(n for i, (_, n) in enumerate(still) if i not in picked)
-    if left and len(out) < room:
-        out.append(_sgr(2, f"    … {left}개 더"))
-    if len(fold) + len(out) <= room:
-        out = fold + out
-    return out[:max(room, 0)]
-
-
-def render_checklists(cl: dict, width: int, room: int, limit: int, now: float,
-                      keyed: List[Optional[str]]) -> Tuple[List[str], List[Tuple[str, int]]]:
-    """체크리스트 절(앞 빈 줄 포함)을 room줄 안에 그린다 → (줄들, 새로 숫자를 받은 (스레드 id, 몇째 줄)들). 최근에 바뀐 것부터.
-    넘치면 오래된 것부터 끝난 줄을 접고, 그래도 넘치면 오래된 것부터 머리만 남긴다.
-    맨 앞 것의 머리와 하는 중 줄은 room을 넘어도 남긴다. 다만 그 때문에 설계서가 붙은 다른 머리 줄이 안 보이면 하는 중 줄을 뺀다.
-    limit는 칸 바닥까지 남은 줄 수다. 그 아래 줄은 잘려서 안 보인다.
-    keyed는 앞 절에서 숫자 키를 받은 스레드들이다. 설계서의 숫자는 그 뒤를 잇고, 이미 받은 스레드는 그 숫자를 쓴다."""
-    items = [i for i in cl.get("items") or [] if isinstance(i, dict)]
-    stalled, bad, failed = cl.get("stalled") or 0, cl.get("bad") or 0, cl.get("failed") or 0
-    if not items and not stalled:
-        return ["", _styled_head("체크리스트", "", width, " 못 읽음" if bad or failed else " 없음")], []
-    extra = (f"  {bad}줄 못 읽음" if bad else "") + (f"  파일 {failed}개 못 읽음" if failed else "")
-    top = ["", _styled_head("체크리스트", "", width, extra)]
-    tail = [_sgr(2, _fit(f"  멈춘 체크리스트 {stalled}개", width))] if stalled else []
-    if not items:
-        return top + tail, []
-    items = sorted(items, key=lambda i: i["updated_at"] if _num(i.get("updated_at")) else 0, reverse=True)
-    seen = [_plain(i.get("name")) for i in items]
-    items = [dict(i, twin=seen.count(_plain(i.get("name"))) > 1) for i in items]
-    layout = _checklist_layout(items, width)
-    views = [_checklist_views(i, width, now) for i in items]
-    room -= len(top) + len(tail)
-
-    def body(i: int, level: int) -> List[str]:
-        full, fold, still, _ = views[i]
-        return full if level == 2 else fold + [l for ls, _ in still for l in ls] if level == 1 else []
-
-    def total() -> int:
-        return len(views) + sum(len(body(i, lv)) for i, lv in enumerate(levels))
-
-    levels = [2] * len(views)  # 2 다 폄 · 1 끝난 줄 접음 · 0 머리만
-    for level in (1, 0):
-        for i in reversed(range(len(views))):
-            if total() > room:
-                levels[i] = level
-    for i in range(len(views)):  # 접고 남은 자리가 있으면 최근 것부터 다시 편다
-        for level in (2, 1):
-            old = levels[i]
-            if level > old:
-                levels[i] = level
-                if total() <= room:
-                    break
-                levels[i] = old
-        if levels[0] == 0:  # 맨 앞 것도 다 못 폈으면 남은 자리는 그 하는 중 줄 몫이다
-            break
-    def stack(room: int, least: int) -> List[Any]:
-        """머리 줄은 자리 번호로 둔 줄들. least는 맨 앞 것의 단계를 room을 넘어도 남길 줄 수."""
-        _, fold, still, focus = views[0]
-        first = (body(0, levels[0]) if levels[0] else
-                 _checklist_partial(fold, still, focus, max(room - len(views), least)))
-        rest = [[i, *body(i, levels[i])] for i in range(1, len(views))]
-        if 1 + len(first) + sum(map(len, rest)) > room:  # 머리도 다 안 들어간다(이때 rest는 모두 머리 한 줄)
-            n = max(0, room - len(first) - 2)
-            rest = rest[:n] + [[_sgr(2, _fit(f"  그 밖에 체크리스트 {len(rest) - n}개", width))]]
-        return [0, *first, *(l for ls in rest for l in ls)]
-
-    limit = max(0, limit - len(top))
-
-    def docs(out: List[Any]) -> int:
-        """칸 안에 보이는 설계서가 붙은 머리 줄 수."""
-        return sum(1 for x in out[:limit] if isinstance(x, int) and items[x].get("doc"))
-
-    _, _, still, focus = views[0]
-    out = stack(room, len(still[focus][0]) if still else 0)
-    if docs(out) < sum(1 for i in items if i.get("doc")):
-        bare = stack(min(max(room, len(out)), limit), 0)
-        out = bare if docs(bare) > docs(out) else out
-    keyed, new = list(keyed), []
-    lines = list(top)
-    for x in out:
-        if isinstance(x, int):
-            thread, key = items[x].get("thread"), ""
-            if items[x].get("doc") and layout[3] and thread:
-                if thread not in keyed and len(keyed) < 9:
-                    keyed.append(thread)
-                    new.append((thread, len(lines)))
-                key = str(keyed.index(thread) + 1) if thread in keyed else ""
-            x = _checklist_head(items[x], layout, key, width)
-        lines.append(x)
-    return lines + tail, new
 
 
 def turn_groups(my_turn) -> List[List[dict]]:
@@ -1931,6 +1748,52 @@ def _panel_turn(model: dict, width: int, now: float, clock: str) -> Tuple[List[s
     return lines, row_threads, key_rows
 
 
+def _panel_progress(model: dict, width: int) -> List[str]:
+    """진행 절(앞 빈 줄 포함): 제목과 끝/전체 → 막대 → 지금 단계 · 도는 트랙 · 「남음」 → 뒤 단계들 → 순서 밖 일. 순서 파일이 없으면 []."""
+    progress = model.get("progress")
+    if not progress:
+        return []
+    if "why" in progress:
+        return ["", _order_unknown(progress, width)]
+    steps, now = progress["steps"], _now_steps(progress["steps"])
+    lines = ["", _styled_head("진행", f"{progress['done']}/{progress['total']}", width, "  " + _plain(progress["title"]))]
+    lines += [x for x in [_progress_band(steps, width)] if x]
+
+    current = [step for step, n in zip(steps, now) if n]
+    if current:
+        name = " · ".join(_step_name(step) for step in current)
+        lines.append("  " + _sgr(CYAN, "▶") + _sgr(BOLD, _fit("  " + name, width - 3)))
+    groups = track_groups(model)
+    lines += _progress_tracks(model, groups, width)
+    linked = {n for g in groups for n in g.names}
+    parts = [x for step in current for c in step for x in c.get("parts") or []]
+    left = [_known_name(x) for x in parts if x["mark"] != "✅" and x["track"] not in linked]
+    for i, x in enumerate(_fold(left, width - 13, " → ")):
+        lines.append("       " + ("      " if i else _sgr(DIM, "남음") + "  ") + x)
+
+    later = [step for step, n in zip(steps, now) if not n and any(c["mark"] != "✅" for c in step)]
+    if later:
+        lines.append(_fit("     " + " → ".join(" · ".join(map(_known_name, step)) for step in later), width))
+    elif not current:
+        lines.append("     모두 끝남")
+    side = [("" if c["mark"] == "🟡" else c["mark"]) + _plain(c["label"]) for c in progress["side"] if c["mark"] in ("🟡", "❔")]
+    if side:
+        lines += ["  " + x for x in _fold(["순서 밖 일  " + side[0]] + side[1:], width - 2)]
+    return lines
+
+
+def _progress_tracks(model: dict, groups: List[TrackGroup], width: int) -> List[str]:
+    """도는 트랙마다 한 줄: 이름 · 체크리스트의 끝난 수/전체 · PR과 단계. 대기 트랙은 「대기」다."""
+    if not groups:
+        return ["       도는 트랙 " + ("모름" if _tracks_count(model) == "?" else "없음")]
+    counts = [_checklist_count(_track_check(model, g.track)) for g in groups]
+    stages = [WORD_HELD if g.kind == "held" else f"{g.pr} · {g.stage}" for g in groups]
+    room = width - 7 - 2 - 5 - 2 - max(map(display_width, stages))
+    name_w = min(max(display_width(g.name) for g in groups), max(_NAME_MIN, room))
+    return [_columns([(g.name, name_w, "<", 0), (f"{done}/{total}" if total else "", 5, "<", 0), (stage, None, "<", DIM)], width, indent=7)
+            for g, (done, total), stage in zip(groups, counts, stages)]
+
+
 def _recent_cells(text) -> Tuple[str, str, str]:
     """recent_lines가 지은 글 → (종류, 무슨 일, 오른쪽에 붙일 것). 주제를 모르면 트랙 이름만 무슨 일 자리에 둔다."""
     kind, _, rest = _plain(text).partition(" ")
@@ -2004,8 +1867,7 @@ def _keys_hint(wide: str, narrow: str, width: int) -> str:
 
 def render_panel(model: dict, width: int, rows: int, now: float, clock: Optional[str] = None) -> Tuple[List[str], List[Optional[str]]]:
     """board.json 모형 → (보는 칸 줄들, 숫자 키 n마다 스레드 id). 줄 수는 rows 이하.
-    절을 내 차례(급한 순) → 체크리스트 → 오늘(최신 먼저) → 볼트와 릴리스 순으로 쌓고, 넘치면 뒤부터 자른다.
-    체크리스트가 있으면 「오늘」 세 줄과 「볼트와 릴리스」 자리를 먼저 떼어 둔다.
+    절을 내 차례(급한 순) → 진행 → 오늘(최신 먼저) → 볼트와 릴리스 순으로 쌓는다. 넘치면 「오늘」의 옛 줄부터 빼고, 그래도 넘치면 뒤부터 자른다.
     clock은 「내 차례」 오른쪽에 둘 시각이다. 탭 줄이 이미 보이면 ""를 준다."""
     lines, row_threads, key_rows = _panel_turn(model, width, now, panel_clock(model, now) if clock is None else clock)
     recent = _panel_recent(model, width, now)
@@ -2015,15 +1877,9 @@ def render_panel(model: dict, width: int, rows: int, now: float, clock: Optional
     # 화면에 남은 줄의 숫자 키만 돌려준다(잘린 줄의 숫자는 보이지 않으니 열리지도 않아야 한다)
     rows = max(0, rows)
     kept = [t for t, i in zip(row_threads, key_rows) if i < rows - 1]
-    cl = model.get("checklists")
-    if isinstance(cl, dict) and (model.get("inbox") or {}).get("ok"):
-        room = rows - 1 - len(lines)
-        checks, docs = render_checklists(cl, width, room - min(len(recent), 2 + _RECENT_KEEP) - len(below), room, now,
-                                         row_threads)
-        kept += [t for t, i in docs if len(lines) + i < rows - 1]
-        recent = recent[:max(min(len(recent), 2 + _RECENT_KEEP), room - len(checks) - len(below))]
-        lines += checks
-    lines += recent + below
+    lines += _panel_progress(model, width)
+    room = rows - 1 - len(lines) - len(below)
+    lines += recent[:max(2, room)] + below  # 앞의 두 줄은 빈 줄과 제목이다
     if not rows:
         return [], []
     body = lines[:rows - 1]
@@ -2091,7 +1947,7 @@ def _misses_count(model: dict) -> str:
         return "?"
 
 
-def _draw_board_tab(model: dict, width: int, rows: int, now: float, view, clock: str):
+def _draw_todo_tab(model: dict, width: int, rows: int, now: float, view, clock: str):
     return render_panel(model, width, rows, now, clock)  # 넘기지도 고르지도 않는다
 
 
@@ -3302,7 +3158,7 @@ def _no_count(model: dict) -> str:
     return ""
 
 
-TABS = (Tab("상태판", _turn_count, _draw_board_tab), Tab("트랙", _tracks_count, _draw_tracks_tab, _PageView),
+TABS = (Tab("할 일", _turn_count, _draw_todo_tab), Tab("트랙", _tracks_count, _draw_tracks_tab, _PageView),
         Tab("워크트리", _no_count, _draw_worktree_tab),
         Tab("메모리", _no_count, _draw_memory_tab, _MemoryView), Tab("지휘 대기", _waiting_count, _draw_waiting_tab, _WaitingView),
         Tab("실수노트", _misses_count, _draw_misses_tab),
