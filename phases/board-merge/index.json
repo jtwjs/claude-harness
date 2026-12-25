@@ -83,6 +83,41 @@
       "status": "completed",
       "tdd": false,
       "summary": "테스트 124ffeb1(tdd: false) · 「오늘」에 최근 머지 셋을 늘 넣는다. 지어낸 기록 여덟 경우와 실제 기록에서 확인. seat.py 7,011줄(설계서를 세는 63줄을 빼면 6,948줄)"
+    },
+    {
+      "step": 12,
+      "name": "review-fixes",
+      "status": "pending",
+      "tdd": false,
+      "summary": "테스트 77cbe94b43d5de184085880a2a44fd0f0f40ba93(tdd: false)"
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-26T03:27:00+09:00",
+      "head": "6ffa9eef25dab9c7fd36461f6f1dd03b46fe7e54",
+      "issues": [
+        {
+          "grade": "🟡",
+          "text": "지휘 설정을 쓰는 시험이 진짜 plannotator를 부른다",
+          "fixed": true
+        },
+        {
+          "grade": "🟡",
+          "text": "herdr를 한 번 못 읽으면 트랙 탭에서 펴고 접은 것이 풀린다",
+          "fixed": "아직 안 고침"
+        },
+        {
+          "grade": "🟡",
+          "text": "README와 손 확인 목록에 실제 화면과 다른 줄과 빠진 말이 있다",
+          "fixed": "아직 안 고침"
+        },
+        {
+          "grade": "🟢",
+          "text": "트랙 이름 줄의 끝난 수가 위 상태판(구현 단계)과 탭(체크리스트)에서 다르다",
+          "fixed": "위 상태판의 수는 전부터 구현 단계의 수이고 승인된 화면에 낱말이 없다"
+        }
+      ]
     }
   ]
 }
