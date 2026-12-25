@@ -781,8 +781,6 @@ def read_gh(cmd, start, orig, masked):
 WRAPPED_GH = re.compile(
     r"(?:\$\(|`)(?:\s|\\\n|[A-Za-z_]\w*=(?:'[^']*'|\"[^\"]*\"|[^\s'\"])*\s|(?:" + "|".join(sorted(PREFIX_WORDS)) + r")\s)*gh(?=\s|\\\n)")
 WRAPPED_FILE = r"(?!['\"]?-(?:['\")`\s]|$))['\"]?[^\s)`=]"  # 옵션 값의 첫 글자. 「-」(표준 입력)는 뺀다
-WRAPPED_METHOD = re.compile(r"(?<!\S)(?:-X(?:\s+|=)?|--method(?:\s+|=))(\S+)")
-WRAPPED_QUOTED = re.compile(r"'[^']*'|\"[^\"$`\\]*\"")  # 안에서 아무것도 실행되지 않는 닫힌 따옴표 글
 WRAPPED_API_PATH = re.compile(r"(?<![\w.-])(?:" + "|".join(sorted(API_OBJECTS)) + r")(?![\w.-])", re.I)
 
 
@@ -801,7 +799,8 @@ def has_body_option(text, kinds):
 def wrapped_gh_write(orig, masked):
     """조각에 본문 파일이 든 감싼 gh 쓰기가 있나. 안쪽을 풀어 읽지 않고 글자로만 본다(ADR-123).
     시작 자리가 가려졌으면 글 속 예시로 보고 뺀다. 여는 큰따옴표 바로 뒤는 실행되는 꼴이라 본다.
-    백틱 짝은 세지 않는다. 더 막는 쪽으로 틀린다."""
+    백틱 짝은 세지 않는다. 더 막는 쪽으로 틀린다.
+    gh api 의 방법은 읽지 않는다. GET 이어도 본문 파일 옵션이 있으면 막는다."""
     starts = [m for m in WRAPPED_GH.finditer(orig)
               if masked[m.start()] == orig[m.start()] or masked[max(m.start() - 1, 0)] == '"']
     ends = [m.start() for m in starts[1:]] + [len(orig)]
@@ -809,12 +808,7 @@ def wrapped_gh_write(orig, masked):
         text = orig[m.end():end].replace("\\\n", "")
         verb = text.split()[:2]
         if verb[:1] == ["api"]:
-            # 읽기: 방법이 모두 GET 이고, 닫힌 따옴표 글을 뺀 앞부분에 방법이 있다. 남은 따옴표 · 괄호 · 백틱 뒤는 글이나 바깥 명령일 수 있다.
-            # 역슬래시에서 먼저 끊는다 — 막은 따옴표를 여는 따옴표로 읽으면 글 속 GET 이 밖으로 나온다
-            methods = {x.strip("'\"`)").upper() for x in WRAPPED_METHOD.findall(text)}
-            plain = WRAPPED_QUOTED.sub("Q", text.partition("\\")[0])
-            plain = re.split(r"['\"()`]", plain, maxsplit=1)[0]
-            if not WRAPPED_API_PATH.search(text) or (methods == {"GET"} and WRAPPED_METHOD.search(plain)):
+            if not WRAPPED_API_PATH.search(text):
                 continue
             kinds = API_OPTS
         else:
@@ -1109,8 +1103,8 @@ BODY_UNSPLIT_PLACE = "따옴표를 풀 수 없어 본문 파일을 고르지 못
 BODY_UNSPLIT_TODO = "제목 · 본문은 큰따옴표로 싸서 다시 부른다(예: --title \"it's done\"). $'…' 안에 \\' 를 쓴 꼴은 풀 수 없다. 줄 끝 주석에 따옴표가 있으면 주석을 뺀다"
 BODY_WRAPPED_PLACE = "gh 글쓰기를 $(…)나 백틱으로 감싸서 본문 파일을 보지 못했다"
 BODY_WRAPPED_TODO = ("감싸지 말고 gh 명령만 따로 부른다(예: gh pr create --title \"…\" --body-file /tmp/pr-body.md). "
-                     "주소가 필요하면 그 출력에서 읽는다. 본문 파일이 없는데 막혔으면 뒤 명령의 -F 를 본문 파일로 센 것이다. "
-                     "이것도 따로 부르면 지나간다")
+                     "주소가 필요하면 그 출력에서 읽는다. 읽기(gh api -X GET)도 본문 파일 옵션이 있으면 막힌다. "
+                     "본문 파일이 없는데 막혔으면 뒤 명령의 -F 를 본문 파일로 센 것이다. 둘 다 따로 부르면 지나간다")
 # 식별자가 걸린 것이 아니라 내보낼 글을 못 본 자리 → 할 일
 UNSEEN_TODOS = {BODY_VAR_PLACE: BODY_VAR_TODO, BODY_UNSPLIT_PLACE: BODY_UNSPLIT_TODO, BODY_WRAPPED_PLACE: BODY_WRAPPED_TODO}
 RAW_GH_TODO = ("gh 쓰기 명령을 따로 찾지 못했지만 글 안의 gh 낱말 때문에 내보내는 명령으로 봤다. "
