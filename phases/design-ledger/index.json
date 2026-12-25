@@ -7,9 +7,9 @@
     {
       "step": 1,
       "name": "add-ledger-template",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 bd2a1c67"
+      "summary": "테스트 bd2a1c67 · 구현 ea3068be. 묶음 4 · 칸 10 · 「안 정하면」 10, 금지 낱말 0줄, syntax-check 156개 실패 0"
     },
     {
       "step": 2,
