@@ -742,7 +742,8 @@ def parse_progress(text: str, note_status, track_status=None) -> dict:
 
 # ---- 상태판의 줄: 차례를 달아 모으고, 칸 높이를 넘으면 차례가 큰 것부터 뺀다 (입출력 없음) ----
 
-ROW_BLANK, ROW_PAST, ROW_STEPS, ROW_MISC, ROW_TRACK, ROW_PANE, ROW_MORE, ROW_BAND, ROW_KEEP = 10, 9, 8, 6, 5, 4, 3, 2, 0
+# 큰 것부터 줄인다. ROW_RUN과 ROW_URGENT는 빼지 않고 한 줄로 접는다: ROW_RUN → ROW_LINE, ROW_URGENT → ROW_KEEP
+ROW_BLANK, ROW_PAST, ROW_STEPS, ROW_RUN, ROW_MISC, ROW_MORE, ROW_BAND, ROW_LINE, ROW_URGENT, ROW_KEEP = 9, 8, 7, 6, 5, 4, 3, 2, 1, 0
 
 
 @dataclass
@@ -750,11 +751,13 @@ class Row:
     """상태판 한 줄. text는 폭에 맞춘 글(색 포함). 차례 · name · unit이 같은 줄은 한 덩어리로 빠진다."""
     order: int
     text: str
-    name: str = ""  # 뺐을 때 「높이 모자라 숨김」에 적을 이름
+    name: str = ""  # 뺐을 때 「높이 모자라 숨김」에 적을 이름. ""이면 적지 않는다
     unit: str = ""
-    tracks: int = 0  # 이 덩어리가 나타내는 트랙 수
+    track: str = ""  # 트랙의 줄이면 그 트랙. 한 트랙의 줄들은 같이 접힌다
+    fold: str = ""  # 그 트랙을 한 줄로 접은 글
     group: str = ""  # 속한 묶음
     head: bool = False  # 묶음 제목. 묶음의 다른 줄이 다 빠지면 같이 빠진다
+    part: int = 0  # 빈 줄로 나눈 몇째 덩이인가(fit_rows가 적는다)
 
 
 def _group_rows(head: str, rows: List[Row]) -> List[Row]:
@@ -762,48 +765,92 @@ def _group_rows(head: str, rows: List[Row]) -> List[Row]:
     return [Row(ROW_KEEP, head, group=_plain(head), head=True)] + [replace(r, group=_plain(head)) for r in rows]
 
 
-def _hidden_text(hidden: List[Row]) -> str:
-    """뺀 덩어리들(나중에 뺀 것부터) → 「높이 모자라 숨김: …」. 트랙이 둘 이상이면 수로 묶는다."""
-    tracks = sum(r.tracks for r in hidden)
-    names: List[str] = []
-    for r in hidden:
-        name = r.name if not r.tracks else f"트랙 {tracks}개" if tracks > 1 else f"트랙 {r.name}"
-        if name not in names:
-            names.append(name)
-    return "높이 모자라 숨김: " + ", ".join(names) if names else ""
+def _spaced(rows: List[Row], height: Optional[int]) -> List[str]:
+    """줄들 → 글. 덩이 사이에 빈 줄을 넣는다. 자리가 모자라면 위에서부터 들어가는 만큼만 넣는다."""
+    spare = len(rows) if height is None else height - len(rows)
+    out: List[str] = []
+    for i, r in enumerate(rows):
+        if i and spare > 0 and r.part != rows[i - 1].part:
+            out.append("")
+            spare -= 1
+        out.append(r.text)
+    return out
+
+
+def _shrink(rows: List[Row], hidden: List[Row]) -> Tuple[List[Row], int]:
+    """차례가 가장 큰 것 하나를 아래에서부터 줄인다 → (남은 줄, 뺀 트랙 수). 뺀 것은 hidden 맨 앞에 넣는다."""
+    out = [r for r in rows if r.order == max(x.order for x in rows)][-1]
+    if out.order in (ROW_RUN, ROW_URGENT):  # 한 줄로 접는다
+        line = replace(out, order=ROW_LINE if out.order == ROW_RUN else ROW_KEEP, text=out.fold)
+        at = next(i for i, r in enumerate(rows) if r.track == out.track)
+        return rows[:at] + [line] + [r for r in rows[at:] if r.track != out.track], 0
+    if out.order == ROW_LINE:
+        return [r for r in rows if r is not out], 1
+    hidden.insert(0, out)
+    rows = [r for r in rows if (r.order, r.name, r.unit) != (out.order, out.name, out.unit)]
+    left = {r.group for r in rows if not r.head}
+    return [r for r in rows if not r.head or r.group in left], 0
 
 
 def fit_rows(rows: List[Row], width: int, height: Optional[int]) -> List[str]:
-    """줄 목록 → 높이에 맞춘 글. 마지막 묶음(이 맥)의 첫 줄은 늘 남긴다. 급한 줄만으로도 넘으면 위에서부터 보이고 남은 수를 적는다."""
+    """줄 목록 → 높이에 맞춘 글. 다 들어갈 때까지만 차례가 큰 것부터 줄이고, 남은 자리에는 빈 줄을 되돌린다.
+    맨 아랫줄(이 맥의 첫 줄)은 늘 남긴다. 더 줄일 것이 없는데도 넘으면 위에서부터 보이고 남은 수를 적는다."""
     kept: List[Row] = []
-    for r in rows:  # 빈 줄은 맨 위에 오거나 이어서 두 번 나오지 않는다
-        if r.order != ROW_BLANK or (kept and kept[-1].order != ROW_BLANK):
-            kept.append(r)
-    if height is None or len(kept) <= height:
-        return [r.text for r in kept]
-    kept = [r for r in kept if r.order != ROW_BLANK]
+    part = 0
+    for r in rows:
+        if r.order == ROW_BLANK:
+            part += 1
+        else:
+            kept.append(replace(r, part=part))
+    if height is None:
+        return _spaced(kept, None)
     hidden: List[Row] = []
-    while len(kept) + bool(hidden) > height:
-        worst = max(r.order for r in kept)
-        if worst == ROW_KEEP:
-            break
-        out = [r for r in kept if r.order == worst][-1]
-        kept = [r for r in kept if (r.order, r.name, r.unit) != (out.order, out.name, out.unit)]
-        left = {r.group for r in kept if not r.head}
-        kept = [r for r in kept if not r.head or r.group in left]
-        hidden.insert(0, out)
-    note = _hidden_text(hidden)
-    if len(kept) + bool(note) > height:
-        if height < 2:
-            return [kept[-1].text] if height == 1 else []
-        shown = kept[:height - 2]
+    home = next((r for r in kept if r.track), None)  # 트랙 묶음의 줄. 「트랙 n개 더」가 이 묶음 끝에 붙는다
+    more = 0  # 뺀 트랙 수
+
+    def note() -> str:
+        names = list(dict.fromkeys(r.name for r in hidden if r.name))
+        return "높이 모자라 숨김: " + ", ".join(names) if names else ""
+
+    def whole() -> List[Row]:
+        """남은 줄에 안내 줄 둘을 끼운 것."""
+        out = list(kept)
+        if more and home:
+            at = max(i for i, r in enumerate(out) if r.group == home.group)
+            out.insert(at + 1, replace(home, text=_fit(f"  트랙 {more}개 더", width)))
+        if note():
+            at = next(i for i, r in enumerate(out) if r.group == out[-1].group)  # 마지막 묶음 앞에 둔다
+            out.insert(at, replace(out[-1], text=_fit(note(), width)))
+        return out
+
+    while len(whole()) > height and any(r.order != ROW_KEEP for r in kept):
+        kept, gone = _shrink(kept, hidden)
+        more += gone
+    if len(whole()) <= height:
+        return _spaced(whole(), height)
+    if height < 2:
+        return [kept[-1].text][:max(height, 0)]
+    if home and not any(r.track for r in kept):
+        kept = [r for r in kept if not (r.head and r.group == home.group)]  # 뺀 트랙의 수는 아래 안내에 적는다
+    body, last = kept[:-1], kept[-1]
+    for n in reversed(range(min(len(body), height - 2) + 1)):
+        shown = body[:n]
         if shown and shown[-1].head:  # 제목만 남기지 않는다. 그 자리에 묶음의 첫 줄을 둔다
-            shown[-1] = kept[height - 2]
-        rest = sum(not r.head for r in kept[:-1]) - sum(not r.head for r in shown)
-        more = f"급한 줄 {rest}개 더 있음" if rest else ""
-        return [r.text for r in shown] + [_fit(" · ".join(x for x in (more, note) if x), width), kept[-1].text]
-    at = next(i for i, r in enumerate(kept) if r.group == kept[-1].group)  # 안내는 마지막 묶음 앞에 둔다
-    return [r.text for r in kept[:at]] + ([_fit(note, width)] if note else []) + [r.text for r in kept[at:]]
+            shown[-1] = body[n]
+        rest = [r for r in body if not r.head and not any(r is x for x in shown)]
+        tracks = sum(bool(r.track) for r in rest)
+        lines = len(rest) - tracks
+        said = [f"급한 트랙 {tracks}개"] if tracks else []
+        others = [f"트랙 {more}개 더"] if more else []
+        urgent = said + ([f"급한 줄 {lines}개"] if lines else [])
+        tail = _fold(urgent[:-1] + [x + " 더 있음" for x in urgent[-1:]] + others, width)
+        if len(tail) > height - 1:  # 줄이 모자라면 트랙 수를 앞에 두고 뒤를 자른다
+            tail = [_fit(" · ".join(said + others + urgent[len(said):]), width)]
+        if note():
+            tail = tail[:-1] + [_fit(" · ".join(tail[-1:] + [note()]), width)]
+        if n + len(tail) + 1 <= height:
+            break
+    return _spaced(shown + [replace(last, text=x) for x in tail] + [last], height)
 
 
 def _squeeze(head, body, tail, width: int) -> str:
@@ -1147,7 +1194,7 @@ def _sgr(code: int, s: str) -> str:
 
 
 WORD_WORKING, WORD_SHELL, WORD_USER, WORD_IDLE, WORD_ENDED = "일하는 중", "명령 도는 중", "답 기다림", "쉼", "끝남"
-WORD_STALLED, WORD_HELD, WORD_NO_PANE = "멈춤", "대기", "칸 없음"  # 트랙을 묶을 때(track_groups)만 붙인다
+WORD_STALLED, WORD_HELD, WORD_NO_PANE, WORD_STUCK = "멈춤", "대기", "칸 없음", "막힘"  # 트랙을 묶을 때(track_groups)만 붙인다
 PHASE_CLOSING = "마무리"  # 이 브랜치가 만든 단계 묶음을 지운 뒤의 단계 글
 
 
@@ -1261,8 +1308,8 @@ class TrackGroup:
     pr: str
     stage: str
     count: str  # 끝난 step/전체. 모르면 ""
-    note: str  # 이름 줄 끝에 붙일 글: 장부 이름 못 찾음 · 머지 안 된 PR · 할 일 모름
-    word: str  # 한 줄로 접었을 때의 상태말과 시간
+    note: str  # 이름 줄 끝에 붙일 글: 칸 없음(급한 트랙만) · 장부 이름 못 찾음 · 머지 안 된 PR · 할 일 모름
+    word: str  # 한 줄로 접었을 때의 상태말과 시간. 급한 트랙은 급한 까닭이다
     age: str
     impls: int = 0  # 구현 칸 수
 
@@ -1313,21 +1360,30 @@ def track_groups(model: dict) -> List[TrackGroup]:
             panes = [dict(t, word=WORD_STALLED) if t.get("timed_out") and t.get("word") in (WORD_IDLE, "?") else t for t in panes]
         words = [str(t.get("word") or "?") for t in panes]
         busy = next((i for w in (WORD_WORKING, WORD_SHELL) for i, x in enumerate(words) if x == w), None)
-        blocked = _BLOCKED_WORD in words or any(t.get("blocked") for t in panes) or bool(stuck & set(names))
+        blocked = any(t.get("blocked") for t in panes) or bool(stuck & set(names))
         asked = busy is None and any(t.get("asked", t.get("word") == WORD_USER) for t in panes)
-        kind = "urgent" if blocked or asked or WORD_STALLED in words else "run" if held is None else "held"
+        why = next((w for w, yes in ((_BLOCKED_WORD, _BLOCKED_WORD in words), (WORD_STUCK, blocked), (WORD_USER, asked),
+                                     (WORD_STALLED, WORD_STALLED in words)) if yes), None)  # 급한 까닭
+        kind = "urgent" if why else "run" if held is None else "held"
         lead = busy if busy is not None else next((i for i, t in enumerate(panes) if t.get("role") == "verify"), 0)
-        word, minutes = words[lead], panes[lead].get("minutes", 0)
-        if kind == "held":
-            word, minutes = WORD_HELD, (at - held) / 60 if _num(at) else None
+        if why in words:
+            lead = words.index(why)
+        age = wait_age(panes[lead].get("minutes", 0))
+        if why == WORD_STUCK:
+            age = ""
+        elif kind == "held":
+            age = wait_age((at - held) / 60) if _num(at) else "모름"
+        word = why or (WORD_HELD if kind == "held" else words[lead])
         stage, count = _track_stage(panes)
         out.append(TrackGroup(kind, track, _plain(short), _plain(next((t["title"] for t in panes if t.get("title")), "")) or _plain(short),
-                              panes, pr, stage, count, note, _plain(word), "모름" if minutes is None else wait_age(minutes),
+                              panes, pr, stage, count, note, _plain(word), age,
                               sum(t.get("role") == "impl" for t in panes)))
     for name, (pr, note) in running.items():
         if name not in shown:
-            out.append(TrackGroup("urgent" if name in stuck else "away", name, _plain(name), _plain(name), [], pr, "단계 모름", "",
-                                  note, WORD_NO_PANE, ""))
+            kind, word = ("urgent", WORD_STUCK) if name in stuck else ("away", WORD_NO_PANE)
+            if kind == "urgent":
+                note = " · ".join(x for x in (WORD_NO_PANE, note) if x)
+            out.append(TrackGroup(kind, name, _plain(name), _plain(name), [], pr, "단계 모름", "", note, word, ""))
     return sorted(out, key=lambda g: _GROUP_KINDS.index(g.kind))
 
 
@@ -1389,24 +1445,21 @@ def _reasons(panes: List[dict]) -> List[str]:
 
 
 def _track_rows(groups: List[TrackGroup], width: int) -> List[Row]:
-    """줄 세운 트랙들 → 이름 줄 · 칸 줄 · 막힌 사유. 대기 트랙과 칸 없는 트랙은 한 줄이다."""
+    """줄 세운 트랙들 → 이름 줄 · 칸 줄 · 막힌 사유. 대기 트랙과 칸 없는 트랙은 처음부터 한 줄이다."""
     short = _head_widths(groups, width, True)
     full = _head_widths(groups, width, False)
     if width >= _WIDE_MIN and short["stage"] and full["stage"]:  # 펼친 줄과 접은 줄의 열을 맞춘다
         full["name"] = short["name"] = min(short["name"], full["name"])
     out: List[Row] = []
     for g in groups:
-        urgent = g.kind == "urgent"
         if g.kind == "held" or not g.panes:
             text = _track_head(g, short, width)
-            out.append(Row(ROW_KEEP, text) if urgent else Row(ROW_TRACK, text, g.short, g.track, 1))
+            out.append(Row(ROW_KEEP if g.kind == "urgent" else ROW_LINE, text, track=g.track))
             continue
-        lines = [(_track_head(g, full, width), True)]
-        lines += [(_pane_line(t, width), t.get("word") in (_BLOCKED_WORD, WORD_USER, WORD_STALLED)) for t in g.panes]
-        lines += [(_fit(f"    ⏸ {why}", width), True) for why in _reasons(g.panes)]
-        for text, keep in lines:
-            out.append(Row(ROW_TRACK, text, g.short, g.track, 1) if not urgent else Row(ROW_KEEP, text) if keep
-                       else Row(ROW_PANE, text, f"{g.short}의 다른 칸", g.track))
+        lines = [_track_head(g, full, width)] + [_pane_line(t, width) for t in g.panes]
+        lines += [_fit(f"    ⏸ {why}", width) for why in _reasons(g.panes)]
+        fold = _track_head(g, short, width)
+        out += [Row(ROW_URGENT if g.kind == "urgent" else ROW_RUN, text, track=g.track, fold=fold) for text in lines]
     return out
 
 
@@ -1420,7 +1473,7 @@ def done_rows(model: dict, width: int) -> List[Row]:
         number = f" #{_plain(m['number'])}" if m.get("number") is not None else ""
         room = width - 4 - 2 - len(when)
         left = _squeeze("", m.get("title"), number, room)
-        rows.append(Row(ROW_PAST, "  " + _sgr(DIM, "✓") + " " + _pad(left, room) + "  " + _sgr(DIM, when), "끝난 일", str(i)))
+        rows.append(Row(ROW_PAST, "  " + _sgr(DIM, "✓") + " " + _pad(left, room) + "  " + _sgr(DIM, when), unit=str(i)))
     return _group_rows(_styled_head("끝난 일", "", width), rows) if rows else []
 
 
@@ -1478,7 +1531,7 @@ def _machine_rows(model: dict, width: int, clock: str) -> List[Row]:
 
 def render_board(model: dict, width: int, rows: Optional[int] = None) -> str:
     """board.json 모형 → 상태판 글. 끝난 것과 0인 것은 줄이 없고, 못 읽은 것은 「모름」으로 보인다.
-    rows(칸 높이)를 넘으면 덜 급한 줄부터 빼고 무엇을 뺐는지 한 줄로 적는다."""
+    rows(칸 높이)를 넘으면 덜 급한 것부터 빼거나 접고, 뺀 것을 적는다. 차례는 ROW_* 값이다."""
     return "\n".join(fit_rows(_board_rows(model, width), width, rows)) + "\n"
 
 
@@ -1498,7 +1551,7 @@ def _board_rows(model: dict, width: int) -> List[Row]:
     clock = f"{_hhmm(model['at'])} 기준" if model.get("at") is not None else ""
     tracks = _track_rows(groups, width)
     if lost:
-        tracks.append(Row(ROW_TRACK, _fit(("  " if groups else "") + lost, width), "칸 없는 트랙"))  # 트랙이 없으면 제목 없이 뜬다
+        tracks.append(Row(ROW_MISC, _fit(("  " if groups else "") + lost, width), "칸 없는 트랙"))  # 트랙이 없으면 제목 없이 뜬다
     if groups:
         held = sum(g.kind == "held" for g in groups)
         head = f"일하는 트랙 {len(groups) - held}" + (f" · 대기 {held}" if held else "")
