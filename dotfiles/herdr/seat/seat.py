@@ -1010,12 +1010,15 @@ def _ledger_failed(why, width: int) -> List[Row]:
 
 
 def _ledger_items(model: dict, name: str) -> Tuple[List[dict], bool]:
-    """장부 현황의 칸 하나 → (항목들, 다 읽었나). 장부가 아직 없으면 0개로 안다. 한 번도 못 읽었거나 꼴이 다르면 ([], False)."""
+    """장부 현황의 칸 하나 → (항목들, 다 읽었나). 장부가 아직 없으면 0개로 안다. 한 번도 못 읽었거나 꼴이 다르면 ([], False).
+    「트랙」이 글이 아닌 항목은 트랙을 모르는 것으로 본다."""
     try:
         state = model["ledger"]["state"]
-        return [x for x in state[name]["items"] if isinstance(x, dict)], bool(state[name]["ok"] or not state["장부"]["있음"])
+        items = [x for x in state[name]["items"] if isinstance(x, dict)]
+        known = bool(state[name]["ok"] or not state["장부"]["있음"])
     except (KeyError, TypeError):
         return [], False
+    return [x if isinstance(x.get("트랙"), str) else dict(x, 트랙=None) for x in items], known
 
 
 def _stuck_age(x: dict, at) -> str:
