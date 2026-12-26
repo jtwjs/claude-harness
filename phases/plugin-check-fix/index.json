@@ -14,15 +14,16 @@
     {
       "step": 2,
       "name": "guard-commit",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 0d98c6db5c477983b11084ac785dd7b2cb742d10"
+      "summary": "테스트 49a5d8c5(첫 테스트 0d98c6db) · 구현 ee2e6e69 · 3cf62f99. git commit에서 짝 없는 코드를 막는다. tdc 장면 60개와 공유 파일 훅 장면 통과. 설계에 없던 더 막는 꼴 둘은 그대로 두고 안내를 넣었다"
     },
     {
       "step": 3,
       "name": "drop-false-warnings",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 49a5d8c5 · 구현 1609fe21. 규칙 합계 경고를 빼고 entities/ui 두 줄을 바꿨다"
     },
     {
       "step": 4,
