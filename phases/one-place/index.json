@@ -1,0 +1,12 @@
+{
+  "project": "claude-harness",
+  "phase": "one-place",
+  "docs": "docs/plans/plugin-tmp-docs-slim-2026-12-26",
+  "after": [],
+  "steps": [
+    {"step": 1, "name": "ask-merge-in-one-place", "status": "pending", "tdd": false},
+    {"step": 2, "name": "change-contract-in-plan", "status": "pending", "tdd": false},
+    {"step": 3, "name": "fix-clashing-docs", "status": "pending", "tdd": false},
+    {"step": 4, "name": "try-with-fresh-reader", "status": "pending", "tdd": false, "kind": "measure"}
+  ]
+}
