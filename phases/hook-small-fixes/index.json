@@ -42,9 +42,9 @@
     {
       "step": 6,
       "name": "drop-ledger-env",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 1374ec92"
+      "summary": "읽는 코드가 없는 환경 변수를 지웠다. 남은 글자 0줄. 테스트 1374ec92 · 구현 ae8d0d38"
     },
     {
       "step": 7,
