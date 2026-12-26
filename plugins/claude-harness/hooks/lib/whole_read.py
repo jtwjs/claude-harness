@@ -59,6 +59,7 @@ LIMIT_KEY = "bashOutputMaxChars"
 LIMIT_ENV = "BASH_MAX_OUTPUT_LENGTH"
 LIMIT_DEFAULT = 30000
 LIMIT_MIN, LIMIT_MAX = 4000, 128000
+# macOS 의 관리 설정 자리다. 다른 운영체제에서는 관리 설정을 못 본다
 MANAGED = "/Library/Application Support/ClaudeCode/managed-settings.json"
 WHY = "이 글은 통째로 읽는 프롬프트 글이다. 일부만 보면 나머지에 있는 조건을 놓친다."   # 세 알림의 첫 줄에 붙는 까닭
 
@@ -277,7 +278,7 @@ def output_limit(project):
     files = [MANAGED]
     if project:
         files += [os.path.join(project, ".claude", n) for n in ("settings.local.json", "settings.json")]
-    value = None
+    value, cap = None, LIMIT_MAX
     for path in files + [os.path.join(user, "settings.json")]:
         try:
             with open(path, encoding="utf-8") as f:
@@ -296,7 +297,8 @@ def output_limit(project):
         if text is None:
             return LIMIT_DEFAULT
         value = int(text) if re.fullmatch(r"[0-9]{1,9}", text) else None
-    return value if type(value) is int and LIMIT_MIN <= value <= LIMIT_MAX else None
+        cap = LIMIT_DEFAULT   # 환경 변수만으로는 보이는 한도가 기본값보다 늘지 않는다(Claude Code 의 bashOutputMaxChars 설명)
+    return min(value, cap) if type(value) is int and LIMIT_MIN <= value <= LIMIT_MAX else None
 
 
 def shown_bytes(cmd, cwd):
