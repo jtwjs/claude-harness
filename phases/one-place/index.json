@@ -4,7 +4,7 @@
   "docs": "docs/plans/plugin-tmp-docs-slim-2026-12-26",
   "after": [],
   "steps": [
-    {"step": 1, "name": "ask-merge-in-one-place", "status": "pending", "tdd": false},
+    {"step": 1, "name": "ask-merge-in-one-place", "status": "completed", "tdd": false, "summary": "테스트 eb1a66c8 · 구현 4408aef9. 새 글자 11곳 그대로 · 묻는 차례는 decisions.md에만 있음 · 장면 모음의 머지 글 검사 어긋남 0 · 첫 줄의 「조건을 다 채운 PR은 묻지 않는다」가 남은 지적과 부딪쳐 step 2 앞에서 한 문장을 고침"},
     {"step": 2, "name": "change-contract-in-plan", "status": "pending", "tdd": false},
     {"step": 3, "name": "fix-clashing-docs", "status": "pending", "tdd": false},
     {"step": 4, "name": "try-with-fresh-reader", "status": "pending", "tdd": false, "kind": "measure"}
