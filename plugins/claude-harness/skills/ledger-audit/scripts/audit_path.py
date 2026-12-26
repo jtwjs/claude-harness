@@ -4,7 +4,7 @@
 저장 폴더: 둘째 인자. 없으면 ~/.local/share/claude-harness/ledger-audit
 대상 레포 안(레포 자신 포함)이거나 세컨드브레인 안이면 폴더도 만들지 않고 경로를 내지 않는다.
 대상 레포가 git 안이면 「안」 판정은 git 최상위 기준이다(하위 폴더를 줘도 같은 레포의 옆 폴더를 막는다).
-세컨드브레인 판정 · 같은 폴더 판정 · 빈 이름 찾기는 explain 의 learn_path.py 함수를 쓴다.
+세컨드브레인 판정 · 같은 폴더 판정 · 빈 이름 찾기는 tutorial 의 save_path.py 함수를 쓴다.
 낸 경로에 빈 파일을 만들어 자리를 잡는다. 쓰기 전에 나란히 부른 다른 실행이 같은 경로를 받지 않게 하려는 것이다.
 있던 파일을 덮지 않게 같은 이름이 있으면 -2 부터 붙인다. 있던 파일은 열지도 덮지도 않는다.
 
@@ -20,8 +20,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "explain" / "scripts"))
-from learn_path import _first_free, _second_brain, _under  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tutorial" / "scripts"))
+from save_path import _first_free, _second_brain, _under  # noqa: E402
 
 
 def _say(msg: str) -> None:
