@@ -14,16 +14,17 @@
     {
       "step": 2,
       "name": "broken-module",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 090b14119837b6d834ec378fca023c4c6a5dfebd",
+      "summary": "테스트 090b14119837b6d834ec378fca023c4c6a5dfebd · 모듈이 깨져도 이름 검사가 내보내는 명령만 막음(gh 낱말이면 모두). 판정 스크립트 둘 종료 0 · 장면 35개 어긋남 0 · 조건을 하나로 합친 뒤 지난 명령 93,025개에서 새로 놓침 0",
       "error_message": "되돌림 1: 모듈이 깨진 동안 놓치는 gh 쓰기가 있어 장면을 더하고 다시 넘김(장면 32개는 통과)"
     },
     {
       "step": 3,
       "name": "skip-word-bodies",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 7cab36c533c739e3f3d889e57342d3b26e80b40b"
     },
     {
       "step": 4,
