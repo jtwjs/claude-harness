@@ -24,15 +24,15 @@
       "name": "skip-word-bodies",
       "status": "pending",
       "tdd": false,
-      "summary": "테스트 7cab36c533c739e3f3d889e57342d3b26e80b40b",
-      "error_message": "판정 스크립트 둘 종료 0 · 장면 259개 어긋남 0 · 지난 명령에서 새로 막힘 0, 풀림 86(모두 파일에 적는 본문). 정한 범위보다 넓게 지나가는 꼴 5개를 찾아 지휘 답을 기다림"
+      "summary": "테스트 8724b0ad674abd732e499f59ef842b33950c2736",
+      "error_message": "되돌림 1: 정한 범위보다 넓게 지나가는 꼴이 있어 파일에 적을 때만으로 좁힘(지휘 확인). 앞 판정은 장면 259개 어긋남 0 · 새로 막힘 0 · 풀림 86"
     },
     {
       "step": 4,
       "name": "full-cat",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 0a164f5375fd5546af1683b2dc3d247e94855945",
+      "summary": "테스트 0a164f5375fd5546af1683b2dc3d247e94855945 · 출력 한도(바이트) 안에서 다 보이는 cat은 지나감. 판정 스크립트 둘 종료 0 · 장면 72개 어긋남 0",
       "error_message": "되돌림 1: step 글이 한도를 글자로 세라고 적었는데 재 보니 바이트였다. 장면과 설계 세트를 고쳐 다시 넘김(앞 판정은 장면 71개 어긋남 0)"
     },
     {
