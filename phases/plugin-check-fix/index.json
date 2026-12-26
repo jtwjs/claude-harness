@@ -57,9 +57,9 @@
     {
       "step": 8,
       "name": "name-the-track",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": ""
+      "summary": "넘김 01ef2a6a · 구현 3d650acc. 문장의 주어를 트랙으로 적었다"
     }
   ],
   "reviews": [
@@ -81,7 +81,7 @@
         {
           "grade": "🟡",
           "text": "1357e94-1 지휘에 보고하라는 문장에 「트랙이면」이 없어 지휘 없는 세션에도 걸린다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         }
       ]
     }
