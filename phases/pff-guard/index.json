@@ -7,9 +7,9 @@
     {
       "step": 1,
       "name": "prod-db-broken-config",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 bcb59bbb13703b95073b2288d3c900bc2d512a84"
+      "summary": "테스트 bcb59bbb13703b95073b2288d3c900bc2d512a84 · 구현 6f694ea6. pf1- 장면과 이미 있던 훅 장면 236개 실패 0"
     },
     {
       "step": 2,
