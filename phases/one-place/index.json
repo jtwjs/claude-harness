@@ -10,7 +10,7 @@
     {"step": 4, "name": "try-with-fresh-reader", "status": "completed", "tdd": false, "kind": "measure", "summary": "같은 과제 셋을 옛 글과 새 글로 한 번씩: 옛 글에 없던 막힘 0. 계약 과제의 막힘 하나는 옛 글에도 있음 · 회고 과제는 옛 글의 막힘(기록 찾는 법 · 못 찾을 때 · 이슈를 여는 쪽)이 새 글에서 풀림 · 맞대기: 멈추는 자리와 막는 조건 빠짐 0, 목록이 어긋난 두 자리 · 기록에서 규칙이 실린 줄이 빠지는 새 문장 하나 → step 5 · 머지 글 검사 어긋남 0 · 읽는 양(바이트): 지휘 169073 → 168477, 기능 하나 249685 → 250076"},
     {"step": 5, "name": "fix-after-trial", "status": "completed", "tdd": false, "summary": "테스트 c3233ef8 · 구현 7c7987eb · 75312c6c. 세 자리의 새 글자 그대로 · 규칙이 실린 줄이 없을 때도 판정을 부르게 함"},
     {"step": 6, "name": "fix-after-review", "status": "completed", "tdd": false, "summary": "테스트 083c12ee · 구현 d1170bf8. 세 자리의 새 글자 그대로 · 머지 조건 글 검사 어긋남 0"},
-    {"step": 7, "name": "fix-guard-claim", "status": "pending", "tdd": false}
+    {"step": 7, "name": "fix-guard-claim", "status": "completed", "tdd": false, "summary": "테스트 67d32b12 · 구현 23582e2b. 두 문장의 새 글자 그대로 · 머지 조건 글 검사 어긋남 0"}
   ],
   "reviews": [
     {"at": "2026-12-26", "head": "4196e39d810452d9820e3a88981e2f7cb14e0686", "issues": [
@@ -19,7 +19,7 @@
       {"grade": "🟢", "text": "릴리스 스크립트가 상시 비용 값을 두 줄에 겹쳐 냄", "fixed": "틀린 값이 아니고, 맡은 범위가 표를 말하는 글뿐이라 다음 후보로 남김"}
     ]},
     {"at": "2026-12-26", "head": "c3dcafd61372acaa3c9f77f5e4b52c6ef2ffab9e", "issues": [
-      {"grade": "🟡", "text": "c3dcafd-1 가드가 보는 것(필요한 새 세션 리뷰를 안 돌림)을 못 보는 것으로 적음", "fixed": "아직 안 고침"}
+      {"grade": "🟡", "text": "c3dcafd-1 가드가 보는 것(필요한 새 세션 리뷰를 안 돌림)을 못 보는 것으로 적음", "fixed": true}
     ]}
   ]
 }
