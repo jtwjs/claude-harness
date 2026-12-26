@@ -6,7 +6,7 @@
    runnable(cmd)    셸이 실행하는 조각의 목록
    program(text)    조각의 명령 자리에 적힌 글자 그대로. 아는 명령인지 볼 때 쓴다
    head_words(text) 조각에서 앞에 붙는 낱말을 뗀 낱말 목록. 첫 낱말이 명령 자리의 프로그램이다
-   without_file_bodies(cmd) 원문에서 cat · tee 가 끝까지 글로만 받는 본문만 비운 글. 못 나누면 None
+   without_file_bodies(cmd) 원문에서 cat · tee 가 받아 파일에 적는 본문만 비운 글. 못 나누면 None
    틀리는 방향: 더 많이 내놓는다. 글인지 명령인지 모르면 명령으로 본다
    쓰는 곳: 위험한 명령 막기(bash_danger.py) · 이름 검사가 끄는 글자를 찾을 때(without_file_bodies)
 2. mask_quotes — 따옴표 · $(…) · 여러 줄 본문을 같은 길이로 가린다. 못 읽으면 덜 가린다
@@ -89,6 +89,7 @@ class _Cmd:
         self.next = []
         self.up = up  # (이 조각의 출력을 받는 바깥 조각, 그 조각 자신이 받나) 또는 None
         self.feeds = False  # >( ) 로 출력을 다른 명령에 넘긴다
+        self.named = self.dup = False  # 표준 출력을 이름이 적힌 파일로 보내나 · 다른 출력 자리(>&)로 보내나
         self.text = ""
         self._quiet = {}
 
@@ -96,6 +97,13 @@ class _Cmd:
         """받은 글을 돌리지 않는 명령인가. known 은 그렇게 볼 명령의 이름이다."""
         prefixes, words = _strip(self.words)
         return not self.feeds and "xargs" not in prefixes and bool(words) and bool(known.fullmatch(_name(words[0])))
+
+    def to_file(self):
+        """받은 글을 파일에 적는 cat · tee 인가. 묶음 바깥에 붙은 리다이렉트는 이 명령의 것이 아니라 세지 않는다."""
+        _, words = _strip(self.words)
+        if not words or _name(words[0]) != "tee":
+            return self.named and not self.dup
+        return any(not w.startswith("-") for w in words[1:])
 
     def rest_quiet(self, known=TEXT_ONLY):
         """이 조각의 출력을 받는 명령이 모두 글로만 받나."""
@@ -365,16 +373,18 @@ class _Reader:
         frames = [_Frame()]
         cases = 0
         cmd, at_head, skip = _Cmd(i, up), True, False  # 지금 조각 · 명령 자리인가 · 다음 낱말이 리다이렉트 대상인가
+        names = False  # 그 대상이 표준 출력을 받을 파일 이름인가
         word, plain, begun = [], True, None  # 지금 낱말
 
         def end_word():
-            nonlocal word, plain, begun, at_head, skip, cases
+            nonlocal word, plain, begun, at_head, skip, names, cases
             if begun is None:
                 return
             value, w_plain, start = "".join(word), plain, begun
             word, plain, begun = [], True, None
             if skip:
-                skip = False
+                cmd.named = cmd.named or names
+                skip = names = False
                 return
             if at_head and w_plain and value in OPENERS:
                 frames.append(_Frame())
@@ -387,7 +397,7 @@ class _Reader:
             at_head = at_head and w_plain and value in KEYWORDS
 
         def end_cmd(pos, following):
-            nonlocal cmd, at_head, skip
+            nonlocal cmd, at_head, skip, names
             end_word()
             cmd.end = pos
             self.defines = self.defines or (bool(cmd.words) and cmd.words[0].value == "function")
@@ -395,7 +405,7 @@ class _Reader:
                 self.cmds.append(cmd)
                 frames[-1].cell.append(cmd)
                 frames[-1].all.append(cmd)
-            cmd, at_head, skip = _Cmd(following, up), True, False
+            cmd, at_head, skip, names = _Cmd(following, up), True, False, False
 
         def end_cell():
             f = frames[-1]
@@ -457,7 +467,7 @@ class _Reader:
             elif c == "&" and src.startswith("&>", i):
                 end_word()
                 i += 3 if src.startswith("&>>", i) else 2
-                skip = True
+                skip = names = True
             elif c in "&|":
                 double = src.startswith(c * 2, i)
                 width = 2 if double or src.startswith("|&", i) else 1
@@ -474,7 +484,9 @@ class _Reader:
                     plain = False
                     i = e
                     continue
+                stdout = c == ">"
                 if begun is not None and plain and "".join(word).isdigit():
+                    stdout = stdout and "".join(word).lstrip("0") == "1"
                     word, begun = [], None  # 파일 번호(2>)
                 end_word()
                 if src.startswith("<<<", i):
@@ -484,7 +496,8 @@ class _Reader:
                     mark, dash, quoted, i = self.end_mark(i + 2)
                     waiting.append((cmd, mark, dash, quoted))
                 else:
-                    skip = True
+                    skip, names = True, stdout and not src.startswith("&", i + 1)
+                    cmd.dup = cmd.dup or (stdout and not names)
                     i += 1
                     if i < n and (src[i] in "&>" or (c == ">" and src[i] == "|") or (c == "<" and src[i] == ">")):
                         i += 1
@@ -696,7 +709,7 @@ def runnable(cmd):
 
 
 def without_file_bodies(cmd):
-    """원문에서 cat · tee 가 끝까지 글로만 받는 여러 줄 본문만 비운 글. 나누지 못하면 None.
+    """원문에서 cat · tee 가 받아 파일에 적는 여러 줄 본문만 비운 글. 나누지 못하면 None.
 
     끝 표시 줄과 나머지 글자(주석 · 따옴표 안 · 다른 명령이 받는 본문)는 그대로 둔다. 본문 안에 셸이 실행하는 명령 치환이 있으면 비우지 않는다.
     셸에 글자로 넘긴 명령(bash -c)과 백틱 안의 본문도 비우지 않는다."""
@@ -707,7 +720,7 @@ def without_file_bodies(cmd):
         r.read()
         out, at = [], 0
         for receiver, start, end, _, quoted in sorted(r.docs, key=lambda d: d[1]):
-            if not receiver.quiet(FILE_ONLY):
+            if not receiver.quiet(FILE_ONLY) or not receiver.to_file():
                 continue
             if not quoted:
                 body = _Reader(cmd[start:end], 0, r.budget)
