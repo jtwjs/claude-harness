@@ -1076,17 +1076,14 @@ def ledger_size(ctx, no, name):
 
 
 CLAUDE_MAX_LINES = 80    # 템플릿 46줄 · README 목표 ~40줄의 2배
-RULES_MAX_LINES = 400    # 정할 때 템플릿 rules 4개 180줄의 2배 + 여유
 
 
 def line_counts(ctx, no, name):
-    rows, said = [], []
-    for label, limit, places in (("CLAUDE.md", CLAUDE_MAX_LINES, ["CLAUDE.md"]), (".claude/rules 합계", RULES_MAX_LINES, [RULES])):
-        count = sum(read_text(ctx.root / d).count("\n") for d in docs(ctx, *places))
-        said.append(f"{label} {count}줄(임계 {limit})")
-        if count > limit:
-            rows.append(Row(WARN, no, name, said[-1], places[0], "안 쓰는 줄을 지우거나 references 로 내린다"))
-    return rows or [Row(OK, no, name, " · ".join(said))]
+    count = sum(read_text(ctx.root / d).count("\n") for d in docs(ctx, "CLAUDE.md"))
+    said = f"CLAUDE.md {count}줄(임계 {CLAUDE_MAX_LINES})"
+    if count > CLAUDE_MAX_LINES:
+        return [Row(WARN, no, name, said, "CLAUDE.md", "안 쓰는 줄을 지우거나 references 로 내린다")]
+    return [Row(OK, no, name, said)]
 
 
 PART_LIMIT = 180   # 구성 요소 하나의 상시 토큰. 하네스 레포 docs/design-notes.md §3
