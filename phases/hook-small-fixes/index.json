@@ -57,9 +57,9 @@
     {
       "step": 8,
       "name": "security-finding-1-1-rest",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 cf42304b"
+      "summary": "보안 지적 체크-1-1의 남은 것을 고쳤다. 관련 장면 어긋남 0, 설치본 꼴 사본에 실제 입력을 넣어 0→2, ls는 0. 테스트 cf42304b · 구현 a77270ec"
     }
   ]
 }
