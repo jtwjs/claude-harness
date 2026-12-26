@@ -86,6 +86,8 @@ def read_patterns(text):
 
 
 def unquoted(text):
+    """따옴표 안을 지운 글. shell_parse.mask_quotes 를 쓰지 않는다 — 그 파일이 깨져도 금지 패턴 · gh 쓰기 · 머지 판정은 살아야 하고,
+    같은 길이로 가리지 않고 지워야 옛 판정과 답이 같다. 아래 without_quotes 도 같은 까닭이다."""
     return re.sub(r"'[^']*'|\"[^\"]*\"", "''", text)
 
 
@@ -99,7 +101,7 @@ def hits(p, cmd):
     return found(p["pattern"]) and not (p["exclude"] and found(p["exclude"])) and all(map(found, p["extras"]))
 
 
-def first_words(pieces):
+def first_words():
     """조각 → 명령 자리부터의 낱말. 같은 글은 한 번만 읽는다."""
     from shell_parse import head_words
     memo = {}
@@ -148,7 +150,7 @@ def check_patterns(cmd):
 
 
 def without_quotes(cmd):
-    """줄마다 따옴표 안을 지운 글."""
+    """줄마다 따옴표 안을 지운 글. shell_parse 를 쓰지 않는 까닭은 unquoted 에 있다."""
     return re.sub(r'"[^"\n]*"', "", re.sub(r"'[^'\n]*'", "", cmd))
 
 
@@ -272,7 +274,7 @@ def check_status_script(cmd):
     from shell_parse import runnable
     pieces = runnable(cmd)
     if pieces is not None:
-        words = first_words(pieces)
+        words = first_words()
         called = [p.text.strip() for p in pieces if calls_status(p.text)]
         if not any(runs_status(text, pieces, words) for text in called):
             # 파이썬의 인자이거나 돌리지 않는 변수로 설명되는 자리의 수. 명령 치환 안의 조각은 바깥 조각의 글에도 들어 있어서 한 번만 센다
@@ -414,7 +416,11 @@ def judge(raw, place):
     detail = check_merge(cmd, bare)
     place[0] = named_repo(cmd)
     here = "" if place[0] else toplevel()
-    check_busy(cmd, place[0] or here or os.getcwd())
+    try:
+        folder = place[0] or here or os.getcwd()
+    except OSError:  # 지금 폴더가 지워졌다. 여기서 죽으면 아래 판정까지 못 한다
+        folder = ""
+    check_busy(cmd, folder)
     # 머리 레포에 하네스가 없으면 cwd 레포로 다시 본다 — `git -C ../docs pull && ./gradlew bootRun …` 이 cwd 가드를 지나가지 않게(REVIEW 1회차)
     if not place[0] or not os.path.isfile(os.path.join(place[0], ".claude", "harness.json")):
         place[0] = here or toplevel()

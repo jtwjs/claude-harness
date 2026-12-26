@@ -19,6 +19,7 @@
          python3 scripts/hook-scenes.py --self-check  일부러 틀린 사본 넷을 이 검사가 잡는지 본다
 줄 서기: 여러 세션이 전체 검사를 같이 돌리면 컴퓨터가 버거워져서, 다른 전체 검사가 돌고 있으면 끝날 때까지 최대 4분 기다린다.
   --self-check 는 줄을 서지 않는다. 이름 없는 무거운 일은 `lockf -k /tmp/claude-harness-hook-scenes-$(id -u).lock <명령>` 으로 같은 줄에 세울 수 있다.
+  이 검사를 부르는 명령(local-verify.sh 등)은 감싸지 않는다. 안에서 도는 검사가 같은 줄을 기다리다 돌지 못한다.
 종료 코드: 0 어긋남 없음(--self-check: 세 변이를 다 잡음) · 1 어긋남 있음(--self-check: 하나라도 못 잡음) · 차례가 안 와 돌리지 않음
 표준 라이브러리만 쓴다. 플러그인 파일은 읽고 실행만 한다(고치지 않는다).
 """
@@ -1096,7 +1097,7 @@ SCENES = [
     idc("idc-wrapped-off", "AC-11", "off", WRAPPED[0][1], {"rc": 2, "err_has": [WRAP_NOTICE]}),
     *[idc("idc-wrapped-pass-" + n, "AC-12", "on", c, {"rc": 0, "out_max": 0}) for n, c in WRAPPED_OK],
     *[{**idc("idc-wrapped-unreadable-" + n, "AC-11", "on", c, {"rc": rc}),
-       "argv": ["python3", "{hooks}/lib/identifier_check.py", "--contract-unreadable"]}
+       "argv": ["python3", "{hooks}/lib/identifier_check.py", "", "--hook", "on"], "env": {"CLAUDE_HARNESS_PATHS": "/dev/null"}}
       for n, c, rc in [("write", WRAPPED[0][1], 2), ("read", WRAPPED_OK[0][1], 0)]],
     # 조각 읽기가 못 고르는 진짜 gh 쓰기($(…) 안)도 이 안전망이 잡는다. 알림이 「gh 쓰기 명령은 없다」고 단정하지 않는다
     idc("idc-gh-word-net-real-write", "AC-15", "on", "URL=$(gh pr create --title " + WORD + " --body-file {clean})",
@@ -2903,11 +2904,229 @@ SCENES += [
 ]
 
 
+# ── 해석 모듈(lib/shell_parse.py)이 깨진 훅 사본 ── syntax: 문법 오류라 못 불러온다 · raises: 불러와지지만 함수마다 오류를 낸다
+MODULE_RAISES = """
+
+def _boom(*a, **k):
+    raise RuntimeError("장면")
+
+
+for _n, _v in list(globals().items()):
+    if _n != "_boom" and callable(_v) and getattr(_v, "__code__", None) and _v.__module__ == __name__:
+        globals()[_n] = _boom
+"""
+
+
+def setup_module(base, home, env):
+    """setup_idc · setup_sweep 에 더해: 해석 모듈이 깨진 훅 폴더의 사본 둘."""
+    names = {**setup_sweep(base, home, env), **setup_idc(base, home, env)}
+    for how in ("syntax", "raises"):
+        names[how] = os.path.join(base, "plugin-" + how, "hooks")
+        shutil.copytree(HOOKS, names[how], ignore=shutil.ignore_patterns("__pycache__"))
+        with open(os.path.join(names[how], "lib", "shell_parse.py"), "a", encoding="utf-8") as f:
+            f.write("\n\ndef (\n" if how == "syntax" else MODULE_RAISES)
+    return names
+
+
+def broken(how, name, hook, command, expect, cwd="{wt}", ac="AC-15"):
+    """해석 모듈이 깨진 사본의 훅을 통째로 돌리는 장면 한 줄."""
+    return {"id": "mod-" + how + "-" + name, "ac": ac, "setup": "module", "argv": ["bash", "{" + how + "}/" + hook + ".sh"],
+            "stdin": hook_input(command, cwd), "cwd": cwd, "env": {"CLAUDE_PROJECT_DIR": cwd}, "expect": expect}
+
+
+SETUPS["module"] = setup_module
+MODULE_PASS = {"rc": 0, "log": "error"}   # 판정하지 못하면 지나가는 훅
+MODULE_NOTICE = ["[identifier-check] 차단됨", "셸 해석 파일", "다시 깔"]
+SCENES += [s for how in ("syntax", "raises") for s in (
+    broken(how, "worktree-guard", "worktree-guard", "echo x > ../out.txt", {"rc": 0, "log": "error" if how == "syntax" else "pass"}),
+    broken(how, "commit-sweep", "commit-sweep", "git commit -am x", MODULE_PASS),
+    broken(how, "shared-commit", "shared-commit", "git commit -m x", MODULE_PASS),
+    broken(how, "worktree-read-first", "worktree-read-first", "git worktree add ../new", MODULE_PASS),
+    broken(how, "stage-reread", "stage-reread", "git commit -m x", MODULE_PASS),
+    broken(how, "whole-read", "whole-read", "cat a.txt", {"rc": 0, "log": "skip", "log_detail": "error"}),
+    broken(how, "var-hangul", "var-hangul", "B=1; echo \"$B를\"", VHG_NOTICE),   # 이 훅은 모듈을 쓰지 않는다
+    # 위험한 명령 막기: 금지 패턴은 모듈 없이 막는다. 모듈이 필요한 자리에서 죽으면 경고를 내고 지나간다
+    broken(how, "danger-pattern", "block-dangerous-bash", DANGER["reset-hard"], {"rc": 2, "log": "blocked"}),
+    broken(how, "danger-ls", "block-dangerous-bash", "ls", BDB_PASS),
+    broken(how, "danger-module", "block-dangerous-bash", "python3 x/" + STATUS_SCRIPT, DEAD_WARN),
+)] + [
+    # 이름 검사: 못 불러오면 글자만 보고 내보내는 명령만 막는다. 판정 중 오류면 모두 막는다
+    *[broken("syntax", "idc-" + n, "identifier-check", c, {"rc": 2, "log": "error", "err_has": MODULE_NOTICE}, "{repo}", "AC-16")
+      for n, c in [("commit", "git commit -m x"), (PUSH_WORD, "git " + PUSH + " origin clean"),
+                   ("pr", "gh pr create --title t --body-file {clean}"),
+                   # gh 는 글자만 보고 읽기와 쓰기를 가르지 못해 낱말이 있으면 모두 막는다
+                   ("api", "gh api " + API_ADDR + " -X PATCH -F body=@{clean}"), ("release", "/opt/x/gh release create v1 -F {clean}")]],
+    *[broken("syntax", "idc-pass-" + n, "identifier-check", c, {"rc": 0, "log": "error", "out_max": 0}, "{repo}", "AC-16")
+      for n, c in [("ls", "ls"), ("status", "git status"), ("gh-in-word", "echo high ghost")]],
+    *[{**broken("syntax", "idc-contract-" + n, "identifier-check", c, {"rc": rc}, "{repo}", "AC-16"),
+       "argv": ["python3", "{syntax}/lib/identifier_check.py", "", "--hook", "on"], "env": {"CLAUDE_HARNESS_PATHS": "/dev/null"}}
+      for n, c, rc in [("commit", "git commit -m x", 2), ("ls", "ls", 0)]],
+    broken("raises", "idc-ls", "identifier-check", "ls", {"rc": 2, "log": "error"}, "{repo}"),
+    # push 직전 검사는 모듈을 쓰지 않는다. 깨져도 끝까지 검사한다
+    *[{**prepush("mod-" + how + "-prepush-" + b, "AC-16", b, {"rc": rc}), "setup": "module",
+       "argv": ["bash", "{" + how + "}/identifier-pre-push.sh", "--list", "{words}", "origin", "{bare}"]}
+      for how in ("syntax", "raises") for b, rc in (("homel", 0), ("fresh", 2))],
+]
+
+
+# ── 검사를 끄는 글자가 파일에 적는 본문 안에만 있다(AC-19) ── cat · tee 가 끝까지 글로만 받는 본문만 비우고 본다
+SKIP_SEND = "git " + PUSH + " " + SKIP_OPT + " origin moved"
+SKIP_NOTE = "cat > note.md <<'EOF'\n" + SKIP_SEND + "\nEOF"
+SKIP_BLOCK = {"rc": 2, "err_has": ["건너뛰게 하는 글자"]}
+SCENES += [
+    *[idc("bod-pass-" + n, "AC-19", "on", c, {"rc": 0, "out_max": 0}) for n, c in [
+        ("cat", SKIP_NOTE), ("tee", SKIP_NOTE.replace("cat >", "tee")), ("append", SKIP_NOTE.replace("cat >", "cat >>")),
+        ("then-send", SKIP_NOTE + "\ngit " + PUSH + " origin moved")]],
+    *[idc("bod-block-" + n, "AC-19", "on", c, SKIP_BLOCK) for n, c in [
+        ("shell", "bash <<'EOF'\n" + SKIP_SEND + "\nEOF"),
+        ("python", "python3 - <<'EOF'\nx = '" + SKIP_SEND + "'\nEOF"),
+        ("pipe-shell", "cat <<'EOF' | sh\n" + SKIP_SEND + "\nEOF"),
+        ("both", SKIP_NOTE + "\n" + SKIP_SEND),
+        ("subst", "cat > note.md <<EOF\n$(" + SKIP_SEND + ")\nEOF"),
+        ("unsplit", SKIP_NOTE + "\necho 'x"),
+        # 파일에 적지 않는 본문은 비우지 않는다: 화면에만 내거나, 파일로 가는 것이 오류 출력뿐이다
+        ("screen", SKIP_NOTE.replace("cat > note.md", "cat")), ("tee-screen", SKIP_NOTE.replace("cat > note.md", "tee")),
+        ("error-only", SKIP_NOTE.replace("cat >", "cat 2>")),
+        # 치환의 결과를 다른 명령이 받는 본문은 비우지 않는다. 지금과 같다
+        ("commit-message", "git commit -m \"$(cat <<'EOF'\n" + SKIP_SEND + "\nEOF\n)\"")]],
+    # push 직전 검사가 없는 세션은 뒤의 판정이 막는다
+    idc("bod-block-off", "AC-19", "off", SKIP_NOTE, {"rc": 2}),
+    # 목록의 이름은 원문에서 찾는다: 비운 본문에 든 이름도 PR 글쓰기가 같이 있으면 막는다
+    idc("bod-block-word", "AC-19", "on", SKIP_NOTE.replace("\nEOF", "\n" + WORD + "\nEOF") + "\ngh pr create --title t --body-file {clean}",
+        {"rc": 2, "err_has": ["개인 식별자가 있다"], "err_lacks": ["건너뛰게 하는 글자", WORD]}),
+]
+
+
+# ── 다 보이는 cat(AC-10 · AC-11) ── 바이트의 합이 출력 한도 안이면 통째로 읽을 글도 cat 으로 읽는다
+WHOLE_DOCS = {"a.md": "짧은 글\n둘째 줄\n", "mid.md": "가" * 4999 + "\n", "wide.md": "가" * 9999 + "\n", "over.md": "가" * 10000 + "\n", "big.md": "a" * 39999 + "\n"}
+WHOLE_LIMIT = "bashOutputMaxChars"
+
+
+def setup_whole(base, home, env, project=None, local=None, user=None):
+    """통째로 읽을 글 다섯이 있는 레포. wide 는 한도(3만 바이트) 바로 안이고, over 는 글자로는 1만인데 바이트로는 넘는다. project · local · user 는 그 자리 설정 파일의 원문이다."""
+    repo = new_repo(os.path.join(base, "whole"), env)
+    refs = os.path.join(repo, ".claude", "references")
+    os.makedirs(refs)
+    files = {os.path.join(refs, n): t for n, t in WHOLE_DOCS.items()}
+    files[os.path.join(repo, ".claude", "harness.json")] = "{}\n"
+    for where, text in ((os.path.join(repo, ".claude", "settings.json"), project),
+                        (os.path.join(repo, ".claude", "settings.local.json"), local),
+                        (os.path.join(home, ".claude", "settings.json"), user)):
+        if text is not None:
+            files[where] = text
+    for where, text in files.items():
+        with open(where, "w", encoding="utf-8") as f:
+            f.write(text)
+    shut = os.path.join(refs, "shut.md")   # 있지만 읽을 권한이 없는 글
+    with open(shut, "w", encoding="utf-8") as f:
+        f.write("닫힌 글\n")
+    os.chmod(shut, 0)
+    return {"repo": repo, "refs": refs}
+
+
+def limit_of(value):
+    return json.dumps({WHOLE_LIMIT: value})
+
+
+SETUPS.update({
+    "whole": setup_whole,
+    "whole_small": functools.partial(setup_whole, project=limit_of(4000)),
+    "whole_large": functools.partial(setup_whole, project=limit_of(50000)),
+    "whole_local": functools.partial(setup_whole, project=limit_of(50000), local=limit_of(4000)),
+    "whole_user": functools.partial(setup_whole, user=limit_of(50000)),
+    "whole_range": functools.partial(setup_whole, project=limit_of(200000)),
+    "whole_text": functools.partial(setup_whole, project=limit_of("50000")),
+    "whole_broken": functools.partial(setup_whole, project="{"),
+})
+
+
+def whole(id_, command, rc, setup="whole", env=None, ac=None):
+    expect = {"rc": 0, "log": "pass"} if rc == 0 else {"rc": 2, "log": "blocked", "err_has": ["[whole-read] 막음", "출력 한도"]}
+    return {"id": "whr-" + id_, "ac": ac or ("AC-10" if rc == 0 else "AC-11"), "setup": setup, "argv": ["bash", "{hooks}/whole-read.sh"],
+            "stdin": hook_input(command), "cwd": "{repo}", "env": {"CLAUDE_PROJECT_DIR": "{repo}", **(env or {})}, "expect": expect}
+
+
+SCENES += [
+    *[whole("pass-" + n, c, 0) for n, c in [
+        ("cat", "cat {refs}/a.md"), ("relative", "cat .claude/references/a.md"), ("two", "cat {refs}/a.md {refs}/mid.md"),
+        ("cd-echo", "cd {repo} && echo '== a' && cat .claude/references/a.md; echo\ncat {refs}/mid.md"),
+        ("near-limit", "cat {refs}/wide.md")]],
+    whole("pass-setting-large", "cat {refs}/big.md", 0, "whole_large"),
+    whole("pass-user-large", "cat {refs}/big.md", 0, "whole_user"),
+    # 환경 변수만으로는 보이는 한도가 늘지 않는다. 줄기만 한다
+    whole("block-env-large", "cat {refs}/big.md", 2, env={"BASH_MAX_OUTPUT_LENGTH": "50000"}),
+    whole("pass-env-large", "cat {refs}/wide.md", 0, env={"BASH_MAX_OUTPUT_LENGTH": "50000"}),
+    *[whole("block-" + n, c, 2) for n, c in [
+        ("over", "cat {refs}/big.md"), ("bytes-not-chars", "cat {refs}/over.md"), ("sum-over", "cat {refs}/wide.md {refs}/wide.md"),
+        ("sum-over-two-cats", "cat {refs}/wide.md; cat {refs}/wide.md"),
+        ("pipe", "cat {refs}/a.md | head -1"), ("other-command", "cat {refs}/a.md && ls"), ("redirect", "cat {refs}/a.md 2>/dev/null"),
+        ("background", "cat {refs}/a.md & echo x"), ("or", "cat {refs}/a.md || echo x"), ("option", "cat -n {refs}/a.md"),
+        ("variable", "D={refs}; cat $D/a.md"),
+        ("grep", "grep 짧은 {refs}/a.md"), ("sed", "sed -n 1p {refs}/a.md"), ("head", "head -1 {refs}/a.md"),
+        ("missing-file", "cat {refs}/a.md {refs}/none.md"), ("no-permission", "cat {refs}/a.md {refs}/shut.md"), ("missing-folder", "cd {repo}/none; cat {refs}/a.md")]],
+    whole("block-setting-small", "cat {refs}/mid.md", 2, "whole_small"),
+    whole("block-local-first", "cat {refs}/mid.md", 2, "whole_local"),
+    # 설정이 있으면 환경 변수는 보지 않는다
+    whole("block-setting-before-env", "cat {refs}/mid.md", 2, "whole_small", {"BASH_MAX_OUTPUT_LENGTH": "50000"}),
+    whole("block-env-small", "cat {refs}/mid.md", 2, env={"BASH_MAX_OUTPUT_LENGTH": "4000"}),
+    *[whole("block-setting-" + n, "cat {refs}/a.md", 2, "whole_" + n) for n in ("range", "text", "broken")],
+]
+
+
+# ── 지금 폴더가 지워진 채 불린 위험한 명령 막기 ── 폴더를 몰라도 본체가 죽지 않는다
+GONE_RUN = 'mkdir "$1" && cd "$1" && rmdir "$1" && exec bash "$2"'
+SCENES += [{**bdb("gon-" + n, "AC-17", c, e), "argv": ["bash", "-c", GONE_RUN, "x", "{base}/gone", "{hooks}/block-dangerous-bash.sh"],
+            "stdin": hook_input(c, "{base}/gone")}
+           for n, c, e in [("ls", "ls", BDB_PASS), ("force-send", DANGER["protected-force-push"], deny("protected-force-push")),
+                           ("merge", "gh pr merge 7 --squash", {"rc": 0, "log": "ask"})]]
+
+
+# ── 이름 검사의 목록 자리(AC-13) ── 환경 변수 대신 경로 계약으로 찾는다. 파이썬은 한 번만 띄운다
+def setup_place(base, home, env):
+    """setup_idc 에 더해: 목록을 가리키는 계약(listed) · 깨진 계약(torn) · 자리가 빈 계약(hollow) · 띄운 수를 세는 python3(shim · count)."""
+    names = setup_idc(base, home, env)
+    local = {"dir": base, "privatePatterns": "words.txt"}
+    for name, text in (("listed", json.dumps({"local": local})), ("torn", "{"), ("hollow", json.dumps({"local": {**local, "dir": ""}}))):
+        names[name] = os.path.join(base, name + ".json")
+        with open(names[name], "w", encoding="utf-8") as f:
+            f.write(text)
+    names["shim"], names["count"] = os.path.join(base, "shim"), os.path.join(base, "count")
+    os.makedirs(names["shim"])
+    shim = os.path.join(names["shim"], "python3")
+    with open(shim, "w", encoding="utf-8") as f:
+        f.write('#!/bin/sh\necho x >> "' + names["count"] + '"\nexec "' + sys.executable + '" "$@"\n')
+    os.chmod(shim, 0o755)
+    return names
+
+
+def place(id_, command, expect, contract=None, env=None):
+    """이름 검사를 껍데기째 돌린다. contract 가 없으면 플러그인의 계약을 읽고, 가짜 홈에는 목록이 없다."""
+    return {"id": "plc-" + id_, "ac": "AC-13", "setup": "place", "argv": ["bash", "{hooks}/identifier-check.sh"], "stdin": hook_input(command),
+            "cwd": "{repo}", "env": {"CLAUDE_PRIVATE_WORDS": "", **({"CLAUDE_HARNESS_PATHS": "{" + contract + "}"} if contract else {}), **(env or {})},
+            "expect": {"out_max": 0, **expect}}
+
+
+SETUPS["place"] = setup_place
+PLACE_WORD = "gh pr create --title " + WORD + " --body-file {clean}"
+SCENES += [
+    *[place("nolist-" + n, c, {"rc": 0, "log": "nolist"}) for n, c in [("ls", "ls"), ("word", PLACE_WORD), ("send", "git " + PUSH + " origin fresh")]],
+    *[place(kind + "-out-" + n, c, {"rc": 2, "log": "error", "err_has": ["경로 계약 파일을 못 읽어"]}, kind)
+      for kind in ("torn", "hollow") for n, c in [("send", "git " + PUSH + " origin moved"), ("gh", "gh pr create --title t --body-file {clean}")]],
+    *[place(kind + "-in-" + n, c, {"rc": 0, "log": "error"}, kind) for kind in ("torn", "hollow") for n, c in [("ls", "ls"), ("commit", "git commit -m x")]],
+    place("listed-word", PLACE_WORD, {"rc": 2, "log": "blocked", "err_has": ["개인 식별자가 있다"], "err_lacks": [WORD]}, "listed"),
+    place("listed-clean", "gh pr create --title t --body-file {clean}", {"rc": 0, "log": "pass"}, "listed"),
+    place("listed-send", "git " + PUSH + " origin fresh", {"rc": 2, "log": "blocked"}, "listed"),
+    *[place("one-python-" + str(kind), "ls", {"rc": 0, "log": log, "file_has": [["{count}", "x"]], "file_lacks": [["{count}", "x\nx"]]}, kind,
+            {"PATH": "{shim}:" + os.environ.get("PATH", "")})
+      for kind, log in (("listed", "pass"), ("torn", "error"), (None, "nolist"))],
+]
+
+
 # ── 격리 환경 ───────────────────────────────────────────────────────────
 DROP_ENV = re.compile(r"^(GIT_ASKPASS|SSH_ASKPASS|GIT_CONFIG_COUNT|GIT_CONFIG_KEY_.*|GIT_CONFIG_VALUE_.*|GIT_CONFIG_PARAMETERS"
                       r"|GIT_DIR|GIT_WORK_TREE|GIT_INDEX_FILE|GIT_COMMON_DIR|CLAUDE_PRIVATE_WORDS|CLAUDE_GH_ACCOUNTS"
                       r"|CLAUDE_HARNESS_HOOK_LOG.*|CLAUDE_HARNESS_RULE_LOG|CLAUDE_PLUGIN_ROOT|CLAUDE_PROJECT_DIR"
-                      r"|CLAUDE_CONDUCTOR_CONFIG|CLAUDE_PR_MERGE_.*)$")
+                      r"|CLAUDE_CONDUCTOR_CONFIG|CLAUDE_CONFIG_DIR|BASH_MAX_OUTPUT_LENGTH|CLAUDE_PR_MERGE_.*)$")
 
 
 def isolated_env(base, home, words, log):

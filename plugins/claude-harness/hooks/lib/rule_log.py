@@ -568,32 +568,32 @@ def after_compact(data):
         pass
 
 
-def assign_unsafe(ic, toks):
+def assign_unsafe(sp, toks):
     """맨 앞에서 이어지는 대입 낱말(strip_prefix 가 떼는 앞말 사이 포함)의 값에 ASSIGN_STOP 글자가 있으면 True.
     값에 빈칸이 들 수 있는 꼴(배열 · 백틱 · $(…) · ${…})이라 strip_prefix 뒤 첫 낱말이 값의 조각일 수 있다 — 셸을 풀어 읽지 않고 안 쓴다."""
     for tok in toks:
-        if ic.ENV_ASSIGN.match(tok):
+        if sp.ENV_ASSIGN.match(tok):
             if any(c in tok.split("=", 1)[1] for c in ASSIGN_STOP):
                 return True
-        elif tok not in ic.PREFIX_WORDS:
+        elif tok not in sp.PREFIX_WORDS:
             return False
     return False
 
 
 def command_name(command):
     """Bash 명령 → 프로그램 이름(+ 정해 둔 하위 명령). 못 가르면 None. 가린 글에서만 낱말을 읽는다."""
-    import identifier_check as ic   # 거절 때만 쓰므로 여기서 불러온다
-    segs = [m.split() for _, m in ic.segments(command)]
-    if segs and ic.strip_prefix(segs[0])[:1] == ["cd"]:
+    import shell_parse as sp   # 거절 때만 쓰므로 여기서 불러온다
+    segs = [m.split() for _, m in sp.segments(command)]
+    if segs and sp.strip_prefix(segs[0])[:1] == ["cd"]:
         segs = segs[1:]
-    if not segs or assign_unsafe(ic, segs[0]):
+    if not segs or assign_unsafe(sp, segs[0]):
         return None
-    toks = ic.strip_prefix(segs[0])
+    toks = sp.strip_prefix(segs[0])
     while toks and toks[0] in CMD_PREFIX:
         toks = toks[1:]
-        if (toks and toks[0].startswith("-")) or assign_unsafe(ic, toks):
+        if (toks and toks[0].startswith("-")) or assign_unsafe(sp, toks):
             return None
-        toks = ic.strip_prefix(toks)
+        toks = sp.strip_prefix(toks)
     if not toks:
         return None
     # 자르기 전 낱말을 먼저 본다 — 리다이렉트(>f · <f) · 이름+=값 · 옵션(time -p 의 -p 포함)이면 끝 조각이 남지 않게 안 쓴다

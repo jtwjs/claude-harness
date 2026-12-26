@@ -7,6 +7,7 @@
 """
 import json
 import os
+import time
 
 import whole_read  # number · count_lines 를 같이 쓴다. 부르는 훅 본체가 이 폴더를 sys.path 에 넣는다
 
@@ -93,6 +94,29 @@ def reads(path, pattern):
         if compacted and called:
             break
     return names, called, compacted
+
+
+def reread(path, look):
+    """기록이 늦게 적힐 수 있어 잠깐씩 기다리며 다시 본다. look(path) 은 (끝났나, 값)을 낸다.
+
+    끝났으면 바로 그 값을, 끝까지 안 끝났으면 마지막 값을 돌려준다. 경로가 없거나 기록을 못 열면 None."""
+    if not isinstance(path, str) or not path:
+        return None
+    value, size = None, -1
+    for i in range(RETRIES + 1):
+        if i:
+            time.sleep(WAIT)
+        try:
+            now = os.path.getsize(path)
+            if now == size:
+                continue
+            size = now
+            over, value = look(path)
+        except OSError:
+            return None
+        if over:
+            return value
+    return value
 
 
 def impl_mark(path):
