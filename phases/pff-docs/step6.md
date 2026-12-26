@@ -73,7 +73,7 @@
 새 글자
 
 ````text
-3. 승인을 묻지 않고 커밋한다. `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/review.md` 「규칙 판정」의 구현 명령을 한 번 돌려 나온 글대로 한다. 어김은 고쳐 커밋하고 다시 판정하지 않는다. 고친 어김도 PR 본문 「리뷰 결과」에 한 줄로 쓴다. 이어서 같은 글의 「새 세션 리뷰」 절대로 리뷰를 한 번 받는다. 체크리스트는 돌리지 않고, `CHECKED`에는 「없음」을 쓴다.
+3. 승인을 묻지 않고 커밋한다. `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/review.md` 「규칙 판정」의 구현 명령을 한 번 돌리고, 나온 글을 그대로 `claude-harness:rule-judge`에 준다. 「부르지 않는다」가 나오면 넘어간다. 어김은 고쳐 커밋하고 다시 판정하지 않는다. 고친 어김도 PR 본문 「리뷰 결과」에 한 줄로 쓴다. 공개 레포의 보안 규칙이면 같은 글 「회차 기록」의 `phases/`를 지운 뒤 줄대로 내용을 가린다. 이어서 같은 글의 「새 세션 리뷰」 절대로 리뷰를 한 번 받는다. 체크리스트는 돌리지 않고, `CHECKED`에는 「없음」을 쓴다.
 ````
 
 ### 고침 5: plugins/claude-harness/skills/sdd/references/interview.md
