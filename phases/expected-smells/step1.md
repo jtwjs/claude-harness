@@ -4,7 +4,7 @@
 
 - CLAUDE.md
 - docs/plans/plugin-tmp-docs-slim-2026-12-26/PRD.md: 「수용 조건」의 AC-15 · AC-16
-- docs/plans/plugin-tmp-docs-slim-2026-12-26/ARCHITECTURE.md: 「## 상세 설계」의 「냄새」
+- docs/plans/plugin-tmp-docs-slim-2026-12-26/ARCHITECTURE.md: 「상세 설계」의 「냄새」
 - docs/plans/plugin-tmp-docs-slim-2026-12-26/ADR.md: 냄새 목록을 싣는 때
 - plugins/claude-harness/skills/sdd/references/plan.md
 - plugins/claude-harness/skills/sdd/references/implement.md
@@ -22,7 +22,7 @@
 `rule_index.py`를 말하는 항목(「- `.claude/rules/`에 id(`**[id]**`)가 붙은 규칙이 있을 때만:」으로 시작) 바로 뒤에 한 줄을 더한다.
 
 ```text
-- `.claude/rules/code-smells.md`(냄새 목록)가 있고 소스 코드 파일을 만들거나 고치는 step이 있을 때만: 목록을 통째로 읽고, 그 step에 「예상 냄새」 줄을 쓴다(§4의 틀). 냄새는 구조를 정할 때 생기는데, 목록은 코드 파일을 열어야 저절로 실린다
+- `.claude/rules/code-smells.md`(냄새 목록)가 있고 소스 코드 파일을 만들거나 고치는 step이 있을 때만(글 · 설정 · 테스트만 고치는 step은 뺀다): 목록을 통째로 읽고, 그 step에 「예상 냄새」 줄을 쓴다(§4의 틀). 냄새는 구조를 정할 때 생기는데, 목록은 코드 파일을 열어야 저절로 실린다
 ```
 
 ### 자리 2: 같은 파일, step 파일 틀의 `## 읽어야 할 파일`
