@@ -14,27 +14,31 @@
     {
       "step": 2,
       "name": "review-leftovers",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 89029dd5093975717cf0da8373ca6552a0d3740b · 구현 db3cf5c5. 후속 이슈 두 곳과 위협 모델 한 문장을 고쳤다. 판정 둘 통과"
     },
     {
       "step": 3,
       "name": "init-parallel-line",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 db3cf5c57ca3e61066bdb796d3a9f3f5ce2f89f7 · 구현 00e7a610. 병렬 트랙 줄을 바꾸고 업그레이드 행을 더했다. 판정 둘 통과"
     },
     {
       "step": 4,
       "name": "doctor-quality-table",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 00e7a6105846958bdc72c74246482916dbdd4c6e · 구현 3c72f4fd. 문서 품질 표의 두 자리에 답을 넣었다. 판정 둘 통과"
     },
     {
       "step": 5,
       "name": "real-run",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "`brief_check.py <지시문>`: 닫는 방법 줄이 없음 · 빈 값은 「빠진 칸: 닫는 방법」과 종료 1, 채움 · 「없음」은 「통과: 14칸」과 종료 0. 실제 지시문(옛 틀)은 종료 1과 같은 칸 이름. `session_open.py render --brief <빠진 지시문>`은 종료 3으로 명령을 내지 않음. `python3 -c`로 읽은 review.docPaths: SECURITY.md 1개, 나머지는 기준 브랜치와 같음. `grep -n`: SECURITY.md 11줄에 새 문장이 있음"
     }
   ]
 }
