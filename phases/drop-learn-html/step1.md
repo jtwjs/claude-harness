@@ -18,10 +18,12 @@
 새 파일 넷을 `plugins/claude-harness/skills/tutorial/` 아래에 만든다.
 
 1. `assets/deck-base.html`: `learn-template.html`의 `<style>` 블록 하나와 `<script>` 블록 하나를 글자 그대로 담는다. 파일 머리에 「모양 규칙은 `references/deck-look.md`. 채우는 쪽은 두 블록을 고치지 않는다」 주석 한 줄만 둔다. 화면 내용은 옮기지 않는다
+   - 옮긴 뒤 CSS 주석 네 줄에서 파일 이름만 고친다. 원본 16줄의 `learn-look.md`는 `deck-look.md`로 바꾸고, 303 · 413 · 439줄에서는 `references/figure-kinds.md`를 가리키는 구절만 뺀다. 지워질 파일을 가리키는 주석이 남지 않게 한다. 다른 글자는 고치지 않는다
 2. `references/deck-look.md`: `learn-look.md`에서 `tutorial-template.html`이 실제로 쓰는 것만 남긴다
    - 남길 절: 색과 글꼴 · 그림 카드 · 한 장씩 넘기기 · 지도 칸
-   - 부품 표와 data 속성 표는 `tutorial-template.html`과 `tutorial/SKILL.md`의 그림 표에 나오는 것만 남긴다. 배역 · 비유 · 실물 단계 그림 · `fg-` 부품 · 용어 카드 · 문항 칸 · 체크포인트 · 도착 표 · 결과 줄은 뺀다
-   - 「없으면 건너뛴다」 표는 한 문장으로 줄인다: 스크립트 블록에는 이 두 스킬이 안 쓰는 문항 · 도착 표 코드가 들어 있고, 그 칸이 없으면 건너뛴다
+   - 부품 표와 data 속성 표는 `tutorial-template.html`과 `tutorial/SKILL.md`의 그림 표에 나오는 것만 남긴다. 배역 · 비유 · 실물 단계 그림 · `fg-` 부품 · 용어 카드 · 문항 칸 · 체크포인트 · 도착 표 · 결과 줄은 뺀다. 계기판 · 빨간 X · 확대 창과 `data-strike` · `data-bad` · `data-vals` · `data-kind`도 두 스킬이 안 써서 빼고, 이것들에 기대는 고장 단계 줄과 예시의 계기판 줄도 같이 뺀다
+   - 색 표에서 `--cast-1`~`--cast-4`와 `--new` 줄, 배역 색 줄을 뺀다
+   - 「없으면 건너뛴다」 표는 한 문장으로 줄인다: 두 블록에는 이 두 스킬이 안 쓰는 문항 · 도착 표 · 배역 · 계기판 코드와 색 변수가 들어 있고, 그 칸이 없으면 건너뛴다
 3. `references/area-map.md`: 원본에서 학습용만의 줄(영역 3~5개 상한의 학습용 예외 · 「한 장면」)을 뺀다. 튜토리얼과 request-map은 장 하나가 영역 하나다
 4. `scripts/save_path.py`: `learn_path.py`에서 `new <slug>`와 그것이 쓰는 함수(`_say` · `_resolve` · `_read_json` · `_default_dir` · `_configured_dir` · `_second_brain` · `_same` · `_under` · `save_dir` · `_bad_name` · `_first_free`)만 옮긴다
    - 저장 폴더 · 설정 파일 · 환경 변수의 이름과 자리, 종료 코드(0 · 1 · 2), stdout에는 경로만 내는 것은 원본 그대로다. 쌓인 결과와 새 결과가 같은 폴더에 있어야 한다
@@ -37,7 +39,7 @@
 ## Acceptance Criteria
 
 - `bash scripts/syntax-check.sh` 종료 0
-- `deck-base.html`의 `<style>` · `<script>` 블록이 `learn-template.html`의 것과 글자까지 같다(파이썬으로 두 블록을 뽑아 견준다)
+- `deck-base.html`의 `<style>` · `<script>` 블록이 위 CSS 주석 네 줄 말고는 `learn-template.html`의 것과 글자까지 같다. 다른 줄은 정확히 네 줄이고 모두 주석이다(파이썬으로 두 블록을 뽑아 견준다)
 - `git grep -nE 'learn-template|learn_path|learn-look|explain/references/area-map' -- plugins ':!plugins/claude-harness/skills/explain' ':!plugins/claude-harness/hooks'`의 출력이 0줄이다
 - 임시 설정 파일을 `CLAUDE_EXPLAIN_LEARN_CONFIG`로 주고 `save_path.py new demo`를 부르면, 같은 설정의 `learn_path.py new demo`와 stdout · 종료 코드가 같다. `new ../x`는 둘 다 종료 2다. 설정의 폴더가 임시 `CLAUDE_CONDUCTOR_CONFIG`의 `secondBrain.path` 안이면 둘 다 그 폴더에 쓰지 않는다
 - `audit_path.py <임시 git 레포> <임시 폴더>`가 종료 0이고 경로 한 줄을 낸다
