@@ -57,8 +57,9 @@
     {
       "step": 8,
       "name": "hide-security-findings",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 7760d43d2e5d5c54aa5b3f939d4a2fafb9629d18 · 구현 0afbc46c. 원래 있던 문제를 남기는 줄에 공개 레포의 보안 문제는 개수만 쓴다는 조건을 더했다. 판정 둘 통과"
     }
   ],
   "reviews": [
@@ -90,7 +91,7 @@
         {
           "grade": "🟡",
           "text": "규칙 감사: 원래 있던 문제를 PR 본문에 남기라는 줄에, 공개 레포의 보안 문제는 내용을 가린다는 조건이 없다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         }
       ]
     }
