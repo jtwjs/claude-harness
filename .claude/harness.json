@@ -21,6 +21,7 @@
       "**/CLAUDE.md",
       "**/CLAUDE.md.tmpl",
       "docs/hook-authoring.md",
+      "SECURITY.md",
       "plugins/claude-harness/agents/**",
       "plugins/claude-harness/docs/**",
       "plugins/claude-harness/skills/**/SKILL.md",

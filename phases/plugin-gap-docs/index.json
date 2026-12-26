@@ -7,8 +7,9 @@
     {
       "step": 1,
       "name": "track-docs",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 eded7c621eb4cede570de879c6ebd4def41dd97b · 구현 2a989b2c. 닫는 방법 칸과 끝난 작업 폴더 줄을 더했다. 판정 둘 통과"
     },
     {
       "step": 2,
