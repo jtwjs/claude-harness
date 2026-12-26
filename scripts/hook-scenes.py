@@ -1677,7 +1677,7 @@ SCENES = [
     acn("acn-path-line-within-limit", "AC-16", "{tr_s_unread}",
         {"out_has": [ACN_HEAD + acn_doc("review.md") + ACN_TAIL, "이름만 싣는다", "--- .claude/rules/long0.md"],
          "out_count": [(ACN_HEAD, 1)], "out_max": 8000}, setup="wkt_rules"),
-    # 냄새 목록도 다른 규칙과 같다: 경로에 걸려 실렸으면 다시 싣고, 늘 실리는 파일로 실렸으면 싣지 않는다
+    # 냄새 목록을 다시 싣는 조건은 다른 규칙과 같다(경로에 걸려 실렸으면 싣고, 늘 실리는 파일로 실렸으면 싣지 않는다). 차례만 맨 뒤다
     acn("acn-smells-by-path", "AC-23", "{tr_s_unread}", {"out_has": ["--- .claude/rules/code-smells.md", "가린 냄새 줄"]}, setup="wkt_smells"),
     # 둘이 상한에 같이 못 들어가면, 먼저 실렸어도 냄새 목록이 이름으로 남는다
     acn("acn-smells-last", "AC-23", "{tr_s_unread}",
@@ -2692,8 +2692,9 @@ def setup_smells(base, home, env, reason, other=False):
         f.write("# 냄새\n\n- 가린 냄새 줄\n" + ("- 냄새 채움\n" * 500 if other else ""))
     rels = [rel]
     if other:
+        rels.insert(0, 7)   # 깨진 기록 줄. 건너뛴다
         rels.append(".claude/rules/later.md")
-        with open(os.path.join(names["be"], rels[1]), "w", encoding="utf-8") as f:
+        with open(os.path.join(names["be"], rels[-1]), "w", encoding="utf-8") as f:
             f.write("# 뒤 규칙\n\n- 뒤에 실린 규칙 줄\n" + "- 규칙 채움\n" * 500)
     os.makedirs(os.path.join(base, "rule-log"))
     with open(os.path.join(base, "rule-log", time.strftime("%Y-%m") + ".jsonl"), "w", encoding="utf-8") as log:

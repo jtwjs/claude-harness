@@ -526,7 +526,7 @@ def after_compact(data):
         for r in review_status.transcript(os.path.join(log_dir(), month.strftime("%Y-%m") + ".jsonl")):
             if not isinstance(r, dict) or r.get("session") != session or r.get("at") != "실림" or "agent" in r:
                 continue
-            if r.get("reason") in RELOAD_REASONS and r.get("file"):
+            if r.get("reason") in RELOAD_REASONS and isinstance(r.get("file"), str) and r["file"]:
                 files[r["file"]] = files.get(r["file"]) or r.get("trigger")
     stage, skills = stage_and_skills(data.get("transcript_path"))
     docs = stage_docs_line(data.get("transcript_path"))
