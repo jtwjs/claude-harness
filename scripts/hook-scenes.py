@@ -6,8 +6,8 @@
   여러 글에 따로 적은 사실(프론트 틀 둘 · kit 버전 인용 · 머지 조건)은 이 한 스크립트의 표로 잠근다.
 
 장면 표 SCENES: 한 줄 = dict 하나. 키는 id · ac · setup(준비 함수 이름) · argv · stdin · cwd · env · expect.
-  expect 의 키(rc · err_has · err_lacks · out_has · out_lacks · out_max · out_count · log · log_detail · log_session · log_repo · log_ms · max_s · absent · file_has)는 적은 것만 견준다. log 는 훅 기록 마지막 줄의
-  결과 칸이고, log_detail 은 그 줄의 상세 칸이고, log_session 은 그 줄의 세션 칸이고, log_repo 는 그 줄의 레포 칸이다(빈 칸이면 빈 글). log_ms 가 참이면 시간 칸이 0보다 큰 숫자, 거짓이면 아니어야 한다. max_s 는 걸린 시간(초)의 상한이고, out_max 는 stdout 글자 수의 상한이고, out_count 는 (글자, stdout 에 나오는 횟수) 목록이고, absent 는 장면이 끝난 뒤 있으면 안 되는 파일 경로 목록이다.
+  expect 의 키(rc · err_has · err_lacks · out_has · out_lacks · out_max · out_count · log · log_count · log_detail · log_session · log_repo · log_ms · max_s · absent · file_has)는 적은 것만 견준다. log 는 훅 기록 마지막 줄의
+  결과 칸이고, log_count 는 그 파일의 줄 수(파일이 없으면 0)이고, log_detail 은 그 줄의 상세 칸이고, log_session 은 그 줄의 세션 칸이고, log_repo 는 그 줄의 레포 칸이다(빈 칸이면 빈 글). log_ms 가 참이면 시간 칸이 0보다 큰 숫자, 거짓이면 아니어야 한다. max_s 는 걸린 시간(초)의 상한이고, out_max 는 stdout 글자 수의 상한이고, out_count 는 (글자, stdout 에 나오는 횟수) 목록이고, absent 는 장면이 끝난 뒤 있으면 안 되는 파일 경로 목록이다.
   file_has 는 장면이 끝난 뒤 [파일 경로, 들어 있어야 하는 글자] 짝의 목록이다.
   argv · stdin · cwd · env 값 안의 {hooks} · {home} · {words} 와 준비 함수가 돌려준 이름({repo} 등)을 바꿔 넣는다.
   기대 값과 준비 함수는 검증 세션이 쓴다.
@@ -3179,6 +3179,133 @@ SCENES += [
 ]
 
 
+# ── 1.0.0 점검 구멍: 막기와 기록 (plugin-five-fix) ──
+GUARD_ON = json.dumps({"guard": {"prodDb": {"from": ["env:.env.prod:SCENE_DB_URL"]}}}, indent=1)
+GUARD_BROKEN = {   # 막기를 켰는데 깨진 설정
+    "comma": GUARD_ON.replace("]\n", "],\n"),
+    "conflict": "<<<<<<< HEAD\n" + GUARD_ON + "\n=======\n{}\n>>>>>>> side\n",
+    "list": '{"guard": {"prodDb": ["env:.env.prod:SCENE_DB_URL"]}}',
+    "guardlist": '{"guard": [{"prodDb": {"from": []}}]}',
+    "toplist": '[{"guard": {"prodDb": {"from": []}}}]',
+    "badbyte": GUARD_ON.replace("{", "{\udcff", 1),
+}
+GUARD_OFF = {   # 막기를 안 켰다. 깨져도 지나간다
+    "broken": '{"verify": {"test": "npm test",}}',
+    "badbyte": '{"verify": {"test": "\udcff"}}',
+    "null": '{"guard": {"prodDb": null}}',
+    "empty": '{"guard": {"prodDb": {}}}',
+    "word": '{"$comment": "prodDb 는 안 켰다", "guard": {}}',
+}
+CONFIG_BLOCK = {"rc": 2, "log": "blocked", "log_detail": "prodDb-config", "err_has": ["[prod-db-config]", "편집 도구", ".claude/harness.json"]}
+
+
+def setup_guard_text(base, home, env, text=""):
+    names = setup_proddb(base, home, env)
+    with open(os.path.join(names["repo"], ".claude", "harness.json"), "w", encoding="utf-8", errors="surrogateescape") as f:
+        f.write(text)
+    return names
+
+
+def setup_few_tools(base, home, env):
+    """python3 이 없는 PATH."""
+    bin_ = os.path.join(base, "few")
+    os.makedirs(bin_)
+    for tool in ("dirname", "date", "cat"):
+        os.symlink(shutil.which(tool), os.path.join(bin_, tool))
+    return {**setup_plain(base, home, env), "few": bin_}
+
+
+def setup_recorder(base, home, env):
+    """기록 훅의 레포. bash 를 부르면 표시 파일이 생긴다. nodir 은 폴더가 있어야 할 자리에 있는 파일이다."""
+    names = setup_rules(base, home, env)
+    shim = os.path.join(base, "shim")
+    os.makedirs(shim)
+    with open(os.path.join(shim, "bash"), "w", encoding="utf-8") as f:
+        f.write("#!/bin/sh\n: > '%s'\nexec /bin/bash \"$@\"\n" % os.path.join(base, "bash.ran"))
+    os.chmod(os.path.join(shim, "bash"), 0o755)
+    nodir = os.path.join(base, "nodir")
+    with open(nodir, "w", encoding="utf-8") as f:
+        f.write("x")
+    return {**names, "path": shim + os.pathsep + os.environ["PATH"], "nodir": nodir}
+
+
+SETUPS.update({**{"guard_on_" + k: functools.partial(setup_guard_text, text=v) for k, v in GUARD_BROKEN.items()},
+               **{"guard_off_" + k: functools.partial(setup_guard_text, text=v) for k, v in GUARD_OFF.items()},
+               "guard_dead": functools.partial(setup_dead, inner=functools.partial(setup_guard_text, text=GUARD_BROKEN["comma"])),
+               "guard_off_dead": functools.partial(setup_dead, inner=functools.partial(setup_guard_text, text=GUARD_OFF["broken"])),
+               "few_tools": setup_few_tools, "recorder": setup_recorder})
+
+
+def session_start(id_, setup, expect):
+    return {"id": id_, "ac": "AC-3", "setup": setup, "argv": ["bash", "{hooks}/prod-db-check.sh"], "stdin": SESSION_START,
+            "cwd": "{repo}", "env": {}, "expect": {"rc": 0, **expect}}
+
+
+def recorder(id_, script, mode, stdin, expect, env=None):
+    return {"id": id_, "ac": "AC-8", "setup": "recorder", "argv": ["python3", "{hooks}/lib/" + script, *mode], "stdin": stdin,
+            "cwd": "{repo}", "env": {"PATH": "{path}", **(env or {})}, "expect": {"rc": 0, **expect}}
+
+
+def placed(id_, line, at, lacks=()):
+    """지적 한 줄의 자리가 장부에 남는 꼴. at 이 None 이면 자리 칸이 없다."""
+    grade = '"found": {\n     "aaaaaaa-1": {\n      "grade": "🟡"'
+    return rvw(id_, "AC-7", "rules", "- [aaaaaaa-1] " + line + "\n",
+               has(grade + (',\n      "at": "' + at + '"\n     }' if at else "\n     }"), lacks=lacks))
+
+
+FAILED = {"log": "error", "log_detail": "JSONDecodeError", "log_count": 1, "file_has": [["{base}/bash.ran", ""]]}
+QUIET = {"log_count": 0, "absent": ["{base}/bash.ran"]}
+BAD_INPUT = '{"session_id": "s-0001", "cwd": "{repo}", zzsecretword'
+MASTER_PUSH = "git " + PUSH_WORD + " " + FORCE_OPT + " origin "
+DENY_PAIRS = ("import json,sys; d=json.load(open(sys.argv[1]))['permissions']['deny']; "
+              "m=[x for x in d if 'main' in x]; w=[x.replace('main','master') for x in m]; "
+              "print(len(m), [x for x in w if x not in d]); sys.exit(0 if m and all(x in d for x in w) else 1)")
+
+SCENES += [
+    *[{**bdb("pf1-on-" + k, "AC-1", "ls", CONFIG_BLOCK), "setup": "guard_on_" + k} for k in GUARD_BROKEN],
+    *[{**bdb("pf1-off-" + k, "AC-2", "ls", BDB_PASS), "setup": "guard_off_" + k} for k in GUARD_OFF],
+    *[dead("pf1-dead-" + how, how, "ls", CONFIG_BLOCK, "guard_dead") for how in ("exit", "gone", "quiet")],
+    dead("pf1-dead-off", "exit", "ls", {"rc": 0, "log": "error", "log_detail": "danger-dead"}, "guard_off_dead"),
+    *[session_start("pf1-start-" + k, "guard_on_" + k, {"log": "warn", "out_has": ["systemMessage", "설정 파일을 못 읽음", "편집 도구"],
+                                                        "out_lacks": ["from 항목을 고친다", "종료 코드"]}) for k in GUARD_BROKEN],
+    *[session_start("pf1-start-off-" + k, "guard_off_" + k, {"log": "clean", "out_max": 0}) for k in GUARD_OFF],
+    session_start("pf1-start-from-kept", "proddb_bad", {"log": "warn", "out_has": ["꺼짐", "from 항목을 고친다"]}),
+    bdb("pf2-push", "AC-4", MASTER_PUSH + "master", deny("protected-force-push")),
+    bdb("pf2-push-ref", "AC-4", MASTER_PUSH + "HEAD:master", deny("protected-force-push")),
+    bdb("pf2-delete", "AC-4", "git branch -" + "D master", deny("protected-branch-delete")),
+    bdb("pf2-delete-near", "AC-4", "git branch -" + "D master-old", deny("protected-branch-delete")),
+    bdb("pf2-push-near", "AC-4", MASTER_PUSH + "feature/master-fix", BDB_PASS),
+    bdb("pf2-plain-push", "AC-4", "git " + PUSH_WORD + " origin master", BDB_PASS),
+    bdb("pf2-main-kept", "AC-4", MASTER_PUSH + "main", deny("protected-force-push")),
+    bdb("pf2-develop-kept", "AC-4", "git branch -" + "D develop", deny("protected-branch-delete")),
+    {"id": "pf2-template", "ac": "AC-4", "setup": "plain", "cwd": "{repo}", "expect": {"rc": 0},
+     "argv": ["python3", "-c", DENY_PAIRS, os.path.join(ROOT, "plugins", "claude-harness", "templates", ".claude", "settings.json")]},
+    {**bdb("pf4-no-python", "AC-6", "ls", {"rc": 0, "log": "nopython", "out_has": ['{"systemMessage":"', "python3"], "err_lacks": ["python3"]}),
+     "setup": "few_tools", "argv": ["/bin/bash", "{hooks}/block-dangerous-bash.sh"], "env": {"PATH": "{few}"}},
+    placed("pf5-inside", "🟡 규칙 없음 {repo}/src/a.py:3 — 하나", "src/a.py:3", lacks=['"at": "/']),
+    placed("pf5-inside-tick", "🟡 `{repo}/src/a.py:3-9` — 하나", "src/a.py:3-9", lacks=['"at": "/']),
+    placed("pf5-inside-rule-tick", "🟡 규칙 sample-rule-one `{repo}/src/a.py:3` — 하나", "src/a.py:3"),
+    placed("pf5-inside-bare", "🟡 {repo}/src/a.py:3 — 하나", "src/a.py:3"),
+    placed("pf5-outside", "🟡 규칙 없음 {base}/other/a.py:3 — 하나", None),
+    placed("pf5-outside-near", "🟡 규칙 없음 {repo}-old/a.py:3 — 하나", None),
+    placed("pf5-home", "🟡 규칙 없음 ~/a.py:3 — 하나", None),
+    placed("pf5-relative-kept", "🟡 규칙 없음 src/a.py:3 — 하나", "src/a.py:3"),
+    recorder("pf6-review-bad", STATUS_SCRIPT, [], BAD_INPUT, {**FAILED, "out_max": 0, "log_session": "s-0001"}),
+    recorder("pf6-review-other-agent", STATUS_SCRIPT, [], '{"agent_type": "x"}', QUIET),
+    *[recorder("pf6-" + m + "-bad", "rule_log.py", [m], BAD_INPUT, {**FAILED, "log_session": "s-0001"})
+      for m in ("judge", "loaded", "after-compact", "signal")],
+    recorder("pf6-deny-bad", "rule_log.py", ["deny", "sample-hook", "deny:sample"], BAD_INPUT, QUIET),
+    recorder("pf6-signal-ok", "rule_log.py", ["signal"], '{"cwd": "{repo}", "session_id": "s-0001", "prompt": "이거 매번 틀린다"}',
+             {**QUIET, **logged('"at": "신호"')}),
+    recorder("pf6-signal-no-room", "rule_log.py", ["signal"], '{"cwd": "{repo}", "session_id": "s-0001", "prompt": "이거 매번 틀린다"}',
+             {**FAILED, "log_detail": "CannotWrite", "out_max": 0}, {"CLAUDE_HARNESS_RULE_LOG": "{nodir}"}),
+    recorder("pf6-judge-no-room", "rule_log.py", ["judge"],
+             '{"agent_type": "claude-harness:rule-judge", "cwd": "{repo}", "session_id": "s-0001", "agent_transcript_path": "{talk}"}',
+             {**FAILED, "log_detail": "CannotWrite", "out_has": ["systemMessage", "못 썼다"]}, {"CLAUDE_HARNESS_RULE_LOG": "{nodir}"}),
+    recorder("pf6-no-log-room", STATUS_SCRIPT, [], BAD_INPUT, {"out_max": 0}, {"CLAUDE_HARNESS_HOOK_LOG": "{nodir}/x"}),
+]
+
+
 # ── 격리 환경 ───────────────────────────────────────────────────────────
 DROP_ENV = re.compile(r"^(GIT_ASKPASS|SSH_ASKPASS|GIT_CONFIG_COUNT|GIT_CONFIG_KEY_.*|GIT_CONFIG_VALUE_.*|GIT_CONFIG_PARAMETERS"
                       r"|GIT_DIR|GIT_WORK_TREE|GIT_INDEX_FILE|GIT_COMMON_DIR|CLAUDE_PRIVATE_WORDS|CLAUDE_GH_ACCOUNTS"
@@ -3225,6 +3352,15 @@ def last_log(log):
     return tuple(cols[i] if len(cols) > i else None for i in (3, 5, 6, 1, 4))
 
 
+def count_log(log):
+    """훅 기록의 줄 수. 파일이 없으면 0."""
+    try:
+        with open(log, encoding="utf-8") as f:
+            return sum(1 for ln in f if ln.strip())
+    except OSError:
+        return 0
+
+
 def run_scene(scene):
     """→ 어긋난 줄 목록(빈 목록이면 기대대로)."""
     sid = scene.get("id", "?")
@@ -3257,6 +3393,7 @@ def run_scene(scene):
             return [f"✗ 장면 {sid}: {SCENE_TIMEOUT}초 안에 안 끝남"]
         took = time.monotonic() - started
         got_log, got_detail, got_session, got_repo, got_ms = last_log(log)
+        got_count = count_log(log)
         left = [p for p in fill(scene.get("expect", {}).get("absent", []), names) if os.path.exists(p)]
         lacking = []
         for path, want in fill(scene.get("expect", {}).get("file_has", []), names):
@@ -3298,6 +3435,8 @@ def run_scene(scene):
         bad.append(f"file_lacks {os.path.basename(path)} {want!r}")
     if exp.get("log") is not None and got_log != exp["log"]:
         bad.append(f"훅 기록 {got_log!r}(기대 {exp['log']!r})")
+    if exp.get("log_count") is not None and got_count != exp["log_count"]:
+        bad.append(f"훅 기록 {got_count}줄(기대 {exp['log_count']}줄)")
     if exp.get("log_detail") is not None and got_detail != exp["log_detail"]:
         bad.append(f"훅 기록 상세 {got_detail!r}(기대 {exp['log_detail']!r})")
     if exp.get("log_session") is not None and got_session != exp["log_session"]:

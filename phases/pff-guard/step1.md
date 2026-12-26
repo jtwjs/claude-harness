@@ -25,6 +25,7 @@
   - JSON으로 읽었는데 맨 바깥이 객체가 아니거나, `guard`에 값이 있는데 객체가 아니고, 글자 `prodDb`가 있다
   - `guard.prodDb`에 값이 있는데 객체가 아니다
 - `guard`에 `prodDb`가 없거나 그 값이 비었으면(`null` · 빈 객체 · 빈 목록 · 빈 글자) `None`이다. 다른 칸의 글에 `prodDb`가 있어도 같다
+- `bash_danger.py`의 `has_prod_guard`는 `guard`가 객체가 아니면 참을 낸다. 지금은 `guard`가 목록이면 거짓이라 판정기를 부르지 않는다
 - `check` CLI는 `BrokenConfig`면 표준 출력에 `제목|사유` 한 줄을 내고 종료 3이다. 다른 오류의 종료 코드는 지금과 같다
   - 제목: `[prod-db-config] 운영 DB 막기의 설정을 못 읽음`
   - 사유: `.claude/harness.json 이 깨져 운영 DB 를 가리키는 명령인지 가를 수 없다. 이 레포의 셸 명령을 모두 막는다. 편집 도구로 그 파일을 고치면 바로 풀린다. 읽기 · 편집 도구는 그대로 쓴다`
