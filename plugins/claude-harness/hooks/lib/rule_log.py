@@ -42,6 +42,7 @@ GIT_TIMEOUT = 5        # git 호출 하나의 상한(초)
 DENY_GIT_BUDGET = 3    # 거절 한 번에 git 이 쓸 수 있는 합(초). 막는 훅이 시간 제한으로 죽으면 막기가 풀린다
 RELOAD_REASONS = ("path_glob_match", "nested_traversal")   # 압축 뒤 저절로 다시 실리지 않는 것
 RELOAD_LIMIT = 8000          # 압축 뒤 다시 싣는 글 전체(머리 줄부터 이름 목록까지)의 글자 수 상한
+SMELLS = "code-smells.md"     # 냄새 목록 파일의 이름
 RELOAD_SKILLS = 5            # 다시 알리는 스킬 수(뒤의 것부터)
 RELOAD_WORKS = 3             # 자리를 싣는 진행 중인 작업 수(폴더 이름순)
 WORK_PATH = 300              # 이보다 긴 경로는 싣지 않는다. 위치 줄이 상한을 다 쓰지 않게 한다
@@ -525,15 +526,15 @@ def after_compact(data):
         for r in review_status.transcript(os.path.join(log_dir(), month.strftime("%Y-%m") + ".jsonl")):
             if not isinstance(r, dict) or r.get("session") != session or r.get("at") != "실림" or "agent" in r:
                 continue
-            if r.get("reason") in RELOAD_REASONS and r.get("file"):
+            if r.get("reason") in RELOAD_REASONS and isinstance(r.get("file"), str) and r["file"]:
                 files[r["file"]] = files.get(r["file"]) or r.get("trigger")
     stage, skills = stage_and_skills(data.get("transcript_path"))
     docs = stage_docs_line(data.get("transcript_path"))
     works = open_works(repo)
     places = works_text(works)
     mark = secrets.token_hex(3)
-    cands = []   # 실린 차례대로 (머리, 본문)
-    for name, trigger in files.items():
+    cands = []   # 실린 차례대로 (머리, 본문). 냄새 목록은 길어서 맨 뒤에 둔다. 앞에 두면 뒤의 규칙이 이름만 남는다
+    for name, trigger in sorted(files.items(), key=lambda f: os.path.basename(f[0]) == SMELLS):
         body = rule_body(repo, name)
         if body is not None:
             cands.append((f"{name} ({trigger})" if trigger else name, body))
