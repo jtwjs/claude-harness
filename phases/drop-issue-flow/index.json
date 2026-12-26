@@ -1,0 +1,12 @@
+{
+  "project": "claude-harness",
+  "phase": "drop-issue-flow",
+  "docs": "docs/plans/plugin-tmp-docs-slim-2026-12-26",
+  "after": [],
+  "steps": [
+    { "step": 1, "name": "move-decisions-out-of-issues", "status": "pending", "tdd": false },
+    { "step": 2, "name": "drop-followup-column", "status": "pending", "tdd": false },
+    { "step": 3, "name": "fix-conductor-evals", "status": "pending", "tdd": false },
+    { "step": 4, "name": "try-contract-change-for-real", "status": "pending", "tdd": false, "kind": "measure" }
+  ]
+}
