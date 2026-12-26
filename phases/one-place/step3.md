@@ -253,7 +253,7 @@ https://github.com/<owner>/<repo>/pull/<번호>
 스킬마다 `description`만큼이 **매 세션 고정비**로 붙는다(하네스 레포 `docs/design-notes.md` §3).
 `````
 
-### 보충. 구현 세션이 짚은 세 자리
+### 보충. 구현 세션이 짚은 네 자리
 
 앞의 새 글자를 넣은 뒤의 글에서 찾는다.
 
@@ -297,6 +297,20 @@ https://github.com/<owner>/<repo>/pull/<번호>
 
 `````text
 파일이나 밖을 바꾸는 명령과 테스트 · 린트는 이때도 돌려 보지 않는다)
+`````
+
+`scripts/release.sh`(머리 주석. 지휘가 맡겼다)
+
+지금 글자:
+
+`````text
+상시 비용 표 한 줄 제안
+`````
+
+새 글자:
+
+`````text
+상시 비용 출력
 `````
 
 ## Acceptance Criteria
