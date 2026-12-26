@@ -216,6 +216,23 @@ def block(kind, hits):
     return 2
 
 
+def split_calls(cmd, cwd):
+    """명령 → (git 호출 목록, lost). 호출의 꼴은 git_call 과 같다.
+    lost 는 명령을 조각으로 못 나눴거나 폴더를 못 푼 git commit 이 있는가다."""
+    ps = ws.pieces(commands_only(cmd), cwd)
+    calls, late, receiving, lost = [], False, False, ps is None
+    for p in ps or []:
+        c = git_call(p, late and not receiving)
+        if c:
+            calls.append(c)
+            receiving = receiving or c[1] in RECEIVE
+        else:
+            g = git_sub(p.words)
+            lost = lost or (g is not None and p.words[g[1]:g[1] + 1] == ["commit"])
+        late = True
+    return calls, lost
+
+
 def main():
     data = json.load(sys.stdin)
     if not isinstance(data, dict) or data.get("tool_name") != "Bash" or not isinstance(data.get("tool_input"), dict):
@@ -223,13 +240,7 @@ def main():
     cmd, cwd = data["tool_input"].get("command"), data.get("cwd")
     if not isinstance(cmd, str) or not isinstance(cwd, str) or not os.path.isabs(cwd):
         return 0
-    calls, late, receiving = [], False, False
-    for p in ws.pieces(commands_only(cmd), cwd) or []:
-        c = git_call(p, late and not receiving)
-        if c:
-            calls.append(c)
-            receiving = receiving or c[1] in RECEIVE
-        late = True
+    calls, _ = split_calls(cmd, cwd)
     for i, (folder, sub, args, late) in enumerate(calls):
         if sub != "commit":
             continue

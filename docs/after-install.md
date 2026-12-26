@@ -81,7 +81,8 @@
 
 `.claude/harness.json`이 있는 레포에서만 도는 훅:
 
-- `tdd-guard` · `auto-format` · `cadence-reminder` · `prod-db-check`
+- `auto-format` · `cadence-reminder` · `prod-db-check`
+- `tdd-guard`(`tdd.enabled`가 `true`일 때만 막는다. 파일 수정 도구와 셸의 `git commit`에서 돈다. 커밋은 그 커밋이 가는 레포의 설정으로 본다)
 - `rule_log`(판정 · 실림 기록과 압축 뒤 알림)
 - `stage-reread`(파일 수정 도구는 늘, 셸은 명령에 `commit`이라는 글자가 있을 때만)
 - `whole-read`(설치된 이 플러그인의 글을 읽을 때는 어느 폴더에서나)
