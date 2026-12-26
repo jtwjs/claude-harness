@@ -1,6 +1,6 @@
 {
   "harness": {
-    "version": "0.167.0"
+    "version": "0.168.0"
   },
   "git": {
     "baseBranch": "main"
@@ -21,6 +21,7 @@
       "**/CLAUDE.md",
       "**/CLAUDE.md.tmpl",
       "docs/hook-authoring.md",
+      "SECURITY.md",
       "plugins/claude-harness/agents/**",
       "plugins/claude-harness/docs/**",
       "plugins/claude-harness/skills/**/SKILL.md",
