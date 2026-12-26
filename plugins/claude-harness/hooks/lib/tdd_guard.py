@@ -246,6 +246,7 @@ def deny_commit(hits):
     if len(hits) > SHOWN:
         lines.append(f"  외 {len(hits) - SHOWN}개")
     lines.append("  대신 할 일: 테스트를 먼저 쓰고, 같은 커밋에 담아 다시 부릅니다.")
+    lines.append("  들어갈 파일이 아니면: 빼는 명령과 커밋을 따로 부르거나, 안 바뀐 파일의 경로를 빼고 다시 부릅니다.")
     if any(new for _, _, new in hits):
         lines.append("  아직 없는 파일이 들어 있습니다. 파일을 먼저 만들고 커밋은 다음 명령으로 부르면 내용을 보고 판정합니다.")
     lines.append("  대상 범위는 커밋이 가는 레포의 .claude/harness.json 의 tdd.include, 면제는 tdd.exclude 입니다.")
