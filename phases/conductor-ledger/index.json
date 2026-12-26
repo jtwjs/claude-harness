@@ -7,7 +7,7 @@
     {"step": 1, "name": "shrink-ledger-docs", "status": "completed", "tdd": false, "summary": "테스트 ee51abe0 · 구현 66b62406. 여섯 자리의 새 글자 그대로 · 지운 줄 55 · 판정을 좁힌 말이 표 두 줄과 어긋나 step 2에 자리 둘을 더함"},
     {"step": 2, "name": "shrink-report-docs", "status": "completed", "tdd": false, "summary": "테스트 31ca2ad0 · 구현 eb398da9. 열두 자리의 새 글자 그대로 · 빠진 말(있는 묶음은 베낀다) 하나와 없어진 대조를 말하는 글 하나를 step 3에 더함"},
     {"step": 3, "name": "move-hidden-findings-and-seat-line", "status": "completed", "tdd": false, "summary": "테스트 90baa74e · 구현 71f594c2. 네 자리의 새 글자 그대로 · 원문 파일의 자리를 말하는 두 글이 같다 · 이름이 같은 레포 폴더 둘이 같은 브랜치 이름을 쓰면 파일이 섞일 수 있다"},
-    {"step": 4, "name": "remind-checklist-and-order", "status": "pending", "tdd": false},
+    {"step": 4, "name": "remind-checklist-and-order", "status": "pending", "tdd": false, "summary": "테스트 12ab22dd"},
     {"step": 5, "name": "try-with-fresh-reader", "status": "pending", "tdd": false, "kind": "measure"}
   ]
 }
