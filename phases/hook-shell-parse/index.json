@@ -32,7 +32,8 @@
       "name": "full-cat",
       "status": "pending",
       "tdd": false,
-      "summary": "테스트 ca43edd8f3c07d225d2d89fc7d3c6a0e50699c3f"
+      "summary": "테스트 0a164f5375fd5546af1683b2dc3d247e94855945",
+      "error_message": "되돌림 1: step 글이 한도를 글자로 세라고 적었는데 재 보니 바이트였다. 장면과 설계 세트를 고쳐 다시 넘김(앞 판정은 장면 71개 어긋남 0)"
     },
     {
       "step": 5,
