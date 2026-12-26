@@ -74,8 +74,8 @@
 
 **볼 것과 여는 법**
 
-- [ ] 새 글에서 뺀 줄 — [줄 지도에서 「뺌」을 찾는다](https://github.com/jtwjs/claude-harness/blob/2ea4ec93eeaa085f131616d820d40bd6c4e5ec10/phases/rul-index/line-map.md) — 통과: 줄마다 적힌 까닭을 보고, 없어져도 되는 줄이다 (AC-8)
-- [ ] 뜻이 바뀐 규칙 — [PR의 「뜻이 바뀐 규칙」 표](https://github.com/jtwjs/claude-harness/pull/276) — 통과: 새 글이 원하던 뜻이다 (AC-8)
+- [ ] 새 글에서 뺀 줄 — [줄 지도에서 「뺌」을 찾는다](https://github.com/<owner>/<repo>/blob/<sha>/phases/<묶음>/line-map.md) — 통과: 줄마다 적힌 까닭을 보고, 없어져도 되는 줄이다 (AC-8)
+- [ ] 뜻이 바뀐 규칙 — [PR의 「뜻이 바뀐 규칙」 표](https://github.com/<owner>/<repo>/pull/<번호>) — 통과: 새 글이 원하던 뜻이다 (AC-8)
 
 **추천과 이유:** 머지. 옛 줄마다 간 곳이 지도에 있어 되찾을 수 있다(확인함)
 
