@@ -272,7 +272,7 @@ def fill_var(arg, known, subs):
 
 
 def output_limit(project):
-    """셸 출력 한도(글자 수). 처음 나온 값을 쓴다. 설정 파일이 깨졌거나 값이 범위 밖이면 None 이고, 부르는 쪽이 막는다."""
+    """셸 출력 한도(바이트). 처음 나온 값을 쓴다. 설정 파일이 깨졌거나 값이 범위 밖이면 None 이고, 부르는 쪽이 막는다."""
     user = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude")
     files = [MANAGED]
     if project:
@@ -299,13 +299,8 @@ def output_limit(project):
     return value if type(value) is int and LIMIT_MIN <= value <= LIMIT_MAX else None
 
 
-def width(text):
-    """글자 수. 두 칸으로 세는 도구가 있어 이모지처럼 큰 글자는 둘로 센다(더 막는 쪽)."""
-    return len(text) + sum(c > "\uffff" for c in text)
-
-
-def shown_chars(cmd, cwd, limit):
-    """cat · cd · echo 뿐인 명령이 낼 글자 수. 다른 것이 섞였거나 실패할 명령이면 None."""
+def shown_bytes(cmd, cwd):
+    """cat · cd · echo 뿐인 명령이 낼 바이트 수. 다른 것이 섞였거나 실패할 명령이면 None."""
     from shell_parse import mask_quotes, shlex_words
     cmd = cmd.replace("\\\n", "")
     masked = mask_quotes(cmd)
@@ -325,7 +320,7 @@ def shown_chars(cmd, cwd, limit):
         if name == "echo":
             if any(a.startswith("~") for a in args):
                 return None
-            total += width(" ".join(args)) + 1
+            total += len(" ".join(args).encode()) + 1
             continue
         if not args or any(a.startswith("-") or re.search(r"[*?\[]", a) for a in args):
             return None
@@ -337,10 +332,9 @@ def shown_chars(cmd, cwd, limit):
             continue
         for a in args:
             path = os.path.join(os.path.realpath(base), a)
-            if not os.path.isfile(path) or os.path.getsize(path) > limit * 4:   # 한 글자는 많아야 4바이트다
+            if not os.path.isfile(path):
                 return None
-            with open(path, encoding="utf-8", newline="") as f:
-                total += width(f.read())
+            total += os.path.getsize(path)
     return total
 
 
@@ -348,8 +342,8 @@ def all_shown(cmd, cwd):
     """명령 전체가 다 보이는 cat 인가. 확인하지 못하면 아니다 — 여기서 난 오류로 막을 것이 지나가지 않게 한다."""
     try:
         limit = output_limit(os.environ.get("CLAUDE_PROJECT_DIR") or git_top(cwd))
-        chars = limit and shown_chars(cmd, cwd, limit)
-        return bool(limit) and chars is not None and chars <= limit
+        size = shown_bytes(cmd, cwd)
+        return limit is not None and size is not None and size <= limit
     except Exception:
         return False
 
@@ -404,7 +398,7 @@ def block_bash(name, shown, path, size, top):
         f"대신 할 일: {todo} 줄 번호는 읽은 결과에 이미 있다.\n"
         f"여전히 되는 것: 파일 이름만 찾기(grep -l) · 수 세기(grep -c · wc) · 견주기(diff) · 옛 글 꺼내기(git show) · "
         f"고치기(sed -i) · 패턴 밖 파일 읽기 · "
-        f"cat만으로 다 보이게 읽기(cd · echo는 같이 있어도 된다. 글자 수의 합이 출력 한도 안일 때).\n")
+        f"cat만으로 다 보이게 읽기(cd · echo는 같이 있어도 된다. 크기의 합이 출력 한도(바이트) 안일 때).\n")
     done("blocked", f"bash:{name}:{size}", top, 2)
 
 
