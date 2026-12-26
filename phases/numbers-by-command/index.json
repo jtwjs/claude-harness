@@ -7,7 +7,8 @@
     {"step": 1, "name": "warn-long-track-name", "status": "completed", "tdd": false, "summary": "테스트 582e2372 · 구현 1d6a6f4f. 값 일곱 가지에서 명령과 종료 코드가 같고 알림만 다르다 · 구현 세션을 열 때도 알림이 나와 step 2에 한 문장을 더함"},
     {"step": 2, "name": "find-next-adr", "status": "completed", "tdd": false, "summary": "테스트 8f23b0af · 구현 e043c6d8. 가짜 예 일곱과 못 읽는 경우마다 기대대로(구현 세션) · 실제 원격과 장부에서 ADR-133(허브는 가짜 파일) · 앞뒤로 로컬 브랜치 · 상태 · FETCH_HEAD 같음"},
     {"step": 3, "name": "find-next-version", "status": "completed", "tdd": false, "summary": "테스트 990f1309 · 구현 7211fbc8. 실제 원격에서 minor 0.164.0 · patch 0.163.1 · 임시 사본에서 --write가 파일마다 1줄씩, 같은 번호면 종료 1"},
-    {"step": 4, "name": "run-for-real", "status": "pending", "tdd": false, "kind": "measure"},
-    {"step": 5, "name": "trim-next-adr", "status": "pending", "tdd": false}
+    {"step": 4, "name": "run-for-real", "status": "completed", "tdd": false, "kind": "measure", "summary": "`next_adr.py`를 실제 원격과 장부로 돌려 ADR-133(지휘가 아는 번호와 같음, 진짜 허브 목록은 지휘가 돌림) · `next-version.py minor`가 열린 PR의 0.164.0을 보고 0.165.0 · `test-reader`로 번호 내기를 옛 글과 새 글에, 긴 이름 과제를 새 글에 한 번씩: 옛 글에 없던 막힘 0 · 맞대기: 높음 0, 중간 2(긴 이름 줄), 낮음 4 → step 6"},
+    {"step": 5, "name": "trim-next-adr", "status": "completed", "tdd": false, "summary": "테스트 e2496129 · 구현 42fb5238. 실제 장부에서 찾은 번호 38개가 고치기 앞과 같고 ADR-133 그대로 · 지휘 자리가 있는데 장부가 없으면 종료 1 · 297→274줄, 196→167줄"},
+    {"step": 6, "name": "fix-after-trial", "status": "pending", "tdd": false}
   ]
 }
