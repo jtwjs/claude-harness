@@ -21,7 +21,7 @@
 7. `after`가 있는 phase는 선행 phase가 트랙 브랜치에 들어온 뒤, 그 트랙 브랜치에서 시작한다.
 8. 실제 환경 step · ③ REVIEW · PR은 모든 phase가 합쳐진 뒤 트랙 worktree에서 한다. 실제 환경 step으로 시작하는 phase(예: 붙임 phase)는 worktree를 따로 만들지 않고 트랙 worktree에서 돈다. 그 phase는 검증 세션이 돈다. 실패를 찾아 수정 step이 생기면 그때 트랙 worktree에서 구현 세션을 연다. 수정 step은 그 phase에 더하고, 고친 뒤 실제 환경 step을 다시 돈다.
 
-나란히 도는 중에 계약(요청 · 응답 · 에러 꼴)을 바꿔야 하면, 알아챈 구현 세션은 멈추고 검증 세션에 알린다. 검증 세션은 이어 가기 전에 `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/plan.md` 「2. 범위」의 같은 말로 시작하는 줄을 읽고 따른다.
+나란히 도는 중에 계약(요청 · 응답 · 에러 꼴)을 바꿔야 하면, 알아챈 구현 세션은 멈추고 검증 세션에 알린다. 검증 세션은 이어 가기 전에 `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/plan.md` 「2. 범위 정리」의 같은 말로 시작하는 줄을 읽고 따른다.
 
 예: 계획이 phase `cp-name-create`와 `cp-tag-create`를 냈고, 둘 다 `after`가 없다. 검증 세션은 트랙 worktree에서 계획을 커밋한 뒤 worktree 둘(`<트랙 브랜치>--cp-name-create` · `<트랙 브랜치>--cp-tag-create`)을 만든다. 각 worktree에 첫 step 테스트를 커밋하고, 구현 세션 `-impl` · `-impl2`를 연다. 넘김 · 끝 메시지와 판정은 phase마다 따로 오간다. `cp-name-create`가 끝나면 트랙 브랜치로 합치고 `-impl`을 닫는다. 둘 다 합치면 트랙 worktree에서 실제 환경 step · 리뷰 · PR로 간다.
 
