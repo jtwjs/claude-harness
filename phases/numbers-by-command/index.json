@@ -13,6 +13,7 @@
     {"step": 7, "name": "read-every-text", "status": "completed", "tdd": false, "summary": "테스트 87fd0a05 · 구현 7e787643. 글을 바이너리로 표시한 임시 레포에서 앞은 번호를 놓치고 뒤는 찾음 · 실제 원격에서 결과 같음"}
   ],
   "reviews": [
-    {"at": "2026-12-26", "head": "9b70cbcbf66c90a9b88f98cdd73149b35d0de792", "issues": [{"grade": "🟡", "text": "next_adr.py: git이 바이너리로 표시한 글을 건너뛰고 「없음」으로 센다", "fixed": true}, {"grade": "🟢", "text": "next_adr.py: 기준 브랜치에서는 파일 이름에만 있는 번호를 세지 않는다", "fixed": "이 레포의 docs/에는 이름에 번호가 든 파일이 없고, 새로 내준 번호는 장부에도 적는다. 다음 후보로 둔다"}]}
+    {"at": "2026-12-26", "head": "9b70cbcbf66c90a9b88f98cdd73149b35d0de792", "issues": [{"grade": "🟡", "text": "next_adr.py: git이 바이너리로 표시한 글을 건너뛰고 「없음」으로 센다", "fixed": true}, {"grade": "🟢", "text": "next_adr.py: 기준 브랜치에서는 파일 이름에만 있는 번호를 세지 않는다", "fixed": "이 레포의 docs/에는 이름에 번호가 든 파일이 없고, 새로 내준 번호는 장부에도 적는다. 다음 후보로 둔다"}]},
+    {"at": "2026-12-26", "head": "f12f7b4129d337775b34606adfb39a564d4881bc", "issues": [{"grade": "🟢", "text": "next_adr.py: 큰 바이너리를 바꾼 PR에서 느려진다(80MB에서 1.03초 → 7.67초, 한 번 잰 값)", "fixed": "60초를 넘으면 번호 없이 멈춰 겹치지 않는다. 실제로 시간 초과가 나면 줄인다"}]}
   ]
 }
