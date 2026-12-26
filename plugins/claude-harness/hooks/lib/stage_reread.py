@@ -116,9 +116,9 @@ def changes(tool, tool_input, cwd):
     if tool != "Bash" or not isinstance(cmd, str):
         return None
     import worktree_session as ws  # 셸 호출일 때만 불러온다
-    from shared_commit import commands_only
+    from shell_parse import commands_only, git_sub
     for p in ws.pieces(commands_only(cmd), cwd) or []:
-        g = ws.ic.git_sub(p.words)
+        g = git_sub(p.words)
         if g is not None and p.words[g[1]:g[1] + 1] == ["commit"]:
             return "커밋"
     return None
