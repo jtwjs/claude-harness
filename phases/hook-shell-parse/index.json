@@ -38,22 +38,23 @@
     {
       "step": 5,
       "name": "shared-reread",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 7bd0f7fd3d58e7d21059cae224de9a8bb94d16df"
+      "summary": "테스트 7bd0f7fd3d58e7d21059cae224de9a8bb94d16df · 기다렸다 다시 읽는 틀을 한곳으로. 판정 스크립트 둘 종료 0 · 두 훅의 장면이 고치지 않고 통과"
     },
     {
       "step": 6,
       "name": "usage-average-and-leftovers",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 7bd0f7fd3d58e7d21059cae224de9a8bb94d16df"
+      "summary": "테스트 7bd0f7fd3d58e7d21059cae224de9a8bb94d16df · 평균을 시간 칸이 있는 줄로만 나눔 · 지워진 폴더에서도 판정 · 안 쓰는 인자와 칸을 뺌. 장면 205개(step 5와 같이) 어긋남 0 · 가짜 기록에서 평균 2.0과 -"
     },
     {
       "step": 7,
       "name": "one-python",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 820376b63d60d508bff87efde7a78253493966df"
     },
     {
       "step": 8,
