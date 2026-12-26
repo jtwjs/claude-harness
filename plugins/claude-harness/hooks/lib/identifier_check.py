@@ -14,6 +14,8 @@
   통과면 종료 0, 출력 없음.
 셸 해석 파일(shell_parse.py)을 못 불러오면 글자만 보고 내보내는 명령만 막는다(sends_out). 그때 stdout 은 막든 지나가든 broken 이다(하네스 레포 ADR-129).
   불러온 뒤 판정 중에 난 오류는 지금처럼 모두 막는다. --pre-push 는 그 파일을 쓰지 않아 깨져도 끝까지 검사한다.
+목록 파일 경로가 빈 글이면 경로 계약(paths.py)으로 찾는다. 목록이 없으면 stdout nolist · 종료 0 이다.
+  계약을 못 읽으면 stdout nocontract 를 내고 아래 --contract-unreadable 과 같이 판정한다.
 argv[1] 이 --contract-unreadable 이면(경로 계약을 못 읽어 목록 자리를 모름) 내보내는 명령만 stderr 알림 · 종료 2,
 아니면 종료 0(하네스 레포 ADR-071 결정 8).
 argv[1] 이 --pre-push 이면(identifier-pre-push.sh 가 부른다, 하네스 레포 ADR-079) 명령 글자가 아니라 git 이 표준 입력으로 준 줄을 본다:
@@ -1191,6 +1193,16 @@ def main():
         return main_contract_unreadable()
     if list_path == "--pre-push":
         return run_pre_push(sys.argv[2:])
+    if not list_path:
+        try:
+            import paths
+            list_path = paths.private_list()
+        except Exception:  # 계약을 읽다 난 오류는 모두 못 읽은 것으로 본다
+            print("nocontract")  # 껍데기가 기록을 error 로 적는다
+            return main_contract_unreadable()
+        if not list_path:
+            print("nolist")
+            return 0
     try:
         words = read_words(list_path)
     except ListUnreadable:
