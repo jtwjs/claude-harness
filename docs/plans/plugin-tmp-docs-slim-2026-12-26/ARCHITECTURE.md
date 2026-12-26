@@ -1,11 +1,11 @@
 # 절차 글 줄이기 ARCHITECTURE
-<!-- 설계서 지문: 맨 앞 글=0b8a8ee1 · 기준선=51910f2b · 추정 모음=9564f415 · 스펙 카드=2d5d4787 · 전체 구조=dd638670 · 가설=eee1fab5 · 간단히=e06dec5f · 한 줄 요약=05accee6 · 문제=968e324f · 맥락=7eb28d8d · 고른 안과 버린 안=262ca98a · 트레이드오프=633d10e8 · 우리 칸=cb2e348d · 자세히=6025240d · 목표와 비목표=8220ac39 · 대안 비교=248cc1ee · 상황별 동작=640f6860 · 테스트 계획=2ce9fcc3 · 열린 질문과 누가 정하나=a255e17b · 아주 자세히=d9d5794a · 상세 설계=ebe55762 · 공통 관심사=c44e59d4 · 배포와 롤백=a60f3160 -->
+<!-- 설계서 지문: 맨 앞 글=0b8a8ee1 · 기준선=51910f2b · 추정 모음=9564f415 · 스펙 카드=ef432986 · 전체 구조=d2641a07 · 가설=eee1fab5 · 간단히=e06dec5f · 한 줄 요약=351b423a · 문제=968e324f · 맥락=7eb28d8d · 고른 안과 버린 안=c8818d4b · 트레이드오프=57a28ce5 · 우리 칸=cb2e348d · 자세히=6025240d · 목표와 비목표=8407dae3 · 대안 비교=248cc1ee · 상황별 동작=640f6860 · 테스트 계획=2ce9fcc3 · 열린 질문과 누가 정하나=a255e17b · 아주 자세히=d9d5794a · 상세 설계=b7c843f0 · 공통 관심사=c44e59d4 · 배포와 롤백=a60f3160 -->
 
 글 안의 `P/`는 `plugins/claude-harness/`다.
 
 ## 개요
 
-플러그인의 글과 작은 명령 몇 개를 고친다. 훅과 막는 조건은 바꾸지 않는다. 새 층은 없다. PR 열 개로 나누고, 크게 지우는 것을 먼저 한다. (← 전체 구조)
+플러그인의 글과 작은 명령 몇 개를 고친다. 훅과 막는 조건은 바꾸지 않는다. 새 층은 없다. PR 아홉 개로 나누고, 크게 지우는 것을 먼저 한다. (← 전체 구조)
 
 ## 계층 배치
 
@@ -74,7 +74,7 @@ flowchart LR
 | 3 학습용 빼기 | `P/skills/explain/**` · `P/skills/tutorial/**` · `P/skills/request-map/**` · `P/skills/ledger-audit/scripts/audit_path.py` | 학습용과 주간 복습을 지우고, 쓰는 부품만 `tutorial`로 옮긴다 | 10. 상세 설계 |
 | 4 이슈 흐름 빼기 | `P/skills/conductor/**`의 이슈를 말하는 글 · `scripts/issues.py` · `scripts/tracks_status.py` · `P/docs/track-common.md` · 지시문 틀과 `P/scripts/brief_check.py` · `evals/`의 지휘 묶음 | 후속 이슈와 결정 이슈를 빼고 결정이 남는 자리를 바꾼다 | 10. 상세 설계 |
 | 5 한 곳에만 | `P/docs/merge-conditions.md`를 가리킬 글들 · `decisions.md` · `plan.md` · `reflect.md` · `ship.md` · `seat.md` · `human-card.md` · `interview.md` · `docs/design-notes.md` | 정본을 하나로, 부딪친 글과 낡은 글을 고친다 | 10. 상세 설계 |
-| 6 sdd 줄이기 | `P/skills/sdd/SKILL.md` · `design.md` · `review.md` · `implement.md` · `reflect.md` · `ship.md` | 겹친 설명을 줄인다 | 10. 상세 설계 |
+| 6 (하지 않음) | 없음 | sdd 글 줄이기는 하지 않는다. 겹친 문단은 그 글을 다른 까닭으로 고칠 때만 같이 뺀다 | 10. 상세 설계 |
 | 7 지휘와 장부 | `P/skills/conductor/references/ledger.md` · `misses.md` · `session-end.md` · `track_ledger.py` · 보고 글 | 판정을 좁히고, 옮기는 절차와 합계를 빼고, 알림 두 줄을 더한다 | 10. 상세 설계 |
 | 8 번호와 이름 | `P/scripts/session_open.py` · 새 `scripts/next-version.py` · 새 `P/skills/conductor/scripts/next_adr.py` · `decisions.md` · `dispatch.md` | 번호를 찾고, 긴 트랙 이름을 알린다 | 10. 상세 설계 |
 | 9 냄새 막기 | `P/templates/.claude/rules/code-smells.md` · `P/scripts/rule_lay.py` · `plan.md` · `implement.md` · `harness-init`과 `harness-doctor`에서 이 목록을 늘 싣는다고 한 곳 | 싣는 때를 바꾸고 예상 냄새 칸을 더한다 | 10. 상세 설계 |
@@ -114,7 +114,7 @@ phase와 PR
 | 머지 조건 | `P/docs/merge-conditions.md` | 누가 머지하나, 못 채우면 멈춘다 | 4. 고른 안과 버린 안 |
 | 머지를 묻는 법 | `decisions.md` | 답을 먼저 받는다 | 4. 고른 안과 버린 안 |
 | 나란히 도는 중에 계약 바꾸기 | `plan.md` | 멈추고 알린다 | 4. 고른 안과 버린 안 |
-| 기준선과 추정 모음 | `design.md` 「설계서 순서」 | 틀에는 칸 이름과 한 구절 | 검증 세션 |
+| 기준선과 추정 모음 | `design.md` 「설계서 순서」 | 틀의 설명은 지금 그대로 둔다. 그 글을 다른 까닭으로 고칠 때만 한 구절로 줄인다 | 4. 고른 안과 버린 안 |
 
 장부와 보고
 
@@ -145,7 +145,7 @@ phase와 PR
 
 ## 배포와 롤백
 
-- PR 1부터 7까지는 차례로 낸다. 8은 앞당길 수 있다. 9는 압축 훅의 변경이 머지된 뒤에 낸다. `harness-init`의 두 모드를 옮기는 PR은 7 뒤에 따로 낸다 (← 10. 상세 설계)
+- PR 1부터 7까지는 차례로 낸다. 6은 없다. 8은 앞당길 수 있다. 9는 압축 훅의 변경이 머지된 뒤에 낸다. `harness-init`의 두 모드를 옮기는 PR은 7 뒤에 따로 낸다 (← 10. 상세 설계)
 - 되돌리기는 PR 단위의 되돌리는 커밋이다. 나빠진 그 PR만 되돌린다. 뒤의 PR이 같은 글을 고쳤으면 되돌릴 때 겹치니, 줄이는 PR은 차례로 낸다 (← 12. 배포와 롤백)
 - 냄새 목록의 새 틀은 업그레이드한 레포에만 들어간다. 9를 되돌려도 이미 올린 레포는 다시 올려야 돌아간다 (← 12. 배포와 롤백)
 - 플러그인을 바꾼 PR마다 버전을 올린다. 번호와 릴리스는 지휘가 한다 (← 12. 배포와 롤백)
@@ -155,6 +155,7 @@ phase와 PR
 | 주제 | 정한 것 | 결정 주체 | 출처 |
 |---|---|---|---|
 | 글 리뷰를 받는 글 | 폴더 무늬로 모두 넣는다 | 사용자(AI 추천 수용) | 4. 고른 안과 버린 안 |
+| sdd 글 줄이기 | 하지 않는다 | 사용자(AI 추천 수용) | 4. 고른 안과 버린 안 |
 | 같은 규칙의 자리 | 정본 하나와 가리킴. 멈추라는 말은 남긴다 | 트랙 | 4. 고른 안과 버린 안 |
 | 장부에 적는 판정 | 다른 곳에 안 남는 결정만 | 트랙 | 4. 고른 안과 버린 안 |
 | 옛 실수 원장 옮기기 | 절차를 뺀다 | 지휘 | 4. 고른 안과 버린 안 |
