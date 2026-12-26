@@ -15,7 +15,7 @@ find-skills	행 삭제(하네스판만)	2026-10-11
 harness	`sdd` ① 계획 PLAN(`sdd/references/plan.md`). 계획만 하려면 `sdd`에 「계획」이라고 말한다(스킬 이름으로 쓴 자리만 — `harness.json`·`harness-*`는 그대로)	2026-11-24
 harness-run	`sdd` 「② IMPLEMENT」(sdd-run은 2026-11-29에 걷어냄, 하네스 레포 ADR-028)	2026-11-24
 ai-readiness-cartography	`harness-doctor`	2026-11-24
-harness-score	`harness-doctor`(점수는 점검 결과의 한 칸)	2026-12-25 (하네스 레포 ADR-122)
+harness-score	`harness-doctor`(점수는 없앰)	2026-12-25 (하네스 레포 ADR-122)
 plannotator-visual-explainer	행 삭제(PR 설명은 `explain`)	2026-11-24
 explain-diff	`explain`	2026-11-25
 revise-claude-md	`sdd` ④ REFLECT 「하네스 되돌림」의 「흘린 것」(외부 명령 없이 reflect.md 순서로 적는다)	2026-11-28 (하네스 레포 ADR-021 I2)
