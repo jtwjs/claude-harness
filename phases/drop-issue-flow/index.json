@@ -5,7 +5,7 @@
   "after": [],
   "steps": [
     { "step": 1, "name": "move-decisions-out-of-issues", "status": "completed", "tdd": false, "summary": "테스트 f8a1de89 · 구현 f655ac2a. 옛 이름은 step 2의 tracks_status.py와 review.md의 사람이 정하는 자리에만 남음 · 옛 꼴 지시문이 새 틀로도 통과 · PR 본문 틀을 머지 가드가 앞과 같이 읽음 · 규칙 줄 넷은 사용자 허락대로 검증 세션이 고침" },
-    { "step": 2, "name": "drop-followup-column", "status": "pending", "tdd": false },
+    { "step": 2, "name": "drop-followup-column", "status": "completed", "tdd": false, "summary": "테스트 c0456019 · 구현 166c63f3. 이 레포에서 앞뒤 표를 견줘 「후속 이슈」 칸만 빠짐 · 한 줄 출력 같음 · 옛 인자도 종료 0" },
     { "step": 3, "name": "fix-conductor-evals", "status": "pending", "tdd": false },
     { "step": 4, "name": "try-contract-change-for-real", "status": "pending", "tdd": false, "kind": "measure" }
   ]
