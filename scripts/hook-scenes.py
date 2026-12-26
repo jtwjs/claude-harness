@@ -19,6 +19,7 @@
          python3 scripts/hook-scenes.py --self-check  일부러 틀린 사본 넷을 이 검사가 잡는지 본다
 줄 서기: 여러 세션이 전체 검사를 같이 돌리면 컴퓨터가 버거워져서, 다른 전체 검사가 돌고 있으면 끝날 때까지 최대 4분 기다린다.
   --self-check 는 줄을 서지 않는다. 이름 없는 무거운 일은 `lockf -k /tmp/claude-harness-hook-scenes-$(id -u).lock <명령>` 으로 같은 줄에 세울 수 있다.
+  이 검사를 부르는 명령(local-verify.sh 등)은 감싸지 않는다. 안에서 도는 검사가 같은 줄을 기다리다 돌지 못한다.
 종료 코드: 0 어긋남 없음(--self-check: 세 변이를 다 잡음) · 1 어긋남 있음(--self-check: 하나라도 못 잡음) · 차례가 안 와 돌리지 않음
 표준 라이브러리만 쓴다. 플러그인 파일은 읽고 실행만 한다(고치지 않는다).
 """
@@ -3064,6 +3065,14 @@ SCENES += [
     whole("block-env-small", "cat {refs}/mid.md", 2, env={"BASH_MAX_OUTPUT_LENGTH": "4000"}),
     *[whole("block-setting-" + n, "cat {refs}/a.md", 2, "whole_" + n) for n in ("range", "text", "broken")],
 ]
+
+
+# ── 지금 폴더가 지워진 채 불린 위험한 명령 막기 ── 폴더를 몰라도 본체가 죽지 않는다
+GONE_RUN = 'mkdir "$1" && cd "$1" && rmdir "$1" && exec bash "$2"'
+SCENES += [{**bdb("gon-" + n, "AC-17", c, e), "argv": ["bash", "-c", GONE_RUN, "x", "{base}/gone", "{hooks}/block-dangerous-bash.sh"],
+            "stdin": hook_input(c, "{base}/gone")}
+           for n, c, e in [("ls", "ls", BDB_PASS), ("force-send", DANGER["protected-force-push"], deny("protected-force-push")),
+                           ("merge", "gh pr merge 7 --squash", {"rc": 0, "log": "ask"})]]
 
 
 # ── 격리 환경 ───────────────────────────────────────────────────────────
