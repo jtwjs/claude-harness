@@ -24,7 +24,7 @@ import re
 import shlex
 from collections import namedtuple
 
-Piece = namedtuple("Piece", "text next")  # 조각의 원문 · 같은 파이프에서 뒤에 오는 조각들의 원문
+Piece = namedtuple("Piece", "text")  # 조각의 원문
 
 MAX_DEPTH = 20  # 겹(명령 치환 · 괄호 · 셸에 넘긴 글)의 상한. 넘으면 못 나눈 것으로 본다
 
@@ -698,14 +698,14 @@ def _handed_over(words):
 def runnable(cmd):
     """셸이 실제로 실행하는 조각(Piece)의 목록. 나누지 못하면 None.
 
-    글로만 쓰이는 여러 줄 본문은 조각의 원문에서 빠진다. 함수를 정의한 글이면 그 글의 파이프 뒤 조각을 모든 조각의 next 에 넣는다. 명령 치환 안의 본문은 바깥 명령까지 글로만 받을 때만 뺀다."""
+    글로만 쓰이는 여러 줄 본문은 조각의 원문에서 빠진다. 명령 치환 안의 본문은 바깥 명령까지 글로만 받을 때만 뺀다."""
     if not isinstance(cmd, str):
         return None
     try:
         found = _Reader(cmd, 0, _Budget(len(cmd))).read()
     except _Unsplit:
         return None
-    return [Piece(c.text, [x.text for x in c.next]) for c in found]
+    return [Piece(c.text) for c in found]
 
 
 def without_file_bodies(cmd):
