@@ -5,6 +5,7 @@
 #   레포 밖이라 공개 레포에 낱말을 두지 않는다(하네스 레포 ADR-071)
 # 계약 파일을 못 읽으면(목록 자리를 모름) 내보내는 명령만 막고 다른 Bash 는 통과시킨다. 기록은 error(하네스 레포 ADR-071 결정 8)
 #   한 줄에 정규식 하나다. 대소문자는 가리지 않는다
+# 셸 해석 파일(lib/shell_parse.py)을 못 불러와도 같다: 글자만 보고 내보내는 명령만 막는다. 기록은 error(하네스 레포 ADR-129)
 # push 는 이 세션에 pre-push 검사가 들어갔는지(표시, lib/identifier_session.py)에 따라 다르게 본다(ADR-079):
 #   들어갔으면 건너뛰는 글자 · gh 쓰기 글 · 본문 파일만 보고, 나가는 커밋은 pre-push 하나가 본다(ADR-091). 안 들어갔으면 정해진 꼴만 통과시킨다
 # 남는 구멍(ADR-091): 세션이 받은 환경과 git이 아닌 것으로 도는 push는 push 직전 검사가 있는 세션에서 어느 검사도 안 볼 수 있다.
@@ -44,9 +45,10 @@ case "$HOOK_INPUT" in
   *push*) [ "$(printf '%s' "$HOOK_INPUT" 2>/dev/null | python3 "$lib/identifier_session.py" --state 2>/dev/null)" = on ] && hook=on ;;
 esac
 # 훅 입력 JSON 을 그대로 넘긴다. 종료 코드는 python 것만 본다(pipefail 이면 입력을 다 안 읽고 끝날 때 printf 의 141 이 섞인다).
-# 알림은 python 이 stderr 에 쓰고, stdout 에는 막은 까닭만 낸다(걸린 개수 · skip · form · 오류면 빈 글)
+# 알림은 python 이 stderr 에 쓰고, stdout 에는 막은 까닭만 낸다(걸린 개수 · skip · form · 오류면 빈 글). broken 은 셸 해석 파일이 깨진 것이고 지나가도 낸다
 n=$(printf '%s' "$HOOK_INPUT" 2>/dev/null | python3 "$lib/identifier_check.py" "$list" --hook "$hook"; exit "${PIPESTATUS[1]}"); rc=$?
 case "$rc:$n" in
+  *:broken) HOOK_RESULT=error ;;
   0:*) HOOK_RESULT=pass ;;
   2:skip|2:form) HOOK_RESULT=blocked; HOOK_DETAIL="why=$n" ;;
   2:?*) HOOK_RESULT=blocked; HOOK_DETAIL="hits=$n" ;;

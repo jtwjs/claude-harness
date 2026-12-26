@@ -12,6 +12,8 @@
   `$(…)`나 백틱으로 감싼 gh 쓰기에 본문 파일이 있으면 읽지 않고 막는다(사용자, 2026-12-25).
 출력: 막으면 stderr 알림 · 종료 2 · stdout 까닭(걸린 개수 · 건너뛰는 글자면 skip · 정해진 꼴이 아니면 form · 오류면 없음).
   통과면 종료 0, 출력 없음.
+셸 해석 파일(shell_parse.py)을 못 불러오면 글자만 보고 내보내는 명령만 막는다(sends_out). 그때 stdout 은 막든 지나가든 broken 이다(하네스 레포 ADR-129).
+  불러온 뒤 판정 중에 난 오류는 지금처럼 모두 막는다. --pre-push 는 그 파일을 쓰지 않아 깨져도 끝까지 검사한다.
 argv[1] 이 --contract-unreadable 이면(경로 계약을 못 읽어 목록 자리를 모름) 내보내는 명령만 stderr 알림 · 종료 2,
 아니면 종료 0(하네스 레포 ADR-071 결정 8).
 argv[1] 이 --pre-push 이면(identifier-pre-push.sh 가 부른다, 하네스 레포 ADR-079) 명령 글자가 아니라 git 이 표준 입력으로 준 줄을 본다:
@@ -30,8 +32,13 @@ import warnings
 from collections import namedtuple
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from shell_parse import (  # noqa: E402
-    PREFIX_WORDS, git_sub, mask_quotes, segment_spans, segments, shlex_words, strip_prefix, words_of)
+try:
+    from shell_parse import (  # noqa: E402
+        PREFIX_WORDS, git_sub, mask_quotes, segment_spans, segments, shlex_words, strip_prefix, words_of)
+    PARSER_BROKEN = False
+except Exception:  # 문법 오류도 여기로 온다. 여기서 죽으면 그 파일을 안 쓰는 push 직전 검사까지 멈춘다
+    PARSER_BROKEN = True
+    PREFIX_WORDS = ()  # 아래 정규식을 만들 때 쓴다
 
 MAX_SHOWN = 20
 COMMIT_MARK = "\x01IDC "
@@ -734,6 +741,11 @@ def names_push(cmd):
     return any(GH_PUSH.search(t) or (GIT_WORD.search(t) and PUSH_WORD.search(t)) for t in readings(cmd))
 
 
+def sends_out(cmd):
+    """셸 해석 파일이 깨졌을 때 글자만 보고 가른, 내보내는 명령인가. commit 을 찾는 검색도 센다. 더 막는 쪽으로 틀린다."""
+    return names_push(cmd) or any(raw_exits(cmd)) or {"git", "commit"} <= set(RAW_SPLIT.split(cmd))
+
+
 def skip_word(cmd):
     """건너뛰는 글자의 종류 이름. 없으면 None."""
     texts = readings(cmd)
@@ -891,6 +903,17 @@ def report_error(tag, e):
     )
 
 
+def check_unparsed(cmd):
+    """셸 해석 파일을 못 불러왔을 때의 판정 → 종료 코드."""
+    if not sends_out(cmd):
+        return 0
+    sys.stderr.write(
+        f"{CHECK_TAG} 셸 해석 파일(shell_parse.py)을 못 불러와 내보낼 글을 검사하지 못했다. {NOT_HIT}\n"
+        "사람에게 플러그인을 다시 깔아 달라고 한다. 내보내지 않는 명령은 그대로 된다\n"
+    )
+    return 2
+
+
 def _command():
     raw = sys.stdin.read()
     data = json.loads(raw) if raw.strip() else {}
@@ -899,7 +922,11 @@ def _command():
 
 def main_contract_unreadable():
     cmd, _ = _command()
-    if not cmd.strip() or not (is_outgoing(cmd) or names_push(cmd)):
+    if not cmd.strip():
+        return 0
+    if PARSER_BROKEN:
+        return check_unparsed(cmd)
+    if not (is_outgoing(cmd) or names_push(cmd)):
         return 0
     sys.stderr.write(
         "🚫 차단됨: 경로 계약 파일을 못 읽어 비공개 목록 자리를 모른다 — 내보낼 글을 검사하지 못한 채 내보내지 않는다\n"
@@ -1170,6 +1197,9 @@ def main():
     cmd, data = _command()
     if not cmd.strip():
         return 0
+    if PARSER_BROKEN:
+        print("broken")  # 껍데기가 기록을 error 로 적는다
+        return check_unparsed(cmd)
     cwd = data.get("cwd") or ""
     if not os.path.isdir(cwd):
         cwd = os.getcwd()
