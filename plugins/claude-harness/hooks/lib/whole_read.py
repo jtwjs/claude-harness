@@ -332,7 +332,7 @@ def shown_bytes(cmd, cwd):
             continue
         for a in args:
             path = os.path.join(os.path.realpath(base), a)
-            if not os.path.isfile(path):
+            if not os.path.isfile(path) or not os.access(path, os.R_OK):
                 return None
             total += os.path.getsize(path)
     return total

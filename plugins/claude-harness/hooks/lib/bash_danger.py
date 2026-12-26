@@ -86,6 +86,8 @@ def read_patterns(text):
 
 
 def unquoted(text):
+    """따옴표 안을 지운 글. shell_parse.mask_quotes 를 쓰지 않는다 — 그 파일이 깨져도 금지 패턴 · gh 쓰기 · 머지 판정은 살아야 하고,
+    같은 길이로 가리지 않고 지워야 옛 판정과 답이 같다. 아래 without_quotes 도 같은 까닭이다."""
     return re.sub(r"'[^']*'|\"[^\"]*\"", "''", text)
 
 
@@ -148,7 +150,7 @@ def check_patterns(cmd):
 
 
 def without_quotes(cmd):
-    """줄마다 따옴표 안을 지운 글."""
+    """줄마다 따옴표 안을 지운 글. shell_parse 를 쓰지 않는 까닭은 unquoted 에 있다."""
     return re.sub(r'"[^"\n]*"', "", re.sub(r"'[^'\n]*'", "", cmd))
 
 
