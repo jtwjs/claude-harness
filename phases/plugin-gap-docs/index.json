@@ -1,0 +1,39 @@
+{
+  "project": "claude-harness",
+  "phase": "plugin-gap-docs",
+  "docs": "docs/plans/plugin-gap-2026-12-26",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "track-docs",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "review-leftovers",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "init-parallel-line",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "doctor-quality-table",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "real-run",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
