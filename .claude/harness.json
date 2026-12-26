@@ -29,7 +29,9 @@
       "plugins/claude-harness/templates/.claude/rules/**",
       "plugins/claude-harness/templates/stacks/**/rules/**",
       "plugins/claude-harness/templates/stacks/**/ledger/**",
-      "plugins/claude-harness/templates/stacks/ledger-lenses.md"
+      "plugins/claude-harness/templates/stacks/ledger-lenses.md",
+      "plugins/claude-harness/templates/stacks/**/pack.md",
+      "plugins/claude-harness/templates/stacks/**/references/**"
     ]
   }
 }
