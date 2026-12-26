@@ -151,7 +151,7 @@ def from_hub(path) -> list:
 def from_base(folder, base) -> list:
     commit = fetch_base(folder, base)
     # :/docs — 하위 폴더를 받아도 레포 최상위의 docs/를 본다
-    code, out = run(["git", "-C", folder, "grep", "-h", "-I", "-o", "--no-color", "-E", "ADR-[0-9]{3,}", commit, "--", ":/docs"])
+    code, out = run(["git", "-C", folder, "grep", "-h", "-a", "-o", "--no-color", "-E", "ADR-[0-9]{3,}", commit, "--", ":/docs"])
     if code > 1 or code < 0:  # 1은 못 찾음
         raise Unread("docs/를 읽지 못함")
     return [(n, "") for n in numbers(out)]
@@ -164,7 +164,7 @@ def from_prs(folder, base, prs) -> list:
     for pr in prs:
         tag = f"PR #{pr['number']}"
         fork = git_out(folder, "merge-base", commit, pr["headRefOid"])
-        diff = fork and git_out(folder, "diff", "--no-color", "--no-ext-diff", "--no-textconv", "--no-renames", "--no-relative",
+        diff = fork and git_out(folder, "diff", "--text", "--no-color", "--no-ext-diff", "--no-textconv", "--no-renames", "--no-relative",
                                 "-U0", fork.strip(), pr["headRefOid"], "--")
         if diff is None:
             lost.append(tag)
