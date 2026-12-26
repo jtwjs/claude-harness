@@ -28,15 +28,17 @@
     {
       "step": 4,
       "name": "wait-for-review-text",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 4f7c1ef0 · 구현 6f20e391. review.md 더함 10 · 지움 0, ship.md 더함 1 · 지움 0. 글 시험(AC-8)은 리뷰에서 한다"
     },
     {
       "step": 5,
       "name": "real-run",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "`real.py`(깔린 것과 같은 꼴의 사본, 등록된 Bash 훅 10개를 다 돌리고 안 막히면 실제 git): 짝 없는 새 파일 · add -A · commit -am · 경로 커밋이 막히고 커밋 안 됨. 짝을 더하면 커밋됨. 이름 바꾸기 · 지우기 · 되돌리기 커밋됨. `mut.py`: 예외와 안내 15개를 하나씩 뺀 사본에서 장면이 모두 실패함(처음 3개는 못 잡아 장면 4개를 더함). 시간(각 20번 중앙값, 2026-12-27): commit 글자 없는 명령 13ms, 커밋 명령 115ms, 선언 파일 300개가 담긴 커밋 2.5초(3번). `doctor.py`를 프론트 임시 레포에서: entities/ui 줄과 규칙 합계 줄 없음, 늘 실리는 규칙 줄 있음, CLAUDE.md 90줄이면 경고"
     }
   ]
 }
