@@ -8,37 +8,43 @@
       "step": 1,
       "name": "prod-db-broken-config",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 bcb59bbb13703b95073b2288d3c900bc2d512a84"
     },
     {
       "step": 2,
       "name": "master-guard",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 bcb59bbb13703b95073b2288d3c900bc2d512a84"
     },
     {
       "step": 3,
       "name": "env-ignore",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 bcb59bbb13703b95073b2288d3c900bc2d512a84"
     },
     {
       "step": 4,
       "name": "nopython-notice",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 bcb59bbb13703b95073b2288d3c900bc2d512a84"
     },
     {
       "step": 5,
       "name": "finding-place",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 bcb59bbb13703b95073b2288d3c900bc2d512a84"
     },
     {
       "step": 6,
       "name": "recorder-failure",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 bcb59bbb13703b95073b2288d3c900bc2d512a84"
     },
     {
       "step": 7,
