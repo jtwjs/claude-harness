@@ -31,6 +31,7 @@ Exit    0 됨 · 1 못 읽은 곳이 있음, 또는 쓰지 못함(셋 다 그대
 - 한 곳이라도 못 읽으면 번호를 내지 않고 못 읽은 곳을 다 알린다
 - 번호를 낼 때마다 한계 한 줄을 낸다: `PR이 아직 없는 번호는 모른다. 이미 내준 번호가 있으면 그보다 큰 번호를 쓴다`
 - `--write`가 고치는 칸: `.claude/harness.json`의 `harness.version` · `plugin.json`의 `version` · `marketplace.json`에서 이름이 `claude-harness`인 플러그인의 `version`. `marketplace.json`의 `metadata.version`은 고치지 않는다
+- 고치는 파일은 지금 폴더가 아니라 스크립트가 놓인 레포의 것이다. `--write`는 플러그인 파일을 불러오지 않는다
 - 셋이 지금 같은 값이고 받은 번호가 그보다 클 때만 쓴다. 아니면 까닭을 알리고 종료 1이다. 셋을 다 확인한 뒤 쓰기 시작한다. 그 칸의 값 말고는 글자(들여쓰기 · 줄 끝)가 그대로다
 
 ## Acceptance Criteria
