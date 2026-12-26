@@ -2968,6 +2968,31 @@ SCENES += [s for how in ("syntax", "raises") for s in (
 ]
 
 
+# ── 검사를 끄는 글자가 파일에 적는 본문 안에만 있다(AC-19) ── cat · tee 가 끝까지 글로만 받는 본문만 비우고 본다
+SKIP_SEND = "git " + PUSH + " " + SKIP_OPT + " origin moved"
+SKIP_NOTE = "cat > note.md <<'EOF'\n" + SKIP_SEND + "\nEOF"
+SKIP_BLOCK = {"rc": 2, "err_has": ["건너뛰게 하는 글자"]}
+SCENES += [
+    *[idc("bod-pass-" + n, "AC-19", "on", c, {"rc": 0, "out_max": 0}) for n, c in [
+        ("cat", SKIP_NOTE), ("tee", SKIP_NOTE.replace("cat >", "tee")),
+        ("then-send", SKIP_NOTE + "\ngit " + PUSH + " origin moved")]],
+    *[idc("bod-block-" + n, "AC-19", "on", c, SKIP_BLOCK) for n, c in [
+        ("shell", "bash <<'EOF'\n" + SKIP_SEND + "\nEOF"),
+        ("python", "python3 - <<'EOF'\nx = '" + SKIP_SEND + "'\nEOF"),
+        ("pipe-shell", "cat <<'EOF' | sh\n" + SKIP_SEND + "\nEOF"),
+        ("both", SKIP_NOTE + "\n" + SKIP_SEND),
+        ("subst", "cat > note.md <<EOF\n$(" + SKIP_SEND + ")\nEOF"),
+        ("unsplit", SKIP_NOTE + "\necho 'x"),
+        # 치환의 결과를 다른 명령이 받는 본문은 비우지 않는다. 지금과 같다
+        ("commit-message", "git commit -m \"$(cat <<'EOF'\n" + SKIP_SEND + "\nEOF\n)\"")]],
+    # push 직전 검사가 없는 세션은 뒤의 판정이 막는다
+    idc("bod-block-off", "AC-19", "off", SKIP_NOTE, {"rc": 2}),
+    # 목록의 이름은 원문에서 찾는다: 비운 본문에 든 이름도 PR 글쓰기가 같이 있으면 막는다
+    idc("bod-block-word", "AC-19", "on", SKIP_NOTE.replace("\nEOF", "\n" + WORD + "\nEOF") + "\ngh pr create --title t --body-file {clean}",
+        {"rc": 2, "err_has": ["개인 식별자가 있다"], "err_lacks": ["건너뛰게 하는 글자", WORD]}),
+]
+
+
 # ── 격리 환경 ───────────────────────────────────────────────────────────
 DROP_ENV = re.compile(r"^(GIT_ASKPASS|SSH_ASKPASS|GIT_CONFIG_COUNT|GIT_CONFIG_KEY_.*|GIT_CONFIG_VALUE_.*|GIT_CONFIG_PARAMETERS"
                       r"|GIT_DIR|GIT_WORK_TREE|GIT_INDEX_FILE|GIT_COMMON_DIR|CLAUDE_PRIVATE_WORDS|CLAUDE_GH_ACCOUNTS"
