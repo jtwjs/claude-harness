@@ -64,9 +64,9 @@
     {
       "step": 9,
       "name": "one-line-for-tracks",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": ""
+      "summary": "넘김 37b84e26 · 구현 dca203f2. 트랙이 할 일을 첫 문장 하나로 모았다"
     }
   ],
   "reviews": [
@@ -99,7 +99,7 @@
         {
           "grade": "🟡",
           "text": "규칙 감사: 지적이 남았을 때의 4번에 트랙이 할 일이 없어 트랙 공통 글과 부딪힌다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         }
       ]
     }
