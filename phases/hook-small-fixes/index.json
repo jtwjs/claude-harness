@@ -1,0 +1,51 @@
+{
+  "project": "claude-harness",
+  "phase": "hook-small-fixes",
+  "docs": "docs/plans/plugin-hook-slim-2026-12-26",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "security-finding-1-1",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "seat-notice-lines",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "old-hint-cleanup",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "reload-skip",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "stage-reread-line",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 6,
+      "name": "drop-ledger-env",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 7,
+      "name": "real-run",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
