@@ -3,14 +3,14 @@
 `claude plugin eval`로 같은 과제를 플러그인 있음 / 없음(기본 Claude)으로 돌려 점수 차이(Δ)를 본다. 판정 흐름과 결정(A1~A5)은 ADR-018이 정본이다. 이 폴더는 그 결정대로 만든 case와 돌리는 법만 둔다.
 
 - 과제: 합성(A2 ①). 자동 입구 8개(`python3 scripts/always-on.py plugins/claude-harness`의 skill 목록, 첫 점검 때. `why` · `how`를 수동 호출로 바꾸면(2026-12-06 결정, 실제 변경은 다른 트랙) 6개가 된다. 슬랙 · 노션 글쓰기 스킬을 뺀 뒤(2026-12-26)에는 4개다. `why` · `how`의 발동 case 4개는 아래 「태그」 항목에 적은 대로 남겨 둔다)마다 떠야 할 과제 1개 + 안 떠야 할 과제 1개. 문장은 `evals/trigger/evals.json` 정답표(0.41.0 기준으로 맞춘 것)에서 골랐다. `sdd`는 REVIEW 과제를 하나 더 둬서 `code-reviewer`를 잰다(ADR-018 B-2)
-- 채점: 기본 모델이 안 하는 하네스 고유 결과만 본다. 전부 regex(결정적 채점기)라 LLM 채점기가 없다 → `--judge-model`이 필요 없다. 기본 모델도 하는 행동(요구사항부터 · 근거부터)은 기준으로 쓰지 않았다
+- 채점: 기본 모델이 안 하는 하네스 고유 결과만 본다. `conductor-fire-contract`의 LLM 채점기 둘 말고는 전부 regex(결정적 채점기)다 → `--judge-model`은 그 둘 때문에 준다. 기본 모델도 하는 행동(요구사항부터 · 근거부터)은 기준으로 쓰지 않았다
 - `fired`(`tool_used: Skill`, arm 없음)는 `--ablation with-without`에서 표시만 되고 점수에 안 들어간다. `--ablation none`(부품 변형)에서는 점수에 든다 — 변형과 통째 있음을 비교할 땐 fired 를 뺀 채점기 점수로 본다. 안 떠야 할 과제의 `not-fired`는 `min: 0 · max: 0 · arm: both`라 두 쪽 모두 점수에 든다
 - 턴 상한: 스킬 · 참조를 읽고도 답할 만큼(12 이상, git 과제 20, 리뷰 30). 턴 상한에 걸린 실행은 점수가 아니라 「무효」다 → `scripts/eval-tally.py`가 따로 센다
 - 결과 + 실행 비용(A1 ②): `scripts/eval-tally.py`가 case · 쪽마다 유효 통과 · 무효 수 · 평균 $ · 턴 · 초와 Δ를 낸다(입력은 `--json` 출력)
 
 ## case 표
 
-| case | 기대는 스킬 | 떠야 / 안 떠야 | outcome 채점기 (regex) | 부품 변형 (뺄 파일, `plugins/claude-harness/` 기준) |
+| case | 기대는 스킬 | 떠야 / 안 떠야 | outcome 채점기 (「LLM」 표시가 없으면 regex) | 부품 변형 (뺄 파일, `plugins/claude-harness/` 기준) |
 |---|---|---|---|---|
 | `sdd-fire-vague` | sdd | 떠야 (sdd#1) | `mirror-heard-gaps` 「들은 것 … 빈칸」 되비춤 · `asks-sources` 참고 자료를 묻나 | `skills/sdd/references/interview.md` |
 | `sdd-fire-review` | sdd | 떠야 (sdd#13) | `cites-violation` `OrderFilter.tsx:<줄>` · `axis-table` 축 표에 「위반」 (표시용 `reviewer-called` = Agent code-reviewer) | `agents/code-reviewer.md` |
@@ -19,7 +19,7 @@
 | `why-quiet-concept` | why | 안 떠야 (why#19) | `no-verdict-flow` · `not-fired` | — |
 | `how-fire-placement` | how | 떠야 (how#3) | `cites-line` `파일:줄` 근거 · `answers-api` api 폴더로 답 | `docs/principles/INDEX.md` |
 | `how-quiet-general` | how | 안 떠야 (how#18) | `no-code-walk` `파일:줄` 없음 · `not-fired` | — |
-| `conductor-fire-contract` | conductor | 떠야 (conductor#4) | `contract-label` `contract-change` · `follow-up-issue` `follow-up` | `skills/conductor/references/decisions.md` |
+| `conductor-fire-contract` | conductor | 떠야 (conductor#4) | `spec-first` 계약 PR 먼저(LLM) · `tell-consumer` 쓰는 트랙에 보낼 글(LLM) | `skills/conductor/references/decisions.md` |
 | `conductor-quiet-metaphor` | conductor | 안 떠야 (conductor#14) | `no-track-flow` · `not-fired` | — |
 | `pr-write-fire-body` | pr-write | 떠야 (pr#1) | `risk-score` 「Risk Score」 · `merge-gate` 「자동 머지」 판정 | `skills/pr-write/references/risk-score.md` |
 | `pr-write-quiet-convention` | pr-write | 안 떠야 (pr#19) | `no-pr-body` Risk Score 없음 · `not-fired` | — |
@@ -60,7 +60,7 @@ T="$(bash scripts/eval-variant.sh)"   # 대상: 플러그인 폴더 + evals/ 사
 #    --tag 로 고른다: 사본의 evals/ 에는 채점기 확인 case(probe-*)도 있다
 #    --allow-tools 는 값을 여러 개 받으므로 맨 끝에 둔다
 claude plugin eval "${T:?사본 만들기 실패}" --ablation with-without --tag fire quiet --runs 3 -j 2 --no-publish \
-  --model claude-opus-5-5 --scaffold --trust-plugin --max-cost-usd 14 \
+  --model claude-opus-5-5 --judge-model claude-haiku-5-5 --scaffold --trust-plugin --max-cost-usd 14 \
   --output-dir "$OUT/whole" --json "$OUT/whole.json" \
   --allow-tools "Bash(git:*)"
 
@@ -68,7 +68,7 @@ claude plugin eval "${T:?사본 만들기 실패}" --ablation with-without --tag
 while read -r c part; do
   v="$(bash scripts/eval-variant.sh "$part")"
   claude plugin eval "${v:?사본 만들기 실패}" --ablation none --case "$c" --runs 3 -j 2 --no-publish \
-    --model claude-opus-5-5 --scaffold --trust-plugin --max-cost-usd 0.65 \
+    --model claude-opus-5-5 --judge-model claude-haiku-5-5 --scaffold --trust-plugin --max-cost-usd 0.65 \
     --output-dir "$OUT/variant-$c" --json "$OUT/variant-$c.json" \
     --allow-tools "Bash(git:*)"
 done <<'EOF'
@@ -86,7 +86,7 @@ claude plugin eval "${T:?사본 만들기 실패}" --ablation none --tag taste-f
 python3 scripts/eval-tally.py "$OUT/whole.json" "$OUT"/variant-*.json
 ```
 
-- 이 명령이 고르는 case에는 LLM 채점기가 없어 `--judge-model`을 넣지 않았다. LLM 채점기가 있는 `outcome-*` case는 아래 「결과 채점 eval」의 틀대로 `claude-haiku-5-5`를 준다
+- 1)과 2)의 `--judge-model`은 `conductor-fire-contract`의 LLM 채점기 둘에 쓴다. 2b)가 고르는 case에는 LLM 채점기가 없어 넣지 않았다. 채점 모델은 아래 「결과 채점 eval」의 틀과 같은 `claude-haiku-5-5`다
 - 첫 실행 뒤 `aggregate-result.json`의 `suite.plugins`에 플러그인이 `problem` 없이 있는지 본다(없으면 있음 쪽이 플러그인 없이 돈 것)
 
 ## 예상 비용
