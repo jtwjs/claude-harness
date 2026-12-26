@@ -2993,13 +2993,13 @@ SCENES += [
 ]
 
 
-# ── 다 보이는 cat(AC-10 · AC-11) ── 글자 수의 합이 출력 한도 안이면 통째로 읽을 글도 cat 으로 읽는다
-WHOLE_DOCS = {"a.md": "짧은 글\n둘째 줄\n", "mid.md": "가" * 4999 + "\n", "wide.md": "가" * 19999 + "\n", "big.md": "a" * 39999 + "\n"}
+# ── 다 보이는 cat(AC-10 · AC-11) ── 바이트의 합이 출력 한도 안이면 통째로 읽을 글도 cat 으로 읽는다
+WHOLE_DOCS = {"a.md": "짧은 글\n둘째 줄\n", "mid.md": "가" * 4999 + "\n", "wide.md": "가" * 9999 + "\n", "over.md": "가" * 10000 + "\n", "big.md": "a" * 39999 + "\n"}
 WHOLE_LIMIT = "bashOutputMaxChars"
 
 
 def setup_whole(base, home, env, project=None, local=None, user=None):
-    """통째로 읽을 글 넷이 있는 레포. project · local · user 는 그 자리 설정 파일의 원문이다."""
+    """통째로 읽을 글 다섯이 있는 레포. wide 는 한도(3만 바이트) 바로 안이고, over 는 글자로는 1만인데 바이트로는 넘는다. project · local · user 는 그 자리 설정 파일의 원문이다."""
     repo = new_repo(os.path.join(base, "whole"), env)
     refs = os.path.join(repo, ".claude", "references")
     os.makedirs(refs)
@@ -3042,12 +3042,12 @@ SCENES += [
     *[whole("pass-" + n, c, 0) for n, c in [
         ("cat", "cat {refs}/a.md"), ("relative", "cat .claude/references/a.md"), ("two", "cat {refs}/a.md {refs}/mid.md"),
         ("cd-echo", "cd {repo} && echo '== a' && cat .claude/references/a.md; echo\ncat {refs}/mid.md"),
-        ("chars-not-bytes", "cat {refs}/wide.md")]],
+        ("near-limit", "cat {refs}/wide.md")]],
     whole("pass-setting-large", "cat {refs}/big.md", 0, "whole_large"),
     whole("pass-user-large", "cat {refs}/big.md", 0, "whole_user"),
     whole("pass-env-large", "cat {refs}/big.md", 0, env={"BASH_MAX_OUTPUT_LENGTH": "50000"}),
     *[whole("block-" + n, c, 2) for n, c in [
-        ("over", "cat {refs}/big.md"), ("sum-over", "cat {refs}/wide.md {refs}/wide.md"),
+        ("over", "cat {refs}/big.md"), ("bytes-not-chars", "cat {refs}/over.md"), ("sum-over", "cat {refs}/wide.md {refs}/wide.md"),
         ("sum-over-two-cats", "cat {refs}/wide.md; cat {refs}/wide.md"),
         ("pipe", "cat {refs}/a.md | head -1"), ("other-command", "cat {refs}/a.md && ls"), ("redirect", "cat {refs}/a.md 2>/dev/null"),
         ("background", "cat {refs}/a.md & echo x"), ("or", "cat {refs}/a.md || echo x"), ("option", "cat -n {refs}/a.md"),
