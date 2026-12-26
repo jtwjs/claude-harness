@@ -70,7 +70,7 @@
         {
           "grade": "🟡",
           "text": "되돌린 동작의 글: skills/conductor/references/seat.md 21줄이 없앤 열린 지휘 이슈 줄을 말한다",
-          "fixed": "다른 트랙이 맡은 글이라 그 트랙이 고친다"
+          "fixed": true
         },
         {
           "grade": "🟢",
