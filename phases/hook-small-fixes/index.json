@@ -35,15 +35,16 @@
     {
       "step": 5,
       "name": "stage-reread-line",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 1374ec92"
+      "summary": "단계 글 훅의 막는 글에 한 줄을 더했다. 관련 장면 어긋남 0. 테스트 1374ec92 · 구현 d2e7addd"
     },
     {
       "step": 6,
       "name": "drop-ledger-env",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 1374ec92"
     },
     {
       "step": 7,
