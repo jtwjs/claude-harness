@@ -228,7 +228,7 @@ def doc_args(name, args):
 def commands(cmd, cwd):
     """명령 → [(낱말들, 뒤 구분자, 그 앞의 대입 {이름: 값})]와 명령 치환 원문들. 변수가 바뀔 수 있으면 대입은 늘 빈다."""
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    from identifier_check import mask_quotes   # 셸일 때만 쓴다. 따옴표 · heredoc 가림과 조각 나누기는 공통 함수가 한다
+    from shell_parse import mask_quotes   # 셸일 때만 쓴다. 따옴표 · heredoc 가림과 조각 나누기는 공통 함수가 한다
     from worktree_session import pieces
     # 명령 치환은 변수 하나처럼 다룬다. 따옴표 없이 쓰면 안의 공백에서 낱말이 갈리기 때문이다
     subs = []
