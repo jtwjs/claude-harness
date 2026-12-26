@@ -15,7 +15,8 @@
       "step": 2,
       "name": "guard-commit",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 0d98c6db5c477983b11084ac785dd7b2cb742d10"
     },
     {
       "step": 3,

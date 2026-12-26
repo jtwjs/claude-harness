@@ -3335,6 +3335,9 @@ SCENES += [
     tdc("decl-and-new", "AC-5", "printf 'export type N = 1\\n' > src/t.ts; " + NEW + "git add -A", "git commit -m x", "blocked", expect={**SEES_NEW, "out_lacks": ["src/t.ts"]}),
     tdc("staged-fn-content", "AC-5", NEW + "git add -A; printf 'export type N = 1\\n' > src/new.ts", "git commit -m x", "blocked", expect=SEES_NEW),
     tdc("two-commits", "AC-5", NEW, "git add README.md && git commit -m a; git add src/new.ts && git commit -m b", "blocked", expect=SEES_NEW),
+    # 더 막는 둘. 막힌 파일이 커밋에 들어갈 것이 아니면 어떻게 하는지 알림이 말한다
+    tdc("unstage-same-call", "AC-5", NEW + "git add -A", "git restore --staged src/new.ts && git commit -m x", "blocked", expect={"out_has": ["src/new.ts", "들어갈 파일이 아니면"]}),
+    tdc("unchanged-named", "AC-5", "printf 'y\\n' >> README.md", "git status && git add src/old.ts README.md && git commit -m x", "blocked", expect={"out_has": ["src/old.ts", "들어갈 파일이 아니면"]}),
     tdc("path-leaves-staged", "AC-5", NEW + "git add -A; printf 'y\\n' >> README.md", "git commit README.md -m x", "pass"),
     # AC-6 글자만 있는 명령
     tdc("word-message", "AC-6", NEW + "git add -A", "echo 'git commit -m src/new.ts'", "pass", detail=""),
