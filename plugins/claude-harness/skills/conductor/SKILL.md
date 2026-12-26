@@ -30,7 +30,7 @@ allowed-tools: [Read, Write, Bash, Glob, Grep, Agent]
 |---|---|---|
 | 첫 실행 · 세션 이름 확인 · gh 쓰기 권한 | §0 준비 | `${CLAUDE_PLUGIN_ROOT}/skills/conductor/references/seat.md` |
 | `~/.claude/conductor.json`으로 레포 여럿을 맡는다 · 세션 이름을 짓는다 · 한 곳 / 지휘 / 작업 역할 | 「지휘 자리」 · 「세션 종류」 · 「세 자리 역할」 | `${CLAUDE_PLUGIN_ROOT}/skills/conductor/references/seat.md` |
-| 결정이 생겼다 · 사용자에게 물을지 거른다 · ADR 번호를 낸다 | §1 결정 흐름(관문 둘 · 판정 거르기) | `${CLAUDE_PLUGIN_ROOT}/skills/conductor/references/decisions.md` |
+| 결정이 생겼다 · 사용자에게 물을지 거른다 · 머지를 묻는다 · ADR 번호를 낸다 | §1 결정 흐름(관문 둘 · 머지를 묻는 법 · 판정 거르기) | `${CLAUDE_PLUGIN_ROOT}/skills/conductor/references/decisions.md` |
 | API 스키마 · 공유 타입 · 의미(기준 · 주기 · 단위)가 바뀐다 | §2 계약 변경 흐름 | `${CLAUDE_PLUGIN_ROOT}/skills/conductor/references/decisions.md` |
 | enum · 주기 · 테이블 구조를 계약으로 굳히려 한다 | §3 mock 관문 | `${CLAUDE_PLUGIN_ROOT}/skills/conductor/references/decisions.md` |
 | 트랙 현황 · 겹침 · 지울 worktree | §4 트랙 현황 | `${CLAUDE_PLUGIN_ROOT}/skills/conductor/references/progress.md` |
@@ -49,7 +49,7 @@ allowed-tools: [Read, Write, Bash, Glob, Grep, Agent]
 
 recall 출력 계약(`${CLAUDE_PLUGIN_ROOT}/skills/sdd/SKILL.md` 「재개」)으로 낸다. 상태 태그는 step 대신 트랙마다 §4 트랙 현황 표의 신호(⛔ · 💤 · 진행)를 붙인다. 트랙이 보고한 세 줄 요약 · 카탈로그의 형식은 `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/ship.md` 「⑤ 마무리(SHIP)」가 정본이다(공통 글(`${CLAUDE_PLUGIN_ROOT}/docs/track-common.md`) 「끝나면 지휘에 보고」). 트랙 보고를 사용자에게 넘길 때 세 줄 요약 · 회고 두세 줄 · 카탈로그는 **그대로** 싣는다. 지휘가 요약하거나 다시 풀어 쓰지 않는다 — 다시 쓰면 PR 본문 · 트랙 보고와 다른 말이 된다. 카드는 만든 세션이 지식 저장소 세션에 이미 보냈다. 지휘는 보여 주기만 하고 넘기지도 거르지도 않는다. 카드의 「내 한 줄」은 사용자만 쓴다. 지휘도 트랙도 채우지 않는다.
 
-자동 머지 조건을 채우고 예외에 걸리지 않은 PR은 트랙이 머지하고, 그 PR의 보고(마지막 PR이면 끝 보고)를 머지 해시와 같이 한 번 보낸다(§1 「트랙이 머지」). 못 채운 PR은 트랙이 머지하지 않고 보고만 한다. 조건과 예외는 `${CLAUDE_PLUGIN_ROOT}/docs/merge-conditions.md`에 있다. 조건은 머지 가드가 기계로 본다. 그 조건 중 하나라도 못 채우면 지휘가 채팅에 머지 질문 줄을 쓰고 머지 명령을 부른다. 확인 창에서 사용자가 한 번 정한다. 리뷰 체크리스트나 새 세션 리뷰에 지적이 남았으면 머지 명령을 부르기 전에 `${CLAUDE_PLUGIN_ROOT}/docs/merge-conditions.md` 「예외」를 따른다. 머지 질문 줄은 PR마다 한 줄로 낸다: `Risk n · 심각도 · 사람이 볼 것 n개 · 규칙 diff 있음/없음`(값은 PR 본문의 Risk Score · 리뷰 심각도 · 「사람이 볼 것」 절에서). 볼 것이 있으면 머지를 묻기 직전에 PR 본문에서 검증 카드를 옮겨 줄 아래에 그대로 붙인다. 지휘가 고쳐 쓰지 않는다. 카드의 꼴은 `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/human-card.md`에 있다. 지적이 남아 채팅 답을 먼저 받을 때는 PR 본문의 안 고친 지적 줄도 붙인다. 머지하라는 답이 아니면 머지 명령을 부르지 않고 그 답을 트랙에 넘긴다. 규칙 파일(범위는 `${CLAUDE_PLUGIN_ROOT}/docs/merge-conditions.md` 「조건」 1번)이 바뀐 PR이면 그 diff를 줄 아래에 그대로 붙인다 — 머지는 「조건 맞으면 머지」 한 줄로 승인되므로, PR에만 실린 규칙 diff는 사람이 실제로 보지 않는다.
+자동 머지 조건을 채우고 예외에 걸리지 않은 PR은 트랙이 머지하고, 그 PR의 보고(마지막 PR이면 끝 보고)를 머지 해시와 같이 한 번 보낸다(§1 「트랙이 머지」). 못 채운 PR은 트랙이 머지하지 않고 보고만 한다. 조건과 예외는 `${CLAUDE_PLUGIN_ROOT}/docs/merge-conditions.md`에 있다. 못 채웠거나 🟡 이상(확인 필요 포함) 지적이 남은 PR은 지휘가 §1 「머지를 묻는 법」을 읽고 그대로 묻는다. 그런 지적이 남았으면 머지 명령을 부르기 전에 채팅 답을 먼저 받는다.
 
 ## ⚠️ 주의 · 금지
 
