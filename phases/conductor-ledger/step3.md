@@ -7,6 +7,8 @@
 - docs/plans/plugin-tmp-docs-slim-2026-12-26/ARCHITECTURE.md: 「상세 설계」의 「장부와 보고」
 - plugins/claude-harness/skills/sdd/references/review.md
 - plugins/claude-harness/skills/conductor/references/seat.md
+- plugins/claude-harness/skills/conductor/references/session-end.md
+- plugins/claude-harness/skills/sdd/references/design.md
 
 ## 의도
 
@@ -44,6 +46,28 @@
 
 ```text
 레포마다 트랙 한 줄을 넣는다
+```
+
+### 자리 3: `plugins/claude-harness/skills/conductor/references/session-end.md`
+
+지금
+
+```text
+묶음이 없는 번호가 있거나 회차 기록을 못 읽으면, `done`은 그대로 부르되
+```
+
+바꾼 뒤
+
+```text
+묶음이 없는 번호가 있거나 회차 기록을 못 읽으면, 있는 묶음은 베끼고 `done`은 그대로 부르되
+```
+
+### 자리 4: `plugins/claude-harness/skills/sdd/references/design.md`
+
+지운다. 앞 빈칸까지 지운다.
+
+```text
+ 지휘는 이 번호로 사실이 결정에 쓰였는지 대조한다.
 ```
 
 ## Acceptance Criteria
