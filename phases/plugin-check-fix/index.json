@@ -43,9 +43,9 @@
     {
       "step": 6,
       "name": "fill-wait-text-gaps",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": ""
+      "summary": "넘김 72fcaf52 · 구현 7dee2412. 두 번째 글 시험: 여섯 상황이 설계와 같고 막힘 0. 회차 기록을 어디 쓰는지의 빈칸이 다시 나와 지휘가 다음 후보로 두기로 했다. 새 빈칸 셋도 다음 후보다: 거절된 뒤 리뷰가 깨끗이 끝난 때 · 「지금 머지」 앞에 체크리스트 지적을 보이는지 · 까닭 없이 끊긴 리뷰"
     }
   ]
 }
