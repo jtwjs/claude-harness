@@ -50,9 +50,9 @@
     {
       "step": 7,
       "name": "remove-commit-guard",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": ""
+      "summary": "넘김 06c59472 · 구현 397932fe · 5f212ce1. 훅 · 등록 · 장면 · 설치 뒤 글이 기준 브랜치와 같다(견준 차이 0줄). 전체 장면 모음 어긋남 0. 프론트 임시 레포 점검에 헛경고 둘 없음"
     }
   ],
   "reviews": [
@@ -63,7 +63,7 @@
         {
           "grade": "🟡",
           "text": "dafd2c2-1 「지금 머지」 문장이 트랙에도 직접 머지하라고 읽힌다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         }
       ]
     }
