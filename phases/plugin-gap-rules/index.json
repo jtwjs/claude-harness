@@ -36,8 +36,9 @@
     {
       "step": 5,
       "name": "compare-next-action",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 91f7fa632455fb3f4a96ec8be6606004378ca0db · 구현 5f2e9a28. 견준 뒤에 할 일 두 문장을 받은 글자로 더했다. 판정 둘 통과. 글 시험 세 번이 모두 이 줄에서 막혀 AC-14는 못 채움이다. 앞 두 번은 견준 뒤 할 일이 없어서, 셋째는 승인된 설계가 이미 있는 말을 더하라고 할 때 무엇이 먼저인지 없어서다. 사용자가 지금 글자로 두기로 했다"
     }
   ]
 }
