@@ -22,9 +22,9 @@
     {
       "step": 3,
       "name": "skip-word-bodies",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 8724b0ad674abd732e499f59ef842b33950c2736",
+      "summary": "테스트 8724b0ad674abd732e499f59ef842b33950c2736 · 파일에 적는 본문 속 끄는 글자는 넘어감. 판정 스크립트 둘 종료 0 · 장면 374개 어긋남 0 · 지난 명령에서 새로 막힘 0, 풀림 86(실제 막힌 43번 중 25번) · 새는 꼴 7개 받아들임",
       "error_message": "되돌림 1: 정한 범위보다 넓게 지나가는 꼴이 있어 파일에 적을 때만으로 좁힘(지휘 확인). 앞 판정은 장면 259개 어긋남 0 · 새로 막힘 0 · 풀림 86"
     },
     {
@@ -39,13 +39,15 @@
       "step": 5,
       "name": "shared-reread",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 7bd0f7fd3d58e7d21059cae224de9a8bb94d16df"
     },
     {
       "step": 6,
       "name": "usage-average-and-leftovers",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 7bd0f7fd3d58e7d21059cae224de9a8bb94d16df"
     },
     {
       "step": 7,
