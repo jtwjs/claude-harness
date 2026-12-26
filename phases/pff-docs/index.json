@@ -44,6 +44,12 @@
       "status": "completed",
       "tdd": false,
       "summary": "테스트 9d0cfa3857faa1e933f2ae35848fa16613bf341a · 구현 93f47b1c. 고침 10개가 step 글자와 같다. 작은 일의 길 2064 → 3074바이트"
+    },
+    {
+      "step": 7,
+      "name": "small-work-path-order",
+      "status": "pending",
+      "tdd": false
     }
   ]
 }
