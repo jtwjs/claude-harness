@@ -3053,7 +3053,9 @@ SCENES += [
         ("near-limit", "cat {refs}/wide.md")]],
     whole("pass-setting-large", "cat {refs}/big.md", 0, "whole_large"),
     whole("pass-user-large", "cat {refs}/big.md", 0, "whole_user"),
-    whole("pass-env-large", "cat {refs}/big.md", 0, env={"BASH_MAX_OUTPUT_LENGTH": "50000"}),
+    # 환경 변수만으로는 보이는 한도가 늘지 않는다. 줄기만 한다
+    whole("block-env-large", "cat {refs}/big.md", 2, env={"BASH_MAX_OUTPUT_LENGTH": "50000"}),
+    whole("pass-env-large", "cat {refs}/wide.md", 0, env={"BASH_MAX_OUTPUT_LENGTH": "50000"}),
     *[whole("block-" + n, c, 2) for n, c in [
         ("over", "cat {refs}/big.md"), ("bytes-not-chars", "cat {refs}/over.md"), ("sum-over", "cat {refs}/wide.md {refs}/wide.md"),
         ("sum-over-two-cats", "cat {refs}/wide.md; cat {refs}/wide.md"),
