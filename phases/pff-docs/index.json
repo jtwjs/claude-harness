@@ -51,6 +51,12 @@
       "status": "completed",
       "tdd": false,
       "summary": "테스트 06632546c36386a9dbd92547f7553fd850753efc · 구현 9960834a. 고침 3개가 step 글자와 같다. 작은 일의 길 3183바이트"
+    },
+    {
+      "step": 8,
+      "name": "small-work-path-commit",
+      "status": "pending",
+      "tdd": false
     }
   ]
 }
