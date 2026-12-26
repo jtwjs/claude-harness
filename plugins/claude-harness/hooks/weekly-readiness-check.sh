@@ -39,10 +39,6 @@ DATE="$(date +%F)"
 GAP_DAYS=14
 # shellcheck source=lib/active-repo.sh
 . "$SCRIPT_DIR/lib/active-repo.sh" 2>/dev/null || { HOOK_RESULT=nolib; exit 0; }
-HINT_DIR="${CLAUDE_SKILL_HINTS_DIR:-$HOME/.claude/skill-hints}"
-HINT_KEY="$(printf '%s' "$REPO_ROOT" | tr '/' '-')"
-# 옛 판이 남긴 상태줄 권고 파일과 본 날짜 기록을 지운다. 이제 고쳐 쓰는 곳이 없어서, 안 지우면 옛 권고가 상태줄에 계속 뜬다.
-rm -f "$HINT_DIR/$HINT_KEY.readiness" "$HINT_DIR/$HINT_KEY.readiness-seen" 2>/dev/null || true
 
 # ── 0. 리포트 폴더를 이 맥에서 git 제외 ─────────────────────────────────────
 EXCLUDE="$(git rev-parse --git-path info/exclude 2>/dev/null)"
