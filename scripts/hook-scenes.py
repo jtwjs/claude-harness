@@ -2993,11 +2993,81 @@ SCENES += [
 ]
 
 
+# ── 다 보이는 cat(AC-10 · AC-11) ── 글자 수의 합이 출력 한도 안이면 통째로 읽을 글도 cat 으로 읽는다
+WHOLE_DOCS = {"a.md": "짧은 글\n둘째 줄\n", "mid.md": "가" * 4999 + "\n", "wide.md": "가" * 19999 + "\n", "big.md": "a" * 39999 + "\n"}
+WHOLE_LIMIT = "bashOutputMaxChars"
+
+
+def setup_whole(base, home, env, project=None, local=None, user=None):
+    """통째로 읽을 글 넷이 있는 레포. project · local · user 는 그 자리 설정 파일의 원문이다."""
+    repo = new_repo(os.path.join(base, "whole"), env)
+    refs = os.path.join(repo, ".claude", "references")
+    os.makedirs(refs)
+    files = {os.path.join(refs, n): t for n, t in WHOLE_DOCS.items()}
+    files[os.path.join(repo, ".claude", "harness.json")] = "{}\n"
+    for where, text in ((os.path.join(repo, ".claude", "settings.json"), project),
+                        (os.path.join(repo, ".claude", "settings.local.json"), local),
+                        (os.path.join(home, ".claude", "settings.json"), user)):
+        if text is not None:
+            files[where] = text
+    for where, text in files.items():
+        with open(where, "w", encoding="utf-8") as f:
+            f.write(text)
+    return {"repo": repo, "refs": refs}
+
+
+def limit_of(value):
+    return json.dumps({WHOLE_LIMIT: value})
+
+
+SETUPS.update({
+    "whole": setup_whole,
+    "whole_small": functools.partial(setup_whole, project=limit_of(4000)),
+    "whole_large": functools.partial(setup_whole, project=limit_of(50000)),
+    "whole_local": functools.partial(setup_whole, project=limit_of(50000), local=limit_of(4000)),
+    "whole_user": functools.partial(setup_whole, user=limit_of(50000)),
+    "whole_range": functools.partial(setup_whole, project=limit_of(200000)),
+    "whole_text": functools.partial(setup_whole, project=limit_of("50000")),
+    "whole_broken": functools.partial(setup_whole, project="{"),
+})
+
+
+def whole(id_, command, rc, setup="whole", env=None, ac=None):
+    expect = {"rc": 0, "log": "pass"} if rc == 0 else {"rc": 2, "log": "blocked", "err_has": ["[whole-read] 막음", "출력 한도"]}
+    return {"id": "whr-" + id_, "ac": ac or ("AC-10" if rc == 0 else "AC-11"), "setup": setup, "argv": ["bash", "{hooks}/whole-read.sh"],
+            "stdin": hook_input(command), "cwd": "{repo}", "env": {"CLAUDE_PROJECT_DIR": "{repo}", **(env or {})}, "expect": expect}
+
+
+SCENES += [
+    *[whole("pass-" + n, c, 0) for n, c in [
+        ("cat", "cat {refs}/a.md"), ("relative", "cat .claude/references/a.md"), ("two", "cat {refs}/a.md {refs}/mid.md"),
+        ("cd-echo", "cd {repo} && echo '== a' && cat .claude/references/a.md; echo\ncat {refs}/mid.md"),
+        ("chars-not-bytes", "cat {refs}/wide.md")]],
+    whole("pass-setting-large", "cat {refs}/big.md", 0, "whole_large"),
+    whole("pass-user-large", "cat {refs}/big.md", 0, "whole_user"),
+    whole("pass-env-large", "cat {refs}/big.md", 0, env={"BASH_MAX_OUTPUT_LENGTH": "50000"}),
+    *[whole("block-" + n, c, 2) for n, c in [
+        ("over", "cat {refs}/big.md"), ("sum-over", "cat {refs}/wide.md {refs}/wide.md"),
+        ("sum-over-two-cats", "cat {refs}/wide.md; cat {refs}/wide.md"),
+        ("pipe", "cat {refs}/a.md | head -1"), ("other-command", "cat {refs}/a.md && ls"), ("redirect", "cat {refs}/a.md 2>/dev/null"),
+        ("background", "cat {refs}/a.md & echo x"), ("or", "cat {refs}/a.md || echo x"), ("option", "cat -n {refs}/a.md"),
+        ("variable", "D={refs}; cat $D/a.md"),
+        ("grep", "grep 짧은 {refs}/a.md"), ("sed", "sed -n 1p {refs}/a.md"), ("head", "head -1 {refs}/a.md"),
+        ("missing-file", "cat {refs}/a.md {refs}/none.md"), ("missing-folder", "cd {repo}/none; cat {refs}/a.md")]],
+    whole("block-setting-small", "cat {refs}/mid.md", 2, "whole_small"),
+    whole("block-local-first", "cat {refs}/mid.md", 2, "whole_local"),
+    # 설정이 있으면 환경 변수는 보지 않는다
+    whole("block-setting-before-env", "cat {refs}/mid.md", 2, "whole_small", {"BASH_MAX_OUTPUT_LENGTH": "50000"}),
+    whole("block-env-small", "cat {refs}/mid.md", 2, env={"BASH_MAX_OUTPUT_LENGTH": "4000"}),
+    *[whole("block-setting-" + n, "cat {refs}/a.md", 2, "whole_" + n) for n in ("range", "text", "broken")],
+]
+
+
 # ── 격리 환경 ───────────────────────────────────────────────────────────
 DROP_ENV = re.compile(r"^(GIT_ASKPASS|SSH_ASKPASS|GIT_CONFIG_COUNT|GIT_CONFIG_KEY_.*|GIT_CONFIG_VALUE_.*|GIT_CONFIG_PARAMETERS"
                       r"|GIT_DIR|GIT_WORK_TREE|GIT_INDEX_FILE|GIT_COMMON_DIR|CLAUDE_PRIVATE_WORDS|CLAUDE_GH_ACCOUNTS"
                       r"|CLAUDE_HARNESS_HOOK_LOG.*|CLAUDE_HARNESS_RULE_LOG|CLAUDE_PLUGIN_ROOT|CLAUDE_PROJECT_DIR"
-                      r"|CLAUDE_CONDUCTOR_CONFIG|CLAUDE_PR_MERGE_.*)$")
+                      r"|CLAUDE_CONDUCTOR_CONFIG|CLAUDE_CONFIG_DIR|BASH_MAX_OUTPUT_LENGTH|CLAUDE_PR_MERGE_.*)$")
 
 
 def isolated_env(base, home, words, log):
