@@ -15,9 +15,7 @@
 셸 해석 파일(shell_parse.py)을 못 불러오면 글자만 보고 내보내는 명령만 막는다(sends_out). 그때 stdout 은 막든 지나가든 broken 이다(하네스 레포 ADR-129).
   불러온 뒤 판정 중에 난 오류는 지금처럼 모두 막는다. --pre-push 는 그 파일을 쓰지 않아 깨져도 끝까지 검사한다.
 목록 파일 경로가 빈 글이면 경로 계약(paths.py)으로 찾는다. 목록이 없으면 stdout nolist · 종료 0 이다.
-  계약을 못 읽으면 stdout nocontract 를 내고 아래 --contract-unreadable 과 같이 판정한다.
-argv[1] 이 --contract-unreadable 이면(경로 계약을 못 읽어 목록 자리를 모름) 내보내는 명령만 stderr 알림 · 종료 2,
-아니면 종료 0(하네스 레포 ADR-071 결정 8).
+  계약을 못 읽으면(목록 자리를 모름) stdout nocontract 를 내고, 내보내는 명령만 stderr 알림 · 종료 2, 아니면 종료 0 이다(하네스 레포 ADR-071 결정 8).
 argv[1] 이 --pre-push 이면(identifier-pre-push.sh 가 부른다, 하네스 레포 ADR-079) 명령 글자가 아니라 git 이 표준 입력으로 준 줄을 본다:
   --pre-push --list <목록> <원격 이름> <원격 URL>. stdout 걸린 개수는 걸렸을 때만 쓴다(오류로 막으면 없다).
 목록 파일은 한 줄에 정규식 하나다. 알림에는 낱말 원문을 쓰지 않는다(자리와 「목록 N째 줄」만). 표준 라이브러리만 쓴다.
@@ -1189,8 +1187,6 @@ def check_push_command(cmd, cwd, words, list_path, plain_only):
 
 def main():
     list_path = sys.argv[1]
-    if list_path == "--contract-unreadable":
-        return main_contract_unreadable()
     if list_path == "--pre-push":
         return run_pre_push(sys.argv[2:])
     if not list_path:
