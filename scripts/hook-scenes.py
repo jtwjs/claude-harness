@@ -3075,6 +3075,47 @@ SCENES += [{**bdb("gon-" + n, "AC-17", c, e), "argv": ["bash", "-c", GONE_RUN, "
                            ("merge", "gh pr merge 7 --squash", {"rc": 0, "log": "ask"})]]
 
 
+# ── 이름 검사의 목록 자리(AC-13) ── 환경 변수 대신 경로 계약으로 찾는다. 파이썬은 한 번만 띄운다
+def setup_place(base, home, env):
+    """setup_idc 에 더해: 목록을 가리키는 계약(listed) · 깨진 계약(torn) · 자리가 빈 계약(hollow) · 띄운 수를 세는 python3(shim · count)."""
+    names = setup_idc(base, home, env)
+    local = {"dir": base, "privatePatterns": "words.txt"}
+    for name, text in (("listed", json.dumps({"local": local})), ("torn", "{"), ("hollow", json.dumps({"local": {**local, "dir": ""}}))):
+        names[name] = os.path.join(base, name + ".json")
+        with open(names[name], "w", encoding="utf-8") as f:
+            f.write(text)
+    names["shim"], names["count"] = os.path.join(base, "shim"), os.path.join(base, "count")
+    os.makedirs(names["shim"])
+    shim = os.path.join(names["shim"], "python3")
+    with open(shim, "w", encoding="utf-8") as f:
+        f.write('#!/bin/sh\necho x >> "' + names["count"] + '"\nexec "' + sys.executable + '" "$@"\n')
+    os.chmod(shim, 0o755)
+    return names
+
+
+def place(id_, command, expect, contract=None, env=None):
+    """이름 검사를 껍데기째 돌린다. contract 가 없으면 플러그인의 계약을 읽고, 가짜 홈에는 목록이 없다."""
+    return {"id": "plc-" + id_, "ac": "AC-13", "setup": "place", "argv": ["bash", "{hooks}/identifier-check.sh"], "stdin": hook_input(command),
+            "cwd": "{repo}", "env": {"CLAUDE_PRIVATE_WORDS": "", **({"CLAUDE_HARNESS_PATHS": "{" + contract + "}"} if contract else {}), **(env or {})},
+            "expect": {"out_max": 0, **expect}}
+
+
+SETUPS["place"] = setup_place
+PLACE_WORD = "gh pr create --title " + WORD + " --body-file {clean}"
+SCENES += [
+    *[place("nolist-" + n, c, {"rc": 0, "log": "nolist"}) for n, c in [("ls", "ls"), ("word", PLACE_WORD), ("send", "git " + PUSH + " origin fresh")]],
+    *[place(kind + "-out-" + n, c, {"rc": 2, "log": "error", "err_has": ["경로 계약 파일을 못 읽어"]}, kind)
+      for kind in ("torn", "hollow") for n, c in [("send", "git " + PUSH + " origin moved"), ("gh", "gh pr create --title t --body-file {clean}")]],
+    *[place(kind + "-in-" + n, c, {"rc": 0, "log": "error"}, kind) for kind in ("torn", "hollow") for n, c in [("ls", "ls"), ("commit", "git commit -m x")]],
+    place("listed-word", PLACE_WORD, {"rc": 2, "log": "blocked", "err_has": ["개인 식별자가 있다"], "err_lacks": [WORD]}, "listed"),
+    place("listed-clean", "gh pr create --title t --body-file {clean}", {"rc": 0, "log": "pass"}, "listed"),
+    place("listed-send", "git " + PUSH + " origin fresh", {"rc": 2, "log": "blocked"}, "listed"),
+    *[place("one-python-" + str(kind), "ls", {"rc": 0, "log": log, "file_has": [["{count}", "x"]], "file_lacks": [["{count}", "x\nx"]]}, kind,
+            {"PATH": "{shim}:" + os.environ.get("PATH", "")})
+      for kind, log in (("listed", "pass"), ("torn", "error"), (None, "nolist"))],
+]
+
+
 # ── 격리 환경 ───────────────────────────────────────────────────────────
 DROP_ENV = re.compile(r"^(GIT_ASKPASS|SSH_ASKPASS|GIT_CONFIG_COUNT|GIT_CONFIG_KEY_.*|GIT_CONFIG_VALUE_.*|GIT_CONFIG_PARAMETERS"
                       r"|GIT_DIR|GIT_WORK_TREE|GIT_INDEX_FILE|GIT_COMMON_DIR|CLAUDE_PRIVATE_WORDS|CLAUDE_GH_ACCOUNTS"
