@@ -1,15 +1,26 @@
-"""셸 명령 한 줄에서 실제로 실행되는 조각을 가른다. 위험한 명령 막기가 글 속 글자와 명령을 가를 때 쓴다.
+"""셸 명령 한 줄을 읽는 곳. 글을 가리고, 조각으로 나누고, 앞에 붙는 낱말을 뗀다.
 
-runnable(cmd)    셸이 실행하는 조각의 목록. 나누지 못하면 None 이고, 부르는 쪽은 덜 막지 않는다
-program(text)    조각의 명령 자리에 적힌 글자 그대로. 아는 명령인지 볼 때 쓴다
-head_words(text) 조각에서 앞에 붙는 낱말을 뗀 낱말 목록. 첫 낱말이 명령 자리의 프로그램이다
+읽는 법이 둘이고 합치지 않는다. 못 읽을 때 틀리는 방향이 달라서, 합치면 어느 한쪽 훅의 판정이 바뀐다.
 
-틀리는 방향: 더 많이 내놓는다. 글인지 명령인지 모르면 명령으로 본다.
+1. runnable — 셸이 실행하는 조각을 가른다. 못 나누면 None 이고, 부르는 쪽은 덜 막지 않는다
+   runnable(cmd)    셸이 실행하는 조각의 목록
+   program(text)    조각의 명령 자리에 적힌 글자 그대로. 아는 명령인지 볼 때 쓴다
+   head_words(text) 조각에서 앞에 붙는 낱말을 뗀 낱말 목록. 첫 낱말이 명령 자리의 프로그램이다
+   틀리는 방향: 더 많이 내놓는다. 글인지 명령인지 모르면 명령으로 본다
+   쓰는 곳: 위험한 명령 막기(bash_danger.py)
+2. mask_quotes — 따옴표 · $(…) · 여러 줄 본문을 같은 길이로 가린다. 못 읽으면 덜 가린다
+   주석과 따옴표가 섞인 끝 표시(EOF'X')를 모른다. 주석은 commands_only 로 먼저 뗀다
+   쓰는 곳: 이름 검사(identifier_check.py) · 규칙 기록(rule_log.py) · 통째 읽기 막기(whole_read.py) ·
+     worktree_session.py 의 pieces 를 부르는 훅(worktree-guard · commit-sweep · shared-commit · whole-read · worktree-read-first · stage-reread)
+   commands_only 를 쓰는 곳: shared-commit · worktree-read-first · stage-reread
+
 파일을 읽거나 프로그램을 띄우지 않는다. 무엇이 위험한지는 여기에 적지 않는다.
-identifier_check.py 의 mask_quotes 를 쓰지 않고 따로 읽는다: 그 함수는 주석과 따옴표가 섞인 끝 표시(EOF'X')를 모른다.
+이 레포의 다른 파일을 불러오지 않는다. 폴더와 변수 값을 따라가는 일은 worktree_session.py 에 있다.
 """
 import bisect
+import os
 import re
+import shlex
 from collections import namedtuple
 
 Piece = namedtuple("Piece", "text next")  # 조각의 원문 · 같은 파이프에서 뒤에 오는 조각들의 원문
@@ -713,3 +724,388 @@ def head_words(text):
     부르는 쪽은 모르는 낱말과 빈 목록을 막는 쪽으로 본다."""
     _, words = _strip(_lone_words(text))
     return [_name(words[0])] + words[1:] if words else []
+
+
+# ── 가린 글로 읽기 ──
+# 위의 runnable 과 읽는 법이 다르다. ASSIGN 과 ENV_ASSIGN, _strip 과 strip_prefix 도 뜻이 달라 합치지 않는다.
+
+ENV_ASSIGN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
+PREFIX_WORDS = {"command", "exec", "time", "nohup"}
+HEREDOC_WORD = re.compile(r"[^\s;&|<>()]+")
+
+
+def heredoc_delim(cmd, i):
+    """cmd[i:] 가 「<<」 뒤일 때 → (끝 표시 낱말, 탭 떼기 여부, 다음 위치). 아니면 None."""
+    n = len(cmd)
+    if i < n and cmd[i] == "<":  # <<< 는 here-string
+        return None
+    dash = i < n and cmd[i] == "-"
+    if dash:
+        i += 1
+    while i < n and cmd[i] in " \t":
+        i += 1
+    if i < n and cmd[i] in ("'", '"'):
+        q = cmd[i]
+        e = cmd.find(q, i + 1)
+        if e < 0:
+            return None
+        return cmd[i + 1:e], dash, e + 1
+    m = HEREDOC_WORD.match(cmd, i)
+    if not m:
+        return None
+    return m.group(0).replace("\\", ""), dash, m.end()
+
+
+def mask_quotes(cmd):
+    """따옴표 · $(…) · heredoc 본문 안 글자와 역슬래시로 막은 글자를 Q 로 바꾼 같은 길이 글.
+    가장 바깥 따옴표 · $( · ) 글자 자체는 둔다. "$(cat <<'EOF' … EOF)" 안의 따옴표를 바깥 따옴표가
+    닫힌 것으로 읽지 않게 겹침을 쌓아 센다(리뷰 반영, ADR-061 결정 5).
+    닫는 「))」를 끝까지 못 찾은 산술 칸은 그 자리를 산술로 보지 않고 처음부터 다시 읽는다 —
+    가림은 덜 가리는 쪽으로 틀린다(리뷰 반영 3회차, ADR-061 결정 11)."""
+    no_arith = set()
+    while True:
+        out, unclosed = _mask(cmd, no_arith)
+        if unclosed is None:
+            return out
+        no_arith.add(unclosed)
+
+
+def _mask(cmd, no_arith):
+    """mask_quotes 한 번 읽기 → (가린 글, 닫히지 않은 가장 앞 산술 칸의 연 자리 또는 None)."""
+    n = len(cmd)
+    out = list(cmd)
+    stack = []  # "sq" · "dq" · "sub" · "arith" · "apar"
+    arith_starts = []  # 쌓인 산술 칸의 연 자리
+    pending = []  # 이 줄이 끝나면 읽을 heredoc 끝 표시
+    i = 0
+
+    while i < n:
+        c = cmd[i]
+        top = stack[-1] if stack else None
+        if top == "sq":
+            if c == "'":
+                stack.pop()
+                if stack:
+                    out[i] = "Q"
+            else:
+                out[i] = "Q"
+            i += 1
+            continue
+        if top in ("arith", "apar"):  # ((…)) · $((…)) 산술 안 — 「<<」는 shift 라 heredoc 으로 읽지 않는다
+            if c == "(":
+                out[i] = "Q"
+                stack.append("apar")
+                i += 1
+            elif c == ")" and top == "apar":
+                stack.pop()
+                out[i] = "Q"
+                i += 1
+            elif c == ")" and i + 1 < n and cmd[i + 1] == ")":
+                stack.pop()
+                arith_starts.pop()
+                if stack:
+                    out[i] = out[i + 1] = "Q"
+                i += 2
+            else:
+                out[i] = "Q"
+                i += 1
+            continue
+        if c == "\\" and i + 1 < n:
+            out[i] = "Q"
+            out[i + 1] = "Q"  # 줄 이음 줄바꿈도 가려 조각을 나누지 않는다
+            i += 2
+            continue
+        if top == "dq":
+            if c == '"':
+                stack.pop()
+                if stack:
+                    out[i] = "Q"
+            elif cmd.startswith("$((", i) and i not in no_arith:
+                out[i] = out[i + 1] = out[i + 2] = "Q"
+                stack.append("arith")
+                arith_starts.append(i)
+                i += 3
+                continue
+            elif c == "$" and i + 1 < n and cmd[i + 1] == "(":
+                out[i] = out[i + 1] = "Q"
+                stack.append("sub")
+                i += 2
+                continue
+            else:
+                out[i] = "Q"
+            i += 1
+            continue
+        # 따옴표 밖(맨 위 또는 $(…) 안)
+        inside = bool(stack)
+        if c == "\n" and pending:
+            # 가림은 덜 가리는 쪽으로 틀린다(ADR-061 결정 3) — 끝 표시를 끝까지 못 찾으면 본문을 가리지 않는다
+            saved = out[:]
+            if inside:
+                out[i] = "Q"
+            j = i + 1
+            found = True
+            for delim, dash, in_sub in pending:
+                found = False
+                while j < n:
+                    e = cmd.find("\n", j)
+                    if e < 0:
+                        e = n
+                    line = cmd[j:e]
+                    body = line.lstrip("\t") if dash else line
+                    lead = len(line) - len(body)
+                    if body == delim:
+                        stop = e
+                    elif in_sub and body.startswith(delim + ")"):  # $(…) 안에서는 「EOF)」도 끝(bash 동작)
+                        stop = j + lead + len(delim)
+                    else:
+                        stop = None
+                    for k in range(j, e if stop is None else stop):
+                        out[k] = "Q"
+                    if stop is not None:
+                        j = stop
+                        found = True
+                        break
+                    if e < n:
+                        out[e] = "Q"
+                    j = e + 1
+                if not found:
+                    break
+            pending = []
+            if not found:
+                out = saved
+                if inside:
+                    out[i] = "Q"
+                i += 1
+                continue
+            i = j
+            continue
+        if c == "<" and i + 1 < n and cmd[i + 1] == "<":
+            d = heredoc_delim(cmd, i + 2)
+            if d is not None:
+                delim, dash, end = d
+                pending.append((delim, dash, top == "sub"))
+                if inside:
+                    for k in range(i, end):
+                        out[k] = "Q"
+                i = end
+                continue
+        if (cmd.startswith("$((", i) or cmd.startswith("((", i)) and i not in no_arith:
+            w = 3 if c == "$" else 2
+            if inside:
+                for k in range(i, i + w):
+                    out[k] = "Q"
+            stack.append("arith")
+            arith_starts.append(i)
+            i += w
+            continue
+        if c == "$" and i + 1 < n and cmd[i + 1] == "(":
+            if inside:
+                out[i] = out[i + 1] = "Q"
+            stack.append("sub")
+            i += 2
+            continue
+        if inside and c == "(":
+            out[i] = "Q"
+            stack.append("sub")
+            i += 1
+            continue
+        if inside and c == ")":
+            stack.pop()
+            if stack:
+                out[i] = "Q"
+            i += 1
+            continue
+        if c in ("'", '"'):
+            if inside:
+                out[i] = "Q"
+            stack.append("sq" if c == "'" else "dq")
+            i += 1
+            continue
+        if inside:
+            out[i] = "Q"
+        i += 1
+    return "".join(out), (arith_starts[0] if arith_starts else None)
+
+
+def segment_spans(cmd):
+    """&& · || · ; · | · & · 줄바꿈으로 나눈 (조각이 시작하는 자리, 원래 조각, 가린 조각) 목록. 따옴표 안에서는 나누지 않는다."""
+    masked = mask_quotes(cmd)
+    segs, start = [], 0
+    for m in re.finditer(r"&&|\|\||[;|&\n]", masked):
+        segs.append((start, cmd[start:m.start()], masked[start:m.start()]))
+        start = m.end()
+    segs.append((start, cmd[start:], masked[start:]))
+    return [x for x in segs if x[2].strip()]
+
+
+def segments(cmd):
+    """segment_spans 에서 자리를 뺀 (원래 조각, 가린 조각) 목록."""
+    return [(o, m) for _, o, m in segment_spans(cmd)]
+
+
+def shlex_words(seg):
+    """shlex 로 나눈 낱말. 못 나누면 None."""
+    try:
+        return shlex.split(seg, comments=False, posix=True)
+    except ValueError:
+        return None
+
+
+def words_of(seg):
+    words = shlex_words(seg)
+    return [t.strip("'\"") for t in seg.split()] if words is None else words
+
+
+def strip_prefix(toks):
+    i = 0
+    while i < len(toks) and (ENV_ASSIGN.match(toks[i]) or toks[i] in PREFIX_WORDS):
+        i += 1
+    toks = toks[i:]
+    if toks and toks[0].startswith(("(", "{")):
+        toks = [toks[0].lstrip("({")] + toks[1:]
+        if not toks[0]:
+            toks = toks[1:]
+    return toks
+
+
+def git_sub(toks):
+    """git 토큰 → (-C 폴더 또는 None, 하위 명령 위치). git 이 아니면 None."""
+    if not toks or toks[0] != "git":
+        return None
+    i, cdir = 1, None
+    while i < len(toks) and toks[i].startswith("-"):
+        if toks[i] in ("-C", "-c") and i + 1 < len(toks):
+            if toks[i] == "-C":
+                cdir = toks[i + 1] if cdir is None else os.path.join(cdir, toks[i + 1])
+            i += 2
+        else:
+            i += 1
+    return cdir, i
+
+
+def commands_only(cmd):
+    """명령 글에서 명령이 아닌 낱말을 떼고 줄 이음을 푼 글. 따옴표 안과 낱말 가운데의 글자는 그대로 둔다."""
+    i = 0
+    masked = mask_quotes(cmd)
+    while True:
+        i = masked.find("#", i)
+        if i < 0:
+            return cmd.replace("\\\n", "")
+        j = i
+        while cmd[:j].endswith("\\\n") and masked[j - 1] == "Q":  # 줄 이음은 앞 줄에 붙는다
+            j -= 2
+        if j and masked[j - 1] not in " \t\n;&|":
+            i += 1
+            continue
+        end = cmd.find("\n", i)
+        cmd = cmd[:i] + (cmd[end:] if end >= 0 else "")
+        masked = mask_quotes(cmd)  # 뗀 글자에 든 따옴표가 뒤를 가렸을 수 있다
+
+
+def split_ops(m):
+    """가린 글에서 && · || · ; · | · & · 줄바꿈 자리 → [(시작, 끝, 구분자)]. >| · &> · >& · <& 는 구분자가 아니다."""
+    out, start, i, n = [], 0, 0, len(m)
+    while i < n:
+        c = m[i]
+        w = 0
+        if m.startswith("&&", i) or m.startswith("||", i):
+            w = 2
+        elif c in ";\n":
+            w = 1
+        elif c == "|":
+            if not (i > 0 and m[i - 1] == ">"):
+                w = 2 if m.startswith("|&", i) else 1
+        elif c == "&":
+            if not ((i + 1 < n and m[i + 1] == ">") or (i > 0 and m[i - 1] in "<>")):
+                w = 1
+        if w:
+            out.append((start, i, m[i:i + w]))
+            i += w
+            start = i
+        else:
+            i += 1
+    out.append((start, n, ""))
+    return out
+
+
+def scan_words(o, m):
+    """조각 원문 o · 가린 조각 m(같은 길이) → (원문 낱말 목록, 리다이렉트 쓰기 대상의 [(자리, 원문)])."""
+    words, redirs, cur, i, n = [], [], None, 0, len(m)
+    while i < n:
+        c = m[i]
+        if c in " \t\n":
+            if cur is not None:
+                words.append(o[cur:i])
+                cur = None
+            i += 1
+            continue
+        if c in "<>" or (c == "&" and i + 1 < n and m[i + 1] == ">"):
+            if cur is not None:
+                w = o[cur:i]
+                if not w.isdigit():  # 2> 의 2 는 낱말이 아니다
+                    words.append(w)
+                cur = None
+            if c == "&":
+                op = "&>>" if m.startswith("&>>", i) else "&>"
+            elif c == ">":
+                op = next(x for x in (">>", ">|", ">&", ">") if m.startswith(x, i))
+            else:
+                op = next(x for x in ("<<<", "<<", "<>", "<&", "<") if m.startswith(x, i))
+            i += len(op)
+            if op == "<<":
+                d = heredoc_delim(o, i)
+                if d is not None:
+                    i = d[2]
+                    continue
+            while i < n and m[i] in " \t":
+                i += 1
+            s = i
+            while i < n and m[i] not in " \t\n<>":
+                i += 1
+            target = o[s:i]
+            if not target:
+                continue
+            if op in (">", ">>", ">|", "&>", "&>>") or (op == ">&" and not target.isdigit() and target != "-"):
+                redirs.append((s, target))
+            continue
+        if cur is None:
+            cur = i
+        i += 1
+    if cur is not None:
+        words.append(o[cur:])
+    return words, redirs
+
+
+def unclosed_heredoc(cmd, masked):
+    """가려지지 않은 자리의 <<끝표시 마다 끝표시 줄이 뒤에 없으면 True."""
+    for mt in re.finditer(r"<<", cmd):
+        k = mt.start()
+        if masked[k] == "Q" or (k > 0 and cmd[k - 1] == "<") or cmd.startswith("<<<", k):
+            continue
+        d = heredoc_delim(cmd, mt.end())
+        if d is None:
+            continue
+        delim, _dash, end = d
+        lines = cmd[end:].split("\n")[1:]
+        if not any(l.lstrip("\t") == delim or l.lstrip("\t").startswith(delim + ")") for l in lines):
+            return True
+    return False
+
+
+def subshell_parens(masked):
+    """가린 글의 맨 위 서브셸 괄호 자리 → (여는 자리 집합, 닫는 자리 집합, 짝이 맞나).
+    $( · $(( 의 괄호는 서브셸로 치지 않는다(안쪽은 이미 가려져 있다)."""
+    opens, closes, stack = set(), set(), []
+    for i, c in enumerate(masked):
+        if c == "(":
+            # $( · $(( 의 둘째 괄호는 서브셸이 아니다
+            sub = i > 0 and (masked[i - 1] == "$" or (masked[i - 1] == "(" and bool(stack) and stack[-1] == (i - 1, True)))
+            stack.append((i, sub))
+        elif c == ")":
+            if not stack:
+                return opens, closes, False
+            j, sub = stack.pop()
+            if not sub:
+                opens.add(j)
+                closes.add(i)
+    return opens, closes, not stack
