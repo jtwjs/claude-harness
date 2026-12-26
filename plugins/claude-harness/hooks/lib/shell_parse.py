@@ -6,8 +6,9 @@
    runnable(cmd)    셸이 실행하는 조각의 목록
    program(text)    조각의 명령 자리에 적힌 글자 그대로. 아는 명령인지 볼 때 쓴다
    head_words(text) 조각에서 앞에 붙는 낱말을 뗀 낱말 목록. 첫 낱말이 명령 자리의 프로그램이다
+   without_file_bodies(cmd) 원문에서 cat · tee 가 끝까지 글로만 받는 본문만 비운 글. 못 나누면 None
    틀리는 방향: 더 많이 내놓는다. 글인지 명령인지 모르면 명령으로 본다
-   쓰는 곳: 위험한 명령 막기(bash_danger.py)
+   쓰는 곳: 위험한 명령 막기(bash_danger.py) · 이름 검사가 끄는 글자를 찾을 때(without_file_bodies)
 2. mask_quotes — 따옴표 · $(…) · 여러 줄 본문을 같은 길이로 가린다. 못 읽으면 덜 가린다
    주석과 따옴표가 섞인 끝 표시(EOF'X')를 모른다. 주석은 commands_only 로 먼저 뗀다
    쓰는 곳: 이름 검사(identifier_check.py) · 규칙 기록(rule_log.py) · 통째 읽기 막기(whole_read.py) ·
@@ -29,6 +30,7 @@ MAX_DEPTH = 20  # 겹(명령 치환 · 괄호 · 셸에 넘긴 글)의 상한. �
 
 # 여러 줄 본문을 글로만 받는 명령. 여기 없는 명령이 받는 본문은 셸이 돌리는 글로 본다
 TEXT_ONLY = re.compile(r"cat|tee|python(?:\d+(?:\.\d+)*)?")
+FILE_ONLY = re.compile(r"cat|tee")  # 그 가운데 받은 글을 실행하지 않고 그대로 내보내기만 하는 명령
 SHELLS = {"sh", "bash", "zsh", "dash", "ksh", "ash", "fish"}
 SSH_VALUE = "BbcDEeFIiJLlmOoPpQRSWw"  # ssh 에서 값을 받는 옵션
 
@@ -88,23 +90,23 @@ class _Cmd:
         self.up = up  # (이 조각의 출력을 받는 바깥 조각, 그 조각 자신이 받나) 또는 None
         self.feeds = False  # >( ) 로 출력을 다른 명령에 넘긴다
         self.text = ""
-        self._quiet = None
+        self._quiet = {}
 
-    def takes_text(self):
-        """받은 글을 돌리지 않는 명령인가."""
+    def takes_text(self, known=TEXT_ONLY):
+        """받은 글을 돌리지 않는 명령인가. known 은 그렇게 볼 명령의 이름이다."""
         prefixes, words = _strip(self.words)
-        return not self.feeds and "xargs" not in prefixes and bool(words) and bool(TEXT_ONLY.fullmatch(_name(words[0])))
+        return not self.feeds and "xargs" not in prefixes and bool(words) and bool(known.fullmatch(_name(words[0])))
 
-    def rest_quiet(self):
+    def rest_quiet(self, known=TEXT_ONLY):
         """이 조각의 출력을 받는 명령이 모두 글로만 받나."""
-        return all(c.takes_text() for c in self.next) and (
-            self.up is None or ((not self.up[1] or self.up[0].takes_text()) and self.up[0].rest_quiet()))
+        return all(c.takes_text(known) for c in self.next) and (
+            self.up is None or ((not self.up[1] or self.up[0].takes_text(known)) and self.up[0].rest_quiet(known)))
 
-    def quiet(self):
+    def quiet(self, known=TEXT_ONLY):
         """이 조각이 받은 본문이 끝까지 글로만 쓰이나."""
-        if self._quiet is None:
-            self._quiet = self.takes_text() and self.rest_quiet()
-        return self._quiet
+        if known not in self._quiet:
+            self._quiet[known] = self.takes_text(known) and self.rest_quiet(known)
+        return self._quiet[known]
 
 
 class _Frame:
@@ -691,6 +693,32 @@ def runnable(cmd):
     except _Unsplit:
         return None
     return [Piece(c.text, [x.text for x in c.next]) for c in found]
+
+
+def without_file_bodies(cmd):
+    """원문에서 cat · tee 가 끝까지 글로만 받는 여러 줄 본문만 비운 글. 나누지 못하면 None.
+
+    끝 표시 줄과 나머지 글자(주석 · 따옴표 안 · 다른 명령이 받는 본문)는 그대로 둔다. 본문 안에 셸이 실행하는 명령 치환이 있으면 비우지 않는다.
+    셸에 글자로 넘긴 명령(bash -c)과 백틱 안의 본문도 비우지 않는다."""
+    if not isinstance(cmd, str):
+        return None
+    try:
+        r = _Reader(cmd, 0, _Budget(len(cmd)))
+        r.read()
+        out, at = [], 0
+        for receiver, start, end, _, quoted in sorted(r.docs, key=lambda d: d[1]):
+            if not receiver.quiet(FILE_ONLY):
+                continue
+            if not quoted:
+                body = _Reader(cmd[start:end], 0, r.budget)
+                body.double(0, receiver, body=True)
+                if body.cmds or body.ticks:
+                    continue
+            out.append(cmd[at:start])
+            at = end
+    except _Unsplit:
+        return None
+    return "".join(out) + cmd[at:]
 
 
 def _lone_words(text):

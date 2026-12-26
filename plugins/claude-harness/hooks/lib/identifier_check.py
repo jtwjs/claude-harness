@@ -34,7 +34,8 @@ from collections import namedtuple
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 try:
     from shell_parse import (  # noqa: E402
-        PREFIX_WORDS, git_sub, mask_quotes, segment_spans, segments, shlex_words, strip_prefix, words_of)
+        PREFIX_WORDS, git_sub, mask_quotes, segment_spans, segments, shlex_words, strip_prefix, without_file_bodies,
+        words_of)
     PARSER_BROKEN = False
 except Exception:  # 문법 오류도 여기로 온다. 여기서 죽으면 그 파일을 안 쓰는 push 직전 검사까지 멈춘다
     PARSER_BROKEN = True
@@ -1208,7 +1209,8 @@ def main():
     if not os.path.isdir(cwd):
         cwd = os.getcwd()
     if names_push(cmd):
-        kind = skip_word(cmd)
+        # 파일에 적기만 하는 본문의 글자는 push 에 붙은 것이 아니다(사용자, 2026-12-26). 못 나누면 원문을 본다
+        kind = skip_word(cmd) and skip_word(without_file_bodies(cmd) or cmd)
         if kind:
             report_skip(kind)
             return 2
