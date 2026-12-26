@@ -45,7 +45,7 @@
 새 글자:
 
 `````text
-나란히 도는 중에 계약(요청 · 응답 · 에러 꼴)을 바꿔야 하면, 알아챈 구현 세션은 멈추고 검증 세션에 알린다. 검증 세션은 이어 가기 전에 `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/plan.md` 「2. 범위」의 같은 말로 시작하는 줄을 읽고 따른다.
+나란히 도는 중에 계약(요청 · 응답 · 에러 꼴)을 바꿔야 하면, 알아챈 구현 세션은 멈추고 검증 세션에 알린다. 검증 세션은 이어 가기 전에 `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/plan.md` 「2. 범위 정리」의 같은 말로 시작하는 줄을 읽고 따른다.
 `````
 
 ## Acceptance Criteria
