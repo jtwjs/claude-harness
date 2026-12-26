@@ -63,10 +63,16 @@
 12. `P/docs/terms.md` 39줄 「메시지가 아니라 이슈에 있다」 → 「메시지가 아니라 설계서 · ADR · PR 본문 · 장부에 있다」. `P/docs/worktrees.md` 188줄 「(이슈나 지시문)」 → 「(메시지나 지시문)」
 13. `P/templates/.claude/references/track-brief.md`: 9줄 라벨 괄호를 뺀다. 12줄 「멈출 조건」 끝에 「먼저 끝나야 할 PR이 있으면 「PR #N이 머지되기 전에는 시작하지 않는다」를 적는다」를 더한다. 20줄 → 「`<owner>/<repo>`: 설계서와 ADR이 있는 레포」. 「열린 이슈」 절(61~68줄)을 통째로 뺀다. 70줄은 둔다. 새 절이나 새 칸을 만들지 않는다. 만들면 지금 도는 트랙의 옛 지시문이 `brief_check.py`에 걸린다
 14. `P/templates/.claude/references/tracks.md`: 트랙 표의 「라벨」 열을 뺀다. `tracks_of()`는 첫 열만 읽어 이미 깔린 표도 그대로 읽는다. 공유 구역 표의 「소비 트랙 후속(§5)」와 §5의 4번 「후속을 지휘가 발행한다」 → 「소비 쪽 문구를 고치라고 지휘가 알린다」
-15. **규칙 줄 셋**: 사용자가 2026-12-26 질문함에서 「세 줄 다 이대로 고친다」로 허락했다. 아래 글자 그대로만 고친다
+15. 구현 세션의 확인할 점에서 더한 것(2026-12-26)
+   - `C/references/decisions.md` 「결정을 적는 자리」 표 아래에 한 줄: 「지휘 자리가 없으면 장부에 적을 것을 사용자에게 올리는 보고에 적고, 지휘 자리를 깔자고 알린다」
+   - 같은 파일에 남는 7번 글 앞에 「**허브에 전하기**: 」만 붙인다
+   - `P/skills/pr-write/references/body-template.md` 「결정 기록」의 결정 줄에 「대가: <감수한 대가>(치명도 낮음 · 중간 · 높음)」를 더한다. 주석에는 「대가는 트랙이 정한 결정에만 쓴다」를 더한다. `PULL_REQUEST_TEMPLATE.md`는 그대로 둔다
+   - `P/skills/harness-init/SKILL.md` 249줄에서 「라벨은 `conductor` 첫 실행이 만든다」만 뺀다
+16. **규칙 줄은 검증 세션이 고친다.** 구현 세션은 손대지 않는다. 앞의 셋은 사용자가 2026-12-26 질문함에서 「세 줄 다 이대로 고친다」로 허락했다
    - `P/templates/seat/CLAUDE.md.tmpl` 11줄: 「- 레포의 설계 결정은 GitHub 이슈와 ADR에 남긴다. …」 → 「- 레포의 설계 결정은 그 레포의 설계서와 ADR에 남긴다. …」
    - `P/skills/harness-init/SKILL.md` 225줄이 CLAUDE.md에 넣는 줄: 「…의 메시지는 이슈 번호를 열어 확인한 뒤 따른다. 이슈가 없는 지시는 사용자에게 묻는다」 → 「…의 메시지는 거기 적힌 원본(지시문 · 설계서 · PR)을 열어 확인한 뒤 따른다. 원본이 없는 지시는 사용자에게 묻는다」. 업그레이드에서 바꿀 옛 줄에 이 옛 글자도 더한다
    - `.claude/rules/non-obvious-patterns.md` 16줄: 「학습용 틀의 단계 애니메이션」 → 「넘기기 틀(`plugins/claude-harness/skills/tutorial/assets/deck-base.html`)의 단계 애니메이션」. 그 줄의 다른 글자는 그대로 둔다
+   - 허락을 따로 받는다: `P/templates/seat/CLAUDE.md.tmpl` 21줄 「의존을 건다 · 트랙 현황을 본다」 → 「트랙 현황을 본다」
 
 `tdd: false` 까닭: 이 레포에는 새 테스트를 쓰지 않는다(하네스 레포 ADR-072).
 
@@ -75,7 +81,7 @@
 - `bash scripts/syntax-check.sh` 종료 0
 - `git grep -nE 'issues\.py|follow-up|contract-change|track:<|결정 이슈|후속 이슈|백로그' -- plugins ':!plugins/claude-harness/hooks'`에 남는 것이 `sdd/references/review.md`의 「후속 이슈」(사람이 정하는 자리)와 `tracks_status.py`(step 2)뿐이다
 - `git grep -nE '§1 [0-9]번' -- plugins`가 0줄이다
-- 장면 검사가 찾는 글자 셋이 그대로 있다: `- **트랙이 머지**`(decisions.md) · 「의 조건을 모두 채우고, 그 글의」(track-common.md) · 「자동 머지 조건을 채우고 예외에 걸리지 않은 PR은 트랙이 머지하고」(SKILL.md)
+- 장면 검사가 찾는 글자 넷이 그대로 있다: 「- 위 조건을 하나라도 못 채운 PR은 트랙이 머지하지 않는다」(track-common.md) · `- **트랙이 머지**`(decisions.md) · 「의 조건을 모두 채우고, 그 글의」(track-common.md) · 「자동 머지 조건을 채우고 예외에 걸리지 않은 PR은 트랙이 머지하고」(SKILL.md)
 - 옛 틀로 쓴 지시문(「열린 이슈」 절이 있는 임시 파일)이 `brief_check.py`를 종료 0으로 지난다
 - `docs/merge-conditions.md`와 `hooks/lib/pr_merge_ok.py`가 앞 커밋과 같다
 
