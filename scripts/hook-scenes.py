@@ -3226,7 +3226,11 @@ def setup_recorder(base, home, env):
     nodir = os.path.join(base, "nodir")
     with open(nodir, "w", encoding="utf-8") as f:
         f.write("x")
-    return {**names, "path": shim + os.pathsep + os.environ["PATH"], "nodir": nodir}
+    stage = os.path.join(base, "stage.jsonl")
+    with open(stage, "w", encoding="utf-8") as f:
+        f.write(json.dumps({"type": "assistant", "message": {"role": "assistant", "content": [
+            {"type": "text", "text": "단계 시작: 구현 · sample"}]}}, ensure_ascii=False) + "\n")
+    return {**names, "path": shim + os.pathsep + os.environ["PATH"], "nodir": nodir, "stage": stage}
 
 
 SETUPS.update({**{"guard_on_" + k: functools.partial(setup_guard_text, text=v) for k, v in GUARD_BROKEN.items()},
@@ -3302,6 +3306,9 @@ SCENES += [
     recorder("pf6-judge-no-room", "rule_log.py", ["judge"],
              '{"agent_type": "claude-harness:rule-judge", "cwd": "{repo}", "session_id": "s-0001", "agent_transcript_path": "{talk}"}',
              {**FAILED, "log_detail": "CannotWrite", "out_has": ["systemMessage", "못 썼다"]}, {"CLAUDE_HARNESS_RULE_LOG": "{nodir}"}),
+    recorder("pf6-after-compact-no-room", "rule_log.py", ["after-compact"],
+             '{"cwd": "{repo}", "session_id": "s-0001", "transcript_path": "{stage}"}',
+             {**FAILED, "log_detail": "CannotWrite", "out_has": ["압축 뒤 다시 싣기"]}, {"CLAUDE_HARNESS_RULE_LOG": "{nodir}"}),
     recorder("pf6-no-log-room", STATUS_SCRIPT, [], BAD_INPUT, {"out_max": 0}, {"CLAUDE_HARNESS_HOOK_LOG": "{nodir}/x"}),
 ]
 
