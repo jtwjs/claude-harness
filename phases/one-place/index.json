@@ -9,13 +9,17 @@
     {"step": 3, "name": "fix-clashing-docs", "status": "completed", "tdd": false, "summary": "테스트 8b0e3f16 · 구현 adb2fb83 · 5a03db66 · 514209e1. 부딪친 글과 낡은 글을 고침 · 상시 비용 함수만 떼어 돌려 값 다섯이 나옴 · 「원인 칸」은 마크다운 글 135개에서 0줄 · 장치 제안을 지휘가 묻고 연다는 말은 더한 글"},
     {"step": 4, "name": "try-with-fresh-reader", "status": "completed", "tdd": false, "kind": "measure", "summary": "같은 과제 셋을 옛 글과 새 글로 한 번씩: 옛 글에 없던 막힘 0. 계약 과제의 막힘 하나는 옛 글에도 있음 · 회고 과제는 옛 글의 막힘(기록 찾는 법 · 못 찾을 때 · 이슈를 여는 쪽)이 새 글에서 풀림 · 맞대기: 멈추는 자리와 막는 조건 빠짐 0, 목록이 어긋난 두 자리 · 기록에서 규칙이 실린 줄이 빠지는 새 문장 하나 → step 5 · 머지 글 검사 어긋남 0 · 읽는 양(바이트): 지휘 169073 → 168477, 기능 하나 249685 → 250076"},
     {"step": 5, "name": "fix-after-trial", "status": "completed", "tdd": false, "summary": "테스트 c3233ef8 · 구현 7c7987eb · 75312c6c. 세 자리의 새 글자 그대로 · 규칙이 실린 줄이 없을 때도 판정을 부르게 함"},
-    {"step": 6, "name": "fix-after-review", "status": "completed", "tdd": false, "summary": "테스트 083c12ee · 구현 d1170bf8. 세 자리의 새 글자 그대로 · 머지 조건 글 검사 어긋남 0"}
+    {"step": 6, "name": "fix-after-review", "status": "completed", "tdd": false, "summary": "테스트 083c12ee · 구현 d1170bf8. 세 자리의 새 글자 그대로 · 머지 조건 글 검사 어긋남 0"},
+    {"step": 7, "name": "fix-guard-claim", "status": "pending", "tdd": false}
   ],
   "reviews": [
     {"at": "2026-12-26", "head": "4196e39d810452d9820e3a88981e2f7cb14e0686", "issues": [
       {"grade": "🟡", "text": "4196e39-1 머지 가드가 못 보는 까닭으로 넘어온 PR에서 답을 먼저 받는 경우가 덜 적힘", "fixed": true},
       {"grade": "🟡", "text": "4196e39-2 지휘 설정이 없는 컴퓨터에서 가드가 하는 일이 글에서 빠짐", "fixed": true},
       {"grade": "🟢", "text": "릴리스 스크립트가 상시 비용 값을 두 줄에 겹쳐 냄", "fixed": "틀린 값이 아니고, 맡은 범위가 표를 말하는 글뿐이라 다음 후보로 남김"}
+    ]},
+    {"at": "2026-12-26", "head": "c3dcafd61372acaa3c9f77f5e4b52c6ef2ffab9e", "issues": [
+      {"grade": "🟡", "text": "c3dcafd-1 가드가 보는 것(필요한 새 세션 리뷰를 안 돌림)을 못 보는 것으로 적음", "fixed": "아직 안 고침"}
     ]}
   ]
 }
