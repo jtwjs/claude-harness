@@ -43,8 +43,9 @@
     {
       "step": 6,
       "name": "fix-reading-gaps",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 44244c8b02e77b457f2f6549334b95e1f17f76d2 · 구현 7879bb36. 글 시험의 빈칸 다섯을 메웠다. 판정 둘 통과"
     }
   ]
 }
