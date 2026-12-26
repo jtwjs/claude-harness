@@ -741,9 +741,13 @@ def names_push(cmd):
     return any(GH_PUSH.search(t) or (GIT_WORD.search(t) and PUSH_WORD.search(t)) for t in readings(cmd))
 
 
+GH_WORD = re.compile(r"(?<![\w.-])gh(?![\w.-])", re.I)  # 경로로 부른 gh 도 센다. gh-pages · high 는 세지 않는다
+
+
 def sends_out(cmd):
-    """셸 해석 파일이 깨졌을 때 글자만 보고 가른, 내보내는 명령인가. commit 을 찾는 검색도 센다. 더 막는 쪽으로 틀린다."""
-    return names_push(cmd) or any(raw_exits(cmd)) or {"git", "commit"} <= set(RAW_SPLIT.split(cmd))
+    """셸 해석 파일이 깨졌을 때 글자만 보고 가른, 내보내는 명령인가. 더 막는 쪽으로 틀린다: commit 을 찾는 검색과 gh 읽기도 센다."""
+    return (names_push(cmd) or any(GH_WORD.search(t) for t in readings(cmd))
+            or {"git", "commit"} <= set(RAW_SPLIT.split(cmd)))
 
 
 def skip_word(cmd):
@@ -909,7 +913,7 @@ def check_unparsed(cmd):
         return 0
     sys.stderr.write(
         f"{CHECK_TAG} 셸 해석 파일(shell_parse.py)을 못 불러와 내보낼 글을 검사하지 못했다. {NOT_HIT}\n"
-        "사람에게 플러그인을 다시 깔아 달라고 한다. 내보내지 않는 명령은 그대로 된다\n"
+        "사람에게 플러그인을 다시 깔아 달라고 한다. 그때까지 gh 는 읽기도 막힌다. 내보내지 않는 다른 명령은 그대로 된다\n"
     )
     return 2
 
