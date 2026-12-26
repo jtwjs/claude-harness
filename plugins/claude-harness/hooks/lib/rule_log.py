@@ -137,12 +137,7 @@ class Repo:
 
     def relative(self, path):
         """레포 기준 경로. 레포 밖이면 None."""
-        if not self.root or not isinstance(path, str) or not os.path.isabs(path):
-            return None
-        for p in (os.path.normpath(path), os.path.realpath(path)):
-            if p.startswith(self.root + os.sep):
-                return p[len(self.root) + 1:]
-        return None
+        return review_status.repo_relative(self.root, path)
 
 
 def now():
