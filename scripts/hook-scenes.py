@@ -903,6 +903,8 @@ SCENES = [
     *[odd(f"dgr-odd-{kind}-{name}", odd_input(command, tail), deny(name))
       for kind, tail in ODD_TAILS for name, command in DANGER.items()],
     *[odd(f"dgr-odd-{kind}-pass", odd_input("ls -la", tail), {"rc": 0, "log": "pass"}) for kind, tail in ODD_TAILS],
+    *[odd("dgr-odd-head-" + name, b"\xef\xbb\xbf" + odd_input(command, b""), deny(name)) for name, command in DANGER.items()],
+    odd("dgr-odd-head-pass", b"\xef\xbb\xbf" + odd_input("ls -la", b""), {"rc": 0, "log": "pass"}),
     odd("dgr-odd-not-json", b"\xff{", {"rc": 0, "log": "noinput"}),
     odd("dgr-odd-no-command", b'{"tool_name": "Bash", "tool_input": {"x": "\xff"}}', {"rc": 0, "log": "noinput"}),
     # 시험으로 돈 줄: 셸 명령 훅이 입력을 받았는데 대화 기록 파일이 없으면 세션 칸이 test 다. 다른 도구와 빈 입력은 test 가 아니다

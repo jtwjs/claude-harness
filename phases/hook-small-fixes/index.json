@@ -61,5 +61,28 @@
       "tdd": false,
       "summary": "보안 지적 체크-1-1의 남은 것을 고쳤다. 관련 장면 어긋남 0, 설치본 꼴 사본에 실제 입력을 넣어 0→2, ls는 0. 테스트 cf42304b · 구현 a77270ec"
     }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-26",
+      "head": "5d7dbbc056b247b0e79373eb915295ab8d4af8f2",
+      "issues": [
+        {
+          "grade": "🟡",
+          "text": "되돌린 동작의 글: skills/conductor/references/seat.md 21줄이 없앤 열린 지휘 이슈 줄을 말한다",
+          "fixed": "다른 트랙이 맡은 글이라 그 트랙이 고친다"
+        },
+        {
+          "grade": "🟢",
+          "text": "scripts/hook-scenes.py: 보안 지적 체크-1-1의 장면이 하나 빠졌다",
+          "fixed": true
+        },
+        {
+          "grade": "🟢",
+          "text": "evals/trigger/run_trigger.py의 child_env()를 한 줄로 줄일 수 있다",
+          "fixed": "동작이 같다"
+        }
+      ]
+    }
   ]
 }
