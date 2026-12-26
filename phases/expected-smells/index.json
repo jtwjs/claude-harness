@@ -6,6 +6,7 @@
   "steps": [
     {"step": 1, "name": "add-expected-smells", "status": "completed", "tdd": false, "summary": "테스트 f76d1045 · 구현 ccaddcaa. 네 자리의 새 글자 그대로 · 규칙 틀의 `paths:`(step 2)와 같은 PR로만 낸다"},
     {"step": 2, "name": "load-smells-by-path", "status": "pending", "tdd": false},
-    {"step": 3, "name": "run-for-real", "status": "pending", "tdd": false, "kind": "measure"}
+    {"step": 3, "name": "clarify-smell-lines", "status": "pending", "tdd": false},
+    {"step": 4, "name": "run-for-real", "status": "pending", "tdd": false, "kind": "measure"}
   ]
 }
