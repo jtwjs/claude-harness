@@ -48,6 +48,7 @@ SubagentStop 훅. 표준 입력 JSON 하나(agent_type · cwd · agent_transcrip
 - 보고 원문은 git-common-dir 의 claude-harness/ 아래에 남긴다(report_path). 검증을 부르는 스크립트가 같은 이름으로 찾는다.
 - 틀리는 방향: 더 막기. 이어 적어도 되는지 모르면 올리지 않는다. 체크가 없으면 저절로 머지되지 않을 뿐이다.
 - 올리기가 실패하면 systemMessage 한 줄. 어떤 경우에도 종료 0(세션을 막지 않는다).
+- 오류 처리: 오류로 끝나면 훅 기록에 review-status 의 error 한 줄을 남긴다(hook_fail.py). 상세는 오류 종류 이름뿐이다.
 시간 상한: CLAUDE_REVIEW_STATUS_TIMEOUT 초(기본 10, gh 호출마다).
 """
 import datetime
@@ -456,8 +457,8 @@ def verdict(opened):
     return "failure", f"남은 지적 크리티컬 {grades.count('🔴')} · 경고 {grades.count('🟡')} · 확인 필요 {grades.count('⚠️')}"
 
 
-def main():
-    data = json.loads(sys.stdin.read() or "{}")
+def main(raw):
+    data = json.loads(raw or "{}")
     if not isinstance(data, dict) or data.get("agent_type") not in (CODE_AGENT, DOC_AGENT):
         return
     sort = "code" if data["agent_type"] == CODE_AGENT else "doc"
@@ -523,8 +524,14 @@ def main():
 
 
 if __name__ == "__main__":
+    raw = ""
     try:
-        main()
-    except Exception:  # 훅은 세션을 막지 않는다
-        pass
+        raw = sys.stdin.read()
+        main(raw)
+    except Exception as e:  # 훅은 세션을 막지 않는다
+        try:
+            import hook_fail
+            hook_fail.record("review-status", type(e).__name__, raw)
+        except Exception:
+            pass
     sys.exit(0)

@@ -19,6 +19,8 @@ cache_read(캐시에서 읽은 토큰, ADR-114)도 첫 줄에만 쓴다. 사용�
   - identifier-check 가 경로 계약을 못 읽어 막은 것은 그 훅이 error 로 적으므로 거절로 안 남는다
   - 거절의 repo · commit 은 명령이 향한 레포가 아니라 세션이 있던 폴더(입력의 cwd)의 것이다
 오류 처리: 어떤 경우에도 종료 0. 못 쓰면 judge 는 systemMessage, deny 는 stderr 한 줄, 나머지는 조용히 끝난다
+  deny 말고는 오류로 끝나거나 입력을 못 읽거나 기록을 못 쓰면 훅 기록에 rule-log-<하는 일> 의 error 한 줄을 남긴다(hook_fail.py).
+  상세는 첫 오류의 종류 이름뿐이다. deny 는 부른 막는 훅이 자기 줄을 따로 남긴다
 
 부르는 법(표준 입력은 훅 입력 JSON): rule_log.py judge | loaded | after-compact | deny <훅> <상세> | signal
 자리: <폴더>/<YYYY-MM>.jsonl. 폴더는 CLAUDE_HARNESS_RULE_LOG 가 있으면 그 폴더, 없고 CLAUDE_HARNESS_HOOK_LOG(시험용 훅 기록)가
@@ -42,6 +44,7 @@ GIT_TIMEOUT = 5        # git 호출 하나의 상한(초)
 DENY_GIT_BUDGET = 3    # 거절 한 번에 git 이 쓸 수 있는 합(초). 막는 훅이 시간 제한으로 죽으면 막기가 풀린다
 RELOAD_REASONS = ("path_glob_match", "nested_traversal")   # 압축 뒤 저절로 다시 실리지 않는 것
 RELOAD_LIMIT = 8000          # 압축 뒤 다시 싣는 글 전체(머리 줄부터 이름 목록까지)의 글자 수 상한
+FAIL_MODES = ("judge", "loaded", "after-compact", "signal")   # 실패를 훅 기록에 남기는 것
 SMELLS = "code-smells.md"     # 냄새 목록 파일의 이름
 RELOAD_SKILLS = 5            # 다시 알리는 스킬 수(뒤의 것부터)
 RELOAD_WORKS = 3             # 자리를 싣는 진행 중인 작업 수(폴더 이름순)
@@ -549,16 +552,14 @@ def after_compact(data):
     text = reload_text(mark, stage, docs, skills, places, bodies, names[:shown], dropped)
     sys.stdout.write(text)
     sys.stdout.flush()
-    try:   # 못 써도 낸 글은 그대로다
-        row = base(data, repo, "다시 실음", "hook")
-        row.update(mark=mark, chars=len(text), files=len(bodies), names=shown)
-        if dropped:
-            row["dropped"] = dropped
-        if works:
-            row["works"] = min(len(works), RELOAD_WORKS)
-        append([row])
-    except Exception:
-        pass
+    # 아래에서 못 써도 낸 글은 그대로다
+    row = base(data, repo, "다시 실음", "hook")
+    row.update(mark=mark, chars=len(text), files=len(bodies), names=shown)
+    if dropped:
+        row["dropped"] = dropped
+    if works:
+        row["works"] = min(len(works), RELOAD_WORKS)
+    append([row])
 
 
 def assign_unsafe(sp, toks):
@@ -662,11 +663,13 @@ def signal(data):
              "at": "신호", "signal": word, **harness_column()}])
 
 
-def main(argv):
+def main(argv, raw, errors):
+    """삼킨 오류는 errors 에 담는다."""
     mode = argv[0] if argv else ""
     try:
-        data = json.loads(sys.stdin.buffer.read().decode("utf-8", "replace"))
-    except ValueError:
+        data = json.loads(raw)
+    except ValueError as e:
+        errors.append(e)
         data = {}
     if not isinstance(data, dict):
         data = {}
@@ -682,6 +685,7 @@ def main(argv):
         elif mode == "signal":
             signal(data)
     except CannotWrite as e:
+        errors.append(e)
         if mode == "judge":
             print(json.dumps({"systemMessage": str(e)}, ensure_ascii=False))
         elif mode == "deny":
@@ -689,11 +693,19 @@ def main(argv):
 
 
 if __name__ == "__main__":
+    raw, errors = "", []
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
         sys.stderr.reconfigure(encoding="utf-8", errors="replace")
-        main(sys.argv[1:])
+        raw = sys.stdin.buffer.read().decode("utf-8", "replace")
+        main(sys.argv[1:], raw, errors)
         sys.stdout.flush()
-    except Exception:  # 훅은 세션을 막지 않는다
-        pass
+    except Exception as e:  # 훅은 세션을 막지 않는다
+        errors.append(e)
+    if errors and sys.argv[1:2] and sys.argv[1] in FAIL_MODES:
+        try:
+            import hook_fail
+            hook_fail.record("rule-log-" + sys.argv[1], type(errors[0]).__name__, raw)
+        except Exception:
+            pass
     sys.exit(0)
