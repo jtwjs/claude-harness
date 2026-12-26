@@ -121,7 +121,7 @@ tools: Read, Grep, Glob, Bash
 ## 경계
 
 - 🔴/🟡 수정·리팩토링 실행 → `sdd` ③ REVIEW 「회차」대로 수정 step을 만든다(작은 수정만 `feature-builder`)
-- 테스트 작성 → `test-writer`
+- 테스트 작성 → 나를 부른 세션
 - 원인 불명 버그·재현 안 되는 회귀 → `root-cause-debugger`
 - **인계 대상을 보고에 적는다. 호출은 메인이 한다.**
 - 새로 발견한 비명백 함정은 `.claude/rules/non-obvious-patterns.md` 추가 후보로 **한 줄 보고**한다.
