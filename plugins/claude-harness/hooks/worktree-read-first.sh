@@ -5,7 +5,7 @@
 # 판정: 명령 자리의 git worktree add, 또는 worktree_files.py 바로 뒤의 new 를 부르는데, 대화 기록의 마지막 압축 뒤에
 #   읽기 도구로 docs/worktrees.md 를 통째로 읽어 성공한 줄이 없으면 막는다. 셸로 읽은 것 · 일부만 읽은 것 · 서브에이전트가 읽은 것은 세지 않는다
 # 예외(이유): 서브에이전트가 만들 때도 부모의 기록을 본다. 훅이 받는 기록 경로가 부모 것이라, 부모가 읽었으면 지나간다
-# 오탐 방지: 따옴표 · heredoc · 커밋 메시지 안 글자는 공통 함수(worktree_session.py pieces)가 가리고, 줄 끝 주석은 떼고 본다(shared_commit.py commands_only). 기록이 늦게 적힐 수 있어 잠깐 기다려 다시 읽는다
+# 오탐 방지: 따옴표 · heredoc · 커밋 메시지 안 글자는 공통 함수(worktree_session.py pieces)가 가리고, 줄 끝 주석은 떼고 본다(shell_parse.py commands_only). 기록이 늦게 적힐 수 있어 잠깐 기다려 다시 읽는다
 # 틀리는 방향: 덜 막기 — 기록을 못 읽는데 막으면 글을 읽어도 풀리지 않아 세션이 멈춘다
 # 오류 처리: python3 없음 · 기록 경로 없음 · 기록을 못 엶 · 도구 호출 줄이 하나도 없음 · 본체 예외면 지나간다(종료 0). 본체는 lib/worktree_read_first.py
 # 훅 기록에는 결과와 걸린 종류만 남긴다. 명령 원문은 남기지 않는다.
