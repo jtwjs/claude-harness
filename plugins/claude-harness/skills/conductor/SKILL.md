@@ -40,7 +40,7 @@ allowed-tools: [Read, Write, Bash, Glob, Grep, Agent]
 | 작업 하나가 끝났다(마지막 PR 머지) · 올릴 것을 저장소로 넘긴다 · worktree · 트랙 세션 정리 · 지휘 세션을 끝낸다 | §7 「작업의 끝」 · 세션 끝 | `${CLAUDE_PLUGIN_ROOT}/skills/conductor/references/session-end.md` |
 | 작업 묶음이 끝났다 · 정한 것을 다시 묻는 등 판단이 흐려졌다 | 「끊는 때」 | `${CLAUDE_PLUGIN_ROOT}/skills/conductor/references/session-end.md` |
 | 트랙을 열었다 · 막혔다 · 부탁을 그 차례에 못 끝냈다 · 나중에 잴 것이 생겼다 · 트랙이 끝났다 | 「지휘 장부」 | `${CLAUDE_PLUGIN_ROOT}/skills/conductor/references/ledger.md` |
-| 실수가 났다 · 실수를 막는 장치를 만들었다 · 「놓친 것」이 「모름」이거나 못 읽은 줄이 있다 · 실수 원장을 새 꼴로 옮긴다 | 「실수 원장」 | `${CLAUDE_PLUGIN_ROOT}/skills/conductor/references/misses.md` |
+| 실수가 났다 · 실수를 막는 장치를 만들었다 · 「놓친 것」이 「모름」이거나 못 읽은 줄이 있다 | 「실수 원장」 | `${CLAUDE_PLUGIN_ROOT}/skills/conductor/references/misses.md` |
 | 트랙과 메시지를 주고받는다 · 트랙 보고(PR 보고 · 끝 보고. 칸은 `${CLAUDE_PLUGIN_ROOT}/docs/track-common.md` 「끝나면 지휘에 보고」)를 받는다 | §8 초인종 | `${CLAUDE_PLUGIN_ROOT}/skills/conductor/references/doorbell.md` |
 | 사용자에게 현황 · 트랙 보고를 올린다 | 「사용자에게 올리는 현황」 | 이 파일 아래 |
 | 규칙이 왜 생겼나(실측 · 빌려 온 것) | 「왜」 | `${CLAUDE_PLUGIN_ROOT}/skills/conductor/references/why.md` |
