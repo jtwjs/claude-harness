@@ -172,7 +172,8 @@ def load_cfg(root: Path):
 
 
 def mask_quotes(cmd: str) -> str:
-    """따옴표 안을 같은 길이의 x 로 — 위치를 유지한 채 | ; < 같은 기호가 SQL 문자열 안인지 가른다."""
+    """따옴표 안을 같은 길이의 x 로 — 위치를 유지한 채 | ; < 같은 기호가 SQL 문자열 안인지 가른다.
+    shell_parse.py 로 옮기지 않는다. 그 파일이 깨져도 운영 DB 판정은 살아야 한다."""
     return re.sub(r"'[^']*'|\"(?:[^\"\\]|\\.)*\"", lambda m: m.group(0)[0] + "x" * (len(m.group(0)) - 2) + m.group(0)[-1], cmd)
 
 

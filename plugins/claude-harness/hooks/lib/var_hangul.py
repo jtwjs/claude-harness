@@ -51,7 +51,8 @@ def _body_end(cmd, i, delim, dash, in_sub):
 
 
 def visible(command):
-    """셸이 값을 넣지 않는 글자를 빈칸으로 가린 글. 길이는 그대로다."""
+    """셸이 값을 넣지 않는 글자를 빈칸으로 가린 글. 길이는 그대로다.
+    shell_parse.py 로 옮기지 않는다. 큰따옴표 안을 남겨야 해서 mask_quotes 와 가리는 법이 반대다."""
     out = list(command)
 
     def hide(a, b):
