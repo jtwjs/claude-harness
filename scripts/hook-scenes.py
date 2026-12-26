@@ -3017,6 +3017,10 @@ def setup_whole(base, home, env, project=None, local=None, user=None):
     for where, text in files.items():
         with open(where, "w", encoding="utf-8") as f:
             f.write(text)
+    shut = os.path.join(refs, "shut.md")   # 있지만 읽을 권한이 없는 글
+    with open(shut, "w", encoding="utf-8") as f:
+        f.write("닫힌 글\n")
+    os.chmod(shut, 0)
     return {"repo": repo, "refs": refs}
 
 
@@ -3057,7 +3061,7 @@ SCENES += [
         ("background", "cat {refs}/a.md & echo x"), ("or", "cat {refs}/a.md || echo x"), ("option", "cat -n {refs}/a.md"),
         ("variable", "D={refs}; cat $D/a.md"),
         ("grep", "grep 짧은 {refs}/a.md"), ("sed", "sed -n 1p {refs}/a.md"), ("head", "head -1 {refs}/a.md"),
-        ("missing-file", "cat {refs}/a.md {refs}/none.md"), ("missing-folder", "cd {repo}/none; cat {refs}/a.md")]],
+        ("missing-file", "cat {refs}/a.md {refs}/none.md"), ("no-permission", "cat {refs}/a.md {refs}/shut.md"), ("missing-folder", "cd {repo}/none; cat {refs}/a.md")]],
     whole("block-setting-small", "cat {refs}/mid.md", 2, "whole_small"),
     whole("block-local-first", "cat {refs}/mid.md", 2, "whole_local"),
     # 설정이 있으면 환경 변수는 보지 않는다
