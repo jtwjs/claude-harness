@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 하네스 릴리스 — push → 마켓플레이스 갱신 → 플러그인 갱신 → 실제 반영 확인 → 상시 비용 표 한 줄 제안. 끝나면 gh 계정을 되돌린다.
+# 하네스 릴리스 — push → 마켓플레이스 갱신 → 플러그인 갱신 → 실제 반영 확인 → 상시 비용 출력. 끝나면 gh 계정을 되돌린다.
 #
 # 왜 스크립트인가 (2026-10-11):
 #   이 레포는 jtwjs 계정의 공개 레포다. 이 스크립트를 만들 때(2026-10-11)는 private 이어서, 평소 active 계정(회사)으로
@@ -22,7 +22,7 @@ RELEASE_GH_USER="${RELEASE_GH_USER:-jtwjs}"
 die() { printf '✗ %s\n' "$*" >&2; exit 1; }
 step() { printf '\n▶ %s\n' "$*"; }
 run() { if [ "$DRY" = 1 ]; then printf '  (dry-run) %s\n' "$*"; else "$@"; fi; }
-# 설치본 Always-on 을 읽어 design-notes §3 표에 넣을 한 줄을 제안만 한다 — 읽기 전용, 파일은 고치지 않는다
+# 설치본 Always-on 을 읽어 화면에 낸다 — 읽기 전용, 파일은 고치지 않는다
 always_on() {
   step "상시 비용"
   command -v claude >/dev/null 2>&1 || { printf '  claude 없음 — 상시 비용 출력 건너뜀\n'; return 0; }
@@ -39,7 +39,7 @@ always_on() {
   [ -d "$idir" ] || idir="$PLUGIN_DIR"   # 설치본 폴더가 없으면 레포의 플러그인 폴더를 잰다
   chars="$(python3 scripts/always-on.py "$idir" 2>/dev/null | awk -F'\t' '$1=="total"{print $2" 자 · "$3}')"
   printf '  모델이 보는 설명 %s (자동 입구 스킬 + 에이전트 description, scripts/always-on.py %s)\n' "${chars:-? (always-on.py 실패)}" "$idir"
-  printf '  design-notes §3 표에 넣을 줄(직접 붙인다):\n  | %s | %s + %s | %s | %s |\n' "${v:-?}" "${s:-?}" "${a:-?}" "$tok" "$per"
+  printf '  버전 %s · 스킬 %s + 에이전트 %s · 상시 %s tok · 하나당 %s tok\n' "${v:-?}" "${s:-?}" "${a:-?}" "$tok" "$per"
 }
 
 # ── 0. 사전 확인 — 하나라도 어긋나면 아무것도 바꾸기 전에 멈춘다 ─────────────
