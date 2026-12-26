@@ -7,6 +7,7 @@
 - docs/plans/plugin-tmp-docs-slim-2026-12-26/ARCHITECTURE.md: 「상세 설계」의 「장부와 보고」
 - plugins/claude-harness/skills/conductor/references/misses.md
 - plugins/claude-harness/skills/conductor/references/ledger.md
+- plugins/claude-harness/skills/conductor/SKILL.md
 
 ## 의도
 
@@ -44,7 +45,7 @@
 바꾼 뒤
 
 ```text
-표 머리를 여섯 열로 고친다. 모르는 칸은 짐작해 채우지 않고 비운다
+표 머리를 여섯 열로 고치고, 옛 횟수 · 마지막 · 상태 값은 지운다. 모르는 칸은 짐작해 채우지 않고 비운다
 ```
 
 ### 자리 3: `plugins/claude-harness/skills/conductor/references/ledger.md`
@@ -83,6 +84,14 @@
 
 ```text
 판정에는 나중에 뒤집힐 수 있고 그 어디에도 안 남는 결정만 적는다. 문서가 앞 판정을 뒤집은 것은 아래 표대로, 낸 ADR 번호는
+```
+
+### 자리 6: `plugins/claude-harness/skills/conductor/SKILL.md`
+
+지운다. 자리 1에서 지운 절을 가리키는 글자다.
+
+```text
+ · 실수 원장을 새 꼴로 옮긴다
 ```
 
 ## Acceptance Criteria
