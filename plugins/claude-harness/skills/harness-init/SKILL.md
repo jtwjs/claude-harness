@@ -246,7 +246,7 @@ disable-model-invocation: true
 - 🙋 값은 사람이 고른다. 같이 보일 것: `"pr"`는 원문을 PR에만 남기고, 결정을 작업 폴더 이름과 주제로 가리킨다 · `"hub"`는 거기에 더해 지휘가 PR 번호 · 커밋 · 경로를 허브에 전하고 ADR 번호를 쓴다
 - `"pr"`인데 GitHub 원격이 없으면, 세트를 PR에서 확인할 수 없어 지워지지 않고 남는다고 알린다
 
-**조건부**: 규칙은 TS면 `typescript.md`, ⑨면 `llm-pipeline.md`(아래 「규칙 깔기」가 가른다) · Dependabot(`${CLAUDE_PLUGIN_ROOT}/templates/.github/dependabot.yml` — 판정된 팩의 블록만 남기고 `directory`를 root로. 기준 브랜치가 기본 브랜치와 다르면 `target-branch`를 푼다. 레포에 이미 있으면 덮지 않는다) · ⑦이면 Changesets · ⑧이면 `.claude/references/{tracks,track-brief}.md`(`${CLAUDE_PLUGIN_ROOT}/templates/.claude/references/` — 트랙 표는 인터뷰 답으로 채우고, CLAUDE.md에 「트랙」 절 한 줄 + ⏬ 링크. 라벨은 `conductor` 첫 실행이 만든다) · CI 워크플로(`${CLAUDE_PLUGIN_ROOT}/templates/.github/workflows/ci.yml`) + PR 템플릿(`${CLAUDE_PLUGIN_ROOT}/templates/.github/PULL_REQUEST_TEMPLATE.md` — `pr-write`는 이 템플릿이 있으면 그 절 구조를 채운다. 레포에 이미 있으면 덮지 않는다)
+**조건부**: 규칙은 TS면 `typescript.md`, ⑨면 `llm-pipeline.md`(아래 「규칙 깔기」가 가른다) · Dependabot(`${CLAUDE_PLUGIN_ROOT}/templates/.github/dependabot.yml` — 판정된 팩의 블록만 남기고 `directory`를 root로. 기준 브랜치가 기본 브랜치와 다르면 `target-branch`를 푼다. 레포에 이미 있으면 덮지 않는다) · ⑦이면 Changesets · ⑧이면 `.claude/references/{tracks,track-brief}.md`(`${CLAUDE_PLUGIN_ROOT}/templates/.claude/references/` — 트랙 표는 인터뷰 답으로 채우고, CLAUDE.md에 「트랙」 절 한 줄 + ⏬ 링크) · CI 워크플로(`${CLAUDE_PLUGIN_ROOT}/templates/.github/workflows/ci.yml`) + PR 템플릿(`${CLAUDE_PLUGIN_ROOT}/templates/.github/PULL_REQUEST_TEMPLATE.md` — `pr-write`는 이 템플릿이 있으면 그 절 구조를 채운다. 레포에 이미 있으면 덮지 않는다)
 
 **스택 팩**: 판정된 팩과 그 층의 공통 규칙, 그 규칙이 가리키는 설명 파일을 깐다(`e2e.md`는 Playwright가 있을 때, `fsd.md`는 §1-b 기준). 까는 법은 아래 「규칙 깔기」다. `pack.md`의 CI 셋업 스텝으로 `ci.yml`의 `{{SETUP_STEPS}}`를 채운다.
 
