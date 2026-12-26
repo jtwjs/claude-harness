@@ -61,6 +61,10 @@ REPO_ROOT=""
 [ -f "$REPO_ROOT/.claude/harness.json" ] || REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null)"
 if [ -n "$REPO_ROOT" ] && [ -f "$REPO_ROOT/.claude/harness.json" ]; then
   prod=$(python3 "$HOOKS/lib/prod_db.py" check "$REPO_ROOT" "$cmd" 2>/dev/null); prc=$?
+  if [ "$prc" -eq 3 ] && [ -n "$prod" ]; then   # 켠 레포의 설정이 깨졌다
+    printf '🚫 차단됨: %s\n   사유: %s\n' "${prod%%|*}" "${prod#*|}" >&2
+    HOOK_RESULT=blocked HOOK_DETAIL=prodDb-config; exit 2
+  fi
   if [ "$prc" -ne 0 ]; then
     printf '🚫 차단됨: 운영 DB 가드 오류\n   사유: lib/prod_db.py 가 종료 코드 %s 로 죽었다 — 판별 못 한 명령은 통과시키지 않는다. harness.json guard.prodDb 와 설정 파일을 확인한다\n' "$prc" >&2
     HOOK_RESULT=blocked HOOK_DETAIL=prodDb-error; exit 2
