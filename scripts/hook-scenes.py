@@ -2903,6 +2903,69 @@ SCENES += [
 ]
 
 
+# ── 해석 모듈(lib/shell_parse.py)이 깨진 훅 사본 ── syntax: 문법 오류라 못 불러온다 · raises: 불러와지지만 함수마다 오류를 낸다
+MODULE_RAISES = """
+
+def _boom(*a, **k):
+    raise RuntimeError("장면")
+
+
+for _n, _v in list(globals().items()):
+    if _n != "_boom" and callable(_v) and getattr(_v, "__code__", None) and _v.__module__ == __name__:
+        globals()[_n] = _boom
+"""
+
+
+def setup_module(base, home, env):
+    """setup_idc · setup_sweep 에 더해: 해석 모듈이 깨진 훅 폴더의 사본 둘."""
+    names = {**setup_sweep(base, home, env), **setup_idc(base, home, env)}
+    for how in ("syntax", "raises"):
+        names[how] = os.path.join(base, "plugin-" + how, "hooks")
+        shutil.copytree(HOOKS, names[how], ignore=shutil.ignore_patterns("__pycache__"))
+        with open(os.path.join(names[how], "lib", "shell_parse.py"), "a", encoding="utf-8") as f:
+            f.write("\n\ndef (\n" if how == "syntax" else MODULE_RAISES)
+    return names
+
+
+def broken(how, name, hook, command, expect, cwd="{wt}", ac="AC-15"):
+    """해석 모듈이 깨진 사본의 훅을 통째로 돌리는 장면 한 줄."""
+    return {"id": "mod-" + how + "-" + name, "ac": ac, "setup": "module", "argv": ["bash", "{" + how + "}/" + hook + ".sh"],
+            "stdin": hook_input(command, cwd), "cwd": cwd, "env": {"CLAUDE_PROJECT_DIR": cwd}, "expect": expect}
+
+
+SETUPS["module"] = setup_module
+MODULE_PASS = {"rc": 0, "log": "error"}   # 판정하지 못하면 지나가는 훅
+MODULE_NOTICE = ["[identifier-check] 차단됨", "셸 해석 파일", "다시 깔"]
+SCENES += [s for how in ("syntax", "raises") for s in (
+    broken(how, "worktree-guard", "worktree-guard", "echo x > ../out.txt", {"rc": 0, "log": "error" if how == "syntax" else "pass"}),
+    broken(how, "commit-sweep", "commit-sweep", "git commit -am x", MODULE_PASS),
+    broken(how, "shared-commit", "shared-commit", "git commit -m x", MODULE_PASS),
+    broken(how, "worktree-read-first", "worktree-read-first", "git worktree add ../new", MODULE_PASS),
+    broken(how, "stage-reread", "stage-reread", "git commit -m x", MODULE_PASS),
+    broken(how, "whole-read", "whole-read", "cat a.txt", {"rc": 0, "log": "skip", "log_detail": "error"}),
+    broken(how, "var-hangul", "var-hangul", "B=1; echo \"$B를\"", VHG_NOTICE),   # 이 훅은 모듈을 쓰지 않는다
+    # 위험한 명령 막기: 금지 패턴은 모듈 없이 막는다. 모듈이 필요한 자리에서 죽으면 경고를 내고 지나간다
+    broken(how, "danger-pattern", "block-dangerous-bash", DANGER["reset-hard"], {"rc": 2, "log": "blocked"}),
+    broken(how, "danger-ls", "block-dangerous-bash", "ls", BDB_PASS),
+    broken(how, "danger-module", "block-dangerous-bash", "python3 x/" + STATUS_SCRIPT, DEAD_WARN),
+)] + [
+    # 이름 검사: 못 불러오면 글자만 보고 내보내는 명령만 막는다. 판정 중 오류면 모두 막는다
+    *[broken("syntax", "idc-" + n, "identifier-check", c, {"rc": 2, "log": "error", "err_has": MODULE_NOTICE}, "{repo}", "AC-16")
+      for n, c in [("commit", "git commit -m x"), (PUSH_WORD, "git " + PUSH + " origin clean"),
+                   ("pr", "gh pr create --title t --body-file {clean}")]],
+    *[broken("syntax", "idc-pass-" + n, "identifier-check", c, {"rc": 0, "log": "error", "out_max": 0}, "{repo}", "AC-16")
+      for n, c in [("ls", "ls"), ("status", "git status")]],
+    *[{**broken("syntax", "idc-contract-" + n, "identifier-check", c, {"rc": rc}, "{repo}", "AC-16"),
+       "argv": ["python3", "{syntax}/lib/identifier_check.py", "--contract-unreadable"]}
+      for n, c, rc in [("commit", "git commit -m x", 2), ("ls", "ls", 0)]],
+    broken("raises", "idc-ls", "identifier-check", "ls", {"rc": 2, "log": "error"}, "{repo}"),
+    # push 직전 검사는 모듈을 쓰지 않는다. 깨져도 끝까지 검사한다
+    *[{**prepush("mod-" + how + "-prepush-" + b, "AC-16", b, {"rc": rc}), "setup": "module",
+       "argv": ["bash", "{" + how + "}/identifier-pre-push.sh", "--list", "{words}", "origin", "{bare}"]}
+      for how in ("syntax", "raises") for b, rc in (("homel", 0), ("fresh", 2))],
+]
+
+
 # ── 격리 환경 ───────────────────────────────────────────────────────────
 DROP_ENV = re.compile(r"^(GIT_ASKPASS|SSH_ASKPASS|GIT_CONFIG_COUNT|GIT_CONFIG_KEY_.*|GIT_CONFIG_VALUE_.*|GIT_CONFIG_PARAMETERS"
                       r"|GIT_DIR|GIT_WORK_TREE|GIT_INDEX_FILE|GIT_COMMON_DIR|CLAUDE_PRIVATE_WORDS|CLAUDE_GH_ACCOUNTS"
