@@ -11,7 +11,6 @@ import sys
 from collections import namedtuple
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import identifier_check as ic  # noqa: E402
 from shell_parse import (  # noqa: E402  명령 글을 읽는 일은 모두 여기서 한다
     KEYWORDS, mask_quotes, scan_words, split_ops, strip_prefix, subshell_parens, unclosed_heredoc)
 
