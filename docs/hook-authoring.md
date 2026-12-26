@@ -52,4 +52,4 @@
   - 기준 폴더를 바꾸는 꼴: `cd` · `git -C`처럼 판정의 기준 자리를 옮기는 꼴
   - 글이 허락한 꼴마다 하나: 알림 글이나 문서가 된다고 적은 명령을 그대로 넣는다
 - 여러 훅이 같이 읽고 고쳐 쓰는 파일에 새 일을 더할 때는 그 일을 파일 읽기 앞에 둔다. 읽기와 쓰기 사이가 길어지면 그 사이에 끝난 다른 훅의 줄이 덮인다. 훅을 하나씩 돌리는 장면은 이것을 못 본다
-- 공통 함수는 `plugins/claude-harness/hooks/lib/shell_parse.py`에 있다. 따옴표 · heredoc 가림과 조각 · 낱말 나누기는 여기서 가져다 쓴다. 지금 폴더를 따라가는 `pieces` · `_cd_target`은 `plugins/claude-harness/hooks/lib/worktree_session.py`에 있다. 따옴표 안을 가리거나 지우는 함수를 따로 두는 파일은 `prod_db.py` · `var_hangul.py` · `bash_danger.py` 셋이고, 까닭은 그 코드에 적혀 있다
+- 공통 함수는 `plugins/claude-harness/hooks/lib/shell_parse.py`에 있다. 따옴표 · heredoc 가림, 조각 · 낱말 나누기, 조각의 첫 낱말 앞에 붙은 말 떼기는 여기서 가져다 쓴다. 지금 폴더를 따라가는 `pieces` · `_cd_target`은 `plugins/claude-harness/hooks/lib/worktree_session.py`에 있고, 이 파일도 `shell_parse.py`의 함수를 가져다 쓴다. 따옴표 안을 가리거나 지우는 일을 따로 하는 곳은 넷이다. `prod_db.py` · `var_hangul.py` · `bash_danger.py`의 까닭은 그 코드에 있고, `block-dangerous-bash.sh`는 파이썬 본체가 죽었을 때 도는 줄이라 파이썬 모듈에 기대지 않는다. 공통 함수의 가림을 고치면 이 넷도 고칠지 같이 본다
