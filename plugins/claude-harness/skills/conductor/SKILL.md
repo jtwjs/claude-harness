@@ -13,7 +13,7 @@ allowed-tools: [Read, Write, Bash, Glob, Grep, Agent]
 ## 지휘 원칙
 
 - 트랙이 하나면 쓰지 않는다(`sdd`만). 트랙 세션 자신도 쓰지 않는다
-- 일의 차례와 지휘가 정한 것은 장부(`ledger.md`)에, 설계 결정은 설계서와 ADR에, 그 뒤의 결정은 PR 본문에 적는다. 같은 것을 두 곳에 적지 않는다. 두 곳이 어긋난다
+- 일의 차례와, PR 없이 지휘가 정한 것 가운데 나중에 뒤집힐 수 있는 것은 장부(`ledger.md`)에, 설계 결정은 설계서와 ADR에, 그 뒤의 결정은 PR 본문에 적는다. 같은 것을 두 곳에 적지 않는다. 두 곳이 어긋난다
 - 설계 결정은 사용자가 지휘를 거쳐 정하고, 설계서 · 레포 문서 · 읽기만으로 안 되는 코드 조사는 창구 세션이 한다(하네스 레포 ADR-031(검증 세션이 설계서를 레포에 쓰고 구현 세션을 연다)). 지휘는 트랙마다 창구 세션 하나하고만 연락한다(나눔 모드는 검증 세션, 하나 모드 · scout는 그 세션). 관문 둘 — 세 장 쓰기는 설계서 최종본 승인 뒤, 구현 시작(계획 쪼개기 포함)은 구조 · 기술 결정 「정할 것」 0일 때(§1 관문 둘). 설계 밖 결정과 자동 머지 조건을 채운 PR의 머지는 트랙이 한다(§1 「트랙이 정함」 · 「트랙이 머지」, 하네스 레포 ADR-026). 자리마다 하는 일은 `seat.md` 「세 자리 역할」 표가 정본이다
 - 🔴 **ADR 번호는 한 곳에서만** 발급한다 — 지휘가 §1 ADR 번호 명령으로. 번호는 `docs.archive`가 `"hub"`인 레포만 쓴다. 나머지 레포는 작업 폴더 이름과 주제로 가리킨다. 막힌 질문 번호도 지휘가 낸다. 트랙 세션이 매기게 두지 않는다
 - 지시문에 값을 복사하지 않는다. `ADR-NNN`(번호를 쓰지 않는 레포는 작업 폴더 이름과 주제) 참조만 넣는다 — 복사본은 정본이 바뀐 걸 따라오지 못한다(「왜」 표 3번째 줄)
@@ -40,7 +40,7 @@ allowed-tools: [Read, Write, Bash, Glob, Grep, Agent]
 | 작업 하나가 끝났다(마지막 PR 머지) · 올릴 것을 저장소로 넘긴다 · worktree · 트랙 세션 정리 · 지휘 세션을 끝낸다 | §7 「작업의 끝」 · 세션 끝 | `${CLAUDE_PLUGIN_ROOT}/skills/conductor/references/session-end.md` |
 | 작업 묶음이 끝났다 · 정한 것을 다시 묻는 등 판단이 흐려졌다 | 「끊는 때」 | `${CLAUDE_PLUGIN_ROOT}/skills/conductor/references/session-end.md` |
 | 트랙을 열었다 · 막혔다 · 부탁을 그 차례에 못 끝냈다 · 나중에 잴 것이 생겼다 · 트랙이 끝났다 | 「지휘 장부」 | `${CLAUDE_PLUGIN_ROOT}/skills/conductor/references/ledger.md` |
-| 실수가 났다 · 실수를 막는 장치를 만들었다 · 「놓친 것」이 「모름」이거나 못 읽은 줄이 있다 · 실수 원장을 새 꼴로 옮긴다 | 「실수 원장」 | `${CLAUDE_PLUGIN_ROOT}/skills/conductor/references/misses.md` |
+| 실수가 났다 · 실수를 막는 장치를 만들었다 · 「놓친 것」이 「모름」이거나 못 읽은 줄이 있다 | 「실수 원장」 | `${CLAUDE_PLUGIN_ROOT}/skills/conductor/references/misses.md` |
 | 트랙과 메시지를 주고받는다 · 트랙 보고(PR 보고 · 끝 보고. 칸은 `${CLAUDE_PLUGIN_ROOT}/docs/track-common.md` 「끝나면 지휘에 보고」)를 받는다 | §8 초인종 | `${CLAUDE_PLUGIN_ROOT}/skills/conductor/references/doorbell.md` |
 | 사용자에게 현황 · 트랙 보고를 올린다 | 「사용자에게 올리는 현황」 | 이 파일 아래 |
 | 규칙이 왜 생겼나(실측 · 빌려 온 것) | 「왜」 | `${CLAUDE_PLUGIN_ROOT}/skills/conductor/references/why.md` |
