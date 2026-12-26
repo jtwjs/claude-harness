@@ -3252,6 +3252,108 @@ SCENES += [
 ]
 
 
+# 짝 테스트 검사 — 셸의 git commit 쪽. 준비 글(do)은 훅보다 먼저 레포에서 도는 셸이고, 명령(command)은 훅 입력으로만 들어간다(돌지 않는다)
+COMMIT_DENY = ["\"permissionDecision\": \"deny\"", "[tdd-guard]"]
+NEW = "printf 'export function n() { return 2 }\\n' > src/new.ts; "
+NEW_TEST = "printf '// 짝\\n' > src/new.test.ts; "
+EDIT_OLD = "printf 'export const k = () => 3\\n' >> src/old.ts; "
+
+
+def setup_commit(base, home, env, do="", **cfg):
+    """setup_pair 의 레포에서 do 를 돌린 상태. 다른 레포 둘(검사를 켠 on · 설정이 없는 none)에는 짝 없는 새 코드가 담겨 있다."""
+    names = setup_pair(base, home, env, **cfg)
+    for key in ("on", "none"):
+        names[key] = new_repo(os.path.join(base, key), env)
+        if key == "on":
+            put(names[key], ".claude/harness.json", json.dumps({"tdd": TDD_CFG}))
+        put(names[key], "src/new.ts", TDD_FN)
+        git(names[key], "add", "-A", env=env)
+    if do:
+        subprocess.run(["bash", "-e", "-c", do], cwd=names["repo"], env=env, check=True, capture_output=True)
+    return names
+
+
+def tdc(id_, ac, do, command, want, detail="commit", expect=None, cwd="{repo}", hooks="{hooks}", **cfg):
+    """커밋 장면 한 줄. want 는 훅 기록의 결과다. 막으면 거절 JSON 이 나오고, 아니면 아무것도 안 나온다."""
+    SETUPS["tdc_" + id_] = functools.partial(setup_commit, do=do, **cfg)
+    shown = {"out_has": COMMIT_DENY + (expect or {}).get("out_has", [])} if want == "blocked" else {"out_max": 0}
+    return {"id": "tdc-" + id_, "ac": ac, "setup": "tdc_" + id_, "argv": ["bash", hooks + "/tdd-guard.sh"],
+            "stdin": hook_input(command, cwd), "cwd": cwd, "env": {"CLAUDE_PROJECT_DIR": cwd},
+            "expect": {"rc": 0, "log": want, "log_detail": detail, **(expect or {}), **shown}}
+
+
+SEES_NEW = {"out_has": ["src/new.ts", "new.test.ts", "여전히 되는 것"], "out_lacks": ["src/bar.ts"]}
+MANY = "for i in 1 2 3 4 5 6 7 8 9 10 11 12; do printf \"export function m$i() { return $i }\\n\" > src/m$i.ts; done; "
+SCENES += [
+    # AC-1 짝 없는 코드가 드는 커밋
+    tdc("staged", "AC-1", NEW + "git add src/new.ts", "git commit -m x", "blocked", expect=SEES_NEW),
+    tdc("add-commit", "AC-1", NEW, "git add src/new.ts && git commit -m x", "blocked", expect=SEES_NEW),
+    tdc("add-dot", "AC-1", NEW, "git add . && git commit -m x", "blocked", expect=SEES_NEW),
+    tdc("add-all", "AC-1", NEW, "git add -A && git commit -m x", "blocked", expect=SEES_NEW),
+    tdc("add-all-long", "AC-1", NEW, "git add --all; git commit -m x", "blocked", expect=SEES_NEW),
+    tdc("add-all-sub", "AC-1", NEW + "mkdir sub", "cd sub && git add -A && git commit -m x", "blocked", expect=SEES_NEW),
+    tdc("add-update", "AC-1", EDIT_OLD, "git add -u && git commit -m x", "blocked", expect={"out_has": ["src/old.ts"]}),
+    tdc("commit-am", "AC-1", EDIT_OLD, "git commit -am x", "blocked", expect={"out_has": ["src/old.ts"]}),
+    tdc("commit-all-long", "AC-1", EDIT_OLD, "git commit --all -m x", "blocked", expect={"out_has": ["src/old.ts"]}),
+    tdc("commit-path", "AC-1", EDIT_OLD, "git commit src/old.ts -m x", "blocked", expect={"out_has": ["src/old.ts"]}),
+    tdc("named-later", "AC-1", "", "echo 'export function n() {}' > src/new.ts && git add src/new.ts && git commit -m x", "blocked", expect={"out_has": ["src/new.ts", "다음 명령"]}),
+    tdc("many", "AC-1", MANY + "git add -A", "git commit -m x", "blocked", expect={"out_has": ["외 2개"]}),
+    tdc("kt", "AC-1", "printf 'fun b() = 2\\n' > app/src/main/k/No.kt; git add -A", "git commit -m x", "blocked", expect={"out_has": ["app/src/test/k/NoTest.kt"]}),
+    tdc("first-commit", "AC-1", "git update-ref -d HEAD", "git commit -m x", "blocked", expect={"out_has": ["src/old.ts"], "out_lacks": ["src/bar.ts"]}),
+    # AC-2 짝이 있으면 지나간다
+    tdc("paired-same", "AC-2", NEW + NEW_TEST + "git add -A", "git commit -m x", "pass"),
+    tdc("paired-same-call", "AC-2", NEW + NEW_TEST, "git add -A && git commit -m x", "pass"),
+    tdc("paired-before", "AC-2", "printf '// 고침\\n' >> src/bar.ts", "git commit -am x", "pass"),
+    tdc("paired-unstaged", "AC-2", NEW + NEW_TEST + "git add src/new.ts", "git commit -m x", "pass"),
+    tdc("paired-later", "AC-2", "", "cat a > src/new.ts; cat b > src/new.test.ts; git add src/new.ts src/new.test.ts; git commit -m x", "pass"),
+    # AC-3 지나가야 하는 커밋
+    tdc("test-only", "AC-3", NEW_TEST + "git add -A", "git commit -m x", "pass"),
+    tdc("delete-only", "AC-3", "git rm -q src/old.ts", "git commit -m x", "pass"),
+    tdc("delete-all", "AC-3", "rm src/old.ts", "git add -A && git commit -m x", "pass"),
+    tdc("delete-am", "AC-3", "rm src/old.ts", "git commit -am x", "pass"),
+    tdc("delete-call", "AC-3", "", "git rm src/old.ts && git commit -m x", "pass"),
+    tdc("delete-call-path", "AC-3", "", "git rm -q src/old.ts && git commit src/old.ts -m x", "pass"),
+    tdc("rename-only", "AC-3", "git mv src/old.ts src/moved.ts", "git commit -m x", "pass"),
+    tdc("rename-all", "AC-3", "mv src/old.ts src/moved.ts", "git add -A && git commit -m x", "pass"),
+    tdc("rename-call", "AC-3", "", "git mv src/old.ts src/moved.ts && git commit -m x", "pass"),
+    tdc("decl-only", "AC-3", "printf 'export type N = 1\\n' > src/new.ts; git add -A", "git commit -m x", "pass"),
+    tdc("exempt-only", "AC-3", "mkdir src/skip; printf 'export function s() {}\\n' > src/skip/a.ts; git add -A", "git commit -m x", "pass"),
+    tdc("merge", "AC-3", "git checkout -q -b up; " + NEW + "git add -A; git commit -qm up; git checkout -q -; git merge -q --no-commit --no-ff up", "git commit -m x", "pass"),
+    tdc("cherry", "AC-3", "git checkout -q -b up; " + EDIT_OLD + "git commit -qam up; git checkout -q -; printf 'x\\n' >> src/old.ts; git commit -qam me; git cherry-pick up || true; git checkout -q --theirs src/old.ts; git add -A", "git commit -m x", "pass"),
+    tdc("revert", "AC-3", EDIT_OLD + "git commit -qam a; git revert --no-commit HEAD", "git commit -m x", "pass"),
+    tdc("squash", "AC-3", "git checkout -q -b up; " + NEW + "git add -A; git commit -qm up; git checkout -q -; git merge -q --squash up", "git commit -m x", "pass"),
+    tdc("staged-decl-content", "AC-3", "printf 'export type N = 1\\n' > src/new.ts; git add -A; " + NEW, "git commit -m x", "pass"),
+    tdc("dry-run", "AC-3", NEW + "git add -A", "git commit --dry-run", "pass"),
+    # AC-4 꺼진 레포
+    tdc("off", "AC-4", NEW + "git add -A", "git commit -m x", "off", cfg={**TDD_CFG, "enabled": False}),
+    tdc("nocfg", "AC-4", NEW + "git add -A", "git commit -m x", "nocfg", cfg=None),
+    # AC-5 예외와 막을 것이 같이 있거나, 예외와 비슷하지만 아닌 것
+    tdc("delete-and-new", "AC-5", "git rm -q src/old.ts; " + NEW + "git add -A", "git commit -m x", "blocked", expect={**SEES_NEW, "out_lacks": ["src/old.ts"]}),
+    tdc("rename-and-new", "AC-5", "git mv src/old.ts src/moved.ts; " + NEW + "git add -A", "git commit -m x", "blocked", expect={**SEES_NEW, "out_lacks": ["src/moved.ts"]}),
+    tdc("rename-edited", "AC-5", "git mv src/old.ts src/moved.ts; printf 'export const k = () => 3\\n' >> src/moved.ts; git add -A", "git commit -m x", "blocked", expect={"out_has": ["src/moved.ts"]}),
+    tdc("copied", "AC-5", "cp src/old.ts src/copy.ts; git add -A", "git commit -m x", "blocked", expect={"out_has": ["src/copy.ts"]}),
+    tdc("decl-and-new", "AC-5", "printf 'export type N = 1\\n' > src/t.ts; " + NEW + "git add -A", "git commit -m x", "blocked", expect={**SEES_NEW, "out_lacks": ["src/t.ts"]}),
+    tdc("staged-fn-content", "AC-5", NEW + "git add -A; printf 'export type N = 1\\n' > src/new.ts", "git commit -m x", "blocked", expect=SEES_NEW),
+    tdc("two-commits", "AC-5", NEW, "git add README.md && git commit -m a; git add src/new.ts && git commit -m b", "blocked", expect=SEES_NEW),
+    tdc("path-leaves-staged", "AC-5", NEW + "git add -A; printf 'y\\n' >> README.md", "git commit README.md -m x", "pass"),
+    # AC-6 글자만 있는 명령
+    tdc("word-message", "AC-6", NEW + "git add -A", "echo 'git commit -m src/new.ts'", "pass", detail=""),
+    tdc("word-heredoc", "AC-6", NEW + "git add -A", "cat <<'EOF'\ngit commit -m x src/new.ts\nEOF", "pass", detail=""),
+    tdc("message-path", "AC-6", "printf 'y\\n' >> README.md; git add -A", "git commit -m 'src/new.ts 를 git add 한다'", "pass"),
+    tdc("no-word", "AC-6", NEW + "git add -A", "git status", "pass", detail=""),
+    # AC-10 판정할 수 없으면 지나가고 이름이 다르다
+    tdc("bad-config", "AC-10", NEW + "git add -A", "git commit -m x", "badinput", raw="{"),
+    tdc("dead-body", "AC-10", NEW + "git add -A", "git commit -m x", "error", detail="", hooks="{badparse}"),
+    tdc("lost-folder", "AC-10", NEW + "git add -A", "cd \"$X\" && git commit -m x", "unknown"),
+    tdc("not-repo", "AC-10", "", "cd {home} && git commit -m x", "unknown"),
+    # AC-11 커밋이 가는 레포의 설정으로 본다
+    tdc("other-on", "AC-11", "", "cd {on} && git commit -m x", "blocked", expect=SEES_NEW, cwd="{none}"),
+    tdc("other-on-c", "AC-11", "", "git -C {on} commit -m x", "blocked", expect=SEES_NEW, cwd="{none}"),
+    tdc("other-none", "AC-11", "", "git -C {none} commit -m x", "nocfg", cwd="{on}"),
+    tdc("other-off", "AC-11", NEW + "git add -A", "git -C {repo} commit -m x", "off", cwd="{on}", cfg={**TDD_CFG, "enabled": False}),
+]
+
+
 def isolated_env(base, home, words, log):
     env = {k: v for k, v in os.environ.items() if not DROP_ENV.match(k)}
     env.update({

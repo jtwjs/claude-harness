@@ -7,8 +7,9 @@
     {
       "step": 1,
       "name": "move-pair-judgement",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 15be6310 · 구현 a7c5869a. 판정을 lib/tdd_guard.py로 뗐다. 장면 19개 통과, 2.3MB 입력은 error에서 blocked로 바뀜(받아들임)"
     },
     {
       "step": 2,
