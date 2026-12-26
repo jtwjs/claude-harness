@@ -12,7 +12,6 @@
   지울 worktree → phase worktree 만. 부모 worktree 의 phases/<phase>/index.json 에 남은 step 이 없고, 끝 커밋이 부모에 들었고, 안 올린 변경이 없을 때다.
            하나라도 못 보면 내지 않는다. 환경 파일은 조건이 아니라서 줄에 개수만 붙인다.
            그 worktree 에만 있는 무시 파일도 조건이 아니고, 이름만 견줘 줄에 붙인다(값은 읽지 않는다). 임시 worktree 는 「임시」로 표시만 한다(PR 이 머지됐는지는 지휘가 본다)
-  후속 이슈 → 열린 `track:<역할>` + `follow-up` 이슈 수(gh 실패 시 ?)
   겹침   → 기준 브랜치가 아닌 worktree 둘 이상이 같이 바꾸고 있는 파일(기준 브랜치와 갈라진 지점 이후 커밋 + 안 올린 변경).
            병합하면 충돌할 자리다. 표 아래에 파일별로 낸다(2026-10-21 병렬 PR 충돌 3건)
            phase worktree(`<트랙 브랜치>--<phase>`)는 그 트랙 worktree와 겹침으로 세지 않는다. 같은 트랙이라도 별개 PR끼리는 센다
@@ -22,9 +21,9 @@
 아이디어 출처: 동료 레포 레인 보드(작업 × 단계 · 멈춤 감지, MIT — 코드는 가져오지 않음). 2026-10-18.
 
 Usage:
-    tracks_status.py [--stale MIN] [--no-gh] [--base BRANCH]
+    tracks_status.py [--stale MIN] [--base BRANCH]
     tracks_status.py --compact     # 상태줄용 한 줄: 트랙 ⛔admin 💤renderer 진행1 겹침2 — 손댈 것만(하네스 레포 ADR-006). 끝난 worktree 는 안 센다.
-                                   # 셋 다 0 이거나 트랙 표가 없으면 빈 출력. gh 안 부름
+                                   # 셋 다 0 이거나 트랙 표가 없으면 빈 출력
     지휘 자리(conductor.json seat)에서 부르면 대상 레포마다: compact 는 `사내 레포 A ⛔fe 진행1 · dash (경로 없음)`, 표는 레포마다 `## 이름` 절
     --base 기본값은 origin/HEAD 가 가리키는 브랜치, 없으면 origin/main
 """
@@ -204,14 +203,6 @@ def progress(wt: Path, track: str, own_only: bool = False) -> tuple:
     return (f"◆ {name} {done}/{len(steps)} ▶ {left[0].get('name', '')}", False, newest)
 
 
-def followups(root: Path, track: str):
-    if not track:
-        return ""
-    out = sh(["gh", "issue", "list", "--label", f"track:{track}", "--label", "follow-up",
-              "--state", "open", "--json", "number", "--jq", "length"], cwd=root)
-    return out if out is not None and out.isdigit() else "?"
-
-
 def base_ref(root: Path, argv: list) -> str:
     if "--base" in argv:
         b = argv[argv.index("--base") + 1]
@@ -257,9 +248,9 @@ def ago(sec: float) -> str:
     return f"{m}분 전" if m < 120 else f"{m // 60}시간 전"
 
 
-def collect(root: Path, argv: list, stale: int, use_gh: bool, full: bool = True) -> tuple:
+def collect(root: Path, argv: list, stale: int, full: bool = True) -> tuple:
     """(rows, touched, tracks, base).
-    rows = (rank, mark, track, worktree, branch, 진행, 마지막 신호, 안 올린 변경, 뒤처짐, 환경 파일, 후속 이슈, 임시인가, 지울 것이면 부모 이름,
+    rows = (rank, mark, track, worktree, branch, 진행, 마지막 신호, 안 올린 변경, 뒤처짐, 환경 파일, 임시인가, 지울 것이면 부모 이름,
             지울 것이면 여기에만 있는 무시 파일).
     full 이 아니면(상태줄 · 세션 시작 훅) 뒤처짐과 환경 파일 · 무시 파일은 재지 않는다."""
     tracks = tracks_of(root)
@@ -297,7 +288,7 @@ def collect(root: Path, argv: list, stale: int, use_gh: bool, full: bool = True)
         rows.append((rank, mark, track or "-", wt.name, br, prog,
                      ago(now - last) if last else "-", str(dirty), behind,
                      env_cell(real, wts) if full else "",
-                     followups(root, track) if use_gh else "", temp, parent,
+                     temp, parent,
                      only_here(wt, origin[1]) if full and parent else ""))
     return rows, touched, tracks, base
 
@@ -318,8 +309,8 @@ def print_table(rows: list, touched: dict, tracks: list, base: str, stale: int) 
     if not keep and not done:
         print("worktree 가 없다")
         return
-    print("| | 트랙 | worktree | 브랜치 | 진행 | 마지막 신호 | 안 올린 변경 | 뒤처짐 | 환경 파일 | 후속 이슈 |")
-    print("|---|---|---|---|---|---|---|---|---|---|")
+    print("| | 트랙 | worktree | 브랜치 | 진행 | 마지막 신호 | 안 올린 변경 | 뒤처짐 | 환경 파일 |")
+    print("|---|---|---|---|---|---|---|---|---|")
     for r in keep:
         mark = f"{r[1]} 임시" if r[-3] and r[1] != "임시" else r[1]
         print("| " + " | ".join((mark,) + r[2:-3]) + " |")
@@ -350,7 +341,6 @@ def main(argv: list) -> int:
     if "--stale" in argv:
         stale = int(argv[argv.index("--stale") + 1])
     compact = "--compact" in argv
-    use_gh = "--no-gh" not in argv and not compact
     repos = seat_repos(Path.cwd())
     if repos is not None:
         frags = []
@@ -361,7 +351,7 @@ def main(argv: list) -> int:
                 if not compact:
                     print(f"## {r.name} (경로 없음)\n")
                 continue
-            rows, touched, tracks, base = collect(Path(top), argv, stale, use_gh, full=not compact)
+            rows, touched, tracks, base = collect(Path(top), argv, stale, full=not compact)
             if compact:
                 line = compact_line(rows, touched) if tracks else ""
                 if line:
@@ -376,7 +366,7 @@ def main(argv: list) -> int:
     root = Path(sh(["git", "rev-parse", "--show-toplevel"]) or ".")
     if compact and not tracks_of(root):
         return 0
-    rows, touched, tracks, base = collect(root, argv, stale, use_gh, full=not compact)
+    rows, touched, tracks, base = collect(root, argv, stale, full=not compact)
     if compact:
         line = compact_line(rows, touched)
         if line:
