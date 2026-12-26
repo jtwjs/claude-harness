@@ -1,0 +1,64 @@
+{
+  "project": "claude-harness",
+  "phase": "hook-shell-parse",
+  "docs": "docs/plans/plugin-hook-slim-2026-12-26",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "move-parsing",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "broken-module",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "skip-word-bodies",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "full-cat",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "shared-reread",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 6,
+      "name": "usage-average-and-leftovers",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 7,
+      "name": "one-python",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 8,
+      "name": "measure-wait",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    },
+    {
+      "step": 9,
+      "name": "compare-past-commands",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
