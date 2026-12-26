@@ -6,7 +6,8 @@
   "steps": [
     {"step": 1, "name": "warn-long-track-name", "status": "completed", "tdd": false, "summary": "테스트 582e2372 · 구현 1d6a6f4f. 값 일곱 가지에서 명령과 종료 코드가 같고 알림만 다르다 · 구현 세션을 열 때도 알림이 나와 step 2에 한 문장을 더함"},
     {"step": 2, "name": "find-next-adr", "status": "completed", "tdd": false, "summary": "테스트 8f23b0af · 구현 e043c6d8. 가짜 예 일곱과 못 읽는 경우마다 기대대로(구현 세션) · 실제 원격과 장부에서 ADR-133(허브는 가짜 파일) · 앞뒤로 로컬 브랜치 · 상태 · FETCH_HEAD 같음"},
-    {"step": 3, "name": "find-next-version", "status": "pending", "tdd": false},
-    {"step": 4, "name": "run-for-real", "status": "pending", "tdd": false, "kind": "measure"}
+    {"step": 3, "name": "find-next-version", "status": "completed", "tdd": false, "summary": "테스트 990f1309 · 구현 7211fbc8. 실제 원격에서 minor 0.164.0 · patch 0.163.1 · 임시 사본에서 --write가 파일마다 1줄씩, 같은 번호면 종료 1"},
+    {"step": 4, "name": "run-for-real", "status": "pending", "tdd": false, "kind": "measure"},
+    {"step": 5, "name": "trim-next-adr", "status": "pending", "tdd": false}
   ]
 }
