@@ -2,7 +2,7 @@
 # SessionStart — guard.prodDb 를 적었는데 운영 DB 주소를 못 읽으면 소리 내서 알린다. 비차단(exit 0).
 # 조용히 꺼진 차단은 켜진 줄 알게 만든다(block-dangerous-bash 의 python3 경고와 같은 이유). 호스트 값은 출력하지 않는다.
 # guard.prodDb 가 있는 레포에서는 이 가드가 못 막는 것 셋(GAPS)도 같은 알림에 늘 낸다 — 막히는 줄 알고 다른 길로 운영 DB 를 건드리지 않게.
-# 결과: warn(주소를 못 읽음, 못 막는 것과 같이 냄) · notice(잘 읽음, 못 막는 것만 냄) · clean(설정 없음) · nopython · norepo · nocfg
+# 결과: warn(주소나 설정 파일을 못 읽음. 설정을 읽었으면 못 막는 것도 같이 냄) · notice(잘 읽음, 못 막는 것만 냄) · clean(설정 없음) · nopython · norepo · nocfg
 set -uo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/lib/hook-log.sh" 2>/dev/null || hook_log_on_exit() { :; }
 hook_log_on_exit prod-db-check   # 끝나는 모든 경로에서 기록 한 줄 — 경로마다 HOOK_RESULT 를 정하고 exit
@@ -23,7 +23,11 @@ except Exception:
 print("1" if g else "")' "$REPO_ROOT/.claude/harness.json" 2>/dev/null) || has_guard=""
 if [ -n "$lines" ]; then
   HOOK_RESULT=warn
-  MSG="🔴 운영 DB 차단(guard.prodDb): $(printf '%s' "$lines" | paste -sd'·' -). harness.json 의 from 항목을 고친다"
+  MSG="🔴 운영 DB 차단(guard.prodDb): $(printf '%s' "$lines" | paste -sd'·' -)"
+  case "$lines" in
+    "설정 파일을 못 읽음"*) ;;   # 고칠 것이 from 항목이 아니라 파일이다
+    *) MSG="$MSG. harness.json 의 from 항목을 고친다" ;;
+  esac
   [ -n "$has_guard" ] && MSG="$MSG. ⚠️ $GAPS"
 elif [ -n "$has_guard" ]; then
   HOOK_RESULT=notice

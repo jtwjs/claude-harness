@@ -14,9 +14,12 @@ harness.json 에는 값을 적지 않고 위치만 적는다(호스트를 레포
 호스트를 하나도 못 찾으면 → 그 레포는 에이전트도 운영 DB 에 붙을 정보가 없다. 그래도 설정을 적었는데 못 읽은 것이니
 세션 시작 때 '꺼짐' 으로 알린다(prod-db-check.sh). 출력에 호스트 값은 절대 넣지 않는다.
 
+틀리는 방향: 켠 레포의 깨진 설정은 막는다. 안 켠 레포는 막지 않는다. 깨진 파일은 글자 prodDb 가 있으면 켠 것으로 본다.
+
 CLI:
-    prod_db.py check <repo> <cmd>   → 차단이면 "제목|사유" 한 줄, 아니면 무출력
-    prod_db.py status <repo>        → 못 읽은 항목 한 줄씩 (값 없이)
+    prod_db.py check <repo> <cmd>   → 차단이면 "제목|사유" 한 줄, 아니면 무출력.
+                                      켠 레포의 설정이 깨졌으면 "제목|사유" 한 줄과 종료 3
+    prod_db.py status <repo>        → 못 읽은 항목 한 줄씩 (값 없이). 설정이 깨졌어도 종료 0
 """
 import json
 import os
@@ -38,6 +41,14 @@ SQL_ARG = re.compile(r"(?:^|\s)(?:-e|-c|--execute|--command|--eval)(?:=|\s+)(?:\
 APP_RUN = re.compile(r"\b(bootRun|gradlew|gradle|mvnw?|java|npm|npx|pnpm|yarn|node|bun|deno|docker|kubectl|"
                      r"flyway|liquibase|prisma|knex|sequelize|typeorm)\b")
 DB_SCHEME = re.compile(r"^(jdbc:|\$\{|(mysql|mariadb|postgres(ql)?|mongodb(\+srv)?|redis|sqlserver|oracle)[a-z+]*://)", re.I)
+BROKEN_EXIT = 3
+BROKEN_CHECK = ("[prod-db-config] 운영 DB 막기의 설정을 못 읽음|.claude/harness.json 이 깨져 운영 DB 를 가리키는 명령인지 가를 수 없다. "
+                "이 레포의 셸 명령을 모두 막는다. 편집 도구로 그 파일을 고치면 바로 풀린다. 읽기 · 편집 도구는 그대로 쓴다")
+BROKEN_STATUS = "설정 파일을 못 읽음 — 이 레포의 셸 명령을 모두 막는다. 편집 도구로 .claude/harness.json 을 고친다"
+
+
+class BrokenConfig(Exception):
+    """막기를 켠 레포의 설정이 깨졌다."""
 
 
 def walk(root: Path, max_depth: int = 6):
@@ -163,12 +174,27 @@ def resolve(root: Path, cfg: dict) -> dict:
 
 
 def load_cfg(root: Path):
+    """guard.prodDb. 안 켰거나 파일을 못 열면 None, 켰는데 깨졌으면 BrokenConfig."""
     try:
-        guard = json.loads((root / ".claude/harness.json").read_text(encoding="utf-8")).get("guard")
-    except (OSError, json.JSONDecodeError, AttributeError):
+        text = (root / ".claude/harness.json").read_text(encoding="utf-8", errors="replace")
+    except OSError:
         return None
-    cfg = guard.get("prodDb") if isinstance(guard, dict) else None
-    return cfg if isinstance(cfg, dict) else None
+    named = "prodDb" in text
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError:
+        if named:
+            raise BrokenConfig from None
+        return None
+    guard = data.get("guard") if isinstance(data, dict) else None
+    if not isinstance(data, dict) or (guard and not isinstance(guard, dict)):
+        if named:
+            raise BrokenConfig
+        return None
+    cfg = guard.get("prodDb") if guard else None
+    if cfg and not isinstance(cfg, dict):
+        raise BrokenConfig
+    return cfg or None
 
 
 def mask_quotes(cmd: str) -> str:
@@ -260,9 +286,17 @@ def status(root: Path):
 if __name__ == "__main__":
     mode, repo = sys.argv[1], Path(sys.argv[2])
     if mode == "check":
-        res = check(repo, sys.argv[3])
+        try:
+            res = check(repo, sys.argv[3])
+        except BrokenConfig:
+            print(BROKEN_CHECK)
+            sys.exit(BROKEN_EXIT)
         if res:
             print(res)
     elif mode == "status":
-        for line in status(repo):
+        try:
+            lines = status(repo)
+        except BrokenConfig:
+            lines = [BROKEN_STATUS]
+        for line in lines:
             print(line)

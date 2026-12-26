@@ -11,7 +11,8 @@ hook_log_on_exit block-dangerous-bash   # 끝나는 모든 경로에서 기록 �
 # 이 훅만 harness.json 게이팅 없이 항상 켜진다. 그래서 꺼지는 조건은 소리 내서 꺼진다 —
 # python3 가 없으면 cmd="" 로 조용히 exit 0 하던 것이 "차단이 켜져 있는 줄" 알게 만들었다 (2026-10-08).
 if ! command -v python3 >/dev/null 2>&1; then
-  printf '⚠️ block-dangerous-bash: python3 없음 — 위험 명령 차단이 꺼져 있습니다\n' >&2
+  # 판정이 파이썬 본체에만 있어서 막지 못하고 지나간다
+  printf '{"systemMessage":"⚠️ python3 이 없어 위험한 명령 막기가 꺼져 있다. PR 머지와 운영 DB 도 막지 않는다. python3 을 깔면 돌아온다"}\n'
   HOOK_RESULT=nopython; exit 0
 fi
 
@@ -61,6 +62,10 @@ REPO_ROOT=""
 [ -f "$REPO_ROOT/.claude/harness.json" ] || REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null)"
 if [ -n "$REPO_ROOT" ] && [ -f "$REPO_ROOT/.claude/harness.json" ]; then
   prod=$(python3 "$HOOKS/lib/prod_db.py" check "$REPO_ROOT" "$cmd" 2>/dev/null); prc=$?
+  if [ "$prc" -eq 3 ] && [ -n "$prod" ]; then   # 켠 레포의 설정이 깨졌다
+    printf '🚫 차단됨: %s\n   사유: %s\n' "${prod%%|*}" "${prod#*|}" >&2
+    HOOK_RESULT=blocked HOOK_DETAIL=prodDb-config; exit 2
+  fi
   if [ "$prc" -ne 0 ]; then
     printf '🚫 차단됨: 운영 DB 가드 오류\n   사유: lib/prod_db.py 가 종료 코드 %s 로 죽었다 — 판별 못 한 명령은 통과시키지 않는다. harness.json guard.prodDb 와 설정 파일을 확인한다\n' "$prc" >&2
     HOOK_RESULT=blocked HOOK_DETAIL=prodDb-error; exit 2

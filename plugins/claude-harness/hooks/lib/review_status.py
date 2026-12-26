@@ -30,7 +30,8 @@ SubagentStop 훅. 표준 입력 JSON 하나(agent_type · cwd · agent_transcrip
 - 리뷰 줄에 새 지적의 등급과 자리를 남긴다. 닫힌 뒤에도 센다. 머지 판정과 올리는 체크는 이 칸을 쓰지 않는다:
   found    {"<번호>": {"grade": "<🔴 · 🟡 · ⚠️ · unknown>", "at": "<경로:줄 · 경로:줄-줄>"}} 새 번호마다. 새 지적이 없으면 빈 사전이다
   자리는 첫 「—」 앞에서 등급과 규칙 표시를 뗀 나머지가 자리로 시작할 때 그 첫 자리만 적는다. 다른 말로 시작하거나
-  「—」가 없거나 `/` · `~` 로 시작하는 경로면 at 을 뺀다. 지적의 글은 넣지 않는다. 칸이 없는 줄은 옛 줄이거나 칸을 만들다 오류가 난 줄이다.
+  「—」가 없거나 `~` 로 시작하는 경로면 at 을 뺀다. `/` 로 시작하는 경로는 레포 기준으로 바꿔 적고, 레포 밖이거나
+  레포 맨 위 폴더를 못 찾으면 at 을 뺀다. 지적의 글은 넣지 않는다. 칸이 없는 줄은 옛 줄이거나 칸을 만들다 오류가 난 줄이다.
 - 리뷰 줄에 읽은 범위 · 판 · 비용 · 뺀 지적을 남긴다(ADR-121). 머지 판정과 올리는 체크는 이 칸들을 쓰지 않는다. 세는 법은 review_trace.py 에 있다:
   harness  플러그인 버전 파일의 버전
   model    대화 기록의 마지막 모델
@@ -47,6 +48,7 @@ SubagentStop 훅. 표준 입력 JSON 하나(agent_type · cwd · agent_transcrip
 - 보고 원문은 git-common-dir 의 claude-harness/ 아래에 남긴다(report_path). 검증을 부르는 스크립트가 같은 이름으로 찾는다.
 - 틀리는 방향: 더 막기. 이어 적어도 되는지 모르면 올리지 않는다. 체크가 없으면 저절로 머지되지 않을 뿐이다.
 - 올리기가 실패하면 systemMessage 한 줄. 어떤 경우에도 종료 0(세션을 막지 않는다).
+- 오류 처리: 오류로 끝나면 훅 기록에 review-status 의 error 한 줄을 남긴다(hook_fail.py). 상세는 오류 종류 이름뿐이다.
 시간 상한: CLAUDE_REVIEW_STATUS_TIMEOUT 초(기본 10, gh 호출마다).
 """
 import datetime
@@ -80,7 +82,7 @@ RULE_ID = r"[a-z0-9-]{1,80}"   # 규칙 기록(rule_log.py)의 id 꼴과 같다
 # 지적 글 맨 앞의 규칙 표시: `<등급> [확인 필요] [냄새 <id>( · <id>)*] 규칙 없음` 또는 `… 규칙 <id>( · <id>)*`
 RULE_TAG = re.compile(rf"\S+\s+(?:확인 필요\s+)?(?:냄새\s+[^\s·]+(?:\s*·\s*[^\s·]+)*\s+)?규칙\s+(없음|{RULE_ID}(?:\s*·\s*{RULE_ID})*)(?=\s|$)")
 GRADE_TAG = re.compile(r"\S+\s+(?:확인 필요\s+)?")   # 규칙 표시가 없는 지적 글의 맨 앞
-AT = re.compile(r"\s*`?([^\s`:,·/~][^\s`:,·]*:[0-9]+(?:-[0-9]+)?)`?(?=[\s,·]|$)")
+AT = re.compile(r"\s*`?([^\s`:,·~][^\s`:,·]*:[0-9]+(?:-[0-9]+)?)`?(?=[\s,·]|$)")
 RULES_TIMEOUT = 5.0
 POST_FAILED = "리뷰 체크를 올리지 못했다 — push 뒤 리뷰를 다시 부른다"
 
@@ -242,13 +244,27 @@ def found_at(text):
     return m.group(1) if m else None
 
 
-def found_column(opened, new):
-    """리뷰 줄에 더할 found 칸. 새 번호마다 등급과, 읽히면 자리. 지적의 글은 넣지 않는다."""
+def repo_relative(root, path):
+    """절대 경로 → 레포 기준 경로. 레포 밖이거나 절대 경로가 아니거나 root 가 없으면 None."""
+    if not root or not isinstance(path, str) or not os.path.isabs(path):
+        return None
+    for p in (os.path.normpath(path), os.path.realpath(path)):
+        if p.startswith(root + os.sep):
+            return p[len(root) + 1:]
+    return None
+
+
+def found_column(top, opened, new):
+    """리뷰 줄에 더할 found 칸. 새 번호마다 등급과, 읽히면 자리. 지적의 글은 넣지 않는다. top 은 레포 맨 위 폴더다."""
     out = {}
     for n in new:
         text = opened.get(n, "")
         out[n] = {"grade": closed_grade(text)}
         at = found_at(text)
+        if at and os.path.isabs(at):   # 홈 폴더 경로가 장부에 남지 않게
+            path, _, line = at.rpartition(":")
+            path = repo_relative(top, path)
+            at = f"{path}:{line}" if path else None
         if at:
             out[n]["at"] = at
     return out
@@ -294,14 +310,11 @@ def known_rule_ids(top):
         return None
 
 
-def rule_columns(cwd, opened, new):
+def rule_columns(top, opened, new):
     """리뷰 줄에 더할 칸. 규칙 파일을 못 읽으면 rules 만 낸다."""
     rules = {n: tag for n in new for tag in [rule_tag(opened.get(n, ""))] if tag is not None}
     cols = {"rules": rules}
-    try:
-        known = known_rule_ids(git_raw(cwd, "rev-parse", "--show-toplevel").rstrip("\n"))
-    except Exception:
-        known = None
+    known = known_rule_ids(top) if top else None
     if known is not None:
         cols["unknown"] = sorted(n for n, ids in rules.items() if any(i not in known for i in ids))
         cols["ruleIds"] = len(known)
@@ -313,6 +326,14 @@ def git_raw(cwd, *args):
     if r.returncode != 0:
         raise RuntimeError("git")
     return r.stdout
+
+
+def toplevel(cwd):
+    """레포 맨 위 폴더. 못 찾으면 None."""
+    try:
+        return git_raw(cwd, "rev-parse", "--show-toplevel").rstrip("\n") or None
+    except Exception:
+        return None
 
 
 def git(cwd, *args):
@@ -436,8 +457,8 @@ def verdict(opened):
     return "failure", f"남은 지적 크리티컬 {grades.count('🔴')} · 경고 {grades.count('🟡')} · 확인 필요 {grades.count('⚠️')}"
 
 
-def main():
-    data = json.loads(sys.stdin.read() or "{}")
+def main(raw):
+    data = json.loads(raw or "{}")
     if not isinstance(data, dict) or data.get("agent_type") not in (CODE_AGENT, DOC_AGENT):
         return
     sort = "code" if data["agent_type"] == CODE_AGENT else "doc"
@@ -464,8 +485,9 @@ def main():
     opened, new, done = settle(entry, body, claimed, role)
     reviews = entry.get("reviews") if isinstance(entry.get("reviews"), list) else []
     at = datetime.datetime.now().astimezone().isoformat(timespec="seconds")   # rule_log 의 t 와 같은 꼴
+    top = toplevel(cwd)
     try:
-        extra = rule_columns(cwd, opened, new)
+        extra = rule_columns(top, opened, new)
     except Exception:   # 새 칸 때문에 장부 저장과 체크 올리기가 멈추지 않는다
         extra = {}
     try:
@@ -473,7 +495,7 @@ def main():
     except Exception:
         pass
     try:
-        extra["found"] = found_column(opened, new)
+        extra["found"] = found_column(top, opened, new)
     except Exception:
         pass
     extra.update(trace)
@@ -502,8 +524,14 @@ def main():
 
 
 if __name__ == "__main__":
+    raw = ""
     try:
-        main()
-    except Exception:  # 훅은 세션을 막지 않는다
-        pass
+        raw = sys.stdin.read()
+        main(raw)
+    except Exception as e:  # 훅은 세션을 막지 않는다
+        try:
+            import hook_fail
+            hook_fail.record("review-status", type(e).__name__, raw)
+        except Exception:
+            pass
     sys.exit(0)

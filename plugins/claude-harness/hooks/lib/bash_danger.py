@@ -360,10 +360,11 @@ def check_busy(cmd, root):
 
 
 def has_prod_guard(config):
-    """guard.prodDb 가 있거나 설정을 읽지 못했나. 못 읽은 설정의 답은 판정기가 정한다."""
+    """guard.prodDb 가 있거나, 설정을 읽지 못했거나, guard 가 객체가 아닌가. 못 읽은 설정의 답은 판정기가 정한다."""
     try:
         with open(config, encoding="utf-8") as f:
-            return "prodDb" in json.load(f)["guard"]
+            guard = json.load(f)["guard"]
+        return not isinstance(guard, dict) or "prodDb" in guard
     except KeyError:
         return False
     except Exception:
@@ -379,15 +380,18 @@ def check_prod(cmd, root):
     if not has_prod_guard(os.path.join(root, ".claude", "harness.json")):
         return
     r = run(["python3", os.path.join(LIB, "prod_db.py"), "check", root, cmd])
+    said = r.stdout.decode("utf-8", "replace").rstrip("\n")
+    title, bar, reason = said.partition("|")
+    notice = "🚫 차단됨: %s\n   사유: %s\n" % (title, reason if bar else said)
+    if r.returncode == 3 and said:  # 켠 레포의 설정이 깨졌다
+        raise Done("blocked", "prodDb-config", notice)
     # 판별이 죽으면 막는다(fail-closed). 10-13 리뷰: 조용히 통과했다
     if r.returncode != 0:
         code = r.returncode if r.returncode > 0 else 128 - r.returncode
         raise Done("blocked", "prodDb-error", "🚫 차단됨: 운영 DB 가드 오류\n   사유: lib/prod_db.py 가 종료 코드 %s 로 죽었다 — 판별 못 한 명령은 통과시키지 않는다. "
                    "harness.json guard.prodDb 와 설정 파일을 확인한다\n" % code)
-    said = r.stdout.decode("utf-8", "replace").rstrip("\n")
     if said:
-        title, bar, reason = said.partition("|")
-        raise Done("blocked", "prodDb", "🚫 차단됨: %s\n   사유: %s\n" % (title, reason if bar else said))
+        raise Done("blocked", "prodDb", notice)
 
 
 # ── 차례 ──
