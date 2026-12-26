@@ -24,13 +24,15 @@
       "name": "skip-word-bodies",
       "status": "pending",
       "tdd": false,
-      "summary": "테스트 7cab36c533c739e3f3d889e57342d3b26e80b40b"
+      "summary": "테스트 7cab36c533c739e3f3d889e57342d3b26e80b40b",
+      "error_message": "판정 스크립트 둘 종료 0 · 장면 259개 어긋남 0 · 지난 명령에서 새로 막힘 0, 풀림 86(모두 파일에 적는 본문). 정한 범위보다 넓게 지나가는 꼴 5개를 찾아 지휘 답을 기다림"
     },
     {
       "step": 4,
       "name": "full-cat",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 ca43edd8f3c07d225d2d89fc7d3c6a0e50699c3f"
     },
     {
       "step": 5,
