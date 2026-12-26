@@ -52,9 +52,9 @@
     {
       "step": 7,
       "name": "one-python",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 ef3a3c8a8d8b3c5411edfb00051c7503f8fb454d"
+      "summary": "테스트 ef3a3c8a8d8b3c5411edfb00051c7503f8fb454d · 이름 검사가 목록 자리를 본체에서 찾아 ls에 파이썬을 한 번만 띄움. 판정 스크립트 둘 종료 0 · 장면 247개 어긋남 0 · 표의 네 경우가 장면에 있음"
     },
     {
       "step": 8,
