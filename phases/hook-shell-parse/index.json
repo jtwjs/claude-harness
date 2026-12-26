@@ -59,9 +59,10 @@
     {
       "step": 8,
       "name": "measure-wait",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "훅 9개를 동시에 돌린 가운데 값(앞 PR의 훅과 번갈아 11번씩, 부하 7~8): ls 138 → 128ms · git 읽기 147 → 127ms · 커밋 184 → 162ms. 목표 120ms에는 못 미침. 이름 검사 하나는 116 → 80ms. 남은 시간은 훅마다 파이썬을 따로 띄우는 값으로 본다(추정). 시간만 줄이려는 고침은 하지 않음"
     },
     {
       "step": 9,
