@@ -8,6 +8,7 @@
 !.claude/design/references/README.md
 
 # 비밀값 파일(키 · 토큰). 커밋하면 값이 원격에 남는다. .env.example 은 키 이름만 적는 견본이라 커밋한다.
+# 아래 두 줄은 이 차례로 붙여 둔다. 하나라도 빠졌으면 둘 다 더한다. `.env*`만 뒤에 더하면 `.env.example`도 가려진다
 .env*
 !.env.example
 
