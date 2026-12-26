@@ -27,7 +27,7 @@
 
 ## 대상 레포에 남는 것
 
-`/harness-init`이 대상 레포에 남기는 것이다.
+`/harness-init`이 깔거나, 그 뒤 작업하면서 대상 레포에 생기는 것이다.
 
 템플릿은 [`plugins/claude-harness/templates/`](../plugins/claude-harness/templates/)에 있다.
 
@@ -35,10 +35,13 @@
 |---|---|
 | `CLAUDE.md` | 항상 읽히는 짧은 지침. 절대 금기 · 검증 명령 · 링크 |
 | `.claude/harness.json` | 정본 설정. 검증 명령 · TDD 범위 · 기준 브랜치 · 릴리스 도구 |
-| `.claude/settings.json` | 훅이 꺼진 환경에서도 막히는 `permissions.deny`(이미 있으면 빠진 줄만 승인 뒤 합침) |
-| `.claude/rules/` · `.claude/references/` | 경로에 걸릴 때 읽히는 판정 규칙 / 필요할 때 여는 고치는 법 |
+| `.claude/settings.json` | 훅이 꺼진 환경에서도 막히는 `permissions.deny`와 배포 · 공개 명령을 사람에게 확인받는 `permissions.ask`(이미 있으면 빠진 줄만 승인 뒤 합침) |
+| `.claude/rules/` · `.claude/references/` | 경로에 걸릴 때 읽히는 판정 규칙(`non-obvious-patterns.md` · `every-change.md`는 늘 읽힌다) / 필요할 때 여는 고치는 법 |
 | `.claude/rules/frontend.md` | 프론트 팩 레포만. 프론트 구현 방법을 정해 둔 장부 |
-| `.claude/README.md` · `.claude/observations.md` | 상황별로 무엇을 부를지 / 반복을 세는 계수기 |
+| `.claude/rules/backend.md` · `backend-data.md` · `backend-ops.md` | 백엔드 팩 레포만. 백엔드 구현 방법을 정해 둔 장부 세 장 |
+| `.claude/rules/design.md` | 화면이 있는 레포만. 화면을 넘는 디자인 결정을 정해 둔 장부 |
+| `.claude/rules/operations.md` | 배포와 서버를 다른 사람이 맡는 레포는 빼고. 배포 · 운영 결정을 정해 둔 장부. 화면 배포만 맡으면 그 행만 담는다 |
+| `.claude/README.md` · `.claude/observations.md` | 상황별로 무엇을 부를지 / 반복을 세는 계수기(설치 때는 없고 반복을 처음 적을 때 생긴다) |
 | `.github/` | CI 워크플로 · PR 템플릿 · Dependabot(레포에 없을 때만) |
 | `docs/system/` | 관심사마다 지금 모습과 이유를 적은 시스템 문서와 용어집 |
 | `docs/plans/<기능-날짜>/` | 작업 하나의 설계서 · PRD · ARCHITECTURE · ADR |
@@ -46,7 +49,13 @@
 
 오래 두는 것과 작업하는 동안만 있는 것:
 
-- `.claude/rules/frontend.md`는 프론트 파일을 만질 때 실린다
+- 장부는 계속 둔다. 장마다 머리의 `paths:`에 걸리는 파일을 만질 때 실린다
+  - `frontend.md`: 프론트 코드
+  - `backend.md`: API · 보안 · 서비스
+  - `backend-data.md`: 마이그레이션 · 저장소
+  - `backend-ops.md`: 설정 · 워커 · 테스트
+  - `design.md`: 화면 · 스타일 파일과 `.claude/design/`
+  - `operations.md`: Dockerfile · CI 워크플로 · 인프라 같은 배포 파일
 - `docs/system/`은 계속 둔다
   - 코드를 바꿔 틀려지면 같은 PR에서 고친다
 - `docs/plans/`와 `phases/`는 작업하는 동안만 있다
