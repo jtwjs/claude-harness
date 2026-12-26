@@ -13,6 +13,8 @@
 - plugins/claude-harness/skills/sdd/references/interview.md
 - plugins/claude-harness/skills/sdd/references/human-card.md
 - docs/design-notes.md
+- scripts/release.sh
+- plugins/claude-harness/skills/harness-gaps/SKILL.md
 
 ## 의도
 
@@ -21,7 +23,7 @@
 ## 작업
 
 - `tdd: false`. 까닭: 이 레포는 플러그인에 새 테스트를 두지 않는다(하네스 레포 ADR-072)
-- 훅과 규칙 틀은 고치지 않는다. `docs/design-notes.md`의 표를 빼는 일은 `scripts/release.sh`의 안내 두 자리와 같이 가야 한다. 지휘가 그 파일의 두 자리를 이 트랙에 맡기지 않으면 표를 빼는 고침 하나는 하지 않는다
+- 훅과 규칙 틀은 고치지 않는다. `docs/design-notes.md`의 표를 빼는 일은 `scripts/release.sh`의 안내 두 자리와 같이 가야 한다. 지휘가 그 두 자리를 이 트랙에 맡겼다
 - 아래 「지금 글자」를 그 파일에서 찾아 「새 글자」로 바꾼다. 줄 안의 일부면 나머지는 그대로 둔다. 찾은 곳이 하나가 아니면 고치지 않고 멈춰 알린다
 - 새 글자를 다듬지 않는다. 이상하면 멈춰 알린다
 
@@ -209,13 +211,55 @@ https://github.com/<owner>/<repo>/pull/<번호>
 
 ### 3-끝. `scripts/release.sh`
 
-지휘가 맡긴 때만 한다. 25줄 주석과 42줄 안내에서 `docs/design-notes.md`의 표를 말하는 글을 빼고, 42줄은 버전 · 스킬 수 · 에이전트 수 · 상시 토큰 · 하나당 토큰을 화면에만 낸다
+지휘가 이 두 줄을 이 트랙에 맡겼다. 다른 줄은 고치지 않는다. 값은 화면에 계속 나온다.
+
+지금 글자(주석):
+
+`````text
+# 설치본 Always-on 을 읽어 design-notes §3 표에 넣을 한 줄을 제안만 한다 — 읽기 전용, 파일은 고치지 않는다
+`````
+
+새 글자:
+
+`````text
+# 설치본 Always-on 을 읽어 화면에 낸다 — 읽기 전용, 파일은 고치지 않는다
+`````
+
+지금 글자(안내):
+
+`````text
+  printf '  design-notes §3 표에 넣을 줄(직접 붙인다):\n  | %s | %s + %s | %s | %s |\n' "${v:-?}" "${s:-?}" "${a:-?}" "$tok" "$per"
+`````
+
+새 글자:
+
+`````text
+  printf '  버전 %s · 스킬 %s + 에이전트 %s · 상시 %s tok · 하나당 %s tok\n' "${v:-?}" "${s:-?}" "${a:-?}" "$tok" "$per"
+`````
+
+### 3-끝 둘째. `plugins/claude-harness/skills/harness-gaps/SKILL.md`
+
+근거로 가리키던 표가 없어져서, 출처를 잃는 숫자를 뺀다.
+
+지금 글자:
+
+`````text
+실측(하네스 레포 `docs/design-notes.md` §3) — 스킬 하나당 **70~150토큰이 고정비**로 붙고 15개면 그것만 ~1,600이다.
+`````
+
+새 글자:
+
+`````text
+스킬마다 `description`만큼이 **매 세션 고정비**로 붙는다(하네스 레포 `docs/design-notes.md` §3).
+`````
 
 ## Acceptance Criteria
 
 - `bash scripts/syntax-check.sh` 종료 0
 - `git grep -n '원인 칸' -- plugins`: 0줄. 읽은 파일 수도 적는다
 - `git grep -nE 'claude-harness/(blob|pull)/' -- plugins/claude-harness/skills/sdd/references/human-card.md`: 0줄
+- `scripts/release.sh`의 `always_on` 함수만 떼어 돌린 출력에(dry-run은 main 밖에서 멈춘다) 버전 · 스킬 수 · 에이전트 수 · 상시 토큰 · 하나당 토큰이 나온다. 검증 세션이 돌린다
+- `git grep -n 'design-notes' -- scripts`: 0줄
 - `git diff --name-only`에 위 파일만 있다
 
 ## 검증 절차
