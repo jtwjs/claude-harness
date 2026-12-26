@@ -53,6 +53,12 @@
       "status": "completed",
       "tdd": false,
       "summary": "테스트 a6198c74d1418bed6e1ebd623eb913b924c25671 · 구현 1f80f5ef. 병렬 트랙 줄이 되돌릴 수 없는 일과 맡은 범위 밖의 일을 먼저 묻게 한다. 판정 둘 통과"
+    },
+    {
+      "step": 8,
+      "name": "hide-security-findings",
+      "status": "pending",
+      "tdd": false
     }
   ],
   "reviews": [
@@ -74,6 +80,17 @@
           "grade": "확인 필요",
           "text": "AC-9: 구현 세션을 실제로 닫는 것은 머지 뒤에만 볼 수 있다",
           "fixed": "미실행: 머지 뒤에 검증 세션이 닫고 결과를 지휘에 보고한다"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-26",
+      "head": "a7e42e92615384a918519d0f6d7772a41f4bab46",
+      "issues": [
+        {
+          "grade": "🟡",
+          "text": "규칙 감사: 원래 있던 문제를 PR 본문에 남기라는 줄에, 공개 레포의 보안 문제는 내용을 가린다는 조건이 없다",
+          "fixed": "아직 안 고침"
         }
       ]
     }
