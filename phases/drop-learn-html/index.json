@@ -4,8 +4,25 @@
   "docs": "docs/plans/plugin-tmp-docs-slim-2026-12-26",
   "after": [],
   "steps": [
-    { "step": 1, "name": "move-shared-parts-to-tutorial", "status": "pending", "tdd": false },
-    { "step": 2, "name": "delete-learn-and-weekly", "status": "pending", "tdd": false },
-    { "step": 3, "name": "run-three-skills-for-real", "status": "pending", "tdd": false, "kind": "measure" }
+    {
+      "step": 1,
+      "name": "move-shared-parts-to-tutorial",
+      "status": "completed",
+      "tdd": false,
+      "summary": "커밋 f18d983d(기준 53ef291c). 문법 검사 153개 실패 0, 테스트 무변경·통과. 스타일은 주석 네 줄만 다르고 스크립트는 같다. 옛 이름 0줄. 저장 경로 두 스크립트의 출력·종료 코드가 여섯 경우에서 같다. 뺀 모양 규칙의 부품은 tutorial·request-map이 쓰지 않는다. 화면은 step 3에서 본다"
+    },
+    {
+      "step": 2,
+      "name": "delete-learn-and-weekly",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "run-three-skills-for-real",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
   ]
 }
