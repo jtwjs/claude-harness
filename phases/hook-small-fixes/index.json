@@ -7,15 +7,16 @@
     {
       "step": 1,
       "name": "security-finding-1-1",
-      "summary": "테스트 1374ec92",
-      "status": "pending",
+      "summary": "보안 지적 체크-1-1을 고쳤다. 관련 장면 265개 어긋남 0. 테스트 1374ec92 · 구현 f610bfa8",
+      "status": "completed",
       "tdd": false
     },
     {
       "step": 2,
       "name": "seat-notice-lines",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 1374ec92"
     },
     {
       "step": 3,
