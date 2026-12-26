@@ -1097,7 +1097,7 @@ SCENES = [
     idc("idc-wrapped-off", "AC-11", "off", WRAPPED[0][1], {"rc": 2, "err_has": [WRAP_NOTICE]}),
     *[idc("idc-wrapped-pass-" + n, "AC-12", "on", c, {"rc": 0, "out_max": 0}) for n, c in WRAPPED_OK],
     *[{**idc("idc-wrapped-unreadable-" + n, "AC-11", "on", c, {"rc": rc}),
-       "argv": ["python3", "{hooks}/lib/identifier_check.py", "--contract-unreadable"]}
+       "argv": ["python3", "{hooks}/lib/identifier_check.py", "", "--hook", "on"], "env": {"CLAUDE_HARNESS_PATHS": "/dev/null"}}
       for n, c, rc in [("write", WRAPPED[0][1], 2), ("read", WRAPPED_OK[0][1], 0)]],
     # 조각 읽기가 못 고르는 진짜 gh 쓰기($(…) 안)도 이 안전망이 잡는다. 알림이 「gh 쓰기 명령은 없다」고 단정하지 않는다
     idc("idc-gh-word-net-real-write", "AC-15", "on", "URL=$(gh pr create --title " + WORD + " --body-file {clean})",
@@ -2959,7 +2959,7 @@ SCENES += [s for how in ("syntax", "raises") for s in (
     *[broken("syntax", "idc-pass-" + n, "identifier-check", c, {"rc": 0, "log": "error", "out_max": 0}, "{repo}", "AC-16")
       for n, c in [("ls", "ls"), ("status", "git status"), ("gh-in-word", "echo high ghost")]],
     *[{**broken("syntax", "idc-contract-" + n, "identifier-check", c, {"rc": rc}, "{repo}", "AC-16"),
-       "argv": ["python3", "{syntax}/lib/identifier_check.py", "--contract-unreadable"]}
+       "argv": ["python3", "{syntax}/lib/identifier_check.py", "", "--hook", "on"], "env": {"CLAUDE_HARNESS_PATHS": "/dev/null"}}
       for n, c, rc in [("commit", "git commit -m x", 2), ("ls", "ls", 0)]],
     broken("raises", "idc-ls", "identifier-check", "ls", {"rc": 2, "log": "error"}, "{repo}"),
     # push 직전 검사는 모듈을 쓰지 않는다. 깨져도 끝까지 검사한다
