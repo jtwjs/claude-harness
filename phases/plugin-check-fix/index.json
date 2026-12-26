@@ -53,6 +53,13 @@
       "status": "completed",
       "tdd": false,
       "summary": "넘김 06c59472 · 구현 397932fe · 5f212ce1. 훅 · 등록 · 장면 · 설치 뒤 글이 기준 브랜치와 같다(견준 차이 0줄). 전체 장면 모음 어긋남 0. 프론트 임시 레포 점검에 헛경고 둘 없음"
+    },
+    {
+      "step": 8,
+      "name": "name-the-track",
+      "status": "pending",
+      "tdd": false,
+      "summary": ""
     }
   ],
   "reviews": [
@@ -64,6 +71,17 @@
           "grade": "🟡",
           "text": "dafd2c2-1 「지금 머지」 문장이 트랙에도 직접 머지하라고 읽힌다",
           "fixed": true
+        }
+      ]
+    },
+    {
+      "at": "2026-12-27",
+      "head": "1357e94d1e5bbbcdffe90033d73cb85096837a31",
+      "issues": [
+        {
+          "grade": "🟡",
+          "text": "1357e94-1 지휘에 보고하라는 문장에 「트랙이면」이 없어 지휘 없는 세션에도 걸린다",
+          "fixed": "아직 안 고침"
         }
       ]
     }
