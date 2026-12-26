@@ -50,8 +50,9 @@
     {
       "step": 7,
       "name": "ask-before-irreversible",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 a6198c74d1418bed6e1ebd623eb913b924c25671 · 구현 1f80f5ef. 병렬 트랙 줄이 되돌릴 수 없는 일과 맡은 범위 밖의 일을 먼저 묻게 한다. 판정 둘 통과"
     }
   ],
   "reviews": [
@@ -62,7 +63,7 @@
         {
           "grade": "🟡",
           "text": "e520903-1 병렬 트랙 줄이 원본 자리 없는 지시 가운데 되돌릴 수 없는 일과 맡은 범위 밖의 일을 어떻게 할지 말하지 않는다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "확인 필요",
