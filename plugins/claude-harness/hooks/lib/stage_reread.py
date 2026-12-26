@@ -9,7 +9,6 @@ import json
 import os
 import re
 import sys
-import time
 
 sys.dont_write_bytecode = True
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -82,30 +81,21 @@ def compacted(path):
                for r in tr.rows_backward(path, (b"compact_boundary",)))
 
 
+def look(path):
+    """기록을 한 번 본다 → (더 볼 것이 없나, unread 의 답). 압축과 단계도 볼 때마다 다시 본다."""
+    stage = current(path) if compacted(path) else None
+    if stage is None:
+        return True, None
+    read, called, _ = tr.reads(path, DOC_PATH)
+    missing = [d for d in stage[2] if d not in read]
+    if not missing:
+        return True, None
+    return False, (stage[0], stage[1], missing) if called else None  # 도구 호출 줄을 못 알아보면 읽은 것도 못 알아본다
+
+
 def unread(path):
     """마지막 압축 뒤에 지금 단계의 글을 다 읽지 않은 것이 분명하면 (이름, 줄, 빠진 글 이름들), 아니면 None."""
-    if not isinstance(path, str) or not path:
-        return None
-    found, size = None, -1
-    for i in range(tr.RETRIES + 1):
-        if i:
-            time.sleep(tr.WAIT)
-        try:
-            now = os.path.getsize(path)
-            if now == size:
-                continue
-            size = now
-            stage = current(path) if compacted(path) else None
-            if stage is None:
-                return None
-            read, called, _ = tr.reads(path, DOC_PATH)
-        except OSError:
-            return None
-        missing = [d for d in stage[2] if d not in read]
-        if not missing:
-            return None
-        found = (stage[0], stage[1], missing) if called else None  # 도구 호출 줄을 못 알아보면 읽은 것도 못 알아본다
-    return found
+    return tr.reread(path, look)
 
 
 def changes(tool, tool_input, cwd):

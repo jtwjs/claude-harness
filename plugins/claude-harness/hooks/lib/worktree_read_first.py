@@ -8,7 +8,6 @@ import json
 import os
 import re
 import sys
-import time
 
 sys.dont_write_bytecode = True
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -36,25 +35,15 @@ def opens_worktree(cmd, cwd):
     return None
 
 
+def look(path):
+    """기록을 한 번 본다 → (규칙 글을 읽었나, 막아야 하나)."""
+    read, called, _ = tr.reads(path, DOC_PATH)
+    return bool(read), called and not read
+
+
 def unread(path):
     """규칙 글을 읽지 않은 것이 분명하면 True. 읽었거나 기록을 못 읽으면 False."""
-    if not isinstance(path, str) or not path:
-        return False
-    called, size = False, -1
-    for i in range(tr.RETRIES + 1):
-        if i:
-            time.sleep(tr.WAIT)
-        try:
-            now = os.path.getsize(path)
-            if now == size:
-                continue
-            size = now
-            read, called, _ = tr.reads(path, DOC_PATH)
-        except OSError:
-            return False
-        if read:
-            return False
-    return called
+    return bool(tr.reread(path, look))
 
 
 def block(kind):
