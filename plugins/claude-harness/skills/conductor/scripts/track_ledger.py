@@ -1269,6 +1269,8 @@ def cmd_add(a) -> int:
     print(f"#{row['번호']} {a.kind} 적음")
     if a.kind == "트랙" and not links:
         print("레포를 안 적어 PR은 모름으로 보인다 (--link owner/repo)")
+    if a.kind == "트랙":
+        print("체크리스트 · 순서 파일에 올렸는지 볼 것")
     return 0
 
 
@@ -1512,7 +1514,7 @@ def print_hand_checks(row: dict, got: dict, rows, seat: Path) -> None:
     out += merge_checks.brief_check(seat, row.get("링크", []), track)
     out += [(False, f"안 닫은 {r['종류']}: {r['글']} (#{r['번호']})") for r in open_rows(rows)
             if r["종류"] in ("부탁", "약속") and r.get("트랙") == track]
-    out.append((None, "올림 대기 · 이어진 트랙에 알림 · 트랙 칸 닫기"))
+    out.append((None, "올림 대기 · 이어진 트랙에 알림 · 트랙 칸 닫기 · 순서 파일"))
     loose = [r for r in open_rows(rows) if r["종류"] == "부탁" and not r.get("트랙")]
     if loose:
         out.append((None, f"트랙 이름 없는 열린 부탁 {len(loose)}개 (이 트랙의 일이 아닐 수 있다)"))
