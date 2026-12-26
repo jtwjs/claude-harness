@@ -42,7 +42,6 @@ GIT_TIMEOUT = 5        # git 호출 하나의 상한(초)
 DENY_GIT_BUDGET = 3    # 거절 한 번에 git 이 쓸 수 있는 합(초). 막는 훅이 시간 제한으로 죽으면 막기가 풀린다
 RELOAD_REASONS = ("path_glob_match", "nested_traversal")   # 압축 뒤 저절로 다시 실리지 않는 것
 RELOAD_LIMIT = 8000          # 압축 뒤 다시 싣는 글 전체(머리 줄부터 이름 목록까지)의 글자 수 상한
-RELOAD_SKIP = "code-smells.md"   # 늘 실리는 냄새 목록이라 다시 싣지 않는다(하네스 레포 ADR-088)
 RELOAD_SKILLS = 5            # 다시 알리는 스킬 수(뒤의 것부터)
 RELOAD_WORKS = 3             # 자리를 싣는 진행 중인 작업 수(폴더 이름순)
 WORK_PATH = 300              # 이보다 긴 경로는 싣지 않는다. 위치 줄이 상한을 다 쓰지 않게 한다
@@ -535,8 +534,6 @@ def after_compact(data):
     mark = secrets.token_hex(3)
     cands = []   # 실린 차례대로 (머리, 본문)
     for name, trigger in files.items():
-        if os.path.basename(name) == RELOAD_SKIP:
-            continue
         body = rule_body(repo, name)
         if body is not None:
             cands.append((f"{name} ({trigger})" if trigger else name, body))
