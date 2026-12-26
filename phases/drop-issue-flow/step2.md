@@ -8,6 +8,7 @@
 - docs/plans/plugin-tmp-docs-slim-2026-12-26/ARCHITECTURE.md: 「불변 규칙」의 R-1 · R-2 · 「코드 지도」의 PR 4
 - docs/plans/plugin-tmp-docs-slim-2026-12-26/ADR.md: ADR-130
 - plugins/claude-harness/skills/conductor/scripts/tracks_status.py
+- plugins/claude-harness/skills/conductor/references/progress.md · decisions.md
 
 ## 의도
 
@@ -17,6 +18,8 @@
 
 - `tracks_status.py`에서 `followups()` · 「후속 이슈」 열 · `--no-gh` 자리 · `use_gh` 인자를 뺀다. 머리 글의 「후속 이슈 →」 줄, Usage의 `[--no-gh]`, `--compact` 설명의 「gh 안 부름」, `collect()` 설명의 칸 목록도 맞춘다
 - 뒤에서 세는 자리(`r[-3]` · `r[-2]` · `r[-1]`)와 환경 파일 칸(`r[9]`)은 그대로 맞는다. 표의 머리와 구분 줄의 칸 수를 하나씩 줄인다
+- `references/progress.md` 명령 줄의 주석에서 「· --no-gh」를 뺀다
+- `references/decisions.md` 「계약 먼저」 2번의 「(위 표의 후속)」 → 「(위 표의 할 일)」. 표의 머리가 「쓰는 트랙에 시킬 것」으로 바뀌었다
 - `--no-gh`를 준 옛 명령은 오류 없이 돈다. 장면 검사가 아직 그 인자를 준다
 
 `tdd: false` 까닭: 이 레포에는 새 테스트를 쓰지 않는다(하네스 레포 ADR-072).
