@@ -1621,6 +1621,9 @@ SCENES = [
         command="git status  # it's clean\ngit commit -m x  # that's it"),
     srr("srr-block-commit-chained", "AC-2", "{tr_s_unread}", srr_block("커밋", "리뷰", "review.md", "단계 시작: 리뷰 · x"), command="git add -A && git commit -m x"),
     srr("srr-block-commit-dash-c", "AC-2", "{tr_s_unread}", srr_block("커밋", "리뷰", "review.md", "단계 시작: 리뷰 · x"), command="git -C {be} commit -m x"),
+    # 낱말 속 # 은 주석이 아니다. 주석으로 보면 뒤의 커밋이 안 보인다
+    srr("srr-block-commit-after-hash-in-word", "AC-10", "{tr_s_unread}", srr_block("커밋", "리뷰", "review.md", "단계 시작: 리뷰 · x"),
+        command="echo sample/repo#12; git commit -m x"),
     srr("srr-block-commit-continued", "AC-2", "{tr_s_unread}", srr_block("커밋", "리뷰", "review.md", "단계 시작: 리뷰 · x"), command="git \\\n  commit \\\n  -m x"),
     srr("srr-block-commit-heredoc-message", "AC-2", "{tr_s_unread}", srr_block("커밋", "리뷰", "review.md", "단계 시작: 리뷰 · x"),
         command="git commit -F - <<'EOT'\n제목\nEOT"),
@@ -1676,6 +1679,10 @@ SCENES = [
          "out_count": [(ACN_HEAD, 1)], "out_max": 8000}, setup="wkt_rules"),
     # 냄새 목록도 다른 규칙과 같다: 경로에 걸려 실렸으면 다시 싣고, 늘 실리는 파일로 실렸으면 싣지 않는다
     acn("acn-smells-by-path", "AC-23", "{tr_s_unread}", {"out_has": ["--- .claude/rules/code-smells.md", "가린 냄새 줄"]}, setup="wkt_smells"),
+    # 둘이 상한에 같이 못 들어가면, 먼저 실렸어도 냄새 목록이 이름으로 남는다
+    acn("acn-smells-last", "AC-23", "{tr_s_unread}",
+        {"out_has": ["--- .claude/rules/later.md", "뒤에 실린 규칙 줄", "이름만 싣는다", "- .claude/rules/code-smells.md"],
+         "out_lacks": ["가린 냄새 줄"], "out_max": 8000}, setup="wkt_smells_first"),
     acn("acn-smells-always", "AC-23", "{tr_s_unread}", {"out_has": ["[압축 뒤 다시 싣기]"], "out_lacks": ["code-smells.md", "가린 냄새 줄"]},
         setup="wkt_smells_always"),
     # 구현 세션: 단계 줄이 없어도 구현 글 경로 줄을 낸다. 다른 줄이 하나도 없어도 안내를 낸다
@@ -2676,16 +2683,22 @@ def setup_wkt(base, home, env, state="staged", shared=True, listed=True, big=Fal
     return names
 
 
-def setup_smells(base, home, env, reason):
-    """압축 전에 냄새 목록 파일이 실린 기록 한 줄. reason 은 실린 까닭이다."""
+def setup_smells(base, home, env, reason, other=False):
+    """압축 전에 냄새 목록 파일이 실린 기록 한 줄. reason 은 실린 까닭이다. other 면 긴 규칙 하나가 그 뒤에 실렸고, 둘의 본문은 상한에 같이 못 들어간다."""
     names = setup_wkt(base, home, env)
     rel = ".claude/rules/code-smells.md"
     os.makedirs(os.path.join(names["be"], ".claude", "rules"))
     with open(os.path.join(names["be"], rel), "w", encoding="utf-8") as f:
-        f.write("# 냄새\n\n- 가린 냄새 줄\n")
+        f.write("# 냄새\n\n- 가린 냄새 줄\n" + ("- 냄새 채움\n" * 500 if other else ""))
+    rels = [rel]
+    if other:
+        rels.append(".claude/rules/later.md")
+        with open(os.path.join(names["be"], rels[1]), "w", encoding="utf-8") as f:
+            f.write("# 뒤 규칙\n\n- 뒤에 실린 규칙 줄\n" + "- 규칙 채움\n" * 500)
     os.makedirs(os.path.join(base, "rule-log"))
     with open(os.path.join(base, "rule-log", time.strftime("%Y-%m") + ".jsonl"), "w", encoding="utf-8") as log:
-        log.write(json.dumps({"session": "s-0001", "at": "실림", "reason": reason, "file": rel}, ensure_ascii=False) + "\n")
+        for name in rels:
+            log.write(json.dumps({"session": "s-0001", "at": "실림", "reason": reason, "file": name}, ensure_ascii=False) + "\n")
     return names
 
 
@@ -2781,6 +2794,7 @@ SETUPS.update({"trace_badbytes": functools.partial(setup_trace, kind="badbytes")
                    "reviews": [{"sha": SHA_A, "role": "first", "new": ["aaaaaaa-1", "aaaaaaa-2", "aaaaaaa-3", "aaaaaaa-4"], "resolved": []}]})})
 
 SETUPS.update({"wkt_smells": functools.partial(setup_smells, reason="path_glob_match"),
+               "wkt_smells_first": functools.partial(setup_smells, reason="path_glob_match", other=True),
                "wkt_smells_always": functools.partial(setup_smells, reason="session_start")})
 SETUPS.update({"seat_repos": setup_seat_repos, "cadence_noisy": setup_cadence_noisy, "cadence_same": functools.partial(setup_cadence_noisy, same=True)})
 SETUPS.update({name + "_fake_" + m: with_fakes(SETUPS[name] if name in SETUPS else fn, [m]) for name, fn, m in (
