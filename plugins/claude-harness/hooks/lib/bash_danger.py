@@ -396,7 +396,7 @@ def check_prod(cmd, root):
 def read_command(raw):
     """훅 입력에서 명령을 꺼낸다. 못 꺼내면 빈 글."""
     try:
-        cmd = str(json.loads(raw.decode("utf-8-sig", "replace")).get("tool_input", {}).get("command", ""))
+        cmd = str(json.loads(raw.decode("utf-8-sig", "replace"), strict=False).get("tool_input", {}).get("command", ""))
     except (ValueError, AttributeError):
         return ""
     return re.sub("[\ud800-\udfff]", "\ufffd", cmd).replace("\0", "").rstrip("\n")
