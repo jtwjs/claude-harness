@@ -2,13 +2,12 @@
 # conductor-context — SessionStart(시작·재개·압축 뒤). 지휘 자리에서만 지휘 장부의 현황과 대상 레포 현황을 additionalContext 로 넣는다.
 #   맨 위는 장부 현황(track_ledger.py state 의 글 그대로, ADR-080). 상태를 가르는 규칙은 그 스크립트에만 있고 훅은 고치거나 다시 판정하지 않는다.
 #   state 가 실패하거나 10초를 넘으면 「[지휘 장부] 못 읽음」 한 줄을 내고 나머지 현황은 그대로 낸다.
-#   그 아래 대상 레포마다 트랙 한 줄(tracks_status.py --compact) + 열린 지휘 이슈(label conductor, 최대 10).
-#   트랙 신호 · 릴리스와 템플릿 꼬리 · 열린 지휘 이슈가 모두 없는 레포는 「[레포] 손댈 것 없음: a · b」 한 줄에 모은다. 조회 실패는 모으지 않는다.
+#   그 아래 대상 레포마다 트랙 한 줄(tracks_status.py --compact).
+#   트랙 신호 · 릴리스와 템플릿 꼬리가 모두 없는 레포는 「[레포] 손댈 것 없음: a · b」 한 줄에 모은다. 조회 실패는 모으지 않는다.
 #   레포 템플릿(.claude/harness.json harness.version) ≠ 설치본(CLAUDE_PLUGIN_ROOT plugin.json version)이면 그 레포 줄 끝에 「템플릿 X → 설치본 Y」(#80). 하네스 원본 줄은 빼고(#95).
 #   하네스 원본 줄에는 설치본 버전 뒤 원격 main 머지(gh api compare, 5초) 「릴리스 안 된 머지 n건」 · 못 세면 「릴리스 확인 실패」(#80).
-#   현황 끝에 안 옮긴 explain 학습용 결과(learn_path.py list 의 .html)가 1개 이상이면 그 수와 목록 명령 한 줄. 스크립트가 없거나 실패하면 그 줄만 뺀다(ADR-033 결정 4).
 # 지휘 설정(~/.claude/conductor.json)이 없거나 지휘 자리가 아니면 무출력 exit 0 (ADR-005, 2026-10-31).
-# gh 는 레포당 5초 제한, 실패하면 (조회 실패). CLAUDE_CONDUCTOR_GH·CLAUDE_CONDUCTOR_TS·CLAUDE_EXPLAIN_LEARN_SCRIPT 로 gh·tracks_status·learn_path.py 를 바꿔 끼운다(테스트).
+# gh 는 레포당 5초 제한, 실패하면 「릴리스 확인 실패」. CLAUDE_CONDUCTOR_GH·CLAUDE_CONDUCTOR_TS 로 gh·tracks_status 를 바꿔 끼운다(테스트).
 # 전체 마감 CLAUDE_CONDUCTOR_DEADLINE(기본 25초, hooks.json timeout 30 안) — 넘으면 남은 레포는 건너뛰고 모은 현황은 낸다(REVIEW 1회차).
 HERE="$(cd "$(dirname "$0")" && pwd)"
 . "$HERE/lib/hook-log.sh" 2>/dev/null || hook_log_on_exit() { :; }
@@ -201,35 +200,14 @@ for r in repos:
     except Exception:   # 한 레포의 실패가 다른 레포 줄을 막지 않는다
         rel = " · 릴리스 확인 실패"
     tail = rel + template_suffix(top)
-    s = slug(top)
-    out = run([gh, "issue", "list", "-R", s, "--label", "conductor", "--state", "open",
-               "--limit", "10", "--json", "number,title"], top, timeout=5) if s else None
-    try:
-        issues = json.loads(out) if out is not None else None
-    except ValueError:
-        issues = None
-    if track == "" and not tail and issues == []:
+    if track == "" and not tail:
         quiet.append(r.name)
         continue
     track = "(조회 실패)" if track is None else track or "트랙 손댈 것 없음"   # 실패를 「할 일 없음」으로 보이지 않는다
     busy.append(f"- {r.name} — {track}{tail}")
-    if issues is None:
-        busy.append(f"  열린 지휘 이슈 ({s or 'origin 없음'}): (조회 실패)")
-    elif issues:
-        busy.append(f"  열린 지휘 이슈 ({s}): " + " · ".join(f"#{i['number']} {i['title']}" for i in issues))
-    else:
-        busy.append(f"  열린 지휘 이슈 ({s}): 없음")
 if quiet:
     lines.append("[레포] 손댈 것 없음: " + " · ".join(quiet))
 lines += busy
-try:   # 학습용 줄이 실패해도 나머지 현황은 나간다
-    learn = os.environ.get("CLAUDE_EXPLAIN_LEARN_SCRIPT") or str(here.parent / "skills" / "explain" / "scripts" / "learn_path.py")
-    listed = run([sys.executable, learn, "list"], os.getcwd()) if time.monotonic() < deadline else None
-    n = sum(1 for x in listed.splitlines() if x.strip().endswith(".html")) if listed is not None else 0
-    if n >= 1:
-        lines.append(f"[explain] 안 옮긴 학습용 결과 {n}개 — 목록: python3 {learn} list · 경로만 세컨드브레인 세션에 넘긴다")
-except Exception:
-    pass
 print(json.dumps({"hookSpecificOutput": {"hookEventName": "SessionStart",
                                          "additionalContext": "\n".join(lines)}}, ensure_ascii=False))
 PY

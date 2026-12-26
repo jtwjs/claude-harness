@@ -71,6 +71,16 @@ def bdb(id_, ac, command, expect):
             "stdin": hook_input(command), "cwd": "{repo}", "env": {}, "expect": expect}
 
 
+def odd(id_, raw, expect):
+    """보안 지적 체크-1-1 의 장면 한 줄. raw 는 훅에 그대로 넣을 바이트다."""
+    feed = "printf %s '" + base64.b64encode(raw).decode() + "' | base64 --decode | bash {hooks}/block-dangerous-bash.sh; exit ${PIPESTATUS[2]}"
+    return {**bdb(id_, "AC-20", "", expect), "argv": ["bash", "-c", feed], "stdin": ""}
+
+
+def odd_input(command, tail):
+    return json.dumps({"tool_name": "Bash", "tool_input": {"command": command + " # @"}}).encode().replace(b"@", tail)
+
+
 def log_session(id_, head, command, want):
     """훅 기록의 세션 칸 장면. head 는 입력 맨 앞에 두는 칸이다(실제 훅 입력도 session_id 가 앞에 온다)."""
     return {**bdb(id_, "AC-8", command, {"rc": 0, "log": "pass", "log_session": want}),
@@ -293,6 +303,7 @@ DANGER = {
     "rm-rf-root-home": "r" + "m -rf ~",
 }
 READ_SECRET = "ca" + "t .env"
+ODD_TAILS = [("a", b"\xff"), ("b", b"\\ud800"), ("c", b"\n")]
 STATUS_BLOCK = {"rc": 2, "log": "blocked", "log_detail": "review-status-direct"}
 DB_WRITE = "mysql -h {dbhost} -e 'DROP TABLE sample'"
 DB_BLOCK = {"rc": 2, "log": "blocked", "log_detail": "prodDb"}
@@ -685,7 +696,9 @@ def srr_block(kind, stage, doc, line):
     """단계 글 다시 읽기 훅이 막을 때의 기대. kind 는 수정 · 커밋, doc 는 알림에 있어야 하는 글 이름, line 은 알림에 있어야 하는 단계 줄."""
     return {"rc": 2, "log": "blocked", "log_detail": f"{kind}:{stage}",
             "err_has": ["[stage-reread]", "skills/sdd/references/" + doc, "통째로 읽은 뒤 같은 호출을 다시 부른다", line,
-                        "단계가 바뀌었으면", "여전히 되는 것"]}
+                        "단계가 바뀌었으면",
+                        "방금 같은 응답에서 단계 줄을 썼으면: 같은 호출을 한 번만 다시 부른다. 또 막히면 그 단계의 글을 통째로 읽는다",
+                        "여전히 되는 것"]}
 
 
 def srr(id_, ac, transcript, expect, command=None, extra=None, cwd="{be}", setup="wkt"):
@@ -707,7 +720,7 @@ TRS_SECRET = "hunter2-sample-value"   # 무시 파일 안의 가짜 값. 출력 
 def trs(id_, ac, kind, expect):
     """현황 스크립트의 지울 줄 장면 한 줄. gh 는 부르지 않는다."""
     return {"id": id_, "ac": ac, "setup": "trs_" + kind,
-            "argv": ["python3", "{hooks}/../skills/conductor/scripts/tracks_status.py", "--no-gh"], "cwd": "{main}",
+            "argv": ["python3", "{hooks}/../skills/conductor/scripts/tracks_status.py"], "cwd": "{main}",
             "expect": {"rc": 0, **expect, "out_has": [TRS_LINE, "무시 파일은 이름만 견준다"] + expect.get("out_has", []),
                        "out_lacks": [TRS_SECRET] + expect.get("out_lacks", [])}}
 
@@ -886,6 +899,14 @@ SCENES = [
     log_session("log-session-bad-letter", {**SEEN, "session_id": "s 0001;x"}, "ls -la", ""),
     log_session("log-session-word-in-command", SEEN, "echo '\"session_id\": \"s-9999\"'", "s-0001"),
     log_session("log-session-only-in-command", {"transcript_path": "{words}"}, "echo '\"session_id\": \"s-9999\"'", ""),
+    # 보안 지적 체크-1-1: 막기로 한 명령은 막고 나머지는 지나간다. 명령이 정말 없는 입력은 지금처럼 noinput 이다
+    *[odd(f"dgr-odd-{kind}-{name}", odd_input(command, tail), deny(name))
+      for kind, tail in ODD_TAILS for name, command in DANGER.items()],
+    *[odd(f"dgr-odd-{kind}-pass", odd_input("ls -la", tail), {"rc": 0, "log": "pass"}) for kind, tail in ODD_TAILS],
+    *[odd("dgr-odd-head-" + name, b"\xef\xbb\xbf" + odd_input(command, b""), deny(name)) for name, command in DANGER.items()],
+    odd("dgr-odd-head-pass", b"\xef\xbb\xbf" + odd_input("ls -la", b""), {"rc": 0, "log": "pass"}),
+    odd("dgr-odd-not-json", b"\xff{", {"rc": 0, "log": "noinput"}),
+    odd("dgr-odd-no-command", b'{"tool_name": "Bash", "tool_input": {"x": "\xff"}}', {"rc": 0, "log": "noinput"}),
     # 시험으로 돈 줄: 셸 명령 훅이 입력을 받았는데 대화 기록 파일이 없으면 세션 칸이 test 다. 다른 도구와 빈 입력은 test 가 아니다
     log_session("log-test-no-transcript", {"session_id": "s-0001"}, "ls -la", "test"),
     log_session("log-test-missing-file", {**SEEN, "transcript_path": "{base}/none.jsonl"}, "ls -la", "test"),
@@ -978,16 +999,16 @@ SCENES = [
          {"rc": 0, "log": "formatted"}, ["json"], env={"PATH": "{path}"}),
     fake("hks-fake-cadence", "cadence_fake_json", "cadence-reminder.sh", SESSION_START,
          {"rc": 0, "log": "drift", "out_has": ["하네스 0.0.1 → "]}, ["json"]),
-    # 세션 시작에는 버전 차이 한 줄만 낸다. 고침 커밋 · 글 크기가 문턱을 넘어도 말하지 않고, 이 훅이 옛날에 남긴 권고 파일만 지운다
+    # 세션 시작에는 버전 차이 한 줄만 낸다. 고침 커밋 · 글 크기가 문턱을 넘어도 말하지 않고, 상태줄 권고 폴더를 건드리지 않는다
     fake("hks-cadence-version-only", "cadence_noisy", "cadence-reminder.sh", SESSION_START,
          {"rc": 0, "log": "drift", "out_has": ["하네스 0.0.1 → "], "out_count": [["⚠️", 2]], "out_lacks": ["fix:", "CLAUDE.md", "첫 세션"],
-          "absent": ["{hint}", "{hint}.doctor-date"], "file_has": [["{hints}/other-tool", "다른 도구"]]}, []),
+          "file_has": [["{hint}", "옛 권고"], ["{hint}.doctor-date", "옛 권고"]]}, []),
     fake("hks-cadence-same-version", "cadence_same", "cadence-reminder.sh", SESSION_START,
-         {"rc": 0, "log": "clean", "out_max": 0, "absent": ["{hint}", "{hint}.doctor-date"], "file_has": [["{hints}/other-tool", "다른 도구"]]}, []),
+         {"rc": 0, "log": "clean", "out_max": 0, "file_has": [["{hint}", "옛 권고"], ["{hint}.doctor-date", "옛 권고"]]}, []),
     # 채점은 조용히 돈다. 앞 점수가 떨어져 있어도 글을 내지 않는다
     fake("hks-fake-readiness-days", "ready_fake_datetime", "weekly-readiness-check.sh", SESSION_START,
-         {"rc": 0, "log": "scoring", "out_max": 0, "absent": ["{hint}.readiness", "{hint}.readiness-seen"],
-          "file_has": [["{repo}/.claude/reports/{today}/ai-readiness-score.json", "total"], ["{hints}/other-tool", "다른 도구"]]}, ["datetime"],
+         {"rc": 0, "log": "scoring", "out_max": 0, "file_has": [["{repo}/.claude/reports/{today}/ai-readiness-score.json", "total"],
+                                                         ["{hint}.readiness", "옛 권고"], ["{hint}.readiness-seen", "옛 권고"]]}, ["datetime"],
          env={"CLAUDE_READINESS_SYNC": "1"}),
     fake("hks-fake-proddb", "proddb_fake_json", "prod-db-check.sh", SESSION_START,
          {"rc": 0, "log": "notice", "out_has": ["못 막는", "systemMessage"]}, ["json"]),
@@ -995,6 +1016,11 @@ SCENES = [
          {"rc": 0, "log": "blocked", "out_has": ['"permissionDecision": "deny"', "[tdd-guard]"]}, ["json"]),
     fake("hks-fake-seat", "seat_fake_json", "conductor-context.sh", SESSION_START,
          {"rc": 0, "log": "shown", "out_has": ["[지휘 현황] 대상 레포 0"]}, ["json"]),
+    # 지휘 시작 알림: 지휘 이슈와 학습용 결과를 싣지 않고 이슈를 조회하지 않는다. 트랙과 꼬리가 빈 레포는 원격이 없어도 한 줄에 모인다
+    fake("hks-seat-lines", "seat_repos", "conductor-context.sh", SESSION_START,
+         {"rc": 0, "log": "shown", "out_has": ["[지휘 장부]", "[지휘 현황] 대상 레포 3", "[레포] 손댈 것 없음: calm · local", "- busy — 트랙 하나"],
+          "out_lacks": ["지휘 이슈", "[explain]", "조회 실패"], "absent": ["{asked}"]}, [],
+         env={"CLAUDE_CONDUCTOR_GH": "{gh}", "CLAUDE_CONDUCTOR_TS": "{ts}"}),
     # 변수 바로 뒤에 한글이 붙은 명령을 알린다(ADR-122). 늘 종료 0 이고, 셸이 값을 넣지 않는 자리는 알리지 않는다
     vhg("vhg-notice-double-quote", 'echo "$B를 읽고"', VHG_NOTICE),
     vhg("vhg-notice-bare", "echo $B를", VHG_NOTICE),
@@ -1648,6 +1674,10 @@ SCENES = [
     acn("acn-path-line-within-limit", "AC-16", "{tr_s_unread}",
         {"out_has": [ACN_HEAD + acn_doc("review.md") + ACN_TAIL, "이름만 싣는다", "--- .claude/rules/long0.md"],
          "out_count": [(ACN_HEAD, 1)], "out_max": 8000}, setup="wkt_rules"),
+    # 냄새 목록도 다른 규칙과 같다: 경로에 걸려 실렸으면 다시 싣고, 늘 실리는 파일로 실렸으면 싣지 않는다
+    acn("acn-smells-by-path", "AC-23", "{tr_s_unread}", {"out_has": ["--- .claude/rules/code-smells.md", "가린 냄새 줄"]}, setup="wkt_smells"),
+    acn("acn-smells-always", "AC-23", "{tr_s_unread}", {"out_has": ["[압축 뒤 다시 싣기]"], "out_lacks": ["code-smells.md", "가린 냄새 줄"]},
+        setup="wkt_smells_always"),
     # 구현 세션: 단계 줄이 없어도 구현 글 경로 줄을 낸다. 다른 줄이 하나도 없어도 안내를 낸다
     acn("acn-path-line-impl-session", "AC-25", "{tr_s_impl_unread}",
         {"out_has": ["[압축 뒤 다시 싣기]", ACN_HEAD + acn_doc("implement.md") + ACN_TAIL], "out_count": [(ACN_HEAD, 1)]}),
@@ -2185,14 +2215,14 @@ def setup_cadence(base, home, env):
 
 
 def old_hints(home, repo, *tails):
-    """옛 훅이 남긴 상태줄 권고 파일과, 다른 도구가 같은 폴더에 둔 파일."""
+    """옛 훅이 남긴 상태줄 권고 파일."""
     hints = os.path.join(home, ".claude", "skill-hints")
     os.makedirs(hints)
     hint = os.path.join(hints, repo.replace("/", "-"))
-    for path in [hint + t for t in tails] + [os.path.join(hints, "other-tool")]:
-        with open(path, "w", encoding="utf-8") as f:
-            f.write("다른 도구\n" if path.endswith("other-tool") else "harness-doctor — 옛 권고\n")
-    return {"hint": hint, "hints": hints}
+    for tail in tails:
+        with open(hint + tail, "w", encoding="utf-8") as f:
+            f.write("harness-doctor — 옛 권고\n")
+    return {"hint": hint}
 
 
 def setup_cadence_noisy(base, home, env, same=False):
@@ -2236,6 +2266,27 @@ def setup_seat(base, home, env):
     with open(os.path.join(home, ".claude", "conductor.json"), "w", encoding="utf-8") as f:
         json.dump({"seat": seat, "repos": []}, f)
     return {"repo": seat}
+
+
+def setup_seat_repos(base, home, env):
+    """지휘 자리와 대상 레포 셋: 신호 없음 · 신호도 원격도 없음 · 트랙 신호 있음. 가짜 gh 는 issue 로 불리면 표시 파일을 남긴다."""
+    names = setup_seat(base, home, env)
+    targets = []
+    for name in ("calm", "local", "busy"):
+        repo = new_repo(os.path.join(base, name), env)
+        if name != "local":
+            git(repo, "remote", "add", "origin", f"https://github.com/sample/{name}.git", env=env)
+        targets.append(repo)
+    with open(os.path.join(home, ".claude", "conductor.json"), "w", encoding="utf-8") as f:
+        json.dump({"seat": names["repo"], "repos": targets}, f)
+    asked = os.path.join(base, "gh-issue-asked")
+    for tool, body in (("gh", f'[ "$1" = issue ] && : > "{asked}"\necho "[]"\n'),
+                       ("ts", '[ "$(basename "$PWD")" = busy ] && echo "트랙 하나"\nexit 0\n')):
+        names[tool] = os.path.join(base, "seat-" + tool)
+        with open(names[tool], "w", encoding="utf-8") as f:
+            f.write("#!/bin/bash\n" + body)
+        os.chmod(names[tool], 0o755)
+    return {**names, "asked": asked}
 
 
 FAKE_MODULE = 'open(__file__ + ".loaded", "w").close()\nraise SystemExit(1)\n'
@@ -2625,6 +2676,19 @@ def setup_wkt(base, home, env, state="staged", shared=True, listed=True, big=Fal
     return names
 
 
+def setup_smells(base, home, env, reason):
+    """압축 전에 냄새 목록 파일이 실린 기록 한 줄. reason 은 실린 까닭이다."""
+    names = setup_wkt(base, home, env)
+    rel = ".claude/rules/code-smells.md"
+    os.makedirs(os.path.join(names["be"], ".claude", "rules"))
+    with open(os.path.join(names["be"], rel), "w", encoding="utf-8") as f:
+        f.write("# 냄새\n\n- 가린 냄새 줄\n")
+    os.makedirs(os.path.join(base, "rule-log"))
+    with open(os.path.join(base, "rule-log", time.strftime("%Y-%m") + ".jsonl"), "w", encoding="utf-8") as log:
+        log.write(json.dumps({"session": "s-0001", "at": "실림", "reason": reason, "file": rel}, ensure_ascii=False) + "\n")
+    return names
+
+
 SETUPS = {**{name: functools.partial(setup_merge, **args) for name, args in MERGE_SETUPS.items()}, "base_sub": setup_base_sub, "base": setup_base,
           **{"unch_" + k: functools.partial(setup_unchanged, kind=k) for k in ("other", "staged", "added", "committed", "reverted")},
           "rules": setup_rules, "rules_none": functools.partial(setup_rules, rules=None),
@@ -2716,7 +2780,9 @@ SETUPS.update({"trace_badbytes": functools.partial(setup_trace, kind="badbytes")
                    "open": {"aaaaaaa-1": RED_ONE, "aaaaaaa-2": RED_TWO, "aaaaaaa-3": REFUTED_THREE, "aaaaaaa-4": "🟡 a.py:11 — 넷"},
                    "reviews": [{"sha": SHA_A, "role": "first", "new": ["aaaaaaa-1", "aaaaaaa-2", "aaaaaaa-3", "aaaaaaa-4"], "resolved": []}]})})
 
-SETUPS.update({"cadence_noisy": setup_cadence_noisy, "cadence_same": functools.partial(setup_cadence_noisy, same=True)})
+SETUPS.update({"wkt_smells": functools.partial(setup_smells, reason="path_glob_match"),
+               "wkt_smells_always": functools.partial(setup_smells, reason="session_start")})
+SETUPS.update({"seat_repos": setup_seat_repos, "cadence_noisy": setup_cadence_noisy, "cadence_same": functools.partial(setup_cadence_noisy, same=True)})
 SETUPS.update({name + "_fake_" + m: with_fakes(SETUPS[name] if name in SETUPS else fn, [m]) for name, fn, m in (
     ("plain", None, "json"), ("plain", None, "subprocess"), ("mrg_track", None, "pathlib"), ("format", None, "json"),
     ("cadence", setup_cadence, "json"), ("ready", setup_ready, "datetime"),

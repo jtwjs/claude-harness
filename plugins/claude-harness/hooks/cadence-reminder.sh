@@ -23,11 +23,6 @@ REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || { HOOK_RESULT=norepo
 [ -f "$REPO_ROOT/.claude/harness.json" ] || { HOOK_RESULT=nocfg; exit 0; }
 cd "$REPO_ROOT" 2>/dev/null || { HOOK_RESULT=norepo HOOK_DETAIL="cd 실패"; exit 0; }
 
-# 옛 판이 남긴 상태줄 권고 파일 둘을 지운다. 이제 고쳐 쓰는 곳이 없어서, 안 지우면 옛 권고가 상태줄에 계속 뜬다.
-HINT_DIR="${CLAUDE_SKILL_HINTS_DIR:-$HOME/.claude/skill-hints}"
-HINT_KEY="$(printf '%s' "$REPO_ROOT" | tr '/' '-')"
-rm -f "$HINT_DIR/$HINT_KEY" "$HINT_DIR/$HINT_KEY.doctor-date" 2>/dev/null || true
-
 # 값의 큰따옴표 · 역슬래시는 지운다. 아래에서 JSON 으로 직접 싼다.
 read_ver() { python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); v=(d.get(sys.argv[2]) or {}).get("version") if sys.argv[2] else d.get("version"); print(v if isinstance(v,str) else "")' "$1" "${2:-}" 2>/dev/null | tr -d '"\\'; }
 repo_ver="$(read_ver .claude/harness.json harness)"
