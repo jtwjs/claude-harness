@@ -14,15 +14,16 @@
     {
       "step": 2,
       "name": "seat-notice-lines",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 1374ec92"
+      "summary": "지휘 시작 알림에서 두 줄과 이슈 조회를 뺐다. 관련 장면 10개 어긋남 0. 테스트 1374ec92 · 구현 0f452968"
     },
     {
       "step": 3,
       "name": "old-hint-cleanup",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 1374ec92"
     },
     {
       "step": 4,
