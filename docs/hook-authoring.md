@@ -52,4 +52,4 @@
   - 기준 폴더를 바꾸는 꼴: `cd` · `git -C`처럼 판정의 기준 자리를 옮기는 꼴
   - 글이 허락한 꼴마다 하나: 알림 글이나 문서가 된다고 적은 명령을 그대로 넣는다
 - 여러 훅이 같이 읽고 고쳐 쓰는 파일에 새 일을 더할 때는 그 일을 파일 읽기 앞에 둔다. 읽기와 쓰기 사이가 길어지면 그 사이에 끝난 다른 훅의 줄이 덮인다. 훅을 하나씩 돌리는 장면은 이것을 못 본다
-- 공통 함수는 지금 `plugins/claude-harness/hooks/lib/identifier_check.py`(`mask_quotes` · `_heredoc_delim` · `segments` · `strip_prefix`)와 `plugins/claude-harness/hooks/lib/worktree_session.py`(`pieces` · `_cd_target`)에 있다. `worktree_session.py`는 `identifier_check.py`의 함수를 가져다 쓴다. 공통 모듈로 옮기는 일은 따로 한다
+- 공통 함수는 `plugins/claude-harness/hooks/lib/shell_parse.py`에 있다. 따옴표 · heredoc 가림과 조각 · 낱말 나누기는 여기서 가져다 쓴다. 지금 폴더를 따라가는 `pieces` · `_cd_target`은 `plugins/claude-harness/hooks/lib/worktree_session.py`에 있다. 가리는 함수를 따로 두는 것은 `prod_db.py`와 `var_hangul.py` 둘뿐이고, 까닭은 그 코드에 적혀 있다
