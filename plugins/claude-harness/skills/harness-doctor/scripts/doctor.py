@@ -1055,8 +1055,10 @@ def always_loaded(ctx, no, name):
     kept = {d: n for d, n in sizes.items() if os.path.basename(d) != "code-smells.md"}
     total, big = sum(kept.values()), sorted(kept, key=kept.get, reverse=True)
     text = f"paths: 없는 규칙 {len(kept)}개 {total:,}바이트 · 임계 {ALWAYS_LIMIT:,}"
-    fix = ("상세는 references 로 내리고 판정만 한 줄로 남긴다. 이 파일에는 paths: 를 붙이지 않는다"
-           if big and os.path.basename(big[0]) in NO_PATHS else "큰 것부터 paths: 를 붙일 수 있는지 본다")
+    fix, rest = "큰 것부터 paths: 를 붙일 수 있는지 본다", [d for d in big if os.path.basename(d) not in NO_PATHS]
+    if big and big[0] not in rest:
+        fix = "상세는 references 로 내리고 판정만 한 줄로 남긴다. 이 파일에는 paths: 를 붙이지 않는다"
+        fix += f". {rest[0]} 처럼 나머지 규칙은 paths: 를 붙일 수 있는지 본다" if rest else ""
     rows = [Row(WARN, no, name, text, big[0], fix, tuple(f"{kept[d]:,}바이트 {d}" for d in big))
             if total > ALWAYS_LIMIT else Row(OK, no, name, text)]
     if unread:
@@ -1178,7 +1180,7 @@ def doc_hub(ctx, no, name):
     raise Unknown(one_line(r.out.partition(":")[2]) if r.out.startswith("확인 못 함") else r.why())
 
 
-# ── 10 · 11 · 13 · 14: 이미 있는 스크립트를 부른다 ──────────
+# ── 10 · 11 · 13: 이미 있는 스크립트를 부른다 ──────────
 
 def check_seat(ctx):
     no, name = "10", "지휘 자리 연결"
