@@ -14,23 +14,23 @@
     {
       "step": 2,
       "name": "master-guard",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 bcb59bbb13703b95073b2288d3c900bc2d512a84"
+      "summary": "테스트 bcb59bbb13703b95073b2288d3c900bc2d512a84 · 구현 76a04920. pf2- 장면 통과. 훅 장면 235개 실패 0"
     },
     {
       "step": 3,
       "name": "env-ignore",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 bcb59bbb13703b95073b2288d3c900bc2d512a84"
+      "summary": "테스트 bcb59bbb13703b95073b2288d3c900bc2d512a84 · 구현 8ec63c38. 틀과 키트 둘에서 git check-ignore: 앞 셋은 빠지고 .env.example은 안 빠짐. 훅 장면 235개 실패 0"
     },
     {
       "step": 4,
       "name": "nopython-notice",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 bcb59bbb13703b95073b2288d3c900bc2d512a84"
+      "summary": "테스트 bcb59bbb13703b95073b2288d3c900bc2d512a84 · 구현 5ab630b9. pf4- 장면 통과. 훅 장면 235개 실패 0"
     },
     {
       "step": 5,
