@@ -7,20 +7,23 @@
     {
       "step": 1,
       "name": "small-work-path",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 c9061b7861804b451d7c12985af8667146ae8571 · 구현 16076162. 고침 8개가 step 글자와 같다. 한 문장 diff 0줄"
     },
     {
       "step": 2,
       "name": "reflect-ship-audit",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 c9061b7861804b451d7c12985af8667146ae8571 · 구현 619520eb. 고침 10개가 step 글자와 같다"
     },
     {
       "step": 3,
       "name": "remove-test-writer",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 c9061b7861804b451d7c12985af8667146ae8571 · 구현 311957d3. 고침 13개가 step 글자와 같다. test-writer 는 renames.tsv 한 줄만 남고 harness-doctor 이름표가 그 줄을 읽는다"
     },
     {
       "step": 4,
@@ -34,6 +37,12 @@
       "status": "pending",
       "tdd": false,
       "kind": "measure"
+    },
+    {
+      "step": 6,
+      "name": "small-work-path-fix",
+      "status": "pending",
+      "tdd": false
     }
   ]
 }
