@@ -303,7 +303,7 @@ DANGER = {
     "rm-rf-root-home": "r" + "m -rf ~",
 }
 READ_SECRET = "ca" + "t .env"
-ODD_TAILS = [("a", b"\xff"), ("b", b"\\ud800")]
+ODD_TAILS = [("a", b"\xff"), ("b", b"\\ud800"), ("c", b"\n")]
 STATUS_BLOCK = {"rc": 2, "log": "blocked", "log_detail": "review-status-direct"}
 DB_WRITE = "mysql -h {dbhost} -e 'DROP TABLE sample'"
 DB_BLOCK = {"rc": 2, "log": "blocked", "log_detail": "prodDb"}
