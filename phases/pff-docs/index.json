@@ -1,0 +1,39 @@
+{
+  "project": "claude-harness",
+  "phase": "pff-docs",
+  "docs": "docs/plans/plugin-five-fix-2026-12-27",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "small-work-path",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "reflect-ship-audit",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "remove-test-writer",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "claude-md-shell-notice",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "real-run",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
