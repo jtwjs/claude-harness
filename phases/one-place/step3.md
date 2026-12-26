@@ -253,10 +253,56 @@ https://github.com/<owner>/<repo>/pull/<번호>
 스킬마다 `description`만큼이 **매 세션 고정비**로 붙는다(하네스 레포 `docs/design-notes.md` §3).
 `````
 
+### 보충. 구현 세션이 짚은 세 자리
+
+앞의 새 글자를 넣은 뒤의 글에서 찾는다.
+
+`plugins/claude-harness/skills/sdd/references/reflect.md`
+
+지금 글자:
+
+`````text
+나눔 모드는 보고의 회고 칸으로 지휘에 넘긴다.
+`````
+
+새 글자:
+
+`````text
+나눔 모드는 보고의 회고 칸으로 지휘에 넘기고, 지휘가 사용자 승인을 받아 연다.
+`````
+
+`plugins/claude-harness/skills/sdd/references/reflect.md`
+
+지금 글자:
+
+`````text
+규칙 후보 · harness-gaps 승격 후보 · 출구 조건을 모아 마무리 멈춤(
+`````
+
+새 글자:
+
+`````text
+규칙 후보 · 장치 제안 · harness-gaps 승격 후보 · 출구 조건을 모아 마무리 멈춤(
+`````
+
+`plugins/claude-harness/skills/conductor/references/seat.md`
+
+지금 글자:
+
+`````text
+파일이나 밖을 바꾸는 명령은 돌려 보지 않는다)
+`````
+
+새 글자:
+
+`````text
+파일이나 밖을 바꾸는 명령과 테스트 · 린트는 이때도 돌려 보지 않는다)
+`````
+
 ## Acceptance Criteria
 
 - `bash scripts/syntax-check.sh` 종료 0
-- `git grep -n '원인 칸' -- plugins`: 0줄. 읽은 파일 수도 적는다
+- `git grep -n '원인 칸' -- 'plugins/**/*.md'`: 0줄. 읽은 파일 수도 적는다
 - `git grep -nE 'claude-harness/(blob|pull)/' -- plugins/claude-harness/skills/sdd/references/human-card.md`: 0줄
 - `scripts/release.sh`의 `always_on` 함수만 떼어 돌린 출력에(dry-run은 main 밖에서 멈춘다) 버전 · 스킬 수 · 에이전트 수 · 상시 토큰 · 하나당 토큰이 나온다. 검증 세션이 돌린다
 - `git grep -n 'design-notes' -- scripts`: 0줄
