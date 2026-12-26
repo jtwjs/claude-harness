@@ -2974,7 +2974,7 @@ SKIP_NOTE = "cat > note.md <<'EOF'\n" + SKIP_SEND + "\nEOF"
 SKIP_BLOCK = {"rc": 2, "err_has": ["건너뛰게 하는 글자"]}
 SCENES += [
     *[idc("bod-pass-" + n, "AC-19", "on", c, {"rc": 0, "out_max": 0}) for n, c in [
-        ("cat", SKIP_NOTE), ("tee", SKIP_NOTE.replace("cat >", "tee")),
+        ("cat", SKIP_NOTE), ("tee", SKIP_NOTE.replace("cat >", "tee")), ("append", SKIP_NOTE.replace("cat >", "cat >>")),
         ("then-send", SKIP_NOTE + "\ngit " + PUSH + " origin moved")]],
     *[idc("bod-block-" + n, "AC-19", "on", c, SKIP_BLOCK) for n, c in [
         ("shell", "bash <<'EOF'\n" + SKIP_SEND + "\nEOF"),
@@ -2983,6 +2983,9 @@ SCENES += [
         ("both", SKIP_NOTE + "\n" + SKIP_SEND),
         ("subst", "cat > note.md <<EOF\n$(" + SKIP_SEND + ")\nEOF"),
         ("unsplit", SKIP_NOTE + "\necho 'x"),
+        # 파일에 적지 않는 본문은 비우지 않는다: 화면에만 내거나, 파일로 가는 것이 오류 출력뿐이다
+        ("screen", SKIP_NOTE.replace("cat > note.md", "cat")), ("tee-screen", SKIP_NOTE.replace("cat > note.md", "tee")),
+        ("error-only", SKIP_NOTE.replace("cat >", "cat 2>")),
         # 치환의 결과를 다른 명령이 받는 본문은 비우지 않는다. 지금과 같다
         ("commit-message", "git commit -m \"$(cat <<'EOF'\n" + SKIP_SEND + "\nEOF\n)\"")]],
     # push 직전 검사가 없는 세션은 뒤의 판정이 막는다
