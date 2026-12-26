@@ -7,27 +7,31 @@
     {
       "step": 1,
       "name": "plugin-rule-lines",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 beb900031ae0f4b838ccc78c7e87245c7f7058f4 · 구현 5f546c1a. 냄새 목록 첫 문장과 계획 글 두 줄을 받은 글자로 바꿨다. 판정 둘 통과"
     },
     {
       "step": 2,
       "name": "repo-rule-lines",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 5f546c1a9fb5c2dec127415364192d24cdb33771 · 구현 a224999c. PR 체크 줄의 조건 이름과 훅 글의 두 항목 · 새 줄을 받은 글자로 넣었다. 판정 둘 통과"
     },
     {
       "step": 3,
       "name": "leftover-records",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 a224999ca94a6af93746cceb8505c792483f0b13 · 구현 a8918a75. 상태판 확인 글에 준비 한 줄, 닫힌 것 표에 스무 행을 더했다. 판정 둘 통과"
     },
     {
       "step": 4,
       "name": "real-run",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "설계서의 「앞」 · 「뒤」를 뽑아 바뀐 파일에서 셈: 「뒤」 7/7이 한 번씩, 「앞」 5/5가 0번. `git diff --numstat origin/main HEAD -- .claude/observations.md`: 20 더함 · 0 지움(버림 12 · 보류 7 · 옮김 1, 설계서의 행과 같음). `grep -rnE '늘 따른다|작업할 때'`를 훅 · 스크립트 폴더에서 돌리니 0줄이라 냄새 목록의 첫 문장에 기대는 코드는 없다. 훅 입력 시험은 해당 없음: 실행할 동작이 없다"
     }
   ]
 }
