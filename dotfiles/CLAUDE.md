@@ -14,7 +14,7 @@
 
 ## 검증
 
-dotfiles 검증: `python3 -m unittest discover -s dotfiles/tests -p 'test_*.py'`(sync.sh 테스트와 상태판 테스트. 상태판이 바뀐 PR에서는 `scripts/local-verify.sh`도 상태판 테스트를 돌린다) · 문법은 루트 `bash scripts/syntax-check.sh`가 같이 본다
+`dotfiles/`의 코드를 바꿨으면 PR 전에 돌린다: `python3 -m unittest discover -s dotfiles/tests -p 'test_*.py'`(sync.sh 테스트와 상태판 테스트). 상태판 테스트의 때는 루트 `CLAUDE.md` 「검증」에 있다 · 문법은 루트 `bash scripts/syntax-check.sh`가 같이 본다
 
 ## 구조
 
