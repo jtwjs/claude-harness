@@ -60,6 +60,13 @@
       "status": "completed",
       "tdd": false,
       "summary": "넘김 01ef2a6a · 구현 3d650acc. 문장의 주어를 트랙으로 적었다"
+    },
+    {
+      "step": 9,
+      "name": "one-line-for-tracks",
+      "status": "pending",
+      "tdd": false,
+      "summary": ""
     }
   ],
   "reviews": [
@@ -82,6 +89,17 @@
           "grade": "🟡",
           "text": "1357e94-1 지휘에 보고하라는 문장에 「트랙이면」이 없어 지휘 없는 세션에도 걸린다",
           "fixed": true
+        }
+      ]
+    },
+    {
+      "at": "2026-12-27",
+      "head": "545e19785886ec1858750ff37323d66204598c39",
+      "issues": [
+        {
+          "grade": "🟡",
+          "text": "규칙 감사: 지적이 남았을 때의 4번에 트랙이 할 일이 없어 트랙 공통 글과 부딪힌다",
+          "fixed": "아직 안 고침"
         }
       ]
     }
