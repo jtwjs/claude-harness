@@ -40,7 +40,7 @@
 ## Acceptance Criteria
 
 - `bash scripts/syntax-check.sh` 통과(이 레포의 `verify.test`다. `verify`에 다른 칸은 없다)
-- `git grep -nE "_heredoc_delim|\bic\.|import identifier_check" -- plugins` 결과가 0줄이다
+- `git grep -nP "_heredoc_delim|\bic\.|import identifier_check" -- plugins` 결과가 0줄이다
 - `git grep -nE "def (mask_quotes|_mask|visible|commands_only|segments|strip_prefix)\(" -- plugins/claude-harness/hooks` 결과가 `shell_parse.py`와, 까닭을 적은 `prod_db.py` · `var_hangul.py`뿐이다
 - 지난 셸 명령을 옛 함수와 새 함수에 넣어 결과가 다른 것이 0개다(검증 세션)
 - 이 훅들에 걸린 장면이 어긋남 0이다(검증 세션)

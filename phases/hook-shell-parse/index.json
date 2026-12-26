@@ -7,14 +7,16 @@
     {
       "step": 1,
       "name": "move-parsing",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 dc28fbff2c51638b021856a3b52e63854c6fa7b4 · 해석 함수를 shell_parse.py로 모음. 판정 스크립트 둘 종료 0 · 지난 명령 93,025개를 옛 함수와 새 함수 10가지에 넣어 다른 답 0개(함수에만 넣은 수) · 관련 장면 511개 어긋남 0"
     },
     {
       "step": 2,
       "name": "broken-module",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 d37c6ca645366ea34e5f6f176d4e73f38283e9ac"
     },
     {
       "step": 3,
