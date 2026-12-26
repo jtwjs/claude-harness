@@ -21,9 +21,10 @@
     {
       "step": 3,
       "name": "run-three-skills-for-real",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "① 새 맥락 에이전트가 고친 tutorial/SKILL.md로 작은 시험 레포의 튜토리얼 한 장을 만듦: save_path.py 0 · page_api.py 0 · part_check.py 0(고정 표시 수 같음), 틀린 경로 0. ② Aside로 봄(파일 주소를 못 열어 임시 폴더를 127.0.0.1로 띄움): 21장이 다음 단추로 끝까지 넘어가고 뒤로도 감, 단계 그림 둘이 1/3→3/3 · 1/8→8/8로 자람, 왼쪽 지도 보임, 가로 넘침 0, 콘솔 글 0. ③ request-map 저장 경로 종료 0, audit_path.py는 앞뒤 글이 세 경우(보통 0 · 레포 안 1 · 세컨드브레인 안 1) 같음. 네 스킬이 가리키는 플러그인 경로 32개가 모두 있음. ④ 글 시험(앞 · 뒤 같은 과제): tutorial 막힘 2 → 2(같은 자리), request-map 막힘 2 → 0. 앞에 없던 막힘 0. ⑤ conductor-context.sh는 스크립트가 없으면 학습용 줄만 빠지고 종료 0"
     }
   ]
 }
