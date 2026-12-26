@@ -1,0 +1,51 @@
+{
+  "project": "claude-harness",
+  "phase": "pff-guard",
+  "docs": "docs/plans/plugin-five-fix-2026-12-27",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "prod-db-broken-config",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "master-guard",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "env-ignore",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "nopython-notice",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "finding-place",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 6,
+      "name": "recorder-failure",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 7,
+      "name": "real-run-before-after",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
