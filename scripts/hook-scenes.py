@@ -3186,6 +3186,72 @@ DROP_ENV = re.compile(r"^(GIT_ASKPASS|SSH_ASKPASS|GIT_CONFIG_COUNT|GIT_CONFIG_KE
                       r"|CLAUDE_CONDUCTOR_CONFIG|CLAUDE_CONFIG_DIR|BASH_MAX_OUTPUT_LENGTH|CLAUDE_PR_MERGE_.*)$")
 
 
+# 짝 테스트 검사 — 파일 수정 도구 쪽. 판정을 파일로 떼도 결과 이름 · 상세 · 거절이 그대로인지 본다
+TDD_FN = "export function f() { return 1 }\n"
+TDD_CFG = {"enabled": True, "include": ["src/*.ts", "app/src/main/*.kt"], "exclude": ["src/skip/*"]}
+TDD_DENY = ['"permissionDecision": "deny"', "[tdd-guard]", "tdd.include", "tdd.exclude"]
+
+
+def put(repo, rel, text):
+    path = os.path.join(repo, rel)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(text)
+
+
+def setup_pair(base, home, env, cfg=TDD_CFG, raw=None):
+    """짝 테스트 검사 레포. cfg 가 None 이면 설정 파일이 없고, raw 가 있으면 그 글자를 설정에 그대로 쓴다. 깨진 셸 해석 모듈의 훅 사본도 둔다."""
+    repo = new_repo(os.path.join(base, "pair"), env)
+    if raw is not None or cfg is not None:
+        put(repo, ".claude/harness.json", raw if raw is not None else json.dumps({"tdd": cfg}))
+    for rel, text in {"src/bar.ts": TDD_FN + "// bar\n", "src/bar.test.ts": "// 짝\n", "src/old.ts": TDD_FN + "// old\n",
+                      "src/types.ts": "export type A = string\n", "app/src/main/k/Has.kt": "fun a() = 1\n",
+                      "app/src/test/k/HasTest.kt": "// 짝\n", "README.md": "글\n"}.items():
+        put(repo, rel, text)
+    git(repo, "add", "-A", env=env)
+    git(repo, "commit", "-q", "-m", "처음", env=env)
+    hooks = os.path.join(base, "plugin-parse", "hooks")
+    shutil.copytree(HOOKS, hooks, ignore=shutil.ignore_patterns("__pycache__"))
+    with open(os.path.join(hooks, "lib", "shell_parse.py"), "a", encoding="utf-8") as f:
+        f.write("\n\ndef (\n")
+    return {"repo": repo, "badparse": hooks}
+
+
+SETUPS.update({"pair": setup_pair, "pair_off": functools.partial(setup_pair, cfg={**TDD_CFG, "enabled": False}),
+               "pair_nocfg": functools.partial(setup_pair, cfg=None), "pair_bad": functools.partial(setup_pair, raw="{")})
+
+
+def pair(id_, rel, content, log, detail="", setup="pair", hooks="{hooks}", old=None):
+    """파일 수정 도구 장면 한 줄. old 가 있으면 Edit(old 를 content 로), 없으면 Write 다."""
+    path = rel if rel.startswith("{") else "{repo}/" + rel
+    stdin = write_input(path, content) if old is None else json.dumps(
+        {"tool_name": "Edit", "tool_input": {"file_path": path, "old_string": old, "new_string": content}, "cwd": "{repo}",
+         "session_id": "s-0001"}, ensure_ascii=False)
+    blocked = {"out_has": TDD_DENY} if log == "blocked" else {"out_max": 0}
+    return {"id": "pair-" + id_, "ac": "AC-7", "setup": setup, "argv": ["bash", hooks + "/tdd-guard.sh"], "stdin": stdin,
+            "cwd": "{repo}", "env": {}, "expect": {"rc": 0, "log": log, "log_detail": detail, **blocked}}
+
+
+SCENES += [
+    pair("new", "src/new.ts", TDD_FN, "blocked"),
+    pair("old", "src/old.ts", TDD_FN, "blocked"),
+    pair("decl", "src/new.ts", "export type B = number\n", "ignore", "decl"),
+    pair("testfile", "src/new.test.ts", TDD_FN, "ignore", "testfile"),
+    pair("exempt", "src/skip/a.ts", TDD_FN, "ignore", "exempt"),
+    pair("notarget", "lib/a.ts", TDD_FN, "ignore", "notarget"),
+    pair("outside", "{base}/a.ts", TDD_FN, "ignore", "outside"),
+    pair("edit-adds-function", "src/types.ts", TDD_FN, "blocked", old="export type A = string\n"),
+    pair("edit-keeps-decl", "src/types.ts", "number", "ignore", "decl", old="string"),
+    pair("kt-paired", "app/src/main/k/Has.kt", "fun a() = 2\n", "paired"),
+    pair("kt-missing", "app/src/main/k/No.kt", "fun a() = 2\n", "blocked"),
+    pair("off", "src/new.ts", TDD_FN, "off", setup="pair_off"),
+    pair("nocfg", "src/new.ts", TDD_FN, "nocfg", setup="pair_nocfg"),
+    pair("badcfg", "src/new.ts", TDD_FN, "badinput", setup="pair_bad"),
+    # 셸 해석 모듈이 깨져도 파일 수정 도구의 판정은 살아 있다
+    pair("parse-broken", "src/new.ts", TDD_FN, "blocked", hooks="{badparse}"),
+]
+
+
 def isolated_env(base, home, words, log):
     env = {k: v for k, v in os.environ.items() if not DROP_ENV.match(k)}
     env.update({
