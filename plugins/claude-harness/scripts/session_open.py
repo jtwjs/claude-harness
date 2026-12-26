@@ -2,7 +2,10 @@
 """세션 여는 명령 — 사용자 설정의 명령 틀에 값을 채운 한 줄을 낸다 (하네스 레포 ADR-043).
 
 설정 파일: CLAUDE_SESSION_OPEN_CONFIG(테스트용) 또는 ~/.claude/session-open.json
-    꼴 {"command": "<명령 틀>"}
+    꼴 {"command": "<명령 틀>", "trackNameMax": <정수, 선택>}
+    trackNameMax 는 --track 값의 글자 수 한도다. 여는 도구가 붙이는 꼬리는 뺀 수를 적는다. render 가 명령을 낸 뒤, 값이 한도보다 길면
+    한도와 지금 길이를 stderr 에 알린다. 칸이 없으면 보지 않는다. 1 이상의 정수가 아니면(참 · 거짓 · null 도) 틀린 칸이라고 알린다.
+    어느 때나 명령과 종료 코드는 그대로다.
 틀의 자리: {cwd} · {name} · {effort} · {prompt} · {track} · {role}
     {cwd} · {prompt} · {effort} 는 꼭 있어야 한다. 모르는 자리 · 따옴표로 감싼 자리("{x}" · '{x}')는 틀린 틀이다.
 값은 자리마다 셸 따옴표(shlex.quote)로 감싼다. 이 스크립트는 명령을 실행하지 않는다.
@@ -119,7 +122,7 @@ def _check(tpl: str):
 
 
 def _load_template():
-    """(틀, 종료 코드). 코드가 0 이 아니면 틀은 None."""
+    """(설정, 종료 코드). 코드가 0 이면 설정의 command 는 맞는 틀이고, 아니면 설정은 None."""
     path = _config_path()
     cfg, state = _read(path)
     if state == "missing":
@@ -139,7 +142,7 @@ def _load_template():
     if why:
         _say(f"설정의 틀이 틀렸다({path}): {why}")
         return None, 2
-    return tpl, 0
+    return cfg, 0
 
 
 def _parse_render(args):
@@ -172,12 +175,22 @@ def _brief_ok(brief: str) -> bool:
     return True
 
 
+def _note_long_track(cfg, track: str) -> None:
+    if "trackNameMax" not in cfg:
+        return
+    limit = cfg["trackNameMax"]
+    if type(limit) is not int or limit < 1:  # isinstance 는 True 도 정수로 센다
+        _say("설정의 trackNameMax 가 1 이상의 정수가 아니다. 트랙 이름의 길이를 보지 않았다")
+    elif len(track) > limit:
+        _say(f"트랙 이름이 한도보다 길다: 한도 {limit}자 · 지금 {len(track)}자")
+
+
 def _render(args) -> int:
     vals = _parse_render(args)
     if vals is None:
         _say(USAGE)
         return 2
-    tpl, rc = _load_template()
+    cfg, rc = _load_template()
     if rc:
         return rc
     if vals["brief"] != NO_BRIEF:
@@ -187,7 +200,8 @@ def _render(args) -> int:
         if not _brief_ok(vals["brief"]):
             return 3
         vals["prompt"] += f" 먼저 {COMMON}도 통째로 읽는다"
-    print(SLOT_RE.sub(lambda m: shlex.quote(vals[m.group(1)]), tpl))
+    print(SLOT_RE.sub(lambda m: shlex.quote(vals[m.group(1)]), cfg["command"]))
+    _note_long_track(cfg, vals["track"])
     return 0
 
 
@@ -195,10 +209,10 @@ def _show(args) -> int:
     if args:
         _say(USAGE)
         return 2
-    tpl, rc = _load_template()
+    cfg, rc = _load_template()
     if rc:
         return rc
-    print(tpl)
+    print(cfg["command"])
     return 0
 
 
