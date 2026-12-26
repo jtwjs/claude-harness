@@ -28,15 +28,16 @@
     {
       "step": 4,
       "name": "reload-skip",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 1374ec92"
+      "summary": "압축 뒤 안내에서 냄새 목록만 빼던 예외를 없앴다. 관련 장면 어긋남 0. 테스트 1374ec92 · 구현 b0487295"
     },
     {
       "step": 5,
       "name": "stage-reread-line",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 1374ec92"
     },
     {
       "step": 6,
