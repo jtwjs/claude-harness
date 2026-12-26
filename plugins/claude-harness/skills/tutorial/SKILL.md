@@ -1,6 +1,6 @@
 ---
 name: tutorial
-description: 레포 하나 전체를 서비스 소개 → 큰 그림 → What → How 순서의 장으로 읽게 하는 HTML 한 장을 세컨드브레인 밖 로컬 폴더에 쓴다(맡은 기능 하나면 `request-map`). 렌즈는 학습용(기본, 장마다 12살 단락)과 포트폴리오용(장마다 결정 · 대안 · 근거 · 검증 카드) 둘이다. 변경 · 개념 하나는 `explain`. 부르는 쪽은 사람이다(`/tutorial`).
+description: 레포 하나 전체를 서비스 소개 → 큰 그림 → What → How 순서의 장으로 읽게 하는 HTML 한 장을 세컨드브레인 밖 로컬 폴더에 쓴다(맡은 기능 하나면 `request-map`). 렌즈는 학습용(기본, 장마다 12살 단락)과 포트폴리오용(장마다 결정 · 대안 · 근거 · 검증 카드) 둘이다. 코드 변경 하나는 `explain`. 부르는 쪽은 사람이다(`/tutorial`).
 argument-hint: [레포 경로] [학습용 | 포트폴리오용] [폴더 · 기능] [제품 재료 경로 …]
 disable-model-invocation: true
 ---
@@ -89,7 +89,7 @@ disable-model-invocation: true
 ## 첫 화면과 끝 칸
 
 - 전체 지도 화면: 장 흐름 그림 · 한 줄 이야기(장마다 한 문장) · 장 카드(장 이름 · 한 줄 · 핵심 코드 · 결정, 누르면 그 장으로 간다)를 둔다.
-- 영역 지도 행 목록은 `${CLAUDE_PLUGIN_ROOT}/skills/explain/references/area-map.md`를 읽고 따른다. 화면에서는 숨기고, 왼쪽 지도 칸 재료로만 둔다. 이 스킬에서 답하는 자리는 장이다. 장 하나가 영역 하나라서 지도 행 수와 장 수가 같다.
+- 영역 지도 행 목록은 `${CLAUDE_PLUGIN_ROOT}/skills/tutorial/references/area-map.md`를 읽고 따른다. 화면에서는 숨기고, 왼쪽 지도 칸 재료로만 둔다. 이 스킬에서 답하는 자리는 장이다. 장 하나가 영역 하나라서 지도 행 수와 장 수가 같다.
 - 끝 회수 화면(두 렌즈): 마지막 장 뒤에 둔다. 표지의 「다 읽으면」 약속을 다시 보이고, 지도 질문마다 그 장 링크를 단다. 퀴즈가 아니다.
 - 기록 없음 질문 모음(포트폴리오용만): 끝 회수 화면 뒤에 둔다. 결정 카드의 「기록 없음」 질문을 모두 장 · 카드 이름과 함께 모은다. 하나도 없으면 「없음 — 결정 카드 칸이 모두 기록에서 채워졌다」를 쓴다.
 - 그 뒤에 「안 읽은 곳」 칸과 출처 칸을 둔다. 「안 읽은 곳」 칸은 `${CLAUDE_PLUGIN_ROOT}/docs/procedures.md` 「안 읽은 곳 적기」대로 쓴다.
@@ -98,8 +98,8 @@ disable-model-invocation: true
 ## 틀과 저장
 
 1. `${CLAUDE_PLUGIN_ROOT}/skills/tutorial/assets/tutorial-template.html`을 복사해 `<!-- 채움: ... -->` 자리만 채운다. 처음부터 쓰지 않는다. 장 칸은 장 수만큼 더하거나 뺀다. 더한 장은 장 칸 id(`ch-N`)와 그 안 그림 id(`fig-trace-N` 처럼)에 장 번호를 붙여 겹치지 않게 한다.
-   틀의 채움 자리 둘에 학습용 틀 `${CLAUDE_PLUGIN_ROOT}/skills/explain/assets/learn-template.html`의 `<style>` 첫 블록과 `<script>`를 그대로 읽어 넣는다. 규칙은 `${CLAUDE_PLUGIN_ROOT}/skills/explain/references/learn-look.md`다. 멈춤 · 자람은 위 「장 꼴」의 표대로 쓴다.
-2. 저장 경로는 `python3 "$(claude-harness root)/skills/explain/scripts/learn_path.py" new tutorial-<레포 이름>-<learn|portfolio>`로 받는다. 표준 출력에 나온 경로에만 쓴다. 경로를 짓지 않는다. slug는 영문 소문자 · 숫자 · `-`로 짓는다.
+   틀의 채움 자리 둘에 넘기기 틀 `${CLAUDE_PLUGIN_ROOT}/skills/tutorial/assets/deck-base.html`의 `<style>` 블록과 `<script>`를 그대로 읽어 넣는다. 규칙은 `${CLAUDE_PLUGIN_ROOT}/skills/tutorial/references/deck-look.md`다. 멈춤 · 자람은 위 「장 꼴」의 표대로 쓴다.
+2. 저장 경로는 `python3 "$(claude-harness root)/skills/tutorial/scripts/save_path.py" new tutorial-<레포 이름>-<learn|portfolio>`로 받는다. 표준 출력에 나온 경로에만 쓴다. 경로를 짓지 않는다. slug는 영문 소문자 · 숫자 · `-`로 짓는다.
 3. 오류 출력에 이유 한 줄이 있으면 대화에 그대로 옮긴다.
 4. 저장한 뒤 `python3 "$(claude-harness root)/skills/tutorial/scripts/part_check.py" <경로>`를 부른다. 앱 화면이 없으면 끝에 `--drop page-map`을 붙인다. 이 스크립트는 틀과 결과의 고정 표시(`data-part`) 수를 이름별로 센다. 종료 1이면 틀에서 다시 복사해 한 번 다시 쓰고, 다시 부른다. 그래도 종료 1이면 파일은 그대로 두고, 결과 첫 줄에 「고정 표시 수 다름: <출력 줄>」을 쓴다. 세 번째로 쓰지 않는다.
 
