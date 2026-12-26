@@ -32,6 +32,12 @@
       "tdd": false,
       "kind": "measure",
       "summary": "설계서의 「앞」 · 「뒤」를 뽑아 바뀐 파일에서 셈: 「뒤」 7/7이 한 번씩, 「앞」 5/5가 0번. `git diff --numstat origin/main HEAD -- .claude/observations.md`: 20 더함 · 0 지움(버림 12 · 보류 7 · 옮김 1, 설계서의 행과 같음). `grep -rnE '늘 따른다|작업할 때'`를 훅 · 스크립트 폴더에서 돌리니 0줄이라 냄새 목록의 첫 문장에 기대는 코드는 없다. 훅 입력 시험은 해당 없음: 실행할 동작이 없다"
+    },
+    {
+      "step": 5,
+      "name": "compare-next-action",
+      "status": "pending",
+      "tdd": false
     }
   ]
 }
