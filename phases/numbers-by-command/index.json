@@ -10,9 +10,9 @@
     {"step": 4, "name": "run-for-real", "status": "completed", "tdd": false, "kind": "measure", "summary": "`next_adr.py`를 실제 원격과 장부로 돌려 ADR-133(지휘가 아는 번호와 같음, 진짜 허브 목록은 지휘가 돌림) · `next-version.py minor`가 열린 PR의 0.164.0을 보고 0.165.0 · `test-reader`로 번호 내기를 옛 글과 새 글에, 긴 이름 과제를 새 글에 한 번씩: 옛 글에 없던 막힘 0 · 맞대기: 높음 0, 중간 2(긴 이름 줄), 낮음 4 → step 6"},
     {"step": 5, "name": "trim-next-adr", "status": "completed", "tdd": false, "summary": "테스트 e2496129 · 구현 42fb5238. 실제 장부에서 찾은 번호 38개가 고치기 앞과 같고 ADR-133 그대로 · 지휘 자리가 있는데 장부가 없으면 종료 1 · 297→274줄, 196→167줄"},
     {"step": 6, "name": "fix-after-trial", "status": "completed", "tdd": false, "summary": "테스트 4667342b · 구현 cc71f005 · 56385470. 고친 긴 이름 줄을 새 맥락이 세 경우로 시험: 처음 열고 앞 글자가 겹칠 때만 줄임, 막힘 0"},
-    {"step": 7, "name": "read-every-text", "status": "pending", "tdd": false}
+    {"step": 7, "name": "read-every-text", "status": "completed", "tdd": false, "summary": "테스트 87fd0a05 · 구현 7e787643. 글을 바이너리로 표시한 임시 레포에서 앞은 번호를 놓치고 뒤는 찾음 · 실제 원격에서 결과 같음"}
   ],
   "reviews": [
-    {"at": "2026-12-26", "head": "9b70cbcbf66c90a9b88f98cdd73149b35d0de792", "issues": [{"grade": "🟡", "text": "next_adr.py: git이 바이너리로 표시한 글을 건너뛰고 「없음」으로 센다", "fixed": "아직 안 고침"}, {"grade": "🟢", "text": "next_adr.py: 기준 브랜치에서는 파일 이름에만 있는 번호를 세지 않는다", "fixed": "이 레포들의 ADR 글은 본문에도 번호를 적고, 내준 번호는 장부에 있어 겹치지 않는다. 다음 후보로 둔다"}]}
+    {"at": "2026-12-26", "head": "9b70cbcbf66c90a9b88f98cdd73149b35d0de792", "issues": [{"grade": "🟡", "text": "next_adr.py: git이 바이너리로 표시한 글을 건너뛰고 「없음」으로 센다", "fixed": true}, {"grade": "🟢", "text": "next_adr.py: 기준 브랜치에서는 파일 이름에만 있는 번호를 세지 않는다", "fixed": "이 레포의 docs/에는 이름에 번호가 든 파일이 없고, 새로 내준 번호는 장부에도 적는다. 다음 후보로 둔다"}]}
   ]
 }
