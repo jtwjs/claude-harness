@@ -4,7 +4,7 @@
   "docs": "docs/plans/plugin-tmp-docs-slim-2026-12-26",
   "after": [],
   "steps": [
-    {"step": 1, "name": "shrink-ledger-docs", "status": "pending", "tdd": false, "summary": "테스트 ee51abe0"},
+    {"step": 1, "name": "shrink-ledger-docs", "status": "completed", "tdd": false, "summary": "테스트 ee51abe0 · 구현 66b62406. 여섯 자리의 새 글자 그대로 · 지운 줄 55 · 판정을 좁힌 말이 표 두 줄과 어긋나 step 2에 자리 둘을 더함"},
     {"step": 2, "name": "shrink-report-docs", "status": "pending", "tdd": false},
     {"step": 3, "name": "move-hidden-findings-and-seat-line", "status": "pending", "tdd": false},
     {"step": 4, "name": "remind-checklist-and-order", "status": "pending", "tdd": false},

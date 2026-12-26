@@ -11,6 +11,8 @@
 - plugins/claude-harness/skills/conductor/references/doorbell.md
 - plugins/claude-harness/skills/sdd/references/flow.md
 - plugins/claude-harness/skills/conductor/references/dispatch.md
+- plugins/claude-harness/skills/conductor/references/ledger.md
+- plugins/claude-harness/skills/conductor/references/decisions.md
 
 ## 의도
 
@@ -158,6 +160,34 @@
 
 ```text
 번호가 없으면 끝 보고에서 어느 사실인지 가리킬 수 없다.
+```
+
+### 자리 11: `plugins/claude-harness/skills/conductor/references/ledger.md`
+
+지금
+
+```text
+| PR 없이 지휘가 결정했다 |
+```
+
+바꾼 뒤
+
+```text
+| PR 없이 지휘가 결정했고, 그 결정이 나중에 뒤집힐 수 있다 |
+```
+
+### 자리 12: `plugins/claude-harness/skills/conductor/references/decisions.md`
+
+지금
+
+```text
+| PR 없이 지휘가 정한 것 |
+```
+
+바꾼 뒤
+
+```text
+| PR 없이 지휘가 정한 것 가운데 나중에 뒤집힐 수 있는 것 |
 ```
 
 ## Acceptance Criteria
