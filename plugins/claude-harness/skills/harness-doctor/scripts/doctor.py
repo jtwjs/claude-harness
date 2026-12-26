@@ -5,7 +5,7 @@ Usage:
     doctor.py [--model <모델 ID>]   # 지금 폴더의 레포를 본다. 모델 ID 는 덜기 점검(11)에만 쓴다
 
 출력: 검사 줄 → 셈 한 줄 → 먼저 고칠 것 한 줄 → 「화면: <경로>」 한 줄.
-    검사 번호는 점검 스킬의 것이다. 다시 매기지 않는다. 훅과 이미 깔린 글이 이 번호를 부른다. 8 은 비어 있다.
+    검사 번호는 점검 스킬의 것이다. 다시 매기지 않는다. 훅과 이미 깔린 글이 이 번호를 부른다. 8 과 14 는 비어 있다.
     표시: 🔴 · ⚠️ · ✅ · 확인 못 함. 「해당 없음」은 볼 것이 없는 검사이고 「알림」은 알리기만 하는 줄이다.
 
 쓰는 파일은 결과 화면 하나다: 레포의 .claude/reports/harness-doctor.html. 덮어쓴다.
@@ -47,7 +47,6 @@ NONE, NOTE = "해당 없음", "알림"   # 고칠 것으로 세지 않는다
 UPGRADE = "harness-init 업그레이드 모드(§0)를 돌린다"
 SCREEN = "harness-doctor.html"
 NO_SEAT = ("지휘 설정이 없다", "이 폴더는 지휘 자리가 아니다", "설정에 secondBrain 칸이 없다")   # seat_check.py 의 「건너뜀」 가운데 볼 것이 없는 것
-DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 
 class Unknown(Exception):
@@ -62,14 +61,6 @@ class Row(NamedTuple):
     where: str = ""
     fix: str = ""
     detail: tuple = ()   # 부른 스크립트가 낸 줄 그대로
-
-
-class Score(NamedTuple):
-    now: float
-    cells: dict   # 칸 → (이름, 점수, 만점. 모르면 0)
-    before: float | None = None
-    date: str = ""
-    note: str = ""   # 앞 점수가 없는 까닭
 
 
 class Out(NamedTuple):
@@ -100,7 +91,6 @@ class Ctx:
         self.config = root / ".claude" / "harness.json"
         self.broken = ""   # harness.json 을 못 읽은 까닭
         self._rule_check = None
-        self.score: Score | None = None   # 14 가 채운다. 화면의 막대가 쓴다
         self._harness: dict = {}
         if not self.config.exists():
             return
@@ -1050,6 +1040,9 @@ def check_routes(ctx):
 ALWAYS_LIMIT = 10240   # 바이트. 늘 실리는 규칙의 합
 
 
+NO_PATHS = ("non-obvious-patterns.md", "every-change.md")   # 늘 실려야 해서 paths: 를 붙이지 않는 규칙
+
+
 def always_loaded(ctx, no, name):
     sizes, unread = {}, []
     for doc in docs(ctx, RULES):
@@ -1062,7 +1055,11 @@ def always_loaded(ctx, no, name):
     kept = {d: n for d, n in sizes.items() if os.path.basename(d) != "code-smells.md"}
     total, big = sum(kept.values()), sorted(kept, key=kept.get, reverse=True)
     text = f"paths: 없는 규칙 {len(kept)}개 {total:,}바이트 · 임계 {ALWAYS_LIMIT:,}"
-    rows = [Row(WARN, no, name, text, big[0], "큰 것부터 paths: 를 붙일 수 있는지 본다", tuple(f"{kept[d]:,}바이트 {d}" for d in big))
+    fix, rest = "큰 것부터 paths: 를 붙일 수 있는지 본다", [d for d in big if os.path.basename(d) not in NO_PATHS]
+    if big and big[0] not in rest:
+        fix = "상세는 references 로 내리고 판정만 한 줄로 남긴다. 이 파일에는 paths: 를 붙이지 않는다"
+        fix += f". {rest[0]} 처럼 나머지 규칙은 paths: 를 붙일 수 있는지 본다" if rest else ""
+    rows = [Row(WARN, no, name, text, big[0], fix, tuple(f"{kept[d]:,}바이트 {d}" for d in big))
             if total > ALWAYS_LIMIT else Row(OK, no, name, text)]
     if unread:
         rows.append(Row(UNKNOWN, no, name, f"머리를 못 읽어 합에서 뺀 규칙 {len(unread)}개", detail=tuple(unread)))
@@ -1183,7 +1180,7 @@ def doc_hub(ctx, no, name):
     raise Unknown(one_line(r.out.partition(":")[2]) if r.out.startswith("확인 못 함") else r.why())
 
 
-# ── 10 · 11 · 13 · 14: 이미 있는 스크립트를 부른다 ──────────
+# ── 10 · 11 · 13: 이미 있는 스크립트를 부른다 ──────────
 
 def check_seat(ctx):
     no, name = "10", "지휘 자리 연결"
@@ -1283,52 +1280,6 @@ def rules_missing(ctx, no, name):
     return rows
 
 
-def main_repo(ctx) -> Path:
-    """본 레포(메인 워크트리). 자동 채점 훅이 점수를 여기에 쌓는다."""
-    r = run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], cwd=ctx.root)
-    common = Path(r.out.strip())
-    return common.parent if r.code == 0 and common.name == ".git" else ctx.root
-
-
-def score_cells(data) -> tuple:
-    """(총점, {칸: (이름, 점수, 만점)}). 꼴이 다르면 ValueError. 만점은 없으면 0 이다."""
-    try:
-        return data["total"] + 0, {k: (str(v["name"]), v["score"] + 0, (v.get("max") or 0) + 0) for k, v in data["categories"].items()}
-    except (AttributeError, KeyError, TypeError) as e:
-        raise ValueError(f"점수 칸이 없거나 꼴이 다르다({type(e).__name__})")
-
-
-def check_score(ctx):
-    no, name, file = "14", "점수", "ai-readiness-score.json"
-    r = script(ctx, HERE / "score.py", ctx.root, "--quiet", "--json", "-")
-    if r.code:
-        raise Unknown(r.why())
-    now, cells = score_cells(json.loads(r.out))
-    main = main_repo(ctx)
-    try:
-        reports = main / ".claude" / "reports"
-        dates = sorted(d.name for d in reports.iterdir()
-                       if DATE.fullmatch(d.name) and (d / file).is_file()) if reports.is_dir() else []
-        if not dates:
-            ctx.score = Score(now, cells, note="견줄 점수 없음")
-            return [Row(NOTE, no, name, f"지금 {now}점 · 견줄 점수 없음")]
-        # 마지막 두 점수 중 높은 것과 견준다. 가장 최근 것만 보면 이미 떨어진 점수와 견주게 된다
-        last = [(d, *score_cells(json.loads((reports / d / file).read_text(encoding="utf-8")))) for d in reversed(dates[-2:])]
-        date, before, old = max(last, key=lambda x: x[1])
-    except (OSError, ValueError, RecursionError) as e:
-        ctx.score = Score(now, cells, note="앞 점수를 못 읽음")
-        return [Row(NOTE, no, name, f"지금 {now}점 · 앞 점수를 못 읽음: {one_line(e)}")]
-    ctx.score = Score(now, cells, before, date)
-    text = f"지금 {now}점 · 앞 점수 {before}점({date})"
-    if main.resolve() != ctx.root.resolve():
-        text += " · 앞 점수는 본 레포에서 잼"
-    if now >= before:
-        return [Row(NOTE, no, name, f"{text} · 떨어지지 않음")]   # 점수가 좋다는 뜻으로 읽히지 않게 ✅ 로 내지 않는다
-    fell = [f"{k} {label} {old[k][1]}→{got}" for k, (label, got, _) in cells.items() if k in old and got < old[k][1]]
-    return [Row(WARN, no, name, f"{text} · 떨어진 칸: {', '.join(fell) or '총점만'}",
-                fix="떨어진 칸의 문서가 코드를 따라왔는지 본다")]
-
-
 CHECKS = [   # 번호 차례
     ("0", "버전과 키 차이", check_version),
     ("1", "검증 명령", check_verify),
@@ -1347,7 +1298,6 @@ CHECKS = [   # 번호 차례
     ("11", "덜기 점검", check_baseline),
     ("12", "문서 구조", parts("12", ("문서 자리", doc_places), ("시스템 문서", dated_docs), ("남은 설계 폴더", left_plans), ("허브", doc_hub))),
     ("13", "규칙 검사", parts("13", ("규칙 검사", rules_check), ("규칙이 안 닿는 곳", rules_gaps), ("빠진 표준 규칙", rules_missing))),
-    ("14", "점수", check_score),
 ]
 
 
@@ -1405,7 +1355,7 @@ def screen_folder(ctx) -> Path:
 def show_screen(ctx, rows, first, counts) -> str:
     """화면을 쓰고 마지막에 낼 줄을 돌려준다."""
     try:
-        page = doctor_html.render(ctx.root.name, datetime.date.today().isoformat(), rows, first, counts, ctx.score)
+        page = doctor_html.render(ctx.root.name, datetime.date.today().isoformat(), rows, first, counts)
         path = screen_folder(ctx) / SCREEN
         path.write_text(page, encoding="utf-8", errors="replace")
         return f"화면: {path}"

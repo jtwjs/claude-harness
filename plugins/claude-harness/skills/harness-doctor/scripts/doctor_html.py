@@ -12,10 +12,10 @@ OPEN = ("🔴", "⚠️", "확인 못 함")   # 칸을 나눠 크게 보인다. 
 
 CSS = """
 :root { color-scheme: light dark; --bg: #fafafa; --surface: #fff; --border: #e5e7eb; --text: #0f172a; --text-2: #475569;
-  --grid: #e8edf3; --bar: #2563eb; --red: #b91c1c; --amber: #a14a06; --blue: #1d4ed8; --green: #15803d; --gray: #475569;
+  --red: #b91c1c; --amber: #a14a06; --blue: #1d4ed8; --green: #15803d; --gray: #475569;
   --red-soft: #fee2e2; --amber-soft: #fef3c7; --blue-soft: #e0eaff; --green-soft: #dcfce7; --gray-soft: #eef2f6; }
 @media (prefers-color-scheme: dark) { :root { --bg: #0d1117; --surface: #161b22; --border: #30363d; --text: #e6edf3; --text-2: #a9b4c0;
-  --grid: #2a313a; --bar: #6ea8fe; --red: #ff9b94; --amber: #f3be5b; --blue: #9cc2ff; --green: #74d68c; --gray: #b4bfca;
+  --red: #ff9b94; --amber: #f3be5b; --blue: #9cc2ff; --green: #74d68c; --gray: #b4bfca;
   --red-soft: #4a1d1f; --amber-soft: #423011; --blue-soft: #1b2f52; --green-soft: #143620; --gray-soft: #252c35; } }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.6 -apple-system, system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
@@ -36,8 +36,6 @@ header span, .sub, dt, .no { color: var(--text-2); }
 .first ul { margin: 6px 0 0; padding: 0; list-style: none; } .first li { padding: 7px 0; border-top: 1px solid var(--border); }
 dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; margin: 0; } dd { margin: 0; }
 code, .detail { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .92em; word-break: normal; }
-.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
-.big { font-size: 30px; font-weight: 700; line-height: 1.3; font-variant-numeric: tabular-nums; } .big small { font-size: 16px; font-weight: 400; color: var(--text-2); }
 .counts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; } .counts .mark { font-size: 15px; padding: 4px 12px; }
 .row { margin-bottom: 8px; border-left: 4px solid var(--tone); padding: 12px 16px; }
 .row .what { margin: 6px 0; } .row dl { font-size: 14px; }
@@ -46,11 +44,8 @@ code, .detail { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; fon
 .line + .line { border-top: 1px solid var(--border); }
 summary { cursor: pointer; color: var(--text-2); font-size: 13px; margin-top: 6px; }
 .detail { white-space: pre-wrap; margin: 6px 0 0; padding: 10px 12px; background: var(--bg); border-radius: 6px; font-size: 12.5px; overflow-wrap: anywhere; }
-.cell { display: grid; grid-template-columns: minmax(0, 290px) minmax(60px, 1fr) 64px; gap: 12px; align-items: center; padding: 5px 0; font-size: 14px; }
-.cell b { text-align: right; font-variant-numeric: tabular-nums; }
-.bar { height: 10px; border-radius: 4px; background: var(--grid); overflow: hidden; } .bar span { display: block; height: 100%; background: var(--bar); }
-@media (max-width: 560px) { .pair { grid-template-columns: 1fr; } .first .what { font-size: 21px; } .line { grid-template-columns: 76px minmax(0, 1fr); }
-  .line .said { grid-column: 1 / -1; } .cell { grid-template-columns: minmax(0, 1fr) 64px; } .cell .bar { grid-column: 1 / -1; grid-row: 2; } }
+@media (max-width: 560px) { .first .what { font-size: 21px; } .line { grid-template-columns: 76px minmax(0, 1fr); }
+  .line .said { grid-column: 1 / -1; } }
 """
 
 
@@ -89,18 +84,6 @@ def first_card(first, unknown) -> str:
     return f'<section class="card first {TONE[top.mark]}"><h2>먼저 고칠 것</h2>{body}{left}</section>'
 
 
-def score_cards(score) -> str:
-    if not score:
-        return '<div class="pair"><section class="card"><p class="sub">점수</p><p class="big">없음</p><p class="sub">채점하지 않았거나 못 했다</p></section></div>'
-    if score.before is None:
-        before = f'<p class="big">없음</p><p class="sub">{esc(score.note)}</p>'
-    else:
-        move = "떨어짐" if score.now < score.before else "오름" if score.now > score.before else "그대로"
-        before = f'<p class="big">{score.before} <small>{esc(score.date)}</small></p><p>{move}</p>'
-    return (f'<div class="pair"><section class="card"><p class="sub">점수</p><p class="big">{score.now} <small>/ 100</small></p></section>'
-            f'<section class="card"><p class="sub">앞 점수</p>{before}</section></div>')
-
-
 def result(row) -> str:
     if row.mark in OPEN:
         return (f'<section class="card row {TONE[row.mark]}">{mark(row.mark)} {title(row)}<p class="what">{esc(row.text)}</p>'
@@ -110,16 +93,8 @@ def result(row) -> str:
             f'<div class="said">{esc(row.text)}{where}{folded(row)}</div></div>')
 
 
-def bars(score) -> str:
-    if not score:
-        return ""
-    cells = "".join(f'<div class="cell"><span>{esc(key)} {esc(name)}</span><div class="bar"><span style="width:{min(100, 100 * got / top) if top else 0:.0f}%"></span></div>'
-                    f"<b>{got}{f' / {top}' if top else ''}</b></div>" for key, (name, got, top) in score.cells.items())
-    return f'<h2>점수 칸</h2><section class="card">{cells}</section>'
-
-
-def render(repo_name, date, rows, first, counts, score) -> str:
-    """rows 는 doctor.py 의 Row 목록, first 는 그 가운데 고른 묶음(없으면 빈 목록), score 는 Score 나 None. 다른 값을 새로 구하지 않는다."""
+def render(repo_name, date, rows, first, counts) -> str:
+    """rows 는 doctor.py 의 Row 목록, first 는 그 가운데 고른 묶음(없으면 빈 목록)이다. 다른 값을 새로 구하지 않는다."""
     order = list(TONE)
     rows = sorted(rows, key=lambda r: order.index(r.mark))
     tall = "".join(result(r) for r in rows if r.mark in OPEN)
@@ -137,12 +112,10 @@ def render(repo_name, date, rows, first, counts, score) -> str:
 <body><main>
 <header><h1>{name} 하네스 점검</h1><span>{esc(date)}</span></header>
 {first_card(first, counts.get("확인 못 함", 0))}
-{score_cards(score)}
 <div class="counts">{"".join(f'<span class="{TONE[m]}">{mark(m, n)}</span>' for m, n in counts.items())}</div>
 <h2>검사별 결과</h2>
 {tall}
 {f'<section class="card small">{small}</section>' if small else ""}
-{bars(score)}
 </main></body>
 </html>
 """

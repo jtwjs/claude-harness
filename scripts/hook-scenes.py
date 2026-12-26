@@ -1005,11 +1005,6 @@ SCENES = [
           "file_has": [["{hint}", "옛 권고"], ["{hint}.doctor-date", "옛 권고"]]}, []),
     fake("hks-cadence-same-version", "cadence_same", "cadence-reminder.sh", SESSION_START,
          {"rc": 0, "log": "clean", "out_max": 0, "file_has": [["{hint}", "옛 권고"], ["{hint}.doctor-date", "옛 권고"]]}, []),
-    # 채점은 조용히 돈다. 앞 점수가 떨어져 있어도 글을 내지 않는다
-    fake("hks-fake-readiness-days", "ready_fake_datetime", "weekly-readiness-check.sh", SESSION_START,
-         {"rc": 0, "log": "scoring", "out_max": 0, "file_has": [["{repo}/.claude/reports/{today}/ai-readiness-score.json", "total"],
-                                                         ["{hint}.readiness", "옛 권고"], ["{hint}.readiness-seen", "옛 권고"]]}, ["datetime"],
-         env={"CLAUDE_READINESS_SYNC": "1"}),
     fake("hks-fake-proddb", "proddb_fake_json", "prod-db-check.sh", SESSION_START,
          {"rc": 0, "log": "notice", "out_has": ["못 막는", "systemMessage"]}, ["json"]),
     fake("hks-fake-tdd", "tdd_fake_json", "tdd-guard.sh", write_input("{repo}/src/foo.ts", "export function f() { return 1 }\n"),
@@ -2247,25 +2242,6 @@ def setup_cadence_noisy(base, home, env, same=False):
     return {**names, **old_hints(home, repo, "", ".doctor-date")}
 
 
-def setup_ready(base, home, env):
-    """활발한 레포(최근 사흘에 커밋 21개). 오래된 채점 결과가 둘 있고 뒤의 것이 10점 낮다."""
-    repo = new_repo(os.path.join(base, "ready"), env)
-    os.makedirs(os.path.join(repo, ".claude"))
-    with open(os.path.join(repo, ".claude", "harness.json"), "w", encoding="utf-8") as f:
-        f.write("{}\n")
-    for day in (3, 2, 1):
-        when = time.strftime("%Y-%m-%dT12:00:00", time.localtime(time.time() - day * 86400))
-        dated = {**env, "GIT_AUTHOR_DATE": when, "GIT_COMMITTER_DATE": when}
-        for i in range(7):
-            commit_file(repo, "a.md", f"{day}-{i}\n", f"메모 {day}-{i}", dated)
-    for date, total in (("2020-01-01", 50), ("2020-01-02", 40)):
-        folder = os.path.join(repo, ".claude", "reports", date)
-        os.makedirs(folder)
-        with open(os.path.join(folder, "ai-readiness-score.json"), "w", encoding="utf-8") as f:
-            json.dump({"total": total, "categories": {"a": {"name": "문서", "score": total}}}, f, ensure_ascii=False)
-    return {"repo": repo, "today": time.strftime("%Y-%m-%d"), **old_hints(home, repo, ".readiness", ".readiness-seen")}
-
-
 def setup_seat(base, home, env):
     """지휘 자리 폴더. 대상 레포는 없다. repo 는 그 자리다."""
     seat = os.path.join(base, "seat")
@@ -2800,7 +2776,7 @@ SETUPS.update({"wkt_smells": functools.partial(setup_smells, reason="path_glob_m
 SETUPS.update({"seat_repos": setup_seat_repos, "cadence_noisy": setup_cadence_noisy, "cadence_same": functools.partial(setup_cadence_noisy, same=True)})
 SETUPS.update({name + "_fake_" + m: with_fakes(SETUPS[name] if name in SETUPS else fn, [m]) for name, fn, m in (
     ("plain", None, "json"), ("plain", None, "subprocess"), ("mrg_track", None, "pathlib"), ("format", None, "json"),
-    ("cadence", setup_cadence, "json"), ("ready", setup_ready, "datetime"),
+    ("cadence", setup_cadence, "json"),
     ("proddb", None, "json"), ("tdd", None, "json"), ("seat", setup_seat, "json"))})
 
 
