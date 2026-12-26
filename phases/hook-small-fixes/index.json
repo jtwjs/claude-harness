@@ -21,15 +21,16 @@
     {
       "step": 3,
       "name": "old-hint-cleanup",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 1374ec92"
+      "summary": "세션 시작 훅 둘에서 옛 권고 파일을 지우는 줄을 뺐다. 관련 장면 4개 어긋남 0. 테스트 1374ec92 · 구현 600393b0"
     },
     {
       "step": 4,
       "name": "reload-skip",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 1374ec92"
     },
     {
       "step": 5,
