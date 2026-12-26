@@ -9,5 +9,8 @@
     {"step": 3, "name": "clarify-smell-lines", "status": "completed", "tdd": false, "summary": "테스트 c6426b7c · 구현 d96621dc. 흐린 줄 둘의 새 글자 그대로"},
     {"step": 4, "name": "point-smell-condition", "status": "completed", "tdd": false, "summary": "테스트 f20690e1 · 구현 c208a498. 예상 냄새를 적는 조건을 한 곳에만 둔다"},
     {"step": 5, "name": "run-for-real", "status": "completed", "tdd": false, "kind": "measure", "summary": "모델 없이: `rule_lay.py draft`로 새 틀을 깔면 목록에 `paths:`가 들어가고, `rule_lay.py diff`는 옛 틀을 깐 레포에서 이 줄 하나를 「템플릿만 바뀜」으로 낸다. `claude -p \"/context\"`에서 목록은 처음에 안 실린다. 경로로 실린 기록을 주고 압축 훅을 부르면 실제 크기의 목록을 다시 싣는다. 새 세션 3회(claude-opus-5-6, 원격 없는 임시 레포, 합 3.81달러): 코드 계획은 단계 글을 쓰기 전에 목록 36줄을 직접 읽고 코드 step 둘 모두에 예상 냄새를 적었고 측정 step에는 안 적었다. 글만 고치는 계획은 예상 냄새 칸이 없고, 규칙 파일을 한꺼번에 열며 목록도 읽었다. 구현은 첫 파일을 쓰기 전에 직접 읽었고, 저절로 실린 때는 파일을 쓴 뒤다. 만든 코드는 시험 3개 통과. 한 번씩이라 우연을 못 가른다. step 4의 조건 줄은 이 시험 뒤에 바꿨다. 글 시험: `plan.md` · `implement.md` 옛 글에 없던 막힘 0, `implement.md` 재시험 막힘 0, `harness-init/SKILL.md` 막힘 1(시험 레포와 플러그인의 버전이 같아 기준 판을 못 찾음, 전부터 있던 빈칸). 맞대기: 빠진 뜻 0, 새 줄끼리 어긋남 1(step 4에서 고침). 읽는 양은 PR 본문에 적는다"}
+  ],
+  "reviews": [
+    {"at": "2026-12-26", "head": "fcff24939c9b6292610e9a5bd536036d0866f040", "issues": []}
   ]
 }
