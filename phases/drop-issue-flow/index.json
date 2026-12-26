@@ -9,5 +9,22 @@
     { "step": 3, "name": "fix-conductor-evals", "status": "completed", "tdd": false, "summary": "테스트 d3bc1cee · 구현 eb0843b3. 옛 이름 0줄 · 스킬 부르기 문장 120개의 차례가 같고 3개만 바뀜 · 새 LLM 채점 둘은 모델로 돌려 보지 않음(미확인)" },
     { "step": 4, "name": "try-contract-change-for-real", "status": "completed", "tdd": false, "kind": "measure", "summary": "이름 찾기(issues.py · contract-change · follow-up · track:< · conductor 라벨, plugins 262개 파일): 훅 트랙의 conductor-context.sh 한 곳만 남음 · 계약 변경 과제: 스펙 PR 먼저 → 쓰는 트랙에 알림 → 장부 부탁 차례가 나옴, 막힘 옛 글 4 → 새 글 2(둘 다 옛 글에도 있음) · 현황 스크립트는 이 레포와 임시 지휘 자리에서 종료 0 · 읽는 양 지휘 글 133066 → 128100, 공통 글 16341 → 16190, 지시문 틀 7157 → 6914바이트 · 맞대기 지적 12, step 5에서 고침" },
     { "step": 5, "name": "keep-what-issues-kept", "status": "completed", "tdd": false, "summary": "테스트 96cfd601 · 구현 08dc9c78 · 1028d2fd · 49cf9385. 맞대기 1회차 지적 12를 고침 · 2회차 지적 11 가운데 8을 고치고 나머지는 다음 후보로 둠(지휘가 정함, 맞대기는 더 부르지 않음) · 계약 변경 글 시험: 옛 글에 없던 막힘 0, 스펙 PR 병합 뒤 쓰는 트랙에 알리는 단계가 나옴 · 찾기 명령 넷을 임시 장부에서 돌려 적은 글자대로 찾아짐 · 읽는 양 지휘 글 133066 → 130759, 공통 글 16341 → 16594바이트" }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-26T11:13:46+09:00", "head": "1fd4f9a308d66c812cd448560ab3d1fb69ed9567", "issues": [
+        {"grade": "🟡", "text": "체크리스트: 이 레포의 트랙 표에 없앤 라벨이 남음", "fixed": true},
+        {"grade": "🟡", "text": "1fd4f9a-1 구현하다 나온 설계 결정의 자리가 설계서와 다름", "fixed": true},
+        {"grade": "🟡", "text": "1fd4f9a-2 앞 트랙이 PR을 열기 전이면 기다릴 번호가 없음", "fixed": true},
+        {"grade": "🟡", "text": "1fd4f9a-3 원본을 열 수 없는 지시를 두 글이 다르게 다룸", "fixed": "다음 후보(지휘가 정함). 규칙 줄이라 사용자 허락이 필요하고, 옛 글에도 있던 차이다"},
+        {"grade": "🟡", "text": "1fd4f9a-4 밀린 부탁 찾기가 제목 꼴에 기댐", "fixed": true},
+        {"grade": "🟡", "text": "1fd4f9a-5 지휘 장부를 「장부」로 적음", "fixed": true},
+        {"grade": "🟡", "text": "1fd4f9a-6 낸 ADR 번호를 장부에 적는 일이 장부 글과 부딪힘", "fixed": true},
+        {"grade": "🟡", "text": "1fd4f9a-7 비우기 전 설계 밖 결정의 자리가 표와 다름", "fixed": true},
+        {"grade": "🟡", "text": "1fd4f9a-8 리뷰 글이 남은 일을 후속 이슈로 보냄", "fixed": "다음 후보(지휘가 정함)"},
+        {"grade": "🟢", "text": "장면 모음이 없어진 인자를 아직 넘김", "fixed": "훅 트랙의 파일이다"},
+        {"grade": "🟢", "text": "지휘 시작 훅이 옛 라벨 이슈를 조회함", "fixed": "훅 트랙의 파일이다"}
+      ]
+    }
   ]
 }

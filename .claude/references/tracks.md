@@ -6,17 +6,16 @@
 
 역할(표의 한 행) 하나가 역할 워크트리 하나다. 레포의 모든 경로는 역할 하나에만 든다.
 
-| 트랙 | 소유 경로 | 라벨 | 세션 이름 |
-|---|---|---|---|
-| `plugin` | `plugins/**` · `scripts/**` · `evals/**` · `docs/**` · `.claude/**` · `.claude-plugin/**` · `.github/**` · 레포 최상위 파일. 아래 두 역할의 폴더를 뺀 나머지 전부 | `track:plugin` | `claude-harness-plugin` |
-| `dotfiles` | `dotfiles/**` | `track:dotfiles` | `claude-harness-dotfiles` |
-| `kits` | `kits/**` | `track:kits` | `claude-harness-kits` |
+| 트랙 | 소유 경로 | 세션 이름 |
+|---|---|---|
+| `plugin` | `plugins/**` · `scripts/**` · `evals/**` · `docs/**` · `.claude/**` · `.claude-plugin/**` · `.github/**` · 레포 최상위 파일. 아래 두 역할의 폴더를 뺀 나머지 전부 | `claude-harness-plugin` |
+| `dotfiles` | `dotfiles/**` | `claude-harness-dotfiles` |
+| `kits` | `kits/**` | `claude-harness-kits` |
 
 ## 이 레포의 사정
 
 - `shared` 역할은 없다. 공유 파일 목록(`.claude/harness.json`의 `worktree.sharedPaths`)도 없다. 목록이 생기면 그때 `shared` 행을 만든다
 - 두 역할의 경로를 같이 고치는 PR은 한 역할이 맡는다. 다른 역할의 경로는 고치기 전에 지휘에 부탁하고, 지휘가 판정한다
-- 라벨은 `track:<역할>` 꼴이다
 
 ## 절차의 정본
 
