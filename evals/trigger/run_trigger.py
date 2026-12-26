@@ -34,8 +34,6 @@ def build_cmd(query, model, plugin_dir):
 
 def child_env():
     env = {k: v for k, v in os.environ.items() if k != "CLAUDECODE"}
-    # 훅이 혹시 돌아도 개인 원장에 쓰지 않게
-    env["CLAUDE_HYPOTHESIS_LEDGER"] = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ledger-sink.jsonl")
     return env
 
 
