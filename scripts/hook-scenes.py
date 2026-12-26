@@ -2952,9 +2952,11 @@ SCENES += [s for how in ("syntax", "raises") for s in (
     # 이름 검사: 못 불러오면 글자만 보고 내보내는 명령만 막는다. 판정 중 오류면 모두 막는다
     *[broken("syntax", "idc-" + n, "identifier-check", c, {"rc": 2, "log": "error", "err_has": MODULE_NOTICE}, "{repo}", "AC-16")
       for n, c in [("commit", "git commit -m x"), (PUSH_WORD, "git " + PUSH + " origin clean"),
-                   ("pr", "gh pr create --title t --body-file {clean}")]],
+                   ("pr", "gh pr create --title t --body-file {clean}"),
+                   # gh 는 글자만 보고 읽기와 쓰기를 가르지 못해 낱말이 있으면 모두 막는다
+                   ("api", "gh api " + API_ADDR + " -X PATCH -F body=@{clean}"), ("release", "/opt/x/gh release create v1 -F {clean}")]],
     *[broken("syntax", "idc-pass-" + n, "identifier-check", c, {"rc": 0, "log": "error", "out_max": 0}, "{repo}", "AC-16")
-      for n, c in [("ls", "ls"), ("status", "git status")]],
+      for n, c in [("ls", "ls"), ("status", "git status"), ("gh-in-word", "echo high ghost")]],
     *[{**broken("syntax", "idc-contract-" + n, "identifier-check", c, {"rc": rc}, "{repo}", "AC-16"),
        "argv": ["python3", "{syntax}/lib/identifier_check.py", "--contract-unreadable"]}
       for n, c, rc in [("commit", "git commit -m x", 2), ("ls", "ls", 0)]],
