@@ -19,6 +19,7 @@ import sys
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import worktree_session as ws  # noqa: E402
+from shell_parse import git_sub  # noqa: E402
 
 COMMIT_VALUE_NEXT = set("mFCct")  # 묶음 끝이면 다음 낱말이 값
 COMMIT_VALUE_ATTACHED = set("uS")  # 값을 붙여서만 받는다
@@ -105,7 +106,7 @@ def check_bash(data, root):
         return 0
     inside = None
     for p in ps:
-        g = ws.ic.git_sub(p.words)
+        g = git_sub(p.words)
         if g is None or p.base is None:
             continue
         cdir, k = g

@@ -8,7 +8,6 @@ import json
 import os
 import re
 import sys
-import time
 
 sys.dont_write_bytecode = True
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -16,7 +15,7 @@ sys.path.insert(0, HERE)
 import transcript_reads as tr  # noqa: E402
 import whole_read  # noqa: E402  COMMAND_SUB 를 같이 쓴다
 import worktree_session as ws  # noqa: E402
-from shared_commit import commands_only  # noqa: E402  줄 끝 주석 떼기를 같이 쓴다
+from shell_parse import commands_only, git_sub  # noqa: E402
 
 DOC = os.path.realpath(os.path.join(HERE, "..", "..", "docs", "worktrees.md"))
 DOC_PATH = re.compile(r"(?:.*/)?claude-harness/(?:.*/)?docs/(worktrees\.md)", re.S)  # 어느 버전 폴더의 것이든 같은 글이다
@@ -28,7 +27,7 @@ def opens_worktree(cmd, cwd):
     # 줄 끝 주석을 떼고 줄 이음을 붙인다. $(…) 는 낱말 하나로 둔다(안의 공백에서 스크립트 경로가 갈리지 않게)
     flat = whole_read.COMMAND_SUB.sub("$SUB", commands_only(cmd))
     for p in ws.pieces(flat, cwd) or []:
-        g = ws.ic.git_sub(p.words)
+        g = git_sub(p.words)
         if g is not None and p.words[g[1]:g[1] + 2] == ["worktree", "add"]:
             return "git-add"
         if any(os.path.basename(a) == SCRIPT and b == "new" for a, b in zip(p.words, p.words[1:])):
@@ -36,25 +35,15 @@ def opens_worktree(cmd, cwd):
     return None
 
 
+def look(path):
+    """기록을 한 번 본다 → (규칙 글을 읽었나, 막아야 하나)."""
+    read, called, _ = tr.reads(path, DOC_PATH)
+    return bool(read), called and not read
+
+
 def unread(path):
     """규칙 글을 읽지 않은 것이 분명하면 True. 읽었거나 기록을 못 읽으면 False."""
-    if not isinstance(path, str) or not path:
-        return False
-    called, size = False, -1
-    for i in range(tr.RETRIES + 1):
-        if i:
-            time.sleep(tr.WAIT)
-        try:
-            now = os.path.getsize(path)
-            if now == size:
-                continue
-            size = now
-            read, called, _ = tr.reads(path, DOC_PATH)
-        except OSError:
-            return False
-        if read:
-            return False
-    return called
+    return bool(tr.reread(path, look))
 
 
 def block(kind):

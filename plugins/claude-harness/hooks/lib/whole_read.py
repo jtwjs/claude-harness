@@ -53,6 +53,14 @@ VAR_HEAD = re.compile(r"\$(?:([A-Za-z_]\w*)|\{([A-Za-z_]\w*)\})(.*)", re.S)
 SUB_HEAD = re.compile(r"\$\{SUB(\d+)\}")
 ROOT_SUB = re.compile(r"\$\(\s*claude-harness root\s*(?:2>\s*/dev/null\s*)?\)")
 COMMAND_SUB = re.compile(r"\$\([^()\n]*\)")
+# 다 보이는 cat: 셸 출력 한도 안이면 cat 으로 읽어도 뒤가 안 빠진다
+SHOWN_ONLY = {"cat", "cd", "echo"}   # 이 셋만 있는 명령이어야 한다. 다른 명령은 얼마나 낼지 모른다
+LIMIT_KEY = "bashOutputMaxChars"
+LIMIT_ENV = "BASH_MAX_OUTPUT_LENGTH"
+LIMIT_DEFAULT = 30000
+LIMIT_MIN, LIMIT_MAX = 4000, 128000
+# macOS 의 관리 설정 자리다. 다른 운영체제에서는 관리 설정을 못 본다
+MANAGED = "/Library/Application Support/ClaudeCode/managed-settings.json"
 WHY = "이 글은 통째로 읽는 프롬프트 글이다. 일부만 보면 나머지에 있는 조건을 놓친다."   # 세 알림의 첫 줄에 붙는 까닭
 
 
@@ -228,7 +236,7 @@ def doc_args(name, args):
 def commands(cmd, cwd):
     """명령 → [(낱말들, 뒤 구분자, 그 앞의 대입 {이름: 값})]와 명령 치환 원문들. 변수가 바뀔 수 있으면 대입은 늘 빈다."""
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    from identifier_check import mask_quotes   # 셸일 때만 쓴다. 따옴표 · heredoc 가림과 조각 나누기는 공통 함수가 한다
+    from shell_parse import mask_quotes   # 셸일 때만 쓴다. 따옴표 · heredoc 가림과 조각 나누기는 공통 함수가 한다
     from worktree_session import pieces
     # 명령 치환은 변수 하나처럼 다룬다. 따옴표 없이 쓰면 안의 공백에서 낱말이 갈리기 때문이다
     subs = []
@@ -264,6 +272,84 @@ def fill_var(arg, known, subs):
     return (False, "") if re.search(r"[$`*?\[]", arg) else (bool(sub), arg)
 
 
+def output_limit(project):
+    """셸 출력 한도(바이트). 처음 나온 값을 쓴다. 설정 파일이 깨졌거나 값이 범위 밖이면 None 이고, 부르는 쪽이 막는다."""
+    user = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude")
+    files = [MANAGED]
+    if project:
+        files += [os.path.join(project, ".claude", n) for n in ("settings.local.json", "settings.json")]
+    value, cap = None, LIMIT_MAX
+    for path in files + [os.path.join(user, "settings.json")]:
+        try:
+            with open(path, encoding="utf-8") as f:
+                cfg = json.load(f)
+        except (FileNotFoundError, NotADirectoryError):
+            continue
+        except (OSError, ValueError):
+            return None
+        if not isinstance(cfg, dict):
+            return None
+        if LIMIT_KEY in cfg:
+            value = cfg[LIMIT_KEY]
+            break
+    else:
+        text = os.environ.get(LIMIT_ENV)
+        if text is None:
+            return LIMIT_DEFAULT
+        value = int(text) if re.fullmatch(r"[0-9]{1,9}", text) else None
+        cap = LIMIT_DEFAULT   # 환경 변수만으로는 보이는 한도가 기본값보다 늘지 않는다(Claude Code 의 bashOutputMaxChars 설명)
+    return min(value, cap) if type(value) is int and LIMIT_MIN <= value <= LIMIT_MAX else None
+
+
+def shown_bytes(cmd, cwd):
+    """cat · cd · echo 뿐인 명령이 낼 바이트 수. 다른 것이 섞였거나 실패할 명령이면 None."""
+    from shell_parse import mask_quotes, shlex_words
+    cmd = cmd.replace("\\\n", "")
+    masked = mask_quotes(cmd)
+    # 주석의 아포스트로피는 뒤의 명령을 가린다. 따옴표 안의 ~ 는 셸이 펼치지 않는다
+    if (re.search(r"[$`]|['\"\\]~", cmd) or COMMENT.search(cmd)
+            or re.search(r"[<>|&(){}*?\[]", masked.replace("&&", "\n"))):
+        return None
+    total, base, start = 0, cwd, 0
+    for m in re.finditer(r"&&|[;\n]|$", masked):
+        words = shlex_words(cmd[start:m.start()])
+        start = m.end()
+        if words == []:
+            continue
+        if not words or words[0] not in SHOWN_ONLY:
+            return None
+        name, args = words[0], words[1:]
+        if name == "echo":
+            if any(a.startswith("~") for a in args):
+                return None
+            total += len(" ".join(args).encode()) + 1
+            continue
+        if not args or any(a.startswith("-") or re.search(r"[*?\[]", a) for a in args):
+            return None
+        args = [os.path.expanduser(a) for a in args]
+        if name == "cd":
+            base = os.path.normpath(os.path.join(base, args[0]))   # 셸은 링크를 풀지 않은 경로로 .. 을 따라간다
+            if len(args) != 1 or not os.path.isdir(base):
+                return None
+            continue
+        for a in args:
+            path = os.path.join(os.path.realpath(base), a)
+            if not os.path.isfile(path) or not os.access(path, os.R_OK):
+                return None
+            total += os.path.getsize(path)
+    return total
+
+
+def all_shown(cmd, cwd):
+    """명령 전체가 다 보이는 cat 인가. 확인하지 못하면 아니다 — 여기서 난 오류로 막을 것이 지나가지 않게 한다."""
+    try:
+        limit = output_limit(os.environ.get("CLAUDE_PROJECT_DIR") or git_top(cwd))
+        size = shown_bytes(cmd, cwd)
+        return limit is not None and size is not None and size <= limit
+    except Exception:
+        return False
+
+
 def judge_bash(ti, cwd, top):
     cmd = ti.get("command")
     if not isinstance(cmd, str) or not any(w in cmd for w in READERS):
@@ -283,7 +369,7 @@ def judge_bash(ti, cwd, top):
             path = a
             if a.startswith("$"):
                 in_plugin, path = fill_var(a, known, subs)
-                if in_plugin and matches(path.lstrip("/"), INSTALLED_DOCS):
+                if in_plugin and matches(path.lstrip("/"), INSTALLED_DOCS):   # $ 가 있어 다 보이는 cat 이 아니다
                     block_bash(name, SUB_HEAD.sub(lambda n: subs[int(n.group(1))], a), None, "-", top)
                 if in_plugin or not path:
                     continue
@@ -294,6 +380,8 @@ def judge_bash(ti, cwd, top):
             path = os.path.normpath(os.path.join(cwd, path))
             hit, shown, size = whole_doc(path, cwd)
             if hit:
+                if all_shown(cmd, cwd):
+                    done("pass", "", top)
                 block_bash(name, shown, path, size, top)
     done("pass", "", top)
 
@@ -308,10 +396,11 @@ def block_bash(name, shown, path, size, top):
         todo = f'echo "{shown}" 로 경로를 본 뒤{also}, 나온 경로를 읽기 도구로 limit 없이 통째로 읽는다.'
     sys.stderr.write(
         f"[whole-read] 막음: {name} 으로 {shown} 를 셸에서 읽으려 했다. {WHY} "
-        f"셸 출력은 길면 앞부분만 보여서 cat 으로 읽어도 뒤가 빠진다.\n"
+        f"셸 출력은 길면 앞부분만 보여서 한도를 넘으면 cat 으로 읽어도 뒤가 빠진다.\n"
         f"대신 할 일: {todo} 줄 번호는 읽은 결과에 이미 있다.\n"
         f"여전히 되는 것: 파일 이름만 찾기(grep -l) · 수 세기(grep -c · wc) · 견주기(diff) · 옛 글 꺼내기(git show) · "
-        f"고치기(sed -i) · 패턴 밖 파일 읽기.\n")
+        f"고치기(sed -i) · 패턴 밖 파일 읽기 · "
+        f"cat만으로 다 보이게 읽기(cd · echo는 같이 있어도 된다. 크기의 합이 출력 한도(바이트) 안일 때).\n")
     done("blocked", f"bash:{name}:{size}", top, 2)
 
 

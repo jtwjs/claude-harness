@@ -9,6 +9,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import worktree_session as ws  # noqa: E402
+from shell_parse import git_sub  # noqa: E402
 
 FIXED_TEMP = ["/tmp", "/private/tmp", "/var/folders", "/private/var/folders"]
 # git 쓰기 하위 명령(ARCHITECTURE 「ADR 문턱을 못 넘은 기술 결정」). push · fetch · branch · tag · worktree 는 판정하지 않는다
@@ -161,7 +162,7 @@ def created_worktrees(ps):
     """조각들의 git worktree add 가 만드는 폴더(실제 경로). 못 푼 것은 뺀다."""
     out = []
     for p in ps:
-        g = ws.ic.git_sub(p.words)
+        g = git_sub(p.words)
         if g is None or p.words[g[1]:g[1] + 2] != ["worktree", "add"]:
             continue
         cdir, k = g
@@ -197,7 +198,7 @@ def check_bash(data, root):
             t = outside(word, base)
             if t is not None:
                 return block(kind, t, root, created)
-        g = ws.ic.git_sub(p.words)
+        g = git_sub(p.words)
         if g is not None:
             cdir, k = g
             reads = p.words[k:k + 1] == ["stash"] and p.words[k + 1:k + 2] and p.words[k + 1] in STASH_READ
