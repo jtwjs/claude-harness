@@ -3,4 +3,4 @@ type: regex
 match: not_contains
 ---
 
-track:|follow-up|contract-change
+지시문|초인종|track-brief
