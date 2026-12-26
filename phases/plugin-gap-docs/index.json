@@ -39,6 +39,12 @@
       "tdd": false,
       "kind": "measure",
       "summary": "`brief_check.py <지시문>`: 닫는 방법 줄이 없음 · 빈 값은 「빠진 칸: 닫는 방법」과 종료 1, 채움 · 「없음」은 「통과: 14칸」과 종료 0. 실제 지시문(옛 틀)은 종료 1과 같은 칸 이름. `session_open.py render --brief <빠진 지시문>`은 종료 3으로 명령을 내지 않음. `python3 -c`로 읽은 review.docPaths: SECURITY.md 1개, 나머지는 기준 브랜치와 같음. `grep -n`: SECURITY.md 11줄에 새 문장이 있음"
+    },
+    {
+      "step": 6,
+      "name": "fix-reading-gaps",
+      "status": "pending",
+      "tdd": false
     }
   ]
 }
