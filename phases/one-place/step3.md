@@ -313,6 +313,50 @@ https://github.com/<owner>/<repo>/pull/<번호>
 상시 비용 출력
 `````
 
+### 보충 둘째. 새 문장과 맞추는 세 자리
+
+`plugins/claude-harness/skills/sdd/references/reflect.md`
+
+지금 글자:
+
+`````text
+harness-gaps 승격만 지휘에 결정을 요청한다.
+`````
+
+새 글자:
+
+`````text
+harness-gaps 승격과 장치 제안만 지휘에 결정을 요청한다.
+`````
+
+`plugins/claude-harness/skills/sdd/SKILL.md`
+
+지금 글자:
+
+`````text
+harness-gaps 승격만 지휘에 결정 요청
+`````
+
+새 글자:
+
+`````text
+harness-gaps 승격과 장치 제안만 지휘에 결정 요청
+`````
+
+`plugins/claude-harness/docs/track-common.md`
+
+지금 글자:
+
+`````text
+막힌 지점이 없으면 「막힌 지점 없음」 한 줄이다
+`````
+
+새 글자:
+
+`````text
+막힌 지점이 없으면 「막힌 지점 없음」 한 줄이다. 다음 후보에 장치 제안이 있으면 지휘가 사용자 승인을 받아 이슈로 연다
+`````
+
 ## Acceptance Criteria
 
 - `bash scripts/syntax-check.sh` 종료 0
