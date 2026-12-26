@@ -16,7 +16,8 @@
       "name": "broken-module",
       "status": "pending",
       "tdd": false,
-      "summary": "테스트 d37c6ca645366ea34e5f6f176d4e73f38283e9ac"
+      "summary": "테스트 090b14119837b6d834ec378fca023c4c6a5dfebd",
+      "error_message": "되돌림 1: 모듈이 깨진 동안 놓치는 gh 쓰기가 있어 장면을 더하고 다시 넘김(장면 32개는 통과)"
     },
     {
       "step": 3,
