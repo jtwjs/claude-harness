@@ -7,7 +7,7 @@ Usage:
 
 stdout  찾기: 번호 한 줄 · 쓰기: 없음
 stderr  찾기: 가장 큰 버전을 찾은 곳과 이 명령의 한계, 못 읽었으면 곳마다 까닭 · 쓰기: 고친 파일이나 못 쓴 까닭
-Exit    0 됨 · 1 못 읽은 곳이 있음, 또는 쓰지 못함(셋 다 그대로) · 2 사용법 오류
+Exit    0 됨 · 1 못 읽은 곳이 있음, 쓰지 않음(셋 다 그대로), 또는 쓰다가 실패함(바뀐 파일을 알린다) · 2 사용법 오류
 
 보고 고치는 레포는 지금 폴더가 아니라 이 스크립트가 놓인 레포다.
 찾기는 플러그인의 next_adr.py로 PR을 읽는다. 바꾸는 것은 origin/main뿐이다. gh는 CLAUDE_CONDUCTOR_GH로 바꿔 끼운다.
@@ -16,11 +16,8 @@ Exit    0 됨 · 1 못 읽은 곳이 있음, 또는 쓰지 못함(셋 다 그대
 import argparse
 import copy
 import json
-import os
 import re
-import shutil
 import sys
-import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -95,8 +92,8 @@ def find(part: str) -> int:
 
 # ---- 쓰기
 
-class CannotWrite(Exception):
-    pass
+def stop(why):
+    sys.exit(f"쓰지 않음 · {why}")  # 글은 stderr로 가고 종료 1이다
 
 
 def market_entry(data):
@@ -116,9 +113,9 @@ def read_cell(name, holder):
         data = json.loads(text)
         version = holder(data)["version"]
     except (OSError, ValueError, TypeError, KeyError):
-        raise CannotWrite(f"{name}: 버전 칸을 읽지 못함")
+        stop(f"{name}: 버전 칸을 읽지 못함")
     if not parse(version):
-        raise CannotWrite(f"{name}: 버전이 X.Y.Z 꼴이 아님")
+        stop(f"{name}: 버전이 X.Y.Z 꼴이 아님")
     return text, data, version
 
 
@@ -130,51 +127,25 @@ def replaced(name, text, data, holder, old, new) -> bytes:
         out = text[:m.end(1)] + new + text[m.end() - 1:]
         if json.loads(out) == want:
             return out.encode("utf-8")
-    raise CannotWrite(f"{name}: 버전 칸의 자리를 찾지 못함")
-
-
-def swap_all(files: dict) -> None:
-    """{경로: (앞 바이트, 새 바이트)}를 모두 바꾼다. 도중에 실패하면 바꾼 것을 되돌린다."""
-    temps, done = {}, []
-    try:
-        for path, (_, new) in files.items():
-            fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
-            temps[path] = tmp
-            with os.fdopen(fd, "wb") as f:
-                f.write(new)
-            shutil.copymode(path, tmp)
-        for path, tmp in temps.items():
-            os.replace(tmp, path)
-            done.append(path)
-    except BaseException:
-        for path in done:
-            path.write_bytes(files[path][0])
-        raise
-    finally:
-        for tmp in temps.values():
-            if os.path.exists(tmp):
-                os.unlink(tmp)
+    stop(f"{name}: 버전 칸의 자리를 찾지 못함")
 
 
 def write(new: str) -> int:
-    try:
-        cells = {name: read_cell(name, holder) for name, holder in CELLS.items()}
-        now = {version for _, _, version in cells.values()}
-        if len(now) > 1:
-            raise CannotWrite("세 파일의 버전이 다름: " + " · ".join(f"{name} {c[2]}" for name, c in cells.items()))
-        old, = now
-        if parse(new) <= parse(old):
-            raise CannotWrite(f"받은 번호 {new}가 지금 버전 {old}보다 크지 않음")
-        files = {(ROOT / name).resolve(): (text.encode("utf-8"), replaced(name, text, data, CELLS[name], old, new))
-                 for name, (text, data, _) in cells.items()}
+    cells = {name: read_cell(name, holder) for name, holder in CELLS.items()}
+    now = {version for _, _, version in cells.values()}
+    if len(now) > 1:
+        stop("세 파일의 버전이 다름: " + " · ".join(f"{name} {c[2]}" for name, c in cells.items()))
+    old, = now
+    if parse(new) <= parse(old):
+        stop(f"받은 번호 {new}가 지금 버전 {old}보다 크지 않음")
+    # 셋을 다 만든 뒤에 쓰기 시작한다
+    files = {name: replaced(name, text, data, CELLS[name], old, new) for name, (text, data, _) in cells.items()}
+    for name, out in files.items():
         try:
-            swap_all(files)
+            (ROOT / name).write_bytes(out)
         except OSError:
-            raise CannotWrite("파일을 쓰지 못함")
-    except CannotWrite as e:
-        say(f"쓰지 않음 · {e}")
-        return 1
-    for name in CELLS:
+            say(f"{name}: 쓰다가 실패함. 이 파일과 위에 적힌 파일이 바뀌었을 수 있다. git diff로 보고 되돌린다")
+            return 1
         say(f"{name}: {old} → {new}")
     return 0
 

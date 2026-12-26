@@ -5,7 +5,8 @@
     허브 목록     --hub 파일의 글
     기준 브랜치   원격에서 새로 받은 origin/<base>의 docs/
     열린 PR       본문과, 기준 브랜치와 갈라진 곳부터 PR 머리까지 더한 줄(새 파일의 이름도 든다)
-    장부          지휘 자리의 ledger.jsonl. 줄의 글과 제목. 지휘 설정이나 장부 파일이 아직 없으면 「없음」이다
+    장부          지휘 자리의 ledger.jsonl. 줄의 글과 제목. 지휘 설정 파일이나 seat 칸이 없으면 「없음」이다.
+                  지휘 자리가 적혀 있는데 장부가 없으면 못 읽은 것이다. 갓 내준 번호는 장부에만 있다
 앞의 세 곳은 어느 레포의 번호인지 가르지 않고 센다. 장부는 여러 레포의 줄이 섞여 있어, 다른 레포의 것이 분명한 번호만 뺀다.
 가릴 수 없으면 센다. 번호가 겹치는 것이 하나 비는 것보다 나쁘다.
 
@@ -43,9 +44,8 @@ NEAR = 10  # 이어 적은 숫자를 번호로 보는 차이. 넘으면 PR 번�
 ADR_RE = re.compile(r"ADR-([0-9]{3,})")
 # 장부의 옛 줄은 꼴이 섞여 있다: 이음표 대신 빈칸을 쓰거나, 뒤 번호를 가운뎃점 · 물결 뒤에 숫자만 적었다
 LEDGER_ADR_RE = re.compile(r"(?<![A-Za-z])ADR[-\s]*([0-9]{3,})")
-LEDGER_NEXT_RE = re.compile(r"\s*(?:\([^()]*\))?\s*(?:[·,~/–-]|와|과|및)\s*([0-9]{3,})")
-GITHUB_RE = re.compile(r"(?:^|[@/])(?:ssh\.|www\.)?github\.com(?::[0-9]+/|[:/])/*([^/:]+/[^/]+?)(?:\.git)?/?$", re.I)
-LINK_RE = re.compile(r"(?:(?:https?://)?(?:www\.)?github\.com/)?([A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9._-]+)(?:[/?#].*)?", re.I)
+LEDGER_NEXT_RE = re.compile(r"\s*(?:\([^()]*\))?\s*[·,~]\s*([0-9]{3,})")
+GITHUB_RE = re.compile(r"github\.com[:/]([^/]+/[^/]+?)(?:\.git)?/?$")
 
 
 class Unread(Exception):
@@ -79,12 +79,8 @@ def git_out(folder, *args):
 
 def slug_of(folder):
     """origin의 owner/repo. GitHub 주소가 아니면 None."""
-    # get-url은 insteadOf를 푼 주소를 낸다. 거기서 못 얻으면 설정에 적힌 주소를 본다
-    for args in (("remote", "get-url", "origin"), ("config", "--get", "remote.origin.url")):
-        m = GITHUB_RE.search((git_out(folder, *args) or "").strip())
-        if m:
-            return m.group(1)
-    return None
+    m = GITHUB_RE.search((git_out(folder, "remote", "get-url", "origin") or "").strip())
+    return m.group(1) if m else None
 
 
 def open_prs(slug, fields) -> list:
@@ -131,8 +127,7 @@ def fetch_heads(folder, prs) -> None:
     if not _fetch(folder, *(f"refs/pull/{pr['number']}/head" for pr in prs)):
         raise Unread("PR 머리를 받지 못함")
     lost = [pr["number"] for pr in prs
-            if not re.fullmatch(r"[0-9a-f]{40,64}", str(pr["headRefOid"]))
-            or git_out(folder, "cat-file", "-e", f"{pr['headRefOid']}^{{commit}}") is None]
+            if git_out(folder, "cat-file", "-e", f"{pr['headRefOid']}^{{commit}}") is None]
     if lost:
         raise Unread("머리 커밋이 없음: " + " · ".join(f"PR #{n}" for n in lost))
 
@@ -194,8 +189,6 @@ def ledger_file():
     seat = conductor.seat()
     if seat is None:
         raise Unread("지휘 설정의 seat 칸이 틀림")
-    if not seat.is_dir():
-        raise Unread("지휘 자리 폴더가 없음")
     return seat / "ledger.jsonl"
 
 
@@ -217,47 +210,31 @@ def ledger_numbers(text) -> list:
     return out
 
 
-def own_names(folder, slug) -> set:
-    """이 레포를 가리키는 이름: slug의 뒤쪽과 원래 클론의 폴더 이름(워크트리 폴더의 이름이 아니다)."""
-    names = {slug.split("/")[1].lower()} if slug else set()
-    common = (git_out(folder, "rev-parse", "--path-format=absolute", "--git-common-dir") or "").strip()
-    if common:
-        p = Path(common)
-        names.add((p.parent.name if p.name == ".git" else re.sub(r"\.git$", "", p.name)).lower())
-    return names - {""}
-
-
-def link_repo(link):
-    m = LINK_RE.fullmatch(link)
-    return re.sub(r"\.git$", "", m.group(1).lower()) if m else None
-
-
-def from_ledger(folder, slug) -> list:
+def from_ledger(slug) -> list:
     path = ledger_file()
-    if path is None or not os.path.lexists(path):
+    if path is None:
         return []
     try:
         rows, bad = track_ledger._parse(path.read_bytes())
     except OSError:
-        raise Unread("장부 파일을 읽지 못함")
+        raise Unread("장부 파일이 없거나 읽지 못함")
     if bad:
         raise Unread("못 읽은 줄이 있음: " + " · ".join(f"{i}행" for i, _ in bad))
 
-    mine, me = own_names(folder, slug), (slug or "").lower()
-    linked = {link_repo(x) for r in rows for x in r.get("링크", [])} - {None}
-    others = {r.split("/")[1] for r in linked if r != me}
-    others |= {f.name.lower() for f in conductor.repos() if (slug_of(f) or "").lower() != me}
-    others -= mine
-    mine_re = re.compile(r"(?<![A-Za-z0-9_-])(?:%s)(?![A-Za-z0-9_-])" % "|".join(map(re.escape, sorted(mine)))) if mine else None
+    me = (slug or "").lower()
+    mine = me.split("/")[-1]
+    mine_re = re.compile(rf"(?<![a-z0-9_-]){re.escape(mine)}(?![a-z0-9_-])")
+    others = {x.lower().split("/")[1] for r in rows for x in r.get("링크", []) if track_ledger.REPO_RE.fullmatch(x)} - {mine}
 
     found, opened = [], {}  # opened: 트랙 이름 → 그 이름으로 마지막에 연 줄의 링크. 이름은 다시 쓰인다
     for r in rows:
         if r["종류"] == "트랙" and "닫는 줄" not in r:
-            opened[r["트랙"]] = [link_repo(x) for x in r.get("링크", [])]
+            opened[r["트랙"]] = r.get("링크", [])
         links = opened.get(r.get("트랙"), [])
-        elsewhere = bool(links) and None not in links and me not in links
+        # owner/repo 꼴이 아닌 링크가 있으면 가릴 수 없다
+        elsewhere = bool(links) and all(track_ledger.REPO_RE.fullmatch(x) and x.lower() != me for x in links)
         for text in (r.get("글", ""), r.get("제목", "")):
-            named = bool(mine_re and mine_re.search(text.lower()))
+            named = mine_re.search(text.lower())
             found += [(n, f"#{r['번호']}") for n, word in ledger_numbers(text)
                       if word not in others and (named or not elsewhere)]
     return found
@@ -275,7 +252,7 @@ def main(argv) -> int:
         return from_prs(a.repo, a.base, open_prs(slug_of(a.repo), ("number", "body", "headRefOid")))
 
     places = (("열린 PR", prs), ("기준 브랜치", lambda: from_base(a.repo, a.base)), ("허브 목록", lambda: from_hub(a.hub)),
-              ("장부", lambda: from_ledger(a.repo, slug_of(a.repo))))
+              ("장부", lambda: from_ledger(slug_of(a.repo))))
     best, unread = 0, False
     for name, read in places:
         try:
