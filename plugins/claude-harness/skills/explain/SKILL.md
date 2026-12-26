@@ -1,7 +1,7 @@
 ---
 name: explain
 description: 코드 변경(diff · 브랜치 · PR)이나 기능 하나를 어떻게 도나(`how`)와 왜 이렇게 했나(`why`)를 엮어, 사람이 그 분야를 아는 만큼 맞춰 설명한다. 대화가 기본이고 「문서로」면 한 장짜리 HTML, 「노션으로」면 노션 페이지로 쓴다. 부르는 쪽은 사람이다(`/explain`).
-argument-hint: <설명할 diff · 브랜치 · PR · 기능 · 설계 문서 · 개념> [문서로 | 노션으로]
+argument-hint: <설명할 diff · 브랜치 · PR · 기능> [문서로 | 노션으로]
 disable-model-invocation: true
 ---
 

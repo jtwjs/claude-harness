@@ -14,8 +14,9 @@
     {
       "step": 2,
       "name": "delete-learn-and-weekly",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "커밋 c8df8693(기준 bb7fbc77) + 검증 세션이 이어 고친 커밋. explain에는 SKILL.md만 남았다. 옛 이름 0줄(찾는 글자를 「학습용으로」로 좁힘: tutorial의 렌즈 이름 두 줄이 걸렸다). finn-brief 한 줄은 사용자 허락을 직접 받은 검증 세션이 고쳤다. 지운 절에만 받는 법이 있던 「설계 문서 · 개념」을 explain 안내와 tutorial 설명에서 뺐다"
     },
     {
       "step": 3,

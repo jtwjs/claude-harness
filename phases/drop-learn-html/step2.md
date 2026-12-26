@@ -32,7 +32,7 @@
 
 - `bash scripts/syntax-check.sh` 종료 0
 - `git ls-files plugins/claude-harness/skills/explain`이 `SKILL.md` 한 줄이다
-- `git grep -nE '주간 복습|학습용으로|weekly-template|learn-template|learn_check|learn_shot|learn_path|learn-look|figure-kinds' -- plugins ':!plugins/claude-harness/hooks'`의 출력이 0줄이다
+- `git grep -nE '주간 복습|「학습용으로」|weekly-template|learn-template|learn_check|learn_shot|learn_path|learn-look|figure-kinds' -- plugins ':!plugins/claude-harness/hooks'`의 출력이 0줄이다
 - 「읽기」 · 「엮기」 · 「PR 리뷰 카드의 재료」 절이 앞 커밋과 글자까지 같다. 「엮기」의 퀴즈 줄만 위 새 글자다
 - `git diff --numstat`에서 `finn-brief.md`는 더한 줄 1 · 지운 줄 1이다
 
