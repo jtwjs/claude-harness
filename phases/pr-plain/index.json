@@ -28,15 +28,17 @@
     {
       "step": 4,
       "name": "pr-body-order",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 80c770ef(테스트 없음, ADR-072) → 구현 72799f2c. 틀 둘이 정한 글자와 같다. 차례 셋 모두 맞음. 옛말 grep 0건. 빈 틀 둘은 각각 1"
     },
     {
       "step": 5,
       "name": "real-run",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "`g1.py`(human_left에 본문 23개): 어긋남 0, 절 밖 지적 줄은 0. `real.py`(머지된 PR 60개를 옛 가드와 견줌): 8개에서 셈이 늘고 줄어든 것 0. 본문 틀 둘과 pr-write 글이 지적 줄을 절 안에 두라고 한다. `gh api markdown`으로 새 본문 예를 그려 이유 체인이 줄마다 나뉘는 것을 봤다. 실제 PR 화면은 PR을 올린 뒤 본다"
     }
   ]
 }
