@@ -1162,6 +1162,14 @@ def left_plans(ctx, no, name):
     prs = json.loads(p.out)
     said = "\n".join(str(x.get("body")) + "\n" + "\n".join(f["path"] for f in x.get("files") or []) for x in prs)
     left = [d for d in r.lines if os.path.basename(d) not in said]
+    for x in prs:   # 세트를 지운 커밋의 메시지에만 폴더가 적힌 PR 도 있다. 목록에서 한 번에 받으면 GitHub 의 한도를 넘어 하나씩 받는다
+        if not left:
+            break
+        c = run(["gh", "pr", "view", str(x["number"]), "--json", "commits"], cwd=ctx.root)
+        if c.code:
+            raise Unknown(f"남은 폴더 {len(r.lines)}개 · 열린 PR #{x['number']} 의 커밋을 못 읽음: {c.why()}")
+        said = "\n".join(f"{k.get('messageHeadline')}\n{k.get('messageBody')}" for k in json.loads(c.out).get("commits") or [])
+        left = [d for d in left if os.path.basename(d) not in said]
     return [Row(NOTE, no, name, f"열린 PR 과 이어지지 않는 폴더 {len(left)}개. 마무리가 빠진 작업일 수 있다", base, detail=tuple(left)) if left
             else Row(OK, no, name, f"남은 폴더 {len(r.lines)}개가 모두 열린 PR 과 이어짐")]
 
