@@ -107,9 +107,15 @@
     {
       "step": 15,
       "name": "uncommitted-retro-draft",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 dd93e1544f5dd477171c629a1fa463a1ec6f210f"
+      "summary": "테스트 dd93e1544f5dd477171c629a1fa463a1ec6f210f · 구현 1b7ddf8c, 48d70b39. 판정 둘 0. 바뀐 글 72791 → 72689자. 새 글대로 초안을 쓰고 지우는 것은 돌려 보지 않았다"
+    },
+    {
+      "step": 16,
+      "name": "approved-rule-lines",
+      "status": "pending",
+      "tdd": false
     }
   ],
   "reviews": [
