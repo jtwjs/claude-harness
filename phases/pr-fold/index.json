@@ -58,9 +58,9 @@
     {
       "step": 8,
       "name": "fix-doc-trial",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 a9ae15985e10242283a37e13e5dfb8861cf14e57"
+      "summary": "테스트 a9ae15985e10242283a37e13e5dfb8861cf14e57 · 구현 4e2bfeb3 · 1e6102c2, 보완 0d525d88. 판정 둘 0. 목록 표시 없는 후보가 따로 세어짐(가짜 자료로 다시 돌림). 다음 후보로 남김: 위험 점수의 구간 기준 · 규칙 감사 결과를 종류마다 다루는 법 · PR을 만든 뒤 리뷰의 자리 · 장치 이슈의 제목 · merge-conditions.md가 규칙 틀을 이름으로 안 적음"
     }
   ]
 }
