@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """규칙 판정을 부르는 글을 만든다 — 나온 글을 그대로 rule-judge 에이전트에 준다(하네스 레포 ADR-078 D8).
 
-id 목록과 diff 를 이끄는 세션이 손으로 옮기면 빠지거나 토큰이 든다. 언제 · 누가 부르나는 references/review.md 「규칙 판정」.
+id 목록과 diff 를 이끄는 세션이 손으로 옮기면 빠지거나 토큰이 든다. 언제 · 누가 부르나는 references/rule-judgment.md 「규칙 판정」.
 
   python3 judge_call.py 계획 <step 파일...> --files <바꿀 파일...>   # 바꿀 파일은 레포 최상위 기준. 아직 없는 파일도 된다
   python3 judge_call.py 구현 --base <ref>

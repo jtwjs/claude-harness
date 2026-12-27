@@ -16,11 +16,11 @@ sys.path.insert(0, HERE)
 import transcript_reads as tr  # noqa: E402
 
 DOC_DIR = os.path.realpath(os.path.join(HERE, "..", "..", "skills", "sdd", "references"))
-STAGE_DOCS = {  # 단계 이름 → 그 단계에 들어갈 때 읽는 글
+STAGE_DOCS = {  # 단계 이름 → 압축 뒤 그 단계에서 다시 읽을 글. 나눔 모드나 글을 바꾼 PR에서만 쓰는 글도 넣는다. 훅은 그 조건을 모른다
     "설계": ["interview.md", "design.md"],
     "계획": ["plan.md"],
-    "구현": ["implement.md"],
-    "리뷰": ["review.md"],
+    "구현": ["implement.md", "split-mode.md"],
+    "리뷰": ["review.md", "rule-judgment.md", "doc-trial.md"],
     "회고": ["reflect.md"],
     "마무리": ["ship.md"],
 }
