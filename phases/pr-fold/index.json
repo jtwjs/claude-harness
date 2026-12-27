@@ -124,6 +124,12 @@
       "status": "completed",
       "tdd": false,
       "summary": "테스트 5dc0f9ed6ff13659071507f1ed654da07e99a3a3 · 구현 6404efc4, da8e4b9c, 77495cc7(review.md 한 구절은 검증 세션이 범위를 넓힘). 판정 둘 0. 15단계 앞 72791자 → 72799자"
+    },
+    {
+      "step": 18,
+      "name": "keep-unnumbered-draft",
+      "status": "pending",
+      "tdd": false
     }
   ],
   "reviews": [
@@ -178,6 +184,17 @@
       "at": "2026-12-27T14:50:20+09:00",
       "head": "f09296a564c67d670bcc145b03253fef02739752",
       "issues": []
+    },
+    {
+      "at": "2026-12-27T15:34:28+0900",
+      "head": "f1b4e99cbe1d171e19b7233162baf9358eb2d59c",
+      "issues": [
+        {
+          "grade": "🟡",
+          "text": "f1b4e99-1 초안을 지우는 조건이 PR 번호가 없는 절을 안 봄",
+          "fixed": "아직 안 고침"
+        }
+      ]
     }
   ]
 }
