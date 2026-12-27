@@ -94,7 +94,8 @@ class 임시_자리(unittest.TestCase):
                "SEAT_CLAUDE_PROJECTS": self.projects, "SEAT_CLAUDE_SESSIONS": self.tmp / "sessions",
                "SEAT_CONDUCTOR_CONF": self.tmp / "none.json", "SEAT_INBOX_DIR": self.tmp / "inbox",
                "SEAT_NOTIFY_LOG": self.tmp / "notify.jsonl", "SEAT_PLUGINS_JSON": self.tmp / "plugins.json",
-               "SEAT_USAGE_FILE": self.tmp / "usage.json", "SEAT_TRASH_CMD": self.bin / "trash"}
+               "SEAT_USAGE_FILE": self.tmp / "usage.json", "SEAT_TRASH_CMD": self.bin / "trash",
+               "PATH": f"{self.bin}:/usr/bin:/bin"}  # 이 맥에 깔린 herdr · gh · claude를 못 부르게
         patch = mock.patch.dict(os.environ, {k: str(v) for k, v in env.items()})
         patch.start()
         self.addCleanup(patch.stop)
@@ -130,6 +131,17 @@ class 임시_자리(unittest.TestCase):
 
     def commit(self, folder):
         self.git(folder, "commit", "-q", "--allow-empty", "-m", "x")
+
+
+class 시험이_부르는_명령(임시_자리):
+    def test_가짜_폴더와_시스템_폴더_밖의_명령은_안_불린다(self):
+        fake = self.bin / "gh"
+        fake.write_text("#!/bin/sh\necho fake\n", encoding="utf-8")
+        fake.chmod(0o755)
+        self.assertEqual((seat._run(["gh"]) or "").strip(), "fake")
+        for name in ("herdr", "gh", "claude", "plannotator"):
+            found = shutil.which(name)
+            self.assertTrue(found is None or Path(found).parent in (self.bin, Path("/usr/bin"), Path("/bin")), found)
 
 
 # ---- 입력 줄에 글 넣기 ----
@@ -291,6 +303,44 @@ class 쉬는_것이_정상인_트랙(상태판_한_바퀴):
                 self.round(T0, verify="idle")
                 self.round(LONG, verify="idle")
                 self.assertEqual(len(self.h.prompts()), times)
+
+    def test_폴더로만_이어진_앞_작업의_스레드는_트랙의_것이_아니다(self):
+        ask = [{"id": "o1", "prompt": "?", "stopped": True, "since": T0}]
+
+        def old(work, n, **more):
+            return dict({"id": f"old{n}", "name": f"옛일{n} · 앞 작업 {n}", "paths": [f"{work}/a{n}.md"], "open": ask,
+                         "last_at": LONG + n}, **more)
+
+        def named(work):
+            return {"id": "new", "name": "shop · 새 작업", "open": [], "last_at": T0}
+
+        def branched(work):
+            return {"id": "new", "name": "새 작업", "open": [], "last_at": T0,
+                    "pulls": [{"head": self.git(work, "symbolic-ref", "--short", "HEAD")}]}
+
+        for why, mine, title in (("이름으로 이어진 스레드가 있다", named, "새 작업"),
+                                 ("브랜치로 이어진 스레드가 있다", branched, "새 작업"),
+                                 ("앞 작업의 스레드뿐이다", None, None)):
+            with self.subTest(why):
+                self.setUp()
+                work = self.repo("work")
+                (self.tmp / "none.json").write_text(json.dumps({"repos": [str(work)]}), encoding="utf-8")
+                threads = [old(work, 1), old(work, 2), old(work, 3, archived=True, open=[], closed_at=LONG - 60)]
+                threads += [mine(work)] if mine else []
+                got = {"ok": True, "url": None, "bad": 0, "why": None,
+                       "projects": [{"project": {"root": str(work)}, "threads": threads}]}
+                self.board._inbox.read = lambda root, got=got: got
+                self.board._gh_poll = lambda *a: None  # 지휘 설정이 있으면 진짜 gh를 부른다
+                self.open_track("verify", cwd=work)
+                self.round(T0, verify="idle")
+                self.round(LONG, verify="idle")
+                model = json.loads((self.state / "board.json").read_text(encoding="utf-8"))
+                track = model["tracks"][0]
+                self.assertEqual((track["title"], track["thread"]), (title, "new" if mine else None))
+                self.assertEqual((track["asked"], track["waiting"]), (False, False))
+                self.assertEqual([(x["thread"], x["track"]) for x in model["my_turn"] if x["kind"] == "question"],
+                                 [("old1", None), ("old2", None)])  # 물음은 남고 새 트랙의 이름을 달지 않는다
+                self.assert_woke_once()  # 앞 작업의 물음과 닫힌 시각이 이 트랙의 깨우기를 미루지 않는다
 
 
 class 설정_받기가_멈췄을_때(상태판_한_바퀴):
@@ -615,6 +665,12 @@ class 메모리_탭에서_지우기(메모리_폴더):
         self.view.moves += keys
         self.view.take(self.memory, 100, 30, now)
 
+    def type(self, now, text):
+        """입력기가 보낸 글자를 바이트에서부터 읽어 누른다."""
+        keys, rest = seat.parse_keys(text.encode("utf-8"))
+        self.assertEqual(rest, b"")
+        self.press(now, *keys)
+
     def test_x_다음_y는_고른_노트만_지운다(self):
         self.press(T0 + 1, "down")
         other = self.view.file
@@ -639,6 +695,33 @@ class 메모리_탭에서_지우기(메모리_폴더):
                 self.press(T0 + 2, key)
                 self.press(T0 + 3, "y")
                 self.assert_nothing_trashed()
+
+    def test_한글_입력_상태의_같은_글쇠도_고른_노트만_지운다(self):
+        self.type(T0 + 1, "ㅌ")
+        self.assertEqual(self.trash_calls(), [])
+        self.type(T0 + 2, "ㅛ")
+        self.assertEqual(self.trash_calls(), [str(self.folder / self.picked)])
+
+    def test_한글_글쇠가_나뉘어_와도_한_번으로_읽는다(self):
+        raw = "ㅌ".encode("utf-8")
+        for cut in (1, 2):
+            keys, rest = seat.parse_keys(raw[:cut])
+            self.assertEqual((keys, rest), ([], raw[:cut]))
+            self.assertEqual(seat.parse_keys(rest + raw[cut:]), (["x"], b""))
+
+    def test_물음_뒤에_다른_한글_글쇠를_누르면_그만둔다(self):
+        for text in ("ㅁ", "툐", "ㅌ"):
+            with self.subTest(text):
+                self.press(T0 + 1, "x")
+                self.type(T0 + 2, text)
+                self.press(T0 + 3, "pgup")
+                self.type(T0 + 4, "ㅛ")
+                self.assert_nothing_trashed()
+
+    def test_한글_글쇠_둘이_한꺼번에_와도_안_지운다(self):
+        self.type(T0 + 1, "ㅌㅛ")
+        self.type(T0 + 2, "툐")
+        self.assert_nothing_trashed()
 
     def test_5초가_지난_y로는_안_지운다(self):
         self.press(T0 + 1, "x")
