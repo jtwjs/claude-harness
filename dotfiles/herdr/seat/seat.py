@@ -2079,8 +2079,8 @@ _MISS_KINDS = (_MISS_AGAIN, "글로만 막은 실수", "아직 안 막은 실수
 _MISS_GROUPS = ((LABEL_NO_PLAN, RED), (LABEL_PLANNED, 0), (LABEL_TRIAL, 0), (LABEL_RULE_ONLY, 0))  # 화면의 묶음 차례와 제목 색
 
 
-_MISS_CANNOT, _MISS_TRIAL = "프로그램으로 못 막음:", "시험 중"  # 「고칠 것」의 머리말(conductor 스킬의 references/misses.md)
-_MISS_DATE_RE = re.compile(r"(?:고칠 예정|시험 중)\([^)]*?(?<!\d)(?:\d{4}-)?(\d{2}-\d{2})(?!\d)")
+_MISS_CANNOT, _MISS_TRIAL, _MISS_PLANNED = "프로그램으로 못 막음:", "시험 중", "고칠 예정"  # 「고칠 것」의 머리말(conductor 스킬의 references/misses.md)
+_MISS_DATE_RE = re.compile(r"\([^)]*?(?<!\d)(?:\d{4}-)?(\d{2}-\d{2})(?!\d)")  # 머리말 바로 뒤의 괄호에 든 날짜
 
 
 def _miss_group(x: dict) -> str:
@@ -2808,9 +2808,11 @@ def _miss_side(x: dict, group: str, today: str, now: float) -> str:
     """줄 오른쪽의 날짜. 고칠 예정과 고치고 확인 중은 「고칠 것」 머리말의 괄호 안 날짜이고(없으면 빈칸), 나머지는 마지막으로 난 날이다."""
     if group not in (LABEL_PLANNED, LABEL_TRIAL):
         return _miss_day(x["마지막"], today, now)
-    plan = str(x["고칠 것"])
-    m = _MISS_DATE_RE.search(plan, max(0, plan.find(f"{_MISS_TRIAL}(")) if group == LABEL_TRIAL else 0)
-    return "" if m is None else f"{m.group(1)}{' 셈' if group == LABEL_TRIAL else '까지'}"
+    plan = str(x["고칠 것"]).strip()
+    # 「고칠 예정」은 맨 앞의 머리말만 본다. 뒤에 적힌 셀 날을 고칠 날로 읽지 않는다
+    word, tail, at = (_MISS_TRIAL, " 셈", plan.find(f"{_MISS_TRIAL}(")) if group == LABEL_TRIAL else (_MISS_PLANNED, "까지", 0)
+    m = _MISS_DATE_RE.match(plan, at + len(word)) if at >= 0 and plan.startswith(word, at) else None
+    return "" if m is None else m.group(1) + tail
 
 
 def _miss_row(x: dict, side: Tuple[str, int, int], mark: str, count_w: int, width: int) -> Tuple[str, str, int]:
@@ -2846,8 +2848,9 @@ def _fixed_lines(items: List[dict], width: int) -> List[_Line]:
     out = []
     count_w = _widest(f"{x['횟수']}번" for x in items if x["횟수"])
     sides = [f"{x['장치 날짜'][5:]} 고침" for x in items]
+    side_w = _widest(sides)
     for x, side in sorted(zip(items, sides), key=lambda p: p[0]["장치 날짜"], reverse=True):
-        line, name, lead = _miss_row(x, (side, _widest(sides), DIM), "", count_w, width)
+        line, name, lead = _miss_row(x, (side, side_w, DIM), "", count_w, width)
         cause, indent = _plain(x["원인"]), lead if width - lead >= _BODY_MIN else 2
         out.append(_Line(line, 1, x["ID"], cause if name != cause else "", lead))
         out += [_Line(" " * indent + _sgr(DIM, l)) for l in _wrap(f"막는 것: {_plain(x['놓인 자리'])}", max(2, width - indent))]
