@@ -54,6 +54,13 @@
       "status": "completed",
       "tdd": false,
       "summary": "테스트 db18dc58fc48869c94a71cb0f5a650c0ada6d9a2 · 구현 f5fe925b · 47039800. 판정 둘 0. 「못 받음」 줄 적기와 읽기 · 새 키(-2)를 검증 세션이 다시 돌려 통과. 초안 찾기는 구현 세션이 스쿼시(#393) · 머지 커밋(임시 레포)으로 돌림. 안 고치고 남김(원래 있던 문제): session-end.md 21줄의 회차 기록 찾기가 머지 커밋으로 합친 PR에서 빈 결과를 냄. 이 레포는 스쿼시라 안 걸리고, 원문 파일이 있으면 멈추고 알린다"
+    },
+    {
+      "step": 8,
+      "name": "fix-doc-trial",
+      "status": "pending",
+      "tdd": false,
+      "summary": "테스트 a9ae15985e10242283a37e13e5dfb8861cf14e57"
     }
   ]
 }
