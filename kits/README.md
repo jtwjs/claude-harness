@@ -21,7 +21,7 @@ cd my-api && git init
 
 | kit | 스택 | 특징 |
 |---|---|---|
-| `kotlin-spring/` | Spring Boot 4.2 · Kotlin 2.4 · JDK 21 · MySQL 8.4 | Flyway, OpenAPI 계약 스냅샷 테스트, Testcontainers, ArchUnit 레이어 · 코딩 규칙, 마이그레이션 · 설정 · 계약 검사(하네스 백엔드 팩 규칙) |
+| `kotlin-spring/` | Spring Boot 4.2 · Kotlin 2.5 · JDK 21 · MySQL 8.4 | Flyway, OpenAPI 계약 스냅샷 테스트, Testcontainers, ArchUnit 레이어 · 코딩 규칙, 마이그레이션 · 설정 · 계약 검사(하네스 백엔드 팩 규칙) |
 | `nextjs/` | Next.js 16 (App Router) · React 19 · Node 24 · pnpm | FSD(`_app` · `_pages`) + 경계 린트, 서버 컴포넌트 fetch + Cache Components, Tailwind 4 · cn · cva, jsx-a11y, Vitest, Playwright E2E(스텁 API) |
 | `fullstack/` | `apps/api`(kotlin-spring과 같은 스택) + `apps/web`(React 19 · Vite · Node 24 · pnpm) | OpenAPI 계약 → 생성 타입 파이프라인, FSD 레이어 규칙, 모노레포 CI |
 | `react-vite/` | React 19 · Vite 8 · Node 24 · pnpm (FE 단독, 백엔드는 다른 레포) | `fullstack/apps/web`과 같은 뼈대. TanStack Router(파일 기반) · TanStack Query · zustand · tailwind 4, 계약 스냅샷 → 생성 타입, MSW, Storybook 10(Vitest 브라우저 모드), Playwright |
