@@ -51,8 +51,8 @@
       "step": 7,
       "name": "still-after-move",
       "tdd": false,
-      "status": "pending",
-      "summary": "테스트 658f5f8c"
+      "status": "completed",
+      "summary": "테스트 658f5f8c · 구현 594c25ef · 판정 둘 통과. 무작위 키 24000번에서 키 없이 바뀐 그림 215 → 0. 따로 9000번에서 넘침 0 · 고른 줄 없음 0. test_seat.py 53개 통과"
     }
   ],
   "reviews": [
@@ -63,7 +63,7 @@
         {
           "grade": "🟡",
           "text": "658f5f8-1 트랙 둘 이상을 펴고 ↑ · ↓로 줄을 옮기면 키 없이 다음 그리기에서 배치가 바뀐다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         }
       ]
     }
