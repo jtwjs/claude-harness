@@ -1,0 +1,60 @@
+{
+  "project": "claude-harness",
+  "phase": "board-tabs",
+  "docs": "docs/plans/dotfiles-board-view-2026-12-27",
+  "after": [
+    "board-top"
+  ],
+  "steps": [
+    {
+      "step": 1,
+      "name": "small-fixes",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "waiting-tab",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "misses-tab",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "memory-tab",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "usage-tab",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 6,
+      "name": "wake-setup-check",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    },
+    {
+      "step": 7,
+      "name": "docs-tabs",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 8,
+      "name": "real-check-tabs",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
