@@ -41,8 +41,9 @@
     {
       "step": 6,
       "name": "version-1-7-0",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "세 파일 1.7.0"
     },
     {
       "step": 7,
