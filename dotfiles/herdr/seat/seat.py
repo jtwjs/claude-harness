@@ -1444,8 +1444,10 @@ def _progress_rows(progress: Optional[dict], width: int) -> List[Row]:
     if "why" in progress:
         return [Row(ROW_BAND, _order_unknown(progress, width))]
     steps, now = progress["steps"], _now_steps(progress["steps"])
-    title, count = _plain(progress["title"]), f"    {progress['done']}/{progress['total']}"
+    title, count = _plain(progress["title"]), f"{progress['done']}/{progress['total']}"
     band_w = 2 + max(0, len(steps) * 2 - 1) + sum(now)  # 막대의 가장 좁은 폭
+    gap = 4 if display_width(title) + 4 + display_width(count) + band_w <= width else 2  # 이름보다 빈칸을 먼저 줄인다
+    count = " " * gap + count
     room = width - display_width(count)
     title = _fit(title, room - band_w if room - band_w >= min(_NAME_MIN, display_width(title)) else max(1, room))
     head = title + count
@@ -1556,7 +1558,7 @@ def _stuck_rows(model: dict, groups: List[TrackGroup], width: int) -> List[Tuple
     for g in (g for g in groups if _urgency(g) == 0):
         own, why = [x for x in items if x.get("트랙") in g.names], _reasons(g.panes)
         if own:
-            out.append((said(own), ""))
+            out.append((said(own), f"{g.word} {g.age}" if g.word == _BLOCKED_WORD else ""))
         elif g.word == WORD_STUCK:
             out.append((_some_names(why, room) if why else g.name, ""))
         else:
@@ -1566,9 +1568,11 @@ def _stuck_rows(model: dict, groups: List[TrackGroup], width: int) -> List[Tuple
 
 
 def _urgent_rows(model: dict, stuck: List[Tuple[str, str]], width: int) -> List[Row]:
-    """급한 줄: 막힘 → 내 차례 → 기한(지난 것 → 오늘 것). 이름표 · 이름 · 오른쪽에 무엇과 기다린 시간."""
+    """급한 줄: 막힘 → 내 차례 → 기한(지난 것 → 오늘 것). 이름표 · 이름 · 오른쪽에 무엇과 기다린 시간.
+    승인 창은 막힘 줄에 있어 내 차례 줄에서 뺀다. 그래서 내 차례의 줄은 첫 줄의 수보다 적을 수 있다."""
     at = model.get("at")
-    turns = turn_groups(model.get("my_turn"))
+    turns = [[f for f in g if f.get("kind") != "blocked"] for g in turn_groups(model.get("my_turn"))]
+    turns = [g for g in turns if g]
     waits = [_turn_wait(g, at) if _num(at) else "" for g in turns]
     due = sorted(_ledger_items(model, "날짜 지남")[0], key=lambda x: bool(x.get("오늘")))
     rows = [(WORD_STUCK, RED, text, right) for text, right in stuck]
