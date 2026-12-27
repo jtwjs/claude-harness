@@ -1053,6 +1053,8 @@ WORD_STALLED, WORD_HELD, WORD_NO_PANE, WORD_STUCK = "멈춤", "대기", "칸 없
 _SCREEN_WORDS = {WORD_WORKING: "진행 중", WORD_USER: "응답 대기", WORD_IDLE: "멈춤", WORD_STALLED: "오래 멈춤"}
 LABEL_TURN, LABEL_DUE, LABEL_NOW, LABEL_NEXT, LABEL_REST = "내 차례", "기한", "지금", "다음", "빈 워크트리"
 LABEL_READY, LABEL_LATER, LABEL_DATED = "바로 가능", "나중에", "날짜를 정해 둔 것"
+LABEL_AGAIN = "재발"
+LABEL_NO_PLAN, LABEL_PLANNED, LABEL_TRIAL, LABEL_RULE_ONLY = f"{LABEL_AGAIN} · 대책 없음", "대책 있음", "대책 시험 중", "규칙만 적음"
 LABEL_SIDE = "그 밖"  # 순서 밖 일
 LABEL_NO_REPO, LABEL_NO_ROLE = "레포 모름", "모름"
 _KIND_LABEL = {"temp": "임시", "phase": "phase"}  # 역할 워크트리는 역할만 쓴다
@@ -2057,15 +2059,20 @@ def _waiting_count(model: dict) -> str:
         return "?"
 
 
-_MISS_GROUPS = (("또 난 실수", RED, "막았는데 다시 났다"), ("글로만 막은 실수", YELLOW, "조심하자고 적기만 했다"),
-                ("아직 안 막은 실수", 0, "막는 장치가 없다"))
+_MISS_AGAIN = "또 난 실수"
+_MISS_KINDS = (_MISS_AGAIN, "글로만 막은 실수", "아직 안 막은 실수")  # track_ledger.py가 가른 묶음
+_MISS_GROUPS = ((LABEL_NO_PLAN, RED), (LABEL_PLANNED, 0), (LABEL_TRIAL, 0), (LABEL_RULE_ONLY, 0))  # 화면의 묶음 차례와 제목 색
 
 
 def _miss_groups(cell: dict) -> Dict[str, List[dict]]:
-    """「실수」 칸 → {묶음 이름: 실수들}. 묶음은 track_ledger.py가 갈랐다. 모르는 묶음이면 KeyError."""
-    out: Dict[str, List[dict]] = {name: [] for name, _, _ in _MISS_GROUPS}
+    """「실수」 칸 → {화면의 묶음: 실수들}. 장부의 「묶음」과 「고칠 것」으로 가른다. 모르는 「묶음」이면 KeyError."""
+    out: Dict[str, List[dict]] = {name: [] for name, _ in _MISS_GROUPS}
     for x in cell["items"]:
-        out[x["묶음"]].append(x)
+        if x["묶음"] not in _MISS_KINDS:
+            raise KeyError(x["묶음"])
+        plan = str(x["고칠 것"] or "").strip()
+        out[LABEL_TRIAL if plan.startswith("시험 중") else LABEL_PLANNED if plan
+            else LABEL_NO_PLAN if x["묶음"] == _MISS_AGAIN else LABEL_RULE_ONLY].append(x)
     return out
 
 
@@ -2084,7 +2091,7 @@ def _draw_todo_tab(model: dict, width: int, rows: int, now: float, view, clock: 
     return render_panel(model, width, rows, now, clock)  # 넘기지도 고르지도 않는다
 
 
-_FOLD_KEEP = 3  # 목록을 줄여 보일 때 뒤 묶음에 남기는 줄 수
+_FOLD_KEEP = 3  # 목록을 줄여 보일 때 남는 자리를 한 묶음에 몰아주기 전에 묶음마다 채우는 줄 수
 _BODY_MIN = 10  # 편 글의 칸이 이보다 좁으면 두 칸만 들여 쓴다
 
 
@@ -2140,9 +2147,8 @@ def _fold_groups(first: List[_Line], groups: List[_Group], foot: List[_Line], ro
     if len(groups) > 2:  # 묶음마다 「… N개 더」 한 줄부터
         for i in range(len(groups)):
             grow(i, 1)
-    grow(0, 2)
-    for upto in (1, 2, _FOLD_KEEP + 1):  # 뒤 묶음은 세 줄과 「… N개 더」까지
-        for i in range(1, len(groups)):
+    for upto in (2, _FOLD_KEEP + 1):  # 묶음마다 첫 줄까지, 그다음 앞 묶음부터 세 줄까지
+        for i in range(len(groups)):
             grow(i, upto)
     for i in range(len(groups)):  # 남는 자리는 앞 묶음부터
         grow(i, sizes[i])
@@ -2763,20 +2769,23 @@ def _miss_body(x: dict, row: str) -> str:
     return "\n".join(parts)
 
 
-def _miss_lines(items: List[dict], color: int, top: int, count_w: int, day_w: int, today: str, width: int, now: float) -> List[_Line]:
-    """실수 한 묶음의 줄들: 원인 · 횟수 막대 · 횟수 · 마지막 날. 많이 난 것, 늦게 난 것이 위다."""
-    wide = width >= _WIDE_MIN
-    gap, bar_w = (3, 10) if wide else (1, 5)
-    # 기록이 없으면 원장과 「기록」이 어긋난 것이다. 막대부터 날짜까지의 자리에 적고, 좁아도 이름보다 먼저 지킨다
-    side = bar_w + sum(gap + w for w in (count_w, day_w) if w)
-    none_w = max(display_width(_MISS_NONE), min(side, width - 2 - gap - _FILL_MIN))
+def _miss_lines(items: List[dict], tagged: bool, count_w: int, day_w: int, today: str, width: int, now: float) -> List[_Line]:
+    """실수 한 묶음의 줄들: 횟수 · 이름 · 마지막 날. 많이 난 것, 늦게 난 것이 위다. tagged면 막은 뒤 또 난 실수의 이름 뒤에 「재발」을 붙인다."""
     out = []
     for x in sorted(sorted(items, key=lambda x: x["마지막"] or "", reverse=True), key=lambda x: -x["횟수"]):
-        side_cells = [(_bar(x["횟수"], top, bar_w), bar_w, "<", color), (f"{x['횟수']}번", count_w, ">", 0),
-                      (_miss_day(x["마지막"], today, now), day_w, ">" if wide else "<", 0)]
-        row = _columns([(_plain(x["원인"]), None, "<", 0)] + (side_cells if x["횟수"] else [(_MISS_NONE, none_w, "<", YELLOW)]),
-                       width, gap=gap)
-        out.append(_Line(row, 1, x["ID"], _miss_body(x, row)))
+        # 기록이 없으면 원장과 「기록」이 어긋난 것이다. 횟수를 비우고 날짜 자리에 적는다. 좁아도 이름보다 먼저 지킨다
+        side, side_w, color = (_miss_day(x["마지막"], today, now), day_w, DIM) if x["횟수"] else (_MISS_NONE, display_width(_MISS_NONE), YELLOW)
+        lead = 2 + (count_w + 2 if count_w else 0)
+        room = width - lead - (side_w + 2 if side_w else 0)
+        if room < _FILL_MIN:  # 날짜를 빼거나, 기록이 없는 줄이면 빈 횟수 칸을 뺀다
+            side_w, lead = (0, lead) if x["횟수"] else (side_w, 2)
+            room = width - lead - (side_w + 2 if side_w else 0)
+        mark = f"  {LABEL_AGAIN}" if tagged and x["묶음"] == _MISS_AGAIN else ""
+        name = _fit(_plain(x["원인"]), max(1, room - display_width(mark)))
+        text = name + (_sgr(RED, mark) if mark else "") + " " * max(0, room - display_width(name + mark))
+        count = " " * (count_w - display_width(f"{x['횟수']}번")) + f"{x['횟수']}번  " if x["횟수"] else " " * (lead - 2)
+        out.append(_Line("  " + count + text + (f"  {_sgr(color, _pad(side, side_w))}" if side_w else ""), 1, x["ID"],
+                         _miss_body(x, name), lead))
     return out
 
 
@@ -2786,17 +2795,16 @@ def _misses_body(state: dict, width: int, now: float) -> Tuple[List[str], List[_
         return [_fit("실수노트 모름 (장부 아직 없음)", width)], [], ""
     if "실수" not in state:
         return [_fit("실수노트 모름 (플러그인이 옛 판임)", width)], [], ""
-    cell, today, wide = state["실수"], state["장부"]["오늘"], width >= _WIDE_MIN
+    cell, today = state["실수"], state["장부"]["오늘"]
     if not cell["ok"]:
         return [_fit(f"실수노트 모름 ({_plain(cell['why'])})", width)], [], ""
     counted = [x for x in cell["items"] if x["횟수"]]
-    top = max([x["횟수"] for x in counted] or [0])
     count_w = max([display_width(f"{x['횟수']}번") for x in counted] or [0])
     day_w = max([display_width(_miss_day(x["마지막"], today, now)) for x in counted] or [0])
     by_name = _miss_groups(cell)
-    groups = [_Group(_styled_head(f"{name} {len(by_name[name])}", "", width, f"  {what}" if wide else "", color),
-                     _miss_lines(by_name[name], color, top, count_w, day_w, today, width, now))
-              for name, color, what in _MISS_GROUPS if by_name[name]]
+    groups = [_Group(_styled_head(f"{name} {len(by_name[name])}", "", width, color=color),
+                     _miss_lines(by_name[name], name != LABEL_NO_PLAN, count_w, day_w, today, width, now))
+              for name, color in _MISS_GROUPS if by_name[name]]
     broken = cell["못 읽은 줄"]
     if broken:
         row_w = max(display_width(f"원장 {x['행']}행") for x in broken)
@@ -2805,9 +2813,7 @@ def _misses_body(state: dict, width: int, now: float) -> Tuple[List[str], List[_
             _Line(_columns([(f"원장 {x['행']}행", row_w, "<", 0), (_plain(x["이유"]), None, "<", 0)], width),
                   1, ("행", x["행"]), str(x["이유"]), 2 + row_w + 2) for x in broken]))
     week = cell["최근 7일"]
-    new, ended = week["새로 난 실수"], week["막아 끝낸 실수"]
-    foot = (f"최근 7일 새로 난 실수 {new} · 프로그램으로 막아 끝낸 실수 {ended}" if wide
-            else f"최근 7일 새 실수 {new} · 막아 끝낸 실수 {ended}")
+    foot = f"최근 7일 발생 {week['새로 난 실수']} · 해결 {week['막아 끝낸 실수']}"
     return [] if groups else [_fit("프로그램으로 못 막은 실수 없음", width)], groups, _fit(foot, width)
 
 
