@@ -31,6 +31,8 @@ Usage:
 대기함: secondBrain.queue의 「올림 대기」 줄에 있는 `규칙 후보: <문장> · 이유: … · PR: …` 칸. 줄의 꼴은 track_ledger.py 머리 글에 있다
     이 레포의 후보인지는 후보의 PR 주소로, 주소가 없으면 줄의 허브 링크를 hubFiles와 견줘 가른다(확장자는 있어도 없어도 같다)
     반영됐는지는 같은 키의 「올림 반영」 줄이 있는지로 본다. 표에 같은 문장이 있는 후보는 다시 내지 않는다
+    날짜가 secondBrain.queueSince보다 앞선 「올림 대기」 줄은 보지 않고 수만 낸다. 그날 줄과 날짜를 못 읽는 줄은 본다. 반영 줄은 날짜와
+    상관없이 읽는다. queueSince가 없으면 모두 본다
     결과
         아직 안 옮김                 반영 줄이 없다
         옮겼다는데 허브에 없음       반영 줄은 있는데 표에 같은 문장이 없다
@@ -39,7 +41,7 @@ Usage:
         칸이 없음 N줄                줄에 규칙 후보 칸이 없다. 키를 보인다. 반영된 뒤에는 내지 않는다
         어느 레포인지 모름 N줄       맞는 레포가 하나가 아니다. 못 받음 · 칸이 없음이면 그것도 같이 보인다
         꼴이 다른 줄 N개             칸은 있는데 문장 · 이유 · PR로 갈리지 않는다
-        없음 (올림 대기 줄 N개를 읽음)
+        없음 (올림 대기 줄 N개를 읽음 · <queueSince> 앞의 M줄은 안 봄)      N은 안 본 줄까지 넣은 수다. M이 0이면 뒤 구절은 없다
         설정 없음 · 못 읽음: <까닭>
 
 .claude/observations.md: 「규칙 후보」 절의 `- 규칙 후보: …` 줄. 코드 울타리 안은 읽지 않는다
@@ -198,7 +200,7 @@ def read_table(repo: str) -> tuple:
 # ---- 대기함
 
 def queue_lines(text: str, tail: str) -> tuple:
-    """대기함의 글 → ([(키, 허브 링크의 경로 또는 None, 칸들)], 반영된 키들). 줄의 종류는 먼저 나오는 표시로 가른다."""
+    """대기함의 글 → ([(날짜 또는 None, 키, 허브 링크의 경로 또는 None, 칸들)], 반영된 키들). 줄의 종류는 먼저 나오는 표시로 가른다."""
     waiting, done = [], set()
     for line in text.split("\n"):
         line = line.rstrip("\r")
@@ -216,7 +218,8 @@ def queue_lines(text: str, tail: str) -> tuple:
             rest = rest[:-len(tail)]
         link = ledger.QUEUE_HUB_RE.search(head)
         body = rest[key.end():]
-        waiting.append((key.group(), link.group(1) if link else None, re.sub(r"^ — ", "", body).split(" / ")))
+        day = line[2:12] if ledger.is_date(line[2:12]) else None
+        waiting.append((day, key.group(), link.group(1) if link else None, re.sub(r"^ — ", "", body).split(" / ")))
     return waiting, done
 
 
@@ -225,11 +228,18 @@ def read_queue(repo: str, texts) -> bool:
     brain_root()
     if ledger.brain_cell("queue") in (None, ""):
         raise Unread("설정 없음")
+    since = ledger.brain_cell("queueSince")
+    if since in (None, ""):
+        since = None
+    elif not ledger.is_date(since):
+        raise Unread("못 읽음: secondBrain.queueSince가 YYYY-MM-DD가 아님")
     try:
         box, tail = ledger.queue_file(), ledger.queue_tail()
     except ledger.Stop as e:
         raise Unread(f"못 읽음: {e}")
     waiting, done = queue_lines(read_text(box, "대기함을"), tail)
+    seen = [x for x in waiting if not (since and x[0] and x[0] < since)]
+    skipped = len(waiting) - len(seen)
     names = ("아직 안 옮김", "옮겼다는데 허브에 없음", "허브의 표를 못 읽어 견주지 못함", "못 받음", "칸이 없음", UNKNOWN, BAD)
     got, clean = {k: [] for k in names}, True
 
@@ -241,7 +251,7 @@ def read_queue(repo: str, texts) -> bool:
         got[name if len(repos) == 1 else UNKNOWN].append(line)
         clean = clean and not unread
 
-    for key, link, cells in waiting:
+    for _, key, link, cells in seen:
         hub = hub_owners(link) if link else set()
         found = [c.strip()[len(CELL):].strip() for c in cells if c.strip().startswith(CELL)]
         if not found and key not in done:
@@ -261,7 +271,8 @@ def read_queue(repo: str, texts) -> bool:
             elif texts is None or same(text) not in texts:
                 put(names[0] if key not in done else names[2] if texts is None else names[1], pr_repos(pr) or hub, line)
     parts = [f"{k} {len(v)}{'줄' if k in ('못 받음', '칸이 없음', UNKNOWN) else '개'}" for k, v in got.items() if v]
-    show("대기함", parts, [f"{k}: {x}" for k, v in got.items() for x in v], f"올림 대기 줄 {len(waiting)}개를 읽음")
+    show("대기함", parts, [f"{k}: {x}" for k, v in got.items() for x in v],
+         f"올림 대기 줄 {len(waiting)}개를 읽음" + (f" · {since} 앞의 {skipped}줄은 안 봄" if skipped else ""))
     return clean
 
 
