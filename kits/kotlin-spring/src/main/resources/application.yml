@@ -13,6 +13,9 @@ spring:
 springdoc:
   api-docs:
     path: /v3/api-docs
+  model-converters:
+    kotlin-request-schema-customizer:
+      enabled: false # 켜면(3.3 기본값) 기본값이 있는 요청 속성이 required 에서 빠져, @NotBlank String? = null 이 계약에 「선택」으로 나간다
 
 management:
   endpoints:

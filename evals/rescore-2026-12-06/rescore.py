@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""있는 eval 답을 에이전트를 다시 돌리지 않고 확정 기준으로 다시 채점한다(docs/slim-2026-12-06 「다시 채점 스크립트」).
+"""있는 eval 답을 에이전트를 다시 돌리지 않고 확정 기준으로 다시 채점한다.
 
 사용: python3 evals/rescore-2026-12-06/rescore.py --results <원자료 json> --criteria <criteria.json> --out <결과 json>
       [--limit N] [--max-cost USD] [--votes N] [--model 이름]

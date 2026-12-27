@@ -2,13 +2,19 @@
 """세션 여는 명령 — 사용자 설정의 명령 틀에 값을 채운 한 줄을 낸다 (하네스 레포 ADR-043).
 
 설정 파일: CLAUDE_SESSION_OPEN_CONFIG(테스트용) 또는 ~/.claude/session-open.json
-    꼴 {"command": "<명령 틀>"}
+    꼴 {"command": "<명령 틀>", "trackNameMax": <정수, 선택>}
+    trackNameMax 는 --track 값의 글자 수 한도다. 여는 도구가 붙이는 꼬리는 뺀 수를 적는다. render 가 명령을 낸 뒤, 값이 한도보다 길면
+    한도와 지금 길이를 stderr 에 알린다. 칸이 없으면 보지 않는다. 1 이상의 정수가 아니면(참 · 거짓 · null 도) 틀린 칸이라고 알린다.
+    어느 때나 명령과 종료 코드는 그대로다.
 틀의 자리: {cwd} · {name} · {effort} · {prompt} · {track} · {role}
     {cwd} · {prompt} · {effort} 는 꼭 있어야 한다. 모르는 자리 · 따옴표로 감싼 자리("{x}" · '{x}')는 틀린 틀이다.
 값은 자리마다 셸 따옴표(shlex.quote)로 감싼다. 이 스크립트는 명령을 실행하지 않는다.
+--brief 는 틀의 자리가 아니다. 지시문 파일을 주면 같은 폴더의 brief_check.py 로 먼저 검사하고, 통과하면 {prompt} 값 끝에
+    공통 글(../docs/track-common.md)도 읽으라는 문장을 붙인다. 지시문 없이 여는 세션은 「없음」을 주고, 검사와 문장을 건너뛴다.
+    지시문을 주면 --prompt 값 안에 같은 경로가 글자 그대로 있어야 한다. 없으면 받은 세션이 지시문 없이 시작하므로 종료 3이다.
 
 Usage:
-    session_open.py render --cwd <값> --name <값> --effort <값> --prompt <값> --track <값> --role <verify|impl|solo>
+    session_open.py render --cwd <값> --name <값> --effort <값> --prompt <값> --track <값> --role <verify|impl|solo> --brief <지시문 파일 경로|없음>
     session_open.py show          # 지금 틀을 그대로 낸다
     session_open.py set <틀>      # 칸이 없거나 빌 때만 쓴다. 다른 칸은 남긴다
 
@@ -17,11 +23,13 @@ Exit: 0 성공
       1 render · show: 설정 없음 · command 없음/빈 문자열 · JSON 깨짐 · 객체 아님
         set: 이미 command 가 있음 · 파일이 깨짐(파일은 그대로 둔다)
       2 사용법 오류 · 틀이 틀림(render · show 는 설정의 틀, set 은 받은 틀)
+      3 render: 첫 입력에 지시문 경로가 없음 · 지시문 검사 실패(칸이 빠짐 · 지시문이나 틀을 못 읽음) · 공통 글 파일이 없음. stdout 은 비어 있다
 """
 import json
 import os
 import re
 import shlex
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -29,9 +37,12 @@ from pathlib import Path
 SLOTS = ("cwd", "name", "effort", "prompt", "track", "role")
 REQUIRED = ("cwd", "prompt", "effort")
 ROLES = ("verify", "impl", "solo")
+NO_BRIEF = "없음"
+BRIEF_CHECK = Path(__file__).resolve().parent / "brief_check.py"
+COMMON = Path(__file__).resolve().parent.parent / "docs" / "track-common.md"
 SLOT_RE = re.compile(r"\{([a-z_]+)\}")
 USAGE = ("사용법: session_open.py render --cwd <값> --name <값> --effort <값> --prompt <값> "
-         "--track <값> --role <verify|impl|solo> | show | set <틀>")
+         "--track <값> --role <verify|impl|solo> --brief <지시문 파일 경로|없음> | show | set <틀>")
 
 
 def _say(msg: str) -> None:
@@ -111,7 +122,7 @@ def _check(tpl: str):
 
 
 def _load_template():
-    """(틀, 종료 코드). 코드가 0 이 아니면 틀은 None."""
+    """(설정, 종료 코드). 코드가 0 이면 설정의 command 는 맞는 틀이고, 아니면 설정은 None."""
     path = _config_path()
     cfg, state = _read(path)
     if state == "missing":
@@ -131,21 +142,47 @@ def _load_template():
     if why:
         _say(f"설정의 틀이 틀렸다({path}): {why}")
         return None, 2
-    return tpl, 0
+    return cfg, 0
 
 
 def _parse_render(args):
+    keys = SLOTS + ("brief",)
     vals = {}
     i = 0
     while i < len(args):
         key = args[i]
-        if not key.startswith("--") or key[2:] not in SLOTS or key[2:] in vals or i + 1 >= len(args):
+        if not key.startswith("--") or key[2:] not in keys or key[2:] in vals or i + 1 >= len(args):
             return None
         vals[key[2:]] = args[i + 1]
         i += 2
-    if set(vals) != set(SLOTS) or vals["role"] not in ROLES:
+    if set(vals) != set(keys) or vals["role"] not in ROLES:
         return None
     return vals
+
+
+def _brief_ok(brief: str) -> bool:
+    """지시문 검사와 공통 글 파일이 다 맞나. 아니면 검사가 낸 줄이나 까닭을 stderr 에 쓴다."""
+    r = subprocess.run([sys.executable, str(BRIEF_CHECK), "--", brief], capture_output=True)
+    if r.returncode:
+        _say(f"지시문 검사 실패({brief}) — 명령을 내지 않는다")
+        sys.stderr.flush()
+        sys.stderr.buffer.write(r.stdout + r.stderr)
+        sys.stderr.flush()
+        return False
+    if not COMMON.is_file():
+        _say(f"공통 글 파일이 없다({COMMON}) — 명령을 내지 않는다")
+        return False
+    return True
+
+
+def _note_long_track(cfg, track: str) -> None:
+    if "trackNameMax" not in cfg:
+        return
+    limit = cfg["trackNameMax"]
+    if type(limit) is not int or limit < 1:  # isinstance 는 True 도 정수로 센다
+        _say("설정의 trackNameMax 가 1 이상의 정수가 아니다. 트랙 이름의 길이를 보지 않았다")
+    elif len(track) > limit:
+        _say(f"트랙 이름이 한도보다 길다: 한도 {limit}자 · 지금 {len(track)}자")
 
 
 def _render(args) -> int:
@@ -153,10 +190,18 @@ def _render(args) -> int:
     if vals is None:
         _say(USAGE)
         return 2
-    tpl, rc = _load_template()
+    cfg, rc = _load_template()
     if rc:
         return rc
-    print(SLOT_RE.sub(lambda m: shlex.quote(vals[m.group(1)]), tpl))
+    if vals["brief"] != NO_BRIEF:
+        if vals["brief"] not in vals["prompt"]:
+            _say(f"첫 입력에 지시문 경로가 없다({vals['brief']}) — 명령을 내지 않는다. --prompt 값에 --brief 와 같은 경로를 넣는다")
+            return 3
+        if not _brief_ok(vals["brief"]):
+            return 3
+        vals["prompt"] += f" 먼저 {COMMON}도 통째로 읽는다"
+    print(SLOT_RE.sub(lambda m: shlex.quote(vals[m.group(1)]), cfg["command"]))
+    _note_long_track(cfg, vals["track"])
     return 0
 
 
@@ -164,10 +209,10 @@ def _show(args) -> int:
     if args:
         _say(USAGE)
         return 2
-    tpl, rc = _load_template()
+    cfg, rc = _load_template()
     if rc:
         return rc
-    print(tpl)
+    print(cfg["command"])
     return 0
 
 

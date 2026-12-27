@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""학습 카드 검사 · 저장소 세션 이름 읽기 · 이미 쓰인 개념 이름 읽기 (하네스 레포 ADR-066 · ADR-068).
+"""카탈로그 카드 검사 · 저장소 세션 이름 읽기 · 이미 쓰인 개념 이름 읽기 (하네스 레포 ADR-066 · ADR-068).
 
 카드 꼴 정본: docs/learning-level.md. 목록 정본: docs/learning-lists.md(이 스크립트 위치 기준).
 카드: 글 안에서 첫째 줄이 「열쇠 」로 시작하는 첫 코드 블록(``` 로 열고 닫음).
@@ -7,6 +7,7 @@
 Usage:
     catalog_card.py check <파일>   # 카드 검사. 「-」면 stdin
     catalog_card.py to <파일>      # 카드 repo 가 secondBrain.skipRepos 에 없으면 secondBrain.session 을 한 줄로 낸다. 「-」면 stdin
+    catalog_card.py to --no-card   # 카드 없이 secondBrain.session 을 한 줄로 낸다. skipRepos 는 카드에만 걸려서 보지 않는다
     catalog_card.py names          # 저장소 카탈로그 카드의 머리말에서 개념마다 「slug<탭>name」 한 줄
 
 설정: CLAUDE_CONDUCTOR_CONFIG(테스트용) 또는 ~/.claude/conductor.json
@@ -15,6 +16,7 @@ Usage:
 Exit: 0 check: stdout JSON 하나 / to: stdout 세션 이름 한 줄 / names: 이름이 하나 이상
       1 check: 걸린 것마다 stdout 「card: <무엇>」 한 줄
         to: 카드에 repo 없음 · 설정 없음 · 깨짐 · 칸 없음 · 문자열 아님 · 빈 값 · skipRepos 꼴이 틀림 · 모으지 않는 레포. stderr 이유 한 줄
+            --no-card 는 이 가운데 설정과 session 칸의 것만 본다
         names: 설정 · 저장소 · 맞는 폴더 · 이름이 없음. stderr 이유 한 줄(경로 · 파일 이름은 넣지 않는다)
       2 카드 없음 · 파일 못 읽음 · 목록 문서 못 읽음 · 사용법 틀림. stderr 한 줄
 """
@@ -24,7 +26,7 @@ import re
 import sys
 from pathlib import Path
 
-USAGE = "사용법: catalog_card.py check <파일|-> | to <파일|-> | names"
+USAGE = "사용법: catalog_card.py check <파일|-> | to <파일|-|--no-card> | names"
 LISTS = Path(__file__).resolve().parent.parent / "docs" / "learning-lists.md"
 REQUIRED_KEYS = {
     "source_kind": re.compile(r"^[a-z0-9-]+$"),
@@ -126,10 +128,8 @@ def check(src: str) -> int:
                 break
             if ln.strip():
                 summary.append(ln.strip())
-        lo, hi = (3, 3) if out.get("source_kind") == "sdd" else (1, 3)
-        if not lo <= len(summary) <= hi:
-            want = "3줄" if lo == hi else "1 ~ 3줄"
-            errs.append(f"작업 요약: {want}이어야 함 ({len(summary)}줄)")
+        if not 1 <= len(summary) <= 3:
+            errs.append(f"작업 요약: 1 ~ 3줄이어야 함 ({len(summary)}줄)")
         if any(s in ln for ln in summary for s in SAME_ABOVE):
             errs.append("작업 요약: 「위와 같음」 대신 세 줄 요약을 그대로 넣는다")
     out["summary"] = summary
@@ -221,6 +221,31 @@ def check(src: str) -> int:
     return 0
 
 
+def _session() -> tuple:
+    """지휘 설정의 (secondBrain, 저장소 세션 이름). 못 읽으면 이유를 내고 1 로 끝난다."""
+    path = Path(os.environ.get("CLAUDE_CONDUCTOR_CONFIG") or Path.home() / ".claude" / "conductor.json")
+    try:
+        cfg = json.loads(path.read_text(encoding="utf-8"))
+    except OSError:
+        _die(1, f"지휘 설정 없음: {path}")
+    except ValueError:
+        _die(1, f"지휘 설정이 깨짐: {path}")
+    sb = cfg.get("secondBrain") if isinstance(cfg, dict) else None
+    name = sb.get("session") if isinstance(sb, dict) else None
+    if name is None:
+        _die(1, "지휘 설정에 secondBrain.session 칸이 없음")
+    if not isinstance(name, str):
+        _die(1, "secondBrain.session 이 문자열이 아님")
+    if not name.strip():
+        _die(1, "secondBrain.session 이 비었음")
+    return sb, name.strip()
+
+
+def to_session() -> int:
+    print(_session()[1])
+    return 0
+
+
 def to(src: str) -> int:
     try:
         text = sys.stdin.read() if src == "-" else Path(src).read_text(encoding="utf-8")
@@ -239,21 +264,7 @@ def to(src: str) -> int:
     repo = repos[0] if repos else None
     if not repo:
         _die(1, "카드에 repo 열쇠가 없음")
-    path = Path(os.environ.get("CLAUDE_CONDUCTOR_CONFIG") or Path.home() / ".claude" / "conductor.json")
-    try:
-        cfg = json.loads(path.read_text(encoding="utf-8"))
-    except OSError:
-        _die(1, f"지휘 설정 없음: {path}")
-    except ValueError:
-        _die(1, f"지휘 설정이 깨짐: {path}")
-    sb = cfg.get("secondBrain") if isinstance(cfg, dict) else None
-    name = sb.get("session") if isinstance(sb, dict) else None
-    if name is None:
-        _die(1, "지휘 설정에 secondBrain.session 칸이 없음")
-    if not isinstance(name, str):
-        _die(1, "secondBrain.session 이 문자열이 아님")
-    if not name.strip():
-        _die(1, "secondBrain.session 이 비었음")
+    sb, name = _session()
     # 모으지 않는 레포(하네스 레포 ADR-069 결정 5). 칸이 없으면 거르지 않는다. 이유에 레포 이름을 넣지 않는다
     skip = sb.get("skipRepos")
     if skip is not None:
@@ -262,7 +273,7 @@ def to(src: str) -> int:
             _die(1, "secondBrain.skipRepos 꼴이 틀림")
         if repo.lower() in {r.strip().lower() for r in skip}:
             _die(1, "모으지 않는 레포")
-    print(name.strip())
+    print(name)
     return 0
 
 
@@ -412,6 +423,8 @@ def names() -> int:
 def main(argv: list) -> int:
     if len(argv) == 2 and argv[0] == "check":
         return check(argv[1])
+    if argv == ["to", "--no-card"]:
+        return to_session()
     if len(argv) == 2 and argv[0] == "to":
         return to(argv[1])
     if argv == ["names"]:

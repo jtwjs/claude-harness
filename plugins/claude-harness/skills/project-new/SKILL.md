@@ -1,6 +1,6 @@
 ---
 name: project-new
-description: 새 코드 레포를 kit 보일러플레이트(kotlin-spring·nextjs·fullstack 등)로 만들 때("Spring/Next로 새 레포", "보일러플레이트로 시작") 쓰고, 바로 harness-init 까지 돌린다. 노트 · 문서의 프로젝트 페이지를 만드는 요청은 아니다. 기존 레포에 하네스만 깔 때는 harness-init 을 쓴다.
+description: 새 코드 레포를 kit 보일러플레이트(kotlin-spring·nextjs·fullstack 등)로 만들 때("Spring/Next로 새 레포", "보일러플레이트로 시작") 쓰고, 바로 harness-init 까지 돌린다. 노트 · 문서의 프로젝트 페이지를 만드는 요청은 아니다. 기존 레포에 하네스만 깔 때는 harness-init 을 쓴다. 부르는 쪽은 사람이다(`/project-new`).
 allowed-tools: [Read, Write, Edit, Bash, Glob, Grep]
 disable-model-invocation: true
 ---
@@ -51,4 +51,4 @@ cd <대상 경로> && git init -q
 
 만든 경로 · kit · ref · 첫 검증 결과(앱별이면 앱마다) · `harness-init`이 비워 둔 칸 · 지워도 되는 예시 파일 목록.
 
-볼트 허브(지휘 자리의 프로젝트 노트)는 여기서 만들지 않는다. 마지막 줄에 「볼트 허브는 `/action project`」 한 줄을 안내한다.
+볼트 허브는 여기서 만들지 않는다. 마지막 줄에 「볼트 허브는 `/action project`」 한 줄을 안내한다.

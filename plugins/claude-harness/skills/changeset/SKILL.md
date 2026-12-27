@@ -1,6 +1,6 @@
 ---
 name: changeset
-description: git 변경사항을 분석해서 Changeset 파일을 자동으로 작성해줘. 사람이 `/changeset`으로 부른다 — 사용자 영향이 있는 기능 변경·이슈 해결이면 `sdd` ⑤ 마무리(SHIP)와 `commit`이 이 파일을 경로로 읽어 따른다(REFLECT 출구 조건 뒤). harness.json의 release.tool이 changesets 가 아니면 스스로 skip 한다.
+description: git 변경사항을 분석해서 Changeset 파일을 자동으로 작성해줘. 사용자 영향이 있는 기능 변경·이슈 해결이면 쓴다(REFLECT 출구 조건 뒤). harness.json의 release.tool이 changesets 가 아니면 스스로 skip 한다. 부르는 쪽은 commit · sdd다.
 allowed-tools: Bash(git *), Bash(node *), Read, Write
 disable-model-invocation: true
 ---
@@ -119,4 +119,4 @@ slug 근거: {커밋/diff에서 어떤 내용을 읽고 추론했는지 한 줄}
 이유: {bump 선택 근거 한 줄}
 ```
 
-생성 후 커밋하지 않는다. 개발자가 내용을 확인한 뒤 `/commit` 커맨드로 함께 커밋하도록 안내한다.
+생성 후 이 스킬은 커밋하지 않는다. `sdd` 마무리에서 불렸으면 멈추지 않고 `commit`으로 이어 간다. 따로 불렸으면 개발자가 내용을 확인한 뒤 `/commit` 커맨드로 함께 커밋하도록 안내한다.

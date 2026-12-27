@@ -150,8 +150,8 @@ def main() -> int:
     if g.returncode != 0:
         die("상태를 못 올렸다 — 이 레포에 쓰기 권한이 있는 gh 계정으로 다시")
 
-    # 11. PR 본문에 붙일 끝
-    print("PR 본문에 붙일 끝:")
+    # 11. 보고의 「확인한 것」에 붙일 끝
+    print("보고의 「확인한 것」에 붙일 끝:")
     print(tail(last))
     return 0
 

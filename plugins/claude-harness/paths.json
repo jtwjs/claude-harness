@@ -5,7 +5,7 @@
     "dir": "~/.config/claude-harness",
     "machine": "machine.json",
     "privatePatterns": "company-patterns",
-    "legacyDir": "~/.config/claude-dotfiles"
+    "ruleLog": "rule-log"
   },
   "machineDefaults": { "syncCheckout": "", "vault": "" }
 }

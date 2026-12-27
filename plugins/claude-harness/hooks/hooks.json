@@ -15,6 +15,30 @@
           {
             "type": "command",
             "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/worktree-guard.sh\""
+          },
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/commit-sweep.sh\""
+          },
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/worktree-read-first.sh\""
+          },
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/shared-commit.sh\""
+          },
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/whole-read.sh\""
+          },
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/stage-reread.sh\""
+          },
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/var-hangul.sh\""
           }
         ]
       },
@@ -28,6 +52,19 @@
           {
             "type": "command",
             "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/worktree-guard.sh\""
+          },
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/stage-reread.sh\""
+          }
+        ]
+      },
+      {
+        "matcher": "Read|Grep",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/whole-read.sh\""
           }
         ]
       }
@@ -54,12 +91,6 @@
           },
           {
             "type": "command",
-            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/weekly-readiness-check.sh\"",
-            "timeout": 15,
-            "statusMessage": "AI-Readiness 점검"
-          },
-          {
-            "type": "command",
             "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/prod-db-check.sh\"",
             "timeout": 10,
             "statusMessage": "운영 DB 차단 점검"
@@ -69,6 +100,33 @@
             "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/conductor-context.sh\"",
             "timeout": 30,
             "statusMessage": "지휘 현황"
+          },
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/identifier-session.sh\"",
+            "timeout": 10,
+            "statusMessage": "push 식별자 검사 준비"
+          }
+        ]
+      },
+      {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/lib/rule_log.py\" after-compact",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "InstructionsLoaded": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/lib/rule_log.py\" loaded",
+            "timeout": 15
           }
         ]
       }
@@ -78,7 +136,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/hypothesis-gate.sh\"",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/lib/rule_log.py\" signal",
             "timeout": 10
           }
         ]
@@ -92,6 +150,37 @@
             "type": "command",
             "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/lib/review_status.py\"",
             "timeout": 30
+          }
+        ]
+      },
+      {
+        "matcher": "^claude-harness:design-reviewer$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/lib/review_status.py\"",
+            "timeout": 30
+          }
+        ]
+      },
+      {
+        "matcher": "^claude-harness:rule-judge$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/lib/rule_log.py\" judge",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/stop-gate.sh\"",
+            "timeout": 300
           }
         ]
       }

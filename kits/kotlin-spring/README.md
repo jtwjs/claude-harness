@@ -1,6 +1,6 @@
 # kotlin-spring kit
 
-Spring Boot 4.2 · Kotlin 2.4 · JDK 21 · MySQL 8.4 보일러플레이트.
+Spring Boot 4.2 · Kotlin 2.5 · JDK 21 · MySQL 8.4 보일러플레이트.
 
 ```bash
 ./gradlew bootRun   # Docker 가 떠 있으면 compose.yaml 의 MySQL 을 자동 기동한다
@@ -13,7 +13,7 @@ Swagger UI: http://localhost:8080/swagger-ui.html
 | 단계 | 명령 | 비고 |
 |---|---|---|
 | format | `./gradlew ktlintCheck` | 고치기는 `./gradlew ktlintFormat` |
-| lint | — | detekt는 Kotlin 2.4 안정판 미지원 |
+| lint | — | Kotlin 2.5를 지원하는 detekt 안정판이 없다(2.0.0 알파만 지원) |
 | typecheck | `./gradlew compileKotlin compileTestKotlin` | |
 | test | `./gradlew test` | Docker 필요(Testcontainers MySQL). 계약 스냅샷 테스트 포함 |
 | build | `./gradlew build -x test` | `-x`는 그래프 전체에서 test를 빼므로 test와 한 명령에 섞지 않는다 |
@@ -21,6 +21,7 @@ Swagger UI: http://localhost:8080/swagger-ui.html
 
 - JDK 21이 필요하다. 기본 java가 다르면 `JAVA_HOME`을 21로 지정해 실행한다.
 - API를 바꿨으면 `UPDATE_CONTRACTS=1 ./gradlew test --tests '*OpenApiContractTest'`로 `contracts/openapi.json`을 다시 쓰고 같이 커밋한다.
+- 기본값이 있고 null이 안 되는 요청 필드(예: `val pinned: Boolean = false`)는 빠져도 서버가 받지만, 계약에는 「필수」로 적힌다.
 
 ## 에러 응답
 

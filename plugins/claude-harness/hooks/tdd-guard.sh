@@ -15,10 +15,11 @@ CFG="$REPO_ROOT/.claude/harness.json"
 command -v python3 >/dev/null 2>&1 || { HOOK_RESULT=nopython; exit 0; }
 
 input=$(cat 2>/dev/null || true)
+HOOK_INPUT="$input"
 [ -n "$input" ] || { HOOK_RESULT=noinput; exit 0; }
 
 # 판정은 python 이 한다. 막을 때는 deny JSON 한 줄, 아니면 결과 이름 한 단어(+ 탭 + 상세)를 stdout 에 — 기록용. JSON 만 그대로 내보낸다.
-out=$(INPUT="$input" CFG="$CFG" ROOT="$REPO_ROOT" python3 <<'PY'
+out=$(INPUT="$input" CFG="$CFG" ROOT="$REPO_ROOT" python3 -I <<'PY'
 import json, os, sys, fnmatch, pathlib
 
 def done(result, detail=""):
@@ -95,12 +96,17 @@ else:
 if any((root / c).is_file() for c in cands):
     done("paired")
 
-reason = (
-    f"TDD GUARD: '{p.name}' 의 짝 테스트가 없습니다. 구현 전 실패 테스트를 먼저 작성하세요.\n"
-    f"  기대 경로: {expect}\n"
-    f"  대상 범위는 .claude/harness.json 의 tdd.include, 면제는 tdd.exclude 이고,\n"
-    f"  '무엇을 테스트하고 무엇을 안 하는가'의 정본은 .claude/rules/testing.md §0 입니다."
-)
+# 알림은 레포에 실제로 있는 파일만 가리킨다 — 없는 규칙 파일을 가리키면 막힌 세션이 찾다가 멈춘다
+RULE_FILE = ".claude/rules/testing.md"
+lines = [
+    f"[tdd-guard] '{rel}' 의 짝 테스트가 없어 쓰기를 막았습니다.",
+    f"  대신 할 일: 실패 테스트를 먼저 씁니다. 기대 경로: {expect}",
+    f"  대상 범위는 .claude/harness.json 의 tdd.include, 면제는 tdd.exclude 입니다.",
+]
+if (root / RULE_FILE).is_file():
+    lines.append(f"  무엇을 테스트하고 무엇을 안 하는지의 정본은 {RULE_FILE} §0 입니다.")
+lines.append("  여전히 되는 것: 테스트 파일 쓰기 · 대상 밖이나 면제 파일 쓰기 · 짝 테스트가 생긴 뒤 이 파일 쓰기.")
+reason = "\n".join(lines)
 print(json.dumps({"hookSpecificOutput": {
     "hookEventName": "PreToolUse",
     "permissionDecision": "deny",

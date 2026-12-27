@@ -1,173 +1,81 @@
+<!-- 이 글은 새 컴퓨터를 켰거나 구조를 잊은 내가 다음에 할 일을 찾는 글이다. 개수 · 버전 · 목록 · 설치 명령을 옮겨 적지 않는다. 긴 것은 docs/나 폴더의 README에 쓰고 여기서는 가리킨다. -->
+
 # claude-harness
 
-레포에서 AI와 일하는 방식을 까는 Claude Code 플러그인이다. 기능 · 버그 작업을 계획 → 구현 → 리뷰 → 회고 → 마무리로 잇고, 정해 둔 곳에서만 사람에게 묻는다.
+AI와 일하는 내 방식을 한 곳에 모아 둔 레포다.
 
-A Korean-language Claude Code plugin that sets up a spec-first workflow (plan → implement → review → reflect → ship) in your repo.
+- Claude Code 플러그인
+- 내 컴퓨터의 Claude Code 설정
+- 새 프로젝트의 코드 뼈대
 
-[![version](https://img.shields.io/badge/dynamic/json?url=https://raw.githubusercontent.com/jtwjs/claude-harness/main/plugins/claude-harness/.claude-plugin/plugin.json&query=$.version&label=version)](docs/changes/)
+한 곳에 두는 까닭은 어느 컴퓨터 · 어느 레포에서나 같은 방식으로 일하려는 것이다.
+
+[![version](https://img.shields.io/badge/dynamic/json?url=https://raw.githubusercontent.com/jtwjs/claude-harness/main/plugins/claude-harness/.claude-plugin/plugin.json&query=$.version&label=version)](https://github.com/jtwjs/claude-harness/pulls?q=is%3Apr+is%3Amerged)
 [![MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-```bash
-/plugin marketplace add jtwjs/claude-harness
-/plugin install claude-harness@jtwjs-plugins
-```
+## 새 컴퓨터에서 세우기
 
-대상 레포에서 `/harness-init`을 한 번 돌리고(새 프로젝트는 `/project-new`), 그다음부터는 "~기능 추가해줘"처럼 말하거나 `/sdd`로 시작한다.
+1. Claude Code를 설치하고 한 번 로그인한다
+2. 미리 깔 도구를 깐다
+   - 무엇을 까는지는 [`dotfiles/README.md` 「빠른 시작」](dotfiles/README.md#빠른-시작)에 있다
+3. 이 레포를 받기 전용으로 clone한다
+   - 개발하는 checkout과 다른 폴더에 둔다
+4. 그 clone에서 `dotfiles/sync.sh --first`를 돌린다
+   - `~/.claude` 설정이 깔린다
+   - Claude Code를 다시 켜면 플러그인은 첫 세션에서 저절로 받는다
+5. 남은 것은 체크리스트대로 한다
+   - 계정 로그인 · 커넥터 · 비공개 레포가 필요한 단계다
+   - 전체 순서는 [「새 맥 · 새 Claude 계정 체크리스트」](dotfiles/README.md#새-맥--새-claude-계정-체크리스트)에 있다
 
-```mermaid
-flowchart TD
-  A([요청]) --> D["① 계획 · DESIGN<br/>왜 → PRD · ARCHITECTURE · ADR"]
-  D --> D1{🙋 Readiness 착수 판단}
-  D1 --> P["① 계획 · PLAN<br/>sdd-plan: step 분해"]
-  P --> P1{🙋 step 계획 승인}
-  P1 --> R["② IMPLEMENT<br/>step마다 테스트 먼저 → 구현 · 판정 스크립트 둘"]
-  R -.->|blocked · 재시도 뒤 실패| R1{🙋}
-  R --> V["③ REVIEW · sdd-review → code-reviewer"]
-  V -->|위반| R
-  V --> V1{🙋 최종 판정}
-  V1 --> F["④ REFLECT<br/>회고 → 하네스 되돌림 → 지식 정리"]
-  F --> F1{🙋 출구 조건}
-  F1 --> S["⑤ 마무리<br/>세 줄 요약 → changeset → commit → pr-write → 학습 카드"]
-  S --> S1{🙋 PR 생성}
-```
+## 프로젝트에 깔기
 
-`sdd`가 이 흐름을 이어 돌리고, 단계마다 정해 둔 🙋에서만 멈춘다. 🙋 자리의 정본은 [`plugins/claude-harness/skills/sdd/SKILL.md`](plugins/claude-harness/skills/sdd/SKILL.md) 「단계 → 스킬 · 체크포인트」 표다.
+- 새 프로젝트: `/project-new`로 `kits/`의 코드 뼈대를 받고 `/harness-init`을 돌린다
+- 있는 레포: `/harness-init`을 한 번 돌린다
+- 그다음: "~기능 추가해줘"처럼 말하거나 `/sdd`로 시작한다
 
-필요한 것: git · python3(없으면 훅 10개 중 9개가 꺼지고 `cadence-reminder`도 일부 검사를 건너뛴다 — 경고를 내는 건 `block-dangerous-bash` · `identifier-check`(목록 파일이 있을 때만) · `worktree-guard`(워크트리 세션에서만) 셋뿐) · (선택) gh.
+깔면 레포에 무엇이 남는지와 플러그인만 따로 까는 명령은 [`docs/after-install.md`](docs/after-install.md)에 있다.
 
-## 왜 만들었나
+## 폴더 셋의 관계
 
-| 문제 | 하네스가 하는 일 | 확인 장치 |
+| 폴더 | 맡는 것 | 어디에 남나 |
 |---|---|---|
-| AI가 빈칸을 추측으로 채운다 | 스펙(PRD · 수용 조건)을 먼저 세우고 step으로 쪼갠다 | 수용 조건이 실행 가능한 명령이다 |
-| "됐다"는 말과 실제 동작이 다르다 | tdd를 켠 step은 테스트 먼저, 검증 세션이 판정 스크립트로 확인한다 | 테스트 커밋 시점에 실패 · 뒤에 테스트 파일 무변경 · 테스트 통과 |
-| 위험한 명령 · 짝 테스트 없는 구현이 섞인다 | 훅이 막거나 알린다 | 아래 훅 표 · `hooks/test.sh` · 로컬 검증 체크 |
+| `plugins/claude-harness/` | 레포에서 AI와 일하는 방식(스킬 · 에이전트 · 훅 · 템플릿) | 플러그인 + 각 레포의 `.claude/` |
+| `dotfiles/` | 내 맥의 Claude Code 환경(전역 CLAUDE.md · 응답 말투 · 상태줄 · 플러그인 목록 · 개인 스킬) | `~/.claude/` |
+| `kits/` | 새 프로젝트의 코드 뼈대(kotlin-spring · nextjs · fullstack 등) | 새 레포의 코드 |
 
-## 무엇이 들었나
+- 설치되는 것은 `plugins/claude-harness/`뿐이다
+- 순서가 있는 작업 절차(SDD 단계 등)는 플러그인에 둔다
+- 그 밖의 개인 설정은 `dotfiles/`에 둔다
+- `dotfiles/`가 하네스 스크립트를 부를 때는 `~/.config/claude-harness/machine.json`의 `syncCheckout`에서 찾는다
 
-스킬 26개(자동 입구 6 · 나머지는 `/이름` 또는 `sdd`가 경로로 읽음) · 에이전트 6개 · 훅 10개.
+폴더마다 자세한 것:
 
-| 종류 | 이름 | 언제 | 부르는 법 |
-|---|---|---|---|
-| 자동 입구 | [`sdd`](plugins/claude-harness/skills/sdd/SKILL.md) | 기능을 만들거나 버그를 고칠 때(PRD 없는 막연한 과제 포함) | 자동 · `/sdd` |
-| 자동 입구 | [`conductor`](plugins/claude-harness/skills/conductor/SKILL.md) | 병렬 트랙(worktree 세션 2개 이상)의 지휘를 맡길 때 | 자동 · `/conductor` |
-| 자동 입구 | [`slack-writing`](plugins/claude-harness/skills/slack-writing/SKILL.md) | 슬랙 · DM 메시지를 쓰거나 다듬을 때 | 자동 · `/slack-writing` |
-| 자동 입구 | [`notion-writing`](plugins/claude-harness/skills/notion-writing/SKILL.md) | 조직에 공유할 문서(제안 · 보고 · 기획)를 쓸 때 | 자동 · `/notion-writing` |
-| 자동 입구 | [`commit`](plugins/claude-harness/skills/commit/SKILL.md) | 커밋을 시킬 때 | 자동 · `/commit` |
-| 자동 입구 | [`pr-write`](plugins/claude-harness/skills/pr-write/SKILL.md) | PR을 올려 달라고 할 때 | 자동 · `/pr-write` |
-| 단계 | [`sdd-plan`](plugins/claude-harness/skills/sdd-plan/SKILL.md) | 설계가 끝나 step 계획을 세울 때 | `sdd`가 경로로 · `/sdd-plan` |
-| 단계 | [`sdd-review`](plugins/claude-harness/skills/sdd-review/SKILL.md) | 구현 뒤 머지 · 커밋 전에 diff를 대조할 때 | `sdd`가 경로로 · `/sdd-review` |
-| 단계 | [`design-brief`](plugins/claude-harness/skills/design-brief/SKILL.md) | 화면이 있는 기능에서 시안을 그리기 직전 | `sdd`가 경로로 · `/design-brief` |
-| 단계 | [`design-critique`](plugins/claude-harness/skills/design-critique/SKILL.md) | 시안을 구현 전에 평가할 때 | `sdd`가 경로로 · `/design-critique` |
-| 단계 | [`design-reconcile`](plugins/claude-harness/skills/design-reconcile/SKILL.md) | 구현 화면을 시안과 대조할 때 | `sdd`가 경로로 · `/design-reconcile` |
-| 단계 | [`changeset`](plugins/claude-harness/skills/changeset/SKILL.md) | 릴리스 도구가 changesets이고 사용자 영향이 있을 때 | `sdd` · `commit`이 경로로 · `/changeset` |
-| 단계 | [`harness-gaps`](plugins/claude-harness/skills/harness-gaps/SKILL.md) | 같은 지시 · 같은 교정이 반복될 때(3회부터 후보) | `sdd` REFLECT가 경로로 · `/harness-gaps` |
-| 단계 | [`explain`](plugins/claude-harness/skills/explain/SKILL.md) | 변경 하나를 어떻게 · 왜로 풀어 설명받을 때. 「학습용으로」면 개념 · 원리 · 응용 세 층과 퀴즈가 든 HTML을 로컬 폴더에 쌓는다 | `sdd` 마무리가 경로로 · `/explain` · `/explain <대상> 학습용으로` |
-| 슬래시 입구 | [`why`](plugins/claude-harness/skills/why/SKILL.md) | 이유가 흐리거나 주장 · 결정의 근거를 따질 때 | `/why` |
-| 슬래시 입구 | [`how`](plugins/claude-harness/skills/how/SKILL.md) | 코드가 어떻게 도는지 · 새 코드를 어느 레이어에 둘지 물을 때 | `/how` |
-| 슬래시 입구 | [`harness-init`](plugins/claude-harness/skills/harness-init/SKILL.md) | 레포에 하네스를 처음 깔거나 업그레이드할 때, 지휘 자리를 깔 때 | `/harness-init` |
-| 슬래시 입구 | [`project-new`](plugins/claude-harness/skills/project-new/SKILL.md) | kit 보일러플레이트로 새 레포를 만들 때 | `/project-new` |
-| 슬래시 입구 | [`harness-doctor`](plugins/claude-harness/skills/harness-doctor/SKILL.md) | 깔린 하네스가 썩었는지 점검할 때 | `/harness-doctor` |
-| 슬래시 입구 | [`harness-score`](plugins/claude-harness/skills/harness-score/SKILL.md) | 레포가 AI와 일하기 좋은지 점수를 매길 때 | `/harness-score` |
-| 슬래시 입구 | [`no-comments`](plugins/claude-harness/skills/no-comments/SKILL.md) | 주석을 걷고 구조 · 검사로 옮길 때 | `/no-comments` |
-| 슬래시 입구 | [`statechart`](plugins/claude-harness/skills/statechart/SKILL.md) | 상태가 바뀌는 시스템을 TLA+로 검사하고 그림으로 볼 때 | `/statechart` |
-| 슬래시 입구 | [`reframe`](plugins/claude-harness/skills/reframe/SKILL.md) | 만드는 것을 그 분야 전문가의 말로 다시 볼 때 | `/reframe` |
-| 슬래시 입구 | [`sharpen`](plugins/claude-harness/skills/sharpen/SKILL.md) | 과제를 크게가 아니라 깊게 다시 쓸 때 | `/sharpen` |
-| 슬래시 입구 | [`absorb`](plugins/claude-harness/skills/absorb/SKILL.md) | 밖에서 온 자료를 지금 자리에 들일지 대조해 판정하고 고른 것만 들일 때 | `/absorb` |
-| 슬래시 입구 | [`tutorial`](plugins/claude-harness/skills/tutorial/SKILL.md) | 레포 하나 전체를 Why → What → How로 읽을 때. 학습용 · 포트폴리오용 HTML을 로컬 폴더에 쌓는다 | `/tutorial` · `/tutorial <레포 경로> 포트폴리오용` |
-| 슬래시 입구 | [`request-map`](plugins/claude-harness/skills/request-map/SKILL.md) | 기능 하나를 맡아 손대기 전에 요청 길 · 실패 · 위조 단계 · 먼저 알아야 할 것을 볼 때. HTML을 로컬 폴더에 쌓는다 | `/request-map <기능 한 줄> <레포 경로>` |
-| 슬래시 입구 | [`ledger-audit`](plugins/claude-harness/skills/ledger-audit/SKILL.md) | 새로 맡은 기존 레포를 장부 칸마다 지금 상태 · 개선할 것으로 파악할 때. 레포에는 쓰지 않고 마크다운 한 장을 로컬 폴더에 쌓는다 | `/ledger-audit [레포 경로] [범위] [저장 폴더]` |
+- [`dotfiles/README.md`](dotfiles/README.md)
+- [`kits/README.md`](kits/README.md)
 
-| 에이전트 | 언제 |
-|---|---|
-| [`test-writer`](plugins/claude-harness/agents/test-writer.md) | 사람이 TDD를 엄격하게 할 때, 수용 조건을 실패하는 테스트로 |
-| [`feature-builder`](plugins/claude-harness/agents/feature-builder.md) | 실패하는 테스트를 통과시키거나 합의한 작은 수정을 할 때 |
-| [`code-reviewer`](plugins/claude-harness/agents/code-reviewer.md) | `sdd-review`가 넘기거나 체크리스트 밖 판단이 필요할 때 |
-| [`root-cause-debugger`](plugins/claude-harness/agents/root-cause-debugger.md) | 원인 모를 버그 · 간헐적 실패의 근본 원인을 찾을 때 |
-| [`comment-hunter`](plugins/claude-harness/agents/comment-hunter.md) | `/no-comments`가 범위 안 주석을 걷을 때만 |
-| [`ledger-reviewer`](plugins/claude-harness/agents/ledger-reviewer.md) | 초기 설정 마무리 확인 · sdd 설계 재검토 때 층마다 장부를 채점할 때 |
+옮겨 온 내력(2026-12):
 
-구현 단계의 판정 스크립트는 [`plugins/claude-harness/skills/sdd/scripts/`](plugins/claude-harness/skills/sdd/scripts/)에 있다 — 테스트 무변경 · 테스트 통과 · 구현 시작 관문(ADR-028).
-
-<details>
-<summary>훅 10개 — 막는 것 / 알리기만</summary>
-
-| 훅 | 언제 | 막는 것 / 알리기만 |
-|---|---|---|
-| [`block-dangerous-bash`](plugins/claude-harness/hooks/block-dangerous-bash.sh) | Bash 전 | 막는 것 — 사고 패턴([`deny-patterns.yaml`](plugins/claude-harness/hooks/deny-patterns.yaml)) · owner별 gh 쓰기 계정 · `gh pr merge`는 사람 확인 · 운영 DB 조회 밖 SQL(`guard.prodDb`를 적은 레포) |
-| [`identifier-check`](plugins/claude-harness/hooks/identifier-check.sh) | Bash 전 | 막는 것 — 내보낼 글(push할 커밋 · `gh` PR/이슈 본문)의 목록 패턴 · 홈 경로, 목록 파일이 있을 때만. 자리는 `~/.config/claude-harness/company-patterns`(플러그인 `paths.json` `local.*`). 옛 자리 `~/.config/claude-dotfiles/company-patterns`만 있으면 그 목록을 읽고, 막을 때 옮기라는 안내를 붙인다 |
-| [`worktree-guard`](plugins/claude-harness/hooks/worktree-guard.sh) | Write/Edit · Bash 전 | 막는 것 — 워크트리 세션이 그 워크트리 밖에 쓰기(같은 레포 다른 워크트리 · 임시 폴더 · `~/.claude/projects` · `~/.claude/plans` · 하네스 데이터 폴더는 안), 워크트리 세션에서만 |
-| [`tdd-guard`](plugins/claude-harness/hooks/tdd-guard.sh) | Write/Edit 전 | 막는 것 — 짝 테스트 없는 구현 파일(`harness.json` `tdd.include` · `tdd.exclude`) |
-| [`auto-format`](plugins/claude-harness/hooks/auto-format.sh) | Write/Edit 뒤 | 알리기만 — 바뀐 파일 포맷(실패해도 막지 않음) |
-| [`cadence-reminder`](plugins/claude-harness/hooks/cadence-reminder.sh) | 세션 시작 | 알리기만 — 회고 · 점검 주기 |
-| [`weekly-readiness-check`](plugins/claude-harness/hooks/weekly-readiness-check.sh) | 세션 시작 | 알리기만 — AI-Readiness 점수가 떨어졌을 때 |
-| [`prod-db-check`](plugins/claude-harness/hooks/prod-db-check.sh) | 세션 시작 | 알리기만 — `guard.prodDb`를 적었는데 운영 DB 주소를 못 읽을 때 |
-| [`conductor-context`](plugins/claude-harness/hooks/conductor-context.sh) | 세션 시작 | 알리기만 — 지휘 자리에서 트랙 현황 · 열린 지휘 이슈 |
-| [`hypothesis-gate`](plugins/claude-harness/hooks/hypothesis-gate.sh) | 프롬프트 제출 | 알리기만 — 지휘 자리에서만 판정 지시를 컨텍스트에 넣는다(프롬프트를 막지 않음) |
-
-</details>
-
-## 설치하면 생기는 것
-
-`/harness-init`이 대상 레포에 남기는 것(템플릿은 [`plugins/claude-harness/templates/`](plugins/claude-harness/templates/)):
-
-| 자리 | 담는 것 |
-|---|---|
-| `CLAUDE.md` | 항상 읽히는 짧은 지침 — 절대 금기 · 검증 명령 · 링크 |
-| `.claude/harness.json` | 정본 설정 — 검증 명령 · TDD 범위 · 기준 브랜치 · 릴리스 도구 |
-| `.claude/settings.json` | 훅이 꺼진 환경에서도 막히는 `permissions.deny`(이미 있으면 빠진 줄만 승인 뒤 합침) |
-| `.claude/rules/` · `.claude/references/` | 경로에 걸릴 때 읽히는 판정 규칙 / 필요할 때 여는 고치는 법 |
-| `.claude/rules/frontend.md` | 프론트 팩 레포만. 이 레포의 프론트 구현 방법 결정 장부 — 프론트 파일을 만질 때 실린다 |
-| `.claude/README.md` · `.claude/observations.md` | 상황별로 무엇을 부를지 / 반복을 세는 계수기 |
-| `.github/` | CI 워크플로 · PR 템플릿 · Dependabot(레포에 없을 때만) |
-| `docs/{feature-YYYY-MM-DD}/` · `phases/{task}/` | 기능마다 PRD · ARCHITECTURE · ADR / step 계획과 기록 |
-
-레포 밖 설정(있을 때만 읽는다):
-
-| 파일 | 하는 일 |
-|---|---|
-| `~/.claude/gh-accounts.txt` | `owner 계정` 한 줄 — 그 owner 레포에 이슈 · PR · 릴리스를 쓰는 gh 명령은 그 계정일 때만 통과 |
-| `~/.claude/conductor.json` | 지휘 자리 · 대상 레포 목록 · 세컨드브레인 경로(`conductor`, `conductor-context`, `hypothesis-gate`, `harness-init`, `harness-doctor`) |
-| `~/.claude/hypothesis-gate.json` · `~/.claude/hypothesis-ledger.jsonl` | `hypothesis-gate`의 기준 횟수 / 판정 기록(추가만) |
-
-모든 레포에서 도는 훅: `block-dangerous-bash`(운영 DB 가드만 `harness.json`이 있을 때) · `identifier-check`(목록 파일이 있을 때만) · `worktree-guard`(워크트리 세션에서만) · `hypothesis-gate` · `conductor-context`(둘 다 지휘 자리일 때만 출력).
-
-`.claude/harness.json`이 있는 레포에서만 도는 훅: `tdd-guard` · `auto-format` · `cadence-reminder` · `weekly-readiness-check` · `prod-db-check`.
-
-개인 작업 방식을 기준으로 만든 하네스라 필요한 것만 골라 쓰길 권한다.
-
-## 원칙
-
-입구 스킬은 판단 전에 원칙 목차를 읽고, 쓰는 원칙은 원문을 읽는다 — 목록은 [`plugins/claude-harness/docs/principles/INDEX.md`](plugins/claude-harness/docs/principles/INDEX.md).
-
-## 업데이트 · 끄기
-
-```bash
-claude plugin marketplace update jtwjs-plugins && claude plugin update claude-harness@jtwjs-plugins   # 업데이트 뒤 대상 레포에서 /harness-init(업그레이드 모드)
-claude plugin disable claude-harness@jtwjs-plugins                                                        # 플러그인 전체 끄기
-```
-
-한 레포에서만 끄려면 그 레포의 `.claude/harness.json`을 치운다 — 위 「`.claude/harness.json`이 있는 레포에서만 도는 훅」이 멈춘다.
+- `dotfiles/`: [claude-dotfiles](https://github.com/jtwjs/claude-dotfiles)에서
+- `kits/`: [stack-kits](https://github.com/jtwjs/stack-kits)에서
+- 옛 히스토리는 그 두 레포에 있다
 
 ## 더 보기
 
-- 변경 이력: [`docs/changes/`](docs/changes/) · 설계 근거: [`docs/design-notes.md`](docs/design-notes.md)
-- 함께 쓰는 레포: [claude-dotfiles](https://github.com/jtwjs/claude-dotfiles)(맥의 `~/.claude` 설정 · 플러그인 자동 설치) · 코드 뼈대는 이 레포 `kits/`(`/project-new`가 쓴다)
-- 가져온 것: `how` · `no-comments`(+ `comment-hunter`) · `reframe` · `sharpen` · `statechart`는 PStack(MIT)을 고쳐 썼다. 저작권 표기는 각 SKILL.md 끝에 있다.
+| 알고 싶은 것 | 여는 곳 |
+|---|---|
+| 단계 흐름과 사람이 멈추는 곳 | [`sdd` SKILL.md](plugins/claude-harness/skills/sdd/SKILL.md) |
+| 스킬(언제 쓰나는 파일마다 `description`) | [`plugins/claude-harness/skills/`](plugins/claude-harness/skills/) |
+| 에이전트 | [`plugins/claude-harness/agents/`](plugins/claude-harness/agents/) |
+| 훅(무엇을 막나는 파일마다 머리 주석) | [`plugins/claude-harness/hooks/`](plugins/claude-harness/hooks/) |
+| 무엇을 막고 무엇을 일부러 안 막나 | [`SECURITY.md`](SECURITY.md) |
+| 낱말의 뜻 | [`terms.md`](plugins/claude-harness/docs/terms.md) |
+| 원칙 | [`principles/INDEX.md`](plugins/claude-harness/docs/principles/INDEX.md) |
+| 설치하면 레포에 생기는 것 · 업데이트 · 끄기 | [`docs/after-install.md`](docs/after-install.md) |
+| 왜 이렇게 생겼나 | [`docs/design-notes.md`](docs/design-notes.md) |
+| 이 레포를 고칠 때의 검증과 구조 | [`CLAUDE.md`](CLAUDE.md) |
+| 변경 이력 | [머지된 PR 목록](https://github.com/jtwjs/claude-harness/pulls?q=is%3Apr+is%3Amerged) |
 
-<details>
-<summary>관리자용</summary>
+가져온 것:
 
-```bash
-# 설치되는 것은 plugins/claude-harness/ 뿐이다(.claude-plugin/marketplace.json source). 나머지 폴더는 개발용이다
-bash hooks/test.sh             # 훅 회귀 + 스크립트 단위 테스트 전부
-bash hooks/test.sh --since "$(git merge-base HEAD origin/main)"   # 바꾼 부분만(표 hooks/test-map.tsv, ADR-025)
-bash scripts/local-verify.sh      # PR 전 평소 검증 → 통과하면 머리 커밋에 local-test 체크
-gh workflow run full.yml --ref <브랜치>   # 전체 테스트(수동 전용 workflow). PR · main push CI는 없다(로컬 검증 체크, ADR-034. `kits/**` push의 kit CI 빼고, ADR-071)
-scripts/release.sh --dry-run   # 할 일만 보여 준다
-scripts/release.sh             # push → 마켓플레이스 · 플러그인 갱신 → 설치본 확인
-```
-
-사전 확인(main, 깨끗한 트리, plugin.json · marketplace.json 버전 일치, 로컬 main = 원격 main, 로컬 전체 테스트(`bash hooks/test.sh`) 통과)이 하나라도 어긋나면 아무것도 바꾸지 않고 멈춘다.
-
-</details>
+- `how` · `no-comments`(+ `comment-hunter`) · `reframe` · `sharpen` · `statechart`는 PStack(MIT)을 고쳐 썼다
+- 저작권 표기는 각 SKILL.md 끝에 있다

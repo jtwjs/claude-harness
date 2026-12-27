@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 하네스 릴리스 — push → 마켓플레이스 갱신 → 플러그인 갱신 → 실제 반영 확인 → 상시 비용 표 한 줄 제안. 끝나면 gh 계정을 되돌린다.
+# 하네스 릴리스 — push → 마켓플레이스 갱신 → 플러그인 갱신 → 실제 반영 확인 → 상시 비용 출력. 끝나면 gh 계정을 되돌린다.
 #
 # 왜 스크립트인가 (2026-10-11):
 #   이 레포는 jtwjs 계정의 공개 레포다. 이 스크립트를 만들 때(2026-10-11)는 private 이어서, 평소 active 계정(회사)으로
@@ -22,7 +22,7 @@ RELEASE_GH_USER="${RELEASE_GH_USER:-jtwjs}"
 die() { printf '✗ %s\n' "$*" >&2; exit 1; }
 step() { printf '\n▶ %s\n' "$*"; }
 run() { if [ "$DRY" = 1 ]; then printf '  (dry-run) %s\n' "$*"; else "$@"; fi; }
-# 설치본 Always-on 을 읽어 design-notes §3 표에 넣을 한 줄을 제안만 한다 — 읽기 전용, 파일은 고치지 않는다
+# 설치본 Always-on 을 읽어 화면에 낸다 — 읽기 전용, 파일은 고치지 않는다
 always_on() {
   step "상시 비용"
   command -v claude >/dev/null 2>&1 || { printf '  claude 없음 — 상시 비용 출력 건너뜀\n'; return 0; }
@@ -39,7 +39,7 @@ always_on() {
   [ -d "$idir" ] || idir="$PLUGIN_DIR"   # 설치본 폴더가 없으면 레포의 플러그인 폴더를 잰다
   chars="$(python3 scripts/always-on.py "$idir" 2>/dev/null | awk -F'\t' '$1=="total"{print $2" 자 · "$3}')"
   printf '  모델이 보는 설명 %s (자동 입구 스킬 + 에이전트 description, scripts/always-on.py %s)\n' "${chars:-? (always-on.py 실패)}" "$idir"
-  printf '  design-notes §3 표에 넣을 줄(직접 붙인다):\n  | %s | %s + %s | %s | %s |\n' "${v:-?}" "${s:-?}" "${a:-?}" "$tok" "$per"
+  printf '  버전 %s · 스킬 %s + 에이전트 %s · 상시 %s tok · 하나당 %s tok\n' "${v:-?}" "${s:-?}" "${a:-?}" "$tok" "$per"
 }
 
 # ── 0. 사전 확인 — 하나라도 어긋나면 아무것도 바꾸기 전에 멈춘다 ─────────────
@@ -49,8 +49,13 @@ step "사전 확인"
 ver="$(python3 -c 'import json;print(json.load(open("'"$PLUGIN_DIR"'/.claude-plugin/plugin.json"))["version"])')"
 mver="$(python3 -c 'import json;d=json.load(open(".claude-plugin/marketplace.json"));print(next(p["version"] for p in d["plugins"] if p["name"]=="'"$PLUGIN"'"))')"
 [ "$ver" = "$mver" ] || die "버전 불일치: plugin.json $ver · marketplace.json $mver"
+# 깔린 버전과 올릴 버전이 같으면 플러그인 갱신이 아무것도 바꾸지 않는데 마지막 확인은 통과한다. push 전에 멈춘다.
+# push 뒤 끊긴 릴리스를 다시 돌릴 때는 깔린 것이 아직 옛 버전이라 걸리지 않는다
+installed="$(claude plugin details "$PLUGIN@$MARKETPLACE" 2>/dev/null | awk -v p="$PLUGIN" '$1==p && !v{v=$2} END{print v}' || true)"
+[ -n "$installed" ] || die "깔린 플러그인의 버전을 못 읽었다 — claude plugin details $PLUGIN@$MARKETPLACE 를 직접 돌려 까닭을 본다"
+[ "$installed" != "$ver" ] || die "깔린 버전이 이미 $ver 다 — 같은 버전으로는 깔린 것이 안 바뀐다. 내용이 다르면 버전을 올린다. 깔린 것 보기: claude plugin details $PLUGIN@$MARKETPLACE"
 skills=$(ls -d "$PLUGIN_DIR"/skills/*/ | wc -l | tr -d ' ')
-# 전체 테스트는 main 머리에서 로컬로 돌린다(ADR-034 결정 6). PR · main push CI 는 없다.
+# 문법 검사는 main 머리에서 로컬로 돌린다. 이 레포는 테스트를 두지 않는다(ADR-072 결정 3). PR · main push CI 는 없다.
 # 그 전에 로컬 main 이 원격 main 과 같은지 본다 — push 안 된 커밋을 릴리스하지 않게
 head_sha="$(git rev-parse HEAD)"
 gh_ci() { gh api "$@" 2>/dev/null || die "원격 main 을 못 읽었다 — gh 계정이 이 레포를 못 보면 $RELEASE_GH_USER 로 로그인한 뒤 다시"; }
@@ -58,20 +63,20 @@ remote_sha="$(gh_ci "repos/{owner}/{repo}/commits/main" -q .sha)"
 [ "$remote_sha" = "$head_sha" ] || die "main 머리 커밋 ${head_sha:0:7} 이 원격 main(${remote_sha:0:7})과 다르다 — push 안 된 커밋이면 PR 로 넣는다"
 full_res=""
 if [ "$DRY" = 1 ]; then
-  printf '  (dry-run) 전체 테스트(bash hooks/test.sh)를 로컬에서 돌린다\n'
+  printf '  (dry-run) 문법 검사(bash scripts/syntax-check.sh)를 로컬에서 돌린다\n'
   full_res="dry-run 안 돌림"
 else
   full_out="$(mktemp)"
-  if ! bash hooks/test.sh >"$full_out" 2>&1; then
+  if ! bash scripts/syntax-check.sh >"$full_out" 2>&1; then
     tail -n 20 "$full_out" >&2
     rm -f "$full_out"
-    die "전체 테스트 실패 — 먼저 고친다"
+    die "문법 검사 실패 — 먼저 고친다"
   fi
   full_res="$(tail -n 1 "$full_out")"
   rm -f "$full_out"
 fi
 ahead=$(git rev-list --count '@{u}..HEAD' 2>/dev/null || echo '?')
-printf '  버전 %s · 스킬 %s개 · push 할 커밋 %s건 · 전체 테스트 %s\n' "$ver" "$skills" "$ahead" "$full_res"
+printf '  버전 %s · 스킬 %s개 · push 할 커밋 %s건 · 문법 검사 %s\n' "$ver" "$skills" "$ahead" "$full_res"
 
 # ── 1. 계정 전환 — 어떤 이유로 끝나든 원래 계정으로 되돌린다 ─────────────────
 step "gh 계정 → $RELEASE_GH_USER"

@@ -25,54 +25,48 @@ patterns:
     #   값은 따옴표 조각을 이어 받는다(공백 경로 · k="v w"). 놓치는 꼴: 위 목록 밖의 값 받는 긴 옵션(--foo 값 · --foo=값) · 역슬래시로 띄운 경로(my\ repo).
     #   템플릿 settings.json deny(권한 매처 glob)는 이 꼴을 덮지 않는다 — 전역 옵션의 개수 · 값이 자유라 `git * commit *--no-verify*` 처럼
     #   넓히면 따옴표 안 문구(`-m "--no-verify 금지"`)까지 막는다. 그래서 전역 옵션 뒤 꼴은 이 훅만 막는다(훅이 꺼진 환경에서는 지나간다).
-    pattern: git([[:space:]]+(-[Cc][[:space:]]*("[^"]*"|'[^']*'|[^[:space:]|;&"']+)+|--(git-dir|work-tree|namespace|exec-path|super-prefix|config-env)(=|[[:space:]]+)("[^"]*"|'[^']*'|[^[:space:]|;&"']+)+|--[a-z][a-z-]*|-[pP]))*[[:space:]]+push[[:space:]][^|;&]*(-f\b|--force\b|--force-with-lease\b|[[:space:]]\+[A-Za-z0-9_./-]+)
+    pattern: git([[:space:]]+(-[Cc][[:space:]]*("[^"]*"|'[^']*'|\$\([^()]*\)|[^[:space:]|;&"']+)+|--(git-dir|work-tree|namespace|exec-path|super-prefix|config-env)(=|[[:space:]]+)("[^"]*"|'[^']*'|\$\([^()]*\)|[^[:space:]|;&"']+)+|--[a-z][a-z-]*|-[pP]))*[[:space:]]+push[[:space:]][^|;&]*(-f\b|--force\b|--force-with-lease\b|[[:space:]]\+[A-Za-z0-9_./-]+)
     match_all:
-      - 'push[^|;&]*[[:space:]]\+?([A-Za-z0-9_./-]+:)?(main|develop)([[:space:]]|$)'
-    title: "main/develop force push"
+      - 'push[^|;&]*[[:space:]]\+?([A-Za-z0-9_./-]+:)?(main|master|develop)([[:space:]]|$)'
+    title: "main/master/develop force push"
     reason: "보호 브랜치 force push 금지. hotfix 브랜치 → PR로 처리."
 
-  - id: reset-hard-remote
-    pattern: "git[[:space:]]+reset[[:space:]]+--hard[[:space:]]+(origin|upstream)/"
-    title: "git reset --hard <remote>/<branch>"
-    reason: "원격 기준 강제 리셋은 작업 손실 위험. 백업·검토 후 수동으로."
+  - id: reset-hard
+    # git 과 reset 사이의 전역 옵션을 건너뛰고(protected-force-push 와 같은 앞부분), 같은 명령 조각의 reset 뒤 어디든 --hard(줄여 쓴 꼴도)가 오면 막는다.
+    # 따옴표 안 글자는 비우고 본다. 그래서 따옴표 안에만 있는 것은 지나간다. 이 글자가 든 글은 편집 도구로 파일에 쓴다.
+    # 놓치는 꼴: protected-force-push 주석의 「놓치는 꼴」과 같다. 역슬래시로 줄을 바꿔 reset 과 --hard 가 갈린 꼴도 놓친다(grep 은 줄마다 본다).
+    pattern: git([[:space:]]+(-[Cc][[:space:]]*("[^"]*"|'[^']*'|\$\([^()]*\)|[^[:space:]|;&"']+)+|--(git-dir|work-tree|namespace|exec-path|super-prefix|config-env)(=|[[:space:]]+)("[^"]*"|'[^']*'|\$\([^()]*\)|[^[:space:]|;&"']+)+|--[a-z][a-z-]*|-[pP]))*[[:space:]]+reset[[:space:]]([^|;&]*[[:space:]])?--ha(rd?)?([^A-Za-z0-9_-]|$)
+    ignore_quoted: true
+    title: "git reset --hard"
+    reason: "강제 리셋은 커밋하지 않은 변경과 커밋을 버린다. 같은 작업 폴더의 다른 세션 것도 버려진다. 임시 사본이면 사본을 새로 만든다. 이 글자를 파일에 적는 것이면 편집 도구로 쓴다. 사용자가 되돌리기를 허락했으면 돌릴 명령을 사용자에게 보이고 직접 돌려 달라고 한다."
 
   - id: protected-branch-delete
-    pattern: 'git[[:space:]]+branch[[:space:]]+-D[[:space:]]+(main|develop)\b'
+    pattern: 'git[[:space:]]+branch[[:space:]]+-D[[:space:]]+(main|master|develop)\b'
     title: "보호 브랜치 강제 삭제"
-    reason: "main/develop 로컬 강제 삭제 차단."
+    reason: "main/master/develop 로컬 강제 삭제 차단."
 
   - id: commit-no-verify
-    pattern: git([[:space:]]+(-[Cc][[:space:]]*("[^"]*"|'[^']*'|[^[:space:]|;&"']+)+|--(git-dir|work-tree|namespace|exec-path|super-prefix|config-env)(=|[[:space:]]+)("[^"]*"|'[^']*'|[^[:space:]|;&"']+)+|--[a-z][a-z-]*|-[pP]))*[[:space:]]+commit[[:space:]][^|;&]*(\B-n\b|\B--no-verify\b)
+    pattern: git([[:space:]]+(-[Cc][[:space:]]*("[^"]*"|'[^']*'|\$\([^()]*\)|[^[:space:]|;&"']+)+|--(git-dir|work-tree|namespace|exec-path|super-prefix|config-env)(=|[[:space:]]+)("[^"]*"|'[^']*'|\$\([^()]*\)|[^[:space:]|;&"']+)+|--[a-z][a-z-]*|-[pP]))*[[:space:]]+commit[[:space:]][^|;&]*(\B-n\b|\B--no-verify\b)
     ignore_quoted: true
     title: "git commit --no-verify"
     reason: "pre-commit hook 우회 금지. hook 실패 시 원인 수정 후 재커밋. (CLAUDE.md 정책)"
 
   - id: push-no-verify
     # commit-no-verify 와 같은 꼴. `-n` 은 push 에서 dry-run 이라 넣지 않는다(ADR-021 Q1 A 첫 적용).
-    pattern: git([[:space:]]+(-[Cc][[:space:]]*("[^"]*"|'[^']*'|[^[:space:]|;&"']+)+|--(git-dir|work-tree|namespace|exec-path|super-prefix|config-env)(=|[[:space:]]+)("[^"]*"|'[^']*'|[^[:space:]|;&"']+)+|--[a-z][a-z-]*|-[pP]))*[[:space:]]+push[[:space:]][^|;&]*\B--no-verify\b
+    pattern: git([[:space:]]+(-[Cc][[:space:]]*("[^"]*"|'[^']*'|\$\([^()]*\)|[^[:space:]|;&"']+)+|--(git-dir|work-tree|namespace|exec-path|super-prefix|config-env)(=|[[:space:]]+)("[^"]*"|'[^']*'|\$\([^()]*\)|[^[:space:]|;&"']+)+|--[a-z][a-z-]*|-[pP]))*[[:space:]]+push[[:space:]][^|;&]*\B--no-verify\b
     ignore_quoted: true
     title: "git push --no-verify"
     reason: "pre-push hook 우회 금지. hook 실패 시 원인 수정 후 다시 push."
 
   - id: rm-rf-root-home
-    # 플래그 순서·표기 무관(-rf · -fr · -r -f · --recursive), 경로는 따옴표·끝 슬래시 허용. 하위 경로는 아래 rm-recursive-force 가 -f 가 있을 때만 막는다.
-    pattern: 'rm[[:space:]]+(-[a-zA-Z]*[rR][a-zA-Z]*|--recursive)([[:space:]]+-[a-zA-Z-]+)*[[:space:]]+["'"'"']?(/|~|\$HOME|\$\{HOME\})/?["'"'"']?([[:space:]]|$)'
-    title: "rm -rf 루트/홈 디렉터리"
-    reason: "치명적 재귀 삭제 차단."
-
-  - id: rm-recursive-force
-    # 재귀(-r · -R · --recursive)와 강제(-f · --force)가 한 rm 에 같이 있으면 경로와 상관없이 막는다(#120). 위 항목은 -f 가 없어도 루트 · 홈을 막아서 따로 둔다.
-    # -f 없는 rm -r 은 통과(#120 결정 1 B, 사용자). 플래그는 한 덩어리(-rf · -fr · -rfv) · 따로(-r -f) · 긴 이름 · 경로 뒤(rm a -rf) 모두 본다.
-    # rm 은 명령 자리에서만 본다 — secret-file-read 와 같은 앞 덩어리에 셸 -c 따옴표 안(sh · bash · zsh · dash · ksh, -lc · -ec 같은 합친 플래그 포함) · eval 따옴표 안 · -exec(dir) 뒤를 더했다.
-    # 앞에 붙는 낱말은 sudo · time · xargs · env · nohup 에 command · exec · eval · nice · timeout <시간> · 셸 키워드(do · then · else · elif · !)를 더했다.
-    # 그래서 echo · printf · grep -c 같은 다른 명령의 따옴표 속 글자는 통과한다. ignore_quoted 는 켜지 않는다(sh -c 안을 봐야 한다).
-    # 놓치는 꼴: git rm -rf · find -delete · 변수에 담은 rm($RM -rf) · 따옴표 친 명령 이름("rm" -rf) · GNU 약어(--recur --forc) · 위 목록 밖 낱말이 앞에 붙은 rm
-    #   · 줄 이어 쓰기(\ 줄바꿈)로 rm 과 플래그가 다른 줄에 갈린 꼴 · 여러 줄 따옴표가 끝난 줄의 뒤 명령 · 스크립트 파일 안의 rm -rf(훅은 명령 문자열만 본다).
-    # 지나치게 막는 꼴: grep 은 줄마다 봐서, 여러 줄 본문(heredoc · 여러 줄 따옴표)의 줄 처음이나 그 줄의 ( · 백틱 · ; | & { 뒤에 rm -rf 가 오면 막는다
-    #   — 커밋 · PR 본문에 「(rm -rf)」 · 「`rm -rf`」를 쓴 줄이 여기 든다(「재귀 강제 삭제」로 풀어 쓰면 지나간다). 드물게 rm -r "$(ls -f)" · rm -r a # -f 도 막는다.
-    pattern: ^(([^"'|;&(`{]|"[^"]*"|'[^']*')*([|;&(`{]+|"[^"]*\$\(|"[^"`]*`|((sh|bash|zsh|dash|ksh)([[:space:]]+-[a-zA-Z]+)*[[:space:]]+-[a-zA-Z]*c|eval)[[:space:]]+["']|-exec(dir)?[[:space:]]+))*[[:space:]]*(([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*|(sudo|time|xargs|env|nohup|command|exec|eval|nice|do|then|else|elif|!)([[:space:]]+-[^[:space:]]*([[:space:]]+[^-[:space:]|;&"'][^[:space:]|;&"']*)?)*|timeout([[:space:]]+-[^[:space:]]*)*[[:space:]]+[0-9.]+[smhd]?)[[:space:]]+)*\\?([^[:space:]|;&"'/]*/)*rm(([[:space:]]+[^[:space:]|;&]+)*[[:space:]]+(-[a-zA-Z]*[rR][a-zA-Z]*|--recursive)([[:space:]]+[^[:space:]|;&]+)*[[:space:]]+(-[a-zA-Z]*f[a-zA-Z]*|--force)|([[:space:]]+[^[:space:]|;&]+)*[[:space:]]+(-[a-zA-Z]*f[a-zA-Z]*|--force)([[:space:]]+[^[:space:]|;&]+)*[[:space:]]+(-[a-zA-Z]*[rR][a-zA-Z]*|--recursive)|([[:space:]]+[^[:space:]|;&]+)*[[:space:]]+-[a-zA-Z]*([rR][a-zA-Z]*f|f[a-zA-Z]*[rR])[a-zA-Z]*)([[:space:]]|$|[;|&)`"'])
-    title: "rm -rf 재귀 강제 삭제 (경로 무관)"
-    reason: "재귀 강제 삭제는 경로와 상관없이 막는다(예외 없음). 지울 필요가 없으면 남긴다 — 임시 폴더는 실행마다 새 이름으로 만든다. 꼭 지워야 하면 경로를 사람에게 알리고, 사람이 자기 터미널에서 지운다."
+    # 재귀 플래그가 있으면(-f 는 없어도, 플래그가 대상 뒤여도) 글자로 적은 루트 · 홈을 막는다: / · ~ · $HOME · ${HOME} · ${HOME:?} · /Users · /home · /Users/<이름>,
+    #   그 뒤에 / · /* · /. · /.. 가 붙은 꼴, 따옴표로 싼 꼴, 대상 여럿 중 몇 번째든. 하위 경로와 다른 경로는 막지 않는다(ADR-073 결정 5).
+    # 놓치는 꼴: 변수에 담은 홈 · cd ~ 뒤의 * · ~/.* · 줄 이어 쓰기(\ 줄바꿈)로 갈린 꼴 · 따옴표 안에 ; | & 가 든 대상 뒤의 홈.
+    # 지나치게 막는 꼴: 커밋 · PR 본문 한 줄에 rm -r 과 홀로 선 / 나 ~ 가 같이 있으면 막는다(따옴표 안 · heredoc 본문도 본다). 글은 파일(Write · -F)로 넘긴다.
+    # 두 갈래: 플래그 … 대상 | 대상 … 플래그. 바깥 따옴표 없이 적고 패턴 끝을 따옴표로 두지 않는 까닭은 secret-file-read 와 같다.
+    pattern: (^|[^A-Za-z0-9_.-])rm([[:space:]]+[^[:space:]|;&]+)*[[:space:]]+((-[a-zA-Z]*[rR][a-zA-Z]*|--recursive)([[:space:]]+[^[:space:]|;&]+)*[[:space:]]+["']?((~|\$HOME|\$\{HOME(:\?[^}]*)?\}|/(Users|home)(/[A-Za-z0-9._-]+)?)["']?(/+["']?(\*+|\.\.?)?/*["']?)?|/+["']?(\*+|\.\.?)?/*["']?)["']*([[:space:]]|$|[;|&)`<>])|["']?((~|\$HOME|\$\{HOME(:\?[^}]*)?\}|/(Users|home)(/[A-Za-z0-9._-]+)?)["']?(/+["']?(\*+|\.\.?)?/*["']?)?|/+["']?(\*+|\.\.?)?/*["']?)([[:space:]]+[^[:space:]|;&]+)*[[:space:]]+(-[a-zA-Z]*[rR][a-zA-Z]*|--recursive)["']*([[:space:]]|$|[;|&)`<>]))
+    title: "rm -r 루트 · 홈 통째로 지우기"
+    reason: "루트 · 홈 · /Users · /home 자체나 그 안 전부(/*)를 지우는 명령은 되돌릴 수 없어 막는다. 지울 하위 경로를 글자로 적어 다시 부른다. 커밋 · PR 본문 속 글자면 파일(Write · -F)로 넘긴다."
 
   - id: secret-file-read
     # 읽기 낱말은 명령 자리에서만 본다: 줄 처음, `|;&({` · 백틱 뒤, 큰따옴표 안 `$(` · 백틱 뒤. 그 자리를 찾을 때 따옴표 문자열은 한 덩어리로 건너뛴다.
@@ -86,4 +80,4 @@ patterns:
     pattern: ^(([^"'|;&(`{]|"[^"]*"|'[^']*')*([|;&(`{]+|"[^"]*\$\(|"[^"`]*`))*[[:space:]]*(([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*|(sudo|time|xargs|env|nohup)([[:space:]]+-[^[:space:]]*([[:space:]]+[^-[:space:]|;&"'][^[:space:]|;&"']*)?)*)[[:space:]]+)*\\?([^[:space:]|;&"'/]*/)*(cat|less|more|head|tail|bat|xxd|nl|strings)[[:space:]][^|;&]*(\.env(\.[A-Za-z0-9_.-]+)?|id_rsa|id_ed25519|\.pem|\.p12|credentials(\.json)?)(\b|$)
     exclude: '\.env\.(example|sample|template|dist)\b'
     title: "비밀 파일 내용 출력 (.env·개인키·credentials)"
-    reason: "환경변수·개인키·자격증명을 콘솔/로그로 노출 금지. 한 번 노출되면 회수·교체 비용이 크다. 값 확인은 안전한 경로로."
+    reason: "환경변수·개인키·자격증명을 콘솔/로그로 노출 금지. 한 번 노출되면 회수·교체 비용이 크다. 값 확인은 안전한 경로로. 질문 · PR 본문 같은 글 속 파일 이름에 걸렸으면 그 글은 쓰기 도구로 파일에 쓴다(heredoc 대신 Write 로 쓰고 --body-file · -F 로 넘긴다). 여전히 되는 것: .env.example 같은 틀 파일 읽기 · 비밀 파일이 있는지만 보기(ls · test -f)."

@@ -1,6 +1,6 @@
 # react-vite 팩 (`fe/react-vite`)
 
-TS 프로젝트이므로 기존 조건부 규칙 `rules/{typescript,functional-programming}.md`와 공통 층 `fe/rules/`도 같이 복사한다. 이 팩은 그 위에 Vite + React SPA 전용만 더한다.
+TS 프로젝트이므로 기존 조건부 규칙 `rules/typescript.md`와 공통 층 `fe/rules/`도 같이 복사한다. 이 팩은 그 위에 Vite + React SPA 전용만 더한다.
 
 ## 판정
 
@@ -60,4 +60,4 @@ TS 프로젝트이므로 기존 조건부 규칙 `rules/{typescript,functional-p
 
 ## 복사할 규칙
 
-이 팩 `rules/bundle.md` + 공통 층 `fe/rules/` 전부(`fsd.md`는 하네스 레포 ADR-032 D6 기준, `e2e.md`는 Playwright가 있을 때) + 기존 TS 조건부 두 파일
+이 팩 `rules/bundle.md` + 공통 층 `fe/rules/` 전부(`fsd.md`는 하네스 레포 ADR-032 D6 기준, `e2e.md`는 Playwright가 있을 때) + 기존 TS 조건부 두 파일 + `fe/references/`의 설명 파일(`fsd-layout.md`는 `fsd.md`를 깔 때만)

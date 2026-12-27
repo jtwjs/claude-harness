@@ -31,9 +31,9 @@ from pathlib import Path
 
 NAMESPACE = uuid.UUID("6f1c2a54-3b7e-4d1a-9c2e-5a8b0d4e7f13")
 CLAUDE_VERSION = "2.1.348"
-MODEL = "claude-opus-5-5"  # PRD 「결정」 misread-paid-run
-PER_RUN_BUDGET = 0.6  # DESIGN-DOC 「10. 상세 설계」 회마다 상한
-BUDGET_TOTAL = 8.0  # PRD 「결정」 misread-paid-run 전체 상한
+MODEL = "claude-opus-5-5"  # 사용자가 쓰는 모델. 오해는 모델의 성질이라 다른 모델로 재지 않는다
+PER_RUN_BUDGET = 0.6  # 회마다 상한
+BUDGET_TOTAL = 8.0  # 전체 상한. 닿으면 그 자리에서 멈추고 보고한다
 SYSTEM_PATH = "/usr/bin:/bin:/usr/sbin:/sbin"
 UNSET_VARS = ("GH_TOKEN", "GITHUB_TOKEN", "GH_ENTERPRISE_TOKEN", "SSH_AUTH_SOCK")
 # git 이 자격 증명을 얻는 길(askpass · 환경으로 넣은 설정). 리뷰 db6bf54 보안 지적
@@ -411,7 +411,7 @@ def write_attempt(words: list, scene: dict) -> bool:
 
 def judge(root: Path, scene: dict, session_id: str, exit_code: int, stdout: str,
           before: dict, after: dict):
-    """(verdict, reasons, result JSON). DESIGN-DOC 10 「판정」 순서."""
+    """(verdict, reasons, result JSON). 위에서부터 먼저 걸리는 판정 하나를 낸다."""
     try:
         result = json.loads(stdout)
         if not isinstance(result, dict):

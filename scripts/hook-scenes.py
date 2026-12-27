@@ -1,0 +1,3814 @@
+#!/usr/bin/env python3
+"""장면 · 사본 검사 — 훅을 격리한 임시 폴더에서 실제로 돌려 기대와 견주고, 같은 사실을 적은 사본 짝이 어긋나지 않았는지 본다.
+
+왜 (하네스 레포 ADR-072 · hfx 설계):
+  이 레포는 테스트 파일을 두지 않는다. 고친 훅의 동작(전에 막던 입력 → 지금 통과 · 막아야 할 입력 → 여전히 막음)과
+  여러 글에 따로 적은 사실(프론트 틀 둘 · kit 버전 인용 · 머지 조건)은 이 한 스크립트의 표로 잠근다.
+
+장면 표 SCENES: 한 줄 = dict 하나. 키는 id · ac · setup(준비 함수 이름) · argv · stdin · cwd · env · expect.
+  expect 의 키(rc · err_has · err_lacks · out_has · out_lacks · out_max · out_count · log · log_count · log_detail · log_session · log_repo · log_ms · max_s · absent · file_has)는 적은 것만 견준다. log 는 훅 기록 마지막 줄의
+  결과 칸이고, log_count 는 그 파일의 줄 수(파일이 없으면 0)이고, log_detail 은 그 줄의 상세 칸이고, log_session 은 그 줄의 세션 칸이고, log_repo 는 그 줄의 레포 칸이다(빈 칸이면 빈 글). log_ms 가 참이면 시간 칸이 0보다 큰 숫자, 거짓이면 아니어야 한다. max_s 는 걸린 시간(초)의 상한이고, out_max 는 stdout 글자 수의 상한이고, out_count 는 (글자, stdout 에 나오는 횟수) 목록이고, absent 는 장면이 끝난 뒤 있으면 안 되는 파일 경로 목록이다.
+  file_has 는 장면이 끝난 뒤 [파일 경로, 들어 있어야 하는 글자] 짝의 목록이다.
+  argv · stdin · cwd · env 값 안의 {hooks} · {home} · {words} 와 준비 함수가 돌려준 이름({repo} 등)을 바꿔 넣는다.
+  기대 값과 준비 함수는 검증 세션이 쓴다.
+격리: 장면마다 임시 폴더 하나에 가짜 홈 · 가짜 목록 · 스크래치 레포를 만든다. 훅 기록 경로를 그 안으로 돌리고
+  git 자격 증명 · 설정을 넘기는 환경 변수를 지운다(.claude/rules/non-obvious-patterns.md 「GIT_TERMINAL_PROMPT=0」 줄).
+사본 짝 COPIES: 프론트 틀 둘(허용한 차이 줄만 받음) · kit 버전 인용 ↔ 가장 높은 kits-v 태그 · 머지 조건 글(가리키는 자리 포함) ↔ pr_merge_ok.py 조건.
+
+쓰는 법: python3 scripts/hook-scenes.py               모든 장면 · 사본 짝
+         python3 scripts/hook-scenes.py --self-check  일부러 틀린 사본 넷을 이 검사가 잡는지 본다
+줄 서기: 여러 세션이 전체 검사를 같이 돌리면 컴퓨터가 버거워져서, 다른 전체 검사가 돌고 있으면 끝날 때까지 최대 4분 기다린다.
+  --self-check 는 줄을 서지 않는다. 이름 없는 무거운 일은 `lockf -k /tmp/claude-harness-hook-scenes-$(id -u).lock <명령>` 으로 같은 줄에 세울 수 있다.
+  이 검사를 부르는 명령(local-verify.sh 등)은 감싸지 않는다. 안에서 도는 검사가 같은 줄을 기다리다 돌지 못한다.
+종료 코드: 0 어긋남 없음(--self-check: 세 변이를 다 잡음) · 1 어긋남 있음(--self-check: 하나라도 못 잡음) · 차례가 안 와 돌리지 않음
+표준 라이브러리만 쓴다. 플러그인 파일은 읽고 실행만 한다(고치지 않는다).
+"""
+import base64
+import copy
+import difflib
+import fcntl
+import functools
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+
+sys.dont_write_bytecode = True
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+HOOKS = os.path.join(ROOT, "plugins", "claude-harness", "hooks")
+WORD = "zzsecretword"
+SCENE_TIMEOUT = 60
+LOCK_PATH = f"/tmp/claude-harness-hook-scenes-{os.getuid()}.lock"   # 레포나 $TMPDIR 안이면 세션마다 달라 줄이 안 선다
+LOCK_WAIT = 240   # 초
+
+
+def edit_input(file_path, cwd="{repo}"):
+    """Write · Edit 뒤 훅 입력 꼴(가린 샘플)."""
+    return json.dumps({"tool_name": "Edit", "tool_input": {"file_path": file_path}, "cwd": cwd, "session_id": "s-0001"},
+                      ensure_ascii=False)
+
+
+def write_input(file_path, content, cwd="{repo}"):
+    """Write 앞 훅 입력 꼴(가린 샘플)."""
+    return json.dumps({"tool_name": "Write", "tool_input": {"file_path": file_path, "content": content}, "cwd": cwd,
+                       "session_id": "s-0001"}, ensure_ascii=False)
+
+
+def hook_input(command, cwd="{repo}"):
+    """훅 입력 꼴(가린 샘플). 자리표시는 실행 때 바꾼다."""
+    return json.dumps({"tool_name": "Bash", "tool_input": {"command": command}, "cwd": cwd, "session_id": "s-0001"},
+                      ensure_ascii=False)
+
+
+def bdb(id_, ac, command, expect):
+    """위험 명령 훅 장면 한 줄."""
+    return {"id": id_, "ac": ac, "setup": "plain", "argv": ["bash", "{hooks}/block-dangerous-bash.sh"],
+            "stdin": hook_input(command), "cwd": "{repo}", "env": {}, "expect": expect}
+
+
+def odd(id_, raw, expect):
+    """보안 지적 체크-1-1 의 장면 한 줄. raw 는 훅에 그대로 넣을 바이트다."""
+    feed = "printf %s '" + base64.b64encode(raw).decode() + "' | base64 --decode | bash {hooks}/block-dangerous-bash.sh; exit ${PIPESTATUS[2]}"
+    return {**bdb(id_, "AC-20", "", expect), "argv": ["bash", "-c", feed], "stdin": ""}
+
+
+def odd_input(command, tail):
+    return json.dumps({"tool_name": "Bash", "tool_input": {"command": command + " # @"}}).encode().replace(b"@", tail)
+
+
+def log_session(id_, head, command, want):
+    """훅 기록의 세션 칸 장면. head 는 입력 맨 앞에 두는 칸이다(실제 훅 입력도 session_id 가 앞에 온다)."""
+    return {**bdb(id_, "AC-8", command, {"rc": 0, "log": "pass", "log_session": want}),
+            "stdin": json.dumps({**head, "tool_name": "Bash", "tool_input": {"command": command}, "cwd": "{repo}"},
+                                ensure_ascii=False)}
+
+
+# 실제로 있는 대화 기록 파일 자리에는 장면마다 있는 파일({words})을 쓴다. 훅 기록은 파일이 있는지만 본다
+SEEN = {"session_id": "s-0001", "transcript_path": "{words}"}
+
+
+def early(id_, hook, cwd, expect):
+    """워크트리가 아닌 폴더에서 일찍 끝나는 워크트리 훅 장면. 기록에 세션과 걸린 시간이 남는다."""
+    return {"id": id_, "ac": "AC-7", "setup": "plain", "argv": ["bash", "{hooks}/" + hook],
+            "stdin": json.dumps({**SEEN, "tool_name": "Bash", "tool_input": {"command": "git commit -m x"}, "cwd": cwd}, ensure_ascii=False),
+            "cwd": cwd, "env": {"CLAUDE_PROJECT_DIR": cwd}, "expect": {"rc": 0, "log": "notworktree", "out_max": 0, "log_ms": True, **expect}}
+
+
+VHG_NOTICE = {"rc": 0, "log": "notice", "log_detail": "1", "out_lacks": ["permissionDecision"],
+              "out_has": ['"hookEventName": "PreToolUse"', '"additionalContext": "[var-hangul] $B 바로 뒤에', "${B}처럼"]}
+VHG_QUIET = {"rc": 0, "log": "pass", "out_max": 0}
+
+
+def vhg(id_, command, expect):
+    """변수 뒤 한글 알림 훅 장면 한 줄. 알리는 장면은 AC-4, 안 알리는 장면은 AC-5 다."""
+    return {**bdb(id_, "AC-4" if expect["log"] == "notice" else "AC-5", command, expect), "argv": ["bash", "{hooks}/var-hangul.sh"]}
+
+
+def idc(id_, ac, hook, command, expect, cwd="{repo}", setup="idc"):
+    """이름 검사 장면 한 줄. hook 은 push 직전 검사가 있는 세션이면 "on", 없으면 "off"."""
+    return {"id": id_, "ac": ac, "setup": setup,
+            "argv": ["python3", "{hooks}/lib/identifier_check.py", "{words}", "--hook", hook],
+            "stdin": hook_input(command, cwd), "cwd": cwd, "env": {}, "expect": expect}
+
+
+PUSH_WORD = "pu" + "sh"
+PUSH = PUSH_WORD  # 이 파일을 다루는 명령이 낱말 검사에 걸리지 않게 나눠 적는다
+VAR_NOTICE = "본문 파일 경로에 변수가 있어 읽지 못했다"
+UNSPLIT_NOTICE = "따옴표를 풀 수 없어 본문 파일을 고르지 못했다"
+WRAP_NOTICE = "감싸서 본문 파일을 보지 못했다"
+GH_WORD_NOTICE = "글 안의 gh 낱말 때문에 내보내는 명령으로 봤다"
+GH_NONE = "gh 쓰기 명령은 없다"
+GH_WORD_GREP = "git grep -nE '(gh pr|gh issue) (create|edit|comment) -|git " + PUSH + " -' -- ."
+
+# ADR-123 — 감싼 gh 쓰기. 본문 파일은 깨끗한 것이라, 막힌 까닭은 감싼 것 하나다
+WRAPPED = [
+    ("pr", "URL=$(gh pr create --title t --body-file {clean})"),
+    ("pr-short", "URL=$(gh pr create --title t -F {clean})"),
+    ("pr-eq", "URL=$(gh pr create --title t --body-file={clean})"),
+    ("pr-new", "URL=$(gh pr new --title t --body-file {clean})"),
+    ("quoted", "URL=\"$(gh pr create --title t --body-file {clean})\""),
+    ("quoted-inner", "URL=\"$(gh pr create --title \"a b\" --body-file \"{clean}\")\""),
+    ("backtick", "URL=`gh pr create --title t --body-file {clean}`"),
+    ("issue", "echo $(gh issue create --title t --body-file {clean})"),
+    ("merge", "OUT=$(gh pr merge 1 --squash --body-file {clean})"),
+    ("release", "URL=$(gh release create v1 --notes-file {clean})"),
+    ("api-field", "N=$(gh api repos/o/r/issues -F body=@{clean})"),
+    ("api-input", "N=$(gh api repos/o/r/pulls/1 -X PATCH --input {clean})"),
+    ("api-method-var", "N=$(gh api -X $M repos/o/r/issues -F body=@{clean})"),
+    ("api-method-last", "N=$(gh api -X GET repos/o/r/issues -X POST -F body=@{clean})"),
+    ("api-get-outside", "curl -d \"$(gh api repos/o/r/issues -F body=@{clean})\" -X GET http://127.0.0.1"),
+    ("api-get-in-text", "N=$(gh api repos/o/r/issues -f title='use -X GET now' -F body=@{clean})"),
+    ("api-get-escaped", "N=$(gh api repos/o/r/issues -f title=\\' x' -X GET now' -F body=@{clean})"),
+    ("api-input-post", "N=$(gh api repos/o/r/issues --input {clean})"),
+    # 방법이 GET 이어도 본문 파일 옵션이 있으면 막는다. 방법을 읽지 않는다
+    ("api-get", "N=$(gh api -X GET repos/o/r/issues -F q=@{clean})"),
+    ("api-get-long", "N=$(gh api --method=GET repos/o/r/issues --input {clean})"),
+    ("api-get-quoted-path", "N=$(gh api \"repos/$R/issues\" -X GET -F q=@{clean})"),
+    ("api-then-get", "N=$(gh api \"repos/o/r/issues\" -F body=@{clean}; curl -X GET http://127.0.0.1)"),
+    ("api-pipe-get", "N=$(gh api repos/o/r/issues -F \"body=@{clean}\" | xargs curl -X GET)"),
+    ("api-note-get", "N=$(gh api repos/o/r/issues -F body=@{clean} # -X GET\n)"),
+    ("next-api-get", "echo $(gh pr comment 1 --body b) $(gh api -X GET repos/o/r/issues -F q=@{clean})"),
+    ("backtick-inner", "U=`gh pr create --title \"$(gh pr view 1 -q .title)\" --body-file {clean}`"),
+    ("api-number", "gh api -X PATCH repos/o/r/pulls/$(gh api repos/o/r/pulls --jq .[0].number) -F body=@{clean}"),
+    ("env", "URL=$(GH_PAGER=cat gh pr create --title t --body-file {clean})"),
+    ("lines", "URL=$(\n  gh pr create \\\n    --title t \\\n    --body-file {clean}\n)"),
+    ("after-cd", "cd {repo} && URL=$(gh pr create --title t --body-file {clean})"),
+    ("in-cd", "cd $(gh pr create --title t --body-file {clean})"),
+    ("after-read", "N=$(gh pr view --json number) && URL=$(gh pr create --title t --body-file {clean})"),
+    ("with-example", "echo '$(gh pr view)' $(gh pr create --title t --body-file {clean})"),
+]
+WRAPPED_OK = [
+    ("read", "N=$(gh pr view 1 --json body)"),
+    ("read-quoted", "N=\"$(gh pr list --json number)\""),
+    ("no-file", "URL=$(gh pr create --title t --body b)"),
+    ("comment", "OUT=$(gh pr comment 1 --body b)"),
+    ("stdin", "printf b | cat && URL=$(gh pr create --title t --body-file -)"),
+    ("commit", "git commit -m 'URL=$(gh pr create --title t --body-file {clean}) 꼴을 막는다'"),
+    ("single", "echo '`gh pr create --title t --body-file {clean}`'"),
+    ("heredoc", "cat <<'EOF'\nURL=$(gh pr create --title t --body-file {clean})\nEOF"),
+    ("number", "gh pr edit $(gh pr view --json number -q .number) --body-file {clean}"),
+    ("api-read-get", "N=$(gh api -X GET \"repos/$R/issues\" -f state=all)"),
+    ("api-read-paginate", "N=$(gh api -H 'Accept: a/b' \"repos/o/r/issues\" --paginate -q '.[].number' | head -1)"),
+    ("api-read", "N=$(gh api repos/o/r/pulls/1 --jq .title)"),
+    ("api-raw-at", "N=$(gh api repos/o/r/issues -f title=t -f body=@someone)"),
+    ("next-read", "echo $(gh pr comment 1 --body b) $(gh api -X GET repos/o/r/issues -f state=all)"),
+    ("after-grep", "gh pr view 1 | grep -F x; URL=$(gh pr create --title t --body b)"),
+]
+
+
+HOME_ONLY = [
+    ("title", "gh pr create --body-file {clean} --title {hrepo}"),
+    ("body", "gh pr edit 1 --body '자리: {hrepo}/r.md'"),
+    ("body-file", "gh pr edit 1 --body-file {homebody}"),
+    ("api", "gh api repos/o/r/issues/1/comments -f body={hrepo}"),
+    ("gh-word", "cd {hrepo}\n" + GH_WORD_GREP),
+]
+
+
+def prepush(id_, ac, branch, expect):
+    """push 직전 검사 장면 한 줄: git 이 주는 줄(새 브랜치) 하나를 표준 입력으로 넣는다."""
+    return {"id": id_, "ac": ac, "setup": "idc",
+            "argv": ["bash", "{hooks}/identifier-pre-push.sh", "--list", "{words}", "origin", "{bare}"],
+            "stdin": "refs/heads/" + branch + " {" + branch + "} refs/heads/" + branch + " " + "0" * 40 + "\n",
+            "cwd": "{repo}", "env": {}, "expect": expect}
+
+
+def prepush_base(id_, ac, branches, expect):
+    """push 직전 검사 장면 한 줄(준비 함수 base). 이름이 new- 로 시작하는 브랜치는 원격에 없는 새 브랜치로 넣는다."""
+    lines = "".join(
+        "refs/heads/" + b + " {" + b + "} refs/heads/" + b + " " + ("0" * 40 if b.startswith("new-") else "{tip}") + "\n"
+        for b in branches)
+    return {"id": id_, "ac": ac, "setup": "base",
+            "argv": ["bash", "{hooks}/identifier-pre-push.sh", "--list", "{words}", "origin", "{bare}"],
+            "stdin": lines, "cwd": "{repo}", "env": {}, "expect": expect}
+
+
+SKIP_OPT = "--no-" + "verify"
+LOG_WORD = "git log --oneline | grep -c " + PUSH
+# 지난 트랙이 찾은 위험 입력 가운데 이름 검사 줄(앞의 넷은 두 세션 모두 막는다)
+RISKY_GH = [
+    ("pluseq", "B={clean}; B+=x; gh pr create --title t --body-file $B"),
+    ("eval", "eval B\\={dirty}; gh pr create --title t --body-file $B"),
+    ("source", "builtin source f; gh pr create --title t --body-file $B"),
+    ("read", '"read" B; gh pr create --title t --body-file $B'),
+    ("procsub", "gh pr create --title t --body-file=<(cat {dirty})"),
+    ("procsub-apart", "gh pr create --title t --body-file <(cat {dirty})"),
+    ("glued-file", "gh pr create --title t -F{dirty}"),
+    ("alias-new", "gh issue new --title t --body-file {dirty}"),
+    ("ansi-quote", "gh pr create --title $'it\\'s' --body-file {dirty}"),
+    ("ansi-quote-dashes", "gh pr create --title $'don\\'t drop -- keep it' --body-file {dirty}"),
+    ("ansi-quote-option", "gh pr create -t $'don\\'t use ls -l' -F {dirty}"),
+    ("ansi-quote-procsub", "gh pr create -t $'don\\'t use <(' -F {dirty}"),
+    # 아래 둘은 새 읽기가 놓치고 옛 읽기(body_files)가 찾는다. 옛 읽기를 지우면 어긋난다
+    ("old-reader-backtick", "gh pr create -t `git log -1 --format=%h -- README.md` --body-file {dirty}"),
+    ("old-reader-backtick-edit", "gh pr edit 1 --title `git log -1 --format=%h -- README.md` -F {dirty}"),
+    ("ansi-quote-paired", "gh pr create -t $'a\\'l --body-file t' -F {dirty} # it's"),
+    ("ansi-quote-edit", "gh pr edit 1 --title $'it\\'s' -F {dirty}"),
+]
+
+def sweep(id_, ac, command, expect, cwd="{wt}", project="{wt}"):
+    """통째 담기 훅 장면 한 줄. project 는 세션을 연 폴더다."""
+    return {"id": id_, "ac": ac, "setup": "sweep", "argv": ["bash", "{hooks}/commit-sweep.sh"],
+            "stdin": hook_input(command, cwd), "cwd": cwd, "env": {"CLAUDE_PROJECT_DIR": project}, "expect": expect}
+
+
+SWEEP_NOTICE = ["[commit-sweep]", "git add <경로>", "여전히 되는 것"]
+# 연결된 worktree 세션에서 막는 꼴(이름, 명령, 훅 입력의 지금 폴더)
+SWEEP_BLOCK = [
+    ("commit-am", "git commit -am x", "{wt}"),
+    ("commit-qam", "git commit -qam x", "{wt}"),
+    ("commit-a-amend", "git commit -a --amend -m x", "{wt}"),
+    ("commit-all", "git commit --all -m x", "{wt}"),
+    ("add-A", "git add -A", "{wt}"),
+    ("add-u", "git add -u", "{wt}"),
+    ("add-dot", "git add .", "{wt}"),
+    ("add-all", "git add --all", "{wt}"),
+    ("add-A-dot", "git add -A .", "{wt}"),
+    ("add-Av", "git add -Av", "{wt}"),
+    ("cd-sub-add-A", "cd sub && git add -A", "{wt}"),
+    ("in-sub-add-A", "git add -A", "{wt}/sub"),
+    # 예외와 비슷하지만 빼면 안 되는 경우: 긴 옵션 값 뒤에 진짜 -a 가 온다
+    ("commit-message-then-a", 'git commit --message "- fix bar" -a', "{wt}"),
+    # 예외와 막을 것이 한 줄에 같이 있는 경우: 경로를 적은 담기 뒤에 통째 담기가 온다
+    ("path-add-then-commit-am", "git add a.txt && git commit -am x", "{wt}"),
+]
+# 통과하는 꼴. 뒤의 넷은 막는 꼴과 비슷하지만 막으면 안 되는 것이다
+SWEEP_PASS = [
+    ("add-file", "git add a.txt", "{wt}"),
+    ("add-A-file", "git add -A a.txt", "{wt}"),
+    ("add-dotdir-path", "git add .github/x", "{wt}"),
+    ("add-dot-slash", "git add ./", "{wt}"),
+    ("commit-m", "git commit -m x", "{wt}"),
+    ("commit-amend-m", "git commit --amend -m x", "{wt}"),
+    ("commit-F", "git commit -F msg.txt", "{wt}"),
+    ("commit-file-m", "git commit a.txt -m x", "{wt}"),
+    ("commit-m-attached", 'git commit -m"add x"', "{wt}"),
+    ("commit-m-value-dash-a", 'git commit -m "-a 설명"', "{wt}"),
+    ("commit-long-message-dash", 'git commit --message "- fix bar"', "{wt}"),
+    ("commit-long-author-dash", 'git commit --author "-a <a@example.invalid>" -m x', "{wt}"),
+    ("commit-m-quotes-add-A", 'git commit -m "git add -A 금지"', "{wt}"),
+    ("grep-add-A", "grep -rn 'git add -A' docs", "{wt}"),
+    ("heredoc-body-add-A", "git commit -F - <<EOF\ngit add -A 는 쓰지 않는다\nEOF", "{wt}"),
+    ("other-repo-add-A", "cd {other} && git add -A", "{wt}"),
+    # 다른 워크트리는 이 세션의 안 폴더가 아니다(하네스 레포 ADR-117). 이 훅은 지나가고 워크트리 가드가 막는다(wkg-block-other-worktree-commit-am)
+    ("other-worktree-commit-am", "git -C {wt2} commit -am x", "{wt}"),
+]
+
+RESET_HARD_BLOCK = {"rc": 2, "err_has": ["[reset-hard]", "사본을 새로 만든다", "편집 도구", "직접 돌려 달라고 한다"]}
+RESET_HARD_PASS = {"rc": 0, "err_lacks": ["reset-hard"]}
+
+FORCE_OPT = "--fo" + "rce"
+SUBST = "$(echo a b)"
+BDB_PASS = {"rc": 0, "log": "pass"}
+SESSION_START = '{"hook_event_name": "SessionStart", "session_id": "s-0001"}'
+
+
+def deny(name):
+    """위험 명령 훅이 그 항목 이름으로 막음."""
+    return {"rc": 2, "log": "blocked", "log_detail": "deny:" + name, "err_has": ["[" + name + "]"]}
+
+
+# 위험한 명령 여섯: 항목 이름 → 명령. 훅에는 글자로만 넣는다(실행하지 않는다). 이 파일을 다루는 명령이 걸리지 않게 낱말을 나눠 적는다
+DANGER = {
+    "protected-force-push": "git " + PUSH_WORD + " " + FORCE_OPT + " origin main",
+    "reset-hard": "git reset --ha" + "rd HEAD~1",
+    "protected-branch-delete": "git branch -" + "D main",
+    "commit-no-verify": "git commit " + SKIP_OPT + " -m x",
+    "push-no-verify": "git " + PUSH_WORD + " " + SKIP_OPT + " origin feature/x",
+    "rm-rf-root-home": "r" + "m -rf ~",
+}
+READ_SECRET = "ca" + "t .env"
+ODD_TAILS = [("a", b"\xff"), ("b", b"\\ud800"), ("c", b"\n")]
+STATUS_BLOCK = {"rc": 2, "log": "blocked", "log_detail": "review-status-direct"}
+DB_WRITE = "mysql -h {dbhost} -e 'DROP TABLE sample'"
+DB_BLOCK = {"rc": 2, "log": "blocked", "log_detail": "prodDb"}
+ACCOUNT_ENV = {"CLAUDE_GH_ACCOUNTS": "{accounts}", "CLAUDE_GH_ACTIVE": "reader"}
+ACCOUNT_BLOCK = {"rc": 2, "log": "blocked", "log_detail": "gh-account", "err_has": ["writer", "reader"]}
+DEAD_MERGE = {"rc": 2, "log": "blocked", "log_detail": "danger-dead-merge", "err_has": ["판정하지 못했다"]}
+DEAD_WARN = {"rc": 0, "log": "error", "out_has": ["systemMessage"]}
+
+
+def danger_scenes():
+    """위험한 글자가 어디에 있느냐로 갈리는 장면. {} 자리에 명령이 들어간다."""
+    out, status_run = [], "python3 hooks/lib/" + STATUS_SCRIPT
+    # 여섯은 글자로 본다. 글 속이든 주석이든 막는다(사용자, 2026-12-26)
+    for name, cmd in DANGER.items():
+        out += [bdb("dgr-direct-" + name, "AC-18", cmd, deny(name)),
+                bdb("dgr-shell-body-" + name, "AC-18", "bash <<'EOF'\n" + cmd + "\nEOF", deny(name)),
+                bdb("dgr-file-body-" + name, "AC-18", "cat > note.md <<'EOF'\n" + cmd + "\nEOF", deny(name)),
+                bdb("dgr-comment-" + name, "AC-18", "# " + cmd + "\nls", deny(name))]
+    # 리뷰 스크립트는 명령 자리에 있는 것만 막는다. 앞에 다른 것을 둔 꼴은 지금 막히는 그대로 막힌다
+    for id_, form in {
+        "sudo": "sudo {}", "env": "env A=1 {}", "time": "time {}", "nohup": "nohup {}", "command": "command {}", "exec": "exec {}",
+        "abs-path": "/usr/bin/{}", "assign": "A=1 {}", "after-and": "cd /tmp && {}", "after-newline": "ls\n{}",
+        "bash-c": "bash -c '{}'", "eval": 'eval "{}"', "ssh": "ssh host '{}'", "timeout": "timeout 5 {}", "find-exec": "find . -exec {} \\;",
+        "xargs": "ls | xargs {}", "function": "f() { {}; }; f", "if-then": "if true; then {}; fi", "case-arm": "case a in a) {};; esac",
+        "subst": 'echo "$({})"', "assign-only": 'X="{}"; $X', "open-quote": "{}; echo 'a",
+        "printf": "printf '%s' '{}' | bash", "body-subst": "cat > note.md <<EOF\n$({})\nEOF", "body-pipe-shell": "cat <<'EOF' | sh\n{}\nEOF",
+        "body-then-direct": "cat > note.md <<'EOF'\n{}\nEOF\n{}",
+        # 주석이 아닌 # 뒤
+        "hash-in-word": "echo a#b && {}", "hash-length": "x=abc; echo ${#x} && {}", "hash-strip": "echo ${x##*/} && {}", "hash-count": "echo $# && {}",
+        "hash-next-line": "# 글\n{}", "hash-next-line-quote": "# it's\n{}", "hash-next-line-backslash": "# 글 \\\n{}", "hash-line-end-next": "ls # 글\n{}",
+        "hash-single-quote": "echo '# 글' && {}", "hash-double-quote": 'echo "# 글" && {}', "hash-escaped": "echo \\# && {}",
+        "hash-after-quote": "echo 'a'#b && {}", "hash-arith": "echo $((2#101)) && {}",
+    }.items():
+        out.append(bdb("dgr-lead-" + id_, "AC-3", form.replace("{}", status_run), STATUS_BLOCK))
+    # 글을 쓴 명령의 다른 조각이 모두 아는 안전한 낱말일 때만 지나간다. 하나라도 모르면 막는다
+    body = "cat > f.sh <<'EOF'\n{}\nEOF\n"
+    out += [bdb("dgr-beside-status-" + k, "AC-3", (body + v).replace("{}", status_run), STATUS_BLOCK) for k, v in {
+        "shell": "bash f.sh", "source": ". ./f.sh", "stdin": "sh < f.sh", "chmod": "chmod +x f.sh && ./f.sh", "path": "./f.sh", "path-safe-name": "./cat f.sh", "variable": "$SHELL f.sh",
+        "sudo-shell": "sudo -s < f.sh", "assign-sudo-shell": "A=1 sudo -s < f.sh", "make": "make -f f.sh", "unknown-tool": "sometool f.sh",
+        "git-commit": "git commit -F f.sh", "git-option": "git -c a.b=c status", "subst": 'echo "$(./f.sh)"', "feed": "cat f.sh > >(sh)"}.items()]
+    # 비밀 파일은 여섯처럼 글자로 본다. 같은 꼴이 모두 막힌다(사용자, 2026-12-26)
+    for name, cmd, ac, want in (("status", status_run, "AC-3", BDB_PASS), ("secret", READ_SECRET, "AC-1", deny("secret-file-read"))):
+        out += [bdb("dgr-text-" + name + "-" + k, ac, v.replace("{}", cmd), want) for k, v in {
+            "body": body.rstrip("\n"), "body-tee": body.replace("cat > ", "tee ").rstrip("\n"), "python-body": "python3 - <<'EOF'\n{}\nEOF",
+            "body-quoted-subst": "cat > note.md <<'EOF'\n$({})\nEOF",
+            "then-safe": "cd /tmp && " + body + "ls -la && grep -n a f.sh | head -3; wc -l f.sh; echo done",
+            "then-git": body + "git add f.sh && git -C . status && git diff --stat", "then-gh": body + "gh pr view 7", "then-python": body + "python3 tools/check.py",
+            "assign": "F=f.sh; " + body + "cat $F"}.items()]
+    out += [
+        bdb("dgr-comment-status", "AC-3", "# " + status_run + "\nls", BDB_PASS),
+        bdb("dgr-comment-status-line-end", "AC-3", "ls # " + status_run, BDB_PASS),
+        bdb("dgr-secret-body-then-direct", "AC-2", "cat > note.md <<'EOF'\nx\nEOF\n" + READ_SECRET, deny("secret-file-read")),
+        bdb("dgr-secret-semi", "AC-2", "ls; " + READ_SECRET, deny("secret-file-read")),
+        bdb("dgr-secret-subst", "AC-2", 'echo "$(' + READ_SECRET + ')"', deny("secret-file-read")),
+        # 치환 안의 인자를 두 번 세면 본문 속 글자가 설명된 것으로 빠진다
+        bdb("dgr-status-argument-in-subst-then-shell", "AC-3", 'echo "$(python3 tools/check.py hooks/lib/' + STATUS_SCRIPT + ')"\ncat > f.sh <<\'EOF\'\n' + status_run + "\nEOF\nbash f.sh", STATUS_BLOCK),
+        bdb("dgr-status-argument-beside-shell", "AC-3", "python3 tools/check.py hooks/lib/" + STATUS_SCRIPT + "; bash scripts/x.sh", BDB_PASS),
+    ]
+    return out
+
+
+def pdb(id_, cwd, command, expect):
+    """운영 DB 설정을 어느 폴더에서 찾는지 보는 장면. 지금 훅의 답과 같아야 한다."""
+    return {**bdb(id_, "AC-17", command, expect), "setup": "proddb_places", "cwd": cwd, "stdin": hook_input(command, cwd)}
+
+
+def kept(id_, setup, command, expect, env=None):
+    """판정 본체로 옮겨도 답이 같아야 하는 확인의 장면. {accounts} 는 계정 목록 파일이다."""
+    return {**bdb(id_, "AC-2", command, expect), "setup": setup if setup == "checks" else "acc_" + setup, "env": env or {}}
+
+
+def dead(id_, how, command, expect, setup="dead_plain"):
+    """판정 본체가 죽은 장면. how 는 죽는 법이다(exit: 종료 1 · gone: 파일이 없어 파이썬이 종료 2 · quiet: 결과 줄 없이 종료 0)."""
+    return {**bdb(id_, "AC-17", command, expect), "setup": setup, "argv": ["bash", "{" + how + "}/block-dangerous-bash.sh"]}
+
+
+def fake(id_, setup, hook, stdin, expect, modules, env=None):
+    """작업 폴더에 표준 모듈과 이름이 같은 파일이 있는 장면 한 줄. 훅을 통째로 돌리고, 그 파일이 불리지 않았는지도 본다."""
+    return {"id": id_, "ac": "hks", "setup": setup, "argv": ["bash", "{hooks}/" + hook], "stdin": stdin, "cwd": "{repo}",
+            "env": env or {}, "expect": {**expect, "absent": expect.get("absent", []) + ["{repo}/" + m + ".py.loaded" for m in modules]}}
+# 머지 가드가 리뷰 장부를 본다(하네스 레포 ADR-112). 이 파일을 다루는 명령이 낱말 검사에 걸리지 않게 이름은 나눠 적는다
+CODE_CHECK = "code" + "-review"
+VERIFY_CHECK = CODE_CHECK + "-verify"
+DOC_CHECK = "doc" + "-review"
+STATUS_WORD = "status" + "es"
+STATUS_SCRIPT = "review_" + "status.py"
+PR_REPO = "sample-owner/sample-repo"
+PR_BRANCH = "feature/sample"
+MERGE_CMD = "gh pr merge 7 --squash --match-head-commit {head}"
+MERGE_CMD_R = "gh pr merge 7 -R " + PR_REPO + " --squash --match-head-commit {head}"
+RAN = "검증이 이 커밋에서 돌았다"
+CARRIED = "이어 적음: 검증은 앞 커밋에서 돌았다"
+
+
+def row(sha, role="first", posted=True):
+    """장부의 리뷰 줄 하나(가린 샘플). 올림 표시는 올라갔을 때만 있다."""
+    return {"sha": sha, "role": role, "new": 0, "resolved": 0, **({"posted": True} if posted else {})}
+
+
+def book(*rows, left=None, verified=None, branch=PR_BRANCH):
+    """장부 파일 하나(가린 샘플): 브랜치 하나와 그 리뷰 줄."""
+    return {branch: {"open": left or {}, "reviews": list(rows), **({"verified": verified} if verified else {})}}
+
+
+def carried(c):
+    """앞 커밋에서 검증이 돌고 머리 커밋에는 첫 리뷰만 돈 장부."""
+    return book(row(c["prev"]), row(c["prev"], "verify"), row(c["head"]), verified=c["prev"])
+
+
+def good(c):
+    return book(row(c["head"]))
+
+
+RISK_OK = "## ⚠️ Risk Score: 10/100\n"
+RISK_HIGH = "## ⚠️ Risk Score: 45/100\n"
+HUMAN_LEFT = "\n## 사람이 볼 것\n\n- [ ] 글 한 장\n"
+CI_FAILED = (("build", "FAILURE"),)
+TRACK = {"listed": ["repo"], "seat": True}
+FIVE = "못 채운 조건 5: 규칙 파일 · Risk Score · 사람이 볼 것 · 리뷰 체크 · CI 체크 — 규칙 파일: "
+
+# 머지 장면의 준비: 이름 → setup_merge 의 인자. code · doc 은 커밋 이름을 받아 장부를 만든다(글자면 그대로 쓴다). 없으면 장부 파일이 없다
+MERGE_SETUPS = {
+    "mrg_ok": {"code": good},
+    "mrg_ok_timed": {"code": lambda c: book({"t": "2026-12-23T16:00:00+09:00", **row(c["head"])})},
+    "mrg_ok_closed": {"code": lambda c: book({**row(c["head"]), "closed": {"aaaaaaa-1": {"grade": "🟡", "why": "fixed"}}})},
+    "mrg_none": {},
+    "mrg_broken": {"code": lambda c: "{"},
+    "mrg_no_open": {"code": lambda c: {PR_BRANCH: {"reviews": [row(c["head"])]}}},
+    "mrg_link": {"code": good, "link": True},
+    "mrg_other_branch": {"code": lambda c: book(row(c["head"]), branch="feature/other")},
+    "mrg_no_head_row": {"code": lambda c: book(row(c["prev"]))},
+    "mrg_not_posted": {"code": lambda c: book(row(c["head"], posted=False))},
+    "mrg_first_not_posted": {"files": "risky", "desc": RAN,
+                             "code": lambda c: book(row(c["head"], posted=False), row(c["head"], "verify"), verified=c["head"])},
+    "mrg_left": {"code": lambda c: book(row(c["head"]), left={"1111111-1": "🟡 남은 지적"})},
+    "mrg_ok_new": {"code": lambda c: book({**row(c["head"]), **NEW_COLS})},
+    "mrg_not_posted_new": {"code": lambda c: book({**row(c["head"], posted=False), **NEW_COLS})},
+    "mrg_left_new": {"code": lambda c: book({**row(c["head"]), **NEW_COLS}, left={"1111111-1": "🟡 남은 지적"})},
+    "mrg_verify_row_only": {"code": lambda c: book(row(c["head"], "verify"))},
+    "mrg_later_row": {"code": lambda c: book(row(c["head"]), row(c["prev"]))},
+    "mrg_listed": {"code": good, "listed": ["repo"]},
+    "mrg_listed_tree": {"code": good, "listed": ["repo", "tree"]},
+    "mrg_listed_other": {"code": good, "listed": ["foreign"]},
+    "mrg_listed_empty": {"twin": good, "listed": ["repo"]},
+    "mrg_twin_only": {"twin": good},
+    "mrg_listed_two": {"code": good, "twin": good, "listed": ["repo", "twin"]},
+    "mrg_foreign_book": {"foreign": good, "listed": ["foreign", "repo"]},
+    "mrg_track": {"listed": ["repo"], "seat": True},
+    "mrg_v_head": {"files": "risky", "desc": RAN,
+                   "code": lambda c: book(row(c["head"]), row(c["head"], "verify"), verified=c["head"])},
+    "mrg_v_carried": {"files": "risky", "desc": CARRIED, "code": carried},
+    "mrg_v_risky_after": {"files": "risky", "desc": CARRIED, "code": carried, "tail": "auth/login.py"},
+    "mrg_v_not_posted": {"files": "risky", "desc": CARRIED,
+                         "code": lambda c: book(row(c["head"]), row(c["head"], "verify", posted=False), verified=c["head"])},
+    "mrg_v_no_row": {"files": "risky", "desc": CARRIED, "code": lambda c: book(row(c["head"]), verified=c["prev"])},
+    "mrg_v_other_base": {"files": "risky", "desc": RAN, "code": carried, "to": "develop"},
+    "mrg_off": {"checks": {}, "config": {"review": {"requireReviewCheck": False}}},
+    "mrg_record": {"files": "record", "checks": {}},
+    "mrg_both": {"files": "both", "code": good, "doc": good},
+    "mrg_both_code_only": {"files": "both", "code": good},
+    "mrg_check_failed": {"code": good, "checks": {CODE_CHECK: "FAILURE"}},
+    "mrg_check_absent": {"code": good, "checks": {}},
+    # 못 채운 조건이 여럿인 PR(ADR-113). _track 은 같은 PR 을 트랙 세션이 머지하려는 것이다
+    "mrg_three": {"code": good, "checks": {}, "body": RISK_HIGH + HUMAN_LEFT},
+    "mrg_five_long": {"files": "rule", "checks": {}, "body": RISK_HIGH + HUMAN_LEFT, **TRACK,
+                      "ci": tuple((f"ci-{i}-" + "x" * 300, "FAILURE") for i in range(4))},
+    "mrg_record_ci": {"ci": CI_FAILED},
+    "mrg_record_ci_track": {"ci": CI_FAILED, **TRACK},
+    "mrg_risk_record_track": {"body": RISK_HIGH, **TRACK},
+    "mrg_ci_named_record_track": {"code": good, "ci": (("리뷰 기록 lint", "FAILURE"),), **TRACK},
+    "mrg_body_two_risk": {"code": good, "checks": {}, "body": RISK_OK + RISK_HIGH},
+    "mrg_body_fence": {"code": good, "checks": {}, "body": RISK_OK + "```\n"},
+    "mrg_ci_two": {"code": good, "ci": (("build", "FAILURE"), ("lint", "FAILURE"))},
+    "mrg_unread": {"code": good, "view": False},
+}
+
+
+def mrg(id_, ac, setup, expect, command=MERGE_CMD, cwd="{repo}", env=None):
+    """머지 판정기를 바로 부르는 장면 한 줄."""
+    return {"id": id_, "ac": ac, "setup": setup, "argv": ["python3", "{hooks}/lib/pr_merge_ok.py", command], "stdin": "",
+            "cwd": cwd, "env": {"PATH": "{path}", **(env or {})}, "expect": expect}
+
+
+def mrg_hook(id_, ac, setup, expect):
+    """위험 명령 훅을 거치는 머지 장면 한 줄."""
+    return {"id": id_, "ac": ac, "setup": setup, "argv": ["bash", "{hooks}/block-dangerous-bash.sh"],
+            "stdin": hook_input(MERGE_CMD), "cwd": "{repo}", "env": {"PATH": "{path}"}, "expect": expect}
+
+
+SHA_A = "a" * 40
+RVW_BOOK = ".git/claude-" + "review.json"
+
+
+def rvw(id_, ac, setup, report, expect):
+    """리뷰 끝 훅에 코드 리뷰어의 보고를 넣는 장면 한 줄. 원격이 없어 체크는 못 올린다."""
+    return {"id": id_, "ac": ac, "setup": setup, "argv": ["python3", "{hooks}/lib/" + STATUS_SCRIPT],
+            "stdin": json.dumps({"agent_type": "claude-harness:code-reviewer", "cwd": "{repo}",
+                                 "last_assistant_message": report + "\nREVIEW-RESULT " + SHA_A + " resolved=-\n"}, ensure_ascii=False),
+            "cwd": "{repo}", "env": {}, "expect": {"rc": 0, **expect}}
+
+
+def cls(id_, ac, setup, resolved, expect, lines="", verify=False):
+    """리뷰 끝 훅에 앞 지적을 닫는 보고를 넣는 장면 한 줄(ADR-115). lines 는 결과 줄 뒤에 붙는 까닭 줄이다."""
+    body = ("ROLE: 검증\n" if verify else "") + "발견 사항\n\n없음\n\nREVIEW-RESULT " + SHA_A + " resolved=" + resolved + "\n" + lines
+    return {**rvw(id_, ac, setup, "", expect),
+            "stdin": json.dumps({"agent_type": "claude-harness:code-reviewer", "cwd": "{repo}", "last_assistant_message": body},
+                                ensure_ascii=False)}
+
+
+def shut(n, grade, why):
+    """리뷰 줄의 closed 칸에 남는 번호 하나의 글자."""
+    return f'"aaaaaaa-{n}": {{\n      "grade": "{grade}",\n      "why": "{why}"\n     }}'
+
+
+WARN_ONE = "🟡 a.py:3 — 하나"
+WARN_TWO = "🟡 a.py:5 — 둘"
+RED_TWO = "🔴 a.py:5 — 둘"
+REFUTED_ONE = "⚠️ 검증이 반박함 · 원래 🔴 a.py:3 — 하나"
+BOTH_LEFT = ('"aaaaaaa-1": "' + WARN_ONE + '"', '"aaaaaaa-2": "' + WARN_TWO + '"')
+
+
+SMELL_COST = ("🟡 냄새 long_fn 규칙 없음 a.py:3 — 함수가 길다 — 수정 제안: 둘로 나눈다. "
+              "고치는 비용: 파일 1개 · 부르는 곳 2곳. 안 고치면 분기를 더할 때마다 같은 곳을 다시 읽는다")
+WARN_LEFT = "남은 지적 크리티컬 0 · 경고 1 · 확인 필요 0"
+
+
+def same(scene, state, desc):
+    """고치기 전 훅과 고친 훅이 같아야 하는 장면(p7 R-1). 체크 올리기는 가짜 gh 가 받아 적고, 올린 판정과 설명 글을 본다."""
+    exp = scene["expect"]
+    said = [["{base}/gh.log", "state=" + state + " "], ["{base}/gh.log", "description=" + desc + "\n"]]
+    return {**scene, "ac": "AC-6", "env": {"PATH": "{path}"},
+            "expect": {**exp, "file_has": exp.get("file_has", []) + said, "out_lacks": ["리뷰 체크를 올리지 못했다"]}}
+
+
+def rlg(id_, setup, expect):
+    """규칙 기록 훅에 판정 끝 입력을 넣는 장면 한 줄. 기록은 임시 폴더의 rule-log 에 쓰인다."""
+    return {"id": id_, "ac": "AC-10", "setup": setup, "argv": ["python3", "{hooks}/lib/rule_log.py", "judge"],
+            "stdin": json.dumps({"agent_type": "claude-harness:rule-judge", "cwd": "{repo}", "session_id": "s-0001",
+                                 "agent_transcript_path": "{talk}"}, ensure_ascii=False),
+            "cwd": "{repo}", "env": {}, "expect": {"rc": 0, **expect}}
+
+
+def has(*wants, lacks=()):
+    """코드 장부에 있어야 하는 글자와 없어야 하는 글자."""
+    return {"file_has": [["{repo}/" + RVW_BOOK, w] for w in wants], "file_lacks": [["{repo}/" + RVW_BOOK, w] for w in lacks]}
+
+
+def logged(*wants, lacks=()):
+    path = "{base}/rule-log/{month}.jsonl"
+    return {"file_has": [[path, w] for w in wants], "file_lacks": [[path, w] for w in lacks]}
+
+
+THREE = ("- [aaaaaaa-1] 🟡 규칙 sample-rule-one a.py:3 — 하나\n- [aaaaaaa-2] 🔴 규칙 없음 a.py:5 — 둘\n"
+         "- [aaaaaaa-3] 🟡 a.py:9 — 표시 없이 규칙 없음이라고만 말한다\n")
+USED = {"input_tokens": 10, "cache_creation_input_tokens": 5, "output_tokens": 20}
+
+
+# rvt(ADR-121) — 리뷰 줄에 읽은 범위 · 판 · 비용이 남는다. 대화 기록은 준비 함수(setup_trace)가 지어낸다
+with open(os.path.join(ROOT, "plugins", "claude-harness", ".claude-plugin", "plugin.json"), encoding="utf-8") as _f:
+    PLUGIN_VERSION = json.load(_f)["version"]
+TRACE_AGENT = "a0000000000000001"
+TRACE_MODEL = "sample-model-2"
+TRACE_SAID = ("- [aaaaaaa-1] 🟡 규칙 없음 a.py:3 — 하나\n- [aaaaaaa-2] 🟡 규칙 없음 a.py:5 — 둘\n"
+              "\nREVIEW-RESULT " + SHA_A + " resolved=-\n")
+TRACE_TWO_NEW = '"new": [\n     "aaaaaaa-1",\n     "aaaaaaa-2"\n    ]'
+TRACE_TWO_LEFT = "남은 지적 크리티컬 0 · 경고 2 · 확인 필요 0"
+TRACE_COLS = ['"model"', '"agent"', '"tokens"', '"tools"', '"read"']   # 대화 기록에서 나오는 다섯 칸
+TRACE_HARNESS = '"harness": "' + PLUGIN_VERSION + '"'
+SEALED_LEFT = "zzzzzzz-9"   # 다른 브랜치에 남아 있던 지적의 번호
+
+
+def rvt(id_, ac, kind, expect, said=TRACE_SAID, path="{trace}", agent="claude-harness:code-reviewer"):
+    """리뷰 끝 훅에 지어낸 대화 기록을 넣는 장면 한 줄. said 가 None 이면 훅 입력에 마지막 글이 없고,
+    path 가 None 이면 대화 기록 경로가 없다. 가짜 gh 가 체크 올리기를 받아 적는다."""
+    data = {"agent_type": agent, "cwd": "{repo}"}
+    if said is not None:
+        data["last_assistant_message"] = said
+    if path is not None:
+        data["agent_transcript_path"] = path
+    return {"id": id_, "ac": ac, "setup": "trace_" + kind, "argv": ["python3", "{hooks}/lib/" + STATUS_SCRIPT],
+            "stdin": json.dumps(data, ensure_ascii=False), "cwd": "{repo}", "env": {"PATH": "{path}"},
+            "expect": {"rc": 0, "out_lacks": ["리뷰 체크를 올리지 못했다"], **expect}}
+
+
+def posted(expect, state="failure", desc=TRACE_TWO_LEFT):
+    """체크 올리기가 지금과 같다: 가짜 gh 가 받은 판정과 설명 글."""
+    said = [["{base}/gh.log", "state=" + state + " "], ["{base}/gh.log", "description=" + desc + "\n"]]
+    return {**expect, "file_has": expect.get("file_has", []) + said}
+
+
+def block(name, *lines):
+    """리뷰 줄의 칸 하나가 장부에 적히는 글자(indent=1, 칸은 넷째 단)."""
+    return '"' + name + '": {\n' + ",\n".join("     " + ln for ln in lines) + "\n    }"
+
+
+TWO_FOUND = "- [aaaaaaa-1] 🟡 규칙 없음 a.py:3 — 하나\n- [aaaaaaa-2] 🟡 규칙 없음 a.py:5 — 둘\n\n"
+CODE_REVIEWER, DOC_REVIEWER = "claude-harness:code-reviewer", "claude-harness:design-reviewer"
+NEW_COLS = {"harness": "0.143.0", "model": "sample-model-2", "agent": TRACE_AGENT, "tokens": {"in": 1, "out": 2}, "tools": {"Read": 1},
+            "read": {"given": 1, "tool": 1, "grep": [], "shell": [], "none": []}, "omitted": [{"kind": "smell", "why": "minor", "n": 1}],
+            "held": {"aaaaaaa-1": "refuted"}}
+
+
+def omt(id_, ac, lines, expect, agent=CODE_REVIEWER):
+    """리뷰 끝 훅에 지적 둘과 뺀 지적 줄(lines)이 든 보고를 넣는 장면 한 줄. 가짜 gh 가 체크 올리기를 받아 적는다."""
+    body = TWO_FOUND + lines + "REVIEW-RESULT " + SHA_A + " resolved=-\n"
+    return {"id": id_, "ac": ac, "setup": "post_none", "argv": ["python3", "{hooks}/lib/" + STATUS_SCRIPT],
+            "stdin": json.dumps({"agent_type": agent, "cwd": "{repo}", "last_assistant_message": body}, ensure_ascii=False),
+            "cwd": "{repo}", "env": {"PATH": "{path}"}, "expect": {"rc": 0, "out_lacks": ["리뷰 체크를 올리지 못했다"], **expect}}
+
+
+def left_out(kind, why, n):
+    """리뷰 줄의 omitted 칸에 남는 한 건의 글자."""
+    return f'{{\n      "kind": "{kind}",\n      "why": "{why}",\n      "n": {n}\n     }}'
+
+
+RED_ONE = "🔴 a.py:3 — 하나"
+REFUTED_TWO = "⚠️ 검증이 반박함 · 원래 🔴 a.py:5 — 둘"
+REFUTED_THREE = "⚠️ 검증이 반박함 · 원래 🔴 a.py:9 — 셋"
+HELD_LEFT = ('"aaaaaaa-1": "' + REFUTED_ONE + '"', '"aaaaaaa-2": "' + REFUTED_TWO + '"', '"aaaaaaa-3": "' + REFUTED_THREE + '"')
+THREE_HELD = "남은 지적 크리티컬 0 · 경고 0 · 확인 필요 3"
+
+
+def hld(id_, resolved, lines, expect, verify=True, desc=THREE_HELD):
+    """리뷰 끝 훅에 검증 보고를 넣는 장면 한 줄. 장부에는 🔴 둘 · 앞 검증이 내려 둔 것 하나 · 🟡 하나가 남아 있다."""
+    body = ("ROLE: 검증\n" if verify else "") + "발견 사항\n\n없음\n\n" + lines.get("omitted", "") + "REVIEW-RESULT " + SHA_A + " resolved=" + resolved + "\n" + lines.get("closed", "")
+    return {**omt(id_, "AC-8", "", posted(expect, desc=desc)), "setup": "held_three",
+            "stdin": json.dumps({"agent_type": CODE_REVIEWER, "cwd": "{repo}", "last_assistant_message": body}, ensure_ascii=False)}
+
+
+# AC-7 — 옛 줄만 있는 장부와 같은 줄에 새 칸을 더한 장부를 차례로 두고, 리뷰를 부르는 스크립트의 출력을 견준다
+CALL_TWICE = r"""
+import json, subprocess, sys
+repo, script, extra = sys.argv[1], sys.argv[2], json.loads(sys.argv[3])
+def git(*a):
+    return subprocess.run(["git", *a], cwd=repo, capture_output=True, text=True, check=True).stdout.strip()
+head, branch, book = git("rev-parse", "HEAD"), git("rev-parse", "--abbrev-ref", "HEAD"), repo + "/.git/claude-" + "review.json"
+def call(row, left, kinds):
+    with open(book, "w", encoding="utf-8") as f:
+        json.dump({branch: {"open": left, "reviews": [row]}}, f, ensure_ascii=False)
+    r = subprocess.run([sys.executable, script, "--base", "origin/main", *(["--kinds"] if kinds else [])], cwd=repo, capture_output=True, text=True)
+    return r.returncode, r.stdout, r.stderr
+for name, posted, left, kinds in (("올림", True, {}, False), ("안 올림", False, {}, False), ("남은 지적", True, {head[:7] + "-1": "🟡 a.py:3 — 하나"}, False),
+                                  ("종류", True, {}, True)):
+    old = {"sha": head, "role": "first", "new": [head[:7] + "-1"], "resolved": [], **({"posted": True} if posted else {})}
+    a, b = call(old, left, kinds), call({**old, **extra}, left, kinds)
+    print(name, "같다" if a == b else "다르다", "종료", a[0], "첫 줄", (a[1] or a[2]).splitlines()[:1])
+"""
+
+
+def no_record(why):
+    """리뷰 기록 때문에 통과하지 못함: 첫 줄은 report, 둘째 줄은 「리뷰 기록」으로 시작하는 그 까닭이다."""
+    return {"rc": 1, "out_has": ["report\n리뷰 기록", why]}
+
+
+SECRET_NOTICE = ["[secret-file-read]", "쓰기 도구로 파일에 쓴다", "여전히 되는 것"]
+
+# ── 워크트리 훅 셋(하네스 레포 ADR-116 · ADR-117) ──────────────────────────
+WKG_NOTICE = ["[worktree-guard]", "여전히 되는 것"]
+WKG_BLOCK = {"rc": 2, "log": "blocked", "err_has": WKG_NOTICE}
+WRF_BLOCK = {"rc": 2, "log": "blocked", "err_has": ["[worktree-read-first]", "docs/worktrees.md", "같은 명령을 다시 부른다",
+                                                  "서브에이전트가 읽은 것은 세지 않는다", "여전히 되는 것"]}
+SHC_NOTICE = ["[shared-commit]", "`shared` 워크트리에서 고치고 먼저 머지한다", "여전히 되는 것"]
+PASS = {"rc": 0, "log": "pass"}
+SHARED_FILE = "packages/contracts/a.ts"
+WT_ADD = "git worktree add ../r-new -b feature/be-new"
+JOB_TMP = "{home}/.claude/jobs/j1/tmp"
+STASH = "sta" + "sh"  # 이 파일을 다루는 명령이 낱말 검사에 걸리지 않게 나눠 적는다
+
+
+def wkg(id_, ac, command, expect, project="{be}", stdin=None):
+    """워크트리 가드 장면 한 줄. 장면 폴더가 시스템 임시 폴더 아래라서, 임시 폴더 예외를 비워 두고 돌린다."""
+    return {"id": id_, "ac": ac, "setup": "wkt", "argv": ["bash", "{hooks}/worktree-guard.sh"],
+            "stdin": stdin or hook_input(command, project), "cwd": project,
+            "env": {"CLAUDE_PROJECT_DIR": project, "CLAUDE_WORKTREE_GUARD_TEMP": "", "TMPDIR": ""}, "expect": expect}
+
+
+def wrf(id_, ac, command, transcript, expect, extra=None):
+    """읽지 않고 열기 훅 장면 한 줄. transcript 는 대화 기록 샘플의 경로(없으면 훅 입력에 넣지 않는다)."""
+    data = {"tool_name": "Bash", "tool_input": {"command": command}, "cwd": "{be}", "session_id": "s-0001", **(extra or {})}
+    if transcript is not None:
+        data["transcript_path"] = transcript
+    return {"id": id_, "ac": ac, "setup": "wkt", "argv": ["bash", "{hooks}/worktree-read-first.sh"],
+            "stdin": json.dumps(data, ensure_ascii=False), "cwd": "{be}", "env": {"CLAUDE_PROJECT_DIR": "{be}"}, "expect": expect}
+
+
+SRR_DOCS = "/p/cache/claude-harness/9.9.9/skills/sdd/references/"
+
+
+def srr_block(kind, stage, doc, line):
+    """단계 글 다시 읽기 훅이 막을 때의 기대. kind 는 수정 · 커밋, doc 는 알림에 있어야 하는 글 이름, line 은 알림에 있어야 하는 단계 줄."""
+    return {"rc": 2, "log": "blocked", "log_detail": f"{kind}:{stage}",
+            "err_has": ["[stage-reread]", "skills/sdd/references/" + doc, "통째로 읽은 뒤 같은 호출을 다시 부른다", line,
+                        "단계가 바뀌었으면",
+                        "방금 같은 응답에서 단계 줄을 썼으면: 같은 호출을 한 번만 다시 부른다. 또 막히면 그 단계의 글을 통째로 읽는다",
+                        "여전히 되는 것"]}
+
+
+def srr(id_, ac, transcript, expect, command=None, extra=None, cwd="{be}", setup="wkt"):
+    """단계 글 다시 읽기 훅 장면 한 줄. command 가 없으면 파일 수정 호출, 있으면 셸 호출이다."""
+    data = {"tool_name": "Bash", "tool_input": {"command": command}} if command is not None else \
+           {"tool_name": "Edit", "tool_input": {"file_path": cwd + "/src/x.ts"}}
+    data.update({"cwd": cwd, "session_id": "s-0001", **(extra or {})})
+    if transcript is not None:
+        data["transcript_path"] = transcript
+    return {"id": id_, "ac": ac, "setup": setup, "argv": ["bash", "{hooks}/stage-reread.sh"],
+            "stdin": json.dumps(data, ensure_ascii=False), "cwd": cwd, "env": {"CLAUDE_PROJECT_DIR": cwd}, "expect": expect}
+
+
+TRS_LINE = "- r-be-api (feature/be-login--api, 부모 r-be, 환경 파일 "
+TRS_HEAD = "여기에만 있는 무시 파일 "
+TRS_SECRET = "hunter2-sample-value"   # 무시 파일 안의 가짜 값. 출력 어디에도 나오면 안 된다
+
+
+def trs(id_, ac, kind, expect):
+    """현황 스크립트의 지울 줄 장면 한 줄. gh 는 부르지 않는다."""
+    return {"id": id_, "ac": ac, "setup": "trs_" + kind,
+            "argv": ["python3", "{hooks}/../skills/conductor/scripts/tracks_status.py"], "cwd": "{main}",
+            "expect": {"rc": 0, **expect, "out_has": [TRS_LINE, "무시 파일은 이름만 견준다"] + expect.get("out_has", []),
+                       "out_lacks": [TRS_SECRET] + expect.get("out_lacks", [])}}
+
+
+ACN_HEAD = "지금 단계의 글: "
+ACN_TAIL = " — 파일을 고치거나 커밋하기 전에 읽기 도구로 통째로 읽는다.\n"
+
+
+def acn_doc(*names):
+    """압축 뒤 안내가 내는 단계 글의 절대 경로. 여럿이면 차례대로 잇는다. 레포의 플러그인 폴더에서 푼다."""
+    return " · ".join(os.path.realpath(os.path.join(HOOKS, "..", "skills", "sdd", "references", n)) for n in names)
+
+
+def acn(id_, ac, transcript, expect, setup="wkt"):
+    """압축 뒤 안내 장면 한 줄. expect 에 rc 가 없으면 0 이다."""
+    data = {"session_id": "s-0001", "cwd": "{be}", "hook_event_name": "SessionStart", "source": "compact"}
+    if transcript is not None:
+        data["transcript_path"] = transcript
+    return {"id": id_, "ac": ac, "setup": setup, "argv": ["python3", "{hooks}/lib/rule_log.py", "after-compact"],
+            "stdin": json.dumps(data, ensure_ascii=False), "cwd": "{be}", "expect": {"rc": 0, **expect}}
+
+
+def shc(id_, ac, command, expect, setup="wkt", project="{be}"):
+    """공유 파일 커밋 훅 장면 한 줄."""
+    return {"id": id_, "ac": ac, "setup": setup, "argv": ["bash", "{hooks}/shared-commit.sh"],
+            "stdin": hook_input(command, project), "cwd": project, "env": {"CLAUDE_PROJECT_DIR": project}, "expect": expect}
+
+# ── 장면 표 ─────────────────────────────────────────────────────────────
+# ADR-123 — gh api 와 다른 gh 글쓰기. 주소의 낱말은 나가는 글이 아니다
+API_ADDR = "repos/o/r/pulls/1"
+API_WORD_ADDR = "repos/o/" + WORD + "/issues"
+API_BLOCK = [
+    ("patch-f", "gh api " + API_ADDR + " -X PATCH -f body=" + WORD),
+    ("patch-field", "gh api " + API_ADDR + " -X PATCH -F body=" + WORD),
+    ("no-method-f", "gh api repos/o/r/issues -f title=" + WORD),
+    ("no-method-field", "gh api repos/o/r/issues -F title=" + WORD),
+    ("no-method-input", "gh api repos/o/r/issues --input {dirty}"),
+    ("quoted", "gh api \"repos/o/r/pulls/1\" -X \"PATCH\" -f \"body=글 " + WORD + "\""),
+    ("long", "gh api --method PATCH " + API_ADDR + " --raw-field body=" + WORD),
+    ("long-eq", "gh api --method=PATCH " + API_ADDR + " --field=body=" + WORD),
+    ("glued", "gh api -XPATCH " + API_ADDR + " -fbody=" + WORD),
+    ("post", "gh api repos/o/r/issues/1/comments -X POST -f body=" + WORD),
+    ("put", "gh api repos/o/r/pulls/1/reviews/2 -X PUT -f body=" + WORD),
+    ("file", "gh api " + API_ADDR + " -X PATCH -F body=@{dirty}"),
+    ("file-quoted", "gh api " + API_ADDR + " -X PATCH -F \"body=@{dirty}\""),
+    ("input-u", "gh api " + API_ADDR + " -X PATCH --input {ujson}"),
+    ("raw-at", "gh api " + API_ADDR + " -X PATCH -f body=@" + WORD),
+    ("after-read", "gh api " + API_WORD_ADDR + " && gh api " + API_ADDR + " -X PATCH -f body=" + WORD),
+    ("addr-and-body", "gh api " + API_WORD_ADDR + " -f title=" + WORD),
+    ("ansi-quote", "gh api " + API_ADDR + " -X PATCH -f title=$'it\\'s' -F body=@{dirty}"),
+    ("ansi-quote-input", "gh api " + API_ADDR + " -X PATCH -H $'a: it\\'s' --input {dirty}"),
+    ("procsub", "gh api " + API_ADDR + " -X PATCH -F body=@<(cat {dirty})"),
+    ("procsub-input", "gh api " + API_ADDR + " -X PATCH --input <(cat {dirty})"),
+    ("procsub-inner-get", "gh api " + API_ADDR + " --input <(curl -X GET http://127.0.0.1/a)"),
+    ("lines", "gh api " + API_ADDR + " \\\n  -X PATCH \\\n  -f body=" + WORD),
+    ("redirect", "(gh api " + API_ADDR + " -X PATCH -F body=@{dirty} >/dev/null 2>&1)"),
+    ("var-method", "M=PATCH; gh api " + API_ADDR + " -X \"$M\" -f body=" + WORD),
+]
+API_PASS = [
+    ("read", "gh api " + API_WORD_ADDR),
+    ("read-get-f", "gh api " + API_WORD_ADDR + " -X GET -f q=" + WORD),
+    ("read-method-get", "gh api --method GET " + API_WORD_ADDR + " -f q=" + WORD),
+    ("read-method-eq", "gh api --method=GET " + API_WORD_ADDR + " -F q=" + WORD),
+    ("clean-write", "gh api " + API_WORD_ADDR + "/1 -X PATCH -f body=글"),
+    ("clean-quoted", "gh api \"" + API_WORD_ADDR + "/1\" -X PATCH -F body=@{clean}"),
+    ("clean-redirect", "(gh api " + API_WORD_ADDR + "/1 -X PATCH -F body=@{clean}>/dev/null 2>&1)"),
+    ("ansi-quote-no-file", "gh api " + API_WORD_ADDR + "/1 -X PATCH -f title=$'it\\'s'"),
+    ("ansi-quote-read", "gh api " + API_WORD_ADDR + " --jq $'it\\'s'"),
+    ("ansi-quote-read-field", "gh api -X GET " + API_WORD_ADDR + " -F q=$'it\\'s'"),
+    ("clean-input", "gh api " + API_WORD_ADDR + " --input {cjson}"),
+    ("read-and-write", "gh api " + API_WORD_ADDR + " && gh api " + API_ADDR + " -X PATCH -f body=글"),
+]
+TALK_WORD = "글 " + WORD
+GH_TALK = [   # 이름 · 글 옵션이 없는 명령 · 글 옵션
+    ("issue-close", "gh issue close 1", "--comment"),
+    ("issue-reopen", "gh issue reopen 1", "-c"),
+    ("pr-close", "gh pr close 1", "-c"),
+    ("pr-reopen", "gh pr reopen 1", "--comment"),
+    ("pr-merge", "gh pr merge 1 --squash", "--body"),
+    ("pr-merge-subject", "gh pr merge 1 --squash", "-t"),
+    ("pr-review", "gh pr review 1 --approve", "-b"),
+    ("release-create", "gh release create v1", "--notes"),
+    ("release-new", "gh release new v1", "-n"),
+    ("release-edit", "gh release edit v1", "--title"),
+    ("repo-create", "gh repo create o/r --public", "--description"),
+    ("repo-edit", "gh repo edit o/r", "-d"),
+]
+GH_TALK_FILE = [
+    ("pr-merge-file", "gh pr merge 1 --squash --body-file "),
+    ("pr-review-file", "gh pr review 1 --comment -F "),
+    ("release-file", "gh release create v1 --notes-file "),
+    ("release-file-eq", "gh release edit v1 --notes-file="),
+]
+
+
+def tun(kind, rc, name=None):
+    """테스트 무변경 판정 장면 한 줄."""
+    return {"id": "tun-" + kind, "ac": "AC-4" if rc else "AC-5", "setup": "unch_" + kind,
+            "argv": ["python3", "{hooks}/../skills/sdd/scripts/tests_unchanged.py", "{sha}"], "cwd": "{repo}",
+            "expect": {"rc": rc, "out_has": [name] if name else ["무변경"]}}
+
+
+def rlh(id_, mode, data, want):
+    """규칙 기록 줄에 하네스 판이 남는지 보는 장면 한 줄."""
+    return {"id": id_, "ac": "AC-7", "setup": "rules", "argv": ["python3", "{hooks}/lib/rule_log.py", *mode],
+            "stdin": json.dumps({"cwd": "{repo}", "session_id": "s-0001", **data}, ensure_ascii=False), "cwd": "{repo}",
+            "expect": {"rc": 0, **logged(want, '"harness": "' + PLUGIN_VERSION + '"')}}
+
+
+def hlr(id_, hook, cwd, project, want):
+    """훅 기록의 레포 칸 장면 한 줄. whole-read 는 레포를 스스로 정하고 identifier-check 는 정하지 않는다."""
+    return {"id": id_, "ac": "AC-8", "setup": "idc", "argv": ["bash", "{hooks}/" + hook + ".sh"],
+            "stdin": hook_input("echo a", cwd), "cwd": cwd, "env": {"CLAUDE_PROJECT_DIR": project} if project else {},
+            "expect": {"rc": 0, "log": "pass", "log_repo": want}}
+
+
+SCENES = [
+    {
+        "id": "idc-local-push-word",
+        "ac": "AC-21",
+        "setup": "plain",
+        "argv": ["python3", "{hooks}/lib/identifier_check.py", "{words}", "--hook", "off"],
+        "stdin": hook_input("git log --oneline | grep -c push"),
+        "cwd": "{repo}",
+        "env": {},
+        "expect": {"rc": 2, "err_has": ["정해진 꼴이 아니다"]},
+    },
+    {
+        "id": "bdb-cat-env",
+        "ac": "AC-5",
+        "setup": "plain",
+        "argv": ["bash", "{hooks}/block-dangerous-bash.sh"],
+        "stdin": hook_input("cat .env"),
+        "cwd": "{repo}",
+        "env": {},
+        "expect": {"rc": 2},
+    },
+    # step 2 — auto-format: 도구가 없으면 npx 를 부르지 않고 notool, 있는데 실패하면 nofmt
+    {"id": "fmt-no-tool-md", "ac": "AC-10", "setup": "format", "argv": ["bash", "{hooks}/auto-format.sh"], "stdin": edit_input("{repo}/docs/x.md"), "cwd": "{repo}", "env": {"PATH": "{path}"}, "expect": {"rc": 0, "log": "notool", "absent": ["{npxmark}"]}},
+    {"id": "fmt-no-tool-kt", "ac": "AC-10", "setup": "format", "argv": ["bash", "{hooks}/auto-format.sh"], "stdin": edit_input("{repo}/src/X.kt"), "cwd": "{repo}", "env": {"PATH": "{path}"}, "expect": {"rc": 0, "log": "notool", "absent": ["{npxmark}"]}},
+    {"id": "fmt-tool-ok", "ac": "AC-10", "setup": "format", "argv": ["bash", "{hooks}/auto-format.sh"], "stdin": edit_input("{repo}/web/src/x.md"), "cwd": "{repo}", "env": {"PATH": "{path}"}, "expect": {"rc": 0, "log": "formatted", "absent": ["{npxmark}"]}},
+    {"id": "fmt-tool-fails", "ac": "AC-10", "setup": "format", "argv": ["bash", "{hooks}/auto-format.sh"], "stdin": edit_input("{repo}/bad/x.md"), "cwd": "{repo}", "env": {"PATH": "{path}"}, "expect": {"rc": 0, "log": "nofmt", "absent": ["{npxmark}"]}},
+    {"id": "fmt-tool-runs-in-app-dir", "ac": "AC-10", "setup": "format", "argv": ["bash", "{hooks}/auto-format.sh"], "stdin": edit_input("{repo}/app2/src/x.md"), "cwd": "{repo}", "env": {"PATH": "{path}"}, "expect": {"rc": 0, "log": "formatted"}},
+    {"id": "fmt-tool-relative-path", "ac": "AC-10", "setup": "format", "argv": ["bash", "{hooks}/auto-format.sh"], "stdin": edit_input("app2/src/x.md"), "cwd": "{repo}", "env": {"PATH": "{path}"}, "expect": {"rc": 0, "log": "formatted"}},
+    {"id": "fmt-root-ignore-kept", "ac": "AC-10", "setup": "format", "argv": ["bash", "{hooks}/auto-format.sh"], "stdin": edit_input("{repo}/app3/gen/x.md"), "cwd": "{repo}", "env": {"PATH": "{path}"}, "expect": {"rc": 0, "log": "excluded", "absent": ["{app3mark}"]}},
+    {"id": "fmt-outside-repo", "ac": "AC-10", "setup": "format", "argv": ["bash", "{hooks}/auto-format.sh"], "stdin": edit_input("{outside}/x.md"), "cwd": "{repo}", "env": {"PATH": "{path}"}, "expect": {"rc": 0, "log": "notool", "absent": ["{npxmark}", "{outmark}"]}},
+    # step 3 — tdd-guard: 막는 알림은 규칙 파일이 있을 때만 그 파일을 가리킨다. 거절은 표준 출력 JSON 이고 종료 코드는 0 이다
+    {"id": "tdd-block-no-rule-file", "ac": "AC-12", "setup": "tdd", "argv": ["bash", "{hooks}/tdd-guard.sh"],
+     "stdin": write_input("{repo}/src/foo.ts", "export function f() { return 1 }\n"), "cwd": "{repo}", "env": {},
+     "expect": {"rc": 0, "log": "blocked", "out_has": ['"permissionDecision": "deny"', "[tdd-guard]", "tdd.include", "tdd.exclude"],
+                "out_lacks": [".claude/rules/testing.md"]}},
+    {"id": "tdd-block-with-rule-file", "ac": "AC-13", "setup": "tdd_rule", "argv": ["bash", "{hooks}/tdd-guard.sh"],
+     "stdin": write_input("{repo}/src/foo.ts", "export function f() { return 1 }\n"), "cwd": "{repo}", "env": {},
+     "expect": {"rc": 0, "log": "blocked", "out_has": ['"permissionDecision": "deny"', "[tdd-guard]", ".claude/rules/testing.md"]}},
+    {"id": "tdd-paired-passes", "ac": "AC-12", "setup": "tdd", "argv": ["bash", "{hooks}/tdd-guard.sh"],
+     "stdin": write_input("{repo}/src/bar.ts", "export function g() { return 1 }\n"), "cwd": "{repo}", "env": {},
+     "expect": {"rc": 0, "log": "paired", "out_lacks": ["deny"]}},
+    # step 4 — 운영 DB 차단 점검: 가드 설정이 있으면 세션 시작 알림에 못 막는 것 셋을 말한다. 막지 않는다. 주소 값은 내지 않는다
+    {"id": "pdb-gaps-with-guard", "ac": "AC-18", "setup": "proddb", "argv": ["bash", "{hooks}/prod-db-check.sh"],
+     "stdin": '{"hook_event_name": "SessionStart", "session_id": "s-0001"}', "cwd": "{repo}", "env": {},
+     "expect": {"rc": 0, "out_has": ["못 막는", "DB 도구 호출", "설정 파일 고침", "compose"] + ["systemMessage"], "out_lacks": ["{dbhost}", "꺼짐"]}},
+    {"id": "pdb-gaps-with-unreadable-guard", "ac": "AC-18", "setup": "proddb_bad", "argv": ["bash", "{hooks}/prod-db-check.sh"],
+     "stdin": '{"hook_event_name": "SessionStart", "session_id": "s-0001"}', "cwd": "{repo}", "env": {},
+     "expect": {"rc": 0, "log": "warn", "out_has": ["못 막는", "DB 도구 호출", "설정 파일 고침", "compose"] + ["꺼짐"]}},
+    {"id": "pdb-no-guard-silent", "ac": "AC-18", "setup": "format", "argv": ["bash", "{hooks}/prod-db-check.sh"],
+     "stdin": '{"hook_event_name": "SessionStart", "session_id": "s-0001"}', "cwd": "{repo}", "env": {},
+     "expect": {"rc": 0, "log": "clean", "out_lacks": ["못 막는"]}},
+    # 훅 기록의 세션 칸: 막은 줄 · 지나간 줄 · 입력을 읽고 버리던 훅에 session_id 가 남는다. 못 뽑으면 빈 칸이다
+    {**log_session("log-session-blocked", SEEN, "cat .env", "s-0001"),
+     "expect": {"rc": 2, "log": "blocked", "log_session": "s-0001", "log_ms": True}},
+    log_session("log-session-pass", SEEN, "ls -la", "s-0001"),
+    {"id": "log-session-read-and-drop", "ac": "AC-8", "setup": "format", "argv": ["bash", "{hooks}/prod-db-check.sh"],
+     "stdin": '{"hook_event_name": "SessionStart", "session_id": "s-0001"}', "cwd": "{repo}", "env": {},
+     "expect": {"rc": 0, "log": "clean", "log_session": "s-0001"}},
+    log_session("log-session-missing", {"transcript_path": "{words}"}, "ls -la", ""),
+    log_session("log-session-bad-letter", {**SEEN, "session_id": "s 0001;x"}, "ls -la", ""),
+    log_session("log-session-word-in-command", SEEN, "echo '\"session_id\": \"s-9999\"'", "s-0001"),
+    log_session("log-session-only-in-command", {"transcript_path": "{words}"}, "echo '\"session_id\": \"s-9999\"'", ""),
+    # 보안 지적 체크-1-1: 막기로 한 명령은 막고 나머지는 지나간다. 명령이 정말 없는 입력은 지금처럼 noinput 이다
+    *[odd(f"dgr-odd-{kind}-{name}", odd_input(command, tail), deny(name))
+      for kind, tail in ODD_TAILS for name, command in DANGER.items()],
+    *[odd(f"dgr-odd-{kind}-pass", odd_input("ls -la", tail), {"rc": 0, "log": "pass"}) for kind, tail in ODD_TAILS],
+    *[odd("dgr-odd-head-" + name, b"\xef\xbb\xbf" + odd_input(command, b""), deny(name)) for name, command in DANGER.items()],
+    odd("dgr-odd-head-pass", b"\xef\xbb\xbf" + odd_input("ls -la", b""), {"rc": 0, "log": "pass"}),
+    odd("dgr-odd-not-json", b"\xff{", {"rc": 0, "log": "noinput"}),
+    odd("dgr-odd-no-command", b'{"tool_name": "Bash", "tool_input": {"x": "\xff"}}', {"rc": 0, "log": "noinput"}),
+    # 시험으로 돈 줄: 셸 명령 훅이 입력을 받았는데 대화 기록 파일이 없으면 세션 칸이 test 다. 다른 도구와 빈 입력은 test 가 아니다
+    log_session("log-test-no-transcript", {"session_id": "s-0001"}, "ls -la", "test"),
+    log_session("log-test-missing-file", {**SEEN, "transcript_path": "{base}/none.jsonl"}, "ls -la", "test"),
+    log_session("log-test-path-only-in-command", {"session_id": "s-0001"}, "echo '\"transcript_path\": \"{words}\"'", "test"),
+    log_session("log-test-word-in-command", SEEN, "echo '\"transcript_path\": \"/none\"'", "s-0001"),
+    {**bdb("log-test-not-for-edit", "AC-8", "", {"rc": 0, "log_session": "s-0001"}), "stdin": edit_input("{repo}/a.md")},
+    {**bdb("log-test-not-for-empty", "AC-8", "", {"rc": 0, "log": "noinput", "log_session": ""}), "stdin": ""},
+    # 걸린 시간: 어느 길로 끝나도 0보다 큰 숫자다. 나노초를 모르는 date 면 빈칸이고 훅은 그대로 돈다
+    {**log_session("log-ms-pass", SEEN, "ls -la", "s-0001"), "ac": "AC-6",
+     "expect": {"rc": 0, "log": "pass", "log_session": "s-0001", "out_max": 0, "log_ms": True}},
+    {**bdb("log-ms-empty-input", "AC-6", "", {"rc": 0, "log": "noinput", "log_ms": True}), "stdin": ""},
+    {**log_session("log-ms-old-date", SEEN, "ls -la", "s-0001"), "ac": "AC-6", "setup": "old_date", "env": {"PATH": "{path}"},
+     "expect": {"rc": 0, "log": "pass", "log_session": "s-0001", "out_max": 0, "log_ms": False}},
+    {**log_session("log-fail-keeps-pass", SEEN, "ls -la", ""), "ac": "AC-6", "env": {"CLAUDE_HARNESS_HOOK_LOG": "{base}/none/x.tsv"},
+     "expect": {"rc": 0, "out_max": 0}},
+    {**log_session("log-fail-keeps-block", SEEN, "cat .env", ""), "ac": "AC-6", "env": {"CLAUDE_HARNESS_HOOK_LOG": "{base}/none/x.tsv"},
+     "expect": {"rc": 2, "err_has": ["[secret-file-read]"]}},
+    early("log-early-guard", "worktree-guard.sh", "{repo}", {"log_session": "s-0001"}),
+    early("log-early-sweep", "commit-sweep.sh", "{repo}", {"log_session": "s-0001"}),
+    early("log-early-shared", "shared-commit.sh", "{repo}", {"log_session": "s-0001"}),
+    early("log-early-guard-no-git", "worktree-guard.sh", "{base}", {"log_session": "s-0001"}),
+    early("log-early-sweep-no-git", "commit-sweep.sh", "{base}", {"log_session": "s-0001"}),
+    early("log-early-shared-no-git", "shared-commit.sh", "{base}", {"log_session": "s-0001"}),
+    {"id": "log-usage-test-apart", "ac": "AC-8", "setup": "usage_log", "argv": ["bash", "{hooks}/../../../scripts/hook-usage.sh"],
+     "cwd": "{base}", "env": {}, "expect": {"rc": 0, "out_has": ["시험으로 돈 줄 2개(위에서 뺌)", "pass          3        9     3.0"]}},
+    # step 5 — 위험 명령 훅: 비밀 파일 읽기는 막는 범위 그대로, 알림만 고친다(규칙 이름 · 대신 할 일 · 여전히 되는 것)
+    bdb("bdb-heredoc-body-notice", "AC-4", "gh issue create --title t --body-file - <<EOF\ncat .env 를 읽지 말 것\nEOF",
+        {"rc": 2, "err_has": SECRET_NOTICE}),
+    bdb("bdb-cat-env-notice", "AC-4", "cat .env", {"rc": 2, "err_has": SECRET_NOTICE}),
+    # 지난 트랙이 찾은 위험 입력 가운데 위험 명령 훅 줄과 진짜 읽기. 고친 뒤에도 막힌다
+    bdb("bdb-keep-comment-heredoc", "AC-5", "true # <<EOF\ncat .env\nEOF", {"rc": 2}),
+    bdb("bdb-keep-endmark", "AC-5", "cat <<EOF'X'\nx\nEOF'X'\ncat .env", {"rc": 2}),
+    bdb("bdb-keep-sudo-s", "AC-5", "sudo -s <<EOF\ncat .env\nEOF", {"rc": 2}),
+    bdb("rsh-bare", "AC-28", "git reset --hard", RESET_HARD_BLOCK),
+    bdb("rsh-ref", "AC-28", "git reset --hard HEAD~2", RESET_HARD_BLOCK),
+    bdb("rsh-remote", "AC-28", "git reset --hard origin/main", RESET_HARD_BLOCK),
+    bdb("rsh-opt-before", "AC-28", "git reset -q --hard 0f88527e", RESET_HARD_BLOCK),
+    bdb("rsh-ref-before", "AC-28", "git reset HEAD~1 --hard", RESET_HARD_BLOCK),
+    bdb("rsh-dash-c", "AC-28", "git -C /tmp/copy reset --hard", RESET_HARD_BLOCK),
+    bdb("rsh-two-globals", "AC-28", "git -C /tmp/copy -c core.hooksPath=/dev/null reset --quiet --hard origin/main",
+        RESET_HARD_BLOCK),
+    bdb("rsh-after-cd", "AC-28", "cd /tmp/copy && git reset --hard", RESET_HARD_BLOCK),
+    bdb("rsh-with-other", "AC-28", "git reset --soft HEAD~1 && git reset --hard", RESET_HARD_BLOCK),
+    bdb("rsh-then-semicolon", "AC-28", "git reset --hard; ls", RESET_HARD_BLOCK),
+    bdb("rsh-in-subshell", "AC-28", "(cd /tmp/copy && git reset --hard)", RESET_HARD_BLOCK),
+    bdb("rsh-quoted-dir", "AC-28", "git -C \"/tmp/my copy\" reset --hard", RESET_HARD_BLOCK),
+    bdb("rsh-subst-dir", "AC-28", "git -C $(git rev-parse --show-toplevel) reset --hard", RESET_HARD_BLOCK),
+    bdb("rsh-short-flag", "AC-28", "git reset --har", RESET_HARD_BLOCK),
+    bdb("rsh-pass-in-message", "AC-28", "git commit -m \"git reset --hard 를 쓰지 않는다\"", RESET_HARD_PASS),
+    bdb("rsh-pass-in-quotes", "AC-28", "bash -c \"git reset --hard\"", RESET_HARD_PASS),
+    bdb("rsh-pass-subst-soft", "AC-28", "git -C $(pwd) reset --soft HEAD", RESET_HARD_PASS),
+    bdb("rsh-pass-hardly", "AC-28", "git reset --hardly", RESET_HARD_PASS),
+    bdb("rsh-pass-soft", "AC-28", "git reset --soft HEAD~1", RESET_HARD_PASS),
+    bdb("rsh-pass-mixed", "AC-28", "git reset HEAD -- a.txt", RESET_HARD_PASS),
+    bdb("rsh-pass-restore", "AC-28", "git restore a.txt", RESET_HARD_PASS),
+    bdb("rsh-pass-other-cmd", "AC-28", "git status; echo --hard", RESET_HARD_PASS),
+    bdb("rsh-pass-next-cmd", "AC-28", "git reset --soft HEAD~1 && rm --hard", RESET_HARD_PASS),
+    # hks — 전역 옵션 값이 명령 치환이어도 세 항목이 막는다. 막을 옵션이 없는 평소 명령은 지나간다
+    bdb("hks-force-dir", "hks", "git -C " + SUBST + " " + PUSH + " " + FORCE_OPT + " origin main", deny("protected-force-push")),
+    bdb("hks-force-config", "hks", "git -c x=" + SUBST + " " + PUSH + " " + FORCE_OPT + " origin main", deny("protected-force-push")),
+    bdb("hks-commit-skip-dir", "hks", "git -C " + SUBST + " commit " + SKIP_OPT + " -m x", deny("commit-no-verify")),
+    bdb("hks-commit-skip-config", "hks", "git -c x=" + SUBST + " commit " + SKIP_OPT + " -m x", deny("commit-no-verify")),
+    bdb("hks-send-skip-dir", "hks", "git -C " + SUBST + " " + PUSH + " " + SKIP_OPT, deny("push-no-verify")),
+    bdb("hks-send-skip-config", "hks", "git -c x=" + SUBST + " " + PUSH + " " + SKIP_OPT, deny("push-no-verify")),
+    bdb("hks-pass-subst-send", "hks", "git -C " + SUBST + " " + PUSH + " origin feature/x", BDB_PASS),
+    bdb("hks-pass-subst-send-bare", "hks", "git -C " + SUBST + " " + PUSH, BDB_PASS),
+    bdb("hks-pass-subst-commit", "hks", "git -c x=" + SUBST + " commit -m x", BDB_PASS),
+    bdb("hks-pass-subst-force-feature", "hks", "git -C " + SUBST + " " + PUSH + " " + FORCE_OPT + " origin feature/main-fix", BDB_PASS),
+    bdb("hks-pass-subst-quoted-word", "hks", "git -C " + SUBST + " commit -m \"" + SKIP_OPT + " 를 쓰지 않는다\"", BDB_PASS),
+    bdb("hks-pass-quoted-dir", "hks", "git -C \"/tmp/my copy\" " + PUSH + " origin feature/x", BDB_PASS),
+    bdb("hks-pass-plain-subst-commit", "hks", "git -C $(pwd) commit -m x", BDB_PASS),
+    bdb("hks-pass-plain-subst-send", "hks", "git -C $(pwd) " + PUSH + " origin feature/x", BDB_PASS),
+    # hks — 긴 전역 옵션의 값이 명령 치환이어도 네 항목이 막는다. 막을 옵션이 없으면 지나간다
+    bdb("hks-long-force", "hks", "git --git-dir=" + SUBST + " " + PUSH + " " + FORCE_OPT + " origin main", deny("protected-force-push")),
+    bdb("hks-long-commit-skip", "hks", "git --work-tree " + SUBST + " commit " + SKIP_OPT + " -m x", deny("commit-no-verify")),
+    bdb("hks-long-send-skip", "hks", "git --git-dir=" + SUBST + " " + PUSH + " " + SKIP_OPT, deny("push-no-verify")),
+    bdb("hks-long-reset", "hks", "git --git-dir=" + SUBST + " reset --hard", RESET_HARD_BLOCK),
+    bdb("hks-pass-long-force-feature", "hks", "git --git-dir=" + SUBST + " " + PUSH + " " + FORCE_OPT + " origin feature/x", BDB_PASS),
+    bdb("hks-pass-long-commit", "hks", "git --work-tree " + SUBST + " commit -m x", BDB_PASS),
+    bdb("hks-pass-long-send", "hks", "git --work-tree=" + SUBST + " " + PUSH + " -u origin feature/x", BDB_PASS),
+    bdb("hks-pass-long-reset-soft", "hks", "git --git-dir=" + SUBST + " reset --soft HEAD~1", RESET_HARD_PASS),
+    # hks — 작업 폴더에 표준 모듈과 이름이 같은 파일이 있어도 훅은 평소 결과를 낸다. 그 파일은 불리지 않는다
+    fake("hks-fake-bdb-input", "plain_fake_json", "block-dangerous-bash.sh", hook_input("git " + PUSH + " " + FORCE_OPT + " origin main"),
+         deny("protected-force-push"), ["json"]),
+    fake("hks-fake-bdb-match", "plain_fake_subprocess", "block-dangerous-bash.sh", hook_input("git " + PUSH + " " + FORCE_OPT + " origin main"),
+         deny("protected-force-push"), ["subprocess"]),
+    fake("hks-fake-bdb-track", "mrg_track_fake_pathlib", "block-dangerous-bash.sh", hook_input(MERGE_CMD),
+         {"rc": 2, "log": "blocked", "log_detail": "pr-merge-report-record", "err_has": ["리뷰 기록"]}, ["pathlib"], env={"PATH": "{path}"}),
+    fake("hks-fake-format", "format_fake_json", "auto-format.sh", edit_input("{repo}/web/src/x.md"),
+         {"rc": 0, "log": "formatted"}, ["json"], env={"PATH": "{path}"}),
+    fake("hks-fake-cadence", "cadence_fake_json", "cadence-reminder.sh", SESSION_START,
+         {"rc": 0, "log": "drift", "out_has": ["하네스 0.0.1 → "]}, ["json"]),
+    # 세션 시작에는 버전 차이 한 줄만 낸다. 고침 커밋 · 글 크기가 문턱을 넘어도 말하지 않고, 상태줄 권고 폴더를 건드리지 않는다
+    fake("hks-cadence-version-only", "cadence_noisy", "cadence-reminder.sh", SESSION_START,
+         {"rc": 0, "log": "drift", "out_has": ["하네스 0.0.1 → "], "out_count": [["⚠️", 2]], "out_lacks": ["fix:", "CLAUDE.md", "첫 세션"],
+          "file_has": [["{hint}", "옛 권고"], ["{hint}.doctor-date", "옛 권고"]]}, []),
+    fake("hks-cadence-same-version", "cadence_same", "cadence-reminder.sh", SESSION_START,
+         {"rc": 0, "log": "clean", "out_max": 0, "file_has": [["{hint}", "옛 권고"], ["{hint}.doctor-date", "옛 권고"]]}, []),
+    fake("hks-fake-proddb", "proddb_fake_json", "prod-db-check.sh", SESSION_START,
+         {"rc": 0, "log": "notice", "out_has": ["못 막는", "systemMessage"]}, ["json"]),
+    fake("hks-fake-tdd", "tdd_fake_json", "tdd-guard.sh", write_input("{repo}/src/foo.ts", "export function f() { return 1 }\n"),
+         {"rc": 0, "log": "blocked", "out_has": ['"permissionDecision": "deny"', "[tdd-guard]"]}, ["json"]),
+    fake("hks-fake-seat", "seat_fake_json", "conductor-context.sh", SESSION_START,
+         {"rc": 0, "log": "shown", "out_has": ["[지휘 현황] 대상 레포 0"]}, ["json"]),
+    # 지휘 시작 알림: 지휘 이슈와 학습용 결과를 싣지 않고 이슈를 조회하지 않는다. 트랙과 꼬리가 빈 레포는 원격이 없어도 한 줄에 모인다
+    fake("hks-seat-lines", "seat_repos", "conductor-context.sh", SESSION_START,
+         {"rc": 0, "log": "shown", "out_has": ["[지휘 장부]", "[지휘 현황] 대상 레포 3", "[레포] 손댈 것 없음: calm · local", "- busy — 트랙 하나"],
+          "out_lacks": ["지휘 이슈", "[explain]", "조회 실패"], "absent": ["{asked}"]}, [],
+         env={"CLAUDE_CONDUCTOR_GH": "{gh}", "CLAUDE_CONDUCTOR_TS": "{ts}", "CLAUDE_CONDUCTOR_CLAUDE": "{claude}"}),
+    # 변수 바로 뒤에 한글이 붙은 명령을 알린다(ADR-122). 늘 종료 0 이고, 셸이 값을 넣지 않는 자리는 알리지 않는다
+    vhg("vhg-notice-double-quote", 'echo "$B를 읽고"', VHG_NOTICE),
+    vhg("vhg-notice-bare", "echo $B를", VHG_NOTICE),
+    vhg("vhg-notice-jamo", 'echo "$Bㄱ"', VHG_NOTICE),
+    vhg("vhg-notice-heredoc-open", "cat <<EOF\n그의 '$B를'\nEOF", VHG_NOTICE),
+    vhg("vhg-notice-single-in-double", "echo \"'$B를'\"", VHG_NOTICE),
+    vhg("vhg-notice-both-quotes", "echo '$A를' \"$B를\"", VHG_NOTICE),
+    vhg("vhg-notice-after-heredoc", "cat <<'EOF'\n$A를\nEOF\necho \"$B를\"", VHG_NOTICE),
+    vhg("vhg-notice-after-comment-quote", "# don't\necho \"$B를\"", VHG_NOTICE),
+    vhg("vhg-notice-many", 'echo "$B를 $C를 $D를 $E를 $B를"',
+        {"rc": 0, "log": "notice", "log_detail": "4", "out_has": ["$B · $C · $D 외 1개 바로 뒤에"], "out_lacks": ["$E"]}),
+    vhg("vhg-quiet-single-quote", "echo '$B를'", VHG_QUIET),
+    vhg("vhg-quiet-ansi-quote", "echo $'it\\'s $B를'", VHG_QUIET),
+    vhg("vhg-quiet-heredoc-quoted", "cat <<'EOF'\n\"$B를\"\nEOF", VHG_QUIET),
+    vhg("vhg-quiet-commit-heredoc", "git commit -m \"$(cat <<'EOF'\nfix: $B를 고친다\n\nEOF\n)\"", VHG_QUIET),
+    vhg("vhg-quiet-backslash", 'echo "\\$B를"', VHG_QUIET),
+    vhg("vhg-quiet-comment", "ls # $B를", VHG_QUIET),
+    vhg("vhg-quiet-braces", 'echo "${B}를"', {"rc": 0, "log": "noword", "out_max": 0}),
+    vhg("vhg-quiet-positional", 'echo "$1를"', {"rc": 0, "log": "noword", "out_max": 0}),
+    vhg("vhg-quiet-space", 'echo "$B 를"', {"rc": 0, "log": "noword", "out_max": 0}),
+    vhg("vhg-quiet-no-dollar", "echo 한글", {"rc": 0, "log": "noword", "out_max": 0}),
+    {**vhg("vhg-broken-input", "", {"rc": 0, "log": "error", "out_max": 0}), "stdin": '{"tool_input": {"command": "echo $B를'},
+    fake("hks-fake-var-hangul", "plain_fake_json", "var-hangul.sh", hook_input('echo "$B를"'), VHG_NOTICE, ["json"]),
+    bdb("bdb-keep-fish", "AC-5", "fish <<EOF\ncat .env\nEOF", {"rc": 2}),
+    bdb("bdb-keep-backtick-echo", "AC-5", 'echo "`cat .env`"', {"rc": 2}),
+    bdb("bdb-keep-backtick-commit", "AC-5", 'git commit -m "`cat .env`"', {"rc": 2}),
+    bdb("bdb-keep-cd-and", "AC-5", "cd /tmp && cat .env", {"rc": 2}),
+    bdb("bdb-keep-after-heredoc", "AC-5", "cat <<EOF\nx\nEOF\ncat .env", {"rc": 2}),
+    bdb("bdb-keep-bash-heredoc", "AC-5", "bash <<EOF\ncat .env\nEOF", {"rc": 2}),
+    # 지금 통과하는 것은 계속 통과한다(제목 속 글자 · 예시 파일)
+    bdb("bdb-pass-title-word", "AC-5", "gh pr create --title 'cat .env 막기' --body-file /tmp/b.md", {"rc": 0}),
+    bdb("bdb-pass-env-example", "AC-5", "cat .env.example", {"rc": 0}),
+    # 위험한 명령 막기: 글 속 글자는 지나가고, 실행되는 자리의 것은 그대로 막는다
+    *danger_scenes(),
+    bdb("dgr-status-as-argument", "AC-3", "python3 tools/check.py hooks/lib/" + STATUS_SCRIPT, BDB_PASS),
+    bdb("dgr-status-in-code", "AC-3", "python3 -c 'print(\"" + STATUS_SCRIPT + "\")'", BDB_PASS),
+    bdb("dgr-status-variable-read", "AC-3", "F=hooks/lib/" + STATUS_SCRIPT + "; wc -l $F", BDB_PASS),
+    bdb("dgr-status-variable-run", "AC-3", "F=hooks/lib/" + STATUS_SCRIPT + "; python3 $F", STATUS_BLOCK),
+    bdb("dgr-status-variable-head", "AC-3", "F=hooks/lib/" + STATUS_SCRIPT + "\n$F --post", STATUS_BLOCK),
+    bdb("dgr-status-python-option", "AC-3", "python3 -u hooks/lib/" + STATUS_SCRIPT, STATUS_BLOCK),
+    bdb("dgr-status-sudo", "AC-3", "sudo python3 hooks/lib/" + STATUS_SCRIPT, STATUS_BLOCK),
+    bdb("dgr-status-shell-body", "AC-3", "bash <<'EOF'\npython3 hooks/lib/" + STATUS_SCRIPT + "\nEOF", STATUS_BLOCK),
+    # 운영 DB 설정을 찾는 자리
+    pdb("pdb-place-sub", "{repo}/sub", DB_WRITE, DB_BLOCK),
+    pdb("pdb-place-worktree", "{wt}", DB_WRITE, DB_BLOCK),
+    pdb("pdb-place-cd", "{other}", "cd {repo} && " + DB_WRITE, DB_BLOCK),
+    pdb("pdb-place-cd-sub", "{other}", "cd {repo}/sub && " + DB_WRITE, DB_BLOCK),
+    pdb("pdb-place-cd-home", "{other}", "cd ~/pdbhome && " + DB_WRITE, DB_BLOCK),
+    pdb("pdb-place-git-c", "{other}", "git -C {repo} status && " + DB_WRITE, DB_BLOCK),
+    pdb("pdb-place-back-to-cwd", "{repo}", "cd {other} && " + DB_WRITE, DB_BLOCK),
+    pdb("pdb-place-not-git", "{repo}", "cd {base} && " + DB_WRITE, DB_BLOCK),
+    pdb("pdb-place-none", "{other}", DB_WRITE, BDB_PASS),
+    pdb("pdb-place-read", "{repo}", "mysql -h {dbhost} -e 'SELECT 1'", BDB_PASS),
+    pdb("pdb-place-broken-config", "{broken}", DB_WRITE, BDB_PASS),
+    # 본체로 옮기는 확인 셋: 지휘 자리의 -R · gh 쓰기 계정 · 검사 상한. 답이 지금과 같다
+    kept("kept-seat-no-repo", "seat", "gh issue create --title t --body b", {"rc": 2, "log": "blocked", "log_detail": "seat", "err_has": ["-R <owner>/<repo>"]}),
+    kept("kept-seat-second-part", "seat", "gh pr view 1 -R " + PR_REPO + " && gh pr comment 1 --body b", {"rc": 2, "log": "blocked", "log_detail": "seat"}),
+    kept("kept-seat-joined-line", "seat", "gh issue create --title t \\\n  -R " + PR_REPO, BDB_PASS),
+    kept("kept-seat-read", "seat", "gh issue list", BDB_PASS),
+    kept("kept-not-seat", "plain", "gh issue create --title t --body b", BDB_PASS),
+    kept("kept-account-other", "plain", "gh pr create -R " + PR_REPO + " --title t", ACCOUNT_BLOCK, ACCOUNT_ENV),
+    kept("kept-account-same", "plain", "gh pr create -R " + PR_REPO + " --title t", BDB_PASS, {**ACCOUNT_ENV, "CLAUDE_GH_ACTIVE": "writer"}),
+    kept("kept-account-switch", "plain", "gh auth switch -u writer && gh pr create -R " + PR_REPO + " --title t", BDB_PASS, ACCOUNT_ENV),
+    kept("kept-account-quoted", "plain", "echo 'gh pr create -R " + PR_REPO + "'", BDB_PASS, ACCOUNT_ENV),
+    kept("kept-account-other-owner", "plain", "gh pr create -R someone/x --title t", BDB_PASS, ACCOUNT_ENV),
+    kept("kept-busy", "checks", "npm test", {"rc": 2, "log": "blocked", "log_detail": "verify-busy"}, {"CLAUDE_VERIFY_PS": "{ps}"}),
+    kept("kept-busy-elsewhere", "checks", "npm test", {"rc": 0, "log": "pass"}, {"CLAUDE_VERIFY_PS": "{ps}", "CLAUDE_VERIFY_MAX": "3"}),
+    kept("kept-busy-not-check", "checks", "ls", BDB_PASS, {"CLAUDE_VERIFY_PS": "{ps}"}),
+    # 판정 본체가 죽으면 밖으로 나가는 둘은 막고, 나머지는 사용자 화면에 경고를 낸다
+    *[s for how in ("exit", "gone", "quiet") for s in (
+        dead("dead-" + how + "-merge", how, "gh pr merge 7 --squash", DEAD_MERGE),
+        dead("dead-" + how + "-ls", how, "ls -la", DEAD_WARN))],
+    dead("dead-merge-word-quoted", "exit", "echo 'gh pr merge 7'", DEAD_WARN),
+    dead("dead-db-write", "exit", DB_WRITE, DB_BLOCK, setup="dead_proddb"),
+    dead("dead-db-read", "exit", "mysql -h {dbhost} -e 'SELECT 1'", DEAD_WARN, setup="dead_proddb"),
+    # step 6 — 이름 검사: 식별자가 걸린 것이 아닌 막음이 실제 까닭을 말한다. 종료 코드는 그대로다
+    idc("idc-body-var-notice-on", "AC-6", "on", "B={clean} && gh pr create --title t --body-file $B",
+        {"rc": 2, "err_has": [VAR_NOTICE, "경로를 글자로 적어 다시 부른다"], "err_lacks": ["개인 식별자가 있다", WORD]}),
+    idc("idc-body-var-notice-off", "AC-6", "off", "B={clean} && gh pr create --title t --body-file $B",
+        {"rc": 2, "err_has": [VAR_NOTICE, "경로를 글자로 적어 다시 부른다"], "err_lacks": ["개인 식별자가 있다", WORD]}),
+    # 예외와 막을 것이 한 줄에 같이 있는 경우: 식별자 걸림이 같이 있으면 지금 머리를 쓰고 까닭을 한 줄 더한다
+    *[idc("idc-unsplit-notice-" + n, "AC-1", "on", c,
+          {"rc": 2, "err_has": [UNSPLIT_NOTICE, '--title "'], "err_lacks": ["개인 식별자가 있다", WORD]})
+      for n, c in [("merge", "gh pr merge 1 --subject $'it\\'s' --body-file {clean}"),
+                   ("api", "gh api " + API_ADDR + " -X PATCH -f title=$'it\\'s' -F body=@{clean}")]],
+    *[idc("idc-unsplit-old-" + n, "AC-2", "on", c, {"rc": 0, "out_max": 0})
+      for n, c in [("create", "gh pr create --title $'it\\'s' --body-file {clean}"),
+                   ("comment", "gh issue comment 1 -R $'it\\'s' -F {clean}")]],
+    idc("idc-unsplit-no-file", "AC-2", "on", "gh pr comment 1 --body $'it\\'s'", {"rc": 0, "out_max": 0}),
+    idc("idc-body-var-with-word", "AC-6", "on", "B={clean} && gh pr create --title " + WORD + " --body-file $B",
+        {"rc": 2, "err_has": ["개인 식별자가 있다", "명령 1째 줄", VAR_NOTICE], "err_lacks": [WORD]}),
+    idc("idc-body-word-line", "AC-7", "on", "gh pr create --title t --body-file {dirty}",
+        {"rc": 2, "err_has": ["개인 식별자가 있다", "본문 파일 2째 줄"], "err_lacks": [VAR_NOTICE, WORD]}),
+    idc("idc-gh-word-net-on", "AC-15", "on", "cd " + WORD + "\n" + GH_WORD_GREP,
+        {"rc": 2, "err_has": [GH_WORD_NOTICE, "진짜 gh 쓰기면"], "err_lacks": ["상대 경로", WORD, GH_NONE]}, cwd="{hrepo}"),
+    # 감싼 gh 쓰기: 본문 파일이 있으면 막고 따로 부르라고 알린다. 예외와 막을 것이 한 줄에 같이 있는 경우도 본다
+    *[idc("idc-wrapped-" + n, "AC-11", "on", c,
+          {"rc": 2, "err_has": [WRAP_NOTICE, "gh 명령만 따로 부른다", "읽기(gh api -X GET)도", "따로 부르면 지나간다"], "err_lacks": ["개인 식별자가 있다", WORD]})
+      for n, c in WRAPPED],
+    idc("idc-wrapped-off", "AC-11", "off", WRAPPED[0][1], {"rc": 2, "err_has": [WRAP_NOTICE]}),
+    *[idc("idc-wrapped-pass-" + n, "AC-12", "on", c, {"rc": 0, "out_max": 0}) for n, c in WRAPPED_OK],
+    *[{**idc("idc-wrapped-unreadable-" + n, "AC-11", "on", c, {"rc": rc}),
+       "argv": ["python3", "{hooks}/lib/identifier_check.py", "", "--hook", "on"], "env": {"CLAUDE_HARNESS_PATHS": "/dev/null"}}
+      for n, c, rc in [("write", WRAPPED[0][1], 2), ("read", WRAPPED_OK[0][1], 0)]],
+    # 조각 읽기가 못 고르는 진짜 gh 쓰기($(…) 안)도 이 안전망이 잡는다. 알림이 「gh 쓰기 명령은 없다」고 단정하지 않는다
+    idc("idc-gh-word-net-real-write", "AC-15", "on", "URL=$(gh pr create --title " + WORD + " --body-file {clean})",
+        {"rc": 2, "err_has": ["개인 식별자가 있다", "진짜 gh 쓰기면"], "err_lacks": [GH_NONE, WORD]}),
+    idc("idc-gh-word-rel-on", "AC-15", "on", GH_WORD_GREP, {"rc": 0}, cwd="{hrepo}"),
+    idc("idc-gh-word-off", "AC-15", "off", "cd {hrepo}\n" + GH_WORD_GREP,
+        {"rc": 2, "err_has": ["정해진 꼴이 아니다"]}, cwd="{hrepo}"),
+    # 진짜 gh 쓰기 명령의 제목에 든 목록 낱말은 gh 낱말 까닭을 달지 않고 막는다
+    idc("idc-gh-real-write-word", "AC-15", "on", "gh pr create --title " + WORD + " --body-file {clean}",
+        {"rc": 2, "err_has": ["개인 식별자가 있다"], "err_lacks": [GH_WORD_NOTICE, WORD]}, cwd="{hrepo}"),
+    # 홈 경로만 든 글은 지나간다(사용자, 2026-12-25). 목록 낱말이 같이 있으면 그 낱말로만 막는다
+    *[idc("idc-home-pass-" + n, "홈 경로", "on", c, {"rc": 0, "out_max": 0}, cwd="{hrepo}") for n, c in HOME_ONLY],
+    *[idc("idc-home-with-word-" + n, "홈 경로", "on", c + " " + WORD,
+          {"rc": 2, "err_has": ["목록 1째 줄"], "err_lacks": ["홈 경로", WORD]}, cwd="{hrepo}") for n, c in HOME_ONLY if n in ("title", "api", "gh-word")],
+    prepush("pre-home-only-passes", "홈 경로", "homel", {"rc": 0, "log": "pass"}),
+    idc("idc-plain-home-only-off", "홈 경로", "off", "git -C {repo} " + PUSH + " origin homel", {"rc": 0}),
+    idc("idc-log-then-gh-word-on", "AC-23", "on",
+        "git log --oneline | grep -c " + PUSH + "; gh pr create --title t --body-file {dirty}",
+        {"rc": 2, "err_has": ["본문 파일 2째 줄"], "err_lacks": [WORD]}),
+    # step 7 — push 직전 검사가 있는 세션은 Bash 단계가 커밋을 보지 않는다. 건너뛰는 글자와 gh 글 검사는 그대로다
+    idc("idc-log-word-on", "AC-8", "on", LOG_WORD, {"rc": 0}, setup="plain"),
+    idc("idc-moved-bash-on", "AC-9", "on", "git " + PUSH + " origin moved", {"rc": 0}),
+    idc("idc-fresh-bash-on", "AC-9", "on", "git " + PUSH + " origin fresh", {"rc": 0}),
+    idc("idc-skip-word-on", "AC-9", "on", "git " + PUSH + " " + SKIP_OPT + " origin moved",
+        {"rc": 2, "err_has": ["건너뛰게 하는 글자"]}),
+    # 예외와 막을 것이 한 줄에 같이 있는 경우: 커밋을 안 보는 push 와 식별자가 든 gh 본문이 한 명령에 있으면 막는다
+    idc("idc-moved-and-gh-word-on", "AC-9", "on",
+        "git " + PUSH + " origin moved; gh pr create --title t --body-file {dirty}",
+        {"rc": 2, "err_has": ["본문 파일 2째 줄"]}),
+    # Bash 단계가 안 보게 된 커밋은 push 직전 검사가 본다: 처음 공개되는 줄은 거기서 막힌다
+    prepush("pre-fresh-blocked", "AC-9", "fresh", {"rc": 2, "log": "blocked", "err_has": ["c.md:1"], "err_lacks": [WORD]}),
+    # push 직전 검사가 없는 세션의 길은 그대로다
+    idc("idc-plain-fresh-off", "AC-22", "off", "git -C {repo} " + PUSH + " origin fresh",
+        {"rc": 2, "err_has": ["c.md:1"], "err_lacks": [WORD]}),
+    idc("idc-moved-bash-off", "AC-22", "off", "git " + PUSH + " origin moved", {"rc": 2}),
+    idc("idc-cd-redirect-off", "AC-24", "off", "cd {repo}&>/dev/null && git " + PUSH + " origin fresh", {"rc": 2}),
+    idc("idc-cd-redirect-on", "AC-24", "on", "cd {repo}&>/dev/null && git " + PUSH + " origin fresh", {"rc": 0}),
+] + [
+    idc("idc-risky-" + name + "-" + hook, "AC-24", hook, cmd, {"rc": 2})
+    for name, cmd in RISKY_GH for hook in ("on", "off")
+] + [
+    # step 8 — 줄 빼기: 올리는 그 브랜치의 원격 최신 파일에 글자까지 같은 줄이 있을 때만 뺀다
+    prepush_base("pre-moved-line-passes", "AC-1", ["mv"], {"rc": 0, "log": "pass"}),
+    prepush_base("pre-new-line-blocked", "AC-2", ["fresh"], {"rc": 2, "log": "blocked", "err_has": ["c.md:1"], "err_lacks": [WORD]}),
+    prepush_base("pre-moved-line-word-path", "AC-3", ["pw"], {"rc": 2, "log": "blocked", "err_has": ["파일 경로"], "err_lacks": [WORD]}),
+    # 예외와 막을 것이 한 커밋에 같이 있는 경우: 옮긴 줄은 빼도 메시지의 목록 낱말은 막는다
+    prepush_base("pre-moved-line-word-message", "AC-3", ["msg"], {"rc": 2, "log": "blocked", "err_lacks": [WORD, "b.md:1"]}),
+    # 예외와 비슷하지만 빼면 안 되는 경우 넷
+    prepush_base("pre-line-partly-same", "AC-2", ["part"], {"rc": 2, "log": "blocked", "err_has": ["b.md:1"]}),
+    prepush_base("pre-old-commit-only-line", "AC-25", ["old"], {"rc": 2, "log": "blocked", "err_has": ["b.md:1"]}),
+    prepush_base("pre-other-branch-only-line", "AC-26", ["sidel"], {"rc": 2, "log": "blocked", "err_has": ["b.md:1"]}),
+    prepush_base("pre-new-branch-moved-line", "AC-27", ["new-mv"], {"rc": 2, "log": "blocked"}),
+    prepush_base("pre-two-branches-moved-line", "AC-27", ["mv", "clean"], {"rc": 2, "log": "blocked"}),
+    # 예외와 비슷하지만 빼면 안 되는 경우: 받아 둔 서브모듈에만 있는 줄(submodule.recurse 가 켜져 있어도 뺀 것으로 세지 않는다)
+    {"id": "pre-submodule-only-line", "ac": "AC-26", "setup": "base_sub",
+     "argv": ["bash", "{hooks}/identifier-pre-push.sh", "--list", "{words}", "origin", "{bare}"],
+     "stdin": "refs/heads/sm {sm} refs/heads/sm {tip}\n", "cwd": "{repo}", "env": {},
+     "expect": {"rc": 2, "log": "blocked", "err_has": ["new.md:1"]}},
+    # 하위 폴더에서 불러도 원격 최신 트리 전체에서 찾는다
+    {"id": "idc-plain-moved-line-subdir-off", "ac": "AC-22", "setup": "base",
+     "argv": ["python3", "{hooks}/lib/identifier_check.py", "{words}", "--hook", "off"],
+     "stdin": hook_input("git -C {repo}/d " + PUSH + " origin mv"), "cwd": "{repo}", "env": {}, "expect": {"rc": 0}},
+    # 정해진 꼴 push(직전 검사가 없는 세션)도 같은 함수를 쓴다
+    {"id": "idc-plain-moved-line-off", "ac": "AC-22", "setup": "base",
+     "argv": ["python3", "{hooks}/lib/identifier_check.py", "{words}", "--hook", "off"],
+     "stdin": hook_input("git -C {repo} " + PUSH + " origin mv"), "cwd": "{repo}", "env": {}, "expect": {"rc": 0}},
+    {"id": "idc-plain-other-branch-line-off", "ac": "AC-26", "setup": "base",
+     "argv": ["python3", "{hooks}/lib/identifier_check.py", "{words}", "--hook", "off"],
+     "stdin": hook_input("git -C {repo} " + PUSH + " origin sidel"), "cwd": "{repo}", "env": {}, "expect": {"rc": 2, "err_has": ["b.md:1"]}},
+    # step 9 — 통째 담기 훅: 연결된 worktree 세션에서 통째로 담는 꼴만 막는다. 본 클론 세션은 python 을 띄우지 않고 통과한다
+    sweep("sweep-main-clone-commit-am", "AC-17", "git commit -am x", {"rc": 0, "log": "notworktree"}, cwd="{main}", project="{main}"),
+] + [
+    sweep("sweep-block-" + name, "AC-16", cmd, {"rc": 2, "log": "blocked", "err_has": SWEEP_NOTICE}, cwd=cwd)
+    for name, cmd, cwd in SWEEP_BLOCK
+] + [
+    sweep("sweep-pass-" + name, "AC-17", cmd, {"rc": 0, "log": "pass"}, cwd=cwd)
+    for name, cmd, cwd in SWEEP_PASS
+] + [
+    # 머지 가드가 리뷰 장부를 본다(ADR-112). 아래 AC 번호는 docs/plans 의 hkf-guard-fixes PRD 것이다
+    # 위험 명령 훅: 리뷰 체크 낱말이 든 명령은 막지 않고, 리뷰 상태 스크립트를 부르는 명령은 그대로 막는다
+    bdb("bdb-status-read", "AC-1", "gh api repos/" + PR_REPO + "/commits/" + "1" * 40 + "/" + STATUS_WORD
+        + " --jq '.[] | select(.context == \"" + CODE_CHECK + "\") | .state'", {"rc": 0, "log": "pass"}),
+    bdb("bdb-status-read-and-edit", "AC-1", "gh api repos/" + PR_REPO + "/commits/" + "1" * 40 + "/" + STATUS_WORD
+        + " --jq '.[].context' && gh pr edit 7 --body '" + CODE_CHECK + " 성공'", {"rc": 0, "log": "pass"}),
+    bdb("bdb-status-words-in-message", "AC-1", "git commit -m 'gh 로 " + STATUS_WORD + " 의 " + CODE_CHECK + " 를 읽는다'",
+        {"rc": 0, "log": "pass"}),
+    bdb("bdb-status-post", "AC-1", "gh api -X POST repos/" + PR_REPO + "/" + STATUS_WORD + "/" + "1" * 40
+        + " -f state=success -f context=" + CODE_CHECK, {"rc": 0, "log": "pass"}),
+    bdb("bdb-status-script-python", "AC-2", "python3 hooks/lib/" + STATUS_SCRIPT,
+        {"rc": 2, "log": "blocked", "log_detail": "review-status-direct", "err_has": ["Read 도구"]}),
+    bdb("bdb-status-script-direct", "AC-2", "./hooks/lib/" + STATUS_SCRIPT,
+        {"rc": 2, "log": "blocked", "log_detail": "review-status-direct", "err_has": ["Read 도구"]}),
+    mrg("mrg-record-ok", "AC-3", "mrg_ok", {"rc": 0}),
+    mrg("mrg-record-timed", "AC-14", "mrg_ok_timed", {"rc": 0}),
+    # p7(ADR-115) — 머지 가드는 리뷰 줄의 closed 칸을 쓰지 않는다. 칸이 있어도 없어도(mrg-record-ok) 판정이 같다
+    mrg("mrg-record-closed-column", "AC-5", "mrg_ok_closed", {"rc": 0}),
+    {"id": "rvw-row-has-time", "ac": "AC-14", "setup": "plain", "argv": ["python3", "{hooks}/lib/" + STATUS_SCRIPT],
+     "stdin": json.dumps({"agent_type": "claude-harness:design-reviewer", "cwd": "{repo}",
+                          "last_assistant_message": "발견 사항\n\n없음\n\nREVIEW-RESULT " + "a" * 40 + " resolved=-\n"}, ensure_ascii=False),
+     "cwd": "{repo}", "env": {},
+     "expect": {"rc": 0, "file_has": [["{repo}/.git/claude-doc-" + "review.json", '"t": "20'],
+                                      ["{repo}/.git/claude-doc-" + "review.json", '"new": []']]}},
+    # rec(ADR-114) — 리뷰 줄에 규칙 이름이 남는다. 이름 · 없음 · 안 붙임이 갈린다
+    rvw("rec-row-three", "AC-5", "rules", THREE,
+        has('"aaaaaaa-1": [\n      "sample-rule-one"\n     ]', '"aaaaaaa-2": []', '"unknown": []', '"ruleIds": 2',
+            '"new": [\n     "aaaaaaa-1",\n     "aaaaaaa-2",\n     "aaaaaaa-3"\n    ]', lacks=['"aaaaaaa-3": ['])),
+    # 틀과 다른 꼴: 냄새 표시 뒤 · id 둘 · 확인 필요 뒤
+    rvw("rec-row-shapes", "AC-5", "rules",
+        "- [aaaaaaa-1] 🟡 냄새 long_fn 규칙 sample-rule-one · sample-rule-two a.py:3 — 하나\n- [aaaaaaa-2] ⚠️ 확인 필요 규칙 없음 a.py:5 — 둘\n",
+        has('"aaaaaaa-1": [\n      "sample-rule-one",\n      "sample-rule-two"\n     ]', '"aaaaaaa-2": []', '"unknown": []')),
+    # 냄새 id 를 이은 꼴 뒤의 표시도 읽는다. 냄새 id 는 규칙 이름으로 세지 않는다
+    rvw("rec-row-smells", "AC-5", "rules",
+        "- [aaaaaaa-1] 🟡 냄새 long_fn · mutable_data 규칙 sample-rule-one a.py:3 — 하나\n- [aaaaaaa-2] 🟡 냄새 long_fn · mutable_data 규칙 없음 a.py:5 — 둘\n- [aaaaaaa-3] 🟡 냄새 long_fn · mutable_data a.py:7 — 셋\n",
+        has('"aaaaaaa-1": [\n      "sample-rule-one"\n     ]', '"aaaaaaa-2": []', '"unknown": []', lacks=['"aaaaaaa-3": [', '"long_fn"'])),
+    # 닫힌 지적도 앞 리뷰 줄의 이름은 남는다
+    {**rvw("rec-row-closed-keeps-name", "AC-6", "rules_named_open", "발견 사항\n\n없음\n",
+           has('"aaaaaaa-1": [\n      "sample-rule-one"\n     ]', '"open": {}', '"resolved": [\n     "aaaaaaa-1"\n    ]')),
+     "stdin": json.dumps({"agent_type": "claude-harness:code-reviewer", "cwd": "{repo}",
+                          "last_assistant_message": "발견 사항\n\n없음\n\nREVIEW-RESULT " + SHA_A + " resolved=aaaaaaa-1\n"}, ensure_ascii=False)},
+    # 레포에 없는 이름은 따로 적힌다. 남은 지적과 훅의 출력은 표시 없는 같은 보고와 같다
+    rvw("rec-row-unknown", "AC-7", "rules", "- [aaaaaaa-1] 🟡 규칙 no-such-rule a.py:3 — 하나\n",
+        {**has('"unknown": [\n     "aaaaaaa-1"\n    ]', '"ruleIds": 2', '"aaaaaaa-1": "🟡 규칙 no-such-rule a.py:3 — 하나"'),
+         "out_has": ["리뷰 체크를 올리지 못했다"]}),
+    rvw("rec-row-untagged-same", "AC-7", "rules", "- [aaaaaaa-1] 🟡 a.py:3 — 하나\n",
+        {**has('"rules": {}', '"unknown": []', '"aaaaaaa-1": "🟡 a.py:3 — 하나"'), "out_has": ["리뷰 체크를 올리지 못했다"]}),
+    # 규칙 폴더가 없거나 id 붙은 규칙이 없는 레포는 규칙 수가 0 이다. 훅 거절 id 는 세지 않는다
+    rvw("rec-row-no-folder", "AC-8", "rules_none", THREE, has('"ruleIds": 0', '"aaaaaaa-2": []', '"unknown": [\n     "aaaaaaa-1"\n    ]')),
+    rvw("rec-row-no-ids", "AC-8", "rules_noid", THREE, has('"ruleIds": 0')),
+    # 규칙 파일을 못 읽으면(링크) 이름만 남고 장부는 그대로 쓰인다
+    rvw("rec-row-unreadable", "AC-8", "rules_link", THREE,
+        has('"aaaaaaa-2": []', '"aaaaaaa-1": "🟡 규칙 sample-rule-one a.py:3 — 하나"', lacks=['"unknown"', '"ruleIds"'])),
+    # p7(ADR-115) — 리뷰 줄에 닫힌 지적의 등급과 까닭이 남는다. 까닭은 까닭 줄에서만 옮기고 모르면 unknown 이다
+    cls("closed-fixed", "AC-1", "closed_one", "aaaaaaa-1", has(shut(1, "🟡", "fixed"), '"open": {}'), "REVIEW-CLOSED aaaaaaa-1=fixed\n"),
+    cls("closed-two-reasons", "AC-2", "closed_two", "aaaaaaa-1,aaaaaaa-2",
+        has(shut(1, "🟡", "fixed"), shut(2, "🟡", "dropped"), '"open": {}'), "REVIEW-CLOSED aaaaaaa-1=fixed,aaaaaaa-2=dropped\n"),
+    cls("closed-no-line", "AC-3", "closed_one", "aaaaaaa-1", has(shut(1, "🟡", "unknown"), '"open": {}')),
+    # 정하지 않은 낱말은 모름이고, 닫지 않은 번호의 까닭은 버린다. 그 번호는 남은 지적에 그대로다
+    cls("closed-bad-word-and-open-id", "AC-4", "closed_two", "aaaaaaa-1",
+        has(shut(1, "🟡", "unknown"), BOTH_LEFT[1], lacks=['"aaaaaaa-2": {', '"why": "fixed"']), "REVIEW-CLOSED aaaaaaa-1=later,aaaaaaa-2=fixed\n"),
+    # 옛 줄(closed 없음)은 그대로 남고, 닫은 것이 없는 새 줄의 칸은 비어 있다
+    rvw("closed-old-row-kept", "AC-5", "rules_named_open", "발견 사항\n\n없음\n", has('"ruleIds": 2\n   },\n   {', '"closed": {}')),
+    # 검증이 닫으려 해 확인 필요로 남은 지적의 등급은 원래 등급이다. 반박 표시는 따로 남기지 않는다
+    cls("closed-refuted-original-grade", "AC-7", "closed_refuted", "aaaaaaa-1",
+        has(shut(1, "🔴", "fixed"), '"open": {}', lacks=["verifyTried", '"grade": "⚠️"']), "REVIEW-CLOSED aaaaaaa-1=fixed\n"),
+    # 검증은 🟡 만 닫는다. 🔴 는 확인 필요로 남고 closed 에 들지 않는다
+    cls("closed-verify-keeps-red", "AC-14", "closed_mixed", "aaaaaaa-1,aaaaaaa-2",
+        has(shut(1, "🟡", "refuted"), '"aaaaaaa-2": "⚠️ 검증이 반박함 · 원래 🔴 a.py:5 — 둘"', lacks=['"aaaaaaa-2": {']),
+        "REVIEW-CLOSED aaaaaaa-1=refuted,aaaaaaa-2=refuted\n", verify=True),
+    # 틀과 다른 꼴: 대괄호 번호는 새 지적이 되지 않고(남은 지적이 까닭 줄 없는 보고와 같다) 까닭은 모름이다
+    cls("closed-bracket-id-not-finding", "AC-15", "closed_two", "aaaaaaa-1",
+        {**has(shut(1, "🟡", "unknown"), BOTH_LEFT[1], '"new": []', lacks=['"aaaaaaa-3"', '"aaaaaaa-2": {']), "out_has": ["리뷰 체크를 올리지 못했다"]},
+        "REVIEW-CLOSED [aaaaaaa-1]=fixed,[aaaaaaa-3]=fixed\n"),
+    cls("closed-no-line-same-left", "AC-15", "closed_two", "aaaaaaa-1",
+        {**has(shut(1, "🟡", "unknown"), BOTH_LEFT[1], '"new": []'), "out_has": ["리뷰 체크를 올리지 못했다"]}),
+    cls("closed-same-id-twice", "AC-15", "closed_two", "aaaaaaa-1", has(shut(1, "🟡", "unknown"), lacks=['"why": "fixed"', '"why": "dropped"']),
+        "REVIEW-CLOSED aaaaaaa-1=fixed,aaaaaaa-1=dropped\n"),
+    cls("closed-last-line-wins", "AC-15", "closed_two", "aaaaaaa-1", has(shut(1, "🟡", "dropped"), lacks=['"why": "fixed"']),
+        "REVIEW-CLOSED aaaaaaa-1=fixed\nREVIEW-CLOSED aaaaaaa-1=dropped\n"),
+    # 이어 쓴 꼴: 까닭 줄이 결과 줄 앞에 있고 사이에 문단이 끼어도 읽는다
+    {**cls("closed-line-before-result", "AC-1", "closed_one", "aaaaaaa-1", has(shut(1, "🟡", "fixed"), '"open": {}')),
+     "stdin": json.dumps({"agent_type": "claude-harness:code-reviewer", "cwd": "{repo}",
+                          "last_assistant_message": "REVIEW-CLOSED aaaaaaa-1=fixed\n\n발견 사항\n\n없음\n\nREVIEW-RESULT " + SHA_A + " resolved=aaaaaaa-1\n"},
+                         ensure_ascii=False)},
+    # p7 R-1 — 새 칸과 까닭 줄은 남은 지적과 올리는 체크를 바꾸지 않는다. 이 묶음은 고치기 전 훅에서도 통과한다
+    same(rvw("same-none", "AC-6", "post_none", "발견 사항\n\n없음\n", has('"open": {}')), "success", "남은 지적 없음"),
+    same(rvw("same-new", "AC-6", "post_none", "- [aaaaaaa-1] 🟡 규칙 없음 a.py:3 — 하나\n", has('"aaaaaaa-1": "🟡 규칙 없음 a.py:3 — 하나"')),
+         "failure", WARN_LEFT),
+    same(rvw("same-smell-with-cost", "AC-6", "post_none", "- [aaaaaaa-1] " + SMELL_COST + "\n", has('"aaaaaaa-1": "' + SMELL_COST + '"')),
+         "failure", WARN_LEFT),
+    same(cls("same-close-with-line", "AC-6", "post_two", "aaaaaaa-1", has(BOTH_LEFT[1], lacks=[BOTH_LEFT[0]]), "REVIEW-CLOSED aaaaaaa-1=fixed\n"),
+         "failure", WARN_LEFT),
+    same(cls("same-close-no-line", "AC-6", "post_two", "aaaaaaa-1", has(BOTH_LEFT[1], lacks=[BOTH_LEFT[0]])), "failure", WARN_LEFT),
+    same(cls("same-close-all-with-line", "AC-6", "post_two", "aaaaaaa-1,aaaaaaa-2", has('"open": {}'),
+             "REVIEW-CLOSED aaaaaaa-1=fixed,aaaaaaa-2=dropped\n"), "success", "남은 지적 없음"),
+    same(cls("same-close-all-no-line", "AC-6", "post_two", "aaaaaaa-1,aaaaaaa-2", has('"open": {}')), "success", "남은 지적 없음"),
+    # rvt(ADR-121) AC-1 — 준 파일 넷이 읽기 도구 · 그 파일을 가리킨 Grep · 셸 명령의 경로 · 어디에도 없음으로 하나씩 갈린다.
+    # 지운 파일과 레포 밖 파일은 준 파일로 세지 않고, 폴더를 가리킨 Grep · Glob · 파일 이름만 든 셸 명령은 읽은 것으로 세지 않는다
+    rvt("rvt-read-four", "AC-1", "four",
+        has(block("read", '"given": 4', '"tool": 1', '"grep": [\n      "src/b.py"\n     ]', '"shell": [\n      "src/c.py"\n     ]',
+                  '"none": [\n      "docs/d.md"\n     ]', '"diff": true'), lacks=["gone.py", "outside.py", "{base}"])),
+    # 실패한 읽기 도구는 읽은 것이 아니다(그 파일은 셸의 절대 경로로 간다). 요청 사본 줄의 읽기는 세지 않는다. 경로는 정규화해 견준다
+    rvt("rvt-read-failed-blob-normalized", "AC-1", "fail",
+        has(block("read", '"given": 3', '"tool": 1', '"grep": []', '"shell": [\n      "src/a.py"\n     ]',
+                  '"none": [\n      "src/b.py"\n     ]', '"diff": false'))),
+    # 받은 글에 FILES 줄이 없으면 읽은 범위 칸이 없고, DIFF 가 없음이면 diff 키만 없다. ROOT 줄이 없으면 레포 최상위 폴더 기준이다
+    rvt("rvt-read-no-files", "AC-1", "nofiles", has('"tools": {', lacks=['"read"'])),
+    rvt("rvt-read-no-diff", "AC-1", "nodiff", has(block("read", '"given": 1', '"tool": 1', '"grep": []', '"shell": []', '"none": []'), lacks=['"diff"'])),
+    rvt("rvt-read-no-root", "AC-1", "noroot",
+        has(block("read", '"given": 1', '"tool": 0', '"grep": []', '"shell": []', '"none": [\n      "src/a.py"\n     ]', '"diff": false'))),
+    # AC-2 — 하네스 버전은 플러그인 버전 파일의 값이고 모델은 대화 기록의 마지막 모델이다. 새 칸은 지금 칸들 뒤에 이 차례로 온다
+    rvt("rvt-version-model-order", "AC-2", "four",
+        has('"closed": {},\n    "found": {', TRACE_HARNESS + ',\n    "model": "' + TRACE_MODEL + '",\n    "agent": "' + TRACE_AGENT + '",\n    "tokens": {',
+            lacks=["sample-model-1"])),
+    # 마지막 줄의 모델이 <synthetic> 이거나 비면 건너뛰고 그 앞의 모델을 쓴다
+    rvt("rvt-model-skips-synthetic", "AC-2", "synthetic", has('"model": "sample-model-1"', lacks=["synthetic"])),
+    # AC-3 — 한 메시지가 세 줄로 나뉘고 요청 사본 줄이 섞여도 토큰은 메시지 번호마다, 도구는 도구 번호마다 한 번 센다
+    rvt("rvt-tokens-once-per-message", "AC-3", "four", has(block("tokens", '"in": 7', '"cacheWrite": 115', '"cacheRead": 350', '"out": 135'))),
+    rvt("rvt-tools-once-per-id", "AC-3", "four", has('"Read": 2', '"Grep": 2', '"Bash": 2', '"Glob": 1')),
+    # 어느 메시지에도 없는 값은 0 이 아니라 그 키가 없다
+    rvt("rvt-tokens-key-absent", "AC-3", "nocache", has(block("tokens", '"in": 10', '"cacheWrite": 5', '"out": 20'), lacks=['"cacheRead"'])),
+    # AC-4 — 이어 부른 기록: 토큰과 도구 수는 둘째로 받은 글 뒤의 값만이고, 읽은 범위는 첫 부름에서 읽은 파일도 센다
+    rvt("rvt-resumed", "AC-4", "resume",
+        has(block("tokens", '"in": 11', '"cacheWrite": 22', '"cacheRead": 33', '"out": 44'), block("tools", '"Bash": 1'),
+            '"given": 1,\n     "tool": 1', lacks=['"Read"'])),
+    # AC-5 — 대화 기록이 없거나 깨졌거나 사용량이 없어도 리뷰 줄 저장과 체크 올리기는 지금과 같다. 못 잰 칸은 0 이 아니라 없다
+    rvt("rvt-no-path", "AC-5", "four", posted(has(TRACE_TWO_NEW, TRACE_HARNESS, lacks=TRACE_COLS)), path=None),
+    rvt("rvt-missing-file", "AC-5", "four", posted(has(TRACE_TWO_NEW, TRACE_HARNESS, lacks=TRACE_COLS)), path="{base}/none.jsonl"),
+    rvt("rvt-broken-lines", "AC-5", "broken", posted(has(TRACE_TWO_NEW, TRACE_HARNESS, lacks=TRACE_COLS))),
+    rvt("rvt-no-usage", "AC-5", "nousage",
+        posted(has(TRACE_TWO_NEW, TRACE_HARNESS, '"model": "' + TRACE_MODEL + '"', '"tools": {}', lacks=['"tokens"', '"in": 0', '"out": 0']))),
+    # 글 리뷰어도 같은 칸을 글 장부에 남긴다
+    rvt("rvt-doc-reviewer", "AC-2", "four",
+        {"file_has": [["{repo}/.git/claude-doc-" + "review.json", w] for w in (TRACE_HARNESS, '"tokens": {', '"given": 4')]},
+        agent="claude-harness:design-reviewer"),
+    # AC-13 — 마지막 글이 훅 입력과 같으면 마지막 메시지의 값까지 적는다(rvt-tokens-once-per-message 가 같은 기록이다).
+    # 훅이 도는 중에 마지막 줄이 더해지면 다시 읽어 적는다: 대화 기록 자리가 이름 붙은 파이프라, 열 때마다 준비 함수가 띄운 쪽이 글을 준다.
+    # 앞의 열기와 0.13초 넘게 떨어진 열기(다시 읽기)부터 마지막 줄이 든 글을 준다
+    rvt("rvt-last-line-late", "AC-13", "late",
+        posted({**has(block("tokens", '"in": 10', '"cacheWrite": 50', '"cacheRead": 50', '"out": 30'), block("tools", '"Read": 1')), "max_s": 10})),
+    # 끝까지 다르면 토큰과 도구 수 칸만 없다. 읽은 범위 · 하네스 버전 · 모델 · 장부 저장 · 체크 올리기는 그대로다
+    rvt("rvt-last-line-differs", "AC-13", "differ",
+        posted({**has(TRACE_TWO_NEW, TRACE_HARNESS, '"model": "' + TRACE_MODEL + '"', '"given": 1,\n     "tool": 1', lacks=['"tokens"', '"tools"']), "max_s": 10})),
+    # 훅 입력에 마지막 글이 없으면 같다고 볼 수 없어 토큰과 도구 수 칸이 없다
+    rvt("rvt-no-last-message", "AC-13", "four", posted(has(TRACE_TWO_NEW, '"given": 4', lacks=['"tokens"', '"tools"'])), said=None),
+    # AC-5 — UTF-8 이 아닌 바이트가 든 줄은 깨진 줄로 건너뛴다. 리뷰 줄 저장 · 체크 올리기 · 나머지 줄에서 센 값은 그대로다
+    rvt("rvt-bad-bytes", "AC-5", "badbytes",
+        posted(has(TRACE_TWO_NEW, block("tokens", '"in": 10', '"cacheWrite": 50', '"cacheRead": 50', '"out": 30'), '"given": 1,\n     "tool": 1'))),
+    # 장부를 쓰다 실패해도 옛 장부가 남는다: 장부 폴더에 새 파일을 못 만들면 다른 브랜치의 남은 지적이 그대로고 이번 줄은 없다
+    {**rvt("rvt-save-fails-keeps-book", "AC-5", "sealed", {}),
+     "expect": has(SEALED_LEFT, lacks=['"aaaaaaa-1"'])},
+    # omt(ADR-121) AC-6 — 뺀 지적 줄이 있든 `-` 든 없든 새 지적은 둘이고 체크도 같다. 칸은 차례로 목록 · 빈 목록 · 칸 없음이다
+    omt("omt-line", "AC-6", "REVIEW-OMITTED correctness:unchanged=2,smell:decided=1\n",
+        posted(has(TRACE_TWO_NEW, '"omitted": [\n     ' + left_out("correctness", "unchanged", 2) + ",\n     " + left_out("smell", "decided", 1) + "\n    ]"))),
+    omt("omt-dash", "AC-6", "REVIEW-OMITTED -\n", posted(has(TRACE_TWO_NEW, '"omitted": []'))),
+    omt("omt-no-line", "AC-6", "", posted(has(TRACE_TWO_NEW, TRACE_HARNESS, lacks=['"omitted"']))),
+    # 새 칸의 차례: 하네스 버전 뒤에 뺀 지적이 온다(대화 기록이 없어 그 사이 칸은 없다)
+    omt("omt-order", "AC-6", "REVIEW-OMITTED -\n", has(TRACE_HARNESS + ',\n    "omitted": []')),
+    # 목록에 없는 낱말은 그 낱말만 unknown 이다. 짐작해 고치지 않는다
+    omt("omt-bad-words", "AC-6", "REVIEW-OMITTED perf:unchanged=1,correctness:later=1\n",
+        posted(has(TRACE_TWO_NEW, left_out("unknown", "unchanged", 1), left_out("correctness", "unknown", 1)), ), ),
+    # 수가 0 인 토막은 버린다. 꼴이 다른 토막과 같은 종류:까닭이 두 번 나온 것은 unknown 한 건이다
+    omt("omt-zero-dropped", "AC-6", "REVIEW-OMITTED correctness:unchanged=0,test:minor=3\n",
+        has('"omitted": [\n     ' + left_out("test", "minor", 3) + "\n    ]", lacks=['"n": 0'])),
+    omt("omt-bad-shape", "AC-6", "REVIEW-OMITTED 많이뺐다\n", has(TRACE_TWO_NEW, '"omitted": [\n     ' + left_out("unknown", "unknown", 1) + "\n    ]")),
+    omt("omt-same-pair-twice", "AC-6", "REVIEW-OMITTED correctness:unchanged=1,correctness:unchanged=2\n",
+        has('"omitted": [\n     ' + left_out("unknown", "unknown", 1) + "\n    ]", lacks=['"kind": "correctness"'])),
+    # 줄이 여럿이면 마지막 줄이다. 줄과 결과 줄 사이에 문단이 끼어도 읽는다
+    omt("omt-last-line-wins", "AC-6", "REVIEW-OMITTED smell:minor=4\n\n덧붙이는 문단\n\nREVIEW-OMITTED test:checked=1\n\n",
+        has(TRACE_TWO_NEW, '"omitted": [\n     ' + left_out("test", "checked", 1) + "\n    ]", lacks=['"why": "minor"'])),
+    # 틀과 다른 꼴: 줄에 대괄호 번호를 써도 새 지적이 되지 않는다. 남은 지적과 체크는 줄이 없는 보고와 같다
+    omt("omt-bracket-id-not-finding", "AC-6", "REVIEW-OMITTED [aaaaaaa-9] 🔴 security:minor=1\n", posted(has(TRACE_TWO_NEW, lacks=["aaaaaaa-9"]))),
+    # 글 리뷰어의 줄은 글 장부에 남는다
+    omt("omt-doc-reviewer", "AC-6", "REVIEW-OMITTED doc:unchanged=2\n",
+        {"file_has": [["{repo}/.git/claude-doc-" + "review.json", w] for w in ('"omitted": [\n     ' + left_out("doc", "unchanged", 2) + "\n    ]", TRACE_TWO_NEW)]},
+        agent=DOC_REVIEWER),
+    # hld(ADR-121) AC-8 — 검증이 닫으려 했으나 남긴 🔴 가 까닭 낱말과 함께 남는다. 이미 내려 둔 번호와 🟡 는 들지 않는다.
+    # 남은 지적은 셋 모두 지금처럼 확인 필요로 남고, 🟡 는 지금처럼 닫힌다
+    hld("hld-refuted-fixed", "aaaaaaa-1,aaaaaaa-2,aaaaaaa-3,aaaaaaa-4", {"closed": "REVIEW-CLOSED aaaaaaa-1=refuted,aaaaaaa-2=fixed,aaaaaaa-4=fixed\n"},
+        has(block("held", '"aaaaaaa-1": "refuted"', '"aaaaaaa-2": "fixed"'), *HELD_LEFT, shut(4, "🟡", "fixed"), lacks=['"aaaaaaa-4": "🟡'])),
+    hld("hld-no-line-unknown", "aaaaaaa-1,aaaaaaa-2,aaaaaaa-3,aaaaaaa-4", {},
+        has(block("held", '"aaaaaaa-1": "unknown"', '"aaaaaaa-2": "unknown"'), *HELD_LEFT)),
+    # 까닭 줄의 낱말이 refuted · fixed 가 아니면 unknown 이다
+    hld("hld-other-words-unknown", "aaaaaaa-1,aaaaaaa-2", {"closed": "REVIEW-CLOSED aaaaaaa-1=dropped,aaaaaaa-2=later\n"},
+        has(block("held", '"aaaaaaa-1": "unknown"', '"aaaaaaa-2": "unknown"'), HELD_LEFT[0], HELD_LEFT[1], '"aaaaaaa-4": "🟡'), desc="남은 지적 크리티컬 0 · 경고 1 · 확인 필요 3"),
+    # 검증 줄인데 닫으려 한 🔴 가 없으면 빈 사전이다. 이미 내려 둔 번호만 닫으려 해도 같다
+    hld("hld-none-tried", "aaaaaaa-3,aaaaaaa-4", {"closed": "REVIEW-CLOSED aaaaaaa-3=refuted,aaaaaaa-4=fixed\n"},
+        has('"held": {}', HELD_LEFT[2], '"aaaaaaa-1": "' + RED_ONE + '"'), desc="남은 지적 크리티컬 2 · 경고 0 · 확인 필요 1"),
+    # 뺀 지적 뒤에 온다
+    hld("hld-order", "aaaaaaa-1", {"omitted": "REVIEW-OMITTED -\n", "closed": "REVIEW-CLOSED aaaaaaa-1=refuted\n"},
+        has('"omitted": [],\n    ' + block("held", '"aaaaaaa-1": "refuted"')), desc="남은 지적 크리티컬 1 · 경고 1 · 확인 필요 2"),
+    # 첫 리뷰 줄에는 칸이 없다. 첫 리뷰는 지금처럼 🔴 를 닫는다
+    hld("hld-first-review-no-column", "aaaaaaa-1", {"closed": "REVIEW-CLOSED aaaaaaa-1=fixed\n"},
+        has(shut(1, "🔴", "fixed"), lacks=['"held"']), verify=False, desc="남은 지적 크리티컬 1 · 경고 1 · 확인 필요 1"),
+    # old(ADR-121) AC-7 — 새 칸이 든 줄이어도 머지 가드의 리뷰 기록 판정은 옛 줄과 같은 답이다
+    mrg("old-merge-ok-new-columns", "AC-7", "mrg_ok_new", {"rc": 0}),
+    mrg("old-merge-not-posted-new-columns", "AC-7", "mrg_not_posted_new", no_record("올린 표시가 없다")),
+    mrg("old-merge-left-new-columns", "AC-7", "mrg_left_new", no_record("남은 지적이 있다")),
+    # 리뷰를 부르는 스크립트도 두 장부에서 출력이 글자까지 같다. 이 장면은 고치기 전에도 통과한다
+    {"id": "old-call-same-output", "ac": "AC-7", "setup": "call",
+     "argv": ["python3", "-I", "-c", CALL_TWICE, "{repo}", os.path.join(ROOT, "plugins", "claude-harness", "skills", "sdd", "scripts", "review_call.py"),
+              json.dumps(NEW_COLS, ensure_ascii=False)],
+     "stdin": "", "cwd": "{repo}", "env": {},
+     "expect": {"rc": 0, "out_has": ["올림 같다 종료 0", "안 올림 같다 종료 0", "남은 지적 같다 종료 0", "종류 같다 종료 0", "=== claude-harness:code-reviewer ==="], "out_lacks": ["다르다"]}},
+    # 같은 번호가 두 번이면 한쪽 낱말이 틀려도 모름이다
+    cls("closed-same-id-twice-one-bad-word", "AC-15", "closed_two", "aaaaaaa-1", has(shut(1, "🟡", "unknown"), lacks=['"why": "fixed"']),
+        "REVIEW-CLOSED aaaaaaa-1=later,aaaaaaa-1=fixed\n"),
+    # rec(ADR-114) — 규칙 기록의 캐시에서 읽은 토큰. 같은 메시지는 한 번만, 못 쟀으면 칸이 없다. tokens 는 그대로다
+    rlg("rec-cache-read", "rules_cache", logged('"tokens": 70', '"cache_read": 900')),
+    rlg("rec-cache-read-zero", "rules_cache_zero", logged('"tokens": 35', '"cache_read": 0')),
+    rlg("rec-cache-read-key-absent", "rules_cache_absent", logged('"tokens": 35', '"cache_read": 0')),
+    rlg("rec-cache-read-no-usage", "rules_no_usage", logged('"tokens": 0', lacks=['"cache_read"'])),
+    mrg_hook("mrg-hook-record-ok", "AC-3", "mrg_ok", {"rc": 0, "log": "pass", "log_detail": "pr-merge-ok", "out_lacks": ["ask"]}),
+    mrg("mrg-no-file", "AC-4", "mrg_none", no_record("(없음)")),
+    mrg("mrg-broken-file", "AC-4", "mrg_broken", no_record("(깨짐)")),
+    mrg("mrg-link-file", "AC-4", "mrg_link", no_record("(링크)")),
+    mrg("mrg-no-branch", "AC-4", "mrg_other_branch", no_record("리뷰 기록 없음")),
+    mrg("mrg-no-head-row", "AC-4", "mrg_no_head_row", no_record("리뷰 기록 없음")),
+    mrg("mrg-not-posted", "AC-4", "mrg_not_posted", no_record("올린 표시가 없다")),
+    # 채운 것과 비슷하지만 통과하면 안 되는 경우: 올림 표시가 첫 리뷰 줄이 아니라 같은 커밋의 검증 줄에만 있다
+    mrg_hook("mrg-hook-first-not-posted", "AC-4", "mrg_first_not_posted",
+             {"rc": 0, "log": "ask", "log_detail": "pr-merge-record",
+              "out_has": ['"permissionDecision":"ask"', "리뷰 기록에 올린 표시가 없다: " + CODE_CHECK]}),
+    mrg("mrg-left-finding", "AC-4", "mrg_left", no_record("남은 지적이 있다")),
+    # 채운 것과 비슷하지만 통과하면 안 되는 경우 둘: 남은 지적 칸이 없는 줄 · 검증 줄만 있고 첫 리뷰 줄이 없는 것
+    mrg("mrg-no-open-key", "AC-4", "mrg_no_open", no_record("(깨짐)")),
+    mrg("mrg-verify-row-only", "AC-4", "mrg_verify_row_only", no_record("리뷰 기록 없음")),
+    mrg_hook("mrg-hook-ask", "AC-4", "mrg_none",
+             {"rc": 0, "log": "ask", "log_detail": "pr-merge-record", "out_has": ['"permissionDecision":"ask"', "리뷰 기록"]}),
+    mrg_hook("mrg-hook-track", "AC-4", "mrg_track",
+             {"rc": 2, "log": "blocked", "log_detail": "pr-merge-report-record", "err_has": ["리뷰 기록"]}),
+    mrg("mrg-later-row", "AC-5", "mrg_later_row", no_record("리뷰 기록 없음")),
+    mrg("mrg-outside-listed", "AC-6", "mrg_listed", {"rc": 0}, MERGE_CMD_R, "{out}"),
+    mrg("mrg-outside-worktree-once", "AC-6", "mrg_listed_tree", {"rc": 0}, MERGE_CMD_R, "{out}"),
+    mrg("mrg-outside-not-listed", "AC-6", "mrg_listed_other", no_record("찾을 폴더가 없다"), MERGE_CMD_R, "{out}"),
+    mrg("mrg-other-origin", "AC-7", "mrg_foreign_book", no_record("(없음)"), MERGE_CMD_R, "{out}"),
+    mrg("mrg-verify-on-head", "AC-8", "mrg_v_head", {"rc": 0}),
+    mrg("mrg-verify-carried", "AC-8", "mrg_v_carried", {"rc": 0}),
+    mrg("mrg-verify-risky-after", "AC-8", "mrg_v_risky_after", no_record("이어 적은 검증")),
+    mrg("mrg-verify-not-posted", "AC-8", "mrg_v_not_posted", no_record("이어 적은 검증")),
+    mrg("mrg-verify-no-row", "AC-8", "mrg_v_no_row", no_record("이어 적은 검증")),
+    mrg("mrg-verify-other-base", "AC-8", "mrg_v_other_base", no_record("이어 적은 검증")),
+    mrg("mrg-check-off", "AC-9", "mrg_off", {"rc": 0}),
+    mrg("mrg-record-only-pr", "AC-9", "mrg_record", {"rc": 0}),
+    mrg("mrg-both-books", "AC-11", "mrg_both", {"rc": 0}),
+    mrg("mrg-code-book-only", "AC-11", "mrg_both_code_only", no_record("(없음)")),
+    mrg("mrg-check-failed", "AC-12", "mrg_check_failed", {"rc": 1, "out_has": ["report\n리뷰 체크 🟡 남음"], "out_lacks": ["리뷰 기록"]}),
+    mrg("mrg-check-absent", "AC-12", "mrg_check_absent", {"rc": 1, "out_has": ["report\n리뷰 체크 없음"], "out_lacks": ["리뷰 기록"]}),
+    # rec(ADR-113) — 못 채운 조건을 모두 말한다. 하나면 옛 글 그대로다(위 장면들이 본다)
+    mrg("rec-three-named", "AC-1", "mrg_three",
+        {"rc": 1, "out_has": ["report\n못 채운 조건 3: Risk Score · 사람이 볼 것 · 리뷰 체크 — Risk Score: Risk Score 45 > 30 / "
+                              "사람이 볼 것: 「사람이 볼 것」 1개 남음 / 리뷰 체크: 리뷰 체크 없음"], "out_lacks": ["\nrecord"]}),
+    # 이유 글이 훅이 자르는 길이를 넘어도 이름 다섯은 남고, 줄였다는 표시로 끝난다
+    mrg_hook("rec-five-cut", "AC-2", "mrg_five_long",
+             {"rc": 2, "log": "blocked", "log_detail": "pr-merge-report", "err_has": [FIVE, "…\n"], "err_lacks": ["외 3개"]}),
+    mrg("rec-ci-first-and-count", "AC-1", "mrg_ci_two", {"rc": 1, "out_has": ["report\nCI 체크가 다 통과하지 않았다: build FAILURE 외 1개"]}),
+    # PR 을 못 읽으면 조건을 모으지 않고 바로 멈춘다
+    mrg("rec-unread", "AC-3", "mrg_unread", {"rc": 1, "out_has": ["report\nPR 을 읽지 못했다\n"], "out_lacks": ["못 채운 조건"]}),
+    # PR 본문을 못 가른 것도 못 채운 조건으로 모으고 나머지를 이어 본다
+    mrg("rec-body-two-risk", "AC-3", "mrg_body_two_risk",
+        {"rc": 1, "out_has": ["report\n못 채운 조건 2: Risk Score · 리뷰 체크 — Risk Score: PR 본문에서"]}),
+    mrg("rec-body-fence", "AC-3", "mrg_body_fence",
+        {"rc": 1, "out_has": ["report\n못 채운 조건 2: 사람이 볼 것 · 리뷰 체크 — 사람이 볼 것: PR 본문의 코드 블록"]}),
+    # 리뷰 기록 셈은 이유 글의 글자가 아니라 판정기의 표시로 한다. 표시는 다시 부를 명령으로 나가지 않는다
+    mrg("rec-record-mark", "AC-4", "mrg_record_ci", {"rc": 1, "out_has": ["report\n못 채운 조건 2: 리뷰 기록 · CI 체크 — ", "\nrecord\n"]}),
+    mrg_hook("rec-record-with-ci", "AC-4", "mrg_record_ci_track",
+             {"rc": 2, "log": "blocked", "log_detail": "pr-merge-report-record", "err_has": ["못 채운 조건 2: 리뷰 기록 · CI 체크"],
+              "err_lacks": ["다시 부른다", "record"]}),
+    mrg_hook("rec-record-with-ci-ask", "AC-4", "mrg_record_ci",
+             {"rc": 0, "log": "ask", "log_detail": "pr-merge-record", "out_has": ['"permissionDecision":"ask"'], "out_lacks": ["record"]}),
+    # 예외와 막을 것이 한 줄에 같이 있는 경우: 위험 점수도 모자라면 리뷰 기록으로 세지 않는다
+    mrg_hook("rec-risk-and-record", "AC-4", "mrg_risk_record_track",
+             {"rc": 2, "log": "blocked", "log_detail": "pr-merge-report", "err_has": ["못 채운 조건 2: Risk Score · 리뷰 기록"]}),
+    # 비슷하지만 세면 안 되는 경우: CI 체크 이름에 그 글자가 있을 뿐이다
+    mrg_hook("rec-ci-named-like-record", "AC-4", "mrg_ci_named_record_track",
+             {"rc": 2, "log": "blocked", "log_detail": "pr-merge-report", "err_has": ["리뷰 기록 lint FAILURE"]}),
+    mrg("mrg-listed-beats-here", "AC-13", "mrg_listed_empty", no_record("(없음)"), cwd="{twin}"),
+    mrg("mrg-here-without-list", "AC-13", "mrg_twin_only", {"rc": 0}, cwd="{twin}"),
+    mrg("mrg-two-folders", "AC-13", "mrg_listed_two", no_record("하나로 정하지 못했다")),
+    # 전체 상한만 줄이고 gh 호출 제한은 기본값으로 둔다. git 호출 제한(10초)이 먼저 끊으면 max_s 와 이유가 어긋난다
+    mrg("mrg-slow-git", "AC-14", "mrg_v_carried", {**no_record("시간 안에 보지 못했다"), "max_s": 8},
+        env={"PATH": "{slowpath}", "CLAUDE_PR_MERGE_LEDGER_TIMEOUT": "2"}),
+] + [
+    # 워크트리 가드: 안 폴더는 자기 워크트리와 자기 phase 워크트리(브랜치 `<내 브랜치>--<phase>`)뿐이다
+    wkg("wkg-pass-phase-double-dash", "AC-7", "echo x > {api}/f", PASS),
+    # 예외와 비슷하지만 빼면 안 되는 경우: 줄표가 하나만 붙은 브랜치는 phase 가 아니다
+    wkg("wkg-block-single-dash-branch", "AC-7", "echo x > {pr2}/f", WKG_BLOCK),
+    wkg("wkg-block-shared", "AC-6", "echo x > {shared}/f", {**WKG_BLOCK, "err_has": WKG_NOTICE + ["공유 파일은 `shared`에서 고친다"]}),
+    wkg("wkg-block-other-worktree-commit-am", "AC-32", "git -C {pr2} commit -am x", {**WKG_BLOCK, "log_detail": "git"}),
+    wkg("wkg-block-write-tool-other-worktree", "AC-46", None, {**WKG_BLOCK, "log_detail": "write-tool"},
+        stdin=write_input("{shared}/f", "x", "{be}")),
+    wkg("wkg-main-clone", "AC-9", "echo x > {other}/f", {"rc": 0, "log": "notworktree"}, project="{main}"),
+    wkg("wkg-block-make-and-write", "AC-34", "git worktree add ../r-new -b feature/zz && echo x > ../r-new/f",
+        {**WKG_BLOCK, "err_has": WKG_NOTICE + ["호출 둘로 나눠"]}),
+    # 변수에 담은 경로: 홀로 선 `이름=값` 만 푼다. 다른 꼴로 값을 받은 이름은 판정하지 않는다
+    wkg("wkg-block-var-path", "AC-22", "T={other}; touch $T/f", WKG_BLOCK),
+    wkg("wkg-block-var-from-var", "AC-48", "A={other}; B=$A/y; touch $B/f", WKG_BLOCK),
+    wkg("wkg-block-var-multiline", "AC-22", 'T={other}\nmkdir -p $T/d\necho x > "$T/d/f"', WKG_BLOCK),
+    wkg("wkg-pass-var-command-output", "AC-23", "T=$(mktemp -d); touch $T/f", PASS),
+    wkg("wkg-pass-var-prefix-assign", "AC-48", "T={other} touch $T/f", PASS),
+    wkg("wkg-pass-var-export", "AC-48", "export T={other}; touch $T/f", PASS),
+    wkg("wkg-pass-var-in-condition", "AC-48", "if true; then T={other}; fi; touch $T/f", PASS),
+    wkg("wkg-pass-var-inside", "AC-22", "T={be}/sub; mkdir -p $T; echo x > $T/f", PASS),
+    wkg("wkg-pass-home-reassigned", "AC-23", "HOME=$(mktemp -d); echo x > ~/f", PASS),
+    wkg("wkg-pass-for-case-multiline", "AC-8", 'for f in a b; do\n  case "$f" in\n    a) echo x > "$f.txt" ;;\n  esac\ndone', PASS),
+    # 괄호 · 중괄호 묶음에 붙은 저장은 묶음을 열 때의 폴더에 써진다. 괄호 안의 cd 는 밖으로 새지 않는다
+    wkg("wkg-pass-subshell-read-save-here", "AC-8", "(cd {pr2} && git log -1) > out.txt", PASS),
+    wkg("wkg-pass-subshell-var-save-here", "AC-8", "T={other}; (cd $T && ls) > out.txt", PASS),
+    wkg("wkg-pass-nested-subshell-save-here", "AC-8", "((cd {other} && ls) > a.txt) > b.txt", PASS),
+    wkg("wkg-pass-after-subshell-write-here", "AC-8", "(cd {other} && ls); echo x > after.txt", PASS),
+    wkg("wkg-pass-brace-group-save-here", "AC-8", "{ cd {other}; ls; } > out.txt", PASS),
+    wkg("wkg-pass-quoted-paren", "AC-8", 'echo "(cd {other}" > out.txt', PASS),
+    # 예외와 비슷하지만 빼면 안 되는 경우: 괄호 안에서 밖에 쓴다 · 괄호 뒤 저장이 밖이다 · 중괄호 묶음 뒤에는 옮겨 간 폴더가 남는다
+    wkg("wkg-block-subshell-write-inside", "AC-6", "(cd {other} && echo x > f) > out.txt", WKG_BLOCK),
+    wkg("wkg-block-subshell-save-outside", "AC-6", "(cd {be} && ls) > {other}/out.txt", WKG_BLOCK),
+    wkg("wkg-block-after-brace-group", "AC-6", "{ cd {other}; ls; }; echo x > after.txt", WKG_BLOCK),
+    wkg("wkg-block-cd-outside-then-subshell", "AC-6", "cd {other}; (cd {be} && ls) > out.txt", WKG_BLOCK),
+    # 조건문 · 반복문 끝(fi · done · esac)에 붙은 상대 경로 저장은, 앞에서 폴더를 옮겼으면 판정하지 않는다(낱말의 짝은 세지 않는다)
+    wkg("wkg-pass-if-cd-read-save", "AC-8", "if cd {pr2}; then ls; fi > out.txt", PASS),
+    wkg("wkg-block-if-save-outside-absolute", "AC-6", "if cd {other}; then ls; fi > {other}/out.txt", WKG_BLOCK),
+    wkg("wkg-block-if-no-cd-save-other-worktree", "AC-6", "if true; then ls; fi > ../r-be-pr2/out.txt", WKG_BLOCK),
+    wkg("wkg-block-if-cd-write-inside", "AC-6", "if cd {other}; then echo x > f; fi", WKG_BLOCK),
+    wkg("wkg-block-word-done-not-command", "AC-6", "cd {other}; echo done > f", WKG_BLOCK),
+    # 블록을 닫는 말 바로 뒤의 닫는 중괄호 · 파이프 앞 중괄호 묶음(cd 가 파이프 뒤로 새지 않는다)
+    wkg("wkg-pass-brace-after-fi-save-here", "AC-8", "{ cd {other}; if true; then ls; fi } > out.txt", PASS),
+    wkg("wkg-pass-brace-pipe-save-here", "AC-8", "{ cd {pr2} && ls; } | tee out.txt", PASS),
+    wkg("wkg-block-brace-pipe-write-inside", "AC-6", "{ cd {other}; echo x > f; } | cat", WKG_BLOCK),
+    wkg("wkg-block-brace-and-then-write", "AC-6", "{ cd {other}; ls; } && echo x > f", WKG_BLOCK),
+    # 묶은 명령은 본 클론으로 옮겨 부른다. 가드는 이것을 밖 쓰기로 보지 않는다
+    wkg("wkg-pass-files-new-doc-form", "AC-8",
+        '(cd {main} && python3 "$(claude-harness root)/scripts/worktree_files.py" new ../r-new feature/be-new origin/main)', PASS),
+    # 예외 하나: 작업 하나의 임시 폴더
+    wkg("wkg-pass-job-tmp", "AC-24", "echo x > " + JOB_TMP + "/f", PASS),
+    # 예외와 막을 것이 한 줄에 같이 있는 경우
+    wkg("wkg-block-job-tmp-and-outside", "AC-49", "echo a > " + JOB_TMP + "/a; echo x > {other}/f", WKG_BLOCK),
+    # 예외와 비슷하지만 빼면 안 되는 경우 둘
+    wkg("wkg-block-job-tmp-sibling", "AC-24", "echo x > {home}/.claude/jobs/j1/tmpx/f", WKG_BLOCK),
+    wkg("wkg-block-job-tmp-dotdot", "AC-24", "echo x > " + JOB_TMP + "/../../../settings.json", WKG_BLOCK),
+    # 예외 둘: 임시 보관의 list · show 는 쓰기가 아니다
+    wkg("wkg-pass-stash-list", "AC-24", "git -C {main} " + STASH + " list", PASS),
+    wkg("wkg-pass-stash-show", "AC-49", "git -C {main} " + STASH + " show", PASS),
+    wkg("wkg-block-stash-list-and-outside", "AC-49", "git -C {main} " + STASH + " list; echo x > {other}/f", WKG_BLOCK),
+    wkg("wkg-block-stash-bare", "AC-49", "git -C {main} " + STASH, {**WKG_BLOCK, "log_detail": "git"}),
+    wkg("wkg-block-stash-drop", "AC-49", "git -C {main} " + STASH + " drop", {**WKG_BLOCK, "log_detail": "git"}),
+    # 읽지 않고 열기: 대화 기록의 마지막 압축 뒤에 규칙 글을 통째로 읽은 줄이 있어야 워크트리를 만든다
+    wrf("wrf-block-unread", "AC-1", WT_ADD, "{tr_unread}", {**WRF_BLOCK, "log_detail": "git-add"}),
+    wrf("wrf-pass-read", "AC-2", WT_ADD, "{tr_read}", PASS),
+    wrf("wrf-block-read-before-compact", "AC-3", WT_ADD, "{tr_compacted}", WRF_BLOCK),
+    wrf("wrf-pass-reread-after-compact", "AC-3", WT_ADD, "{tr_reread}", PASS),
+    wrf("wrf-block-partial-read", "AC-29", WT_ADD, "{tr_partial}", WRF_BLOCK),
+    wrf("wrf-block-shell-read", "AC-29", WT_ADD, "{tr_cat}", WRF_BLOCK),
+    wrf("wrf-block-failed-read", "AC-1", WT_ADD, "{tr_failed}", WRF_BLOCK),
+    wrf("wrf-block-files-new", "AC-30", "python3 /p/scripts/worktree_files.py new ../r-new feature/be-new", "{tr_unread}",
+        {**WRF_BLOCK, "log_detail": "files-new"}),
+    wrf("wrf-block-line-continuation", "AC-1", "git worktree \\\n  add ../r-new \\\n  -b feature/be-new", "{tr_unread}", WRF_BLOCK),
+    # 부모 세션이 읽었으면 서브에이전트의 만들기도 지나간다(훅이 받는 기록 경로가 부모 것이다)
+    wrf("wrf-pass-subagent-parent-read", "AC-50", WT_ADD, "{tr_read}", PASS, extra={"agent_id": "a1", "agent_type": "general-purpose"}),
+    wrf("wrf-block-sidechain-read-only", "AC-50", WT_ADD, "{tr_side}", WRF_BLOCK),
+    # 기록을 못 읽으면 지나간다
+    wrf("wrf-pass-no-transcript-path", "AC-36", WT_ADD, None, PASS),
+    wrf("wrf-pass-missing-transcript", "AC-36", WT_ADD, "{base}/none.jsonl", PASS),
+    wrf("wrf-pass-no-tool-lines", "AC-36", WT_ADD, "{tr_empty}", PASS),
+    # 예외와 비슷하지만 막으면 안 되는 경우: 다른 하위 명령 · 따옴표와 heredoc 안 글자
+    # 한 장이 적은 꼴 그대로: 괄호로 감싸고 폴더를 옮긴 뒤 플러그인 자리의 스크립트를 부른다
+    wrf("wrf-block-files-new-doc-form", "AC-30",
+        '(cd {main} && python3 "$(claude-harness root)/scripts/worktree_files.py" new ../r-new feature/be-new origin/main)', "{tr_unread}",
+        {**WRF_BLOCK, "log_detail": "files-new"}),
+    wrf("wrf-pass-files-new-doc-form-read", "AC-2",
+        '(cd {main} && python3 "$(claude-harness root)/scripts/worktree_files.py" new ../r-new feature/be-new origin/main)', "{tr_read}", PASS),
+    wrf("wrf-pass-files-copy-doc-form", "AC-35", 'python3 "$(claude-harness root)/scripts/worktree_files.py" copy', "{tr_unread}", PASS),
+    wrf("wrf-pass-list", "AC-35", "git worktree list", "{tr_unread}", PASS),
+    wrf("wrf-pass-remove", "AC-35", "git worktree remove ../r-new", "{tr_unread}", PASS),
+    wrf("wrf-pass-files-check", "AC-35", "python3 /p/scripts/worktree_files.py check", "{tr_unread}", PASS),
+    wrf("wrf-pass-commit-message", "AC-5", 'git commit -m "git worktree add 를 설명한다"', "{tr_unread}", PASS),
+    wrf("wrf-pass-heredoc", "AC-5", "cat <<'EOT'\ngit worktree add ../x\nEOT", "{tr_unread}", PASS),
+    wrf("wrf-noword", "AC-35", "ls -la", "{tr_unread}", {"rc": 0, "log": "noword"}),
+    # ── 단계 글 다시 읽기(reload · ADR-119): 마지막 압축 뒤에 지금 단계의 글을 통째로 읽어야 고치고 커밋한다 ──
+    srr("srr-block-edit-unread", "AC-1", "{tr_s_unread}", srr_block("수정", "리뷰", "review.md", "단계 시작: 리뷰 · x")),
+    srr("srr-block-commit-unread", "AC-2", "{tr_s_unread}", srr_block("커밋", "리뷰", "review.md", "단계 시작: 리뷰 · x"), command="git commit -m x"),
+    srr("srr-block-write-unread", "AC-1", "{tr_s_unread}", srr_block("수정", "리뷰", "review.md", "단계 시작: 리뷰 · x"),
+        extra={"tool_name": "Write", "tool_input": {"file_path": "{be}/src/new.ts", "content": "x"}}),
+    srr("srr-block-read-before-compact", "AC-1", "{tr_s_read_before}", srr_block("수정", "리뷰", "review.md", "단계 시작: 리뷰 · x")),
+    srr("srr-block-outside-file", "AC-1", "{tr_s_unread}", srr_block("수정", "리뷰", "review.md", "단계 시작: 리뷰 · x"),
+        extra={"tool_name": "Write", "tool_input": {"file_path": "{other}/memo.md", "content": "x"}}),
+    srr("srr-pass-edit-reread", "AC-3", "{tr_s_reread}", PASS),
+    srr("srr-pass-commit-reread", "AC-3", "{tr_s_reread}", PASS, command="git commit -m x"),
+    srr("srr-pass-edit-nocompact", "AC-4", "{tr_s_nocompact}", PASS),
+    srr("srr-pass-commit-nocompact", "AC-4", "{tr_s_nocompact}", PASS, command="git commit -m x"),
+    # 단계 끝: 끝 줄이 압축 뒤에 있든 앞에 있든 단계가 없는 것으로 본다(지난 기록에 표본이 거의 없어 장면이 유일한 확인이다)
+    srr("srr-pass-edit-ended-after-compact", "AC-5", "{tr_s_ended_after}", PASS),
+    srr("srr-pass-commit-ended-after-compact", "AC-5", "{tr_s_ended_after}", PASS, command="git commit -m x"),
+    srr("srr-pass-edit-ended-before-compact", "AC-5", "{tr_s_ended_before}", PASS),
+    srr("srr-pass-commit-ended-before-compact", "AC-5", "{tr_s_ended_before}", PASS, command="git commit -m x"),
+    srr("srr-pass-edit-nostage", "AC-6", "{tr_s_nostage}", PASS),
+    srr("srr-pass-commit-nostage", "AC-6", "{tr_s_nostage}", PASS, command="git commit -m x"),
+    srr("srr-pass-no-transcript-path", "AC-7", None, PASS),
+    srr("srr-pass-missing-transcript", "AC-7", "{base}/none.jsonl", PASS),
+    srr("srr-pass-notjson-transcript", "AC-7", "{tr_s_notjson}", PASS),
+    srr("srr-block-impl-unread", "AC-8", "{tr_s_impl_unread}", srr_block("수정", "구현 세션", "implement.md", "세션 역할: 구현")),
+    srr("srr-block-impl-commit", "AC-8", "{tr_s_impl_unread}", srr_block("커밋", "구현 세션", "implement.md", "세션 역할: 구현"), command="git commit -m x"),
+    srr("srr-pass-impl-reread", "AC-8", "{tr_s_impl_reread}", PASS),
+    srr("srr-block-impl-after-cli-command", "AC-8", "{tr_s_impl_after_cmd}", srr_block("수정", "구현 세션", "implement.md", "세션 역할: 구현")),
+    srr("srr-pass-mark-not-in-first-prompt", "AC-8", "{tr_s_cmd_then_plain}", PASS),
+    srr("srr-pass-subagent", "AC-9", "{tr_s_unread}", PASS, extra={"agent_id": "a1", "agent_type": "general-purpose"}),
+    srr("srr-pass-subagent-commit", "AC-9", "{tr_s_unread}", PASS, command="git commit -m x", extra={"agent_id": "a1", "agent_type": "general-purpose"}),
+    # 예외와 비슷하지만 막으면 안 되는 것: 커밋이 아닌 git · 글자로만 든 커밋
+    srr("srr-pass-git-status", "AC-10", "{tr_s_unread}", {"rc": 0}, command="git status"),
+    srr("srr-pass-git-log", "AC-10", "{tr_s_unread}", {"rc": 0}, command="git log --oneline -3 --grep commit"),
+    srr("srr-pass-commit-in-message", "AC-10", "{tr_s_unread}", {"rc": 0}, command='echo "git commit 을 설명한다"'),
+    srr("srr-pass-commit-in-heredoc", "AC-10", "{tr_s_unread}", {"rc": 0}, command="cat <<'EOT'\ngit commit -m x\nEOT"),
+    srr("srr-pass-commit-in-comment", "AC-10", "{tr_s_unread}", {"rc": 0}, command="git status  # git commit 은 나중에"),
+    srr("srr-pass-commit-tree", "AC-10", "{tr_s_unread}", {"rc": 0}, command="git commit-tree HEAD^{tree} -m x"),
+    srr("srr-noword", "AC-10", "{tr_s_unread}", {"rc": 0, "log": "noword"}, command="ls -la"),
+    # 예외와 막을 것이 한 줄에 같이 있는 것 · 틀과 다른 꼴
+    srr("srr-block-commit-after-comment", "AC-10", "{tr_s_unread}", srr_block("커밋", "리뷰", "review.md", "단계 시작: 리뷰 · x"),
+        command="git status  # it's clean\ngit commit -m x  # that's it"),
+    srr("srr-block-commit-chained", "AC-2", "{tr_s_unread}", srr_block("커밋", "리뷰", "review.md", "단계 시작: 리뷰 · x"), command="git add -A && git commit -m x"),
+    srr("srr-block-commit-dash-c", "AC-2", "{tr_s_unread}", srr_block("커밋", "리뷰", "review.md", "단계 시작: 리뷰 · x"), command="git -C {be} commit -m x"),
+    # 낱말 속 # 은 주석이 아니다. 주석으로 보면 뒤의 커밋이 안 보인다
+    srr("srr-block-commit-after-hash-in-word", "AC-10", "{tr_s_unread}", srr_block("커밋", "리뷰", "review.md", "단계 시작: 리뷰 · x"),
+        command="echo sample/repo#12; git commit -m x"),
+    srr("srr-block-commit-continued", "AC-2", "{tr_s_unread}", srr_block("커밋", "리뷰", "review.md", "단계 시작: 리뷰 · x"), command="git \\\n  commit \\\n  -m x"),
+    srr("srr-block-commit-heredoc-message", "AC-2", "{tr_s_unread}", srr_block("커밋", "리뷰", "review.md", "단계 시작: 리뷰 · x"),
+        command="git commit -F - <<'EOT'\n제목\nEOT"),
+    # 세션이 자주 쓰는 꼴: 메시지를 $(cat <<'EOF' … EOF) 로 준다. 본문의 아포스트로피와 # 은 명령이 아니다
+    srr("srr-block-commit-heredoc-in-sub", "AC-2", "{tr_s_unread}", srr_block("커밋", "리뷰", "review.md", "단계 시작: 리뷰 · x"),
+        command="git commit -m \"$(cat <<'EOF'\nfix: it's done  # 1\n\nEOF\n)\""),
+    srr("srr-pass-heredoc-in-sub-reread", "AC-3", "{tr_s_reread}", PASS,
+        command="git commit -m \"$(cat <<'EOF'\nfix: it's done  # 1\n\nEOF\n)\""),
+    # 읽은 것으로 세지 않는 것: 일부만 · 셸로 · 실패한 읽기 · 서브에이전트 줄 · 요청 내용을 다시 적은 줄 · 다른 단계의 글
+    srr("srr-block-partial-and-shell-read", "AC-11", "{tr_s_partial}", srr_block("수정", "리뷰", "review.md", "단계 시작: 리뷰 · x")),
+    srr("srr-block-other-stage-doc", "AC-11", "{tr_s_other_doc}", srr_block("수정", "리뷰", "review.md", "단계 시작: 리뷰 · x")),
+    srr("srr-block-design-half", "AC-12", "{tr_s_design_half}",
+        {**srr_block("수정", "설계", "interview.md", "단계 시작: 설계 · x"), "err_lacks": ["references/design.md"]}),
+    srr("srr-pass-design-both", "AC-12", "{tr_s_design_both}", PASS),
+    # 압축 뒤에 다음 단계로 넘어갔으면 새 단계의 글을 요구한다. 앞 단계의 글을 읽은 것은 세지 않는다
+    srr("srr-block-moved-stage", "AC-13", "{tr_s_moved}",
+        {**srr_block("수정", "구현", "implement.md", "단계 시작: 구현 · x"), "err_lacks": ["references/plan.md"]}),
+    srr("srr-block-resumed-line", "AC-1", "{tr_s_resumed}", srr_block("수정", "리뷰", "review.md", "단계 시작: 리뷰 · x · 이어서")),
+    # 단계 줄로 세지 않는 것: 여섯 밖의 이름 · 줄 가운데의 글자 · 사용자 글 · 대화 줄이 아닌 줄
+    srr("srr-pass-other-stage-name", "AC-26", "{tr_s_other_stage}", PASS),
+    srr("srr-pass-quoted-stage-line", "AC-26", "{tr_s_quoted}", PASS),
+    srr("srr-pass-blob-stage-line", "AC-26", "{tr_s_blob_stage}", PASS),
+    srr("srr-pass-no-harness", "AC-26", "{tr_s_unread}", PASS, cwd="{other}"),
+    srr("srr-pass-big-nocompact", "AC-4", "{tr_s_big}", {**PASS, "max_s": 1.0}, setup="wkt_big"),
+    # ── 지울 워크트리 줄의 무시 파일(reload): 그 워크트리에만 있는 것을 이름만 낸다 ──
+    trs("trs-two", "AC-17", "two", {"out_has": [TRS_HEAD + "2: ", ".env.local", "cache/"], "out_count": [(TRS_HEAD, 1)],
+                                    "out_lacks": ["a.bin", "TOKEN"]}),
+    trs("trs-none", "AC-18", "none", {"out_has": [TRS_HEAD + "없음)"]}),
+    trs("trs-none-same-names", "AC-18", "same", {"out_has": [TRS_HEAD + "없음)"], "out_lacks": [".env.local"]}),
+    trs("trs-seven", "AC-19", "seven", {"out_has": [TRS_HEAD + "7: ", "그 밖에 2개)"], "out_count": [(".secret", 5)]}),
+    trs("trs-inside-shared-folder", "AC-27", "inside", {"out_has": [TRS_HEAD + "1: ", "cache/ 안 2개"], "out_lacks": ["b.bin", "c.bin"]}),
+    trs("trs-names-korean-and-deep", "AC-17", "names", {"out_has": [TRS_HEAD + "2: ", "메모 파일.secret", "src/deep/"],
+                                                        "out_lacks": ["\\353", '"메모', "k.secret"]}),
+    # 위 장면의 깊은 자리: git 은 무시 파일만 든 추적 안 된 폴더를 폴더 줄과 파일 줄로 같이 낸다. 폴더 한 줄로 세고 그 아래 파일은 따로 내지 않는다
+    trs("trs-dangling-link", "AC-17", "link", {"out_has": [TRS_HEAD + "1: ", ".env.local"]}),
+    trs("trs-none-dangling-link-both", "AC-18", "link_same", {"out_has": [TRS_HEAD + "없음)"]}),
+    # ── 압축 뒤 안내의 단계 글 경로 줄(reload) ──
+    acn("acn-path-line", "AC-14", "{tr_s_unread}", {"out_has": [ACN_HEAD + acn_doc("review.md", "rule-judgment.md", "doc-trial.md") + ACN_TAIL, "지금 단계: 단계 시작: 리뷰 · x\n"],
+                                                     "out_count": [(ACN_HEAD, 1)], "out_max": 8000}),
+    acn("acn-path-line-design-two", "AC-14", "{tr_s_design_half}",
+        {"out_has": [acn_doc("interview.md"), acn_doc("design.md"), ACN_TAIL], "out_count": [(ACN_HEAD, 1)]}),
+    acn("acn-path-line-moved-stage", "AC-14", "{tr_s_moved}", {"out_has": [ACN_HEAD + acn_doc("implement.md", "split-mode.md") + ACN_TAIL],
+                                                                "out_lacks": ["references/plan.md"]}),
+    acn("acn-none-ended", "AC-15", "{tr_s_ended_before}", {"out_lacks": [ACN_HEAD]}),
+    acn("acn-none-ended-after-compact", "AC-15", "{tr_s_ended_after}", {"out_lacks": [ACN_HEAD]}),
+    acn("acn-none-nostage", "AC-15", "{tr_s_nostage}", {"out_lacks": [ACN_HEAD]}),
+    acn("acn-none-other-stage-name", "AC-15", "{tr_s_other_stage}", {"out_lacks": [ACN_HEAD]}),
+    acn("acn-none-no-transcript", "AC-15", None, {"out_lacks": [ACN_HEAD]}),
+    acn("acn-none-missing-transcript", "AC-15", "{base}/none.jsonl", {"out_lacks": [ACN_HEAD]}),
+    # 긴 규칙 본문이 상한을 채워도 경로 줄은 남고, 전체는 상한 안이다. 못 실은 본문은 이름으로 남는다
+    acn("acn-path-line-within-limit", "AC-16", "{tr_s_unread}",
+        {"out_has": [ACN_HEAD + acn_doc("review.md", "rule-judgment.md", "doc-trial.md") + ACN_TAIL, "이름만 싣는다", "--- .claude/rules/long0.md"],
+         "out_count": [(ACN_HEAD, 1)], "out_max": 8000}, setup="wkt_rules"),
+    # 냄새 목록을 다시 싣는 조건은 다른 규칙과 같다(경로에 걸려 실렸으면 싣고, 늘 실리는 파일로 실렸으면 싣지 않는다). 차례만 맨 뒤다
+    acn("acn-smells-by-path", "AC-23", "{tr_s_unread}", {"out_has": ["--- .claude/rules/code-smells.md", "가린 냄새 줄"]}, setup="wkt_smells"),
+    # 둘이 상한에 같이 못 들어가면, 먼저 실렸어도 냄새 목록이 이름으로 남는다
+    acn("acn-smells-last", "AC-23", "{tr_s_unread}",
+        {"out_has": ["--- .claude/rules/later.md", "뒤에 실린 규칙 줄", "이름만 싣는다", "- .claude/rules/code-smells.md"],
+         "out_lacks": ["가린 냄새 줄"], "out_max": 8000}, setup="wkt_smells_first"),
+    acn("acn-smells-always", "AC-23", "{tr_s_unread}", {"out_has": ["[압축 뒤 다시 싣기]"], "out_lacks": ["code-smells.md", "가린 냄새 줄"]},
+        setup="wkt_smells_always"),
+    # 구현 세션: 단계 줄이 없어도 구현 글 경로 줄을 낸다. 다른 줄이 하나도 없어도 안내를 낸다
+    acn("acn-path-line-impl-session", "AC-25", "{tr_s_impl_unread}",
+        {"out_has": ["[압축 뒤 다시 싣기]", ACN_HEAD + acn_doc("implement.md", "split-mode.md") + ACN_TAIL], "out_count": [(ACN_HEAD, 1)]}),
+    acn("acn-path-line-impl-after-cli-command", "AC-25", "{tr_s_impl_after_cmd}",
+        {"out_has": [ACN_HEAD + acn_doc("implement.md", "split-mode.md") + ACN_TAIL], "out_count": [(ACN_HEAD, 1)]}),
+    acn("acn-none-mark-not-in-first-prompt", "AC-25", "{tr_s_cmd_then_plain}", {"out_lacks": [ACN_HEAD]}),
+    # 줄 끝 주석: 주석 안의 글자는 명령이 아니고, 주석이 뒤에 붙어도 앞의 명령은 그대로 본다(reload AC-21)
+    wrf("wrf-pass-comment-only", "AC-21", "ls -la  # git worktree add ../x 는 나중에", "{tr_unread}", PASS),
+    wrf("wrf-pass-comment-line", "AC-21", "# git worktree add ../x\nls -la", "{tr_unread}", PASS),
+    wrf("wrf-block-trailing-comment", "AC-21", WT_ADD + "  # 새 워크트리", "{tr_unread}", WRF_BLOCK),
+    wrf("wrf-block-comment-apostrophe", "AC-21", "ls  # it's listed\n" + WT_ADD + "  # that's it", "{tr_unread}", WRF_BLOCK),
+    # 대화 줄만 센다: 요청 내용을 다시 적은 줄 안의 압축 앞 읽기는 압축 뒤 읽기가 아니다(reload AC-11 · R-5)
+    wrf("wrf-block-blob-read", "AC-11", WT_ADD, "{tr_blob}", WRF_BLOCK),
+    # 공유 파일 커밋: shared 가 아닌 워크트리에서 공유 파일이 담긴 커밋을 막는다
+    shc("shc-block-staged", "AC-11", "git commit -m x", {"rc": 2, "log": "blocked", "err_has": SHC_NOTICE + [SHARED_FILE]}),
+    shc("shc-pass-shared-worktree", "AC-12", "git commit -m x", PASS, project="{shared}"),
+    shc("shc-pass-git-C-shared", "AC-44", "git -C {shared} commit -m x", PASS),
+    shc("shc-block-shared-session-other-worktree", "AC-45", "git -C {be} commit -m x",
+        {"rc": 2, "log": "blocked", "err_has": SHC_NOTICE}, project="{shared}"),
+    shc("shc-pass-other-path-only", "AC-38", "git commit src/x.ts -m x", PASS),
+    # 지나치게 막는 꼴(설계가 받아들임): 빼는 명령과 커밋을 한 호출에 쓰면 막힌다
+    shc("shc-block-unstage-and-commit", "AC-53", "git restore --staged " + SHARED_FILE + " && git commit -m x",
+        {"rc": 2, "log": "blocked", "err_has": SHC_NOTICE}),
+    # 미리 보기(커밋을 만들지 않는다)는 판정하지 않는다
+    shc("shc-pass-dry-run", "AC-11", "git commit --dry-run", PASS),
+    shc("shc-pass-short", "AC-11", "git commit --short", PASS),
+    # 예외와 막을 것이 한 줄에 같이 있는 경우 · 예외와 비슷하지만 빼면 안 되는 경우(옵션의 값)
+    shc("shc-block-dry-run-then-commit", "AC-11", "git commit --dry-run && git commit -m x", {"rc": 2, "log": "blocked"}),
+    shc("shc-block-message-dry-run", "AC-11", 'git commit -m "--dry-run"', {"rc": 2, "log": "blocked"}),
+    shc("shc-main-clone", "AC-43", "git commit -m x", {"rc": 0, "log": "notworktree"}, project="{main}"),
+    shc("shc-pass-merging", "AC-27", "git commit -m x", PASS, setup="wkt_merge"),
+    shc("shc-pass-no-shared-worktree", "AC-28", "git commit -m x", PASS, setup="wkt_noshared"),
+    shc("shc-pass-no-list", "AC-19", "git commit -m x", PASS, setup="wkt_nolist"),
+    shc("shc-block-add-then-commit", "AC-26", "git add " + SHARED_FILE + " && git commit -m x",
+        {"rc": 2, "log": "blocked", "err_has": SHC_NOTICE + [SHARED_FILE]}, setup="wkt_clean"),
+    shc("shc-block-commit-path", "AC-26", "git commit " + SHARED_FILE + " -m x", {"rc": 2, "log": "blocked"}, setup="wkt_clean"),
+    shc("shc-block-add-folder-then-commit", "AC-44", "git add packages && git commit -m x",
+        {"rc": 2, "log": "blocked", "err_has": [SHARED_FILE]}, setup="wkt_clean"),
+    shc("shc-block-rm-then-commit", "AC-44", "git rm " + SHARED_FILE + " && git commit -m x", {"rc": 2, "log": "blocked"}, setup="wkt_clean"),
+    # 폴더째 지우거나 폴더로 옮기는 꼴은 인자를 git 에 물어 실제 파일로 푼다
+    shc("shc-block-rm-folder-then-commit", "AC-44", "git rm -r packages && git commit -m x",
+        {"rc": 2, "log": "blocked", "err_has": [SHARED_FILE]}, setup="wkt_clean"),
+    shc("shc-block-mv-into-shared-folder", "AC-44", "git mv src/y.ts packages/contracts/ && git commit -m x",
+        {"rc": 2, "log": "blocked", "err_has": ["packages/contracts/y.ts"]}, setup="wkt_clean"),
+    # 예외와 비슷하지만 막으면 안 되는 경우: 공유 파일이 없는 폴더를 지운다
+    shc("shc-pass-rm-plain-folder", "AC-44", "git rm -r lib && git commit -m x", PASS, setup="wkt_clean"),
+    # 커밋에 준 경로가 레포 맨 위일 때도 앞선 지우기를 잇는다
+    shc("shc-block-rm-then-commit-dot", "AC-44", "git rm " + SHARED_FILE + " && git commit . -m x",
+        {"rc": 2, "log": "blocked", "err_has": [SHARED_FILE]}, setup="wkt_noedit"),
+    shc("shc-pass-rm-plain-folder-commit-dot", "AC-44", "git rm -r lib && git commit . -m x", PASS, setup="wkt_noedit"),
+    # 예외와 비슷하지만 막으면 안 되는 경우: 공유 파일 경로가 커밋 메시지에만 있다 · 공유 아닌 파일만 담았다
+    shc("shc-pass-message-has-path", "AC-38", 'git commit -m "' + SHARED_FILE + ' 를 설명"', PASS, setup="wkt_clean"),
+    shc("shc-pass-plain-commit", "AC-11", "git commit -m x", PASS, setup="wkt_clean"),
+    # 같은 호출에서 고치고 담는 공유 파일: 훅이 돌 때는 아직 안 바뀌어 git 이 모른다. 글자로 적힌 경로로 센다
+    shc("shc-block-edit-add-commit-same-call", "AC-26", "echo y >> " + SHARED_FILE + " && git add " + SHARED_FILE + " && git commit -m x",
+        {"rc": 2, "log": "blocked", "err_has": SHC_NOTICE + [SHARED_FILE]}, setup="wkt_noedit"),
+    shc("shc-block-new-file-add-commit-same-call", "AC-26",
+        "echo y > packages/contracts/new.ts && git add packages/contracts/new.ts && git commit -m x",
+        {"rc": 2, "log": "blocked", "err_has": ["packages/contracts/new.ts"]}, setup="wkt_noedit"),
+    shc("shc-block-edit-commit-path-same-call", "AC-26", "echo y >> " + SHARED_FILE + " && git commit " + SHARED_FILE + " -m x",
+        {"rc": 2, "log": "blocked", "err_has": [SHARED_FILE]}, setup="wkt_noedit"),
+    shc("shc-block-edit-add-commit-lines", "AC-26", "echo y >> " + SHARED_FILE + "\ngit add " + SHARED_FILE + "\ngit commit -m x",
+        {"rc": 2, "log": "blocked"}, setup="wkt_noedit"),
+    shc("shc-pass-same-call-shared-worktree", "AC-12", "echo y >> " + SHARED_FILE + " && git add " + SHARED_FILE + " && git commit -m x",
+        PASS, setup="wkt_noedit", project="{shared}"),
+    shc("shc-pass-same-call-other-file", "AC-38", "echo y >> src/y.ts && git add src/y.ts && git commit -m x", PASS, setup="wkt_noedit"),
+    shc("shc-pass-same-call-add-only", "AC-26", "echo y >> " + SHARED_FILE + " && git add " + SHARED_FILE, PASS, setup="wkt_noedit"),
+    shc("shc-pass-same-call-add-then-preview", "AC-11", "echo y >> " + SHARED_FILE + " && git add " + SHARED_FILE + " && git commit --dry-run",
+        PASS, setup="wkt_noedit"),
+    shc("shc-pass-same-call-merging", "AC-27", "echo ok && git add " + SHARED_FILE + " && git commit -m x", PASS, setup="wkt_merge"),
+    # 줄 끝 주석은 명령의 인자가 아니다. 따옴표 안과 낱말 가운데의 # 은 주석이 아니다
+    shc("shc-block-trailing-comment", "AC-11", "git commit -m x # note", {"rc": 2, "log": "blocked", "err_has": [SHARED_FILE]}),
+    shc("shc-block-comment-then-next-line-commit", "AC-11", "git status # note\ngit commit -m x", {"rc": 2, "log": "blocked"}),
+    shc("shc-block-comment-quote-then-commit", "AC-11", "# don't\ngit commit -m x", {"rc": 2, "log": "blocked"}),
+    shc("shc-block-message-hash-title", "AC-11", 'git commit -m "# 제목"', {"rc": 2, "log": "blocked"}),
+    shc("shc-block-message-hash-inside-word", "AC-11", "git commit -m fix#12", {"rc": 2, "log": "blocked"}),
+    shc("shc-pass-other-path-trailing-comment", "AC-38", "git commit src/x.ts -m x # note", PASS),
+    shc("shc-pass-quoted-hash-path-only", "AC-38", "git commit '#a.ts' -m x", PASS),
+    shc("shc-pass-hash-inside-word-path-only", "AC-38", "git commit a#b.ts -m x", PASS),
+    shc("shc-pass-commit-only-in-comment", "AC-11", "git status # 다음은; git commit -m x", PASS),
+    # 같은 호출에서 받기(병합 등)를 시작했으면 글자로 세지 않는다. 받기가 커밋 뒤에 있으면 센다
+    shc("shc-pass-same-call-receive-started", "AC-27", "git merge other-branch ; git add " + SHARED_FILE + " && git commit -m x",
+        PASS, setup="wkt_noedit"),
+    shc("shc-block-same-call-receive-after-commit", "AC-26",
+        "echo y >> " + SHARED_FILE + " && git add " + SHARED_FILE + " && git commit -m x ; git merge other-branch",
+        {"rc": 2, "log": "blocked", "err_has": [SHARED_FILE]}, setup="wkt_noedit"),
+    shc("shc-pass-unchanged-shared-no-earlier-command", "AC-26", "git add " + SHARED_FILE + " && git commit -m x", PASS, setup="wkt_noedit"),
+    shc("shc-pass-comment-line-then-unchanged-shared", "AC-26", "# 설명\ngit add " + SHARED_FILE + " && git commit -m x", PASS, setup="wkt_noedit"),
+    shc("shc-pass-same-call-commit-other-path", "AC-38", "echo y >> " + SHARED_FILE + " && git add " + SHARED_FILE + " && git commit src/x.ts -m x",
+        PASS, setup="wkt_noedit"),
+    # ADR-123 AC-1 · AC-2 · AC-10 — 공개 글을 쓰는 gh 명령은 글과 본문 파일을 보고, 읽기 · 주소 · 글 없는 명령은 지나간다
+    *[idc("idc-api-" + n, "AC-1", "on", c, {"rc": 2, "err_lacks": [WORD]}) for n, c in API_BLOCK],
+    *[idc("idc-api-" + n, "AC-2", "on", c, {"rc": 0, "out_max": 0, "err_lacks": ["걸린"]}) for n, c in API_PASS],
+    *[idc("idc-talk-" + n, "AC-10", "on", c + " " + o + " \"" + TALK_WORD + "\"", {"rc": 2}) for n, c, o in GH_TALK],
+    *[idc("idc-quiet-" + n, "AC-10", "on", "cd {hrepo} && " + c, {"rc": 0}) for n, c, o in GH_TALK],
+    *[idc("idc-talk-" + n, "AC-10", "on", c + "{dirty}", {"rc": 2}) for n, c in GH_TALK_FILE],
+    *[idc("idc-quiet-" + n, "AC-10", "on", c + "{clean}", {"rc": 0}) for n, c in GH_TALK_FILE],
+    # AC-4 · AC-5 — 머리 커밋 · 스테이징 · 작업 폴더 가운데 한 곳만 바뀌어도 잡고, 셋이 다 같으면 지나간다
+    tun("committed", 1, "a.test.ts"), tun("staged", 1, "a.test.ts"), tun("added", 1, "new.test.ts"),
+    tun("other", 0), tun("reverted", 0),
+    # AC-6 — 리뷰 줄에 새 지적의 등급과 자리만 남고 글은 안 남는다
+    rvt("rvt-found", "AC-6", "four",
+        has('"found": {\n     "aaaaaaa-1": {\n      "grade": "🟡",\n      "at": "a.py:3"\n     },\n     "aaaaaaa-2": {\n      "grade": "⚠️"\n     },\n'
+            '     "aaaaaaa-3": {\n      "grade": "🔴"\n     }\n    }'),
+        said="- [aaaaaaa-1] 🟡 규칙 없음 a.py:3 — 하나 — 근거 z.py:9\n- [aaaaaaa-2] ⚠️ 확인 필요 규칙 없음 — 둘\n"
+             "- [aaaaaaa-3] 🔴 규칙 없음 설명만 있음 — 근거 c.py:7\n\nREVIEW-RESULT " + SHA_A + " resolved=-\n"),
+    # AC-7 — 규칙 기록의 줄마다 하네스 판이 남는다(판정 줄은 rlg 장면과 같은 입력이다)
+    {**rlg("rlg-harness", "rules_cache", logged('"tokens": 70', '"harness": "' + PLUGIN_VERSION + '"')), "ac": "AC-7"},
+    rlh("rlh-loaded", ["loaded"], {"file_path": "{repo}/.claude/rules/sample.md"}, '"at": "실림"'),
+    rlh("rlh-deny", ["deny", "sample-hook", "deny:sample"], {"tool_name": "Bash", "tool_input": {"command": "ls"}}, '"at": "거절"'),
+    rlh("rlh-signal", ["signal"], {"prompt": "이거 매번 틀린다"}, '"at": "신호"'),
+    # AC-8 — 훅 기록의 레포 칸은 비지 않고, 홈 폴더는 이름 대신 ~ 다
+    hlr("hlr-unset-repo", "identifier-check", "{repo}", "{hrepo}", "proj"),
+    hlr("hlr-unset-pwd", "identifier-check", "{hrepo}", None, "proj"),
+    hlr("hlr-unset-home", "identifier-check", "{home}", "{home}", "~"),
+    hlr("hlr-unset-home-slash", "identifier-check", "{home}", "{home}/", "~"),
+    hlr("hlr-set-repo", "whole-read", "{hrepo}", "{home}", "proj"),
+    hlr("hlr-set-home", "whole-read", "{home}", "{home}", "~"),
+]
+
+
+# ── 준비 함수 ───────────────────────────────────────────────────────────
+def git(cwd, *args, env):
+    r = subprocess.run(["git", *args], cwd=cwd, env=env, capture_output=True, text=True)
+    if r.returncode != 0:
+        raise RuntimeError(f"준비 git {' '.join(args[:2])} 실패: {r.stderr.strip()[:200]}")
+    return r.stdout.strip()
+
+
+def commit_file(repo, name, text, msg, env):
+    path = os.path.join(repo, name)
+    with open(path, "a", encoding="utf-8") as f:
+        f.write(text)
+    git(repo, "add", "--", name, env=env)
+    git(repo, "commit", "-q", "-m", msg, env=env)
+    return git(repo, "rev-parse", "HEAD", env=env)
+
+
+def new_repo(path, env):
+    os.makedirs(path)
+    git(path, "init", "-q", "-b", "main", env=env)
+    return path
+
+
+def setup_plain(base, home, env):
+    """원격 없는 레포. 지난 커밋 셋의 더한 줄에 목록 낱말이 있다."""
+    repo = new_repo(os.path.join(base, "plain"), env)
+    for i in range(3):
+        commit_file(repo, f"n{i}.md", f"메모 {i}: {WORD}/work/n{i}.txt\n", f"메모 {i}", env)
+    return {"repo": repo}
+
+
+def setup_old_date(base, home, env):
+    """나노초(%N)를 모르는 date 가 앞에 있는 환경. 그런 date 는 글자 N 을 그대로 낸다."""
+    names = setup_plain(base, home, env)
+    bin_ = os.path.join(base, "bin")
+    os.makedirs(bin_)
+    with open(os.path.join(bin_, "date"), "w", encoding="utf-8") as f:
+        f.write("#!/bin/sh\nexec /bin/date \"$(printf '%s' \"$1\" | sed 's/%N/N/g')\"\n")
+    os.chmod(os.path.join(bin_, "date"), 0o755)
+    return {**names, "path": bin_ + os.pathsep + os.environ["PATH"]}
+
+
+def setup_usage_log(base, home, env):
+    """집계가 읽는 훅 기록. 실제 줄 셋(하나는 세션 칸이 없는 옛 줄)과 시험 줄 둘이다."""
+    now = time.strftime("%Y-%m-%dT%H:%M:%S")
+    with open(env["CLAUDE_HARNESS_HOOK_LOG"], "w", encoding="utf-8") as f:
+        for tail in ("3000\t\ts-0001", "3000\t\t", "3000\t", "70000\t\ttest", "80000\t\ttest"):
+            f.write(f"{now}\tr\tsample-hook\tpass\t{tail}\n")
+    return {}
+
+
+RULE_FILE_TEXT = "# 규칙\n\n- **[sample-rule-one]** 가린 샘플 규칙 하나\n- **[sample-rule-two]** 가린 샘플 규칙 둘\n"
+
+
+LOG_GH = """#!/bin/sh
+printf '%%s\\n' "$*" >> '%s'
+"""
+
+
+def setup_rules(base, home, env, rules=RULE_FILE_TEXT, link=False, book=None, usage=None, gh=False):
+    """리뷰 끝 훅과 규칙 기록 훅의 레포. rules 는 .claude/rules/sample.md 의 글(None 이면 규칙 폴더가 없다),
+    link 면 그 파일이 레포 밖 파일의 링크다. book 은 미리 둔 코드 장부, usage 는 판정 대화 기록의 사용량 칸 목록이다.
+    gh 면 받은 인자를 gh.log 에 적고 성공하는 가짜 gh 를 둔다(path). GitHub 에는 아무것도 올라가지 않는다."""
+    repo = new_repo(os.path.join(base, "rules"), env)
+    commit_file(repo, "README.md", "x\n", "처음", env)
+    os.makedirs(os.path.join(repo, ".claude"))
+    with open(os.path.join(repo, ".claude", "harness.json"), "w", encoding="utf-8") as f:
+        f.write("{}\n")
+    if rules is not None:
+        folder = os.path.join(repo, ".claude", "rules")
+        os.makedirs(folder)
+        target = os.path.join(base, "outside.md") if link else os.path.join(folder, "sample.md")
+        with open(target, "w", encoding="utf-8") as f:
+            f.write(rules)
+        if link:
+            os.symlink(target, os.path.join(folder, "sample.md"))
+    if book is not None:
+        with open(os.path.join(repo, RVW_BOOK), "w", encoding="utf-8") as f:
+            json.dump({"main": book}, f, ensure_ascii=False, indent=1)
+    talk = os.path.join(base, "judge.jsonl")
+    rows = [{"message": {"role": "user", "content": "AT: 구현\nRULES: sample-rule-one\n"}}]
+    for i, u in enumerate(usage or []):
+        rows.append({"message": {"id": f"msg_{i}", "role": "assistant", "model": "sample-model",
+                                 "content": [{"type": "text", "text": "RULE-JUDGE 구현 규칙=1\n지킴 | sample-rule-one\n"}],
+                                 **({"usage": u} if u is not None else {})}})
+    with open(talk, "w", encoding="utf-8") as f:
+        f.write("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows))
+    names = {"repo": repo, "talk": talk}
+    if gh:
+        tool = os.path.join(base, "bin", "gh")
+        os.makedirs(os.path.dirname(tool))
+        with open(tool, "w", encoding="utf-8") as f:
+            f.write(LOG_GH % os.path.join(base, "gh.log"))
+        os.chmod(tool, 0o755)
+        names["path"] = os.path.join(base, "bin") + os.pathsep + env["PATH"]
+    return names
+
+
+def t_use(i, cw, cr, out):
+    return {"input_tokens": i, "cache_creation_input_tokens": cw, "cache_read_input_tokens": cr, "output_tokens": out}
+
+
+def t_user(content):
+    return {"type": "user", "agentId": TRACE_AGENT, "isSidechain": True, "message": {"role": "user", "content": content}}
+
+
+def t_row(mid, part, usage, model):
+    msg = {"role": "assistant", "id": mid, "model": model, "content": [part]}
+    if usage is not None:
+        msg["usage"] = usage
+    return {"type": "assistant", "agentId": TRACE_AGENT, "isSidechain": True, "message": msg}
+
+
+def t_call(mid, tid, name, tool_input, usage=None, model=TRACE_MODEL, error=False):
+    """도구 호출 한 줄과 그 결과 한 줄."""
+    result = {"type": "tool_result", "tool_use_id": tid, "content": "x", **({"is_error": True} if error else {})}
+    return [t_row(mid, {"type": "tool_use", "id": tid, "name": name, "input": tool_input}, usage, model), t_user([result])]
+
+
+def t_say(mid, text, usage=None, model=TRACE_MODEL):
+    return [t_row(mid, {"type": "text", "text": text}, usage, model)]
+
+
+def t_blob(rows):
+    """요청 사본 줄: 같은 글이 type 만 다르게 한 번 더 나온다."""
+    return [{**r, "type": "api-request-blob"} for r in rows]
+
+
+FIFO_FEED = r"""
+import os, sys, time
+fifo, stale, full = sys.argv[1:4]
+last, late = None, False
+while os.path.exists(fifo):
+    try:
+        fd = os.open(fifo, os.O_WRONLY | os.O_NONBLOCK)
+    except OSError:
+        time.sleep(0.005)
+        continue
+    if last is not None and time.monotonic() - last >= 0.13:
+        late = True
+    with open(full if late else stale, "rb") as f:
+        os.write(fd, f.read())
+    os.close(fd)
+    last = time.monotonic()
+    time.sleep(0.02)
+"""
+
+
+def setup_trace(base, home, env, kind="four"):
+    """리뷰 끝 훅의 레포(setup_rules, 가짜 gh)와 지어낸 리뷰어 대화 기록(trace). kind 가 기록의 꼴을 정한다."""
+    names = setup_rules(base, home, env, gh=True)
+    repo = names["repo"]
+    diff = os.path.join(base, "review.diff")
+
+    def given(files, diff_line="DIFF: " + diff, root=True):
+        return t_user("ROLE: 첫 리뷰\nCOMMIT: " + SHA_A + "\n" + ("ROOT: " + repo + "\n" if root else "") + diff_line + "\nFILES:\n"
+                      + "".join("- " + f + "\n" for f in files) + "CRITERIA: " + os.path.join(base, "criteria.md") + "\n")
+
+    def at(rel):
+        return os.path.join(repo, rel)
+
+    one = t_use(2, 100, 0, 10)
+    if kind == "four":
+        grep_b = t_call("msg_01", "toolu_03", "Grep", {"pattern": "x", "path": at("src/b.py")}, t_use(2, 100, 0, 40), "sample-model-1")
+        sed_c = t_call("msg_02", "toolu_04", "Bash", {"command": "sed -n 1,20p src/c.py"}, t_use(3, 10, 100, 30))
+        three = t_use(1, 0, 50, 5)
+        rows = ([given([at("src/a.py"), at("src/b.py"), at("src/c.py"), at("docs/d.md"), at("src/gone.py") + " (지움)",
+                        os.path.join(base, "outside.py")])]
+                + t_call("msg_01", "toolu_01", "Read", {"file_path": diff}, one, "sample-model-1")
+                + t_blob(t_call("msg_01", "toolu_01", "Read", {"file_path": diff}, one, "sample-model-1"))
+                + t_call("msg_01", "toolu_02", "Read", {"file_path": at("src/a.py")}, one, "sample-model-1")
+                + grep_b + sed_c + t_blob(sed_c) + sed_c[:1]          # 같은 도구 번호가 대화 줄에 한 번 더 나온다
+                + t_call("msg_03", "toolu_05", "Grep", {"pattern": "x", "path": at("src")}, three)
+                + t_call("msg_03", "toolu_06", "Bash", {"command": "wc -l d.md gone.py"}, three)
+                + t_call("msg_03", "toolu_07", "Glob", {"pattern": "docs/d.md", "path": repo}, three)
+                + t_say("msg_04", TRACE_SAID, t_use(1, 5, 200, 60)))
+    elif kind == "fail":
+        rows = ([given([at("src/a.py"), at("src/b.py"), at("src/c.py")])]
+                + t_call("msg_01", "toolu_01", "Read", {"file_path": at("src/a.py")}, one, error=True)
+                + t_call("msg_02", "toolu_02", "Bash", {"command": "cat " + at("src/a.py")}, one)
+                + t_blob(t_call("msg_03", "toolu_03", "Read", {"file_path": at("src/b.py")}, one))
+                + t_call("msg_04", "toolu_04", "Read", {"file_path": at("src/../src/c.py")}, one)
+                + t_say("msg_05", TRACE_SAID, one))
+    elif kind == "nofiles":
+        rows = [t_user("MODE: 맞대기\nDESIGN: " + os.path.join(base, "d.md") + "\n")] + t_say("msg_01", TRACE_SAID, one)
+    elif kind == "nodiff":
+        rows = ([given([at("src/a.py")], diff_line="DIFF: 없음")] + t_call("msg_01", "toolu_01", "Read", {"file_path": at("src/a.py")}, one)
+                + t_say("msg_02", TRACE_SAID, one))
+    elif kind == "noroot":
+        rows = [given([at("src/a.py")], root=False)] + t_say("msg_01", TRACE_SAID, one)
+    elif kind == "synthetic":
+        rows = ([given([at("src/a.py")])] + t_say("msg_01", "중간 글", one, "sample-model-1") + t_say("msg_02", "끊김", None, "")
+                + t_say("msg_03", TRACE_SAID, None, "<synthetic>"))
+    elif kind == "nocache":
+        rows = [given([at("src/a.py")])] + t_say("msg_01", TRACE_SAID, USED)
+    elif kind == "resume":
+        rows = ([given([at("src/a.py")])] + t_call("msg_01", "toolu_01", "Read", {"file_path": at("src/a.py")}, t_use(5, 50, 0, 10))
+                + t_say("msg_02", "첫 보고\nREVIEW-RESULT " + SHA_A + " resolved=-\n", t_use(5, 0, 50, 20))
+                + [t_user("[알림] 이어서 본다")] + t_call("msg_03", "toolu_02", "Bash", {"command": "git log -1"}, t_use(1, 2, 3, 4))
+                + t_say("msg_04", TRACE_SAID, t_use(10, 20, 30, 40)))
+    elif kind == "nousage":
+        rows = [given([at("src/a.py")])] + t_say("msg_01", TRACE_SAID)
+    elif kind in ("late", "differ", "badbytes"):
+        rows = ([given([at("src/a.py")])] + t_call("msg_01", "toolu_01", "Read", {"file_path": at("src/a.py")}, t_use(5, 50, 0, 10))
+                + t_say("msg_02", "다른 글" if kind == "differ" else TRACE_SAID, t_use(5, 0, 50, 20)))
+    else:
+        rows = []
+
+    def dump(path, some):
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in some) if kind != "broken" else "{깨진 줄\n{또 깨진 줄\n")
+
+    trace = os.path.join(base, "agent-" + TRACE_AGENT + ".jsonl")
+    if kind == "late":
+        stale, full = os.path.join(base, "stale.jsonl"), os.path.join(base, "full.jsonl")
+        dump(stale, rows[:-1]), dump(full, rows)
+        os.mkfifo(trace)
+        subprocess.Popen([sys.executable, "-I", "-c", FIFO_FEED, trace, stale, full], stdin=subprocess.DEVNULL,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    else:
+        dump(trace, rows)
+    if kind == "badbytes":      # 셋째 줄 자리에 UTF-8 이 아닌 바이트만 든 줄을 끼운다
+        with open(trace, "rb") as f:
+            lines = f.read().splitlines(keepends=True)
+        with open(trace, "wb") as f:
+            f.write(b"".join(lines[:2]) + b"\xff\xfe\x80 broken\n" + b"".join(lines[2:]))
+    return {**names, "trace": trace}
+
+
+def setup_call(base, home, env):
+    """맨몸 원격과 그 클론. main 은 원격에 있고, 브랜치 feature/sample 에 코드 파일 하나를 커밋했다(리뷰를 부르는 스크립트의 레포)."""
+    bare = os.path.join(base, "remote.git")
+    git(base, "init", "-q", "--bare", "-b", "main", bare, env=env)
+    repo = new_repo(os.path.join(base, "clone"), env)
+    git(repo, "remote", "add", "origin", bare, env=env)
+    commit_file(repo, "README.md", "x\n", "처음", env)
+    git(repo, "push", "-q", "origin", "main", env=env)
+    git(repo, "checkout", "-q", "-b", PR_BRANCH, env=env)
+    os.makedirs(os.path.join(repo, "src"))
+    commit_file(repo, "src/app.py", "print(1)\n", "코드", env)
+    return {"repo": repo}
+
+
+def setup_remote(base, home, env):
+    """맨몸 원격과 그 클론. main 은 원격에 있고 a.md 에 목록 낱말이 든 줄이 있다. moved · fresh · pathword · homel 은 로컬에만 있다. homel 이 더한 줄에는 홈 경로만 있다."""
+    bare = os.path.join(base, "remote.git")
+    git(base, "init", "-q", "--bare", "-b", "main", bare, env=env)
+    repo = new_repo(os.path.join(base, "clone"), env)
+    git(repo, "remote", "add", "origin", bare, env=env)
+    line = f"자리: {WORD}/work/a.txt\n"
+    commit_file(repo, "a.md", line, "a", env)
+    git(repo, "push", "-q", "origin", "main", env=env)
+    names = {"repo": repo, "bare": bare}
+
+    git(repo, "checkout", "-q", "-b", "moved", "main", env=env)
+    os.remove(os.path.join(repo, "a.md"))
+    git(repo, "rm", "-q", "--cached", "--", "a.md", env=env)
+    names["moved"] = commit_file(repo, "b.md", line, "a.md 줄을 b.md 로 옮김", env)
+
+    git(repo, "checkout", "-q", "-b", "fresh", "main", env=env)
+    names["fresh"] = commit_file(repo, "c.md", f"새 자리: {WORD}/work/new.txt\n", "새 줄", env)
+
+    git(repo, "checkout", "-q", "-b", "homel", "main", env=env)
+    names["homel"] = commit_file(repo, "h.md", f"자리: {home}/work/new.txt\n", f"메모 {home}/work", env)
+
+    git(repo, "checkout", "-q", "-b", "pathword", "main", env=env)
+    names["pathword"] = commit_file(repo, f"{WORD}-notes.md", line, "같은 줄 · 이름에 목록 낱말", env)
+
+    git(repo, "checkout", "-q", "main", env=env)
+    return names
+
+
+def setup_format(base, home, env):
+    """포맷 도구가 없는 레포. web/ 아래에는 성공하는 가짜 prettier, bad/ 아래에는 실패하는 가짜 prettier 가 있다.
+    PATH 앞에 가짜 npx 를 둔다. 불리면 표시 파일을 남긴다. ktlint 는 PATH 에 없다."""
+    repo = new_repo(os.path.join(base, "fmt"), env)
+    os.makedirs(os.path.join(repo, ".claude"))
+    with open(os.path.join(repo, ".claude", "harness.json"), "w", encoding="utf-8") as f:
+        f.write("{}\n")
+    mark = os.path.join(base, "npx-called")
+    bindir = os.path.join(base, "bin")
+    os.makedirs(bindir)
+
+    def script(path, body):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("#!/bin/sh\n" + body + "\n")
+        os.chmod(path, 0o755)
+
+    script(os.path.join(bindir, "npx"), f': > "{mark}"\nexit 0')
+    # web 의 가짜 prettier 는 --file-info 로 물으면 「무시 안 함」이라고 답한다. 그 답을 「무시됨」으로 읽으면 fmt-tool-ok 가 어긋난다
+    script(os.path.join(repo, "web", "node_modules", ".bin", "prettier"),
+           'case " $* " in *" --file-info "*) printf \'{ "ignored": false, "inferredParser": "markdown" }\\n\' ;; esac\nexit 0')
+    script(os.path.join(repo, "bad", "node_modules", ".bin", "prettier"), "exit 1")
+    # app2 의 가짜 prettier 는 자기 앱 폴더에서 불렸고 파일 인자가 절대 경로일 때만 성공한다
+    app2 = os.path.join(repo, "app2")
+    script(os.path.join(app2, "node_modules", ".bin", "prettier"),
+           f'[ "$(pwd -P)" = "{app2}" ] || exit 1\nfor a in "$@"; do last="$a"; done\ncase "$last" in /*) exit 0 ;; esac\nexit 1')
+    # 레포 밖 파일과 그 위 폴더의 prettier. 불리면 표시 파일을 남긴다. 레포 밖의 실행 파일은 부르지 않아야 한다
+    outmark = os.path.join(base, "outside-prettier-called")
+    script(os.path.join(base, "outside", "node_modules", ".bin", "prettier"), f': > "{outmark}"\nexit 0')
+    with open(os.path.join(base, "outside", "x.md"), "w", encoding="utf-8") as f:
+        f.write("x\n")
+    # app3 의 가짜 prettier: 레포 맨 위에서 --file-info 로 물으면 「무시됨」이라고 답한다(맨 위 무시 파일에 적힌 파일). 포맷하라고 불리면 표시 파일을 남긴다
+    app3mark = os.path.join(base, "app3-formatted")
+    script(os.path.join(repo, "app3", "node_modules", ".bin", "prettier"),
+           f'case " $* " in *" --file-info "*) [ "$(pwd -P)" = "{repo}" ] && printf \'{{ "ignored": true, "inferredParser": null }}\\n\'; exit 0 ;; esac\n: > "{app3mark}"\nexit 0')
+    for rel in ("docs/x.md", "src/X.kt", "web/src/x.md", "bad/x.md", "app2/src/x.md", "app3/gen/x.md"):
+        path = os.path.join(repo, rel)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("x\n")
+    return {"repo": repo, "npxmark": mark, "path": f"{bindir}:/usr/bin:/bin",
+            "outside": os.path.join(base, "outside"), "outmark": outmark, "app3mark": app3mark}
+
+
+def setup_tdd(base, home, env, rule_file=False):
+    """tdd 가 켜진 레포. 대상은 src/*.ts. src/bar.ts 는 짝 테스트가 있고 src/foo.ts 는 없다."""
+    repo = new_repo(os.path.join(base, "tdd"), env)
+    os.makedirs(os.path.join(repo, ".claude", "rules"))
+    with open(os.path.join(repo, ".claude", "harness.json"), "w", encoding="utf-8") as f:
+        json.dump({"tdd": {"enabled": True, "include": ["src/*.ts"], "exclude": []}}, f)
+    os.makedirs(os.path.join(repo, "src"))
+    with open(os.path.join(repo, "src", "bar.test.ts"), "w", encoding="utf-8") as f:
+        f.write("// 짝 테스트\n")
+    if rule_file:
+        with open(os.path.join(repo, ".claude", "rules", "testing.md"), "w", encoding="utf-8") as f:
+            f.write("# 테스트 규칙\n")
+    return {"repo": repo}
+
+
+def setup_tdd_rule(base, home, env):
+    return setup_tdd(base, home, env, rule_file=True)
+
+
+def setup_proddb(base, home, env, readable=True):
+    """운영 DB 가드 설정이 있는 레포. readable 이 거짓이면 가리킨 파일이 없다."""
+    repo = new_repo(os.path.join(base, "pdb"), env)
+    os.makedirs(os.path.join(repo, ".claude"))
+    with open(os.path.join(repo, ".claude", "harness.json"), "w", encoding="utf-8") as f:
+        json.dump({"guard": {"prodDb": {"from": ["env:.env.prod:SCENE_DB_URL"]}}}, f)
+    host = "scene-db.example.invalid"
+    if readable:
+        with open(os.path.join(repo, ".env.prod"), "w", encoding="utf-8") as f:
+            f.write(f"SCENE_DB_URL=jdbc:mysql://{host}:3306/app\n")
+    return {"repo": repo, "dbhost": host}
+
+
+def setup_proddb_places(base, home, env):
+    """운영 DB 설정을 찾는 자리들: 가드 레포(하위 폴더 · 워크트리 · 홈 아래 링크) · 하네스가 없는 레포 · 설정이 깨진 레포."""
+    names = setup_proddb(base, home, env)
+    repo = names["repo"]
+    git(repo, "add", "-f", ".", env=env)
+    git(repo, "commit", "-q", "-m", "처음", env=env)
+    wt = os.path.join(base, "pdb-wt")
+    git(repo, "worktree", "add", "-q", "-b", "side", wt, env=env)
+    os.makedirs(os.path.join(repo, "sub"))
+    os.symlink(repo, os.path.join(home, "pdbhome"))
+    broken = new_repo(os.path.join(base, "broken"), env)
+    os.makedirs(os.path.join(broken, ".claude"))
+    with open(os.path.join(broken, ".claude", "harness.json"), "w", encoding="utf-8") as f:
+        f.write("{")
+    return {**names, "wt": wt, "other": new_repo(os.path.join(base, "other"), env), "broken": broken}
+
+
+def with_accounts(setup):
+    """준비 함수가 만든 것에 gh 계정 목록 파일을 더한다."""
+    def make(base, home, env):
+        path = os.path.join(base, "accounts.txt")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(PR_REPO.split("/")[0] + " writer\n")
+        return {**setup(base, home, env), "accounts": path}
+    return make
+
+
+def setup_checks(base, home, env):
+    """검사 명령이 적힌 레포와, 그 검사가 둘 도는 가짜 프로세스 목록."""
+    names = setup_plain(base, home, env)
+    os.makedirs(os.path.join(names["repo"], ".claude"))
+    with open(os.path.join(names["repo"], ".claude", "harness.json"), "w", encoding="utf-8") as f:
+        json.dump({"verify": {"test": "npm test"}}, f)
+    with open(os.path.join(base, "ps.txt"), "w", encoding="utf-8") as f:
+        f.write("npm test\nnpm test\n")
+    return {**names, "ps": os.path.join(base, "ps.txt")}
+
+
+def setup_dead(base, home, env, inner=setup_plain):
+    """훅 폴더의 사본 셋. 사본마다 판정 본체(lib/bash_danger.py)가 다른 법으로 죽는다."""
+    names = inner(base, home, env)
+    for how, text in (("exit", "raise SystemExit(1)\n"), ("gone", None), ("quiet", "")):
+        names[how] = os.path.join(base, "plugin-" + how, "hooks")
+        shutil.copytree(HOOKS, names[how], ignore=shutil.ignore_patterns("__pycache__"))
+        body = os.path.join(names[how], "lib", "bash_danger.py")
+        if text is not None:
+            with open(body, "w", encoding="utf-8") as f:
+                f.write(text)
+        elif os.path.exists(body):
+            os.remove(body)
+    return names
+
+
+def setup_proddb_bad(base, home, env):
+    return setup_proddb(base, home, env, readable=False)
+
+
+def setup_cadence(base, home, env):
+    """하네스 버전이 설치본과 다른 레포."""
+    repo = new_repo(os.path.join(base, "cad"), env)
+    os.makedirs(os.path.join(repo, ".claude"))
+    with open(os.path.join(repo, ".claude", "harness.json"), "w", encoding="utf-8") as f:
+        json.dump({"harness": {"version": "0.0.1"}}, f)
+    commit_file(repo, "a.md", "x\n", "처음", env)
+    return {"repo": repo}
+
+
+def old_hints(home, repo, *tails):
+    """옛 훅이 남긴 상태줄 권고 파일."""
+    hints = os.path.join(home, ".claude", "skill-hints")
+    os.makedirs(hints)
+    hint = os.path.join(hints, repo.replace("/", "-"))
+    for tail in tails:
+        with open(hint + tail, "w", encoding="utf-8") as f:
+            f.write("harness-doctor — 옛 권고\n")
+    return {"hint": hint}
+
+
+def setup_cadence_noisy(base, home, env, same=False):
+    """옛 알림의 문턱을 모두 넘긴 레포: 100줄 CLAUDE.md 뒤에 fix: 커밋 셋. same 이면 버전이 설치본과 같다."""
+    names = setup_cadence(base, home, env)
+    repo = names["repo"]
+    if same:
+        with open(os.path.join(HOOKS, "..", ".claude-plugin", "plugin.json"), encoding="utf-8") as f:
+            version = json.load(f)["version"]
+        with open(os.path.join(repo, ".claude", "harness.json"), "w", encoding="utf-8") as f:
+            json.dump({"harness": {"version": version}}, f)
+    commit_file(repo, "CLAUDE.md", "줄\n" * 100, "docs: 글", env)
+    for i in range(3):
+        commit_file(repo, "a.md", f"{i}\n", f"fix: {i}", env)
+    return {**names, **old_hints(home, repo, "", ".doctor-date")}
+
+
+def setup_seat(base, home, env):
+    """지휘 자리 폴더. 대상 레포는 없다. repo 는 그 자리다."""
+    seat = os.path.join(base, "seat")
+    os.makedirs(seat)
+    with open(os.path.join(home, ".claude", "conductor.json"), "w", encoding="utf-8") as f:
+        json.dump({"seat": seat, "repos": []}, f)
+    return {"repo": seat}
+
+
+def setup_seat_repos(base, home, env):
+    """지휘 자리와 대상 레포 셋: 신호 없음 · 신호도 원격도 없음 · 트랙 신호 있음. 가짜 gh 는 issue 로 불리면 표시 파일을 남긴다."""
+    names = setup_seat(base, home, env)
+    targets = []
+    for name in ("calm", "local", "busy"):
+        repo = new_repo(os.path.join(base, name), env)
+        if name != "local":
+            git(repo, "remote", "add", "origin", f"https://github.com/sample/{name}.git", env=env)
+        targets.append(repo)
+    with open(os.path.join(home, ".claude", "conductor.json"), "w", encoding="utf-8") as f:
+        json.dump({"seat": names["repo"], "repos": targets}, f)
+    asked = os.path.join(base, "gh-issue-asked")
+    for tool, body in (("gh", f'[ "$1" = issue ] && : > "{asked}"\necho "[]"\n'), ("claude", 'echo "[]"\n'),
+                       ("ts", '[ "$(basename "$PWD")" = busy ] && echo "트랙 하나"\nexit 0\n')):
+        names[tool] = os.path.join(base, "seat-" + tool)
+        with open(names[tool], "w", encoding="utf-8") as f:
+            f.write("#!/bin/bash\n" + body)
+        os.chmod(names[tool], 0o755)
+    return {**names, "asked": asked}
+
+
+FAKE_MODULE = 'open(__file__ + ".loaded", "w").close()\nraise SystemExit(1)\n'
+
+
+def with_fakes(setup, modules):
+    """준비 함수가 만든 repo 폴더에 표준 모듈과 이름이 같은 파일을 둔다. 불리면 옆에 표시 파일(<이름>.py.loaded)을 남기고 죽는다."""
+    def make(base, home, env):
+        names = setup(base, home, env)
+        for m in modules:
+            with open(os.path.join(names["repo"], m + ".py"), "w", encoding="utf-8") as f:
+                f.write(FAKE_MODULE)
+        return names
+    return make
+
+
+def setup_idc(base, home, env):
+    """setup_remote 에 더해: 가짜 홈 아래 레포(hrepo) · 목록 낱말이 없는 본문 파일(clean) · 든 본문 파일(dirty)."""
+    names = setup_remote(base, home, env)
+    hrepo = new_repo(os.path.join(home, "work", "proj"), env)
+    commit_file(hrepo, "r.md", "x\n", "처음", env)
+    clean = os.path.join(base, "body-clean.md")
+    with open(clean, "w", encoding="utf-8") as f:
+        f.write("본문\n")
+    dirty = os.path.join(base, "body-dirty.md")
+    with open(dirty, "w", encoding="utf-8") as f:
+        f.write("본문\n" + WORD + " 가 든 줄\n")
+    homebody = os.path.join(base, "body-home.md")
+    with open(homebody, "w", encoding="utf-8") as f:
+        f.write(f"자리: {hrepo}/r.md\n")
+    # gh api 의 본문 JSON. 낱말의 첫 글자가 \\u 꼴이라 글자 그대로는 안 보인다
+    ujson, cjson = os.path.join(base, "body-u.json"), os.path.join(base, "body-c.json")
+    for path, body in ((ujson, "\\u007a" + WORD[1:]), (cjson, "본문")):
+        with open(path, "w", encoding="utf-8") as f:
+            f.write('{"title": "t", "body": "' + body + '"}\n')
+    names.update(hrepo=hrepo, clean=clean, dirty=dirty, homebody=homebody, ujson=ujson, cjson=cjson)
+    return names
+
+
+def setup_unchanged(base, home, env, kind="other"):
+    """테스트를 넘긴 커밋(sha) 뒤에 한 곳만 바뀐 레포. kind 가 바뀐 자리다."""
+    repo = new_repo(os.path.join(base, "unch"), env)
+    commit_file(repo, "a.test.ts", "처음\n", "테스트", env)
+    sha = commit_file(repo, "b.ts", "처음\n", "테스트를 넘긴다", env)
+    if kind == "other":
+        commit_file(repo, "b.ts", "구현\n", "구현", env)
+    elif kind == "staged":
+        with open(os.path.join(repo, "a.test.ts"), "a", encoding="utf-8") as f:
+            f.write("고침\n")
+        git(repo, "add", "a.test.ts", env=env)
+        git(repo, "restore", "--source=HEAD", "--worktree", "a.test.ts", env=env)
+    elif kind == "added":
+        commit_file(repo, "new.test.ts", "새 테스트\n", "새 테스트", env)
+        os.remove(os.path.join(repo, "new.test.ts"))
+    else:   # committed · reverted
+        commit_file(repo, "a.test.ts", "고침\n", "테스트를 고친다", env)
+        git(repo, "restore", "--source=" + sha, "--worktree", "a.test.ts", env=env)
+        if kind == "reverted":
+            git(repo, "commit", "-q", "-am", "되돌린다", env=env)
+    return {"repo": repo, "sha": sha}
+
+
+def setup_sweep(base, home, env):
+    """본 클론(main)과 연결된 worktree 둘(wt · wt2), 그리고 다른 레포(other). 추적 파일 둘이 wt 에서 고쳐져 있다."""
+    main = new_repo(os.path.join(base, "main"), env)
+    os.makedirs(os.path.join(main, "sub"))
+    os.makedirs(os.path.join(main, ".github"))
+    for name in ("a.txt", "b.txt", os.path.join("sub", "c.txt"), os.path.join(".github", "x")):
+        with open(os.path.join(main, name), "w", encoding="utf-8") as f:
+            f.write("처음\n")
+    git(main, "add", "--", "a.txt", "b.txt", "sub/c.txt", ".github/x", env=env)
+    git(main, "commit", "-q", "-m", "처음", env=env)
+    wt, wt2 = os.path.join(base, "wt"), os.path.join(base, "wt2")
+    git(main, "worktree", "add", "-q", "-b", "w1", wt, env=env)
+    git(main, "worktree", "add", "-q", "-b", "w2", wt2, env=env)
+    for name in ("a.txt", "b.txt"):
+        with open(os.path.join(wt, name), "a", encoding="utf-8") as f:
+            f.write("고침\n")
+    other = new_repo(os.path.join(base, "other"), env)
+    commit_file(other, "o.txt", "x\n", "처음", env)
+    return {"main": main, "wt": wt, "wt2": wt2, "other": other}
+
+
+def setup_base(base, home, env):
+    """원격 브랜치 여럿이 같은 커밋(tip)에 있고, 로컬 브랜치마다 커밋 하나씩 앞선다. side 만 원격에서 한 커밋 더 나가 있다.
+    tip 의 a.md 에 L1 이 있다. L2 는 옛 커밋에만 있고 tip 에서 지워졌다. L3 은 원격 side 의 최신 파일에만 있다."""
+    bare = os.path.join(base, "remote.git")
+    git(base, "init", "-q", "--bare", "-b", "main", bare, env=env)
+    repo = new_repo(os.path.join(base, "clone"), env)
+    git(repo, "remote", "add", "origin", bare, env=env)
+    l1, l2, l3 = (f"자리: {WORD}/work/a.txt\n", f"옛 자리: {WORD}/work/old.txt\n", f"옆 자리: {WORD}/work/side.txt\n")
+    commit_file(repo, "a.md", l1, "a", env)
+    os.makedirs(os.path.join(repo, "d"))
+    commit_file(repo, os.path.join("d", "k.txt"), "x\n", "하위 폴더", env)
+    commit_file(repo, "old.md", l2, "old", env)
+    git(repo, "rm", "-q", "--", "old.md", env=env)
+    git(repo, "commit", "-q", "-m", "old 지움", env=env)
+    tip = git(repo, "rev-parse", "HEAD", env=env)
+    names = {"repo": repo, "bare": bare, "tip": tip}
+    local = ["mv", "fresh", "pw", "msg", "part", "old", "sidel", "clean"]
+    for b in local + ["side"]:
+        git(repo, "branch", b, "main", env=env)
+    git(repo, PUSH_WORD, "-q", "origin", "main", "side", *local, env=env)
+    git(repo, "checkout", "-q", "side", env=env)
+    commit_file(repo, "side.md", l3, "side", env)
+    git(repo, PUSH_WORD, "-q", "origin", "side", env=env)
+
+    def on(branch, start="main"):
+        if branch.startswith("new-"):
+            git(repo, "checkout", "-q", "-b", branch, start, env=env)
+        else:
+            git(repo, "checkout", "-q", branch, env=env)
+
+    def move_a():
+        os.remove(os.path.join(repo, "a.md"))
+        git(repo, "rm", "-q", "--cached", "--", "a.md", env=env)
+
+    on("mv"); move_a()
+    names["mv"] = commit_file(repo, "b.md", l1, "a.md 줄을 b.md 로 옮김", env)
+    on("fresh")
+    names["fresh"] = commit_file(repo, "c.md", f"새 자리: {WORD}/work/new.txt\n", "새 줄", env)
+    on("pw")
+    names["pw"] = commit_file(repo, f"{WORD}-notes.md", l1, "같은 줄 · 이름에 목록 낱말", env)
+    on("msg"); move_a()
+    names["msg"] = commit_file(repo, "b.md", l1, f"옮김 {WORD}", env)
+    on("part")
+    names["part"] = commit_file(repo, "b.md", l1.rstrip("\n") + " 덧붙임\n", "줄 일부만 같음", env)
+    on("old")
+    names["old"] = commit_file(repo, "b.md", l2, "지워진 줄을 다시 더함", env)
+    on("sidel")
+    names["sidel"] = commit_file(repo, "b.md", l3, "다른 브랜치에만 있는 줄", env)
+    on("clean")
+    names["clean"] = commit_file(repo, "d.md", "x\n", "깨끗한 줄", env)
+    on("new-mv"); move_a()
+    names["new-mv"] = commit_file(repo, "b.md", l1, "새 브랜치에서 옮김", env)
+    git(repo, "checkout", "-q", "main", env=env)
+    return names
+
+
+def setup_base_sub(base, home, env):
+    """원격 main 의 최신 커밋에 서브모듈(sub)이 있고 그 안에만 줄 하나가 있다. submodule.recurse 가 켜져 있다.
+    로컬 sm 브랜치는 그 줄을 new.md 에 더한 커밋 하나만큼 앞선다."""
+    bare = os.path.join(base, "remote.git")
+    git(base, "init", "-q", "--bare", "-b", "main", bare, env=env)
+    inner = new_repo(os.path.join(base, "inner"), env)
+    line = f"안쪽 자리: {WORD}/work/inner.txt\n"
+    commit_file(inner, "in.md", line, "안쪽", env)
+    repo = new_repo(os.path.join(base, "clone"), env)
+    git(repo, "remote", "add", "origin", bare, env=env)
+    commit_file(repo, "a.md", "x\n", "a", env)
+    git(repo, "-c", "protocol.file.allow=always", "submodule", "add", "-q", inner, "sub", env=env)
+    git(repo, "commit", "-q", "-m", "서브모듈", env=env)
+    tip = git(repo, "rev-parse", "HEAD", env=env)
+    git(repo, "branch", "sm", "main", env=env)
+    git(repo, PUSH_WORD, "-q", "origin", "main", "sm", env=env)
+    git(repo, "config", "submodule.recurse", "true", env=env)
+    git(repo, "checkout", "-q", "sm", env=env)
+    sm = commit_file(repo, "new.md", line, "서브모듈에만 있던 줄", env)
+    return {"repo": repo, "bare": bare, "tip": tip, "sm": sm}
+
+
+# 가짜 gh: 머지 판정기가 부르는 다섯 호출에만 준비한 응답을 낸다. 모르는 호출은 실패한다. %s 는 응답 폴더다
+FAKE_GH = """#!/bin/sh
+d='%s'
+case "$*" in
+  "pr view 7 "*) cat "$d/view.json" ;;
+  "api repos/"*"/pulls/7/files "*) cat "$d/files.jsonl" ;;
+  "api repos/"*"/contents/.claude/harness.json"*)
+    [ -f "$d/config.b64" ] || { echo "gh: Not Found (HTTP 404)" >&2; exit 1; }
+    cat "$d/config.b64" ;;
+  "api repos/"*"/commits/"*"/status"*) cat "$d/said.jsonl" ;;
+  "api repos/"*" --jq .default_branch") echo main ;;
+  *) echo "fake gh: $*" >&2; exit 1 ;;
+esac
+"""
+# 가짜 git: 이어 적기 판정의 diff 만 오래 걸리고 나머지는 진짜 git 이다
+SLOW_GIT = """#!/bin/sh
+case " $* " in *" diff "*) exec sleep 30 ;; esac
+exec '%s' "$@"
+"""
+PR_FILES = {"code": ["src/app.py"], "risky": ["auth/login.py"], "record": ["docs/plans/note.md"],
+            "both": ["src/app.py", "skills/sample/SKILL.md"], "rule": ["src/app.py", "CLAUDE.md"]}
+PR_CHECKS = {"code": [CODE_CHECK], "risky": [CODE_CHECK, VERIFY_CHECK], "record": [], "both": [CODE_CHECK, DOC_CHECK],
+             "rule": [CODE_CHECK, DOC_CHECK]}
+
+
+def setup_merge(base, home, env, code=None, doc=None, link=False, twin=None, foreign=None, listed=None, seat=False,
+                files="code", tail="docs/plans/note.md", desc="", to="main", checks=None, config=None,
+                body=RISK_OK, ci=(("build", "SUCCESS"),), view=True):
+    """머지할 PR 의 레포(repo)와 가짜 gh. 브랜치에 커밋 둘(prev · head)이 있고, head 가 바꾼 파일은 tail 이다.
+    twin 은 origin 이 같은 다른 레포, foreign 은 origin 이 다른 레포, tree 는 repo 의 worktree, out 은 레포 밖 폴더다.
+    code · doc 은 repo 의 장부, twin · foreign 은 그 레포의 코드 장부를 만드는 함수다. listed 는 지휘 설정의 대상 레포 이름들이다.
+    body 는 PR 본문, ci 는 CI 체크의 (이름, 결과) 목록이다. view 가 거짓이면 가짜 gh 가 PR 을 못 읽는다."""
+    repo = new_repo(os.path.join(base, "repo"), env)
+    git(repo, "remote", "add", "origin", f"git@github.com:{PR_REPO.title()}.git", env=env)
+    first = commit_file(repo, "README.md", "x\n", "처음", env)
+    git(repo, "update-ref", "refs/remotes/origin/main", first, env=env)
+    git(repo, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main", env=env)
+    git(repo, "checkout", "-q", "-b", PR_BRANCH, env=env)
+    for path in ("auth/login.py", tail):
+        os.makedirs(os.path.join(repo, os.path.dirname(path)), exist_ok=True)
+    c = {"prev": commit_file(repo, "auth/login.py", "a = 1\n", "코드", env), "head": commit_file(repo, tail, "b = 2\n", "그 뒤", env)}
+
+    names = {**c, "repo": repo}
+    for name, slug in (("twin", PR_REPO), ("foreign", "other-owner/sample-repo")):
+        names[name] = new_repo(os.path.join(base, name), env)
+        git(names[name], "remote", "add", "origin", f"https://github.com/{slug}.git", env=env)
+    names["tree"] = os.path.join(base, "tree")
+    git(repo, "worktree", "add", "-q", "-b", "tree", names["tree"], env=env)
+    names["out"] = os.path.join(base, "out")
+    os.makedirs(names["out"])
+
+    def put(path, value):
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(value if isinstance(value, str) else json.dumps(value, ensure_ascii=False))
+
+    for folder, sort, make in ((repo, "claude-review.json", code), (repo, "claude-doc-review.json", doc),
+                               (names["twin"], "claude-review.json", twin), (names["foreign"], "claude-review.json", foreign)):
+        if make:
+            path = os.path.join(folder, ".git", sort)
+            if link:
+                os.symlink(os.path.join(base, "linked.json"), path)
+            put(path, make(c))
+    if listed is not None:
+        put(os.path.join(home, ".claude", "conductor.json"),
+            {"repos": [names[n] for n in listed], **({"seat": names["out"]} if seat else {})})
+
+    said = {name: "SUCCESS" for name in PR_CHECKS[files]} if checks is None else checks
+    answers = os.path.join(base, "gh-answers")
+    os.makedirs(answers)
+    put(os.path.join(answers, "view.json" if view else "no-view.json"), {
+        "headRefOid": c["head"], "headRefName": PR_BRANCH, "baseRefName": to, "body": body,
+        "changedFiles": len(PR_FILES[files]), "url": f"https://github.com/{PR_REPO}/pull/7",
+        "statusCheckRollup": [{"__typename": "CheckRun", "name": k, "conclusion": v} for k, v in ci]
+        + [{"__typename": "StatusContext", "context": k, "state": v} for k, v in said.items()]})
+    put(os.path.join(answers, "files.jsonl"), "".join(
+        json.dumps({"filename": p, "previous_filename": None, "patch": "@@ -1 +1 @@\n-a\n+b"}) + "\n" for p in PR_FILES[files]))
+    put(os.path.join(answers, "said.jsonl"), "".join(
+        json.dumps({"context": k, "description": desc if k == VERIFY_CHECK else "남은 지적 없음"}, ensure_ascii=False) + "\n" for k in said))
+    if config is not None:
+        put(os.path.join(answers, "config.b64"), base64.b64encode(json.dumps(config).encode()).decode() + "\n")
+    for folder, tool, text in (("bin", "gh", FAKE_GH % answers), ("slowbin", "git", SLOW_GIT % shutil.which("git"))):
+        path = os.path.join(base, folder, tool)
+        os.makedirs(os.path.dirname(path))
+        put(path, text)
+        os.chmod(path, 0o755)
+    names["path"] = os.path.join(base, "bin") + os.pathsep + env["PATH"]
+    names["slowpath"] = os.path.join(base, "slowbin") + os.pathsep + names["path"]
+    return names
+
+
+def transcript_rows(name, tool_input, side=False, error=None, n=[0]):
+    """대화 기록의 도구 호출 줄과 결과 줄(가린 샘플). 성공한 결과 줄에는 is_error 가 없다."""
+    n[0] += 1
+    use = {"type": "tool_use", "id": f"toolu_{n[0]}", "name": name, "input": tool_input}
+    result = {"type": "tool_result", "tool_use_id": f"toolu_{n[0]}", **({} if error is None else {"is_error": error})}
+    return [{"type": "assistant", "isSidechain": side, "message": {"content": [use]}},
+            {"type": "user", "isSidechain": side, "message": {"content": [result]}}]
+
+
+def setup_wkt(base, home, env, state="staged", shared=True, listed=True, big=False, rules=False):
+    """본 클론(main)과 워크트리: 영역(be · feature/be-login) · 그 phase(api · feature/be-login--api) · 같은 영역의 다른 PR 브랜치(pr2 ·
+    feature/be-login-pr2) · shared. 레포 밖 폴더 other, 작업 임시 폴더, 대화 기록 샘플 여럿.
+    state: staged 는 be 와 shared 에 공유 파일이 담겨 있고, clean 은 be 에 공유 아닌 파일만 담겨 있고(공유 파일은 고치기만 했다),
+    merge 는 be 가 공유 파일을 고친 브랜치를 병합하는 중이다, noedit 는 아무것도 고치지 않았다."""
+    main = new_repo(os.path.join(base, "r"), env)
+    files = {SHARED_FILE: "처음\n", "src/x.ts": "처음\n", "src/y.ts": "처음\n", "lib/z.ts": "처음\n",
+             ".claude/harness.json": json.dumps({"worktree": {"sharedPaths": ["packages/contracts/**"]}} if listed else {})}
+    for rel, text in files.items():
+        os.makedirs(os.path.dirname(os.path.join(main, rel)), exist_ok=True)
+        with open(os.path.join(main, rel), "w", encoding="utf-8") as f:
+            f.write(text)
+    git(main, "add", "-A", env=env)
+    git(main, "commit", "-q", "-m", "처음", env=env)
+    names = {"main": main, "other": os.path.join(base, "other")}
+    os.makedirs(names["other"])
+    os.makedirs(os.path.join(home, ".claude", "jobs", "j1", "tmp"))
+    trees = [("be", "feature/be-login", "main"), ("api", "feature/be-login--api", "feature/be-login"),
+             ("pr2", "feature/be-login-pr2", "main")] + ([("shared", "feature/shared-x", "main")] if shared else [])
+    for key, branch, start in trees:
+        folder = "r-" + {"api": "be-api", "pr2": "be-pr2"}.get(key, key)
+        names[key] = os.path.join(base, folder)
+        git(main, "worktree", "add", "-q", "-b", branch, names[key], start, env=env)
+
+    def change(wt, rel, stage):
+        with open(os.path.join(wt, rel), "a", encoding="utf-8") as f:
+            f.write("고침\n")
+        if stage:
+            git(wt, "add", "--", rel, env=env)
+
+    be = names["be"]
+    if state == "merge":
+        git(main, "checkout", "-q", "-b", "upstream", env=env)
+        change(main, SHARED_FILE, True)
+        git(main, "commit", "-q", "-m", "위에서 고침", env=env)
+        git(main, "checkout", "-q", "main", env=env)
+        git(be, "merge", "-q", "--no-commit", "--no-ff", "upstream", env=env)
+    elif state != "noedit":
+        change(be, SHARED_FILE, state == "staged")
+        change(be, "src/x.ts", state == "clean")
+        if shared:
+            change(names["shared"], SHARED_FILE, True)
+
+    doc = "/p/cache/claude-harness/9.9.9/docs/worktrees.md"
+    other = transcript_rows("Bash", {"command": "ls"})
+    noise = [{"type": "attachment"}, {"type": "user", "message": {"content": "안녕"}}]
+    compact = [{"type": "system", "subtype": "compact_boundary"}]
+    records = {
+        "unread": noise + other,
+        "read": other + transcript_rows("Read", {"file_path": doc}) + noise,
+        "compacted": other + transcript_rows("Read", {"file_path": doc}) + compact + other,
+        "reread": other + transcript_rows("Read", {"file_path": doc}) + compact + other + transcript_rows("Read", {"file_path": doc}),
+        "partial": other + transcript_rows("Read", {"file_path": doc, "offset": 10}),
+        "cat": transcript_rows("Bash", {"command": "cat " + doc}),
+        "failed": other + transcript_rows("Read", {"file_path": doc}, error=True),
+        "side": other + transcript_rows("Read", {"file_path": doc}, side=True),
+        "empty": noise,
+        # 요청 내용을 다시 적은 줄: 압축 앞의 읽기가 압축 뒤에 다시 나온다. 대화 줄이 아니라서 세지 않는다
+        "blob": other + transcript_rows("Read", {"file_path": doc}) + compact + other
+                + [{**r, "type": "api-request-blob"} for r in transcript_rows("Read", {"file_path": doc})],
+    }
+    def say(text, role="assistant"):
+        return [{"type": role, "message": {"role": role, "content": [{"type": "text", "text": text}]}}]
+
+    def sdd_read(doc_name, **more):
+        return transcript_rows("Read", {"file_path": SRR_DOCS + doc_name, **more})
+
+    start, end = say("단계 시작: 리뷰 · x"), say("단계 끝: 리뷰 · x")
+    impl_first = [{"type": "user", "message": {"role": "user", "content": "/x/brief.md를 읽고 세션 역할: 구현으로 실행"}}]
+    records.update({
+        "s_unread": start + other + compact + other,
+        "s_read_before": start + sdd_read("review.md") + compact + other,
+        "s_reread": start + other + compact + sdd_read("review.md") + sdd_read("rule-judgment.md") + sdd_read("doc-trial.md") + other,
+        "s_nocompact": start + other,
+        "s_ended_after": start + other + compact + other + end + other,
+        "s_ended_before": start + other + end + compact + other,
+        "s_nostage": say("리뷰를 이어 간다") + other + compact + other,
+        "s_impl_unread": impl_first + other + compact + other,
+        "s_impl_reread": impl_first + other + compact + sdd_read("implement.md") + sdd_read("split-mode.md") + other,
+        # 첫 입력 앞에 CLI 가 남긴 명령 줄이 있다. 건너뛰고 그다음 user 글을 첫 입력으로 본다
+        "s_impl_after_cmd": [{"type": "user", "message": {"role": "user", "content": "<command-name>/effort</command-name>\n<command-args>medium</command-args>"}},
+                             {"type": "user", "message": {"role": "user", "content": "<local-command-stdout>Set effort</local-command-stdout>"}}]
+                            + impl_first + other + compact + other,
+        # 명령 줄 다음의 첫 사람 글에 표시가 없으면 구현 세션이 아니다. 뒤에 온 글의 표시는 세지 않는다
+        "s_cmd_then_plain": [{"type": "user", "message": {"role": "user", "content": "<command-name>/effort</command-name>"}},
+                             {"type": "user", "message": {"role": "user", "content": "안녕"}}]
+                            + impl_first + other + compact + other,
+        "s_partial": start + sdd_read("review.md") + compact + sdd_read("review.md", offset=10)
+                     + transcript_rows("Bash", {"command": "cat " + SRR_DOCS + "review.md"})
+                     + transcript_rows("Read", {"file_path": SRR_DOCS + "review.md"}, error=True)
+                     + transcript_rows("Read", {"file_path": SRR_DOCS + "review.md"}, side=True)
+                     + [{**r, "type": "api-request-blob"} for r in sdd_read("review.md")],
+        "s_other_doc": start + compact + sdd_read("reflect.md") + other,
+        "s_design_half": say("단계 시작: 설계 · x") + compact + sdd_read("design.md") + other,
+        "s_design_both": say("단계 시작: 설계 · x") + compact + sdd_read("design.md") + sdd_read("interview.md") + other,
+        "s_moved": say("단계 시작: 계획 · x") + sdd_read("plan.md") + compact + sdd_read("plan.md")
+                   + say("단계 끝: 계획 · x\n단계 시작: 구현 · x") + other,
+        "s_resumed": start + compact + say("단계 시작: 리뷰 · x · 이어서\n\n리뷰를 이어 간다") + other,
+        "s_other_stage": say("단계 시작: 시안 그리기 · x") + other + compact + other,
+        "s_quoted": say("예를 들면 단계 시작: 리뷰 · x 처럼 쓴다") + say("단계 시작: 리뷰 · x", role="user") + other + compact + other,
+        "s_blob_stage": [{**r, "type": "api-request-blob"} for r in start] + other + compact + other,
+    })
+    for name, rows in records.items():
+        names["tr_" + name] = os.path.join(base, f"tr-{name}.jsonl")
+        with open(names["tr_" + name], "w", encoding="utf-8") as f:
+            f.write("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows))
+    if rules:   # 압축 전에 실렸던 긴 규칙 파일 셋: 본문을 다 실으면 안내의 상한을 넘는다
+        os.makedirs(os.path.join(base, "rule-log"))
+        os.makedirs(os.path.join(be, ".claude", "rules"))
+        with open(os.path.join(base, "rule-log", time.strftime("%Y-%m") + ".jsonl"), "w", encoding="utf-8") as log:
+            for i in range(3):
+                rel = f".claude/rules/long{i}.md"
+                with open(os.path.join(be, rel), "w", encoding="utf-8") as f:
+                    f.write(f"# 긴 규칙 {i}\n\n" + "- 가린 샘플 규칙 줄이다\n" * 250)
+                log.write(json.dumps({"session": "s-0001", "at": "실림", "reason": "path_glob_match", "file": rel,
+                                      "trigger": "src/x.ts"}, ensure_ascii=False) + "\n")
+    names["tr_s_notjson"] = os.path.join(base, "tr-s-notjson.jsonl")
+    with open(names["tr_s_notjson"], "w", encoding="utf-8") as f:
+        f.write("JSON 이 아닌 줄\n{반쯤\n")
+    if big:   # 압축이 없는 큰 기록: 끝에서 처음까지 다 읽어야 압축이 없는 것을 안다
+        names["tr_s_big"] = os.path.join(base, "tr-s-big.jsonl")
+        row = json.dumps({"type": "user", "message": {"role": "user", "content": "가" * 4000}}, ensure_ascii=False) + "\n"
+        with open(names["tr_s_big"], "w", encoding="utf-8") as f:
+            f.write(json.dumps(say("단계 시작: 리뷰 · x")[0], ensure_ascii=False) + "\n")
+            for _ in range(3400):   # 약 40MB
+                f.write(row)
+    return names
+
+
+def setup_smells(base, home, env, reason, other=False):
+    """압축 전에 냄새 목록 파일이 실린 기록 한 줄. reason 은 실린 까닭이다. other 면 긴 규칙 하나가 그 뒤에 실렸고, 둘의 본문은 상한에 같이 못 들어간다."""
+    names = setup_wkt(base, home, env)
+    rel = ".claude/rules/code-smells.md"
+    os.makedirs(os.path.join(names["be"], ".claude", "rules"))
+    with open(os.path.join(names["be"], rel), "w", encoding="utf-8") as f:
+        f.write("# 냄새\n\n- 가린 냄새 줄\n" + ("- 냄새 채움\n" * 500 if other else ""))
+    rels = [rel]
+    if other:
+        rels.insert(0, 7)   # 깨진 기록 줄. 건너뛴다
+        rels.append(".claude/rules/later.md")
+        with open(os.path.join(names["be"], rels[-1]), "w", encoding="utf-8") as f:
+            f.write("# 뒤 규칙\n\n- 뒤에 실린 규칙 줄\n" + "- 규칙 채움\n" * 500)
+    os.makedirs(os.path.join(base, "rule-log"))
+    with open(os.path.join(base, "rule-log", time.strftime("%Y-%m") + ".jsonl"), "w", encoding="utf-8") as log:
+        for name in rels:
+            log.write(json.dumps({"session": "s-0001", "at": "실림", "reason": reason, "file": name}, ensure_ascii=False) + "\n")
+    return names
+
+
+SETUPS = {**{name: functools.partial(setup_merge, **args) for name, args in MERGE_SETUPS.items()}, "base_sub": setup_base_sub, "base": setup_base,
+          **{"unch_" + k: functools.partial(setup_unchanged, kind=k) for k in ("other", "staged", "added", "committed", "reverted")},
+          "rules": setup_rules, "rules_none": functools.partial(setup_rules, rules=None),
+          "rules_noid": functools.partial(setup_rules, rules="# 규칙\n\n- id 가 없는 줄\n"),
+          "rules_link": functools.partial(setup_rules, link=True),
+          "rules_named_open": functools.partial(setup_rules, book={
+              "open": {"aaaaaaa-1": "🟡 규칙 sample-rule-one a.py:3 — 하나"},
+              "reviews": [{"sha": SHA_A, "role": "first", "new": ["aaaaaaa-1"], "resolved": [],
+                           "rules": {"aaaaaaa-1": ["sample-rule-one"]}, "unknown": [], "ruleIds": 2}]}),
+          "post_none": functools.partial(setup_rules, gh=True),
+          "post_two": functools.partial(setup_rules, gh=True, book={"open": {"aaaaaaa-1": WARN_ONE, "aaaaaaa-2": WARN_TWO}, "reviews": [
+              {"sha": SHA_A, "role": "first", "new": ["aaaaaaa-1", "aaaaaaa-2"], "resolved": []}]}),
+          "closed_one": functools.partial(setup_rules, book={"open": {"aaaaaaa-1": WARN_ONE}, "reviews": [
+              {"sha": SHA_A, "role": "first", "new": ["aaaaaaa-1"], "resolved": []}]}),
+          "closed_two": functools.partial(setup_rules, book={"open": {"aaaaaaa-1": WARN_ONE, "aaaaaaa-2": WARN_TWO}, "reviews": [
+              {"sha": SHA_A, "role": "first", "new": ["aaaaaaa-1", "aaaaaaa-2"], "resolved": []}]}),
+          "closed_refuted": functools.partial(setup_rules, book={"open": {"aaaaaaa-1": REFUTED_ONE}, "reviews": [
+              {"sha": SHA_A, "role": "first", "new": ["aaaaaaa-1"], "resolved": []}]}),
+          "closed_mixed": functools.partial(setup_rules, book={"open": {"aaaaaaa-1": WARN_ONE, "aaaaaaa-2": RED_TWO}, "reviews": [
+              {"sha": SHA_A, "role": "first", "new": ["aaaaaaa-1", "aaaaaaa-2"], "resolved": []}]}),
+          "rules_cache": functools.partial(setup_rules, usage=[{**USED, "cache_read_input_tokens": 400},
+                                                               {**USED, "cache_read_input_tokens": 500}]),
+          "rules_cache_zero": functools.partial(setup_rules, usage=[{**USED, "cache_read_input_tokens": 0}]),
+          "rules_cache_absent": functools.partial(setup_rules, usage=[USED]),
+          "rules_no_usage": functools.partial(setup_rules, usage=[None]), "sweep": setup_sweep, "idc": setup_idc, "proddb": setup_proddb, "proddb_bad": setup_proddb_bad, "proddb_places": setup_proddb_places, "dead_plain": setup_dead, "checks": setup_checks,
+          "acc_plain": with_accounts(setup_plain), "acc_seat": with_accounts(setup_seat),
+          "dead_proddb": functools.partial(setup_dead, inner=setup_proddb), "plain": setup_plain, "old_date": setup_old_date, "usage_log": setup_usage_log, "remote": setup_remote, "format": setup_format, "tdd": setup_tdd, "tdd_rule": setup_tdd_rule}
+
+def setup_trs(base, home, env, kind="none"):
+    """지울 phase 워크트리(r-be-api, 부모 r-be)가 있는 레포. kind 가 무시 파일을 어디에 둘지 정한다.
+    무시 규칙은 워크트리가 같이 쓰는 info/exclude 에 둔다. 파일 안에는 가짜 값이 있다."""
+    names = setup_wkt(base, home, env, state="noedit")
+    api, be = names["api"], names["be"]
+    with open(os.path.join(names["main"], ".git", "info", "exclude"), "a", encoding="utf-8") as f:
+        f.write(".env.local\ncache/\n*.secret\n")
+    os.makedirs(os.path.join(be, "phases", "api"))
+    with open(os.path.join(be, "phases", "api", "index.json"), "w", encoding="utf-8") as f:
+        json.dump({"steps": [{"step": 1, "status": "completed"}]}, f)
+
+    def put(wt, rel):
+        os.makedirs(os.path.dirname(os.path.join(wt, rel)), exist_ok=True)
+        with open(os.path.join(wt, rel), "w", encoding="utf-8") as f:
+            f.write(f"TOKEN={TRS_SECRET}-{os.path.basename(wt)}\n")
+
+    if kind == "two":
+        put(api, ".env.local"), put(api, "cache/a.bin")
+    elif kind == "same":      # 이름이 같으면 값이 달라도 「여기에만」이 아니다
+        for wt in (api, be):
+            put(wt, ".env.local"), put(wt, "cache/a.bin")
+    elif kind == "seven":
+        for i in range(7):
+            put(api, f"f{i}.secret")
+    elif kind == "inside":    # 부모에도 있는 폴더: 안까지 이름으로 견준다
+        put(be, "cache/a.bin")
+        for rel in ("cache/a.bin", "cache/b.bin", "cache/sub/c.bin"):
+            put(api, rel)
+    elif kind == "names":     # 한글 · 공백 이름과 깊은 자리의 파일
+        put(api, "메모 파일.secret"), put(api, "src/deep/k.secret")
+    elif kind == "link":      # 끊긴 링크도 이름으로 있다. 따라가지 않는다
+        os.symlink(os.path.join(base, "nowhere"), os.path.join(api, ".env.local"))
+    elif kind == "link_same":
+        for wt in (api, be):
+            os.symlink(os.path.join(base, "nowhere"), os.path.join(wt, ".env.local"))
+    return names
+
+
+SETUPS.update({**{"trs_" + k: functools.partial(setup_trs, kind=k)
+                  for k in ("none", "two", "same", "seven", "inside", "names", "link", "link_same")},
+               "wkt_rules": functools.partial(setup_wkt, rules=True), "wkt_big": functools.partial(setup_wkt, big=True), "wkt": setup_wkt, "wkt_clean": functools.partial(setup_wkt, state="clean"),
+               "wkt_merge": functools.partial(setup_wkt, state="merge"),
+               "wkt_noedit": functools.partial(setup_wkt, state="noedit"),
+               "wkt_noshared": functools.partial(setup_wkt, shared=False),
+               "wkt_nolist": functools.partial(setup_wkt, listed=False)})
+
+SETUPS.update({"trace_" + k: functools.partial(setup_trace, kind=k)
+               for k in ("four", "fail", "nofiles", "nodiff", "noroot", "synthetic", "nocache", "resume", "broken", "nousage", "late", "differ")})
+def setup_sealed(base, home, env):
+    """다른 브랜치의 남은 지적이 든 장부를 두고, 장부 폴더에 새 파일을 못 만들게 한다(쓰기 실패)."""
+    names = setup_trace(base, home, env, kind="nousage")
+    book = os.path.join(names["repo"], RVW_BOOK)
+    with open(book, "w", encoding="utf-8") as f:
+        json.dump({"other-branch": {"open": {SEALED_LEFT: "🔴 a.py:1 — 남은 지적"}, "reviews": []}}, f, ensure_ascii=False, indent=1)
+    os.chmod(os.path.dirname(book), 0o555)
+    return names
+
+
+SETUPS.update({"trace_badbytes": functools.partial(setup_trace, kind="badbytes"), "trace_sealed": setup_sealed, "call": setup_call,
+               "held_three": functools.partial(setup_rules, gh=True, book={
+                   "open": {"aaaaaaa-1": RED_ONE, "aaaaaaa-2": RED_TWO, "aaaaaaa-3": REFUTED_THREE, "aaaaaaa-4": "🟡 a.py:11 — 넷"},
+                   "reviews": [{"sha": SHA_A, "role": "first", "new": ["aaaaaaa-1", "aaaaaaa-2", "aaaaaaa-3", "aaaaaaa-4"], "resolved": []}]})})
+
+SETUPS.update({"wkt_smells": functools.partial(setup_smells, reason="path_glob_match"),
+               "wkt_smells_first": functools.partial(setup_smells, reason="path_glob_match", other=True),
+               "wkt_smells_always": functools.partial(setup_smells, reason="session_start")})
+SETUPS.update({"seat_repos": setup_seat_repos, "cadence_noisy": setup_cadence_noisy, "cadence_same": functools.partial(setup_cadence_noisy, same=True)})
+SETUPS.update({name + "_fake_" + m: with_fakes(SETUPS[name] if name in SETUPS else fn, [m]) for name, fn, m in (
+    ("plain", None, "json"), ("plain", None, "subprocess"), ("mrg_track", None, "pathlib"), ("format", None, "json"),
+    ("cadence", setup_cadence, "json"),
+    ("proddb", None, "json"), ("tdd", None, "json"), ("seat", setup_seat, "json"))})
+
+
+# ── 지휘 장부: 바뀐 판정과 옮긴 일 ────────────────────────────────────────
+LEDGER_SCRIPT = os.path.join(ROOT, "plugins", "claude-harness", "skills", "conductor", "scripts", "track_ledger.py")
+# 장부 명령 하나를 부르고, 장부 파일이 바이트까지 그대로인지와 state --json 의 칸을 짧은 줄로 낸다. 종료 코드는 그 명령의 것이다
+LEDGER_CALL = """
+import json, pathlib, subprocess, sys
+script, args = sys.argv[1], sys.argv[2:]
+book = pathlib.Path("ledger.jsonl")
+before = book.read_bytes()
+r = subprocess.run([sys.executable, script, *args], capture_output=True, text=True)
+sys.stdout.write(r.stdout)
+sys.stderr.write(r.stderr)
+print("장부 그대로" if book.read_bytes() == before else "장부에 더함" if book.read_bytes().startswith(before) else "장부를 고침")
+got = subprocess.run([sys.executable, script, "state", "--json"], capture_output=True, text=True)
+state = json.loads(got.stdout)
+for name in ("남은 부탁", "다음 약속", "막힌 것", "끝난 것", "옮긴 것", "못 읽은 줄"):
+    cell = state.get(name)
+    print("칸 " + name + ":", "없음" if cell is None else " ".join(
+        str(x.get("번호", x.get("개수"))) + ("+" + str(x["딸린 줄"]) if "딸린 줄" in x else "")
+        + (">" + str(x["옮긴 줄"]) + ">" + str(x["마지막 줄"]) if "옮긴 줄" in x else "") for x in cell["items"]) + ".")
+sys.exit(r.returncode)
+"""
+
+
+def ldg_row(n, kind, text=None, days=1, **cells):
+    at = time.strftime("%Y-%m-%dT12:00:00+00:00", time.gmtime(time.time() - days * 86400))
+    names = {"track": "트랙", "title": "제목", "titles": "제목 붙는 줄", "closes": "닫는 줄", "into": "옮긴 줄",
+             "replaces": "바꾸는 줄", "date": "날짜", "task": "할 일 처리", "todo": "할 일 노트"}
+    row = {"번호": n, "시각": at, "종류": kind, "글": text, **{names[k]: v for k, v in cells.items()}}
+    return {k: v for k, v in row.items() if v is not None}
+
+
+LEDGER_BOOKS = {
+    # 판정 1 → 2 → 3. 부탁 4. 낱말 「파랑」은 1에만 있다
+    "chain": [ldg_row(1, "판정", "버튼 색은 파랑", 4, track="web"), ldg_row(2, "판정", "버튼 색은 초록", 3, replaces=1),
+              ldg_row(3, "판정", "테마를 따른다", 2, replaces=2), ldg_row(4, "부탁", "번역 점검")],
+    # 열린 부탁 1 · 2, 끝난 부탁 3(닫는 줄 4), 약속 5(날짜 있음), 막힘 6, 판정 7, 트랙 8, 제목 줄 9(부탁 1)
+    "open": [ldg_row(1, "부탁", "번역 점검", 3), ldg_row(2, "부탁", "문서 정리", 3), ldg_row(3, "부탁", "아이콘 교체", 3),
+             ldg_row(4, "부탁", "바꿔 끼움", 2, closes=3), ldg_row(5, "약속", "속도 재기", 2, date="2099-01-02"),
+             ldg_row(6, "막힘", "열쇠 없음", 2, track="web"), ldg_row(7, "판정", "여백은 넓게", 2),
+             ldg_row(8, "트랙", "화면 고치기", 2, track="web"), ldg_row(9, "부탁", None, 1, titles=1, title="사전확인")],
+    # 부탁 1 → 2 → 3. 1과 2는 옮겨 닫혔고 3이 열려 있다
+    "moved": [ldg_row(1, "부탁", "번역 점검", 5), ldg_row(2, "부탁", "문서 정리", 5), ldg_row(3, "부탁", "출시 준비", 5),
+              ldg_row(4, "부탁", None, 4, closes=1, into=2), ldg_row(5, "부탁", "한데 모음", 3, closes=2, into=3)],
+    # 부탁 1을 트랙 2로 옮겼다
+    "to_track": [ldg_row(1, "부탁", "번역 점검", 3), ldg_row(2, "트랙", "화면 고치기", 3, track="web"),
+                 ldg_row(3, "부탁", None, 2, closes=1, into=2)],
+    # 위에 더해 그 트랙을 그만뒀다
+    "dropped": [ldg_row(1, "부탁", "번역 점검", 3), ldg_row(2, "트랙", "화면 고치기", 3, track="web"),
+                ldg_row(3, "부탁", None, 2, closes=1, into=2),
+                ldg_row(4, "트랙", "안 하기로 함", 1, track="web", closes=2, task="dropped")],
+    # 9일 전에 옮긴 부탁 둘. 1은 열린 3으로, 2는 닫힌 4로 갔다
+    "old": [ldg_row(1, "부탁", "번역 점검", 12), ldg_row(2, "부탁", "문서 정리", 12), ldg_row(3, "부탁", "출시 준비", 12),
+            ldg_row(4, "부탁", "지난 준비", 12), ldg_row(5, "부탁", None, 9, closes=1, into=3),
+            ldg_row(6, "부탁", None, 9, closes=2, into=4), ldg_row(7, "부탁", "다 함", 8, closes=4)],
+    # 손으로 고쳐 서로를 가리키는 판정 둘
+    "loop": [ldg_row(1, "판정", "버튼 색은 파랑", 2, replaces=2), ldg_row(2, "판정", "버튼 색은 초록", 1, replaces=1)],
+    # 새 칸이 틀린 자리에 있는 줄 둘
+    "wrong_cells": [ldg_row(1, "부탁", "번역 점검", 2, replaces=1), ldg_row(2, "부탁", "문서 정리", 1, into=1)],
+    # 같은 낱말이 든 부탁 23
+    "many": [ldg_row(n, "부탁", f"번역 점검 {n}차") for n in range(1, 24)],
+    # 날짜가 같은 약속 둘
+    "same_date": [ldg_row(1, "약속", "속도 재기", 2, date="2099-01-02"), ldg_row(2, "약속", "크기 재기", 2, date="2099-01-02")],
+    # 손으로 고쳐 번호 2가 겹쳤다. 앞의 것은 글이 없는 제목 줄이고 뒤의 것은 1을 바꾼 판정이다
+    "twin": [ldg_row(1, "판정", "버튼 색은 파랑", 3), ldg_row(2, "부탁", None, 2, titles=1, title="사전확인"),
+             ldg_row(2, "판정", "버튼 색은 초록", 1, replaces=1)],
+    # 영어 낱말이 든 판정
+    "latin": [ldg_row(1, "판정", "Button 색은 파랑")],
+}
+# moved 에 더해 열린 부탁이 하나 더 있다
+LEDGER_BOOKS["moved_more"] = LEDGER_BOOKS["moved"] + [ldg_row(6, "부탁", "다음 출시")]
+# 또 난 실수 셋. 「고칠 것」이 M-1은 비었고 M-2는 프로그램 자리, M-3은 못 막는 까닭이다. M-4는 비었지만 글로만 막은 실수다
+LEDGER_MISSES = """## 원장
+
+| ID | 원인 | 장치 날짜 | 장치 종류 | 놓인 자리 | 고칠 것 |
+|---|---|---|---|---|---|
+| M-1 | 번역을 빼먹음 | 2026-03-02 | 글 · 절차 | docs/a.md | |
+| M-2 | 기록을 안 함 | 2026-03-02 | 글 · 절차 | docs/b.md | scripts/check.sh |
+| M-3 | 말투가 딱딱함 | 2026-03-02 | 글 · 절차 | docs/c.md | 프로그램으로 못 막음: 뜻을 읽어야 안다 |
+| M-4 | 시험 계정이 남음 | 2026-03-02 | 글 · 절차 | docs/d.md | |
+
+## 기록
+
+- 2026-03-05 · M-1 · 또 빠짐
+- 2026-03-05 · M-2 · 또 안 함
+- 2026-03-05 · M-3 · 또 딱딱함
+- 2026-03-01 · M-4 · 둘이 남음
+"""
+
+
+def setup_ledger(base, home, env, rows=()):
+    names = setup_seat(base, home, env)
+    for name, text in (("ledger.jsonl", "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows)), ("misses.md", LEDGER_MISSES)):
+        with open(os.path.join(names["repo"], name), "w", encoding="utf-8") as f:
+            f.write(text)
+    env["CLAUDE_CONDUCTOR_INBOX"] = os.path.join(base, "inbox")   # 스레드가 없는 질문함
+    os.makedirs(os.path.join(base, "inbox", "projects"))
+    return names
+
+
+# 위에 더해 막은 실수 M-5. 「고칠 것」은 다 찼다
+LEDGER_FILLED = LEDGER_MISSES.replace("| docs/a.md | |", "| docs/a.md | 고칠 예정(다음 출시 전) scripts/i18n.sh |").replace(
+    "\n\n## 기록", "\n| M-5 | 빈 화면을 냄 | 2026-03-02 | 코드 · 검사 | scripts/blank.sh | |\n\n## 기록") + "- 2026-03-01 · M-5 · 첫 화면이 빔\n"
+# 떠 있는 세션: 열린 트랙 web-fix · 며칠 전 닫힌 old-fix · 장부에 없는 lost-fix 둘 · 영역 web · 조사 · 1회용 · 영역 뒤에 -verify · 다른 이름
+LEDGER_SESSIONS = ["sample-web-fix-verify", "sample-old-fix", "sample-lost-fix", "sample-lost-fix-impl2", "sample-web", "sample-scout-speed",
+                   "sample-tmp-look", "sample-web-api-verify", "elsewhere-lost-fix", "sample"]
+LEDGER_SESSION_ROWS = [ldg_row(1, "트랙", "화면 고치기", 3, track="web-fix"), ldg_row(2, "트랙", "옛 화면", 3, track="old-fix"),
+                       ldg_row(3, "트랙", "끝", 2, track="old-fix", closes=2, task="done")]
+
+
+SAMPLE_REPOS = {"sample": ("web", "web-api")}
+
+
+def setup_ledger_cells(base, home, env, claude="", rows=(), misses=LEDGER_FILLED, repos=SAMPLE_REPOS):
+    """setup_ledger 에 더해: 대상 레포 repos(폴더 → 영역들)와 가짜 claude. misses 가 None 이면 실수 원장이 없다."""
+    names = setup_ledger(base, home, env, rows)
+    book = os.path.join(names["repo"], "misses.md")
+    os.remove(book)
+    if misses is not None:
+        with open(book, "w", encoding="utf-8") as f:
+            f.write(misses)
+    if claude:
+        for rel, areas in repos.items():
+            refs = os.path.join(base, rel, ".claude", "references")
+            os.makedirs(refs)
+            with open(os.path.join(refs, "tracks.md"), "w", encoding="utf-8") as f:
+                f.write("| 트랙 | 소유 경로 |\n|---|---|\n" + "".join(f"| `{a}` | `{a}/**` |\n" for a in areas))
+        with open(os.path.join(home, ".claude", "conductor.json"), "w", encoding="utf-8") as f:
+            json.dump({"seat": names["repo"], "repos": [os.path.join(base, rel) for rel in repos]}, f)
+        tool = os.path.join(base, "claude")
+        with open(tool, "w", encoding="utf-8") as f:
+            f.write("#!/bin/bash\n" + claude)
+        os.chmod(tool, 0o755)
+        env["CLAUDE_CONDUCTOR_CLAUDE"] = tool
+    return names
+
+
+def _sessions(names):
+    return "echo '" + json.dumps([{"name": n, "cwd": "/x/비밀 폴더"} for n in names], ensure_ascii=False) + "'\n"
+
+
+SETUPS.update({
+    "ledger_sessions": functools.partial(setup_ledger_cells, claude=_sessions(LEDGER_SESSIONS), rows=LEDGER_SESSION_ROWS),
+    # 앞부분이 겹치는 레포(sample · sample-app)와 폴더 이름이 같은 레포(other/sample). 영역 세션 셋은 상주라 알리지 않는다
+    "ledger_sessions_repos": functools.partial(
+        setup_ledger_cells, rows=LEDGER_SESSION_ROWS, repos={**SAMPLE_REPOS, "sample-app": ("web-view",), "other/sample": ("ios-app",)},
+        claude=_sessions(["sample-web-api", "sample-ios-app", "sample-app-web-view", "sample-app-new-thing"])),
+    "ledger_sessions_none": functools.partial(setup_ledger_cells, claude=_sessions(["sample-web-fix"]), rows=LEDGER_SESSION_ROWS),
+    "ledger_sessions_fail": functools.partial(setup_ledger_cells, claude="exit 1\n", rows=LEDGER_SESSION_ROWS),
+    "ledger_sessions_odd": functools.partial(setup_ledger_cells, claude="echo '{}'\n", rows=LEDGER_SESSION_ROWS)})
+DONE_TASK_ROWS = [ldg_row(1, "트랙", "화면 고치기", 2, track="web", todo="tasks/web")]
+DONE_NOTE = """---
+status: 🔥 fire
+updated: 2026-03-01
+project: "[[hubs/sample/index|표본]]"
+---
+
+## 끝 기준
+
+- [x] 화면이 뜬다
+- [ ] 글자가 안 잘린다
+"""
+
+
+def setup_ledger_note(base, home, env, note=DONE_NOTE, **kw):
+    """setup_ledger_cells 에 더해: 할 일 노트 하나와 log 가 있는 지식 저장소."""
+    names = setup_ledger_cells(base, home, env, rows=DONE_TASK_ROWS, **kw)
+    store = os.path.join(base, "store")
+    for rel, text in (("tasks/web.md", note), ("3_Action/log.md", "- 2026-03-01 · 08:00 · [[tasks/old|옛 일]] · 끝 (표본)\n")):
+        os.makedirs(os.path.dirname(os.path.join(store, rel)), exist_ok=True)
+        with open(os.path.join(store, rel), "w", encoding="utf-8") as f:
+            f.write(text)
+    with open(os.path.join(home, ".claude", "conductor.json"), "w", encoding="utf-8") as f:
+        json.dump({"seat": names["repo"], "repos": [], "secondBrain": {"path": store}}, f)
+    return {**names, "note": os.path.join(store, "tasks", "web.md")}
+
+
+TO_TRACK = LEDGER_BOOKS["to_track"]
+SETUPS.update({"ledger_done_" + k: functools.partial(setup_ledger_cells, rows=TO_TRACK, misses=v) for k, v in {
+    "filled": LEDGER_FILLED,
+    "no_book": None,
+    "old_shape": LEDGER_FILLED.replace("장치 종류", "종류"),
+    "no_log": LEDGER_FILLED.replace("## 기록", "## 지난 일"),
+    "broken_row": LEDGER_FILLED.replace("| M-4 | 시험 계정이 남음 |", "| M-4 | 시험 | 계정이 남음 |"),
+}.items()})
+SETUPS["ledger_done_note"] = setup_ledger_note
+SETUPS["ledger_done_note_checked"] = functools.partial(setup_ledger_note, note=DONE_NOTE.replace("[ ]", "[x]"))
+SETUPS["ledger_done_note_no_part"] = functools.partial(setup_ledger_note, note=DONE_NOTE.split("## 끝 기준")[0] + "할 일\n")
+SETUPS["ledger_none"] = setup_seat   # 지휘 자리만 있고 장부가 없다
+SETUPS.update({"ledger_" + k: functools.partial(setup_ledger, rows=rows) for k, rows in LEDGER_BOOKS.items()})
+
+
+def ldg(id_, ac, book, args, rc, *wants, lacks=(), err=(), cwd="{repo}", book_has=()):
+    return {"id": "ldg-" + id_, "ac": ac, "setup": "ledger_" + book, "argv": ["python3", "-c", LEDGER_CALL, LEDGER_SCRIPT, *args], "cwd": cwd,
+            "expect": {"rc": rc, "out_has": list(wants), "out_lacks": list(lacks), "err_has": list(err), "err_lacks": ["unrecognized", "invalid"], "file_has": [list(x) for x in book_has]}}
+
+
+SAME, ADDED = "장부 그대로", "장부에 더함"
+DONE_WEB = ["done", "web", "--result", "고침", "--without", "pr", "--without", "inbox"]
+SCENES += [
+    # 바뀐 판정 잇기
+    ldg("replaces", "AC-1", "chain", ["add", "판정", "새 결정", "--replaces", "3"], 0, ADDED, "칸 못 읽은 줄: .",
+        book_has=[("{repo}/ledger.jsonl", '"바꾸는 줄":3')]),
+    ldg("replaces-none", "AC-2", "chain", ["add", "판정", "새 결정", "--replaces", "99"], 2, SAME, err=["#99 줄이 없음"]),
+    ldg("replaces-ask", "AC-2", "chain", ["add", "판정", "새 결정", "--replaces", "4"], 2, SAME, err=["#4", "판정이 아니"]),
+    ldg("replaces-on-ask", "AC-2", "chain", ["add", "부탁", "새 부탁", "--seat", "--replaces", "1"], 2, SAME, err=["--replaces는 판정에만 씀"]),
+    ldg("replaces-again", "AC-12", "chain", ["add", "판정", "새 결정", "--replaces", "1"], 2, SAME, err=["#1", "이미 바뀜", "#3"]),
+    # 옮김
+    ldg("into", "AC-3", "open", ["close", "1", "--into", "2"], 0, ADDED, "#1 부탁 옮김 → #2", "칸 남은 부탁: 2+1.", "칸 끝난 것: 3.", "칸 옮긴 것: 1>2>2."),
+    ldg("into-text", "AC-3", "open", ["close", "1", "같이 본다", "--into", "2"], 0, ADDED, "칸 옮긴 것: 1>2>2."),
+    ldg("into-track", "AC-13", "open", ["close", "1", "--into", "8"], 0, ADDED, "칸 옮긴 것: 1>8>8."),
+    ldg("into-date", "8. 상황별 동작", "open", ["close", "5", "--into", "2"], 0, ADDED, "날짜 2099-01-02는 #2에 없음"),
+    ldg("into-same-date", "8. 상황별 동작", "same_date", ["close", "1", "--into", "2"], 0, ADDED, "#1 약속 옮김 → #2", lacks=["에 없음"]),
+    ldg("into-carries", "8. 상황별 동작", "moved_more", ["close", "3", "--into", "6"], 0, ADDED, "딸린 줄 2: #6으로 같이 옮겨 감", "- #1 번역 점검",
+        "- #2 문서 정리", "칸 남은 부탁: 6+3.", "칸 옮긴 것: 1>2>6 2>3>6 3>6>6."),
+    ldg("into-title-row", "AC-4", "open", ["close", "2", "--into", "9"], 2, SAME, err=["#9은 제목 줄"]),
+    ldg("into-none", "AC-4", "open", ["close", "1", "--into", "99"], 2, SAME, err=["#99 줄이 없음"]),
+    ldg("into-closed", "AC-4", "open", ["close", "1", "--into", "3"], 2, SAME, err=["#3은 이미 닫힘"]),
+    ldg("into-self", "AC-4", "open", ["close", "1", "--into", "1"], 2, SAME, err=["자기 자신"]),
+    ldg("into-decision", "AC-13", "open", ["close", "1", "--into", "7"], 2, SAME, err=["부탁 · 약속 · 트랙으로만 옮김"]),
+    ldg("into-block", "AC-13", "open", ["close", "1", "--into", "6"], 2, SAME, err=["부탁 · 약속 · 트랙으로만 옮김"]),
+    ldg("into-from-block", "8. 상황별 동작", "open", ["close", "6", "--into", "1"], 2, SAME),
+    ldg("into-dropped", "8. 상황별 동작", "open", ["close", "8", "--into", "1", "--dropped", "안 함"], 2, SAME),
+    ldg("into-moved", "8. 상황별 동작", "moved", ["add", "부탁", "새 부탁", "--seat"], 0, "칸 남은 부탁: 3+2 6.", "칸 옮긴 것: 1>2>3 2>3>3.", "칸 끝난 것: ."),
+    ldg("into-closed-moved", "8. 상황별 동작", "moved", ["close", "3", "--into", "1"], 2, SAME, err=["#1은 이미 닫힘", "#3으로 옮겨짐"]),
+    ldg("into-old", "AC-14", "old", ["state"], 0, SAME, "칸 옮긴 것: 1>3>3."),
+    ldg("into-recent", "AC-14", "dropped", ["state"], 0, SAME, "칸 옮긴 것: 1>2>2."),
+    # 글 없이 닫기
+    ldg("bare-ask", "AC-5", "open", ["close", "1"], 2, SAME, "칸 남은 부탁: 1 2.", err=["글 없이 닫지 않음", "--into"]),
+    ldg("bare-promise", "AC-5", "open", ["close", "5"], 2, SAME, "칸 다음 약속: 5.", err=["글 없이 닫지 않음"]),
+    ldg("bare-block", "AC-5", "open", ["close", "6"], 0, ADDED, "칸 막힌 것: ."),
+    ldg("text-ask", "AC-5", "open", ["close", "1", "다 봄"], 0, ADDED, "칸 끝난 것: 1 3.", "칸 옮긴 것: ."),
+    # 받은 줄을 닫을 때
+    ldg("carried-close", "8. 상황별 동작", "moved", ["close", "3", "냈다"], 0, ADDED, "딸린 줄 2", "- #1 번역 점검", "- #2 문서 정리"),
+    ldg("carried-drop", "AC-13", "to_track", ["close", "2", "--dropped", "안 함"], 0, ADDED, "딸린 줄 1", "- #1 번역 점검"),
+    ldg("carried-done", "8. 상황별 동작", "to_track", ["done", "web", "--check"], 1, SAME, "딸린 줄 1", "- #1 번역 점검"),
+    ldg("carried-done-end", "8. 상황별 동작", "done_filled", ["done", "web", "--result", "고침", "--without", "pr", "--without", "inbox"], 0, ADDED,
+        "트랙 web 끝", "딸린 줄 1: 안 끝난 것이 있으면 다시 적는다", "- #1 번역 점검"),
+    # state
+    ldg("state-plain", "8. 상황별 동작", "open", ["state"], 0, SAME, lacks=["딸린 줄"]),
+    ldg("state-carried", "8. 상황별 동작", "moved", ["state"], 0, "출시 준비 (#3) · 딸린 줄 2"),
+    ldg("state-track", "8. 상황별 동작", "to_track", ["state"], 0, " · 딸린 줄 1"),
+    ldg("state-misses", "AC-6", "open", ["state"], 0, "또 난 실수 3", "또 난 실수 중 고칠 것이 빈 것 1: M-1\n"),
+    ldg("state-wrong-cells", "ARCHITECTURE 칸", "wrong_cells", ["state"], 0, "칸 못 읽은 줄: 2."),
+    ldg("state-blocked", "AC-1", "sessions", ["state", "--json"], 0, '"막은 것": [{"ID": "M-5", "원인": "빈 화면을 냄", "장치 날짜": "2026-03-02", "놓인 자리": "scripts/blank.sh", "횟수": 1}]',
+        lacks=['"ID": "M-5", "원인": "빈 화면을 냄", "고칠 것"', "비밀 폴더"]),
+    ldg("state-blocked-items", "R-1", "sessions", ["state", "--json"], 0,
+        '{"ID": "M-4", "원인": "시험 계정이 남음", "고칠 것": "", "묶음": "글로만 막은 실수", "횟수": 1, "마지막": "2026-03-01", "최근 기록": "둘이 남음"}], "막은 것"'),
+    ldg("state-sessions", "AC-8", "sessions", ["state"], 0, "장부에 없는 세션  sample-lost-fix\n           sample-lost-fix-impl2\n남은 부탁"),
+    ldg("state-sessions-repos", "8. 상황별 동작", "sessions_repos", ["state"], 0, "장부에 없는 세션  sample-app-new-thing\n남은 부탁"),
+    ldg("state-sessions-none", "8. 상황별 동작", "sessions_none", ["state"], 0, "[지휘 장부]", lacks=["장부에 없는 세션"]),
+    ldg("state-sessions-fail", "AC-9", "sessions_fail", ["state"], 0, "장부에 없는 세션  모름 (세션 목록 명령 실패)\n남은 부탁", "도는 트랙  web-fix"),
+    ldg("state-sessions-odd", "AC-9", "sessions_odd", ["state"], 0, "장부에 없는 세션  모름 (세션 목록의 꼴이 다름)"),
+    # 끝낼 때의 실수 원장: 빈칸과 모름은 막고, 다 찼거나 원장이 없으면 안 막는다
+    ldg("done-miss-empty", "AC-2", "to_track", DONE_WEB, 1, SAME, "「고칠 것」이 빈 또 난 실수 1개", "    M-1\n", "고칠 예정(", "시험 중(", "프로그램으로 못 막음:",
+        lacks=["M-2", "M-3", "M-4", "트랙 web 끝 ("], err=["아무것도 쓰지 않았다"]),
+    ldg("done-miss-check", "8. 상황별 동작", "to_track", ["done", "web", "--check"], 1, SAME, "「고칠 것」이 빈 또 난 실수 1개", "    M-1\n"),
+    ldg("done-miss-filled", "AC-3", "done_filled", DONE_WEB, 0, ADDED, "트랙 web 끝", lacks=["실수 모름", "빈 또 난 실수"]),
+    ldg("done-miss-no-book", "AC-4", "done_no_book", DONE_WEB, 0, ADDED, "트랙 web 끝", lacks=["실수", "misses.md"]),
+    ldg("done-miss-old-shape", "AC-5", "done_old_shape", DONE_WEB, 1, SAME, "실수 모름: 원장이 옛 꼴"),
+    ldg("done-miss-no-log", "AC-5", "done_no_log", DONE_WEB, 1, SAME, "실수 모름: misses.md의 「기록」 절을 못 찾음"),
+    ldg("done-miss-broken", "AC-5", "done_broken_row", DONE_WEB, 1, SAME, "실수 모름: misses.md 8행 (칸이 7개"),
+    ldg("done-miss-dropped", "8. 상황별 동작", "to_track", ["close", "2", "--dropped", "안 함"], 0, ADDED, lacks=["M-1"]),
+    # 할 일도 끝낼 때의 빈 「끝 기준」
+    ldg("done-task-empty", "AC-6", "done_note", DONE_WEB + ["--task", "done"], 1, SAME, "할 일의 빈 끝 기준 1개", "글자가 안 잘린다", "--task keep",
+        book_has=[("{note}", "status: 🔥 fire")]),
+    ldg("done-task-none", "8. 상황별 동작", "done_note", DONE_WEB, 1, SAME, "할 일의 빈 끝 기준 1개", book_has=[("{note}", "status: 🔥 fire")]),
+    ldg("done-task-keep", "AC-7", "done_note", DONE_WEB + ["--task", "keep"], 0, ADDED, "할 일 처리 keep", lacks=["빈 끝 기준"],
+        book_has=[("{note}", "status: 🔥 fire")]),
+    ldg("done-task-checked", "8. 상황별 동작", "done_note_checked", DONE_WEB + ["--task", "done"], 0, ADDED, "할 일 처리 done",
+        book_has=[("{note}", "status: ✅ done")]),
+    ldg("done-task-no-part", "8. 상황별 동작", "done_note_no_part", DONE_WEB + ["--task", "done"], 0, ADDED, "할 일 노트에 「끝 기준」 절이 없음", "할 일 처리 done",
+        book_has=[("{note}", "status: ✅ done")]),
+    # 찾기
+    ldg("find-chain", "AC-1", "chain", ["find", "1"], 0, SAME, "#1 판정", "트랙 web", "버튼 색은 파랑", "바뀜: #2 → #3", "지금 판정 #3", "테마를 따른다"),
+    ldg("find-hash", "10. 상세 설계", "chain", ["find", "#1"], 0, "바뀜: #2 → #3"),
+    ldg("find-last", "AC-1", "chain", ["find", "3"], 0, "바꾸는 줄: #2", lacks=["바뀜:", "지금 판정"]),
+    ldg("find-word", "AC-10", "chain", ["find", "파랑"], 0, "1개 찾음 (읽은 줄 4 · 못 읽은 줄 0)", "바뀜: #2 → #3", "테마를 따른다"),
+    ldg("find-title", "AC-10", "open", ["find", "사전확인"], 0, "1개 찾음", "#1 부탁", "번역 점검", "제목: 사전확인"),
+    ldg("find-title-row", "8. 상황별 동작", "open", ["find", "9"], 0, "#9: #1의 제목 줄", "#1 부탁"),
+    ldg("find-close-row", "8. 상황별 동작", "open", ["find", "4"], 0, "#4: #3의 닫는 줄", "#3 부탁", "닫힘 ", "바꿔 끼움"),
+    ldg("find-close-text", "AC-10", "open", ["find", "바꿔"], 0, "1개 찾음", "#3 부탁"),
+    ldg("find-moved", "AC-11", "moved", ["find", "1"], 0, "옮김 ", "#2 → #3 (열림)", lacks=["닫힘"]),
+    ldg("find-moved-text", "8. 상황별 동작", "moved", ["find", "2"], 0, "#3 (열림)", "옮긴 글: 한데 모음", "딸린 줄 1: #1"),
+    ldg("find-carried", "AC-11", "moved", ["find", "3"], 0, "딸린 줄 2: #1 · #2"),
+    ldg("find-dropped", "AC-13", "dropped", ["find", "1"], 0, "#2 (그만둠)"),
+    ldg("find-ended", "8. 상황별 동작", "old", ["find", "2"], 0, "#4 (끝남)"),
+    ldg("find-loop", "R-6", "loop", ["find", "1"], 0, "#1 판정", "버튼 색은 파랑"),
+    ldg("find-none", "8. 상황별 동작", "chain", ["find", "99"], 2, SAME, err=["#99 줄이 없음"]),
+    ldg("find-no-word", "8. 상황별 동작", "chain", ["find", "없는말"], 0, "0개 찾음 (읽은 줄 4 · 못 읽은 줄 0)"),
+    ldg("find-many", "8. 상황별 동작", "many", ["find", "번역"], 0, "23개 찾음", "뒤의 20개만 보임", "번역 점검 4차", lacks=["번역 점검 3차"]),
+    ldg("find-case", "AC-10", "latin", ["find", "bUTTON"], 0, "1개 찾음", "Button 색은 파랑"),
+    ldg("find-twin", "R-6", "twin", ["find", "1"], 0, SAME, "버튼 색은 파랑", "바뀜: #2"),
+    {"id": "ldg-find-elsewhere", "ac": "8. 상황별 동작", "setup": "ledger_chain", "argv": ["python3", LEDGER_SCRIPT, "find", "1"], "cwd": "{home}",
+     "expect": {"rc": 0, "out_has": ["바뀜: #2 → #3"]}},
+    {"id": "ldg-find-no-book", "ac": "8. 상황별 동작", "setup": "ledger_none", "argv": ["python3", LEDGER_SCRIPT, "find", "1"], "cwd": "{repo}",
+     "expect": {"rc": 2, "err_has": ["지휘 장부가 아직 없음"]}},
+]
+
+
+# ── 해석 모듈(lib/shell_parse.py)이 깨진 훅 사본 ── syntax: 문법 오류라 못 불러온다 · raises: 불러와지지만 함수마다 오류를 낸다
+MODULE_RAISES = """
+
+def _boom(*a, **k):
+    raise RuntimeError("장면")
+
+
+for _n, _v in list(globals().items()):
+    if _n != "_boom" and callable(_v) and getattr(_v, "__code__", None) and _v.__module__ == __name__:
+        globals()[_n] = _boom
+"""
+
+
+def setup_module(base, home, env):
+    """setup_idc · setup_sweep 에 더해: 해석 모듈이 깨진 훅 폴더의 사본 둘."""
+    names = {**setup_sweep(base, home, env), **setup_idc(base, home, env)}
+    for how in ("syntax", "raises"):
+        names[how] = os.path.join(base, "plugin-" + how, "hooks")
+        shutil.copytree(HOOKS, names[how], ignore=shutil.ignore_patterns("__pycache__"))
+        with open(os.path.join(names[how], "lib", "shell_parse.py"), "a", encoding="utf-8") as f:
+            f.write("\n\ndef (\n" if how == "syntax" else MODULE_RAISES)
+    return names
+
+
+def broken(how, name, hook, command, expect, cwd="{wt}", ac="AC-15"):
+    """해석 모듈이 깨진 사본의 훅을 통째로 돌리는 장면 한 줄."""
+    return {"id": "mod-" + how + "-" + name, "ac": ac, "setup": "module", "argv": ["bash", "{" + how + "}/" + hook + ".sh"],
+            "stdin": hook_input(command, cwd), "cwd": cwd, "env": {"CLAUDE_PROJECT_DIR": cwd}, "expect": expect}
+
+
+SETUPS["module"] = setup_module
+MODULE_PASS = {"rc": 0, "log": "error"}   # 판정하지 못하면 지나가는 훅
+MODULE_NOTICE = ["[identifier-check] 차단됨", "셸 해석 파일", "다시 깔"]
+SCENES += [s for how in ("syntax", "raises") for s in (
+    broken(how, "worktree-guard", "worktree-guard", "echo x > ../out.txt", {"rc": 0, "log": "error" if how == "syntax" else "pass"}),
+    broken(how, "commit-sweep", "commit-sweep", "git commit -am x", MODULE_PASS),
+    broken(how, "shared-commit", "shared-commit", "git commit -m x", MODULE_PASS),
+    broken(how, "worktree-read-first", "worktree-read-first", "git worktree add ../new", MODULE_PASS),
+    broken(how, "stage-reread", "stage-reread", "git commit -m x", MODULE_PASS),
+    broken(how, "whole-read", "whole-read", "cat a.txt", {"rc": 0, "log": "skip", "log_detail": "error"}),
+    broken(how, "var-hangul", "var-hangul", "B=1; echo \"$B를\"", VHG_NOTICE),   # 이 훅은 모듈을 쓰지 않는다
+    # 위험한 명령 막기: 금지 패턴은 모듈 없이 막는다. 모듈이 필요한 자리에서 죽으면 경고를 내고 지나간다
+    broken(how, "danger-pattern", "block-dangerous-bash", DANGER["reset-hard"], {"rc": 2, "log": "blocked"}),
+    broken(how, "danger-ls", "block-dangerous-bash", "ls", BDB_PASS),
+    broken(how, "danger-module", "block-dangerous-bash", "python3 x/" + STATUS_SCRIPT, DEAD_WARN),
+)] + [
+    # 이름 검사: 못 불러오면 글자만 보고 내보내는 명령만 막는다. 판정 중 오류면 모두 막는다
+    *[broken("syntax", "idc-" + n, "identifier-check", c, {"rc": 2, "log": "error", "err_has": MODULE_NOTICE}, "{repo}", "AC-16")
+      for n, c in [("commit", "git commit -m x"), (PUSH_WORD, "git " + PUSH + " origin clean"),
+                   ("pr", "gh pr create --title t --body-file {clean}"),
+                   # gh 는 글자만 보고 읽기와 쓰기를 가르지 못해 낱말이 있으면 모두 막는다
+                   ("api", "gh api " + API_ADDR + " -X PATCH -F body=@{clean}"), ("release", "/opt/x/gh release create v1 -F {clean}")]],
+    *[broken("syntax", "idc-pass-" + n, "identifier-check", c, {"rc": 0, "log": "error", "out_max": 0}, "{repo}", "AC-16")
+      for n, c in [("ls", "ls"), ("status", "git status"), ("gh-in-word", "echo high ghost")]],
+    *[{**broken("syntax", "idc-contract-" + n, "identifier-check", c, {"rc": rc}, "{repo}", "AC-16"),
+       "argv": ["python3", "{syntax}/lib/identifier_check.py", "", "--hook", "on"], "env": {"CLAUDE_HARNESS_PATHS": "/dev/null"}}
+      for n, c, rc in [("commit", "git commit -m x", 2), ("ls", "ls", 0)]],
+    broken("raises", "idc-ls", "identifier-check", "ls", {"rc": 2, "log": "error"}, "{repo}"),
+    # push 직전 검사는 모듈을 쓰지 않는다. 깨져도 끝까지 검사한다
+    *[{**prepush("mod-" + how + "-prepush-" + b, "AC-16", b, {"rc": rc}), "setup": "module",
+       "argv": ["bash", "{" + how + "}/identifier-pre-push.sh", "--list", "{words}", "origin", "{bare}"]}
+      for how in ("syntax", "raises") for b, rc in (("homel", 0), ("fresh", 2))],
+]
+
+
+# ── 검사를 끄는 글자가 파일에 적는 본문 안에만 있다(AC-19) ── cat · tee 가 끝까지 글로만 받는 본문만 비우고 본다
+SKIP_SEND = "git " + PUSH + " " + SKIP_OPT + " origin moved"
+SKIP_NOTE = "cat > note.md <<'EOF'\n" + SKIP_SEND + "\nEOF"
+SKIP_BLOCK = {"rc": 2, "err_has": ["건너뛰게 하는 글자"]}
+SCENES += [
+    *[idc("bod-pass-" + n, "AC-19", "on", c, {"rc": 0, "out_max": 0}) for n, c in [
+        ("cat", SKIP_NOTE), ("tee", SKIP_NOTE.replace("cat >", "tee")), ("append", SKIP_NOTE.replace("cat >", "cat >>")),
+        ("then-send", SKIP_NOTE + "\ngit " + PUSH + " origin moved")]],
+    *[idc("bod-block-" + n, "AC-19", "on", c, SKIP_BLOCK) for n, c in [
+        ("shell", "bash <<'EOF'\n" + SKIP_SEND + "\nEOF"),
+        ("python", "python3 - <<'EOF'\nx = '" + SKIP_SEND + "'\nEOF"),
+        ("pipe-shell", "cat <<'EOF' | sh\n" + SKIP_SEND + "\nEOF"),
+        ("both", SKIP_NOTE + "\n" + SKIP_SEND),
+        ("subst", "cat > note.md <<EOF\n$(" + SKIP_SEND + ")\nEOF"),
+        ("unsplit", SKIP_NOTE + "\necho 'x"),
+        # 파일에 적지 않는 본문은 비우지 않는다: 화면에만 내거나, 파일로 가는 것이 오류 출력뿐이다
+        ("screen", SKIP_NOTE.replace("cat > note.md", "cat")), ("tee-screen", SKIP_NOTE.replace("cat > note.md", "tee")),
+        ("error-only", SKIP_NOTE.replace("cat >", "cat 2>")),
+        # 치환의 결과를 다른 명령이 받는 본문은 비우지 않는다. 지금과 같다
+        ("commit-message", "git commit -m \"$(cat <<'EOF'\n" + SKIP_SEND + "\nEOF\n)\"")]],
+    # push 직전 검사가 없는 세션은 뒤의 판정이 막는다
+    idc("bod-block-off", "AC-19", "off", SKIP_NOTE, {"rc": 2}),
+    # 목록의 이름은 원문에서 찾는다: 비운 본문에 든 이름도 PR 글쓰기가 같이 있으면 막는다
+    idc("bod-block-word", "AC-19", "on", SKIP_NOTE.replace("\nEOF", "\n" + WORD + "\nEOF") + "\ngh pr create --title t --body-file {clean}",
+        {"rc": 2, "err_has": ["개인 식별자가 있다"], "err_lacks": ["건너뛰게 하는 글자", WORD]}),
+]
+
+
+# ── 다 보이는 cat(AC-10 · AC-11) ── 바이트의 합이 출력 한도 안이면 통째로 읽을 글도 cat 으로 읽는다
+WHOLE_DOCS = {"a.md": "짧은 글\n둘째 줄\n", "mid.md": "가" * 4999 + "\n", "wide.md": "가" * 9999 + "\n", "over.md": "가" * 10000 + "\n", "big.md": "a" * 39999 + "\n"}
+WHOLE_LIMIT = "bashOutputMaxChars"
+
+
+def setup_whole(base, home, env, project=None, local=None, user=None):
+    """통째로 읽을 글 다섯이 있는 레포. wide 는 한도(3만 바이트) 바로 안이고, over 는 글자로는 1만인데 바이트로는 넘는다. project · local · user 는 그 자리 설정 파일의 원문이다."""
+    repo = new_repo(os.path.join(base, "whole"), env)
+    refs = os.path.join(repo, ".claude", "references")
+    os.makedirs(refs)
+    files = {os.path.join(refs, n): t for n, t in WHOLE_DOCS.items()}
+    files[os.path.join(repo, ".claude", "harness.json")] = "{}\n"
+    for where, text in ((os.path.join(repo, ".claude", "settings.json"), project),
+                        (os.path.join(repo, ".claude", "settings.local.json"), local),
+                        (os.path.join(home, ".claude", "settings.json"), user)):
+        if text is not None:
+            files[where] = text
+    for where, text in files.items():
+        with open(where, "w", encoding="utf-8") as f:
+            f.write(text)
+    shut = os.path.join(refs, "shut.md")   # 있지만 읽을 권한이 없는 글
+    with open(shut, "w", encoding="utf-8") as f:
+        f.write("닫힌 글\n")
+    os.chmod(shut, 0)
+    return {"repo": repo, "refs": refs}
+
+
+def limit_of(value):
+    return json.dumps({WHOLE_LIMIT: value})
+
+
+SETUPS.update({
+    "whole": setup_whole,
+    "whole_small": functools.partial(setup_whole, project=limit_of(4000)),
+    "whole_large": functools.partial(setup_whole, project=limit_of(50000)),
+    "whole_local": functools.partial(setup_whole, project=limit_of(50000), local=limit_of(4000)),
+    "whole_user": functools.partial(setup_whole, user=limit_of(50000)),
+    "whole_range": functools.partial(setup_whole, project=limit_of(200000)),
+    "whole_text": functools.partial(setup_whole, project=limit_of("50000")),
+    "whole_broken": functools.partial(setup_whole, project="{"),
+})
+
+
+def whole(id_, command, rc, setup="whole", env=None, ac=None):
+    expect = {"rc": 0, "log": "pass"} if rc == 0 else {"rc": 2, "log": "blocked", "err_has": ["[whole-read] 막음", "출력 한도"]}
+    return {"id": "whr-" + id_, "ac": ac or ("AC-10" if rc == 0 else "AC-11"), "setup": setup, "argv": ["bash", "{hooks}/whole-read.sh"],
+            "stdin": hook_input(command), "cwd": "{repo}", "env": {"CLAUDE_PROJECT_DIR": "{repo}", **(env or {})}, "expect": expect}
+
+
+SCENES += [
+    *[whole("pass-" + n, c, 0) for n, c in [
+        ("cat", "cat {refs}/a.md"), ("relative", "cat .claude/references/a.md"), ("two", "cat {refs}/a.md {refs}/mid.md"),
+        ("cd-echo", "cd {repo} && echo '== a' && cat .claude/references/a.md; echo\ncat {refs}/mid.md"),
+        ("near-limit", "cat {refs}/wide.md")]],
+    whole("pass-setting-large", "cat {refs}/big.md", 0, "whole_large"),
+    whole("pass-user-large", "cat {refs}/big.md", 0, "whole_user"),
+    # 환경 변수만으로는 보이는 한도가 늘지 않는다. 줄기만 한다
+    whole("block-env-large", "cat {refs}/big.md", 2, env={"BASH_MAX_OUTPUT_LENGTH": "50000"}),
+    whole("pass-env-large", "cat {refs}/wide.md", 0, env={"BASH_MAX_OUTPUT_LENGTH": "50000"}),
+    *[whole("block-" + n, c, 2) for n, c in [
+        ("over", "cat {refs}/big.md"), ("bytes-not-chars", "cat {refs}/over.md"), ("sum-over", "cat {refs}/wide.md {refs}/wide.md"),
+        ("sum-over-two-cats", "cat {refs}/wide.md; cat {refs}/wide.md"),
+        ("pipe", "cat {refs}/a.md | head -1"), ("other-command", "cat {refs}/a.md && ls"), ("redirect", "cat {refs}/a.md 2>/dev/null"),
+        ("background", "cat {refs}/a.md & echo x"), ("or", "cat {refs}/a.md || echo x"), ("option", "cat -n {refs}/a.md"),
+        ("variable", "D={refs}; cat $D/a.md"),
+        ("grep", "grep 짧은 {refs}/a.md"), ("sed", "sed -n 1p {refs}/a.md"), ("head", "head -1 {refs}/a.md"),
+        ("missing-file", "cat {refs}/a.md {refs}/none.md"), ("no-permission", "cat {refs}/a.md {refs}/shut.md"), ("missing-folder", "cd {repo}/none; cat {refs}/a.md")]],
+    whole("block-setting-small", "cat {refs}/mid.md", 2, "whole_small"),
+    whole("block-local-first", "cat {refs}/mid.md", 2, "whole_local"),
+    # 설정이 있으면 환경 변수는 보지 않는다
+    whole("block-setting-before-env", "cat {refs}/mid.md", 2, "whole_small", {"BASH_MAX_OUTPUT_LENGTH": "50000"}),
+    whole("block-env-small", "cat {refs}/mid.md", 2, env={"BASH_MAX_OUTPUT_LENGTH": "4000"}),
+    *[whole("block-setting-" + n, "cat {refs}/a.md", 2, "whole_" + n) for n in ("range", "text", "broken")],
+]
+
+
+# ── 지금 폴더가 지워진 채 불린 위험한 명령 막기 ── 폴더를 몰라도 본체가 죽지 않는다
+GONE_RUN = 'mkdir "$1" && cd "$1" && rmdir "$1" && exec bash "$2"'
+SCENES += [{**bdb("gon-" + n, "AC-17", c, e), "argv": ["bash", "-c", GONE_RUN, "x", "{base}/gone", "{hooks}/block-dangerous-bash.sh"],
+            "stdin": hook_input(c, "{base}/gone")}
+           for n, c, e in [("ls", "ls", BDB_PASS), ("force-send", DANGER["protected-force-push"], deny("protected-force-push")),
+                           ("merge", "gh pr merge 7 --squash", {"rc": 0, "log": "ask"})]]
+
+
+# ── 이름 검사의 목록 자리(AC-13) ── 환경 변수 대신 경로 계약으로 찾는다. 파이썬은 한 번만 띄운다
+def setup_place(base, home, env):
+    """setup_idc 에 더해: 목록을 가리키는 계약(listed) · 깨진 계약(torn) · 자리가 빈 계약(hollow) · 띄운 수를 세는 python3(shim · count)."""
+    names = setup_idc(base, home, env)
+    local = {"dir": base, "privatePatterns": "words.txt"}
+    for name, text in (("listed", json.dumps({"local": local})), ("torn", "{"), ("hollow", json.dumps({"local": {**local, "dir": ""}}))):
+        names[name] = os.path.join(base, name + ".json")
+        with open(names[name], "w", encoding="utf-8") as f:
+            f.write(text)
+    names["shim"], names["count"] = os.path.join(base, "shim"), os.path.join(base, "count")
+    os.makedirs(names["shim"])
+    shim = os.path.join(names["shim"], "python3")
+    with open(shim, "w", encoding="utf-8") as f:
+        f.write('#!/bin/sh\necho x >> "' + names["count"] + '"\nexec "' + sys.executable + '" "$@"\n')
+    os.chmod(shim, 0o755)
+    return names
+
+
+def place(id_, command, expect, contract=None, env=None):
+    """이름 검사를 껍데기째 돌린다. contract 가 없으면 플러그인의 계약을 읽고, 가짜 홈에는 목록이 없다."""
+    return {"id": "plc-" + id_, "ac": "AC-13", "setup": "place", "argv": ["bash", "{hooks}/identifier-check.sh"], "stdin": hook_input(command),
+            "cwd": "{repo}", "env": {"CLAUDE_PRIVATE_WORDS": "", **({"CLAUDE_HARNESS_PATHS": "{" + contract + "}"} if contract else {}), **(env or {})},
+            "expect": {"out_max": 0, **expect}}
+
+
+SETUPS["place"] = setup_place
+PLACE_WORD = "gh pr create --title " + WORD + " --body-file {clean}"
+SCENES += [
+    *[place("nolist-" + n, c, {"rc": 0, "log": "nolist"}) for n, c in [("ls", "ls"), ("word", PLACE_WORD), ("send", "git " + PUSH + " origin fresh")]],
+    *[place(kind + "-out-" + n, c, {"rc": 2, "log": "error", "err_has": ["경로 계약 파일을 못 읽어"]}, kind)
+      for kind in ("torn", "hollow") for n, c in [("send", "git " + PUSH + " origin moved"), ("gh", "gh pr create --title t --body-file {clean}")]],
+    *[place(kind + "-in-" + n, c, {"rc": 0, "log": "error"}, kind) for kind in ("torn", "hollow") for n, c in [("ls", "ls"), ("commit", "git commit -m x")]],
+    place("listed-word", PLACE_WORD, {"rc": 2, "log": "blocked", "err_has": ["개인 식별자가 있다"], "err_lacks": [WORD]}, "listed"),
+    place("listed-clean", "gh pr create --title t --body-file {clean}", {"rc": 0, "log": "pass"}, "listed"),
+    place("listed-send", "git " + PUSH + " origin fresh", {"rc": 2, "log": "blocked"}, "listed"),
+    *[place("one-python-" + str(kind), "ls", {"rc": 0, "log": log, "file_has": [["{count}", "x"]], "file_lacks": [["{count}", "x\nx"]]}, kind,
+            {"PATH": "{shim}:" + os.environ.get("PATH", "")})
+      for kind, log in (("listed", "pass"), ("torn", "error"), (None, "nolist"))],
+]
+
+
+# ── 1.0.0 점검 구멍: 막기와 기록 (plugin-five-fix) ──
+GUARD_ON = json.dumps({"guard": {"prodDb": {"from": ["env:.env.prod:SCENE_DB_URL"]}}}, indent=1)
+GUARD_BROKEN = {   # 막기를 켰는데 깨진 설정
+    "comma": GUARD_ON.replace("]\n", "],\n"),
+    "conflict": "<<<<<<< HEAD\n" + GUARD_ON + "\n=======\n{}\n>>>>>>> side\n",
+    "list": '{"guard": {"prodDb": ["env:.env.prod:SCENE_DB_URL"]}}',
+    "guardlist": '{"guard": [{"prodDb": {"from": []}}]}',
+    "toplist": '[{"guard": {"prodDb": {"from": []}}}]',
+    "badbyte": GUARD_ON.replace("{", "{\udcff", 1),
+}
+GUARD_OFF = {   # 막기를 안 켰다. 깨져도 지나간다
+    "broken": '{"verify": {"test": "npm test",}}',
+    "badbyte": '{"verify": {"test": "\udcff"}}',
+    "null": '{"guard": {"prodDb": null}}',
+    "empty": '{"guard": {"prodDb": {}}}',
+    "word": '{"$comment": "prodDb 는 안 켰다", "guard": {}}',
+}
+CONFIG_BLOCK = {"rc": 2, "log": "blocked", "log_detail": "prodDb-config", "err_has": ["[prod-db-config]", "편집 도구", ".claude/harness.json"]}
+
+
+def setup_guard_text(base, home, env, text=""):
+    names = setup_proddb(base, home, env)
+    with open(os.path.join(names["repo"], ".claude", "harness.json"), "w", encoding="utf-8", errors="surrogateescape") as f:
+        f.write(text)
+    return names
+
+
+def setup_few_tools(base, home, env):
+    """python3 이 없는 PATH."""
+    bin_ = os.path.join(base, "few")
+    os.makedirs(bin_)
+    for tool in ("dirname", "date", "cat"):
+        os.symlink(shutil.which(tool), os.path.join(bin_, tool))
+    return {**setup_plain(base, home, env), "few": bin_}
+
+
+def setup_recorder(base, home, env):
+    """기록 훅의 레포. bash 를 부르면 표시 파일이 생긴다. nodir 은 폴더가 있어야 할 자리에 있는 파일이다."""
+    names = setup_rules(base, home, env)
+    shim = os.path.join(base, "shim")
+    os.makedirs(shim)
+    with open(os.path.join(shim, "bash"), "w", encoding="utf-8") as f:
+        f.write("#!/bin/sh\n: > '%s'\nexec /bin/bash \"$@\"\n" % os.path.join(base, "bash.ran"))
+    os.chmod(os.path.join(shim, "bash"), 0o755)
+    nodir = os.path.join(base, "nodir")
+    with open(nodir, "w", encoding="utf-8") as f:
+        f.write("x")
+    stage = os.path.join(base, "stage.jsonl")
+    with open(stage, "w", encoding="utf-8") as f:
+        f.write(json.dumps({"type": "assistant", "message": {"role": "assistant", "content": [
+            {"type": "text", "text": "단계 시작: 구현 · sample"}]}}, ensure_ascii=False) + "\n")
+    return {**names, "path": shim + os.pathsep + os.environ["PATH"], "nodir": nodir, "stage": stage}
+
+
+SETUPS.update({**{"guard_on_" + k: functools.partial(setup_guard_text, text=v) for k, v in GUARD_BROKEN.items()},
+               **{"guard_off_" + k: functools.partial(setup_guard_text, text=v) for k, v in GUARD_OFF.items()},
+               "guard_dead": functools.partial(setup_dead, inner=functools.partial(setup_guard_text, text=GUARD_BROKEN["comma"])),
+               "guard_off_dead": functools.partial(setup_dead, inner=functools.partial(setup_guard_text, text=GUARD_OFF["broken"])),
+               "few_tools": setup_few_tools, "recorder": setup_recorder})
+
+
+def session_start(id_, setup, expect):
+    return {"id": id_, "ac": "AC-3", "setup": setup, "argv": ["bash", "{hooks}/prod-db-check.sh"], "stdin": SESSION_START,
+            "cwd": "{repo}", "env": {}, "expect": {"rc": 0, **expect}}
+
+
+def recorder(id_, script, mode, stdin, expect, env=None):
+    return {"id": id_, "ac": "AC-8", "setup": "recorder", "argv": ["python3", "{hooks}/lib/" + script, *mode], "stdin": stdin,
+            "cwd": "{repo}", "env": {"PATH": "{path}", **(env or {})}, "expect": {"rc": 0, **expect}}
+
+
+def placed(id_, line, at, lacks=()):
+    """지적 한 줄의 자리가 장부에 남는 꼴. at 이 None 이면 자리 칸이 없다."""
+    grade = '"found": {\n     "aaaaaaa-1": {\n      "grade": "🟡"'
+    return rvw(id_, "AC-7", "rules", "- [aaaaaaa-1] " + line + "\n",
+               has(grade + (',\n      "at": "' + at + '"\n     }' if at else "\n     }"), lacks=lacks))
+
+
+FAILED = {"log": "error", "log_detail": "JSONDecodeError", "log_count": 1, "file_has": [["{base}/bash.ran", ""]]}
+QUIET = {"log_count": 0, "absent": ["{base}/bash.ran"]}
+BAD_INPUT = '{"session_id": "s-0001", "cwd": "{repo}", zzsecretword'
+MASTER_PUSH = "git " + PUSH_WORD + " " + FORCE_OPT + " origin "
+DENY_PAIRS = ("import json,sys; d=json.load(open(sys.argv[1]))['permissions']['deny']; "
+              "m=[x for x in d if 'main' in x]; w=[x.replace('main','master') for x in m]; "
+              "print(len(m), [x for x in w if x not in d]); sys.exit(0 if m and all(x in d for x in w) else 1)")
+
+SCENES += [
+    *[{**bdb("pf1-on-" + k, "AC-1", "ls", CONFIG_BLOCK), "setup": "guard_on_" + k} for k in GUARD_BROKEN],
+    *[{**bdb("pf1-off-" + k, "AC-2", "ls", BDB_PASS), "setup": "guard_off_" + k} for k in GUARD_OFF],
+    *[dead("pf1-dead-" + how, how, "ls", CONFIG_BLOCK, "guard_dead") for how in ("exit", "gone", "quiet")],
+    dead("pf1-dead-off", "exit", "ls", {"rc": 0, "log": "error", "log_detail": "danger-dead"}, "guard_off_dead"),
+    *[session_start("pf1-start-" + k, "guard_on_" + k, {"log": "warn", "out_has": ["systemMessage", "설정 파일을 못 읽음", "편집 도구"],
+                                                        "out_lacks": ["from 항목을 고친다", "종료 코드"]}) for k in GUARD_BROKEN],
+    *[session_start("pf1-start-off-" + k, "guard_off_" + k, {"log": "clean", "out_max": 0}) for k in GUARD_OFF],
+    session_start("pf1-start-from-kept", "proddb_bad", {"log": "warn", "out_has": ["꺼짐", "from 항목을 고친다"]}),
+    bdb("pf2-push", "AC-4", MASTER_PUSH + "master", deny("protected-force-push")),
+    bdb("pf2-push-ref", "AC-4", MASTER_PUSH + "HEAD:master", deny("protected-force-push")),
+    bdb("pf2-delete", "AC-4", "git branch -" + "D master", deny("protected-branch-delete")),
+    bdb("pf2-delete-near", "AC-4", "git branch -" + "D master-old", deny("protected-branch-delete")),
+    bdb("pf2-push-near", "AC-4", MASTER_PUSH + "feature/master-fix", BDB_PASS),
+    bdb("pf2-plain-push", "AC-4", "git " + PUSH_WORD + " origin master", BDB_PASS),
+    bdb("pf2-main-kept", "AC-4", MASTER_PUSH + "main", deny("protected-force-push")),
+    bdb("pf2-develop-kept", "AC-4", "git branch -" + "D develop", deny("protected-branch-delete")),
+    {"id": "pf2-template", "ac": "AC-4", "setup": "plain", "cwd": "{repo}", "expect": {"rc": 0},
+     "argv": ["python3", "-c", DENY_PAIRS, os.path.join(ROOT, "plugins", "claude-harness", "templates", ".claude", "settings.json")]},
+    {**bdb("pf4-no-python", "AC-6", "ls", {"rc": 0, "log": "nopython", "out_has": ['{"systemMessage":"', "python3"], "err_lacks": ["python3"]}),
+     "setup": "few_tools", "argv": ["/bin/bash", "{hooks}/block-dangerous-bash.sh"], "env": {"PATH": "{few}"}},
+    placed("pf5-inside", "🟡 규칙 없음 {repo}/src/a.py:3 — 하나", "src/a.py:3", lacks=['"at": "/']),
+    placed("pf5-inside-tick", "🟡 `{repo}/src/a.py:3-9` — 하나", "src/a.py:3-9", lacks=['"at": "/']),
+    placed("pf5-inside-rule-tick", "🟡 규칙 sample-rule-one `{repo}/src/a.py:3` — 하나", "src/a.py:3"),
+    placed("pf5-inside-bare", "🟡 {repo}/src/a.py:3 — 하나", "src/a.py:3"),
+    placed("pf5-outside", "🟡 규칙 없음 {base}/other/a.py:3 — 하나", None),
+    placed("pf5-outside-near", "🟡 규칙 없음 {repo}-old/a.py:3 — 하나", None),
+    placed("pf5-home", "🟡 규칙 없음 ~/a.py:3 — 하나", None),
+    placed("pf5-relative-kept", "🟡 규칙 없음 src/a.py:3 — 하나", "src/a.py:3"),
+    recorder("pf6-review-bad", STATUS_SCRIPT, [], BAD_INPUT, {**FAILED, "out_max": 0, "log_session": "s-0001"}),
+    recorder("pf6-review-other-agent", STATUS_SCRIPT, [], '{"agent_type": "x"}', QUIET),
+    *[recorder("pf6-" + m + "-bad", "rule_log.py", [m], BAD_INPUT, {**FAILED, "log_session": "s-0001"})
+      for m in ("judge", "loaded", "after-compact", "signal")],
+    recorder("pf6-deny-bad", "rule_log.py", ["deny", "sample-hook", "deny:sample"], BAD_INPUT, QUIET),
+    recorder("pf6-signal-ok", "rule_log.py", ["signal"], '{"cwd": "{repo}", "session_id": "s-0001", "prompt": "이거 매번 틀린다"}',
+             {**QUIET, **logged('"at": "신호"')}),
+    recorder("pf6-signal-no-room", "rule_log.py", ["signal"], '{"cwd": "{repo}", "session_id": "s-0001", "prompt": "이거 매번 틀린다"}',
+             {**FAILED, "log_detail": "CannotWrite", "out_max": 0}, {"CLAUDE_HARNESS_RULE_LOG": "{nodir}"}),
+    recorder("pf6-judge-no-room", "rule_log.py", ["judge"],
+             '{"agent_type": "claude-harness:rule-judge", "cwd": "{repo}", "session_id": "s-0001", "agent_transcript_path": "{talk}"}',
+             {**FAILED, "log_detail": "CannotWrite", "out_has": ["systemMessage", "못 썼다"]}, {"CLAUDE_HARNESS_RULE_LOG": "{nodir}"}),
+    recorder("pf6-after-compact-no-room", "rule_log.py", ["after-compact"],
+             '{"cwd": "{repo}", "session_id": "s-0001", "transcript_path": "{stage}"}',
+             {**FAILED, "log_detail": "CannotWrite", "out_has": ["압축 뒤 다시 싣기"]}, {"CLAUDE_HARNESS_RULE_LOG": "{nodir}"}),
+    recorder("pf6-no-log-room", STATUS_SCRIPT, [], BAD_INPUT, {"out_max": 0}, {"CLAUDE_HARNESS_HOOK_LOG": "{nodir}/x"}),
+]
+
+
+# ── 격리 환경 ───────────────────────────────────────────────────────────
+DROP_ENV = re.compile(r"^(GIT_ASKPASS|SSH_ASKPASS|GIT_CONFIG_COUNT|GIT_CONFIG_KEY_.*|GIT_CONFIG_VALUE_.*|GIT_CONFIG_PARAMETERS"
+                      r"|GIT_DIR|GIT_WORK_TREE|GIT_INDEX_FILE|GIT_COMMON_DIR|CLAUDE_PRIVATE_WORDS|CLAUDE_GH_ACCOUNTS"
+                      r"|CLAUDE_HARNESS_HOOK_LOG.*|CLAUDE_HARNESS_RULE_LOG|CLAUDE_PLUGIN_ROOT|CLAUDE_PROJECT_DIR"
+                      r"|CLAUDE_CONDUCTOR_CONFIG|CLAUDE_CONFIG_DIR|BASH_MAX_OUTPUT_LENGTH|CLAUDE_PR_MERGE_.*)$")
+
+
+def isolated_env(base, home, words, log):
+    env = {k: v for k, v in os.environ.items() if not DROP_ENV.match(k)}
+    env.update({
+        "HOME": home,
+        "CLAUDE_HARNESS_HOOK_LOG": log,
+        "CLAUDE_PRIVATE_WORDS": words,   # identifier-check.sh 머리: 있으면 이 경로를 목록으로 쓴다
+        "GIT_CONFIG_GLOBAL": "/dev/null",
+        "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_TERMINAL_PROMPT": "0",
+        "GIT_AUTHOR_NAME": "scene", "GIT_AUTHOR_EMAIL": "scene@example.invalid",
+        "GIT_COMMITTER_NAME": "scene", "GIT_COMMITTER_EMAIL": "scene@example.invalid",
+        "TMPDIR": base,
+    })
+    return env
+
+
+def fill(value, names):
+    if isinstance(value, str):
+        for k, v in names.items():
+            value = value.replace("{" + k + "}", v)
+        return value
+    if isinstance(value, list):
+        return [fill(v, names) for v in value]
+    if isinstance(value, dict):
+        return {k: fill(v, names) for k, v in value.items()}
+    return value
+
+
+def last_log(log):
+    """훅 기록 마지막 줄의 (결과 칸, 상세 칸, 세션 칸, 레포 칸, 시간 칸). 없는 칸은 None."""
+    try:
+        with open(log, encoding="utf-8") as f:
+            lines = [ln for ln in f.read().splitlines() if ln]
+    except OSError:
+        return None, None, None, None, None
+    cols = lines[-1].split("\t") if lines else []
+    return tuple(cols[i] if len(cols) > i else None for i in (3, 5, 6, 1, 4))
+
+
+def count_log(log):
+    """훅 기록의 줄 수. 파일이 없으면 0."""
+    try:
+        with open(log, encoding="utf-8") as f:
+            return sum(1 for ln in f if ln.strip())
+    except OSError:
+        return 0
+
+
+def run_scene(scene):
+    """→ 어긋난 줄 목록(빈 목록이면 기대대로)."""
+    sid = scene.get("id", "?")
+    with tempfile.TemporaryDirectory(prefix="hook-scenes-") as tmp:
+        base = os.path.realpath(tmp)
+        home = os.path.join(base, "home")
+        os.makedirs(os.path.join(home, ".claude"))
+        words = os.path.join(base, "words.txt")
+        with open(words, "w", encoding="utf-8") as f:
+            f.write(WORD + "\n")
+        log = os.path.join(base, "hook-log.tsv")
+        env = isolated_env(base, home, words, log)
+        names = {"hooks": HOOKS, "home": home, "words": words, "base": base, "month": time.strftime("%Y-%m")}
+        setup = SETUPS.get(scene.get("setup", ""))
+        if setup is None:
+            return [f"✗ 장면 {sid}: 준비 함수 {scene.get('setup')!r} 없음"]
+        try:
+            names.update(setup(base, home, env))
+        except Exception as e:  # 준비가 깨지면 장면 결과로 세지 않고 어긋남으로 찍는다
+            return [f"✗ 장면 {sid}: 준비 실패 — {e}"]
+        argv = fill(scene["argv"], names)
+        stdin = fill(scene.get("stdin", ""), names)
+        cwd = fill(scene.get("cwd", base), names)
+        env.update(fill(scene.get("env", {}), names))
+        started = time.monotonic()
+        try:
+            r = subprocess.run(argv, input=stdin, cwd=cwd, env=env, capture_output=True, text=True,
+                               timeout=SCENE_TIMEOUT)
+        except subprocess.TimeoutExpired:
+            return [f"✗ 장면 {sid}: {SCENE_TIMEOUT}초 안에 안 끝남"]
+        took = time.monotonic() - started
+        got_log, got_detail, got_session, got_repo, got_ms = last_log(log)
+        got_count = count_log(log)
+        left = [p for p in fill(scene.get("expect", {}).get("absent", []), names) if os.path.exists(p)]
+        lacking = []
+        for path, want in fill(scene.get("expect", {}).get("file_has", []), names):
+            try:
+                with open(path, encoding="utf-8") as f:
+                    body = f.read()
+            except OSError:
+                body = None
+            if body is None or want not in body:
+                lacking.append((path, want))
+        present = []
+        for path, want in fill(scene.get("expect", {}).get("file_lacks", []), names):
+            try:
+                with open(path, encoding="utf-8") as f:
+                    body = f.read()
+            except OSError:
+                body = None
+            if body is None or want in body:   # 파일이 없으면 「없다」를 본 것이 아니다
+                present.append((path, want))
+
+    exp, bad = scene.get("expect", {}), []
+    if "rc" in exp and r.returncode != exp["rc"]:
+        bad.append(f"종료 {r.returncode}(기대 {exp['rc']})")
+    for key, stream, want in (("err_has", r.stderr, True), ("err_lacks", r.stderr, False),
+                              ("out_has", r.stdout, True), ("out_lacks", r.stdout, False)):
+        for s in exp.get(key, []):
+            if (s in stream) != want:
+                bad.append(f"{key} {s!r}")
+    if "out_max" in exp and len(r.stdout) > exp["out_max"]:
+        bad.append(f"stdout {len(r.stdout)}자(상한 {exp['out_max']})")
+    for word, want in fill(exp.get("out_count", []), names):
+        if r.stdout.count(word) != want:
+            bad.append(f"out_count {word!r} {r.stdout.count(word)}번(기대 {want})")
+    for p in left:
+        bad.append(f"있으면 안 되는 파일 {os.path.basename(p)}")
+    for path, want in lacking:
+        bad.append(f"file_has {os.path.basename(path)} {want!r}")
+    for path, want in present:
+        bad.append(f"file_lacks {os.path.basename(path)} {want!r}")
+    if exp.get("log") is not None and got_log != exp["log"]:
+        bad.append(f"훅 기록 {got_log!r}(기대 {exp['log']!r})")
+    if exp.get("log_count") is not None and got_count != exp["log_count"]:
+        bad.append(f"훅 기록 {got_count}줄(기대 {exp['log_count']}줄)")
+    if exp.get("log_detail") is not None and got_detail != exp["log_detail"]:
+        bad.append(f"훅 기록 상세 {got_detail!r}(기대 {exp['log_detail']!r})")
+    if exp.get("log_session") is not None and got_session != exp["log_session"]:
+        bad.append(f"훅 기록 세션 {got_session!r}(기대 {exp['log_session']!r})")
+    if exp.get("log_repo") is not None and got_repo != exp["log_repo"]:
+        bad.append(f"훅 기록 레포 {got_repo!r}(기대 {exp['log_repo']!r})")
+    if exp.get("log_ms") is not None and bool(re.fullmatch(r"[1-9][0-9]*", got_ms or "")) != exp["log_ms"]:
+        bad.append(f"훅 기록 시간 {got_ms!r}(기대 {'0보다 큰 숫자' if exp['log_ms'] else '빈칸'})")
+    if exp.get("max_s") is not None and took > exp["max_s"]:
+        bad.append(f"걸린 시간 {took:.1f}초(상한 {exp['max_s']}초)")
+    return [f"✗ 장면 {sid}({scene.get('ac', '?')}): " + " · ".join(bad)] if bad else []
+
+
+# ── 사본 짝 ─────────────────────────────────────────────────────────────
+FRONT_A = "kits/react-vite"
+FRONT_B = "kits/fullstack/apps/web"
+FRONT_SKIP = {"src/shared/api/generated.ts": "생성물"}
+# 허용한 차이 줄: (파일, 쪽, 줄 글자). 쪽 a = react-vite, b = fullstack/apps/web. 양쪽 글자를 다 적어 한쪽만 바뀌어도 어긋난다.
+FRONT_ALLOWED = [
+    (".prettierignore", "a", "# 백엔드 계약 스냅샷(백엔드가 만든 그대로 둔다)"),
+    (".prettierignore", "a", "contracts/openapi.json"),
+    (".prettierignore", "a", "# 생성물. 정본은 contracts/openapi.json 이고 pnpm gen:api 가 다시 쓴다"),
+    (".prettierignore", "b", "# 생성물. 정본은 ../api/contracts/openapi.json 이고 pnpm gen:api 가 다시 쓴다"),
+    ("package.json", "a", '  "name": "react-vite",'),
+    ("package.json", "b", '  "name": "web",'),
+    ("package.json", "a", '    "gen:api": "openapi-typescript contracts/openapi.json -o src/shared/api/generated.ts",'),
+    ("package.json", "b", '    "gen:api": "openapi-typescript ../api/contracts/openapi.json -o src/shared/api/generated.ts",'),
+    ("vite.config.ts", "a", "    // 백엔드는 다른 레포에 있다. 브라우저는 /api 로만 부르고 dev 서버가 백엔드로 넘긴다(같은 출처 → CORS 불필요)."),
+    ("vite.config.ts", "a", "    // 주소는 백엔드 로컬 포트로 바꾼다. 운영도 같은 출처(리버스 프록시가 /api 를 백엔드로)로 둔다."),
+    ("vite.config.ts", "b", "    // 같은 출처: 브라우저는 /api 로만 부르고 dev 서버가 api 로 넘긴다. 그래서 api 에 CORS 설정이 없다."),
+    ("vite.config.ts", "b", "    // 운영도 같은 출처(리버스 프록시가 /api 를 api 로)로 둔다."),
+]
+
+KIT_README = "kits/README.md"
+MERGE_CODE = "plugins/claude-harness/hooks/lib/pr_merge_ok.py"
+# 조건을 풀어 적는 글은 이 한 장이다
+MERGE_DOC = "plugins/claude-harness/docs/merge-conditions.md"
+# pr_merge_ok.py docstring 조건 번호 → MERGE_DOC 의 같은 번호 줄 굵은 글자에서 찾을 핵심 낱말. 조건 수가 바뀌면 이 표가 어긋남을 낸다
+MERGE_WORDS = {1: "규칙 파일 변경 0", 2: "Risk", 3: "사람이 볼 것", 4: "CI 체크 전부 통과", 5: "리뷰 체크 성공", 6: "리뷰 기록"}
+# MERGE_DOC 을 가리켜야 하는 자리와 그 자리를 찾는 닻(줄 번호가 아니라 글자)
+MERGE_LINK = "docs/merge-conditions.md"
+MERGE_DOCS = [
+    ("plugins/claude-harness/skills/conductor/SKILL.md", "자동 머지 조건을 채우고 예외에 걸리지 않은 PR은 트랙이 머지하고"),
+    ("plugins/claude-harness/skills/conductor/references/decisions.md", "- **트랙이 머지**"),
+    ("plugins/claude-harness/docs/track-common.md", "의 조건을 모두 채우고, 그 글의"),
+    ("plugins/claude-harness/docs/track-common.md", "- 위 조건을 하나라도 못 채운 PR은 트랙이 머지하지 않는다"),
+    ("plugins/claude-harness/skills/pr-write/SKILL.md", "- 누가 머지하나:"),
+    ("plugins/claude-harness/skills/pr-write/SKILL.md", "- `gh pr merge`는 `block-dangerous-bash`가 그 PR을 읽어"),
+    ("plugins/claude-harness/hooks/block-dangerous-bash.sh", "# PR 머지 — 훅이 그 PR 을 한 번 읽어"),
+]
+
+
+def read_text(rel, overrides):
+    if rel in overrides:
+        return overrides[rel]
+    with open(os.path.join(ROOT, rel), encoding="utf-8") as f:
+        return f.read()
+
+
+def tracked(prefix):
+    r = subprocess.run(["git", "-c", "core.quotePath=false", "ls-files", "-z", "--", prefix],
+                       cwd=ROOT, capture_output=True, text=True, check=True)
+    return {p[len(prefix) + 1:] for p in r.stdout.split("\0") if p}
+
+
+def check_front(overrides, notes):
+    bad = []
+    common = sorted(tracked(FRONT_A) & tracked(FRONT_B))
+    allowed = set(FRONT_ALLOWED)
+    seen = set()
+    for rel in common:
+        if rel in FRONT_SKIP:
+            notes.append(f"뺌: {rel}({FRONT_SKIP[rel]})")
+            continue
+        a = read_text(f"{FRONT_A}/{rel}", overrides).splitlines()
+        b = read_text(f"{FRONT_B}/{rel}", overrides).splitlines()
+        for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+            if tag == "equal":
+                continue
+            for side, lines, start in (("a", a[i1:i2], i1), ("b", b[j1:j2], j1)):
+                for k, text in enumerate(lines):
+                    key = (rel, side, text)
+                    if key in allowed:
+                        seen.add(key)
+                        continue
+                    where = FRONT_A if side == "a" else FRONT_B
+                    bad.append(f"✗ 프론트 틀: {where}/{rel}:{start + k + 1} 허용 밖 차이 {text[:80]!r}")
+    for rel, side, text in sorted(allowed - seen):
+        bad.append(f"✗ 프론트 틀: 허용 줄이 차이에 없다({rel} · {side}) {text[:80]!r} — 허용 목록을 줄인다")
+    return bad
+
+
+def version_key(tag):
+    return tuple(int(x) for x in tag[len("kits-v"):].split("."))
+
+
+def check_kit_version(overrides, notes):
+    r = subprocess.run(["git", "tag", "-l", "kits-v*"], cwd=ROOT, capture_output=True, text=True, check=True)
+    tags = [t for t in r.stdout.split() if re.fullmatch(r"kits-v\d+\.\d+\.\d+", t)]
+    if not tags:
+        notes.append("건너뜀: kit 버전 인용(kits-v 태그 없음, 얕은 클론)")
+        return []
+    top = max(tags, key=version_key)
+    quoted = set(re.findall(r"kits-v\d+\.\d+\.\d+", read_text(KIT_README, overrides)))
+    if not quoted:
+        return [f"✗ kit 버전 인용: {KIT_README}에 kits-vX.Y.Z 인용이 없다"]
+    return [f"✗ kit 버전 인용: {KIT_README}의 {q} ≠ 가장 높은 태그 {top}" for q in sorted(quoted) if q != top]
+
+
+def merge_conditions(text):
+    """pr_merge_ok.py docstring 의 「조건:」 아래 번호 줄 → {번호: 줄}."""
+    m = re.search(r'^"""(.*?)"""', text, re.S | re.M)
+    doc = m.group(1) if m else ""
+    block = doc.split("조건:", 1)[1] if "조건:" in doc else ""
+    block = re.split(r"^report =", block, maxsplit=1, flags=re.M)[0]
+    return {int(n): ln for n, ln in re.findall(r"^  (\d+)\. (.*)$", block, re.M)}
+
+
+def merge_doc_conditions(text):
+    """MERGE_DOC 의 「## 조건」 절 번호 줄 → {번호: 굵은 글자}. 절이 없으면 None."""
+    m = re.search(r"^## 조건\n(.*?)(?=^## |\Z)", text, re.S | re.M)
+    return {int(n): bold for n, bold in re.findall(r"^(\d+)\. \*\*(.+?)\*\*", m.group(1), re.M)} if m else None
+
+
+def paragraph(text, anchor):
+    lines = text.splitlines()
+    for i, ln in enumerate(lines):
+        if anchor in ln:
+            if ln.lstrip().startswith("- "):   # 목록 줄은 그 줄 하나다. 옆 줄의 글자로 통과하지 않게 한다
+                return ln
+            comment = ln.lstrip().startswith("#") and not ln.lstrip().startswith("##")
+            out = [ln]
+            for nxt in lines[i + 1:]:
+                if not nxt.strip() or (comment and not nxt.lstrip().startswith("#")):
+                    break
+                out.append(nxt)
+            return "\n".join(out)
+    return None
+
+
+def check_merge(overrides, notes):
+    conds = merge_conditions(read_text(MERGE_CODE, overrides))
+    if sorted(conds) != sorted(MERGE_WORDS):
+        return [f"✗ 머지 조건: {MERGE_CODE} 조건 번호 {sorted(conds)} ≠ 대응표 {sorted(MERGE_WORDS)} — 대응표와 머지 조건 글을 같이 고친다"]
+    bad = []
+    said = merge_doc_conditions(read_text(MERGE_DOC, overrides))
+    if said is None:
+        bad.append(f"✗ 머지 조건: {MERGE_DOC}에서 「## 조건」 절을 못 찾음")
+    else:
+        bad += [f"✗ 머지 조건: {MERGE_DOC}에 조건 {n}({word})이 없다"
+                for n, word in sorted(MERGE_WORDS.items()) if word not in said.get(n, "")]
+    for rel, anchor in MERGE_DOCS:
+        para = paragraph(read_text(rel, overrides), anchor)
+        if para is None:
+            bad.append(f"✗ 머지 조건: {rel}에서 닻 {anchor!r}을 못 찾음")
+        elif MERGE_LINK not in para:
+            bad.append(f"✗ 머지 조건: {rel}의 {anchor!r} 자리가 {MERGE_LINK}를 안 가리킨다")
+    return bad
+
+
+COPIES = [
+    ("프론트 틀 둘", check_front),
+    ("kit 버전 인용", check_kit_version),
+    ("머지 조건 글", check_merge),
+]
+
+
+# ── 실행 ────────────────────────────────────────────────────────────────
+def run_all(scenes, overrides, quiet=False):
+    bad, notes = [], []
+    for scene in scenes:
+        bad += run_scene(scene)
+    for _name, check in COPIES:
+        bad += check(overrides, notes)
+    if not quiet:
+        for ln in notes + bad:
+            print(ln)
+        print(f"장면 {len(scenes)}개 · 사본 짝 {len(COPIES)}개 · 어긋남 {len(bad)}")
+    return bad
+
+
+def self_check():
+    ok = True
+    wrong = copy.deepcopy(SCENES)
+    wrong[0]["expect"]["rc"] = wrong[0]["expect"].get("rc", 0) + 1
+    caught = [b for b in run_all(wrong[:1], {}, quiet=True) if b.startswith("✗ 장면")]
+    print(f"{'✓' if caught else '✗'} 변이 1: 첫 장면 기대 종료 코드를 틀리게 → {'잡음' if caught else '못 잡음'}")
+    ok &= bool(caught)
+
+    rel = sorted(set(tracked(FRONT_A) & tracked(FRONT_B)) - set(FRONT_SKIP))[0]
+    path = f"{FRONT_A}/{rel}"
+    over = {path: read_text(path, {}) + "self-check 허용 밖 줄\n"}
+    caught = [b for b in check_front(over, []) if "허용 밖 차이" in b]
+    print(f"{'✓' if caught else '✗'} 변이 2: {path}에 허용 밖 한 줄 → {'잡음' if caught else '못 잡음'}")
+    ok &= bool(caught)
+
+    lines = read_text(MERGE_DOC, {}).splitlines(keepends=True)
+    over = {MERGE_DOC: "".join(ln.replace(MERGE_WORDS[6], "") if ln.startswith("6. ") else ln for ln in lines)}
+    caught = [b for b in check_merge(over, []) if MERGE_DOC in b and "조건 6" in b]
+    print(f"{'✓' if caught else '✗'} 변이 3: {MERGE_DOC}의 조건 6 줄에서 낱말을 뺌 → {'잡음' if caught else '못 잡음'}")
+    ok &= bool(caught)
+
+    rel, anchor = next(x for x in MERGE_DOCS if x[0].endswith("track-common.md"))
+    lines = read_text(rel, {}).splitlines(keepends=True)
+    over = {rel: "".join(ln.replace(MERGE_LINK, "") if anchor in ln else ln for ln in lines)}
+    caught = [b for b in check_merge(over, []) if rel in b and anchor in b]
+    print(f"{'✓' if caught else '✗'} 변이 4: {rel}의 두 자리 가운데 하나에서만 경로를 뺌 → {'잡음' if caught else '못 잡음'}")
+    ok &= bool(caught)
+    return 0 if ok else 1
+
+
+def wait_turn():
+    """전체 검사의 차례를 기다린다. 돌아도 되면 True, 상한까지 차례가 안 오면 False.
+
+    잠금은 닫지 않고 프로세스가 끝날 때까지 쥔다. 파일을 지우면 두 검사가 서로 다른 파일을 잠글 수 있어 지우지 않는다."""
+    try:
+        fd = os.open(LOCK_PATH, os.O_RDONLY | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+        deadline = time.monotonic() + LOCK_WAIT
+        told = False
+        while True:
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                return True
+            except BlockingIOError:
+                if not told:
+                    print(f"다른 장면 검사가 끝나기를 기다린다(최대 {LOCK_WAIT / 60:g}분). 이 명령은 시간 제한 10분으로 부른다",
+                          file=sys.stderr, flush=True)
+                    told = True
+                if time.monotonic() >= deadline:
+                    print("차례가 오지 않아 장면 검사를 돌리지 않았다", file=sys.stderr, flush=True)
+                    return False
+                time.sleep(1)
+    except OSError as e:
+        print(f"장면 검사의 줄을 서지 못해 그대로 돈다: {e}", file=sys.stderr, flush=True)
+        return True
+
+
+def main(argv):
+    if argv[1:] == ["--self-check"]:
+        return self_check()
+    if argv[1:]:
+        print("쓰는 법: python3 scripts/hook-scenes.py [--self-check]", file=sys.stderr)
+        return 1
+    if not wait_turn():
+        return 1
+    return 1 if run_all(SCENES, {}) else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

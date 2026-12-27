@@ -13,46 +13,54 @@ ls build.gradle.kts build.gradle pom.xml package.json tsconfig.json next.config.
 
 | 있는 것 | 팩 | 비고 |
 |---|---|---|
-| `build.gradle.kts`·`build.gradle`·`pom.xml` + 본문에 `org.springframework.boot` | `be/kotlin-spring` | 공통 층 `be/rules/` + 공통 `functional-programming`. Kotlin 소스(`src/main/kotlin`)가 없으면 팩을 적용하지 않고 묻는다 |
-| `package.json`의 dependencies에 `next` | `fe/nextjs` | TS 조건부 두 파일(`typescript` · `functional-programming`) + 공통 층 `fe/rules/` |
+| `build.gradle.kts`·`build.gradle`·`pom.xml` + 본문에 `org.springframework.boot` | `be/kotlin-spring` | 공통 층 `be/rules/`. Kotlin 소스(`src/main/kotlin`)가 없으면 팩을 적용하지 않고 묻는다 |
+| `package.json`의 dependencies에 `next` | `fe/nextjs` | TS 조건부 파일 `typescript` + 공통 층 `fe/rules/` |
 | `vite.config.*` + dependencies에 `react` (`next` 없음) | `fe/react-vite` | TS 조건부 두 파일 + 공통 층 `fe/rules/`. `fsd.md`는 처음 레포는 기본, 기존 레포는 FSD일 때만(하네스 레포 ADR-032 D6). ESLint 설정 정본은 하네스 레포 `kits/fullstack/apps/web/eslint.config.*` |
 | `package.json`의 dependencies에 `@nestjs/core` | `be/nestjs` | TS 조건부 두 파일 + 공통 층 `be/rules/`. ⚠️ 미실측 팩(첫 레포에서 pack.md를 고친다) |
 | `tsconfig.json`만 | (팩 없음) | 기존 TS 조건부 규칙만 |
 
 - ⛔ **스택을 추측하지 않는다.** 빌드 파일이 없거나 표에 없는 조합이면 사용자에게 묻는다.
-- **모노레포**면 앱 디렉터리마다 따로 판정한다(`apps/api`, `apps/web` …). 팩 규칙의 `paths:` 앞에 그 디렉터리를 붙여 복사한다. 예: `**/controller/**` → `apps/api/**/controller/**`.
+- **모노레포**면 앱 디렉터리마다 따로 판정한다(`apps/api`, `apps/web` …). 팩 규칙의 `paths:`와 장치의 `@` glob 앞에 그 디렉터리를 붙여 복사한다. 예: `**/controller/**` → `apps/api/**/controller/**`.
 - 판정 결과는 `harness.json.stacks.packs`에 `[{ "pack": "be/kotlin-spring", "root": "apps/api" }, { "pack": "fe/react-vite", "root": "apps/web" }]` 형태로 남긴다. `harness-doctor`가 이 값으로 정합을 본다.
 
 ## 팩 구성
 
-프론트 · 백엔드 팩은 두 층이다(하네스 레포 ADR-032 D1, 하네스 레포 ADR-052 D1 · D2). 스택 층 팩을 고르면 그 층의 공통 층 `rules/`가 같이 복사된다.
+프론트 · 백엔드 팩은 두 층이다(하네스 레포 ADR-032 D1, 하네스 레포 ADR-052 D1 · D2). 스택 층 팩을 고르면 그 층의 공통 층 `rules/`와 `references/`가 같이 복사된다.
 
 ```
 fe/                 프론트 공통 층. pack.md 없음
   rules/*.md        두 스택 공통 규칙
+  references/*.md   그 규칙이 가리키는 설명. 레포 .claude/references/ 로 간다
   ledger/           장부 틀(rules/ 밖에 둔다)
   <스택>/           스택 층(nextjs · react-vite). 팩 id 는 fe/<스택>
     pack.md         검증 명령 후보(실행해서 통과한 것만 verify 로) · test/tdd 제안 · CI 셋업 스텝
     rules/*.md      그 스택 고유 규칙
+    references/*.md 그 규칙이 가리키는 설명(있는 팩만)
 be/                 백엔드 공통 층. pack.md 없음
   rules/*.md        두 스택 공통 규칙(api · db · domain · service)
   ledger/           장부 틀(rules/ 밖에 둔다)
   <스택>/           스택 층(kotlin-spring · nestjs). 팩 id 는 be/<스택>
     pack.md         fe/<스택>/pack.md 와 같은 칸
     rules/*.md      그 스택 고유 규칙(프레임워크 글자)
+    references/*.md 그 규칙이 가리키는 설명(있는 팩만)
+design/             디자인 층. 팩 · pack.md · rules/ 없음
+  ledger/           디자인 장부 틀 · 채점 기준만(rules/ 밖에 둔다)
 ops/                운영 층. 팩 · pack.md · rules/ 없음
   ledger/           운영 장부 틀 · 채점 기준만(rules/ 밖에 둔다)
 ```
 
-공통 층 규칙에는 스택 이름 · 프레임워크 API를 쓰지 않는다. 그 글자가 든 줄은 스택 층 규칙에 둔다. 어느 층이든 `rules/*.md`는 전부 `paths:` 필수이고 파일당 ≈4KB 이하다.
+공통 층 규칙에는 스택 이름 · 프레임워크 API를 쓰지 않는다. 그 글자가 든 줄은 스택 층 규칙에 둔다. 어느 층이든 `rules/*.md`는 전부 `paths:` 필수다. 설명은 `references/`에 둔다.
+
+스택과 상관없는 공통 규칙(`templates/.claude/rules/`)에 파일을 더하면 `scripts/rule_lay.py`의 까는 목록(`ALWAYS`나 `candidates`)도 같이 고친다. 안 고치면 「까는 때가 정해지지 않은 파일」로 빠져 안 깔린다. 어느 규칙 파일이든, 지켰는지가 코드에 안 남는 절차를 말하는 규칙을 더하면 `(사람)`을 붙인다. 안 붙이면 기존 레포에 깔 때 코드와 견주다 빠질 수 있다.
 
 ## 장부
 
-장부는 레포의 프론트 · 백엔드 구현 방법과 배포 · 운영 결정이다. 레포 `.claude/rules/`에 두고, `paths:`가 맞는 파일을 만질 때 실린다. 레포에 계속 두는 문서이고 작업마다 만들지 않는다.
+장부는 레포의 프론트 · 백엔드 구현 방법, 화면을 넘는 디자인 결정, 배포 · 운영 결정이다. 레포 `.claude/rules/`에 두고, `paths:`가 맞는 파일을 만질 때 실린다. 레포에 계속 두는 문서이고 작업마다 만들지 않는다.
 
 - 프론트: 레포 `.claude/rules/frontend.md`. 틀은 `fe/ledger/frontend.md`, 다 쓴 뒤 돌리는 채점 기준은 `fe/ledger/checkpoints.md`다(하네스 레포 ADR-032 D2)
 - 백엔드: 레포 `.claude/rules/backend.md` · `backend-data.md` · `backend-ops.md`. 틀은 `be/ledger/`의 같은 이름 세 파일, 채점 기준은 `be/ledger/checkpoints.md`다(하네스 레포 ADR-052 D4)
-- 운영: 레포 `.claude/rules/operations.md`. 틀은 `ops/ledger/operations.md`, 채점 기준은 `ops/ledger/checkpoints.md`다. 팩과 상관없이 모든 레포에 깐다. 배포 흔적이 없으면 결정 칸이 「미정: 배포 전」이다(하네스 레포 ADR-055 D1 · D6)
+- 디자인: 레포 `.claude/rules/design.md`. 틀은 `design/ledger/design.md`, 채점 기준은 `design/ledger/checkpoints.md`다. 팩과 상관없이 화면이 있는 레포에만 깐다. 여러 화면에서 같아야 하는 디자인 결정만 적는다(하네스 레포 ADR-126)
+- 운영: 레포 `.claude/rules/operations.md`. 틀은 `ops/ledger/operations.md`, 채점 기준은 `ops/ledger/checkpoints.md`다. 팩과 상관없이 본다. 배포와 서버를 누가 맡는지(`.claude/harness.json`의 `ops.owner`)에 따라 갈린다. 다른 사람이 맡으면 깔지 않고, 화면 배포만 하면 `harness-init`의 남기는 줄만 깔고, 서버까지 맡으면 틀 전체를 깐다(하네스 레포 ADR-120). 배포 흔적이 없으면 결정 칸이 「미정: 배포 전」이다(하네스 레포 ADR-055 D1 · D6)
 
 공통 원칙:
 
@@ -61,7 +69,7 @@ ops/                운영 층. 팩 · pack.md · rules/ 없음
 - 결정만 짧게 쓴다. 개념 설명 · 원칙은 장부에 넣지 않는다
 - 결정이 바뀌면 ADR과 같은 PR에서 장부를 고친다
 
-작성 갈래(`harness-init`이 묻는다. 두 층 공통):
+작성 갈래(`harness-init`이 묻는다. 층 공통):
 
 - 처음 레포: 요구사항 · 구조 문서를 읽고 쓴다. 문서가 없으면 틀만 깔고 결정 칸을 「미정」으로 둔다
 - 기존 레포: 코드에서 지금 쓰는 결정을 근거 경로와 함께 적는다. 근거를 못 찾았거나 방식이 섞여 있으면 「미정」과 찾은 것을 적는다. 새 결정을 만들지 않는다
@@ -73,7 +81,7 @@ ops/                운영 층. 팩 · pack.md · rules/ 없음
 
 틀의 배우는 칸(`<!-- 안 정하면: … -->` 주석)은 「미정」 항목을 물을 때 같이 보이고, 레포 사본에서는 지운다.
 
-나누기: 백엔드 장부는 처음부터 세 파일이다(묶음이 많아 한 파일이면 ≈4KB를 넘는다). 장마다 `paths:`가 다르고, 넘어도 더 나누지 않고 바이트를 보고한다(하네스 레포 ADR-052 D6). 프론트 장부가 ≈4KB를 넘으면 「테스트와 확인」을 `frontend-testing.md`로 떼고 `paths:`를 테스트 · 스토리 · E2E 파일로 좁힌다. 「제품 계측」은 본 장부에 남긴다(이벤트를 보내는 앱 코드에 실려야 한다). 그래도 넘으면 「서버 데이터와 폼」 · 「로그인과 보안」을 `frontend-data.md`로 뗀다. 나눈 파일마다 같은 머리 줄과 `paths:`를 둔다.
+나누기: 백엔드 장부는 처음부터 세 파일이다. 장마다 `paths:`가 달라서 만지는 파일에 걸리는 장만 실린다. 기존 레포에 채워 재 보니, 실리는 양은 적는 법을 조여서가 아니라 이렇게 나눠서 줄었다. 더 나누지 않고 바이트를 보고한다(하네스 레포 ADR-052 D6). 프론트 장부는 한 파일로 둔다. 사용자가 나누자고 하면 「테스트와 확인」을 `frontend-testing.md`로 떼고 `paths:`를 테스트 · 스토리 · E2E 파일로 좁힌다. 「제품 계측」은 본 장부에 남긴다(이벤트를 보내는 앱 코드에 실려야 한다). 더 나누자고 하면 「서버 데이터와 폼」 · 「로그인과 보안」을 `frontend-data.md`로 뗀다. 나눈 파일마다 같은 머리 줄과 `paths:`를 둔다.
 
 틀은 `rules/` 밖에 둔다. 업그레이드 모드는 `rules/` 폴더와 파일 이름으로 3방향 diff 대상을 고르므로, 틀이 그 안에 있으면 채운 장부가 빈 틀과 diff 된다. 업그레이드 모드는 장부를 3방향 diff 하지 않고, 틀에 새로 생긴 항목만 승인 뒤 「미정」으로 더한다.
 

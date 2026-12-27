@@ -1,6 +1,6 @@
 # nestjs 팩 (`be/nestjs`)
 
-TS 프로젝트이므로 기존 조건부 규칙 `rules/{typescript,functional-programming}.md`와 공통 층 `be/rules/`도 같이 복사한다. 이 팩은 그 위에 NestJS 전용만 더한다.
+TS 프로젝트이므로 기존 조건부 규칙 `rules/typescript.md`와 공통 층 `be/rules/`도 같이 복사한다. 이 팩은 그 위에 NestJS 전용만 더한다.
 
 ⚠️ **미실측 팩이다(2026-10-20).** 이 팩을 쓰는 레포가 아직 없다. 첫 레포에서 아래 후보를 실제로 돌려 보고 이 파일을 고친다.
 

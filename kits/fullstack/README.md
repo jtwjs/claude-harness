@@ -1,6 +1,6 @@
 # fullstack kit
 
-웹+서버 모노레포. `apps/api`(Spring Boot 4.2 · Kotlin 2.4 · JDK 21 · MySQL 8.4)와 `apps/web`(React 19 · Vite · TypeScript · Node 24 · pnpm · TanStack Router(파일 기반) · TanStack Query · zustand · tailwind 4)이 OpenAPI 계약 하나로 묶인다.
+웹+서버 모노레포. `apps/api`(Spring Boot 4.2 · Kotlin 2.5 · JDK 21 · MySQL 8.4)와 `apps/web`(React 19 · Vite · TypeScript · Node 24 · pnpm · TanStack Router(파일 기반) · TanStack Query · zustand · tailwind 4)이 OpenAPI 계약 하나로 묶인다.
 
 ```
 compose.yaml              로컬 MySQL. apps/api 의 bootRun 이 자동 기동
@@ -28,6 +28,8 @@ apps/api 코드 ──(OpenApiContractTest)──▶ apps/api/contracts/openapi.
 2. `apps/web`에서 `pnpm gen:api`로 타입을 다시 만든다. 생성 타입이 스냅샷과 다르면 CI `contract` 잡이 실패한다.
 3. 스냅샷과 생성 타입을 같은 커밋에 넣는다.
 
+기본값이 있고 null이 안 되는 요청 필드(예: `val pinned: Boolean = false`)는 빠져도 서버가 받지만, 계약에는 「필수」로 적힌다.
+
 화면 코드는 `generated.ts`의 타입만 쓰고(손으로 쓴 응답 타입 없음), `@/shared/api`가 다시 내보낸 이름으로 가져온다(생성 파일 직접 import는 lint가 막는다). 호출은 `shared/api/client.ts`의 `api`(openapi-fetch)를 `unwrap()`으로 감싼다. 실패 응답의 ProblemDetail은 `ApiError(status, detail)`로 바뀐다. 에러 응답은 api 컨트롤러의 `@ApiResponse(ProblemDetail)`로 계약에 드러난다.
 
 ## 검증 명령
@@ -37,7 +39,7 @@ apps/api 코드 ──(OpenApiContractTest)──▶ apps/api/contracts/openapi.
 | 단계 | 명령 | 비고 |
 |---|---|---|
 | format | `./gradlew ktlintCheck` | 고치기는 `./gradlew ktlintFormat` |
-| lint | — | detekt는 Kotlin 2.4 안정판 미지원 |
+| lint | — | Kotlin 2.5를 지원하는 detekt 안정판이 없다(2.0.0 알파만 지원) |
 | typecheck | `./gradlew compileKotlin compileTestKotlin` | |
 | test | `./gradlew test` | Docker 필요(Testcontainers MySQL). 계약 스냅샷 테스트 포함 |
 | build | `./gradlew build -x test` | test와 한 명령에 섞지 않는다 |
