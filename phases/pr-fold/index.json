@@ -93,9 +93,9 @@
     {
       "step": 13,
       "name": "fix-review-two",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 eda0d72168357d1229a3ae2f83ecf4f1154356d5"
+      "summary": "테스트 eda0d72168357d1229a3ae2f83ecf4f1154356d5 · 구현 71b71102. 판정 둘 0. 남은 문제(안 고침): PR 주소의 레포 이름이 틀린 후보는 그 레포에 안 나온다 · 손으로 적어 줄 머리나 칸 이름의 꼴이 다른 대기 줄은 읽지 않는다"
     }
   ],
   "reviews": [
@@ -137,7 +137,7 @@
         {
           "grade": "🟡",
           "text": "코드 f5b8092-1 꼴이 깨진 후보 줄의 주인을 글 속 주소로 정해, 이 허브의 못 읽은 줄이 말없이 빠진다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟢",
