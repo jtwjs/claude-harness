@@ -1,0 +1,14 @@
+{
+  "project": "claude-harness",
+  "phase": "pr-fold",
+  "docs": "docs/plans/plugin-pr-fold-2026-12-27",
+  "after": [],
+  "steps": [
+    { "step": 1, "name": "ledger-queue-cells", "status": "pending", "tdd": false },
+    { "step": 2, "name": "rule-candidates-reader", "status": "pending", "tdd": false },
+    { "step": 3, "name": "helper-scripts", "status": "pending", "tdd": false },
+    { "step": 4, "name": "move-record-cells", "status": "pending", "tdd": false },
+    { "step": 5, "name": "rule-lines", "status": "pending", "tdd": false },
+    { "step": 6, "name": "real-run", "status": "pending", "tdd": false, "kind": "measure" }
+  ]
+}

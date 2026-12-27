@@ -88,7 +88,7 @@ flowchart LR
 | `P/skills/conductor/SKILL.md` · `references/`의 `session-end.md` · `decisions.md` · `doorbell.md` · `seat.md` · `ledger.md` · `dispatch.md` | 대기 줄의 새 칸, 후보를 모으는 명령, 설정 칸 `hubFiles` | 8. 상황별 동작 |
 | `P/skills/harness-gaps/SKILL.md` | 8절의 찾기 · 거르기 · 적기를 새 명령과 표에 맞춘다. 옛 PR 본문에서 찾는 법은 남긴다. 2절에 「규칙 후보」 절의 꼴을 더한다 | 9. 열린 질문과 누가 정하나 |
 | `P/docs/track-common.md` · `learning-level.md` · `terms.md` · `P/skills/harness-init/SKILL.md` · `P/skills/absorb/SKILL.md` · `docs/after-install.md` | 보고 틀의 칸 셋, 「모으지 않는 레포」가 걸리는 곳 한 줄, 틀 안내, 옛 칸을 가리키는 줄 | 8. 상황별 동작 · 테스트 계획 |
-| `P/templates/CLAUDE.md.tmpl` · `P/templates/.claude/rules/non-obvious-patterns.md` · `P/templates/.claude/rules/every-change.md` · `.claude/rules/non-obvious-patterns.md` · `.claude/rules/dotfiles-non-obvious-patterns.md` | 옛 칸을 가리키는 줄만. 사용자가 허락한 글자로 고친다 | 우리 칸 |
+| `P/templates/CLAUDE.md.tmpl` · `P/templates/.claude/rules/non-obvious-patterns.md` · `.claude/rules/non-obvious-patterns.md` · `.claude/rules/dotfiles-non-obvious-patterns.md` | 옛 칸을 가리키는 줄만. 사용자가 허락한 글자로 고친다 | 우리 칸 |
 | `kits/README.md` | 예시 태그 한 곳 | 6. 목표와 비목표 |
 | 버전 파일 셋 | PR을 올리기 직전에 지휘가 준 번호로 고친다 | 검증 세션 |
 
