@@ -14,6 +14,8 @@
    python3 "$(claude-harness root)/skills/sdd/scripts/judge_call.py" 구현 --base origin/<기준 브랜치>
    ```
 
+   `<기준 브랜치>`는 `bash "$(claude-harness root)/scripts/base-branch.sh"` 출력이다(exit 2면 사람에게 묻는다).
+
 3. 판정은 작업을 막지 않는다. 어김이 나오면 이끄는 세션이 고치거나, 안 고치는 이유를 적는다.
    - 계획: step을 고치고 끝낸다. 안 고치면 계획 승인의 「규칙 판정의 어김」에 한 줄 쓴다.
    - 구현: 리뷰 첫 회차의 `reviews`의 `issues`에 같이 적는다. 꼴은 `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/review.md` 「회차 기록」이고 등급은 `확인 필요`다. 규칙마다 한 줄이고 `text`에 규칙 id를 쓴다. 「다시 판정」이 이 id를 읽는다. 공개 레포의 보안 규칙이면 고쳤든 안 고쳤든 id 대신 「회차 기록」의 가린 줄로 쓴다. 안 고친 어김은 PR 본문 「리뷰 결과」로 옮겨지고, 고친 어김은 「다시 판정」의 줄로 남는다.
