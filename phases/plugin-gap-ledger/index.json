@@ -49,9 +49,10 @@
     {
       "step": 7,
       "name": "real-environment",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "장면 전체 1116개 · 어긋남 0. 실제 지휘 자리에서 state 종료 0(0.8초) · state --json 종료 0(막은 것 9 · 못 읽은 줄 0 · 장부에 없는 세션 0) · done plugin-gap --check 종료 1(까닭은 아직 PR과 올림 대기 줄이 없는 것뿐)"
     }
   ]
 }
