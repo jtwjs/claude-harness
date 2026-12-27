@@ -1052,6 +1052,7 @@ WORD_STALLED, WORD_HELD, WORD_NO_PANE, WORD_STUCK = "멈춤", "대기", "칸 없
 # 두 번 거치면 안 된다: 「쉼」이 「멈춤」을 지나 「오래 멈춤」이 된다
 _SCREEN_WORDS = {WORD_WORKING: "진행 중", WORD_USER: "응답 대기", WORD_IDLE: "멈춤", WORD_STALLED: "오래 멈춤"}
 LABEL_TURN, LABEL_DUE, LABEL_NOW, LABEL_NEXT, LABEL_REST = "내 차례", "기한", "지금", "다음", "빈 워크트리"
+LABEL_READY, LABEL_LATER, LABEL_DATED = "바로 가능", "나중에", "날짜를 정해 둔 것"
 LABEL_SIDE = "그 밖"  # 순서 밖 일
 LABEL_NO_REPO, LABEL_NO_ROLE = "레포 모름", "모름"
 _KIND_LABEL = {"temp": "임시", "phase": "phase"}  # 역할 워크트리는 역할만 쓴다
@@ -2125,7 +2126,7 @@ def _fold_groups(first: List[_Line], groups: List[_Group], foot: List[_Line], ro
     sizes = [len(g.lines) for g in groups]
     left = room - len(first) - 2 * len(groups) + 1 - len(foot)  # 묶음 제목과 사이 빈 줄
     gap = [_Line("")]
-    if foot and left < sum(min(n, 2) for n in sizes):  # 묶음마다 한 줄과 「… N개 더」가 안 들어가면 빈 줄부터 뺀다
+    if left < sum(min(n, 2) for n in sizes):  # 묶음마다 한 줄과 「… N개 더」가 안 들어가면 빈 줄부터 뺀다
         left += len(groups) - 1 + sum(not x.text for x in foot)
         gap, foot = [], [x for x in foot if x.text]
     give = [0] * len(groups)
@@ -2528,22 +2529,44 @@ def _waiting_text(x: dict) -> str:
     return _plain(x.get("제목") or x.get("글"))
 
 
-def _asks_group(state: dict, width: int) -> _Group:
-    """안 끝낸 부탁: 받은 날과 제목. 실수노트에 있는 것은 빼고 뺀 수를 적는다. 오래된 것이 위다. 시각이 없는 줄(옛 플러그인의 결과)은 맨 앞에 번호순으로 둔다."""
+_LATER_RE = re.compile(r"\s*할 때:\s*(.*?)(?:(?<=[.!?])\s+|\n\s*|$)(.*)", re.DOTALL)
+
+
+def _later(x: dict) -> Optional[Tuple[str, str]]:
+    """글이 「할 때:」로 시작하는 부탁 → (제목, 그때). 그때는 그 뒤 첫 문장이다. 제목이 없으면 나머지 글이 제목이다. 다른 부탁이면 None."""
+    m = _LATER_RE.match(str(x.get("글") or ""))
+    if not m:
+        return None
+    when, rest = _plain(m.group(1)), _plain(m.group(2))
+    title = _plain(x.get("제목")) or rest
+    return (title, when) if title else (when, "")
+
+
+def _asks_groups(state: dict, width: int) -> List[_Group]:
+    """안 끝낸 부탁 → 「바로 가능」(맡긴 날과 제목)과 「나중에」(제목과 그때). 실수노트에 있는 것은 빼고 뺀 수를 적는다.
+    오래된 것이 위다. 시각이 없는 줄(옛 플러그인의 결과)은 맨 앞에 번호순으로 둔다."""
     cell, own = state["남은 부탁"], own_asks(state)
     if not cell["ok"]:
-        return _Group(_styled_head("안 끝낸 부탁 ?", "", width), [_Line(_fit(f"  모름 ({_plain(cell['why'])})", width))])
+        return [_Group(_styled_head(f"{LABEL_READY} · {LABEL_LATER} ?", "", width), [_Line(_fit(f"  모름 ({_plain(cell['why'])})", width))])]
     items = sorted(((_epoch_of(x.get("시각")), x) for x in own),
                    key=lambda p: (p[0] is not None, p[0] or 0, p[1]["번호"]))
     gap = 5 if width >= _WIDE_MIN else 2
-    lines = []
+    ready, later = [], []
     for at, x in items:
+        said = _later(x)
+        if said:
+            later.append((x, *said))
+            continue
         day = datetime.fromtimestamp(at).strftime("%m-%d") if at is not None else ""
-        lines.append(_Line(_columns([(day, 5, "<", 2), (_waiting_text(x), None, "<", 0)], width, gap=gap),
+        ready.append(_Line(_columns([(day, 5, "<", 2), (_waiting_text(x), None, "<", 0)], width, gap=gap),
                            1, x.get("번호"), str(x.get("글") or ""), 2 + 5 + gap))
+    when_w = min(_widest(when for _, _, when in later), max(0, (width - 4) // 2))  # 그때는 절반까지다. 전체는 펴면 나온다
+    waits = [_Line(_columns([(title, None, "<", 0), (when, when_w, "<", DIM)], width), 1, x.get("번호"), str(x.get("글") or ""))
+             for x, title, when in later]
     moved = len(cell["items"]) - len(own)
     extra = f"  실수노트에 있는 것 {moved}건은 뺌" if moved else ""
-    return _Group(_styled_head(f"안 끝낸 부탁 {len(items)}", "", width, extra), lines or [_Line(_sgr(2, "  없음"))])
+    return [_Group(_styled_head(f"{name} {len(lines)}", "", width, more), lines or [_Line(_sgr(2, "  없음"))])
+            for name, lines, more in ((LABEL_READY, ready, extra), (LABEL_LATER, waits, ""))]
 
 
 def _promise_lines(rows: List[Tuple[str, int, dict]], cell: dict, width: int) -> List[_Line]:
@@ -2565,7 +2588,7 @@ def _late_groups(state: dict, width: int, now: float) -> List[_Group]:
             rows.append(("오늘", YELLOW, x) if fresh else (day, DIM, x))
         else:
             rows.append((f"{day} 지남", RED, x))
-    head = f"날짜 지남 {len(rows) if cell['ok'] else '?'}"
+    head = f"{LABEL_DUE} {len(rows) if cell['ok'] else '?'}"
     lines = _promise_lines(rows, cell, width)
     return [_Group(_styled_head(head, "", width, color=YELLOW), lines)] if lines else []
 
@@ -2582,7 +2605,7 @@ def _promises_group(state: dict, width: int, now: float) -> _Group:
     if undated:
         lines.append(_Line(_sgr(2, _fit(f"  날짜 없는 것 {undated}건", width)), undated))
     extra = "  가까운 날 순" if width >= _WIDE_MIN else ""
-    return _Group(_styled_head("다시 확인하기로 한 것", "", width, extra), lines or [_Line(_sgr(2, "  없음"))])
+    return _Group(_styled_head(LABEL_DATED, "", width, extra), lines or [_Line(_sgr(2, "  없음"))])
 
 
 def _ledger_top(ledger, width: int, now: float, name: str = "") -> Tuple[List[str], Optional[dict]]:
@@ -2704,10 +2727,9 @@ def _draw_waiting_tab(model: dict, width: int, rows: int, now: float, view: _Wai
         if state is not None and not state["장부"]["있음"]:
             first = first + ["장부 아직 없음"]
         elif state is not None and view.ended:
-            groups = [_ended_group(state, width, now)]
+            groups = [_ended_group(state, width, now), _moved_group(state, width, now)]
         elif state is not None:
-            groups = _late_groups(state, width, now)
-            groups += [_asks_group(state, width), _promises_group(state, width, now), _moved_group(state, width, now)]
+            groups = _late_groups(state, width, now) + _asks_groups(state, width) + [_promises_group(state, width, now)]
     except (KeyError, TypeError, ValueError, AttributeError):  # 플러그인의 결과 꼴이 바뀌어도 칸은 돈다
         first, groups = ["모름 (결과 꼴이 다름)"], []
     top = [_waiting_pick(view.ended, width)] + ([""] if rows >= _TAB_GAP_ROWS - 2 else [])  # 탭 줄 아래 빈 줄과 대략 같은 높이에서 띄운다(경고 줄이 있으면 한 줄 어긋난다)
