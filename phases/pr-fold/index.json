@@ -86,9 +86,9 @@
     {
       "step": 12,
       "name": "check-line-before-write",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 98261e35739ae981cdd51b564395a1577ff59e93"
+      "summary": "테스트 98261e35739ae981cdd51b564395a1577ff59e93 · 구현 47882898. 판정 둘 0. 남은 문제(전부터 있던 것, 안 고침): 허브 링크의 이름에 「 · 올림 반영 」이 들어 있으면 그 대기 줄이 반영 줄로 읽혀 후보가 빠진다"
     }
   ],
   "reviews": [
