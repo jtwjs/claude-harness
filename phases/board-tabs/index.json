@@ -37,8 +37,9 @@
     {
       "step": 5,
       "name": "usage-tab",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 5ed4a9f100a6bc39db09c2138f22c78510581e22(새 테스트 없음) · 구현 5b92af8b · 01de01bc · 판정 둘 통과, test_seat 58개 통과. 실제 사용량 사본을 79x30과 50x20으로 그려 AC-17과 같음"
     },
     {
       "step": 6,
