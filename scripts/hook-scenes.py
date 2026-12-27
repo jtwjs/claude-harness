@@ -2969,11 +2969,101 @@ SETUPS["ledger_done_note_checked"] = functools.partial(setup_ledger_note, note=D
 SETUPS["ledger_done_note_no_part"] = functools.partial(setup_ledger_note, note=DONE_NOTE.split("## 끝 기준")[0] + "할 일\n")
 SETUPS["ledger_none"] = setup_seat   # 지휘 자리만 있고 장부가 없다
 SETUPS.update({"ledger_" + k: functools.partial(setup_ledger, rows=rows) for k, rows in LEDGER_BOOKS.items()})
+OPEN_SCRIPT = os.path.join(ROOT, "plugins", "claude-harness", "scripts", "session_open.py")
+BRIEF_TEMPLATE = os.path.join(ROOT, "plugins", "claude-harness", "templates", ".claude", "references", "track-brief.md")
+# 열린 트랙 blue · gray, 끝난 old-fix(3 · 4), 그만둔 left-fix(5 · 6)
+GATE_ROWS = [ldg_row(1, "트랙", "화면 고치기", 5, track="blue"), ldg_row(2, "트랙", "글 고치기", 5, track="gray"),
+             ldg_row(3, "트랙", "옛 화면", 5, track="old-fix"), ldg_row(4, "트랙", "끝", 3, track="old-fix", closes=3, task="done"),
+             ldg_row(5, "트랙", "안 한 일", 5, track="left-fix"), ldg_row(6, "트랙", "안 하기로 함", 3, track="left-fix", closes=5, task="dropped")]
+GATE_HELD = GATE_ROWS + [ldg_row(7, "부탁", "할 때: 자리가 나면", 1, track="gray", title="대기: 글 고치기")]
+# 옛 장부: 같은 이름이 끝난 뒤 다시 열렸다
+GATE_TWICE = GATE_ROWS + [ldg_row(7, "트랙", "다시 연 화면", 1, track="old-fix")]
 
 
-def ldg(id_, ac, book, args, rc, *wants, lacks=(), err=(), cwd="{repo}", book_has=()):
+def setup_gate(base, home, env, rows=GATE_ROWS, limit=2, seat=True, book=None):
+    """지휘 자리와 대상 레포 sample, 세션 여는 명령 틀. limit 이 None 이면 maxTracks 가 없다. book 은 장부 자리에 둘 다른 것이다."""
+    names = setup_ledger(base, home, env, rows)
+    conf = os.path.join(home, ".claude", "conductor.json")
+    with open(conf, "w", encoding="utf-8") as f:
+        json.dump({"seat": names["repo"], "repos": [os.path.join(base, "sample")], **({} if limit is None else {"maxTracks": limit})}, f)
+    if not seat:
+        os.remove(conf)
+    path = os.path.join(names["repo"], "ledger.jsonl")
+    if book == "folder":   # 파일 자리에 폴더가 있어 못 읽는다
+        os.remove(path)
+        os.makedirs(path)
+    elif book:
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(book)
+    with open(os.path.join(home, ".claude", "session-open.json"), "w", encoding="utf-8") as f:
+        json.dump({"command": "opener {cwd} {name} {effort} {prompt} {track} {role}"}, f)
+    return {**names, "brief": BRIEF_TEMPLATE}
+
+
+def setup_ledger_thread(base, home, env, name="web · 색 정하기"):
+    """트랙 web 과, 그 트랙을 적기 전에 열린 스레드 하나."""
+    names = setup_ledger_cells(base, home, env, rows=[ldg_row(1, "트랙", "화면 고치기", 2, track="web")])
+    folder = os.path.join(base, "inbox", "projects", "seat")
+    os.makedirs(folder)
+    at = time.strftime("%Y-%m-%dT00:00:00.000Z", time.gmtime(time.time() - 5 * 86400))
+    for file, rec in (("project.json", {"id": "p", "name": "seat", "root": names["repo"]}),
+                      ("messages.jsonl", {"id": "m1", "thread_id": "m1", "thread_name": name, "author": {"kind": "agent"}, "created_at": at})):
+        with open(os.path.join(folder, file), "w", encoding="utf-8") as f:
+            f.write(json.dumps({"v": 1, "seq": 1, "at": at, "id": rec["id"], "record": rec}, ensure_ascii=False) + "\n")
+    return names
+
+
+def setup_ledger_queue(base, home, env):
+    """setup_gate 에 더해: 빈 대기함이 있는 지식 저장소."""
+    names = setup_gate(base, home, env)
+    store = os.path.join(base, "store")
+    os.makedirs(store)
+    with open(os.path.join(store, "queue.md"), "w", encoding="utf-8") as f:
+        f.write("# 대기함\n")
+    with open(os.path.join(home, ".claude", "conductor.json"), "w", encoding="utf-8") as f:
+        json.dump({"seat": names["repo"], "repos": [], "secondBrain": {"path": store, "queue": "queue.md"}}, f)
+    return {**names, "queue": os.path.join(store, "queue.md")}
+
+
+QUEUE_CALL = ["queue", "sample#blue", "--project", "[[hubs/sample/index|표본]]", "--decisions", "없음", "--rule", "없음", "--fact", "없음",
+              "--counter", "없음", "--open", "없음", "--todo", "없음", "--hypothesis", "없음", "--retro", "#1"]
+SETUPS.update({"ledger_early": setup_ledger_thread, "ledger_early_none": functools.partial(setup_ledger_thread, name="gray · 색 정하기"),
+               "ledger_queue": setup_ledger_queue,
+               # 트랙 없는 막힘이 열려 있고 트랙 web 이 돈다
+               "ledger_block_seat": functools.partial(setup_ledger_cells, rows=[
+                   ldg_row(1, "트랙", "화면 고치기", 2, track="web"), ldg_row(2, "막힘", "열쇠 없음", 1)])})
+SETUPS.update({"ledger_gate": setup_gate, "ledger_gate_held": functools.partial(setup_gate, rows=GATE_HELD),
+               "ledger_gate_twice": functools.partial(setup_gate, rows=GATE_TWICE),
+               "ledger_gate_no_limit": functools.partial(setup_gate, limit=None),
+               "ledger_gate_room": functools.partial(setup_gate, limit=3),
+               "ledger_gate_bad_limit": functools.partial(setup_gate, limit=True),
+               "ledger_gate_no_seat": functools.partial(setup_gate, seat=False),
+               "ledger_gate_no_book": functools.partial(setup_gate, book="folder"),
+               "ledger_gate_bad_line": functools.partial(setup_gate, book="{깨진 줄\n")})
+# 지시문 검사는 이 장면이 볼 것이 아니다. 늘 통과하는 검사로 바꿔 끼우고 여는 도구를 부른다
+GATE_CALL = """
+import runpy, sys, types
+from pathlib import Path
+sys.argv = sys.argv[1:]
+import subprocess
+real = subprocess.run
+subprocess.run = lambda cmd, *a, **k: types.SimpleNamespace(returncode=0, stdout=b"", stderr=b"") if "brief_check.py" in str(cmd) else real(cmd, *a, **k)
+runpy.run_path(sys.argv[0], run_name="__main__")
+"""
+
+
+def gate(id_, ac, book, track, rc, *extra, role="solo", brief="{brief}", err=(), err_lacks=()):
+    """여는 명령을 청한다. 종료 0이면 명령이 나오고, 아니면 표준 출력이 비어야 한다."""
+    return {"id": "gate-" + id_, "ac": ac, "setup": "ledger_" + book, "cwd": "{repo}",
+            "argv": ["python3", "-c", GATE_CALL, OPEN_SCRIPT, "render", "--cwd", "/x", "--name", "n", "--effort", "medium", "--track", track, "--role", role,
+                     "--prompt", "{brief}를 읽고 실행", "--brief", brief, *extra],
+            "expect": {"rc": rc, "err_has": list(err), "err_lacks": ["Traceback", *err_lacks], **({"out_has": ["opener /x n medium"]} if rc == 0 else {"out_lacks": ["opener"]})}}
+
+
+def ldg(id_, ac, book, args, rc, *wants, lacks=(), err=(), cwd="{repo}", book_has=(), book_lacks=()):
     return {"id": "ldg-" + id_, "ac": ac, "setup": "ledger_" + book, "argv": ["python3", "-c", LEDGER_CALL, LEDGER_SCRIPT, *args], "cwd": cwd,
-            "expect": {"rc": rc, "out_has": list(wants), "out_lacks": list(lacks), "err_has": list(err), "err_lacks": ["unrecognized", "invalid"], "file_has": [list(x) for x in book_has]}}
+            "expect": {"rc": rc, "out_has": list(wants), "out_lacks": list(lacks), "err_has": list(err), "err_lacks": ["unrecognized", "invalid"], "file_has": [list(x) for x in book_has],
+                       "file_lacks": [list(x) for x in book_lacks]}}
 
 
 SAME, ADDED = "장부 그대로", "장부에 더함"
@@ -3052,6 +3142,44 @@ SCENES += [
         book_has=[("{note}", "status: ✅ done")]),
     ldg("done-task-no-part", "8. 상황별 동작", "done_note_no_part", DONE_WEB + ["--task", "done"], 0, ADDED, "할 일 노트에 「끝 기준」 절이 없음", "할 일 처리 done",
         book_has=[("{note}", "status: ✅ done")]),
+    # 끝난 이름 · 트랙 없는 막힘 · 회고 글의 꼴 · 상한 칸
+    ldg("name-ended", "AC-1", "gate", ["add", "트랙", "새 일", "--track", "old-fix"], 2, SAME, err=["old-fix은 이미 썼음: #3", "에 닫힘"]),
+    ldg("name-dropped", "AC-1", "gate", ["add", "트랙", "새 일", "--track", "left-fix"], 2, SAME, err=["left-fix은 이미 썼음: #5"]),
+    ldg("name-new", "AC-1", "gate", ["add", "트랙", "새 일", "--track", "old-fix2"], 0, ADDED),
+    ldg("name-twice-read", "AC-2", "gate_twice", ["state"], 0, "칸 못 읽은 줄: .", "old-fix"),
+    ldg("block-seat", "AC-9", "gate", ["add", "막힘", "열쇠 없음"], 0, ADDED, "칸 막힌 것: 7.", "칸 못 읽은 줄: ."),
+    ldg("block-seat-done", "AC-9", "block_seat", DONE_WEB, 0, ADDED, "트랙 web 끝"),
+    ldg("block-track-done", "AC-9", "open", ["done", "web", "--check"], 1, SAME, "열쇠 없음"),
+    ldg("track-needs-name", "AC-9", "open", ["add", "트랙", "새 일"], 2, SAME, err=["트랙에는 --track이 있어야 함"]),
+    ldg("retro-good", "AC-10", "queue", QUEUE_CALL + ["배운 것 하나 · 막힌 지점 없음"], 0, ADDED, book_has=[("{queue}", "막힌 지점 없음")]),
+    ldg("retro-none", "AC-10", "queue", QUEUE_CALL + ["배운 것만 씀"], 1, SAME, err=["0번 있음"], book_lacks=[("{queue}", "배운 것만")]),
+    ldg("retro-twice", "AC-10", "queue", QUEUE_CALL + ["배운 것 하나 · 막힌 지점 둘 · 막힌 지점 셋"], 1, SAME, err=["2번 있음"], book_lacks=[("{queue}", "배운 것")]),
+    ldg("thread-early", "AC-11", "early", ["done", "web", "--check"], 1, SAME, "트랙을 적기 전에 열렸고", "web · 색 정하기", "--without inbox", lacks=["못 찾음 (정말 없으면 --without inbox"]),
+    ldg("thread-none", "AC-11", "early_none", ["done", "web", "--check"], 1, SAME, "스레드를 못 찾음", lacks=["색 정하기"]),
+    ldg("state-limit", "AC-8", "gate", ["state"], 0, "도는 트랙 2 / 최대 2\n"),
+    ldg("state-limit-held", "AC-8", "gate_held", ["state"], 0, "도는 트랙 1 / 최대 2 · 멈춘 트랙 1\n"),
+    ldg("state-limit-none", "AC-8", "gate_no_limit", ["state"], 0, lacks=["트랙 상한", "최대"]),
+    ldg("state-limit-bad", "AC-8", "gate_bad_limit", ["state"], 0, "트랙 상한  모름 (설정의 maxTracks가 1 이상의 정수가 아님)"),
+    # 새 트랙을 여는 명령
+    gate("ended", "AC-3", "gate_room", "sample-old-fix", 4, err=["old-fix은 이미 썼음: #3"]),
+    gate("dropped", "AC-3", "gate_no_limit", "sample-left-fix", 4, err=["left-fix은 이미 썼음: #5"]),
+    gate("ended-over", "AC-3", "gate", "sample-old-fix", 4, "--over-limit", "급함", err=["old-fix은 이미 썼음"]),
+    gate("other-repo", "AC-3", "gate_room", "other-old-fix", 0),
+    gate("full", "AC-4", "gate", "sample-new", 4, err=["도는 트랙이 2개다 (최대 2개): blue · gray", "--over-limit"]),
+    gate("room", "AC-4", "gate_room", "sample-new", 0, err_lacks=["session_open:"]),
+    gate("impl", "AC-5", "gate", "sample-new", 0, role="impl", err_lacks=["session_open:"]),
+    gate("no-brief", "AC-5", "gate", "sample-new", 0, brief="없음", err_lacks=["session_open:"]),
+    gate("running", "AC-5", "gate", "sample-blue", 0, err_lacks=["session_open:"]),
+    gate("reopened", "AC-5", "gate_twice", "sample-old-fix", 0, err_lacks=["session_open:"]),
+    gate("over", "AC-5", "gate", "sample-new", 0, "--over-limit", "급함", err=["그래도 연다: 급함"]),
+    gate("over-blank", "8. 상황별 동작", "gate", "sample-new", 2, "--over-limit", " "),
+    gate("held", "AC-6", "gate_held", "sample-new", 0, err_lacks=["session_open:"]),
+    gate("held-again", "8. 상황별 동작", "gate_held", "sample-gray", 0, err_lacks=["session_open:"]),
+    gate("no-limit", "AC-7", "gate_no_limit", "sample-new", 0, err_lacks=["session_open:"]),
+    gate("bad-limit", "8. 상황별 동작", "gate_bad_limit", "sample-new", 0, err=["maxTracks가 1 이상의 정수가 아님"]),
+    gate("no-seat", "R-2", "gate_no_seat", "sample-old-fix", 0, err_lacks=["session_open:"]),
+    gate("no-book", "AC-7", "gate_no_book", "sample-new", 0, err=["장부를 못 읽어"]),
+    gate("bad-line", "8. 상황별 동작", "gate_bad_line", "sample-new", 4, err=["못 읽은 줄 1개", "도는 트랙이 2개다"]),
     # 찾기
     ldg("find-chain", "AC-1", "chain", ["find", "1"], 0, SAME, "#1 판정", "트랙 web", "버튼 색은 파랑", "바뀜: #2 → #3", "지금 판정 #3", "테마를 따른다"),
     ldg("find-hash", "10. 상세 설계", "chain", ["find", "#1"], 0, "바뀜: #2 → #3"),

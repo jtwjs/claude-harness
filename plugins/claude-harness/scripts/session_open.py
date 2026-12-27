@@ -12,9 +12,13 @@
 --brief 는 틀의 자리가 아니다. 지시문 파일을 주면 같은 폴더의 brief_check.py 로 먼저 검사하고, 통과하면 {prompt} 값 끝에
     공통 글(../docs/track-common.md)도 읽으라는 문장을 붙인다. 지시문 없이 여는 세션은 「없음」을 주고, 검사와 문장을 건너뛴다.
     지시문을 주면 --prompt 값 안에 같은 경로가 글자 그대로 있어야 한다. 없으면 받은 세션이 지시문 없이 시작하므로 종료 3이다.
+지휘 자리가 있으면 명령을 내기 앞에 지휘 장부를 본다(skills/conductor/scripts/track_ledger.py의 open_gate).
+    이미 끝난 트랙의 이름이거나, 도는 트랙이 지휘 설정(conductor.json)의 maxTracks에 닿았으면 명령을 내지 않는다(종료 4).
+    이미 도는 트랙 · --role impl · --brief 없음은 보지 않는다. 못 읽으면 막지 않고 stderr 에 알린다.
+    --over-limit 은 사용자가 그래도 열라고 한 때만 까닭과 같이 쓴다. 수만 넘기고 이름은 못 넘긴다.
 
 Usage:
-    session_open.py render --cwd <값> --name <값> --effort <값> --prompt <값> --track <값> --role <verify|impl|solo> --brief <지시문 파일 경로|없음>
+    session_open.py render --cwd <값> --name <값> --effort <값> --prompt <값> --track <값> --role <verify|impl|solo> --brief <지시문 파일 경로|없음> [--over-limit <까닭>]
     session_open.py show          # 지금 틀을 그대로 낸다
     session_open.py set <틀>      # 칸이 없거나 빌 때만 쓴다. 다른 칸은 남긴다
 
@@ -24,6 +28,7 @@ Exit: 0 성공
         set: 이미 command 가 있음 · 파일이 깨짐(파일은 그대로 둔다)
       2 사용법 오류 · 틀이 틀림(render · show 는 설정의 틀, set 은 받은 틀)
       3 render: 첫 입력에 지시문 경로가 없음 · 지시문 검사 실패(칸이 빠짐 · 지시문이나 틀을 못 읽음) · 공통 글 파일이 없음. stdout 은 비어 있다
+      4 render: 이미 쓴 트랙 이름 · 도는 트랙이 최대 수에 닿음. stdout 은 비어 있다
 """
 import json
 import os
@@ -39,10 +44,11 @@ REQUIRED = ("cwd", "prompt", "effort")
 ROLES = ("verify", "impl", "solo")
 NO_BRIEF = "없음"
 BRIEF_CHECK = Path(__file__).resolve().parent / "brief_check.py"
+LEDGER_DIR = Path(__file__).resolve().parent.parent / "skills" / "conductor" / "scripts"
 COMMON = Path(__file__).resolve().parent.parent / "docs" / "track-common.md"
 SLOT_RE = re.compile(r"\{([a-z_]+)\}")
 USAGE = ("사용법: session_open.py render --cwd <값> --name <값> --effort <값> --prompt <값> "
-         "--track <값> --role <verify|impl|solo> --brief <지시문 파일 경로|없음> | show | set <틀>")
+         "--track <값> --role <verify|impl|solo> --brief <지시문 파일 경로|없음> [--over-limit <까닭>] | show | set <틀>")
 
 
 def _say(msg: str) -> None:
@@ -146,7 +152,7 @@ def _load_template():
 
 
 def _parse_render(args):
-    keys = SLOTS + ("brief",)
+    must, keys = SLOTS + ("brief",), SLOTS + ("brief", "over-limit")
     vals = {}
     i = 0
     while i < len(args):
@@ -155,7 +161,7 @@ def _parse_render(args):
             return None
         vals[key[2:]] = args[i + 1]
         i += 2
-    if set(vals) != set(keys) or vals["role"] not in ROLES:
+    if set(must) - set(vals) or vals["role"] not in ROLES or not vals.get("over-limit", "-").strip():
         return None
     return vals
 
@@ -185,6 +191,30 @@ def _note_long_track(cfg, track: str) -> None:
         _say(f"트랙 이름이 한도보다 길다: 한도 {limit}자 · 지금 {len(track)}자")
 
 
+def _gate_ok(vals) -> bool:
+    """새 트랙을 열어도 되나. 안 되면 까닭을 stderr 에 쓴다. 장부를 보다 난 오류는 여는 일을 막지 않는다."""
+    if vals["role"] == "impl" or vals["brief"] == NO_BRIEF:
+        return True
+    sys.dont_write_bytecode = True  # 설치 폴더에 __pycache__ 를 남기지 않는다
+    sys.path.insert(0, str(LEDGER_DIR))
+    try:
+        import track_ledger
+        got = track_ledger.open_gate(vals["track"])
+    except Exception as e:  # noqa: BLE001
+        _say(f"트랙 이름과 수를 보지 못했다({type(e).__name__})")
+        return True
+    for note in got["알림"]:
+        _say(note)
+    if got["이름"]:
+        _say(f"{got['이름']} — 명령을 내지 않는다")
+    if got["상한"] and "over-limit" in vals:
+        _say(f"{got['상한']} — 그래도 연다: {vals['over-limit'].strip()}")
+    elif got["상한"]:
+        _say(f"{got['상한']} — 명령을 내지 않는다. 급하지 않은 트랙 하나를 멈추고 다시 부른다. "
+             "사용자가 그래도 열라고 했으면 --over-limit '<까닭>'을 붙인다")
+    return not got["이름"] and (not got["상한"] or "over-limit" in vals)
+
+
 def _render(args) -> int:
     vals = _parse_render(args)
     if vals is None:
@@ -200,6 +230,8 @@ def _render(args) -> int:
         if not _brief_ok(vals["brief"]):
             return 3
         vals["prompt"] += f" 먼저 {COMMON}도 통째로 읽는다"
+    if not _gate_ok(vals):
+        return 4
     print(SLOT_RE.sub(lambda m: shlex.quote(vals[m.group(1)]), cfg["command"]))
     _note_long_track(cfg, vals["track"])
     return 0

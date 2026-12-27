@@ -8,7 +8,7 @@
     번호        1부터. 「가장 큰 번호」와 「전체 줄 수」 중 큰 것 + 1 (깨진 줄이 쓰던 번호를 다시 쓰지 않는다)
     시각        ISO 8601, 초까지, 시간대 포함
     종류        부탁 · 트랙 · 막힘 · 판정 · 약속
-    트랙        트랙 이름 [a-z0-9][a-z0-9-]*
+    트랙        트랙 이름 [a-z0-9][a-z0-9-]*. 막힘에 없으면 지휘의 막힘이다
     글          한 줄
     제목        상태판에 보일 짧은 한 줄. 부탁 · 약속에만. 없어도 된다
     할 일 노트  세컨드브레인(conductor.json secondBrain.path) 기준 상대 경로, `.md` 없이
@@ -38,6 +38,7 @@ Usage:
                                                    # 일도 아닌 지휘 자리의 일이다. 장부에 칸으로 남지 않고 --track과 같이 쓰지 않는다
     track_ledger.py add 부탁 "<글>" --miss <ID> <--track T | --link … | --seat>   # 아직 못 막은 실수를 부탁으로 올린다. 열린 부탁 하나만 한 실수를 가리킨다
     track_ledger.py add 판정 "<글>" --replaces <번호>  # 앞 판정을 바꾼다. 이미 바뀐 판정은 가리킬 수 없다
+                                                   # 트랙은 이미 쓴 이름이면 멈춘다(종료 2). 그만둔 트랙의 이름도 같다
     track_ledger.py title <번호> "<제목>"           # 이미 적은 부탁 · 약속에 제목을 붙인다. 다시 부르면 뒤의 것이 보인다
     track_ledger.py close <번호> "<글>"             # 부탁 · 약속 · 막힘. 글은 막힘만 없어도 된다
     track_ledger.py close <번호> --into <번호> ["<글>"]  # 부탁 · 약속을 열린 부탁 · 약속 · 트랙으로 옮긴다
@@ -49,7 +50,7 @@ Usage:
                           --fact "<글>" --counter "<글>" --open "<글>" --todo "<글>" --hypothesis "<글>"
                           [--output "<글>"] [--after-deploy "<글>"] [--track T]
                                                    # 끝 보고의 올릴 것을 대기함에 적는다. 없는 칸은 「없음」으로 준다
-                                                   # --retro는 PR마다 한 번이다. 맨 「없음」은 받지 않는다. 막힌 것이 없었으면 막힌 지점에 「없음」을 쓴다
+                                                   # --retro는 PR마다 한 번이다. 맨 「없음」과 「 · 막힌 지점」이 한 번이 아닌 글은 받지 않는다(종료 1). 막힌 것이 없었으면 막힌 지점에 「없음」을 쓴다
                                                    # --rule은 후보마다 한 번이다. 후보가 없으면 --rule 없음 하나다.
                                                    # 후보가 있는지 못 받았으면 --rule "못 받음" 하나다. 둘 다 다른 --rule과 같이 주지 않는다
     track_ledger.py state [--json]                 # 지금 상태. 어디서 불러도 된다
@@ -68,6 +69,9 @@ state가 읽는 주인: Inbox(inbox_read.py) · GitHub(gh, CLAUDE_CONDUCTOR_GH�
     「옮긴 것」 칸도 --json에만 있다. 다른 줄로 옮긴 부탁 · 약속의 번호 · 종류 · 글 · 적은 시각 · 닫은 시각 · 옮긴 줄 · 마지막 줄이고, 있으면 제목이다.
         마지막 줄(옮김을 끝까지 따라간 줄)이 열려 있거나 옮긴 지 ENDED_DAYS일 안이면 싣는다. 칸의 「며칠」은 ENDED_DAYS다.
     「남은 부탁」 · 「날짜 지남」 · 「다음 약속」 · 「도는 트랙」의 「딸린 줄」은 그 줄로 옮겨 온 줄의 수다. 없으면 칸이 없다.
+    「트랙 상한」 칸은 [{"도는 수", "최대", "멈춘 수"}]다. 최대는 설정(conductor.json)의 maxTracks다. 설정에 없으면 items가 비고 글에는 줄이 없다.
+        멈춘 트랙은 제목이 「대기: 」로 시작하는 부탁이 열린 트랙이고, 도는 수에 넣지 않는다.
+        새 트랙을 열어도 되는지(open_gate)는 session_open.py가 같은 규칙으로 묻는다.
     「장부에 없는 세션」 칸은 이름이 <대상 레포>-<트랙>(뒤에 -verify · -impl · -impl<숫자>가 붙어도 같다)인데 열린 트랙에도, 닫힌 지
         ENDED_DAYS일 안인 트랙에도 없는 세션의 이름들이다. 트랙 표의 영역 이름과 같거나, `-`가 없거나, scout- · tmp-로 시작하는 것은
         트랙 세션이 아니라서 뺀다. 글 출력에는 있을 때와 모를 때만 보인다.
@@ -102,7 +106,7 @@ done은 먼저 확인한다: 열린 질문 · 안 닫은 막힘 · 안 머지된
     다 끝났으면 장부의 닫는 줄 → 할 일 노트의 status → 세컨드브레인 3_Action/log.md 한 줄 차례로 쓴다. 커밋은 하지 않는다.
     log 줄이 있으면 다 쓴 것이다. 줄은 「트랙 <이름> 끝」과 PR 번호로 찾는다(할 일 노트의 이름은 바뀔 수 있다). 쓰다 실패하면 state의 「볼트에 덜 적음」에 보이고, 다시 부르면 빠진 것만 쓴다.
     log의 가장 이른 줄보다 먼저 닫힌 트랙은 log가 옮겨진 것으로 보고, 덜 적음으로 세지도 다시 쓰지도 않는다.
-    트랙 이름은 다시 쓰인다. 질문 · 막힘 · PR · log 줄은 트랙을 연 시각 뒤의 것만 센다.
+    트랙 이름이 겹친 옛 줄이 있을 수 있다(새로 적는 것은 add가 막는다). 질문 · 막힘 · PR · log 줄은 트랙을 연 시각 뒤의 것만 센다.
     올림 대기 줄이 장부에도 대기함에도 없으면 「알림」에 한 줄을 보인다. 종료 코드를 바꾸지 않는다. 설정에 secondBrain이 없으면 보지 않는다.
         대기함에 손으로 적은 줄은 키의 # 뒤(트랙)와 날짜만 견준다. 키 앞의 허브 이름은 견주지 못해, 이름이 같은 다른 허브의 트랙 줄도 있는 것으로 본다.
 
@@ -149,7 +153,7 @@ import tempfile
 import threading
 import time
 import unicodedata
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path, PurePosixPath
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "hooks" / "lib"))
@@ -232,7 +236,7 @@ def _parse_row(raw: bytes):
         return None
     if "제목 붙는 줄" in row:
         return row if "제목" in row and "닫는 줄" not in row and row["종류"] in TITLED else None
-    if "닫는 줄" not in row and ("글" not in row or (row["종류"] in ("트랙", "막힘") and "트랙" not in row)):
+    if "닫는 줄" not in row and ("글" not in row or (row["종류"] == "트랙" and "트랙" not in row)):
         return None
     return row
 
@@ -804,6 +808,76 @@ def ended_tracks(rows, since: datetime) -> list:
             and parse_time(closing[r["번호"]]) >= since]
 
 
+def last_ended(rows, track: str):
+    """그 이름으로 가장 늦게 닫힌 트랙(그만둔 것도). ended_tracks의 한 항목이고, 없으면 None."""
+    mine = [x for x in ended_tracks(rows, LONG_AGO) if x["트랙"] == track]
+    return max(mine, key=lambda x: parse_time(x["닫은 시각"]), default=None)
+
+
+def used_name(x: dict) -> str:
+    """끝난 트랙의 이름을 다시 쓰려 할 때 멈추는 까닭."""
+    return (f"트랙 이름 {x['트랙']}은 이미 썼음: #{x['번호']}, {parse_time(x['닫은 시각']).astimezone().date()}에 닫힘. "
+            "같은 이름을 다시 쓰면 끝난 일이 도는 것으로 보인다. 새 이름을 쓴다")
+
+
+def running_tracks(rows) -> tuple:
+    """열린 트랙의 줄 → (도는 것, 멈춘 것). 멈춘 것은 제목이 HELD로 시작하는 부탁이 열린 트랙이다."""
+    opened = open_rows(rows)
+    held = {r.get("트랙") for r in opened if r["종류"] == "부탁" and (title_of(r, rows) or "").startswith(HELD)}
+    tracks = [r for r in opened if r["종류"] == "트랙"]
+    return [r for r in tracks if r["트랙"] not in held], [r for r in tracks if r["트랙"] in held]
+
+
+def track_limit() -> tuple:
+    """지휘 설정의 maxTracks → (값, 못 쓰는 까닭). 칸이 없으면 둘 다 None이다."""
+    cfg = conductor.load() or {}
+    if "maxTracks" not in cfg:
+        return None, None
+    limit = cfg["maxTracks"]
+    if type(limit) is not int or limit < 1:  # isinstance는 True도 정수로 센다
+        return None, "설정의 maxTracks가 1 이상의 정수가 아님"
+    return limit, None
+
+
+def open_gate(name: str) -> dict:
+    """새 트랙의 세션을 열어도 되나 → {"이름": 막는 까닭, "상한": 막는 까닭, "알림": [글]}. 안 막으면 None이다. 쓰지 않는다.
+
+    name은 여는 도구가 받는 <레포>-<트랙>이다. 장부에는 <트랙>만 있어, 그 트랙의 레포 링크와 대상 레포 폴더의 이름을 앞에 붙여 글자까지 같은지 본다.
+    이미 도는 트랙이면 아무것도 막지 않는다. 지휘 자리나 장부가 없으면 볼 것이 없다. 못 읽으면 막지 않고 알린다."""
+    got = {"이름": None, "상한": None, "알림": []}
+    seat = conductor.seat()
+    if seat is None:
+        if conductor.load() is None and os.path.lexists(conductor._path()):
+            got["알림"].append("지휘 설정을 못 읽어 트랙 이름과 수를 보지 않았다")
+        return got
+    try:
+        rows, bad = read_ledger(seat / "ledger.jsonl")
+    except OSError as e:
+        got["알림"].append(f"지휘 장부를 못 읽어 트랙 이름과 수를 보지 않았다: {reason(e)}")
+        return got
+    if bad:
+        got["알림"].append(f"지휘 장부에 못 읽은 줄 {len(bad)}개가 있다. 읽은 줄로만 보았다")
+    folders = {Path(p).name for p in conductor.repos()}
+
+    def same(row):
+        repos = folders | {x.split("#")[0].split("/")[-1] for x in row.get("링크", [])}
+        return any(f"{repo}-{row['트랙']}" == name for repo in repos)
+
+    running, held = running_tracks(rows)
+    if any(same(r) for r in running):
+        return got
+    if not any(same(r) for r in held):
+        used = {r["트랙"] for r in rows if r["종류"] == "트랙" and "닫는 줄" not in r and same(r)}
+        ended = [x for x in (last_ended(rows, t) for t in sorted(used)) if x]
+        got["이름"] = used_name(ended[0]) if ended else None
+    limit, why = track_limit()
+    if why:
+        got["알림"].append(f"{why}. 트랙 수를 보지 않았다")
+    elif limit is not None and len(running) >= limit:
+        got["상한"] = f"도는 트랙이 {len(running)}개다 (최대 {limit}개): " + " · ".join(r["트랙"] for r in running)
+    return got
+
+
 def ended_asks(rows, since: datetime) -> list:
     """since 뒤에 닫힌 부탁 · 약속 → 번호 · 종류 · 글 · 적은 시각 · 닫은 시각, 있으면 제목 · 닫는 글. 옮긴 것은 뺀다. 장부에 적힌 차례다."""
     closing = {r["닫는 줄"]: r for r in rows if r["종류"] in TITLED and "닫는 줄" in r}
@@ -1090,6 +1164,8 @@ def build_state(rows, bad, seat: Path, today: str) -> dict:
     owners = gather(jobs)
 
     loads = carried(rows)
+    going, held = running_tracks(rows)
+    limit, limit_why = track_limit()
 
     def plain(r):
         return {**{k: r[k] for k in ("번호", "트랙", "글", "날짜") if k in r},
@@ -1138,6 +1214,7 @@ def build_state(rows, bad, seat: Path, today: str) -> dict:
         "막힌 것": _cell({**plain(r), "시각": r["시각"]} for r in opened if r["종류"] == "막힘"),
         "날짜 지남": _cell(dict(x, 오늘=x["날짜"] == today) for x in dated if x["날짜"] <= today),
         "도는 트랙": _cell(running),
+        "트랙 상한": _cell([] if limit is None else [{"도는 수": len(going), "최대": limit, "멈춘 수": len(held)}], limit_why),
         "장부에 없는 세션": _cell(unlisted or [], unlisted_why),
         "끝난 트랙": _cell(ended_tracks(rows, now() - timedelta(days=ENDED_DAYS))),
         "남은 부탁": _cell(asked(r) for r in opened if r["종류"] == "부탁"),
@@ -1154,6 +1231,8 @@ def build_state(rows, bad, seat: Path, today: str) -> dict:
 
 
 ENDED_DAYS = 7
+LONG_AGO = datetime.min.replace(tzinfo=timezone.utc)
+HELD = "대기: "  # 멈춘 트랙의 부탁 제목은 이 글자로 시작한다(dispatch.md 「도는 트랙을 멈추고 다시 열기」)
 SHOW = 5
 TEXT_MAX = 60
 INDENT = 11
@@ -1211,6 +1290,9 @@ def render_state(state: dict) -> str:
         more = " …" if len(rows) > SHOW else ""
         return f"{x['개수']} ({x['어디']}{' ' + ', '.join(map(str, rows[:SHOW])) + more + '행' if rows else ''})"
 
+    def room(x):
+        return f"도는 트랙 {x['도는 수']} / 최대 {x['최대']}" + (f" · 멈춘 트랙 {x['멈춘 수']}" if x["멈춘 수"] else "")
+
     def missed(_):
         items = state["실수"]["items"]
         groups = [x["묶음"] for x in items]
@@ -1218,7 +1300,7 @@ def render_state(state: dict) -> str:
         return " · ".join([f"{g} {groups.count(g)}" for g in MISS_GROUPS] + ([f"기록 없는 원인 {bare}"] if bare else []))
 
     show = {"내 차례": lambda x: f"{clean(x['이름']) or '(이름 없음)'} {x['질문']} (Inbox)", "막힌 것": note, "날짜 지남": due,
-            "도는 트랙": _track_line, "장부에 없는 세션": clean, "남은 부탁": note, "놓친 것": missed, "다음 약속": due,
+            "도는 트랙": _track_line, "트랙 상한": room, "장부에 없는 세션": clean, "남은 부탁": note, "놓친 것": missed, "다음 약속": due,
             "볼트에 덜 적음": lambda x: f"{x['트랙']} ({x['빠진 것']})", "못 읽은 줄": unread}
     out = ["[지휘 장부]"]
     for name, line in show.items():
@@ -1244,7 +1326,7 @@ def render_state(state: dict) -> str:
         if not cell["ok"]:
             lines.append(f"모름 ({clean(cell['why'])})")
         if not lines:
-            if name in ("장부에 없는 세션", "볼트에 덜 적음", "못 읽은 줄"):  # 있을 때만 보이는 줄
+            if name in ("트랙 상한", "장부에 없는 세션", "볼트에 덜 적음", "못 읽은 줄"):  # 있을 때만 보이는 줄
                 continue
             lines = ["없음"]
         width = sum(2 if unicodedata.east_asian_width(c) in "WF" else 1 for c in name)
@@ -1316,8 +1398,8 @@ def cmd_add(a) -> int:
     path = ledger_path()
     if a.track is not None and not TRACK_RE.fullmatch(a.track):
         raise Stop(f"트랙 이름은 소문자 · 숫자 · - 만 됨: {a.track!r}")
-    if a.kind in ("트랙", "막힘") and a.track is None:
-        raise Stop(f"{a.kind}에는 --track이 있어야 함")
+    if a.kind == "트랙" and a.track is None:
+        raise Stop("트랙에는 --track이 있어야 함")
     if a.title is not None and a.kind not in TITLED:
         raise Stop(f"--title은 {' · '.join(TITLED)}에만 씀")
     if a.miss is not None and a.kind != "부탁":
@@ -1350,6 +1432,9 @@ def cmd_add(a) -> int:
             for r in open_rows(led.rows):
                 if r["종류"] == "트랙" and r.get("트랙") == a.track:
                     raise Stop(f"트랙 {a.track}은 이미 열려 있음 (#{r['번호']})")
+            used = last_ended(led.rows, a.track)
+            if used:
+                raise Stop(used_name(used))
         row = led.append(row)
     print(f"#{row['번호']} {a.kind} 적음")
     if a.kind == "트랙" and not links:
@@ -1447,6 +1532,9 @@ def check_hub(project: str, key: str) -> None:
         raise Stop(f"키의 앞부분 「{m.group(1)}」이 허브 링크의 폴더 이름 「{folder}」과 다름", 1)
 
 
+RETRO_SPLIT = " · 막힌 지점"  # 읽는 쪽이 이 글자로 배운 것과 막힌 지점을 나눈다
+
+
 def retro_cells(values) -> list:
     out = []
     for pr, text in values:
@@ -1455,6 +1543,9 @@ def retro_cells(values) -> list:
             raise Stop(f"--retro의 첫 값은 「#번호」나 「PR 없음」이어야 함: {pr!r}")
         if text == "없음":
             raise Stop("회고를 맨 「없음」으로 적지 않음. 배운 것을 쓰고, 막힌 것이 없었으면 막힌 지점에 「없음」을 쓴다", 1)
+        times = text.count(RETRO_SPLIT)
+        if times != 1:
+            raise Stop(f"회고 글에 「{RETRO_SPLIT}」이 {times}번 있음: {pr}. 「배운 것 …{RETRO_SPLIT} …」 꼴로 한 번만 쓴다", 1)
         out.append((f"회고({pr})", text))
     return out
 
@@ -1647,10 +1738,14 @@ def check_track(row: dict, rows, bad, task, without, seat: Path):
                 notes.append(f"트랙보다 먼저 열린 질문 {len(t['open']) - len(new)}: {t['name']}")
             active = active or bool(new) or max(t["last_at"] or 0, t["closed_at"] or 0) >= start
         if not active and "inbox" not in without:
-            left.append(f"질문 모름: 이름이 「{track} · 」로 시작하는 스레드를 못 찾음 (정말 없으면 --without inbox)")
+            names = [clean(t["name"]) for _, t in mine]
+            more = f" 외 {len(names) - SHOW}개" if len(names) > SHOW else ""
+            left.append("질문 모름: 이름이 맞는 스레드는 모두 트랙을 적기 전에 열렸고 그 뒤 새 글이 없음: " + ", ".join(names[:SHOW]) + more
+                        + " (이 트랙의 것이면 열린 질문이 없는지 보고 --without inbox)" if names else
+                        f"질문 모름: 이름이 「{track} · 」로 시작하는 스레드를 못 찾음 (정말 없으면 --without inbox)")
 
     for r in open_rows(rows):
-        if r["종류"] == "막힘" and r["트랙"] == track:
+        if r["종류"] == "막힘" and r.get("트랙") == track:
             old = parse_time(r["시각"]) < since
             (notes if old else left).append(f"{'트랙보다 먼저 적은' if old else '안 닫은'} 막힘: {r['글']} (#{r['번호']})")
 
@@ -1940,7 +2035,7 @@ def build_parser() -> argparse.ArgumentParser:
     c = sub.add_parser("add", allow_abbrev=False, help="한 줄 적는다")
     c.add_argument("kind", choices=KINDS, metavar="종류", help=" · ".join(KINDS))
     c.add_argument("text", metavar="글")
-    c.add_argument("--track", help="트랙 이름 (트랙 · 막힘은 필수)")
+    c.add_argument("--track", help="트랙 이름 (트랙은 필수). 막힘에 없으면 지휘의 막힘이다")
     c.add_argument("--todo", help="할 일 노트. 세컨드브레인 기준 상대 경로")
     c.add_argument("--link", action="append", default=[], help="여러 번 쓸 수 있다. 트랙은 owner/repo")
     c.add_argument("--date", help="YYYY-MM-DD")

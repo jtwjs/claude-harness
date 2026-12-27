@@ -7,33 +7,38 @@
     {
       "step": 1,
       "name": "ledger-names-and-cells",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "장면 `ldg-`로 확인. 옛 코드에서 실패하고 새 코드에서 통과"
     },
     {
       "step": 2,
       "name": "open-gate",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "장면 `gate-`로 확인. 옛 코드에서 실패하고 새 코드에서 통과"
     },
     {
       "step": 3,
       "name": "usage-tally-leftovers",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "강제로 끝낸 뒤 다시 돌려 임시 파일 0개, 못 읽은 줄 1"
     },
     {
       "step": 4,
       "name": "conductor-texts",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "절차 글 둘을 새 동작에 맞춤. 같은 말을 하는 줄은 `이름은 다시` · `같은 이름의` · `종료 3` · `add 막힘` · `maxTracks`로 찾음"
     },
     {
       "step": 5,
       "name": "real-run",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "지은 지휘 자리에서 `track_ledger.py` · `session_open.py` · `usage_tally.py`를 돌림. 실제 자리에서는 `state`를 읽기만 해 상한 줄이 보임"
     }
   ]
 }
