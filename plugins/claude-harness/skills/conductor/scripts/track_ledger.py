@@ -112,6 +112,7 @@ queue는 세컨드브레인의 대기함 파일 끝에 한 줄을 덧붙이고 �
              키가 <허브 폴더 이름>#<트랙> 꼴([a-z0-9-]+#[A-Za-z0-9][A-Za-z0-9-]*)이 아니다
              키의 # 앞이 링크에서 파일 바로 위 폴더의 이름과 다르다(링크에 폴더가 없어도 멈춘다)
              칸의 글에 다른 칸으로 읽힐 글자(` / 규칙 후보: ` · ` / 보낸 쪽: `)가 있다
+             규칙 후보의 문장이나 이유에 칸을 가르는 글자(` · 이유: ` · ` · PR: `)가 있다
              같은 키로 다른 글이 이미 있다. 새 키로 적는다
              줄바꿈이 있는 칸 · 꼴이 틀린 --retro · --rule 값은 잘못 부른 것이라 종료 2다
     차례     칸과 줄 끝 글자 확인 → 장부를 엶 → 대기함이 이미 있는 보통 파일인지(파일 · 중간 폴더가 링크거나 밖이면 멈춤) → 같은 키의 줄이 없으면
@@ -125,6 +126,7 @@ queue는 세컨드브레인의 대기함 파일 끝에 한 줄을 덧붙이고 �
     find는 없는 번호 · 없는 장부면 2, 낱말이 0개면 0이다.
 """
 import argparse
+import errno
 import fcntl
 import json
 import os
@@ -949,6 +951,23 @@ def brain_cell(name: str):
     return brain.get(name) if isinstance(brain, dict) else None
 
 
+def brain_file(root: Path, rel) -> tuple:
+    """세컨드브레인 기준 상대 경로 → (링크 없이 있는 보통 파일, None) 또는 (None, 까닭). 까닭: 값 · 링크 · 없음 · 못 읽음."""
+    if not isinstance(rel, str) or PurePosixPath(rel).is_absolute() or ".." in PurePosixPath(rel).parts:
+        return None, "값"
+    at = root / rel
+    try:
+        if at.resolve() != at:
+            return None, "링크"
+        return (at, None) if stat.S_ISREG(at.stat().st_mode) else (None, "없음")
+    except (FileNotFoundError, NotADirectoryError):
+        return None, "없음"
+    except RuntimeError:  # 링크 고리는 python 3.9에서 RuntimeError
+        return None, "링크"
+    except (OSError, ValueError) as e:
+        return None, "링크" if getattr(e, "errno", None) == errno.ELOOP else "못 읽음"
+
+
 def queue_file() -> Path:
     """대기함 파일. 세컨드브레인의 실제 경로 아래에 링크 없이 있는 보통 파일이 아니면 Stop(1)."""
     rel = brain_cell("queue")
@@ -960,14 +979,10 @@ def queue_file() -> Path:
         raise Stop("secondBrain.path를 실제 경로로 풀지 못함", 1)
     if root is None:
         raise Stop("지휘 설정에 secondBrain.path가 없음", 1)
-    if not isinstance(rel, str) or PurePosixPath(rel).is_absolute() or ".." in PurePosixPath(rel).parts:
+    at, why = brain_file(root, rel)
+    if why == "값":
         raise Stop("대기함 자리는 세컨드브레인 기준 상대 경로여야 함 (secondBrain.queue)", 1)
-    at = root / rel
-    try:
-        ok = at.resolve() == at and at.is_file()
-    except (OSError, ValueError, RuntimeError):
-        ok = False
-    if not ok:
+    if why:
         raise Stop("대기함이 없거나, 보통 파일이 아니거나, 링크를 지남", 1)
     return at
 
@@ -1356,6 +1371,7 @@ QUEUE_KEY_RE = re.compile(r"([a-z0-9-]+)#[A-Za-z0-9][A-Za-z0-9-]*")
 QUEUE_HUB_RE = re.compile(r"\[\[([^\[\]|]+)(?:\|[^\[\]|]+)?\]\]")
 PR_URL_RE = re.compile(rf"https://github\.com/{REPO_RE.pattern}/pull/\d+")
 MISREAD = (" / 규칙 후보: ", " / 보낸 쪽: ")  # 다른 칸의 글에 있으면 읽는 쪽이 진짜 칸으로 읽는다
+RULE_WHY, RULE_PR = " · 이유: ", " · PR: "  # 규칙 후보 한 칸에서 문장 · 이유 · PR을 가르는 글자
 
 
 def queue_missing(value) -> bool:
@@ -1405,10 +1421,13 @@ def rule_cells(values) -> tuple:
             old = one_line(value, name)
             texts.append(f" {old} ".replace(" / ", "/").strip(" "))  # 글의 처음과 끝에 있는 빗금도 칸 가름으로 읽힌다
             changed = changed or texts[-1] != old
+            bad = next((m for m in (RULE_WHY, RULE_PR) if m in f" {texts[-1]} "), None)
+            if bad:
+                raise Stop(f"{name}에 「{bad}」가 있어 문장과 이유가 다르게 갈림. 글을 바꿔 다시 부른다", 1)
         url = x[2].strip()
         if url != "없음" and not PR_URL_RE.fullmatch(url):
             raise Stop(f"규칙 후보의 PR은 https://github.com/<owner>/<name>/pull/<번호>나 「없음」이어야 함: {url!r}")
-        out.append(("규칙 후보", f"{texts[0]} · 이유: {texts[1]} · PR: {url}"))
+        out.append(("규칙 후보", f"{texts[0]}{RULE_WHY}{texts[1]}{RULE_PR}{url}"))
     return out, changed
 
 
