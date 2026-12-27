@@ -45,7 +45,7 @@
 | `.github/` | CI 워크플로 · PR 템플릿 · Dependabot(레포에 없을 때만) |
 | `docs/system/` | 관심사마다 지금 모습과 이유를 적은 시스템 문서와 용어집 |
 | `docs/plans/<기능-날짜>/` | 작업 하나의 설계서 · PRD · ARCHITECTURE · ADR |
-| `phases/{task}/` | 작업 하나의 step 계획과 기록 · 회고 초안 |
+| `phases/{task}/` | 작업 하나의 step 계획과 기록 |
 
 오래 두는 것과 작업하는 동안만 있는 것:
 

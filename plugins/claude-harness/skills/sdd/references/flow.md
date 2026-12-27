@@ -25,7 +25,7 @@
 | 리뷰 | 회차 기록(`index.json`의 `reviews`) | 검증 세션 | 다음 회차 리뷰 · PR 본문 「사람이 볼 것」 끝(안 고친 지적) |
 | 리뷰 | 새 세션 리뷰 결과 | `code-reviewer`(코드) · `design-reviewer`(글) | 검증 세션 · 끝 훅(커밋 상태 `code-review` · `code-review-verify` · `doc-review`) · 머지 가드(`pr_merge_ok.py`) |
 | 리뷰 | 검증 카드(사람이 볼 것) | 검증 세션 | PR 본문에서 사용자 · 지휘(채팅에 그대로 옮긴다) · 머지 가드 |
-| 회고 | 회고 초안(`retro.md`) | 검증 세션 | 마무리(보고의 회고 한 줄로 줄인다) · `retro` 카드 |
+| 회고 | 회고 초안 | 검증 세션 | 마무리(보고의 회고 한 줄로 줄인다) · `retro` 카드 |
 | 회고 | 실은 사실 가운데 안 쓴 것과 틀린 것 | 검증 세션 | 지휘(틀린 것은 대기 줄에 적는다) |
 | 회고 | 규칙 후보(회고 초안의 줄. 지식 저장소가 없으면 `observations.md`에도) | 검증 세션 | 마무리의 「올릴 것」. 그다음 `rule_candidates.py`로 모으는 쪽(지휘 · 저장소 세션 · 혼자 도는 세션) |
 | 회고 | 되풀이를 세는 파일(`observations.md`) | `harness-gaps` | `harness-gaps` · `harness-doctor` |
