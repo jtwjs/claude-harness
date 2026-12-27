@@ -68,6 +68,13 @@
       "status": "completed",
       "tdd": false,
       "summary": "테스트 e073fdb0641ab086ed26ae1200880000b54a5c75 · 구현 ae46a08c, 보완 c2f7d368. 판정 둘 0. 심각도에 세는 범위를 옛 기준(체크리스트의 확인 필요 · 떠넘긴 확인)으로 되돌림. 「못 본 것」 재료: 글 시험은 바뀐 절차 글 23개 가운데 6개만 돌림"
+    },
+    {
+      "step": 10,
+      "name": "fix-last-blocks",
+      "status": "pending",
+      "tdd": false,
+      "summary": "테스트 53caa41024c388c2b3c705f1ce99f284cb63bd13"
     }
   ]
 }
