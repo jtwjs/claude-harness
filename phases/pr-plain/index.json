@@ -1,0 +1,39 @@
+{
+  "project": "claude-harness",
+  "phase": "pr-plain",
+  "docs": "docs/plans/plugin-pr-plain-2026-12-27",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "guard-counts-open-findings",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "sentence-rules",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "review-card",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "pr-body-order",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "real-run",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
