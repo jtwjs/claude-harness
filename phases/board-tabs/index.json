@@ -16,8 +16,9 @@
     {
       "step": 2,
       "name": "waiting-tab",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 27eb3333499127191cf13b549d2d4842ac448f5b(새 테스트 없음) · 구현 9f83ad5a · 판정 둘 통과. AC-15를 79x24와 50x20에서 확인. 실제 자료 사본의 50x20에서 「바로 가능」 10개 가운데 한 줄만 보여, 줄 나누기 고침을 step 3에 더함"
     },
     {
       "step": 3,
