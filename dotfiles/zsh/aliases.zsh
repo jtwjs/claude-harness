@@ -15,3 +15,18 @@ alias sb='python3 ~/.config/herdr/seat/seat.py board --conductor conductor --tim
 alias nu='nvm use'
 # 모노레포에서 패키지 하나만 골라 pnpm 명령을 돌린다
 alias pf='pnpm --filter'
+# 인자 없이 치면 링크를 한 번 클릭해 여는 판(herdr-click)을 연다. 그 판이 없거나 herdr와 판이 다르면 원래 herdr를 연다.
+# 하위 명령은 늘 원래 herdr로 간다. 만드는 법은 README.md 「한 번 클릭으로 링크 열기」
+herdr() {
+  if (( $# == 0 )) && whence -p herdr-click >/dev/null; then
+    local base click
+    base="$(command herdr --version 2>/dev/null)"
+    click="$(command herdr-click --version 2>/dev/null)"
+    if [[ -n "$click" && "$click" == "$base" ]]; then
+      command herdr-click
+      return
+    fi
+    print -ru2 -- "herdr-click(${click:-판 모름})과 herdr(${base:-판 모름})의 판이 달라 원래 herdr를 연다. 다시 만들기: claude-harness 레포의 dotfiles/herdr/click/build.sh"
+  fi
+  command herdr "$@"
+}
