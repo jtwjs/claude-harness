@@ -519,7 +519,7 @@ def read_prs(repo: str) -> list:
 
 
 def read_session_names() -> list:
-    """이 맥에 떠 있는 세션의 이름들. 이름만 꺼내고 폴더 · 세션 번호는 버린다. 실패하면 Stop."""
+    """`claude agents --json`에 나온 세션의 이름들. 프로세스가 끝난 배경 세션도 일하는 중이거나 막혔으면 나온다. 이름만 꺼내고 폴더 · 세션 번호는 버린다. 실패하면 Stop."""
     try:
         out = merge_checks.run([os.environ.get("CLAUDE_CONDUCTOR_CLAUDE") or "claude", "agents", "--json"], GH_TIMEOUT_S)
     except subprocess.TimeoutExpired:
