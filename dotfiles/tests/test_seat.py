@@ -94,7 +94,8 @@ class 임시_자리(unittest.TestCase):
                "SEAT_CLAUDE_PROJECTS": self.projects, "SEAT_CLAUDE_SESSIONS": self.tmp / "sessions",
                "SEAT_CONDUCTOR_CONF": self.tmp / "none.json", "SEAT_INBOX_DIR": self.tmp / "inbox",
                "SEAT_NOTIFY_LOG": self.tmp / "notify.jsonl", "SEAT_PLUGINS_JSON": self.tmp / "plugins.json",
-               "SEAT_USAGE_FILE": self.tmp / "usage.json", "SEAT_TRASH_CMD": self.bin / "trash"}
+               "SEAT_USAGE_FILE": self.tmp / "usage.json", "SEAT_TRASH_CMD": self.bin / "trash",
+               "PATH": f"{self.bin}:/usr/bin:/bin"}  # 이 맥에 깔린 herdr · gh · claude를 못 부르게
         patch = mock.patch.dict(os.environ, {k: str(v) for k, v in env.items()})
         patch.start()
         self.addCleanup(patch.stop)
@@ -130,6 +131,17 @@ class 임시_자리(unittest.TestCase):
 
     def commit(self, folder):
         self.git(folder, "commit", "-q", "--allow-empty", "-m", "x")
+
+
+class 시험이_부르는_명령(임시_자리):
+    def test_가짜_폴더와_시스템_폴더_밖의_명령은_안_불린다(self):
+        fake = self.bin / "gh"
+        fake.write_text("#!/bin/sh\necho fake\n", encoding="utf-8")
+        fake.chmod(0o755)
+        self.assertEqual((seat._run(["gh"]) or "").strip(), "fake")
+        for name in ("herdr", "gh", "claude", "plannotator"):
+            found = shutil.which(name)
+            self.assertTrue(found is None or Path(found).parent in (self.bin, Path("/usr/bin"), Path("/bin")), found)
 
 
 # ---- 입력 줄에 글 넣기 ----
@@ -615,6 +627,12 @@ class 메모리_탭에서_지우기(메모리_폴더):
         self.view.moves += keys
         self.view.take(self.memory, 100, 30, now)
 
+    def type(self, now, text):
+        """입력기가 보낸 글자를 바이트에서부터 읽어 누른다."""
+        keys, rest = seat.parse_keys(text.encode("utf-8"))
+        self.assertEqual(rest, b"")
+        self.press(now, *keys)
+
     def test_x_다음_y는_고른_노트만_지운다(self):
         self.press(T0 + 1, "down")
         other = self.view.file
@@ -639,6 +657,33 @@ class 메모리_탭에서_지우기(메모리_폴더):
                 self.press(T0 + 2, key)
                 self.press(T0 + 3, "y")
                 self.assert_nothing_trashed()
+
+    def test_한글_입력_상태의_같은_글쇠도_고른_노트만_지운다(self):
+        self.type(T0 + 1, "ㅌ")
+        self.assertEqual(self.trash_calls(), [])
+        self.type(T0 + 2, "ㅛ")
+        self.assertEqual(self.trash_calls(), [str(self.folder / self.picked)])
+
+    def test_한글_글쇠가_나뉘어_와도_한_번으로_읽는다(self):
+        raw = "ㅌ".encode("utf-8")
+        for cut in (1, 2):
+            keys, rest = seat.parse_keys(raw[:cut])
+            self.assertEqual((keys, rest), ([], raw[:cut]))
+            self.assertEqual(seat.parse_keys(rest + raw[cut:]), (["x"], b""))
+
+    def test_물음_뒤에_다른_한글_글쇠를_누르면_그만둔다(self):
+        for text in ("ㅁ", "툐", "ㅌ"):
+            with self.subTest(text):
+                self.press(T0 + 1, "x")
+                self.type(T0 + 2, text)
+                self.press(T0 + 3, "pgup")
+                self.type(T0 + 4, "ㅛ")
+                self.assert_nothing_trashed()
+
+    def test_한글_글쇠_둘이_한꺼번에_와도_안_지운다(self):
+        self.type(T0 + 1, "ㅌㅛ")
+        self.type(T0 + 2, "툐")
+        self.assert_nothing_trashed()
 
     def test_5초가_지난_y로는_안_지운다(self):
         self.press(T0 + 1, "x")
