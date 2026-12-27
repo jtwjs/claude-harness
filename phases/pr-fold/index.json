@@ -21,15 +21,16 @@
     {
       "step": 3,
       "name": "helper-scripts",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 e186dc7aaab05d15b9450c9cd1516e01c0f3bcda"
+      "summary": "테스트 e186dc7aaab05d15b9450c9cd1516e01c0f3bcda · 구현 512fb21c · 18fb7c3f · 0af550d6 · 92afda33 · 1b9ca80f. 판정 둘 0. AC-16 · queueSince 네 장면 · 하위 폴더를 검증 세션이 다시 돌려 통과. left_plans는 구현 세션이 가짜 응답으로 돌림. 점검 전체와 done을 거친 머지 뒤 점검은 6단계에서 봄"
     },
     {
       "step": 4,
       "name": "move-record-cells",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 8ea79700b7692d8af14ad8e9597a2d642ac85d25"
     },
     {
       "step": 5,
