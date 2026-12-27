@@ -1070,8 +1070,8 @@ LABEL_AGAIN = "재발"
 LABEL_NO_PLAN, LABEL_PLANNED, LABEL_TRIAL, LABEL_RULE_ONLY = f"{LABEL_AGAIN} · 대책 없음", "대책 있음", "대책 시험 중", "규칙만 적음"
 LABEL_SIDE = "그 밖"  # 순서 밖 일
 LABEL_NO_REPO, LABEL_NO_ROLE = "레포 모름", "모름"
-LABEL_TRACK_COLUMNS = "역할 · 하는 일"  # 트랙 줄의 맨 앞 두 칸이 무엇인지
-_KIND_LABEL = {"temp": "임시", "phase": "phase"}  # 역할 워크트리는 역할만 쓴다
+LABEL_TRACK_COLUMNS = "영역 · 하는 일"  # 트랙 줄의 맨 앞 두 칸이 무엇인지
+_KIND_LABEL = {"temp": "임시", "phase": "phase"}  # 영역 워크트리는 영역만 쓴다
 _CONDUCTOR_WORD = {"idle": WORD_IDLE, "done": WORD_IDLE, "working": WORD_WORKING, "blocked": "승인 창"}
 PHASE_CLOSING = "마무리"  # 이 브랜치가 만든 단계 묶음을 지운 뒤의 단계 글
 
@@ -1288,7 +1288,7 @@ def _worktree_rows(model: dict) -> List[Tuple[str, dict]]:
 
 
 def track_places(model: dict) -> Dict[str, Tuple[str, str, str]]:
-    """트랙 → (레포, 역할, 종류의 말). 여기 없는 트랙은 레포를 모르는 것이다."""
+    """트랙 → (레포, 영역, 종류의 말). 여기 없는 트랙은 레포를 모르는 것이다."""
     return {track: (repo, _plain(x.get("role")) or LABEL_NO_ROLE, _KIND_LABEL.get(x.get("kind"), ""))
             for repo, x in _worktree_rows(model) for track in x.get("tracks") or []}
 
@@ -1310,7 +1310,7 @@ def _repo_tag(repo: str, repos: Sequence[str]) -> str:
 
 
 def role_labels(model: dict, groups: List[TrackGroup], tagged: bool) -> Dict[str, str]:
-    """트랙 → 「dotfiles 임시」. tagged면 다른 레포에도 있는 역할에 「plugin(shop)」처럼 레포를 가르는 말을 붙인다."""
+    """트랙 → 「dotfiles 임시」. tagged면 다른 레포에도 있는 영역에 「plugin(shop)」처럼 레포를 가르는 말을 붙인다."""
     known = track_places(model)
     places = {g.track: known[g.track] for g in groups if g.track in known}
     repos = list(dict.fromkeys(repo for repo, _ in _worktree_rows(model)))
@@ -1325,7 +1325,7 @@ def role_labels(model: dict, groups: List[TrackGroup], tagged: bool) -> Dict[str
 
 _NAME_W = 20  # 이름 열의 폭. 더 긴 이름이 있고 자리가 남으면 넓힌다
 _NAME_MIN = 14  # 이름 열이 이보다 좁아지면 뒤의 열을 뺀다
-_NAME_LEAST = 4  # 이름 열이 이보다도 좁으면 이름을 빼고 역할과 상태말만 둔다
+_NAME_LEAST = 4  # 이름 열이 이보다도 좁으면 이름을 빼고 영역과 상태말만 둔다
 
 
 def _widest(texts) -> int:
@@ -1344,7 +1344,7 @@ def _state_color(g: TrackGroup) -> int:
 
 
 def _name_lines(groups: List[TrackGroup], roles: Dict[str, str], width: int, counted: bool) -> Tuple[List[str], bool]:
-    """(트랙마다 이름 줄 「  역할  이름  단계  2/4   상태말」, 이름 칸이 있나). 폭이 모자라면 단계 → 이름 → 끝난 수 차례로 줄인다. counted가 거짓이면 끝난 수가 없다."""
+    """(트랙마다 이름 줄 「  영역  이름  단계  2/4   상태말」, 이름 칸이 있나). 폭이 모자라면 단계 → 이름 → 끝난 수 차례로 줄인다. counted가 거짓이면 끝난 수가 없다."""
     wide = width >= _WIDE_MIN
     states = [_group_state(g, wide) for g in groups]
     w = {"stage": _widest(g.stage for g in groups) if wide else 0, "count": _widest(g.count for g in groups) if counted else 0,
@@ -1409,7 +1409,7 @@ def _doing_line(item: dict, width: int) -> str:
 
 
 def _rest_row(model: dict, width: int) -> List[Row]:
-    """「빈 워크트리」 한 줄: 도는 트랙이 없는 역할 워크트리의 이름. 못 읽은 것은 「모름」이다."""
+    """「빈 워크트리」 한 줄: 도는 트랙이 없는 영역 워크트리의 이름. 못 읽은 것은 「모름」이다."""
     cell = model.get("worktrees") or {}
     names = [_plain(x.get("name")) for _, x in _worktree_rows(model) if x.get("kind") == "role" and not x.get("tracks")]
     if not cell.get("ok"):
@@ -1566,7 +1566,7 @@ def _urgent_text(label: str, color: int, text: str, right: str, width: int, role
 
 def _stuck_rows(model: dict, groups: List[TrackGroup], width: int) -> List[Row]:
     """막힌 것마다 한 줄. 트랙 하나가 한 줄이고, 도는 트랙이 없는 막힌 일은 뒤에 하나씩 둔다. 줄 수가 첫 줄의 막힘 수다.
-    넓은 칸에서는 이름 앞에 아래 트랙 줄과 같은 역할을 붙인다. 레포 제목이 빠지면 역할도 같이 바뀐다(bare)."""
+    넓은 칸에서는 이름 앞에 아래 트랙 줄과 같은 영역을 붙인다. 레포 제목이 빠지면 영역도 같이 바뀐다(bare)."""
     items, at, wide = _ledger_items(model, "막힌 것")[0], model.get("at"), width >= _WIDE_MIN
     linked = {n for g in groups for n in g.names}
 
@@ -1583,7 +1583,7 @@ def _stuck_rows(model: dict, groups: List[TrackGroup], width: int) -> List[Row]:
         elif g and g.word != WORD_STUCK:
             right = " ".join(y for y in (screen_word(g.word), g.age) if y)
         room = width - 4 - _LABEL_W
-        if role:  # 까닭을 줄이고 역할과 오른쪽 글은 남긴다
+        if role:  # 까닭을 줄이고 영역과 오른쪽 글은 남긴다
             room -= 2 + display_width(right) if right else 0
             role = _fit(role, max(1, room - 2 - _FILL_MIN))
             room -= 2 + display_width(role)
@@ -3194,7 +3194,7 @@ def _draw_tracks_tab(model: dict, width: int, rows: int, now: float, view: _Many
 BEHIND_MANY = 10  # 기준 브랜치보다 이만큼 뒤처지면 노랗다(사용자가 정함, 2026-12-24)
 FETCH_OLD_S = 24 * 3600  # 기준 브랜치를 받은 지 이보다 오래면 뒤처짐을 그대로 믿기 어렵다
 WORK_EMPTY, WORK_NO_BRANCH = "비어 있음", "브랜치 없음"  # 브랜치 이름이 아닌 「하는 일」
-_WT_KIND = {"role": "역할 워크트리", "temp": "임시 워크트리", "phase": "phase 워크트리"}
+_WT_KIND = {"role": "영역 워크트리", "temp": "임시 워크트리", "phase": "phase 워크트리"}
 
 
 def _subject(name: str) -> str:
@@ -3310,7 +3310,7 @@ def _worktree_parts(model: dict, width: int, now: float) -> Tuple[Dict[str, List
         lost = [f"{_plain(r['name'])} 모름" for r in repos if not r["ok"]]
         if not kinds and not lost:
             return folders, []
-        said = [f"{LABEL_REST} {kinds.count('role')}"]  # 위 칸처럼 역할 워크트리만 세고, 나머지는 따로 적는다
+        said = [f"{LABEL_REST} {kinds.count('role')}"]  # 위 칸처럼 영역 워크트리만 세고, 나머지는 따로 적는다
         said += [f"{word} {kinds.count(kind)}" for kind, word in (*_KIND_LABEL.items(), (None, "종류 모름")) if kinds.count(kind)]
         lines = [_Line(_sgr(DIM, _fit(f"  {_when(cell['at'], now)}에 잼", width - 4)))] + _rest_lines(repos, width - 4, now)
         if (model.get("gh") or {}).get("ok") is False:
@@ -3823,7 +3823,7 @@ def cleanup_candidates(worktrees: list, merged: dict, dirty: set, seat_dir: str,
                        unfinished: frozenset = frozenset()) -> list:
     """주 worktree 아님 · 지휘 자리 아님 · 잠기지 않음 · 바뀐 파일 없음 · 머지된 PR 머리와 HEAD가 같음 ·
     끝나지 않은(또는 못 읽은) phase가 없음. phase 하나를 PR 둘로 내면 앞 PR 머지 뒤에도 아직 일하는 worktree다.
-    임시(폴더 이름에 -tmp-)나 phase(브랜치에 --) 워크트리만 본다. 역할 워크트리는 머지돼도 다음 일에 다시 쓴다."""
+    임시(폴더 이름에 -tmp-)나 phase(브랜치에 --) 워크트리만 본다. 영역 워크트리는 머지돼도 다음 일에 다시 쓴다."""
     return [w for w in worktrees
             if not w.get("main") and w.get("path") != seat_dir and not w.get("locked")
             and w.get("path") not in dirty and w.get("path") not in unfinished and w.get("branch") in merged
@@ -6749,7 +6749,7 @@ class MemoryState:
 # ---- 워크트리 값 (셸). git · lsof · 플러그인의 worktree_files.py check를 뒤에서 부른다. 원격에서 새로 받지 않는다 ----
 
 WORKTREES_EVERY_S = 60
-_ENV_KINDS = {"역할 워크트리": "role", "임시 워크트리": "temp", "phase 워크트리": "phase"}
+_ENV_KINDS = {"영역 워크트리": "role", "역할 워크트리": "role", "임시 워크트리": "temp", "phase 워크트리": "phase"}  # 역할은 옛 플러그인이 내는 말이다
 _ENV_WORDS = {"같음": "same", "다름": "diff", "없음": "missing"}
 # check가 내는 글자 그대로다(플러그인 scripts/worktree_files.py). 바뀌면 틀린 값 대신 「모름」이 된다
 _ENV_NOTHING = ("본 클론에 .worktreeinclude 이 없다. 견주거나 복사할 것이 없다", "원본에 견줄 환경 파일이 없다")
@@ -6881,7 +6881,7 @@ def _env_check(path: str, script: Optional[str]) -> dict:
 
 
 def _set_roles(rows: List[dict]) -> None:
-    """레포 하나의 줄들에 역할을 적는다. 폴더 이름이 정해진 꼴이 아니거나 종류나 역할을 못 찾으면 None."""
+    """레포 하나의 줄들에 영역을 적는다. 폴더 이름이 정해진 꼴이 아니거나 종류나 영역을 못 찾으면 None."""
     named = [r for r in rows if os.path.basename(r["path"]) != r["name"]]  # 앞머리를 뗀 줄만 꼴이 맞다
     roles = {r["name"] for r in named if r["kind"] == "role"}
     for r in rows:
@@ -6955,7 +6955,7 @@ def _worktree_row(row: dict, titles: Dict[str, str], gh: dict, gh_ok: bool) -> d
     on_branch = bool(row["branch"]) and row["branch"] != row["base"]
     out["merged"] = on_branch and landed if landed or gh_ok or not on_branch else None
     if row["kind"] not in ("temp", "phase"):
-        out["removable"] = False  # 역할 워크트리는 머지돼도 남긴다. 종류를 모르면 지워도 된다고 하지 않는다
+        out["removable"] = False  # 영역 워크트리는 머지돼도 남긴다. 종류를 모르면 지워도 된다고 하지 않는다
     elif not gh_ok:
         out["removable"] = None
     else:
