@@ -1,0 +1,39 @@
+{
+  "project": "claude-harness",
+  "phase": "plugin-gap-board",
+  "docs": "docs/plans/plugin-gap-2026-12-28",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "miss-groups",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "two-views",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "docs",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "global-guide",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "real-run",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
