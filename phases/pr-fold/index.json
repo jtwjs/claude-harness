@@ -75,6 +75,13 @@
       "status": "completed",
       "tdd": false,
       "summary": "테스트 53caa41024c388c2b3c705f1ce99f284cb63bd13 · 구현 2a487702. 판정 둘 0. 글 시험은 정해진 횟수를 다 써서 다시 돌리지 않음. 남은 막힘: 테스트를 두지 않는 레포와 머지 뒤에만 볼 수 있는 번호의 수용 조건 대조(전부터 있던 글)"
+    },
+    {
+      "step": 11,
+      "name": "fix-review-one",
+      "status": "pending",
+      "tdd": false,
+      "summary": "테스트 e3ee4de16433635c609fd3532733ec4bbae50157"
     }
   ],
   "reviews": [
