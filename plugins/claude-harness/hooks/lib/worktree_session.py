@@ -17,7 +17,7 @@ from shell_parse import (  # noqa: E402  명령 글을 읽는 일은 모두 여�
 # 명령 조각: 기준 폴더(풀 수 없는 cd 뒤면 None) · 낱말(앞말 뗌) · 리다이렉트 쓰기 대상 · 뒤 구분자 · 리다이렉트마다의 기준 폴더
 Piece = namedtuple("Piece", "base words redirects sep redirect_bases")
 UNRESOLVED = "$?"  # 따옴표를 못 푼 낱말 자리. resolve 가 None 을 돌려준다
-PHASE_SEP = "--"  # phase 브랜치는 <부모 브랜치>--<phase> 다. 「-」 하나는 같은 역할의 다른 PR 브랜치다
+PHASE_SEP = "--"  # phase 브랜치는 <부모 브랜치>--<phase> 다. 「-」 하나는 같은 영역의 다른 PR 브랜치다
 SHARED_NAME = re.compile(r"(?:^|-)shared$|-shared-tmp-.+$")
 
 

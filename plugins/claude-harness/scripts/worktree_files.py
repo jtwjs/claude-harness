@@ -1,7 +1,7 @@
 """워크트리의 환경 파일 — 만들 때 원본에서 복사하고, 새 작업을 시작할 때 원본과 견준다(하네스 레포 ADR-116).
 
 환경 파일은 본 클론의 `.worktreeinclude`(문법은 `.gitignore`와 같다)에 맞고 git 이 무시하는 파일이다. 목록이 없으면 아무것도 하지 않는다.
-원본: 역할 워크트리는 본 클론 · 임시 워크트리는 그 역할 워크트리 · phase 워크트리는 부모 워크트리. 못 찾으면 본 클론을 쓰고 알린다.
+원본: 영역 워크트리는 본 클론 · 임시 워크트리는 그 영역 워크트리 · phase 워크트리는 부모 워크트리. 못 찾으면 본 클론을 쓰고 알린다.
 있는 파일은 덮어쓰지 않는다. 링크는 따라가지 않는다. 파일의 값 · 변수 이름 · 해시는 내지 않는다.
 
 쓰는 법: python3 "$(claude-harness root)/scripts/worktree_files.py" 뒤에
@@ -24,7 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "hooks" / "lib"))
 import worktree_session as ws  # noqa: E402  워크트리 목록과 종류를 가리는 규칙을 같이 쓴다
 
 LIST = ".worktreeinclude"
-KINDS = {"main": "본 클론", "role": "역할 워크트리", "temp": "임시 워크트리", "phase": "phase 워크트리", None: "종류를 못 가림"}
+KINDS = {"main": "본 클론", "role": "영역 워크트리", "temp": "임시 워크트리", "phase": "phase 워크트리", None: "종류를 못 가림"}
 SAME, DIFF, MISSING, LINK = "같음", "다름", "없음", "링크"
 
 

@@ -39,9 +39,9 @@
 화면이 바뀌는 작업이면 이 절의 질문을 보내기 전에 §3-b 첫 문단의 승인 확인을 먼저 한다. 시안 그리기나 시안 평가로 돌아갈 계획이면 질문을 보내지 않는다. 찾아 둔 질문은 시안 그리기로 가면 그 글 §2의 질문에, 시안 평가로 가면 그 글 §3의 질문에 더한다.
 
 - 설계문서에서 **구현 대상 유즈케이스·수용 조건**을 뽑아 bullet로 요약한다.
-- phase 나눔은 설계 단계(`references/design.md` Readiness 8)에서 정해 온 대로 따른다. 기본은 PRD 하나 = phase 하나이고, 나눌 때는 층(BE → FE)이 아니라 동작 단위(생성 → 수정)로 나눈다. 다만 나눔 모드에서 한 역할이 FE와 BE를 다 맡고 기능이 둘에 걸치면 아래 줄처럼 층으로 나눈다. 설계가 FE · BE를 다른 세션에 맡겼으면 각 세션의 phase는 자기 층 안에서 끝까지 돈다.
+- phase 나눔은 설계 단계(`references/design.md` Readiness 8)에서 정해 온 대로 따른다. 기본은 PRD 하나 = phase 하나이고, 나눌 때는 층(BE → FE)이 아니라 동작 단위(생성 → 수정)로 나눈다. 다만 나눔 모드에서 한 영역이 FE와 BE를 다 맡고 기능이 둘에 걸치면 아래 줄처럼 층으로 나눈다. 설계가 FE · BE를 다른 세션에 맡겼으면 각 세션의 phase는 자기 층 안에서 끝까지 돈다.
 - phase마다 바꿀 파일 목록을 범위 요약에 적는다. 선행이 트랙 브랜치에 들어와 지금 시작할 수 있는 phase끼리는 나눔 모드에서 구현 세션 여럿이 동시에 돈다(`sdd` 「병렬 갈래」, 하네스 레포 ADR-038). 동시에 도는 phase끼리 파일이 겹치면 `after`로 잇거나 한 phase로 묶는다.
-- 나눔 모드에서 한 역할이 FE와 BE를 다 맡고 기능이 FE와 BE에 걸치면 세 단계(phase 넷)로 나눈다: 스펙 → FE · BE(나란히) → 붙임(하네스 레포 ADR-118).
+- 나눔 모드에서 한 영역이 FE와 BE를 다 맡고 기능이 FE와 BE에 걸치면 세 단계(phase 넷)로 나눈다: 스펙 → FE · BE(나란히) → 붙임(하네스 레포 ADR-118).
 
   | phase | `after` | 하는 일 |
   |---|---|---|
@@ -125,7 +125,7 @@
 ```
 
 - **`docs`** — §0에서 정한 설계문서 폴더. `task` slug와 `<기능-날짜>`는 별개 식별자라 **이 필드가 없으면 검증 세션 · 리뷰 체크리스트가 PRD·ARCHITECTURE·ADR을 찾을 방법이 없다.** 늘 채운다.
-- **`after`** — 이 phase보다 먼저 끝나야 하는 phase의 `task` slug 배열(같은 PRD를 여러 phase로 나눴을 때. 동작 단위로 나눴으면 세로 조각: `cp-name-edit`의 `after: ["cp-name-create"]`. 나눔 모드에서 한 역할이 FE와 BE를 다 맡고 기능이 둘에 걸치면 §2의 세 단계: `spec-cp-name`은 `after: []`, `be-cp-name` · `fe-cp-name`은 `after: ["spec-cp-name"]`, `join-cp-name`은 `after: ["be-cp-name", "fe-cp-name"]`. 설계에서 FE · BE를 다른 세션에 맡겼으면 각 세션 phase는 자기 층 안에서 세로이고 계약을 먼저 굳힌다: `fe-cp-name`의 `after: ["be-cp-name"]`). 선행이 없으면 `[]`. 같은 PRD 묶음은 `docs`가 같아서 알 수 있다 — **상위 `phases/index.json`(전체 현황 파일)은 만들지 않는다.** 상태가 두 곳에 적히면 어긋난다. 지휘 현황(`tracks_status.py`)은 phase별 `index.json`에서 계산한다
+- **`after`** — 이 phase보다 먼저 끝나야 하는 phase의 `task` slug 배열(같은 PRD를 여러 phase로 나눴을 때. 동작 단위로 나눴으면 세로 조각: `cp-name-edit`의 `after: ["cp-name-create"]`. 나눔 모드에서 한 영역이 FE와 BE를 다 맡고 기능이 둘에 걸치면 §2의 세 단계: `spec-cp-name`은 `after: []`, `be-cp-name` · `fe-cp-name`은 `after: ["spec-cp-name"]`, `join-cp-name`은 `after: ["be-cp-name", "fe-cp-name"]`. 설계에서 FE · BE를 다른 세션에 맡겼으면 각 세션 phase는 자기 층 안에서 세로이고 계약을 먼저 굳힌다: `fe-cp-name`의 `after: ["be-cp-name"]`). 선행이 없으면 `[]`. 같은 PRD 묶음은 `docs`가 같아서 알 수 있다 — **상위 `phases/index.json`(전체 현황 파일)은 만들지 않는다.** 상태가 두 곳에 적히면 어긋난다. 지휘 현황(`tracks_status.py`)은 phase별 `index.json`에서 계산한다
 - `status` ∈ `pending | completed | error | blocked` **4개만**. 최초 전부 `pending`. `done`·`complete` 같은 다른 값은 쓰지 않는다 — 지휘 현황은 `completed`만 끝난 것으로 센다
 - `summary`·`error_message`·`blocked_reason`은 구현 단계에서 검증 세션이 판정 뒤 채운다. 여기선 비워둔다.
 - **`kind`(선택)** — `"measure"`면 **코드 변경이 없는 측정·실측·대조 전용 step**이다. 변경 0이 정상이고, 대신 `summary`에 실행한 명령(백틱)과 결과를 적는다. `tdd`는 `false`. 실제 환경 step(§3)도 이 꼴을 쓴다.
