@@ -49,6 +49,11 @@ step "사전 확인"
 ver="$(python3 -c 'import json;print(json.load(open("'"$PLUGIN_DIR"'/.claude-plugin/plugin.json"))["version"])')"
 mver="$(python3 -c 'import json;d=json.load(open(".claude-plugin/marketplace.json"));print(next(p["version"] for p in d["plugins"] if p["name"]=="'"$PLUGIN"'"))')"
 [ "$ver" = "$mver" ] || die "버전 불일치: plugin.json $ver · marketplace.json $mver"
+# 깔린 버전과 올릴 버전이 같으면 플러그인 갱신이 아무것도 바꾸지 않는데 마지막 확인은 통과한다. push 전에 멈춘다.
+# push 뒤 끊긴 릴리스를 다시 돌릴 때는 깔린 것이 아직 옛 버전이라 걸리지 않는다
+installed="$(claude plugin details "$PLUGIN@$MARKETPLACE" 2>/dev/null | awk -v p="$PLUGIN" '$1==p && !v{v=$2} END{print v}' || true)"
+[ -n "$installed" ] || die "깔린 플러그인의 버전을 못 읽었다 — claude plugin details $PLUGIN@$MARKETPLACE 를 직접 돌려 까닭을 본다"
+[ "$installed" != "$ver" ] || die "깔린 버전이 이미 $ver 다 — 같은 버전으로는 깔린 것이 안 바뀐다. 내용이 다르면 버전을 올린다. 깔린 것 보기: claude plugin details $PLUGIN@$MARKETPLACE"
 skills=$(ls -d "$PLUGIN_DIR"/skills/*/ | wc -l | tr -d ' ')
 # 문법 검사는 main 머리에서 로컬로 돌린다. 이 레포는 테스트를 두지 않는다(ADR-072 결정 3). PR · main push CI 는 없다.
 # 그 전에 로컬 main 이 원격 main 과 같은지 본다 — push 안 된 커밋을 릴리스하지 않게

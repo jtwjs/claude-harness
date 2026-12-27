@@ -58,7 +58,8 @@ Usage:
                                                    # 낱말은 대소문자를 가리지 않고 글 · 제목 · 닫는 글 · 트랙에서 찾는다. 뒤의 FIND_SHOW개까지 보인다
     --at은 이미 있던 일을 옮겨 적을 때 쓴다. 시간대가 없으면 이 맥의 시간대로 읽는다
 
-state가 읽는 주인: Inbox(inbox_read.py) · GitHub(gh, CLAUDE_CONDUCTOR_GH로 바꿔 끼움) · 세컨드브레인의 할 일 노트 · <지휘 자리>/misses.md.
+state가 읽는 주인: Inbox(inbox_read.py) · GitHub(gh, CLAUDE_CONDUCTOR_GH로 바꿔 끼움) · 세컨드브레인의 할 일 노트 · <지휘 자리>/misses.md ·
+    이 맥의 세션 이름(claude agents --json, CLAUDE_CONDUCTOR_CLAUDE로 바꿔 끼움. 대상 레포가 없으면 부르지 않는다).
     「막힌 것」 · 「내 차례」를 가르는 규칙은 build_state에만 둔다. 주인 하나를 못 읽으면 그 칸만 「모름」이다.
     --json은 {"장부": …, "<칸 이름>": {"ok", "why", "items"}, …}. 장부가 없거나 못 읽으면 "장부"만 있다.
     「막힌 것」 · 「남은 부탁」 · 「다음 약속」의 「시각」은 그 줄을 장부에 적은 시각이다(상태판이 기다린 시간을 센다).
@@ -67,9 +68,13 @@ state가 읽는 주인: Inbox(inbox_read.py) · GitHub(gh, CLAUDE_CONDUCTOR_GH�
     「옮긴 것」 칸도 --json에만 있다. 다른 줄로 옮긴 부탁 · 약속의 번호 · 종류 · 글 · 적은 시각 · 닫은 시각 · 옮긴 줄 · 마지막 줄이고, 있으면 제목이다.
         마지막 줄(옮김을 끝까지 따라간 줄)이 열려 있거나 옮긴 지 ENDED_DAYS일 안이면 싣는다. 칸의 「며칠」은 ENDED_DAYS다.
     「남은 부탁」 · 「날짜 지남」 · 「다음 약속」 · 「도는 트랙」의 「딸린 줄」은 그 줄로 옮겨 온 줄의 수다. 없으면 칸이 없다.
-    「실수」 칸도 --json에만 있다. 다른 칸의 꼴에 둘을 더한다. 못 읽었으면 items와 「못 읽은 줄」은 비고 「최근 7일」은 null이다.
+    「장부에 없는 세션」 칸은 이름이 <대상 레포>-<트랙>(뒤에 -verify · -impl · -impl<숫자>가 붙어도 같다)인데 열린 트랙에도, 닫힌 지
+        ENDED_DAYS일 안인 트랙에도 없는 세션의 이름들이다. 트랙 표의 영역 이름과 같거나, `-`가 없거나, scout- · tmp-로 시작하는 것은
+        트랙 세션이 아니라서 뺀다. 글 출력에는 있을 때와 모를 때만 보인다.
+    「실수」 칸도 --json에만 있다. 다른 칸의 꼴에 셋을 더한다. 못 읽었으면 items와 「막은 것」 · 「못 읽은 줄」은 비고 「최근 7일」은 null이다.
         items       [{"ID", "원인", "고칠 것", "묶음", "횟수", "마지막", "최근 기록"}] 원장의 차례. 막은 실수는 없다. 기록이 없으면 횟수 0 · 마지막과 최근 기록 null
                     최근 기록은 「마지막」 날의 「기록」 글이다. 그날 것이 여럿이면 파일에서 가장 뒤의 것
+        막은 것     [{"ID", "원인", "장치 날짜", "놓인 자리", "횟수"}] 막은 실수만. 원장의 차례
         최근 7일    {"새로 난 실수": N, "막아 끝낸 실수": N}
         못 읽은 줄  [{"행", "이유"}] misses.md의 행 번호
     글 출력의 마지막 줄은 명령을 거치지 않은 대기 줄의 수다(--json에는 없다). 대기함의 「올림 대기」 줄 가운데 날짜가 queueSince부터이고
@@ -88,7 +93,11 @@ state가 읽는 주인: Inbox(inbox_read.py) · GitHub(gh, CLAUDE_CONDUCTOR_GH�
 
 딸린 줄이 있는 줄을 닫으면(close · done, done --check도) 딸린 줄의 번호와 글을 알린다. 종료 코드를 바꾸지 않는다.
 
-done은 먼저 확인한다: 열린 질문 · 안 닫은 막힘 · 안 머지된 PR · 할 일 노트의 빈 「끝 기준」. 하나라도 남거나 모르면 아무것도 쓰지 않는다.
+done은 먼저 확인한다: 열린 질문 · 안 닫은 막힘 · 안 머지된 PR · 할 일 노트의 빈 「끝 기준」 ·
+    실수 원장에서 「고칠 것」이 빈 「또 난 실수」. 하나라도 남거나 모르면 아무것도 쓰지 않는다.
+    빈 「끝 기준」은 --task keep이면 보지 않는다. done이면 본다. 할 일이 끝났는데 빈 줄이 남으면 노트와 장부가 다른 말을 한다.
+    실수 원장은 못 읽은 줄이 하나만 있어도 모르는 것이다. <지휘 자리>/misses.md가 없으면 보지 않는다. close --dropped도 보지 않는다.
+    할 일 노트를 끝난 폴더로 옮겼는지는 보지 않는다. 할 일을 끝으로 바꾸는 것이 이 명령이라, 부를 때는 아직 안 옮긴 것이 정상이다.
     「손으로 볼 것」의 끝에는 트랙 이름 없는 열린 부탁을 모두 보인다(번호 · 제목이나 글 · 링크). 0개면 내지 않는다. 종료 코드를 바꾸지 않는다.
     다 끝났으면 장부의 닫는 줄 → 할 일 노트의 status → 세컨드브레인 3_Action/log.md 한 줄 차례로 쓴다. 커밋은 하지 않는다.
     log 줄이 있으면 다 쓴 것이다. 줄은 「트랙 <이름> 끝」과 PR 번호로 찾는다(할 일 노트의 이름은 바뀔 수 있다). 쓰다 실패하면 state의 「볼트에 덜 적음」에 보이고, 다시 부르면 빠진 것만 쓴다.
@@ -148,6 +157,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import conductor  # noqa: E402
 import inbox_read  # noqa: E402
 import merge_checks  # noqa: E402
+import tracks_status  # noqa: E402
 
 KINDS = ("부탁", "트랙", "막힘", "판정", "약속")
 TITLED = ("부탁", "약속")  # 제목을 붙일 수 있는 종류
@@ -508,6 +518,36 @@ def read_prs(repo: str) -> list:
     return prs
 
 
+def read_session_names() -> list:
+    """`claude agents --json`에 나온 세션의 이름들. 프로세스가 끝난 배경 세션도 일하는 중이거나 막혔으면 나온다. 이름만 꺼내고 폴더 · 세션 번호는 버린다. 실패하면 Stop."""
+    try:
+        out = merge_checks.run([os.environ.get("CLAUDE_CONDUCTOR_CLAUDE") or "claude", "agents", "--json"], GH_TIMEOUT_S)
+    except subprocess.TimeoutExpired:
+        raise Stop("세션 목록 시간 초과")
+    if out is None:
+        raise Stop("세션 목록 명령 실패")
+    found = json.loads(out)
+    if not isinstance(found, list) or not all(isinstance(x, dict) for x in found):
+        raise Stop("세션 목록의 꼴이 다름")
+    return [x["name"] for x in found if isinstance(x.get("name"), str)]
+
+
+def unlisted_sessions(names, rows, repos) -> list:
+    """트랙 세션의 이름인데 장부에 그 트랙이 없는 것. 열린 트랙과 ENDED_DAYS일 안에 닫힌 트랙은 있는 것으로 본다."""
+    known = {r["트랙"] for r in open_rows(rows) if r["종류"] == "트랙"}
+    known |= {x["트랙"] for x in ended_tracks(rows, now() - timedelta(days=ENDED_DAYS))}
+    areas = [(Path(r).name, tracks_status.tracks_of(Path(r))) for r in repos]
+    out = []
+    for name in names:
+        # 레포 이름의 앞부분이 겹치면(app · app-web) 어느 쪽인지 모른다. 하나라도 맞으면 알리지 않는다
+        rests = [(name[len(repo) + 1:], own) for repo, own in areas if name.startswith(repo + "-")]
+        tracks = [(rest, re.sub(r"-(verify|impl\d*)$", "", rest), own) for rest, own in rests]
+        if tracks and not any(rest in known or track in known or track in own or "-" not in track
+                              or track.startswith(("scout-", "tmp-")) for rest, track, own in tracks):
+            out.append(name)
+    return sorted(set(out))
+
+
 def track_prs(row: dict, rows, owners: dict):
     """(트랙 줄 row의 PR 목록, 못 읽은 이유 또는 None). 브랜치 마지막 낱말이 트랙 이름으로 시작하고, 트랙을 연 뒤에 만든 것.
     이름이 겹치면(abc · abc-def) PR을 만들 때 열려 있던 트랙 가운데 가장 길게 맞는 쪽의 것이다."""
@@ -693,6 +733,7 @@ def read_misses(path, today: str) -> dict:
             unread.append({"행": n, "이유": why})
 
     found = [{"ID": k, "원인": x["원인"], "고칠 것": x["고칠 것"], "묶음": _miss_group(x, days[k]),
+              "장치 날짜": x["장치 날짜"], "놓인 자리": x["놓인 자리"],
               "횟수": len(days[k]), "마지막": max(days[k], default=None), "최근 기록": latest.get(k)}
              for k, x in causes.items()]
     ended = sum(x["묶음"] == BLOCKED and since <= causes[x["ID"]]["장치 날짜"] for x in found)
@@ -1043,6 +1084,9 @@ def build_state(rows, bad, seat: Path, today: str) -> dict:
             jobs[("note", r["할 일 노트"])] = lambda rel=r["할 일 노트"]: note_status(
                 note_file(rel).read_text(encoding="utf-8"))
     jobs["missing"] = lambda: vault_missing(closed_tracks(rows))
+    repos = conductor.repos()
+    if repos:  # 대상 레포가 없으면 견줄 이름이 없다
+        jobs["sessions"] = lambda: unlisted_sessions(read_session_names(), rows, repos)
     owners = gather(jobs)
 
     loads = carried(rows)
@@ -1075,7 +1119,7 @@ def build_state(rows, bad, seat: Path, today: str) -> dict:
     misses, misses_why = owners["misses"]
     to_block = [x for x in misses["원인"] if x["묶음"] != BLOCKED] if misses else []
     miss_ids = {x["ID"] for x in to_block}
-    unplanned = [x["ID"] for x in to_block if x["묶음"] == "또 난 실수" and not x["고칠 것"]]
+    unplanned = unplanned_ids(to_block)
 
     def asked(r):
         x = titled(r)
@@ -1085,18 +1129,23 @@ def build_state(rows, bad, seat: Path, today: str) -> dict:
     if any(p["bad"] for p in projects):
         unread.append({"어디": "Inbox", "개수": sum(p["bad"] for p in projects)})
     missing, missing_why = owners["missing"]
+    unlisted, unlisted_why = owners.get("sessions", ([], None))
+    blocked = [{k: x[k] for k in ("ID", "원인", "장치 날짜", "놓인 자리", "횟수")}
+               for x in misses["원인"] if x["묶음"] == BLOCKED] if misses else []
     return {
         "장부": {"ok": True, "why": None, "있음": True, "오늘": today},
         "내 차례": _cell(asks, why),
         "막힌 것": _cell({**plain(r), "시각": r["시각"]} for r in opened if r["종류"] == "막힘"),
         "날짜 지남": _cell(dict(x, 오늘=x["날짜"] == today) for x in dated if x["날짜"] <= today),
         "도는 트랙": _cell(running),
+        "장부에 없는 세션": _cell(unlisted or [], unlisted_why),
         "끝난 트랙": _cell(ended_tracks(rows, now() - timedelta(days=ENDED_DAYS))),
         "남은 부탁": _cell(asked(r) for r in opened if r["종류"] == "부탁"),
         "끝난 것": {**_cell(ended_asks(rows, now() - timedelta(days=ENDED_DAYS))), "며칠": ENDED_DAYS},
         "옮긴 것": {**_cell(moved_asks(rows, now() - timedelta(days=ENDED_DAYS))), "며칠": ENDED_DAYS},
         "놓친 것": _cell([] if misses_why else [{"열린 원인": len(to_block), "고칠 것 빈 또 난 실수": unplanned}], misses_why),
-        "실수": {**_cell(to_block, misses_why), "최근 7일": misses["최근 7일"] if misses else None,
+        "실수": {**_cell(({k: v for k, v in x.items() if k not in ("장치 날짜", "놓인 자리")} for x in to_block), misses_why),
+               "막은 것": blocked, "최근 7일": misses["최근 7일"] if misses else None,
                "못 읽은 줄": misses["못 읽은 줄"] if misses else []},
         "다음 약속": _cell([x for x in dated if x["날짜"] > today] + [titled(r) for r in promises if "날짜" not in r]),
         "볼트에 덜 적음": _cell(missing or [], missing_why),
@@ -1169,7 +1218,7 @@ def render_state(state: dict) -> str:
         return " · ".join([f"{g} {groups.count(g)}" for g in MISS_GROUPS] + ([f"기록 없는 원인 {bare}"] if bare else []))
 
     show = {"내 차례": lambda x: f"{clean(x['이름']) or '(이름 없음)'} {x['질문']} (Inbox)", "막힌 것": note, "날짜 지남": due,
-            "도는 트랙": _track_line, "남은 부탁": note, "놓친 것": missed, "다음 약속": due,
+            "도는 트랙": _track_line, "장부에 없는 세션": clean, "남은 부탁": note, "놓친 것": missed, "다음 약속": due,
             "볼트에 덜 적음": lambda x: f"{x['트랙']} ({x['빠진 것']})", "못 읽은 줄": unread}
     out = ["[지휘 장부]"]
     for name, line in show.items():
@@ -1195,7 +1244,7 @@ def render_state(state: dict) -> str:
         if not cell["ok"]:
             lines.append(f"모름 ({clean(cell['why'])})")
         if not lines:
-            if name in ("볼트에 덜 적음", "못 읽은 줄"):  # 있을 때만 보이는 줄
+            if name in ("장부에 없는 세션", "볼트에 덜 적음", "못 읽은 줄"):  # 있을 때만 보이는 줄
                 continue
             lines = ["없음"]
         width = sum(2 if unicodedata.east_asian_width(c) in "WF" else 1 for c in name)
@@ -1541,7 +1590,27 @@ def queued_days(track: str) -> list:
     return [day for day, key, _ in found if day is not None and "#" in key and key.rpartition("#")[2] == track]
 
 
-def check_track(row: dict, rows, bad, task, without):
+MISS_PLANS = "고칠 예정(<때 또는 트랙>) · 시험 중(<셀 날짜>) · 프로그램으로 못 막음: <이유>"
+
+
+def unplanned_ids(causes) -> list:
+    """「또 난 실수」 가운데 「고칠 것」이 빈 원인의 ID."""
+    return [x["ID"] for x in causes if x["묶음"] == "또 난 실수" and not x["고칠 것"]]
+
+
+def misses_left(misses, why) -> list:
+    """실수 원장 때문에 트랙을 못 끝내는 까닭들. 못 읽은 줄도 빈칸일 수 있어 까닭으로 센다."""
+    if why:
+        return [f"실수 모름: {why}"]
+    left = [f"실수 모름: misses.md {x['행']}행 ({x['이유']})" for x in misses["못 읽은 줄"]]
+    empty = unplanned_ids(misses["원인"])
+    if empty:
+        left.append(f"「고칠 것」이 빈 또 난 실수 {len(empty)}개. misses.md의 「고칠 것」을 채운다: {MISS_PLANS}")
+        left += [f"  {x}" for x in empty]
+    return left
+
+
+def check_track(row: dict, rows, bad, task, without, seat: Path):
     """트랙을 끝내도 되나 → {"left": 남거나 모르는 것, "notes": 알릴 것, "prs", "task", "projects"}. 쓰지 않는다."""
     track, since = row["트랙"], parse_time(row["시각"])
     rel = row.get("할 일 노트")
@@ -1552,6 +1621,9 @@ def check_track(row: dict, rows, bad, task, without):
     in_ledger = any(r.get("올림 키") and r.get("트랙") == track and parse_time(r["시각"]) >= since for r in rows)
     if not in_ledger and (conductor.load() or {}).get("secondBrain") is not None:
         jobs["queue"] = lambda: queued_days(track)
+    book = seat / "misses.md"
+    if os.path.lexists(book):  # 원장을 안 쓰는 자리는 막지 않는다. 끊긴 링크는 못 읽은 것이다
+        jobs["misses"] = lambda: read_misses(book, now().date().isoformat())
     owners = gather(jobs)
     left, notes = [], []
 
@@ -1599,6 +1671,9 @@ def check_track(row: dict, rows, bad, task, without):
     if broken:
         left.append(f"막힘 모름: 장부의 못 읽은 줄에 이 트랙 이름이 있음 ({', '.join(map(str, broken))}행)")
 
+    if "misses" in owners:
+        left += misses_left(*owners["misses"])
+
     if "queue" in owners:
         days, why = owners["queue"]
         if why:
@@ -1614,12 +1689,12 @@ def check_track(row: dict, rows, bad, task, without):
             notes.append(f"다른 트랙({' · '.join(same)})이 같은 할 일을 하고 있어 할 일 상태는 그대로 둔다")
         if why:
             left.append(f"할 일 모름: {why}")
-        elif task is None:
+        elif task != "keep":
             empty = open_criteria(text)
             if empty is None:
                 notes.append("할 일 노트에 「끝 기준」 절이 없음")
             elif empty:
-                left.append(f"할 일의 빈 끝 기준 {len(empty)}개 (할 일도 끝이면 --task done, 트랙만 끝이면 --task keep)")
+                left.append(f"할 일의 빈 끝 기준 {len(empty)}개 (끝난 줄은 노트에서 체크하고, 트랙만 끝났으면 --task keep)")
                 left += [f"  {x}" for x in empty]
         task = task or "done"
     return {"left": left, "notes": notes, "prs": merged, "task": task if rel else None, "projects": None if inbox is None else projects}
@@ -1704,7 +1779,7 @@ def cmd_done(a) -> int:
                 finish(row, end, first=False)
             return 0
 
-        got = check_track(row, led.rows, led.bad, a.task, a.without)
+        got = check_track(row, led.rows, led.bad, a.task, a.without, path.parent)
         left, task, rel = got["left"], got["task"], row.get("할 일 노트")
         t = now()
         end = {"시각": stamp(t), "종류": "트랙", "트랙": track, "글": result, "할 일 노트": rel,
