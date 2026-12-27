@@ -2806,7 +2806,7 @@ sys.exit(r.returncode)
 def ldg_row(n, kind, text=None, days=1, **cells):
     at = time.strftime("%Y-%m-%dT12:00:00+00:00", time.gmtime(time.time() - days * 86400))
     names = {"track": "트랙", "title": "제목", "titles": "제목 붙는 줄", "closes": "닫는 줄", "into": "옮긴 줄",
-             "replaces": "바꾸는 줄", "date": "날짜", "task": "할 일 처리"}
+             "replaces": "바꾸는 줄", "date": "날짜", "task": "할 일 처리", "todo": "할 일 노트"}
     row = {"번호": n, "시각": at, "종류": kind, "글": text, **{names[k]: v for k, v in cells.items()}}
     return {k: v for k, v in row.items() if v is not None}
 
@@ -2921,6 +2921,43 @@ SETUPS.update({
     "ledger_sessions_none": functools.partial(setup_ledger_cells, claude=_sessions(["sample-web-fix"]), rows=LEDGER_SESSION_ROWS),
     "ledger_sessions_fail": functools.partial(setup_ledger_cells, claude="exit 1\n", rows=LEDGER_SESSION_ROWS),
     "ledger_sessions_odd": functools.partial(setup_ledger_cells, claude="echo '{}'\n", rows=LEDGER_SESSION_ROWS)})
+DONE_TASK_ROWS = [ldg_row(1, "트랙", "화면 고치기", 2, track="web", todo="tasks/web")]
+DONE_NOTE = """---
+status: 🔥 fire
+updated: 2026-03-01
+project: "[[hubs/sample/index|표본]]"
+---
+
+## 끝 기준
+
+- [x] 화면이 뜬다
+- [ ] 글자가 안 잘린다
+"""
+
+
+def setup_ledger_note(base, home, env, note=DONE_NOTE, **kw):
+    """setup_ledger_cells 에 더해: 할 일 노트 하나와 log 가 있는 지식 저장소."""
+    names = setup_ledger_cells(base, home, env, rows=DONE_TASK_ROWS, **kw)
+    store = os.path.join(base, "store")
+    for rel, text in (("tasks/web.md", note), ("3_Action/log.md", "- 2026-03-01 · 08:00 · [[tasks/old|옛 일]] · 끝 (표본)\n")):
+        os.makedirs(os.path.dirname(os.path.join(store, rel)), exist_ok=True)
+        with open(os.path.join(store, rel), "w", encoding="utf-8") as f:
+            f.write(text)
+    with open(os.path.join(home, ".claude", "conductor.json"), "w", encoding="utf-8") as f:
+        json.dump({"seat": names["repo"], "repos": [], "secondBrain": {"path": store}}, f)
+    return {**names, "note": os.path.join(store, "tasks", "web.md")}
+
+
+TO_TRACK = LEDGER_BOOKS["to_track"]
+SETUPS.update({"ledger_done_" + k: functools.partial(setup_ledger_cells, rows=TO_TRACK, misses=v) for k, v in {
+    "filled": LEDGER_FILLED,
+    "no_book": None,
+    "old_shape": LEDGER_FILLED.replace("장치 종류", "종류"),
+    "no_log": LEDGER_FILLED.replace("## 기록", "## 지난 일"),
+    "broken_row": LEDGER_FILLED.replace("| M-4 | 시험 계정이 남음 |", "| M-4 | 시험 | 계정이 남음 |"),
+}.items()})
+SETUPS["ledger_done_note"] = setup_ledger_note
+SETUPS["ledger_done_note_checked"] = functools.partial(setup_ledger_note, note=DONE_NOTE.replace("[ ]", "[x]"))
 SETUPS["ledger_none"] = setup_seat   # 지휘 자리만 있고 장부가 없다
 SETUPS.update({"ledger_" + k: functools.partial(setup_ledger, rows=rows) for k, rows in LEDGER_BOOKS.items()})
 
@@ -2931,6 +2968,7 @@ def ldg(id_, ac, book, args, rc, *wants, lacks=(), err=(), cwd="{repo}", book_ha
 
 
 SAME, ADDED = "장부 그대로", "장부에 더함"
+DONE_WEB = ["done", "web", "--result", "고침", "--without", "pr", "--without", "inbox"]
 SCENES += [
     # 바뀐 판정 잇기
     ldg("replaces", "AC-1", "chain", ["add", "판정", "새 결정", "--replaces", "3"], 0, ADDED, "칸 못 읽은 줄: .",
@@ -2968,7 +3006,7 @@ SCENES += [
     ldg("carried-close", "8. 상황별 동작", "moved", ["close", "3", "냈다"], 0, ADDED, "딸린 줄 2", "- #1 번역 점검", "- #2 문서 정리"),
     ldg("carried-drop", "AC-13", "to_track", ["close", "2", "--dropped", "안 함"], 0, ADDED, "딸린 줄 1", "- #1 번역 점검"),
     ldg("carried-done", "8. 상황별 동작", "to_track", ["done", "web", "--check"], 1, SAME, "딸린 줄 1", "- #1 번역 점검"),
-    ldg("carried-done-end", "8. 상황별 동작", "to_track", ["done", "web", "--result", "고침", "--without", "pr", "--without", "inbox"], 0, ADDED,
+    ldg("carried-done-end", "8. 상황별 동작", "done_filled", ["done", "web", "--result", "고침", "--without", "pr", "--without", "inbox"], 0, ADDED,
         "트랙 web 끝", "딸린 줄 1: 안 끝난 것이 있으면 다시 적는다", "- #1 번역 점검"),
     # state
     ldg("state-plain", "8. 상황별 동작", "open", ["state"], 0, SAME, lacks=["딸린 줄"]),
@@ -2984,6 +3022,24 @@ SCENES += [
     ldg("state-sessions-none", "8. 상황별 동작", "sessions_none", ["state"], 0, "[지휘 장부]", lacks=["장부에 없는 세션"]),
     ldg("state-sessions-fail", "AC-9", "sessions_fail", ["state"], 0, "장부에 없는 세션  모름 (세션 목록 명령 실패)\n남은 부탁", "도는 트랙  web-fix"),
     ldg("state-sessions-odd", "AC-9", "sessions_odd", ["state"], 0, "장부에 없는 세션  모름 (세션 목록의 꼴이 다름)"),
+    # 끝낼 때의 실수 원장: 빈칸과 모름은 막고, 다 찼거나 원장이 없으면 안 막는다
+    ldg("done-miss-empty", "AC-2", "to_track", DONE_WEB, 1, SAME, "「고칠 것」이 빈 또 난 실수 1개", "    M-1\n", "고칠 예정(", "시험 중(", "프로그램으로 못 막음:",
+        lacks=["M-2", "M-3", "M-4", "트랙 web 끝 ("], err=["아무것도 쓰지 않았다"]),
+    ldg("done-miss-check", "8. 상황별 동작", "to_track", ["done", "web", "--check"], 1, SAME, "「고칠 것」이 빈 또 난 실수 1개", "    M-1\n"),
+    ldg("done-miss-filled", "AC-3", "done_filled", DONE_WEB, 0, ADDED, "트랙 web 끝", lacks=["실수 모름", "빈 또 난 실수"]),
+    ldg("done-miss-no-book", "AC-4", "done_no_book", DONE_WEB, 0, ADDED, "트랙 web 끝", lacks=["실수", "misses.md"]),
+    ldg("done-miss-old-shape", "AC-5", "done_old_shape", DONE_WEB, 1, SAME, "실수 모름: 원장이 옛 꼴"),
+    ldg("done-miss-no-log", "AC-5", "done_no_log", DONE_WEB, 1, SAME, "실수 모름: misses.md의 「기록」 절을 못 찾음"),
+    ldg("done-miss-broken", "AC-5", "done_broken_row", DONE_WEB, 1, SAME, "실수 모름: misses.md 8행 (칸이 7개"),
+    ldg("done-miss-dropped", "8. 상황별 동작", "to_track", ["close", "2", "--dropped", "안 함"], 0, ADDED, lacks=["M-1"]),
+    # 할 일도 끝낼 때의 빈 「끝 기준」
+    ldg("done-task-empty", "AC-6", "done_note", DONE_WEB + ["--task", "done"], 1, SAME, "할 일의 빈 끝 기준 1개", "글자가 안 잘린다", "--task keep",
+        book_has=[("{note}", "status: 🔥 fire")]),
+    ldg("done-task-none", "8. 상황별 동작", "done_note", DONE_WEB, 1, SAME, "할 일의 빈 끝 기준 1개", book_has=[("{note}", "status: 🔥 fire")]),
+    ldg("done-task-keep", "AC-7", "done_note", DONE_WEB + ["--task", "keep"], 0, ADDED, "할 일 처리 keep", lacks=["빈 끝 기준"],
+        book_has=[("{note}", "status: 🔥 fire")]),
+    ldg("done-task-checked", "8. 상황별 동작", "done_note_checked", DONE_WEB + ["--task", "done"], 0, ADDED, "할 일 처리 done",
+        book_has=[("{note}", "status: ✅ done")]),
     # 찾기
     ldg("find-chain", "AC-1", "chain", ["find", "1"], 0, SAME, "#1 판정", "트랙 web", "버튼 색은 파랑", "바뀜: #2 → #3", "지금 판정 #3", "테마를 따른다"),
     ldg("find-hash", "10. 상세 설계", "chain", ["find", "#1"], 0, "바뀜: #2 → #3"),
