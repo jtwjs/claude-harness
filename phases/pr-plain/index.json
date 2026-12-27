@@ -21,8 +21,9 @@
     {
       "step": 3,
       "name": "review-card",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 e16bdae8(테스트 없음, ADR-072) → 구현 9920bf20. human-card.md가 정한 글자와 같다. 옛말 grep 0건, 가르는 물음은 한 파일. 보안 지적을 두 번 셀 수 있는 글자는 step 4에서 고친다"
     },
     {
       "step": 4,

@@ -266,6 +266,21 @@ PR 본문 「못 본 것」에 적을 것이 있으면
 그 제목이 있거나 레포에 이 파일이 없으면 안내하지 않는다 |
 ~~~
 
+
+`plugins/claude-harness/skills/sdd/references/rule-judgment.md`
+
+지금:
+
+~~~text
+PR 본문에는 `안 고친 보안 지적 N개`의 수에 더한다.
+~~~
+
+새 글자:
+
+~~~text
+PR 본문의 `안 고친 보안 지적 N개`에는 되돌린 줄까지 센 수를 쓴다.
+~~~
+
 ## Acceptance Criteria
 
 - `bash scripts/syntax-check.sh` 종료 0(`verify.test`다. 검증 세션이 돌린다)
