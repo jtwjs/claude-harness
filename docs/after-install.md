@@ -41,7 +41,7 @@
 | `.claude/rules/backend.md` · `backend-data.md` · `backend-ops.md` | 백엔드 팩 레포만. 백엔드 구현 방법을 정해 둔 장부 세 장 |
 | `.claude/rules/design.md` | 화면이 있는 레포만. 화면을 넘는 디자인 결정을 정해 둔 장부 |
 | `.claude/rules/operations.md` | 배포와 서버를 다른 사람이 맡는 레포는 빼고. 배포 · 운영 결정을 정해 둔 장부. 화면 배포만 맡으면 그 행만 담는다 |
-| `.claude/README.md` · `.claude/observations.md` | 상황별로 무엇을 부를지 / 반복을 세는 계수기(설치 때는 없고 반복을 처음 적을 때 생긴다) |
+| `.claude/README.md` · `.claude/observations.md` | 상황별로 무엇을 부를지 / 반복을 세는 계수기(설치 때는 없고 반복이나 규칙 후보를 처음 적을 때 생긴다) |
 | `.github/` | CI 워크플로 · PR 템플릿 · Dependabot(레포에 없을 때만) |
 | `docs/system/` | 관심사마다 지금 모습과 이유를 적은 시스템 문서와 용어집 |
 | `docs/plans/<기능-날짜>/` | 작업 하나의 설계서 · PRD · ARCHITECTURE · ADR |
@@ -61,7 +61,8 @@
 - `docs/plans/`와 `phases/`는 작업하는 동안만 있다
   - `phases/`는 마무리 PR 전에 지운다
   - 설계 세트는 PR에 남았는지 확인한 뒤 지운다
-  - 회고는 PR 본문에 남는다
+  - 회고는 마무리 보고에 나오고, 지식 저장소가 있으면 그 저장소의 프로젝트 허브에 쌓인다. PR 본문에는 없다
+  - 설계한 뒤에 정한 것의 이유는 커밋 메시지에 남는다
 
 ## 레포 밖 설정
 

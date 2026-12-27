@@ -100,7 +100,7 @@ queue는 세컨드브레인의 대기함 파일 끝에 한 줄을 덧붙이고 �
     설정(conductor.json secondBrain 아래, 모두 선택 칸)
         queue       대기함 자리. secondBrain.path 기준 상대 경로, 확장자까지. 없으면 쓰지 않는다
         queueTail   줄 끝에 그대로 붙일 한 줄 글자(앞의 빈칸도 값에 넣는다). 없으면 붙이지 않는다
-        queueSince  state가 명령을 거치지 않은 줄을 세기 시작할 날짜 YYYY-MM-DD. 그날도 센다. 없으면 세지 않는다
+        queueSince  state가 명령을 거치지 않은 줄을 세기 시작할 날짜 YYYY-MM-DD. 그날도 센다. 없으면 세지 않는다. rule_candidates.py도 이 날짜보다 앞선 대기 줄을 보지 않는다
         hubFiles    레포마다의 허브 파일. queue는 읽지 않는다. 규칙 후보를 읽는 명령(rule_candidates.py)이 읽는다
     줄의 꼴  - YYYY-MM-DD · HH:MM · [[<허브 경로>|<이름>]] · 올림 대기 <키> — 산출: … / 회고(#391): … / 결정 기록: …
              / 규칙 후보: <문장> · 이유: … · PR: … / 도메인 사실: … / 반대 근거: … / 남은 문제: … / 저장소 쪽 할 일 후보: …
