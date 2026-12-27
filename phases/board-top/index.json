@@ -7,21 +7,23 @@
     {
       "step": 1,
       "name": "board-data",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 faede9b9"
+      "summary": "테스트 46c67ee0 · 구현 ca294f7b · 판정 둘 통과. 지어낸 스레드 여덟으로 한 바퀴: 끝난 설계서만 빠지고 열린 질문 · 코멘트가 있는 것은 남음. 이 레포의 역할 워크트리 셋에 역할이 정해짐. 임시 · phase는 지어낸 줄로만 봄"
     },
     {
       "step": 2,
       "name": "top-pane",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 ca294f7b · 구현 965ff442 · 판정 둘 통과. 트랙 아홉을 78x20 · 49x20으로 그려 AC-1 · 4 · 5 · 9 · 12 · 13 · 20 확인. 장면 여섯 x 폭 30~120 x 높이 1~30, 5580번 그려 넘침 0. 좁은 칸에서 묶음 이름이 잘리는 것은 step 3 앞의 작은 고침으로 넘김"
     },
     {
       "step": 3,
       "name": "tracks-tab",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 965ff442"
     },
     {
       "step": 4,
