@@ -28,22 +28,25 @@
     {
       "step": 4,
       "name": "move-record-cells",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 8ea79700b7692d8af14ad8e9597a2d642ac85d25"
+      "summary": "테스트 8ea79700b7692d8af14ad8e9597a2d642ac85d25 · 구현 01df41c0 · a1949da9 · 695e6eac, 보완 831e18cc · 7392bc65. 판정 둘 0. AC-9 71줄 → 9줄(규칙 파일 3 · 옛 PR과 옛 틀 3 · 상관없는 줄 3), AC-10 틀 둘 다 1, AC-12 통과. 설계의 「머지된 PR의 커밋에서 이유를 찾는 법」이 빠져 보완함",
+      "error_message": "검증 세션이 읽다 찾음: 커밋 메시지가 안 남는 레포에서 이유를 찾는 법이 빠짐 → 7392bc65에서 고침"
     },
     {
       "step": 5,
       "name": "rule-lines",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "사용자의 답을 기다린다(규칙 글 다섯 줄)"
     },
     {
       "step": 6,
       "name": "real-run",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "queue가 적은 줄의 후보를 새 명령이 글자 그대로 읽음(가짜 자료). 까닭마다 다른 글자와 종료 코드를 봄: 설정 없음 · 허브가 설정에 없음 · 값 틀림 · 경로 틀림 · 표 없음 · 머리 다름 · 꼴 다른 줄 1, 정말 없음 0, 아직 안 옮김 · 옮겼다는데 없음 0, 못 받음 · 칸이 없음 · 못 읽은 대기함 1. 옛 PR 100개(#294 ~ #393)에서 규칙 후보 꼴이 PR 75개 · 147줄 나옴. 채우지 않은 틀 둘 다 머지 가드에서 1. 점검 전체가 끝까지 돎(남은 설계 폴더 ✅). 머지 뒤 점검은 #393으로 돌려 후보 줄이 안 나옴. 실제 설정 · 대기함은 지휘가 돌림: 표 없음 1, 머리만 있는 표 0. 못 본 것: 새 queue를 실제 대기함에 쓰기, 새 꼴의 실제 PR"
     }
   ]
 }
