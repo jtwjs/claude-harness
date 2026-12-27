@@ -3314,6 +3314,12 @@ def _note_name(n: dict) -> str:
     return _plain(n.get("about")) or _plain(n["title"])
 
 
+def _object_mark(word: str) -> str:
+    """받침이 없는 한글로 끝나면 「를」, 아니면 「을」."""
+    last = word[-1:]
+    return "를" if "가" <= last <= "힣" and (ord(last) - ord("가")) % 28 == 0 else "을"
+
+
 def _project_gap(p: dict) -> str:
     """노트를 보일 수 없는 프로젝트의 까닭. 보일 수 있으면 ""."""
     if p["link"]:
@@ -3328,6 +3334,7 @@ class _MemoryView:
         self.moves: List[str] = []  # 아직 처리하지 않은 키. 물음을 그만두게 하려고 이 탭이 안 쓰는 키도 받는다
         self.asked: Optional[dict] = None  # x를 누른 노트: project · file · mark · title · 누른 시각(at) · 물음을 그렸나(shown)
         self.said: Tuple[str, Optional[float]] = ("", None)  # 지우기의 결과 문구와 지울 시각(None이면 다음 키까지)
+        self.sent = ""  # 그 문구가 휴지통으로 보낸 노트의 것이면 그 이름
         self.notice = ""  # 맨 아래 줄을 대신할 글
         self.flush = False  # 이번에 그리며 물음을 띄웠거나 지우기를 했나. 그리기 전에 쌓인 키를 버리게 한다
         self._gone: Dict[Tuple[str, str], float] = {}  # 지운 노트 → 지운 시각. 그 뒤에 훑은 결과가 올 때까지 숨긴다
@@ -3366,7 +3373,7 @@ class _MemoryView:
             if k == "y" and not (self.asked and self.asked["shown"]):
                 continue  # 물음을 보기 전에 온 y로는 지우지 않는다. 물음이 없으면 앞 문구도 안 지운다
             asked, self.asked = self.asked, None
-            self.said = ("", None)
+            self.said, self.sent = ("", None), ""
             if k == "x":
                 self._ask(projects, now)
             elif k == "y":
@@ -3378,7 +3385,7 @@ class _MemoryView:
             else:
                 self._move(k, projects, width)
                 self._layout(projects, rows, now)  # 문서 층을 드나들면 내용의 줄 수가 바뀐다
-        self.notice = self._question(self.asked["title"], width) if self.asked else self.said[0]
+        self.notice = self._question(self.asked["title"], width) if self.asked else self._told(width)
         return projects
 
     def _left(self, memory: dict) -> List[dict]:
@@ -3401,7 +3408,7 @@ class _MemoryView:
             self.said = ("링크라 지우지 않음" if self.note["why"] == _LINK_TEXT else "못 지움 (내용을 못 읽음)", None)
             return
         n = next(x for x in self._project(projects)["notes"] if x["file"] == self.file)
-        self.asked = {"project": self.project, "file": self.file, "mark": mark, "title": _plain(n["title"]), "at": now,
+        self.asked = {"project": self.project, "file": self.file, "mark": mark, "title": _note_name(n), "at": now,
                       "shown": False}
         self.flush = True
 
@@ -3411,12 +3418,20 @@ class _MemoryView:
         if ok:
             self._gone[(asked["project"], asked["file"])] = time.time()
         self.said = (text, time.time() + VIEW_MSG_S if text == TRASHED else None)
+        self.sent = asked["title"] if ok else ""
+
+    def _told(self, width: int) -> str:
+        """지우기의 결과 글. 휴지통으로 보냈으면 노트 이름을 앞에 붙인다. 좁으면 이름을 줄이고, 거의 안 남으면 이름을 뺀다."""
+        text = self.said[0]
+        if not text or not self.sent:
+            return text
+        tail = (_object_mark(self.sent) if text.startswith(TRASHED) else "") + " " + text
+        room = width - display_width(tail) - 4
+        return "「" + _fit(self.sent, room) + "」" + tail if room >= _FILL_MIN else text
 
     @staticmethod
     def _question(title: str, width: int) -> str:
-        last = title[-1:]
-        open_end = "가" <= last <= "힣" and (ord(last) - ord("가")) % 28 == 0
-        what = "를" if open_end else "을"
+        what = _object_mark(title)
         tails = (f"{what} 휴지통으로 보낸다 · y 지우기 · 다른 키는 그만둔다", f"{what} 휴지통으로 · y 지우기", " y 지우기")
         tail = next((t for t in tails if width - display_width(t) - 4 >= 12), tails[-1])
         return _sgr(YELLOW, _fit("「" + _fit(title, max(1, width - display_width(tail) - 4)) + "」" + tail, width))
@@ -6426,7 +6441,7 @@ def _read_plain(path: str, limit: int = -1) -> str:
 
 def _memory_note(folder: str, name: str, titles: Optional[Dict[str, str]]) -> Optional[dict]:
     """노트 하나의 목록 줄. 노트가 아니면(폴더 · 사라짐) None. titles가 None이면 목록 파일을 못 읽은 것이다.
-    about은 목록에 보일 이름(머리의 설명, 없으면 목록 파일의 제목)이고 title은 지울 때 묻는 이름이다."""
+    about은 화면에 보일 이름(머리의 설명, 없으면 목록 파일의 제목)이고 title은 그것이 없을 때의 이름이다."""
     path = os.path.join(folder, name)
     note = {"file": name, "title": name, "about": None, "type": None, "mtime": None}
     try:
