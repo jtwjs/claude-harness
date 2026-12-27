@@ -84,7 +84,7 @@ disable-model-invocation: true
 | `harness.json` | `harness.version`을 `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json` 버전으로. 템플릿에만 있는 최상위 키는 목록만 보여 주고 넣지 않는다(`harness-doctor` §0과 같은 판정). 예외는 `docs.archive`와 `ops.owner` 둘이다. `docs.archive`가 없으면 §4 「기록 창고」대로 값을 추천해 보여 주고 🙋 승인 뒤 넣는다. `ops.owner`가 없거나 비었거나 셋 밖의 값이면 §4 「장부」의 「누가 맡나」를 한 번 묻고 🙋 승인 뒤 넣는다. 값이 있으면 다시 묻지 않는다(하네스 레포 ADR-120) |
 | `.gitignore` | `${CLAUDE_PLUGIN_ROOT}/templates/.gitignore.append`의 줄 중 빠진 것만 |
 | `.github/workflows/ci.yml` | 고치지 않는다(파일 자동 수정 없음). 레포 `ci.yml`에 `gitleaks`가 없으면 안내 한 줄만 보인다: 「템플릿 CI에 비밀값 검사 잡 `secret-scan`이 새로 생겼어요. 넣으려면 `${CLAUDE_PLUGIN_ROOT}/templates/.github/workflows/ci.yml`의 그 잡을 이 레포 `ci.yml`로 복사하세요. 앱별 형태면 `ci-gate`의 `needs`에도 `secret-scan`을 넣으세요.」 |
-| `.github/PULL_REQUEST_TEMPLATE.md` | 고치지 않는다(파일 자동 수정 없음). 레포에 이 파일이 있고 그 안에 「확인 기록」 제목이 없을 때만 안내 한 줄을 보인다: 「템플릿 PR 틀의 순서가 바뀌었어요. 「사람이 볼 것」이 첫 절 바로 아래로 올라가고 확인 기록이 짧아져 한 번 접혀요. 받으려면 `${CLAUDE_PLUGIN_ROOT}/templates/.github/PULL_REQUEST_TEMPLATE.md`와 견줘 손으로 옮기세요.」 제목이 있거나 레포에 이 파일이 없으면 안내하지 않는다 |
+| `.github/PULL_REQUEST_TEMPLATE.md` | 고치지 않는다(파일 자동 수정 없음). 레포에 이 파일이 있고 그 안에 「확인 기록」 제목이 있을 때만 안내 한 줄을 보인다: 「템플릿 PR 틀에서 접힌 확인 기록이 없어졌어요. PR 본문에는 사람이 볼 것만 남아요. 받으려면 `${CLAUDE_PLUGIN_ROOT}/templates/.github/PULL_REQUEST_TEMPLATE.md`와 견줘 손으로 옮기세요.」 제목이 없거나 레포에 이 파일이 없으면 안내하지 않는다 |
 | `.claude/settings.json` | `${CLAUDE_PLUGIN_ROOT}/templates/.claude/settings.json`의 `permissions.deny` · `permissions.ask` 중 빠진 줄만 보여 주고 🙋 승인 뒤 합친다. 레포가 더한 줄(레포 고유 배포 · 마이그레이션 ask 등)은 둔다. 파일이 없으면 템플릿을 깐다 |
 | 옛 팩 id | `stacks.packs`에 `${CLAUDE_PLUGIN_ROOT}/templates/stacks/README.md` 「옮김표」의 옛 팩 id(프론트 · 백엔드)가 있으면 아래 「규칙」 행보다 먼저 한다. 새 id로 바꾼 `harness.json`을 임시 폴더에 만들어 `--harness`로 준다. 한 옛 규칙이 옮김표에 두 행 이상이면 같은 파일 이름 행이 견줄 짝이고, 다른 이름 행은 새로 깔지 묻는다. 스택 파일로 옮겨 간 줄은 「템플릿에서 지움」으로 보이므로 「스택 파일로 옮김」 표시를 단다. 그 줄에서 「레포 판 유지」를 고르면 같은 줄이 두 파일에 겹칠 수 있다고 알린다(하네스 레포 ADR-052 D3). 승인 뒤 `stacks.packs` 값을 새 id로 바꾼다 |
 | 규칙 (`.claude/rules/`) | 아래 「규칙 견주기」대로 한다. 덮어쓰지 않는다. 레포가 일부러 고친 줄이 섞여 있다 |
@@ -94,7 +94,7 @@ disable-model-invocation: true
 | 이미 있는 설계 문서(`docs/` 아래 작업별 폴더 · `docs/retro/`) | 그대로 둔다. 「옛 폴더는 그대로 두고, 새 작업부터 `docs/plans/`와 `docs/system/`을 쓴다」고 한 줄로 안내한다 |
 | 진행 중인 작업(`phases/*/index.json`의 `docs`가 가리키는 폴더) | 건드리지 않는다. 그 작업은 옛 자리에서 끝내고, 세트를 지우지 않는다고 알린다 |
 | 시스템 문서(`docs/system/<관심사>.md`) | 업그레이드가 쓰지 않는다. 다음 작업의 마무리 PR이 그 관심사의 첫 장을 쓴다 |
-| `CLAUDE.md` 「결정 기록」 절 | 옛 자리(`docs/plans/` 밖의 작업별 폴더)를 가리키면 `${CLAUDE_PLUGIN_ROOT}/templates/CLAUDE.md.tmpl` 같은 절의 새 세 줄을 보여 주고 🙋 승인 뒤 바꾼다. 늘 실리는 글이라 그대로 두면 `sdd`가 쓰는 자리와 어긋난다. 레포가 그 절에 직접 더한 줄은 둔다. 이미 쓰는 ADR 관행(`docs/adr/` 등)이 있으면 바꾸지 않는다. 위와 따로, `CLAUDE.md`에 `버린 대안을 쓴다`가 든 줄이 있으면(`grep -nF '버린 대안을 쓴다' CLAUDE.md`) 파일은 고치지 않고 안내 한 줄을 보인다: 「PR 본문에 결정을 적는 법이 바뀌었어요. 설계 세트에 있는 결정은 PR 글에 옮기지 않아요. 받으려면 `CLAUDE.md`의 그 줄을 `${CLAUDE_PLUGIN_ROOT}/templates/CLAUDE.md.tmpl`의 「PR 본문」 줄로 손으로 바꾸세요.」 그 글자가 없으면 안내하지 않는다 |
+| `CLAUDE.md` 「결정 기록」 절 | 옛 자리(`docs/plans/` 밖의 작업별 폴더)를 가리키면 `${CLAUDE_PLUGIN_ROOT}/templates/CLAUDE.md.tmpl` 같은 절의 새 세 줄을 보여 주고 🙋 승인 뒤 바꾼다. 늘 실리는 글이라 그대로 두면 `sdd`가 쓰는 자리와 어긋난다. 레포가 그 절에 직접 더한 줄은 둔다. 이미 쓰는 ADR 관행(`docs/adr/` 등)이 있으면 바꾸지 않는다. 위와 따로, 둘 가운데 하나면 파일은 고치지 않고 안내 한 줄을 보인다: `CLAUDE.md`에 `버린 대안을 쓴다`가 든 줄이 있다(`grep -nF '버린 대안을 쓴다' CLAUDE.md`) · 이 절은 있는데 `**커밋 메시지**`로 시작하는 줄이 없다(`grep -nF '**커밋 메시지**' CLAUDE.md`). 안내 글: 「결정을 적는 자리가 바뀌었어요. 설계한 뒤에 정한 것은 PR 본문이 아니라 커밋 메시지에 써요. 받으려면 `CLAUDE.md` 이 절의 PR 본문 줄을 `${CLAUDE_PLUGIN_ROOT}/templates/CLAUDE.md.tmpl`의 「커밋 메시지」 줄로 손으로 바꾸고, 「설계 세트」 줄도 견줘 보세요.」 둘 다 아니면 안내하지 않는다 |
 | `CLAUDE.md`의 `병렬 트랙:` 줄 | 줄이 있는데 §3 ⑧의 줄에 있는 문장 가운데 빠진 것이 있으면(옛 줄에는 `지휘 세션(<레포>-conductor)` · `이슈 번호를 열어` · `사용자에게 묻는다`가 들었다) 지금 줄과 바꾼 뒤의 줄을 나란히 보여 주고 🙋 승인 뒤 바꾼다. 바꾼 뒤의 줄은 ⑧의 줄이고, 레포가 더한 말이 있으면 그 끝에 그대로 붙인다. 거절하면 그대로 두고 `.claude/harness.json`에 거절을 적지 않는다. 다음 업그레이드에서 다시 묻는다. 줄이 없으면 넣지 않는다 |
 | 새로 맞는 팩 | §1-b 스택 판정을 빌드 파일로 다시 돌려 `stacks.packs`에 없는 팩이 나오면 목록만 보여 준다(예: init 뒤에 생긴 팩). 넣으면 그 팩을 더한 `harness.json`으로 아래 「규칙 견주기」를 하고 `stacks.packs`에 더한다 — 🙋 승인 뒤 |
 
@@ -355,7 +355,7 @@ python3 "$(claude-harness root)/skills/harness-init/scripts/fill_ci.py" .claude/
 ## 5. 심지 않는 것
 
 - **구조 지도 파일** — 새로 만들지 않고 `CLAUDE.md` 안에 진입점·의존 방향을 적는다. 레포가 커지면 그때 분리
-- **ADR 폴더 구조** — 이미 굴러가는 관행이 있으면 그것을 쓴다. 없으면 만들지 않는다. 결정은 설계 세트(`docs/plans/<기능-날짜>/ADR.md`)와 PR 본문에 남는다
+- **ADR 폴더 구조** — 이미 굴러가는 관행이 있으면 그것을 쓴다. 없으면 만들지 않는다. 결정은 설계 세트(`docs/plans/<기능-날짜>/ADR.md`)와 커밋 메시지에 남는다
 - **`docs/plans/` 빈 폴더** — 만들지 않는다. git은 빈 폴더를 담지 못한다. 자리는 `CLAUDE.md` 「결정 기록」 절에 있고, 첫 작업이 만든다
 - **시스템 문서의 첫 장** — 설치 때 쓰지 않는다. 그 관심사를 바꾸는 작업의 마무리 PR이 쓴다
 - **하위 CLAUDE.md** — `.claude/rules/` + `paths:`가 1순위다. 하위 CLAUDE.md는 코드가 import하지 않는 폴더일 때만
