@@ -304,6 +304,44 @@ class 쉬는_것이_정상인_트랙(상태판_한_바퀴):
                 self.round(LONG, verify="idle")
                 self.assertEqual(len(self.h.prompts()), times)
 
+    def test_폴더로만_이어진_앞_작업의_스레드는_트랙의_것이_아니다(self):
+        ask = [{"id": "o1", "prompt": "?", "stopped": True, "since": T0}]
+
+        def old(work, n, **more):
+            return dict({"id": f"old{n}", "name": f"옛일{n} · 앞 작업 {n}", "paths": [f"{work}/a{n}.md"], "open": ask,
+                         "last_at": LONG + n}, **more)
+
+        def named(work):
+            return {"id": "new", "name": "shop · 새 작업", "open": [], "last_at": T0}
+
+        def branched(work):
+            return {"id": "new", "name": "새 작업", "open": [], "last_at": T0,
+                    "pulls": [{"head": self.git(work, "symbolic-ref", "--short", "HEAD")}]}
+
+        for why, mine, title in (("이름으로 이어진 스레드가 있다", named, "새 작업"),
+                                 ("브랜치로 이어진 스레드가 있다", branched, "새 작업"),
+                                 ("앞 작업의 스레드뿐이다", None, None)):
+            with self.subTest(why):
+                self.setUp()
+                work = self.repo("work")
+                (self.tmp / "none.json").write_text(json.dumps({"repos": [str(work)]}), encoding="utf-8")
+                threads = [old(work, 1), old(work, 2), old(work, 3, archived=True, open=[], closed_at=LONG - 60)]
+                threads += [mine(work)] if mine else []
+                got = {"ok": True, "url": None, "bad": 0, "why": None,
+                       "projects": [{"project": {"root": str(work)}, "threads": threads}]}
+                self.board._inbox.read = lambda root, got=got: got
+                self.board._gh_poll = lambda *a: None  # 지휘 설정이 있으면 진짜 gh를 부른다
+                self.open_track("verify", cwd=work)
+                self.round(T0, verify="idle")
+                self.round(LONG, verify="idle")
+                model = json.loads((self.state / "board.json").read_text(encoding="utf-8"))
+                track = model["tracks"][0]
+                self.assertEqual((track["title"], track["thread"]), (title, "new" if mine else None))
+                self.assertEqual((track["asked"], track["waiting"]), (False, False))
+                self.assertEqual([(x["thread"], x["track"]) for x in model["my_turn"] if x["kind"] == "question"],
+                                 [("old1", None), ("old2", None)])  # 물음은 남고 새 트랙의 이름을 달지 않는다
+                self.assert_woke_once()  # 앞 작업의 물음과 닫힌 시각이 이 트랙의 깨우기를 미루지 않는다
+
 
 class 설정_받기가_멈췄을_때(상태판_한_바퀴):
     def setUp(self):
