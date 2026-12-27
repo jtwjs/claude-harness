@@ -4,7 +4,7 @@
 Usage:
     rule_candidates.py [--repo <owner/name>] [--folder <레포 폴더>]    # 하나는 있어야 한다
         --repo      「허브의 표」와 「대기함」에서 이 레포의 후보를 읽는다. 대소문자를 가리지 않는다
-        --folder    그 폴더의 「.claude/observations.md」를 읽는다. 레포의 맨 위 폴더를 준다
+        --folder    그 폴더의 「.claude/observations.md」를 읽는다. 레포의 하위 폴더를 주면 레포의 맨 위 폴더에서 읽는다
 
 자리마다 머리 한 줄 `<자리>: <결과>`와 그 아래 `  - …` 줄들을 낸다. 한 자리를 못 읽어도 다른 자리는 읽는다.
 까닭에는 세컨드브레인의 경로를 넣지 않는다.
@@ -269,11 +269,15 @@ def read_queue(repo: str, texts) -> bool:
 
 def read_observations(folder: Path) -> bool:
     place = ".claude/observations.md"
-    at = folder / place
-    if any(p.is_symlink() for p in (folder, at.parent, at)):
+    if folder.is_symlink():
         raise Unread("못 읽음: 링크임")
     if not folder.is_dir():
         raise Unread("못 읽음: 폴더가 없음")
+    folder = folder.absolute()
+    # .git은 워크트리에서는 파일이다. 레포가 아니면 받은 폴더를 그대로 쓴다
+    at = next((p for p in (folder, *folder.parents) if (p / ".git").exists()), folder) / place
+    if at.parent.is_symlink() or at.is_symlink():
+        raise Unread("못 읽음: 링크임")
     if not at.exists():
         print(f"{place}: 자리 없음")
         return True
