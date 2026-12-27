@@ -71,8 +71,9 @@
     {
       "step": 10,
       "name": "revert-record-lines",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 00c6af8b(테스트 없음, ADR-072) → 구현 ea5b8d3c. rule-judgment.md가 글 리뷰 2회차를 통과한 2900ee42와 글자까지 같다"
     }
   ],
   "reviews": [
@@ -135,12 +136,12 @@
         {
           "grade": "🟡",
           "text": "3f2698d-1 (글) 다시 판정에서도 어긴 규칙이 본문에 두 번 들어갈 수 있다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟡",
           "text": "3f2698d-2 (글) 회차 기록에서 채우면 규칙 id가 본문에 들어간다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         }
       ]
     }
