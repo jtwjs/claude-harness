@@ -5983,7 +5983,8 @@ _VERDICT_RE = re.compile(r"^\*\*리뷰 심각도\*\*:[ \t]*(.*?)[ \t]*·[ \t]*\*
 
 def merge_turn(pr: dict) -> Optional[bool]:
     """열린 PR(gh pr list의 한 줄) → 사용자가 머지를 정할 차례인가. 본문에 판정 줄이 없어 모르면 None.
-    지휘가 사용자에게 머지를 묻는 때와 같다: 자동 머지 조건이 「미충족」이고 새 세션 리뷰가 끝났다. 봇과 초안은 아니다."""
+    본문의 판정으로 어림한다: 자동 머지 조건이 「미충족」이고 새 세션 리뷰가 끝났다. 봇과 초안은 아니다.
+    본문은 「충족」인데 머지 가드가 막는 PR은 세지 않는다."""
     if pr.get("isDraft") or (pr.get("author") or {}).get("is_bot"):
         return False
     m = _VERDICT_RE.search(str(pr.get("body") or ""))
