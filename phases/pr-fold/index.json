@@ -79,9 +79,9 @@
     {
       "step": 11,
       "name": "fix-review-one",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 e3ee4de16433635c609fd3532733ec4bbae50157"
+      "summary": "테스트 e3ee4de16433635c609fd3532733ec4bbae50157 · 구현 d20ffd5c · 73e08e2c. 판정 둘 0. 지적 셋을 재현했던 명령이 이제 막거나 옳게 냄"
     }
   ],
   "reviews": [
@@ -92,17 +92,17 @@
         {
           "grade": "🟡",
           "text": "코드 438ee20-1 대기 줄을 쓰는 쪽과 읽는 쪽이 칸을 가르는 잣대가 달라 가짜 후보가 지나간다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟡",
           "text": "코드 438ee20-2 허브를 같이 쓰는 다른 레포들의 줄이 상관없는 레포의 결과에 섞인다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟡",
           "text": "글 438ee20-1 지운 커밋을 찾는 범위가 ship.md와 달라 머지 커밋 PR에서 빈 결과가 나온다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟢",
