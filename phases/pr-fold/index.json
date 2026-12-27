@@ -121,8 +121,9 @@
     {
       "step": 17,
       "name": "draft-doc-gaps",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 5dc0f9ed6ff13659071507f1ed654da07e99a3a3 · 구현 6404efc4, da8e4b9c, 77495cc7(review.md 한 구절은 검증 세션이 범위를 넓힘). 판정 둘 0. 15단계 앞 72791자 → 72799자"
     }
   ],
   "reviews": [
