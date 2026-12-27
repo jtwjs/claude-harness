@@ -14,15 +14,16 @@
     {
       "step": 2,
       "name": "rule-candidates-reader",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 cc5018a9c2d8659286783817ddb2d2ecf4a7a36d"
+      "summary": "테스트 cc5018a9c2d8659286783817ddb2d2ecf4a7a36d · 구현 383c469d. 판정 둘 0. AC-4 · 5 · 6 · 13 · 15와 1단계 경우를 검증 세션이 가짜 자료로 다시 돌려 통과, 돌린 뒤 바이트 같음. 하위 폴더를 주면 「자리 없음」 0이 나와 3단계에서 고침. 실제 자료는 지휘가 돌림"
     },
     {
       "step": 3,
       "name": "helper-scripts",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 e186dc7aaab05d15b9450c9cd1516e01c0f3bcda"
     },
     {
       "step": 4,
