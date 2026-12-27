@@ -21,6 +21,7 @@ Swagger UI: http://localhost:8080/swagger-ui.html
 
 - JDK 21이 필요하다. 기본 java가 다르면 `JAVA_HOME`을 21로 지정해 실행한다.
 - API를 바꿨으면 `UPDATE_CONTRACTS=1 ./gradlew test --tests '*OpenApiContractTest'`로 `contracts/openapi.json`을 다시 쓰고 같이 커밋한다.
+- 기본값이 있고 null이 안 되는 요청 필드(예: `val pinned: Boolean = false`)는 빠져도 서버가 받지만, 계약에는 「필수」로 적힌다.
 
 ## 에러 응답
 

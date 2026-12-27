@@ -28,6 +28,8 @@ apps/api 코드 ──(OpenApiContractTest)──▶ apps/api/contracts/openapi.
 2. `apps/web`에서 `pnpm gen:api`로 타입을 다시 만든다. 생성 타입이 스냅샷과 다르면 CI `contract` 잡이 실패한다.
 3. 스냅샷과 생성 타입을 같은 커밋에 넣는다.
 
+기본값이 있고 null이 안 되는 요청 필드(예: `val pinned: Boolean = false`)는 빠져도 서버가 받지만, 계약에는 「필수」로 적힌다.
+
 화면 코드는 `generated.ts`의 타입만 쓰고(손으로 쓴 응답 타입 없음), `@/shared/api`가 다시 내보낸 이름으로 가져온다(생성 파일 직접 import는 lint가 막는다). 호출은 `shared/api/client.ts`의 `api`(openapi-fetch)를 `unwrap()`으로 감싼다. 실패 응답의 ProblemDetail은 `ApiError(status, detail)`로 바뀐다. 에러 응답은 api 컨트롤러의 `@ApiResponse(ProblemDetail)`로 계약에 드러난다.
 
 ## 검증 명령
