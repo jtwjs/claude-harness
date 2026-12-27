@@ -1,0 +1,45 @@
+{
+  "project": "claude-harness",
+  "phase": "board-top",
+  "docs": "docs/plans/dotfiles-board-view-2026-12-27",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "board-data",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "top-pane",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "tracks-tab",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "todo-tab",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "docs-top",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 6,
+      "name": "real-check-top",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
