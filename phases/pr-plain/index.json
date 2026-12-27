@@ -57,8 +57,9 @@
     {
       "step": 8,
       "name": "fix-review-findings",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 20346f9e(테스트 없음, ADR-072) → 구현 5993d260. 새 글자 9곳이 한 번씩 있다. 본문 32개를 넣어 어긋남 0, `scripts/hook-scenes.py` 장면 1098개 어긋남 0"
     }
   ],
   "reviews": [
@@ -69,22 +70,22 @@
         {
           "grade": "🟡",
           "text": "11c4ed4-1 (코드) 머지 가드의 셈. 내용은 지휘에만 보냈다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟡",
           "text": "11c4ed4-1 (글) 「건너뜀」을 다는 때를 두 글이 다르게 말한다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟡",
           "text": "11c4ed4-2 (글) 거른 볼 것이 카드를 다시 만들 때 되살아난다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟡",
           "text": "11c4ed4-3 (글) phases/를 지운 뒤의 길에 등급을 안 가리는 줄이 있다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟢",
