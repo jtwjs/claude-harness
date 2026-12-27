@@ -720,6 +720,7 @@ class Row:
     name: str = ""  # 뺐을 때 트랙 제목 줄 끝에 적을 이름. ""이면 적지 않는다
     bare: str = ""  # 레포 제목이 빠졌을 때 대신 쓸 글. ""이면 text를 그대로 쓴다
     head: bool = False  # 트랙 묶음의 제목. 뺀 줄의 이름을 이 줄 끝에 적는다
+    named: bool = False  # 이름 칸이 있는 트랙 줄. 이것이 남아 있어야 제목에 칸 안내를 붙인다
     part: int = 0  # 빈 줄로 나눈 몇째 덩이인가(fit_rows가 적는다)
 
 
@@ -746,7 +747,7 @@ def fit_rows(rows: List[Row], width: int, height: Optional[int]) -> List[str]:
         else:
             kept.append(replace(r, part=part))
     if height is None:
-        return _spaced(kept, None)
+        return _spaced([replace(r, text=_track_head(r.text, kept, [], width)) if r.head else r for r in kept], None)
     hidden: List[str] = []
     more = 0  # 뺀 트랙 수
 
@@ -766,11 +767,23 @@ def fit_rows(rows: List[Row], width: int, height: Optional[int]) -> List[str]:
         more += top == ROW_TRACK
         if out.name and out.name not in hidden:
             hidden.insert(0, out.name)
-    out = [replace(r, text=_with_note(r.text, "숨김: " + ", ".join(hidden), width)) if r.head and hidden else r for r in whole()]
+    out = [replace(r, text=_track_head(r.text, kept, hidden, width)) if r.head else r for r in whole()]
     if len(out) <= height:
         return _spaced(out, height)
     shown = out[:max(height - 1, 0)]
     return [r.text for r in shown] + [_fit(f"  급한 것 {len(out) - len(shown)}개 더", width)][:max(height, 0)]
+
+
+def _track_head(text: str, kept: List[Row], hidden: List[str], width: int) -> str:
+    """트랙 묶음의 제목 뒤에 칸 안내와 뺀 줄의 이름을 흐리게 붙인다. 둘 다 안 들어가면 안내를 뺀다."""
+    note = "숨김: " + ", ".join(hidden) if hidden else ""
+    guided = _with_columns(text, width - (2 + display_width(note) if note else 0)) if any(r.named for r in kept) else text
+    return _with_note(guided, note, width) if note else guided
+
+
+def _with_columns(text: str, width: int) -> str:
+    """트랙 제목 뒤에 칸 안내를 흐리게 붙인다. 다 안 들어가면 안 붙인다."""
+    return text + "  " + _sgr(DIM, LABEL_TRACK_COLUMNS) if display_width(_plain(text) + LABEL_TRACK_COLUMNS) + 2 <= width else text
 
 
 def _with_note(text: str, note: str, width: int) -> str:
@@ -1057,6 +1070,7 @@ LABEL_AGAIN = "재발"
 LABEL_NO_PLAN, LABEL_PLANNED, LABEL_TRIAL, LABEL_RULE_ONLY = f"{LABEL_AGAIN} · 대책 없음", "대책 있음", "대책 시험 중", "규칙만 적음"
 LABEL_SIDE = "그 밖"  # 순서 밖 일
 LABEL_NO_REPO, LABEL_NO_ROLE = "레포 모름", "모름"
+LABEL_TRACK_COLUMNS = "역할 · 하는 일"  # 트랙 줄의 맨 앞 두 칸이 무엇인지
 _KIND_LABEL = {"temp": "임시", "phase": "phase"}  # 역할 워크트리는 역할만 쓴다
 _CONDUCTOR_WORD = {"idle": WORD_IDLE, "done": WORD_IDLE, "working": WORD_WORKING, "blocked": "승인 창"}
 PHASE_CLOSING = "마무리"  # 이 브랜치가 만든 단계 묶음을 지운 뒤의 단계 글
@@ -1329,8 +1343,8 @@ def _state_color(g: TrackGroup) -> int:
     return DIM if g.kind in ("away", "held") or g.word == WORD_ENDED else CYAN if g.word == WORD_WORKING else 0
 
 
-def _name_lines(groups: List[TrackGroup], roles: Dict[str, str], width: int, counted: bool) -> List[str]:
-    """트랙마다 이름 줄 「  역할  이름  단계  2/4   상태말」. 폭이 모자라면 단계 → 이름 → 끝난 수 차례로 줄인다. counted가 거짓이면 끝난 수가 없다."""
+def _name_lines(groups: List[TrackGroup], roles: Dict[str, str], width: int, counted: bool) -> Tuple[List[str], bool]:
+    """(트랙마다 이름 줄 「  역할  이름  단계  2/4   상태말」, 이름 칸이 있나). 폭이 모자라면 단계 → 이름 → 끝난 수 차례로 줄인다. counted가 거짓이면 끝난 수가 없다."""
     wide = width >= _WIDE_MIN
     states = [_group_state(g, wide) for g in groups]
     w = {"stage": _widest(g.stage for g in groups) if wide else 0, "count": _widest(g.count for g in groups) if counted else 0,
@@ -1346,7 +1360,7 @@ def _name_lines(groups: List[TrackGroup], roles: Dict[str, str], width: int, cou
     name_w = room if room >= _NAME_LEAST else 0
     return [_columns([(roles[g.track], role_w, "<", 0), (g.name, name_w, "<", 0), (g.stage, w["stage"], "<", DIM),
                       (g.count, w["count"], "<", 0), (state, w["state"], "<", _state_color(g))], width)
-            for g, state in zip(groups, states)]
+            for g, state in zip(groups, states)], name_w > 0
 
 
 def _reasons(panes: List[dict]) -> List[str]:
@@ -1413,15 +1427,16 @@ def _track_rows(model: dict, width: int) -> List[Row]:
     """레포 제목 → 트랙마다 이름 줄과 둘째 줄. 레포를 모르는 트랙은 제목 없이 맨 끝이다."""
     parts = tracks_by_repo(model)
     groups = [g for _, gs in parts for g in gs]
-    drawn = iter(zip(_name_lines(groups, role_labels(model, groups, False), width, True),
-                     _name_lines(groups, role_labels(model, groups, True), width, width >= _WIDE_MIN)))
+    texts, named = _name_lines(groups, role_labels(model, groups, False), width, True)
+    bares, bare_named = _name_lines(groups, role_labels(model, groups, True), width, width >= _WIDE_MIN)
+    drawn = iter(zip(texts, bares))
     out: List[Row] = []
     for repo, gs in parts:
         if repo is not None:
             out.append(Row(ROW_REPO, _sgr(DIM, _fit(f"  {repo}", width))))
         for g in gs:
             text, bare = next(drawn)
-            out.append(Row(ROW_TRACK, text, bare=bare))
+            out.append(Row(ROW_TRACK, text, bare=bare, named=named and bare_named))
             doing = _doing_line(_track_check(model, g.track), width)
             out += [Row(ROW_DOING, doing)] if doing else []
     return out
@@ -3149,7 +3164,8 @@ def _tracks_groups(model: dict, width: int, now: float) -> List[_Group]:
     parts, items = tracks_by_repo(model), _check_items(model)
     groups = [g for _, gs in parts for g in gs]
     folders, rest = _worktree_parts(model, width, now)
-    heads = iter(_name_lines(groups, role_labels(model, groups, False), width - 2, True))
+    names, named = _name_lines(groups, role_labels(model, groups, False), width - 2, True)
+    heads = iter(names)
     lines: List[_Line] = []
     for repo, gs in parts:
         if repo is not None:
@@ -3161,7 +3177,8 @@ def _tracks_groups(model: dict, width: int, now: float) -> List[_Group]:
     count = _tracks_count(model)
     tracks = {g.track for g in groups}
     tail = _loose_line(model, [i for i in items if i.get("track") not in tracks], width, now) + rest
-    out = [_Group(_styled_head(f"트랙 {count}", "", width), lines or [_Line(_sgr(DIM, "  모름" if count == "?" else "  없음"))])]
+    head = _styled_head(f"트랙 {count}", "", width)
+    out = [_Group(_with_columns(head, width) if groups and named else head, lines or [_Line(_sgr(DIM, "  모름" if count == "?" else "  없음"))])]
     return out + ([_Group("", tail)] if tail else [])
 
 
