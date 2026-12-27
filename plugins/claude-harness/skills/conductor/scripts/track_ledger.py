@@ -112,7 +112,7 @@ queue는 세컨드브레인의 대기함 파일 끝에 한 줄을 덧붙이고 �
              빠진 칸이 있다 · 회고의 글이 맨 「없음」이다 · 프로젝트가 [[경로|이름]]이나 [[경로]] 하나가 아니다
              키가 <허브 폴더 이름>#<트랙> 꼴([a-z0-9-]+#[A-Za-z0-9][A-Za-z0-9-]*)이 아니다
              키의 # 앞이 링크에서 파일 바로 위 폴더의 이름과 다르다(링크에 폴더가 없어도 멈춘다)
-             칸의 글에 다른 칸으로 읽힐 글자(` / 규칙 후보: ` · ` / 보낸 쪽: `)가 있다
+             칸의 글에 다른 칸으로 읽힐 글자(` / ` 뒤에 `규칙 후보:`나 `보낸 쪽:`. 사이의 빈칸 수는 상관없다)가 있다
              규칙 후보의 문장이나 이유에 칸을 가르는 글자(` · 이유: ` · ` · PR: `)가 있다
              같은 키로 다른 글이 이미 있다. 새 키로 적는다
              줄바꿈이 있는 칸 · 꼴이 틀린 --retro · --rule 값은 잘못 부른 것이라 종료 2다
@@ -1371,7 +1371,7 @@ QUEUE_NEEDED = (("project", "프로젝트"), ("retro", "회고"), ("decisions", 
 QUEUE_KEY_RE = re.compile(r"([a-z0-9-]+)#[A-Za-z0-9][A-Za-z0-9-]*")
 QUEUE_HUB_RE = re.compile(r"\[\[([^\[\]|]+)(?:\|[^\[\]|]+)?\]\]")
 PR_URL_RE = re.compile(rf"https://github\.com/{REPO_RE.pattern}/pull/\d+")
-MISREAD = (" / 규칙 후보: ", " / 보낸 쪽: ")  # 다른 칸의 글에 있으면 읽는 쪽이 진짜 칸으로 읽는다
+MISREAD = ("규칙 후보:", "보낸 쪽:")  # 다른 칸의 글에서 ` / ` 뒤 조각이 이렇게 시작하면 읽는 쪽이 진짜 칸으로 읽는다
 RULE_WHY, RULE_PR = " · 이유: ", " · PR: "  # 규칙 후보 한 칸에서 문장 · 이유 · PR을 가르는 글자
 
 
@@ -1451,9 +1451,10 @@ def queue_line(a, t: datetime) -> tuple:
     if a.after_deploy is not None:
         cells.append(("배포 뒤 확인", one_line(a.after_deploy, "배포 뒤 확인")))
     for name, text in [("프로젝트", project), *cells]:
-        bad = next((m for m in MISREAD if m in f" {text} "), None)
+        parts = f" {text} ".split(" / ")[1:]  # rule_candidates.py가 칸을 가르는 잣대와 같다
+        bad = next((m for m in MISREAD if any(x.strip().startswith(m) for x in parts)), None)
         if bad:
-            raise Stop(f"{name} 칸의 글에 「{bad}」가 있어 다른 칸으로 읽힘. 글을 바꿔 다시 부른다", 1)
+            raise Stop(f"{name} 칸의 글에 「 / {bad}」가 있어 다른 칸으로 읽힘. 글을 바꿔 다시 부른다", 1)
     line = (f"- {t:%Y-%m-%d} · {t:%H:%M} · {project}{QUEUE_MARK}{key} — "
             + " / ".join(f"{name}: {text}" for name, text in cells) + queue_tail())
     if [k for _, k, _ in queue_rows(line)] != [key]:  # 이대로 쓰면 다음에 다른 키로 읽힌다

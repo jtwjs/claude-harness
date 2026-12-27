@@ -39,7 +39,7 @@ Usage:
         허브의 표를 못 읽어 견주지 못함
         못 받음 N줄                  `규칙 후보: 못 받음`으로 적힌 줄. 키를 보인다. 「없음」이 아니다. 반영된 뒤에는 내지 않는다
         칸이 없음 N줄                줄에 규칙 후보 칸이 없다. 키를 보인다. 반영된 뒤에는 내지 않는다
-        어느 레포인지 모름 N줄       맞는 레포가 하나가 아니다. 못 받음 · 칸이 없음이면 그것도 같이 보인다
+        어느 레포인지 모름 N줄       맞는 레포가 없거나, 이 레포를 넣어 둘 이상이다. 못 받음 · 칸이 없음이면 그것도 같이 보인다
         꼴이 다른 줄 N개             칸은 있는데 문장 · 이유 · PR로 갈리지 않는다
         없음 (올림 대기 줄 N개를 읽음 · <queueSince> 앞의 M줄은 안 봄)      N은 안 본 줄까지 넣은 수다. M이 0이면 뒤 구절은 없다
         설정 없음 · 못 읽음: <까닭>
@@ -244,9 +244,9 @@ def read_queue(repo: str, texts) -> bool:
     got, clean = {k: [] for k in names}, True
 
     def put(name, repos, line, unread=False):
-        """이 레포의 줄이거나 어느 레포인지 모르면 낸다. unread면 후보를 다 알 수 없었던 줄이다."""
+        """이 레포의 줄이거나 어느 레포인지 모르면 낸다. 아는 레포들에 이 레포가 없으면 남의 줄이다. unread면 후보를 다 알 수 없었던 줄이다."""
         nonlocal clean
-        if len(repos) == 1 and repo not in repos:
+        if repos and repo not in repos:
             return
         got[name if len(repos) == 1 else UNKNOWN].append(line)
         clean = clean and not unread
