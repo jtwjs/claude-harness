@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """트랙 현황 — 지휘 세션이 디스패치·예외 판정 전에 보는 표 한 장. 읽기만 한다.
 
-역할 하나 = worktree 하나(`.claude/references/tracks.md` 의 한 행). 종류와 지우는 조건은 `docs/worktrees.md`. worktree마다
-  트랙   → 브랜치 `feature/<역할>-…` 로 찾고, 안 맞으면 폴더 이름 `<레포>-<역할>` 으로 찾는다(작업 사이의 역할 worktree 는 브랜치가 없다)
+영역 하나 = worktree 하나(`.claude/references/tracks.md` 의 한 행). 종류와 지우는 조건은 `docs/worktrees.md`. worktree마다
+  트랙   → 브랜치 `feature/<영역>-…` 로 찾고, 안 맞으면 폴더 이름 `<레포>-<영역>` 으로 찾는다(작업 사이의 영역 worktree 는 브랜치가 없다)
   진행   → 그 worktree 의 phases/*/index.json (phases 는 git 에 있어 worktree 마다 따로다).
            폴더 이름으로 트랙을 찾은 브랜치 없는 worktree 는 이름이 그 트랙으로 시작하는 phase 만 센다(기준 브랜치에는 다른 트랙의 phase 도 있다)
   마지막 신호 → 최신 커밋 시각과 index.json 수정 시각 중 늦은 것. --stale 분(기본 30)을 넘으면 💤
@@ -103,7 +103,7 @@ def track_for(branch: str, tracks: list) -> str:
 
 
 def folder_track(name: str, repo: str, tracks: list) -> str:
-    """폴더 이름 `<레포>-<역할>` · `<레포>-<역할>-…` 의 역할. 아니면 빈 문자열."""
+    """폴더 이름 `<레포>-<영역>` · `<레포>-<영역>-…` 의 영역. 아니면 빈 문자열."""
     return track_for(name[len(repo) + 1:], tracks) if name.startswith(repo + "-") else ""
 
 

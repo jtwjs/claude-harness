@@ -2531,7 +2531,7 @@ def transcript_rows(name, tool_input, side=False, error=None, n=[0]):
 
 
 def setup_wkt(base, home, env, state="staged", shared=True, listed=True, big=False, rules=False):
-    """본 클론(main)과 워크트리: 역할(be · feature/be-login) · 그 phase(api · feature/be-login--api) · 같은 역할의 다른 PR 브랜치(pr2 ·
+    """본 클론(main)과 워크트리: 영역(be · feature/be-login) · 그 phase(api · feature/be-login--api) · 같은 영역의 다른 PR 브랜치(pr2 ·
     feature/be-login-pr2) · shared. 레포 밖 폴더 other, 작업 임시 폴더, 대화 기록 샘플 여럿.
     state: staged 는 be 와 shared 에 공유 파일이 담겨 있고, clean 은 be 에 공유 아닌 파일만 담겨 있고(공유 파일은 고치기만 했다),
     merge 는 be 가 공유 파일을 고친 브랜치를 병합하는 중이다, noedit 는 아무것도 고치지 않았다."""
