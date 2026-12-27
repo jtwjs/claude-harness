@@ -34,7 +34,7 @@
 ````text
 # 글 시험
 
-`${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/review.md` 머리가 읽으라고 한 PR에서만 읽는다.
+언제 이 시험을 도는지는 `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/review.md` 머리에 있다.
 ````
 
 **`split-mode.md`**: `implement.md`에서 `## 나눔 모드 차례와 테스트 실행` · `## 병렬 갈래 (나눔 모드)` · `## 구현 세션 열기 (나눔 모드)`를 옮긴다. 머리 글:
