@@ -43,8 +43,9 @@
     {
       "step": 6,
       "name": "fix-doc-trial-gaps",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 94648900(테스트 없음, ADR-072) → 구현 aca4adc8. 새 글자 17곳이 모두 한 번씩 있다. 본문 23개를 다시 넣어 어긋남 0"
     }
   ]
 }
