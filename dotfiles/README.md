@@ -284,13 +284,16 @@ CPU와 메모리는 두 곳에 보인다. 못 읽은 값은 「모름」이다.
 
 ## 한 번 클릭으로 링크 열기
 
-herdr는 링크를 Ctrl 클릭으로 연다. `herdr-click`은 한 번 클릭으로 여는 판이다. herdr 0.9.5의 화면 쪽만 고쳤고(`herdr/click/`의 패치), 서버는 brew의 herdr를 그대로 쓴다.
+herdr는 링크를 Ctrl 클릭으로 연다. `herdr-click`은 한 번 클릭으로 여는 판이다. herdr 0.9.5의 화면 쪽만 고쳤다(`herdr/click/`의 패치). 떠 있는 서버가 있으면 거기에 붙고, 없으면 이 판이 서버도 띄운다.
 
 - 만들기: 맥마다 한 번 레포 최상위에서 `bash dotfiles/herdr/click/build.sh`를 돌린다. `sync.sh`는 만들지 않는다. Apple 칩 맥만 되고 `git`과 `cargo`(`brew install rust`)가 있어야 한다. 만든 파일은 `~/.local/share/herdr-click/`에, 링크는 `~/.local/bin/herdr-click`에 둔다. `~/.local/bin`이 `PATH`에 있어야 한다.
 - 쓰기: 새 터미널에서 `herdr`를 친다. `herdr-click`이 없으면 원래 herdr가 열린다.
-- 새 판이 나왔을 때: brew가 herdr를 올리면 두 판이 달라진다. 그러면 `herdr`는 까닭을 한 줄로 알리고 원래 herdr를 연다. 그 줄은 herdr 화면에 가려져 herdr를 나온 뒤에 보인다. 다시 쓰려면 `build.sh`의 `VERSION` · `COMMIT`과 패치 파일 이름을 새 판으로 고친다. herdr가 요구하는 Zig가 바뀌었으면 `ZIG_VERSION` · `ZIG_SHA256`도 고친다. 그다음 `build.sh`를 다시 돌린다. 패치가 안 맞으면 스크립트가 멈추고, 그때는 패치를 새 판에 맞춰 고친다.
-- 되돌리기: `~/.local/bin/herdr-click`과 `~/.local/share/herdr-click/`을 지운다. 한 번만 원래 것을 열려면 `command herdr`를 친다.
-- 한계: 링크 글자를 두 번 클릭해 고르면 브라우저도 열린다.
+- 새 판이 나왔을 때: brew가 herdr를 올리면 두 판이 달라진다. 그러면 `herdr`는 까닭을 한 줄로 알리고 원래 herdr를 연다. 그 줄은 herdr 화면에 가려져 herdr를 나온 뒤에 보인다. 다시 쓰려면 `build.sh`의 `VERSION` · `COMMIT`과 패치 파일 이름을 새 판으로 고친다. herdr가 요구하는 Zig가 바뀌었으면 `ZIG_VERSION` · `ZIG_SHA256`도 고친다. 그다음 `build.sh`를 다시 돌린다. 패치가 안 맞으면 스크립트가 멈추고, 그때는 패치를 새 판에 맞춰 고친다. 스크립트는 herdr의 시험을 돌리지 않는다. 패치를 고쳤으면 herdr 소스에 패치를 붙이고 `ZIG`로 Zig를 가리킨 뒤 `cargo test --locked --bin herdr client::shell`을 돌린다.
+- 되돌리기: `~/.local/bin/herdr-click`과 `~/.local/share/herdr-click/`을 지운다. 이 판이 띄운 서버는 파일을 지워도 계속 떠 있다. 서버까지 되돌리려면 하던 일을 마친 뒤 `command herdr server stop`으로 끄고 다시 연다. 끄면 칸에서 돌던 것도 끝난다. 한 번만 원래 것을 열려면 `command herdr`를 친다.
+- 한계
+  - 링크 글자를 두 번 클릭해 고르면 브라우저도 열린다.
+  - 마우스를 직접 받는 앱에서는 클릭이 앱에도 간다. 그 앱도 클릭으로 링크를 열면 같은 링크가 두 번 열릴 수 있다.
+  - 이 판이 띄운 서버는 새 판을 알릴 때 `brew upgrade herdr` 대신 `herdr update`를 권할 수 있다. brew로 깔았으면 `brew upgrade herdr`로 올린다.
 
 ## 원칙·안전장치
 

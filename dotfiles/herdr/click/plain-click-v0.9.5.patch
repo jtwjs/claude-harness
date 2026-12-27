@@ -25,13 +25,13 @@ index 83819b0..7c93532 100644
                      event.kind
                          == crossterm::event::MouseEventKind::Up(crossterm::event::MouseButton::Left)
 diff --git a/src/client/shell/mouse.rs b/src/client/shell/mouse.rs
-index 8e873d6..06f0682 100644
+index 8e873d6..fae7980 100644
 --- a/src/client/shell/mouse.rs
 +++ b/src/client/shell/mouse.rs
-@@ -680,8 +680,79 @@ impl ClientShellState {
-     ///
-     /// Hit-test order determines which overlapping control receives the event;
-     /// the sidebar toggle takes precedence over the agent scrollbar beneath it.
+@@ -676,12 +676,85 @@ impl ClientShellState {
+         }
+     }
+ 
 +    /// Opens the link under an unmodified left click. The click itself still
 +    /// takes its normal path, so nothing is delayed or swallowed when the cell
 +    /// holds no link. A drag or a second click of a double-click never opens.
@@ -47,6 +47,8 @@ index 8e873d6..06f0682 100644
 +            && self.popup_terminal_id.is_none()
 +            && !self.popup_pending
 +            && self.hits.popup.is_none()
++            // Dismissing a notification must not open the link it covers.
++            && !super::contains(self.hits.notification_toast, point)
 +            && mouse.modifiers.is_empty();
 +        match mouse.kind {
 +            MouseEventKind::Down(MouseButton::Left) => {
@@ -102,13 +104,17 @@ index 8e873d6..06f0682 100644
 +        }
 +    }
 +
+     /// Routes mouse input through overlays, shell controls, and pane interactions.
+     ///
+     /// Hit-test order determines which overlapping control receives the event;
+     /// the sidebar toggle takes precedence over the agent scrollbar beneath it.
      pub(super) fn handle_mouse(&mut self, mouse: MouseEvent, outcome: &mut ClientShellInput) {
          self.update_link_hover(mouse, outcome);
 +        self.track_plain_link_click(mouse, outcome);
          let point = (mouse.column, mouse.row);
          if self.mode == ClientShellMode::Navigate
              && self.workspace_preview_action_blocked()
-@@ -856,7 +927,8 @@ impl ClientShellState {
+@@ -856,7 +929,8 @@ impl ClientShellState {
                      .find_map(|pending| match &mut pending.kind {
                          PendingEndpointKind::PaneLinkActivate {
                              fallback_events, ..
@@ -151,10 +157,10 @@ index 5a73292..ea379c7 100644
          self.last_pane_click = None;
          self.selection_autoscroll = None;
 diff --git a/src/client/shell/tests/endpoint_requests.rs b/src/client/shell/tests/endpoint_requests.rs
-index 1f51f06..fdb816b 100644
+index 1f51f06..f0036c2 100644
 --- a/src/client/shell/tests/endpoint_requests.rs
 +++ b/src/client/shell/tests/endpoint_requests.rs
-@@ -484,3 +484,94 @@ fn another_machine_disconnect_does_not_cancel_active_popup() {
+@@ -484,3 +484,107 @@ fn another_machine_disconnect_does_not_cancel_active_popup() {
      assert!(state.popup_pending);
      assert_eq!(state.pending_requests.len(), 1);
  }
@@ -247,5 +253,18 @@ index 1f51f06..fdb816b 100644
 +    for event in [down, up] {
 +        state.handle_raw_events(vec![RawInputEvent::Mouse(event)]);
 +    }
++    assert!(pending_links(&state).is_empty());
++}
++
++#[test]
++fn plain_click_on_a_notification_does_not_open_the_link_beneath_it() {
++    use crossterm::event::{MouseButton, MouseEventKind};
++    let (mut state, down) = plain_click_state();
++    state.hits.notification_toast = ratatui::layout::Rect::new(down.column, down.row, 1, 1);
++    state.handle_raw_events(vec![RawInputEvent::Mouse(down)]);
++    // Pressing a notification dismisses it, so its area is gone by the release.
++    state.hits.notification_toast = ratatui::layout::Rect::default();
++    let up = MouseEvent { kind: MouseEventKind::Up(MouseButton::Left), ..down };
++    state.handle_raw_events(vec![RawInputEvent::Mouse(up)]);
 +    assert!(pending_links(&state).is_empty());
 +}
