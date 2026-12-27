@@ -1896,7 +1896,7 @@ def _panel_order(model: dict, width: int, room: int) -> List[str]:
     return ["", _styled_head(f"남은 순서 {n}", "", width, "  " + _plain(progress["title"]))] + [text for text, _ in rows]
 
 
-_DONE_KIND = ("머지", "닫힘")  # recent_lines의 종류 가운데 「오늘 한 일」에 쓰는 것. 시작과 깨움은 쓰지 않는다
+_DONE_KIND = ("머지", "닫힘")  # 「오늘 한 일」에 쓰는 종류. 옛 코드가 쓴 board.json에는 시작과 깨움도 있다
 
 
 def _recent_cells(text) -> Tuple[str, str, str]:
@@ -3915,9 +3915,9 @@ def _name_role(name: str) -> Tuple[str, Optional[str]]:
     return name, None
 
 
-def recent_lines(wakes, ledger, merged, prefixes, n: int = 6, title_of=None, topic_of=None) -> List[dict]:
+def recent_lines(ledger, merged, prefixes, n: int = 40, title_of=None, topic_of=None) -> List[dict]:
     """title_of(트랙) · topic_of(트랙, 시각)은 줄 끝에 붙일 무슨 일을 이 차례로 찾는다.
-    깨움 기록 · 장부 · 머지 목록 → {at, text} 시각 순(같은 시각은 들어온 순) 마지막 n개. 최근 머지 셋은 늘 넣는다. 시각을 못 읽는 줄은 건너뛴다."""
+    장부의 닫힘 · 머지 목록 → {at, text} 시각 순(같은 시각은 들어온 순) 마지막 n개. 시각을 못 읽는 줄은 건너뛴다."""
     rows: List[Tuple[float, str]] = []
     ledger = [r for r in ledger or [] if isinstance(r, dict)]  # 부르는 쪽은 한 번만 돌 수 있는 생성기를 넘긴다. 아래에서 두 번 돈다
     by_session: Dict[str, dict] = {}
@@ -3951,31 +3951,8 @@ def recent_lines(wakes, ledger, merged, prefixes, n: int = 6, title_of=None, top
         title = (title_of(track) if title_of else None) or (topic_of(track, at) if topic_of else None)
         return f" · {title}" if title else ""
 
-    for w in wakes or []:
-        if not isinstance(w, dict) or w.get("kind") != "delivered":
-            continue
-        at = _epoch_of(w.get("at"))
-        if at is None:
-            continue
-        if w.get("wake") == "cleanup":
-            rows.append((at, f"정리 깨움 {w.get('repo')} {os.path.basename(str(w.get('path') or '').rstrip('/'))}"))
-            continue
-        if w.get("wake") == "sync":
-            rows.append((at, "설정 자동 받기 깨움"))
-            continue
-        if "wake" in w or not isinstance(w.get("entries"), list):
-            continue
-        for e in w["entries"]:
-            if isinstance(e, dict):
-                track, role = pane_of(e.get("name"), at)
-                rows.append((at, f"깨움 {who(track, role)} {e.get('state')} {e.get('minutes', 0)}분{named(track, at)}"))
     for r in ledger:
-        if r.get("kind") == "start" and r.get("role") in _ROLE_LABEL:
-            at = _epoch_of(r.get("started_at"))
-            if at is not None:
-                track = str(r.get("track") or _name_role(str(r.get("name") or ""))[0])
-                rows.append((at, f"시작 {_short_track(track, prefixes)} {_ROLE_LABEL[r['role']]}{named(track, at)}"))
-        elif r.get("kind") == "close":
+        if r.get("kind") == "close":
             at = _epoch_of(r.get("closed_at"))
             if at is not None:
                 track, role = pane_of(r.get("name"), at, r.get("session_id"))
@@ -3985,9 +3962,7 @@ def recent_lines(wakes, ledger, merged, prefixes, n: int = 6, title_of=None, top
         if isinstance(at, (int, float)) and not isinstance(at, bool):
             rows.append((float(at), f"머지 {m.get('repo')}#{m.get('number')} {m.get('title')}"))
     rows.sort(key=lambda x: x[0])  # 안정 정렬: 같은 시각은 들어온 순
-    merges = [i for i, (_, text) in enumerate(rows) if text.startswith("머지 ")][-3:]
-    picked = sorted(range(len(rows)), key=lambda i: (i in merges, i))[-n:] if n > 0 else []
-    return [{"at": rows[i][0], "text": rows[i][1]} for i in sorted(picked)]
+    return [{"at": at, "text": text} for at, text in (rows[-n:] if n > 0 else [])]
 
 
 # ---- 지휘 입력 줄 판정 (입출력 없음) ----
@@ -5081,7 +5056,7 @@ class BoardLoop:
                     or thread_title.get(track, (False, None))[1])
 
         def topic_of(track: str, at: float) -> Optional[str]:
-            """「오늘」 줄에서 title_of로 못 찾은 트랙의 무슨 일: 장부에서 그 트랙을 연 줄의 글."""
+            """「오늘 한 일」 줄에서 title_of로 못 찾은 트랙의 무슨 일: 장부에서 그 트랙을 연 줄의 글."""
             return ledger_topic(ledger_now, (ledger_track.get(track, track), track, _short_track(track, prefixes)), at)
 
         shown = [row for row in tick.rows if row["name"] in watched]
@@ -5223,8 +5198,7 @@ class BoardLoop:
             "threads": threads,
             "done_today": {"decisions": decisions,
                            "merges": sum(1 for m in merged if m.get("merged_at", 0) >= midnight)},
-            "recent": recent_lines(_json_lines(_read_lines(self.wake_path)), _json_lines(ledger), merged, prefixes,
-                                   title_of=title_of, topic_of=topic_of),
+            "recent": recent_lines(_json_lines(ledger), merged, prefixes, title_of=title_of, topic_of=topic_of),
             "vault": gh.get("vault") or {"ahead": None},
             "harness": {"unreleased": (gh.get("harness") or {}).get("unreleased"), "installed": harness_installed()},
             "dotfiles": gh.get("dotfiles") or dict(SYNC_UNKNOWN),
