@@ -818,8 +818,19 @@ def _now_steps(steps: List[List[dict]]) -> List[bool]:
     return now
 
 
+_BAND_TALL = ((11, "█"), (5, "▆"), (2, "▄"), (1, "▂"))  # (작업 수가 이만큼부터, 막대 글자)
+_BAND_LEFT = "▁"  # 안 한 단계. 크기를 나타내지 않는다
+
+
+def _band_tall(step: List[dict]) -> str:
+    """단계 하나의 막대 글자. 높이는 단계에 든 작업 수다. 묶은 칸은 하위 줄을 세고, 나머지 칸은 하나로 센다."""
+    n = sum(len(c.get("parts") or [c]) for c in step)
+    return next(tall for least, tall in _BAND_TALL if n >= least)
+
+
 def _progress_band(steps: List[List[dict]], width: int) -> str:
-    """단계들 → 막대 한 줄. 단계 하나가 한 칸이고, 지금 단계의 칸은 다른 칸의 1.5배다. 칸이 1글자도 안 되면 ""."""
+    """단계들 → 막대 한 줄. 단계 하나가 한 칸이고, 지금 단계의 칸은 다른 칸의 1.5배다. 끝난 단계는 흐린 청록, 지금 단계는 청록,
+    안 한 단계는 흐린 선이다. 칸이 1글자도 안 되면 ""."""
     done = [all(c["mark"] == "✅" for c in step) for step in steps]
     now = _now_steps(steps)
 
@@ -832,7 +843,13 @@ def _progress_band(steps: List[List[dict]], width: int) -> str:
         cell -= 1
     if not cell:
         return ""
-    return "  " + " ".join(_sgr(CYAN, "█" * wide(cell)) if n else _sgr(DIM, ("▆" if d else "▂") * cell) for d, n in zip(done, now))
+
+    def bar(step: List[dict], d: bool, n: bool) -> str:
+        if n:
+            return _sgr(CYAN, _band_tall(step) * wide(cell))
+        return _sgr(DIM, _sgr(CYAN, _band_tall(step) * cell)) if d else _sgr(DIM, _BAND_LEFT * cell)
+
+    return "  " + " ".join(bar(*x) for x in zip(steps, done, now))
 
 
 def _known_name(cell: dict) -> str:
@@ -1832,14 +1849,15 @@ def _turn_wait(group: List[dict], now: float) -> str:
 
 
 def _turn_names(model: dict, groups: List[List[dict]]) -> List[str]:
-    """내 차례 묶음마다 이름: 트랙 제목 → 스레드 이름 → 트랙이나 프로젝트 이름."""
+    """내 차례 묶음마다 이름: 트랙 제목 → 스레드 이름 → PR 제목 → 트랙이나 프로젝트 이름."""
     name_of = {t.get("id"): _plain(t.get("name")) for t in model.get("threads") or [] if isinstance(t, dict)}
     title_of = {t.get("track"): _plain(t.get("title")) for t in model.get("tracks") or [] if isinstance(t, dict) and t.get("title")}
     out = []
     for g in groups:
         track, thread = g[0].get("track"), g[0].get("thread")
         where = _plain(_short_track(str(track), model.get("repo_prefixes"))) if track else _plain(g[0].get("project"))
-        out.append(title_of.get(track) or name_of.get(thread) or where or "이름 없음")
+        pull = _plain(g[0].get("title")) if g[0].get("kind") == "merge" else ""
+        out.append(title_of.get(track) or name_of.get(thread) or pull or where or "이름 없음")
     return out
 
 
@@ -1855,6 +1873,9 @@ def _panel_turn(model: dict, width: int, now: float, clock: str) -> Tuple[List[s
         lines.append("  Inbox 없음")
     if not model.get("docs_ok"):
         lines.append(_fit("  열린 설계서 모름", width))
+    merges = model.get("merges") or {}
+    if not merges.get("ok"):
+        lines.append(_fit("  머지할 PR 모름", width))
 
     names, whats, waits = _turn_names(model, groups), [_turn_what(g) for g in groups], [_turn_wait(g, now) for g in groups]
     what_w = min(max([display_width(w) for w in whats] or [0]), _TURN_WHAT_MAX)
@@ -1878,8 +1899,10 @@ def _panel_turn(model: dict, width: int, now: float, clock: str) -> Tuple[List[s
         if thread and url:
             styled = f"\x1b]8;;{url}#thread={_plain(thread)}\x1b\\{styled}\x1b]8;;\x1b\\"
         lines.append(styled)
-    if not groups and inbox.get("ok") and model.get("docs_ok"):
+    if not groups and inbox.get("ok") and model.get("docs_ok") and merges.get("ok"):
         lines.append(_sgr(DIM, "  없음"))
+    if merges.get("unjudged"):
+        lines.append(_sgr(DIM, _fit(f"  머지 판정이 없는 PR {merges['unjudged']} (수에 안 넣음)", width)))
     return lines, row_threads, key_rows
 
 
@@ -2057,10 +2080,11 @@ def urgent_line(model: dict, width: int, now: float) -> Optional[str]:
 
 
 def _turn_count(model: dict) -> str:
-    """내 차례 수. Inbox를 못 읽었으면 「?」, 열린 설계서를 모르면 뒤에 「?」. 위 상태판 · 탭 이름 · 탭 줄 오른쪽이 같이 쓴다."""
+    """내 차례 수. Inbox를 못 읽었으면 「?」, 열린 설계서나 머지할 PR을 모르면 뒤에 「?」. 위 상태판 · 탭 이름 · 탭 줄 오른쪽이 같이 쓴다."""
     if not (model.get("inbox") or {}).get("ok"):
         return "?"
-    return f"{len(turn_groups(model.get('my_turn')))}{'' if model.get('docs_ok') else '?'}"
+    known = model.get("docs_ok") and (model.get("merges") or {}).get("ok")
+    return f"{len(turn_groups(model.get('my_turn')))}{'' if known else '?'}"
 
 
 def _waiting_count(model: dict) -> str:
@@ -5338,18 +5362,21 @@ class BoardLoop:
             tid = tid or thread_of.get(track, (0, None))[1]
             doc_threads.add(tid)
             my_turn.append({"kind": "doc", "since": d["since"], "project": project, "thread": tid, "track": track})
-        # 스레드 · 사용자 차례: 보이는 프로젝트에서 트랙의 것이거나 사람 몫(열린 질문 · 설계서 · 열린 PR)이 있는 스레드
+        # 스레드 · 사용자 차례: 보이는 프로젝트에서 트랙의 것이거나 사람 몫(열린 질문 · 설계서 · 머지할 PR)이 있는 스레드
         threads: List[dict] = []
         decisions = 0
         midnight = local_midnight(now)
         merged = [m for m in gh.get("merged") or [] if isinstance(m, dict)]
+        merge_turns = list(gh.get("merge_turns") or [])  # 스레드에 붙은 것부터 덜어 낸다
         for pname, p in visible:
             for th in p.get("threads") or []:
                 tid = str(th.get("id"))
                 track = own.get(tid)
                 decisions += sum(1 for at in th.get("picked") or [] if at >= midnight)
-                open_prs = [pr for pr in th.get("pulls") or [] if pr.get("state") == "open" and not pr.get("archived")]
-                if track is None and tid not in doc_threads and not (th.get("open") or th.get("doc") or open_prs):
+                refs = {str(pr.get("ref")).lower() for pr in th.get("pulls") or [] if not pr.get("archived")}
+                own_turns = [pr for pr in merge_turns if pr["ref"] in refs]
+                merge_turns = [pr for pr in merge_turns if pr["ref"] not in refs]
+                if track is None and tid not in doc_threads and not (th.get("open") or th.get("doc") or own_turns):
                     continue
                 threads.append({"id": tid, "project": pname, "name": th.get("name"), "track": track,
                                 "last_at": th.get("last_at")})
@@ -5360,8 +5387,9 @@ class BoardLoop:
                 doc = th.get("doc")
                 if doc and not thread_done(p, th):
                     my_turn.append(dict(where, kind="doc", name=doc.get("name"), open=doc.get("open", 0)))
-                for pr in open_prs:
-                    my_turn.append(dict(where, kind="merge", ref=pr.get("ref"), title=pr.get("title")))
+                my_turn += [dict(where, kind="merge", ref=pr["ref"], title=pr["title"]) for pr in own_turns]
+        my_turn += [{"kind": "merge", "project": pr["repo"], "thread": None, "track": None, "ref": pr["ref"], "title": pr["title"]}
+                    for pr in merge_turns]
 
         conductor_starts = [r for r in starts if r.get("role") == "conductor" and r.get("name") == self.conductor]
         session = (found or {}).get("agent_session")
@@ -5401,6 +5429,8 @@ class BoardLoop:
             "dotfiles": gh.get("dotfiles") or dict(SYNC_UNKNOWN),
             "inbox": {"ok": inbox["ok"], "url": inbox["url"]},
             "docs_ok": docs is not None,
+            "merges": {"ok": bool(gh.get("ok") and gh.get("last_ok") is not None and not gh.get("skipped")),
+                       "unjudged": gh.get("unjudged") or 0},
             "checklists": pick_checklists(visible, links, by_folder, now) if conf is not None else None,
             "cleanup": cleanup,
             "machine": {"usage": read_usage(now), "cpu": self._cpu.read(), "memory": read_memory()},
@@ -5946,14 +5976,31 @@ def track_phase(cwd) -> dict:
     return {"text": phase_text(entries), "step": p["current"] if p else "", "blocked": blocked}
 
 
+# PR 본문의 판정 줄. 글자의 정본은 plugins/claude-harness/skills/pr-write/references/body-template.md의 「Risk Score」 절이다.
+# 틀의 글자가 바뀌면 여기도 고친다. 안 고치면 열린 PR이 모두 「판정이 없는 PR」이 된다
+_VERDICT_RE = re.compile(r"^\*\*리뷰 심각도\*\*:[ \t]*(.*?)[ \t]*·[ \t]*\*\*자동 머지 조건\*\*:[ \t]*(미충족|충족)", re.M)
+
+
+def merge_turn(pr: dict) -> Optional[bool]:
+    """열린 PR(gh pr list의 한 줄) → 사용자가 머지를 정할 차례인가. 본문에 판정 줄이 없어 모르면 None.
+    본문의 판정으로 어림한다: 자동 머지 조건이 「미충족」이고 새 세션 리뷰가 끝났다. 봇과 초안은 아니다.
+    본문은 「충족」인데 머지 가드가 막는 PR은 세지 않는다."""
+    if pr.get("isDraft") or (pr.get("author") or {}).get("is_bot"):
+        return False
+    m = _VERDICT_RE.search(str(pr.get("body") or ""))
+    return None if m is None else m.group(2) == "미충족" and not m.group(1).startswith("미실행")
+
+
 def gh_scan(conf: dict, prev: Optional[dict], now: float) -> dict:
-    """지울 worktree 후보 · 머지 목록 · 하네스 릴리스 · 설정 자동 받기 · 볼트.
+    """지울 worktree 후보 · 머지 목록 · 사용자가 머지를 정할 PR · 하네스 릴리스 · 설정 자동 받기 · 볼트.
     gh가 하나라도 실패하면 이전 값을 그대로 두고 ok=False. 하네스 커밋 조회만 실패하면 그 칸만 None,
     받는 폴더의 커밋 조회만 실패하면 그 칸만 이전 값이다. skipped는 git이 실패해 못 본 레포 이름."""
     candidates: List[dict] = []
     skipped: List[str] = []
     merged_all: List[dict] = []
     merged_heads: List[str] = []
+    turns: Dict[str, dict] = {}  # PR 이름(소문자) → 사용자가 머지를 정할 PR. 한 레포의 폴더가 둘이어도 한 번만 센다
+    unjudged = set()  # 본문에 판정 줄이 없는 열린 PR
     harness: Dict[str, Optional[int]] = {"unreleased": None}
     try:
         for repo in conf.get("repos") or []:
@@ -5968,6 +6015,14 @@ def gh_scan(conf: dict, prev: Optional[dict], now: float) -> dict:
                 if at is not None:
                     merged_all.append({"repo": name, "number": pr.get("number"), "title": pr.get("title"),
                                        "merged_at": at})
+            for pr in _gh_json(["pr", "list", "--state", "open", "--limit", "100", "--json",
+                                "url,title,isDraft,author,body"], repo):
+                ref = str(pr.get("url")).split("://")[-1].replace("/pull/", "#").lower()  # Inbox가 적는 꼴
+                turn = merge_turn(pr)
+                if turn:
+                    turns[ref] = {"repo": name, "ref": ref, "title": pr.get("title")}
+                elif turn is None:
+                    unjudged.add(ref)
             if name == "claude-harness":
                 release = _commit_shas(["api", "repos/{owner}/{repo}/commits?path=plugins/claude-harness/"
                                                ".claude-plugin/plugin.json&per_page=1"], repo)
@@ -6013,7 +6068,7 @@ def gh_scan(conf: dict, prev: Optional[dict], now: float) -> dict:
         ahead = int(out.strip()) if out and out.strip().isdigit() else None
     merged_all.sort(key=lambda m: m["merged_at"], reverse=True)
     return {"ok": True, "last_ok": now, "candidates": candidates, "merged": merged_all, "merged_heads": merged_heads,
-            "harness": harness,
+            "merge_turns": list(turns.values()), "unjudged": len(unjudged), "harness": harness,
             "dotfiles": dotfiles, "vault": {"ahead": ahead}, "skipped": skipped}
 
 
@@ -6045,6 +6100,7 @@ def _gh_failed(prev: Optional[dict]) -> dict:
     prev = prev or {}
     return {"ok": False, "last_ok": prev.get("last_ok"), "candidates": prev.get("candidates") or [],
             "merged": prev.get("merged") or [], "merged_heads": prev.get("merged_heads") or [],
+            "merge_turns": prev.get("merge_turns") or [], "unjudged": prev.get("unjudged") or 0,
             "harness": prev.get("harness") or {"unreleased": None},
             "dotfiles": prev.get("dotfiles") or dict(SYNC_UNKNOWN), "vault": prev.get("vault") or {"ahead": None},
             "skipped": prev.get("skipped") or []}
