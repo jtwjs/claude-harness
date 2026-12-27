@@ -23,8 +23,9 @@
     {
       "step": 3,
       "name": "misses-tab",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 aa4eac72cc9ea9d37e066a84e76a15a8daa0afd6(새 테스트 없음) · 구현 0585bb96 · 판정 둘 통과. 실제 자료 사본의 79x30과 50x20에서 묶음의 수를 더하면 탭의 수와 같고, 줄 나누기 고침 뒤 「바로 가능」이 세 줄 보인다"
     },
     {
       "step": 4,
