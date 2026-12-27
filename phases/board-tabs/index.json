@@ -30,8 +30,9 @@
     {
       "step": 4,
       "name": "memory-tab",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 ffe6602525d1f7ec596b37a01b39754bedc87eae(새 테스트 없음) · 구현 0a3f24fd · 8afa4e5a · 판정 둘 통과, test_seat 58개 통과. 실제 노트로 79x24 · 50x18 · 50x8 · 50x6을 그려 설명과 내용이 보임. 실제 gh 조회에서 릴리스 대기 0"
     },
     {
       "step": 5,
