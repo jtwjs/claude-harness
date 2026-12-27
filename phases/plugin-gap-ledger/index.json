@@ -1,0 +1,51 @@
+{
+  "project": "claude-harness",
+  "phase": "plugin-gap-ledger",
+  "docs": "docs/plans/plugin-gap-2026-12-28",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "ledger-state-cells",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "ledger-done-gates",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "ledger-docs",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "debugger-better-structure",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "release-same-version",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 6,
+      "name": "version-1-7-0",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 7,
+      "name": "real-environment",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
