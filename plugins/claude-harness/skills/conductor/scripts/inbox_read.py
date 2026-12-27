@@ -224,7 +224,7 @@ def inbox_project(project_text, message_lines, question_lines, pull_lines) -> Tu
                     paths.append(p)
         prs = [dict(rows[-1]["record"], archived=arch is not None and rows[0]["seq"] < arch[0])
                for rows in sorted(pulls.values(), key=lambda v: v[0]["seq"])
-               if rows[-1]["record"].get("thread_id") == th]
+               if rows[-1]["record"].get("thread_id") == th and not rows[-1]["record"].get("removed_at")]  # 스레드에서 뺀 PR도 줄은 남는다
         lasts = [e for e in created.values() if e is not None]
         threads.append({
             "id": th,
