@@ -14,8 +14,9 @@
     {
       "step": 2,
       "name": "sentence-rules",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 2741c5ca(테스트 없음, ADR-072) → 구현 d7aeb0c7. 말투 파일의 바뀐 줄 5개가 설계서의 허락받은 글자와 같다. 13 ~ 18번 grep 6"
     },
     {
       "step": 3,
