@@ -7,15 +7,16 @@
     {
       "step": 1,
       "name": "ledger-queue-cells",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 0c35cbeae86b19716343022b06517d7c8df48144"
+      "summary": "테스트 0c35cbeae86b19716343022b06517d7c8df48144 · 구현 5ea3ce7e. 판정 둘 0, 가짜 자료로 AC-8 일곱과 AC-14를 검증 세션이 다시 돌려 통과. 동시에 두 번 부르기 · 쓰기가 중간에 실패하는 때는 안 돌려 봄"
     },
     {
       "step": 2,
       "name": "rule-candidates-reader",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 cc5018a9c2d8659286783817ddb2d2ecf4a7a36d"
     },
     {
       "step": 3,
