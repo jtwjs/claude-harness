@@ -18,7 +18,7 @@
      - `index.json`에 `reviews`가 없으면 먼저 까닭을 본다. 리뷰를 안 부르는 PR(기록만 바뀜 · 리뷰를 끈 레포)이면 체크리스트의 결과만 본다. 체크리스트를 돌았고 마지막 새 세션 리뷰만 PR을 만든 뒤에 부르는 때면 멈추지 않는다. 체크리스트의 지적을 지금 `reviews`에 적어 커밋하고(지적이 없으면 `issues`는 빈 목록) 이어 간다. 그 밖에는 멈추고 리뷰로 돌아간다
      - 보고로: 아래 「올릴 것」에서 도메인 사실 · 반대 근거 · 저장소 쪽 할 일 후보 · 설계 가설은 설계서와 이 세션의 기록에서, 남은 문제는 `reviews`와 step의 `summary`에서 뽑는다. 회고 · 규칙 후보 · 결정 기록은 보고를 쓸 때 회고 초안과 커밋 메시지(`결정:` 줄)에서 옮긴다
      - PR 본문으로: 아래를 옮긴다. 쓰는 법은 괄호 안의 글이 정본이다
-       - 「사람이 볼 것」 끝에: `index.json`의 `reviews`에서 `fixed`가 `true`가 아닌 🟡 이상과 `확인 필요` 지적(`${CLAUDE_PLUGIN_ROOT}/skills/pr-write/references/body-template.md`의 그 절 주석). `"원래 있던 문제"`는 혼자일 때만 옮기고, 트랙이면 보고에만 쓴다(`${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/review.md` 「결과」 3번) · 글 시험에서 남은 막힘(`${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/doc-trial.md`)
+       - 「사람이 볼 것」 끝에: `index.json`의 `reviews`에서 `fixed`가 `true`가 아닌 🟡 이상과 `확인 필요` 지적(`${CLAUDE_PLUGIN_ROOT}/skills/pr-write/references/body-template.md`의 그 절 주석). 그 가운데 `"원래 있던 문제"`는 혼자일 때만 옮기고, 트랙이면 보고에만 쓴다(`${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/review.md` 「결과」 3번) · 글 시험에서 남은 막힘(`${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/doc-trial.md`)
        - 같은 자리에: 다시 판정에서도 어긴 규칙의 안 고친 지적 줄(`${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/rule-judgment.md` 「다시 판정」)
        - 「못 본 것」에: 회고 초안에 적힌 못 돌린 것(`${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/review.md` 머리)
      - 옛 PR(회고 초안이 커밋에 든 PR)의 초안은 PR 번호로 찾는다
