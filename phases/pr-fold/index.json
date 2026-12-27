@@ -128,8 +128,9 @@
     {
       "step": 18,
       "name": "keep-unnumbered-draft",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 60c5ea58cf0a01ad55fc4d50dcbc085417b68ffe · 구현 f379778f. 판정 둘 0. 실제 허브 파일에서 절을 찾는 것은 해 보지 않았다"
     }
   ],
   "reviews": [
@@ -192,7 +193,7 @@
         {
           "grade": "🟡",
           "text": "f1b4e99-1 초안을 지우는 조건이 PR 번호가 없는 절을 안 봄",
-          "fixed": "아직 안 고침"
+          "fixed": true
         }
       ]
     }
