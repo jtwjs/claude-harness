@@ -1,0 +1,39 @@
+{
+  "project": "claude-harness",
+  "phase": "track-open-close",
+  "docs": "docs/plans/plugin-fix-2026-12-28",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "ledger-names-and-cells",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "open-gate",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "usage-tally-leftovers",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "conductor-texts",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "real-run",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
