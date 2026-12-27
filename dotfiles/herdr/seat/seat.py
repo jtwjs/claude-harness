@@ -1541,29 +1541,44 @@ def _count_line(model: dict, stuck: int, width: int) -> str:
 _LABEL_W = 10  # 급한 줄의 이름표 열
 
 
-def _stuck_rows(model: dict, groups: List[TrackGroup], width: int) -> List[Tuple[str, str]]:
-    """막힌 것마다 (글, 오른쪽에 둘 글). 트랙 하나가 한 줄이고, 도는 트랙이 없는 막힌 일은 뒤에 하나씩 둔다. 줄 수가 첫 줄의 막힘 수다."""
-    items, at, wide = _ledger_items(model, "막힌 것")[0], model.get("at"), width >= _WIDE_MIN
-    room = width - 4 - _LABEL_W
+def _urgent_text(label: str, color: int, text: str, right: str, width: int, role: str = "") -> str:
+    return _columns([(label, _LABEL_W, "<", color), (role, display_width(role), "<", DIM), (text, None, "<", 0),
+                     (right, display_width(right), ">", 0)], width)
 
-    def said(xs: List[dict]) -> str:
+
+def _stuck_rows(model: dict, groups: List[TrackGroup], width: int) -> List[Row]:
+    """막힌 것마다 한 줄. 트랙 하나가 한 줄이고, 도는 트랙이 없는 막힌 일은 뒤에 하나씩 둔다. 줄 수가 첫 줄의 막힘 수다.
+    넓은 칸에서는 이름 앞에 아래 트랙 줄과 같은 역할을 붙인다. 레포 제목이 빠지면 역할도 같이 바뀐다(bare)."""
+    items, at, wide = _ledger_items(model, "막힌 것")[0], model.get("at"), width >= _WIDE_MIN
+    linked = {n for g in groups for n in g.names}
+
+    def said(xs: List[dict], room: int) -> str:
         more = f" 외 {len(xs) - 1}개" if len(xs) > 1 else ""
         return _squeeze("", xs[0].get("글"), more + (_stuck_age(xs[0], at) if wide else ""), room)
 
-    out: List[Tuple[str, str]] = []
-    for g in (g for g in groups if _urgency(g) == 0):
-        own, why = [x for x in items if x.get("트랙") in g.names], _reasons(g.panes)
-        if own:
-            out.append((said(own), f"{g.word} {g.age}" if g.word == _BLOCKED_WORD else ""))
-        elif g.word == WORD_STUCK:
-            out.append((_some_names(why, room) if why else g.name, ""))
-        else:
-            out.append((g.name, " ".join(x for x in (screen_word(g.word), g.age) if x)))
-    linked = {n for g in groups for n in g.names}
-    return out + [(said([x]), "") for x in items if x.get("트랙") not in linked]
+    def line(g: Optional[TrackGroup], x: Optional[dict], role: str) -> str:
+        own = [y for y in items if y.get("트랙") in g.names] if g else [x]
+        why = _reasons(g.panes) if g else []
+        right = ""
+        if g and own:
+            right = f"{g.word} {g.age}" if g.word == _BLOCKED_WORD else ""
+        elif g and g.word != WORD_STUCK:
+            right = " ".join(y for y in (screen_word(g.word), g.age) if y)
+        room = width - 4 - _LABEL_W
+        if role:  # 까닭을 줄이고 역할과 오른쪽 글은 남긴다
+            room -= 2 + display_width(right) if right else 0
+            role = _fit(role, max(1, room - 2 - _FILL_MIN))
+            room -= 2 + display_width(role)
+        text = said(own, room) if own else _some_names(why, room) if why and not right else g.name
+        return _urgent_text(WORD_STUCK, RED, text, right, width, role)
+
+    plain, tagged = (role_labels(model, groups, t) if wide else {} for t in (False, True))
+    out = [Row(ROW_KEEP, line(g, None, plain.get(g.track, "")), bare=line(g, None, tagged.get(g.track, "")))
+           for g in groups if _urgency(g) == 0]
+    return out + [Row(ROW_KEEP, line(None, x, "")) for x in items if x.get("트랙") not in linked]
 
 
-def _urgent_rows(model: dict, stuck: List[Tuple[str, str]], width: int) -> List[Row]:
+def _urgent_rows(model: dict, stuck: List[Row], width: int) -> List[Row]:
     """급한 줄: 막힘 → 내 차례 → 기한(지난 것 → 오늘 것). 이름표 · 이름 · 오른쪽에 무엇과 기다린 시간.
     승인 창은 막힘 줄에 있어 내 차례 줄에서 뺀다. 그래서 내 차례의 줄은 첫 줄의 수보다 적을 수 있다."""
     at = model.get("at")
@@ -1571,12 +1586,10 @@ def _urgent_rows(model: dict, stuck: List[Tuple[str, str]], width: int) -> List[
     turns = [g for g in turns if g]
     waits = [_turn_wait(g, at) if _num(at) else "" for g in turns]
     due = sorted(_ledger_items(model, "날짜 지남")[0], key=lambda x: bool(x.get("오늘")))
-    rows = [(WORD_STUCK, RED, text, right) for text, right in stuck]
-    rows += [(LABEL_TURN, YELLOW, name, "  ".join(x for x in (_fit(_turn_what(g), _TURN_WHAT_MAX), wait) if x))
-             for g, name, wait in zip(turns, _turn_names(model, turns), waits)]
+    rows = [(LABEL_TURN, YELLOW, name, "  ".join(x for x in (_fit(_turn_what(g), _TURN_WHAT_MAX), wait) if x))
+            for g, name, wait in zip(turns, _turn_names(model, turns), waits)]
     rows += [(LABEL_DUE, YELLOW, _waiting_text(x), "") for x in due]
-    return [Row(ROW_KEEP, _columns([(label, _LABEL_W, "<", color), (text, None, "<", 0), (right, display_width(right), ">", 0)], width))
-            for label, color, text, right in rows]
+    return stuck + [Row(ROW_KEEP, _urgent_text(*row, width)) for row in rows]
 
 
 def _board_rows(model: dict, width: int) -> List[Row]:
@@ -1967,7 +1980,17 @@ def panel_clock(model: dict, now: float) -> str:
 def _keys_hint(wide: str, narrow: str, width: int) -> str:
     """맨 아래 키 안내. wide · narrow는 그 탭에만 있는 키."""
     parts = ["Tab 다음 탭", wide if width >= _WIDE_MIN else narrow]
-    return _sgr(2, _fit(" · ".join(p for p in parts if p), width))
+    return _sgr(2, _short_keys(" · ".join(p for p in parts if p), width))
+
+
+def _short_keys(keys: str, width: int) -> str:
+    """키 안내를 폭에 맞춘다. 들어가기(→)와 나오기(←)가 있으면 그 둘을 끝까지 두고, 「↑ ↓」의 설명과 뒤의 다른 말부터 뺀다."""
+    parts = keys.split(" · ")
+    if display_width(keys) > width and any(p[0] in "→←" for p in parts):
+        parts = ["↑ ↓" if p.startswith("↑ ↓") else p for p in parts]
+        while display_width(" · ".join(parts)) > width and any(p[0] not in "→←" for p in parts):
+            parts.pop(max(i for i, p in enumerate(parts) if p[0] not in "→←"))
+    return _fit(" · ".join(parts), width)
 
 
 def render_panel(model: dict, width: int, rows: int, now: float, clock: Optional[str] = None) -> Tuple[List[str], List[Optional[str]]]:
@@ -3527,8 +3550,8 @@ class _MemoryView:
         turn = "← 노트" if self.reading else "→ 내용 · ← 프로젝트" if self.inside else "→ 노트"
         if width < _MEMORY_TYPE_MIN:
             move, turn = "↑ ↓", "→ ←" if self.inside and not self.reading else turn
-        hint = _fit(("Tab 다음 탭 · " if width >= _WIDE_MIN + 5 else "") + move + " · " + turn
-                    + (" · x y 지우기" if self.inside else ""), width)
+        hint = _short_keys(("Tab 다음 탭 · " if width >= _WIDE_MIN + 5 else "") + move + " · " + turn
+                           + (" · x y 지우기" if self.inside else ""), width)
         gap = width - display_width(hint) - display_width(where)
         return _sgr(DIM, hint + (" " * gap + where if where and gap >= 2 else ""))
 
@@ -3571,8 +3594,11 @@ TABS = (Tab("할 일", _turn_count, _draw_todo_tab), Tab("트랙", _tracks_count
         Tab("사용량", _usage_count, _draw_usage_tab, _PageView, _usage_clock))
 
 
+_TAB_SHORT = {"실수노트": "실수"}  # 한 글자씩 줄이면 뜻이 깨지는 이름
+
+
 def _narrow_tabs(names: List[str], counts: List[str], chosen: int, width: int) -> List[str]:
-    """한 칸씩 띄워도 폭을 넘는 탭 이름들을 줄인다. 고른 탭은 그대로 두고, 다른 탭은 긴 이름부터 한 글자까지 줄인 뒤 수, 이름 차례로 뺀다."""
+    """한 칸씩 띄워도 폭을 넘는 탭 이름들을 줄인다. 고른 탭은 그대로 두고, 다른 탭은 긴 이름부터 한 글자까지 줄인 뒤 수, 이름, 「!」 차례로 뺀다."""
     names, counts = list(names), list(counts)
     others = [i for i in range(len(names)) if i != chosen]
 
@@ -3584,10 +3610,10 @@ def _narrow_tabs(names: List[str], counts: List[str], chosen: int, width: int) -
 
     while over() and any(len(names[i]) > 1 for i in others):
         i = max(others, key=lambda i: display_width(names[i]))
-        names[i] = names[i][:-1].rstrip()
-    for cells in (counts, names):
+        names[i] = _TAB_SHORT.get(names[i], names[i][:-1].rstrip())
+    for cells, late in ((counts, False), (names, False), (counts, True)):
         for i in reversed(others):
-            if over():
+            if over() and (late or cells[i] != "!"):
                 cells[i] = ""
     return [f"{n} {c}".strip() for n, c in zip(names, counts)]
 
@@ -6956,11 +6982,23 @@ _VIEW_KEYS = {b"\x1b[A": "up", b"\x1b[B": "down", b"\x1b[C": "right", b"\x1b[D":
               b"\x1b[Z": "backtab", b"\x1b[5~": "pgup", b"\x1b[6~": "pgdn", b"\t": "tab", b"\r": "enter", b"\n": "enter",
               b" ": "space", b"j": "down", b"k": "up", b"d": "d", b"x": "x", b"y": "y", b"q": "quit", b"\x03": "quit",
               **{str(d).encode(): str(d) for d in range(1, 10)}}
+_VIEW_KEYS.update({han.encode(): _VIEW_KEYS[key] for han, key in  # 한글 입력 상태의 같은 글쇠(두벌식)
+                   zip("ㅓㅏㅇㅌㅛㅂ", (b"j", b"k", b"d", b"x", b"y", b"q"))})
 _VIEW_SEQ_RE = re.compile(rb"\x1b(?:\[[0-9;?]*[@-~]|O[@-~])")
 
 
+def _char_end(buf: bytes, i: int) -> Tuple[int, bool]:
+    """buf[i]에서 시작하는 UTF-8 글자 → (끝 자리, 뒤가 더 와야 하나). 깨진 바이트는 이어지는 데까지가 한 글자다."""
+    size = next((n for low, high, n in ((0xC2, 0xDF, 2), (0xE0, 0xEF, 3), (0xF0, 0xF4, 4)) if low <= buf[i] <= high), 1)
+    end = i + 1
+    while end < min(i + size, len(buf)) and 0x80 <= buf[end] <= 0xBF:
+        end += 1
+    return end, end == len(buf) and end < i + size
+
+
 def parse_keys(buf: bytes) -> Tuple[List[str], bytes]:
-    """받은 바이트 → (키 이름들, 남은 바이트). 끝이 Esc 하나뿐이면 남겨 둔다(뒤에 신호가 올 수 있다)."""
+    """받은 바이트 → (키 이름들, 남은 바이트). 끝이 Esc 하나뿐이거나 글자가 덜 왔으면 남겨 둔다(뒤가 올 수 있다).
+    여러 바이트 글자는 하나가 키 하나다. 「툐」처럼 합쳐진 글자는 풀지 않는다. 물음을 보기 전에 친 y로 지우지 않게 한다."""
     keys: List[str] = []
     i = 0
     while i < len(buf):
@@ -6976,8 +7014,11 @@ def parse_keys(buf: bytes) -> Tuple[List[str], bytes]:
             keys.append("esc")
             i += 1
             continue
-        keys.append(_VIEW_KEYS.get(buf[i:i + 1], "other"))
-        i += 1
+        end, short = _char_end(buf, i)
+        if short:
+            return keys, buf[i:]
+        keys.append(_VIEW_KEYS.get(buf[i:end], "other"))
+        i = end
     return keys, b""
 
 
@@ -7201,9 +7242,9 @@ def _view_run(fresh: SelfReload) -> Optional[int]:
                     return 0
             if buf:
                 more, _, _ = select.select([fin], [], [], VIEW_ESC_WAIT_S)
-                if not more:  # 뒤에 글자가 없으면 Esc 하나(돌아가기)
-                    buf = b""
-                    if viewer.key("esc"):
+                if not more:  # 뒤에 글자가 없으면 Esc 하나(돌아가기). 끊긴 글자는 모르는 키다
+                    k, buf = "esc" if buf[:1] == b"\x1b" else "other", b""
+                    if viewer.key(k):
                         return 0
     except KeyboardInterrupt:
         return 0
