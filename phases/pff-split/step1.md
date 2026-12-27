@@ -427,12 +427,68 @@ references/rule-judgment.md 「규칙 판정」
 `references/split-mode.md` 「닫기」
 ````
 
-가리키는 줄은 「규칙 판정」 · 「다시 판정」 · 「글 시험」 · 「경로 묶음」 · 「병렬 갈래」 · 「구현 세션 열기」 · 「나눔 모드 차례」 · 「닫기」 · 「이해한 바」 · `review.md` · `implement.md`를 레포 전체에서 찾았다(설계 기록 · 흡수 기록 · ADR은 뺌). `sdd` 「병렬 갈래」 · `sdd` 「구현 세션 열기」처럼 파일 이름 없이 부르는 줄은 `sdd/SKILL.md`가 새 자리를 가리켜 그대로 둔다. 위에 없는데 옛 자리를 가리키는 줄이 보이면 고치지 않고 알린다.
+**고침 28: `plugins/claude-harness/skills/conductor/references/dispatch.md`**
+
+지금 글자
+
+````text
+검증 세션이 `sdd` 「구현 세션 열기」로 연다
+````
+
+새 글자
+
+````text
+검증 세션이 `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/split-mode.md` 「구현 세션 열기」로 연다
+````
+
+**고침 29: `plugins/claude-harness/skills/conductor/references/dispatch.md`**
+
+지금 글자
+
+````text
+`sdd` 나눔 모드 「병렬 갈래」
+````
+
+새 글자
+
+````text
+`${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/split-mode.md` 「병렬 갈래」
+````
+
+**고침 30: `plugins/claude-harness/skills/conductor/references/seat.md`**
+
+지금 글자
+
+````text
+`sdd` 나눔 모드 「병렬 갈래」
+````
+
+새 글자
+
+````text
+`${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/split-mode.md` 「병렬 갈래」
+````
+
+**고침 31: `plugins/claude-harness/templates/.claude/references/tracks.md`**
+
+지금 글자
+
+````text
+`sdd` 나눔 모드 「병렬 갈래」
+````
+
+새 글자
+
+````text
+`sdd`의 `references/split-mode.md` 「병렬 갈래」
+````
+
+가리키는 줄은 「규칙 판정」 · 「다시 판정」 · 「글 시험」 · 「경로 묶음」 · 「병렬 갈래」 · 「구현 세션 열기」 · 「나눔 모드 차례」 · 「닫기」 · 「이해한 바」 · `review.md` · `implement.md`를 레포 전체에서 찾았다(설계 기록 · 흡수 기록 · ADR은 뺌). 파일 이름 없이 부르는 줄은 `sdd/SKILL.md`를 읽지 않은 세션이 닿는 네 곳(지휘 글 셋 · 트랙 표 틀)만 새 자리를 적는다. `docs/track-common.md` · `plan.md` · `ship.md` · `body-template.md`의 줄은 `sdd`를 연 세션이 읽어 그대로 둔다. 위에 없는데 옛 자리를 가리키는 줄이 보이면 고치지 않고 알린다.
 
 ## Acceptance Criteria
 
 - `bash scripts/syntax-check.sh` 통과
-- 바뀐 파일이 13개다(새 파일 셋 포함)
+- 바뀐 파일이 16개다(새 파일 셋 포함)
 - 테스트를 쓰지 않는다. `tdd: false`(사유: ADR-072(플러그인에 테스트를 두지 않는다))
 
 ## 검증 절차
