@@ -71,8 +71,9 @@
     {
       "step": 10,
       "name": "claude-md-shell-notice-fix",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 9f1867cc51f29693d05d277a841e990d8ae3faf4 · 구현 2554a17b. 고침 1개가 step 글자와 같다. 사용자가 이 글자를 허락했다"
     }
   ],
   "reviews": [
