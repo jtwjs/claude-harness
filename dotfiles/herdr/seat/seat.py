@@ -2452,6 +2452,13 @@ class _ManyView(_ListView):
         super()._step(up)
         self._read = False
 
+    def _move(self, k: str) -> None:
+        """고른 줄이 바뀌면 그 키 안에서 다시 배치한다. 자리는 고른 줄이 먼저 받아서, 미루면 키 없이 다음 그리기에서 화면이 바뀐다."""
+        was = self.picked
+        super()._move(k)
+        if self.picked is not None and self.picked != was:
+            self._lay()
+
     def _screen(self) -> List[_Line]:
         """편 글을 넘겨 고른 줄이 위로 나갔으면 화면의 첫 줄에 고른 줄을 붙여 둔다."""
         shown = self._shown()
