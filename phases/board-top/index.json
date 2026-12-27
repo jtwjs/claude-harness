@@ -28,15 +28,16 @@
     {
       "step": 4,
       "name": "todo-tab",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 b66c2760"
+      "summary": "테스트 b66c2760 · 구현 9dc9edf4 · aef74bfb · 판정 둘 통과. 79x30 · 50x20 · 50x12로 그려 차례와 번호를 확인. 「내 차례」 수가 위 칸 · 탭 줄 · 목록에서 같음. 막힌 까닭 전체가 접은 줄 안에 나옴. 트랙 탭 무작위 9000번 다시 그림: 넘침 0. 「오늘 한 일」이 모을 때 잘리는 것은 step 5 앞의 작은 고침으로 넘김"
     },
     {
       "step": 5,
       "name": "docs-top",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 aef74bfb"
     },
     {
       "step": 6,
