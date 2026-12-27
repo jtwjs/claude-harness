@@ -46,6 +46,26 @@
       "tdd": false,
       "kind": "measure",
       "summary": "실측 통과. ① 자료 사본으로 옛 · 새 위 칸을 110x20 · 49x20에 나란히 그림: 새 화면 15줄, 넘침 0 ② 따로 연 herdr 시험 세션에서 board와 view를 띄움: 워크트리 넷에 역할이 실림, 승인 창은 「막힘」에 한 번, 쉰 지 1분 뒤 「오래 멈춤」, 승인 창이 풀리면 줄이 사라짐, → ← Tab Shift+Tab q가 글대로. 시험 세션은 닫고 지움 ③ 화면 두 장만 받은 새 에이전트: 막힌 것 · 내 차례 · 진행 묶음 · 트랙 아홉의 역할과 상태에 틀린 답 0. 막힘 줄에 트랙 이름이 없어 트랙은 상태말로 짝지음(남은 문제) ④ python3 -m unittest discover -s dotfiles/tests: 120개 통과"
+    },
+    {
+      "step": 7,
+      "name": "still-after-move",
+      "tdd": false,
+      "status": "pending",
+      "summary": "테스트 658f5f8c"
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-27T19:52:47+09:00",
+      "head": "658f5f8cfbeb5589288b7dab37c9f264f5049ae1",
+      "issues": [
+        {
+          "grade": "🟡",
+          "text": "658f5f8-1 트랙 둘 이상을 펴고 ↑ · ↓로 줄을 옮기면 키 없이 다음 그리기에서 배치가 바뀐다",
+          "fixed": "아직 안 고침"
+        }
+      ]
     }
   ]
 }
