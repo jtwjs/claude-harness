@@ -3018,9 +3018,11 @@ def _steps_of(item: dict) -> List[dict]:
 
 def _track_body(g: TrackGroup, checks: List[dict], folders: List[str], width: int, now: float) -> List[_Line]:
     """트랙 하나를 편 줄들: 막힌 까닭 → 하는 중인 단계 → 남은 단계 → 접은 줄 하나.
-    접은 줄을 펴면 세션 → PR과 끝 글 → 설계서 → 폴더 → 끝난 단계다. 끝난 단계는 길 수 있어 맨 뒤에 둔다."""
-    out = [_Line(_fit(f"    ⏸ {why}", width - 2), pin=True) for why in [*g.stuck, *_reasons(g.panes)]]
+    접은 줄을 펴면 한 줄에 다 못 쓴 막힌 까닭 → 세션 → PR과 끝 글 → 설계서 → 폴더 → 끝난 단계다. 끝난 단계는 길 수 있어 맨 뒤에 둔다."""
+    reasons = [f"    ⏸ {why}" for why in [*g.stuck, *_reasons(g.panes)]]
+    out = [_Line(_fit(why, width - 2), pin=True) for why in reasons]
     deep = width - 4  # 접은 줄 안쪽의 폭
+    whole = [_wrap(why[6:], max(2, deep - 10)) for why in reasons if display_width(why) > width - 2]
     done_rows: List[_Line] = []
     done = 0
     order = {"doing": 0, "waiting": 1}
@@ -3039,7 +3041,8 @@ def _track_body(g: TrackGroup, checks: List[dict], folders: List[str], width: in
     docs = [x for item in checks for x in _doc_rows(item)]
     said = [f"끝난 단계 {done}" if done else "", f"세션 {len(g.panes)}({roles})" if g.panes else "", "설계서" if docs else "",
             "폴더" if folders else "폴더 모름"]
-    inside = [_Line("    " + _sgr(DIM, "세션") + _pane_line(t, deep - 6)[2:]) for t in g.panes]
+    inside = [_Line("    " + (" " * 4 if i else _sgr(DIM, WORD_STUCK)) + "  " + x) for part in whole for i, x in enumerate(part)]
+    inside += [_Line("    " + _sgr(DIM, "세션") + _pane_line(t, deep - 6)[2:]) for t in g.panes]
     pr = " · ".join(x for x in (g.pr, g.note) if x)
     inside += [_Line("    " + _sgr(DIM, _pad("PR", 4)) + "  " + _fit(pr.removeprefix("PR ") or "모름", max(1, deep - 10)))] + docs
     inside += [_Line("    " + (" " * 4 if i else _sgr(DIM, "폴더")) + "  " + x) for i, x in enumerate(folders or ["모름"])]
