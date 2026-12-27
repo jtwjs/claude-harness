@@ -82,6 +82,13 @@
       "status": "completed",
       "tdd": false,
       "summary": "테스트 e3ee4de16433635c609fd3532733ec4bbae50157 · 구현 d20ffd5c · 73e08e2c. 판정 둘 0. 지적 셋을 재현했던 명령이 이제 막거나 옳게 냄"
+    },
+    {
+      "step": 12,
+      "name": "check-line-before-write",
+      "status": "pending",
+      "tdd": false,
+      "summary": "테스트 98261e35739ae981cdd51b564395a1577ff59e93"
     }
   ],
   "reviews": [
