@@ -44,7 +44,7 @@ Usage:
         없음 (올림 대기 줄 N개를 읽음 · <queueSince> 앞의 M줄은 안 봄)      N은 안 본 줄까지 넣은 수다. M이 0이면 뒤 구절은 없다
         설정 없음 · 못 읽음: <까닭>
 
-.claude/observations.md: 「규칙 후보」 절의 `- 규칙 후보: …` 줄. 코드 울타리 안은 읽지 않는다
+.claude/observations.md: 「규칙 후보」 절의 `- 규칙 후보: …` 줄. 목록 표시가 없어도 읽는다. 코드 울타리 안은 읽지 않는다
     결과: 후보 N · 꼴이 다른 줄 N개 · 없음 · 자리 없음(파일이나 절이 없다) · 못 읽음: <까닭>
 
 종료 코드: 이 레포의 후보를 다 알 수 있었나로 가른다
@@ -316,10 +316,11 @@ def read_observations(folder: Path) -> bool:
         if not level:
             continue
         item = re.match(r"(?:[-*+]|\d+[.)])\s+(.*)", x)
-        if item and item.group(1).startswith(CELL):
-            last = item.group(1)[len(CELL):].strip() != "없음"
+        text = item.group(1) if item else x
+        if text.startswith(CELL):  # 목록 표시가 없어도 새 후보다
+            last = text[len(CELL):].strip() != "없음"
             if last:
-                items.append(item.group(1))
+                items.append(text)
         elif item:
             bad.append(f"{BAD}: {x}")
             last = False
