@@ -64,8 +64,32 @@
     {
       "step": 9,
       "name": "review-round-1",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 86721c270e510d3a843e5f9b64c2073c415524a9 · 구현 0ccf1595. 고침 3개가 step 글자와 같다"
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-27T10:43:44+09:00",
+      "head": "3501b724c0b613a853241cbfef78c8a3d9409724",
+      "issues": [
+        {
+          "grade": "🟡",
+          "text": "보안 지적 3501b72-1",
+          "fixed": true
+        },
+        {
+          "grade": "🟡",
+          "text": "3501b72-2 지휘가 맡긴 작은 일이 작은 일의 길을 어디까지 따르는지 두 글이 다르게 말한다",
+          "fixed": true
+        },
+        {
+          "grade": "🟢",
+          "text": "이름표의 「행 삭제」가 앞 판 설정 틀의 설명 글에는 안 맞아, 업그레이드가 설명 한 줄을 통째로 지울 수 있다",
+          "fixed": "동작하는 값이 아니라 고장이 나지 않는다. 다음 후보로 남긴다"
+        }
+      ]
     }
   ]
 }
