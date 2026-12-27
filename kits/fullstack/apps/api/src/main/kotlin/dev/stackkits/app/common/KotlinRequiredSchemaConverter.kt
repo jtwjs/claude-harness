@@ -6,16 +6,16 @@ import io.swagger.v3.core.converter.ModelConverterContext
 import io.swagger.v3.core.util.Json
 import io.swagger.v3.oas.models.OpenAPI
 import io.swagger.v3.oas.models.media.Schema
+import jakarta.validation.Validator
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotEmpty
 import jakarta.validation.constraints.NotNull
+import jakarta.validation.groups.Default
 import org.springdoc.core.customizers.GlobalOpenApiCustomizer
+import org.springdoc.core.providers.ObjectMapperProvider
 import org.springframework.stereotype.Component
 import java.util.concurrent.ConcurrentHashMap
-import kotlin.reflect.KClass
 import kotlin.reflect.full.memberProperties
-import kotlin.reflect.jvm.javaField
-import kotlin.reflect.jvm.javaGetter
 
 /**
  * OpenAPI `required` 를 Kotlin 타입과 서버 검증에 맞춘다. 그대로 두면 프론트 생성 타입이 서버와 어긋난다.
@@ -28,8 +28,10 @@ import kotlin.reflect.jvm.javaGetter
  * springdoc 의 빼기는 HIGHEST_PRECEDENCE 이고 이 클래스는 순서 표시가 없어 LOWEST_PRECEDENCE 라, 되돌리기가 늘 나중에 돈다. `@Order` 를 달지 않는다.
  */
 @Component
-class KotlinRequiredSchemaConverter :
-    ModelConverter,
+class KotlinRequiredSchemaConverter(
+    private val validator: Validator,
+    private val objectMapperProvider: ObjectMapperProvider,
+) : ModelConverter,
     GlobalOpenApiCustomizer {
     // 스키마 이름 → 검증이 필수로 보는 속성. 없으면 빈 목록으로 둔다(requestCopyName 이 이름의 임자를 가른다)
     private val validatedProperties = ConcurrentHashMap<String, List<String>>()
@@ -45,7 +47,7 @@ class KotlinRequiredSchemaConverter :
         if (raw.packageName.startsWith("java.") || raw.isEnum || raw.getAnnotation(Metadata::class.java) == null) return resolved
 
         val name = resolved?.`$ref`?.substringAfterLast('/') ?: resolved?.name
-        if (name != null) validatedProperties[name] = findValidatedProperties(raw.kotlin)
+        if (name != null) validatedProperties[name] = findValidatedProperties(raw)
 
         val target = resolved?.`$ref`?.let { context.definedModels[it.substringAfterLast('/')] } ?: resolved
         if (target?.properties == null) return resolved
@@ -70,14 +72,28 @@ class KotlinRequiredSchemaConverter :
             .map { if (it == 0) "${name}Request" else "${name}Request$it" }
             .first { !validatedProperties.containsKey(it) }
 
-    private fun findValidatedProperties(type: KClass<*>): List<String> =
-        runCatching {
-            type.memberProperties
-                .filter { prop ->
-                    val annotations = listOfNotNull(prop.javaField, prop.javaGetter).flatMap { it.annotations.asList() }
-                    annotations.any { it is NotBlank || it is NotNull || it is NotEmpty }
-                }.map { it.name }
-        }.getOrDefault(emptyList())
+    // 서버가 쓰는 검증기에 묻는다. 상속한 표시는 들어가고, 기본 그룹이 아닌 표시는 빠진다. 스키마의 키는 JSON 이름이라 Jackson 으로 옮긴다
+    private fun findValidatedProperties(type: Class<*>): List<String> {
+        val validated =
+            validator
+                .getConstraintsForClass(type)
+                .constrainedProperties
+                .filter { property ->
+                    property
+                        .findConstraints()
+                        .unorderedAndMatchingGroups(Default::class.java)
+                        .constraintDescriptors
+                        .any { it.annotation is NotBlank || it.annotation is NotNull || it.annotation is NotEmpty }
+                }.map { it.propertyName }
+        if (validated.isEmpty()) return emptyList()
+        val mapper = objectMapperProvider.jsonMapper()
+        return mapper
+            ._serializationContext()
+            .introspectBeanDescription(mapper.constructType(type))
+            .findProperties()
+            .filter { it.internalName in validated }
+            .map { it.name }
+    }
 
     private fun Schema<*>.requireProperty(name: String) {
         if (properties?.containsKey(name) == true && required?.contains(name) != true) addRequiredItem(name)
