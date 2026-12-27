@@ -21,8 +21,9 @@
     {
       "step": 3,
       "name": "ledger-docs",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "두 글을 step의 글자대로 고침. 새 맥락 맞대기는 리뷰에서"
     },
     {
       "step": 4,
