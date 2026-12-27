@@ -36,9 +36,9 @@
     {
       "step": 5,
       "name": "rule-lines",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 98af510bb939b6fb2b76e66c6c57c9062ca84d88 · 사용자가 다섯 줄 다 이 글자로 바꾸는 것을 허락함(2026-12-27)"
+      "summary": "테스트 98af510bb939b6fb2b76e66c6c57c9062ca84d88 · 구현 f817e3fa. 사용자가 다섯 줄 다 이 글자로 바꾸는 것을 허락함(2026-12-27). 판정 둘 0. 더한 줄 다섯이 허락받은 글자와 같음(검증 세션이 스크립트로 견줌). rule_index 종료 0"
     },
     {
       "step": 6,
