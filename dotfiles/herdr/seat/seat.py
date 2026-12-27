@@ -3494,9 +3494,22 @@ def verify_running(ps_rows: list, cmds: list) -> int:
 CHECK_STALL_S = 24 * 3600  # 트랙 없는 체크리스트가 이보다 오래 안 바뀌면 「멈춘 체크리스트」로 센다
 
 
-def pick_checklists(projects: List[dict], links: Dict[str, str], now: float) -> dict:
+def _steps_done(got: Optional[dict]) -> bool:
+    """체크리스트에 단계가 하나 이상 있고 모두 닫혔나. 체크리스트가 없거나 못 읽었으면 끝난 것이 아니다."""
+    steps = (got or {}).get("steps")
+    return bool(steps) and all(x["status"] in _STEP_CLOSED for x in steps)
+
+
+def thread_done(project: dict, th: dict) -> bool:
+    """끝난 스레드인가: 단계가 모두 닫혔고, 열린 질문도 설계서의 열린 코멘트도 없다."""
+    return (_steps_done((project.get("steps") or {}).get(str(th.get("id"))))
+            and not th.get("open") and not (th.get("doc") or {}).get("open"))
+
+
+def pick_checklists(projects: List[dict], links: Dict[str, str], by_folder: set, now: float) -> dict:
     """보이는 프로젝트 → {items, stalled, bad, failed}. 보관된 스레드는 뺀다.
     도는 트랙에 이어진 것은 모두, 트랙을 못 찾은 것은 안 끝난 줄이 있을 때만 보인다.
+    폴더로만 이어진 스레드(by_folder)의 끝난 체크리스트는 같은 워크트리를 쓴 앞 작업의 것이라 뺀다.
     안 끝난 줄이 있으면 승인한 설계서를 doc에 싣는다. 체크리스트가 없어도 도는 트랙에 이어지고 승인한 설계서가 있으면 steps가 빈 항목이다."""
     out: dict = {"items": [], "stalled": 0, "bad": 0, "failed": 0}
     for pname, p in projects:
@@ -3512,6 +3525,8 @@ def pick_checklists(projects: List[dict], links: Dict[str, str], now: float) -> 
                 doc = None
             if got is None or th.get("archived"):
                 continue
+            if str(th.get("id")) in by_folder and _steps_done(got):
+                continue
             if track is None:
                 if all(x["status"] in _STEP_CLOSED for x in got["steps"]):
                     continue
@@ -3526,34 +3541,48 @@ def pick_checklists(projects: List[dict], links: Dict[str, str], now: float) -> 
 track_short = _short_track  # 트랙 이름 → 짧은 이름(레포 이름 앞머리를 뗀 것). 스레드 잇기 · 칸 그리기가 같이 쓴다
 
 
+def _bare(p) -> str:
+    return str(p).rstrip("/") if isinstance(p, str) else ""
+
+
+_LINK_RULES = (  # 스레드와 트랙을 잇는 규칙. 앞의 것이 먼저다
+    lambda th, t: str(th.get("name") or "").startswith(f"{t.get('short')} · "),
+    lambda th, t: t.get("branch") is not None
+    and any(isinstance(p, dict) and p.get("head") == t.get("branch") for p in th.get("pulls") or []),
+    lambda th, t: bool(_bare(t.get("worktree")))
+    and any(isinstance(x, str) and (x == _bare(t.get("worktree")) or x.startswith(_bare(t.get("worktree")) + "/"))
+            for x in th.get("paths") or []),
+)
+_LINK_FOLDER = _LINK_RULES[2]
+
+
+def _thread_links(projects: List[dict], tracks: List[dict]) -> Dict[str, Tuple[str, Any]]:
+    """Inbox 스레드 id → (트랙 이름, 이어 준 규칙)."""
+    out: Dict[str, Tuple[str, Any]] = {}
+    for proj in projects or []:
+        info = proj.get("project") if isinstance(proj, dict) else None
+        if not isinstance(info, dict) or not _bare(info.get("root")):
+            continue
+        cands = [t for t in tracks or [] if isinstance(t, dict) and _bare(t.get("repo")) == _bare(info.get("root"))]
+        for th in proj.get("threads") or []:
+            if not isinstance(th, dict):
+                continue
+            hit = next(((t, rule) for rule in _LINK_RULES for t in cands if rule(th, t)), None)
+            if hit is not None:
+                out[str(th.get("id"))] = (str(hit[0].get("track")), hit[1])
+    return out
+
+
 def link_threads(projects: List[dict], tracks: List[dict]) -> Dict[str, str]:
     """Inbox 스레드 id → 트랙 이름. 트랙 하나 = 스레드 하나.
     같은 레포 프로젝트(root == 트랙 repo, 끝 / 뗌)의 트랙만 후보로, 스레드마다 ① 이름 앞머리 「<짧은 이름> · 」
     ② PR 머리 브랜치 == 트랙 브랜치 ③ 첨부 경로가 트랙 worktree 안 순으로 보고, 단계마다 tracks 순서의 첫 트랙."""
-    def bare(p) -> str:
-        return str(p).rstrip("/") if isinstance(p, str) else ""
+    return {th: track for th, (track, _) in _thread_links(projects, tracks).items()}
 
-    rules = (
-        lambda th, t: str(th.get("name") or "").startswith(f"{t.get('short')} · "),
-        lambda th, t: t.get("branch") is not None
-        and any(isinstance(p, dict) and p.get("head") == t.get("branch") for p in th.get("pulls") or []),
-        lambda th, t: bool(bare(t.get("worktree")))
-        and any(isinstance(x, str) and (x == bare(t.get("worktree")) or x.startswith(bare(t.get("worktree")) + "/"))
-                for x in th.get("paths") or []),
-    )
-    out: Dict[str, str] = {}
-    for proj in projects or []:
-        info = proj.get("project") if isinstance(proj, dict) else None
-        if not isinstance(info, dict) or not bare(info.get("root")):
-            continue
-        cands = [t for t in tracks or [] if isinstance(t, dict) and bare(t.get("repo")) == bare(info.get("root"))]
-        for th in proj.get("threads") or []:
-            if not isinstance(th, dict):
-                continue
-            hit = next((t for rule in rules for t in cands if rule(th, t)), None)
-            if hit is not None:
-                out[str(th.get("id"))] = str(hit.get("track"))
-    return out
+
+def folder_threads(projects: List[dict], tracks: List[dict]) -> set:
+    """이름이나 브랜치로는 안 이어지고 폴더로만 이어진 스레드의 id들."""
+    return {th for th, (_, rule) in _thread_links(projects, tracks).items() if rule is _LINK_FOLDER}
 
 
 # ---- 최근 일 · 릴리스 재료 (입출력 없음) ----
@@ -4651,7 +4680,8 @@ class BoardLoop:
         elif inbox["bad"]:
             warnings.append(f"Inbox {inbox['bad']}줄 못 읽음")
         visible = self._visible(inbox, conf)
-        links = link_threads([p for _, p in visible], [i for i in info_of.values() if i["repo"]])
+        linkable = [p for _, p in visible], [i for i in info_of.values() if i["repo"]]
+        links = link_threads(*linkable)
 
         # 답 대기: 이어진 스레드에 열린 질문이 있거나 blocked step이 있는 트랙. 다시 재기: 닫힌 시각 · 풀린 바퀴
         blocked_now = {track for track, names in names_of.items() if any(phase_of[n]["blocked"] for n in names)}
@@ -4860,13 +4890,16 @@ class BoardLoop:
         docs = self._open_docs(conf, now)
         doc_threads = set()
         for d in docs or []:
-            # 그 파일이 붙은 스레드. 여럿이면 설계서가 와 있는 것, 늦은 것이 먼저다
-            has = [(bool(th.get("doc")), th.get("last_at") or 0, str(th.get("id")), pname) for pname, p in visible
-                   for th in p.get("threads") or []
+            # 그 파일이 붙은 스레드. 여럿이면 안 끝난 것, 설계서가 와 있는 것, 늦은 것이 먼저다
+            has = [(not thread_done(p, th), bool(th.get("doc")), th.get("last_at") or 0, str(th.get("id")), pname)
+                   for pname, p in visible for th in p.get("threads") or []
                    if not th.get("archived") and any(x in (d["path"], d["real"]) for x in th.get("paths") or [])]
-            _, _, tid, project = max(has, default=(False, 0, None, d["project"]))
+            alive_thread, _, _, tid, project = max(has, default=(True, False, 0, None, d["project"]))
+            if not alive_thread:  # 붙은 스레드가 모두 끝났다
+                continue
             inside = [t for t, i in info_of.items() if _within(d["real"], i["worktree"])]
             track = links.get(tid) or max(inside, key=lambda t: len(info_of[t]["worktree"]), default=None)
+            # 대신 붙인 스레드는 끝났어도 센다. 그 설계서의 스레드라는 근거가 없어, 빼면 새로 연 설계서가 사라진다
             tid = tid or thread_of.get(track, (0, None))[1]
             doc_threads.add(tid)
             my_turn.append({"kind": "doc", "since": d["since"], "project": project, "thread": tid, "track": track})
@@ -4890,7 +4923,7 @@ class BoardLoop:
                     my_turn.append(dict(where, kind="question", prompt=oq.get("prompt"), since=oq.get("since"),
                                      stopped=bool(oq.get("stopped"))))
                 doc = th.get("doc")
-                if doc:
+                if doc and not thread_done(p, th):
                     my_turn.append(dict(where, kind="doc", name=doc.get("name"), open=doc.get("open", 0)))
                 for pr in open_prs:
                     my_turn.append(dict(where, kind="merge", ref=pr.get("ref"), title=pr.get("title")))
@@ -4934,7 +4967,7 @@ class BoardLoop:
             "dotfiles": gh.get("dotfiles") or dict(SYNC_UNKNOWN),
             "inbox": {"ok": inbox["ok"], "url": inbox["url"]},
             "docs_ok": docs is not None,
-            "checklists": pick_checklists(visible, links, now) if conf is not None else None,
+            "checklists": pick_checklists(visible, links, folder_threads(*linkable), now) if conf is not None else None,
             "cleanup": cleanup,
             "machine": {"usage": read_usage(now), "cpu": self._cpu.read(), "memory": read_memory()},
             "tab_bar_width": self._tab_bar_width(),
@@ -6468,6 +6501,22 @@ def _env_check(path: str, script: Optional[str]) -> dict:
                                              dict(os.environ, GIT_OPTIONAL_LOCKS="0"))[1])
 
 
+def _set_roles(rows: List[dict]) -> None:
+    """레포 하나의 줄들에 역할을 적는다. 폴더 이름이 정해진 꼴이 아니거나 종류나 역할을 못 찾으면 None."""
+    named = [r for r in rows if os.path.basename(r["path"]) != r["name"]]  # 앞머리를 뗀 줄만 꼴이 맞다
+    roles = {r["name"] for r in named if r["kind"] == "role"}
+    for r in rows:
+        r["role"] = None
+    for r in named:
+        if r["kind"] == "role":
+            r["role"] = r["name"]
+        elif r["kind"] == "temp":
+            head, sep, _ = r["name"].partition("-tmp-")
+            r["role"] = head if sep and head else None
+        elif r["kind"] == "phase":
+            r["role"] = max((x for x in roles if r["name"].startswith(x + "-")), key=len, default=None)
+
+
 def _scan_repo(repo: str, script: Optional[str], listening: Optional[List[Tuple[str, int]]]) -> dict:
     """레포 하나의 워크트리들. 본 클론은 줄로 싣지 않는다. path와 head는 worktree_cell이 쓰고 뺀다."""
     name = os.path.basename(repo.rstrip("/"))
@@ -6499,6 +6548,7 @@ def _scan_repo(repo: str, script: Optional[str], listening: Optional[List[Tuple[
                          ahead=_git_count(path, "HEAD", "--not", "--remotes"),
                          dirty=len(status.splitlines()) if code == 0 else None,
                          ports=None if listening is None else sorted(ports.get(path, ()))))
+    _set_roles(rows)
     return {"name": name, "ok": True, "why": None, "fetched_at": _fetched_at(paths, base), "rows": rows}
 
 
