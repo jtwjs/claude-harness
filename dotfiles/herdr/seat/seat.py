@@ -795,10 +795,6 @@ def track_merged(ledger, names) -> bool:
         return False
 
 
-def _step_name(step: List[dict]) -> str:
-    return " · ".join(_plain(c["label"]) for c in step)
-
-
 def _now_steps(steps: List[List[dict]]) -> List[bool]:
     """단계마다 지금 단계인가: 🟡인 칸이 있는 단계. 하나도 없으면, 안 끝난 첫 단계에 ❔인 칸이 있을 때 그 단계(모르는 것이 「다음: 」으로 보이지 않게)."""
     now = [any(c["mark"] == "🟡" for c in step) for step in steps]
@@ -1056,6 +1052,7 @@ WORD_STALLED, WORD_HELD, WORD_NO_PANE, WORD_STUCK = "멈춤", "대기", "칸 없
 # 두 번 거치면 안 된다: 「쉼」이 「멈춤」을 지나 「오래 멈춤」이 된다
 _SCREEN_WORDS = {WORD_WORKING: "진행 중", WORD_USER: "응답 대기", WORD_IDLE: "멈춤", WORD_STALLED: "오래 멈춤"}
 LABEL_TURN, LABEL_DUE, LABEL_NOW, LABEL_NEXT, LABEL_REST = "내 차례", "기한", "지금", "다음", "빈 워크트리"
+LABEL_SIDE = "그 밖"  # 순서 밖 일
 LABEL_NO_REPO, LABEL_NO_ROLE = "레포 모름", "모름"
 _KIND_LABEL = {"temp": "임시", "phase": "phase"}  # 역할 워크트리는 역할만 쓴다
 _CONDUCTOR_WORD = {"idle": WORD_IDLE, "done": WORD_IDLE, "working": WORD_WORKING, "blocked": "승인 창"}
@@ -1648,7 +1645,7 @@ _TURN_WHAT_MAX = 24  # 「기다리는 것」 열의 폭 상한
 _TURN_WHAT_MIN = 11  # 이름 자리를 내려고 줄여도 이만큼은 남긴다(「🔴 승인 창」이 들어간다)
 _TURN_NAME_MIN = 14  # 이름이 이보다 좁아지면 「기다리는 것」 열을 줄인다
 _FILL_MIN = 8  # 줄에서 남는 폭을 쓰는 칸(이름 · 무슨 일)이 이보다 좁아지지 않게 뒤 열을 뺀다
-_WIDE_MIN = 70  # 칸이 이보다 좁으면 막대를 줄이고 「오늘」의 오른쪽 열을 뺀다
+_WIDE_MIN = 70  # 칸이 이보다 좁으면 막대를 줄이고 「오늘 한 일」의 오른쪽 열을 뺀다
 
 
 def _num(v) -> bool:
@@ -1709,7 +1706,7 @@ def _columns(cells, width: int, gap: int = 2, indent: int = 2) -> str:
 _STEP_MARK = {"done": "✓", "doing": "●", "waiting": "⏸", "todo": "○", "dropped": "✕"}
 _STEP_CLOSED = ("done", "dropped")
 _CHECK_INDENT = 6  # 「    ✓ 」
-_RECENT_SIDE_MAX = 30  # 「오늘」 오른쪽 열의 폭 상한
+_RECENT_SIDE_MAX = 30  # 「오늘 한 일」 오른쪽 열의 폭 상한
 
 
 def _wrap(s: str, w: int) -> List[str]:
@@ -1817,7 +1814,6 @@ def _turn_names(model: dict, groups: List[List[dict]]) -> List[str]:
 
 def _panel_turn(model: dict, width: int, now: float, clock: str) -> Tuple[List[str], List[Optional[str]], List[int]]:
     """내 차례 절 → (줄들, 숫자 키 n마다 스레드 id, 숫자 키 n의 줄이 몇째 줄인지). 스레드 하나가 한 줄이다."""
-    tracks = [t for t in model.get("tracks") or [] if isinstance(t, dict)]
     inbox = model.get("inbox") or {}
     url = inbox.get("url") if isinstance(inbox.get("url"), str) else None
     groups = turn_groups(model.get("my_turn"))
@@ -1852,55 +1848,55 @@ def _panel_turn(model: dict, width: int, now: float, clock: str) -> Tuple[List[s
             styled = f"\x1b]8;;{url}#thread={_plain(thread)}\x1b\\{styled}\x1b]8;;\x1b\\"
         lines.append(styled)
     if not groups and inbox.get("ok") and model.get("docs_ok"):
-        n = len({str(t.get("track") or t.get("name") or "") for t in tracks})
-        lines.append(_sgr(2, _fit(f"  없음 · 트랙 {n}개는 쓰는 중(위 상태판)" if n else "  없음", width)))
+        lines.append(_sgr(DIM, "  없음"))
     return lines, row_threads, key_rows
 
 
-def _panel_progress(model: dict, width: int) -> List[str]:
-    """진행 절(앞 빈 줄 포함): 제목과 끝/전체 → 막대 → 지금 단계 · 도는 트랙 · 「남음」 → 뒤 단계들 → 순서 밖 일. 순서 파일이 없으면 []."""
+_LEFT_MARK = {"🟡": "●", "❔": "❔"}  # 남은 순서의 표시. 나머지는 ○
+
+
+def _left_row(mark: str, name: str, todo: str, width: int, indent: int) -> str:
+    """남은 순서의 한 줄: 표시 · 이름 · 흐린 할 일. 할 일은 넓은 칸에서만, 이름과 다를 때만 쓴다."""
+    sign = _LEFT_MARK.get(mark, "○")
+    head = " " * indent + (_sgr(CYAN, sign) if mark == "🟡" else sign) + " " * (3 - display_width(sign))
+    room = max(1, width - indent - 3)
+    name = _fit(name, room)
+    left = room - display_width(name) - 2
+    return head + name + (_sgr(DIM, "  " + _fit(todo, left)) if width >= _WIDE_MIN and todo not in ("", name) and left >= _NAME_MIN else "")
+
+
+def _panel_order(model: dict, width: int, room: int) -> List[str]:
+    """남은 순서 절(앞 빈 줄 포함): 안 끝난 단계마다 한 줄, 지금 단계 밑에 안 끝난 하위 줄 → 「그 밖」. 순서 파일이 없으면 [].
+    room줄을 넘으면 뒤를 「… 단계 n개 더」로 줄인다. 막대와 도는 트랙은 위 칸에 있다."""
     progress = model.get("progress")
     if not progress:
         return []
     if "why" in progress:
         return ["", _order_unknown(progress, width)]
-    steps, now = progress["steps"], _now_steps(progress["steps"])
-    lines = ["", _styled_head("진행", f"{progress['done']}/{progress['total']}", width, "  " + _plain(progress["title"]))]
-    lines += [x for x in [_progress_band(steps, width)] if x]
-
-    current = [step for step, n in zip(steps, now) if n]
-    if current:
-        name = " · ".join(_step_name(step) for step in current)
-        lines.append("  " + _sgr(CYAN, "▶") + _sgr(BOLD, _fit("  " + name, width - 3)))
-    groups = track_groups(model)
-    lines += _progress_tracks(model, groups, width)
-    linked = {n for g in groups for n in g.names}
-    parts = [x for step in current for c in step for x in c.get("parts") or []]
-    left = [_known_name(x) for x in parts if x["mark"] != "✅" and x["track"] not in linked]
-    for i, x in enumerate(_fold(left, width - 13, " → ")):
-        lines.append("       " + ("      " if i else _sgr(DIM, "남음") + "  ") + x)
-
-    later = [step for step, n in zip(steps, now) if not n and any(c["mark"] != "✅" for c in step)]
-    if later:
-        lines.append(_fit("     " + " → ".join(" · ".join(map(_known_name, step)) for step in later), width))
-    elif not current:
-        lines.append("     모두 끝남")
-    side = [("" if c["mark"] == "🟡" else c["mark"]) + _plain(c["label"]) for c in progress["side"] if c["mark"] in ("🟡", "❔")]
+    rows: List[Tuple[str, int]] = []  # (줄, 이 줄이 나타내는 단계 수)
+    for step, now in zip(progress["steps"], _now_steps(progress["steps"])):
+        left = [c for c in step if c["mark"] != "✅"]
+        if not left:
+            continue
+        names = [_known_name(c) + (f"  {c['sub'][0]}/{c['sub'][1]}" if now and c.get("sub") else "") for c in left]
+        mark = next((m for m in _LEFT_MARK if any(c["mark"] == m for c in left)), "")
+        rows.append((_left_row(mark, " · ".join(names), " · ".join(_plain(c["todo"]) for c in left if c.get("todo")), width, 2), 1))
+        parts = [x for c in left for x in c.get("parts") or [] if x["mark"] != "✅"] if now else []
+        rows += [(_left_row(x["mark"], _known_name(x), _plain(x.get("todo") or ""), width, 5), 0) for x in parts]
+    n = sum(k for _, k in rows)
+    side = [_known_name(c) for mark in ("🟡", "❔", "⬜") for c in progress["side"] if c["mark"] == mark]
+    if not rows:
+        rows.append((_sgr(DIM, "  모두 끝남"), 0))
     if side:
-        lines += ["  " + x for x in _fold(["순서 밖 일  " + side[0]] + side[1:], width - 2)]
-    return lines
+        rows.append((f"  {_sgr(DIM, LABEL_SIDE)}  " + _some_names(side, max(1, width - 4 - display_width(LABEL_SIDE))), 0))
+    room = max(1, room - 2)
+    if len(rows) > room:
+        more = sum(k for _, k in rows[room - 1:])
+        rows = rows[:room - 1] + [(_sgr(DIM, f"  … 단계 {more}개 더" if more else "  … 더 있음"), 0)]
+    return ["", _styled_head(f"남은 순서 {n}", "", width, "  " + _plain(progress["title"]))] + [text for text, _ in rows]
 
 
-def _progress_tracks(model: dict, groups: List[TrackGroup], width: int) -> List[str]:
-    """도는 트랙마다 한 줄: 이름 · 체크리스트의 끝난 수/전체 · PR과 단계. 대기 트랙은 「대기」다."""
-    if not groups:
-        return ["       도는 트랙 " + ("모름" if _tracks_count(model) == "?" else "없음")]
-    counts = [_checklist_count(_track_check(model, g.track)) for g in groups]
-    stages = [WORD_HELD if g.kind == "held" else f"{g.pr} · {g.stage}" for g in groups]
-    room = width - 7 - 2 - 5 - 2 - max(map(display_width, stages))
-    name_w = min(max(display_width(g.name) for g in groups), max(_NAME_MIN, room))
-    return [_columns([(g.name, name_w, "<", 0), (f"{done}/{total}" if total else "", 5, "<", 0), (stage, None, "<", DIM)], width, indent=7)
-            for g, (done, total), stage in zip(groups, counts, stages)]
+_DONE_KIND = ("머지", "닫힘")  # recent_lines의 종류 가운데 「오늘 한 일」에 쓰는 것. 시작과 깨움은 쓰지 않는다
 
 
 def _recent_cells(text) -> Tuple[str, str, str]:
@@ -1909,7 +1905,7 @@ def _recent_cells(text) -> Tuple[str, str, str]:
     pr = re.match(r"(\S*#\d+) (.+)", rest) if kind == "머지" else None
     if pr:
         return kind, pr.group(2), pr.group(1)
-    if kind not in ("시작", "닫힘", "깨움"):
+    if kind != "닫힘":
         return kind, rest, ""
     side, dot, title = rest.partition(" · ")
     if dot:
@@ -1919,24 +1915,24 @@ def _recent_cells(text) -> Tuple[str, str, str]:
 
 
 def _panel_recent(model: dict, width: int, now: float) -> List[str]:
-    """오늘 절(앞 빈 줄 포함, 최신 먼저). 오늘 것이 아닌 줄은 날짜를 같이 적는다."""
+    """오늘 한 일 절(앞 빈 줄 포함, 최신 먼저). 오늘 머지한 것과 끝낸 것만 쓴다."""
     done = model.get("done_today") or {}
     n = [str(done[k]) if _num(done.get(k)) else "?" for k in ("decisions", "merges")]
-    head = ["", _styled_head("오늘", "", width, f"  끝난 결정 {n[0]} · 머지 {n[1]}")]
+    head = ["", _styled_head("오늘 한 일", "", width, f"  끝난 결정 {n[0]} · 머지 {n[1]}")]
     today = datetime.fromtimestamp(now).date()
     rows = []
     for r in reversed(model.get("recent") or []):
         rat = r.get("at") if isinstance(r, dict) else None
-        if not _num(rat):
+        if not _num(rat) or datetime.fromtimestamp(rat).date() != today:
             continue
-        d = datetime.fromtimestamp(rat)
-        rows.append((d.strftime("%H:%M" if d.date() == today else "%m-%d %H:%M"), *_recent_cells(r.get("text"))))
+        cells = _recent_cells(r.get("text"))
+        if cells[0] in _DONE_KIND:
+            rows.append((_hhmm(rat), *cells))
     if not rows:
         return head
     wide = width >= _WIDE_MIN
-    stamp_w, kind_w = max(len(r[0]) for r in rows), min(max(display_width(r[1]) for r in rows), 6)
     side_w = min(max(display_width(r[3]) for r in rows), _RECENT_SIDE_MAX) if wide else 0
-    return head + [_columns([(stamp, stamp_w, ">", 2), (kind, kind_w, "<", 0), (what, None, "<", 0), (side, side_w, ">", 2)],
+    return head + [_columns([(stamp, 5, ">", DIM), (kind, 4, "<", 0), (what, None, "<", 0), (side, side_w, ">", DIM)],
                             width, gap=3 if wide else 2) for stamp, kind, what, side in rows]
 
 
@@ -1976,7 +1972,8 @@ def _keys_hint(wide: str, narrow: str, width: int) -> str:
 
 def render_panel(model: dict, width: int, rows: int, now: float, clock: Optional[str] = None) -> Tuple[List[str], List[Optional[str]]]:
     """board.json 모형 → (보는 칸 줄들, 숫자 키 n마다 스레드 id). 줄 수는 rows 이하.
-    절을 내 차례(급한 순) → 진행 → 오늘(최신 먼저) → 볼트와 릴리스 순으로 쌓는다. 넘치면 「오늘」의 옛 줄부터 빼고, 그래도 넘치면 뒤부터 자른다.
+    절을 내 차례(급한 순) → 남은 순서 → 오늘 한 일(최신 먼저) → 볼트와 릴리스 순으로 쌓는다.
+    넘치면 「오늘 한 일」의 옛 줄 → 「남은 순서」의 뒤 단계 순으로 빼고, 그래도 넘치면 뒤부터 자른다.
     clock은 「내 차례」 오른쪽에 둘 시각이다. 탭 줄이 이미 보이면 ""를 준다."""
     lines, row_threads, key_rows = _panel_turn(model, width, now, panel_clock(model, now) if clock is None else clock)
     recent = _panel_recent(model, width, now)
@@ -1986,7 +1983,7 @@ def render_panel(model: dict, width: int, rows: int, now: float, clock: Optional
     # 화면에 남은 줄의 숫자 키만 돌려준다(잘린 줄의 숫자는 보이지 않으니 열리지도 않아야 한다)
     rows = max(0, rows)
     kept = [t for t, i in zip(row_threads, key_rows) if i < rows - 1]
-    lines += _panel_progress(model, width)
+    lines += _panel_order(model, width, rows - 1 - len(lines) - len(below) - 2)
     room = rows - 1 - len(lines) - len(below)
     lines += recent[:max(2, room)] + below  # 앞의 두 줄은 빈 줄과 제목이다
     if not rows:
