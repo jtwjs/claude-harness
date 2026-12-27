@@ -9,8 +9,8 @@
     {
       "step": 1,
       "name": "small-fixes",
-      "status": "pending",
-      "summary": "테스트 0284b0deb1c42b5055b99f0dbda30e274725a840",
+      "status": "completed",
+      "summary": "테스트 0284b0deb1c42b5055b99f0dbda30e274725a840 · 구현 03a67bb5 · 판정 둘 통과, test_seat 58개 통과. 78x24 · 78x12에서 막힘 줄의 역할이 아래 트랙 줄과 같고, 폭 30 · 40의 탭 여섯에 !가 있다. 실제 한글 입력기로는 안 봤다(step 8)",
       "tdd": false
     },
     {
