@@ -28,9 +28,9 @@
 ## 4. RED → GREEN
 
 - SDD의 RED/GREEN 판정은 검증 세션이 한다(ADR-028) — 테스트 커밋 직전 실행이 **실패해야** 하고(처음부터 초록이면 잡는 것이 없다), 그 뒤 테스트 파일 무변경(`tests_unchanged.py`) · 테스트 통과(`tests_pass.py`)는 스크립트가 종료 코드로 본다. 정본 `sdd` 「② IMPLEMENT」
-- `test-writer`(구현 파일을 열지 않고 실패 테스트)·`feature-builder`(테스트 파일을 고치지 않고 통과)는 수동 TDD 도구다. 사람이 엄격한 분리를 원할 때와 REVIEW의 작은 수정에 쓴다.
+- `feature-builder`(테스트 파일을 고치지 않고 통과)는 수동 TDD 도구다. 사람이 엄격한 분리를 원할 때와 REVIEW의 작은 수정에 쓴다.
 - 모든 step에 테스트가 붙지는 않는다. 계획 글이 step마다 `tdd: true|false`를 판정하고 `false`면 이유를 적는다.
-- 모델 배정: 탐색·판정 에이전트(`test-writer`·`code-reviewer`·`root-cause-debugger`)는 상위 모델, `feature-builder`는 정해진 것을 만드는 일이라 기본 모델. 올리는 근거는 느낌이 아니라 판정에서 거듭 실패한 기록이다.
+- 모델 배정: 탐색·판정 에이전트(`code-reviewer`·`root-cause-debugger`)는 상위 모델, `feature-builder`는 정해진 것을 만드는 일이라 기본 모델. 올리는 근거는 느낌이 아니라 판정에서 거듭 실패한 기록이다.
 
 ## 5. 계획은 한 단계, 게이트는 둘
 

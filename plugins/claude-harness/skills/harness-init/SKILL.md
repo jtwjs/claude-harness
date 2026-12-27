@@ -205,7 +205,7 @@ disable-model-invocation: true
 - `packageManager` ← lock 파일로 판정한다: `pnpm-lock.yaml`→`pnpm` · `yarn.lock`→`yarn` · `package-lock.json`→`npm` · `bun.lockb`→`bun` · JVM은 `gradlew`/`mvnw` 유무. 둘 이상이면 묻는다. §6 릴리스 세팅이 이 값을 읽는다.
 
 **2-b. 테스트 러너·BDD 별칭 탐지** → `test.runner` · `test.bddAlias`.
-별칭(`context` 등)이 없으면 **파일을 심지 않고** `bddAlias: false`로 기록한다. 검증 세션과 `test-writer`가 중첩 `describe`로 대체한다.
+별칭(`context` 등)이 없으면 **파일을 심지 않고** `bddAlias: false`로 기록한다. 테스트를 쓰는 세션이 중첩 `describe`로 대체한다.
 
 **2-c. 확인받기 후보** → `.claude/settings.json`의 `permissions.ask`. 레포 고유 배포 · 마이그레이션 명령을 찾되 실행하지 않는다.
 

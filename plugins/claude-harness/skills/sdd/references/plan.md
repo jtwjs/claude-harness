@@ -213,4 +213,4 @@
 
 ## 설계문서가 없을 때
 
-`docs/plans/<기능-날짜>/`에 PRD·ARCHITECTURE가 없으면 `sdd` ① 계획 DESIGN(`${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/design.md` 절차)으로 **세 장(ADR은 기술 결정이 있을 때)을 만든 뒤** 이 글로 돌아온다. 세 문서의 항목 정의는 그 파일 「설계문서 3장」이 정본이다.
+크기가 「작다」면 세 장도 계획도 만들지 않고 `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/interview.md` 「작은 일의 길」을 따른다. 그 밖에 `docs/plans/<기능-날짜>/`에 PRD·ARCHITECTURE가 없으면 `sdd` ① 계획 DESIGN(`${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/design.md` 절차)으로 **세 장(ADR은 기술 결정이 있을 때)을 만든 뒤** 이 글로 돌아온다. 세 문서의 항목 정의는 그 파일 「설계문서 3장」이 정본이다.

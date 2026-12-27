@@ -25,3 +25,4 @@ sdd-plan	`sdd` ① 계획 PLAN(`sdd/references/plan.md`). 계획만 하려면 `s
 design-brief	`sdd` 디자인 트랙 시안 그리기(`sdd/references/design-brief.md`)	2026-12-22 sdd 안으로
 design-critique	`sdd` 디자인 트랙 시안 평가(`sdd/references/design-critique.md`)	2026-12-22 sdd 안으로
 design-reconcile	`sdd` 디자인 트랙 화면 대조(`sdd/references/design-reconcile.md`)	2026-12-22 sdd 안으로
+test-writer	행 삭제(테스트는 부른 세션이 구현을 쓰기 전에 쓴다. `sdd` 「② IMPLEMENT」 1번)	2026-12-27 뺌
