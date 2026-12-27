@@ -8,7 +8,8 @@
       "step": 1,
       "name": "board-data",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 faede9b9"
     },
     {
       "step": 2,
