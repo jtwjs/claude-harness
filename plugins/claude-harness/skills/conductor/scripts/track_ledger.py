@@ -112,7 +112,8 @@ queue는 세컨드브레인의 대기함 파일 끝에 한 줄을 덧붙이고 �
              빠진 칸이 있다 · 회고의 글이 맨 「없음」이다 · 프로젝트가 [[경로|이름]]이나 [[경로]] 하나가 아니다
              키가 <허브 폴더 이름>#<트랙> 꼴([a-z0-9-]+#[A-Za-z0-9][A-Za-z0-9-]*)이 아니다
              키의 # 앞이 링크에서 파일 바로 위 폴더의 이름과 다르다(링크에 폴더가 없어도 멈춘다)
-             칸의 글에 다른 칸으로 읽힐 글자(` / ` 뒤에 `규칙 후보:`나 `보낸 쪽:`. 사이의 빈칸 수는 상관없다)가 있다
+             적을 줄을 ` / `로 다시 갈랐을 때 규칙 후보가 넣은 것과 글이나 차례가 다르거나 `보낸 쪽:` 칸이 생긴다. 까닭에 칸 이름을 낸다
+             (칸의 글에 ` / ` 뒤로 `규칙 후보:`나 `보낸 쪽:`이 있다 · 규칙 후보 앞 칸의 글이 빗금으로 끝난다 · 규칙 후보의 글에 바꾸고도 남은 ` / `가 있다)
              규칙 후보의 문장이나 이유에 칸을 가르는 글자(` · 이유: ` · ` · PR: `)가 있다
              같은 키로 다른 글이 이미 있다. 새 키로 적는다
              줄바꿈이 있는 칸 · 꼴이 틀린 --retro · --rule 값은 잘못 부른 것이라 종료 2다
@@ -1371,7 +1372,7 @@ QUEUE_NEEDED = (("project", "프로젝트"), ("retro", "회고"), ("decisions", 
 QUEUE_KEY_RE = re.compile(r"([a-z0-9-]+)#[A-Za-z0-9][A-Za-z0-9-]*")
 QUEUE_HUB_RE = re.compile(r"\[\[([^\[\]|]+)(?:\|[^\[\]|]+)?\]\]")
 PR_URL_RE = re.compile(rf"https://github\.com/{REPO_RE.pattern}/pull/\d+")
-MISREAD = ("규칙 후보:", "보낸 쪽:")  # 다른 칸의 글에서 ` / ` 뒤 조각이 이렇게 시작하면 읽는 쪽이 진짜 칸으로 읽는다
+MISREAD = ("규칙 후보:", "보낸 쪽:")  # ` / `로 나눈 조각이 이렇게 시작하면 읽는 쪽이 진짜 칸으로 읽는다
 RULE_WHY, RULE_PR = " · 이유: ", " · PR: "  # 규칙 후보 한 칸에서 문장 · 이유 · PR을 가르는 글자
 
 
@@ -1433,6 +1434,25 @@ def rule_cells(values) -> tuple:
     return out, changed
 
 
+def check_cells(cells) -> None:
+    """칸들을 이은 글을 rule_candidates.py의 잣대(` / `로 나누고 앞뒤 빈칸을 뗌)로 다시 가른다. 넣은 규칙 후보와 다르게 읽히면 Stop(1)."""
+    def split(text):
+        return [x.strip() for x in text.split(" / ")]
+    whole = [f"{name}: {text}" for name, text in cells]
+    rules = [x for x in whole if x.startswith("규칙 후보:")]
+    if [x for x in split(" / ".join(whole)) if x.startswith(MISREAD)] == rules:
+        return
+    for (name, _), cell, after in zip(cells, whole, whole[1:] + [""]):
+        bad = next((m for x in split(cell)[1:] for m in MISREAD if x.startswith(m)), None)
+        if bad:
+            raise Stop(f"{name} 칸의 글에 「 / {bad}」가 있어 다른 칸으로 읽힘. 글을 바꿔 다시 부른다", 1)
+        if cell in rules and split(cell) != [cell]:
+            raise Stop(f"{name} 칸의 글에 빈칸 낀 빗금( / )이 있어 둘로 갈림. 글을 바꿔 다시 부른다", 1)
+        if after in rules and split(f"{cell} / x")[-1] != "x":
+            raise Stop(f"{name} 칸의 글이 빗금으로 끝나 다음 규칙 후보가 빠진 채 읽힘. 글을 바꿔 다시 부른다", 1)
+    raise Stop("이대로 적으면 규칙 후보가 넣은 것과 다르게 읽힘. 글에서 빈칸 낀 빗금( / )을 빼고 다시 부른다", 1)
+
+
 def queue_line(a, t: datetime) -> tuple:
     """대기함에 붙일 한 줄과, 규칙 후보의 빗금을 바꿨는지. 칸이 빠졌거나 못 알아볼 줄이 되면 Stop(1), 인자가 틀렸으면 Stop(2)."""
     if a.key.split() != [a.key]:
@@ -1450,11 +1470,7 @@ def queue_line(a, t: datetime) -> tuple:
         cells += rules if cell == "rule" else [(name, one_line(getattr(a, cell), name))]
     if a.after_deploy is not None:
         cells.append(("배포 뒤 확인", one_line(a.after_deploy, "배포 뒤 확인")))
-    for name, text in [("프로젝트", project), *cells]:
-        parts = f" {text} ".split(" / ")[1:]  # rule_candidates.py가 칸을 가르는 잣대와 같다
-        bad = next((m for m in MISREAD if any(x.strip().startswith(m) for x in parts)), None)
-        if bad:
-            raise Stop(f"{name} 칸의 글에 「 / {bad}」가 있어 다른 칸으로 읽힘. 글을 바꿔 다시 부른다", 1)
+    check_cells([("프로젝트", project), *cells])
     line = (f"- {t:%Y-%m-%d} · {t:%H:%M} · {project}{QUEUE_MARK}{key} — "
             + " / ".join(f"{name}: {text}" for name, text in cells) + queue_tail())
     if [k for _, k, _ in queue_rows(line)] != [key]:  # 이대로 쓰면 다음에 다른 키로 읽힌다
