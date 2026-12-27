@@ -50,8 +50,9 @@
     {
       "step": 7,
       "name": "fix-ambiguous-words",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 9bc2df1a(테스트 없음, ADR-072) → 구현 b6607ff9. 새 글자 3곳이 한 번씩 있다"
     }
   ]
 }
