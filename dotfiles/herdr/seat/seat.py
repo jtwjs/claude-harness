@@ -3287,7 +3287,8 @@ def _worktree_parts(model: dict, width: int, now: float) -> Tuple[Dict[str, List
         return unknown("결과 꼴이 다름")
 
 
-MEMORY_OLD_DAYS = 60  # 이보다 오래 안 고친 노트가 「오래됨」이다. 언제 마지막으로 쓰였는지는 기록이 없다
+MEMORY_OLD_DAYS = 60  # 이보다 오래 안 고친 노트를 노랗게 센다. 언제 마지막으로 쓰였는지는 기록이 없다
+LABEL_OLD = f"{MEMORY_OLD_DAYS}일 지남"
 _MEMORY_SPLIT = 50  # 칸이 이보다 넓으면 프로젝트와 노트를 나란히, 아니면 한 칸씩 본다
 _MEMORY_TYPE_MIN = 40  # 칸이 이보다 좁으면 노트의 종류 열을 뺀다
 _NOTE_TYPE = {"user": "나", "feedback": "지침", "project": "프로젝트", "reference": "참고", "link": "링크"}
@@ -3302,6 +3303,15 @@ def _days_since(at, now: float) -> Optional[int]:
 
 def _is_old(note: dict, now: float) -> bool:
     return (_days_since(note["mtime"], now) or 0) > MEMORY_OLD_DAYS
+
+
+def _old_count(p: dict, now: float) -> int:
+    return sum(_is_old(n, now) for n in p["notes"] or [])
+
+
+def _note_name(n: dict) -> str:
+    """목록과 내용 머리에 보일 이름. 옛 board.json이나 설명도 목록 줄도 없는 노트면 title이다."""
+    return _plain(n.get("about")) or _plain(n["title"])
 
 
 def _project_gap(p: dict) -> str:
@@ -3345,7 +3355,7 @@ class _MemoryView:
         if self.said[1] is not None and now >= self.said[1]:
             self.said = ("", None)
         if projects:
-            self._layout(projects, rows)
+            self._layout(projects, rows, now)
             self._settle(projects)
         a = self.asked
         if a and (now - a["at"] >= ASK_S or (a["project"], a["file"]) != (self.project, self.file) or not projects):
@@ -3367,6 +3377,7 @@ class _MemoryView:
                 break  # 지우는 동안과 직후에 온 키는 버린다
             else:
                 self._move(k, projects, width)
+                self._layout(projects, rows, now)  # 문서 층을 드나들면 내용의 줄 수가 바뀐다
         self.notice = self._question(self.asked["title"], width) if self.asked else self.said[0]
         return projects
 
@@ -3410,15 +3421,19 @@ class _MemoryView:
         tail = next((t for t in tails if width - display_width(t) - 4 >= 12), tails[-1])
         return _sgr(YELLOW, _fit("「" + _fit(title, max(1, width - display_width(tail) - 4)) + "」" + tail, width))
 
-    def _layout(self, projects: List[dict], rows: int) -> None:
+    def _layout(self, projects: List[dict], rows: int, now: float) -> None:
         room = max(0, rows - 1)  # 맨 아래는 키 안내
         # 목록의 높이는 고른 프로젝트가 아니라 가장 긴 목록에 맞춘다: 프로젝트를 바꿔도 아래 내용이 오르내리지 않게
-        most = max([len(projects)] + [len(p["notes"] or []) for p in projects])
+        most = max([sum(1 + bool(_old_count(p, now)) for p in projects)] + [len(p["notes"] or []) for p in projects])
         self._room, self._top = room, min(1 + most, max(4, room // 2)) if room >= 8 else room
-        self._page = max(1, room - self._top - 3)
+        if room < 8 and self.inside and self.reading:
+            self._top = 0  # 목록과 같이 두면 내용이 안 들어간다
+        left = room - self._top - (1 if self._top else 0)  # 내용의 자리(목록 아래의 가로줄은 뺀다)
+        self._head = 0 if left < 2 else 1 if left == 2 else 2 if left < 5 else 3  # 설명 → 종류 줄 → 빈 줄
+        self._page = max(1, left - self._head)
 
     def draw(self, projects: List[dict], width: int, rows: int, now: float) -> List[str]:
-        self._layout(projects, rows)
+        self._layout(projects, rows, now)
         room, top, split = self._room, self._top, width > _MEMORY_SPLIT
         self._typed = width >= _MEMORY_TYPE_MIN
         p = self._project(projects)
@@ -3430,9 +3445,9 @@ class _MemoryView:
             lines = [l + _sgr(DIM, "│") + " " + r for l, r in zip(left, right)]
         else:
             lines = self._notes(p, width, top, now) if self.inside else self._projects(projects, width, top, now)
-        if room > top:
+        if room > top > 0:
             lines.append(_sgr(DIM, "─" * left_w + ("┴" + "─" * (width - left_w - 1) if split else "")))
-        lines, where = lines + self._detail(p, width, room - top - 1, now), self._where
+        lines, where = lines + self._detail(p, width, room - top - (1 if top else 0), now), self._where
         lines = (lines + [""] * room)[:room]
         return (lines + [self._bottom(where, width)])[:max(0, rows)]
 
@@ -3482,29 +3497,31 @@ class _MemoryView:
         self._settle(projects)
 
     # ── 그리기 ──
-    def _window(self, part: str, lines: List[str], room: int, picked: bool) -> List[str]:
-        """고른 줄이 보이게 room줄을 고른다."""
-        at = self._at[part] if picked else 0
+    def _window(self, part: str, lines: List[str], room: int, picked: bool, at: int) -> List[str]:
+        """고른 줄(at)이 보이게 room줄을 고른다."""
         top = min(max(self._tops[part], at - room + 1), at) if picked else self._tops[part]
         self._tops[part] = top = max(0, min(top, len(lines) - room))
         return lines[top:top + room]
 
     def _projects(self, projects: List[dict], width: int, rows: int, now: float) -> List[str]:
-        """프로젝트 칸. 줄마다 폭이 정확히 width다."""
+        """프로젝트 칸. 줄마다 폭이 정확히 width다. 오래된 노트가 있으면 이름 밑에 그 수를 한 줄로 쓴다(고를 수 없다)."""
         count_w = max(display_width(str(len(p["notes"] or []))) for p in projects)
-        lines = []
+        lines, at = [], 0
         for p in projects:
             picked = p["dir"] == self.project
+            at = len(lines) if picked else at
             mark = "  " if not picked else _sgr(BOLD, "›") + " " if self.inside else _sgr(CYAN, "▶") + " "
             gap = _project_gap(p)
             if gap and width - display_width(gap) - 4 < _FILL_MIN:
                 gap = "링크" if p["link"] else "모름"  # 까닭은 노트 칸에 보인다
             tail = gap or _rpad(str(len(p["notes"])), count_w)
-            old = " " + _sgr(YELLOW, "●") if any(_is_old(n, now) for n in p["notes"] or []) else "" if gap else "  "
-            name = _pad(_plain(p["label"]), max(1, width - 2 - 1 - display_width(tail) - (0 if gap else 2) - 1))
-            lines.append(mark + (_sgr(BOLD, name) if picked else name) + " " + tail + old + " ")
+            name = _pad(_plain(p["label"]), max(1, width - 2 - 1 - display_width(tail) - 1))
+            lines.append(mark + (_sgr(BOLD, name) if picked else name) + " " + tail + " ")
+            old = _old_count(p, now)
+            if old:
+                lines.append(_sgr(YELLOW, _pad(f"    {LABEL_OLD} {old}", width)))
         head = _pad(f"프로젝트 {len(projects)}", width)
-        return ([_sgr(BOLD, head)] + self._window("projects", lines, rows - 1, True) + [" " * width] * rows)[:rows]
+        return ([_sgr(BOLD, head)] + self._window("projects", lines, rows - 1, True, at) + [" " * width] * rows)[:rows]
 
     def _notes(self, p: dict, width: int, rows: int, now: float) -> List[str]:
         """고른 프로젝트의 노트 칸."""
@@ -3512,8 +3529,8 @@ class _MemoryView:
         label = _plain(p["label"])
         if gap:
             return ([_sgr(BOLD, _fit(label, width)), _fit("  " + gap, width)] + [""] * rows)[:rows]
-        old = sum(_is_old(n, now) for n in notes)
-        extra = f"  오래됨 {old}" if old else ""
+        old = _old_count(p, now)
+        extra = f"  {LABEL_OLD} {old}" if old else ""
         count = f" {len(notes)}"
         name = _fit(label, max(1, width - display_width(count + extra)))
         head = _sgr(BOLD, name + count) + _sgr(YELLOW, extra)
@@ -3521,13 +3538,13 @@ class _MemoryView:
         for n in notes:
             picked = self.inside and n["file"] == self.file
             day = datetime.fromtimestamp(n["mtime"]).strftime("%m-%d") if _num(n["mtime"]) else "모름"
-            cells = [(_plain(n["title"]), None, "<", BOLD if picked else 0)]
+            cells = [(_note_name(n), None, "<", BOLD if picked else 0)]
             if self._typed:
                 cells.append((_NOTE_TYPE.get(n["type"], "모름"), 8, "<", DIM))
             line = _columns(cells + [(day, 5, "<", YELLOW if _is_old(n, now) else DIM)], width)
             mark = _sgr(BOLD, "›") if self.reading else _sgr(CYAN, "▶")
             lines.append(mark + line[1:] if picked else line)
-        return ([head] + self._window("notes", lines, rows - 1, self.inside) + [""] * rows)[:rows]
+        return ([head] + self._window("notes", lines, rows - 1, self.inside, self._at["notes"]) + [""] * rows)[:rows]
 
     def _load(self) -> dict:
         """고른 노트의 내용. 노트나 목록 파일이 바뀌었을 때만 다시 읽는다."""
@@ -3549,7 +3566,7 @@ class _MemoryView:
         return self._text[1]
 
     def _detail(self, p: dict, width: int, room: int, now: float) -> List[str]:
-        """고른 노트의 제목 줄과 내용."""
+        """고른 노트의 이름 줄 · 종류 줄 · 빈 줄과 내용. 자리가 모자라면 빈 줄부터 빼고 내용을 남긴다."""
         self._where = ""
         if room <= 0:
             return []
@@ -3559,17 +3576,16 @@ class _MemoryView:
         body = self._body(width)
         days = _days_since(n["mtime"], now)
         when = "고친 때 모름" if days is None else "오늘 고침" if not days else f"{days}일 전" + ("에 고침" if width >= _MEMORY_TYPE_MIN else "")
-        facts = [_NOTE_TYPE.get(n["type"], "모름")] + (["목록에 줄 없음"] if self.note["listed"] is False else []) + [when]
-        tail = "  " + " · ".join(facts)
-        mark, left = (_sgr(CYAN, "▶") + " ", width - 2) if self.reading else ("", width)
-        title = _fit(_plain(n["title"]), max(_FILL_MIN, left - display_width(tail)))
-        head = mark + _sgr(BOLD, title) + _sgr(DIM, _fit(tail, max(1, left - display_width(title))))
-        size = max(1, room - 2)
+        facts = [_NOTE_TYPE.get(n["type"], "모름"), when] + (["목록에 줄 없음"] if self.note["listed"] is False else []) + [_plain(n["file"])]
+        mark, pad = (_sgr(CYAN, "▶") + " ", "  ") if self.reading else ("", "")
+        left = width - len(pad)
+        head = [mark + _sgr(BOLD, _fit(_note_name(n), left)), pad + _sgr(DIM, _fit(" · ".join(facts), left)), ""][:self._head]
+        size = max(1, room - len(head))
         self._scroll = min(self._scroll, max(0, len(body) - size))
         shown = body[self._scroll:self._scroll + size]
         if len(body) > size:
             self._where = f"{self._scroll + 1}–{self._scroll + len(shown)} / {len(body)}"
-        return [head, ""] + shown
+        return head + shown
 
     def _bottom(self, where: str, width: int) -> str:
         if width >= _WIDE_MIN and not self.inside:
@@ -6318,6 +6334,7 @@ class UsageState:
 MEMORY_EVERY_S = 30
 MEMORY_INDEX = "MEMORY.md"  # 노트마다 한 줄씩 링크를 적은 목록 파일. 노트로 세지 않는다
 NOTE_HEAD_BYTES = 4096
+NOTE_ABOUT_MAX = 200  # board.json에 싣는 한 줄 설명의 글자 수
 NOTE_TYPES = ("user", "feedback", "project", "reference")
 _INDEX_ITEM_RE = re.compile(r"\s*[-*+]\s+")
 _INDEX_TARGET_RE = re.compile(r"\]\(\s*<?([^)>]*?)>?\s*\)")
@@ -6325,8 +6342,8 @@ _INDEX_TITLE_RE = re.compile(r"\[((?:[^\[\]]|\[[^\[\]]*\])*)\]\(")  # 제목 안
 
 
 def note_head(text: str) -> dict:
-    """노트 글 → {"name", "type"}. 머리가 없거나 안 닫혔으면 둘 다 None. 모르는 종류도 None."""
-    out: Dict[str, Optional[str]] = {"name": None, "type": None}
+    """노트 글 → {"name", "type", "description"}. 머리가 없거나 안 닫혔으면 모두 None. 모르는 종류와 여러 줄 꼴(> · |)의 설명도 None."""
+    out: Dict[str, Optional[str]] = {"name": None, "type": None, "description": None}
     lines = [x.rstrip() for x in text.split("\n")]
     if lines[0] != "---" or "---" not in lines[1:]:
         return out
@@ -6342,7 +6359,19 @@ def note_head(text: str) -> dict:
             out["name"] = value or None
         elif key == "type" and (not nested or parent == "metadata"):
             out["type"] = value if value in NOTE_TYPES else None
+        elif key == "description" and not nested:
+            out["description"] = _about(m.group(3))
     return out
+
+
+def _about(value: str) -> Optional[str]:
+    """머리의 설명 값 → 한 줄 글. 감싼 따옴표를 벗기고 제어 글자를 지우고 길이를 자른다. 비었거나 여러 줄 꼴이면 None."""
+    if re.fullmatch(r"[>|][+-]?\d?[+-]?", value):
+        return None
+    quoted = re.fullmatch(r"([\"'])(.*)\1", value)
+    if quoted:
+        value = quoted.group(2).replace(*(('\\"', '"') if quoted.group(1) == '"' else ("''", "'")))
+    return _plain(value).strip()[:NOTE_ABOUT_MAX] or None
 
 
 def _nfc(name: str) -> str:
@@ -6396,9 +6425,10 @@ def _read_plain(path: str, limit: int = -1) -> str:
 
 
 def _memory_note(folder: str, name: str, titles: Optional[Dict[str, str]]) -> Optional[dict]:
-    """노트 하나의 목록 줄. 노트가 아니면(폴더 · 사라짐) None. titles가 None이면 목록 파일을 못 읽은 것이다."""
+    """노트 하나의 목록 줄. 노트가 아니면(폴더 · 사라짐) None. titles가 None이면 목록 파일을 못 읽은 것이다.
+    about은 목록에 보일 이름(머리의 설명, 없으면 목록 파일의 제목)이고 title은 지울 때 묻는 이름이다."""
     path = os.path.join(folder, name)
-    note = {"file": name, "title": name, "type": None, "mtime": None}
+    note = {"file": name, "title": name, "about": None, "type": None, "mtime": None}
     try:
         st = os.lstat(path)
     except FileNotFoundError:
@@ -6414,9 +6444,11 @@ def _memory_note(folder: str, name: str, titles: Optional[Dict[str, str]]) -> Op
         head = note_head(_read_plain(path, NOTE_HEAD_BYTES))
     except OSError:
         return note
-    if titles is None or not any(head.values()):
+    listed = (titles or {}).get(_nfc(name))
+    note["about"] = head["description"] or listed
+    if titles is None or not (head["name"] or head["type"]):
         return note
-    return dict(note, title=titles.get(_nfc(name)) or head["name"] or name, type=head["type"])
+    return dict(note, title=listed or head["name"] or name, type=head["type"])
 
 
 def _memory_notes(folder: str) -> List[dict]:
