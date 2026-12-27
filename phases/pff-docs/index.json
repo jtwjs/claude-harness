@@ -28,15 +28,17 @@
     {
       "step": 4,
       "name": "claude-md-shell-notice",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 7dfe190d0df5d7b72f4302c5dbd0328bcc1cc750 · 구현 a460a101. 고침 1개가 step 글자와 같다. 사용자가 이 글자를 허락했다"
     },
     {
       "step": 5,
       "name": "real-run",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "해당 없음: 글만 바뀌어 실행할 동작이 없다. 글 시험과 맞대기로 대신 보았다"
     },
     {
       "step": 6,
