@@ -5835,9 +5835,10 @@ def gh_scan(conf: dict, prev: Optional[dict], now: float) -> dict:
             if name == "claude-harness":
                 release = _commit_shas(["api", "repos/{owner}/{repo}/commits?path=plugins/claude-harness/"
                                                ".claude-plugin/plugin.json&per_page=1"], repo)
-                commits = _commit_rows(["api", "repos/{owner}/{repo}/commits?per_page=100"], repo)
-                if release and commits is not None:
-                    harness = {"unreleased": count_first_parent(commits, release[0])}
+                # 플러그인을 바꾼 커밋만 센다. dotfiles/ · kits/만 바꾼 것은 릴리스를 기다리지 않는다
+                commits = _commit_shas(["api", "repos/{owner}/{repo}/commits?path=plugins&per_page=100"], repo)
+                if release and commits and release[0] in commits:
+                    harness = {"unreleased": commits.index(release[0])}
             worktrees = parse_worktrees(porcelain)
             for w in worktrees:
                 w["path"] = os.path.realpath(w["path"])
