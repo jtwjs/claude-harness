@@ -23,12 +23,14 @@
 1. `catalog_card.py`: `to --no-card`를 더한다. 카드를 읽지 않고 `secondBrain.session`을 한 줄로 낸다. `skipRepos`는 보지 않는다. 설정이 없거나 칸이 틀렸을 때의 까닭과 종료 1은 `to <파일>`과 같다. 설정을 읽는 부분은 둘이 같이 쓴다. `to <파일>`의 동작은 바꾸지 않는다. 머리 글과 `USAGE`를 맞춘다
 2. `merge_checks.py`: `_rules`와 `pr_checks` 끝의 규칙 후보 줄을 지운다. `gh pr view`의 `--json`에서 안 쓰게 된 `body`와, 안 쓰게 된 import도 지운다. `track_ledger.py` 머리 글에 머지 뒤 점검이 후보를 센다는 말이 있으면 지운다
 3. `doctor.py` `left_plans`: 남은 폴더가 있을 때 열린 PR마다 `gh pr view <번호> --json commits`로 커밋 메시지(제목 · 본문)도 받아 `said`에 넣는다. 목록 명령에 `commits`를 넣지 않는다(한 번에 받으면 한도를 넘는다). 본문과 파일로 이미 이어진 폴더뿐이면 부르지 않는다. 한 PR이라도 못 읽으면 `Unknown`이고 까닭을 낸다. 지금의 「못 읽음」 꼴을 따른다
+4. `P/skills/conductor/scripts/rule_candidates.py`: `--folder`에 레포의 하위 폴더를 받으면 위로 올라가며 `.git`이 있는 폴더를 찾아 그 폴더의 `.claude/observations.md`를 읽는다. `.git`은 파일일 수도 있다(워크트리). 끝까지 없으면 받은 폴더를 그대로 쓴다. 지금은 후보가 있어도 「자리 없음」 · 종료 0이 나온다. 머리 글의 「레포의 맨 위 폴더를 준다」를 맞춘다. 커밋은 따로 한다
 
 예상 냄새: 없음: 이 레포에는 냄새 목록이 없다
 
 ## Acceptance Criteria
 
 - AC-16: `skipRepos`에 든 레포의 카드는 `to <파일>`이 「모으지 않는 레포」로 종료 1이고, `to --no-card`는 세션 이름과 종료 0이다. `secondBrain.session`이 없으면 종료 1이다
+- 하위 폴더 · 하위의 하위 폴더 · `.git`이 파일인 레포 · 레포가 아닌 폴더로 `--folder`를 돌린다. 앞의 셋은 맨 위 폴더의 후보가 나온다
 - `grep -rn '_rules\b' plugins/claude-harness/skills/conductor/scripts/merge_checks.py` 0줄
 - `left_plans`를 가짜 `gh`로 돌린다: 커밋 메시지에만 폴더 이름이 있으면 이어짐 · 어디에도 없으면 알림 · `gh pr view`가 실패하면 확인 못 함
 - `bash scripts/syntax-check.sh` 종료 0
