@@ -1,6 +1,6 @@
 # fullstack kit
 
-웹+서버 모노레포. `apps/api`(Spring Boot 4.2 · Kotlin 2.4 · JDK 21 · MySQL 8.4)와 `apps/web`(React 19 · Vite · TypeScript · Node 24 · pnpm · TanStack Router(파일 기반) · TanStack Query · zustand · tailwind 4)이 OpenAPI 계약 하나로 묶인다.
+웹+서버 모노레포. `apps/api`(Spring Boot 4.2 · Kotlin 2.5 · JDK 21 · MySQL 8.4)와 `apps/web`(React 19 · Vite · TypeScript · Node 24 · pnpm · TanStack Router(파일 기반) · TanStack Query · zustand · tailwind 4)이 OpenAPI 계약 하나로 묶인다.
 
 ```
 compose.yaml              로컬 MySQL. apps/api 의 bootRun 이 자동 기동
@@ -37,7 +37,7 @@ apps/api 코드 ──(OpenApiContractTest)──▶ apps/api/contracts/openapi.
 | 단계 | 명령 | 비고 |
 |---|---|---|
 | format | `./gradlew ktlintCheck` | 고치기는 `./gradlew ktlintFormat` |
-| lint | — | detekt는 Kotlin 2.4 안정판 미지원 |
+| lint | — | Kotlin 2.5를 지원하는 detekt 안정판이 없다(2.0.0 알파만 지원) |
 | typecheck | `./gradlew compileKotlin compileTestKotlin` | |
 | test | `./gradlew test` | Docker 필요(Testcontainers MySQL). 계약 스냅샷 테스트 포함 |
 | build | `./gradlew build -x test` | test와 한 명령에 섞지 않는다 |
