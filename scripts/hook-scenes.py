@@ -729,9 +729,9 @@ ACN_HEAD = "지금 단계의 글: "
 ACN_TAIL = " — 파일을 고치거나 커밋하기 전에 읽기 도구로 통째로 읽는다.\n"
 
 
-def acn_doc(name):
-    """압축 뒤 안내가 내는 단계 글의 절대 경로. 레포의 플러그인 폴더에서 푼다."""
-    return os.path.realpath(os.path.join(HOOKS, "..", "skills", "sdd", "references", name))
+def acn_doc(*names):
+    """압축 뒤 안내가 내는 단계 글의 절대 경로. 여럿이면 차례대로 잇는다. 레포의 플러그인 폴더에서 푼다."""
+    return " · ".join(os.path.realpath(os.path.join(HOOKS, "..", "skills", "sdd", "references", n)) for n in names)
 
 
 def acn(id_, ac, transcript, expect, setup="wkt"):
@@ -1656,11 +1656,11 @@ SCENES = [
     trs("trs-dangling-link", "AC-17", "link", {"out_has": [TRS_HEAD + "1: ", ".env.local"]}),
     trs("trs-none-dangling-link-both", "AC-18", "link_same", {"out_has": [TRS_HEAD + "없음)"]}),
     # ── 압축 뒤 안내의 단계 글 경로 줄(reload) ──
-    acn("acn-path-line", "AC-14", "{tr_s_unread}", {"out_has": [ACN_HEAD + acn_doc("review.md") + ACN_TAIL, "지금 단계: 단계 시작: 리뷰 · x\n"],
+    acn("acn-path-line", "AC-14", "{tr_s_unread}", {"out_has": [ACN_HEAD + acn_doc("review.md", "rule-judgment.md", "doc-trial.md") + ACN_TAIL, "지금 단계: 단계 시작: 리뷰 · x\n"],
                                                      "out_count": [(ACN_HEAD, 1)], "out_max": 8000}),
     acn("acn-path-line-design-two", "AC-14", "{tr_s_design_half}",
         {"out_has": [acn_doc("interview.md"), acn_doc("design.md"), ACN_TAIL], "out_count": [(ACN_HEAD, 1)]}),
-    acn("acn-path-line-moved-stage", "AC-14", "{tr_s_moved}", {"out_has": [ACN_HEAD + acn_doc("implement.md") + ACN_TAIL],
+    acn("acn-path-line-moved-stage", "AC-14", "{tr_s_moved}", {"out_has": [ACN_HEAD + acn_doc("implement.md", "split-mode.md") + ACN_TAIL],
                                                                 "out_lacks": ["references/plan.md"]}),
     acn("acn-none-ended", "AC-15", "{tr_s_ended_before}", {"out_lacks": [ACN_HEAD]}),
     acn("acn-none-ended-after-compact", "AC-15", "{tr_s_ended_after}", {"out_lacks": [ACN_HEAD]}),
@@ -1670,7 +1670,7 @@ SCENES = [
     acn("acn-none-missing-transcript", "AC-15", "{base}/none.jsonl", {"out_lacks": [ACN_HEAD]}),
     # 긴 규칙 본문이 상한을 채워도 경로 줄은 남고, 전체는 상한 안이다. 못 실은 본문은 이름으로 남는다
     acn("acn-path-line-within-limit", "AC-16", "{tr_s_unread}",
-        {"out_has": [ACN_HEAD + acn_doc("review.md") + ACN_TAIL, "이름만 싣는다", "--- .claude/rules/long0.md"],
+        {"out_has": [ACN_HEAD + acn_doc("review.md", "rule-judgment.md", "doc-trial.md") + ACN_TAIL, "이름만 싣는다", "--- .claude/rules/long0.md"],
          "out_count": [(ACN_HEAD, 1)], "out_max": 8000}, setup="wkt_rules"),
     # 냄새 목록을 다시 싣는 조건은 다른 규칙과 같다(경로에 걸려 실렸으면 싣고, 늘 실리는 파일로 실렸으면 싣지 않는다). 차례만 맨 뒤다
     acn("acn-smells-by-path", "AC-23", "{tr_s_unread}", {"out_has": ["--- .claude/rules/code-smells.md", "가린 냄새 줄"]}, setup="wkt_smells"),
@@ -1682,9 +1682,9 @@ SCENES = [
         setup="wkt_smells_always"),
     # 구현 세션: 단계 줄이 없어도 구현 글 경로 줄을 낸다. 다른 줄이 하나도 없어도 안내를 낸다
     acn("acn-path-line-impl-session", "AC-25", "{tr_s_impl_unread}",
-        {"out_has": ["[압축 뒤 다시 싣기]", ACN_HEAD + acn_doc("implement.md") + ACN_TAIL], "out_count": [(ACN_HEAD, 1)]}),
+        {"out_has": ["[압축 뒤 다시 싣기]", ACN_HEAD + acn_doc("implement.md", "split-mode.md") + ACN_TAIL], "out_count": [(ACN_HEAD, 1)]}),
     acn("acn-path-line-impl-after-cli-command", "AC-25", "{tr_s_impl_after_cmd}",
-        {"out_has": [ACN_HEAD + acn_doc("implement.md") + ACN_TAIL], "out_count": [(ACN_HEAD, 1)]}),
+        {"out_has": [ACN_HEAD + acn_doc("implement.md", "split-mode.md") + ACN_TAIL], "out_count": [(ACN_HEAD, 1)]}),
     acn("acn-none-mark-not-in-first-prompt", "AC-25", "{tr_s_cmd_then_plain}", {"out_lacks": [ACN_HEAD]}),
     # 줄 끝 주석: 주석 안의 글자는 명령이 아니고, 주석이 뒤에 붙어도 앞의 명령은 그대로 본다(reload AC-21)
     wrf("wrf-pass-comment-only", "AC-21", "ls -la  # git worktree add ../x 는 나중에", "{tr_unread}", PASS),
@@ -2602,13 +2602,13 @@ def setup_wkt(base, home, env, state="staged", shared=True, listed=True, big=Fal
     records.update({
         "s_unread": start + other + compact + other,
         "s_read_before": start + sdd_read("review.md") + compact + other,
-        "s_reread": start + other + compact + sdd_read("review.md") + other,
+        "s_reread": start + other + compact + sdd_read("review.md") + sdd_read("rule-judgment.md") + sdd_read("doc-trial.md") + other,
         "s_nocompact": start + other,
         "s_ended_after": start + other + compact + other + end + other,
         "s_ended_before": start + other + end + compact + other,
         "s_nostage": say("리뷰를 이어 간다") + other + compact + other,
         "s_impl_unread": impl_first + other + compact + other,
-        "s_impl_reread": impl_first + other + compact + sdd_read("implement.md") + other,
+        "s_impl_reread": impl_first + other + compact + sdd_read("implement.md") + sdd_read("split-mode.md") + other,
         # 첫 입력 앞에 CLI 가 남긴 명령 줄이 있다. 건너뛰고 그다음 user 글을 첫 입력으로 본다
         "s_impl_after_cmd": [{"type": "user", "message": {"role": "user", "content": "<command-name>/effort</command-name>\n<command-args>medium</command-args>"}},
                              {"type": "user", "message": {"role": "user", "content": "<local-command-stdout>Set effort</local-command-stdout>"}}]
