@@ -117,6 +117,12 @@
       "status": "completed",
       "tdd": false,
       "summary": "테스트 0aca3c05e519d2f5e5476b967cb4ef7cfd082fad · 구현 d0026d6f. 판정 둘 0. 규칙 줄 둘은 사용자가 뒤에 그대로 두기로 해서 안 바꿨다(지휘가 전함, 2026-12-27)"
+    },
+    {
+      "step": 17,
+      "name": "draft-doc-gaps",
+      "status": "pending",
+      "tdd": false
     }
   ],
   "reviews": [
