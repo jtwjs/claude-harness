@@ -44,9 +44,14 @@ Usage:
     track_ledger.py close <번호> --dropped "<이유>"  # 그만둔 트랙
     track_ledger.py done <트랙> --result "<성과>" [--task done|keep] [--without pr] [--without inbox]
     track_ledger.py done <트랙> --check             # 확인만 하고 쓰지 않는다
-    track_ledger.py queue <키> --project "<프로젝트>" --fact "<글>" --counter "<글>" --open "<글>" --todo "<글>"
-                          --hypothesis "<글>" [--output "<글>"] [--after-deploy "<글>"] [--track T]
+    track_ledger.py queue <키> --project "[[<허브 경로>|<이름>]]" --retro "<#PR 번호|PR 없음>" "<배운 것 … · 막힌 지점 …>"
+                          --decisions "<글>" --rule "<문장>" "<이유>" "<PR 전체 주소|없음>"
+                          --fact "<글>" --counter "<글>" --open "<글>" --todo "<글>" --hypothesis "<글>"
+                          [--output "<글>"] [--after-deploy "<글>"] [--track T]
                                                    # 끝 보고의 올릴 것을 대기함에 적는다. 없는 칸은 「없음」으로 준다
+                                                   # --retro는 PR마다 한 번이다. 맨 「없음」은 받지 않는다. 막힌 것이 없었으면 막힌 지점에 「없음」을 쓴다
+                                                   # --rule은 후보마다 한 번이다. 후보가 없으면 --rule 없음 하나다.
+                                                   # 후보가 있는지 못 받았으면 --rule "못 받음" 하나다. 둘 다 다른 --rule과 같이 주지 않는다
     track_ledger.py state [--json]                 # 지금 상태. 어디서 불러도 된다
     track_ledger.py find <번호 또는 낱말>           # 줄을 찾아 바뀜 · 옮김 · 닫힘 · 딸린 줄과 같이 보인다. 어디서 불러도 된다
                                                    # 번호는 12와 "#12"를 받는다. #은 따옴표가 없으면 셸이 주석으로 읽는다
@@ -68,7 +73,8 @@ state가 읽는 주인: Inbox(inbox_read.py) · GitHub(gh, CLAUDE_CONDUCTOR_GH�
         최근 7일    {"새로 난 실수": N, "막아 끝낸 실수": N}
         못 읽은 줄  [{"행", "이유"}] misses.md의 행 번호
     글 출력의 마지막 줄은 명령을 거치지 않은 대기 줄의 수다(--json에는 없다). 대기함의 「올림 대기」 줄 가운데 날짜가 queueSince부터이고
-        키가 장부의 어느 「올림 키」에도 없는 줄을 센다. 날짜를 못 읽는 줄은 세지 않는다. 설정에 secondBrain이 없으면 이 줄도 없다.
+        키가 장부의 어느 「올림 키」에도 없는 줄을 센다. 날짜를 못 읽는 줄과 「보낸 쪽: 혼자 도는 세션」 칸이 든 줄(저장소 세션이 적는다)은
+        세지 않는다. 설정에 secondBrain이 없으면 이 줄도 없다.
         다른 칸을 다 낸 뒤 NOTE_TIMEOUT_S 안에 구한다. 못 구해도 종료 코드는 그대로다. 경우마다 내는 글자:
         queue 없음        대기함 자리 없음: 세지 않음
         queueSince 없음   대기함을 세기 시작할 날짜 없음: 세지 않음 (secondBrain.queueSince)
@@ -95,11 +101,25 @@ queue는 세컨드브레인의 대기함 파일 끝에 한 줄을 덧붙이고 �
     설정(conductor.json secondBrain 아래, 모두 선택 칸)
         queue       대기함 자리. secondBrain.path 기준 상대 경로, 확장자까지. 없으면 쓰지 않는다
         queueTail   줄 끝에 그대로 붙일 한 줄 글자(앞의 빈칸도 값에 넣는다). 없으면 붙이지 않는다
-        queueSince  state가 명령을 거치지 않은 줄을 세기 시작할 날짜 YYYY-MM-DD. 그날도 센다. 없으면 세지 않는다
-    줄의 꼴  - YYYY-MM-DD · HH:MM · <프로젝트> · 올림 대기 <키> — 산출: … / 도메인 사실: … / 반대 근거: … / 남은 문제: …
-             / 저장소 쪽 할 일 후보: … / 설계 가설: … / 배포 뒤 확인: …<queueTail>   (한 줄이다. 산출 · 배포 뒤 확인은 줬을 때만)
-    차례     칸과 설정 확인 → 대기함이 이미 있는 보통 파일인지(파일 · 중간 폴더가 링크거나 밖이면 멈춤) → 같은 키의 줄이 없으면
-             덧붙이고 다시 읽음 → 장부에 그 키가 없으면 남김. 장부에서 실패했으면 같은 키로 다시 부른다. 장부에만 채운다
+        queueSince  state가 명령을 거치지 않은 줄을 세기 시작할 날짜 YYYY-MM-DD. 그날도 센다. 없으면 세지 않는다. rule_candidates.py도 이 날짜보다 앞선 대기 줄을 보지 않는다
+        hubFiles    레포마다의 허브 파일. queue는 읽지 않는다. 규칙 후보를 읽는 명령(rule_candidates.py)이 읽는다
+    줄의 꼴  - YYYY-MM-DD · HH:MM · [[<허브 경로>|<이름>]] · 올림 대기 <키> — 산출: … / 회고(#391): … / 결정 기록: …
+             / 규칙 후보: <문장> · 이유: … · PR: … / 도메인 사실: … / 반대 근거: … / 남은 문제: … / 저장소 쪽 할 일 후보: …
+             / 설계 가설: … / 배포 뒤 확인: …<queueTail>
+             한 줄이다. 산출 · 배포 뒤 확인은 줬을 때만 있다. 회고와 규칙 후보는 준 수만큼 준 차례대로 있다. PR이 없으면 「회고(PR 없음)」,
+             후보가 없으면 「규칙 후보: 없음」, 못 받았으면 「규칙 후보: 못 받음」이다. 규칙 후보의 문장 · 이유에 있는 빈칸 낀 빗금은 `/`로 바꿔 적고 알린다
+    멈추는 때(종료 1, 대기함과 장부는 그대로)
+             빠진 칸이 있다 · 회고의 글이 맨 「없음」이다 · 프로젝트가 [[경로|이름]]이나 [[경로]] 하나가 아니다
+             키가 <허브 폴더 이름>#<트랙> 꼴([a-z0-9-]+#[A-Za-z0-9][A-Za-z0-9-]*)이 아니다
+             키의 # 앞이 링크에서 파일 바로 위 폴더의 이름과 다르다(링크에 폴더가 없어도 멈춘다)
+             적을 줄을 ` / `로 다시 갈랐을 때 규칙 후보가 넣은 것과 글이나 차례가 다르거나 `보낸 쪽:` 칸이 생긴다. 까닭에 칸 이름을 낸다
+             (칸의 글에 ` / ` 뒤로 `규칙 후보:`나 `보낸 쪽:`이 있다 · 규칙 후보 앞 칸의 글이 빗금으로 끝난다 · 규칙 후보의 글에 바꾸고도 남은 ` / `가 있다)
+             규칙 후보의 문장이나 이유에 칸을 가르는 글자(` · 이유: ` · ` · PR: `)가 있다
+             같은 키로 다른 글이 이미 있다. 새 키로 적는다
+             줄바꿈이 있는 칸 · 꼴이 틀린 --retro · --rule 값은 잘못 부른 것이라 종료 2다
+    차례     칸과 줄 끝 글자 확인 → 장부를 엶 → 대기함이 이미 있는 보통 파일인지(파일 · 중간 폴더가 링크거나 밖이면 멈춤) → 같은 키의 줄이 없으면
+             덧붙이고 다시 읽음. 있으면 날짜와 시각을 뺀 글을 견줘 다르면 멈춤 → 장부에 그 키가 없으면 남김.
+             장부에서 실패했으면 같은 글과 같은 키로 다시 부른다. 장부에만 채운다
              덧붙이다 말면 쓰기 전으로 되돌린다. 되돌리지 못하면 「줄이 잘려 남았다」를 낸다. 그 줄을 손으로 고친 뒤 다시 부른다
     --track  장부의 판정 줄에 「트랙」 칸으로 남는다. 대기함의 줄에는 들어가지 않는다
 
@@ -108,6 +128,7 @@ queue는 세컨드브레인의 대기함 파일 끝에 한 줄을 덧붙이고 �
     find는 없는 번호 · 없는 장부면 2, 낱말이 0개면 0이다.
 """
 import argparse
+import errno
 import fcntl
 import json
 import os
@@ -923,12 +944,30 @@ def write_vault(row: dict, end: dict) -> list:
 # ---- 대기함 (올림 대기 줄)
 
 QUEUE_MARK = " · 올림 대기 "
+SOLO_CELL = " / 보낸 쪽: 혼자 도는 세션 / "  # 저장소 세션이 적은 줄에만 있다
 
 
 def brain_cell(name: str):
     """지휘 설정 secondBrain의 칸 하나. 없으면 None."""
     brain = (conductor.load() or {}).get("secondBrain")
     return brain.get(name) if isinstance(brain, dict) else None
+
+
+def brain_file(root: Path, rel) -> tuple:
+    """세컨드브레인 기준 상대 경로 → (링크 없이 있는 보통 파일, None) 또는 (None, 까닭). 까닭: 값 · 링크 · 없음 · 못 읽음."""
+    if not isinstance(rel, str) or PurePosixPath(rel).is_absolute() or ".." in PurePosixPath(rel).parts:
+        return None, "값"
+    at = root / rel
+    try:
+        if at.resolve() != at:
+            return None, "링크"
+        return (at, None) if stat.S_ISREG(at.stat().st_mode) else (None, "없음")
+    except (FileNotFoundError, NotADirectoryError):
+        return None, "없음"
+    except RuntimeError:  # 링크 고리는 python 3.9에서 RuntimeError
+        return None, "링크"
+    except (OSError, ValueError) as e:
+        return None, "링크" if getattr(e, "errno", None) == errno.ELOOP else "못 읽음"
 
 
 def queue_file() -> Path:
@@ -942,14 +981,10 @@ def queue_file() -> Path:
         raise Stop("secondBrain.path를 실제 경로로 풀지 못함", 1)
     if root is None:
         raise Stop("지휘 설정에 secondBrain.path가 없음", 1)
-    if not isinstance(rel, str) or PurePosixPath(rel).is_absolute() or ".." in PurePosixPath(rel).parts:
+    at, why = brain_file(root, rel)
+    if why == "값":
         raise Stop("대기함 자리는 세컨드브레인 기준 상대 경로여야 함 (secondBrain.queue)", 1)
-    at = root / rel
-    try:
-        ok = at.resolve() == at and at.is_file()
-    except (OSError, ValueError, RuntimeError):
-        ok = False
-    if not ok:
+    if why:
         raise Stop("대기함이 없거나, 보통 파일이 아니거나, 링크를 지남", 1)
     return at
 
@@ -964,12 +999,12 @@ def queue_tail() -> str:
 
 
 def queue_rows(text: str) -> list:
-    """대기함의 글 → 「올림 대기」 줄마다 (날짜 또는 None, 키). 줄에서 처음 나오는 QUEUE_MARK 바로 뒤 낱말이 키다."""
+    """대기함의 글 → 「올림 대기」 줄마다 (날짜 또는 None, 키, 줄). 줄에서 처음 나오는 QUEUE_MARK 바로 뒤 낱말이 키다."""
     out = []
     for line in text.split("\n"):
         key = re.match(r"\S+", line.partition(QUEUE_MARK)[2]) if line.startswith("- ") else None
         if key:
-            out.append((line[2:12] if is_date(line[2:12]) else None, key.group()))
+            out.append((line[2:12] if is_date(line[2:12]) else None, key.group(), line))
     return out
 
 
@@ -986,7 +1021,8 @@ def queue_note(rows):
         raise Stop("secondBrain.queueSince가 YYYY-MM-DD가 아님")
     found = queue_rows(queue_file().read_text(encoding="utf-8", errors="replace"))
     known = {r.get("올림 키") for r in rows}
-    return f"명령을 거치지 않은 대기 줄: {sum(day is not None and day >= since and key not in known for day, key in found)}"
+    count = sum(day is not None and day >= since and key not in known and SOLO_CELL not in line for day, key, line in found)
+    return f"명령을 거치지 않은 대기 줄: {count}"
 
 
 # ---- 상태
@@ -1330,47 +1366,145 @@ def cmd_close(a) -> int:
     return 0
 
 
-QUEUE_NEEDED = (("project", "프로젝트"), ("fact", "도메인 사실"), ("counter", "반대 근거"), ("open", "남은 문제"),
+QUEUE_NEEDED = (("project", "프로젝트"), ("retro", "회고"), ("decisions", "결정 기록"), ("rule", "규칙 후보"),
+                ("fact", "도메인 사실"), ("counter", "반대 근거"), ("open", "남은 문제"),
                 ("todo", "저장소 쪽 할 일 후보"), ("hypothesis", "설계 가설"))
+QUEUE_KEY_RE = re.compile(r"([a-z0-9-]+)#[A-Za-z0-9][A-Za-z0-9-]*")
+QUEUE_HUB_RE = re.compile(r"\[\[([^\[\]|]+)(?:\|[^\[\]|]+)?\]\]")
+PR_URL_RE = re.compile(rf"https://github\.com/{REPO_RE.pattern}/pull/\d+")
+MISREAD = ("규칙 후보:", "보낸 쪽:")  # ` / `로 나눈 조각이 이렇게 시작하면 읽는 쪽이 진짜 칸으로 읽는다
+RULE_WHY, RULE_PR = " · 이유: ", " · PR: "  # 규칙 후보 한 칸에서 문장 · 이유 · PR을 가르는 글자
 
 
-def queue_line(a, t: datetime) -> str:
-    """대기함에 붙일 한 줄. 칸이 빠졌으면 Stop(1), 인자가 틀렸으면 Stop(2)."""
+def queue_missing(value) -> bool:
+    """안 준 칸이거나 글이 빈 칸. 여러 번 받는 칸은 하나라도 비면 빈 칸이다."""
+    if isinstance(value, list):
+        return any(not "".join(x[1:] or x).strip() for x in value)
+    return not (value or "").strip()
+
+
+def check_hub(project: str, key: str) -> None:
+    """프로젝트 칸이 허브 링크 하나이고, 키의 앞부분이 그 폴더 이름인지. 아니면 Stop(1)."""
+    link = QUEUE_HUB_RE.fullmatch(project)
+    if not link:
+        raise Stop(f"프로젝트는 [[경로|이름]]이나 [[경로]] 링크 하나여야 함: {project}", 1)
+    m = QUEUE_KEY_RE.fullmatch(key)
+    if not m:
+        raise Stop(f"키는 <허브 폴더 이름>#<트랙> 꼴이어야 함 (앞은 소문자 · 숫자 · -, 뒤는 영문 · 숫자 · -): {key}", 1)
+    folder = PurePosixPath(link.group(1)).parent.name
+    if not folder:
+        raise Stop(f"허브 링크에 폴더가 없어 키의 앞부분 「{m.group(1)}」과 견줄 수 없음: {project}", 1)
+    if folder != m.group(1):
+        raise Stop(f"키의 앞부분 「{m.group(1)}」이 허브 링크의 폴더 이름 「{folder}」과 다름", 1)
+
+
+def retro_cells(values) -> list:
+    out = []
+    for pr, text in values:
+        pr, text = pr.strip(), one_line(text, "회고")
+        if pr != "PR 없음" and not re.fullmatch(r"#[1-9]\d*", pr):
+            raise Stop(f"--retro의 첫 값은 「#번호」나 「PR 없음」이어야 함: {pr!r}")
+        if text == "없음":
+            raise Stop("회고를 맨 「없음」으로 적지 않음. 배운 것을 쓰고, 막힌 것이 없었으면 막힌 지점에 「없음」을 쓴다", 1)
+        out.append((f"회고({pr})", text))
+    return out
+
+
+def rule_cells(values) -> tuple:
+    """--rule 값들 → (칸 목록, 빈칸 낀 빗금을 바꿨나)."""
+    only = [[v.strip() for v in x] for x in values]
+    if only in ([["없음"]], [["못 받음"]]):
+        return [("규칙 후보", only[0][0])], False
+    out, changed = [], False
+    for x in values:
+        if len(x) != 3:
+            raise Stop("--rule은 「문장」 「이유」 「PR 주소나 없음」 셋이거나, 후보가 없을 때 「없음」 하나, 못 받았을 때 「못 받음」 하나여야 함")
+        texts = []
+        for value, name in zip(x, ("규칙 후보의 문장", "규칙 후보의 이유")):
+            old = one_line(value, name)
+            texts.append(f" {old} ".replace(" / ", "/").strip(" "))  # 글의 처음과 끝에 있는 빗금도 칸 가름으로 읽힌다
+            changed = changed or texts[-1] != old
+            bad = next((m for m in (RULE_WHY, RULE_PR) if m in f" {texts[-1]} "), None)
+            if bad:
+                raise Stop(f"{name}에 「{bad}」가 있어 문장과 이유가 다르게 갈림. 글을 바꿔 다시 부른다", 1)
+        url = x[2].strip()
+        if url != "없음" and not PR_URL_RE.fullmatch(url):
+            raise Stop(f"규칙 후보의 PR은 https://github.com/<owner>/<name>/pull/<번호>나 「없음」이어야 함: {url!r}")
+        out.append(("규칙 후보", f"{texts[0]}{RULE_WHY}{texts[1]}{RULE_PR}{url}"))
+    return out, changed
+
+
+def check_cells(cells) -> None:
+    """칸들을 이은 글을 rule_candidates.py의 잣대(` / `로 나누고 앞뒤 빈칸을 뗌)로 다시 가른다. 넣은 규칙 후보와 다르게 읽히면 Stop(1)."""
+    def split(text):
+        return [x.strip() for x in text.split(" / ")]
+    whole = [f"{name}: {text}" for name, text in cells]
+    rules = [x for x in whole if x.startswith("규칙 후보:")]
+    if [x for x in split(" / ".join(whole)) if x.startswith(MISREAD)] == rules:
+        return
+    for (name, _), cell, after in zip(cells, whole, whole[1:] + [""]):
+        bad = next((m for x in split(cell)[1:] for m in MISREAD if x.startswith(m)), None)
+        if bad:
+            raise Stop(f"{name} 칸의 글에 「 / {bad}」가 있어 다른 칸으로 읽힘. 글을 바꿔 다시 부른다", 1)
+        if cell in rules and split(cell) != [cell]:
+            raise Stop(f"{name} 칸의 글에 빈칸 낀 빗금( / )이 있어 둘로 갈림. 글을 바꿔 다시 부른다", 1)
+        if after in rules and split(f"{cell} / x")[-1] != "x":
+            raise Stop(f"{name} 칸의 글이 빗금으로 끝나 다음 규칙 후보가 빠진 채 읽힘. 글을 바꿔 다시 부른다", 1)
+    raise Stop("이대로 적으면 규칙 후보가 넣은 것과 다르게 읽힘. 글에서 빈칸 낀 빗금( / )을 빼고 다시 부른다", 1)
+
+
+def queue_line(a, t: datetime) -> tuple:
+    """대기함에 붙일 한 줄과, 규칙 후보의 빗금을 바꿨는지. 칸이 빠졌거나 못 알아볼 줄이 되면 Stop(1), 인자가 틀렸으면 Stop(2)."""
     if a.key.split() != [a.key]:
         raise Stop(f"키는 빈칸 없는 한 낱말이어야 함: {a.key!r}")
-    missing = [name for cell, name in QUEUE_NEEDED if not (getattr(a, cell) or "").strip()]
+    missing = [name for cell, name in QUEUE_NEEDED if queue_missing(getattr(a, cell))]
     if missing:
-        raise Stop(f"빠진 칸: {' · '.join(missing)} (없으면 「없음」을 넣는다)", 1)
-    key = one_line(a.key, "키")
-    project, *cells = [(name, one_line(getattr(a, cell), name)) for cell, name in QUEUE_NEEDED]
-    if a.output is not None:
-        cells.insert(0, ("산출", one_line(a.output, "산출")))
+        raise Stop(f"빠진 칸: {' · '.join(missing)} (없으면 「없음」을 넣는다)"
+                   + (". 회고는 「없음」만 쓰지 않고 막힌 지점에 「없음」을 쓴다" if "회고" in missing else ""), 1)
+    key, project = one_line(a.key, "키"), one_line(a.project, "프로젝트")
+    check_hub(project, key)
+    cells = [] if a.output is None else [("산출", one_line(a.output, "산출"))]
+    cells += retro_cells(a.retro)
+    rules, changed = rule_cells(a.rule)
+    for cell, name in QUEUE_NEEDED[2:]:
+        cells += rules if cell == "rule" else [(name, one_line(getattr(a, cell), name))]
     if a.after_deploy is not None:
         cells.append(("배포 뒤 확인", one_line(a.after_deploy, "배포 뒤 확인")))
-    line = (f"- {t:%Y-%m-%d} · {t:%H:%M} · {project[1]}{QUEUE_MARK}{key} — "
+    check_cells([("프로젝트", project), *cells])
+    line = (f"- {t:%Y-%m-%d} · {t:%H:%M} · {project}{QUEUE_MARK}{key} — "
             + " / ".join(f"{name}: {text}" for name, text in cells) + queue_tail())
-    if [k for _, k in queue_rows(line)] != [key]:  # 이대로 쓰면 다음에 다른 키로 읽힌다
+    if [k for _, k, _ in queue_rows(line)] != [key]:  # 이대로 쓰면 다음에 다른 키로 읽힌다
         raise Stop(f"프로젝트 글에 「{QUEUE_MARK}」가 들어 키를 다르게 읽게 됨")
-    return line
+    return line, changed
+
+
+def queue_body(line: str) -> str:
+    """대기 줄에서 맨 앞의 날짜와 시각을 뺀 글."""
+    return re.sub(r"^- \d{4}-\d{2}-\d{2} · (?:\d{2}:\d{2} · )?", "", line)
 
 
 def cmd_queue(a) -> int:
     path = ledger_path()
     if a.track is not None and not TRACK_RE.fullmatch(a.track):
         raise Stop(f"트랙 이름은 소문자 · 숫자 · - 만 됨: {a.track!r}")
+    t = now()
+    line, changed = queue_line(a, t)
     with Ledger(path) as led:
-        t = now()
-        line = queue_line(a, t)
         box = queue_file()
         try:
-            found = a.key in [k for _, k in queue_rows(box.read_text(encoding="utf-8", errors="replace"))]
-            if not found:
+            same_key = [x for _, k, x in queue_rows(box.read_text(encoding="utf-8", errors="replace")) if k == a.key]
+            found = queue_body(line) in map(queue_body, same_key)
+            if not found and not same_key:
                 append_log(box, line, "대기함")
         except (Stop, OSError) as e:
             if hasattr(e, "cut"):
                 raise Stop(f"대기함에 줄이 잘려 남았다. 대기함을 손으로 고친다: {a.key}" if e.cut
                            else f"대기함에 한 줄을 다 쓰지 못해 쓰기 전으로 되돌렸다: {a.key}", 1)
             raise Stop(f"대기함을 읽거나 쓰지 못함: {reason(e)}", 1)
+        if same_key and not found:
+            raise Stop(f"같은 키로 다른 글이 대기함에 이미 있음: {a.key}. 새 키로 적는다", 1)
+        if changed and not found:
+            print("규칙 후보의 글에 있던 빈칸 낀 빗금( / )을 /로 바꿔 적음")
         wrote = "대기함에는 이미 있음(이번에 준 글은 적지 않음)" if found else "대기함에 적음"
         if any(r.get("올림 키") == a.key for r in led.rows):
             print(f"올림 대기 {a.key}: {wrote} · 장부에도 이미 있음")
@@ -1404,7 +1538,7 @@ def open_criteria(text: str):
 def queued_days(track: str) -> list:
     """대기함에서 키의 마지막 # 뒤가 이 트랙인 줄의 날짜들. 날짜를 못 읽은 줄은 뺀다. 대기함을 못 읽으면 예외."""
     found = queue_rows(queue_file().read_text(encoding="utf-8", errors="replace"))
-    return [day for day, key in found if day is not None and "#" in key and key.rpartition("#")[2] == track]
+    return [day for day, key, _ in found if day is not None and "#" in key and key.rpartition("#")[2] == track]
 
 
 def check_track(row: dict, rows, bad, task, without):
@@ -1765,8 +1899,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     c = sub.add_parser("queue", allow_abbrev=False, help="올릴 것을 대기함에 한 줄 적는다. 없는 칸은 「없음」")
     c.add_argument("key", metavar="키", help="빈칸 없는 한 낱말")
+    several = {"retro": {"action": "append", "nargs": 2, "metavar": ("PR", "글")},
+               "rule": {"action": "append", "nargs": "+", "metavar": "값"}}
     for cell, name in QUEUE_NEEDED:  # 빠진 칸을 한 번에 알리려고 argparse의 필수로 두지 않는다
-        c.add_argument(f"--{cell}", metavar="글", help=f"{name} (필수)")
+        c.add_argument(f"--{cell}", help=f"{name} (필수)", **several.get(cell, {"metavar": "글"}))
     c.add_argument("--output", metavar="글", help="산출")
     c.add_argument("--after-deploy", metavar="글", help="배포 뒤 확인")
     c.add_argument("--track", help="트랙 이름")
