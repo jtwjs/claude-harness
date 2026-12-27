@@ -29,7 +29,7 @@
   - 버린 줄을 누가 어디에 적는지는 같은 절의 「적기」를 따른다. 안 적으면 다음에 또 묻는다
   - 규칙 파일을 고치는 허락은 아래 「트랙이 직접 묻는 허락」을 따른다
 - **규칙 전체 감사** (하네스 레포 ADR-084 D3): 한 달에 한 번 지휘가 한다
-  - 지휘 장부의 날짜 약속(`add 약속 --date`, 30일 뒤)이 지나면, 지휘가 대상 레포마다 `rule-auditor`를 부른다. 값은 `ROOT`(대상 레포 최상위) · `RULES`(규칙 글의 경로 묶음, `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/review.md` 「올리기 전 글 시험」과 같다) · `CHANGED`(「없음」) · `LOG`(규칙 기록 폴더. 못 찾으면 「없음」) · `REPO`(대상 레포 이름. 못 찾으면 「없음」)다
+  - 지휘 장부의 날짜 약속(`add 약속 --date`, 30일 뒤)이 지나면, 지휘가 대상 레포마다 `rule-auditor`를 부른다. 값은 `ROOT`(대상 레포 최상위) · `RULES`(규칙 글의 경로 묶음, `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/doc-trial.md` 「올리기 전 글 시험」과 같다) · `CHANGED`(「없음」) · `LOG`(규칙 기록 폴더. 못 찾으면 「없음」) · `REPO`(대상 레포 이름. 못 찾으면 「없음」)다
   - `LOG` · `REPO`를 푸는 법은 아래 두 줄이다. 종료 0이 아니거나 출력이 비거나 `.`이면 그 값은 「없음」이다
     - `LOG`: `python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); import rule_log; print(rule_log.log_dir())' "$(claude-harness root)/hooks/lib"`
     - `REPO`: `basename "$(dirname "$(git -C <대상 레포> rev-parse --path-format=absolute --git-common-dir)")"`. 보통 레포와 worktree에서는 원래 레포 폴더의 이름이 나오고, 기록이 적는 이름과 같다(`rule_log.py`의 `Repo`). 그 밖의 꼴이면 「없음」으로 넘긴다. 가르는 법: `git -C <대상 레포> rev-parse --path-format=absolute --git-common-dir`의 출력이 `/.git`으로 끝나지 않으면 그 밖의 꼴이다
