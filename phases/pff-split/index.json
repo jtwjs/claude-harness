@@ -1,0 +1,27 @@
+{
+  "project": "claude-harness",
+  "phase": "pff-split",
+  "docs": "docs/plans/plugin-five-fix-2026-12-27",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "split-sdd-docs",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "reread-list",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "measure-and-real-run",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
