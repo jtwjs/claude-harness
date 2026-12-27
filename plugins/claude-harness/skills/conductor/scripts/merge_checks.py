@@ -73,25 +73,9 @@ def _branch(folder, branch):
     return (None if left is None else not left), f"브랜치 · 작업 폴더 정리: {branch}"
 
 
-def _rules(body):
-    """PR 본문의 규칙 후보 줄. 「규칙 후보」가 든 줄과, 제목에 그 말이 든 절의 목록 줄. 「다음 후보」 줄과 코드 울타리 안은 세지 않는다."""
-    found, inside, fenced = [], False, False
-    for line in (body or "").splitlines():
-        if line.lstrip().startswith(("```", "~~~")):
-            fenced = not fenced
-        elif fenced:
-            continue
-        elif line.startswith("#"):
-            inside = "규칙 후보" in line
-        elif ("규칙 후보" in line or (inside and re.match(r"\s*(?:[-*]|\d+\.)\s", line))) \
-                and not re.search(r"후보\s*:?\s*없음", line):
-            found.append(line.strip())
-    return found
-
-
 def pr_checks(gh, repo, number, folders, gh_timeout) -> list:
     """머지된 PR 하나."""
-    raw = run([gh, "pr", "view", number, "-R", repo, "--json", "headRefName,files,title,body"], gh_timeout)
+    raw = run([gh, "pr", "view", number, "-R", repo, "--json", "headRefName,files,title"], gh_timeout)
     if raw is None:
         return [(None, f"{repo}#{number}: PR을 못 읽음")]
     pr = json.loads(raw)
@@ -121,9 +105,7 @@ def pr_checks(gh, repo, number, folders, gh_timeout) -> list:
     if any(p.startswith("dotfiles/") for p in paths):
         out.append((None, "dotfiles가 바뀜: 이 맥에 깔았는지 본다"))
     add("브랜치 · 작업 폴더 정리", _branch, folder, pr["headRefName"])
-    rules = _rules(pr.get("body"))
-    out.append((not rules, f"PR 본문의 규칙 후보 {len(rules)}줄" + (": 옮겼는지 본다" if rules else "")))
-    return out + [("", x) for x in rules]
+    return out
 
 
 def checklist_checks(projects, track, merged_at: datetime) -> list:
