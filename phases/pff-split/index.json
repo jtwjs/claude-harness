@@ -7,23 +7,24 @@
     {
       "step": 1,
       "name": "split-sdd-docs",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 5db1858332edf3027e53c9e77df8ca01f276a276"
+      "summary": "절 여섯을 새 글 셋으로 옮기고 31곳을 고침. 옛 글에 같은 옮기기를 적용한 기대 결과와 파일 16개 · 다름 0 · 테스트 5db1858332edf3027e53c9e77df8ca01f276a276"
     },
     {
       "step": 2,
       "name": "reread-list",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 5db1858332edf3027e53c9e77df8ca01f276a276"
+      "summary": "압축 뒤 목록의 구현 · 리뷰에 옮긴 글 셋을 넣고 바뀐 기대만 맞춤 · 테스트 5db1858332edf3027e53c9e77df8ca01f276a276"
     },
     {
       "step": 3,
       "name": "measure-and-real-run",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "`git show <ref>:<파일> | wc -c`로 잼. 처음 들어갈 때: 계획 98495→45547 · 구현 혼자(규칙 판정까지) 58735→15026 · 구현 나눔 18445→18996 · 리뷰 코드만 40290→36784 · 리뷰 글도 40290→41243 · 작은 일 67568→64114. 압축 뒤: 계획 39760→39821 · 구현 18445→18996 · 리뷰 40290→41243. 셋 다 읽는 작업(나눔 + 글) 98495→100060 · 혼자 + 코드만 98495→85905. `stage-reread.sh`를 가린 기록으로 부름: 리뷰에서 하나만 읽음 종료 2(빠진 글 둘) · 셋 다 0 · 구현에서 하나만 2 · 둘 다 0 · 계획 0"
     }
   ]
 }
