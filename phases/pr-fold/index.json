@@ -38,7 +38,7 @@
       "name": "rule-lines",
       "status": "pending",
       "tdd": false,
-      "summary": "사용자의 답을 기다린다(규칙 글 다섯 줄)"
+      "summary": "테스트 98af510bb939b6fb2b76e66c6c57c9062ca84d88 · 사용자가 다섯 줄 다 이 글자로 바꾸는 것을 허락함(2026-12-27)"
     },
     {
       "step": 6,
