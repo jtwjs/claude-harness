@@ -58,7 +58,8 @@ Usage:
                                                    # 낱말은 대소문자를 가리지 않고 글 · 제목 · 닫는 글 · 트랙에서 찾는다. 뒤의 FIND_SHOW개까지 보인다
     --at은 이미 있던 일을 옮겨 적을 때 쓴다. 시간대가 없으면 이 맥의 시간대로 읽는다
 
-state가 읽는 주인: Inbox(inbox_read.py) · GitHub(gh, CLAUDE_CONDUCTOR_GH로 바꿔 끼움) · 세컨드브레인의 할 일 노트 · <지휘 자리>/misses.md.
+state가 읽는 주인: Inbox(inbox_read.py) · GitHub(gh, CLAUDE_CONDUCTOR_GH로 바꿔 끼움) · 세컨드브레인의 할 일 노트 · <지휘 자리>/misses.md ·
+    이 맥의 세션 이름(claude agents --json, CLAUDE_CONDUCTOR_CLAUDE로 바꿔 끼움. 대상 레포가 없으면 부르지 않는다).
     「막힌 것」 · 「내 차례」를 가르는 규칙은 build_state에만 둔다. 주인 하나를 못 읽으면 그 칸만 「모름」이다.
     --json은 {"장부": …, "<칸 이름>": {"ok", "why", "items"}, …}. 장부가 없거나 못 읽으면 "장부"만 있다.
     「막힌 것」 · 「남은 부탁」 · 「다음 약속」의 「시각」은 그 줄을 장부에 적은 시각이다(상태판이 기다린 시간을 센다).
@@ -67,9 +68,13 @@ state가 읽는 주인: Inbox(inbox_read.py) · GitHub(gh, CLAUDE_CONDUCTOR_GH�
     「옮긴 것」 칸도 --json에만 있다. 다른 줄로 옮긴 부탁 · 약속의 번호 · 종류 · 글 · 적은 시각 · 닫은 시각 · 옮긴 줄 · 마지막 줄이고, 있으면 제목이다.
         마지막 줄(옮김을 끝까지 따라간 줄)이 열려 있거나 옮긴 지 ENDED_DAYS일 안이면 싣는다. 칸의 「며칠」은 ENDED_DAYS다.
     「남은 부탁」 · 「날짜 지남」 · 「다음 약속」 · 「도는 트랙」의 「딸린 줄」은 그 줄로 옮겨 온 줄의 수다. 없으면 칸이 없다.
-    「실수」 칸도 --json에만 있다. 다른 칸의 꼴에 둘을 더한다. 못 읽었으면 items와 「못 읽은 줄」은 비고 「최근 7일」은 null이다.
+    「장부에 없는 세션」 칸은 이름이 <대상 레포>-<트랙>(뒤에 -verify · -impl · -impl<숫자>가 붙어도 같다)인데 열린 트랙에도, 닫힌 지
+        ENDED_DAYS일 안인 트랙에도 없는 세션의 이름들이다. 트랙 표의 영역 이름과 같거나, `-`가 없거나, scout- · tmp-로 시작하는 것은
+        트랙 세션이 아니라서 뺀다. 글 출력에는 있을 때와 모를 때만 보인다.
+    「실수」 칸도 --json에만 있다. 다른 칸의 꼴에 셋을 더한다. 못 읽었으면 items와 「막은 것」 · 「못 읽은 줄」은 비고 「최근 7일」은 null이다.
         items       [{"ID", "원인", "고칠 것", "묶음", "횟수", "마지막", "최근 기록"}] 원장의 차례. 막은 실수는 없다. 기록이 없으면 횟수 0 · 마지막과 최근 기록 null
                     최근 기록은 「마지막」 날의 「기록」 글이다. 그날 것이 여럿이면 파일에서 가장 뒤의 것
+        막은 것     [{"ID", "원인", "장치 날짜", "놓인 자리", "횟수"}] 막은 실수만. 원장의 차례
         최근 7일    {"새로 난 실수": N, "막아 끝낸 실수": N}
         못 읽은 줄  [{"행", "이유"}] misses.md의 행 번호
     글 출력의 마지막 줄은 명령을 거치지 않은 대기 줄의 수다(--json에는 없다). 대기함의 「올림 대기」 줄 가운데 날짜가 queueSince부터이고
@@ -148,6 +153,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import conductor  # noqa: E402
 import inbox_read  # noqa: E402
 import merge_checks  # noqa: E402
+import tracks_status  # noqa: E402
 
 KINDS = ("부탁", "트랙", "막힘", "판정", "약속")
 TITLED = ("부탁", "약속")  # 제목을 붙일 수 있는 종류
@@ -508,6 +514,36 @@ def read_prs(repo: str) -> list:
     return prs
 
 
+def read_session_names() -> list:
+    """이 맥에 떠 있는 세션의 이름들. 이름만 꺼내고 폴더 · 세션 번호는 버린다. 실패하면 Stop."""
+    try:
+        out = merge_checks.run([os.environ.get("CLAUDE_CONDUCTOR_CLAUDE") or "claude", "agents", "--json"], GH_TIMEOUT_S)
+    except subprocess.TimeoutExpired:
+        raise Stop("세션 목록 시간 초과")
+    if out is None:
+        raise Stop("세션 목록 명령 실패")
+    found = json.loads(out)
+    if not isinstance(found, list) or not all(isinstance(x, dict) for x in found):
+        raise Stop("세션 목록의 꼴이 다름")
+    return [x["name"] for x in found if isinstance(x.get("name"), str)]
+
+
+def unlisted_sessions(names, rows, repos) -> list:
+    """트랙 세션의 이름인데 장부에 그 트랙이 없는 것. 열린 트랙과 ENDED_DAYS일 안에 닫힌 트랙은 있는 것으로 본다."""
+    known = {r["트랙"] for r in open_rows(rows) if r["종류"] == "트랙"}
+    known |= {x["트랙"] for x in ended_tracks(rows, now() - timedelta(days=ENDED_DAYS))}
+    areas = {Path(r).name: tracks_status.tracks_of(Path(r)) for r in repos}
+    out = []
+    for name in names:
+        # 레포 이름의 앞부분이 겹치면(app · app-web) 어느 쪽인지 모른다. 하나라도 맞으면 알리지 않는다
+        rests = [(name[len(repo) + 1:], own) for repo, own in areas.items() if name.startswith(repo + "-")]
+        tracks = [(rest, re.sub(r"-(verify|impl\d*)$", "", rest), own) for rest, own in rests]
+        if tracks and not any(rest in known or track in known or track in own or "-" not in track
+                              or track.startswith(("scout-", "tmp-")) for rest, track, own in tracks):
+            out.append(name)
+    return sorted(set(out))
+
+
 def track_prs(row: dict, rows, owners: dict):
     """(트랙 줄 row의 PR 목록, 못 읽은 이유 또는 None). 브랜치 마지막 낱말이 트랙 이름으로 시작하고, 트랙을 연 뒤에 만든 것.
     이름이 겹치면(abc · abc-def) PR을 만들 때 열려 있던 트랙 가운데 가장 길게 맞는 쪽의 것이다."""
@@ -693,6 +729,7 @@ def read_misses(path, today: str) -> dict:
             unread.append({"행": n, "이유": why})
 
     found = [{"ID": k, "원인": x["원인"], "고칠 것": x["고칠 것"], "묶음": _miss_group(x, days[k]),
+              "장치 날짜": x["장치 날짜"], "놓인 자리": x["놓인 자리"],
               "횟수": len(days[k]), "마지막": max(days[k], default=None), "최근 기록": latest.get(k)}
              for k, x in causes.items()]
     ended = sum(x["묶음"] == BLOCKED and since <= causes[x["ID"]]["장치 날짜"] for x in found)
@@ -1043,6 +1080,9 @@ def build_state(rows, bad, seat: Path, today: str) -> dict:
             jobs[("note", r["할 일 노트"])] = lambda rel=r["할 일 노트"]: note_status(
                 note_file(rel).read_text(encoding="utf-8"))
     jobs["missing"] = lambda: vault_missing(closed_tracks(rows))
+    repos = conductor.repos()
+    if repos:  # 대상 레포가 없으면 견줄 이름이 없다
+        jobs["sessions"] = lambda: unlisted_sessions(read_session_names(), rows, repos)
     owners = gather(jobs)
 
     loads = carried(rows)
@@ -1085,18 +1125,23 @@ def build_state(rows, bad, seat: Path, today: str) -> dict:
     if any(p["bad"] for p in projects):
         unread.append({"어디": "Inbox", "개수": sum(p["bad"] for p in projects)})
     missing, missing_why = owners["missing"]
+    unlisted, unlisted_why = owners.get("sessions", ([], None))
+    blocked = [{k: x[k] for k in ("ID", "원인", "장치 날짜", "놓인 자리", "횟수")}
+               for x in misses["원인"] if x["묶음"] == BLOCKED] if misses else []
     return {
         "장부": {"ok": True, "why": None, "있음": True, "오늘": today},
         "내 차례": _cell(asks, why),
         "막힌 것": _cell({**plain(r), "시각": r["시각"]} for r in opened if r["종류"] == "막힘"),
         "날짜 지남": _cell(dict(x, 오늘=x["날짜"] == today) for x in dated if x["날짜"] <= today),
         "도는 트랙": _cell(running),
+        "장부에 없는 세션": _cell(unlisted or [], unlisted_why),
         "끝난 트랙": _cell(ended_tracks(rows, now() - timedelta(days=ENDED_DAYS))),
         "남은 부탁": _cell(asked(r) for r in opened if r["종류"] == "부탁"),
         "끝난 것": {**_cell(ended_asks(rows, now() - timedelta(days=ENDED_DAYS))), "며칠": ENDED_DAYS},
         "옮긴 것": {**_cell(moved_asks(rows, now() - timedelta(days=ENDED_DAYS))), "며칠": ENDED_DAYS},
         "놓친 것": _cell([] if misses_why else [{"열린 원인": len(to_block), "고칠 것 빈 또 난 실수": unplanned}], misses_why),
-        "실수": {**_cell(to_block, misses_why), "최근 7일": misses["최근 7일"] if misses else None,
+        "실수": {**_cell(({k: v for k, v in x.items() if k not in ("장치 날짜", "놓인 자리")} for x in to_block), misses_why),
+               "막은 것": blocked, "최근 7일": misses["최근 7일"] if misses else None,
                "못 읽은 줄": misses["못 읽은 줄"] if misses else []},
         "다음 약속": _cell([x for x in dated if x["날짜"] > today] + [titled(r) for r in promises if "날짜" not in r]),
         "볼트에 덜 적음": _cell(missing or [], missing_why),
@@ -1169,7 +1214,7 @@ def render_state(state: dict) -> str:
         return " · ".join([f"{g} {groups.count(g)}" for g in MISS_GROUPS] + ([f"기록 없는 원인 {bare}"] if bare else []))
 
     show = {"내 차례": lambda x: f"{clean(x['이름']) or '(이름 없음)'} {x['질문']} (Inbox)", "막힌 것": note, "날짜 지남": due,
-            "도는 트랙": _track_line, "남은 부탁": note, "놓친 것": missed, "다음 약속": due,
+            "도는 트랙": _track_line, "장부에 없는 세션": clean, "남은 부탁": note, "놓친 것": missed, "다음 약속": due,
             "볼트에 덜 적음": lambda x: f"{x['트랙']} ({x['빠진 것']})", "못 읽은 줄": unread}
     out = ["[지휘 장부]"]
     for name, line in show.items():
@@ -1195,7 +1240,7 @@ def render_state(state: dict) -> str:
         if not cell["ok"]:
             lines.append(f"모름 ({clean(cell['why'])})")
         if not lines:
-            if name in ("볼트에 덜 적음", "못 읽은 줄"):  # 있을 때만 보이는 줄
+            if name in ("장부에 없는 세션", "볼트에 덜 적음", "못 읽은 줄"):  # 있을 때만 보이는 줄
                 continue
             lines = ["없음"]
         width = sum(2 if unicodedata.east_asian_width(c) in "WF" else 1 for c in name)

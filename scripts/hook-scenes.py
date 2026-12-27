@@ -1015,7 +1015,7 @@ SCENES = [
     fake("hks-seat-lines", "seat_repos", "conductor-context.sh", SESSION_START,
          {"rc": 0, "log": "shown", "out_has": ["[지휘 장부]", "[지휘 현황] 대상 레포 3", "[레포] 손댈 것 없음: calm · local", "- busy — 트랙 하나"],
           "out_lacks": ["지휘 이슈", "[explain]", "조회 실패"], "absent": ["{asked}"]}, [],
-         env={"CLAUDE_CONDUCTOR_GH": "{gh}", "CLAUDE_CONDUCTOR_TS": "{ts}"}),
+         env={"CLAUDE_CONDUCTOR_GH": "{gh}", "CLAUDE_CONDUCTOR_TS": "{ts}", "CLAUDE_CONDUCTOR_CLAUDE": "{claude}"}),
     # 변수 바로 뒤에 한글이 붙은 명령을 알린다(ADR-122). 늘 종료 0 이고, 셸이 값을 넣지 않는 자리는 알리지 않는다
     vhg("vhg-notice-double-quote", 'echo "$B를 읽고"', VHG_NOTICE),
     vhg("vhg-notice-bare", "echo $B를", VHG_NOTICE),
@@ -2263,7 +2263,7 @@ def setup_seat_repos(base, home, env):
     with open(os.path.join(home, ".claude", "conductor.json"), "w", encoding="utf-8") as f:
         json.dump({"seat": names["repo"], "repos": targets}, f)
     asked = os.path.join(base, "gh-issue-asked")
-    for tool, body in (("gh", f'[ "$1" = issue ] && : > "{asked}"\necho "[]"\n'),
+    for tool, body in (("gh", f'[ "$1" = issue ] && : > "{asked}"\necho "[]"\n'), ("claude", 'echo "[]"\n'),
                        ("ts", '[ "$(basename "$PWD")" = busy ] && echo "트랙 하나"\nexit 0\n')):
         names[tool] = os.path.join(base, "seat-" + tool)
         with open(names[tool], "w", encoding="utf-8") as f:
@@ -2879,6 +2879,48 @@ def setup_ledger(base, home, env, rows=()):
     return names
 
 
+# 위에 더해 막은 실수 M-5. 「고칠 것」은 다 찼다
+LEDGER_FILLED = LEDGER_MISSES.replace("| docs/a.md | |", "| docs/a.md | 고칠 예정(다음 출시 전) scripts/i18n.sh |").replace(
+    "\n\n## 기록", "\n| M-5 | 빈 화면을 냄 | 2026-03-02 | 코드 · 검사 | scripts/blank.sh | |\n\n## 기록") + "- 2026-03-01 · M-5 · 첫 화면이 빔\n"
+# 떠 있는 세션: 열린 트랙 web-fix · 며칠 전 닫힌 old-fix · 장부에 없는 lost-fix 둘 · 영역 web · 조사 · 1회용 · 영역 뒤에 -verify · 다른 이름
+LEDGER_SESSIONS = ["sample-web-fix-verify", "sample-old-fix", "sample-lost-fix", "sample-lost-fix-impl2", "sample-web", "sample-scout-speed",
+                   "sample-tmp-look", "sample-web-api-verify", "elsewhere-lost-fix", "sample"]
+LEDGER_SESSION_ROWS = [ldg_row(1, "트랙", "화면 고치기", 3, track="web-fix"), ldg_row(2, "트랙", "옛 화면", 3, track="old-fix"),
+                       ldg_row(3, "트랙", "끝", 2, track="old-fix", closes=2, task="done")]
+
+
+def setup_ledger_cells(base, home, env, claude="", rows=(), misses=LEDGER_FILLED):
+    """setup_ledger 에 더해: 대상 레포 sample(영역 web · web-api)과 가짜 claude. misses 가 None 이면 실수 원장이 없다."""
+    names = setup_ledger(base, home, env, rows)
+    book = os.path.join(names["repo"], "misses.md")
+    os.remove(book)
+    if misses is not None:
+        with open(book, "w", encoding="utf-8") as f:
+            f.write(misses)
+    if claude:
+        sample = os.path.join(base, "sample")
+        os.makedirs(os.path.join(sample, ".claude", "references"))
+        with open(os.path.join(sample, ".claude", "references", "tracks.md"), "w", encoding="utf-8") as f:
+            f.write("| 트랙 | 소유 경로 |\n|---|---|\n| `web` | `web/**` |\n| `web-api` | `api/**` |\n")
+        with open(os.path.join(home, ".claude", "conductor.json"), "w", encoding="utf-8") as f:
+            json.dump({"seat": names["repo"], "repos": [sample]}, f)
+        tool = os.path.join(base, "claude")
+        with open(tool, "w", encoding="utf-8") as f:
+            f.write("#!/bin/bash\n" + claude)
+        os.chmod(tool, 0o755)
+        env["CLAUDE_CONDUCTOR_CLAUDE"] = tool
+    return names
+
+
+def _sessions(names):
+    return "echo '" + json.dumps([{"name": n, "cwd": "/x/비밀 폴더"} for n in names], ensure_ascii=False) + "'\n"
+
+
+SETUPS.update({
+    "ledger_sessions": functools.partial(setup_ledger_cells, claude=_sessions(LEDGER_SESSIONS), rows=LEDGER_SESSION_ROWS),
+    "ledger_sessions_none": functools.partial(setup_ledger_cells, claude=_sessions(["sample-web-fix"]), rows=LEDGER_SESSION_ROWS),
+    "ledger_sessions_fail": functools.partial(setup_ledger_cells, claude="exit 1\n", rows=LEDGER_SESSION_ROWS),
+    "ledger_sessions_odd": functools.partial(setup_ledger_cells, claude="echo '{}'\n", rows=LEDGER_SESSION_ROWS)})
 SETUPS["ledger_none"] = setup_seat   # 지휘 자리만 있고 장부가 없다
 SETUPS.update({"ledger_" + k: functools.partial(setup_ledger, rows=rows) for k, rows in LEDGER_BOOKS.items()})
 
@@ -2934,6 +2976,14 @@ SCENES += [
     ldg("state-track", "8. 상황별 동작", "to_track", ["state"], 0, " · 딸린 줄 1"),
     ldg("state-misses", "AC-6", "open", ["state"], 0, "또 난 실수 3", "또 난 실수 중 고칠 것이 빈 것 1: M-1\n"),
     ldg("state-wrong-cells", "ARCHITECTURE 칸", "wrong_cells", ["state"], 0, "칸 못 읽은 줄: 2."),
+    ldg("state-blocked", "AC-1", "sessions", ["state", "--json"], 0, '"막은 것": [{"ID": "M-5", "원인": "빈 화면을 냄", "장치 날짜": "2026-03-02", "놓인 자리": "scripts/blank.sh", "횟수": 1}]',
+        lacks=['"ID": "M-5", "원인": "빈 화면을 냄", "고칠 것"', "비밀 폴더"]),
+    ldg("state-blocked-items", "R-1", "sessions", ["state", "--json"], 0,
+        '{"ID": "M-4", "원인": "시험 계정이 남음", "고칠 것": "", "묶음": "글로만 막은 실수", "횟수": 1, "마지막": "2026-03-01", "최근 기록": "둘이 남음"}], "막은 것"'),
+    ldg("state-sessions", "AC-8", "sessions", ["state"], 0, "장부에 없는 세션  sample-lost-fix\n           sample-lost-fix-impl2\n남은 부탁"),
+    ldg("state-sessions-none", "8. 상황별 동작", "sessions_none", ["state"], 0, "[지휘 장부]", lacks=["장부에 없는 세션"]),
+    ldg("state-sessions-fail", "AC-9", "sessions_fail", ["state"], 0, "장부에 없는 세션  모름 (세션 목록 명령 실패)\n남은 부탁", "도는 트랙  web-fix"),
+    ldg("state-sessions-odd", "AC-9", "sessions_odd", ["state"], 0, "장부에 없는 세션  모름 (세션 목록의 꼴이 다름)"),
     # 찾기
     ldg("find-chain", "AC-1", "chain", ["find", "1"], 0, SAME, "#1 판정", "트랙 web", "버튼 색은 파랑", "바뀜: #2 → #3", "지금 판정 #3", "테마를 따른다"),
     ldg("find-hash", "10. 상세 설계", "chain", ["find", "#1"], 0, "바뀜: #2 → #3"),

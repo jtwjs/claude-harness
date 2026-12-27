@@ -7,8 +7,9 @@
     {
       "step": 1,
       "name": "ledger-state-cells",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "`python3 scripts/hook-scenes.py`: 장면 1104개 · 어긋남 0"
     },
     {
       "step": 2,
