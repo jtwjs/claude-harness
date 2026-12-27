@@ -13,6 +13,7 @@ import jakarta.validation.constraints.NotNull
 import jakarta.validation.groups.Default
 import org.springdoc.core.customizers.GlobalOpenApiCustomizer
 import org.springdoc.core.providers.ObjectMapperProvider
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.stereotype.Component
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.reflect.full.memberProperties
@@ -26,8 +27,10 @@ import kotlin.reflect.full.memberProperties
  *   `Boolean = false` 는 빠져도 되니 맞지만, `@NotBlank String? = null` 은 빠지면 400 이다.
  *
  * springdoc 의 빼기는 HIGHEST_PRECEDENCE 이고 이 클래스는 순서 표시가 없어 LOWEST_PRECEDENCE 라, 되돌리기가 늘 나중에 돈다. `@Order` 를 달지 않는다.
+ * API 문서를 끄면 springdoc 의 빈이 없어 이 빈도 만들지 않는다.
  */
 @Component
+@ConditionalOnProperty(name = ["springdoc.api-docs.enabled"], matchIfMissing = true)
 class KotlinRequiredSchemaConverter(
     private val validator: Validator,
     private val objectMapperProvider: ObjectMapperProvider,

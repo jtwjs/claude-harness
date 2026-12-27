@@ -6,6 +6,7 @@ import jakarta.validation.Valid
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
 import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.ObjectProvider
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RestController
 import tools.jackson.databind.json.JsonMapper
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 // 계약의 required 가 서버가 실제로 요구하는 것과 같은지 본다. 예시 도메인과 상관없이 돈다.
 @SpringBootTest
@@ -138,5 +140,17 @@ class KotlinRequiredSchemaConverterTest(
         fun pairRequest(
             @Valid @RequestBody body: ProbePairRequest,
         ) = Unit
+    }
+}
+
+// springdoc 의 빈을 생성자로 받으므로, API 문서를 끄면 변환기도 같이 빠져야 앱이 뜬다.
+@SpringBootTest(properties = ["springdoc.api-docs.enabled=false"])
+@Import(TestcontainersConfiguration::class)
+class KotlinRequiredSchemaConverterDisabledTest(
+    @Autowired private val converters: ObjectProvider<KotlinRequiredSchemaConverter>,
+) {
+    @Test
+    fun `API 문서를 꺼도 앱이 뜬다`() {
+        assertNull(converters.ifAvailable)
     }
 }
