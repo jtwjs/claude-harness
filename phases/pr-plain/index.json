@@ -7,8 +7,9 @@
     {
       "step": 1,
       "name": "guard-counts-open-findings",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 57d81574(테스트 없음, ADR-072) → 구현 4d42a13c. human_left에 본문 23개를 넣어 어긋남 0. hook-scenes.py 장면 1098개 어긋남 0. 굵은 글자 밖 콜론 꼴도 센다(구현 세션이 정함)"
     },
     {
       "step": 2,
