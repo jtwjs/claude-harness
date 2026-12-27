@@ -29,8 +29,9 @@
     {
       "step": 4,
       "name": "rule-judgment-base-branch",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 브랜치를 구하는 법 한 줄을 더함(2줄 더함 · 0줄 지움) · 테스트 6a3e983dc1054e6b0c7487654ffc50e057285d5a"
     }
   ],
   "reviews": [
@@ -41,7 +42,7 @@
         {
           "grade": "🟡",
           "text": "e631ec3-1 옮긴 규칙 판정 글에 기준 브랜치를 구하는 법이 없다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         }
       ]
     }
