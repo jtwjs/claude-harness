@@ -41,7 +41,7 @@ mkdir -p ~/.config/claude-harness   # 비공개 목록 자리: ~/.config/claude-
 | herdr 설정(자체 알림 · 소리 끔) → `~/.config/herdr/config.toml` | `herdr/config.toml` |
 | Ghostty 설정(글꼴) → `~/.config/ghostty/config.ghostty` | `ghostty/config.ghostty` |
 | 지휘 자리 스크립트 `up` · `track` · `board` → `~/.config/herdr/seat/seat.py` | `herdr/seat/seat.py` |
-| 셸 alias 7개 → `~/.config/zsh/aliases.zsh`. `~/.zshrc`에 부르는 줄이 없으면 받기 때 끝에 한 줄 더한다(아래 「셸 alias」) | `zsh/aliases.zsh` |
+| 셸 alias 7개와 `herdr` 함수 → `~/.config/zsh/aliases.zsh`. `~/.zshrc`에 부르는 줄이 없으면 받기 때 끝에 한 줄 더한다(아래 「셸 alias」) | `zsh/aliases.zsh` |
 | herdr 연동 SessionStart 훅 줄(herdr가 Claude 세션을 칸에 잇는다). 훅이 부르는 `~/.claude/hooks/herdr-agent-state.sh`는 herdr가 관리하는 파일이라 옮기지 않고, 새 맥에서 `herdr integration install claude`로 깐다 | `claude/settings.json` |
 
 옮기지 않는 것: autoMode 규칙(회사 정보 포함), aside-browser 스킬(Aside 앱 관리), 로그인·대화 기록·캐시, claude.ai 커넥터와 동기화 스킬(계정에 따라온다), 아래 키 3개.
@@ -305,8 +305,22 @@ CPU와 메모리는 두 곳에 보인다. 못 읽은 값은 「모름」이다.
 | `sb` | `python3 ~/.config/herdr/seat/seat.py board --conductor conductor --timeout-min 15 --interval 2` | 지휘 세션용 상태판을 띄운다. 2초마다 갱신하고 15분 조용하면 알린다. 맨 위에 막힘 · 내 차례 · 기한의 수가 있고, 그 아래가 경고(있을 때만) → 급한 줄 → 진행 묶음 → 일하는 트랙 → 빈 워크트리 → 이 맥이다 |
 | `nu` | `nvm use` | 폴더의 `.nvmrc`에 적힌 Node 버전으로 바꾼다 |
 | `pf` | `pnpm --filter` | 모노레포에서 패키지 하나만 골라 pnpm 명령을 돌린다 |
+| `herdr` (함수) | `herdr-click` 또는 `herdr` | 인자 없이 치면 링크를 한 번 클릭해 여는 판을 연다. 인자가 있으면 늘 원래 herdr다(아래 「한 번 클릭으로 링크 열기」) |
 
 `cc`는 대화형 셸에서 시스템 C 컴파일러 `cc`를 가린다. 스크립트 · Makefile은 alias를 읽지 않아 영향이 없다. 셸에서 컴파일러를 부를 때는 `command cc`로 친다.
+
+## 한 번 클릭으로 링크 열기
+
+herdr는 링크를 Ctrl 클릭으로 연다. `herdr-click`은 한 번 클릭으로 여는 판이다. herdr 0.9.5의 화면 쪽만 고쳤다(`herdr/click/`의 패치). 떠 있는 서버가 있으면 거기에 붙고, 없으면 이 판이 서버도 띄운다.
+
+- 만들기: 맥마다 한 번 레포 최상위에서 `bash dotfiles/herdr/click/build.sh`를 돌린다. `sync.sh`는 만들지 않는다. Apple 칩 맥만 되고 `git`과 `cargo`(`brew install rust`)가 있어야 한다. 만든 파일은 `~/.local/share/herdr-click/`에, 링크는 `~/.local/bin/herdr-click`에 둔다. `~/.local/bin`이 `PATH`에 있어야 한다.
+- 쓰기: 새 터미널에서 `herdr`를 친다. `herdr-click`이 없으면 원래 herdr가 열린다.
+- 새 판이 나왔을 때: brew가 herdr를 올리면 두 판이 달라진다. 그러면 `herdr`는 까닭을 한 줄로 알리고 원래 herdr를 연다. 그 줄은 herdr 화면에 가려져 herdr를 나온 뒤에 보인다. 다시 쓰려면 `build.sh`의 `VERSION` · `COMMIT`과 패치 파일 이름을 새 판으로 고친다. herdr가 요구하는 Zig가 바뀌었으면 `ZIG_VERSION` · `ZIG_SHA256`도 고친다. 그다음 `build.sh`를 다시 돌린다. 패치가 안 맞으면 스크립트가 멈추고, 그때는 패치를 새 판에 맞춰 고친다. 스크립트는 herdr의 시험을 돌리지 않는다. 패치를 고쳤으면 herdr 소스에 패치를 붙이고 `ZIG`로 Zig를 가리킨 뒤 `cargo test --locked --bin herdr client::shell`을 돌린다.
+- 되돌리기: `~/.local/bin/herdr-click`과 `~/.local/share/herdr-click/`을 지운다. 이 판이 띄운 서버는 파일을 지워도 계속 떠 있다. 서버까지 되돌리려면 하던 일을 마친 뒤 `command herdr server stop`으로 끄고 다시 연다. 끄면 칸에서 돌던 것도 끝난다. 한 번만 원래 것을 열려면 `command herdr`를 친다.
+- 한계
+  - 링크 글자를 두 번 클릭해 고르면 브라우저도 열린다.
+  - 마우스를 직접 받는 앱에서는 클릭이 앱에도 간다. 그 앱도 클릭으로 링크를 열면 같은 링크가 두 번 열릴 수 있다.
+  - 이 판이 띄운 서버는 새 판을 알릴 때 `brew upgrade herdr` 대신 `herdr update`를 권할 수 있다. brew로 깔았으면 `brew upgrade herdr`로 올린다.
 
 ## 원칙·안전장치
 
