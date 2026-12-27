@@ -101,7 +101,7 @@ class Board:
 
     def tick(self, agents: list, now: float, tracks=None, waiting=None, restarts=None, track_of=None) -> Tick:
         """tracks: 알림 · 깨우기 대상 이름 집합. 빈 집합이면 아무도 대상이 아니고, None이면 지휘 밖 모든 칸이다.
-        waiting: 답 대기 칸 이름 집합(이어진 Inbox 스레드에 열린 질문 · blocked step). 그 칸의 idle · done · unknown
+        waiting: 답 대기 칸 이름 집합(그 트랙의 Inbox 스레드에 열린 질문 · blocked step). 그 칸의 idle · done · unknown
         구간은 시간 초과로 깨우지 않는다.
         restarts: 칸 이름 → 다시 잴 시각(스레드 질문이 닫힌 시각 · blocked가 풀린 바퀴). 시간 초과는 구간 시작과
         이 시각 중 늦은 쪽부터 잰다.
@@ -3962,7 +3962,7 @@ def _thread_links(projects: List[dict], tracks: List[dict]) -> Dict[str, Tuple[s
 
 
 def link_threads(projects: List[dict], tracks: List[dict]) -> Dict[str, str]:
-    """Inbox 스레드 id → 트랙 이름. 트랙 하나 = 스레드 하나.
+    """Inbox 스레드 id → 트랙 이름. ③으로만 이어진 것(folder_threads)은 앞 작업의 것일 수 있다.
     같은 레포 프로젝트(root == 트랙 repo, 끝 / 뗌)의 트랙만 후보로, 스레드마다 ① 이름 앞머리 「<짧은 이름> · 」
     ② PR 머리 브랜치 == 트랙 브랜치 ③ 첨부 경로가 트랙 worktree 안 순으로 보고, 단계마다 tracks 순서의 첫 트랙."""
     return {th: track for th, (track, _) in _thread_links(projects, tracks).items()}
@@ -5044,9 +5044,11 @@ class BoardLoop:
             warnings.append(f"Inbox {inbox['bad']}줄 못 읽음")
         visible = self._visible(inbox, conf)
         linkable = [p for _, p in visible], [i for i in info_of.values() if i["repo"]]
-        links = link_threads(*linkable)
+        links, by_folder = link_threads(*linkable), folder_threads(*linkable)
+        # 트랙의 스레드: 이름이나 브랜치로 이어진 것만. 폴더로만 이어진 것은 같은 워크트리를 쓴 앞 작업의 것일 수 있다
+        own = {th: track for th, track in links.items() if th not in by_folder}
 
-        # 답 대기: 이어진 스레드에 열린 질문이 있거나 blocked step이 있는 트랙. 다시 재기: 닫힌 시각 · 풀린 바퀴
+        # 답 대기: 트랙의 스레드에 열린 질문이 있거나 blocked step이 있는 트랙. 다시 재기: 닫힌 시각 · 풀린 바퀴
         blocked_now = {track for track, names in names_of.items() if any(phase_of[n]["blocked"] for n in names)}
         for track in self._blocked_prev - blocked_now:
             self._unblocked_at[track] = now
@@ -5056,10 +5058,10 @@ class BoardLoop:
         asked_tracks: set = set()  # 열린 질문이 있는 트랙. blocked step은 사용자를 기다린다는 근거가 아니라 넣지 않는다
         stopped_tracks: set = set()  # 그 가운데 답이 없으면 못 나가는 질문
         thread_title: Dict[str, Tuple[bool, str]] = {}  # 트랙 → (보관됐나, 스레드 이름). 보관 안 된 첫 스레드
-        thread_of: Dict[str, Tuple[float, str]] = {}  # 트랙 → (last_at, 스레드 id) 가장 늦은 이어진 스레드
+        thread_of: Dict[str, Tuple[float, str]] = {}  # 트랙 → (last_at, 스레드 id) 가장 늦은 스레드
         for _, p in visible:
             for th in p.get("threads") or []:
-                track = links.get(str(th.get("id")))
+                track = own.get(str(th.get("id")))
                 if track is None:
                     continue
                 if th.get("open"):
@@ -5266,7 +5268,7 @@ class BoardLoop:
             tid = tid or thread_of.get(track, (0, None))[1]
             doc_threads.add(tid)
             my_turn.append({"kind": "doc", "since": d["since"], "project": project, "thread": tid, "track": track})
-        # 스레드 · 사용자 차례: 보이는 프로젝트에서 이어졌거나 사람 몫(열린 질문 · 설계서 · 열린 PR)이 있는 스레드
+        # 스레드 · 사용자 차례: 보이는 프로젝트에서 트랙의 것이거나 사람 몫(열린 질문 · 설계서 · 열린 PR)이 있는 스레드
         threads: List[dict] = []
         decisions = 0
         midnight = local_midnight(now)
@@ -5274,7 +5276,7 @@ class BoardLoop:
         for pname, p in visible:
             for th in p.get("threads") or []:
                 tid = str(th.get("id"))
-                track = links.get(tid)
+                track = own.get(tid)
                 decisions += sum(1 for at in th.get("picked") or [] if at >= midnight)
                 open_prs = [pr for pr in th.get("pulls") or [] if pr.get("state") == "open" and not pr.get("archived")]
                 if track is None and tid not in doc_threads and not (th.get("open") or th.get("doc") or open_prs):
@@ -5329,7 +5331,7 @@ class BoardLoop:
             "dotfiles": gh.get("dotfiles") or dict(SYNC_UNKNOWN),
             "inbox": {"ok": inbox["ok"], "url": inbox["url"]},
             "docs_ok": docs is not None,
-            "checklists": pick_checklists(visible, links, folder_threads(*linkable), now) if conf is not None else None,
+            "checklists": pick_checklists(visible, links, by_folder, now) if conf is not None else None,
             "cleanup": cleanup,
             "machine": {"usage": read_usage(now), "cpu": self._cpu.read(), "memory": read_memory()},
             "tab_bar_width": self._tab_bar_width(),
