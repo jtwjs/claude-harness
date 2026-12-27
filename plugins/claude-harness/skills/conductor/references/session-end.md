@@ -17,8 +17,9 @@ PR이 여러 개인 작업은 마지막 PR 전까지 PR마다 구현 세션만 �
      2. 회차 기록을 연다. 작업 폴더는 다음 작업일 수 있으니 PR의 머리에서, `phases/`를 지운 커밋의 바로 앞 커밋을 찾는다. 지운 커밋이 안 나오고 원문 파일도 없으면 넘어간다
 
         ```bash
-        git -C <작업 폴더> fetch -q origin refs/pull/<N>/head
-        git -C <작업 폴더> log --diff-filter=D --format=%H --name-only -1 origin/<기준 브랜치>..FETCH_HEAD -- 'phases/*/index.json'   # 지운 커밋과 파일 경로
+        git -C <작업 폴더> fetch -q origin <기준 브랜치> && git -C <작업 폴더> fetch -q origin refs/pull/<N>/head
+        base=$(gh pr view <N> -R <owner>/<repo> --json baseRefOid --jq .baseRefOid) &&
+          git -C <작업 폴더> log --diff-filter=D --format=%H --name-only -1 "$base"..FETCH_HEAD -- 'phases/*/index.json'   # 지운 커밋과 파일 경로
         git -C <작업 폴더> show <그 커밋>^:<그 경로>
         ```
 
