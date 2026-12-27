@@ -13,6 +13,7 @@
      하네스 템플릿의 스택 규칙 · 장부 틀(templates/stacks/ 아래 rules/ · ledger/ 의 .md) · CLAUDE.md.tmpl 이다(ADR-078 D16)
   2. PR 본문 Risk Score 30 이하 — 템플릿 머리 줄(`## ⚠️ Risk Score: N/100`)이 코드 블록 밖에 정확히 하나
   3. PR 본문 「사람이 볼 것」 절에 남은 항목 0(ADR-077 D6) — 체크하지 않았고 줄 끝에 「건너뜀」도 없는 항목이 남은 것이다.
+     같은 절의 `안 고친 리뷰 지적:` 줄과 `안 고친 보안 지적` 줄도 하나씩 센다(사용자 2026-12-27). 마지막 ` — ` 바로 뒤가 `건너뜀:`인 줄은 뺀다.
      절이 없으면 통과한다. 누가 체크했는지는 모른다. 어디까지 코드 블록인지 모르는 본문은 멈추는 쪽으로 틀린다
   4. CI 체크 전부 통과 — 리뷰 체크(code-review · code-review-verify · doc-review)는 빼고 센다
   5. 바뀐 파일의 종류에 맞는 리뷰 체크 성공(ADR-044). 코드면 code-review, 검증 code-review-verify 는 `review.verify`대로(기본은 위험한 코드), 글이면 doc-review 다.
@@ -64,6 +65,10 @@ FENCE_OPEN = re.compile(r"(`{3,})[^`]*$")
 ITEM = re.compile(r"([\s>]*)(?:[-*+]|\d+[.)])(?:\s+(.*))?$")
 BOX = re.compile(r"\[([^\]]{0,2})\](?:\s|$)")
 SKIPPED = re.compile(r"(?:^|\s)건너뜀(?:\s*[:：].*)?$")
+# 목록이 아닌 맨 글로 쓴 안 고친 지적 줄. 굵게 쓴 줄도 맞는다
+OPEN_FINDING = re.compile(r"[\s>*]*안 고친 (?:리뷰 지적\**[:：]|보안 지적)")
+# 지적 줄의 건너뜀 표시. 지적 줄은 이유가 자유 글이라 체크칸 줄보다 좁게 읽는다
+FINDING_SKIPPED = re.compile(r"\s—\s+건너뜀\s*[:：][^—]*$")
 # 명령이 하나인지 흐리게 만드는 글자: 연결자 · 줄바꿈 · 치환 · 재지정
 NOT_SIMPLE = re.compile(r"[;&|\n`<>]|\$\(")
 SQUASH = {"-s", "--squash"}
@@ -205,7 +210,7 @@ def visible_lines(body):
 
 
 def human_left(body):
-    """「사람이 볼 것」 절에 남은 항목 수. 절이 없으면 0, 본문을 가를 수 없으면 None."""
+    """「사람이 볼 것」 절에 남은 항목과 안 고친 지적 줄의 수. 절이 없으면 0, 본문을 가를 수 없으면 None."""
     lines = visible_lines(body)
     if lines is None:
         return None
@@ -219,6 +224,8 @@ def human_left(body):
             level = len(opened.group(1))
         m = ITEM.match(ln) if level else None
         if not m:
+            if level and OPEN_FINDING.match(ln) and not FINDING_SKIPPED.search(ln):
+                left += 1
             continue
         indent, text = m.group(1), (m.group(2) or "").strip()
         box = BOX.match(text)
