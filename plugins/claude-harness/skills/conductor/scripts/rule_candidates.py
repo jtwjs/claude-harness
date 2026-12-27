@@ -31,12 +31,13 @@ Usage:
 대기함: secondBrain.queue의 「올림 대기」 줄에 있는 `규칙 후보: <문장> · 이유: … · PR: …` 칸. 줄의 꼴은 track_ledger.py 머리 글에 있다
     이 레포의 후보인지는 후보의 PR 주소로, 주소가 없으면 줄의 허브 링크를 hubFiles와 견줘 가른다(확장자는 있어도 없어도 같다).
     꼴이 다른 줄은 PR을 못 갈랐으니 글 속의 주소를 보지 않고 허브 링크로만 가른다
-    반영됐는지는 같은 키의 「올림 반영」 줄이 있는지로 본다. 표에 같은 문장이 있는 후보는 다시 내지 않는다
+    반영됐는지는 같은 키의 「올림 반영」 줄이 있는지로 본다. 표의 이 레포 줄이나
+    레포를 모르는 줄에 같은 문장이 있는 후보는 다시 내지 않는다. 다른 레포의 줄과는 견주지 않는다
     날짜가 secondBrain.queueSince보다 앞선 「올림 대기」 줄은 보지 않고 수만 낸다. 그날 줄과 날짜를 못 읽는 줄은 본다. 반영 줄은 날짜와
     상관없이 읽는다. queueSince가 없으면 모두 본다
     결과
         아직 안 옮김                 반영 줄이 없다
-        옮겼다는데 허브에 없음       반영 줄은 있는데 표에 같은 문장이 없다
+        옮겼다는데 허브에 없음       반영 줄은 있는데 표의 그 줄들에 같은 문장이 없다
         허브의 표를 못 읽어 견주지 못함
         못 받음 N줄                  `규칙 후보: 못 받음`으로 적힌 줄. 키를 보인다. 「없음」이 아니다. 반영된 뒤에는 내지 않는다
         칸이 없음 N줄                줄에 규칙 후보 칸이 없다. 키를 보인다. 반영된 뒤에는 내지 않는다
@@ -170,7 +171,7 @@ def table_rows(text: str) -> list:
 
 
 def read_table(repo: str) -> tuple:
-    """허브의 표를 내고 (못 읽은 줄이 없나, 표에 있는 문장들)을 돌려준다."""
+    """허브의 표를 내고 (못 읽은 줄이 없나, 이 레포의 줄과 레포를 모르는 줄의 문장들)을 돌려준다."""
     rows = table_rows(read_text(table_file(repo), "표를"))
     count, lines, unknown, bad, texts = dict.fromkeys(OPEN + CLOSED, 0), [], [], [], set()
     lost = 0
@@ -180,9 +181,10 @@ def read_table(repo: str) -> tuple:
             bad.append(f"{BAD}: {raw}")
             continue
         number, text, why, pr, answer, _ = cells
-        texts.add(same(text))
         line = f"{number}번 · {answer} · {text} · 이유: {why} · PR: {pr}"
         repos = pr_repos(pr)
+        if not repos or repo in repos:  # 다른 레포의 같은 문장으로 이 레포의 후보를 빼지 않는다
+            texts.add(same(text))
         if not repos:
             lost += 1
             if answer in OPEN:
@@ -225,7 +227,7 @@ def queue_lines(text: str, tail: str) -> tuple:
 
 
 def read_queue(repo: str, texts) -> bool:
-    """대기함을 낸다. texts는 허브의 표에 있는 문장들이고, 표를 못 읽었으면 None이다. 못 읽은 줄이 없으면 True."""
+    """대기함을 낸다. texts는 read_table이 돌려준 문장들이고, 표를 못 읽었으면 None이다. 못 읽은 줄이 없으면 True."""
     brain_root()
     if ledger.brain_cell("queue") in (None, ""):
         raise Unread("설정 없음")
