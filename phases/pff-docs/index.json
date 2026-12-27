@@ -60,6 +60,12 @@
       "status": "completed",
       "tdd": false,
       "summary": "테스트 d603efbc5c85e829a15455c13254441efed85eb3 · 구현 852bf1bd. 고침 1개가 step 글자와 같다. 작은 일의 길 3205바이트"
+    },
+    {
+      "step": 9,
+      "name": "review-round-1",
+      "status": "pending",
+      "tdd": false
     }
   ]
 }
