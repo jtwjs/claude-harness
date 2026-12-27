@@ -2889,8 +2889,11 @@ LEDGER_SESSION_ROWS = [ldg_row(1, "트랙", "화면 고치기", 3, track="web-fi
                        ldg_row(3, "트랙", "끝", 2, track="old-fix", closes=2, task="done")]
 
 
-def setup_ledger_cells(base, home, env, claude="", rows=(), misses=LEDGER_FILLED):
-    """setup_ledger 에 더해: 대상 레포 sample(영역 web · web-api)과 가짜 claude. misses 가 None 이면 실수 원장이 없다."""
+SAMPLE_REPOS = {"sample": ("web", "web-api")}
+
+
+def setup_ledger_cells(base, home, env, claude="", rows=(), misses=LEDGER_FILLED, repos=SAMPLE_REPOS):
+    """setup_ledger 에 더해: 대상 레포 repos(폴더 → 영역들)와 가짜 claude. misses 가 None 이면 실수 원장이 없다."""
     names = setup_ledger(base, home, env, rows)
     book = os.path.join(names["repo"], "misses.md")
     os.remove(book)
@@ -2898,12 +2901,13 @@ def setup_ledger_cells(base, home, env, claude="", rows=(), misses=LEDGER_FILLED
         with open(book, "w", encoding="utf-8") as f:
             f.write(misses)
     if claude:
-        sample = os.path.join(base, "sample")
-        os.makedirs(os.path.join(sample, ".claude", "references"))
-        with open(os.path.join(sample, ".claude", "references", "tracks.md"), "w", encoding="utf-8") as f:
-            f.write("| 트랙 | 소유 경로 |\n|---|---|\n| `web` | `web/**` |\n| `web-api` | `api/**` |\n")
+        for rel, areas in repos.items():
+            refs = os.path.join(base, rel, ".claude", "references")
+            os.makedirs(refs)
+            with open(os.path.join(refs, "tracks.md"), "w", encoding="utf-8") as f:
+                f.write("| 트랙 | 소유 경로 |\n|---|---|\n" + "".join(f"| `{a}` | `{a}/**` |\n" for a in areas))
         with open(os.path.join(home, ".claude", "conductor.json"), "w", encoding="utf-8") as f:
-            json.dump({"seat": names["repo"], "repos": [sample]}, f)
+            json.dump({"seat": names["repo"], "repos": [os.path.join(base, rel) for rel in repos]}, f)
         tool = os.path.join(base, "claude")
         with open(tool, "w", encoding="utf-8") as f:
             f.write("#!/bin/bash\n" + claude)
@@ -2918,6 +2922,10 @@ def _sessions(names):
 
 SETUPS.update({
     "ledger_sessions": functools.partial(setup_ledger_cells, claude=_sessions(LEDGER_SESSIONS), rows=LEDGER_SESSION_ROWS),
+    # 앞부분이 겹치는 레포(sample · sample-app)와 폴더 이름이 같은 레포(other/sample). 영역 세션 셋은 상주라 알리지 않는다
+    "ledger_sessions_repos": functools.partial(
+        setup_ledger_cells, rows=LEDGER_SESSION_ROWS, repos={**SAMPLE_REPOS, "sample-app": ("web-view",), "other/sample": ("ios-app",)},
+        claude=_sessions(["sample-web-api", "sample-ios-app", "sample-app-web-view", "sample-app-new-thing"])),
     "ledger_sessions_none": functools.partial(setup_ledger_cells, claude=_sessions(["sample-web-fix"]), rows=LEDGER_SESSION_ROWS),
     "ledger_sessions_fail": functools.partial(setup_ledger_cells, claude="exit 1\n", rows=LEDGER_SESSION_ROWS),
     "ledger_sessions_odd": functools.partial(setup_ledger_cells, claude="echo '{}'\n", rows=LEDGER_SESSION_ROWS)})
@@ -2958,6 +2966,7 @@ SETUPS.update({"ledger_done_" + k: functools.partial(setup_ledger_cells, rows=TO
 }.items()})
 SETUPS["ledger_done_note"] = setup_ledger_note
 SETUPS["ledger_done_note_checked"] = functools.partial(setup_ledger_note, note=DONE_NOTE.replace("[ ]", "[x]"))
+SETUPS["ledger_done_note_no_part"] = functools.partial(setup_ledger_note, note=DONE_NOTE.split("## 끝 기준")[0] + "할 일\n")
 SETUPS["ledger_none"] = setup_seat   # 지휘 자리만 있고 장부가 없다
 SETUPS.update({"ledger_" + k: functools.partial(setup_ledger, rows=rows) for k, rows in LEDGER_BOOKS.items()})
 
@@ -3019,6 +3028,7 @@ SCENES += [
     ldg("state-blocked-items", "R-1", "sessions", ["state", "--json"], 0,
         '{"ID": "M-4", "원인": "시험 계정이 남음", "고칠 것": "", "묶음": "글로만 막은 실수", "횟수": 1, "마지막": "2026-03-01", "최근 기록": "둘이 남음"}], "막은 것"'),
     ldg("state-sessions", "AC-8", "sessions", ["state"], 0, "장부에 없는 세션  sample-lost-fix\n           sample-lost-fix-impl2\n남은 부탁"),
+    ldg("state-sessions-repos", "8. 상황별 동작", "sessions_repos", ["state"], 0, "장부에 없는 세션  sample-app-new-thing\n남은 부탁"),
     ldg("state-sessions-none", "8. 상황별 동작", "sessions_none", ["state"], 0, "[지휘 장부]", lacks=["장부에 없는 세션"]),
     ldg("state-sessions-fail", "AC-9", "sessions_fail", ["state"], 0, "장부에 없는 세션  모름 (세션 목록 명령 실패)\n남은 부탁", "도는 트랙  web-fix"),
     ldg("state-sessions-odd", "AC-9", "sessions_odd", ["state"], 0, "장부에 없는 세션  모름 (세션 목록의 꼴이 다름)"),
@@ -3039,6 +3049,8 @@ SCENES += [
     ldg("done-task-keep", "AC-7", "done_note", DONE_WEB + ["--task", "keep"], 0, ADDED, "할 일 처리 keep", lacks=["빈 끝 기준"],
         book_has=[("{note}", "status: 🔥 fire")]),
     ldg("done-task-checked", "8. 상황별 동작", "done_note_checked", DONE_WEB + ["--task", "done"], 0, ADDED, "할 일 처리 done",
+        book_has=[("{note}", "status: ✅ done")]),
+    ldg("done-task-no-part", "8. 상황별 동작", "done_note_no_part", DONE_WEB + ["--task", "done"], 0, ADDED, "할 일 노트에 「끝 기준」 절이 없음", "할 일 처리 done",
         book_has=[("{note}", "status: ✅ done")]),
     # 찾기
     ldg("find-chain", "AC-1", "chain", ["find", "1"], 0, SAME, "#1 판정", "트랙 web", "버튼 색은 파랑", "바뀜: #2 → #3", "지금 판정 #3", "테마를 따른다"),

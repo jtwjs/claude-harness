@@ -536,11 +536,11 @@ def unlisted_sessions(names, rows, repos) -> list:
     """트랙 세션의 이름인데 장부에 그 트랙이 없는 것. 열린 트랙과 ENDED_DAYS일 안에 닫힌 트랙은 있는 것으로 본다."""
     known = {r["트랙"] for r in open_rows(rows) if r["종류"] == "트랙"}
     known |= {x["트랙"] for x in ended_tracks(rows, now() - timedelta(days=ENDED_DAYS))}
-    areas = {Path(r).name: tracks_status.tracks_of(Path(r)) for r in repos}
+    areas = [(Path(r).name, tracks_status.tracks_of(Path(r))) for r in repos]
     out = []
     for name in names:
         # 레포 이름의 앞부분이 겹치면(app · app-web) 어느 쪽인지 모른다. 하나라도 맞으면 알리지 않는다
-        rests = [(name[len(repo) + 1:], own) for repo, own in areas.items() if name.startswith(repo + "-")]
+        rests = [(name[len(repo) + 1:], own) for repo, own in areas if name.startswith(repo + "-")]
         tracks = [(rest, re.sub(r"-(verify|impl\d*)$", "", rest), own) for rest, own in rests]
         if tracks and not any(rest in known or track in known or track in own or "-" not in track
                               or track.startswith(("scout-", "tmp-")) for rest, track, own in tracks):
