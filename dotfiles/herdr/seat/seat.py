@@ -2839,7 +2839,7 @@ def _when(at, now: float) -> str:
     return day.strftime("%H:%M" if day.date() == datetime.fromtimestamp(now).date() else "%m-%d %H:%M")
 
 
-# 살펴볼 것의 종류(usage_tally.py가 준 이름) → 제목 · 해 볼 것 · 수 뒤에 붙일 말
+# 살펴볼 것의 종류(usage_tally.py가 준 이름) → 까닭 · 해 볼 것 · 수 뒤에 붙일 말
 _USAGE_WATCH = {
     "압축": ("대화가 길어져 자주 압축된다", "작업이 끝나면 새 대화로 시작한다", ""),
     "처음부터 다시 읽음": ("저장이 풀려 처음부터 다시 읽은 일이 늘었다",
@@ -2899,14 +2899,30 @@ def _week_line(model: dict, width: int, now: float) -> str:
 
 
 def _usage_watch(x: dict, width: int) -> List[str]:
-    """살펴볼 것 하나: 제목 · 두 기간의 막대와 수 · 많은 세션(횟수인 둘에만) · 해 볼 것."""
-    title, todo, tail = _USAGE_WATCH[x["종류"]]
-    texts = tuple(_usage_value(x[k], x["단위"]) + tail for k in ("최근 7일", "그 전"))
-    lines = [_fit(f"  {title}", width)] + _usage_bars(x["최근 7일"], x["그 전"], texts, YELLOW, width)
+    """살펴볼 것 하나: 해 볼 것 · 까닭과 두 기간의 값 · 많은 세션(횟수인 둘에만). 좁으면 값을 남기고 까닭을 줄인다."""
+    why, todo, tail = _USAGE_WATCH[x["종류"]]
+    old, new = (_usage_value(x[k], x["단위"]) for k in ("그 전", "최근 7일"))
+    values = f"  {old} → {new}{tail}"
+    lines = [_sgr(BOLD, _fit(f"  {todo}", width)),
+             _fit("  " + _fit(why, max(1, width - 2 - display_width(values))) + values, width).replace(new + tail, _sgr(YELLOW, new + tail))]
     if x.get("많은 세션"):
-        many = " · ".join(f"{_plain(s['이름'])} {s['횟수']:,}번" for s in x["많은 세션"])
-        lines.append(_sgr(DIM, _fit(f"  많은 세션: {many}", width)))
-    return lines + [_fit(f"  해 볼 것  {todo}", width).replace("해 볼 것", _sgr(CYAN, "해 볼 것"), 1)]
+        head = "  많은 세션: "
+        lines.append(_sgr(DIM, _fit(head + _usage_many(x["많은 세션"], max(1, width - display_width(head))), width)))
+    return lines
+
+
+def _usage_many(sessions: List[dict], width: int) -> str:
+    """많은 세션 → 「이름 12번 (대화 2개) · …」. 이름이 같은 대화는 횟수를 더해 한 번만 쓴다. 많은 것이 앞이다. 받은 것만 더한다.
+    넘치면 뒤의 것을 「외 n개」로 줄이고, 하나도 안 들어가면 그 이름을 줄여 횟수를 남긴다."""
+    by_name: Dict[str, List[int]] = {}
+    for x in sessions:
+        by_name.setdefault(_plain(x["이름"]), []).append(x["횟수"])
+    room = width - (display_width(f" 외 {len(by_name) - 1}개") if len(by_name) > 1 else 0)
+    texts = []
+    for name, ns in sorted(by_name.items(), key=lambda p: -sum(p[1])):
+        tail = f" {sum(ns):,}번" + (f" (대화 {len(ns)}개)" if len(ns) > 1 else "")
+        texts.append(_fit(name, max(1, room - display_width(tail))) + tail)
+    return _some_names(texts, width)
 
 
 def _usage_fine(new: dict, old: Optional[dict], watch: List[str], width: int) -> List[str]:
@@ -2949,29 +2965,29 @@ def _usage_models(new: dict, width: int) -> List[str]:
 def _usage_body(r: dict, week: str, width: int, clock: str) -> List[str]:
     """usage_tally.py의 「다 셈」 결과 → 줄들. 값과 살펴볼 것은 받은 그대로 쓴다. 꼴이 다르면 KeyError 등을 낸다."""
     new, old, watch = r["최근 7일"], r["그 전"], r["살펴볼 것"]
-    lines = [_styled_head("얼마나 썼나", clock, width)]
+    if watch is None:
+        lines = [_styled_head("살펴볼 것 모름", "", width, "  견줄 그 전 7일이 없다")]
+    elif not watch:
+        lines = [_styled_head("살펴볼 것 없음", "", width)]
+    else:
+        lines = [_styled_head(f"살펴볼 것 {len(watch)}", "", width, "  그 전 → 최근 7일", YELLOW)]
+        by_kind = {x["종류"]: x for x in r["견준 것"]}
+        for i, kind in enumerate(watch):
+            lines += ([""] if i else []) + _usage_watch(by_kind[kind], width)
     bars = _usage_bars(new["토큰"], old and old["토큰"], (f"{_tokens_text(new['토큰'])} 토큰",
                                                     f"{_tokens_text(old['토큰'])} 토큰" if old else ""), CYAN, width)
     if not old:
         none = _fit(f"  {_pad('그 전', 8)}{' ' * (3 if width >= _WIDE_MIN else 2)}모름 (그 기간의 기록이 없다)", width)
         bars[1] = none.replace("그 전", _sgr(DIM, "그 전"), 1)
-    lines += bars + [week, ""]
-    if watch is None:
-        lines.append(_styled_head("살펴볼 것 모름", "", width, "  견줄 그 전 7일이 없다"))
-    elif not watch:
-        lines.append(_styled_head("살펴볼 것 없음", "", width))
-    else:
-        lines.append(_styled_head(f"살펴볼 것 {len(watch)}", "", width, color=YELLOW))
-        by_kind = {x["종류"]: x for x in r["견준 것"]}
-        for i, kind in enumerate(watch):
-            lines += ([""] if i else []) + _usage_watch(by_kind[kind], width)
+    lines += ["", _styled_head("얼마나 썼나", clock, width)] + bars + [week]
+    lines += ["", _styled_head("어디에 썼나", "", width)] + _usage_models(new, width)
     fine = _usage_fine(new, old, watch or [], width)
-    lines += ([""] + fine if fine else []) + ["", _styled_head("어디에 썼나", "", width)] + _usage_models(new, width)
+    lines += [""] + fine if fine else []
     files, rows = r["못 읽은 파일"], r["못 읽은 줄"]
     if files or rows:
         what = f"못 읽은 대화 기록 {files:,}개" if files else f"대화 기록에서 못 읽은 줄 {rows:,}개"
         more = f" (다른 기록에서 못 읽은 줄 {rows:,}개도)" if files and rows else ""
-        lines.append(_fit(f"  {what} · 위 숫자에 빠져 있다{more}", width))
+        lines += ["", _fit(f"{what} · 위 숫자에 빠져 있다{more}", width)]
     return lines
 
 
