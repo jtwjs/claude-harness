@@ -29,7 +29,8 @@ Usage:
         못 읽음: <까닭>              표가 링크인 것도 여기 든다
 
 대기함: secondBrain.queue의 「올림 대기」 줄에 있는 `규칙 후보: <문장> · 이유: … · PR: …` 칸. 줄의 꼴은 track_ledger.py 머리 글에 있다
-    이 레포의 후보인지는 후보의 PR 주소로, 주소가 없으면 줄의 허브 링크를 hubFiles와 견줘 가른다(확장자는 있어도 없어도 같다)
+    이 레포의 후보인지는 후보의 PR 주소로, 주소가 없으면 줄의 허브 링크를 hubFiles와 견줘 가른다(확장자는 있어도 없어도 같다).
+    꼴이 다른 줄은 PR을 못 갈랐으니 글 속의 주소를 보지 않고 허브 링크로만 가른다
     반영됐는지는 같은 키의 「올림 반영」 줄이 있는지로 본다. 표에 같은 문장이 있는 후보는 다시 내지 않는다
     날짜가 secondBrain.queueSince보다 앞선 「올림 대기」 줄은 보지 않고 수만 낸다. 그날 줄과 날짜를 못 읽는 줄은 본다. 반영 줄은 날짜와
     상관없이 읽는다. queueSince가 없으면 모두 본다
@@ -267,7 +268,7 @@ def read_queue(repo: str, texts) -> bool:
             text, why_mark, _ = left.rpartition(ledger.RULE_WHY)
             line = f"{key} · {value}"
             if not (pr_mark and why_mark and text.strip()):
-                put(BAD, pr_repos(value) or hub, f"{key} · {CELL} {value} ({BAD})", unread=True)
+                put(BAD, hub, f"{key} · {CELL} {value} ({BAD})", unread=True)
             elif texts is None or same(text) not in texts:
                 put(names[0] if key not in done else names[2] if texts is None else names[1], pr_repos(pr) or hub, line)
     parts = [f"{k} {len(v)}{'줄' if k in ('못 받음', '칸이 없음', UNKNOWN) else '개'}" for k, v in got.items() if v]
