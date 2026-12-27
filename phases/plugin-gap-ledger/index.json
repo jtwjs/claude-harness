@@ -34,8 +34,9 @@
     {
       "step": 5,
       "name": "release-same-version",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "버릴 사본에서 가짜 gh · claude로 여섯 경우: 같음 · 연습에서 같음 · 못 읽음 · 갱신 뒤 다시는 종료 1에 push 0, 다름은 종료 0에 push 1, 연습에서 다름은 종료 0에 push 0"
     },
     {
       "step": 6,
