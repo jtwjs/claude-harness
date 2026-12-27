@@ -108,7 +108,8 @@
       "step": 15,
       "name": "uncommitted-retro-draft",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 dd93e1544f5dd477171c629a1fa463a1ec6f210f"
     }
   ],
   "reviews": [
