@@ -1590,7 +1590,7 @@ def queued_days(track: str) -> list:
     return [day for day, key, _ in found if day is not None and "#" in key and key.rpartition("#")[2] == track]
 
 
-MISS_PLANS = "고칠 예정(<언제나 트랙>) · 시험 중(<셀 날짜>) · 프로그램으로 못 막음: <이유>"
+MISS_PLANS = "고칠 예정(<때 또는 트랙>) · 시험 중(<셀 날짜>) · 프로그램으로 못 막음: <이유>"
 
 
 def unplanned_ids(causes) -> list:

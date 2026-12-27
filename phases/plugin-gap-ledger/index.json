@@ -28,8 +28,9 @@
     {
       "step": 4,
       "name": "debugger-better-structure",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "지어낸 버그에 새 맥락 두 번. 둘 다 새 칸에 무엇을 바꾸나 · 남기는 문제 · 더 드는 일을 썼고, 고친 뒤에는 범위에서 추측 없음"
     },
     {
       "step": 5,
