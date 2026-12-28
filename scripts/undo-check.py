@@ -640,7 +640,8 @@ def report(found, unseen, results, skipped):
         raise RuntimeError(f"네 수의 합이 잰 조각 {len(results)}개와 다르다")
     out = ["못 잡는 것", __doc__.split("못 잡는 것:\n", 1)[1].strip(), ""]
     if len(results) != len(found):
-        out.append(f"끝까지 못 돎: {len(found)}개 가운데 {len(results)}개")
+        out.append(f"끝까지 못 돎: {len(found)}개 가운데 {len(results)}개. "
+                   "다시 돌린다. 또 끊기면 이번 고침의 부분을 모두 손으로 지워 본다")
     out.append(f"조각 {len(found)}개 · " + " · ".join(f"{kind} {len(got)}" for kind, got in rows.items()))
 
     def section(title, lines):
@@ -655,7 +656,8 @@ def report(found, unseen, results, skipped):
         body = lines[next(i for i, ln in enumerate(lines) if ln.startswith("@@ ")) + 1:-1]
         missed += [f"{where(piece)} 고른 시험 {ran}개가 못 잡음", *("    " + ln for ln in body)]
     section("안 잡힘: 장면을 더하기 전에 있는 장면인지 찾아본다. 안 더하면 까닭을 PR에 적는다", missed)
-    section("모름: 손으로 지워 본다", [f"{where(p)} {why}" for p, why in rows[UNKNOWN]])
+    section("모름: 손으로 지워 본다. 통째로 지우면 코드가 깨지는 조각과 새 파일은 부분으로 나눠 지운다",
+            [f"{where(p)} {why}" for p, why in rows[UNKNOWN]])
     section("안 본 파일", [f"- {path}" for path in unseen])
     section("안 돌린 검사", [f"- {name}" for name in sorted(skipped)])
     section("잡힘: 실패한 시험이 그 조각을 보는 시험인지 훑는다", [f"{where(p)} {name}" for p, name in rows[CAUGHT]])
