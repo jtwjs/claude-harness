@@ -7,15 +7,16 @@
     {
       "step": 1,
       "name": "drop-retro-asset-field",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 99c36ddb"
+      "summary": "테스트 99c36ddb · 구현 5ab4cbf7. 「남긴 자산」 7줄 → 0줄, 승인된 글자와 같음"
     },
     {
       "step": 2,
       "name": "add-six-rules",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 5ab4cbf7"
     },
     {
       "step": 3,
