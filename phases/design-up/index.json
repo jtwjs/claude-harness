@@ -1,0 +1,57 @@
+{
+  "project": "claude-harness",
+  "phase": "design-up",
+  "docs": "docs/plans/design-up-2026-12-28",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "capture-check",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "reconcile-guide",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "brief-guide",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "critique-guide",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "plan-guide",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 6,
+      "name": "ledger-template",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 7,
+      "name": "version",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 8,
+      "name": "real-run",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
