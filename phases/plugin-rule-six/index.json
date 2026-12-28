@@ -36,9 +36,9 @@
     {
       "step": 5,
       "name": "fix-trial-lines",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 167d66b1"
+      "summary": "테스트 e06c4d4f · 구현 5bd6bb4c. 네 줄이 허락한 글자와 같음"
     }
   ]
 }
