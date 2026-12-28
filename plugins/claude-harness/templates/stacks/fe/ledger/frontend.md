@@ -53,7 +53,7 @@ paths: ["src/**/*.ts", "src/**/*.tsx"]
 | 로딩 · 빈 결과 · 오류마다 화면 상태와 다시 시도 가능 여부 | | | | |
 | 두 번 처리되면 안 되는 제출 | | | | |
 
-규칙 따름: 서버 상태 도구와 키 규칙 · 바꾼 뒤 무효화는 `hooks.md` 「서버 상태 쓰기와 무효화」(nextjs는 `nextjs.md` 「데이터」) · 폼 검증은 `react-components.md` 「폼」. react-vite에서 `entities/<도메인>/api/`를 고칠 때는 `hooks.md`가 저절로 실리지 않으니 먼저 열어 읽는다. 폼 스키마 파일을 고칠 때는 react-vite와 nextjs 모두 `react-components.md`를 먼저 열어 읽는다
+규칙 따름: 서버 상태 도구와 키 규칙 · 바꾼 뒤 무효화는 `hooks.md` 「서버 상태 쓰기와 무효화」(nextjs는 `nextjs.md` 「데이터」) · 폼 검증은 `react-components.md` 「폼」. `entities/<도메인>/api/`를 고칠 때는 `hooks.md`가, 폼 스키마 파일을 고칠 때는 `react-components.md`가 저절로 실리지 않으니 먼저 열어 읽는다
 
 냄새 따름: `inconsistent_failures`
 
@@ -127,7 +127,7 @@ paths: ["src/**/*.ts", "src/**/*.tsx"]
 |---|---|---|---|---|
 | 스테이징(있음 · 없음 · 주소) | | | | |
 | 풀 E2E를 CI가 어디에 붙여 돌리나(서버를 직접 띄움 · 스테이징에 붙음) | | | | |
-| 핵심 사용자 흐름마다 실제 백엔드로 도는 E2E 하나(목록 자리) | | | | |
+| 핵심 사용자 흐름마다 E2E 하나(목록 자리. 실제 백엔드로 돌지는 `e2e.md`의 방식대로) | | | | |
 | 화면 확인 주소(로컬) | | | | |
 | 스토리 대상 자리(경로. 미정이면 `shared/ui` · `src/entities/<이름>/ui` · 디자인 시스템 패키지) | | | | |
 
