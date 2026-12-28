@@ -21,6 +21,7 @@ Usage:
     usage-tally.json         마지막으로 다 센 결과. 세는 중인 결과로 덮지 않는다
     usage-tally-seen.jsonl   읽은 자리. 파일 하나를 다 읽을 때마다 한 줄을 덧붙이고, 끝날 때 새로 써서 바꾼다. 깨졌으면 버리고 처음부터 읽는다
     usage-tally.lock         잠금
+    앞의 두 이름 뒤에 여덟 글자가 붙은 파일은 쓰다가 강제로 끝나 남은 것이다. 다음 실행이 지운다
 
 읽는 꼴 (대화 기록의 키 이름은 2026-12-22에 세션 기록에서 확인함)
     세션 기록          <폴더>/<프로젝트>/<세션 id>.jsonl
@@ -32,6 +33,7 @@ Usage:
     여기 적은 값만 꺼낸다. 대화 글은 결과에도 읽은 자리에도 쓰지 않는다.
 
 세는 법
+    못 읽은 줄은 최근 7일과 그 전 7일의 것만 센다. 줄의 시각을 못 읽으면 바로 앞 줄의 시각으로 보고, 그것도 없으면 센다.
     같은 답 id는 어느 파일에 있든 한 번이다. 토큰은 칸마다 큰 값, 시각은 이른 값을 쓰고, 세션 기록에 있으면 서브에이전트 기록보다 그쪽 것으로 본다.
     압축 줄도 uuid로 한 번만 센다(이어 간 세션의 기록에는 앞 기록이 베껴진다).
 """
@@ -51,7 +53,8 @@ PERIOD = 168 * HOUR
 REREAD_MIN = 20_000  # 캐시 쓰기가 이만큼이고 캐시 읽기가 0이면 처음부터 다시 읽은 것이다. 실측 한 번으로 고른 값(추정)
 FLOOR = {"번": 5, "%": 5}  # 그 전 값이 이보다 작으면 이 값과 견준다. 작은 수의 2배는 우연이다(실측 없이 고른 값, 추정)
 TOP = 3
-FORMAT = 1  # 읽은 자리의 꼴. 바꾸면 올린다
+FORMAT = 2  # 읽은 자리의 꼴. 바꾸면 올린다
+LEFTOVER = re.compile(r"usage-tally(-seen\.jsonl|\.json)\.[a-z0-9_]{8}")  # put_file의 임시 파일 이름
 TOKENS = ("input_tokens", "output_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")
 IN, OUT, READ, WRITE = range(4)
 
@@ -83,8 +86,9 @@ def count_of(usage: dict, key: str) -> int:
 
 
 def new_entry() -> dict:
-    """기록 파일 하나에서 꺼낸 값. 답은 [id, 모델, 시각, 첫 답인가, 토큰 넷], 압축은 [uuid, 시각]."""
-    return {"자리": 0, "못 읽은 줄": 0, "이름": None, "이른 답": None, "답": [], "압축": []}
+    """기록 파일 하나에서 꺼낸 값. 답은 [id, 모델, 시각, 첫 답인가, 토큰 넷], 압축은 [uuid, 시각].
+    못 읽은 줄은 줄마다의 시각이다(None이면 모름). 앞 시각은 마지막으로 읽은 줄의 시각이다."""
+    return {"자리": 0, "못 읽은 줄": [], "앞 시각": None, "이름": None, "이른 답": None, "답": [], "압축": []}
 
 
 class Reader:
@@ -99,6 +103,7 @@ class Reader:
             return
         try:
             x = json.loads(raw)
+            self._mark(x)
             kind = x.get("type")
             if kind == "assistant":
                 self._answer(x)
@@ -108,7 +113,14 @@ class Reader:
             elif kind == "custom-title" and isinstance(x.get("customTitle"), str) and x["customTitle"].strip():
                 self.entry["이름"] = x["customTitle"].strip()
         except (ValueError, AttributeError, TypeError, RecursionError):  # JSON이 아니거나 답 · 압축 줄의 꼴이 다르다
-            self.entry["못 읽은 줄"] += 1
+            self.entry["못 읽은 줄"].append(self.entry["앞 시각"])
+
+    def _mark(self, x: dict) -> None:
+        """줄의 시각을 적어 둔다. 시각이 없거나 못 읽으면 앞 줄의 것을 그대로 쓴다."""
+        try:
+            self.entry["앞 시각"] = epoch(x.get("timestamp"))
+        except (ValueError, OverflowError):
+            pass
 
     def _answer(self, x: dict) -> None:
         msg = x.get("message")
@@ -205,7 +217,8 @@ class Seen:
 
 def check_entry(e: dict) -> None:
     """꼴이 다르면 ValueError 등을 낸다. 틀린 값이 합계에 섞이지 않게 한다."""
-    ok = (set(e) == set(new_entry()) and all(type(e[k]) is int and e[k] >= 0 for k in ("자리", "못 읽은 줄"))
+    ok = (set(e) == set(new_entry()) and type(e["자리"]) is int and e["자리"] >= 0
+          and all(isinstance(t, (int, float, type(None))) for t in [e["앞 시각"], *e["못 읽은 줄"]])
           and isinstance(e["이름"], (str, type(None))) and isinstance(e["이른 답"], (int, float, type(None)))
           and all(isinstance(k, (str, type(None))) and isinstance(m, str) and isinstance(t, (int, float)) and isinstance(first, bool)
                   and len(tokens) == 4 and all(type(n) is int for n in tokens) for k, m, t, first, tokens in e["답"])
@@ -223,6 +236,16 @@ def put_file(path: Path, data: bytes) -> None:
     except BaseException:
         os.unlink(tmp)
         raise
+
+
+def drop_leftovers(folder: Path) -> None:
+    """put_file이 쓰다가 강제로 끝나 남긴 임시 파일을 지운다. 잠금을 쥔 뒤에만 부른다. 못 지우면 둔다."""
+    for path in folder.iterdir():
+        if LEFTOVER.fullmatch(path.name):
+            try:
+                path.unlink()
+            except OSError:
+                pass
 
 
 # ---- 세기
@@ -384,13 +407,14 @@ def count(root: Path, folder: Path, now: float, deadline: float) -> dict:
         return p and {k: v for k, v in p.items() if not k.startswith("_")}
 
     return {"상태": "다 셈", "센 시각": stamp(now), "읽은 바이트": took, "못 읽은 파일": unread,
-            "못 읽은 줄": sum(e["못 읽은 줄"] for e in entries.values()), "가장 이른 답": first and stamp(first),
+            "못 읽은 줄": sum(len(e["못 읽은 줄"]) for e in entries.values()), "가장 이른 답": first and stamp(first),
             "최근 7일": shown(recent), "그 전": shown(before), "견준 것": pairs,
             "살펴볼 것": [x["종류"] for x in pairs if x["살펴볼 것"]] if before else None}
 
 
 def trim(entry: dict, since: float) -> None:
-    """두 기간보다 앞선 값을 덜어 낸다."""
+    """두 기간보다 앞선 값을 덜어 낸다. 시각을 모르는 못 읽은 줄은 남긴다."""
+    entry["못 읽은 줄"] = [t for t in entry["못 읽은 줄"] if t is None or t >= since]
     entry["답"] = [a for a in entry["답"] if a[2] >= since]
     entry["압축"] = [c for c in entry["압축"] if c[1] >= since]
 
@@ -422,6 +446,7 @@ def main(argv) -> int:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             raise Stop("이미 도는 중", 4)
+        drop_leftovers(folder)
         got = count(Path(os.path.abspath(a.records)), folder, now, began + a.limit)
         out = json.dumps(got, ensure_ascii=False)
         if got["상태"] == "다 셈":
