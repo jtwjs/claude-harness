@@ -72,7 +72,7 @@ def tables(lines: list) -> list:
                     raise Unknown(f"표의 칸 수가 머리와 다르다(칸 안의 |는 \\|로 쓴다): {lines[i]}")
                 i += 1
             found.append((head, rows))
-        elif lines[i].startswith("|") or (RULE.fullmatch(lines[i]) and "|" in lines[i]):
+        elif lines[i].startswith("|") or PIPE.search(lines[i]) and ("🔴" in lines[i] or RULE.fullmatch(lines[i])):
             raise Unknown(f"머리 없는 표 줄이다. 표 안에 빈 줄이나 다른 글이 끼었나 본다: {lines[i]}")
         else:
             i += 1
