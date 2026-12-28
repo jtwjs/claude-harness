@@ -14,15 +14,16 @@
     {
       "step": 2,
       "name": "add-six-rules",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 5ab4cbf7"
+      "summary": "테스트 5ab4cbf7 · 구현 df99e639. 규칙 여섯이 정한 파일에 한 번씩 있고 허락한 글자와 같음"
     },
     {
       "step": 3,
       "name": "align-rule-templates",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 df99e639"
     },
     {
       "step": 4,
