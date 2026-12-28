@@ -85,8 +85,9 @@
     {
       "step": 12,
       "name": "fix-doc-review-findings",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "2070eed6 · a1bdb55f: 글 리뷰 1회차의 지적 둘과 더한 표 행이 step의 글자와 같음 · 판정 둘 종료 0"
     }
   ],
   "reviews": [
@@ -97,12 +98,12 @@
         {
           "grade": "🟡",
           "text": "d4dee92-1 지휘를 넘겨받을 때 이름을 바꾸라는 말과 바꾸지 말라는 말이 부딪힘",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟡",
           "text": "d4dee92-2 눌러도 되는지 정하는 표에 운영 DB · 함께 쓰는 원격 DB가 없음",
-          "fixed": "아직 안 고침"
+          "fixed": true
         }
       ]
     }
