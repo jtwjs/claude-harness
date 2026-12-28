@@ -60,6 +60,12 @@
       "status": "completed",
       "tdd": false,
       "summary": "679c4530 · efb4578f: 글 넷이 step의 글자와 같음 · 옛 기준을 말하는 줄 0 · 판정 둘 종료 0 · 시험 뒤에 고친 글이라 시험으로는 미확인"
+    },
+    {
+      "step": 9,
+      "name": "fix-doc-trial-findings",
+      "status": "pending",
+      "tdd": false
     }
   ]
 }
