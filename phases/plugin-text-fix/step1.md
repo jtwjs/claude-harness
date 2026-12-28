@@ -9,7 +9,7 @@
 - plugins/claude-harness/scripts/brief_check.py · session_open.py
 - plugins/claude-harness/hooks/lib/conductor.py: `seat()`
 - plugins/claude-harness/skills/conductor/scripts/track_ledger.py: `read_session_names()`(세션 목록을 부르는 꼴. 불러오지 않고 참고만 한다)
-- plugins/claude-harness/scripts/baseline_check.py: `brief_check`를 불러오는 줄
+- plugins/claude-harness/skills/sdd/scripts/baseline_check.py: `brief_check`를 불러오는 줄
 
 ## 의도
 
