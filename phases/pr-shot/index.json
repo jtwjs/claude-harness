@@ -7,8 +7,9 @@
     {
       "step": 1,
       "name": "write-screenshots-doc",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "ebab9bda: 새 글이 step의 글자와 같음 · 번호 절 6개 · 판정 둘 종료 0"
     },
     {
       "step": 2,
