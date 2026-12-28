@@ -71,8 +71,9 @@
     {
       "step": 10,
       "name": "fix-second-trial-findings",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "0a0971ac · 51a4d5c5: 다시 시험의 새 지적 셋과 더한 한 구절이 step의 글자와 같음 · 판정 둘 종료 0"
     }
   ]
 }
