@@ -42,9 +42,9 @@
     {
       "step": 6,
       "name": "ledger-template",
-      "status": "blocked",
+      "status": "completed",
       "tdd": false,
-      "blocked_reason": "장부 틀을 고치는 사용자의 허락을 기다린다"
+      "summary": "사용자가 질문함에서 「뺀다」를 골랐다(2026-12-28). 장부 틀 네 곳과 초기 설정 한 줄"
     },
     {
       "step": 7,
