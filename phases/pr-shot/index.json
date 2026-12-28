@@ -35,8 +35,9 @@
     {
       "step": 5,
       "name": "unpin-conductor-name",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "f0ef803c: 글 넷이 step의 글자와 같음 · 지휘 이름을 정한 줄은 비목표 하나뿐 · 채우지 않은 지시문은 지휘 설정이 있을 때와 없을 때 모두 종료 1 · 훅 장면 어긋남 0 · 판정 둘 종료 0"
     },
     {
       "step": 6,
