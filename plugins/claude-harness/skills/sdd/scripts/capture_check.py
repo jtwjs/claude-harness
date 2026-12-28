@@ -18,7 +18,7 @@
 
 못 잡는 것: 다른 상태를 찍은 캡처 · 한 픽셀만 다른 같은 화면 · 전이표 제목이 아예 없는 화면 · 다시 찍지 않고 커밋만 고쳐 적은 것 ·
 통과한 뒤 바뀐 코드 · .gitignore에 든 파일의 변경 · 페이지가 아니라 안쪽 상자가 통째로 스크롤하는 화면의 넘침.
-종료 코드: 0 다 있고 고칠 것 없음 · 1 빠짐 · 못 찍음 · 옛 캡처 · 고칠 것이 남은 결과 · 2 모름(못 읽음 · 0행 · git 오류)
+종료 코드: 0 다 있고 고칠 것 없음 · 1 빠짐 · 못 찍음 · 옛 캡처 · 고칠 것이 남은 결과 · 2 모름(못 읽음 · 꼴이 어긋난 표 · 0행 · git 오류)
 """
 import hashlib
 import re
@@ -30,6 +30,8 @@ LIMIT = "한계 데이터"
 SKIP_DIRS = ("docs/", "phases/", ".claude/")
 RESULTS = ("통과", "미확인", "고칠 것 남음")
 NOT_TO_FIX = ("코드 → 디자인", "토큰")
+PIPE = re.compile(r"(?<!\\)\|")
+RULE = re.compile(r"\|?[\s:|-]*-[\s:|-]*")
 
 
 class Unknown(Exception):
@@ -41,7 +43,7 @@ def norm(text: str) -> str:
 
 
 def split_row(line: str) -> list:
-    return [c.replace("\\|", "|").strip() for c in re.split(r"(?<!\\)\|", line.strip().strip("|"))]
+    return [c.replace("\\|", "|").strip() for c in PIPE.split(re.sub(r"^\||(?<!\\)\|$", "", line.strip()))]
 
 
 def visible_lines(path: Path) -> list:
@@ -59,15 +61,19 @@ def visible_lines(path: Path) -> list:
 
 
 def tables(lines: list) -> list:
-    """[(머리 칸들, [행 칸들, …]), …]"""
+    """[(머리 칸들, [행 칸들, …]), …]. 표에 못 넣은 표 줄은 버리지 않고 모름으로 낸다."""
     found, i = [], 0
-    while i < len(lines) - 1:
-        if lines[i].startswith("|") and re.fullmatch(r"\|?[\s:|-]*-[\s:|-]*", lines[i + 1]):
+    while i < len(lines):
+        if lines[i].startswith("|") and i + 1 < len(lines) and RULE.fullmatch(lines[i + 1]):
             head, rows, i = [norm(c) for c in split_row(lines[i])], [], i + 2
-            while i < len(lines) and lines[i].startswith("|"):
+            while i < len(lines) and PIPE.search(lines[i]):
                 rows.append(split_row(lines[i]))
+                if len(rows[-1]) != len(head):
+                    raise Unknown(f"표의 칸 수가 머리와 다르다(칸 안의 |는 \\|로 쓴다): {lines[i]}")
                 i += 1
             found.append((head, rows))
+        elif lines[i].startswith("|") or (RULE.fullmatch(lines[i]) and "|" in lines[i]):
+            raise Unknown(f"머리 없는 표 줄이다. 표 안에 빈 줄이나 다른 글이 끼었나 본다: {lines[i]}")
         else:
             i += 1
     return found
@@ -122,7 +128,7 @@ def wanted(path: Path):
         if not states:
             raise Unknown(f"{screen}: 셀 상태가 0개다")
         want += [(screen, s, size) for s in states for size in sizes]
-        if not field(body, "한계 데이터 없음"):
+        if LIMIT not in states and not field(body, "한계 데이터 없음"):
             want.append((screen, LIMIT, None))
     if not want:
         raise Unknown("브리프에서 `### 전이표: <화면>`을 못 찾았다")
@@ -134,7 +140,7 @@ def pick(found: list, *names) -> list:
     rows = []
     for head, body in found:
         if all(n in head for n in names):
-            rows += [dict(zip(head, r + [""] * (len(head) - len(r)))) for r in body]
+            rows += [dict(zip(head, r)) for r in body]
     return rows
 
 
@@ -175,6 +181,9 @@ def check(brief: Path, evidence: Path):
     columns = ("화면", "상태", "크기", "캡처", "넘침(px)")
     if found and not has_table(found, *columns):
         raise Unknown("증거 표의 머리가 `" + " | ".join(columns) + "`가 아니다")
+    for head, rows in found:
+        if not ("판정" in head and "방향" in head) and any("🔴" in c for row in rows for c in row):
+            raise Unknown("`판정`과 `방향` 열이 없는 표에 🔴가 있다: " + " | ".join(head))
     shots = {}
     for row in pick(found, *columns):
         shots.setdefault((norm(row["화면"]), norm(row["상태"]), norm(row["크기"])), []).append(row)
@@ -229,13 +238,17 @@ def check(brief: Path, evidence: Path):
             raise Unknown("`결과:`는 " + " · ".join(RESULTS) + " 가운데 하나다")
         if not has_table(found, "판정", "방향"):
             raise Unknown("판정 표에 `판정`과 `방향` 열이 없다")
-        for row in pick(found, "판정", "방향"):
+        judged = pick(found, "판정", "방향")
+        if not judged:
+            raise Unknown("판정 표에 행이 0개다")
+        for row in judged:
             if "🔴" in row["판정"] and (norm(row["방향"]) not in NOT_TO_FIX or "접근성" in row.get("항목", "")):
                 to_fix.append("고칠 🔴: " + " · ".join(norm(row.get(n, "")) for n in ("화면·상태", "항목")))
         to_fix += wide
         if result == "고칠 것 남음" and not to_fix:
             to_fix.append("결과가 「고칠 것 남음」이다")
-    return want, left_out, bad, unseen, to_fix, wide, result, [label(k) for k in shots if k not in used]
+    extra = [f"{label(k)} · 넘침 {norm(row['넘침(px)'])}" for k in shots if k not in used for row in shots[k]]
+    return want, left_out, bad, unseen, to_fix, wide, result, extra
 
 
 def main(argv: list) -> int:
