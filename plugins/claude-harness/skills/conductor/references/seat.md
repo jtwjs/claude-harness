@@ -71,7 +71,7 @@ gh auth status                                   # gh 계정이 여럿이면 활
 gh repo view <owner>/<repo> --json nameWithOwner,viewerPermission -q '.nameWithOwner+" "+.viewerPermission'
 ```
 
-- **세션 이름부터 본다.** `ListAgents` 결과 첫 줄 `This session is <이름>`의 이름을 그대로 쓰고, 지시문 「보고할 곳」에 적는다. `offline`이 아닌 다른 세션이 같은 이름을 쓸 때만, 그 세션이 살아 있는 지휘 세션인지 묻고 사용자에게 `/rename <다른 이름>` 한 줄을 보여 준 뒤 다음 단계로 가지 않는다. 세션은 자기 이름을 스스로 바꾸지 못한다(`/rename`은 사용자 입력 명령). 트랙이 열린 동안에는 이름을 바꾸지 않는다. 트랙이 그 이름으로 보고한다
+- **세션 이름부터 본다.** `ListAgents` 결과 첫 줄 `This session is <이름>`의 이름을 뒤의 `[ref]`는 빼고 그대로 쓰고, 지시문 「보고할 곳」에 적는다. `offline`이 아닌 다른 세션이 같은 이름을 쓸 때만, 그 세션이 살아 있는 지휘 세션인지 묻고 사용자에게 `/rename <다른 이름>` 한 줄을 보여 준 뒤 다음 단계로 가지 않는다. 세션은 자기 이름을 스스로 바꾸지 못한다(`/rename`은 사용자 입력 명령). 트랙이 열린 동안에는 이름을 바꾸지 않는다. 트랙이 그 이름으로 보고한다
 - 지휘 자리면 대상 레포마다 아래 확인을 한 번씩 돈다(`<owner>/<repo>`는 그 레포 `git -C <레포> remote get-url origin`에서)
 - `viewerPermission`이 `WRITE`·`MAINTAIN`·`ADMIN`이 아니면 멈추고 보고한다. 계정을 바꿀지는 사용자가 정한다
 - 영역 이름은 레포 `.claude/references/tracks.md`의 트랙 표에서 읽는다. 없으면 묻는다(지어내지 않는다)
