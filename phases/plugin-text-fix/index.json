@@ -57,8 +57,9 @@
     {
       "step": 8,
       "name": "review-lines",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 bc0a28d6 · 구현 43e310b1. 테스트 무변경 · syntax-check 통과 · AC-3~8 확인 19개 어긋남 0. 두 줄이 step 글과 같음"
     }
   ],
   "reviews": [
@@ -69,7 +70,7 @@
         {
           "grade": "🟢",
           "text": "체크-1-1 why.md의 「기록은 한 건 = 파일 하나」가 가리키는 §5의 조건과 다르다(옛 글 · 새 글 맞대기)",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟢",
@@ -79,7 +80,7 @@
         {
           "grade": "🟢",
           "text": "43e0735-2 brief_check.py --help 설명에 이름 검사가 빠졌다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         }
       ]
     }
