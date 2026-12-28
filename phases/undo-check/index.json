@@ -1,0 +1,12 @@
+{
+  "project": "claude-harness",
+  "phase": "undo-check",
+  "docs": "docs/plans/undo-check-2026-12-28",
+  "after": [],
+  "steps": [
+    { "step": 1, "name": "extract-pieces", "status": "pending", "tdd": false },
+    { "step": 2, "name": "run-and-classify", "status": "pending", "tdd": false },
+    { "step": 3, "name": "hook-authoring-line", "status": "pending", "tdd": false },
+    { "step": 4, "name": "measure-past-prs", "status": "pending", "tdd": false, "kind": "measure" }
+  ]
+}
