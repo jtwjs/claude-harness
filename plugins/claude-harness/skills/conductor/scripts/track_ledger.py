@@ -50,7 +50,7 @@ Usage:
                           --fact "<글>" --counter "<글>" --open "<글>" --todo "<글>" --hypothesis "<글>"
                           [--output "<글>"] [--after-deploy "<글>"] [--track T]
                                                    # 끝 보고의 올릴 것을 대기함에 적는다. 없는 칸은 「없음」으로 준다
-                                                   # --retro는 PR마다 한 번이다. 맨 「없음」과 「 · 막힌 지점」이 한 번이 아닌 글은 받지 않는다(종료 1). 막힌 것이 없었으면 막힌 지점에 「없음」을 쓴다
+                                                   # --retro는 PR마다 한 번이다. 맨 「없음」과 「 · 막힌 지점」이 한 번이 아닌 글은 받지 않는다(종료 1). 회고를 못 받았으면 "못 받음"만 준다. 막힌 것이 없었으면 막힌 지점에 「없음」을 쓴다
                                                    # --rule은 후보마다 한 번이다. 후보가 없으면 --rule 없음 하나다.
                                                    # 후보가 있는지 못 받았으면 --rule "못 받음" 하나다. 둘 다 다른 --rule과 같이 주지 않는다
     track_ledger.py state [--json]                 # 지금 상태. 어디서 불러도 된다
@@ -547,7 +547,7 @@ def unlisted_sessions(names, rows, repos) -> list:
         rests = [(name[len(repo) + 1:], own) for repo, own in areas if name.startswith(repo + "-")]
         tracks = [(rest, re.sub(r"-(verify|impl\d*)$", "", rest), own) for rest, own in rests]
         if tracks and not any(rest in known or track in known or track in own or "-" not in track
-                              or track.startswith(("scout-", "tmp-")) for rest, track, own in tracks):
+                              or track.startswith(NOT_TRACKS) for rest, track, own in tracks):
             out.append(name)
     return sorted(set(out))
 
@@ -843,9 +843,12 @@ def open_gate(name: str) -> dict:
     """새 트랙의 세션을 열어도 되나 → {"이름": 막는 까닭, "상한": 막는 까닭, "알림": [글]}. 안 막으면 None이다. 쓰지 않는다.
 
     name은 여는 도구가 받는 <레포>-<트랙>이다. 장부에는 <트랙>만 있어, 그 트랙의 레포 링크와 대상 레포 폴더의 이름을 앞에 붙여 글자까지 같은지 본다.
-    이미 도는 트랙이면 아무것도 막지 않는다. 지휘 자리나 장부가 없으면 볼 것이 없다. 못 읽으면 막지 않고 알린다."""
+    이미 도는 트랙과, 트랙이 아닌 세션(NOT_TRACKS로 시작하는 이름)은 막지 않는다. 지휘 자리나 장부가 없으면 볼 것이 없다. 못 읽으면 막지 않고 알린다."""
     got = {"이름": None, "상한": None, "알림": []}
     seat = conductor.seat()
+    folders = {Path(p).name for p in conductor.repos()}
+    if any(name.startswith(tuple(f"{repo}-{x}" for x in NOT_TRACKS)) for repo in folders):
+        return got
     if seat is None:
         if conductor.load() is None and os.path.lexists(conductor._path()):
             got["알림"].append("지휘 설정을 못 읽어 트랙 이름과 수를 보지 않았다")
@@ -857,7 +860,6 @@ def open_gate(name: str) -> dict:
         return got
     if bad:
         got["알림"].append(f"지휘 장부에 못 읽은 줄 {len(bad)}개가 있다. 읽은 줄로만 보았다")
-    folders = {Path(p).name for p in conductor.repos()}
 
     def same(row):
         repos = folders | {x.split("#")[0].split("/")[-1] for x in row.get("링크", [])}
@@ -1232,6 +1234,7 @@ def build_state(rows, bad, seat: Path, today: str) -> dict:
 
 ENDED_DAYS = 7
 LONG_AGO = datetime.min.replace(tzinfo=timezone.utc)
+NOT_TRACKS = ("scout-", "tmp-")  # 조사 세션과 1회용 세션. 장부에 트랙으로 적지 않는다
 HELD = "대기: "  # 멈춘 트랙의 부탁 제목은 이 글자로 시작한다(dispatch.md 「도는 트랙을 멈추고 다시 열기」)
 SHOW = 5
 TEXT_MAX = 60
@@ -1544,7 +1547,7 @@ def retro_cells(values) -> list:
         if text == "없음":
             raise Stop("회고를 맨 「없음」으로 적지 않음. 배운 것을 쓰고, 막힌 것이 없었으면 막힌 지점에 「없음」을 쓴다", 1)
         times = text.count(RETRO_SPLIT)
-        if times != 1:
+        if times != 1 and text != "못 받음":
             raise Stop(f"회고 글에 「{RETRO_SPLIT}」이 {times}번 있음: {pr}. 「배운 것 …{RETRO_SPLIT} …」 꼴로 한 번만 쓴다", 1)
         out.append((f"회고({pr})", text))
     return out

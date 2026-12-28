@@ -14,7 +14,7 @@
     지시문을 주면 --prompt 값 안에 같은 경로가 글자 그대로 있어야 한다. 없으면 받은 세션이 지시문 없이 시작하므로 종료 3이다.
 지휘 자리가 있으면 명령을 내기 앞에 지휘 장부를 본다(skills/conductor/scripts/track_ledger.py의 open_gate).
     이미 끝난 트랙의 이름이거나, 도는 트랙이 지휘 설정(conductor.json)의 maxTracks에 닿았으면 명령을 내지 않는다(종료 4).
-    이미 도는 트랙 · --role impl · --brief 없음은 보지 않는다. 못 읽으면 막지 않고 stderr 에 알린다.
+    이미 도는 트랙 · 조사 세션(<레포>-scout-…) · 1회용 세션(<레포>-tmp-…) · --role impl · --brief 없음은 보지 않는다. 못 읽으면 막지 않고 stderr 에 알린다.
     --over-limit 은 사용자가 그래도 열라고 한 때만 까닭과 같이 쓴다. 수만 넘기고 이름은 못 넘긴다.
 
 Usage:
@@ -208,7 +208,7 @@ def _gate_ok(vals) -> bool:
     if got["이름"]:
         _say(f"{got['이름']} — 명령을 내지 않는다")
     if got["상한"] and "over-limit" in vals:
-        _say(f"{got['상한']} — 그래도 연다: {vals['over-limit'].strip()}")
+        _say(got["상한"] + ("" if got["이름"] else f" — 그래도 연다: {vals['over-limit'].strip()}"))
     elif got["상한"]:
         _say(f"{got['상한']} — 명령을 내지 않는다. 급하지 않은 트랙 하나를 멈추고 다시 부른다. "
              "사용자가 그래도 열라고 했으면 --over-limit '<까닭>'을 붙인다")

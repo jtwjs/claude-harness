@@ -3033,6 +3033,7 @@ SETUPS.update({"ledger_early": setup_ledger_thread, "ledger_early_none": functoo
                "ledger_block_seat": functools.partial(setup_ledger_cells, rows=[
                    ldg_row(1, "트랙", "화면 고치기", 2, track="web"), ldg_row(2, "막힘", "열쇠 없음", 1)])})
 SETUPS.update({"ledger_gate": setup_gate, "ledger_gate_held": functools.partial(setup_gate, rows=GATE_HELD),
+               "ledger_gate_held_full": functools.partial(setup_gate, rows=GATE_HELD + [ldg_row(8, "트랙", "새 화면", 1, track="red")]),
                "ledger_gate_twice": functools.partial(setup_gate, rows=GATE_TWICE),
                "ledger_gate_no_limit": functools.partial(setup_gate, limit=None),
                "ledger_gate_room": functools.partial(setup_gate, limit=3),
@@ -3153,6 +3154,7 @@ SCENES += [
     ldg("track-needs-name", "AC-9", "open", ["add", "트랙", "새 일"], 2, SAME, err=["트랙에는 --track이 있어야 함"]),
     ldg("retro-good", "AC-10", "queue", QUEUE_CALL + ["배운 것 하나 · 막힌 지점 없음"], 0, ADDED, book_has=[("{queue}", "막힌 지점 없음")]),
     ldg("retro-none", "AC-10", "queue", QUEUE_CALL + ["배운 것만 씀"], 1, SAME, err=["0번 있음"], book_lacks=[("{queue}", "배운 것만")]),
+    ldg("retro-missing", "AC-10", "queue", QUEUE_CALL + ["못 받음"], 0, ADDED, book_has=[("{queue}", "회고(#1): 못 받음")]),
     ldg("retro-twice", "AC-10", "queue", QUEUE_CALL + ["배운 것 하나 · 막힌 지점 둘 · 막힌 지점 셋"], 1, SAME, err=["2번 있음"], book_lacks=[("{queue}", "배운 것")]),
     ldg("thread-early", "AC-11", "early", ["done", "web", "--check"], 1, SAME, "트랙을 적기 전에 열렸고", "web · 색 정하기", "--without inbox", lacks=["못 찾음 (정말 없으면 --without inbox"]),
     ldg("thread-none", "AC-11", "early_none", ["done", "web", "--check"], 1, SAME, "스레드를 못 찾음", lacks=["색 정하기"]),
@@ -3164,6 +3166,9 @@ SCENES += [
     gate("ended", "AC-3", "gate_room", "sample-old-fix", 4, err=["old-fix은 이미 썼음: #3"]),
     gate("dropped", "AC-3", "gate_no_limit", "sample-left-fix", 4, err=["left-fix은 이미 썼음: #5"]),
     gate("ended-over", "AC-3", "gate", "sample-old-fix", 4, "--over-limit", "급함", err=["old-fix은 이미 썼음"]),
+    gate("ended-full-over", "AC-3", "gate", "sample-left-fix", 4, "--over-limit", "급함", err=["left-fix은 이미 썼음", "도는 트랙이 2개다"], err_lacks=["그래도 연다"]),
+    gate("held-full", "8. 상황별 동작", "gate_held_full", "sample-gray", 4, err=["도는 트랙이 2개다 (최대 2개): blue · red"]),
+    gate("scout", "8. 상황별 동작", "gate", "sample-scout-speed", 0, err_lacks=["session_open:"]),
     gate("other-repo", "AC-3", "gate_room", "other-old-fix", 0),
     gate("full", "AC-4", "gate", "sample-new", 4, err=["도는 트랙이 2개다 (최대 2개): blue · gray", "--over-limit"]),
     gate("room", "AC-4", "gate_room", "sample-new", 0, err_lacks=["session_open:"]),
