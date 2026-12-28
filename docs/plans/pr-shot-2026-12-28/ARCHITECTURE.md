@@ -1,5 +1,5 @@
 # ARCHITECTURE: PR에 화면 붙이기
-<!-- 설계서 지문: 맨 앞 글=f906deed · 기준선=a17888b1 · 추정 모음=fcee0b04 · 스펙 카드=38741512 · 전체 구조=ada4e779 · 가설=3bd84f29 · 간단히=e06dec5f · 한 줄 요약=ac3fe54d · 문제=13d72466 · 맥락=5dafa49b · 고른 안과 버린 안=82ca634f · 트레이드오프=601fa0e2 · 우리 칸=bbc99300 · 자세히=6025240d · 목표와 비목표=ee024b17 · 대안 비교=63dd6116 · 상황별 동작=a3abd18b · 테스트 계획=7e7dc0ed · 열린 질문과 누가 정하나=2bb078d3 · 아주 자세히=d9d5794a · 상세 설계=81b4c746 · 공통 관심사=a5481aad · 배포와 롤백=47fb6501 -->
+<!-- 설계서 지문: 맨 앞 글=f906deed · 기준선=a17888b1 · 추정 모음=fcee0b04 · 스펙 카드=38741512 · 전체 구조=ada4e779 · 가설=3bd84f29 · 간단히=e06dec5f · 한 줄 요약=ac3fe54d · 문제=13d72466 · 맥락=5dafa49b · 고른 안과 버린 안=82ca634f · 트레이드오프=601fa0e2 · 우리 칸=bbc99300 · 자세히=6025240d · 목표와 비목표=ee024b17 · 대안 비교=63dd6116 · 상황별 동작=a3abd18b · 테스트 계획=7e7dc0ed · 열린 질문과 누가 정하나=2bb078d3 · 아주 자세히=d9d5794a · 상세 설계=71f88c4a · 공통 관심사=a5481aad · 배포와 롤백=47fb6501 -->
 
 ## 개요
 
@@ -68,7 +68,7 @@ flowchart LR
 | `skills/sdd/references/interview.md` | 「작은 일의 길」에 「전」을 찍는 말을 더한다. 이 길은 구현 글을 읽지 않는다 |
 | `skills/sdd/references/review.md` | 「실제 동작」에서 새 글을 가리킨다 |
 | `skills/sdd/references/design-reconcile.md` | 「PR에 올리지 않는다」를 빼고, 도구가 안 될 때를 새 글에 맞춘다 |
-| `templates/stacks/fe/rules/browser-check.md` | 첫 문단과 `browser-read-only`를 바꾼다 |
+| `templates/stacks/fe/rules/browser-check.md` | 첫 문단과 `browser-read-only`를 바꾸고, `browser-no-prod`에 장부가 없을 때 여는 로컬 주소를 더한다 |
 | `skills/conductor/references/seat.md` · `doorbell.md` | 지휘 이름을 못 박지 않는다 |
 | `templates/.claude/references/track-brief.md` · `tracks.md` | 지휘 이름을 채울 자리로 둔다 |
 
