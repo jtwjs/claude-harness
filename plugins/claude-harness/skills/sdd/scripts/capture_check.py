@@ -18,7 +18,8 @@
 
 못 잡는 것: 다른 상태를 찍은 캡처 · 한 픽셀만 다른 같은 화면 · 전이표 제목이 아예 없는 화면 · 다시 찍지 않고 커밋만 고쳐 적은 것 ·
 통과한 뒤 바뀐 코드 · .gitignore에 든 파일의 변경 · 페이지가 아니라 안쪽 상자가 통째로 스크롤하는 화면의 넘침 ·
-코드 블록과 주석 안의 표 · 이미지가 아닌 파일을 적은 캡처 칸 · `결과:` 줄이 둘일 때 둘째 줄.
+코드 블록과 주석 안의 표 · 이미지가 아닌 파일을 적은 캡처 칸 · `결과:` 줄이 둘일 때 둘째 줄 ·
+통째로 백틱에 싸인 끊긴 행 · 표 바로 아래의 | 없는 줄 · 한 줄에 열고 닫는 코드 블록 표시 둘 사이의 글. 그래서 읽은 상태를 늘 찍는다. 브리프와 견준다.
 종료 코드: 0 다 있고 고칠 것 없음 · 1 빠짐 · 못 찍음 · 옛 캡처 · 고칠 것이 남은 결과 · 2 모름(못 읽음 · 꼴이 어긋난 표 · 0행 · git 오류)
 """
 import hashlib
@@ -117,6 +118,8 @@ def wanted(path: Path):
         found = tables(body)
         if len(found) > 1:
             raise Unknown(f"{screen}: 전이표 아래에 표가 둘 이상이다. 상태를 표 하나에 모은다")
+        if found and field(body, "전이표 없음") is not None:
+            raise Unknown(f"{screen}: 전이표와 `전이표 없음`이 같이 있다. 하나만 남긴다")
         if found:
             states = []
             for row in found[0][1]:
@@ -268,6 +271,8 @@ def main(argv: list) -> int:
         return 2
     print(f"있어야 할 행 {len(want)}개 · 문제 {len(bad)}개 · 못 찍음 {len(unseen)}개 · 고칠 것 {len(to_fix)}개 · "
           + (f"결과 {result}" if result else "판정 앞"))
+    for screen in dict.fromkeys(k[0] for k in want):
+        print(f"읽은 상태: {screen} · " + " / ".join(dict.fromkeys(k[1] for k in want if k[0] == screen)))
     for line in bad + to_fix + unseen:
         print(f"✗ {line}")
     if result is None:
