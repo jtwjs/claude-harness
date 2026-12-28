@@ -40,5 +40,12 @@
       "tdd": false,
       "summary": "테스트 e06c4d4f · 구현 5bd6bb4c. 네 줄이 허락한 글자와 같음"
     }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-28T22:31:33+09:00",
+      "head": "f994c04e7a42dde2ec3d582d5c6316bd8f1bef25",
+      "issues": []
+    }
   ]
 }
