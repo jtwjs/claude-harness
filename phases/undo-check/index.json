@@ -4,7 +4,7 @@
   "docs": "docs/plans/undo-check-2026-12-28",
   "after": [],
   "steps": [
-    { "step": 1, "name": "extract-pieces", "status": "pending", "tdd": false },
+    { "step": 1, "name": "extract-pieces", "status": "completed", "tdd": false, "summary": "테스트 7416cfa1. 조각을 뽑고 시작 못 하는 때를 가린다. `python3 -B scripts/undo-check.py df19a3b1`을 임시 사본 넷에 돌림: 고침만 있음 · 새 파일만 있음 종료 2(AC-8), 지움 · 이름만 바꿈 · 고침에서 조각 1개와 안 본 파일 셋(AC-14), 기준 생략 종료 0. 되돌린 결과를 따로 만든 답과 견줌: #391 52개 · #412 30개 어긋남 0" },
     { "step": 2, "name": "run-and-classify", "status": "pending", "tdd": false },
     { "step": 3, "name": "hook-authoring-line", "status": "pending", "tdd": false },
     { "step": 4, "name": "measure-past-prs", "status": "pending", "tdd": false, "kind": "measure" }
