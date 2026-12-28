@@ -7,7 +7,7 @@
 
 브리프에서 읽는 꼴
   화면 크기: 390 · 1440
-  ### 전이표: <화면>        아래 첫 표의 첫 열이 상태. 나머지 채운 칸이 모두 「해당 없음」으로 시작하는 행은 뺀다
+  ### 전이표: <화면>        아래 표 하나의 첫 열이 상태. 나머지 채운 칸이 모두 「해당 없음」으로 시작하는 행은 뺀다
   전이표 없음: <이유>       표 대신 쓴다. 이어서 `상태: 정상 · 로딩`
   한계 데이터 없음: <까닭>   화면마다 하나 더 세는 「한계 데이터」 행을 뺀다
 증거 표 파일에서 읽는 꼴
@@ -17,7 +17,8 @@
   결과: 통과 · 미확인 · 고칠 것 남음 가운데 하나
 
 못 잡는 것: 다른 상태를 찍은 캡처 · 한 픽셀만 다른 같은 화면 · 전이표 제목이 아예 없는 화면 · 다시 찍지 않고 커밋만 고쳐 적은 것 ·
-통과한 뒤 바뀐 코드 · .gitignore에 든 파일의 변경 · 페이지가 아니라 안쪽 상자가 통째로 스크롤하는 화면의 넘침.
+통과한 뒤 바뀐 코드 · .gitignore에 든 파일의 변경 · 페이지가 아니라 안쪽 상자가 통째로 스크롤하는 화면의 넘침 ·
+코드 블록과 주석 안의 표 · 이미지가 아닌 파일을 적은 캡처 칸 · `결과:` 줄이 둘일 때 둘째 줄.
 종료 코드: 0 다 있고 고칠 것 없음 · 1 빠짐 · 못 찍음 · 옛 캡처 · 고칠 것이 남은 결과 · 2 모름(못 읽음 · 꼴이 어긋난 표 · 0행 · git 오류)
 """
 import hashlib
@@ -57,6 +58,8 @@ def visible_lines(path: Path) -> list:
             fence = not fence
         elif not fence:
             out.append(line.strip())
+    if fence:
+        raise Unknown(f"{path}: 코드 블록을 닫는 줄이 없다. 그 뒤를 못 읽는다")
     return out
 
 
@@ -72,8 +75,8 @@ def tables(lines: list) -> list:
                     raise Unknown(f"표의 칸 수가 머리와 다르다(칸 안의 |는 \\|로 쓴다): {lines[i]}")
                 i += 1
             found.append((head, rows))
-        elif lines[i].startswith("|") or PIPE.search(lines[i]) and ("🔴" in lines[i] or RULE.fullmatch(lines[i])):
-            raise Unknown(f"머리 없는 표 줄이다. 표 안에 빈 줄이나 다른 글이 끼었나 본다: {lines[i]}")
+        elif PIPE.search(re.sub(r"`[^`]*`", "", lines[i])):
+            raise Unknown(f"머리 없는 표 줄이다. 표 안에 빈 줄이나 다른 글이 끼었나 본다. 표가 아닌 글이면 | 대신 ·를 쓴다: {lines[i]}")
         else:
             i += 1
     return found
@@ -98,12 +101,13 @@ def wanted(path: Path):
     sizes = items(field(lines, "화면 크기"))
     if not sizes:
         raise Unknown("브리프에 `화면 크기: <크기> · <크기>` 줄이 없다")
-    sections = []
+    sections, depth = [], 6
     for line in lines:
-        head = re.match(r"#+\s+(.*)$", line)
-        if head:
-            m = re.match(r"전이표\s*:\s*(.+)$", norm(head[1]))
+        head = re.match(r"(#+)\s+(.*)$", line)
+        m = head and re.match(r"전이표\s*:\s*(.+)$", norm(head[2]))
+        if m or head and len(head[1]) <= depth:
             sections.append((m[1] if m else None, []))
+            depth = len(head[1]) if m else 6
         elif sections:
             sections[-1][1].append(line)
     want, left_out = [], []
@@ -111,6 +115,8 @@ def wanted(path: Path):
         if screen is None:
             continue
         found = tables(body)
+        if len(found) > 1:
+            raise Unknown(f"{screen}: 전이표 아래에 표가 둘 이상이다. 상태를 표 하나에 모은다")
         if found:
             states = []
             for row in found[0][1]:
