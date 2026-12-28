@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""지시문 검사 — 채운 트랙 지시문에 틀의 칸이 다 있는지 본다. 세션을 열기 전에 돌린다. 파일을 고치지 않는다.
+"""지시문 검사 — 채운 트랙 지시문에 틀의 칸이 다 있고 적힌 이름이 맞는지 본다. 세션을 열기 전에 돌린다. 파일을 고치지 않는다.
 
 Usage:
-    brief_check.py <지시문.md> [--template <틀.md>]
+    brief_check.py <지시문.md> [--template <틀.md>] [--name <세션 이름>]
     brief_check.py --count [--template <틀.md>]     틀의 채울 칸 수만 낸다
 
-    칸 이름의 정본은 틀(기본값 ../templates/.claude/references/track-brief.md)이다. 이 파일에는 칸 이름을 적지 않는다.
+    칸 이름의 정본은 틀(기본값 ../templates/.claude/references/track-brief.md)이다. 이 파일에는 이름을 견주는 두 칸(「보고할 곳」 · 「트랙」)만 적는다.
     표의 칸: 머리가 「| 항목 | 값 |」인 첫 표의 첫 열. 절: 「## 」 제목(「 (」 뒤는 뗀다).
     가리킴 절: 제목 아래 첫 목록 줄이 공통 글(track-common.md)을 가리키는 절. 제목과 가리킴 줄만 보고, 더 적은 줄은 안 본다.
     채울 칸 수 = 표의 칸 + 가리킴 절이 아닌 절 - 표의 칸과 이름이 같은 절.
@@ -16,17 +16,28 @@ Usage:
     칸의 값에서 백틱 밖의 HTML 주석은 빼고 본다. 주석만 있으면 빈 값이다.
     코드 울타리와 HTML 주석 안의 제목 · 표는 세지 않는다. 줄 맨 앞에서 시작해 닫히는 <!-- 만 주석이다.
 
+    이름에서 막는 것(지휘 설정에 지휘 자리가 있을 때만 본다. 빠진 칸으로 나온 칸은 건너뛴다):
+    「보고할 곳」 칸의 첫 백틱 글자가 지휘 자리에서 도는 세션 어느 것의 이름과도 다름 ·
+    --name 값에서 끝의 -verify · -impl · -impl<숫자> 하나를 뗀 글자가 「-<「트랙」 칸의 첫 백틱 글자>」로 끝나지 않음.
+    도는 세션은 CLAUDE_CONDUCTOR_CLAUDE(테스트용. 없으면 claude)의 agents --json 으로 읽는다. 이름을 못 읽으면 막지 않고 stderr 에 알린다.
+
     통과면 stdout 「통과: N칸」, exit 0.
-    빠진 것은 한 줄에 하나씩 stdout 「빠진 칸: <이름> — <까닭>」, exit 1.
-    지시문이나 틀을 못 읽거나 틀에서 표의 칸을 못 찾으면 이유를 stderr, exit 2(사용법 오류도 2).
+    틀린 것은 한 줄에 하나씩 stdout 「빠진 칸: <이름> — <까닭>」 · 「틀린 칸: 보고할 곳 — <까닭>」 · 「틀린 이름: <세션 이름> — <까닭>」, exit 1.
+    지시문이나 틀을 못 읽거나 틀에서 표의 칸을 못 찾으면 이유를 stderr, exit 2(사용법 오류도 2. --count 와 --name 을 같이 준 것도 그렇다).
 """
 import argparse
+import json
+import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 
 TEMPLATE = Path(__file__).resolve().parent.parent / "templates" / ".claude" / "references" / "track-brief.md"
+HOOKS_LIB = Path(__file__).resolve().parent.parent / "hooks" / "lib"
 COMMON = "track-common.md"
+REPORT_TO, TRACK = "보고할 곳", "트랙"
+AGENTS_TIMEOUT_S = 20
 NONE = "해당 없음"
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
 COMMENT_START = re.compile(r"^ {0,3}<!--")
@@ -39,6 +50,8 @@ GOAL_MARK = re.compile(r"(?:^|\.|`|<br\s*/?>)(\s*)기준:")
 EDGE = re.compile(r"^(?:\s|<br\s*/?>)+|(?:\s|<br\s*/?>)+$")
 GOAL_NONE = re.compile(r"^없음\s*(?:$|[^\w\s])")
 GOAL_NONE_WITH_WHY = re.compile(r"^없음\s*:\s*\S")
+CODE = re.compile(r"`([^`]+)`")
+ROLE_TAIL = re.compile(r"-(?:verify|impl\d*)\Z")
 
 
 def visible_lines(text):
@@ -137,6 +150,96 @@ def check(brief, template):
     return problems
 
 
+def alive(pid):
+    if type(pid) is not int or pid < 1:
+        return False
+    try:
+        os.kill(pid, 0)
+    except PermissionError:   # 남의 프로세스다. 살아 있다
+        return True
+    except (OSError, OverflowError):
+        return False
+    return True
+
+
+def seat_sessions(seat):
+    """(지휘 자리에서 도는 세션의 이름들, 못 읽은 까닭 또는 None). 다른 폴더의 세션은 버린다."""
+    cmd = [os.environ.get("CLAUDE_CONDUCTOR_CLAUDE") or "claude", "agents", "--json"]
+    try:
+        r = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, timeout=AGENTS_TIMEOUT_S)
+    except subprocess.TimeoutExpired:
+        return [], f"세션 목록 명령이 {AGENTS_TIMEOUT_S}초 안에 끝나지 않았다"
+    except OSError:
+        return [], "세션 목록 명령을 못 불렀다"
+    if r.returncode:
+        return [], "세션 목록 명령이 실패했다"
+    try:
+        found = json.loads(r.stdout)
+        if not isinstance(found, list) or not all(isinstance(x, dict) for x in found):
+            raise ValueError
+        names = {x["name"] for x in found
+                 if isinstance(x.get("name"), str) and x["name"] and isinstance(x.get("cwd"), str)
+                 and alive(x.get("pid")) and Path(x["cwd"]).resolve().is_relative_to(seat)}
+    except (ValueError, OSError, RuntimeError):   # 뒤의 둘은 폴더 경로를 못 풀 때
+        return [], "세션 목록의 꼴이 다르다"
+    return sorted(names), None if names else "지휘 자리에 도는 세션이 없다"
+
+
+def first_code(value):
+    """칸 값의 첫 백틱 글자. 없으면 None."""
+    m = CODE.search(CODE_OR_COMMENT.sub(lambda m: m.group(1) or "", value))
+    return m.group(1).strip() or None if m else None
+
+
+def report_to_problems(value, seat):
+    """「보고할 곳」 칸의 (틀린 줄 목록, 알림 목록)."""
+    written = first_code(value)
+    if written is None:
+        return [], [f"「{REPORT_TO}」 칸에 백틱으로 적은 이름이 없어 이름을 보지 않았다"]
+    names, why = seat_sessions(seat)
+    if why:
+        return [], [f"「{REPORT_TO}」 칸의 이름을 보지 않았다: {why}"]
+    if written in names:
+        return [], []
+    return [f"틀린 칸: {REPORT_TO} — 「{written}」 세션이 지휘 자리에 없다. 지금 이름: {' · '.join(names)}. 지시문의 이 칸을 고친다"], []
+
+
+def session_name_problems(value, name):
+    """세션 이름과 「트랙」 칸을 견준 (틀린 줄 목록, 알림 목록)."""
+    track = first_code(value)
+    if track is None:
+        return [], [f"「{TRACK}」 칸에 백틱으로 적은 이름이 없어 세션 이름을 보지 않았다"]
+    if ROLE_TAIL.sub("", name).endswith(f"-{track}"):
+        return [], []
+    return [f"틀린 이름: {name} — 「{TRACK}」 칸({track})과 다르다. 여는 명령의 --name을 고친다. "
+            f"「{TRACK}」 칸이 틀렸으면 지휘가 그 칸을 고친다"], []
+
+
+def check_names(brief, template, name):
+    """이름 둘의 (틀린 줄 목록, 알림 목록). 지휘 자리가 없으면 둘 다 비었다. name 이 None 이면 세션 이름은 안 본다."""
+    sys.dont_write_bytecode = True  # 설치 폴더에 __pycache__ 를 남기지 않는다
+    sys.path.insert(0, str(HOOKS_LIB))
+    try:
+        import conductor
+        seat = conductor.seat()
+    except Exception as e:  # noqa: BLE001 - 이름을 못 본 것으로 여는 일을 막지 않는다
+        return [], [f"지휘 자리를 못 읽어 이름을 보지 않았다({type(e).__name__})"]
+    if seat is None:
+        return [], []
+    cells, wanted = table_cells(brief), table_cells(template)
+    problems, notes = [], []
+    for cell, look in ((REPORT_TO, lambda v: report_to_problems(v, seat)),
+                       (TRACK, lambda v: session_name_problems(v, name))):
+        if cell == TRACK and name is None:
+            continue
+        if cell not in cells or cell_problem(cells[cell], wanted.get(cell, "")):
+            continue   # check()가 빠진 칸으로 낸다
+        bad, note = look(cells[cell])
+        problems += bad
+        notes += note
+    return problems, notes
+
+
 def count(template):
     cells = table_cells(template)
     return len(cells) + sum(1 for name, items in sections(template).items()
@@ -154,13 +257,16 @@ def read_lines(path, what):
 
 def main(argv):
     parser = argparse.ArgumentParser(prog="brief_check.py", allow_abbrev=False,
-                                     description="채운 트랙 지시문에 틀의 칸이 다 있는지 본다")
+                                     description="채운 트랙 지시문에 틀의 칸이 다 있고 적힌 이름이 맞는지 본다")
     parser.add_argument("brief", nargs="?", metavar="지시문.md")
     parser.add_argument("--template", default=TEMPLATE, metavar="틀.md")
     parser.add_argument("--count", action="store_true", help="틀의 채울 칸 수만 낸다")
+    parser.add_argument("--name", metavar="세션 이름", help="여는 세션의 이름. 「트랙」 칸과 견준다")
     args = parser.parse_args(argv)
     if args.count == (args.brief is not None):
         parser.error("지시문 파일이나 --count 가운데 하나만 준다")
+    if args.count and args.name is not None:
+        parser.error("--count 는 --name 과 같이 쓰지 않는다")
 
     template = read_lines(args.template, "틀")
     if template is None:
@@ -175,6 +281,10 @@ def main(argv):
     if brief is None:
         return 2
     problems = check(brief, template)
+    wrong, notes = check_names(brief, template, args.name)
+    problems += wrong
+    for note in notes:
+        print(f"brief_check: {note}", file=sys.stderr)
     if problems:
         print("\n".join(problems))
         return 1

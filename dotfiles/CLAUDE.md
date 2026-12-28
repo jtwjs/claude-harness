@@ -6,10 +6,10 @@
 
 ## 🔴 CRITICAL — 어기면 사고
 
-- **비밀값 · 회사 식별자를 레포에 넣지 않는다.** 회사 정보는 비공개 레포 `claude-env-private`가 맡는다. sync.sh가 키 모양을 보면 멈춘다(`sync.sh:192-193`)
+- **비밀값 · 회사 식별자를 레포에 넣지 않는다.** 회사 정보는 비공개 레포 `claude-env-private`가 맡는다. sync.sh가 키 모양을 보면 멈춘다(`sync.sh`의 `secret-scan` 표시)
 - **홈 절대 경로를 쓰지 않는다.** `__HOME__` 자리표시로 저장한다
 - **`.gitignore`는 허용 목록이다.** 새 최상위 파일 · 폴더는 `!/<이름>`을 더해야 커밋된다
-- **훅 끄기 금지** (`HUSKY=0` · `core.hooksPath` 바꾸기 등). `--no-verify`는 deny가 막는다
+- **훅 끄기 금지** (`HUSKY=0` · `core.hooksPath` 바꾸기 등). `--no-verify`는 플러그인 훅이 막는다(`plugins/claude-harness/hooks/deny-patterns.yaml`)
 - **PR은 `claude-harness:pr-write` 스킬로 만든다.** `gh pr create`를 직접 부르지 않는다
 
 ## 검증
