@@ -257,7 +257,7 @@ def read_lines(path, what):
 
 def main(argv):
     parser = argparse.ArgumentParser(prog="brief_check.py", allow_abbrev=False,
-                                     description="채운 트랙 지시문에 틀의 칸이 다 있는지 본다")
+                                     description="채운 트랙 지시문에 틀의 칸이 다 있고 적힌 이름이 맞는지 본다")
     parser.add_argument("brief", nargs="?", metavar="지시문.md")
     parser.add_argument("--template", default=TEMPLATE, metavar="틀.md")
     parser.add_argument("--count", action="store_true", help="틀의 채울 칸 수만 낸다")
