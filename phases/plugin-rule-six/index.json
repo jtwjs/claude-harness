@@ -21,9 +21,9 @@
     {
       "step": 3,
       "name": "align-rule-templates",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 df99e639"
+      "summary": "테스트 df99e639 · 구현 13586075. 두 틀의 규칙 꼴과 후보를 세지 않는다는 말을 맞춤, 허락한 글자와 같음"
     },
     {
       "step": 4,
