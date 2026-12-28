@@ -45,6 +45,12 @@
       "status": "pending",
       "tdd": false,
       "kind": "measure"
+    },
+    {
+      "step": 7,
+      "name": "fix-gaps-found-by-trial",
+      "status": "pending",
+      "tdd": false
     }
   ]
 }
