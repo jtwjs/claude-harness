@@ -49,8 +49,9 @@
     {
       "step": 7,
       "name": "fix-gaps-found-by-trial",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "eb31b5e4: 다섯 자리가 step의 글자와 같음 · 바뀐 파일 1개 · 판정 둘 종료 0 · 시험 뒤에 고친 글이라 시험으로는 미확인"
     }
   ]
 }
