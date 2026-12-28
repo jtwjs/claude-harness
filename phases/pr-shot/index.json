@@ -14,8 +14,9 @@
     {
       "step": 2,
       "name": "point-pr-write-to-doc",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "7e20d408: 글 셋이 step의 글자와 같음 · 그림을 사람에게 넘기는 줄 0 · 판정 둘 종료 0"
     },
     {
       "step": 3,
