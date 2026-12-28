@@ -671,16 +671,20 @@ def undecided(files) -> tuple:
     return open_, early
 
 
+def declined(ctx, ledger) -> bool:
+    """이번 버전에서 만들지 않기로 한 장부인가."""
+    got = section(ctx, "rules").get("declined")
+    return isinstance(got, dict) and ledger in got and got[ledger] == read_json(PLUGIN / ".claude-plugin/plugin.json").get("version")
+
+
 def design_ledger(ctx, no, name, has_front):
     files = rule_files(ctx, "design.md")
     real = [f for f in files if re.search(r"^# 디자인 장부\s*$", read_text(f), re.M)]
     rows = [Row(WARN, no, name, "장부가 아닌 design.md: 이름 때문에 규칙 검사에서 빠짐", f.relative_to(ctx.root).as_posix(),
                 "장부가 아니면 파일 이름을 바꾼다") for f in files if f not in real]
-    declined = section(ctx, "rules").get("declined")
-    version = read_json(PLUGIN / ".claude-plugin/plugin.json").get("version")
     if real:
         rows.append(Row(NOTE, no, name, f"디자인 장부의 「미정」 {sum(undecided(real))}개"))
-    elif isinstance(declined, dict) and declined.get("design.md") == version:
+    elif declined(ctx, "design.md"):
         rows.append(Row(NOTE, no, name, "장부 없음(디자인): 이번 버전에서 만들지 않기로 함"))
     elif has_front:
         rows.append(Row(WARN, no, name, "장부 없음(디자인)", ".claude/rules", UPGRADE))
@@ -702,6 +706,8 @@ def ledgers(ctx, no, name):
         rows.append(Row(NOTE, no, name, f"운영 장부의 「미정」 {open_}개 · 「배포 전」 {early}개"))
     elif section(ctx, "ops").get("owner") == "other":
         rows.append(Row(NONE, no, name, "운영 장부: 배포와 서버를 다른 사람이 맡음"))
+    elif declined(ctx, "operations.md"):
+        rows.append(Row(NOTE, no, name, "장부 없음(운영): 이번 버전에서 만들지 않기로 함"))
     else:
         rows.append(Row(WARN, no, name, "장부 없음(운영)", ".claude/rules/operations.md", UPGRADE))
     return rows

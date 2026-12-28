@@ -5,7 +5,7 @@ name: kits
 on:
   push:
     branches: ["**"]
-    paths: ["kits/**", ".github/workflows/kits.yml"]
+    paths: ["kits/**", ".github/workflows/kits.yml", "scripts/front-kits-check.py"]
 
 jobs:
   kotlin-spring:
@@ -145,9 +145,16 @@ jobs:
       - name: stories # Storybook 스토리를 chromium 에서 렌더 + play
         run: pnpm test:stories:all
 
+  front-kits:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: same files as fullstack/apps/web # 두 웹 kit 에 같이 있는 파일은 허용한 줄 말고는 같다
+        run: python3 scripts/front-kits-check.py
+
   ci-gate:
     if: always()
-    needs: [kotlin-spring, nextjs, nextjs-e2e, fullstack-api, fullstack-web, react-vite]
+    needs: [kotlin-spring, nextjs, nextjs-e2e, fullstack-api, fullstack-web, react-vite, front-kits]
     runs-on: ubuntu-latest
     steps:
       - name: 모든 kit 잡이 성공해야 통과 (skipped·cancelled 도 실패로 친다)

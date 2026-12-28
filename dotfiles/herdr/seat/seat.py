@@ -26,7 +26,7 @@ import urllib.parse
 import uuid
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta, timezone
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 STATES = ("idle", "working", "blocked", "done", "unknown")
 TIMEOUT_STATES = ("idle", "done", "unknown")  # blocked는 지휘가 못 푼다: 승인 대기 알림만(seat-fix step 1)
@@ -211,8 +211,14 @@ class Board:
         self._prompt_entries = []
         return self._write_once(now, "deferred", entries, reason)
 
-    def prompt_result(self, ok: bool, reason: str, now: float) -> list:
-        entries = self._prompt_entries
+    @property
+    def prompt_entries(self) -> List[dict]:
+        """직전 tick의 prompt_line에 든 항목."""
+        return self._prompt_entries
+
+    def prompt_result(self, ok: bool, reason: str, now: float, entries: Optional[List[dict]] = None) -> list:
+        """entries: 앞 바퀴에 넣은 글의 결과를 이제 알았으면 그때의 항목. 없으면 직전 tick의 것이다."""
+        entries = self._prompt_entries if entries is None else entries
         if ok:
             for e in entries:
                 self._pending.pop(e["name"], None)
@@ -4699,6 +4705,29 @@ META_TTL_MS = 60000  # 칸 메타데이터가 이 시간 뒤 사라진다(상태
 META_REFRESH_S = 30  # 값이 같아도 이 간격으로 다시 보고해 TTL 안에 둔다
 
 
+LATE_WAIT_S = 60  # herdr가 늦게 답하면 넣은 글이 지휘의 대화 기록에 보일 때까지 이만큼 기다린다
+
+
+@dataclass
+class LatePrompt:
+    """herdr가 제때 답하지 않아 들어갔는지 모르는 깨움 글."""
+    line: str
+    at: float  # 넣으려 한 시각
+    path: str  # 지휘의 대화 기록
+    pos: int  # 넣기 직전 그 기록의 크기. 이 뒤에 쓰인 줄만 본다
+    landed: Callable[[], List[dict]]  # 들어간 것이 확인되면 할 일. 돌려줌: wake.jsonl에 쓸 줄들
+
+    def seen(self) -> Optional[bool]:
+        """넣은 글이 대화 기록에 있나. 기록을 못 읽으면 None."""
+        try:
+            with open(self.path, "rb") as f:
+                f.seek(self.pos)
+                got = f.read()
+        except OSError:
+            return None
+        return json.dumps(self.line, ensure_ascii=False)[1:-1].encode() in got
+
+
 class BoardLoop:
     """상태판 한 바퀴: herdr 읽기 → 판정 → 알림 · 깨우기 · 기록 → 그리기."""
 
@@ -4709,6 +4738,8 @@ class BoardLoop:
         self._gh_at: Optional[float] = None
         self._gh_thread: Optional[threading.Thread] = None
         self._meta: Dict[str, Tuple[tuple, float]] = {}  # 칸 → (지난 보고 값, 보고 시각)
+        self._late: Optional[LatePrompt] = None  # 들어갔는지 아직 모르는 깨움 글. 있는 동안 다른 글을 넣지 않는다
+        self._boss_log: Optional[str] = None  # 이 바퀴 지휘 세션의 대화 기록 경로. 모르면 None
         self._cleanup_sig: Optional[tuple] = None  # (경로, 종류, 이유) 같은 이유가 이어지면 한 번만 쓴다
         self._sync_sig: Optional[tuple] = None  # (받는 폴더의 커밋, 종류, 이유) 위와 같다
         self._sync_seen: Tuple[Any, Any] = (None, None)  # 마지막으로 센 조회의 (시각, 받는 폴더의 커밋)
@@ -4920,6 +4951,35 @@ class BoardLoop:
             return "conductor typing"
         return None if state == "empty" else "conductor input unknown"
 
+    def _put(self, target: str, line: str, now: float,
+             landed: Callable[[], List[dict]]) -> Tuple[List[dict], Optional[str]]:
+        """지휘 칸에 글을 넣는 자리는 여기 하나다. (들어갔을 때 쓸 줄들, 오류 코드). 들어갔으면 코드가 None이다.
+        herdr가 늦으면 들어갔는지 모른다. 지휘의 대화 기록을 알면 다음 바퀴에 거기서 확인한다(_settle)."""
+        path = self._boss_log
+        try:
+            pos = os.path.getsize(path) if path else 0
+        except OSError:
+            pos = 0
+        try:
+            self.h("agent", "prompt", target, line)
+        except HerdrError as e:
+            if e.code == "timeout" and path:
+                self._late = LatePrompt(line, now, path, pos, landed)
+            return [], e.code
+        return landed(), None
+
+    def _settle(self, now: float) -> Tuple[List[dict], bool]:
+        """늦은 답의 글이 들어갔는지 본다. (쓸 줄들, 아직 기다리나).
+        대화 기록에 있으면 넣은 것으로 적는다. LATE_WAIT_S가 지나도 없거나 기록을 못 읽으면 잊는다: 그 뒤의 판정이 다시 넣는다."""
+        late = self._late
+        if late is None:
+            return [], False
+        seen = late.seen()
+        if seen is False and 0 <= now - late.at < LATE_WAIT_S:
+            return [], True
+        self._late = None
+        return (late.landed() if seen else []), False
+
     def _wake_sync(self, dotfiles, conductor_status: Optional[str], target: str, now: float) -> List[dict]:
         """설정 자동 받기가 이어 멈춰 있으면 지휘 칸 target을 한 번 깨운다. 돌려줌: wake.jsonl에 쓸 줄들.
         같은 멈춤은 받는 폴더의 커밋으로 가른다: 커밋이 그대로면 못 받은 가장 오래된 커밋도 그대로다."""
@@ -4944,13 +5004,15 @@ class BoardLoop:
                 reason = "checkout changed"
                 self._sync_reads = 0
         if reason is None:
-            try:
-                self.h("agent", "prompt", target, f"[seat] sync {line}")
-            except HerdrError as e:
-                kind, reason = "failed", f"prompt failed {e.code}"
-            else:
+            def landed() -> List[dict]:
                 self._sync_woken.add(head)
-                kind, reason = "delivered", ""
+                self._sync_sig = (head, "delivered", "")
+                return [{"at": _iso(now), "wake": "sync", "head": head, "kind": "delivered", "reason": ""}]
+
+            recs, code = self._put(target, f"[seat] sync {line}", now, landed)
+            if code is None:
+                return recs
+            kind, reason = "failed", f"prompt failed {code}"
         sig = (head, kind, reason)
         if sig == self._sync_sig:
             return []
@@ -4972,15 +5034,15 @@ class BoardLoop:
                 reason = "worktree changed"
         base = {"at": _iso(now), "wake": "cleanup", "repo": repo, "path": path}
         if reason is None:
-            try:
-                self.h("agent", "prompt", target, f"[seat] cleanup {repo}={_tilde(path)}")
-            except HerdrError as e:
-                reason = f"prompt failed {e.code}"
-                kind = "failed"
-            else:
+            def landed() -> List[dict]:
                 self._woken.add(path)
                 self._cleanup_sig = None
                 return [dict(base, kind="delivered", reason="")]
+
+            recs, code = self._put(target, f"[seat] cleanup {repo}={_tilde(path)}", now, landed)
+            if code is None:
+                return recs
+            kind, reason = "failed", f"prompt failed {code}"
         else:
             kind = "deferred"
         sig = (path, kind, reason)
@@ -5193,6 +5255,14 @@ class BoardLoop:
         # 후보가 둘 이상이라 못 고르거나 워크스페이스를 못 읽어 못 찾았으면 「없음」이 아니라 「모름」이다
         conductor_unknown = found is None and (candidates > 1 or not ws_labels)
 
+        session = (found or {}).get("agent_session")
+        sid = session.get("value") if isinstance(session, dict) else None
+        boss_cwd = (found or {}).get("cwd")
+        self._boss_log = (os.path.join(_projects_dir(), project_dir(boss_cwd), f"{sid}.jsonl")
+                          if isinstance(sid, str) and sid and isinstance(boss_cwd, str) else None)
+        # 판정보다 먼저 본다: 앞 바퀴의 글이 들어갔으면 이번 판정이 같은 글을 또 내지 않는다
+        settled, unsure = self._settle(now)
+
         tick = self.board.tick(agents, now, tracks={t.get("name") for t in opened},
                                waiting=waiting | set(held_of), restarts=restarts,
                                track_of={t.get("name"): t.get("track") or t.get("name") for t in opened})
@@ -5214,8 +5284,10 @@ class BoardLoop:
         if inbox["ok"] and conf is not None:  # Inbox와 지휘 설정이 처음 보인 바퀴는 채우기만
             self._first_q = False
 
-        records = list(tick.records)
-        if tick.prompt_line:
+        records = settled + list(tick.records)
+        if tick.prompt_line and unsure:
+            records += self.board.prompt_deferred("prompt unconfirmed", now)
+        elif tick.prompt_line:
             # 넣기 전에 지휘 입력 줄을 본다: 초안이 있으면 agent prompt가 초안 뒤에 붙여 Enter까지 보낸다
             try:
                 state = input_state(self.h.text("agent", "read", target, "--source", "visible",
@@ -5229,11 +5301,10 @@ class BoardLoop:
                 warnings.append("지휘 입력 줄을 못 읽음")
                 records += self.board.prompt_deferred("conductor input unknown", now)
             else:
-                try:
-                    self.h("agent", "prompt", target, tick.prompt_line)
-                    records += self.board.prompt_result(True, "", now)
-                except HerdrError as e:
-                    records += self.board.prompt_result(False, e.code, now)
+                entries = self.board.prompt_entries
+                recs, code = self._put(target, tick.prompt_line, now,
+                                       lambda: self.board.prompt_result(True, "", now, entries))
+                records += recs if code is None else self.board.prompt_result(False, code, now)
         for rec in records:
             _append_jsonl(self.wake_path, rec)
 
@@ -5254,9 +5325,9 @@ class BoardLoop:
         self._memory.poll(now)
         self._worktrees.poll(conf, now)
         gh = self._gh or {}
-        if not tick.prompt_line:  # 한 바퀴에 하나만 넣는다: timeout → sync → cleanup. 밀린 것은 다음 바퀴에
+        if not tick.prompt_line and not unsure:  # 한 바퀴에 하나만 넣는다: timeout → sync → cleanup. 밀린 것은 다음 바퀴에
             recs = self._wake_sync(gh.get("dotfiles"), tick.conductor_status, target, now)
-            if not any(rec["kind"] == "delivered" for rec in recs):
+            if self._late is None and not any(rec["kind"] == "delivered" for rec in recs):
                 recs += self._wake_cleanup(list(gh.get("candidates") or []), tick.conductor_status, target, now)
             for rec in recs:
                 _append_jsonl(self.wake_path, rec)
@@ -5392,14 +5463,11 @@ class BoardLoop:
                     for pr in merge_turns]
 
         conductor_starts = [r for r in starts if r.get("role") == "conductor" and r.get("name") == self.conductor]
-        session = (found or {}).get("agent_session")
-        sid = session.get("value") if isinstance(session, dict) else None
-        cwd = (found or {}).get("cwd")
-        if (isinstance(sid, str) and sid and isinstance(cwd, str)
+        if (isinstance(sid, str) and sid and isinstance(boss_cwd, str)
                 and sid not in {r.get("session_id") for r in conductor_starts}):
             # 손으로 다시 연 지휘 세션: up이 쓰는 줄과 같은 꼴로 한 번 적는다
-            _ledger_start(self.conductor, None, "conductor", sid, cwd, found.get("pane_id"))
-            conductor_starts.append({"session_id": sid, "cwd": cwd})
+            _ledger_start(self.conductor, None, "conductor", sid, boss_cwd, found.get("pane_id"))
+            conductor_starts.append({"session_id": sid, "cwd": boss_cwd})
         today, events, readable = self._conductor_day(conductor_starts, midnight)
         wakes = wake_verdicts(self._wakes_today(now), events, readable)
         cleanup = None

@@ -1313,10 +1313,12 @@ def cmd_check(files, rules, project, root, template, as_js, removed=()):
     return 1 if errors else 0
 
 
-def cmd_gaps(files, project, as_js):
+def cmd_gaps(files, ledgers, project, as_js):
     """git 이 아는 파일마다 세 층 중 하나: 폴더 규칙 닿음 · 공통 규칙만 · 늘 실리는 것만.
 
-    공통 규칙은 그 확장자의 파일 전부에 걸리는 규칙 파일이다. 확장자마다 따로 가른다."""
+    공통 규칙은 그 확장자의 파일 전부에 걸리는 규칙 파일이다. 확장자마다 따로 가른다.
+    장부는 규칙 파일이 아니지만 그 paths: 가 닿는 파일은 맡은 곳이 있는 것이라, 그 확장자 전부에 걸려도 닿음으로 센다."""
+    ledgers = [f for f in ledgers if f["head"].get("paths")]
     scoped = [f for f in files if f["head"].get("paths") is not None]
     groups = {}   # 확장자(없으면 파일 이름) → {파일: 걸리는 규칙 파일들}
     for path in project.files:
@@ -1328,7 +1330,7 @@ def cmd_gaps(files, project, as_js):
         common = set.intersection(*reach.values())
         row = {"key": key, "files": len(reach), "folder": 0, "common": 0, "always": 0, "common_rules": sorted(common)}
         for path, rules in reach.items():
-            layer = "folder" if rules - common else "common" if rules else "always"
+            layer = "folder" if rules - common or any(reaches(project, f, path) for f in ledgers) else "common" if rules else "always"
             row[layer] += 1
             d = folders.setdefault(posixpath.dirname(path) or ".", {"uncovered": 0, "files": 0})
             d["files"] += 1
@@ -1415,7 +1417,9 @@ def run(args):
     project = None if args.template and args.command != "for" else Project(
         root, args.timeout, Path(args.harness).resolve() if args.harness else None)
     if args.command == "gaps":   # 장치는 안 본다
-        cmd_gaps(files, project, args.json)
+        ledgers = [load_rule_file(p, shown_path(p, root)) for folder in folders
+                   for p in sorted(folder.rglob("*.md")) if LEDGER.match(p.name)]
+        cmd_gaps(files, ledgers, project, args.json)
         return 0
     given = None
     if args.command == "for":
