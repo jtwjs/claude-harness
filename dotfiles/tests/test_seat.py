@@ -305,14 +305,45 @@ class herdr가_늦게_답할_때(상태판_한_바퀴):
         self.round(LONG + 10, verify="idle")
         self.assertEqual(len(self.h.prompts()), 2)
 
-    def test_확인을_기다리는_동안_다른_깨움도_넣지_않는다(self):
-        folder = self.repo("done")
-        found = [{"repo": "shop", "path": str(folder), "head": self.git(folder, "rev-parse", "HEAD")}]
-        self.board._gh_poll = lambda conf, now: None
+    def test_한_바퀴_미룬_뒤에_기록에_보여도_다시_넣지_않는다(self):
         self.round(LONG, verify="idle")
-        self.board._gh = {"candidates": found}
+        self.round(LONG + 10, verify="idle")
+        self.says(self.h.prompts()[0][1])
+        self.round(LONG + 20, verify="idle")
+        self.round(LONG + 30, verify="idle")
+        self.assert_woke_once()
+        self.assertEqual(len(self.wakes("delivered")), 1)
+
+    def test_늦은_것이_아니라_거절이면_기다리지_않고_다시_넣는다(self):
+        self.h.fail[("agent", "prompt")] = "agent_not_ready"
+        self.round(LONG, verify="idle")
+        self.round(LONG + 10, verify="idle")
+        self.assertEqual(len(self.h.prompts()), 2)
+
+    def ready(self):
+        """받기 깨움과 지울 폴더 깨움이 다음 바퀴에 바로 나갈 수 있게 둔다."""
+        folder = self.repo("done")
+        head = self.git(folder, "rev-parse", "HEAD")
+        patch = mock.patch.object(seat, "sync_checkout", lambda: str(folder))
+        patch.start()
+        self.addCleanup(patch.stop)
+        self.board._gh_poll = lambda conf, now: None
+        stuck = {"head": head, "behind": 2, "since": T0 - 7200, "lost": False}
+        for i in range(seat.SYNC_WAKE_READS - 1):
+            self.board._wake_sync(dict(stuck, read_at=T0 + i), "idle", BOSS_PANE, T0 + i)
+        self.board._gh = {"dotfiles": dict(stuck, read_at=T0 + 100),
+                          "candidates": [{"repo": "shop", "path": str(folder), "head": head}]}
+
+    def test_확인을_기다리는_동안_다른_깨움도_넣지_않는다(self):
+        self.round(LONG, verify="idle")
+        self.ready()
         self.round(LONG + 10, verify="working")  # 트랙이 다시 일해 시간 초과 글은 더 없다
-        self.assertEqual(len(self.h.prompts()), 1)
+        self.assert_woke_once()
+
+    def test_받기_깨움이_늦으면_그_바퀴에_지울_폴더_깨움을_넣지_않는다(self):
+        self.ready()
+        self.round(T0 + 100, verify="working")
+        self.assertEqual([line.split()[1] for _, line in self.h.prompts()], ["sync"])
 
     def test_받기와_지울_폴더의_깨움도_기록에서_확인되면_다시_넣지_않는다(self):
         folder = self.repo("done")
