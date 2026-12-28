@@ -53,6 +53,35 @@
       "status": "completed",
       "tdd": false,
       "summary": "기준 abf33f81 · 구현 a12f5aae. 테스트 무변경 · syntax-check 통과. 두 줄이 step 글과 같고 짝(seat.md 「세션 종류」 · 규칙 줄)과 맞음"
+    },
+    {
+      "step": 8,
+      "name": "review-lines",
+      "status": "pending",
+      "tdd": false
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-28T16:56:10+09:00",
+      "head": "43e0735da74635e2d7e35afba6d3eb87c22ba9d2",
+      "issues": [
+        {
+          "grade": "🟢",
+          "text": "체크-1-1 why.md의 「기록은 한 건 = 파일 하나」가 가리키는 §5의 조건과 다르다(옛 글 · 새 글 맞대기)",
+          "fixed": "아직 안 고침"
+        },
+        {
+          "grade": "🟢",
+          "text": "43e0735-1 트랙 이름이 -verify · -impl로 끝나고 꼬리표 없이 여는 세션이면 맞는 이름도 막힌다",
+          "fixed": "지금 그렇게 끝나는 트랙 이름이 없고, 막혀도 까닭이 나온다. 보고에 적는다"
+        },
+        {
+          "grade": "🟢",
+          "text": "43e0735-2 brief_check.py --help 설명에 이름 검사가 빠졌다",
+          "fixed": "아직 안 고침"
+        }
+      ]
     }
   ]
 }
