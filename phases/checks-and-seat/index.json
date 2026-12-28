@@ -1,0 +1,47 @@
+{
+  "project": "claude-harness",
+  "phase": "checks-and-seat",
+  "docs": "docs/plans/plugin-fix-2026-12-28",
+  "after": [
+    "track-open-close"
+  ],
+  "steps": [
+    {
+      "step": 1,
+      "name": "front-kits-check",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "declined-ops-and-gaps",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "undecided-grading",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "late-herdr-answer",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "sound-comment",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 6,
+      "name": "real-run",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
