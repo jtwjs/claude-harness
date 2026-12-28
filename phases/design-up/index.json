@@ -7,44 +7,51 @@
     {
       "step": 1,
       "name": "capture-check",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "270869aa 증거 검사 스크립트. 임시 레포 장면 22개가 기대대로"
     },
     {
       "step": 2,
       "name": "reconcile-guide",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "19f3931e 화면 대조 · 리뷰 글 · SKILL의 이름. 접근성 때문에 승인받은 모양을 바꿀 때 묻는 줄을 더했다"
     },
     {
       "step": 3,
       "name": "brief-guide",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "19f3931e 시안 그리기 · 레퍼런스 · 휴리스틱 · gitignore 틀"
     },
     {
       "step": 4,
       "name": "critique-guide",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "19f3931e 시안 평가"
     },
     {
       "step": 5,
       "name": "plan-guide",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "19f3931e 계획 3-b"
     },
     {
       "step": 6,
       "name": "ledger-template",
-      "status": "pending",
-      "tdd": false
+      "status": "blocked",
+      "tdd": false,
+      "blocked_reason": "장부 틀을 고치는 사용자의 허락을 기다린다"
     },
     {
       "step": 7,
       "name": "version",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "19f3931e 세 곳 1.9.0"
     },
     {
       "step": 8,
