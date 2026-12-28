@@ -3169,6 +3169,8 @@ SCENES += [
     gate("ended-full-over", "AC-3", "gate", "sample-left-fix", 4, "--over-limit", "급함", err=["left-fix은 이미 썼음", "도는 트랙이 2개다"], err_lacks=["그래도 연다"]),
     gate("held-full", "8. 상황별 동작", "gate_held_full", "sample-gray", 4, err=["도는 트랙이 2개다 (최대 2개): blue · red"]),
     gate("scout", "8. 상황별 동작", "gate", "sample-scout-speed", 0, err_lacks=["session_open:"]),
+    gate("tmp", "8. 상황별 동작", "gate", "sample-tmp-fix", 0, err_lacks=["session_open:"]),
+    gate("area-tmp", "8. 상황별 동작", "gate", "sample-web-tmp-fix", 4, err=["도는 트랙이 2개다"]),
     gate("other-repo", "AC-3", "gate_room", "other-old-fix", 0),
     gate("full", "AC-4", "gate", "sample-new", 4, err=["도는 트랙이 2개다 (최대 2개): blue · gray", "--over-limit"]),
     gate("room", "AC-4", "gate_room", "sample-new", 0, err_lacks=["session_open:"]),
