@@ -31,7 +31,7 @@
 - 캐시 없이 새로 연 페이지를 찍는다. 캐시가 있으면 고치기 전 화면이 「후」로 찍힌다. 찍기 전에 페이지의 실제 폭(`innerWidth`)이 정한 크기와 같은지 본다
 - 그림은 `.claude/reports/<기능>/`에 `<화면>-before.png` · `<화면>-after.png`로 둔다. 커밋하지 않는다
 - 같은 폴더의 `shots.md`에 그림마다 한 줄을 쓴다: `<파일> | <화면 · 상태> | <크기> | <찍은 커밋> | <자료: 목 · 지어낸 로컬 DB · 실제 자료를 복사한 로컬 DB · 스테이징 · 모름>`
-- 「전」과 「후」는 같은 자료와 같은 크기로 찍는다. 새 화면이면 「전」을 찍지 않는다
+- 「전」과 「후」는 같은 자료와 같은 크기로 찍는다. 고치기 전에 같은 조작으로 볼 수 있던 상태면, 빈 화면이었어도 그 옛 화면을 「전」으로 찍는다. 볼 수 없었으면 찍지 않고 칸에 `없음(신규)`을 쓴다
 - 화면 대조에서 찍은 그림이 있고 그 뒤 화면 코드가 안 바뀌었으면 그것을 쓴다. `shots.md`에는 똑같이 적는다
 - PR을 만들기 전에, 찍은 커밋 뒤로 화면 코드가 바뀌었으면 바뀐 화면을 다시 찍는다
 
@@ -52,17 +52,17 @@
    ```markdown
    | 화면 | 전 | 후 |
    | --- | --- | --- |
-   | 목록 | ![목록 — 전](.claude/reports/list-filter/list-before.png) | ![목록 — 후](.claude/reports/list-filter/list-after.png) |
-   | 목록 — 빈 상태 | 없음(신규) | ![목록 — 빈 상태 — 후](.claude/reports/list-filter/empty-after.png) |
+   | 목록 — 빈 상태 | ![목록 — 빈 상태 — 전](.claude/reports/list-filter/empty-before.png) | ![목록 — 빈 상태 — 후](.claude/reports/list-filter/empty-after.png) |
+   | 필터 창 | 없음(신규) | ![필터 창 — 후](.claude/reports/list-filter/filter-after.png) |
    ```
 
 3. 레포 맨 위 폴더에서 부른다. 본문에 쓴 경로를 그대로 `--attach`에 준다. 그림마다 하나다. 본문 파일의 경로는 변수로 쓰지 않고 글자로 적는다.
 
    ```bash
    gh pr create <다른 선택> --body-file <본문 파일> \
-     --attach .claude/reports/list-filter/list-before.png \
-     --attach .claude/reports/list-filter/list-after.png \
-     --attach .claude/reports/list-filter/empty-after.png
+     --attach .claude/reports/list-filter/empty-before.png \
+     --attach .claude/reports/list-filter/empty-after.png \
+     --attach .claude/reports/list-filter/filter-after.png
    ```
 
 4. 명령이 실패하면 PR이 만들어졌는지 먼저 본다(`gh pr view`). 만들어졌으면 다시 만들지 않고 남은 그림만 `gh pr edit <번호> --body-file <지금 본문을 고친 파일> --attach <경로>`로 붙인다. 안 만들어졌으면 까닭을 고쳐 다시 만든다.
@@ -81,4 +81,4 @@ gh api repos/<owner>/<repo>/pulls/<번호> -H "Accept: application/vnd.github.ht
 
 ## 6. PR 뒤에 화면이 바뀌면
 
-PR을 이끄는 세션이 마지막 리뷰가 끝난 뒤 머지 앞에서 한 번만 다시 찍어 표의 그림을 바꾼다. 커밋마다 하지 않는다. 다시 찍은 그림도 「3. 열어 본다」를 거친다. 지금 본문을 다시 읽고 그 칸만 바꾼 뒤 `gh pr edit`로 붙이고, 「5. 열리는지 본다」를 한다.
+PR을 이끄는 세션이 마지막 리뷰가 끝난 뒤 머지 앞에서 한 번만 다시 찍어 표의 그림을 바꾼다. 커밋마다 하지 않는다. 다시 찍은 그림도 「3. 열어 본다」를 거친다. 지금 본문을 다시 읽고 그 칸만 바꾼 뒤 `gh pr edit`로 붙이고, 「5. 열리는지 본다」를 한다. 누르기 전에 묻거나 확인을 받아야 하면, 그 칸의 옛 그림을 먼저 `못 찍음: 확인 기다림`으로 바꾸고 답을 받은 뒤 찍어 붙인다. 옛 그림을 두면 실제와 다른 화면이 PR에 남는다.
