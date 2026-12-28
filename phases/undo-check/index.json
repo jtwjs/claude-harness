@@ -5,7 +5,7 @@
   "after": [],
   "steps": [
     { "step": 1, "name": "extract-pieces", "status": "completed", "tdd": false, "summary": "테스트 7416cfa1. 조각을 뽑고 시작 못 하는 때를 가린다. `python3 -B scripts/undo-check.py df19a3b1`을 임시 사본 넷에 돌림: 고침만 있음 · 새 파일만 있음 종료 2(AC-8), 지움 · 이름만 바꿈 · 고침에서 조각 1개와 안 본 파일 셋(AC-14), 기준 생략 종료 0. 되돌린 결과를 따로 만든 답과 견줌: #391 52개 · #412 30개 어긋남 0" },
-    { "step": 2, "name": "run-and-classify", "status": "pending", "tdd": false, "error_message": "판정 1회 실패(AC-9): 시험이 도는 중에 SIGINT · SIGTERM을 받으면 60초가 지나도 안 끝나고 임시 폴더가 남는다. 끊긴 일이 사본을 돌려주지 않아 대기하던 일이 영원히 기다린다" },
+    { "step": 2, "name": "run-and-classify", "status": "completed", "tdd": false, "summary": "테스트 8ba2a1a9. 되돌린 사본에서 시험을 돌려 결과를 가른다. #391 사본: 조각 51 = 잡힘 23 · 안 잡힘 7 · 뜻이 안 바뀜 8 · 모름 13, 11분 40초. #412 사본: 조각 29 = 3 · 9 · 1 · 16, 8분 20초. 깨진 조각 21개가 모두 「모름」(AC-4), 찾을 빈자리 셋이 「안 잡힘」(AC-1 · AC-2). AC-12 · AC-13 · AC-15 통과. 끊음: SIGINT · SIGTERM을 6 · 45 · 80초에 네 번, 7초 안에 종료 1, 남은 폴더 · 프로세스 0. 여기까지의 #391 · #412 수는 끊김을 고치기 전 코드의 값이다. 판정 스크립트 둘 0", "error_message": "판정 1회 실패(AC-9): 시험이 도는 중에 SIGINT · SIGTERM을 받으면 60초가 지나도 안 끝나고 임시 폴더가 남는다. 끊긴 일이 사본을 돌려주지 않아 대기하던 일이 영원히 기다린다" },
     { "step": 3, "name": "hook-authoring-line", "status": "pending", "tdd": false },
     { "step": 4, "name": "measure-past-prs", "status": "pending", "tdd": false, "kind": "measure" }
   ]
