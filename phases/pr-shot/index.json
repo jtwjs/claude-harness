@@ -78,8 +78,9 @@
     {
       "step": 11,
       "name": "browser-rule-local-address",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "6368780e: 허락받은 한 문장만 더해졌고 step의 글자와 같음 · 판정 둘 종료 0"
     }
   ]
 }
