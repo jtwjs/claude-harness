@@ -8,7 +8,8 @@
       "step": 1,
       "name": "drop-retro-asset-field",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 99c36ddb"
     },
     {
       "step": 2,
