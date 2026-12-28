@@ -14,33 +14,38 @@
     {
       "step": 2,
       "name": "conductor-text",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 073fc48c · 구현 702700af. 테스트 무변경 · syntax-check 통과. 바뀐 글자가 step 글과 같음(네 step 합쳐 23곳). 새 맥락 짝 읽기: 후보 19개 가운데 18개 맞음, 12번은 split-mode.md 한 줄 남음"
     },
     {
       "step": 3,
       "name": "sdd-text",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 073fc48c · 구현 f881d5f3. 테스트 무변경 · syntax-check 통과. 바뀐 글자가 step 글과 같음(네 step 합쳐 23곳). 새 맥락 짝 읽기: 후보 19개 가운데 18개 맞음, 12번은 split-mode.md 한 줄 남음"
     },
     {
       "step": 4,
       "name": "repo-text",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 073fc48c · 구현 70c2e969. 테스트 무변경 · syntax-check 통과. 바뀐 글자가 step 글과 같음(네 step 합쳐 23곳). 새 맥락 짝 읽기: 후보 19개 가운데 18개 맞음, 12번은 split-mode.md 한 줄 남음"
     },
     {
       "step": 5,
       "name": "rule-files",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 073fc48c · 구현 28ea9bde. 테스트 무변경 · syntax-check 통과. 바뀐 글자가 step 글과 같음(네 step 합쳐 23곳). 새 맥락 짝 읽기: 후보 19개 가운데 18개 맞음, 12번은 split-mode.md 한 줄 남음"
     },
     {
       "step": 6,
       "name": "real-run",
       "status": "pending",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "`brief_check.py --name=<이 트랙 검증 세션> <지시문>` 종료 0(0.2초쯤, 한 번) · 보고할 곳만 바꾼 사본 종료 1 · `session_open.py render` 맞는 이름은 명령이 나오고 틀린 이름은 안 나옴 · 「안 고침」 9개 가운데 여섯 파일 묶음 diff 0줄 · `hook-scenes.py` 장면 1160개 어긋남 0. 남은 것: 새 맥락 짝 읽기에서 나온 줄"
     }
   ]
 }
