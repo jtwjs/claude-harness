@@ -9,39 +9,45 @@
     {
       "step": 1,
       "name": "front-kits-check",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "견주기를 따로 뗀 스크립트를 kit 검사와 장면 모음이 같이 부른다. 갈린 옛 틀 종료 1, 지금 틀 종료 0"
     },
     {
       "step": 2,
       "name": "declined-ops-and-gaps",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "이번 버전에 거절한 운영 장부는 알림, 옛 버전은 경고. 장부만 닿는 폴더는 안 닿음에서 빠짐"
     },
     {
       "step": 3,
       "name": "undecided-grading",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "새 맥락 채점: 모두 미정이면 틀림 0 · 미정 39, 한 칸만 틀린 장부는 그 칸을 잡음"
     },
     {
       "step": 4,
       "name": "late-herdr-answer",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "늦은 답은 지휘의 대화 기록으로 가른다. 상태판 시험 64개 통과, 옛 코드에서는 새 시험 4개가 실패"
     },
     {
       "step": 5,
       "name": "sound-comment",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "주석을 좁힘"
     },
     {
       "step": 6,
       "name": "real-run",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "갈린 틀 종료 1, 진짜 부르기로 세 바퀴에 글 1번 · delivered 1줄"
     }
   ]
 }
