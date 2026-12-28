@@ -56,9 +56,10 @@
     {
       "step": 8,
       "name": "real-run",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "AC-1 ~ 4 · 11 · 14 ~ 17 · 19: capture_check.py를 임시 레포 장면 23개로 돌려 종료 0 · 1 · 2가 모두 기대대로. AC-5 · 6: grep 0건. AC-7 ~ 9 · 12 · 13 · 18 · 20: 새 맥락 에이전트가 임시 레포에서 글대로 해 기대한 답을 냈다. AC-10: 시험용 캔버스에서 원본을 고치니 「전체 흐름」도 바뀌었다. 넘침 식은 390 · 1440에서 쟀고, 안쪽 상자가 통째로 스크롤하는 화면은 못 잡는다"
     }
   ]
 }

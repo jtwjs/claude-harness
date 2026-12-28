@@ -6,7 +6,7 @@
 
 ## 0. 입력
 
-- 레포 캔버스 소스 `.claude/design/canvas/` — 대상은 **`작업: <기능>` 탭**의 `흐름 · ` · `구현 · ` 보드(`탐색 · `은 탐색 회차에만, `레퍼런스 · `와 `화면` 탭은 비교 기준으로만)
+- 레포 캔버스 소스 `.claude/design/canvas/` — 대상은 **`작업: <기능>` 탭**의 `흐름 · ` · `구현 · ` 보드(`구현 · 지금 · `은 뺀다. `탐색 · `은 탐색 회차에만, `레퍼런스 · `와 `화면` 탭은 비교 기준으로만)
 - `.claude/design/brief.md`(또는 `DESIGN-BRIEF.md`). 결정 로그는 빼고 준다 · `DESIGN.md` · `docs/plans/<기능-날짜>/PRD.md`의 목적·수용 조건
 - 이미 있으면 `.claude/rules/design.md`(디자인 장부) — 말투 · 피할 말 칸이 라이팅 평가의 기준이다
 - 레퍼런스: `.claude/design/references/`(로컬 전용 — 없으면 `README.md`의 URL로 다시 캡처)
