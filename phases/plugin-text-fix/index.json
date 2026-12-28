@@ -7,8 +7,9 @@
     {
       "step": 1,
       "name": "brief-check-names",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 2b0899f1 · 구현 ce7243e0. 테스트 무변경 · syntax-check 통과. 가짜 세션 목록으로 AC-3~8 확인 19개 어긋남 0(구현 전 12개 실패). hook-scenes 장면 1160개 어긋남 0"
     },
     {
       "step": 2,
