@@ -28,9 +28,17 @@
     {
       "step": 4,
       "name": "read-as-new-session",
+      "status": "completed",
+      "tdd": false,
+      "kind": "measure",
+      "summary": "글만 바뀌어 실제 환경에서 돌릴 동작은 해당 없음. AC-3: `test-reader`가 reflect.md · ship.md를 끝까지 따라 했고 출구 조건 셋을 갈랐다(없는 칸을 찾다 막힌 곳 0). AC-4 · AC-5: 새 맥락이 두 틀과 harness-gaps에서 같은 답을 냈다. AC-6: 허락 카드의 글자와 `git diff` 견주기 `ac6.py` 어긋남 0. 맞대기와 글 시험에서 나온 네 줄은 step 5로 고친다"
+    },
+    {
+      "step": 5,
+      "name": "fix-trial-lines",
       "status": "pending",
       "tdd": false,
-      "kind": "measure"
+      "summary": "테스트 167d66b1"
     }
   ]
 }
