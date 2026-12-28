@@ -1,0 +1,33 @@
+{
+  "project": "claude-harness",
+  "phase": "plugin-rule-six",
+  "docs": "docs/plans/plugin-rule-six-2026-12-28",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "drop-retro-asset-field",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "add-six-rules",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "align-rule-templates",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "read-as-new-session",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
