@@ -2,7 +2,7 @@
 
 밖을 바꾸는 세 곳: 입력 줄에 글 넣기 · 폴더 신뢰 설정 · 메모리 노트 지우기.
 가짜 herdr · 임시 폴더 · 가짜 휴지통에서만 돈다. 화면의 줄 글자나 탭 차례는 보지 않는다. herdr에 넣은 글 · 바뀐 파일 · 남은 기록만 본다.
-herdr가 응답하지 않은 때(timeout)는 시험하지 않는다: 글이 들어갔는지 모르는 때의 지금 동작을 정답으로 굳히지 않으려는 것이다.
+herdr가 늦게 답한 때(timeout)는 글이 들어갔는지를 지휘의 대화 기록으로 가르는지 본다.
 
 쓰는 법(레포 최상위): python3 -m unittest discover -s dotfiles/tests -p 'test_seat.py'
 SEAT_UNDER_TEST=<파일>을 주면 레포의 seat.py 대신 그 파일을 본다. 일부러 망가뜨린 사본을 시험이 잡는지 볼 때 쓴다.
@@ -250,6 +250,123 @@ class 오래_쉰_트랙이_있을_때(상태판_한_바퀴):
         self.round(LONG + 10, verify="idle")
         self.round(LONG + 20, verify="idle")
         self.assert_woke_once()
+
+
+class herdr가_늦게_답할_때(상태판_한_바퀴):
+    """늦은 답은 글이 들어간 것과 안 들어간 것이 똑같아 보인다. 지휘의 대화 기록만 둘을 가른다."""
+
+    def setUp(self):
+        super().setUp()
+        self.log = self.projects / seat.project_dir(str(self.tmp)) / "sid-boss.jsonl"
+        self.log.parent.mkdir(parents=True, exist_ok=True)
+        self.log.write_text('{"type":"system"}\n', encoding="utf-8")
+        self.open_track("verify")
+        self.round(T0, verify="idle")
+        self.h.fail[("agent", "prompt")] = "timeout"
+
+    def agent(self, name, pane, status):
+        got = super().agent(name, pane, status)
+        return dict(got, agent_session={"value": "sid-boss"}, cwd=str(self.tmp)) if name == BOSS else got
+
+    def says(self, line):
+        """지휘의 대화 기록에 넣은 글이 남는다."""
+        row = {"type": "user", "message": {"role": "user", "content": line}}
+        with self.log.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(row, ensure_ascii=False, separators=(",", ":")) + "\n")
+
+    def test_대화_기록에_있으면_다시_넣지_않고_넣은_것으로_한_번_적는다(self):
+        self.round(LONG, verify="idle")
+        self.says(self.h.prompts()[0][1])
+        self.boss = "working"  # 들어간 글을 지휘가 읽는 중이다
+        self.round(LONG + 10, verify="idle")
+        self.boss = "idle"
+        self.round(LONG + 20, verify="idle")
+        self.round(LONG + 200, verify="idle")
+        self.assert_woke_once()
+        self.assertEqual(len(self.wakes("delivered")), 1)
+
+    def test_대화_기록에_없으면_1분_안에는_기다리고_지나면_다시_넣는다(self):
+        for why, before in (("기록에 그 글이 없다", None), ("전에 들어간 똑같은 글만 있다", "same")):
+            with self.subTest(why):
+                self.setUp()
+                if before:
+                    self.says(seat.wake_line([("shop-verify", "idle", int((LONG - T0) // 60))]))
+                self.round(LONG, verify="idle")
+                self.round(LONG + seat.LATE_WAIT_S - 1, verify="idle")
+                self.assertEqual(len(self.h.prompts()), 1)
+                self.h.fail.clear()
+                self.round(LONG + seat.LATE_WAIT_S, verify="idle")
+                self.assertEqual(len(self.h.prompts()), 2)
+                self.assertEqual(len(self.wakes("delivered")), 1)
+
+    def test_대화_기록을_못_찾으면_다음_바퀴에_다시_넣는다(self):
+        self.log.unlink()
+        self.round(LONG, verify="idle")
+        self.round(LONG + 10, verify="idle")
+        self.assertEqual(len(self.h.prompts()), 2)
+
+    def test_한_바퀴_미룬_뒤에_기록에_보여도_다시_넣지_않는다(self):
+        self.round(LONG, verify="idle")
+        self.round(LONG + 10, verify="idle")
+        self.says(self.h.prompts()[0][1])
+        self.round(LONG + 20, verify="idle")
+        self.round(LONG + 30, verify="idle")
+        self.assert_woke_once()
+        self.assertEqual(len(self.wakes("delivered")), 1)
+
+    def test_늦은_것이_아니라_거절이면_기다리지_않고_다시_넣는다(self):
+        self.h.fail[("agent", "prompt")] = "agent_not_ready"
+        self.round(LONG, verify="idle")
+        self.round(LONG + 10, verify="idle")
+        self.assertEqual(len(self.h.prompts()), 2)
+
+    def ready(self):
+        """받기 깨움과 지울 폴더 깨움이 다음 바퀴에 바로 나갈 수 있게 둔다."""
+        folder = self.repo("done")
+        head = self.git(folder, "rev-parse", "HEAD")
+        patch = mock.patch.object(seat, "sync_checkout", lambda: str(folder))
+        patch.start()
+        self.addCleanup(patch.stop)
+        self.board._gh_poll = lambda conf, now: None
+        stuck = {"head": head, "behind": 2, "since": T0 - 7200, "lost": False}
+        for i in range(seat.SYNC_WAKE_READS - 1):
+            self.board._wake_sync(dict(stuck, read_at=T0 + i), "idle", BOSS_PANE, T0 + i)
+        self.board._gh = {"dotfiles": dict(stuck, read_at=T0 + 100),
+                          "candidates": [{"repo": "shop", "path": str(folder), "head": head}]}
+
+    def test_확인을_기다리는_동안_다른_깨움도_넣지_않는다(self):
+        self.round(LONG, verify="idle")
+        self.ready()
+        self.round(LONG + 10, verify="working")  # 트랙이 다시 일해 시간 초과 글은 더 없다
+        self.assert_woke_once()
+
+    def test_받기_깨움이_늦으면_그_바퀴에_지울_폴더_깨움을_넣지_않는다(self):
+        self.ready()
+        self.round(T0 + 100, verify="working")
+        self.assertEqual([line.split()[1] for _, line in self.h.prompts()], ["sync"])
+
+    def test_받기와_지울_폴더의_깨움도_기록에서_확인되면_다시_넣지_않는다(self):
+        folder = self.repo("done")
+        head = self.git(folder, "rev-parse", "HEAD")
+        found = [{"repo": "shop", "path": str(folder), "head": head}]
+        patch = mock.patch.object(seat, "sync_checkout", lambda: str(folder))
+        patch.start()
+        self.addCleanup(patch.stop)
+
+        def sync(now):
+            seen = {"head": head, "read_at": now, "behind": 2, "since": T0 - 7200, "lost": False}
+            return self.board._wake_sync(seen, "idle", BOSS_PANE, now)
+
+        for i in range(seat.SYNC_WAKE_READS - 1):
+            sync(T0 + i)
+        for wake in (sync, lambda now: self.board._wake_cleanup(found, "idle", BOSS_PANE, now)):
+            self.h.calls.clear()
+            wake(T0 + 100)
+            self.says(self.h.prompts()[0][1])
+            records, unsure = self.board._settle(T0 + 110)
+            self.assertEqual(([r["kind"] for r in records], unsure), (["delivered"], False))
+            wake(T0 + 120)
+            self.assertEqual(len(self.h.prompts()), 1)
 
 
 class 쉬는_것이_정상인_트랙(상태판_한_바퀴):
