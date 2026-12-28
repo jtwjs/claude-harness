@@ -1,0 +1,45 @@
+{
+  "project": "claude-harness",
+  "phase": "pr-shot",
+  "docs": "docs/plans/pr-shot-2026-12-28",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "write-screenshots-doc",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "point-pr-write-to-doc",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "point-sdd-to-doc",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "change-browser-rule",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "unpin-conductor-name",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 6,
+      "name": "try-real-pr",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
