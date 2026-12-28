@@ -16,6 +16,7 @@
 - 훅이 오류를 통째로 삼키는 곳: 깨진 코드가 「잡힘」으로 샐 수 있다
 - 이름이 안 나오는 이어짐: 고르기가 놓친다. 그래서 「안 잡힘」은 지키는 시험이 없다는 증거가 아니다
 - yaml 문법: 표준 라이브러리로 읽지 못한다. 깨진 yaml이 「잡힘」으로 샐 수 있다
+- 셸과 yaml의 글 묶음 안에 있는 # 줄: 주석으로 보고 시험을 안 돌린다. 「뜻이 안 바뀜」에 자리가 나온다
 """
 import ast
 import builtins
@@ -97,6 +98,18 @@ def must_git(cwd, *args):
     if code:
         raise CannotStart(f"git이 실패함: {err or f'종료 {code}'}")
     return out
+
+
+def forget_repo():
+    """부른 쪽이 정해 둔 레포(GIT_DIR 등)를 환경에서 지운다. 남기면 사본에서 부른 git이 그 레포를 고친다."""
+    try:
+        code, out, err = git(None, "rev-parse", "--local-env-vars")
+    except OSError as e:
+        raise CannotStart(f"git을 못 부름: {e}") from None
+    if code or not out.split():
+        raise CannotStart(f"지울 git 환경 변수의 목록을 못 받음: {err or f'종료 {code}'}")
+    for name in out.split():
+        os.environ.pop(name, None)
 
 
 def find_root():
@@ -253,8 +266,8 @@ def same_meaning(path, before, after):
     except (SyntaxError, ValueError):
         return False
 
-    def code(text):
-        return [ln for ln in text.split("\n") if ln.strip() and not ln.lstrip().startswith("#")]
+    def code(text):  # #! 줄은 돌리는 셸을 정해서 주석이 아니다
+        return [ln for ln in text.split("\n") if ln.strip() and not re.match(r"\s*#(?!!)", ln)]
     return code(before) == code(after)
 
 
@@ -681,6 +694,8 @@ def report(found, unseen, results, skipped):
     section("안 잡힘: 장면을 더하기 전에 있는 장면인지 찾아본다. 안 더하면 까닭을 PR에 적는다", missed)
     section("모름: 손으로 지워 본다. 통째로 지우면 코드가 깨지는 조각과 새 파일은 부분으로 나눠 지운다",
             [f"{where(p)} {why}" for p, why in rows[UNKNOWN]])
+    section("뜻이 안 바뀜: 셸 · yaml의 글 묶음 안에 있는 `#` 줄인지 훑는다. 글 묶음 안이면 손으로 지워 본다",
+            [where(p) for p, _ in rows[SAME]])
     section("안 본 파일", [f"- {path}" for path in unseen])
     section("안 돌린 검사", [f"- {name}" for name in sorted(skipped)])
     section("잡힘: 실패한 시험이 그 조각을 보는 시험인지 훑는다", [f"{where(p)} {name}" for p, name in rows[CAUGHT]])
@@ -701,6 +716,7 @@ def main(argv):
     for stream in (sys.stdout, sys.stderr):
         stream.reconfigure(encoding="utf-8", errors="backslashreplace")
     try:
+        forget_repo()
         root = find_root()
         base = find_base(root, argv[0] if argv else "")
         check_clean(root)
