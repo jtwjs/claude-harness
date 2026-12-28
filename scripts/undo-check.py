@@ -36,7 +36,7 @@ import traceback
 import types
 import warnings
 from collections import Counter, namedtuple
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import FIRST_EXCEPTION, ThreadPoolExecutor, wait
 
 BASE_BRANCH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                            "plugins/claude-harness/scripts/base-branch.sh")
@@ -501,15 +501,34 @@ class Runner:
         return done, False, output
 
 
+def groups_under(procs):
+    """이 프로세스들과 자손이 든 프로세스 그룹. 시험이 띄운 자식이 따로 그룹을 만들기도 한다."""
+    children, group = {}, {}
+    for line in run(None, ["ps", "-axo", "pid=,ppid=,pgid="])[1].splitlines():
+        pid, parent, own = map(int, line.split())
+        children.setdefault(parent, []).append(pid)
+        group[pid] = own
+    todo, found = [p.pid for p in procs], {p.pid for p in procs}
+    while todo:
+        pid = todo.pop()
+        found |= {group[pid]} if pid in group else set()
+        todo += children.get(pid, [])
+    return found - {os.getpgrp()}
+
+
 def end_groups(procs):
-    """그룹째 끝낸다. 먼저 SIGINT를 줘서, 따로 그룹을 만든 손자를 시험이 스스로 끝내게 한다."""
-    for sig, wait in ((signal.SIGINT, 3), (signal.SIGKILL, 10)):
-        for p in procs:
+    """자손까지 끝낸다. 먼저 SIGINT를 줘서 시험이 스스로 치우게 하고, 남은 것은 SIGKILL로 끝낸다."""
+    if not procs:
+        return
+    groups = set()
+    for sig, limit in ((signal.SIGINT, 3), (signal.SIGKILL, 10)):
+        groups |= groups_under(procs)  # 부모가 먼저 끝나면 손자를 못 찾으니, 신호를 주기 전에 적어 둔다
+        for group in groups:
             try:
-                os.killpg(p.pid, sig)
+                os.killpg(group, sig)
             except (ProcessLookupError, PermissionError):  # macOS는 이미 끝난 그룹에 PermissionError를 낸다
                 pass
-        until = time.monotonic() + wait
+        until = time.monotonic() + limit
         for p in procs:
             try:
                 p.wait(max(0, until - time.monotonic()))
@@ -607,28 +626,32 @@ def check_all(root, base, found, tmp, runner, results, skipped):
     picked = {path: picker.pick(path) for path in {p.path for p in found}}
     checks = [Test("copy", i, name) for i, name in enumerate(now["copies"])]
 
-    free = queue.SimpleQueue()
-    for copy in copies[1:]:
-        free.put(copy)
+    todo = queue.SimpleQueue()
+    for job in enumerate(found):
+        todo.put(job)
 
-    def one(i, piece):
-        copy = free.get()
-        try:
-            result = judge(runner, piece, copy, clean, checks, picked[piece.path], skipped)
-        except CannotJudge as e:
-            result = Result(UNKNOWN, str(e))
-        reset(copy, sha)
-        free.put(copy)
-        results[i] = result
-        print(f"[{len(results)}/{len(found)}] {result.kind} {piece.path}:{piece.new_line}", file=sys.stderr, flush=True)
+    def work(copy):
+        """사본 하나를 맡아 남은 조각을 하나씩 잰다. 사본을 기다리는 자리가 없어, 어떤 예외로 나가도 다른 스레드가 안 멈춘다."""
+        while not runner.stopped:
+            try:
+                i, piece = todo.get_nowait()
+            except queue.Empty:
+                return
+            try:
+                result = judge(runner, piece, copy, clean, checks, picked[piece.path], skipped)
+            except CannotJudge as e:
+                result = Result(UNKNOWN, str(e))
+            reset(copy, sha)
+            results[i] = result
+            print(f"[{len(results)}/{len(found)}] {result.kind} {piece.path}:{piece.new_line}", file=sys.stderr, flush=True)
 
     pool = ThreadPoolExecutor(WORKERS)
     try:
-        for job in [pool.submit(one, i, piece) for i, piece in enumerate(found)]:
+        for job in wait([pool.submit(work, copy) for copy in copies[1:]], return_when=FIRST_EXCEPTION).done:
             job.result()
     finally:
         runner.stop()
-        pool.shutdown(cancel_futures=True)
+        pool.shutdown()
 
 
 # ── 결과 ────────────────────────────────────────────────────────────────
