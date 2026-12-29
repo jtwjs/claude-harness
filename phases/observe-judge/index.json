@@ -84,6 +84,12 @@
       "status": "completed",
       "tdd": false,
       "summary": "테스트 a06665b2 · 구현 b434db1c. 무변경 판정 종료 0 · `tests_pass.py` 통과 · 넣은 글자가 step 글과 같음 · 이 phase의 장면 80개 어긋남 0 · 자유 글 거름이 `with` 칸을 안 보게 바꾼 사본에서 `obw-note-beside`만 실패 · `agent block-observer` 250"
+    },
+    {
+      "step": 12,
+      "name": "observer-denial-claim",
+      "status": "pending",
+      "tdd": false
     }
   ],
   "reviews": [
