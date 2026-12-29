@@ -37,8 +37,9 @@ open -na Ghostty.app --args --config-default-files=false --config-file="$repo/do
 sleep 2.5
 term=$(pgrep -x ghostty | grep -vxF "${before:-none}" || true)
 [ -n "$term" ] || { echo "Ghostty 창이 안 떴다" >&2; exit 1; }
-id=$(win id "$term"); win focus "$front" > /dev/null
+id=$(win id "$term")
 [ -n "$id" ] || { echo "창을 못 찾았다" >&2; exit 1; }
-# 창 크기에 맞춰 다 그릴 때까지. 짧으면 상태판이 옛 폭으로, 또는 빈 화면으로 찍힌다
+# 창 크기에 맞춰 다 그릴 때까지 앞에 둔다. 짧으면 상태판이 옛 폭으로 찍히고, 다른 창에 다 가려지면 빈 화면이 찍힌다
 sleep 14
 screencapture -x -o -l "$id" "$out/seat.png"
+win focus "$front" > /dev/null
