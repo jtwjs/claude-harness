@@ -103,11 +103,6 @@
           },
           {
             "type": "command",
-            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/handoff-take.sh\"",
-            "timeout": 10
-          },
-          {
-            "type": "command",
             "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/identifier-session.sh\"",
             "timeout": 10,
             "statusMessage": "push 식별자 검사 준비"

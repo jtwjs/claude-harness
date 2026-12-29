@@ -17,7 +17,7 @@ import sys
 sys.dont_write_bytecode = True   # 설치 폴더에 __pycache__ 를 남기지 않는다
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-EVENTS = ("SessionStart", "UserPromptSubmit")
+EVENT = "UserPromptSubmit"   # 세션 시작에는 싣지 않는다. 차례 없이 닫으면 실린 줄을 잃는다
 ONE_SHOT = "sdk"       # CLAUDE_CODE_ENTRYPOINT 가 이 글자로 시작하면 한 번 묻고 끝나는 실행이다
 LIMIT = 20             # 한 번에 싣는 줄
 LOCK_WAIT = 2.0        # 잠금을 기다리는 시간(초)
@@ -219,7 +219,7 @@ def write_marks(fd, data, marks):
 
 def take(data, env):
     """→ (결과, 상세, 실을 글)."""
-    if data.get("hook_event_name") not in EVENTS:
+    if data.get("hook_event_name") != EVENT:
         return "skip", "event", ""
     import conductor
     if not conductor.is_seat(os.getcwd()):
@@ -269,7 +269,7 @@ def main():
         result, detail, text = "error", type(e).__name__, ""
     out = f"{result}\t{detail}\n"
     if text:
-        out += json.dumps({"hookSpecificOutput": {"hookEventName": data["hook_event_name"], "additionalContext": text}}, ensure_ascii=False) + "\n"
+        out += json.dumps({"hookSpecificOutput": {"hookEventName": EVENT, "additionalContext": text}}, ensure_ascii=False) + "\n"
     sys.stdout.buffer.write(out.encode("utf-8"))
 
 
