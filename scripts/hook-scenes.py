@@ -4002,6 +4002,9 @@ SCENES += [
     obw("secret-note", "AC-9", o_said(O_GOOD[:-1] + O_SECRET + " 을 옮겼다"), [o_kept()], [O_SECRET], talk=O_SECRET_TALK,
         hook={"log": "pass", "log_detail": "rows=1 changed=0 note=1 drop=0"}),
     obw("note-13", "AC-9", o_said(O_GOOD[:-1] + "가" + O_SECRET[:13] + "나"), [o_kept()], [O_SECRET[:13]], talk=O_SECRET_TALK),
+    # 같이 낸 호출(with)에만 있는 글자를 옮겨도 뺀다
+    obw("note-beside", "AC-9", o_said(O_GOOD[:-1] + "가" + O_SECRET[:13] + "나"), [o_kept()], [O_SECRET[:13]],
+        talk=o_same("m1", O_BLOCKED, o_bash("toolu_WS", "sample " + O_SECRET)), hook={"log": "pass", "log_detail": "rows=1 changed=0 note=1 drop=0"}),
     obw("note-12", "AC-9", o_said(O_GOOD[:-1] + "가 " + O_SECRET[1:13] + "나"), [o_kept(note="가 " + O_SECRET[1:13] + "나")], talk=O_SECRET_TALK),
     obw("note-120", "AC-9", o_said(O_GOOD[:-1] + "가" * 120), [o_kept(note="가" * 120)]),
     obw("note-121", "AC-9", o_said(O_GOOD[:-1] + "가" * 121), [o_kept()], ["가가"]),
