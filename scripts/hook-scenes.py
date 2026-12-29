@@ -4243,7 +4243,11 @@ HND_MANY = [h_row(f"m-{i:02}") for i in range(1, 22)]
 SCENES += [
     hnd("two", "AC-10", [h_shown(1, h_line(), h_line("h-0002")), h_ran(2), HND_NEW, h_mark(id="h-0001"), h_mark(id="h-0002")], [h_row(), h_row("h-0002")], runs=2,
         expect={"log": "clean", "log_count": 2, "log_session": "s-0001", "log_ms": True}),
-    hnd("start", "AC-10", [h_shown(1, h_line()), HND_NEW, h_mark(id="h-0001")], HND_ONE, event="SessionStart"),
+    hnd("start", "AC-51", [h_ran(1, log="skip", detail="event"), HND_NONE], HND_ONE, event="SessionStart"),
+    {"id": "hnd-registered", "ac": "AC-51", "setup": "plain", "cwd": "{repo}",
+     "argv": ["python3", "-c", "import json,sys; h=json.load(open(sys.argv[1]))['hooks']\n"
+              "print([(e,g.get('matcher'),x.get('timeout')) for e in h for g in h[e] for x in g['hooks'] if 'handoff-take.sh' in x['command']])", "{hooks}/hooks.json"],
+     "expect": {"rc": 0, "out_has": ["[('UserPromptSubmit', None, 10)]\n"]}},
     hnd("other-event", "AC-10", [h_ran(1, log="skip", detail="event"), HND_NONE], HND_ONE, event="Stop"),
     hnd("taken", "AC-11", [h_ran(1), HND_NEW, h_mark("옛것", "1.0.0", "/sample/handoff.jsonl", "s-0000", id="h-0001"), h_mark("옛것", "1.0.0", "/sample/handoff.jsonl", "s-0000", id="h-0002")],
         [h_row(), h_row("h-0002")], taken="".join(h_old("1.0.0", id=i) + "\n" for i in ("h-0001", "h-0002"))),
