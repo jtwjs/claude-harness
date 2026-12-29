@@ -9,7 +9,7 @@ features/add-note/ui/writing-form/
   writing-form.tsx            컴포넌트(늘)
   index.ts                    밖에 공개할 이름만(늘)
   writing-form.test.tsx       testing-fe.md의 표가 테스트를 요구할 때
-  writing-form.stories.tsx    장부 「스토리 대상 자리」 안이고 상태가 둘 이상일 때
+  writing-form.stories.tsx    재사용 컴포넌트이고 상태가 둘 이상일 때
   writing-form.type.ts        이 컴포넌트만 쓰는 타입
   writing-form.constant.ts    이 컴포넌트만 쓰는 상수
 ```
@@ -23,7 +23,7 @@ features/add-note/ui/writing-form/
 | 두 곳 이상이 쓰는 상수 | 슬라이스 `config/` |
 | MSW 핸들러 | 흉내 내는 요청 함수 옆 `api/` |
 
-FSD가 아닌 레포는 그 레포의 컴포넌트 폴더(예: `components/<이름>/`)에 같은 묶음을 둔다. 기존 레포의 다른 꼴은 장부에 적고 과제마다 옮기지 않는다.
+FSD가 아닌 레포는 그 레포의 컴포넌트 폴더(예: `components/<이름>/`)에 같은 묶음을 둔다. 기존 레포의 다른 꼴은 그대로 두고 과제마다 옮기지 않는다.
 
 300줄을 셀 때 빈 줄 · 주석 · 테스트 · 스토리 · 생성물은 뺀다. 파일을 나눌 신호: 관심사가 둘 이상이다 · 리뷰가 벅차다. 너무 잘게 나누면 찾기 어렵다.
 
