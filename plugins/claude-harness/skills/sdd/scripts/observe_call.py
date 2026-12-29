@@ -8,7 +8,10 @@
 - 이 일의 거절 줄: 규칙 기록에서 레포와 브랜치가 지금과 같고, 이 브랜치를 만든 때(git 브랜치 기록의 가장 오래된 줄) 뒤에 생긴 줄.
   브랜치 기록이 없으면 기준 브랜치와 갈라진 커밋의 시각을 쓰고 「시작 시각 추정」을 낸다
 - 장면: 거절 줄의 부른 번호와 같은 호출 하나와, 같은 기록 파일에서 그 뒤에 온 정한 도구(TOOLS)의 호출 AFTER_CALLS 개.
+  막힌 호출과 같은 메시지에서 나란히 낸 호출은 거절 글을 보기 전에 낸 것이라 with 칸에 따로 싣고, 뒤의 호출로 세지 않는다.
+  메시지 번호가 없는 기록이면 가르지 않는다.
   같은 번호의 거절 줄은 장면 하나에 규칙을 여럿 단다. 세션 기록에 없으면 그 세션의 서브에이전트 기록에서 찾는다
+  한계: 서브에이전트 기록은 subagents/ 바로 아래의 것만 본다. 그 아래 폴더(워크플로)의 기록에서 막힌 호출은 「장면 없음」으로 세어진다
 - 싣는 것: 정한 도구는 TOOLS 의 입력 칸과 성공 여부. 목록에 없는 도구는 이름만. 결과의 글은 막힌 호출의 거절 글 하나만 싣고,
   막힌 호출의 결과가 오류가 아니면(도구가 돈 뒤에 막은 훅) 그 글은 도구의 출력이라 비워 둔다.
   사용자가 친 글은 읽지 않는다. 뜻(도움인지 방해인지)도 읽지 않는다
@@ -22,8 +25,9 @@ COUNTS 의 수: 읽은 거절 줄(이 일의 거절 줄) · 브랜치로 뺀 줄
 
 장면 파일: git 폴더 안 claude-harness/block-observe.json(워크트리마다 따로, 본인만 읽는다). 시작할 때 앞 실행의 것을 지운다.
   {"run", "made", "issue"?, "pr"?, "scenes": [{"call", "session", "t", "tool", "input"?, "deny_text",
-    "rules": [{"rule", "repo", "branch", "harness"?, "origin"?}], "after": [{"tool", "input"?, "result"?}]}]}
-  issue · pr 은 이 브랜치의 PR 에서 구한 번호(JSON 숫자)다. 닫는 이슈가 여럿이면 첫째 하나다. 못 구하거나 0보다 큰 정수가 아니면 칸이 없다
+    "rules": [{"rule", "repo", "branch", "harness"?, "origin"?}], "with": [{"tool", "input"?, "result"?}], "after": [with 와 같은 꼴]}]}
+  issue · pr 은 이 브랜치의 PR 에서 구한 번호(JSON 숫자)다. 닫는 이슈가 여럿이면 첫째 하나다. 못 구하거나 0보다 큰 정수가 아니면 칸이 없다.
+  브랜치를 만들기 앞에 닫힌 PR(같은 이름을 쓴 옛 일의 PR)이면 칸이 없다
 환경 변수: CLAUDE_HARNESS_TRANSCRIPTS 가 있으면 세션 기록을 그 폴더에서 찾는다(장면 시험용)
 종료 코드: 0 글을 냈거나 부를 일이 없음 · 2 git 레포 밖 · 브랜치가 없거나 이름을 규칙 기록이 못 적는 꼴 · 시작 시각을 못 구함
   · 규칙 기록 폴더를 못 읽음 · 장면 파일이 든 폴더가 링크 · 장면 파일을 못 지우거나 못 씀
@@ -41,7 +45,7 @@ sys.path.insert(0, str(PLUGIN / "hooks" / "lib"))
 import paths  # noqa: E402
 import rule_log  # noqa: E402
 
-AFTER_CALLS = 5     # 막힌 호출 뒤에 싣는 호출 수. 실제 기록에서 같은 도구가 다시 성공한 장면의 90%가 이 안에 든다(2026-12 측정)
+AFTER_CALLS = 5     # 막힌 호출 뒤에 싣는 호출 수. 같은 메시지의 호출을 빼고 세면, 실제 기록에서 같은 도구가 다시 성공한 장면 770개 가운데 719개가 이 안에 든다(2026-12 측정)
 MAX_SCENES = 30     # 한 번에 넘기는 장면 수
 GH_TIMEOUT = 5      # 초
 # 입력을 싣는 도구와 그 칸. 여기 없는 이름은 늘 이름만 싣는다. 뺄 도구의 목록으로 바꾸지 않는다: 새 도구의 입력이 저절로 실린다
@@ -159,7 +163,7 @@ def talks(session):
 
 
 def read_talk(path, wanted):
-    """기록 파일 → (도구 호출 [(번호, 이름, 입력)], 결과 {번호: 오류인지}, 거절 글 {번호: 글}). wanted 의 호출이 없으면 None.
+    """기록 파일 → (도구 호출 [(번호, 이름, 입력, 메시지 번호나 None)], 결과 {번호: 오류인지}, 거절 글 {번호: 글}). wanted 의 호출이 없으면 None.
     사용자가 친 글 조각은 보지 않고, 결과의 글은 wanted 의 오류 결과에서만 꺼낸다."""
     try:
         lines = path.read_bytes().splitlines()
@@ -178,10 +182,11 @@ def read_talk(path, wanted):
             continue
         message = row.get("message") if isinstance(row, dict) else None
         content = message.get("content") if isinstance(message, dict) else None
+        sent = message.get("id") if isinstance(message, dict) and isinstance(message.get("id"), str) else None
         for part in content if isinstance(content, list) else ():
             kind = (row.get("type"), part.get("type")) if isinstance(part, dict) else None
             if kind == ("assistant", "tool_use") and isinstance(part.get("id"), str):
-                calls.setdefault(part["id"], (part["id"], str(part.get("name")), part.get("input")))
+                calls.setdefault(part["id"], (part["id"], str(part.get("name")), part.get("input"), sent))
             elif kind == ("user", "tool_result") and isinstance(part.get("tool_use_id"), str):
                 call, failed = part["tool_use_id"], part.get("is_error") is True
                 results[call] = failed
@@ -203,18 +208,23 @@ def shown(name, tool_input):
 def scene(call, rows, talk, blocked):
     calls, results, said = talk
     at = [c[0] for c in calls].index(call)
+    _, tool, given, sent = calls[at]
+
+    def item(other, name, tool_input, _):
+        result = "훅이 막음" if other in blocked else {True: "실패", False: "성공"}.get(results.get(other), "모름")
+        return {**shown(name, tool_input), **({"result": result} if name in TOOLS else {})}
+    beside = [c for c in calls if sent and c[3] == sent and c[0] != call]
     after, counted = [], 0
-    for other, name, tool_input in calls[at + 1:]:
+    for c in calls[at + 1:]:
+        if c in beside:
+            continue
         if counted == AFTER_CALLS:
             break
-        item = shown(name, tool_input)
-        if name in TOOLS:
-            counted += 1
-            item["result"] = "훅이 막음" if other in blocked else {True: "실패", False: "성공"}.get(results.get(other), "모름")
-        after.append(item)
+        counted += c[1] in TOOLS
+        after.append(item(*c))
     rules = [{k: r[k] for k in ("rule", "repo", "branch", "harness", "origin") if r.get(k)} for r in rows]
-    return {"call": call, "session": rows[0]["session"], "t": rows[0]["t"], **shown(*calls[at][1:]),
-            "deny_text": said.get(call, ""), "rules": rules, "after": after}
+    return {"call": call, "session": rows[0]["session"], "t": rows[0]["t"], **shown(tool, given),
+            "deny_text": said.get(call, ""), "rules": rules, "with": [item(*c) for c in beside], "after": after}
 
 
 def scenes_of(calls, blocked, counts):
@@ -241,15 +251,26 @@ def scenes_of(calls, blocked, counts):
 
 # 내기 ──────────────────────────────────────────────────────────────────
 
-def pull_request(root, branch):
-    """이 브랜치의 PR → {"pr", "issue"}. 못 구한 칸은 없다."""
+def closed_before(stamp, start):
+    """PR 이 닫힌 때가 start 보다 앞인지. 열린 PR(None)이면 아니다. 시각으로 못 읽으면 앞으로 본다: 모르는 번호는 싣지 않는다."""
+    if stamp is None:
+        return False
     try:
-        r = subprocess.run(["gh", "pr", "view", branch, "--json", "number,closingIssuesReferences"], cwd=root,
+        return datetime.datetime.fromisoformat(stamp.replace("Z", "+00:00")).astimezone() < start   # 3.11 앞의 파이썬은 Z 를 못 읽는다
+    except (AttributeError, ValueError, OverflowError):
+        return True
+
+
+def pull_request(root, branch, start):
+    """이 브랜치의 PR → {"pr", "issue"}. 못 구한 칸은 없다. start(브랜치를 만든 때) 앞에 닫힌 PR 은 이름이 같은 옛 일의 것이다."""
+    try:
+        r = subprocess.run(["gh", "pr", "view", branch, "--json", "number,closingIssuesReferences,closedAt"], cwd=root,
                            stdin=subprocess.DEVNULL, capture_output=True, timeout=GH_TIMEOUT)
         data = json.loads(r.stdout) if r.returncode == 0 else {}
     except (OSError, subprocess.SubprocessError, ValueError):
         return {}
-    data = data if isinstance(data, dict) else {}
+    if not isinstance(data, dict) or closed_before(data.get("closedAt"), start):
+        return {}
     closes = data.get("closingIssuesReferences")
     first = closes[0] if isinstance(closes, list) and closes and isinstance(closes[0], dict) else {}
     found = {"issue": first.get("number"), "pr": data.get("number")}
@@ -286,7 +307,7 @@ def run():
     counts["넘긴 장면"], counts["남은 장면"] = len(sent), len(found) - len(sent)
     if sent:
         mark = secrets.token_hex(8)
-        write_scenes(path, {"run": mark, "made": rule_log.now().isoformat(timespec="seconds"), **pull_request(root, branch), "scenes": sent})
+        write_scenes(path, {"run": mark, "made": rule_log.now().isoformat(timespec="seconds"), **pull_request(root, branch, start), "scenes": sent})
         print(f"RUN: {mark}\nSCENES: {path}\nPAIRS:")
         for s in sent:
             for r in s["rules"]:
@@ -304,8 +325,11 @@ def main():
         return 2
     try:
         run()
-    except (Stop, OSError) as e:
+    except Stop as e:
         print(f"observe_call: {e}", file=sys.stderr)
+        return 2
+    except OSError as e:   # 이 줄은 회고로 옮겨진다. 오류의 글에는 파일의 경로가 들어 있어 종류만 낸다
+        print(f"observe_call: 파일 오류: {type(e).__name__}", file=sys.stderr)
         return 2
     return 0
 

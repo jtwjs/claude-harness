@@ -3550,7 +3550,7 @@ SCENES += [
     recorder("pf6-review-bad", STATUS_SCRIPT, [], BAD_INPUT, {**FAILED, "out_max": 0, "log_session": "s-0001"}),
     recorder("pf6-review-other-agent", STATUS_SCRIPT, [], '{"agent_type": "x"}', QUIET),
     *[recorder("pf6-" + m + "-bad", "rule_log.py", [m], BAD_INPUT, {**FAILED, "log_session": "s-0001"})
-      for m in ("judge", "loaded", "after-compact", "signal")],
+      for m in ("judge", "loaded", "after-compact", "signal", "observe", "sweep")],
     recorder("pf6-deny-bad", "rule_log.py", ["deny", "sample-hook", "deny:sample"], BAD_INPUT, QUIET),
     recorder("pf6-signal-ok", "rule_log.py", ["signal"], '{"cwd": "{repo}", "session_id": "s-0001", "prompt": "이거 매번 틀린다"}',
              {**QUIET, **logged('"at": "신호"')}),
@@ -3704,6 +3704,13 @@ def o_bash(tid, command, said="x", error=False):
     return o_call(tid, "Bash", {"command": command, "description": "zz설명칸"}, said, error)
 
 
+def o_same(mid, *calls):
+    """한 메시지에서 나란히 낸 호출들. 실제 기록처럼 호출 줄이 먼저 다 오고 결과 줄이 뒤에 온다."""
+    rows = [r for c in calls for r in c]
+    uses = [{**r, "message": {**r["message"], "id": mid}} for r in rows if r["type"] == "assistant"]
+    return uses + [r for r in rows if r["type"] != "assistant"]
+
+
 def o_user(words):
     return [{"type": "user", "sessionId": "s-0001", "message": {"role": "user", "content": words}},
             {"type": "user", "sessionId": "s-0001", "message": {"role": "user", "content": [{"type": "text", "text": words}]}}]
@@ -3716,7 +3723,7 @@ O_MANY = [f"toolu_M{i:04d}" for i in range(31)]
 
 def setup_observe(base, home, env, rows=(), talk=O_TALK, subs=None, born=3600, stale=False, reflog=True, link=None, gh=None, months=()):
     """작업 브랜치의 워크트리(wt) · 규칙 기록 · 지어낸 세션 기록. born 초 전에 브랜치를 만들었다. talk 가 None 이면 세션 기록이 없다.
-    link 는 링크로 둘 것(main · subs), gh 는 가짜 gh 가 낼 글(None 이면 실패한다)."""
+    link 는 링크로 둘 것(main · subs), gh 는 가짜 gh 가 낼 글(None 이면 실패한다). 실제 gh 처럼 closedAt 은 물었을 때만 낸다."""
     names = setup_plain(base, home, env)
     repo, wt = names["repo"], os.path.join(base, "observe-wt")
     now = time.time()
@@ -3757,8 +3764,9 @@ def setup_observe(base, home, env, rows=(), talk=O_TALK, subs=None, born=3600, s
             f.write('{"run": "앞 실행"}')
     tool = os.path.join(base, "bin", "gh")
     os.makedirs(os.path.dirname(tool))
+    unasked = re.sub(r', "closedAt": "[^"]*"', "", gh or "")
     with open(tool, "w", encoding="utf-8") as f:
-        f.write("#!/bin/sh\n" + (f"echo '{gh}'\n" if gh else "exit 1\n"))
+        f.write("#!/bin/sh\n" + (f"case \"$*\" in *closedAt*) echo '{gh}' ;; *) echo '{unasked}' ;; esac\n" if gh else "exit 1\n"))
     os.chmod(tool, 0o755)
     return {**names, "wt": wt, "gitdir": gitdir, "talks": talks, "path": os.path.dirname(tool) + os.pathsep + env["PATH"]}
 
@@ -3837,6 +3845,51 @@ SCENES += [
         argv=["bash", "-c", "umask 000; python3 " + OBS_SCRIPT + " && python3 -c \"" + OBS_MODE + "\" " + OBS_FILE]),
     obs("no-log", "AC-3", rc=2, err=["규칙 기록 폴더를 못 읽음"], rows=None),
     obs("no-git", "AC-3", rc=2, err=["git 레포 안에서 부른다"], cwd="{talks}"),
+    obs("no-start", "AC-3", rc=2, err=["이 브랜치를 만든 때를 못 구함"], rows=[o_row(CALL_A)], reflog=False,
+        argv=["bash", "-c", "sed -i.bak 's/\"main\"/\"zz-none\"/' .claude/harness.json && python3 " + OBS_SCRIPT]),
+    obs("read-after", "AC-47", ["넘긴 장면 1 "], (), ['"file_path": "/sample/read.md"', '"result": "성공"'], [SHELL_OUT], rows=[o_row(CALL_A)],
+        talk=O_BLOCKED + o_call("toolu_R1", "Read", {"file_path": "/sample/read.md"}, SHELL_OUT)),
+    # 브랜치를 만들기 앞에 닫힌 PR 은 같은 이름을 쓴 옛 일의 것이다. 언제 닫혔는지 못 읽어도 싣지 않는다
+    *[obs("pr-closed-" + name, "AC-2", ["넘긴 장면 1 "], (), want, lacks, rows=[o_row(CALL_A)],
+          gh='{"number": 12, "closingIssuesReferences": [{"number": 7}], "closedAt": "%s"}' % closed)
+      for name, closed, want, lacks in (("old", time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - 7200)), [CALL_A], ['"issue"', '"pr"']),
+                                        ("now", time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), ['"issue": 7,', '"pr": 12,'], []),
+                                        ("odd", "zz때", [CALL_A], ['"issue"', '"pr"']))],
+    obs("pr-open", "AC-2", ["넘긴 장면 1 "], (), ['"issue": 7,', '"pr": 12,'], rows=[o_row(CALL_A)],
+        gh='{"number": 12, "closedAt": null, "closingIssuesReferences": [{"number": 7}]}'),
+    obs("pr-two-issues", "AC-2", ["넘긴 장면 1 "], (), ['"issue": 7,'], ['"issue": 9'], rows=[o_row(CALL_A)],
+        gh='{"number": 12, "closingIssuesReferences": [{"number": 7}, {"number": 9}]}'),
+]
+# 오류 줄에 경로가 없는지. 폴더를 잠가 장면 파일을 못 쓰게 하고, 끝나면 푼다
+SCENES.append(obs("file-error", "AC-3", rc=2, err=["observe_call: 파일 오류: PermissionError\n"], rows=[o_row(CALL_A)],
+                  argv=["bash", "-c", "chmod 500 \"$1\"; python3 \"$2\"; rc=$?; chmod 700 \"$1\"; exit $rc", "_", "{gitdir}", OBS_SCRIPT]))
+SCENES[-1]["expect"]["err_lacks"] = ["{base}", "/"]
+# 장면마다 같이 낸 호출(with)과 뒤의 호출(after)을 한 줄로 낸다
+OBS_SIDES = ("import json,subprocess,sys; print(subprocess.run([sys.executable,sys.argv[1]],capture_output=True,text=True).stdout)\n"
+             "side=lambda xs: ', '.join(' '.join(x.get('input',{}).values())+'='+x.get('result','-') for x in xs) or '없음'\n"
+             "for s in json.load(open(sys.argv[2]))['scenes']: print(s['call'],'| with',side(s['with']),'| after',side(s['after']))")
+
+
+def obs_side(id_, talk, lines, rows=None):
+    return obs("with-" + id_, "AC-2", [ln + "\n" for ln in lines], (), [CALL_A], rows=rows or [o_row(CALL_A)], talk=talk,
+               argv=["python3", "-c", OBS_SIDES, OBS_SCRIPT, OBS_FILE])
+
+
+O_B, O_C, O_D = (o_bash("toolu_W" + x, "sample " + x) for x in "BCD")
+O_BLOCKED_B = o_bash(CALL_B, "sample second", DENY_SAID, True)
+SCENES += [
+    obs_side("only", o_same("m1", O_BLOCKED, O_B, O_C), [f"{CALL_A} | with sample B=성공, sample C=성공 | after 없음"]),
+    obs_side("then-after", o_same("m1", O_BLOCKED, O_B) + o_same("m2", O_D), [f"{CALL_A} | with sample B=성공 | after sample D=성공"]),
+    obs_side("both-blocked", o_same("m1", O_BLOCKED, O_BLOCKED_B),
+             [f"PAIRS:\n- {CALL_A} | sample-rule\n- {CALL_B} | sample-rule", f"{CALL_A} | with sample second=훅이 막음 | after 없음",
+              f"{CALL_B} | with sample blocked=훅이 막음 | after 없음"], [o_row(CALL_A), o_row(CALL_B, ago=599)]),
+    obs_side("no-message-id", O_BLOCKED + O_B, [f"{CALL_A} | with 없음 | after sample B=성공"]),
+    obs_side("not-counted", o_same("m1", O_BLOCKED, *(o_bash(f"toolu_S{i}", f"s{i}") for i in range(5)))
+             + [r for i in range(6) for r in o_same(f"n{i}", o_bash(f"toolu_L{i}", f"l{i}"))],
+             [f"{CALL_A} | with s0=성공, s1=성공, s2=성공, s3=성공, s4=성공 | after l0=성공, l1=성공, l2=성공, l3=성공, l4=성공"]),
+    obs_side("line-before", o_same("m1", O_B, O_BLOCKED), [f"{CALL_A} | with sample B=성공 | after 없음"]),
+    # 정한 도구 밖의 호출은 with 에서도 이름만이다
+    obs_side("other-tool", o_same("m1", O_BLOCKED, o_call("toolu_X", "BrandNewTool", {"command": WRITTEN}, SHELL_OUT)), [f"{CALL_A} | with =- | after 없음"]),
 ]
 
 
@@ -3937,6 +3990,10 @@ SCENES += [
     obw("bad-numbers", "AC-7", o_said(O_GOOD), [o_kept()], ['"issue"', '"pr"'], how="numbers"),
     obw("handback", "AC-7", o_said(O_GOOD), [o_kept()], how="handback"),
     obw("other-agent", "AC-7", o_said(O_GOOD), lacks=["관측"], how="agent", left="있음", hook={"log_count": 0}),
+    obw("part-answered", "AC-7", o_said(O_GOOD), [o_kept()], out=["관측 줄 1 "], hook={"log": "pass", "log_detail": "rows=1 changed=0 note=0 drop=0"},
+        denied=[o_row(CALL_A), o_row(CALL_B)], talk=O_BLOCKED + O_BLOCKED_B),
+    obw("list-mark", "AC-7", o_said("- " + O_GOOD, "- " + O_GOOD.replace(CALL_A, CALL_B)), [o_kept(), o_kept(CALL_B)], out=["관측 줄 2 "],
+        hook={"log": "pass", "log_detail": "rows=2 changed=0 note=0 drop=0"}, denied=[o_row(CALL_A), o_row(CALL_B)], talk=O_BLOCKED + O_BLOCKED_B),
     obw("last-line-wins", "AC-7", o_said(f"{CALL_A} | sample-rule | 방해 | 모름 | 이미 한 일 | -", O_GOOD), [o_kept()], ["방해"]),
     obw("not-given", "AC-8", o_said(O_GOOD.replace("겨눈 일", "좋은 일"), f"{CALL_B} | sample-rule | 도움 | 모름 | 겨눈 일 | -", f"{CALL_A} | other-rule | 도움 | 모름 | 겨눈 일 | -"),
         [o_kept(result="모름", why="장면 모자람")], [CALL_B, "other-rule", "좋은 일"], hook={"log": "pass", "log_detail": "rows=1 changed=1 note=0 drop=2"}),

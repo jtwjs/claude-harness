@@ -425,6 +425,7 @@ def read_observed(body, pairs):
         cells = [c.strip() for c in ln.split("|", 5)]
         if len(cells) < 5:
             continue
+        cells[0] = cells[0].removeprefix("- ")   # 부르는 글의 PAIRS 줄을 그대로 옮긴 답
         if (cells[0], cells[1]) in pairs:
             found[cells[0], cells[1]] = (cells[2:] + [""])[:4]
         else:
