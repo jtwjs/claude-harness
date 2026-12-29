@@ -117,7 +117,7 @@ put("conductor/misses.md", f"""## 원장
 - {day(-4)} · M-2 · 시험 계정 둘이 남음
 """)
 
-# ---- Inbox: 쿠폰 트랙의 열린 질문 하나와 체크리스트
+# ---- Inbox: 쿠폰 트랙의 열린 질문 하나와 체크리스트 둘
 INBOX = ".plannotator/inbox"
 put(f"{INBOX}/inbox.json", {"url": "http://127.0.0.1:9"})
 
@@ -138,7 +138,10 @@ lines(f"{web}/questions.jsonl", [record("question", ago(minutes=40), id="q1", me
 lines(f"{web}/pulls.jsonl", [])
 lines(f"{web}/steps.jsonl", [record("steps", ago(minutes=8), id="s1", thread_id="t-filter", updated_at=ago(minutes=8), steps=[
     {"step": s, "status": st, "at": ago(minutes=8)} for s, st in zip(
-        STEPS["search-filter"], ["done", "done", "doing", "todo"])])])
+        STEPS["search-filter"], ["done", "done", "doing", "todo"])]),
+    record("steps", ago(minutes=40), id="s2", thread_id="t-coupon", updated_at=ago(minutes=40), steps=[
+    {"step": s, "status": st, "at": ago(minutes=40)} for s, st in zip(
+        ["쿠폰 칸 자리", "겹쳐 쓰는 규칙", "할인 금액 계산"], ["done", "waiting", "todo"])])])
 
 # ---- Claude 쪽 자리
 put(".claude/plugins/installed_plugins.json", {"plugins": {"claude-harness@jtwjs-plugins": [

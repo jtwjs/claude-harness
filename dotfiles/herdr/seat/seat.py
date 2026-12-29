@@ -636,7 +636,7 @@ def parse_progress(text: str, note_status, track_status=None) -> dict:
     칸은 {"label", "mark", "sub", "notes": 노트 제목들, "track": 「트랙」 칸 값이나 "",
     "todo": 링크 괄호를 벗긴 「할 일」 글(묶은 칸은 "")}. 하위 줄을 묶은 칸에는 "parts"(줄마다 sub 없는 칸)도 있다.
     「## 지금 하는 묶음 — 이름 (설명)」 아래 첫 표를 읽는다. 칸 이름은 「짧은 이름」 칸, 비었으면 순서 칸 글자.
-    steps 하나가 막대 한 칸이다. total은 steps의 개수, done은 모든 칸이 ✅인 step의 개수다.
+    total은 steps의 개수, done은 모든 칸이 ✅인 step의 개수다.
     순서 값이 같은 줄은 같은 step에 모인다(같이 도는 일). 이름 없는 `2~7`은 step 여섯, 이름이 있으면 하나다.
     `6b` · `6e-2`는 숫자 6 칸의 하위(sub = [끝, 전체]), 숫자로 시작하지 않는 순서(`D17`)는 side. 못 읽으면 {"why": 이유}.
     「단계」 · 「트랙」 칸은 없어도 된다. 묶은 칸의 이름은 하위 줄 가운데 「단계」가 찬 첫 값이고, 없으면 첫 줄의 이름이다.
@@ -715,7 +715,7 @@ def parse_progress(text: str, note_status, track_status=None) -> dict:
 # ---- 상태판의 줄: 차례를 달아 모으고, 칸 높이를 넘으면 차례가 큰 것부터 뺀다 (입출력 없음) ----
 
 # 큰 것부터 뺀다. 급한 줄(ROW_KEEP)은 다른 줄이 다 빠진 뒤에도 넘칠 때만 「급한 것 n개 더」로 준다
-ROW_BLANK, ROW_DOING, ROW_REST, ROW_SIDE, ROW_NEXT, ROW_REPO, ROW_TRACK, ROW_BAND, ROW_HOME, ROW_KEEP = 9, 8, 7, 6, 5, 4, 3, 2, 1, 0
+ROW_BLANK, ROW_BAND, ROW_DOING, ROW_REST, ROW_SIDE, ROW_REPO, ROW_TRACK, ROW_HOME, ROW_KEEP = 8, 7, 6, 5, 4, 3, 2, 1, 0
 
 
 @dataclass
@@ -815,47 +815,13 @@ def track_merged(ledger, names) -> bool:
 
 
 def _now_steps(steps: List[List[dict]]) -> List[bool]:
-    """단계마다 지금 단계인가: 🟡인 칸이 있는 단계. 하나도 없으면, 안 끝난 첫 단계에 ❔인 칸이 있을 때 그 단계(모르는 것이 「다음: 」으로 보이지 않게)."""
+    """단계마다 지금 단계인가: 🟡인 칸이 있는 단계. 하나도 없으면, 안 끝난 첫 단계에 ❔인 칸이 있을 때 그 단계(모르는 단계도 「남은 순서」에서 하위 줄을 펴 보이게)."""
     now = [any(c["mark"] == "🟡" for c in step) for step in steps]
     if not any(now):
         i = next((i for i, step in enumerate(steps) if any(c["mark"] != "✅" for c in step)), None)
         if i is not None:
             now[i] = any(c["mark"] == "❔" for c in steps[i])
     return now
-
-
-_BAND_TALL = ((11, "█"), (5, "▆"), (2, "▄"), (1, "▂"))  # (작업 수가 이만큼부터, 막대 글자)
-_BAND_LEFT = "▁"  # 안 한 단계. 크기를 나타내지 않는다
-
-
-def _band_tall(step: List[dict]) -> str:
-    """단계 하나의 막대 글자. 높이는 단계에 든 작업 수다. 묶은 칸은 하위 줄을 세고, 나머지 칸은 하나로 센다."""
-    n = sum(len(c.get("parts") or [c]) for c in step)
-    return next(tall for least, tall in _BAND_TALL if n >= least)
-
-
-def _progress_band(steps: List[List[dict]], width: int) -> str:
-    """단계들 → 막대 한 줄. 단계 하나가 한 칸이고, 지금 단계의 칸은 다른 칸의 1.5배다. 끝난 단계는 흐린 파랑, 지금 단계는 파랑,
-    안 한 단계는 흐린 선이다. 칸이 1글자도 안 되면 ""."""
-    done = [all(c["mark"] == "✅" for c in step) for step in steps]
-    now = _now_steps(steps)
-
-    def wide(w: int) -> int:
-        return max(w + 1, w * 3 // 2)
-
-    room = width - 2 - (len(steps) - 1)
-    cell = max(0, room // len(steps)) if steps else 0
-    while cell and sum(wide(cell) if n else cell for n in now) > room:
-        cell -= 1
-    if not cell:
-        return ""
-
-    def bar(step: List[dict], d: bool, n: bool) -> str:
-        if n:
-            return _sgr(BLUE, _band_tall(step) * wide(cell))
-        return _sgr(DIM, _sgr(BLUE, _band_tall(step) * cell)) if d else _sgr(DIM, _BAND_LEFT * cell)
-
-    return "  " + " ".join(bar(*x) for x in zip(steps, done, now))
 
 
 def _known_name(cell: dict) -> str:
@@ -1087,7 +1053,7 @@ WORD_STALLED, WORD_HELD, WORD_NO_PANE, WORD_STUCK = "멈춤", "대기", "칸 없
 # 화면에 쓰는 말. 급한지 · 색 · 차례는 위의 상태값으로 가르고, 화면에 쓰는 마지막 자리에서만 screen_word로 한 번 바꾼다.
 # 두 번 거치면 안 된다: 「쉼」이 「멈춤」을 지나 「오래 멈춤」이 된다
 _SCREEN_WORDS = {WORD_WORKING: "진행 중", WORD_USER: "응답 대기", WORD_IDLE: "멈춤", WORD_STALLED: "오래 멈춤"}
-LABEL_TURN, LABEL_DUE, LABEL_NOW, LABEL_NEXT, LABEL_REST = "내 차례", "기한", "지금", "다음", "빈 워크트리"
+LABEL_TURN, LABEL_DUE, LABEL_NOW, LABEL_REST = "내 차례", "기한", "지금", "빈 워크트리"
 LABEL_READY, LABEL_LATER, LABEL_DATED = "바로 가능", "나중에", "날짜를 정해 둔 것"
 LABEL_AGAIN = "재발"
 LABEL_NO_PLAN, LABEL_PLANNED, LABEL_TRIAL, LABEL_RULE_ONLY = f"{LABEL_AGAIN} · 방법 못 정함", "고칠 예정", "고치고 확인 중", "규칙만 적음"
@@ -1424,11 +1390,41 @@ def _some_names(names: List[str], width: int) -> str:
 
 
 def _doing_line(item: dict, width: int) -> str:
-    """이름 줄 밑의 둘째 줄: 체크리스트에서 하는 중인 줄. 없으면 ""."""
+    """「지금」 줄: 체크리스트에서 하는 중인 줄. 없으면 ""."""
     steps = [_plain(x.get("step")) for x in item.get("steps") or [] if x.get("status") == "doing"]
     if not steps:
         return ""
     return _columns([(LABEL_NOW, _ROLE_W, "<", DIM), (_some_names(steps, width - _ROLE_W - 6), None, "<", 0)], width, indent=4)
+
+
+# 상태 → (글자, 색, 흐리게). 줄 바닥에 붙는 글자(▂)는 아래 줄의 막대로 읽혀서 줄 가운데 글자를 쓴다
+_BAND = {"done": ("━", BLUE, True), "doing": ("━━", BLUE, False), "waiting": ("━━", YELLOW, False)}
+
+
+def _progress_band(states: List[str], width: int) -> str:
+    """작업들의 상태 → 막대 한 줄. 작업 하나가 한 칸이다. 하는 중과 사용자를 기다리는 칸은 두 글자다.
+    끝난 칸은 흐린 파랑, 하는 중은 파랑, 기다림은 노랑, 안 한 칸은 흐린 가는 선이다. 폭에 다 안 들어가면 ""."""
+    cells = [_BAND.get(x, ("─", 0, True)) for x in states]
+    if not cells or 4 + sum(len(text) + 1 for text, _, _ in cells) - 1 > width:
+        return ""
+
+    def paint(text: str, color: int, dim: bool) -> str:
+        text = _sgr(color, text) if color else text
+        return _sgr(DIM, text) if dim else text
+
+    return "    " + " ".join(paint(*c) for c in cells)
+
+
+def _track_states(model: dict, g: TrackGroup) -> List[str]:
+    """트랙의 막대에 그릴 작업들의 상태. 이름 줄의 끝난 수/전체(count)와 같은 자료다: 그만둔 것을 뺀 체크리스트,
+    체크리스트가 없으면 step. step은 끝난 수만 알아서 안 끝난 첫 step을 하는 중으로 본다. 수를 모르면 []."""
+    if not g.count:
+        return []
+    states = [str(x.get("status")) for x in _steps_of(_track_check(model, g.track)) if x.get("status") != "dropped"]
+    if states:
+        return states
+    done, total = map(int, g.count.split("/"))
+    return (["done"] * done + ["doing"] + ["todo"] * total)[:total]
 
 
 def _rest_row(model: dict, width: int) -> List[Row]:
@@ -1447,7 +1443,7 @@ def _rest_row(model: dict, width: int) -> List[Row]:
 
 
 def _track_rows(model: dict, width: int) -> List[Row]:
-    """레포 제목 → 트랙마다 이름 줄과 둘째 줄. 레포를 모르는 트랙은 제목 없이 맨 끝이다."""
+    """레포 제목 → 트랙마다 이름 줄과 막대와 「지금」 줄. 레포를 모르는 트랙은 제목 없이 맨 끝이다."""
     parts = tracks_by_repo(model)
     groups = [g for _, gs in parts for g in gs]
     texts, named = _name_lines(groups, role_labels(model, groups, False), width, True)
@@ -1460,49 +1456,10 @@ def _track_rows(model: dict, width: int) -> List[Row]:
         for g in gs:
             text, bare = next(drawn)
             out.append(Row(ROW_TRACK, text, bare=bare, named=named and bare_named))
+            band = _progress_band(_track_states(model, g), width)
+            out += [Row(ROW_BAND, band)] if band else []
             doing = _doing_line(_track_check(model, g.track), width)
             out += [Row(ROW_DOING, doing)] if doing else []
-    return out
-
-
-def _now_names(steps: List[List[dict]], now: List[bool]) -> List[str]:
-    """지금 단계들 → 「지금」에 쓸 이름들: 도는 줄(🟡)의 이름. 도는 줄이 없으면 단계 이름, 상태를 모르면 뒤에 「모름」."""
-    out: List[str] = []
-    for step in (step for step, n in zip(steps, now) if n):
-        for c in [c for c in step if c["mark"] == "🟡"] or [c for c in step if c["mark"] == "❔"]:
-            out += [_plain(x["label"]) for x in c.get("parts") or [] if x["mark"] == "🟡"] or [_known_name(c)]
-    return out
-
-
-def _progress_rows(progress: Optional[dict], width: int) -> List[Row]:
-    """진행 묶음: 이름과 끝/전체와 막대 → 「지금」 → 「다음」. 순서 파일이 없으면 []."""
-    if not progress:
-        return []
-    if "why" in progress:
-        return [Row(ROW_BAND, _order_unknown(progress, width))]
-    steps, now = progress["steps"], _now_steps(progress["steps"])
-    title, count = _plain(progress["title"]), f"{progress['done']}/{progress['total']}"
-    band_w = 2 + max(0, len(steps) * 2 - 1) + sum(now)  # 막대의 가장 좁은 폭
-    gap = 4 if display_width(title) + 4 + display_width(count) + band_w <= width else 2  # 이름보다 빈칸을 먼저 줄인다
-    count = " " * gap + count
-    room = width - display_width(count)
-    title = _fit(title, room - band_w if room - band_w >= min(_NAME_MIN, display_width(title)) else max(1, room))
-    head = title + count
-    out = [Row(ROW_BAND, _sgr(BOLD, _fit(head, width)) + (_progress_band(steps, width - display_width(head)) if steps else ""))]
-
-    def line(order: int, label: str, names: List[str], count: str = "") -> Row:
-        text = _some_names(names, max(1, width - 4 - _ROLE_W - display_width(count))) + count
-        return Row(order, _columns([(label, _ROLE_W, "<", DIM), (text, None, "<", 0)], width))
-
-    doing = _now_names(steps, now)
-    if doing:
-        subs = [c["sub"] for step, n in zip(steps, now) if n for c in step if c.get("sub")]
-        out.append(line(ROW_BAND, LABEL_NOW, doing, f"  {subs[0][0]}/{subs[0][1]}" if len(subs) == 1 else ""))
-    later = next((step for step, n in zip(steps, now) if not n and any(c["mark"] != "✅" for c in step)), None)
-    if later:
-        out.append(line(ROW_NEXT, LABEL_NEXT, [_known_name(c) for c in later if c["mark"] != "✅"]))
-    elif not doing:
-        out.append(Row(ROW_BAND, _fit("  모두 끝남", width)))
     return out
 
 
@@ -1582,8 +1539,8 @@ def _count_line(model: dict, stuck: int, width: int) -> str:
 _LABEL_W = 10  # 급한 줄의 이름표 열
 
 
-def _urgent_text(label: str, color: int, text: str, right: str, width: int, role: str = "") -> str:
-    return _columns([(label, _LABEL_W, "<", color), (role, display_width(role), "<", DIM), (text, None, "<", 0),
+def _urgent_text(text: str, right: str, width: int, role: str) -> str:
+    return _columns([(WORD_STUCK, _LABEL_W, "<", RED), (role, display_width(role), "<", DIM), (text, None, "<", 0),
                      (right, display_width(right), ">", 0)], width)
 
 
@@ -1611,7 +1568,7 @@ def _stuck_rows(model: dict, groups: List[TrackGroup], width: int) -> List[Row]:
             role = _fit(role, max(1, room - 2 - _FILL_MIN))
             room -= 2 + display_width(role)
         text = said(own, room) if own else _some_names(why, room) if why and not right else g.name
-        return _urgent_text(WORD_STUCK, RED, text, right, width, role)
+        return _urgent_text(text, right, width, role)
 
     plain, tagged = (role_labels(model, groups, t) if wide else {} for t in (False, True))
     out = [Row(ROW_KEEP, line(g, None, plain.get(g.track, "")), bare=line(g, None, tagged.get(g.track, "")))
@@ -1619,14 +1576,8 @@ def _stuck_rows(model: dict, groups: List[TrackGroup], width: int) -> List[Row]:
     return out + [Row(ROW_KEEP, line(None, x, "")) for x in items if x.get("트랙") not in linked]
 
 
-def _urgent_rows(model: dict, stuck: List[Row], width: int) -> List[Row]:
-    """급한 줄: 막힘 → 기한(지난 것 → 오늘 것). 내 차례는 첫 줄의 수만 보이고 이름은 할 일 탭에 있다."""
-    due = sorted(_ledger_items(model, "날짜 지남")[0], key=lambda x: bool(x.get("오늘")))
-    return stuck + [Row(ROW_KEEP, _urgent_text(LABEL_DUE, YELLOW, _waiting_text(x), "", width)) for x in due]
-
-
 def _board_rows(model: dict, width: int) -> List[Row]:
-    """위에서부터 수 셋 → 경고와 장부 알림 → 급한 줄 → 진행 묶음 → 레포마다 일하는 트랙 → 빈 워크트리 → 이 맥."""
+    """위에서부터 수 셋 → 경고와 장부 알림 → 막힘 줄 → 레포마다 일하는 트랙 → 빈 워크트리 → 이 맥."""
     blank = [Row(ROW_BLANK, "")]
     groups = track_groups(model)
     top, lost = ledger_rows(model.get("ledger"), width)
@@ -1637,7 +1588,7 @@ def _board_rows(model: dict, width: int) -> List[Row]:
     if model.get("blind") or model.get("cleanup") is None:
         lost_too = ["지휘", "트랙"] if model.get("blind") else ["지휘 설정 못 읽음"]
         out += [Row(ROW_KEEP, x) for x in _fold(lost_too + ["순서", "장부", "지울 폴더 모름"], width)]
-    out += top + _urgent_rows(model, stuck, width) + blank + _progress_rows(model.get("progress"), width) + blank
+    out += top + stuck + blank
 
     away = [Row(ROW_SIDE, _fit("  " + lost, width), "칸 없는 트랙")] if lost else []
     if groups:
