@@ -29,9 +29,9 @@
     {
       "step": 4,
       "name": "block-observer-agent",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 cf1fd6b9"
+      "summary": "테스트 cf1fd6b9 · 구현 7f66ed75 · 7e9cadce. 새 에이전트 글 `block-observer.md`. 무변경 판정 · 문법 검사 통과. 장면 1,200개 어긋남 0(7f66ed75에서 돌림. 그 뒤 본문에 한 줄이 늘었고, 장면 모음에 에이전트 글을 읽는 장면은 없다: `agents/` · `block-observer` 글자로 찾아 0건). `agent block-observer` 250자(`agent rule-judge` 292자 이하). 낱말 · 짝 · 출력 꼴 · 고르는 차례 한 줄이 step 글의 글자와 같다. 판정 뒤 지휘가 고르는 차례를 정해 한 번 돌려보냈다(판정 실패 아님). 못 본 것: 에이전트를 실제로 불러 보지 않았다(step 8 · PR 전 읽기 시험)"
     },
     {
       "step": 5,
