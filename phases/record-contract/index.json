@@ -21,15 +21,16 @@
     {
       "step": 3,
       "name": "gate-lines",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 9ef38d0c06767392605b2c89a124a34c122dbb5b"
+      "summary": "테스트 9ef38d0c06767392605b2c89a124a34c122dbb5b. 게이트 장면 29개 · 식별자 훅 상세 장면 어긋남 0. 고치기 전과 후의 네 스크립트를 같은 입력 29가지로 돌려 종료 코드 · 출력 · 오류 출력이 같다. 예외의 추적 글 둘에만 감싼 함수의 줄이 더 있다(마지막 줄은 같다). 그 둘의 단언은 판정 때 풀었다"
     },
     {
       "step": 4,
       "name": "fact-use-script",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 4b83c1a880fce08ba4a8324f2779ea354174b8ce"
     },
     {
       "step": 5,
