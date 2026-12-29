@@ -4000,6 +4000,42 @@ print("등록", found)
 ]
 
 
+# ── 프로젝트 훅의 글에 실린 두 예(ADR-136) ──────────────────────────────────
+PROJECT_DOC = "plugins/claude-harness/docs/project-hooks.md"
+
+
+def setup_doc_hook(base, home, env, lang="bash", have=None):
+    """글의 예를 글자 그대로 훅 파일로 만든다. 글이나 예가 없으면 준비 실패로 잡힌다."""
+    names = setup_plain(base, home, env)
+    with open(os.path.join(ROOT, PROJECT_DOC), encoding="utf-8") as f:
+        found = re.findall(rf"```{lang}\n(.*?)```", f.read(), re.S)
+    if len(found) != 1:
+        raise RuntimeError(f"{lang} 예가 {len(found)}개다")
+    with open(os.path.join(base, "doc-hook"), "w", encoding="utf-8") as f:
+        f.write(found[0])
+    path = os.path.join(home, ".config", "claude-harness", "plugin-root")
+    os.makedirs(os.path.dirname(path))
+    if have is not None:
+        with open(path, "w", encoding="utf-8") as f:
+            f.write({"right": os.path.dirname(HOOKS), "gone": "/nonexistent/plugin", "empty": ""}[have] + "\n")
+    return names
+
+
+def doc(lang, have, blocked):
+    """막기와 통과는 plugin-root 가 맞든 아니든 같고, 기록은 맞을 때만 남는다."""
+    id_, right = f"doc-{lang}-{have or 'none'}-{'block' if blocked else 'pass'}", have == "right"
+    SETUPS[id_] = functools.partial(setup_doc_hook, lang=lang, have=have)
+    log = {"log": "blocked" if blocked else "pass", "log_count": 1, "log_origin": "project", "log_call": REAL_CALL} if right else {"log_count": 0}
+    rule = logged('"at": "거절"', '"origin": "project"', f'"call": "{REAL_CALL}"') if right and blocked else {"absent": ["{base}/rule-log"]}
+    return {"id": id_, "ac": "AC-54", "setup": id_, "cwd": "{repo}", "argv": [{"bash": "/bin/bash", "python": "python3"}[lang], "{base}/doc-hook"],
+            "stdin": json.dumps({"session_id": "s-0001", "transcript_path": "{base}/words.txt", "cwd": "{repo}", "hook_event_name": "PreToolUse", "tool_name": "Bash",
+                                 "tool_input": {"command": "sample-word" if blocked else "ls"}, "tool_use_id": REAL_CALL}, ensure_ascii=False),
+            "expect": {"rc": 2 if blocked else 0, "err_lacks": ["hook-log.sh", "hook_log", "No such file", "Traceback", "plugin-root"], **log, **rule}}
+
+
+SCENES += [doc(lang, have, blocked) for lang in ("bash", "python") for have in ("right", None, "gone", "empty") for blocked in (True, False)]
+
+
 # ── 막힌 장면을 추리는 스크립트(ADR-136) ────────────────────────────────────
 OBS_BRANCH = "feature/sample"
 OBS_FILE = "{gitdir}/claude-harness/block-observe.json"
