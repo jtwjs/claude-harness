@@ -9,6 +9,10 @@
                   지휘 자리가 적혀 있는데 장부가 없으면 못 읽은 것이다. 갓 내준 번호는 장부에만 있다
 앞의 세 곳은 어느 레포의 번호인지 가르지 않고 센다. 장부는 여러 레포의 줄이 섞여 있어, 다른 레포의 것이 분명한 번호만 뺀다.
 가릴 수 없으면 센다. 번호가 겹치는 것이 하나 비는 것보다 나쁘다.
+    빼는 번호   바로 앞 낱말이 다른 레포의 이름이다
+                줄의 트랙을 연 줄의 링크가 모두 다른 레포이고, 글에 이 레포의 이름이 없다
+                줄의 트랙에 링크가 없고(트랙이 없는 줄도 같다), 글에 이 레포의 이름이 없고, 번호 앞에 다른 레포의 이름이 있다
+    다른 레포의 이름은 장부의 링크 칸에 owner/repo 꼴로 나온 레포의 뒤쪽 이름이다. 레포 이름도 링크도 없는 줄의 번호는 센다
 
 Usage:
     next_adr.py --repo <레포 폴더> --base <기준 브랜치> --hub <허브의 그 레포 목록 파일>
@@ -193,19 +197,19 @@ def ledger_file():
 
 
 def ledger_numbers(text) -> list:
-    """장부 글 한 줄 → [(번호, 바로 앞 낱말)]. 뒤에 이어 적은 번호의 앞 낱말은 첫 번호의 것이다."""
+    """장부 글 한 줄 → [(번호, 바로 앞 낱말, 글에서의 자리)]. 뒤에 이어 적은 번호의 앞 낱말과 자리는 첫 번호의 것이다."""
     out = []
     for m in LEDGER_ADR_RE.finditer(text):
         words = re.findall(r"[A-Za-z0-9._-]+(?=[\s`'\"(\[「]*$)", text[:m.start()])
         word = words[-1].lower() if words else ""
         top = int(m.group(1))
-        out.append((top, word))
+        out.append((top, word, m.start()))
         after = LEDGER_NEXT_RE.match(text, m.end())
         while after:
             n = int(after.group(1))
             if top < n <= top + NEAR:
                 top = n
-                out.append((n, word))
+                out.append((n, word, m.start()))
             after = LEDGER_NEXT_RE.match(text, after.end())
     return out
 
@@ -225,6 +229,7 @@ def from_ledger(slug) -> list:
     mine = me.split("/")[-1]
     mine_re = re.compile(rf"(?<![a-z0-9_-]){re.escape(mine)}(?![a-z0-9_-])")
     others = {x.lower().split("/")[1] for r in rows for x in r.get("링크", []) if track_ledger.REPO_RE.fullmatch(x)} - {mine}
+    other_re = re.compile(rf"(?<![a-z0-9_-])(?:{'|'.join(map(re.escape, sorted(others)))})(?![a-z0-9_-])", re.I) if others else None
 
     found, opened = [], {}  # opened: 트랙 이름 → 그 이름으로 마지막에 연 줄의 링크. 이름은 다시 쓰인다
     for r in rows:
@@ -235,8 +240,9 @@ def from_ledger(slug) -> list:
         elsewhere = bool(links) and all(track_ledger.REPO_RE.fullmatch(x) and x.lower() != me for x in links)
         for text in (r.get("글", ""), r.get("제목", "")):
             named = mine_re.search(text.lower())
-            found += [(n, f"#{r['번호']}") for n, word in ledger_numbers(text)
-                      if word not in others and (named or not elsewhere)]
+            loose = not links and not named and other_re is not None  # 링크가 없어 줄로는 못 가른다. 번호 앞의 글로 가른다
+            found += [(n, f"#{r['번호']}") for n, word, at in ledger_numbers(text)
+                      if word not in others and (named or not elsewhere) and not (loose and other_re.search(text[:at]))]
     return found
 
 
