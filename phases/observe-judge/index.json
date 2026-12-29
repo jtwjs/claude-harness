@@ -82,7 +82,8 @@
       "step": 11,
       "name": "trial-round2-text",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 a06665b2"
     }
   ],
   "reviews": [
