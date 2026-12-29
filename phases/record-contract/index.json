@@ -7,14 +7,16 @@
     {
       "step": 1,
       "name": "record-contract-file",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 75bc9c05. records.json: 칸 9 · 결과 낱말 31 · 규칙 기록 종류 6. 정본 검사의 남은 어긋남 둘은 뒤 step의 것(call · origin, fact_use.py)"
     },
     {
       "step": 2,
       "name": "hook-log-call-origin",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 9e7ebd61f50b124a70c76abda9ad3a8accb96c71"
     },
     {
       "step": 3,
