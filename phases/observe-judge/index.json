@@ -1,0 +1,15 @@
+{
+  "project": "claude-harness",
+  "phase": "observe-judge",
+  "docs": "docs/plans/plugin-observe-2026-12-29",
+  "after": [],
+  "steps": [
+    { "step": 1, "name": "measure-scene-tail", "status": "pending", "tdd": false, "kind": "measure" },
+    { "step": 2, "name": "deny-row-keys", "status": "pending", "tdd": false },
+    { "step": 3, "name": "observe-call-script", "status": "pending", "tdd": false },
+    { "step": 4, "name": "block-observer-agent", "status": "pending", "tdd": false },
+    { "step": 5, "name": "observe-record-hook", "status": "pending", "tdd": false },
+    { "step": 6, "name": "reflect-call-line", "status": "pending", "tdd": false },
+    { "step": 7, "name": "real-run", "status": "pending", "tdd": false, "kind": "measure" }
+  ]
+}
