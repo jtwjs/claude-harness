@@ -36,29 +36,31 @@
     {
       "step": 5,
       "name": "fact-use-text",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 3d8ae5c6c53040761ac97521037ebb3cdbba0565",
+      "summary": "테스트 3d8ae5c6c53040761ac97521037ebb3cdbba0565. 더한 글이 step 글과 글자로 같고 지운 줄 0",
       "error_message": "글 시험에서 빈 곳이 나와 step 글을 고침: 나중에 받은 사실이 조용히 빠짐 · 돌리는 폴더 · 스크립트가 없는 판 · 「이 줄」"
     },
     {
       "step": 6,
       "name": "plugin-root-file",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 3d8ae5c6c53040761ac97521037ebb3cdbba0565"
+      "summary": "테스트 3d8ae5c6c53040761ac97521037ebb3cdbba0565. 장면 10개 어긋남 0. 세션 시작에 더해진 시간의 중앙값 96ms(30회, 부하 11)"
     },
     {
       "step": 7,
       "name": "project-hook-text",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 5da87654a99294ab54cc5d548b331823756d5956"
     },
     {
       "step": 8,
       "name": "terms-and-version",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 5da87654a99294ab54cc5d548b331823756d5956"
     },
     {
       "step": 9,
