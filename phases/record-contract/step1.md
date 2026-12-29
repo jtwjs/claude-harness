@@ -13,7 +13,7 @@
 - plugins/claude-harness/hooks/lib/rule_log.py: `base()` · `judge()` · `observed_rows()` · `settle()` · `loaded()` · `after_compact` 갈래(「다시 실음」) · `deny_extra()` · `deny()` · `origin_column()` · `dir_column()` · `signal()`
 - plugins/claude-harness/hooks/lib/handoff.py: `write_marks()`와 받은 표시의 키
 - plugins/claude-harness/agents/block-observer.md 「판정」 (관측 줄의 낱말과 뜻의 글자)
-- scripts/records-check.py (검증 세션이 넘기기 전에 커밋한다. 정본의 꼴을 여기서 읽는다)
+- scripts/hook-scenes.py의 `# 기록 칸의 정본(records.json)` 절 (검증 세션이 썼다. 정본의 꼴을 여기서 읽는다)
 
 ## 의도
 
@@ -54,7 +54,7 @@
   - `ms`: 못 쟀으면 빈 칸이다
   - `call`: 도구 호출의 번호(`tool_use_id`)다. 입력의 앞 4,000자에서 찾고, 없으면 끝 1,000자에서 찾는다. 도구 호출이 아닌 때와 게이트 줄은 빈다. 입력의 앞부분만 읽고 끝나는 길(워크트리 훅 셋이 `notworktree`로 끝나는 길)에서는 긴 호출의 번호가 빈다. 빈 칸은 「도구 호출이 아니었다」가 아니라 「모름」이다
   - `origin`: 빈 값은 하네스 훅이거나 칸이 생기기 전의 줄이다. `project`는 플러그인 밖의 훅이 하네스의 기록 함수를 부른 것과, 부른 훅 파일의 자리를 모르는 것이다. `gate`는 훅이 아니라 게이트 스크립트다
-- 게이트의 이름(`hook` 칸의 값) 넷: `gate`(구현 시작 관문) · `tests-pass`(테스트 통과 판정) · `tests-unchanged`(테스트가 안 바뀌었는지 보는 판정) · `local-verify`(검증 명령). `origin`이 `gate`인 줄에만 나온다. 결과는 `pass` · `blocked` · `error` · `skip`만 쓴다
+- 게이트의 이름(`hook` 칸의 값) 넷: `gate`(구현 시작 관문) · `tests-pass`(테스트 통과 판정) · `tests-unchanged`(테스트가 안 바뀌었는지 보는 판정) · `local-verify`(검증 명령). `origin`이 `gate`인 줄에만 나온다. 결과는 `pass` · `blocked` · `error` · `skip`만 쓴다. `hook` 칸의 `gate`와 `origin` 칸의 `gate`는 글자가 같다. 뜻에 「앞은 구현 시작 관문 하나, 뒤는 게이트 넷 모두」라고 적는다
 - 결과 낱말의 묶음(지휘가 정함. 바꾸지 않는다)
 
   | 묶음 | 낱말 |
@@ -83,18 +83,18 @@
 ## Acceptance Criteria
 
 - `bash scripts/syntax-check.sh` 통과
-- `python3 scripts/records-check.py`가 낱말 · 묶음 · 칸의 차례를 견줘, 어긋남이 뒤 step의 것뿐이다: 훅 기록의 `call` · `origin`과 `fact-use`의 키. 검증 세션이 이름 목록으로 견준다
-- 검증 세션이 더한 AC-19 · AC-20 · AC-21 · AC-34 · AC-46의 장면이 통과한다. 장면은 지어낸 정본과 사본으로 돈다
+- `python3 scripts/hook-scenes.py --records`가 낱말 · 묶음 · 칸의 차례를 견줘, 어긋남이 뒤 step의 것뿐이다: 훅 기록의 `call` · `origin`과 `fact_use.py`가 없다는 줄. 검증 세션이 이름 목록으로 견준다
+- `python3 scripts/hook-scenes.py --self-check` 종료 0. 변이 5 ~ 12가 AC-19 · AC-20 · AC-34 · AC-46이다
 
 ## 검증 절차
 
-1. 검증 세션이 위 AC 명령을 실행한다. 구현 세션은 `scripts/hook-scenes.py`를 돌리지 않는다.
+1. 검증 세션이 위 AC 명령을 실행한다. 구현 세션은 `scripts/hook-scenes.py`를 돌리지 않는다(`--records`도 같다).
 2. 단언이 수용 조건의 Then 문장을 그대로 보는지 읽고, `docs/plans/plugin-observe-2026-12-29/ARCHITECTURE.md`의 「불변 규칙」과 대조한다.
 3. 결과는 검증 세션이 `phases/record-contract/index.json`의 이 step에 적는다(구현 세션은 적지 않는다).
 
 ## 금지사항
 
-- hook 우회(`--no-verify`) · 자동 생성물 직접 수정 · 요청 범위 밖 수정 · **테스트 파일 수정**(`dotfiles/tests/` · `kits/`) 금지. 새 테스트 파일을 만들지 않는다. `scripts/hook-scenes.py`와 `scripts/records-check.py`는 검증 세션이 쓴다.
+- hook 우회(`--no-verify`) · 자동 생성물 직접 수정 · 요청 범위 밖 수정 · **테스트 파일 수정**(`dotfiles/tests/` · `kits/`) 금지. 새 테스트 파일을 만들지 않는다. `scripts/hook-scenes.py`는 검증 세션이 쓴다.
 - 쌓기만 하는 기록(로그 · 회고 · `docs/` 의 지난 설계 · ADR 본문 · `phases/*/`)은 고치지 않는다.
 - `~/.claude` 아래(대화 기록 · 원장 · 설정)와 `~/.config/claude-harness`(실제 기록)를 읽거나 쓰지 않는다. 레포 안 `.claude/`와 스킬이 시키는 플러그인 스킬 문서(`~/.claude/plugins/`)는 예외다. 설치된 플러그인 사본은 고치지 않는다. 손으로 돌려 볼 때는 `CLAUDE_HARNESS_HOOK_LOG`를 임시 폴더의 파일로 준다.
 - 이미 있는 칸과 키를 빼거나 뜻을 바꾸지 않는다(R-1). 그래야 풀리면 `blocked`로 알린다.

@@ -21,7 +21,7 @@
 
 ## 작업
 
-- `hook-log.sh`: 줄 끝에 여덟째 `call`, 아홉째 `origin`을 더한다. 앞의 일곱 칸은 그대로다. 머리 주석의 「한 줄 = 시각 …」 줄도 아홉 칸으로 고친다. 정본 검사가 그 줄의 차례를 읽는다
+- `hook-log.sh`: 줄 끝에 여덟째 `call`, 아홉째 `origin`을 더한다. 앞의 일곱 칸은 그대로다. 머리 주석의 「한 줄 = 시각 …」 줄도 아홉 칸으로 고친다. 꼴은 `한 줄 = 시각 \t 레포 \t 훅 \t 결과 \t ms \t 상세 \t 세션 \t 부른 번호 \t 출처. `이다. 정본 검사가 그 줄의 차례와 `printf`의 `%s` 수를 읽는다
 - 부른 번호
   - 앞 4,000자에서 `hook_field`로 찾고, 없으면 입력의 끝 1,000자에서 **마지막** `tool_use_id`를 찾는다. 본문에 같은 글자가 들어도 진짜 번호는 뒤에 온다
   - 값이 `CALL_ID`와 같은 꼴(영문 · 숫자 · `_` · `-` 1 ~ 80자)일 때만 적고, 아니면 비운다. 글자 범위는 `hook_sid`처럼 다 적는다. 틀린 번호는 빈 칸보다 나쁘다
@@ -39,18 +39,18 @@
 
 - `bash scripts/syntax-check.sh` 통과
 - `python3 scripts/hook-scenes.py`에서 검증 세션이 더한 장면이 통과한다: 짧은 입력의 번호 · 4,000자 뒤의 번호 · 본문에 가짜 번호가 든 긴 입력과 짧은 입력 · 어디에도 없음 · 꼴이 다른 번호 · 한글이 든 긴 입력 · 세션 시작 입력 · 앞부분만 읽고 끝나는 길 · 하네스 훅 · 플러그인 밖의 훅 · 플러그인 파일을 가리키는 링크 · `hook_fail`이 쓴 줄. 있던 장면의 어긋남 0
-- `python3 scripts/records-check.py`의 어긋남에서 `call` · `origin`이 사라진다
+- `python3 scripts/hook-scenes.py --records`의 어긋남에서 `call` · `origin`이 사라진다
 - 검증 세션이 시간을 잰다: Write 한 번에 도는 훅 넷(`tdd-guard` · `worktree-guard` · `stage-reread` · `auto-format`)의 합을 고치기 전후로, 흔한 길이와 가장 긴 길이에서 섞어 돌린다. 길이는 지난 기록에서 센 값을 쓰고, 숫자는 `summary`에 적는다. 늘어난 합이 흔한 길이에서 50ms나 가장 긴 길이에서 300ms를 넘으면 멈추고 지휘에 알린다(두 선은 트랙이 정한 추정이다)
 
 ## 검증 절차
 
-1. 검증 세션이 위 AC 명령을 실행한다. 구현 세션은 `scripts/hook-scenes.py`를 돌리지 않는다.
+1. 검증 세션이 위 AC 명령을 실행한다. 구현 세션은 `scripts/hook-scenes.py`를 돌리지 않는다(`--records`도 같다).
 2. 단언이 수용 조건의 Then 문장을 그대로 보는지 읽고, `docs/plans/plugin-observe-2026-12-29/ARCHITECTURE.md`의 「불변 규칙」과 대조한다.
 3. 결과는 검증 세션이 `phases/record-contract/index.json`의 이 step에 적는다(구현 세션은 적지 않는다).
 
 ## 금지사항
 
-- hook 우회(`--no-verify`) · 자동 생성물 직접 수정 · 요청 범위 밖 수정 · **테스트 파일 수정**(`dotfiles/tests/` · `kits/`) 금지. 새 테스트 파일을 만들지 않는다. `scripts/hook-scenes.py`와 `scripts/records-check.py`는 검증 세션이 쓴다.
+- hook 우회(`--no-verify`) · 자동 생성물 직접 수정 · 요청 범위 밖 수정 · **테스트 파일 수정**(`dotfiles/tests/` · `kits/`) 금지. 새 테스트 파일을 만들지 않는다. `scripts/hook-scenes.py`는 검증 세션이 쓴다.
 - 쌓기만 하는 기록(로그 · 회고 · `docs/` 의 지난 설계 · ADR 본문 · `phases/*/`)은 고치지 않는다.
 - `~/.claude` 아래(대화 기록 · 원장 · 설정)와 `~/.config/claude-harness`(실제 기록)를 읽거나 쓰지 않는다. 레포 안 `.claude/`와 스킬이 시키는 플러그인 스킬 문서(`~/.claude/plugins/`)는 예외다. 설치된 플러그인 사본은 고치지 않는다. 손으로 돌려 볼 때는 `CLAUDE_HARNESS_HOOK_LOG`를 임시 폴더의 파일로 준다.
 - 이미 있는 칸과 키를 빼거나 뜻을 바꾸지 않는다(R-1). 그래야 풀리면 `blocked`로 알린다.
