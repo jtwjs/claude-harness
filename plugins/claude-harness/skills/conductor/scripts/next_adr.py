@@ -10,8 +10,10 @@
 앞의 세 곳은 어느 레포의 번호인지 가르지 않고 센다. 장부는 여러 레포의 줄이 섞여 있어, 다른 레포의 것이 분명한 번호만 뺀다.
 가릴 수 없으면 센다. 번호가 겹치는 것이 하나 비는 것보다 나쁘다.
     빼는 번호   바로 앞 낱말이 다른 레포의 이름이다
+                줄 자신의 링크가 모두 다른 레포이고, 바로 앞 낱말이 이 레포의 이름이 아니다. 트랙을 여는 줄은 아래 줄로 본다.
+                    줄의 트랙을 연 줄에 이 레포의 링크나 꼴이 다른 링크가 있으면 가릴 수 없어 이 줄로 보지 않는다
                 줄의 트랙을 연 줄의 링크가 모두 다른 레포이고, 글에 이 레포의 이름이 없다
-                줄의 트랙에 링크가 없고(트랙이 없는 줄도 같다), 글에 이 레포의 이름이 없고, 번호 앞에 다른 레포의 이름이 있다
+                줄에도 줄의 트랙에도 링크가 없고, 글에 이 레포의 이름이 없고, 번호 앞에 다른 레포의 이름이 있다
     다른 레포의 이름은 장부의 링크 칸에 owner/repo 꼴로 나온 레포의 뒤쪽 이름이다. 레포 이름도 링크도 없는 줄의 번호는 센다
 
 Usage:
@@ -236,13 +238,18 @@ def from_ledger(slug) -> list:
         if r["종류"] == "트랙" and "닫는 줄" not in r:
             opened[r["트랙"]] = r.get("링크", [])
         links = opened.get(r.get("트랙"), [])
+        own = [] if r["종류"] == "트랙" else r.get("링크", [])
         # owner/repo 꼴이 아닌 링크가 있으면 가릴 수 없다
-        elsewhere = bool(links) and all(track_ledger.REPO_RE.fullmatch(x) and x.lower() != me for x in links)
+        elsewhere, own_elsewhere = (bool(xs) and all(track_ledger.REPO_RE.fullmatch(x) and x.lower() != me for x in xs)
+                                    for xs in (links, own))
+        strict = own_elsewhere and (elsewhere or not links)  # 줄의 링크와 트랙의 링크가 다른 말을 하면 가릴 수 없다
         for text in (r.get("글", ""), r.get("제목", "")):
             named = mine_re.search(text.lower())
-            loose = not links and not named and other_re is not None  # 링크가 없어 줄로는 못 가른다. 번호 앞의 글로 가른다
+            # 링크가 없어 줄로는 못 가른다. 번호 앞의 글로 가른다
+            loose = not links and not own and not named and other_re is not None
             found += [(n, f"#{r['번호']}") for n, word, at in ledger_numbers(text)
-                      if word not in others and (named or not elsewhere) and not (loose and other_re.search(text[:at]))]
+                      if word not in others and (word == mine if strict else
+                                                 (named or not elsewhere) and not (loose and other_re.search(text[:at])))]
     return found
 
 
