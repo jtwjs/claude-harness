@@ -3806,6 +3806,9 @@ SCENES += [
     gte("local-verify", "usage", "error", args=["x"], rc=1),
     # 기록을 못 써도 출력과 종료 코드가 같다
     gte("gate", "nolog", None, args=["docs"], rc=2, files=[("docs/ADR.md", ADR_ROWS % "")], env=NO_PLACE, ac="AC-18", expect={**UNLOGGED, "out_has": ["열린 「정할 것」 1개"]}),
+    gte("tests-pass", "term", "error", rc=-15, verify={"test": "kill -TERM $PPID; sleep 1"}, expect={"err_lacks": ["Traceback", "hook-log.sh"]}),
+    gte("tests-pass", "nofolder", "error", rc=1, verify={"web": {"test": GATE_OK}}),
+    gte("tests-pass", "nofolder-and-fail", "blocked", rc=1, verify={"web": {"test": GATE_OK}, ".claude": {"test": GATE_BAD}}),
     gte("tests-pass", "nolog", None, env=NO_PLACE, ac="AC-18", expect={**UNLOGGED, "out_has": ["전부 통과"]}),
     gte("tests-unchanged", "nolog", None, args=["{sha}"], env=NO_PLACE, ac="AC-18", expect={**UNLOGGED, "out_has": ["무변경"]}),
     gte("local-verify", "nolog", None, rc=3, files=[PR_CI], env=NO_PLACE, ac="AC-18", expect={**UNLOGGED, "out_has": ["PR CI가 있다"]}),
@@ -3837,6 +3840,8 @@ FACT_TEXTS = {
 FACT_RUN = r"""
 import json, os, re, subprocess, sys
 script, home, times, *argv = sys.argv[1:]
+if os.environ.get("FACT_GONE"):   # 지금 폴더가 지워진 채로 부른다
+    os.mkdir(home + "/gone"); os.chdir(home + "/gone"); os.rmdir(home + "/gone")
 hook_log = os.environ.get("CLAUDE_HARNESS_HOOK_LOG")   # 시험용 훅 기록을 주면 그 옆 폴더에 쓴다(받은 표시와 같다)
 path = os.path.dirname(hook_log) + "/fact-use.jsonl" if hook_log else home + "/.config/claude-harness/fact-use.jsonl"
 for _ in range(int(times)):
@@ -3919,6 +3924,7 @@ SCENES += [
     fct("link", "AC-45", [], ["종료 2 출력 '' 오류 'fact_use: "], rc=2, place="link", has=[["{base}/other.txt", "그대로"]]),
     fct("nohead", "AC-41", [], [NO_ROW], rc=2, text="nohead"),
     fct("nobrief", "AC-41", [], [NO_ROW], rc=2, brief="{base}/none.md"),
+    fct("gone", "AC-45", [], [NO_ROW], rc=2, env={"FACT_GONE": "1"}),
     fct("word", "AC-41", ["--unused", "둘"], [], rc=2),
 ]
 
@@ -4743,11 +4749,11 @@ def count_log(log):
         return 0
 
 
-def note_log(log):
-    """그 장면이 훅 기록에 남긴 줄의 칸 수와 결과 낱말을 모은다(정본과 견주는 데 쓴다)."""
+def note_log(log, before):
+    """그 장면이 훅 기록에 남긴 줄의 칸 수와 결과 낱말을 모은다(정본과 견주는 데 쓴다). before 는 준비 함수가 넣어 둔 줄 수라 뺀다."""
     try:
         with open(log, encoding="utf-8") as f:
-            for ln in f:
+            for ln in f.readlines()[before:]:
                 cols = ln.rstrip("\n").split("\t")
                 SEEN_LOG.add((len(cols), cols[3] if len(cols) > 3 else ""))
     except OSError:
@@ -4778,6 +4784,7 @@ def run_scene(scene):
         stdin = fill(scene.get("stdin", ""), names)
         cwd = fill(scene.get("cwd", base), names)
         env.update(fill(scene.get("env", {}), names))
+        before = count_log(log)
         started = time.monotonic()
         try:
             r = subprocess.run(argv, input=stdin, cwd=cwd, env=env, capture_output=True, text=True,
@@ -4787,7 +4794,7 @@ def run_scene(scene):
         took = time.monotonic() - started
         got_log, got_detail, got_session, got_repo, got_ms, got_call, got_origin = last_log(log)
         got_count = count_log(log)
-        note_log(log)
+        note_log(log, before)
         left = [p for p in fill(scene.get("expect", {}).get("absent", []), names) if os.path.exists(p)]
         lacking = []
         for path, want in fill(scene.get("expect", {}).get("file_has", []), names):
