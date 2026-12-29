@@ -3732,6 +3732,96 @@ for _scene in SCENES:
         _scene["expect"].update(log_call="toolu_AAAA0001", log_origin="project" if "project" in _scene["id"] else "")
 
 
+# ── 게이트가 끝날 때 남기는 한 줄(ADR-136) ──────────────────────────────────
+GATE_RUN = {"gate": "skills/sdd/scripts/gate.py", "tests-pass": "skills/sdd/scripts/tests_pass.py",
+            "tests-unchanged": "skills/sdd/scripts/tests_unchanged.py", "local-verify": "scripts/local_verify.py"}
+GATE_OK, GATE_BAD = "true # sample-test-command", "false # sample-test-command"
+ADR_ROWS = "# ADR\n\n## 결정할 것\n\n| # | 무엇 | 주체 |\n|---|---|---|\n| 1 | 저장 자리 | %s |\n"
+
+
+def setup_gated(base, home, env, verify=None, files=(), dirty=False, gh=0):
+    """verify 를 적은 레포와 가짜 gh. gh 는 그 종료 코드다. 부르는 쪽 환경은 다른 폴더를 가리킨다."""
+    repo = new_repo(os.path.join(base, "gated"), env)
+    for path, body in [(".claude/harness.json", json.dumps({"verify": {"test": GATE_OK} if verify is None else verify})), *files]:
+        os.makedirs(os.path.dirname(os.path.join(repo, path)), exist_ok=True)
+        with open(os.path.join(repo, path), "wb") as f:
+            f.write(body.encode("utf-8", "surrogateescape"))
+        git(repo, "add", "--", path, env=env)
+        git(repo, "commit", "-q", "-m", "글", env=env)
+    if dirty:
+        with open(os.path.join(repo, "left.txt"), "w", encoding="utf-8") as f:
+            f.write("x")
+    bin_ = os.path.join(base, "bin")
+    os.makedirs(bin_)
+    with open(os.path.join(bin_, "gh"), "w", encoding="utf-8") as f:
+        f.write(f"#!/bin/sh\nexit {gh}\n")
+    os.chmod(os.path.join(bin_, "gh"), 0o755)
+    return {"repo": repo, "path": bin_ + os.pathsep + env["PATH"], "sha": git(repo, "rev-parse", "HEAD", env=env)}
+
+
+def gte(name, id_, result, detail="", args=(), rc=0, times=1, env=None, ac="AC-17", expect=None, cwd="{repo}", **setup):
+    """게이트를 돌리고 훅 기록의 마지막 줄을 보는 장면."""
+    key = f"gated-{name}-{id_}"
+    SETUPS[key] = functools.partial(setup_gated, **setup)
+    script = "{hooks}/../" + GATE_RUN[name]
+    run = ["python3", script, *args]
+    argv = run if times == 1 else ["bash", "-c", '"$@" && "$@"', "_", *run]
+    return {"id": f"gte-{name}-{id_}", "ac": ac, "setup": key, "argv": argv, "cwd": cwd,
+            "env": {"PATH": "{path}", "CLAUDE_CODE_SESSION_ID": "s-0009", "CLAUDE_PROJECT_DIR": "{home}", **(env or {})},
+            "expect": {"rc": rc, "log": result, "log_detail": detail, "log_count": times, "log_session": "s-0009", "log_repo": "gated",
+                       "log_ms": True, "log_call": "", "log_origin": "gate", "err_lacks": ["hook-log.sh", "hook_fail"],
+                       "file_has": [("{base}/hook-log.tsv", f"\t{name}\t{result}\t")],
+                       "file_lacks": [("{base}/hook-log.tsv", w) for w in ("{base}", "sample-test-command")], **(expect or {})}}
+
+
+UNLOGGED = {"log": None, "log_detail": None, "log_count": 0, "log_session": None, "log_repo": None, "log_ms": None, "log_call": None,
+            "log_origin": None, "file_has": [], "file_lacks": []}
+NO_PLACE = {"CLAUDE_HARNESS_HOOK_LOG": "{base}/none/hook-log.tsv"}
+PR_CI = (".github/workflows/ci.yml", "on: pull_request\n")
+SCENES += [
+    gte("gate", "pass", "pass", args=["docs"], files=[("docs/ADR.md", ADR_ROWS % "사용자")], expect={"out_has": ["열린 「정할 것」 0"]}),
+    gte("gate", "subdir", "pass", args=["docs"], files=[("docs/ADR.md", ADR_ROWS % "사용자")], cwd="{repo}/docs"),
+    gte("gate", "nodocs", "skip", "nodocs", args=["docs"], expect={"out_has": ["ADR · PRD 없음"]}),
+    gte("gate", "open", "blocked", args=["docs"], rc=2, files=[("docs/ADR.md", ADR_ROWS % "")], expect={"out_has": ["열린 「정할 것」 1개"]}),
+    gte("gate", "usage", "error", rc=2, expect={"err_has": ["사용: gate.py"]}),
+    # 글자가 깨져 못 읽는 설계서. 견주다 오류만 있으면 막은 것이 아니라 못 본 것이다
+    gte("gate", "unread", "error", args=["docs"], rc=2, files=[("docs/ADR.md", ADR_ROWS % "사용자"), ("docs/DESIGN-DOC.md", "\udcff")], expect={"out_has": ["견주다 오류"]}),
+    gte("gate", "unread-open", "blocked", args=["docs"], rc=2, files=[("docs/ADR.md", ADR_ROWS % ""), ("docs/DESIGN-DOC.md", "\udcff")], expect={"out_has": ["견주다 오류"]}),
+    gte("tests-pass", "pass", "pass"),
+    gte("tests-pass", "cached", "pass", "cached", times=2, expect={"out_has": ["이미 통과"]}),
+    gte("tests-pass", "fail", "blocked", rc=1, verify={"test": GATE_BAD}),
+    gte("tests-pass", "none", "error", rc=2, verify={}),
+    gte("tests-pass", "crash", "error", rc=1, verify=["x"], expect={"err_has": ["AttributeError"]}),
+    gte("tests-pass", "interrupt", "error", rc=-2, verify={"test": "kill -INT $PPID; sleep 1"}, expect={"err_has": ["KeyboardInterrupt"]}),
+    gte("tests-unchanged", "pass", "pass", args=["{sha}"]),
+    gte("tests-unchanged", "changed", "blocked", args=["HEAD~1"], rc=1, files=[("tests/a.py", "x\n")]),
+    gte("tests-unchanged", "nosha", "error", args=["nosuch"], rc=2),
+    gte("local-verify", "pass", "pass"),
+    gte("local-verify", "fail", "blocked", rc=1, verify={"test": GATE_BAD}),
+    gte("local-verify", "dirty", "blocked", rc=1, dirty=True),
+    gte("local-verify", "moved", "blocked", rc=1, verify={"test": "echo x > made.txt"}),
+    gte("local-verify", "prci", "skip", "prci", rc=3, files=[PR_CI]),
+    gte("local-verify", "none", "error", rc=1, verify={}),
+    gte("local-verify", "gh", "error", rc=1, gh=1),
+    gte("local-verify", "usage", "error", args=["x"], rc=1),
+    # 기록을 못 써도 출력과 종료 코드가 같다
+    gte("gate", "nolog", None, args=["docs"], rc=2, files=[("docs/ADR.md", ADR_ROWS % "")], env=NO_PLACE, ac="AC-18", expect={**UNLOGGED, "out_has": ["열린 「정할 것」 1개"]}),
+    gte("tests-pass", "nolog", None, env=NO_PLACE, ac="AC-18", expect={**UNLOGGED, "out_has": ["전부 통과"]}),
+    gte("tests-unchanged", "nolog", None, args=["{sha}"], env=NO_PLACE, ac="AC-18", expect={**UNLOGGED, "out_has": ["무변경"]}),
+    gte("local-verify", "nolog", None, rc=3, files=[PR_CI], env=NO_PLACE, ac="AC-18", expect={**UNLOGGED, "out_has": ["PR CI가 있다"]}),
+    gte("tests-pass", "nosession", "pass", env={"CLAUDE_CODE_SESSION_ID": ""}, expect={"log_session": ""}),
+]
+
+
+# 식별자 훅이 검사를 못 했을 때 막은 줄과 지나간 줄을 상세 칸으로 가른다. 거절 줄은 없다
+SCENES.append({"id": "pre-push-nolist", "ac": "AC-55", "setup": "plain", "argv": ["bash", "{hooks}/identifier-pre-push.sh", "--list", "{base}/none", "origin", "{base}/o"],
+               "stdin": "", "cwd": "{repo}", "expect": {"rc": 2, "log": "error", "absent": ["{base}/rule-log"]}})
+_unseen = [s for s in SCENES if s["expect"].get("log") == "error" and "/identifier-" in " ".join(s["argv"])]
+assert {s["expect"]["rc"] for s in _unseen} == {0, 2}
+for _scene in _unseen:
+    _scene["expect"]["log_detail"] = "blocked" if _scene["expect"]["rc"] else ""
+
+
 # ── 막힌 장면을 추리는 스크립트(ADR-136) ────────────────────────────────────
 OBS_BRANCH = "feature/sample"
 OBS_FILE = "{gitdir}/claude-harness/block-observe.json"
