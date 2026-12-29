@@ -3681,6 +3681,57 @@ SCENES += [
 ]
 
 
+# ── 훅 기록의 부른 번호와 출처(ADR-136) ──────────────────────────────────────
+REAL_CALL, FAKE_CALL = "toolu_REAL0001", "toolu_FAKE0001"
+STAGE_HOOK = ["bash", "{hooks}/stage-reread.sh"]   # 입력을 끝까지 읽고 끝나는 하네스 훅
+
+
+def call_input(content="x", call=REAL_CALL, tool="Write", inner=None):
+    """실제 입력처럼 tool_use_id 가 tool_input 뒤에 온다. call 이 None 이면 번호가 없다."""
+    data = {"session_id": "s-0001", "cwd": "{repo}", "hook_event_name": "PreToolUse", "tool_name": tool,
+            "tool_input": {"file_path": "{repo}/a.md", **(inner or {}), "content": content}}
+    return json.dumps(data if call is None else {**data, "tool_use_id": call}, ensure_ascii=False)
+
+
+def cal(id_, stdin, call, argv=STAGE_HOOK, ac="AC-15", origin="", **more):
+    """훅 기록 한 줄의 부른 번호와 출처를 보는 장면. 번호를 구하다 난 오류가 밖으로 나오지 않는지도 본다."""
+    return {"id": "cal-" + id_, "ac": ac, "setup": "deny", "argv": argv, "cwd": "{repo}", "stdin": stdin,
+            "expect": {"rc": 0, "err_lacks": ["hook-log.sh"], "log_count": 1, "log_call": call, "log_origin": origin, **more}}
+
+
+FAKE_TEXT = json.dumps({"tool_use_id": FAKE_CALL})
+HOOK_FAIL_LOG = "import sys; sys.path.insert(0, sys.argv[1]); import hook_fail; hook_fail.log('sample-hook', 'pass', 'n=1', sys.stdin.read())"
+BARE_LOG = '. "$1/lib/hook-log.sh"; shift; hook_log "$@"'
+SCENES += [
+    cal("short", call_input(), REAL_CALL, log_session="s-0001"),
+    cal("long", call_input("x" * 9000), REAL_CALL, log_session="s-0001"),
+    # 끊는 자리가 한글 한 글자의 가운데에 걸리는 세 경우를 다 지난다
+    *[cal(f"korean-{n}", call_input("가" * 5000 + "x" * n), REAL_CALL) for n in range(3)],
+    # 본문의 글은 따옴표가 역슬래시로 적히고, 도구 입력의 키는 진짜와 똑같이 적힌다
+    *[cal(f"fake-{size}-text", call_input(FAKE_TEXT + "x" * n + FAKE_TEXT), REAL_CALL) for size, n in (("short", 0), ("long", 9000))],
+    *[cal(f"fake-{size}-key", call_input("x" * n, inner={"tool_use_id": FAKE_CALL}), REAL_CALL) for size, n in (("short", 0), ("mid", 3900), ("long", 9000))],
+    *[cal(f"none-{size}", call_input(FAKE_TEXT + "x" * n, call=None), "") for size, n in (("short", 0), ("long", 9000))],
+    *[cal("shape-" + k, call_input(call=v), "") for k, v in (("space", "toolu REAL"), ("korean", "toolu_가"), ("len-81", "a" * 81), ("empty", ""), ("tab", "a\tb"))],
+    cal("len-80", call_input(call="a" * 80), "a" * 80),
+    cal("start", json.dumps({"session_id": "s-0001", "hook_event_name": "SessionStart", "source": "startup", "cwd": "{repo}"}), "",
+        ["bash", "{hooks}/conductor-context.sh"], log_session="s-0001"),
+    # 앞부분만 읽고 끝나는 훅은 긴 입력이면 번호를 모른다. 틀린 번호 대신 빈 칸이다
+    cal("head-short", call_input(), REAL_CALL, ["bash", "{hooks}/worktree-guard.sh"], log="notworktree"),
+    cal("head-long", call_input("x" * 9000), "", ["bash", "{hooks}/worktree-guard.sh"], log="notworktree"),
+    cal("blocked", call_input("x" * 9000), REAL_CALL, ["bash", "{phook}"], origin="project", rc=2, log="blocked"),
+    cal("linked", call_input(), REAL_CALL, ["bash", "{linked}/hooks/stage-reread.sh"], ac="AC-16"),
+    *[cal("hook-fail-" + size, call_input("가" * n), REAL_CALL, ["python3", "-c", HOOK_FAIL_LOG, "{hooks}/lib"], ac="AC-33", log="pass", log_detail="n=1",
+          log_session="s-0001") for size, n in (("short", 1), ("long", 5000))],
+    # hook_log 를 바로 부르는 쪽은 다섯째 인자로 출처를 밝힌다. 밝히지 않았거나 모르는 글자면 project 다
+    *[cal("bare-" + k, "", "", ["bash", "-c", BARE_LOG, "_", "{hooks}", "sample-hook", "pass", "", "n=1", *a], ac="AC-16", origin=o)
+      for k, a, o in (("silent", [], "project"), ("harness", ["harness"], ""), ("gate", ["gate"], "gate"), ("other", ["sample"], "project"))],
+]
+# 같은 막힘의 훅 기록과 거절 줄이 같은 출처를 적는다
+for _scene in SCENES:
+    if _scene["id"] in ("dny-worktree", "dny-harness-linked", "dny-project", "dny-project-sourced"):
+        _scene["expect"].update(log_call="toolu_AAAA0001", log_origin="project" if "project" in _scene["id"] else "")
+
+
 # ── 막힌 장면을 추리는 스크립트(ADR-136) ────────────────────────────────────
 OBS_BRANCH = "feature/sample"
 OBS_FILE = "{gitdir}/claude-harness/block-observe.json"
@@ -4367,14 +4418,14 @@ def fill(value, names):
 
 
 def last_log(log):
-    """훅 기록 마지막 줄의 (결과 칸, 상세 칸, 세션 칸, 레포 칸, 시간 칸). 없는 칸은 None."""
+    """훅 기록 마지막 줄의 (결과, 상세, 세션, 레포, 시간, 부른 번호, 출처) 칸. 없는 칸은 None."""
     try:
         with open(log, encoding="utf-8") as f:
             lines = [ln for ln in f.read().splitlines() if ln]
     except OSError:
-        return None, None, None, None, None
+        return (None,) * 7
     cols = lines[-1].split("\t") if lines else []
-    return tuple(cols[i] if len(cols) > i else None for i in (3, 5, 6, 1, 4))
+    return tuple(cols[i] if len(cols) > i else None for i in (3, 5, 6, 1, 4, 7, 8))
 
 
 def count_log(log):
@@ -4428,7 +4479,7 @@ def run_scene(scene):
         except subprocess.TimeoutExpired:
             return [f"✗ 장면 {sid}: {SCENE_TIMEOUT}초 안에 안 끝남"]
         took = time.monotonic() - started
-        got_log, got_detail, got_session, got_repo, got_ms = last_log(log)
+        got_log, got_detail, got_session, got_repo, got_ms, got_call, got_origin = last_log(log)
         got_count = count_log(log)
         note_log(log)
         left = [p for p in fill(scene.get("expect", {}).get("absent", []), names) if os.path.exists(p)]
@@ -4480,6 +4531,9 @@ def run_scene(scene):
         bad.append(f"훅 기록 세션 {got_session!r}(기대 {exp['log_session']!r})")
     if exp.get("log_repo") is not None and got_repo != exp["log_repo"]:
         bad.append(f"훅 기록 레포 {got_repo!r}(기대 {exp['log_repo']!r})")
+    for name, key, got in (("부른 번호", "log_call", got_call), ("출처", "log_origin", got_origin)):
+        if exp.get(key) is not None and got != exp[key]:
+            bad.append(f"훅 기록 {name} {got!r}(기대 {exp[key]!r})")
     if exp.get("log_ms") is not None and bool(re.fullmatch(r"[1-9][0-9]*", got_ms or "")) != exp["log_ms"]:
         bad.append(f"훅 기록 시간 {got_ms!r}(기대 {'0보다 큰 숫자' if exp['log_ms'] else '빈칸'})")
     if exp.get("max_s") is not None and took > exp["max_s"]:
@@ -4628,6 +4682,16 @@ def row_keys(text, names):
     return out, set(names) - found
 
 
+def observe_words(text):
+    """rule_log.py 의 관측 낱말 → (까닭 낱말 → 판정, 막힌 뒤 한 일)."""
+    names = {"UNKNOWN", "UNSURE", "OBSERVE_WHY", "OBSERVE_AFTER"}
+    keep = [n for n in ast.parse(text).body if isinstance(n, ast.Assign)
+            and {x.id for t in n.targets for x in ast.walk(t) if isinstance(x, ast.Name)} <= names]
+    space = {}
+    exec(compile(ast.Module(keep, []), RULE_LOG_PY, "exec"), {}, space)
+    return space["OBSERVE_WHY"], set(space["OBSERVE_AFTER"])
+
+
 def code_words(overrides):
     """→ ({결과 낱말: 처음 본 파일}, 꼴을 하나도 못 찾은 파일들)"""
     words, blind = {}, []
@@ -4661,6 +4725,7 @@ def flat_records(data):
         for name, part in parts:
             out |= {(name, "종류", str(a)) for a in part.get("at", [])}
             out |= {(name, "키", k) for k in part.get("keys", {})}
+            out |= {(name, "짝", *pair) for pair in part.get("pairs", {}).items()}
             out |= {(name, "값", k, w) for k, ws in part.get("values", {}).items() for w in ws}
     return out
 
@@ -4746,6 +4811,14 @@ def records_and_code(overrides, notes):
         bad += [f"✗ 기록 칸의 정본: 규칙 기록 {at} 줄의 키 {k}가 정본에 없다" for k in sorted(keys - set(by_at[at]["keys"]))]
     for at in {a for a in re.findall(r"\"at\": \"([^\"]+)\"|repo, \"([^\"]+)\", \"hook\"\)", code) for a in a if a} - set(ROW_FUNCS):
         bad.append(f"✗ 기록 칸의 정본: 규칙 기록에 새 종류 {at}이 있다. ROW_FUNCS 와 정본에 더한다")
+
+    why, after = observe_words(code)
+    observed = by_at.get("관측", {})
+    values = observed.get("values", {})
+    if observed.get("pairs") != why or set(values.get("why", {})) != set(why) or set(values.get("result", {})) != set(why.values()):
+        bad.append("✗ 기록 칸의 정본: 관측의 까닭 낱말이나 판정이 코드의 짝과 다르다")
+    if set(values.get("after", {})) != after:
+        bad.append("✗ 기록 칸의 정본: 관측의 막힌 뒤 한 일이 코드의 낱말과 다르다")
 
     for rec, rel, funcs in (("handoff-taken", PLUGIN + "hooks/lib/handoff.py", ("choose", "take")),
                             ("fact-use", PLUGIN + "skills/sdd/scripts/fact_use.py", ("row",))):
@@ -4847,6 +4920,9 @@ def self_check_records():
     def drop_key(data):
         del next(k for k in data["records"]["rule-log"]["kinds"] if "관측" in k["at"])["keys"]["why"]
 
+    def flip_pair(data):
+        next(k for k in data["records"]["rule-log"]["kinds"] if "관측" in k["at"])["pairs"]["겨눈 일"] = "방해"
+
     def add_column(data):
         data["records"]["hook-log"]["columns"].append({"name": "extra", "means": "x"})
 
@@ -4873,6 +4949,7 @@ def self_check_records():
         ("훅 기록의 칸 detail 을 정본에서 지움", any("detail" in b for b in code(lambda d: d["records"]["hook-log"]["columns"].pop(5)))),
         ("관측 줄의 키 why 를 정본에서 지움", any("관측" in b and "why" in b for b in code(drop_key))),
         ("코드가 쓰는 결과 낱말 noseat 을 정본에서 지움", any("noseat" in b for b in code(lambda d: d["records"]["hook-log"]["results"].pop("noseat")))),
+        ("까닭 낱말의 짝을 정본에서 뒤집음", any("짝" in b for b in code(flip_pair))),
         ("기준 브랜치에 있던 낱말 noseat 을 지움", any("noseat" in b for b in compare_records(changed(lambda d: d["records"]["hook-log"]["results"].pop("noseat")), text))),
         ("칸을 더하고 판 번호는 그대로", any("판 번호" in b for b in compare_records(changed(add_column), text))),
         ("칸을 더하고 판 번호를 올리면 통과", compare_records(changed(add_and_raise), text) == []),
