@@ -123,12 +123,17 @@ def main(argv, note) -> int:
         print(f"테스트 통과: 이미 통과 — 커밋 {head[:7]} · {rec.get('at')}에 같은 명령이 통과했다")
         note["detail"] = "cached"
         return 0
-    failed = []
+    failed, ran_bad = [], False
     for folder, cmd in runs:
         print(f"▶ [{folder}] {cmd}", flush=True)
-        if not (root / folder).is_dir() or subprocess.run(cmd, shell=True, cwd=root / folder).returncode:
+        if not (root / folder).is_dir():
             failed.append(folder)
+        elif subprocess.run(cmd, shell=True, cwd=root / folder).returncode:
+            failed.append(folder)
+            ran_bad = True
     if failed:
+        if not ran_bad:   # 폴더가 없어 못 돌렸을 뿐이면 막은 것이 아니라 못 본 것이다
+            note["result"] = "error"
         print(f"테스트 통과: 실패 — {' · '.join(failed)}")
         return 1
     if head and rec_file and clean_head(root) == head:

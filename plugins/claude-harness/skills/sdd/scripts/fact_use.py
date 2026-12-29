@@ -9,7 +9,7 @@
 - 출력: 「받은 사실 기록: 받음 5 · 안 씀 1 · 틀림 1」. 번호 줄이 없는데 절에 글이 있으면 「번호 줄 0 · 글 줄 3」을 붙인다
 
 종료 코드: 0 한 줄을 썼다 · 2 쓰지 않았다. 까닭을 오류 출력에 한 줄로 낸다(경로와 사실의 글은 내지 않는다):
-  받은 번호에 없는 번호 · 안 쓴 번호와 틀린 번호에 같이 든 번호 · 번호가 아닌 인자 · 지시문이나 사실 절을 못 찾음 · 기록 파일에 못 씀
+  받은 번호에 없는 번호 · 안 쓴 번호와 틀린 번호에 같이 든 번호 · 번호가 아닌 인자 · 지시문이나 사실 절을 못 찾음 · 지금 폴더를 못 읽음 · 기록 파일에 못 씀
 """
 import argparse
 import errno
@@ -67,7 +67,10 @@ def read_facts(path):
 
 
 def row(got, unused, wrong):
-    repo = rule_log.Repo(os.getcwd())
+    try:
+        repo = rule_log.Repo(os.getcwd())
+    except OSError as e:   # 지금 폴더가 지워졌다
+        raise Stop(f"지금 폴더를 못 읽음({kind(e)})") from None
     out = {"t": rule_log.now().isoformat(timespec="seconds"), "repo": repo.name}
     branch, session = repo.branch(), os.environ.get("CLAUDE_CODE_SESSION_ID")
     if branch:

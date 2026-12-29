@@ -9,6 +9,7 @@ gate 는 게이트 스크립트의 main 을 감싸 끝날 때 한 줄을 남긴�
 """
 import json
 import os
+import signal
 import subprocess
 import sys
 import time
@@ -53,8 +54,32 @@ def gate(name, main, results):
     """게이트 스크립트의 main 을 돌리고 그 종료 코드로 끝낸다. 어떻게 끝나든 훅 기록에 한 줄을 남긴다.
 
     results 는 종료 코드 → 결과 낱말이고, 없는 코드는 error 다. 종료 코드만으로 못 가르면 main 이 받은 사전에 적는다:
-    result(결과 낱말) · detail(상세. 정한 낱말만) · place(본 폴더. 없으면 지금 폴더). 예외와 Ctrl-C 는 error 로 적고 그대로 내보낸다."""
+    result(결과 낱말) · detail(상세. 정한 낱말만) · place(본 폴더. 없으면 지금 폴더). 예외와 Ctrl-C 는 error 로 적고 그대로 내보낸다.
+    SIGTERM(시간 제한 등)으로 끊겨도 error 로 적고, 그 신호로 죽은 것으로 끝난다. SIGKILL 은 못 잡아 줄이 없다."""
     note, result, detail, start = {}, "error", "", time.monotonic()
+
+    def leave(result, detail):
+        ms = max(1, int((time.monotonic() - start) * 1000))
+        try:
+            session = os.environ.get("CLAUDE_CODE_SESSION_ID")
+            log(name, result, detail, json.dumps({"session_id": session}) if session else "", "gate", ms, top_folder(note.get("place")))
+        except Exception:   # 기록을 못 남겨도 게이트의 출력과 종료 코드는 그대로다
+            pass
+
+    def ended(signum, frame):
+        signal.signal(signal.SIGTERM, signal.SIG_DFL)   # 줄을 남기는 동안 또 오면 바로 죽는다
+        try:
+            leave("error", "")
+        finally:
+            os.kill(os.getpid(), signal.SIGTERM)
+
+    caught = False
+    try:
+        if signal.getsignal(signal.SIGTERM) == signal.SIG_DFL:   # 부르는 쪽이 무시하게 해 두었으면 그대로 둔다
+            signal.signal(signal.SIGTERM, ended)
+            caught = True
+    except (ValueError, OSError):   # 처리기를 못 달아도 게이트는 돈다
+        pass
     try:
         try:
             code = main(note)
@@ -62,10 +87,7 @@ def gate(name, main, results):
             code = e.code
         result, detail = note.get("result") or results.get(code, "error"), note.get("detail", "")
     finally:
-        ms = max(1, int((time.monotonic() - start) * 1000))
-        try:
-            session = os.environ.get("CLAUDE_CODE_SESSION_ID")
-            log(name, result, detail, json.dumps({"session_id": session}) if session else "", "gate", ms, top_folder(note.get("place")))
-        except Exception:   # 기록을 못 남겨도 게이트의 출력과 종료 코드는 그대로다
-            pass
+        if caught:   # 여기부터는 아래의 한 줄만 남긴다
+            signal.signal(signal.SIGTERM, signal.SIG_DFL)
+        leave(result, detail)
     sys.exit(code)
