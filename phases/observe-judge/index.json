@@ -53,7 +53,8 @@
       "step": 7,
       "name": "deny-row-hook-key",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 5a53382c"
     },
     {
       "step": 8,
