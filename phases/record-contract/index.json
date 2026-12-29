@@ -74,9 +74,9 @@
     {
       "step": 10,
       "name": "text-trial-fixes",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 4dda9490f5efa5a327128b0ceff8e5c251bcfac2"
+      "summary": "테스트 4dda9490f5efa5a327128b0ceff8e5c251bcfac2. 글 네 곳을 step 글대로 바꿈. 기준 브랜치와 견준 지운 줄 0"
     }
   ]
 }
