@@ -3642,6 +3642,40 @@ SCENES += [
     dny("dny-harness-linked", "AC-16", ["bash", "{linked}/hooks/block-dangerous-bash.sh"], "{wt}", ['"rule": "secret-file-read"'], lacks=['"origin"']),
 ]
 
+# 거절 줄의 hook 과 같은 실행이 훅 기록에 남긴 줄의 훅 칸을 읽어 견준다. 이름은 훅 기록에서 온다
+DENY_HOOK = r"""
+import json, subprocess, sys
+rules, log = sys.argv[1:3]
+subprocess.run(sys.argv[3:])
+rows, lines = [json.loads(x) for x in open(rules)], open(log).read().splitlines()
+name = lines[0].split("\t")[2]
+key = "없음" if "hook" not in rows[0] else "같음" if rows[0]["hook"] == name else "다름"
+print("거절 줄", len(rows), "훅 기록", len(lines), "hook", key, "다른 값에 이름", sum(name in str(v) for k, v in rows[0].items() if k != "hook"))
+"""
+NAMED_HOOK = '. "$1/lib/hook-log.sh"; hook_log_on_exit "$2"; IFS= read -r -d "" HOOK_INPUT; HOOK_RESULT=blocked; HOOK_DETAIL="$3"; exit 2'
+
+
+def dnh(id_, argv, key, wants, others=0):
+    """거절 줄의 hook 을 보는 장면 한 줄. others 는 hook 말고 훅 이름이 든 값의 수다."""
+    scene = dny("dny-hook-" + id_, "AC-50", ["python3", "-c", DENY_HOOK, "{base}/rule-log/{month}.jsonl", "{base}/hook-log.tsv", *argv], "{wt}", wants, rc=0)
+    scene["expect"]["out_has"] = [f"거절 줄 1 훅 기록 1 hook {key} 다른 값에 이름 {others}\n"]
+    return scene
+
+
+def named(name, detail="deny:sample"):
+    return ["bash", "-c", NAMED_HOOK, "_", "{hooks}", name, detail]
+
+
+SCENES += [
+    dnh("pattern", BDB_ARGV, "같음", [*DENY_OLD, '"rule": "secret-file-read"', '"branch": "feature/sample"', '"dir": "observe-wt"']),
+    dnh("detail", named("sample-hook", "sample"), "같음", ['"rule": "sample-hook/sample"'], others=1),
+    dnh("only", named("sample-hook", ""), "같음", ['"rule": "sample-hook"'], others=1),
+    dnh("len-80", named("a" * 80), "같음", ['"rule": "sample"']),
+    dnh("len-81", named("a" * 81), "없음", ['"rule": "sample"']),
+    dnh("upper", named("Sample-hook"), "없음", ['"rule": "sample"']),
+    dnh("space", named("sample hook"), "없음", ['"rule": "sample"']),
+]
+
 
 # ── 막힌 장면을 추리는 스크립트(ADR-136) ────────────────────────────────────
 OBS_BRANCH = "feature/sample"

@@ -16,6 +16,7 @@ cache_read(캐시에서 읽은 토큰, ADR-114)도 첫 줄에만 쓴다. 사용�
   dir(훅 기록의 레포 칸과 같은 법으로 구한 폴더 이름, ADR-136). 워크트리면 repo 는 본 클론의 이름이고 dir 는 워크트리 폴더의 이름이다.
 거절 줄의 칸(ADR-136): branch(지금 브랜치. 못 구하면 칸이 없다) · origin(플러그인 폴더 밖의 훅이 막았거나 훅 파일의 자리를 모르면 project.
   하네스 훅이면 칸이 없다). origin 과 dir 가 둘 다 없는 거절 줄은 이 칸들이 생기기 전의 줄이다.
+  hook(막은 훅의 이름. 훅 기록의 훅 칸과 같은 글자). 칸이 없으면 이 칸이 생기기 전의 줄이거나, 이름이 정한 꼴(HOOK_ID) 밖인 줄이다.
 observe(관측 에이전트가 끝날 때) · sweep(세션이 시작될 때) — 하네스 레포 ADR-136 D2
   배경: 거절 줄만으로는 그 막음이 도움이었는지 방해였는지 알 수 없다. 에이전트의 판정을 거절 줄 옆에 「관측」 줄로 남긴다
   경계: observe 는 block-observer 가 끝날 때 모든 레포에서 / sweep 은 git 워크트리에서 시작하는 모든 세션에서
@@ -87,6 +88,7 @@ STRENGTH = ("모름", "지킴", "해당없음")   # 같은 id 가 겹치면 앞�
 # 거절 줄에 더하는 칸의 꼴(하네스 레포 ADR-090 D2). 안 맞으면 그 칸을 쓰지 않는다
 TOOL_NAME = re.compile(r"[A-Za-z_]{1,40}")
 CALL_ID = re.compile(r"[A-Za-z0-9_-]{1,80}")
+HOOK_ID = re.compile(r"[a-z0-9-]{1,80}")   # 막은 훅의 이름. 규칙 id(RULE_ID)와 글자는 같지만 다른 것이라 따로 둔다
 DENY_DETAIL = re.compile(r"[A-Za-z0-9=+:_-]{1,60}")
 PROGRAM = re.compile(r"[a-z0-9._-]{1,30}")
 COMMAND_WORD = re.compile(r"[A-Za-z0-9._/~-]+")   # 경로를 자르기 전 첫 낱말의 꼴. 안 맞으면 cmd 를 안 쓴다
@@ -805,6 +807,8 @@ def deny(data, hook, detail):
     branch = repo.branch()   # git status 보다 먼저. 큰 레포에서 status 가 시간을 다 써도 이 칸은 남는다
     row = base(data, repo, "거절", "hook")
     row["rule"], row["result"] = rule, "거절"
+    if HOOK_ID.fullmatch(hook):   # 고쳐 쓰지 않는다. 훅 기록의 훅 칸과 글자가 같아야 둘을 이을 수 있다
+        row["hook"] = hook
     if branch:
         row["branch"] = branch
     row.update(origin_column())
