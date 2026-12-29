@@ -4051,13 +4051,15 @@ SCENES += [
 # ── 관측 도구가 넘긴 줄을 지휘 자리에 싣는 훅(ADR-136) ─────────────────────────
 # 훅을 runs 번 돌리고, 돌린 번마다 종료 코드 · 실은 글 · 훅 기록의 결과와 상세를 찍는다. 끝에 받은 표시를 한 줄씩 찍는다(시각은 맞는지만)
 HND_DRIVE = r"""
-import datetime, fcntl, json, os, stat, subprocess, sys, time
+import datetime, fcntl, json, os, resource, stat, subprocess, sys, time
 hook, spec = sys.argv[1], json.loads(sys.argv[2])
 source, taken, log, how = spec["source"], spec["taken"], spec["log"], spec["how"]
 if how == "real-place":   # 시험용 자리를 안 준 때. 홈은 가짜다
     del os.environ["CLAUDE_HARNESS_HOOK_LOG"]
 data = json.dumps({"hook_event_name": spec["event"], "session_id": "s-0001", "cwd": os.getcwd(), "source": "startup", "prompt": "sample"})
-start = lambda: subprocess.Popen(["bash", hook], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+room = os.path.getsize(taken) + 40 if how == "short" else 0   # 받은 표시에 40바이트만 더 쓸 수 있게 막는다
+limit = (lambda: resource.setrlimit(resource.RLIMIT_FSIZE, (room, room))) if room else None
+start = lambda: subprocess.Popen(["bash", hook], preexec_fn=limit, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
 def text(out):
     if not out: return "없음"
     body = json.loads(out)["hookSpecificOutput"]
@@ -4097,6 +4099,7 @@ elif how != "sealed" and os.path.isfile(taken):
         # 기대 글의 자리표는 채워지지 않은 채 견주므로, 찍는 쪽이 경로를 자리표로 바꾼다
         for name, path in (("home", os.environ["HOME"]), ("base", os.path.dirname(os.environ["HOME"]))): said = said.replace(path, "{" + name + "}")
         print("표시", when, said)
+    if how == "short": print("늘어난 바이트", os.path.getsize(taken) - (room - 40))
 """
 HND_HOOK = "{hooks}/handoff-take.sh"
 HND_SOURCE = "{home}/.local/state/harness-studio/playback/handoff.jsonl"
@@ -4212,7 +4215,7 @@ HND_BAD_ROWS = [   # 「거절」 칸이 하나씩 어긋난 줄
     h_row("b-28", state=None), h_row("b-29").replace('"basis": {', '"basis": 1, "x": {'), h_row("b-30", drop=["basis"]), h_row("b-31", repo=""), h_row("b-32", repo=3),
     h_row("b-33", drop=["repo"]), h_row("b-34", rule_ver="0123"), h_row("b-35", rule_ver=HND_VER.upper()), h_row("b-36", rule_ver=None),
     h_row("b-37", act="판정 틀림"), h_row("b-38", act="판정 틀림", call="toolu A " + HND_ORDER), h_row("b-39", act="판정 틀림", call="c" * 81),
-    h_row("b-40", state="harm-heavy\n"), h_row("b-41", rule="block-sample\n"), "[1]", "null", "[" * 100000]
+    h_row("b-40", state="harm-heavy\n"), h_row("b-41", rule="block-sample\n"), "[1]", "null", "[" * 1000000]   # 끝: 새 파이썬도 못 읽는 깊이
 HND_KEPT = [   # 실리는 줄과 그 글
     (h_row("k-01", drop=["rule_ver"]), h_line("k-01", ver="")),
     (h_row("k-02", more=HND_ORDER), h_line("k-02")),
@@ -4283,6 +4286,8 @@ SCENES += [
                                      ("no-read", "no-read", "", []), ("no-write", "no-write", h_old("1.0.0", id="h-0009") + "\n", [[HND_TAKEN, "h-0001"]]))),
     hnd("taken-broken", "상황", [h_shown(1, h_line("h-0002")), HND_NEW, "깨진 표시\n", h_mark("옛것", "1.0.0", "/sample/handoff.jsonl", "s-0000", id="h-0001"), "깨진 표시\n", h_mark(id="h-0002")],
         [h_row(), h_row("h-0002")], taken="sample {\n" + h_old("1.0.0", id="h-0001") + '\n{"t": "2026'),
+    hnd("short-write", "상황", [h_ran(1, log="error", detail="short-write"), HND_NEW, *(h_mark("옛것", "1.0.0", "/sample/handoff.jsonl", "s-0000", id=f"o-{i}") for i in range(4)), "늘어난 바이트 0\n"],
+        HND_ONE, taken="".join(h_old("1.0.0", id=f"o-{i}") + "\n" for i in range(4)), drive="short"),
     hnd("held", "상황", ["1 종료 0 글 없음 오류 글 0 기록 error ["], HND_ONE, runs=2, drive="held", counts=[["쥔 동안 받은 표시 0\n", 1], [h_shown(2, h_line()), 1]], expect={"max_s": 10}),
     hnd("race", "상황", ["둘 가운데 실은 쪽 1\n", HND_NEW, h_mark(id="h-0001")], HND_ONE, drive="race"),
     hnd("real-place", "상황", [h_shown(1, h_line()).replace("기록 shown [rows=1 bad=0 left=0]", "기록 없음"), HND_NEW, h_mark(id="h-0001")], HND_ONE, drive="real-place",
