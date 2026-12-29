@@ -11,7 +11,7 @@
 
 ## 의도
 
-- 채우는 수용 조건: 없음. 새 용어를 한 장에 두고, 지휘가 낸 버전을 적는다
+- 채우는 수용 조건: 없음. 새 용어를 한 장에 둔다. 버전 파일은 이 step에서 고치지 않는다. 번호는 1.20.0이고, 앞 번호(1.19.0)의 PR이 main에 들어온 것을 합친 뒤 검증 세션이 마무리에서 올린다(지휘, 2026-12-30)
 
 ## 작업
 
@@ -22,13 +22,11 @@
   `| 기록 칸의 정본 | 훅 기록 · 규칙 기록 · 받은 표시 · 받은 사실을 쓴 기록의 칸과 결과 낱말의 뜻을 적은 플러그인 폴더의 `records.json`. 다른 도구가 이 파일을 보고 기록을 읽는다 |`
 
   `| 받은 사실을 쓴 기록 | 지휘가 맡긴 일마다 받은 사실 번호와 안 쓴 번호 · 틀린 번호를 적은 한 줄. 하네스 폴더의 `fact-use.jsonl`에 쌓인다. 사실의 글은 담지 않는다 |`
-- 버전 1.17.0을 1.18.0으로 올린다. 자리는 셋이다(찾은 글자 `1\.17\.0`, 설계 세트 밖): `.claude-plugin/marketplace.json` · `.claude/harness.json`의 `harness.version` · `plugins/claude-harness/.claude-plugin/plugin.json`
 
 ## Acceptance Criteria
 
 - `bash scripts/syntax-check.sh` 통과
-- `git diff --numstat`: `terms.md`는 더한 줄 3 · 지운 줄 0이고, 버전 파일 셋은 1 · 1이다
-- `git grep -n '1\.17\.0' -- . ':!docs/plans' ':!phases'`가 0줄이다
+- `git diff --numstat`: `terms.md`는 더한 줄 3 · 지운 줄 0이다. 다른 파일은 바뀌지 않는다
 
 ## 검증 절차
 

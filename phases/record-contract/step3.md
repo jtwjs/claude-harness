@@ -33,7 +33,7 @@
 - 상세는 위 표의 낱말뿐이다. 경로 · 명령 · 파일 이름 · 까닭의 글을 적지 않는다(R-2)
 - 세션 칸은 환경 변수 `CLAUDE_CODE_SESSION_ID`의 값이다. 없으면 빈다. 레포 칸은 게이트가 본 레포의 폴더 이름이다(훅 기록의 규칙과 같다). 시간 칸은 시작부터 끝까지다. 부른 번호 칸은 빈다
 - 출력 · 오류 출력 · 종료 코드는 전과 같다(R-10). 기록을 못 써도 같다
-- 식별자 훅 둘(`plugins/claude-harness/hooks/identifier-check.sh` · `identifier-pre-push.sh`)이 결과를 `error`로 적으면서 막는 길에서만 상세에 `blocked`를 적는다. `identifier-check`는 종료 2일 때, `identifier-pre-push`는 git이 push를 멈추는 때(0이 아닌 종료)다. 지나간 줄의 상세는 빈 채로 둔다. 결과 낱말 · 종료 코드 · 알림 글 · 거절 줄은 바꾸지 않는다. `records.json`의 `error` 뜻에도 「막은 줄이면 상세가 `blocked`다. 1.18.0 앞의 줄은 가를 수 없다」를 더한다. 이 일은 게이트와 따로 커밋한다
+- 식별자 훅 둘(`plugins/claude-harness/hooks/identifier-check.sh` · `identifier-pre-push.sh`)이 결과를 `error`로 적으면서 막는 길에서만 상세에 `blocked`를 적는다. `identifier-check`는 종료 2일 때, `identifier-pre-push`는 git이 push를 멈추는 때(0이 아닌 종료)다. 지나간 줄의 상세는 빈 채로 둔다. 결과 낱말 · 종료 코드 · 알림 글 · 거절 줄은 바꾸지 않는다. `records.json`의 `error` 뜻에도 「막은 줄이면 상세가 `blocked`다. 1.20.0 앞의 줄은 가를 수 없다」를 더한다. 이 일은 게이트와 따로 커밋한다
 - 플러그인 폴더에 `__pycache__`를 남기지 않는다. 플러그인 밖의 파일을 불러오지 않는다
 
 ## Acceptance Criteria
