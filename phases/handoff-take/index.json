@@ -1,0 +1,46 @@
+{
+  "project": "claude-harness",
+  "phase": "handoff-take",
+  "docs": "docs/plans/plugin-observe-2026-12-29",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "taken-file-place",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "take-handoff-hook",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "register-hook",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "conductor-text",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "measure-idle-cost",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    },
+    {
+      "step": 6,
+      "name": "real-session",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
