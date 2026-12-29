@@ -84,6 +84,13 @@
       "status": "completed",
       "tdd": false,
       "summary": "테스트 d4af593efb2dec6e7583706513916431d7e28532. 장면 53개 · 정본 검사 어긋남 0"
+    },
+    {
+      "step": 12,
+      "name": "flow-reader-place",
+      "status": "pending",
+      "tdd": false,
+      "summary": "테스트 471a3451c5cc16cefdd48e8b52ebff76a03c8509"
     }
   ],
   "reviews": [
