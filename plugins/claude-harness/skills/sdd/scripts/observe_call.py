@@ -23,7 +23,7 @@ COUNTS 의 수: 읽은 거절 줄(이 일의 거절 줄) · 브랜치로 뺀 줄
 장면 파일: git 폴더 안 claude-harness/block-observe.json(워크트리마다 따로, 본인만 읽는다). 시작할 때 앞 실행의 것을 지운다.
   {"run", "made", "issue"?, "pr"?, "scenes": [{"call", "session", "t", "tool", "input"?, "deny_text",
     "rules": [{"rule", "repo", "branch", "harness"?, "origin"?}], "after": [{"tool", "input"?, "result"?}]}]}
-  issue · pr 은 이 브랜치의 PR 에서 구한 번호(글자열)다. 닫는 이슈가 여럿이면 첫째 하나다. 못 구하면 칸이 없다
+  issue · pr 은 이 브랜치의 PR 에서 구한 번호(JSON 숫자)다. 닫는 이슈가 여럿이면 첫째 하나다. 못 구하거나 0보다 큰 정수가 아니면 칸이 없다
 환경 변수: CLAUDE_HARNESS_TRANSCRIPTS 가 있으면 세션 기록을 그 폴더에서 찾는다(장면 시험용)
 종료 코드: 0 글을 냈거나 부를 일이 없음 · 2 git 레포 밖 · 브랜치가 없거나 이름을 규칙 기록이 못 적는 꼴 · 시작 시각을 못 구함
   · 규칙 기록 폴더를 못 읽음 · 장면 파일을 못 지우거나 못 씀
@@ -247,11 +247,13 @@ def pull_request(root, branch):
         r = subprocess.run(["gh", "pr", "view", branch, "--json", "number,closingIssuesReferences"], cwd=root,
                            stdin=subprocess.DEVNULL, capture_output=True, timeout=GH_TIMEOUT)
         data = json.loads(r.stdout) if r.returncode == 0 else {}
-        out = {"pr": str(data["number"])} if data.get("number") else {}
-        closes = data.get("closingIssuesReferences")
-        return {**({"issue": str(closes[0]["number"])} if closes else {}), **out}
-    except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError, AttributeError):
+    except (OSError, subprocess.SubprocessError, ValueError):
         return {}
+    data = data if isinstance(data, dict) else {}
+    closes = data.get("closingIssuesReferences")
+    first = closes[0] if isinstance(closes, list) and closes and isinstance(closes[0], dict) else {}
+    found = {"issue": first.get("number"), "pr": data.get("number")}
+    return {k: n for k, n in found.items() if type(n) is int and n > 0}   # bool 은 int 의 하위 형이라 isinstance 로 보지 않는다
 
 
 def write_scenes(path, data):

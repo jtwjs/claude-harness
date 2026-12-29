@@ -3792,7 +3792,11 @@ SCENES += [
     obs("no-number", "AC-2", [O_NONE, "읽은 거절 줄 1 ", "번호 없는 줄 1 "], rows=[o_row(None)]),
     obs("last-month", "AC-2", [CALL_A, "읽은 거절 줄 1 "], (), [CALL_A], rows=[o_row(CALL_A, ago=35 * 86400)], born=40 * 86400),
     obs("guessed-start", "AC-2", [CALL_A, "시작 시각 추정"], (), [CALL_A], rows=[o_row(CALL_A, ago=-60)], reflog=False),
-    obs("pr", "AC-2", ["넘긴 장면 1 "], (), ['"issue": "7"', '"pr": "12"'], rows=[o_row(CALL_A)], gh='{"number": 12, "closingIssuesReferences": [{"number": 7}]}'),
+    # 이슈와 PR 번호는 JSON 숫자다. 0보다 큰 정수가 아니면 그 칸만 없다
+    obs("pr", "AC-2", ["넘긴 장면 1 "], (), ['"issue": 7,', '"pr": 12,'], rows=[o_row(CALL_A)], gh='{"number": 12, "closingIssuesReferences": [{"number": 7}]}'),
+    obs("pr-no-issue", "AC-2", ["넘긴 장면 1 "], (), ['"pr": 12,'], ['"issue"'], rows=[o_row(CALL_A)], gh='{"number": 12, "closingIssuesReferences": []}'),
+    *[obs("pr-" + name, "AC-2", ["넘긴 장면 1 "], (), [CALL_A], ['"issue"', '"pr"'], rows=[o_row(CALL_A)],
+          gh='{"number": %s, "closingIssuesReferences": [{"number": %s}]}' % (n, n)) for name, n in (("text", '"12"'), ("zero", "0"), ("true", "true"), ("minus", "-3"))],
     obs("linked-talk", "AC-6", [O_NONE, "세션 기록 없음 1 "], rows=[o_row(CALL_A)], link="main"),
     obs("linked-agent", "AC-28", [O_NONE, "장면 없음 1 "], rows=[o_row(CALL_A)], talk=o_bash("toolu_Z1", "ls"), subs=O_BLOCKED, link="subs"),
     obs("private", "AC-2", ["권한 0o700 0o600"], (), [CALL_A], rows=[o_row(CALL_A)],
