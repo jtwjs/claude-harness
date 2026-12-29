@@ -5,7 +5,7 @@ checked: 2026-12-20
 
 # 훅 규칙
 
-> ⏬ 훅의 입력과 반환을 정하거나 범위 스토어를 만들 때 `.claude/references/react-ui.md`를 연다. 폼 스키마를 고칠 때는 `react-components.md` 「폼」을 먼저 읽는다. 장치가 적힌 줄도 이 레포의 `eslint.config.*`가 막는지 먼저 본다. 안 막으면 글대로 지킨다.
+> ⏬ 훅의 입력과 반환을 정하거나 범위 스토어를 만들 때 `.claude/references/react-ui.md`를 연다. 폼 스키마나 제출 요청을 고칠 때는 `react-components.md` 「폼」을 먼저 읽는다. 장치가 적힌 줄도 이 레포의 `eslint.config.*`가 막는지 먼저 본다. 안 막으면 글대로 지킨다.
 
 ## 훅
 
