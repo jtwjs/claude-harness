@@ -13,16 +13,19 @@
   기대 값과 준비 함수는 검증 세션이 쓴다.
 격리: 장면마다 임시 폴더 하나에 가짜 홈 · 가짜 목록 · 스크래치 레포를 만든다. 훅 기록 경로를 그 안으로 돌리고
   git 자격 증명 · 설정을 넘기는 환경 변수를 지운다(.claude/rules/non-obvious-patterns.md 「GIT_TERMINAL_PROMPT=0」 줄).
-사본 짝 COPIES: 프론트 틀 둘(허용한 차이 줄만 받음) · kit 버전 인용 ↔ 가장 높은 kits-v 태그 · 머지 조건 글(가리키는 자리 포함) ↔ pr_merge_ok.py 조건.
+사본 짝 COPIES: 프론트 틀 둘(허용한 차이 줄만 받음) · kit 버전 인용 ↔ 가장 높은 kits-v 태그 · 머지 조건 글(가리키는 자리 포함) ↔ pr_merge_ok.py 조건
+  · 기록 칸의 정본(plugins/claude-harness/records.json) ↔ 훅 코드 · 기준 브랜치.
 
 쓰는 법: python3 scripts/hook-scenes.py               모든 장면 · 사본 짝
-         python3 scripts/hook-scenes.py --self-check  일부러 틀린 사본 넷을 이 검사가 잡는지 본다
+         python3 scripts/hook-scenes.py --self-check  일부러 틀린 사본을 이 검사가 잡는지 본다
+         python3 scripts/hook-scenes.py --records     기록 칸의 정본만 본다(줄을 서지 않는다)
 줄 서기: 여러 세션이 전체 검사를 같이 돌리면 컴퓨터가 버거워져서, 다른 전체 검사가 돌고 있으면 끝날 때까지 최대 4분 기다린다.
-  --self-check 는 줄을 서지 않는다. 이름 없는 무거운 일은 `lockf -k /tmp/claude-harness-hook-scenes-$(id -u).lock <명령>` 으로 같은 줄에 세울 수 있다.
+  --self-check · --records 는 줄을 서지 않는다. 이름 없는 무거운 일은 `lockf -k /tmp/claude-harness-hook-scenes-$(id -u).lock <명령>` 으로 같은 줄에 세울 수 있다.
   이 검사를 부르는 명령(local-verify.sh 등)은 감싸지 않는다. 안에서 도는 검사가 같은 줄을 기다리다 돌지 못한다.
-종료 코드: 0 어긋남 없음(--self-check: 세 변이를 다 잡음) · 1 어긋남 있음(--self-check: 하나라도 못 잡음) · 차례가 안 와 돌리지 않음
+종료 코드: 0 어긋남 없음(--self-check: 변이를 다 잡음) · 1 어긋남 있음(--self-check: 하나라도 못 잡음) · 차례가 안 와 돌리지 않음
 표준 라이브러리만 쓴다. 플러그인 파일은 읽고 실행만 한다(고치지 않는다).
 """
+import ast
 import base64
 import copy
 import fcntl
@@ -4383,6 +4386,17 @@ def count_log(log):
         return 0
 
 
+def note_log(log):
+    """그 장면이 훅 기록에 남긴 줄의 칸 수와 결과 낱말을 모은다(정본과 견주는 데 쓴다)."""
+    try:
+        with open(log, encoding="utf-8") as f:
+            for ln in f:
+                cols = ln.rstrip("\n").split("\t")
+                SEEN_LOG.add((len(cols), cols[3] if len(cols) > 3 else ""))
+    except OSError:
+        pass
+
+
 def run_scene(scene):
     """→ 어긋난 줄 목록(빈 목록이면 기대대로)."""
     sid = scene.get("id", "?")
@@ -4416,6 +4430,7 @@ def run_scene(scene):
         took = time.monotonic() - started
         got_log, got_detail, got_session, got_repo, got_ms = last_log(log)
         got_count = count_log(log)
+        note_log(log)
         left = [p for p in fill(scene.get("expect", {}).get("absent", []), names) if os.path.exists(p)]
         lacking = []
         for path, want in fill(scene.get("expect", {}).get("file_has", []), names):
@@ -4566,10 +4581,208 @@ def check_merge(overrides, notes):
     return bad
 
 
+# 기록 칸의 정본(records.json) ─────────────────────────────────────────────
+# 셋을 본다: 코드가 쓰는 칸 · 낱말이 정본에 있나 / 기준 브랜치의 정본에서 빠진 것이 없나 / 글이 바뀌었으면 판 번호를 올렸나
+# 못 잡는 것: 뜻의 글만 바뀐 것(판 번호가 그대로면 잡는다) · 코드에서 변수로만 만들어지는 새 낱말(그 길을 도는 장면이 있으면 장면 뒤에 잡는다)
+PLUGIN = "plugins/claude-harness/"
+RECORDS = PLUGIN + "records.json"
+HOOK_LOG_SH = PLUGIN + "hooks/lib/hook-log.sh"
+RULE_LOG_PY = PLUGIN + "hooks/lib/rule_log.py"
+RECORD_GROUPS = {"passed", "blocked", "asked", "noticed", "skipped", "unseen"}
+# hook-log.sh 머리의 「한 줄 = …」에 적힌 이름 → 정본의 칸 이름
+LOG_COLUMNS = {"시각": "t", "레포": "repo", "훅": "hook", "결과": "result", "ms": "ms", "상세": "detail", "세션": "session",
+               "부른 번호": "call", "출처": "origin"}
+# 결과 낱말이 코드에 적히는 꼴. 앞은 모든 훅 파일에서, 뒤는 그 파일에서만 찾는다
+WORD_FORMS = [r"HOOK_RESULT=([a-z]+)\b", r"HOOK_RESULT:-([a-z]+)", r"\b(?:done|emit)\(\"([a-z]+)\"", r"hook_fail\.log\([^,\n]+,\s*\"([a-z]+)\"",
+              r"print\(\"([a-z]+)\\t"]
+WORD_FORMS_IN = {"block-dangerous-bash.sh": r"\b[02]:([a-z]+)(?=[|)])", "lib/identifier_session.py": r"return \"([a-z]{3,})\"", "lib/handoff.py": r"(?:return|result, detail, text =|else) \(?\"([a-z]+)\", "}
+# 규칙 기록의 종류 → 그 줄의 키를 만드는 함수. at 은 정본의 kinds[].at 과 견준다
+ROW_BASE = ("base", "harness_column", "dir_column")
+ROW_FUNCS = {"계획": ("judge", *ROW_BASE), "구현": ("judge", *ROW_BASE), "실림": ("loaded", *ROW_BASE), "다시 실음": ("after_compact", *ROW_BASE),
+             "거절": ("deny", "deny_extra", "origin_column", *ROW_BASE), "신호": ("signal", "harness_column", "dir_column"),
+             "관측": ("observed_rows", "harness_column", "dir_column")}
+SEEN_LOG = set()   # 장면이 훅 기록에 남긴 (칸 수, 결과 낱말)
+
+
+def row_keys(text, names):
+    """함수들이 줄에 넣는 글자 키. 사전 글자 · row["키"] = … · update(키=…) · dict(…, 키=…) · 글자 묶음을 도는 사전."""
+    out, found = set(), set()
+    for fn in ast.walk(ast.parse(text)):
+        if not isinstance(fn, ast.FunctionDef) or fn.name not in names:
+            continue
+        found.add(fn.name)
+        for n in ast.walk(fn):
+            if isinstance(n, ast.Dict):
+                keys = n.keys
+            elif isinstance(n, ast.Subscript) and isinstance(n.ctx, ast.Store):
+                keys = [n.slice]
+            elif isinstance(n, ast.DictComp):
+                keys = [e for g in n.generators if isinstance(g.iter, ast.Tuple) for e in g.iter.elts]
+            elif isinstance(n, ast.Call):
+                name = getattr(n.func, "attr", getattr(n.func, "id", ""))
+                out |= {k.arg for k in n.keywords if k.arg and name in ("update", "dict")}
+                keys = n.args[0].elts if name == "zip" and n.args and isinstance(n.args[0], ast.Tuple) else []
+            else:
+                continue
+            out |= {k.value for k in keys if isinstance(k, ast.Constant) and isinstance(k.value, str)}
+    return out, set(names) - found
+
+
+def code_words(overrides):
+    """→ ({결과 낱말: 처음 본 파일}, 꼴을 하나도 못 찾은 파일들)"""
+    words, blind = {}, []
+    top = os.path.join(ROOT, PLUGIN, "hooks")
+    for d, _dirs, files in os.walk(top):
+        for name in sorted(files):
+            if not name.endswith((".sh", ".py")):
+                continue
+            rel = os.path.relpath(os.path.join(d, name), top)
+            body = "\n".join(re.sub(r"^\s*#.*", "", ln) for ln in read_text(f"{PLUGIN}hooks/{rel}", overrides).splitlines())
+            for form in WORD_FORMS:
+                for w in re.findall(form, body):
+                    words.setdefault(w, rel)
+            form = WORD_FORMS_IN.get(rel)
+            if form:
+                got = re.findall(form, body)
+                blind += [] if got else [rel]
+                for w in got:
+                    words.setdefault(w, rel)
+    return words, blind
+
+
+def flat_records(data):
+    """정본 → 빠지면 안 되는 것들의 집합. 낱말은 묶음까지, 훅 기록의 칸은 자리까지 센다."""
+    out = {("묶음", g) for g in data["groups"]}
+    for rec, body in data["records"].items():
+        out |= {(rec, "칸", i, c["name"]) for i, c in enumerate(body.get("columns", []))}
+        out |= {(rec, "낱말", w, v["group"]) for w, v in body.get("results", {}).items()}
+        out |= {(rec, "예외", e["result"], e["detail"], e["group"]) for e in body.get("exceptions", [])}
+        parts = [(rec, body)] + [(f"{rec} {k['name']}", k) for k in body.get("kinds", [])]
+        for name, part in parts:
+            out |= {(name, "종류", str(a)) for a in part.get("at", [])}
+            out |= {(name, "키", k) for k in part.get("keys", {})}
+            out |= {(name, "값", k, w) for k, ws in part.get("values", {}).items() for w in ws}
+    return out
+
+
+def compare_records(text, before):
+    """지금 정본의 글과 기준 브랜치의 글."""
+    now, old = json.loads(text), json.loads(before)
+    bad = [f"✗ 기록 칸의 정본: 기준 브랜치에 있던 「{' · '.join(map(str, x))}」이 빠졌거나 바뀌었다" for x in sorted(flat_records(old) - flat_records(now), key=str)]
+    if text != before and not now["version"] > old["version"]:
+        bad.append(f"✗ 기록 칸의 정본: 글이 기준 브랜치와 다르다. 판 번호(version {old['version']})를 올린다")
+    return bad
+
+
+def base_records(root):
+    """→ (기준 브랜치의 정본 글 또는 None, 못 읽은 까닭 또는 None)."""
+    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
+
+    def run(*argv):
+        return subprocess.run(argv, cwd=root, env=env, capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL)
+    try:
+        name = run("bash", os.path.join(ROOT, PLUGIN, "scripts", "base-branch.sh"), root)
+        base = name.stdout.strip()
+        if name.returncode or not base:
+            return None, "기준 브랜치 이름을 못 정함"
+        if run("git", "fetch", "--quiet", "--no-tags", "origin", base).returncode:
+            return None, "가져오지 못함"
+        listed = run("git", "ls-tree", "--name-only", f"origin/{base}", "--", RECORDS)
+        if listed.returncode:
+            return None, "브랜치를 못 엶"
+        if not listed.stdout.strip():
+            return None, None
+        shown = run("git", "show", f"origin/{base}:{RECORDS}")
+        return (shown.stdout, None) if shown.returncode == 0 else (None, "파일을 못 엶")
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return None, type(e).__name__
+
+
+def against_base(text, root, notes):
+    before, why = base_records(root)
+    if why:
+        return [f"✗ 기록 칸의 정본: 기준 브랜치를 못 읽음({why})"]
+    if before is None:
+        notes.append("건너뜀: 기록 칸의 정본을 기준 브랜치와 견주기(기준 브랜치에 정본 파일이 아직 없다)")
+        return []
+    return compare_records(text, before)
+
+
+def records_and_code(overrides, notes):
+    data = json.loads(read_text(RECORDS, overrides))
+    recs, bad = data["records"], []
+    log, kinds = recs["hook-log"], recs["rule-log"]["kinds"]
+
+    sh = read_text(HOOK_LOG_SH, overrides)
+    head = re.search(r"^# 한 줄 = (.*?)\. ", sh, re.M)
+    said = [LOG_COLUMNS.get(x.strip(), x.strip()) for x in head.group(1).split("\\t")] if head else []
+    put = re.search(r"printf '((?:%s\\t)+%s)\\n' \"\$now\"", sh)
+    listed = [c["name"] for c in log["columns"]]
+    if not said or not put:
+        bad.append(f"✗ 기록 칸의 정본: {HOOK_LOG_SH}에서 칸의 차례를 못 읽음")
+    elif len(said) != put.group(1).count("%s"):
+        bad.append(f"✗ 기록 칸의 정본: {HOOK_LOG_SH}의 머리 글은 칸이 {len(said)}개, 쓰는 줄은 {put.group(1).count('%s')}개다")
+    if said and said != listed:
+        lost = [c for c in said if c not in listed] + [c for c in listed if c not in said]
+        bad.append(f"✗ 기록 칸의 정본: 훅 기록의 칸이 코드와 다르다: {' · '.join(lost) or '차례'}")
+
+    words, blind = code_words(overrides)
+    bad += [f"✗ 기록 칸의 정본: {rel}에서 결과 낱말을 하나도 못 읽음(코드의 꼴이 바뀌었나)" for rel in blind]
+    bad += [f"✗ 기록 칸의 정본: 결과 낱말 {w}({rel})이 정본에 없다" for w, rel in sorted(words.items()) if w not in log["results"]]
+    bad += [f"✗ 기록 칸의 정본: 결과 낱말 {w}의 묶음이 없거나 틀렸다" for w, v in log["results"].items() if v.get("group") not in RECORD_GROUPS]
+    if set(data["groups"]) != RECORD_GROUPS:
+        bad.append("✗ 기록 칸의 정본: 묶음이 여섯과 다르다")
+
+    code, count = read_text(RULE_LOG_PY, overrides), 0
+    by_at = {a: k for k in kinds for a in k["at"]}
+    for at, funcs in ROW_FUNCS.items():
+        keys, lost = row_keys(code, funcs)
+        count += len(keys)
+        if lost:
+            bad.append(f"✗ 기록 칸의 정본: {RULE_LOG_PY}에 함수 {' · '.join(sorted(lost))}가 없다. ROW_FUNCS 를 고친다")
+        if at not in by_at:
+            bad.append(f"✗ 기록 칸의 정본: 규칙 기록의 종류 {at}이 정본에 없다")
+            continue
+        bad += [f"✗ 기록 칸의 정본: 규칙 기록 {at} 줄의 키 {k}가 정본에 없다" for k in sorted(keys - set(by_at[at]["keys"]))]
+    for at in {a for a in re.findall(r"\"at\": \"([^\"]+)\"|repo, \"([^\"]+)\", \"hook\"\)", code) for a in a if a} - set(ROW_FUNCS):
+        bad.append(f"✗ 기록 칸의 정본: 규칙 기록에 새 종류 {at}이 있다. ROW_FUNCS 와 정본에 더한다")
+
+    for rec, rel, funcs in (("handoff-taken", PLUGIN + "hooks/lib/handoff.py", ("choose", "take")),
+                            ("fact-use", PLUGIN + "skills/sdd/scripts/fact_use.py", ("row",))):
+        if not os.path.isfile(os.path.join(ROOT, rel)):
+            bad.append(f"✗ 기록 칸의 정본: {rec}의 줄을 쓰는 {rel}이 없다")
+            continue
+        keys, lost = row_keys(read_text(rel, overrides), funcs)
+        count += len(keys)
+        if lost or not keys:
+            bad.append(f"✗ 기록 칸의 정본: {rel}에서 줄의 키를 못 읽음")
+        bad += [f"✗ 기록 칸의 정본: {rec} 줄의 키 {k}가 정본에 없다" for k in sorted(keys - set(recs[rec]["keys"]))]
+    notes.append(f"기록 칸의 정본: 코드에서 훅 기록의 칸 {len(said)} · 결과 낱말 {len(words)} · 줄의 키 {count}(종류마다 셈)을 읽었다")
+    return bad
+
+
+def check_records(overrides, notes):
+    try:
+        return records_and_code(overrides, notes) + against_base(read_text(RECORDS, overrides), ROOT, notes)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
+        return [f"✗ 기록 칸의 정본: {RECORDS}를 못 읽음({type(e).__name__}: {e})"]
+
+
+def seen_outside_records():
+    """장면이 실제로 남긴 훅 기록이 정본과 맞나."""
+    try:
+        log = json.loads(read_text(RECORDS, {}))["records"]["hook-log"]
+    except (OSError, ValueError, KeyError):
+        return []   # check_records 가 이미 냈다
+    return ([f"✗ 기록 칸의 정본: 장면이 남긴 결과 낱말 {w!r}이 정본에 없다" for w in sorted({w for _, w in SEEN_LOG} - set(log["results"]))]
+            + [f"✗ 기록 칸의 정본: 장면이 남긴 줄의 칸이 {n}개다" for n in sorted({n for n, _ in SEEN_LOG} - {len(log["columns"])})])
+
+
 COPIES = [
     ("프론트 틀 둘", front.check_front),
     ("kit 버전 인용", check_kit_version),
     ("머지 조건 글", check_merge),
+    ("기록 칸의 정본", check_records),
 ]
 
 
@@ -4580,6 +4793,7 @@ def run_all(scenes, overrides, quiet=False):
         bad += run_scene(scene)
     for _name, check in COPIES:
         bad += check(overrides, notes)
+    bad += seen_outside_records()
     if not quiet:
         for ln in notes + bad:
             print(ln)
@@ -4614,7 +4828,60 @@ def self_check():
     caught = [b for b in check_merge(over, []) if rel in b and anchor in b]
     print(f"{'✓' if caught else '✗'} 변이 4: {rel}의 두 자리 가운데 하나에서만 경로를 뺌 → {'잡음' if caught else '못 잡음'}")
     ok &= bool(caught)
+    ok &= self_check_records()
     return 0 if ok else 1
+
+
+def self_check_records():
+    """정본 검사가 잡아야 할 것을 하나씩 어긴 사본으로 본다."""
+    text = read_text(RECORDS, {})
+
+    def changed(edit):
+        data = json.loads(text)
+        edit(data)
+        return json.dumps(data, ensure_ascii=False, indent=2) + "\n"
+
+    def code(edit):
+        return records_and_code({RECORDS: changed(edit)}, [])
+
+    def drop_key(data):
+        del next(k for k in data["records"]["rule-log"]["kinds"] if "관측" in k["at"])["keys"]["why"]
+
+    def add_column(data):
+        data["records"]["hook-log"]["columns"].append({"name": "extra", "means": "x"})
+
+    def add_and_raise(data):
+        add_column(data)
+        data["version"] += 1
+
+    def repo(tmp, name, remote):
+        path = os.path.join(tmp, name)
+        ident = ["-c", "user.name=t", "-c", "user.email=t@example.invalid"]
+        for argv in (["init", "-q", "-b", "main", path], ["-C", path, *ident, "commit", "-q", "--allow-empty", "-m", "x"]):
+            subprocess.run(["git", *argv], check=True, capture_output=True)
+        os.makedirs(os.path.join(path, ".claude"))
+        with open(os.path.join(path, ".claude", "harness.json"), "w", encoding="utf-8") as f:
+            f.write('{"git": {"baseBranch": "main"}}')
+        if remote:
+            subprocess.run(["git", "-C", path, "remote", "add", "origin", path], check=True, capture_output=True)
+        return path
+
+    with tempfile.TemporaryDirectory(prefix="hook-scenes-") as tmp:
+        skipped = []
+        alone, fresh = against_base(text, repo(tmp, "alone", False), []), against_base(text, repo(tmp, "fresh", True), skipped)
+    cases = [
+        ("훅 기록의 칸 detail 을 정본에서 지움", any("detail" in b for b in code(lambda d: d["records"]["hook-log"]["columns"].pop(5)))),
+        ("관측 줄의 키 why 를 정본에서 지움", any("관측" in b and "why" in b for b in code(drop_key))),
+        ("코드가 쓰는 결과 낱말 noseat 을 정본에서 지움", any("noseat" in b for b in code(lambda d: d["records"]["hook-log"]["results"].pop("noseat")))),
+        ("기준 브랜치에 있던 낱말 noseat 을 지움", any("noseat" in b for b in compare_records(changed(lambda d: d["records"]["hook-log"]["results"].pop("noseat")), text))),
+        ("칸을 더하고 판 번호는 그대로", any("판 번호" in b for b in compare_records(changed(add_column), text))),
+        ("칸을 더하고 판 번호를 올리면 통과", compare_records(changed(add_and_raise), text) == []),
+        ("원격이 없는 레포", any("기준 브랜치를 못 읽음" in b for b in alone)),
+        ("기준 브랜치에 정본이 없는 레포는 건너뜀을 낸다", fresh == [] and any(n.startswith("건너뜀") for n in skipped)),
+    ]
+    for i, (name, good) in enumerate(cases, 5):
+        print(f"{'✓' if good else '✗'} 변이 {i}: {name} → {'맞음' if good else '틀림'}")
+    return all(good for _, good in cases)
 
 
 def wait_turn():
@@ -4646,8 +4913,13 @@ def wait_turn():
 def main(argv):
     if argv[1:] == ["--self-check"]:
         return self_check()
+    if argv[1:] == ["--records"]:
+        notes = []
+        bad = check_records({}, notes)
+        print("\n".join(notes + bad + [f"어긋남 {len(bad)}"]))
+        return 1 if bad else 0
     if argv[1:]:
-        print("쓰는 법: python3 scripts/hook-scenes.py [--self-check]", file=sys.stderr)
+        print("쓰는 법: python3 scripts/hook-scenes.py [--records | --self-check]", file=sys.stderr)
         return 1
     if not wait_turn():
         return 1
