@@ -10,7 +10,8 @@
 앞의 세 곳은 어느 레포의 번호인지 가르지 않고 센다. 장부는 여러 레포의 줄이 섞여 있어, 다른 레포의 것이 분명한 번호만 뺀다.
 가릴 수 없으면 센다. 번호가 겹치는 것이 하나 비는 것보다 나쁘다.
     빼는 번호   바로 앞 낱말이 다른 레포의 이름이다
-                줄 자신의 링크가 모두 다른 레포이고, 바로 앞 낱말이 이 레포의 이름이 아니다. 트랙을 여는 줄은 아래 줄로 본다.
+                줄 자신의 링크가 모두 다른 레포이고, 번호 앞에서 가장 가까운 레포 이름이 이 레포가 아니다(이름이 없어도 뺀다).
+                    트랙을 여는 줄은 아래 줄로 본다.
                     줄의 트랙을 연 줄에 이 레포의 링크나 꼴이 다른 링크가 있으면 가릴 수 없어 이 줄로 보지 않는다
                 줄의 트랙을 연 줄의 링크가 모두 다른 레포이고, 글에 이 레포의 이름이 없다
                 줄에도 줄의 트랙에도 링크가 없고, 글에 이 레포의 이름이 없고, 번호 앞에 다른 레포의 이름이 있다
@@ -231,7 +232,10 @@ def from_ledger(slug) -> list:
     mine = me.split("/")[-1]
     mine_re = re.compile(rf"(?<![a-z0-9_-]){re.escape(mine)}(?![a-z0-9_-])")
     others = {x.lower().split("/")[1] for r in rows for x in r.get("링크", []) if track_ledger.REPO_RE.fullmatch(x)} - {mine}
-    other_re = re.compile(rf"(?<![a-z0-9_-])(?:{'|'.join(map(re.escape, sorted(others)))})(?![a-z0-9_-])", re.I) if others else None
+    def names_re(names):
+        return re.compile(rf"(?<![a-z0-9_-])(?:{'|'.join(map(re.escape, sorted(names)))})(?![a-z0-9_-])", re.I)
+
+    other_re, any_re = names_re(others) if others else None, names_re(others | {mine})
 
     found, opened = [], {}  # opened: 트랙 이름 → 그 이름으로 마지막에 연 줄의 링크. 이름은 다시 쓰인다
     for r in rows:
@@ -245,11 +249,17 @@ def from_ledger(slug) -> list:
         strict = own_elsewhere and (elsewhere or not links)  # 줄의 링크와 트랙의 링크가 다른 말을 하면 가릴 수 없다
         for text in (r.get("글", ""), r.get("제목", "")):
             named = mine_re.search(text.lower())
-            # 링크가 없어 줄로는 못 가른다. 번호 앞의 글로 가른다
-            loose = not links and not own and not named and other_re is not None
-            found += [(n, f"#{r['번호']}") for n, word, at in ledger_numbers(text)
-                      if word not in others and (word == mine if strict else
-                                                 (named or not elsewhere) and not (loose and other_re.search(text[:at])))]
+            for n, word, at in ledger_numbers(text):
+                if word in others:
+                    continue
+                if strict:  # 줄이 다른 레포만 가리킨다. 번호에 가장 가까운 앞쪽 레포 이름이 이 레포일 때만 센다
+                    mine_near = [x.lower() for x in any_re.findall(text[:at])][-1:] == [mine]
+                elif not links and not own and not named and other_re is not None:
+                    mine_near = not other_re.search(text[:at])  # 링크가 없어 줄로는 못 가른다. 번호 앞의 글로 가른다
+                else:
+                    mine_near = bool(named) or not elsewhere
+                if mine_near:
+                    found.append((n, f"#{r['번호']}"))
     return found
 
 
