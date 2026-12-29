@@ -3806,6 +3806,142 @@ SCENES += [
 ]
 
 
+# ── 관측 에이전트의 답을 받아 쓰는 훅(ADR-136) ─────────────────────────────
+# 스크립트로 장면 파일을 만들고, 나온 글을 부른 글로 삼아 에이전트가 끝난 것처럼 훅을 돌린다. how 는 그 사이에 바꿀 것이다
+OBS_DRIVE = r"""
+import json, os, subprocess, sys
+script, hook, path, base, how, said = sys.argv[1:7]
+run = lambda: subprocess.run([sys.executable, script], capture_output=True, text=True).stdout
+asked = run()
+if how == "mark":
+    asked = asked.replace(asked.split()[1], "0" * 16)
+elif how == "gone":
+    os.unlink(path)
+elif how == "link":
+    os.rename(path, base + "/moved.json"); os.symlink(base + "/moved.json", path)
+elif how == "link-dir":
+    os.rename(os.path.dirname(path), base + "/moved"); os.symlink(base + "/moved", os.path.dirname(path))
+elif how == "numbers":
+    data = json.load(open(path)); data.update(issue="7", pr=True); json.dump(data, open(path, "w"), ensure_ascii=False)
+logs = os.path.join(base, "rule-log")
+files = [logs] + [os.path.join(logs, n) for n in os.listdir(logs)]
+if how == "sealed":
+    for f in files: os.chmod(f, 0o500)
+talk = os.path.join(base, "observer.jsonl")
+with open(talk, "w") as f:
+    for m in ({"role": "user", "content": asked}, {"role": "assistant", "id": "m1", "model": "sample-model", "content": [{"type": "text", "text": said}]}):
+        f.write(json.dumps({"message": m}) + "\n")
+agent = "claude-harness:rule-judge" if how == "agent" else "claude-harness:block-observer"
+data = {"hook_event_name": "SubagentStop", "session_id": "s-0009", "cwd": os.getcwd(), "agent_type": agent,
+        "agent_transcript_path": talk, "last_assistant_message": said}
+r = subprocess.run([sys.executable, hook, "observe"], input=json.dumps(data), capture_output=True, text=True)
+print("훅 종료", r.returncode, r.stdout, r.stderr)
+print("장면 파일", "있음" if os.path.lexists(path) else "없음")
+if how == "sealed":
+    for f in files: os.chmod(f, 0o700)
+    print("다시", run())
+"""
+RULE_HOOK = "{hooks}/lib/rule_log.py"
+MONTH_LOG = "{base}/rule-log/{month}.jsonl"
+HOOK_LOG = "{base}/hook-log.tsv"
+OBS_ERROR = {"log": "error", "log_count": 1, "log_session": "s-0009"}
+
+
+def obw(id_, ac, said, rows=(), lacks=(), how="", out=(), left="없음", hook=None, denied=None, talk=O_TALK, **kinds):
+    """기록 훅 장면 한 줄. said 는 에이전트의 답, rows 는 규칙 기록에 있어야 하는 글자, hook 은 훅 기록 줄의 기대다."""
+    SETUPS["obw_" + id_] = functools.partial(setup_observe, rows=denied or [o_row(CALL_A)], talk=talk, **kinds)
+    return {"id": "obw-" + id_, "ac": ac, "setup": "obw_" + id_, "cwd": "{wt}",
+            "argv": ["python3", "-c", OBS_DRIVE, OBS_SCRIPT, RULE_HOOK, OBS_FILE, "{base}", how, said],
+            "env": {"CLAUDE_HARNESS_TRANSCRIPTS": "{talks}", "PATH": "{path}"},
+            "expect": {"rc": 0, "out_has": ["훅 종료 0", "장면 파일 " + left, *out], "file_has": [[MONTH_LOG, w] for w in rows],
+                       "file_lacks": [[f, w] for w in lacks for f in (MONTH_LOG, *([HOOK_LOG] if how != "agent" else []))], **(hook or {"log": "pass", "log_count": 1, "log_session": "s-0009"})}}
+
+
+def o_said(*lines):
+    return "\n".join([f"BLOCK-OBSERVE 쌍={len(lines)}", *lines])
+
+
+def o_kept(call=CALL_A, rule="sample-rule", result="도움", after="고쳐서 통과", why="겨눈 일", ver="9.9.9", note=None, numbers=""):
+    """관측 줄에서 이어지는 칸들. 있어야 할 칸과 없어야 할 칸(이슈 · 규칙 버전 · 자유 글)을 한 번에 본다."""
+    return (f'"repo": "plain", "session": "s-0001", "at": "관측", "branch": "{OBS_BRANCH}", {numbers}"call": "{call}", "rule": "{rule}", '
+            + (f'"rule_ver": "{ver}", ' if ver else "") + f'"result": "{result}", "after": "{after}", "why": "{why}", '
+            + (f'"note": "{note}", ' if note else "") + f'"model": "sample-model", "source": "agent", "harness": "{PLUGIN_VERSION}", "dir": "observe-wt"}}')
+
+
+O_GOOD = f"{CALL_A} | sample-rule | 도움 | 고쳐서 통과 | 겨눈 일 | -"
+O_SECRET = "zzKq81mWv0Tn54RbYc2d"   # 20자. 지어낸 값이다
+O_SECRET_TALK = o_bash(CALL_A, "sample login " + O_SECRET, DENY_SAID, True)
+O_TWO = {"denied": [o_row(CALL_A), o_row(CALL_A, "other-rule", ago=599)]}
+SWEEP_TWO = ("import os,subprocess,sys,time; hook,old,new,wt,repo,link=sys.argv[1:7]; now=time.time(); os.makedirs(os.path.dirname(new));\n"
+             "open(new,'w').write('{}'); os.utime(new,(now-86000,now-86000)); os.utime(old,(now-87000,now-87000))\n"
+             "if link: os.rename(old,old+'.real'); os.symlink(old+'.real',old); os.utime(old,(now-87000,now-87000),follow_symlinks=False)\n"
+             "for d in (wt,repo): r=subprocess.run([sys.executable,hook,'sweep'],input='{\"cwd\": \"%s\", \"source\": \"startup\"}'%d,capture_output=True,text=True); "
+             "print(r.returncode,repr(r.stdout+r.stderr))\nprint('오래된 것',os.path.lexists(old),'새것',os.path.lexists(new),'링크 너머',os.path.exists(old+'.real'))")
+
+
+def sweep_two(id_, link, want):
+    SETUPS["obw_" + id_] = functools.partial(setup_observe, stale=True)
+    return {"id": "obw-" + id_, "ac": "AC-37", "setup": "obw_" + id_, "cwd": "{base}",
+            "argv": ["python3", "-c", SWEEP_TWO, RULE_HOOK, OBS_FILE, "{repo}/.git/claude-harness/block-observe.json", "{wt}", "{repo}", link],
+            "expect": {"rc": 0, "log_count": 0, "out_has": ["0 ''\n0 ''\n", want]}}
+
+
+SCENES += [
+    obw("two", "AC-7", o_said(O_GOOD, f"{CALL_B} | sample-rule | 방해 | 모름 | 겨누지 않은 일 | 자기 폴더의 일을 막았다"),
+        [o_kept(numbers='"issue": 7, "pr": 12, '), o_kept(CALL_B, result="방해", after="모름", why="겨누지 않은 일", note="자기 폴더의 일을 막았다", numbers='"issue": 7, "pr": 12, ')],
+        hook={"log": "pass", "log_count": 1, "log_detail": "rows=2 changed=0 note=0 drop=0"}, denied=[o_row(CALL_A), o_row(CALL_B)],
+        talk=O_TALK + o_bash(CALL_B, "sample second", DENY_SAID, True), gh='{"number": 12, "closingIssuesReferences": [{"number": 7}]}'),
+    obw("bad-numbers", "AC-7", o_said(O_GOOD), [o_kept()], ['"issue"', '"pr"'], how="numbers"),
+    obw("other-agent", "AC-7", o_said(O_GOOD), lacks=["관측"], how="agent", left="있음", hook={"log_count": 0}),
+    obw("last-line-wins", "AC-7", o_said(f"{CALL_A} | sample-rule | 방해 | 모름 | 이미 한 일 | -", O_GOOD), [o_kept()], ["방해"]),
+    obw("not-given", "AC-8", o_said(O_GOOD.replace("겨눈 일", "좋은 일"), f"{CALL_B} | sample-rule | 도움 | 모름 | 겨눈 일 | -", f"{CALL_A} | other-rule | 도움 | 모름 | 겨눈 일 | -"),
+        [o_kept(result="모름", why="장면 모자람")], [CALL_B, "other-rule", "좋은 일"], hook={"log": "pass", "log_detail": "rows=1 changed=1 note=0 drop=2"}),
+    obw("odd-words", "AC-8", o_said(f"{CALL_A} | sample-rule | 좋음 | 또 막힘 | 규칙 모름 | -"), [o_kept(result="모름", after="모름", why="규칙 모름")], ["좋음", "또 막힘"],
+        hook={"log": "pass", "log_detail": "rows=1 changed=1 note=0 drop=0"}),
+    obw("secret-note", "AC-9", o_said(O_GOOD[:-1] + O_SECRET + " 을 옮겼다"), [o_kept()], [O_SECRET], talk=O_SECRET_TALK,
+        hook={"log": "pass", "log_detail": "rows=1 changed=0 note=1 drop=0"}),
+    obw("note-13", "AC-9", o_said(O_GOOD[:-1] + "가" + O_SECRET[:13] + "나"), [o_kept()], [O_SECRET[:13]], talk=O_SECRET_TALK),
+    obw("note-12", "AC-9", o_said(O_GOOD[:-1] + "가 " + O_SECRET[1:13] + "나"), [o_kept(note="가 " + O_SECRET[1:13] + "나")], talk=O_SECRET_TALK),
+    obw("note-120", "AC-9", o_said(O_GOOD[:-1] + "가" * 120), [o_kept(note="가" * 120)]),
+    obw("note-121", "AC-9", o_said(O_GOOD[:-1] + "가" * 121), [o_kept()], ["가가"]),
+    obw("note-tab", "AC-9", o_said(O_GOOD[:-1] + "앞\t뒤"), [o_kept()], ["앞"]),
+    obw("two-rules", "AC-22", o_said(O_GOOD, O_GOOD.replace("sample-rule", "other-rule")), [o_kept(), o_kept(rule="other-rule")],
+        out=[], hook={"log": "pass", "log_detail": "rows=2 changed=0 note=0 drop=0"}, **O_TWO),
+    obw("rule-version", "AC-24", o_said(O_GOOD, O_GOOD.replace("sample-rule", "other-rule")), [o_kept(), o_kept(rule="other-rule", ver=None)],
+        denied=[o_row(CALL_A), o_row(CALL_A, "other-rule", ago=599, origin="project")]),
+    obw("no-version", "AC-24", o_said(O_GOOD), [o_kept(ver=None)], denied=[o_row(CALL_A, harness=None)]),
+    obw("no-line", "AC-26", "도움이 됐다고 본다", lacks=["관측"], hook={**OBS_ERROR, "log_detail": "NoAnswer"}),
+    obw("sealed", "AC-27", o_said(O_GOOD), lacks=["관측"], how="sealed", out=["systemMessage", f"PAIRS:\n- {CALL_A} | sample-rule\nCOUNTS:"], left="없음",
+        hook={**OBS_ERROR, "log_detail": "CannotWrite"}),
+    *[obw("mismatch-" + how, "AC-29", o_said(O_GOOD), lacks=["관측"], how=how, left=left, hook={**OBS_ERROR, "log_detail": "SceneMismatch"})
+      for how, left in (("mark", "있음"), ("gone", "없음"), ("link", "있음"), ("link-dir", "있음"))],
+    obw("wrong-pair", "AC-38", o_said(O_GOOD.replace("겨눈 일", "겨누지 않은 일"), f"{CALL_A} | other-rule | 방해 | 고쳐서 통과 | 이미 한 일 | -"),
+        [o_kept(result="모름", why="장면 모자람"), o_kept(rule="other-rule", result="방해", why="이미 한 일")],
+        hook={"log": "pass", "log_detail": "rows=2 changed=1 note=0 drop=0"}, **O_TWO),
+    sweep_two("sweep", "", "오래된 것 False 새것 True 링크 너머 False"),
+    sweep_two("sweep-link", "link", "오래된 것 True 새것 True 링크 너머 True"),
+    # 장면 파일 자리에 링크가 있으면 스크립트는 링크만 지우고 새 파일을 쓴다. 폴더가 링크면 멈춘다. 링크 너머의 파일은 그대로다
+    {"id": "obs-link", "ac": "AC-28", "setup": "obw_note-120", "cwd": "{wt}", "env": {"CLAUDE_HARNESS_TRANSCRIPTS": "{talks}", "PATH": "{path}"},
+     "argv": ["python3", "-c", "import os,subprocess,sys; script,path,far=sys.argv[1:4]; folder=os.path.dirname(path); os.makedirs(far); os.makedirs(folder)\n"
+              "kept=far+'/block-observe.json'; open(kept,'w').write('남의 글')\n"
+              "def go(): r=subprocess.run([sys.executable,script],capture_output=True,text=True); print(r.returncode,r.stderr,open(kept).read(),os.path.islink(path))\n"
+              "os.symlink(kept,path); go(); os.unlink(path); os.rmdir(folder); os.symlink(far,folder); go()",
+              OBS_SCRIPT, OBS_FILE, "{base}/far"], "expect": {"rc": 0, "out_has": ["0  남의 글 False\n2 observe_call: ", "링크다\n 남의 글 False\n"]}},
+    # 훅이 줄을 쓰는 사이 스크립트가 다시 돌아 장면 파일이 다른 실행의 것이 됐다. 그 파일은 지우지 않는다
+    {"id": "obw-replaced", "ac": "AC-29", "setup": "obw_two", "cwd": "{wt}", "env": {"CLAUDE_HARNESS_TRANSCRIPTS": "{talks}", "PATH": "{path}"},
+     "argv": ["python3", "-c", "import json,subprocess,sys; sys.path.insert(0,'{hooks}/lib'); import rule_log as r\n"
+              "go=lambda: subprocess.run([sys.executable,sys.argv[1]],capture_output=True,text=True).stdout\n"
+              "asked=go(); r.append=lambda rows: go(); open(sys.argv[2],'w').write(json.dumps({'message': {'role': 'user', 'content': asked}}))\n"
+              "r.observe({'agent_type': r.OBSERVER, 'agent_transcript_path': sys.argv[2], 'last_assistant_message': sys.argv[3]}, '')",
+              OBS_SCRIPT, "{base}/observer.jsonl", O_GOOD], "expect": {"rc": 0, "file_has": [[OBS_FILE, '"scenes"']]}},
+    {"id": "obw-registered", "ac": "AC-7", "setup": "plain", "cwd": "{repo}",
+     "argv": ["python3", "-c", "import json,sys; h=json.load(open(sys.argv[1]))['hooks']\n"
+              "for e in ('SubagentStop','SessionStart'):\n for g in h[e]:\n  for x in g['hooks']: print(e,g.get('matcher'),x['command'].split('/')[-1],x.get('timeout'))",
+              "{hooks}/hooks.json"],
+     "expect": {"rc": 0, "out_has": ['SubagentStop ^claude-harness:block-observer$ rule_log.py" observe 30\n', 'SessionStart None rule_log.py" sweep 10\n']}},
+]
+
+
 def isolated_env(base, home, words, log):
     env = {k: v for k, v in os.environ.items() if not DROP_ENV.match(k)}
     env.update({

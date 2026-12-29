@@ -266,12 +266,15 @@ def write_scenes(path, data):
 
 def run():
     top = git(None, "rev-parse", "--show-toplevel")
-    place = git(None, "rev-parse", "--path-format=absolute", "--git-path", rule_log.SCENE_FILE)
-    if not top or not place:
+    if not top:
         raise Stop("git 레포 안에서 부른다")
-    root, path = Path(top), Path(place)
-    path.unlink(missing_ok=True)
-    repo = rule_log.Repo(str(root))
+    root = Path(top)
+    repo = rule_log.Repo(top)
+    place = repo.scene_path()
+    if not place:
+        raise Stop("장면 파일의 자리를 못 구했거나 그 폴더가 링크다")
+    path = Path(place)
+    path.unlink(missing_ok=True)   # 링크면 링크만 지운다
     branch = repo.branch()
     if not branch:
         raise Stop("브랜치가 없는 상태이거나 브랜치 이름이 규칙 기록에 적히지 않는 꼴이다")
