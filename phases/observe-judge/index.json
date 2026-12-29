@@ -88,9 +88,9 @@
     {
       "step": 12,
       "name": "observer-denial-claim",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 7eeaf05c"
+      "summary": "테스트 7eeaf05c · 구현 348c0ba2. 무변경 판정 종료 0 · `tests_pass.py` 통과 · 바뀐 줄 하나 · 붙인 글자가 step 글과 같음 · 문법 검사 통과. 실제 거절 줄 사본 8개를 세션 안의 에이전트로 다시 돌림: 도움 4 · 모름 3 · 방해 1 · 고쳐서 통과 8. 8개를 글마다 한 번씩만 돌린 체감치다. 수가 오르내린 까닭이 글인지 에이전트의 흔들림인지는 못 갈랐다"
     }
   ],
   "reviews": [
