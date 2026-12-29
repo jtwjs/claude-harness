@@ -87,7 +87,7 @@
 - `worktree-read-first`(어느 세션에서든, 명령에 `worktree`라는 글자가 있을 때만)
 - `conductor-context`(지휘 자리일 때만 출력)
 - `var-hangul`(명령의 변수 바로 뒤에 한글이 붙었을 때 알리기만 한다. 막지 않는다)
-- `rule_log`(거절 기록만)
+- `rule_log`(거절 기록 · 관측 에이전트가 끝날 때의 관측 줄 · 세션이 시작될 때 하루 넘은 장면 파일 치우기)
 
 `.claude/harness.json`이 있는 레포에서만 도는 훅:
 

@@ -75,6 +75,8 @@ hook_log() { # $1 훅 · $2 결과 · $3 ms(선택, 비우면 HOOK_START 부터 
 # 원래 종료 코드와 표준 출력은 그대로다 — trap 안에서 exit 하지 않고 출력은 버린다.
 hook_log_on_exit() { # $1 훅
   HOOK_NAME="$1"; HOOK_RESULT=""; HOOK_MS=""; HOOK_DETAIL=""; HOOK_INPUT=""
+  # 이 함수를 부른 훅 파일. trap 안에서 구하지 않는다: bash -c 가 불러온 훅이 exit 없이 끝까지 돌면 거기에는 이 파일(플러그인 안)만 남는다
+  HOOK_FILE="${BASH_SOURCE[1]:-}"
   HOOK_START=$(date +%s%N 2>/dev/null)
   trap 'hook_log "$HOOK_NAME" "${HOOK_RESULT:-unknown}" "$HOOK_MS" "$HOOK_DETAIL"; hook_log_deny' EXIT
 }
@@ -91,5 +93,7 @@ hook_read_rest() {
 HOOK_LIB_DIR="${BASH_SOURCE[0]%/*}"
 hook_log_deny() {
   [ "$HOOK_RESULT" = blocked ] && command -v python3 >/dev/null 2>&1 || return 0
-  { printf '%s' "$HOOK_INPUT" 2>/dev/null; } | python3 "$HOOK_LIB_DIR/rule_log.py" deny "$HOOK_NAME" "$HOOK_DETAIL" >/dev/null
+  # 앞의 값은 hook_log 가 레포 칸에 쓰는 그 값, 뒤의 값은 하네스 훅인지 가르는 재료다. 경로는 줄에 남지 않는다
+  { printf '%s' "$HOOK_INPUT" 2>/dev/null; } | CLAUDE_HARNESS_DENY_REPO="${REPO_ROOT:-${CLAUDE_PROJECT_DIR:-${PWD:-}}}" \
+    CLAUDE_HARNESS_DENY_FILE="${HOOK_FILE:-}" python3 "$HOOK_LIB_DIR/rule_log.py" deny "$HOOK_NAME" "$HOOK_DETAIL" >/dev/null
 }
