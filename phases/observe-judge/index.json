@@ -44,9 +44,9 @@
     {
       "step": 6,
       "name": "reflect-call-line",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 447233c2",
+      "summary": "테스트 447233c2 · 구현 f418b2e2 · f3d6feff. 글 다섯(`reflect.md` 「0. 막힌 장면 판정」 · `flow.md` · `terms.md` 여섯 행 · `interview.md` · `rule-auditor.md`)과 스크립트 머리 주석의 종료 코드 줄, 장면 `obw-handback`. 무변경 판정 · 문법 검사 통과. 넣은 글자가 step 글과 글자까지 같다. 지운 줄 수가 수용 조건과 같다. 장면 1,229개 어긋남 0. 훅이 넘김 도구의 글을 안 읽게 바꾼 사본은 `obw-handback`에서 걸린다. 구현 세션이 절 4번의 빈 곳을 찾았고 지휘가 끝 조건을 정했다: 에이전트가 끝나면 스크립트를 늘 한 번 더 돌린다. 못 본 것: 새 절을 따라 실제로 돌려 보지 않았다(step 8의 실제 실행) · 실제 서브에이전트가 넘김 도구로 답할 때의 기록 꼴 · 에이전트 글과 references 글의 읽기 시험은 PR 전에 한다",
       "error_message": "읽기(판정 스크립트 둘은 통과): 회고 절 4번의 끝 조건을 바꾼다(지휘가 정함). 관측 줄이 안 붙어도 회고에 안 남던 빈 곳. 넘김 도구로 온 답의 장면 하나를 더한다"
     },
     {
