@@ -37,7 +37,8 @@
       "step": 5,
       "name": "observe-record-hook",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 ebc35333"
     },
     {
       "step": 6,
