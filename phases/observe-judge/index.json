@@ -38,7 +38,8 @@
       "name": "observe-record-hook",
       "status": "pending",
       "tdd": false,
-      "summary": "테스트 ebc35333"
+      "summary": "테스트 ebc35333",
+      "error_message": "읽기(판정 스크립트 둘은 통과): 장면의 빈 곳 둘. 관측 줄에 시각이 있는지 단언이 없다 · 자유 글의 줄바꿈 글자 장면이 없다(그 검사를 지운 사본이 통과)"
     },
     {
       "step": 6,
