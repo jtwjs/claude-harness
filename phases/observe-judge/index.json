@@ -89,7 +89,8 @@
       "step": 12,
       "name": "observer-denial-claim",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 7eeaf05c"
     }
   ],
   "reviews": [
