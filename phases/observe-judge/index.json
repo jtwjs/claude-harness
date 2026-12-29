@@ -45,7 +45,8 @@
       "step": 6,
       "name": "reflect-call-line",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 447233c2"
     },
     {
       "step": 7,
