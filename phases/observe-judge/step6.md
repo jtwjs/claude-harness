@@ -13,6 +13,8 @@
 - plugins/claude-harness/skills/sdd/references/reflect.md (통째로)
 - plugins/claude-harness/skills/sdd/references/flow.md (통째로)
 - plugins/claude-harness/docs/terms.md (통째로)
+- plugins/claude-harness/skills/sdd/references/interview.md: 「작은 일의 길」
+- plugins/claude-harness/agents/rule-auditor.md (통째로)
 - plugins/claude-harness/skills/sdd/references/rule-judgment.md (통째로. 스크립트를 돌려 나온 글을 에이전트에 주는 절차의 본보기)
 - plugins/claude-harness/skills/sdd/scripts/observe_call.py의 머리 주석(출력 꼴 · 종료 코드)
 
@@ -20,10 +22,12 @@
 
 - 채우는 수용 조건: 없음. PRD 「사용자 시나리오와 흐름」의 「회고를 쓰기 앞에 스크립트를 돌리고, 나온 글을 그대로 관측 에이전트에 준다」를 흐름 글에 싣는다. 이 줄이 없으면 스크립트와 에이전트를 부르는 세션이 없다
 - 새 낱말을 낱말 장에 더한다
+- 작은 일의 길도 막힌 장면 판정을 돈다. 설계는 그 길을 빼지 않았다(지휘가 정함, 2026-12-29). 판정할 장면이 없으면 스크립트가 「부르지 않는다」를 내서 에이전트는 불리지 않는다
+- 규칙 감사 에이전트가 관측 줄을 규칙이 쓰인 근거로 세지 않게 한다. 관측 줄은 이미 남은 거절을 다시 본 줄이라, 세면 같은 일이 두 번 세어진다(지휘가 받음, 2026-12-29)
 
 ## 작업
 
-글 셋을 고친다. 아래 새 글자를 줄째로 넣는다. 다른 줄은 고치지 않는다.
+글 다섯을 고친다. 아래 새 글자를 줄째로 넣는다. 다른 줄은 고치지 않는다.
 
 1. `plugins/claude-harness/skills/sdd/references/reflect.md`
    - 넣을 자리: `## 1. 회고 1장` 제목 바로 위. 새 절이다
@@ -31,7 +35,7 @@
      ```markdown
      ## 0. 막힌 장면 판정
 
-     회고를 쓰기 앞에 한다. 훅이 이 일의 호출을 막은 장면마다, 그 막음이 도움이었는지 방해였는지를 관측 에이전트가 가른다. 결과는 규칙 기록에 관측 줄로 남는다. 회고와 보고에는 옮기지 않는다. 작은 일의 길(`${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/interview.md` 「작은 일의 길」)은 이 절을 돌지 않는다.
+     회고를 쓰기 앞에 한다. 훅이 이 일의 호출을 막은 장면마다, 그 막음이 도움이었는지 방해였는지를 관측 에이전트가 가른다. 결과는 규칙 기록에 관측 줄로 남는다. 회고와 보고에는 옮기지 않는다. 작은 일의 길(`${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/interview.md` 「작은 일의 길」)도 이 절을 돈다.
 
      1. 워크트리 안에서 `python3 "$(claude-harness root)/skills/sdd/scripts/observe_call.py"`를 돌린다.
      2. 「부르지 않는다」가 나오면 1절로 간다. 종료 2면 나온 오류를 회고의 「확인 결과」에 `막힌 장면 판정 못 함: <오류 한 줄>`로 적고 1절로 간다.
@@ -64,14 +68,22 @@
      | 장면 파일 | 스크립트가 세션 기록에서 막힌 호출과 그 뒤의 호출을 추려 워크트리의 git 폴더 안에 잠깐 두는 파일. 관측 에이전트가 읽고 기록 훅이 지운다 |
      ```
 
+4. `plugins/claude-harness/skills/sdd/references/interview.md`
+   - 바꿀 줄(「작은 일의 길」의 4번 줄. 줄의 둘째 문장만 바꾼다)
+     - 지금: `` `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/reflect.md` 「1. 회고 1장」을 따르고 그 글의 다른 절은 돌지 않는다. ``
+     - 바꾼 뒤: `` `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/reflect.md` 「0. 막힌 장면 판정」과 「1. 회고 1장」을 따르고 그 글의 다른 절은 돌지 않는다. ``
+5. `plugins/claude-harness/agents/rule-auditor.md`
+   - 바꿀 줄(「절차」 6의 `` `LOG`의 줄 가운데 ``로 시작하는 줄). `판정을 받지 못한 줄이다.` 바로 뒤에 아래 두 문장을 넣는다. 그 줄의 다른 글자는 그대로다
+     - 넣을 글자: `` `at` 칸이 「관측」인 줄도 근거로 쓰지 않는다. 규칙이 걸린 일이 아니라 이미 남은 거절을 다시 본 줄이다. ``
+
 - 스크립트의 출력 글자(「부르지 않는다」 · `COUNTS:` · 「남은 장면」 · 「이미 판정된 수」)가 step 3이 만든 실제 출력과 다르면, 글을 고치지 않고 다른 글자를 끝 메시지에 적어 검증 세션에 알린다. 어느 쪽을 맞출지는 검증 세션이 정한다
-- 같은 말을 하는 다른 글: 관측 에이전트를 부르라고 시키는 글은 `reflect.md` 한 곳뿐이다. `sdd`의 `SKILL.md` 「한 줄 흐름」과 흐름 그림은 고치지 않는다(산출물의 차례만 적는 줄이고 이 절은 산출물을 더하지 않는다)
+- 같은 말을 하는 다른 글: 관측 에이전트를 부르라고 시키는 글은 `reflect.md` 한 곳뿐이다. 회고 글의 어느 절을 도는지 따로 적은 글은 `interview.md` 「작은 일의 길」 4번 한 곳이다(찾은 글자: `1. 회고 1장`, 범위: `plugins/`. 나머지 넷은 초안의 자리나 회고의 칸을 가리키는 줄이라 고치지 않는다). `sdd`의 `SKILL.md` 「한 줄 흐름」과 흐름 그림은 고치지 않는다(산출물의 차례만 적는 줄이고 이 절은 산출물을 더하지 않는다)
 
 ## Acceptance Criteria
 
 - `bash scripts/syntax-check.sh` 통과 — 검증 세션이 판정한다
 - `python3 scripts/hook-scenes.py` 종료 0
-- `git diff --numstat <테스트 커밋 sha> -- plugins/claude-harness/skills/sdd/references/reflect.md plugins/claude-harness/skills/sdd/references/flow.md plugins/claude-harness/docs/terms.md`의 지운 줄 수(둘째 열)가 차례로 1 · 1 · 0이다
+- `git diff --numstat <테스트 커밋 sha> -- plugins/claude-harness/skills/sdd/references/reflect.md plugins/claude-harness/skills/sdd/references/flow.md plugins/claude-harness/docs/terms.md plugins/claude-harness/skills/sdd/references/interview.md plugins/claude-harness/agents/rule-auditor.md`의 지운 줄 수(둘째 열)가 파일마다 reflect.md 1 · flow.md 1 · terms.md 0 · interview.md 1 · rule-auditor.md 1이다
 
 ## 검증 절차
 
