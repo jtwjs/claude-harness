@@ -96,7 +96,8 @@
       "step": 13,
       "name": "order-copies-terms",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 d1665511"
     }
   ],
   "reviews": [
