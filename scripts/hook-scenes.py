@@ -3828,12 +3828,15 @@ files = [logs] + [os.path.join(logs, n) for n in os.listdir(logs)]
 if how == "sealed":
     for f in files: os.chmod(f, 0o500)
 talk = os.path.join(base, "observer.jsonl")
+part, last = {"type": "text", "text": said}, said
+if how == "handback":   # 답은 넘김 도구로 넘기고 마지막 글은 닫는 말이다
+    part, last = {"type": "tool_use", "name": "SubagentHandback", "input": {"message": said}}, "판정을 넘겼다"
 with open(talk, "w") as f:
-    for m in ({"role": "user", "content": asked}, {"role": "assistant", "id": "m1", "model": "sample-model", "content": [{"type": "text", "text": said}]}):
+    for m in ({"role": "user", "content": asked}, {"role": "assistant", "id": "m1", "model": "sample-model", "content": [part]}):
         f.write(json.dumps({"message": m}) + "\n")
 agent = "claude-harness:rule-judge" if how == "agent" else "claude-harness:block-observer"
 data = {"hook_event_name": "SubagentStop", "session_id": "s-0009", "cwd": os.getcwd(), "agent_type": agent,
-        "agent_transcript_path": talk, "last_assistant_message": said}
+        "agent_transcript_path": talk, "last_assistant_message": last}
 r = subprocess.run([sys.executable, hook, "observe"], input=json.dumps(data), capture_output=True, text=True)
 print("훅 종료", r.returncode, r.stdout, r.stderr)
 print("장면 파일", "있음" if os.path.lexists(path) else "없음")
@@ -3898,6 +3901,7 @@ SCENES += [
         out=["관측 줄 2 시각이 맞는 줄 2\n"],
         talk=O_TALK + o_bash(CALL_B, "sample second", DENY_SAID, True), gh='{"number": 12, "closingIssuesReferences": [{"number": 7}]}'),
     obw("bad-numbers", "AC-7", o_said(O_GOOD), [o_kept()], ['"issue"', '"pr"'], how="numbers"),
+    obw("handback", "AC-7", o_said(O_GOOD), [o_kept()], how="handback"),
     obw("other-agent", "AC-7", o_said(O_GOOD), lacks=["관측"], how="agent", left="있음", hook={"log_count": 0}),
     obw("last-line-wins", "AC-7", o_said(f"{CALL_A} | sample-rule | 방해 | 모름 | 이미 한 일 | -", O_GOOD), [o_kept()], ["방해"]),
     obw("not-given", "AC-8", o_said(O_GOOD.replace("겨눈 일", "좋은 일"), f"{CALL_B} | sample-rule | 도움 | 모름 | 겨눈 일 | -", f"{CALL_A} | other-rule | 도움 | 모름 | 겨눈 일 | -"),
