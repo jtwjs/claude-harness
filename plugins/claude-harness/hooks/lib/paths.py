@@ -152,8 +152,12 @@ def handoff_taken_file():
 
 def fact_use_file():
     """받은 사실을 쓴 기록 파일(ADR-136). 만들지는 않는다.
-    훅이 아니라 사람이나 세션이 부르는 스크립트가 써서 CLAUDE_HARNESS_HOOK_LOG 를 보지 않는다. 시험은 HOME 을 바꿔서 한다."""
-    return _under_local("factUse")
+    CLAUDE_HARNESS_HOOK_LOG 가 있으면 그 파일과 같은 폴더다. 시험으로 돈 줄이 실제 기록에 섞이지 않게 한다."""
+    path = _under_local("factUse")
+    hook_log = os.environ.get("CLAUDE_HARNESS_HOOK_LOG")
+    if hook_log:
+        return os.path.join(os.path.dirname(os.path.abspath(hook_log)), os.path.basename(path))
+    return path
 
 
 def _print_value(value):
