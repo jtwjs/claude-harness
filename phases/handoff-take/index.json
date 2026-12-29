@@ -59,8 +59,8 @@
       "tdd": false,
       "step": 8,
       "name": "review-fix-1",
-      "summary": "테스트 e6354ae8",
-      "status": "pending"
+      "summary": "테스트 e6354ae8 · 커밋 53723d00 · 장면 44개 어긋남 0 · 진짜 세션에서 가장 긴 값의 10줄이 모두 모델 요청에 듦(실제 모델 요청 0)",
+      "status": "completed"
     }
   ],
   "reviews": [
@@ -71,27 +71,27 @@
         {
           "grade": "🟡",
           "text": "코드 e8a395b-1 잠금 기다림의 장면 상한이 느슨함",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟡",
           "text": "글 e8a395b-1 묻는 자리가 decisions.md 「한 곳」과 다름",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟡",
           "text": "글 e8a395b-2 안 하기로 한 것을 적을 자리가 표에 없음",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟡",
           "text": "체크-1-1 싣는 글이 10,000자를 넘으면 일부만 보이는데 받은 것으로 남음(코드 리뷰의 제안을 진짜 세션으로 재서 올림)",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟢",
           "text": "코드 리뷰의 제안: 파이프 방어 · 같은 줄 거르기를 보는 장면이 없음",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟢",
