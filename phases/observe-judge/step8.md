@@ -1,4 +1,4 @@
-# Step 7: real-run
+# Step 8: real-run
 
 검증 세션이 돈다(`kind: "measure"`). 구현 세션에 넘기지 않는다. `tdd: false`(사유: 하네스 레포 ADR-072, 실제 환경 확인이다). 리뷰 앞 마지막 step이다.
 
@@ -19,7 +19,7 @@
 실제 기록은 읽기만 한다. 쓰는 곳은 모두 임시 폴더다(규칙 기록은 `CLAUDE_HARNESS_RULE_LOG`, 훅 기록은 `CLAUDE_HARNESS_HOOK_LOG`로 돌린다). 출력과 `summary`에는 수와 낱말만 적는다. 명령 글 · 경로 · 거절 글은 옮기지 않는다.
 
 1. 전체 검사: `bash scripts/syntax-check.sh`와 `python3 scripts/hook-scenes.py`를 돌린다
-2. 거절 줄의 새 키: 이 워크트리에서 레포의 훅(`plugins/claude-harness/hooks/block-dangerous-bash.sh`)에 막히는 셸 호출의 훅 입력(지어낸 명령)을 넣는다. 임시 규칙 기록의 거절 줄에 `branch`가 이 브랜치로, `dir`가 이 워크트리 폴더의 이름으로 있고 `origin`이 없는지 본다
+2. 거절 줄의 새 키: 이 워크트리에서 레포의 훅(`plugins/claude-harness/hooks/block-dangerous-bash.sh`)에 막히는 셸 호출의 훅 입력(지어낸 명령)을 넣는다. 임시 규칙 기록의 거절 줄에 `branch`가 이 브랜치로, `dir`가 이 워크트리 폴더의 이름으로, `hook`이 그 훅의 이름(임시 훅 기록에 남은 그 줄의 훅 칸과 같은 글자)으로 있고 `origin`이 없는지 본다
 3. 실제 막힌 장면 재연: 지금 설치본은 옛 판이라 실제 거절 줄에 `branch`가 없다. 그래서 이 일의 실제 거절 줄(레포가 같고, 이 브랜치를 만든 때 뒤이고, 세션이 이 트랙의 검증 세션과 구현 세션인 줄)을 임시 규칙 기록에 옮기고 `branch`와 `dir`를 더한 사본으로 돌린다. 사본은 임시 폴더의 스크립트로 만든다
 4. `observe_call.py`를 그 임시 규칙 기록과 실제 세션 기록 폴더로 돌린다. 본다: 종료 코드 · `COUNTS:`의 수 · 장면 파일의 권한(본인만 읽기) · 장면 파일에 여섯 도구 밖의 입력과 막힌 호출 밖의 결과 글이 없는지(임시 스크립트로 키만 센다)
 5. 관측 에이전트: 설치본에 새 에이전트가 없다. 에이전트 글(`block-observer.md`의 본문)과 4의 부르는 글을 새 맥락 에이전트 하나에 준다. 그 답과 그 에이전트의 기록 경로로 서브에이전트가 끝날 때의 훅 입력을 만들어 레포의 `rule_log.py observe`에 넣는다

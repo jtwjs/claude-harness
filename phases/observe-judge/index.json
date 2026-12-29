@@ -45,6 +45,12 @@
     },
     {
       "step": 7,
+      "name": "deny-row-hook-key",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 8,
       "name": "real-run",
       "status": "pending",
       "tdd": false,
