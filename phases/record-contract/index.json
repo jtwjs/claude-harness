@@ -30,7 +30,8 @@
       "name": "fact-use-script",
       "status": "pending",
       "tdd": false,
-      "summary": "테스트 4b83c1a880fce08ba4a8324f2779ea354174b8ce"
+      "summary": "테스트 aa4961083436d6678aa2d04da571d3212b25ba2d",
+      "error_message": "장면이 step 글과 어긋나 장면을 고침(시험용 훅 기록의 옆 폴더). 구현의 한 함수를 맞춘다"
     },
     {
       "step": 5,
