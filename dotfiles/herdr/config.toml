@@ -16,6 +16,14 @@ enabled = false
 # herdr 화면색이 터미널(Ghostty) 색을 따른다
 name = "terminal"
 
+# 터미널 색만으로 못 가르는 칸만 덮는다. 바탕을 바꾸면 ghostty/config.ghostty의 background와 같이 고친다
+[theme.custom]
+# 고른 탭의 글자도 이 색이다. 비워 두면 흐린 회색이 되어 파란 바탕에서 안 읽힌다
+panel_bg = "#1F2229"
+sidebar_bg = "#15171D"
+active_row_bg = "#2C2F37"
+selection_bg = "#1D476C"
+
 [ui]
 # 승인 대기와 끝남을 색만이 아니라 기호로 가른다
 status_indicators = "symbols"

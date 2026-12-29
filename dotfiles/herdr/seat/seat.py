@@ -835,7 +835,7 @@ def _band_tall(step: List[dict]) -> str:
 
 
 def _progress_band(steps: List[List[dict]], width: int) -> str:
-    """단계들 → 막대 한 줄. 단계 하나가 한 칸이고, 지금 단계의 칸은 다른 칸의 1.5배다. 끝난 단계는 흐린 청록, 지금 단계는 청록,
+    """단계들 → 막대 한 줄. 단계 하나가 한 칸이고, 지금 단계의 칸은 다른 칸의 1.5배다. 끝난 단계는 흐린 파랑, 지금 단계는 파랑,
     안 한 단계는 흐린 선이다. 칸이 1글자도 안 되면 ""."""
     done = [all(c["mark"] == "✅" for c in step) for step in steps]
     now = _now_steps(steps)
@@ -852,8 +852,8 @@ def _progress_band(steps: List[List[dict]], width: int) -> str:
 
     def bar(step: List[dict], d: bool, n: bool) -> str:
         if n:
-            return _sgr(CYAN, _band_tall(step) * wide(cell))
-        return _sgr(DIM, _sgr(CYAN, _band_tall(step) * cell)) if d else _sgr(DIM, _BAND_LEFT * cell)
+            return _sgr(BLUE, _band_tall(step) * wide(cell))
+        return _sgr(DIM, _sgr(BLUE, _band_tall(step) * cell)) if d else _sgr(DIM, _BAND_LEFT * cell)
 
     return "  " + " ".join(bar(*x) for x in zip(steps, done, now))
 
@@ -1074,7 +1074,7 @@ _BLOCKED_WORD = "🔴 승인 창"
 
 
 # 두 칸과 모든 탭이 같이 쓰는 색 한 벌. 터미널의 기본 색 번호만 쓴다
-BOLD, DIM, RED, YELLOW, CYAN = 1, 2, 31, 33, 36
+BOLD, DIM, RED, YELLOW, BLUE = 1, 2, 31, 33, 34
 
 
 def _sgr(code: int, s: str) -> str:
@@ -1177,7 +1177,7 @@ def _state_cell(word: str, age: str, w: int) -> tuple:
     """상태값의 화면 말은 왼쪽, 시간은 오른쪽에 둔 _columns의 칸 하나. 좁으면 말을 줄인다."""
     said = screen_word(word)
     text = _pad(said, max(1, w - display_width(age) - bool(age))) + (" " + age if age else "")
-    color = RED if word == _BLOCKED_WORD else CYAN if word == WORD_WORKING else DIM if word == WORD_ENDED else 0
+    color = RED if word == _BLOCKED_WORD else BLUE if word == WORD_WORKING else DIM if word == WORD_ENDED else 0
     return text, w, "<", (lambda cut: cut.replace(said, _sgr(color, said), 1)) if color else 0
 
 
@@ -1363,7 +1363,7 @@ def _group_state(g: TrackGroup, wide: bool) -> str:
 def _state_color(g: TrackGroup) -> int:
     if g.kind == "urgent":
         return YELLOW if g.word == WORD_USER else RED
-    return DIM if g.kind in ("away", "held") or g.word == WORD_ENDED else CYAN if g.word == WORD_WORKING else 0
+    return DIM if g.kind in ("away", "held") or g.word == WORD_ENDED else BLUE if g.word == WORD_WORKING else 0
 
 
 def _name_lines(groups: List[TrackGroup], roles: Dict[str, str], width: int, counted: bool) -> Tuple[List[str], bool]:
@@ -1726,9 +1726,9 @@ def _gauge(done: int, total: int, width: int) -> str:
 
 
 def _gauge_color(bar: str) -> str:
-    """진행 막대에 색을 입힌다: 끝난 몫 청록 · 남은 몫 흐리게."""
+    """진행 막대에 색을 입힌다: 끝난 몫 파랑 · 남은 몫 흐리게."""
     n = bar.count("█")
-    return _sgr(CYAN, bar[:n]) + _sgr(DIM, bar[n:])
+    return _sgr(BLUE, bar[:n]) + _sgr(DIM, bar[n:])
 
 
 def _columns(cells, width: int, gap: int = 2, indent: int = 2) -> str:
@@ -1794,7 +1794,7 @@ def _step_lines(st: dict, width: int, now: float) -> List[str]:
         plain = (f"    {_STEP_MARK.get(status, '?')} " if i == 0 else " " * _CHECK_INDENT) + part
         line = _sgr(BOLD, plain) if status == "doing" else plain
         if i == 0 and status == "doing":
-            line = "    " + _sgr(BOLD, _sgr(CYAN, _STEP_MARK["doing"])) + _sgr(BOLD, plain[5:])
+            line = "    " + _sgr(BOLD, _sgr(BLUE, _STEP_MARK["doing"])) + _sgr(BOLD, plain[5:])
         if i == 0 and stamp:
             line += " " * max(1, width - display_width(plain) - len(stamp)) + _sgr(2, stamp)
         out.append(line)
@@ -1910,7 +1910,7 @@ _LEFT_MARK = {"🟡": "●", "❔": "❔"}  # 남은 순서의 표시. 나머지
 def _left_row(mark: str, name: str, todo: str, width: int, indent: int) -> str:
     """남은 순서의 한 줄: 표시 · 이름 · 흐린 할 일. 할 일은 넓은 칸에서만, 이름과 다를 때만 쓴다."""
     sign = _LEFT_MARK.get(mark, "○")
-    head = " " * indent + (_sgr(CYAN, sign) if mark == "🟡" else sign) + " " * (3 - display_width(sign))
+    head = " " * indent + (_sgr(BLUE, sign) if mark == "🟡" else sign) + " " * (3 - display_width(sign))
     room = max(1, width - indent - 3)
     name = _fit(name, room)
     left = room - display_width(name) - 2
@@ -2266,7 +2266,7 @@ class _ListView:
             self._move(k)
         self.moves = []
         shown = self._screen()
-        lines = [_sgr(CYAN, "▶") + x.text[1:] if x.key is not None and x.key == self.picked else x.text for x in shown]
+        lines = [_sgr(BLUE, "▶") + x.text[1:] if x.key is not None and x.key == self.picked else x.text for x in shown]
         lines = (lines + [""] * (self._room - len(lines)))[:max(0, rows - 1)]
         where = f"{self.top + 1}–{self.top + len(shown)} / {len(self._full)}" if self.top else ""
         return (lines + [_bottom_line(self.hint, where, width)])[:max(0, rows)]
@@ -3079,7 +3079,7 @@ def _usage_body(r: dict, week: str, width: int, clock: str) -> List[str]:
         for i, kind in enumerate(watch):
             lines += ([""] if i else []) + _usage_watch(by_kind[kind], width)
     bars = _usage_bars(new["토큰"], old and old["토큰"], (f"{_tokens_text(new['토큰'])} 토큰",
-                                                    f"{_tokens_text(old['토큰'])} 토큰" if old else ""), CYAN, width)
+                                                    f"{_tokens_text(old['토큰'])} 토큰" if old else ""), BLUE, width)
     if not old:
         none = _fit(f"  {_pad('그 전', 8)}{' ' * (3 if width >= _WIDE_MIN else 2)}모름 (그 기간의 기록이 없다)", width)
         bars[1] = none.replace("그 전", _sgr(DIM, "그 전"), 1)
@@ -3647,7 +3647,7 @@ class _MemoryView:
         for p in projects:
             picked = p["dir"] == self.project
             at = len(lines) if picked else at
-            mark = "  " if not picked else _sgr(BOLD, "›") + " " if self.inside else _sgr(CYAN, "▶") + " "
+            mark = "  " if not picked else _sgr(BOLD, "›") + " " if self.inside else _sgr(BLUE, "▶") + " "
             gap = _project_gap(p)
             if gap and width - display_width(gap) - 4 < _FILL_MIN:
                 gap = "링크" if p["link"] else "모름"  # 까닭은 노트 칸에 보인다
@@ -3679,7 +3679,7 @@ class _MemoryView:
             if self._typed:
                 cells.append((_NOTE_TYPE.get(n["type"], "모름"), 8, "<", DIM))
             line = _columns(cells + [(day, 5, "<", YELLOW if _is_old(n, now) else DIM)], width)
-            mark = _sgr(BOLD, "›") if self.reading else _sgr(CYAN, "▶")
+            mark = _sgr(BOLD, "›") if self.reading else _sgr(BLUE, "▶")
             lines.append(mark + line[1:] if picked else line)
         return ([head] + self._window("notes", lines, rows - 1, self.inside, self._at["notes"]) + [""] * rows)[:rows]
 
@@ -3714,7 +3714,7 @@ class _MemoryView:
         days = _days_since(n["mtime"], now)
         when = "고친 때 모름" if days is None else "오늘 고침" if not days else f"{days}일 전" + ("에 고침" if width >= _MEMORY_TYPE_MIN else "")
         facts = [_NOTE_TYPE.get(n["type"], "모름"), when] + (["목록에 줄 없음"] if self.note["listed"] is False else []) + [_plain(n["file"])]
-        mark, pad = (_sgr(CYAN, "▶") + " ", "  ") if self.reading else ("", "")
+        mark, pad = (_sgr(BLUE, "▶") + " ", "  ") if self.reading else ("", "")
         left = width - len(pad)
         head = [mark + _sgr(BOLD, _fit(_note_name(n), left)), pad + _sgr(DIM, _fit(" · ".join(facts), left)), ""][:self._head]
         size = max(1, room - len(head))
