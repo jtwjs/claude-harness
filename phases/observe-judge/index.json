@@ -46,7 +46,8 @@
       "name": "reflect-call-line",
       "status": "pending",
       "tdd": false,
-      "summary": "테스트 447233c2"
+      "summary": "테스트 447233c2",
+      "error_message": "읽기(판정 스크립트 둘은 통과): 회고 절 4번의 끝 조건을 바꾼다(지휘가 정함). 관측 줄이 안 붙어도 회고에 안 남던 빈 곳. 넘김 도구로 온 답의 장면 하나를 더한다"
     },
     {
       "step": 7,
