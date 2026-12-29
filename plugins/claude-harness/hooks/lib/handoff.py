@@ -19,7 +19,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 EVENT = "UserPromptSubmit"   # 세션 시작에는 싣지 않는다. 차례 없이 닫으면 실린 줄을 잃는다
 ONE_SHOT = "sdk"       # CLAUDE_CODE_ENTRYPOINT 가 이 글자로 시작하면 한 번 묻고 끝나는 실행이다
-LIMIT = 20             # 한 번에 싣는 줄
+# 한 번에 싣는 줄. 훅이 싣는 글이 10,000자를 넘으면 Claude Code가 앞부분만 싣고, 못 실린 줄도 받은 것으로 남는다.
+# 값의 꼴이나 싣는 칸을 늘리면 가장 긴 값으로 다시 잰다
+LIMIT = 10
 LOCK_WAIT = 2.0        # 잠금을 기다리는 시간(초)
 LOCK_STEP = 0.05
 BAD = "꼴 다름"        # 받은 표시의 bad 값
