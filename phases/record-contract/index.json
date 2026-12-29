@@ -70,6 +70,13 @@
       "tdd": false,
       "kind": "measure",
       "summary": "실제 Claude Code 2.1.358을 임시 홈 · 임시 플러그인 폴더(--plugin-dir) · 가짜 API로 두 번 엶(본 클론 · 연결된 워크트리). 유료 요청 0. 두 번 모두: 훅 기록 58줄이 칸 9 · 도구 호출 줄의 번호가 가짜 API가 준 것과 같음(긴 쓰기 안의 가짜 번호 1,500개에 속지 않음) · 게이트 넷이 세션 id와 gate · 프로젝트 훅 둘이 project · 거절 셋의 번호가 훅 기록과 같음 · plugin-root가 맞음. 긴 쓰기 호출에서 번호가 빈 줄: 본 클론이면 worktree-guard 하나, 워크트리면 0. 실제 자료: gate.py 통과, fact_use.py가 받은 사실 38개를 셈(임시 기록). 실제 훅 기록 332,992줄에서 정본에 없는 낱말 0(옛 낱말 둘 뒤), 규칙 기록 3,769줄에서 정본에 없는 종류 · 키 0. 못 봄: 마켓플레이스로 설치한 사본(폴더를 바로 붙임), 새 칸이 든 실제 기록(이 판이 아직 안 나감)"
+    },
+    {
+      "step": 10,
+      "name": "text-trial-fixes",
+      "status": "pending",
+      "tdd": false,
+      "summary": "테스트 4dda9490f5efa5a327128b0ceff8e5c251bcfac2"
     }
   ]
 }
