@@ -30,7 +30,8 @@
       "step": 4,
       "name": "block-observer-agent",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 cf1fd6b9"
     },
     {
       "step": 5,
