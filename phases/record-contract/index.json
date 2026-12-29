@@ -14,15 +14,16 @@
     {
       "step": 2,
       "name": "hook-log-call-origin",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 9e7ebd61f50b124a70c76abda9ad3a8accb96c71"
+      "summary": "테스트 9e7ebd61f50b124a70c76abda9ad3a8accb96c71. 장면 45개 어긋남 0. Write 한 번의 훅 넷 합, 전후 차이의 중앙값(각 30회): CPU 2,430자 영문 -3ms · 한글 +5ms, 86,297자 영문 +20ms · 한글 +32ms. 벽시계 +2 · -18 · +24 · +28ms(부하 17 ~ 22). 길이는 지난 30일 Write 6,650번의 중앙값과 가장 긴 값"
     },
     {
       "step": 3,
       "name": "gate-lines",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 9ef38d0c06767392605b2c89a124a34c122dbb5b"
     },
     {
       "step": 4,
