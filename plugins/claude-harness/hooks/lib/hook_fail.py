@@ -11,7 +11,8 @@ import subprocess
 
 TIMEOUT = 3        # bash 한 번의 상한(초)
 INPUT_HEAD = 4000  # hook-log.sh 가 세션 칸을 찾는 앞부분의 길이
-LOG_LINE = '. "$1" && hook_log "$2" "$3" "" "$4"'
+INPUT_TAIL = 1000  # hook-log.sh 가 부른 번호를 찾는 끝부분의 길이
+LOG_LINE = '. "$1" && hook_log "$2" "$3" "$4" "$5" "$6"'
 
 
 def record(hook, kind, raw=""):
@@ -19,12 +20,16 @@ def record(hook, kind, raw=""):
     log(hook, "error", kind, raw)
 
 
-def log(hook, result, detail, raw=""):
-    """한 줄을 남긴다. raw 는 훅 입력 원문이고, 세션 칸을 뽑는 데만 쓴다."""
+def log(hook, result, detail, raw="", origin="harness", ms=""):
+    """한 줄을 남긴다. raw 는 훅 입력 원문이고, 세션 칸과 부른 번호 칸을 뽑는 데만 쓴다.
+    origin 은 출처(harness · gate), ms 는 걸린 시간(밀리초, 못 쟀으면 빈 글)이다."""
     try:
         script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "hook-log.sh")
-        head = raw[:INPUT_HEAD].replace("\0", "").encode("utf-8", "replace")   # 환경 변수에 못 넣는 글자를 뺀다
-        subprocess.run(["bash", "-c", LOG_LINE, "hook-fail", script, hook, result, detail], env={**os.environ, "HOOK_INPUT": head},
+        if len(raw) > INPUT_HEAD + INPUT_TAIL:   # 환경 변수로 넘기므로 가운데를 뺀다
+            raw = raw[:INPUT_HEAD] + raw[-INPUT_TAIL:]
+        said = raw.replace("\0", "").encode("utf-8", "replace")   # 환경 변수에 못 넣는 글자를 뺀다
+        subprocess.run(["bash", "-c", LOG_LINE, "hook-fail", script, hook, result, str(ms), detail, origin],
+                       env={**os.environ, "HOOK_INPUT": said, "HOOK_MORE": ""},
                        stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=TIMEOUT)
     except Exception:
         pass
