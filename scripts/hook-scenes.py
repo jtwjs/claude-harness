@@ -3809,7 +3809,7 @@ SCENES += [
 # ── 관측 에이전트의 답을 받아 쓰는 훅(ADR-136) ─────────────────────────────
 # 스크립트로 장면 파일을 만들고, 나온 글을 부른 글로 삼아 에이전트가 끝난 것처럼 훅을 돌린다. how 는 그 사이에 바꿀 것이다
 OBS_DRIVE = r"""
-import json, os, subprocess, sys
+import datetime, json, os, subprocess, sys
 script, hook, path, base, how, said = sys.argv[1:7]
 run = lambda: subprocess.run([sys.executable, script], capture_output=True, text=True).stdout
 asked = run()
@@ -3837,6 +3837,11 @@ data = {"hook_event_name": "SubagentStop", "session_id": "s-0009", "cwd": os.get
 r = subprocess.run([sys.executable, hook, "observe"], input=json.dumps(data), capture_output=True, text=True)
 print("훅 종료", r.returncode, r.stdout, r.stderr)
 print("장면 파일", "있음" if os.path.lexists(path) else "없음")
+def fresh(row):   # 시간대가 붙은 시각이고 방금 쓴 것인지. 거절 줄은 10분쯤 앞의 것이다
+    try: return abs((datetime.datetime.now().astimezone() - datetime.datetime.fromisoformat(row["t"])).total_seconds()) < 300
+    except (KeyError, TypeError, ValueError): return False
+seen = [row for n in os.listdir(logs) for row in map(json.loads, open(os.path.join(logs, n))) if row.get("at") == "관측"] if how != "sealed" else []
+print("관측 줄", len(seen), "시각이 맞는 줄", sum(map(fresh, seen)))
 if how == "sealed":
     for f in files: os.chmod(f, 0o700)
     print("다시", run())
@@ -3890,6 +3895,7 @@ SCENES += [
     obw("two", "AC-7", o_said(O_GOOD, f"{CALL_B} | sample-rule | 방해 | 모름 | 겨누지 않은 일 | 자기 폴더의 일을 막았다"),
         [o_kept(numbers='"issue": 7, "pr": 12, '), o_kept(CALL_B, result="방해", after="모름", why="겨누지 않은 일", note="자기 폴더의 일을 막았다", numbers='"issue": 7, "pr": 12, ')],
         hook={"log": "pass", "log_count": 1, "log_detail": "rows=2 changed=0 note=0 drop=0"}, denied=[o_row(CALL_A), o_row(CALL_B)],
+        out=["관측 줄 2 시각이 맞는 줄 2\n"],
         talk=O_TALK + o_bash(CALL_B, "sample second", DENY_SAID, True), gh='{"number": 12, "closingIssuesReferences": [{"number": 7}]}'),
     obw("bad-numbers", "AC-7", o_said(O_GOOD), [o_kept()], ['"issue"', '"pr"'], how="numbers"),
     obw("other-agent", "AC-7", o_said(O_GOOD), lacks=["관측"], how="agent", left="있음", hook={"log_count": 0}),
@@ -3905,6 +3911,7 @@ SCENES += [
     obw("note-120", "AC-9", o_said(O_GOOD[:-1] + "가" * 120), [o_kept(note="가" * 120)]),
     obw("note-121", "AC-9", o_said(O_GOOD[:-1] + "가" * 121), [o_kept()], ["가가"]),
     obw("note-tab", "AC-9", o_said(O_GOOD[:-1] + "앞\t뒤"), [o_kept()], ["앞"]),
+    obw("note-return", "AC-9", o_said(O_GOOD[:-1] + "앞\r뒤"), [o_kept()], ["앞", '"note"'], hook={"log": "pass", "log_detail": "rows=1 changed=0 note=1 drop=0"}),
     obw("two-rules", "AC-22", o_said(O_GOOD, O_GOOD.replace("sample-rule", "other-rule")), [o_kept(), o_kept(rule="other-rule")],
         out=[], hook={"log": "pass", "log_detail": "rows=2 changed=0 note=0 drop=0"}, **O_TWO),
     obw("rule-version", "AC-24", o_said(O_GOOD, O_GOOD.replace("sample-rule", "other-rule")), [o_kept(), o_kept(rule="other-rule", ver=None)],
