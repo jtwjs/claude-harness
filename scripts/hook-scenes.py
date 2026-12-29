@@ -4004,15 +4004,16 @@ print("등록", found)
 PROJECT_DOC = "plugins/claude-harness/docs/project-hooks.md"
 
 
-def setup_doc_hook(base, home, env, lang="bash", have=None):
-    """글의 예를 글자 그대로 훅 파일로 만든다. 글이나 예가 없으면 준비 실패로 잡힌다."""
+def setup_doc_hook(base, home, env, lang="bash", have=None, strict=""):
+    """strict 는 셸 예의 첫 줄 뒤에 넣는 엄격한 설정이다. 예를 옮겨 쓰는 훅이 그 설정을 켜 두었을 수 있다. 글의 예를 글자 그대로 훅 파일로 만든다. 글이나 예가 없으면 준비 실패로 잡힌다."""
     names = setup_plain(base, home, env)
     with open(os.path.join(ROOT, PROJECT_DOC), encoding="utf-8") as f:
         found = re.findall(rf"```{lang}\n(.*?)```", f.read(), re.S)
     if len(found) != 1:
         raise RuntimeError(f"{lang} 예가 {len(found)}개다")
     with open(os.path.join(base, "doc-hook"), "w", encoding="utf-8") as f:
-        f.write(found[0])
+        first, rest = found[0].split("\n", 1)
+        f.write(first + "\n" + (strict + "\n" if strict else "") + rest)
     path = os.path.join(home, ".config", "claude-harness", "plugin-root")
     os.makedirs(os.path.dirname(path))
     if have is not None:
@@ -4021,10 +4022,10 @@ def setup_doc_hook(base, home, env, lang="bash", have=None):
     return names
 
 
-def doc(lang, have, blocked):
+def doc(lang, have, blocked, strict=""):
     """막기와 통과는 plugin-root 가 맞든 아니든 같고, 기록은 맞을 때만 남는다."""
-    id_, right = f"doc-{lang}-{have or 'none'}-{'block' if blocked else 'pass'}", have == "right"
-    SETUPS[id_] = functools.partial(setup_doc_hook, lang=lang, have=have)
+    id_, right = f"doc-{lang}-{have or 'none'}-{'block' if blocked else 'pass'}{'-strict' if strict else ''}", have == "right"
+    SETUPS[id_] = functools.partial(setup_doc_hook, lang=lang, have=have, strict=strict)
     log = {"log": "blocked" if blocked else "pass", "log_count": 1, "log_origin": "project", "log_call": REAL_CALL} if right else {"log_count": 0}
     rule = logged('"at": "거절"', '"origin": "project"', f'"call": "{REAL_CALL}"') if right and blocked else {"absent": ["{base}/rule-log"]}
     return {"id": id_, "ac": "AC-54", "setup": id_, "cwd": "{repo}", "argv": [{"bash": "/bin/bash", "python": "python3"}[lang], "{base}/doc-hook"],
@@ -4034,6 +4035,7 @@ def doc(lang, have, blocked):
 
 
 SCENES += [doc(lang, have, blocked) for lang in ("bash", "python") for have in ("right", None, "gone", "empty") for blocked in (True, False)]
+SCENES += [doc("bash", have, blocked, "set -euo pipefail") for have in ("right", None, "gone", "empty") for blocked in (True, False)]
 
 
 # ── 막힌 장면을 추리는 스크립트(ADR-136) ────────────────────────────────────

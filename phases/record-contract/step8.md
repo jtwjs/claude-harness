@@ -23,10 +23,12 @@
 
   `| 받은 사실을 쓴 기록 | 지휘가 맡긴 일마다 받은 사실 번호와 안 쓴 번호 · 틀린 번호를 적은 한 줄. 하네스 폴더의 `fact-use.jsonl`에 쌓인다. 사실의 글은 담지 않는다 |`
 
+- 같은 파일의 `| 훅 기록 |` 행에서 「훅이 끝날 때 한 줄씩 남는」을 「훅이나 게이트가 끝날 때 한 줄씩 남는」으로 고친다
+
 ## Acceptance Criteria
 
 - `bash scripts/syntax-check.sh` 통과
-- `git diff --numstat`: `terms.md`는 더한 줄 3 · 지운 줄 0이다. 다른 파일은 바뀌지 않는다
+- `git diff --numstat`: `terms.md`는 더한 줄 4 · 지운 줄 1이다. 다른 파일은 바뀌지 않는다
 
 ## 검증 절차
 

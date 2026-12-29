@@ -35,7 +35,7 @@
 
 ```bash
 #!/usr/bin/env bash
-root=$(cat "$HOME/.config/claude-harness/plugin-root" 2>/dev/null)
+root=$(cat "$HOME/.config/claude-harness/plugin-root" 2>/dev/null) || root=""   # set -e 를 켠 훅에서도 여기서 끝나지 않게 한다
 case "$root" in /*) [ -f "$root/hooks/lib/hook-log.sh" ] && . "$root/hooks/lib/hook-log.sh" ;; esac
 command -v hook_log_on_exit >/dev/null || hook_log_on_exit() { :; }
 hook_log_on_exit block-sample
@@ -85,7 +85,7 @@ harness_log(raw, "pass")
 
 - 훅 이름: 영문 소문자 · 숫자 · `-`로 80자까지. 두 예의 `block-sample` 자리다. 이름을 바꾸면 다른 훅으로 센다
 - 결과: 플러그인 폴더의 `records.json`에 있는 낱말만 쓴다. 막았으면 `blocked`, 보고 통과시켰으면 `pass`, 볼 것이 아니어서 넘어갔으면 `skip`, 훅이 오류로 판정을 못 했으면 `error`다
-- 상세: 막은 까닭의 짧은 이름이다. 영문자로 시작하고 영문 · 숫자 · `-` · `_`만 쓴다. 명령 · 경로 · 사용자의 글을 넣지 않는다. 기록은 지워지지 않는다
+- 상세: 막은 까닭의 짧은 이름이다. 60자까지다. 영문자로 시작하고 영문 · 숫자 · `-` · `_`만 쓴다. 명령 · 경로 · 사용자의 글을 넣지 않는다. 기록은 지워지지 않는다
 - 출처 칸은 하네스가 `project`로 적는다. 훅이 정하지 않는다
 
 ## 약속하지 않는 것
