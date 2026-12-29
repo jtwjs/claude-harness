@@ -827,7 +827,7 @@ def rlh(id_, mode, data, want):
     """규칙 기록 줄에 하네스 판이 남는지 보는 장면 한 줄."""
     return {"id": id_, "ac": "AC-7", "setup": "rules", "argv": ["python3", "{hooks}/lib/rule_log.py", *mode],
             "stdin": json.dumps({"cwd": "{repo}", "session_id": "s-0001", **data}, ensure_ascii=False), "cwd": "{repo}",
-            "expect": {"rc": 0, **logged(want, '"harness": "' + PLUGIN_VERSION + '"')}}
+            "expect": {"rc": 0, **logged(want, '"harness": "' + PLUGIN_VERSION + '"', '"dir": "rules"')}}
 
 
 def hlr(id_, hook, cwd, project, want):
@@ -1787,7 +1787,7 @@ SCENES = [
         said="- [aaaaaaa-1] 🟡 규칙 없음 a.py:3 — 하나 — 근거 z.py:9\n- [aaaaaaa-2] ⚠️ 확인 필요 규칙 없음 — 둘\n"
              "- [aaaaaaa-3] 🔴 규칙 없음 설명만 있음 — 근거 c.py:7\n\nREVIEW-RESULT " + SHA_A + " resolved=-\n"),
     # AC-7 — 규칙 기록의 줄마다 하네스 판이 남는다(판정 줄은 rlg 장면과 같은 입력이다)
-    {**rlg("rlg-harness", "rules_cache", logged('"tokens": 70', '"harness": "' + PLUGIN_VERSION + '"')), "ac": "AC-7"},
+    {**rlg("rlg-harness", "rules_cache", logged('"tokens": 70', '"harness": "' + PLUGIN_VERSION + '"', '"dir": "rules"')), "ac": "AC-7"},
     rlh("rlh-loaded", ["loaded"], {"file_path": "{repo}/.claude/rules/sample.md"}, '"at": "실림"'),
     rlh("rlh-deny", ["deny", "sample-hook", "deny:sample"], {"tool_name": "Bash", "tool_input": {"command": "ls"}}, '"at": "거절"'),
     rlh("rlh-signal", ["signal"], {"prompt": "이거 매번 틀린다"}, '"at": "신호"'),
@@ -3571,6 +3571,76 @@ DROP_ENV = re.compile(r"^(GIT_ASKPASS|SSH_ASKPASS|GIT_CONFIG_COUNT|GIT_CONFIG_KE
                       r"|GIT_DIR|GIT_WORK_TREE|GIT_INDEX_FILE|GIT_COMMON_DIR|CLAUDE_PRIVATE_WORDS|CLAUDE_GH_ACCOUNTS"
                       r"|CLAUDE_HARNESS_HOOK_LOG.*|CLAUDE_HARNESS_RULE_LOG|CLAUDE_PLUGIN_ROOT|CLAUDE_PROJECT_DIR"
                       r"|CLAUDE_CONDUCTOR_CONFIG|CLAUDE_CONFIG_DIR|BASH_MAX_OUTPUT_LENGTH|CLAUDE_PR_MERGE_.*)$")
+
+
+# ── 거절 줄의 새 칸: 브랜치 · 폴더 이름 · 출처(ADR-136) ─────────────────────────
+PROJECT_HOOK = """. '%s/lib/hook-log.sh'
+hook_log_on_exit sample-project-hook
+IFS= read -r -d '' HOOK_INPUT || true
+REPO_ROOT="${SAMPLE_REPO:-}"
+HOOK_RESULT=blocked; HOOK_DETAIL=deny:sample-project-rule
+return 2 2>/dev/null || exit 2
+"""
+SLOW_STATUS_GIT = """#!/bin/sh
+case " $* " in *" status "*) exec sleep 20 ;; esac
+exec '%s' "$@"
+"""
+
+
+def setup_deny(base, home, env):
+    """본 클론(plain)과 워크트리 둘(작업 브랜치 observe-wt · 브랜치 없는 loose-wt). 플러그인 폴더 밖의 훅(phook),
+    플러그인 폴더의 링크(linked), status 만 느린 가짜 git(path)도 둔다."""
+    names = setup_plain(base, home, env)
+    wt, loose = os.path.join(base, "observe-wt"), os.path.join(base, "loose-wt")
+    git(names["repo"], "worktree", "add", "-q", "-b", "feature/sample", wt, env=env)
+    git(names["repo"], "worktree", "add", "-q", "--detach", loose, env=env)
+    phook = os.path.join(base, "project-hook.sh")
+    with open(phook, "w", encoding="utf-8") as f:
+        f.write(PROJECT_HOOK % HOOKS)
+    linked = os.path.join(base, "linked")
+    os.symlink(os.path.dirname(HOOKS), linked)
+    bin_ = os.path.join(base, "bin")
+    os.makedirs(bin_)
+    with open(os.path.join(bin_, "git"), "w", encoding="utf-8") as f:
+        f.write(SLOW_STATUS_GIT % shutil.which("git", path=env["PATH"]))
+    os.chmod(os.path.join(bin_, "git"), 0o755)
+    return {**names, "wt": wt, "loose": loose, "phook": phook, "linked": linked, "path": bin_ + os.pathsep + env["PATH"]}
+
+
+SETUPS["deny"] = setup_deny
+# 전부터 있던 칸. 이름과 값이 그대로여야 한다(R-1). t · commit 은 값이 돌 때마다 달라 이름만 본다
+DENY_OLD = ['"t": "', '"repo": "plain"', '"session": "s-0001"', '"at": "거절"', '"commit": "', '"dirty": false', '"source": "hook"',
+            '"harness": "' + PLUGIN_VERSION + '"', '"result": "거절"', '"tool": "Bash"', '"call": "toolu_AAAA0001"']
+
+
+def dny(id_, ac, argv, cwd, wants, lacks=(), rc=2, env=None, repo=None):
+    """훅이 막은 뒤 규칙 기록의 거절 줄을 보는 장면 한 줄. repo 는 훅 기록의 레포 칸에 있어야 하는 이름이다."""
+    return {"id": id_, "ac": ac, "setup": "deny", "argv": argv, "cwd": cwd, "env": env or {},
+            "stdin": json.dumps({"session_id": "s-0001", "tool_name": "Bash", "tool_input": {"command": READ_SECRET},
+                                 "tool_use_id": "toolu_AAAA0001", "cwd": cwd}, ensure_ascii=False),
+            "expect": {"rc": rc, "log_repo": repo, **logged('"at": "거절"', *wants, lacks=lacks)}}
+
+
+BDB_ARGV = ["bash", "{hooks}/block-dangerous-bash.sh"]
+SCENES += [
+    dny("dny-worktree", "AC-1", BDB_ARGV, "{wt}",
+        [*DENY_OLD, '"rule": "secret-file-read"', '"cmd": "', '"detail": "deny:secret-file-read"', '"branch": "feature/sample"', '"dir": "observe-wt"'],
+        lacks=['"origin"', "{base}"], repo="observe-wt"),
+    # 세션을 연 폴더(본 클론)와 훅이 정한 레포(워크트리)가 다르다. 훅 기록과 규칙 기록이 같은 폴더 이름을 적는다
+    dny("dny-hook-repo", "AC-1", ["bash", "{phook}"], "{repo}", ['"dir": "observe-wt"'],
+        env={"CLAUDE_PROJECT_DIR": "{repo}", "SAMPLE_REPO": "{wt}"}, repo="observe-wt"),
+    dny("dny-detached", "AC-1", BDB_ARGV, "{loose}", ['"dir": "loose-wt"', '"repo": "plain"'], lacks=['"branch"']),
+    dny("dny-home", "AC-1", BDB_ARGV, "{home}", ['"dir": "~"'], lacks=['"branch"']),
+    dny("dny-slow-status", "AC-1", ["python3", "{hooks}/lib/rule_log.py", "deny", "sample-hook", "deny:sample"], "{wt}",
+        ['"branch": "feature/sample"', '"dirty": null'], rc=0, env={"PATH": "{path}"}),
+    # 플러그인 밖의 훅은 project, 플러그인 폴더를 링크로 거친 하네스 훅은 칸이 없다. 훅 파일의 경로는 줄에 없다
+    dny("dny-project", "AC-16", ["bash", "{phook}"], "{wt}",
+        [*DENY_OLD, '"rule": "sample-project-rule"', '"origin": "project"', '"branch": "feature/sample"', '"dir": "observe-wt"'], lacks=["{base}"]),
+    # 불러온 훅이 끝까지 돈 뒤라 trap 안의 BASH_SOURCE 에는 플러그인 안의 hook-log.sh 만 남는다
+    dny("dny-project-sourced", "AC-16", ["bash", "-c", '. "$1"', "_", "{phook}"], "{wt}", ['"origin": "project"']),
+    dny("dny-unknown", "AC-16", ["python3", "{hooks}/lib/rule_log.py", "deny", "sample-hook", "deny:sample"], "{wt}", ['"origin": "project"'], rc=0),
+    dny("dny-harness-linked", "AC-16", ["bash", "{linked}/hooks/block-dangerous-bash.sh"], "{wt}", ['"rule": "secret-file-read"'], lacks=['"origin"']),
+]
 
 
 def isolated_env(base, home, words, log):

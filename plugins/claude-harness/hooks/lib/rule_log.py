@@ -12,6 +12,9 @@ after-compact 는 단계 · 단계 글의 경로 · 스킬 · 규칙 글과, 끝
 cache_read(캐시에서 읽은 토큰, ADR-114)도 첫 줄에만 쓴다. 사용량을 못 쟀으면 칸이 없다 — 칸이 없는 줄은 「기록 없음」이고 0 은 잰 값이다.
   branch · nth 는 정한 꼴(파일 위 상수)일 때만 쓴다. 칸이 없으면 「모름」이다(하네스 레포 ADR-096)
 모든 줄의 칸: harness(플러그인 버전 파일의 버전). 칸이 없는 줄은 옛 줄이거나 버전을 못 읽은 줄이다.
+  dir(훅 기록의 레포 칸과 같은 법으로 구한 폴더 이름, ADR-136). 워크트리면 repo 는 본 클론의 이름이고 dir 는 워크트리 폴더의 이름이다.
+거절 줄의 칸(ADR-136): branch(지금 브랜치. 못 구하면 칸이 없다) · origin(플러그인 폴더 밖의 훅이 막았거나 훅 파일의 자리를 모르면 project.
+  하네스 훅이면 칸이 없다). origin 과 dir 가 둘 다 없는 거절 줄은 이 칸들이 생기기 전의 줄이다.
 오탐 방지: 꼴이 맞는 줄만 읽는다. 까닭 글 · 명령 글 · 걸린 글자는 어떤 칸에도 쓰지 않는다(비밀값이 섞일 수 있다)
   - 거절 줄의 tool · cmd · detail · call 은 정한 꼴(파일 위 상수)만 통과한다. cmd 는 따옴표 · heredoc 을 가린 글에서 뽑아
     프로그램 이름과, 정해 둔 프로그램이면 바로 다음 낱말이 목록에 있을 때만 그 하위 명령을 남긴다 — 옵션의 값 · 인자가 들어가지 않는다
@@ -45,6 +48,8 @@ DENY_GIT_BUDGET = 3    # 거절 한 번에 git 이 쓸 수 있는 합(초). 막�
 RELOAD_REASONS = ("path_glob_match", "nested_traversal")   # 압축 뒤 저절로 다시 실리지 않는 것
 RELOAD_LIMIT = 8000          # 압축 뒤 다시 싣는 글 전체(머리 줄부터 이름 목록까지)의 글자 수 상한
 FAIL_MODES = ("judge", "loaded", "after-compact", "signal")   # 실패를 훅 기록에 남기는 것
+PLUGIN_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
+DENY_REPO_ENV, DENY_FILE_ENV = "CLAUDE_HARNESS_DENY_REPO", "CLAUDE_HARNESS_DENY_FILE"   # hook-log.sh 의 hook_log_deny 가 넘긴다
 SMELLS = "code-smells.md"     # 냄새 목록 파일의 이름
 RELOAD_SKILLS = 5            # 다시 알리는 스킬 수(뒤의 것부터)
 RELOAD_WORKS = 3             # 자리를 싣는 진행 중인 작업 수(폴더 이름순)
@@ -157,10 +162,30 @@ def harness_column():
     return {"harness": version} if version else {}
 
 
+def dir_column():
+    """줄에 더할 dir 칸. 구하는 법은 hook-log.sh 의 hook_log 와 같다(훅이 정한 레포 → 세션을 연 폴더 → 지금 폴더). 못 구하면 칸만 빠진다."""
+    try:
+        path = os.environ.get(DENY_REPO_ENV) or os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd()
+        path, home = path.rstrip("/"), os.environ.get("HOME", "").rstrip("/")
+        if home and (path == home or (os.path.exists(path) and os.path.exists(home) and os.path.samefile(path, home))):
+            return {"dir": "~"}
+        return {"dir": re.sub(r"[\t\n]", " ", path.rsplit("/", 1)[-1]) or "?"}
+    except (OSError, ValueError):
+        return {}
+
+
+def origin_column():
+    """거절 줄에 더할 origin 칸. 막은 훅 파일이 이 플러그인 안이면 빈 사전, 밖이거나 모르면 project."""
+    path = os.environ.get(DENY_FILE_ENV)
+    if path and os.path.isfile(path) and os.path.realpath(path).startswith(PLUGIN_ROOT + os.sep):
+        return {}
+    return {"origin": "project"}
+
+
 def base(data, repo, at, source):
     repo.read_state()
     return {"t": now().isoformat(timespec="seconds"), "repo": repo.name, "session": data.get("session_id"),
-            "at": at, "commit": repo.commit, "dirty": repo.dirty, "source": source, **harness_column()}
+            "at": at, "commit": repo.commit, "dirty": repo.dirty, "source": source, **harness_column(), **dir_column()}
 
 
 def log_dir():
@@ -630,8 +655,13 @@ def deny(data, hook, detail):
         rule = detail[len("deny:"):]
     else:
         rule = f"{hook}/{detail}" if DETAIL.fullmatch(detail) else hook
-    row = base(data, Repo(cwd, DENY_GIT_BUDGET), "거절", "hook")
+    repo = Repo(cwd, DENY_GIT_BUDGET)
+    branch = repo.branch()   # git status 보다 먼저. 큰 레포에서 status 가 시간을 다 써도 이 칸은 남는다
+    row = base(data, repo, "거절", "hook")
     row["rule"], row["result"] = rule, "거절"
+    if branch:
+        row["branch"] = branch
+    row.update(origin_column())
     try:
         row.update(deny_extra(data, detail))
     except Exception:  # 새 칸을 못 뽑아도 거절 줄은 지금 칸으로 남긴다
@@ -660,7 +690,7 @@ def signal(data):
         cwd = os.getcwd()
     repo = Repo(cwd, DENY_GIT_BUDGET)   # 레포 이름만. git 상태는 읽지 않는다
     append([{"t": now().isoformat(timespec="seconds"), "repo": repo.name, "session": data.get("session_id"),
-             "at": "신호", "signal": word, **harness_column()}])
+             "at": "신호", "signal": word, **harness_column(), **dir_column()}])
 
 
 def main(argv, raw, errors):
