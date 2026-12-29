@@ -69,7 +69,7 @@ for repo, area, track, done in WORK:
     git(f"repos/{repo}", "worktree", "add", "-b", f"feature/{track or area}", os.path.join(HOME, folder), "origin/main")
     if done is not None:
         put(f"{folder}/phases/{track}/index.json", {"steps": [
-            {"step": i + 1, "name": n, "status": "completed" if i < done else "pending"} for i, n in enumerate(STEPS[track])]})
+            {"step": i + 1, "name": n, "status": "completed" if i < done else "blocked" if track == "order-export" and i == done else "pending", "blocked_reason": "내려받기 시험 계정이 없다"} for i, n in enumerate(STEPS[track])]})
         git(folder, "add", "-A")
         git(folder, "commit", "-m", "phases")
 

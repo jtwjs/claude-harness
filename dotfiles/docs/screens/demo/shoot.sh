@@ -38,5 +38,6 @@ sleep 2.5
 term=$(pgrep -x ghostty | grep -vxF "${before:-none}")
 id=$(win id "$term"); win focus "$front" > /dev/null
 [ -n "$id" ] || { echo "창을 못 찾았다" >&2; exit 1; }
-sleep 3  # 창 크기에 맞춰 다시 그릴 때까지
+# 창 크기에 맞춰 다 그릴 때까지. 짧으면 상태판이 옛 폭으로, 또는 빈 화면으로 찍힌다
+sleep 14
 screencapture -x -o -l "$id" "$out/seat.png"
