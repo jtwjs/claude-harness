@@ -23,7 +23,8 @@
       "step": 3,
       "name": "observe-call-script",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 c929ea2e"
     },
     {
       "step": 4,
