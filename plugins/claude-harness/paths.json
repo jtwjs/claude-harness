@@ -5,7 +5,8 @@
     "dir": "~/.config/claude-harness",
     "machine": "machine.json",
     "privatePatterns": "company-patterns",
-    "ruleLog": "rule-log"
+    "ruleLog": "rule-log",
+    "handoffTaken": "handoff-taken.jsonl"
   },
   "machineDefaults": { "syncCheckout": "", "vault": "" }
 }

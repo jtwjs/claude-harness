@@ -74,7 +74,7 @@
 | `~/.claude/conductor.json` | 지휘 자리 · 대상 레포 목록 · 세컨드브레인 경로 |
 | `~/.config/claude-harness/company-patterns` | 목록 파일. 밖으로 내보내면 안 되는 낱말을 한 줄에 정규식 하나로 적는다 |
 
-- `conductor.json`을 읽는 것: `conductor` · `conductor-context` · `harness-init` · `harness-doctor`
+- `conductor.json`을 읽는 것: `conductor` · `conductor-context` · `handoff-take` · `harness-init` · `harness-doctor`
 - 목록 파일이 있을 때만 식별자 검사가 켜진다
 
 ## 훅이 도는 곳
@@ -86,6 +86,7 @@
 - `worktree-guard` · `commit-sweep` · `shared-commit`(셋 다 워크트리 세션에서만)
 - `worktree-read-first`(어느 세션에서든, 명령에 `worktree`라는 글자가 있을 때만)
 - `conductor-context`(지휘 자리일 때만 출력)
+- `handoff-take`(지휘 자리일 때만. 관측 도구가 넘긴 줄을 차례가 시작될 때 한 번 싣는다)
 - `var-hangul`(명령의 변수 바로 뒤에 한글이 붙었을 때 알리기만 한다. 막지 않는다)
 - `rule_log`(거절 기록 · 관측 에이전트가 끝날 때의 관측 줄 · 세션이 시작될 때 하루 넘은 장면 파일 치우기)
 
