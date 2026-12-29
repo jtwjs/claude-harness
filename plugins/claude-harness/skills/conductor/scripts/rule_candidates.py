@@ -35,7 +35,7 @@ Usage:
     레포를 모르는 줄에 같은 문장이 있는 후보는 PR 주소로 가른다. 다른 레포의 줄과는 견주지 않는다
         그 줄들의 PR 칸에 후보의 PR 주소가 있다      이미 옮긴 그 후보다. 다시 내지 않는다
         없다                                         다른 PR에서 다시 나온 것이다. 「또 남」으로 낸다
-        후보나 그 줄들 모두에 PR 주소가 없다         견줄 수 없다. 내지 않고 수만 머리 줄의 괄호에 낸다
+        후보나 그 줄들 모두에 PR 주소가 없다         견줄 수 없다. 「PR 주소가 없어 못 견줌」으로 낸다
     문장은 글자가 같아야 같다. 낱말이 조금 다른 재등장은 「아직 안 옮김」 · 「옮겼다는데 허브에 없음」으로 나온다
     날짜가 secondBrain.queueSince보다 앞선 「올림 대기」 줄은 보지 않고 수만 낸다. 그날 줄과 날짜를 못 읽는 줄은 본다. 반영 줄은 날짜와
     상관없이 읽는다. queueSince가 없으면 모두 본다
@@ -46,19 +46,19 @@ Usage:
         또 남                        표에 같은 문장이 있는데 그 줄들의 PR 칸에 이 후보의 PR 주소가 없다. 줄 끝에 표의 그 줄들을
                                      `표의 N번 <답>`으로 낸다. 답이 넣음 · 버림인 줄도, 반영 줄이 있는 후보도 낸다.
                                      표의 그 줄 PR 칸에 이 주소가 적히면 그친다
+        PR 주소가 없어 못 견줌       표에 같은 문장이 있는데 후보나 그 줄들 모두에 PR 주소가 없다. 옮긴 그 후보인지 또 난 것인지 모른다
         못 받음 N줄                  `규칙 후보: 못 받음`으로 적힌 줄. 키를 보인다. 「없음」이 아니다. 반영된 뒤에는 내지 않는다
         칸이 없음 N줄                줄에 규칙 후보 칸이 없다. 키를 보인다. 반영된 뒤에는 내지 않는다
         어느 레포인지 모름 N줄       맞는 레포가 없거나, 이 레포를 넣어 둘 이상이다. 못 받음 · 칸이 없음이면 그것도 같이 보인다
         꼴이 다른 줄 N개             칸은 있는데 문장 · 이유 · PR로 갈리지 않는다
-        없음 (올림 대기 줄 N개를 읽음 · <queueSince> 앞의 M줄은 안 봄 · 같은 문장인데 PR 주소가 없어 못 견준 후보 K개)
-                                     N은 안 본 줄까지 넣은 수다. M이나 K가 0이면 그 구절은 없다
+        없음 (올림 대기 줄 N개를 읽음 · <queueSince> 앞의 M줄은 안 봄)      N은 안 본 줄까지 넣은 수다. M이 0이면 뒤 구절은 없다
         설정 없음 · 못 읽음: <까닭>
 
 .claude/observations.md: 「규칙 후보」 절의 `- 규칙 후보: …` 줄. 목록 표시가 없어도 읽는다. 코드 울타리 안은 읽지 않는다
     결과: 후보 N · 꼴이 다른 줄 N개 · 없음 · 자리 없음(파일이나 절이 없다) · 못 읽음: <까닭>
 
 종료 코드: 이 레포의 후보를 다 알 수 있었나로 가른다
-    0   준 자리를 모두 읽었다. 없음 · 자리 없음 · 아직 안 옮김 · 옮겼다는데 허브에 없음 · 또 남 · 글이 보이는 「어느 레포인지 모름」도 0이다
+    0   준 자리를 모두 읽었다. 없음 · 자리 없음 · 아직 안 옮김 · 옮겼다는데 허브에 없음 · 또 남 · PR 주소가 없어 못 견줌 · 글이 보이는 「어느 레포인지 모름」도 0이다
     1   못 읽은 자리가 있거나, 꼴이 다른 줄 · 못 받음 · 칸이 없음이 있다. 이 셋은 어느 레포인지 몰라도 1이고, 다른 레포의 대기 줄이면 내지 않고 세지 않는다
     2   잘못 부름
 """
@@ -78,7 +78,7 @@ CELL = "규칙 후보:"
 DONE_MARK = " · 올림 반영 "
 UNKNOWN = "어느 레포인지 모름"
 BAD = "꼴이 다른 줄"
-AGAIN = "또 남"
+AGAIN, BLIND = "또 남", "PR 주소가 없어 못 견줌"
 PR_RE = re.compile(rf"github\.com/({ledger.REPO_RE.pattern})/pull/([0-9]+)", re.I)
 
 
@@ -257,8 +257,8 @@ def read_queue(repo: str, texts) -> bool:
     waiting, done = queue_lines(read_text(box, "대기함을"), tail)
     seen = [x for x in waiting if not (since and x[0] and x[0] < since)]
     skipped = len(waiting) - len(seen)
-    names = ("아직 안 옮김", "옮겼다는데 허브에 없음", "허브의 표를 못 읽어 견주지 못함", AGAIN, "못 받음", "칸이 없음", UNKNOWN, BAD)
-    got, clean, blind = {k: [] for k in names}, True, 0
+    names = ("아직 안 옮김", "옮겼다는데 허브에 없음", "허브의 표를 못 읽어 견주지 못함", AGAIN, BLIND, "못 받음", "칸이 없음", UNKNOWN, BAD)
+    got, clean = {k: [] for k in names}, True
 
     def put(name, repos, line, unread=False):
         """이 레포의 줄이거나 어느 레포인지 모르면 낸다. 아는 레포들에 이 레포가 없으면 남의 줄이다. unread면 후보를 다 알 수 없었던 줄이다."""
@@ -291,14 +291,11 @@ def read_queue(repo: str, texts) -> bool:
                 rows, mine, repos = texts[same(text)], pr_keys(pr), pr_repos(pr) or hub
                 if any(mine & prs for _, _, prs in rows):  # 이미 옮긴 그 후보다
                     continue
-                if mine and any(prs for _, _, prs in rows):
-                    put(AGAIN, repos, f"{line} · 표의 " + " · ".join(f"{number}번 {answer}" for number, answer, _ in rows))
-                elif not repos or repo in repos:
-                    blind += 1
+                seen_in = " · 표의 " + " · ".join(f"{number}번 {answer}" for number, answer, _ in rows)
+                put(AGAIN if mine and any(prs for _, _, prs in rows) else BLIND, repos, line + seen_in)
     parts = [f"{k} {len(v)}{'줄' if k in ('못 받음', '칸이 없음', UNKNOWN) else '개'}" for k, v in got.items() if v]
     show("대기함", parts, [f"{k}: {x}" for k, v in got.items() for x in v],
-         f"올림 대기 줄 {len(waiting)}개를 읽음" + (f" · {since} 앞의 {skipped}줄은 안 봄" if skipped else "")
-         + (f" · 같은 문장인데 PR 주소가 없어 못 견준 후보 {blind}개" if blind else ""))
+         f"올림 대기 줄 {len(waiting)}개를 읽음" + (f" · {since} 앞의 {skipped}줄은 안 봄" if skipped else ""))
     return clean
 
 
