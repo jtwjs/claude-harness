@@ -95,9 +95,9 @@
     {
       "step": 13,
       "name": "order-copies-terms",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 d1665511"
+      "summary": "테스트 d1665511 · 구현 87f6c40f · 09609d88. 무변경 판정 종료 0 · `tests_pass.py` 통과 · 바꾼 글자가 step 글과 같음 · 문법 검사 통과. 회고의 규칙 감사가 찾은 것: 회고 차례를 옮겨 적은 글 셋에 새 절이 없음 · 용어 둘이 코드와 다름"
     }
   ],
   "reviews": [
