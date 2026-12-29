@@ -3643,6 +3643,165 @@ SCENES += [
 ]
 
 
+# ── 막힌 장면을 추리는 스크립트(ADR-136) ────────────────────────────────────
+OBS_BRANCH = "feature/sample"
+OBS_FILE = "{gitdir}/claude-harness/block-observe.json"
+USER_SAID, ANSWERED, SHELL_OUT, WRITTEN, REFUSED = "zz사용자가친글", "zz질문의답", "zz셸출력", "zz쓰기본문", "zz권한창의글"
+DENY_SAID = "PreToolUse:Bash hook error: [command hook 1]: [sample-rule] 막음: 가린 거절 글"
+CALL_A, CALL_B = "toolu_AAAA0001", "toolu_AAAA0002"
+
+
+def o_row(call, rule="sample-rule", ago=600, **over):
+    """규칙 기록의 거절 줄. ago 초 전에 생긴 것으로 적는다. 값이 None 인 칸은 뺀다."""
+    row = {"ago": ago, "repo": "plain", "session": "s-0001", "at": "거절", "source": "hook", "harness": "9.9.9",
+           "rule": rule, "result": "거절", "call": call, "branch": OBS_BRANCH, **over}
+    return {k: v for k, v in row.items() if v is not None}
+
+
+def o_call(tid, name, tool_input, said="x", error=False, kind="user"):
+    """세션 기록의 도구 호출 한 줄과 결과 한 줄(step 의 가린 샘플 꼴). said 가 None 이면 결과 줄이 없다."""
+    use = {"type": "assistant", "sessionId": "s-0001", "message": {"role": "assistant", "content": [
+        {"type": "tool_use", "id": tid, "name": name, "input": tool_input}]}}
+    result = {"type": "tool_result", "tool_use_id": tid, "content": said, **({"is_error": True} if error else {})}
+    return [use] + ([{"type": "user", "sessionId": "s-0001", "message": {"role": "user", "content": [result]}}] if said is not None else [])
+
+
+def o_bash(tid, command, said="x", error=False):
+    return o_call(tid, "Bash", {"command": command, "description": "zz설명칸"}, said, error)
+
+
+def o_user(words):
+    return [{"type": "user", "sessionId": "s-0001", "message": {"role": "user", "content": words}},
+            {"type": "user", "sessionId": "s-0001", "message": {"role": "user", "content": [{"type": "text", "text": words}]}}]
+
+
+O_BLOCKED = o_bash(CALL_A, "sample blocked", DENY_SAID, True)
+O_TALK = o_user(USER_SAID) + O_BLOCKED + o_user(USER_SAID) + o_bash("toolu_B1", "sample retry")
+O_MANY = [f"toolu_M{i:04d}" for i in range(31)]
+
+
+def setup_observe(base, home, env, rows=(), talk=O_TALK, subs=None, born=3600, stale=False, reflog=True, link=None, gh=None, months=()):
+    """작업 브랜치의 워크트리(wt) · 규칙 기록 · 지어낸 세션 기록. born 초 전에 브랜치를 만들었다. talk 가 None 이면 세션 기록이 없다.
+    link 는 링크로 둘 것(main · subs), gh 는 가짜 gh 가 낼 글(None 이면 실패한다)."""
+    names = setup_plain(base, home, env)
+    repo, wt = names["repo"], os.path.join(base, "observe-wt")
+    now = time.time()
+    git(repo, "worktree", "add", "-q", "-b", OBS_BRANCH, wt, env={**env, "GIT_COMMITTER_DATE": f"@{int(now - born)} +0000"})
+    gitdir = git(wt, "rev-parse", "--absolute-git-dir", env=env)
+    if not reflog:
+        os.remove(os.path.join(repo, ".git", "logs", "refs", "heads", *OBS_BRANCH.split("/")))
+        os.makedirs(os.path.join(wt, ".claude"))
+        with open(os.path.join(wt, ".claude", "harness.json"), "w", encoding="utf-8") as f:
+            json.dump({"git": {"baseBranch": "main"}}, f)
+    if rows is not None:
+        folder = os.path.join(base, "rule-log")
+        os.makedirs(folder)
+        for row in rows:
+            when = time.localtime(now - row["ago"])
+            line = {"t": time.strftime("%Y-%m-%dT%H:%M:%S%z", when), **{k: v for k, v in row.items() if k != "ago"}}
+            line["t"] = line["t"][:-2] + ":" + line["t"][-2:]
+            with open(os.path.join(folder, time.strftime("%Y-%m", when) + ".jsonl"), "a", encoding="utf-8") as f:
+                f.write(json.dumps(line, ensure_ascii=False) + "\n")
+    talks = os.path.join(base, "talks")
+    project = os.path.join(talks, "sample-project")
+    os.makedirs(project)
+
+    def put(path, lines, linked):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        real = os.path.join(base, "real-" + os.path.basename(path)) if linked else path
+        with open(real, "w", encoding="utf-8") as f:
+            f.write("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in lines))
+        if linked:
+            os.symlink(real, path)
+    if talk is not None:
+        put(os.path.join(project, "s-0001.jsonl"), talk + t_blob(talk), link == "main")
+    if subs is not None:
+        put(os.path.join(project, "s-0001", "subagents", "agent-a01.jsonl"), subs, link == "subs")
+    if stale:
+        os.makedirs(os.path.join(gitdir, "claude-harness"))
+        with open(os.path.join(gitdir, "claude-harness", "block-observe.json"), "w", encoding="utf-8") as f:
+            f.write('{"run": "앞 실행"}')
+    tool = os.path.join(base, "bin", "gh")
+    os.makedirs(os.path.dirname(tool))
+    with open(tool, "w", encoding="utf-8") as f:
+        f.write("#!/bin/sh\n" + (f"echo '{gh}'\n" if gh else "exit 1\n"))
+    os.chmod(tool, 0o755)
+    return {**names, "wt": wt, "gitdir": gitdir, "talks": talks, "path": os.path.dirname(tool) + os.pathsep + env["PATH"]}
+
+
+OBS_SCRIPT = "{hooks}/../skills/sdd/scripts/observe_call.py"
+OBS_MODE = "import os,sys; p=sys.argv[1]; print('권한', *(oct(os.stat(x).st_mode & 0o777) for x in (os.path.dirname(p), p)))"
+
+
+def obs(id_, ac, out=(), lacks=(), scene=None, scene_lacks=(), rc=0, cwd="{wt}", argv=None, err=(), **kinds):
+    """장면을 추리는 스크립트 장면 한 줄. scene 은 장면 파일에 있어야 하는 글자들이고, None 이면 장면 파일이 없어야 한다."""
+    SETUPS["obs_" + id_] = functools.partial(setup_observe, **kinds)
+    expect = {"rc": rc, "out_has": list(out), "out_lacks": list(lacks), "err_has": list(err)}
+    if scene is None:
+        expect["absent"] = [OBS_FILE]
+    else:
+        expect.update(file_has=[[OBS_FILE, w] for w in scene], file_lacks=[[OBS_FILE, w] for w in scene_lacks])
+    return {"id": "obs-" + id_, "ac": ac, "setup": "obs_" + id_, "argv": argv or ["python3", OBS_SCRIPT], "cwd": cwd,
+            "env": {"CLAUDE_HARNESS_TRANSCRIPTS": "{talks}", "PATH": "{path}"}, "expect": expect}
+
+
+O_NONE = "막힌 장면 없음 — 부르지 않는다"
+O_OLD = o_row(CALL_B, ago=7200)
+SCENES += [
+    obs("two", "AC-2", ["RUN: ", "SCENES: ", f"PAIRS:\n- {CALL_A} | sample-rule\n- {CALL_B} | other-rule\n", "읽은 거절 줄 2 ", "넘긴 장면 2 ", "남은 장면 0\n"],
+        ["시작 시각 추정"], ["sample blocked", "sample second", "sample retry", DENY_SAID, '"result": "훅이 막음"', '"result": "성공"', '"harness": "9.9.9"'],
+        [USER_SAID, "zz설명칸", '"issue"', '"pr"', '"origin"'], rows=[o_row(CALL_A), o_row(CALL_B, "other-rule", ago=500)],
+        talk=o_user(USER_SAID) + O_BLOCKED + o_bash(CALL_B, "sample second", DENY_SAID, True) + o_user(USER_SAID) + o_bash("toolu_B1", "sample retry")),
+    obs("none", "AC-3", [O_NONE, "읽은 거절 줄 0 ", "브랜치로 뺀 줄 0 "], ["RUN:"],
+        rows=[o_row(CALL_A, branch="feature/other"), o_row(CALL_A, repo="other-repo")]),
+    obs("judged", "AC-4", [f"PAIRS:\n- {CALL_A} | sample-rule\nCOUNTS:", "읽은 거절 줄 2 ", "이미 판정된 수 1 "], [CALL_B], [CALL_A], [CALL_B],
+        rows=[o_row(CALL_A), o_row(CALL_B), o_row(CALL_B, at="관측"), o_row(CALL_A, "other-rule", at="관측")]),
+    obs("reused-name", "AC-5", [O_NONE, "읽은 거절 줄 0 "], [CALL_B], rows=[O_OLD]),
+    obs("reused-name-and-new", "AC-5", [CALL_A, "읽은 거절 줄 1 "], [CALL_B], [CALL_A], [CALL_B], rows=[O_OLD, o_row(CALL_A)]),
+    obs("no-talk", "AC-6", [O_NONE, "읽은 거절 줄 1 ", "세션 기록 없음 1 ", "장면 없음 0 "], rows=[o_row(CALL_A)], talk=None),
+    obs("two-rules", "AC-22", [f"PAIRS:\n- {CALL_A} | sample-rule\n- {CALL_A} | other-rule\nCOUNTS:", "넘긴 장면 1 "], (),
+        ['"rule": "sample-rule"', '"rule": "other-rule"', '"origin": "project"'], rows=[o_row(CALL_A), o_row(CALL_A, "other-rule", ago=599, origin="project")]),
+    # 다른 세션의 줄과 브랜치를 만들기 앞의 줄은 「브랜치로 뺀 줄」에 안 든다
+    obs("other-branch", "AC-23", [f"PAIRS:\n- {CALL_A} | sample-rule\nCOUNTS:", "브랜치로 뺀 줄 2 "], ["toolu_C"], [CALL_A], ["toolu_C"],
+        rows=[o_row(CALL_A), o_row("toolu_C1", branch=None), o_row("toolu_C2", branch="feature/other"),
+              o_row("toolu_C3", branch="feature/other", session="s-0002"), o_row("toolu_C4", branch="feature/other", ago=7200)]),
+    obs("subagent", "AC-28", [f"PAIRS:\n- {CALL_A} | sample-rule\nCOUNTS:", "장면 없음 1 ", "세션 기록 없음 0 "], [CALL_B], ["sample blocked", "sample in agent"], [CALL_B],
+        rows=[o_row(CALL_A), o_row(CALL_B)], talk=o_bash("toolu_Z1", "sample main " + CALL_A), subs=O_BLOCKED + o_bash("toolu_Z2", "sample in agent")),
+    obs("stale", "AC-36", [O_NONE], rows=[], stale=True),
+    obs("stale-detached", "AC-36", [], rows=[], stale=True, rc=2, err=["브랜치가 없는 상태"],
+        argv=["bash", "-c", "git checkout -q --detach && python3 " + OBS_SCRIPT]),
+    obs("no-output", "AC-47", ["넘긴 장면 1 "], (),
+        ['"tool": "AskUserQuestion"\n', "sample shell", "/sample/new.md", "sample broken", '"result": "성공"', '"result": "실패"', '"result": "모름"'],
+        [ANSWERED, SHELL_OUT, WRITTEN, USER_SAID], rows=[o_row(CALL_A)],
+        talk=O_BLOCKED + o_call("toolu_Q1", "AskUserQuestion", {"questions": ANSWERED}, ANSWERED) + o_bash("toolu_Q2", "sample shell", [{"type": "text", "text": SHELL_OUT}])
+        + o_call("toolu_Q3", "Write", {"file_path": "/sample/new.md", "content": WRITTEN}, SHELL_OUT) + o_bash("toolu_Q4", "sample broken", SHELL_OUT, True)
+        + o_bash("toolu_Q5", "sample unfinished", None)),
+    # 도구가 돈 뒤에 막은 훅이면 결과의 글은 거절 글이 아니라 도구의 출력이다
+    obs("ran-then-blocked", "AC-47", ["넘긴 장면 1 "], (), ['"deny_text": ""'], [SHELL_OUT], rows=[o_row(CALL_A)], talk=o_bash(CALL_A, "sample ran", SHELL_OUT)),
+    obs("other-tool", "AC-48", [f"- {CALL_A} | sample-rule"], (), ['"tool": "mcp__sample__send"', DENY_SAID, '"rule": "sample-rule"', '"tool": "BrandNewTool"\n'],
+        [WRITTEN, '"input"', SHELL_OUT], rows=[o_row(CALL_A, origin="project")],
+        talk=o_call(CALL_A, "mcp__sample__send", {"command": WRITTEN}, DENY_SAID, True) + o_call("toolu_N1", "BrandNewTool", {"command": WRITTEN}, SHELL_OUT)),
+    obs("refused", "AC-49", ["넘긴 장면 1 "], (), ["/sample/edit.md", '"result": "실패"'], [REFUSED, WRITTEN], rows=[o_row(CALL_A)],
+        talk=O_BLOCKED + o_call("toolu_E1", "Edit", {"file_path": "/sample/edit.md", "old_string": WRITTEN, "new_string": WRITTEN}, REFUSED, True)),
+    # 뒤의 호출은 정한 도구로 다섯까지다. 사이의 다른 도구는 이름만 싣고 세지 않는다
+    obs("five-after", "AC-2", ["넘긴 장면 1 "], (), ["sample after 5", "TodoWrite", '"pattern": "sample word"', '"path": "/sample"'], ["sample after 6", "zz안싣는칸"], rows=[o_row(CALL_A)],
+        talk=O_BLOCKED + o_call("toolu_G", "Grep", {"pattern": "sample word", "path": "/sample", "glob": "zz안싣는칸"})
+        + [r for i in range(2, 7) for r in o_call(f"toolu_T{i}", "TodoWrite", {"todos": "zz안싣는칸"}) + o_bash(f"toolu_K{i}", f"sample after {i}")]),
+    obs("cap", "AC-2", [O_MANY[0], O_MANY[29], "넘긴 장면 30 ", "남은 장면 1\n"], [O_MANY[30]], [f'"call": "{O_MANY[0]}"'], [f'"call": "{O_MANY[30]}"'],
+        rows=[o_row(c, ago=600 - i) for i, c in reversed(list(enumerate(O_MANY)))], talk=[r for c in O_MANY for r in o_bash(c, "sample " + c, DENY_SAID, True)]),
+    obs("no-number", "AC-2", [O_NONE, "읽은 거절 줄 1 ", "번호 없는 줄 1 "], rows=[o_row(None)]),
+    obs("last-month", "AC-2", [CALL_A, "읽은 거절 줄 1 "], (), [CALL_A], rows=[o_row(CALL_A, ago=35 * 86400)], born=40 * 86400),
+    obs("guessed-start", "AC-2", [CALL_A, "시작 시각 추정"], (), [CALL_A], rows=[o_row(CALL_A, ago=-60)], reflog=False),
+    obs("pr", "AC-2", ["넘긴 장면 1 "], (), ['"issue": "7"', '"pr": "12"'], rows=[o_row(CALL_A)], gh='{"number": 12, "closingIssuesReferences": [{"number": 7}]}'),
+    obs("linked-talk", "AC-6", [O_NONE, "세션 기록 없음 1 "], rows=[o_row(CALL_A)], link="main"),
+    obs("linked-agent", "AC-28", [O_NONE, "장면 없음 1 "], rows=[o_row(CALL_A)], talk=o_bash("toolu_Z1", "ls"), subs=O_BLOCKED, link="subs"),
+    obs("private", "AC-2", ["권한 0o700 0o600"], (), [CALL_A], rows=[o_row(CALL_A)],
+        argv=["bash", "-c", "umask 000; python3 " + OBS_SCRIPT + " && python3 -c \"" + OBS_MODE + "\" " + OBS_FILE]),
+    obs("no-log", "AC-3", rc=2, err=["규칙 기록 폴더를 못 읽음"], rows=None),
+    obs("no-git", "AC-3", rc=2, err=["git 레포 안에서 부른다"], cwd="{talks}"),
+]
+
+
 def isolated_env(base, home, words, log):
     env = {k: v for k, v in os.environ.items() if not DROP_ENV.match(k)}
     env.update({

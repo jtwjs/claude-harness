@@ -50,6 +50,7 @@ RELOAD_LIMIT = 8000          # 압축 뒤 다시 싣는 글 전체(머리 줄부
 FAIL_MODES = ("judge", "loaded", "after-compact", "signal")   # 실패를 훅 기록에 남기는 것
 PLUGIN_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
 DENY_REPO_ENV, DENY_FILE_ENV = "CLAUDE_HARNESS_DENY_REPO", "CLAUDE_HARNESS_DENY_FILE"   # hook-log.sh 의 hook_log_deny 가 넘긴다
+SCENE_FILE = "claude-harness/block-observe.json"   # git 폴더 안 장면 파일. skills/sdd/scripts/observe_call.py 가 쓴다
 SMELLS = "code-smells.md"     # 냄새 목록 파일의 이름
 RELOAD_SKILLS = 5            # 다시 알리는 스킬 수(뒤의 것부터)
 RELOAD_WORKS = 3             # 자리를 싣는 진행 중인 작업 수(폴더 이름순)
