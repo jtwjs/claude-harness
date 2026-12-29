@@ -7,14 +7,16 @@
     {
       "step": 1,
       "name": "taken-file-place",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 58636878 · 커밋 8264864d · 받은 표시 파일의 자리를 경로 계약에 더함. 있던 장면 1256개 어긋남 0"
     },
     {
       "step": 2,
       "name": "take-handoff-hook",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 58636878"
     },
     {
       "step": 3,
