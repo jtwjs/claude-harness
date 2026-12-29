@@ -32,16 +32,25 @@ Usage:
     이 레포의 후보인지는 후보의 PR 주소로, 주소가 없으면 줄의 허브 링크를 hubFiles와 견줘 가른다(확장자는 있어도 없어도 같다).
     꼴이 다른 줄은 PR을 못 갈랐으니 글 속의 주소를 보지 않고 허브 링크로만 가른다
     반영됐는지는 같은 키의 「올림 반영」 줄이 있는지로 본다. 표의 이 레포 줄이나
-    레포를 모르는 줄에 같은 문장이 있는 후보는 다시 내지 않는다. 다른 레포의 줄과는 견주지 않는다
+    레포를 모르는 줄에 같은 문장이 있는 후보는 PR 주소로 가른다. 다른 레포의 줄과는 견주지 않는다
+        그 줄들의 PR 칸에 후보의 PR 주소가 있다      이미 옮긴 그 후보다. 다시 내지 않는다
+        없다                                         다른 PR에서 다시 나온 것이다. 「또 남」으로 낸다
+        후보나 그 줄들 모두에 PR 주소가 없다         견줄 수 없다. 「PR 주소가 없어 못 견줌」으로 낸다
+    문장은 글자가 같아야 같다. 낱말이 조금 다른 재등장은 「아직 안 옮김」 · 「옮겼다는데 허브에 없음」으로 나온다
     날짜가 secondBrain.queueSince보다 앞선 「올림 대기」 줄은 보지 않고 수만 낸다. 그날 줄과 날짜를 못 읽는 줄은 본다. 반영 줄은 날짜와
     상관없이 읽는다. queueSince가 없으면 모두 본다
     결과
         아직 안 옮김                 반영 줄이 없다
         옮겼다는데 허브에 없음       반영 줄은 있는데 표의 그 줄들에 같은 문장이 없다
         허브의 표를 못 읽어 견주지 못함
+        또 남                        표에 같은 문장이 있는데 그 줄들의 PR 칸에 이 후보의 PR 주소가 없다. 줄 끝에 표의 그 줄들을
+                                     `표의 N번 <답>`으로 낸다. 답이 넣음 · 버림인 줄도, 반영 줄이 있는 후보도 낸다.
+                                     표의 그 줄 PR 칸에 이 주소가 적히면 그친다
+        PR 주소가 없어 못 견줌       표에 같은 문장이 있는데 후보나 그 줄들 모두에 PR 주소가 없다. 옮긴 그 후보인지 또 난 것인지 모른다
         못 받음 N줄                  `규칙 후보: 못 받음`으로 적힌 줄. 키를 보인다. 「없음」이 아니다. 반영된 뒤에는 내지 않는다
         칸이 없음 N줄                줄에 규칙 후보 칸이 없다. 키를 보인다. 반영된 뒤에는 내지 않는다
         어느 레포인지 모름 N줄       맞는 레포가 없거나, 이 레포를 넣어 둘 이상이다. 못 받음 · 칸이 없음이면 그것도 같이 보인다
+                                     또 남이나 못 견줌이었을 후보도 여기로 온다. 그 줄은 끝에 `표의 N번 <답>`이 붙는다
         꼴이 다른 줄 N개             칸은 있는데 문장 · 이유 · PR로 갈리지 않는다
         없음 (올림 대기 줄 N개를 읽음 · <queueSince> 앞의 M줄은 안 봄)      N은 안 본 줄까지 넣은 수다. M이 0이면 뒤 구절은 없다
         설정 없음 · 못 읽음: <까닭>
@@ -50,7 +59,7 @@ Usage:
     결과: 후보 N · 꼴이 다른 줄 N개 · 없음 · 자리 없음(파일이나 절이 없다) · 못 읽음: <까닭>
 
 종료 코드: 이 레포의 후보를 다 알 수 있었나로 가른다
-    0   준 자리를 모두 읽었다. 없음 · 자리 없음 · 아직 안 옮김 · 옮겼다는데 허브에 없음 · 글이 보이는 「어느 레포인지 모름」도 0이다
+    0   준 자리를 모두 읽었다. 없음 · 자리 없음 · 아직 안 옮김 · 옮겼다는데 허브에 없음 · 또 남 · PR 주소가 없어 못 견줌 · 글이 보이는 「어느 레포인지 모름」도 0이다
     1   못 읽은 자리가 있거나, 꼴이 다른 줄 · 못 받음 · 칸이 없음이 있다. 이 셋은 어느 레포인지 몰라도 1이고, 다른 레포의 대기 줄이면 내지 않고 세지 않는다
     2   잘못 부름
 """
@@ -70,7 +79,8 @@ CELL = "규칙 후보:"
 DONE_MARK = " · 올림 반영 "
 UNKNOWN = "어느 레포인지 모름"
 BAD = "꼴이 다른 줄"
-PR_REPO_RE = re.compile(rf"github\.com/({ledger.REPO_RE.pattern})/pull/\d", re.I)
+AGAIN, BLIND = "또 남", "PR 주소가 없어 못 견줌"
+PR_RE = re.compile(rf"github\.com/({ledger.REPO_RE.pattern})/pull/([0-9]+)", re.I)
 
 
 class Unread(Exception):
@@ -93,8 +103,13 @@ def show(place: str, parts, lines, read: str) -> None:
         print(f"  - {x}")
 
 
+def pr_keys(text: str) -> set:
+    """글 속의 PR 주소들 → {(레포, 번호)}."""
+    return {(repo.lower(), int(number)) for repo, number in PR_RE.findall(text)}
+
+
 def pr_repos(text: str) -> set:
-    return {x.lower() for x in PR_REPO_RE.findall(text)}
+    return {repo for repo, _ in pr_keys(text)}
 
 
 def same(text: str) -> str:
@@ -171,9 +186,9 @@ def table_rows(text: str) -> list:
 
 
 def read_table(repo: str) -> tuple:
-    """허브의 표를 내고 (못 읽은 줄이 없나, 이 레포의 줄과 레포를 모르는 줄의 문장들)을 돌려준다."""
+    """허브의 표를 내고 (못 읽은 줄이 없나, {이 레포의 줄과 레포를 모르는 줄의 문장: [(번호, 답, PR 주소들)]})을 돌려준다."""
     rows = table_rows(read_text(table_file(repo), "표를"))
-    count, lines, unknown, bad, texts = dict.fromkeys(OPEN + CLOSED, 0), [], [], [], set()
+    count, lines, unknown, bad, texts = dict.fromkeys(OPEN + CLOSED, 0), [], [], [], {}
     lost = 0
     for raw in rows:
         cells = split_row(raw)
@@ -184,7 +199,7 @@ def read_table(repo: str) -> tuple:
         line = f"{number}번 · {answer} · {text} · 이유: {why} · PR: {pr}"
         repos = pr_repos(pr)
         if not repos or repo in repos:  # 다른 레포의 같은 문장으로 이 레포의 후보를 빼지 않는다
-            texts.add(same(text))
+            texts.setdefault(same(text), []).append((number, answer, pr_keys(pr)))
         if not repos:
             lost += 1
             if answer in OPEN:
@@ -227,7 +242,7 @@ def queue_lines(text: str, tail: str) -> tuple:
 
 
 def read_queue(repo: str, texts) -> bool:
-    """대기함을 낸다. texts는 read_table이 돌려준 문장들이고, 표를 못 읽었으면 None이다. 못 읽은 줄이 없으면 True."""
+    """대기함을 낸다. texts는 read_table이 돌려준 문장과 그 줄들이고, 표를 못 읽었으면 None이다. 못 읽은 줄이 없으면 True."""
     brain_root()
     if ledger.brain_cell("queue") in (None, ""):
         raise Unread("설정 없음")
@@ -243,7 +258,7 @@ def read_queue(repo: str, texts) -> bool:
     waiting, done = queue_lines(read_text(box, "대기함을"), tail)
     seen = [x for x in waiting if not (since and x[0] and x[0] < since)]
     skipped = len(waiting) - len(seen)
-    names = ("아직 안 옮김", "옮겼다는데 허브에 없음", "허브의 표를 못 읽어 견주지 못함", "못 받음", "칸이 없음", UNKNOWN, BAD)
+    names = ("아직 안 옮김", "옮겼다는데 허브에 없음", "허브의 표를 못 읽어 견주지 못함", AGAIN, BLIND, "못 받음", "칸이 없음", UNKNOWN, BAD)
     got, clean = {k: [] for k in names}, True
 
     def put(name, repos, line, unread=False):
@@ -273,6 +288,12 @@ def read_queue(repo: str, texts) -> bool:
                 put(BAD, hub, f"{key} · {CELL} {value} ({BAD})", unread=True)
             elif texts is None or same(text) not in texts:
                 put(names[0] if key not in done else names[2] if texts is None else names[1], pr_repos(pr) or hub, line)
+            else:
+                rows, mine, repos = texts[same(text)], pr_keys(pr), pr_repos(pr) or hub
+                if any(mine & prs for _, _, prs in rows):  # 이미 옮긴 그 후보다
+                    continue
+                seen_in = " · 표의 " + " · ".join(f"{number}번 {answer}" for number, answer, _ in rows)
+                put(AGAIN if mine and any(prs for _, _, prs in rows) else BLIND, repos, line + seen_in)
     parts = [f"{k} {len(v)}{'줄' if k in ('못 받음', '칸이 없음', UNKNOWN) else '개'}" for k, v in got.items() if v]
     show("대기함", parts, [f"{k}: {x}" for k, v in got.items() for x in v],
          f"올림 대기 줄 {len(waiting)}개를 읽음" + (f" · {since} 앞의 {skipped}줄은 안 봄" if skipped else ""))

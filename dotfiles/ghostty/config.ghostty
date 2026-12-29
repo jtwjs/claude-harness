@@ -7,8 +7,31 @@ font-family = "MesloLGS NF"
 # 한글은 D2Coding으로 (앞 글꼴에 없는 글자를 뒤 글꼴이 채운다)
 font-family = "D2Coding"
 font-size = 13
-# 색 테마: 다크 하나만 (밝은 모드로 바뀌어도 흰 배경이 되지 않게)
-theme = Catppuccin Mocha
+# 색: 어두운 색 하나만 (밝은 모드로 바뀌어도 흰 배경이 되지 않게)
+# 테마를 두지 않고 색을 직접 적는다. 그래서 시스템 밝기를 따르지 않는다. 안 적은 팔레트 칸은 Ghostty 기본값이다
+background = #1F2229
+foreground = #D8DCE5
+cursor-color = #3F98DF
+cursor-text = #1F2229
+selection-background = #3371B2
+selection-foreground = #F3F5F9
+# 흐린 글자. 기본값 0.5는 이 배경에서 대비 4.0이라 잘 안 읽힌다. 0.6이면 5.1이다
+faint-opacity = 0.6
+# 팔레트: 빨강 · 초록 · 노랑 · 파랑 · 청록 · 회색, 그다음이 각각의 밝은 짝.
+# herdr와 상태판이 이 번호로 색을 고른다. 파랑(4)은 고른 탭 · 고른 칸의 테두리 · 진행 중에 쓴다
+palette = 1=#E27391
+palette = 2=#67BE90
+palette = 3=#E7DC96
+palette = 4=#3F98DF
+palette = 6=#29C6B0
+palette = 7=#ABB0BC
+palette = 8=#575C68
+palette = 9=#EF91A5
+palette = 10=#89D4AB
+palette = 11=#F6EFC1
+palette = 12=#63ACE5
+palette = 14=#8DDACE
+palette = 15=#F3F5F9
 # 창 안쪽 여백
 window-padding-x = 8
 window-padding-balance = true
