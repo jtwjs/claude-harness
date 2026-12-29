@@ -1620,17 +1620,9 @@ def _stuck_rows(model: dict, groups: List[TrackGroup], width: int) -> List[Row]:
 
 
 def _urgent_rows(model: dict, stuck: List[Row], width: int) -> List[Row]:
-    """급한 줄: 막힘 → 내 차례 → 기한(지난 것 → 오늘 것). 이름표 · 이름 · 오른쪽에 무엇과 기다린 시간.
-    승인 창은 막힘 줄에 있어 내 차례 줄에서 뺀다. 그래서 내 차례의 줄은 첫 줄의 수보다 적을 수 있다."""
-    at = model.get("at")
-    turns = [[f for f in g if f.get("kind") != "blocked"] for g in turn_groups(model.get("my_turn"))]
-    turns = [g for g in turns if g]
-    waits = [_turn_wait(g, at) if _num(at) else "" for g in turns]
+    """급한 줄: 막힘 → 기한(지난 것 → 오늘 것). 내 차례는 첫 줄의 수만 보이고 이름은 할 일 탭에 있다."""
     due = sorted(_ledger_items(model, "날짜 지남")[0], key=lambda x: bool(x.get("오늘")))
-    rows = [(LABEL_TURN, YELLOW, name, "  ".join(x for x in (_fit(_turn_what(g), _TURN_WHAT_MAX), wait) if x))
-            for g, name, wait in zip(turns, _turn_names(model, turns), waits)]
-    rows += [(LABEL_DUE, YELLOW, _waiting_text(x), "") for x in due]
-    return stuck + [Row(ROW_KEEP, _urgent_text(*row, width)) for row in rows]
+    return stuck + [Row(ROW_KEEP, _urgent_text(LABEL_DUE, YELLOW, _waiting_text(x), "", width)) for x in due]
 
 
 def _board_rows(model: dict, width: int) -> List[Row]:
@@ -1996,21 +1988,18 @@ def _panel_recent(model: dict, width: int, now: float) -> List[str]:
                             width, gap=3 if wide else 2) for stamp, kind, what, side in rows]
 
 
-def _panel_vault(model: dict, width: int, now: float) -> List[str]:
-    """볼트와 릴리스 절(앞 빈 줄 포함). 0인 줄은 빼고, 보일 것이 없으면 []."""
+def _panel_vault(model: dict, width: int) -> List[str]:
+    """볼트와 릴리스 절(앞 빈 줄 포함). 0인 줄은 빼고, 보일 것이 없으면 []. 설정 자동 받기는 urgent_line이 보인다."""
     def q(v) -> str:
         return "?" if v is None else _plain(v)
 
     ahead = (model.get("vault") or {}).get("ahead")
     harness = model.get("harness") or {}
-    stalled = sync_line(model.get("dotfiles"), now)
     vault: List[str] = []
     if ahead != 0:
         vault.append(f"볼트 push 안 한 커밋 {q(ahead)}")
     if harness.get("unreleased") != 0:
         vault.append(f"하네스 릴리스 대기 PR {q(harness.get('unreleased'))} · 설치본 {q(harness.get('installed'))}")
-    if stalled:
-        vault.append(stalled)
     gh = model.get("gh") or {}
     if not vault and gh.get("ok") is not False:
         return []
@@ -2047,7 +2036,7 @@ def render_panel(model: dict, width: int, rows: int, now: float, clock: Optional
     clock은 「내 차례」 오른쪽에 둘 시각이다. 탭 줄이 이미 보이면 ""를 준다."""
     lines, row_threads, key_rows = _panel_turn(model, width, now, panel_clock(model, now) if clock is None else clock)
     recent = _panel_recent(model, width, now)
-    below = _panel_vault(model, width, now)
+    below = _panel_vault(model, width)
 
     # 높이: 맨 아래 줄은 키 안내
     # 화면에 남은 줄의 숫자 키만 돌려준다(잘린 줄의 숫자는 보이지 않으니 열리지도 않아야 한다)
