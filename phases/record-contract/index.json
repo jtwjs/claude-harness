@@ -81,9 +81,9 @@
     {
       "step": 11,
       "name": "review-round-1-fixes",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 d4af593efb2dec6e7583706513916431d7e28532"
+      "summary": "테스트 d4af593efb2dec6e7583706513916431d7e28532. 장면 53개 · 정본 검사 어긋남 0"
     }
   ],
   "reviews": [
@@ -99,22 +99,22 @@
         {
           "grade": "🟡",
           "text": "1ec0e15-2(코드) 게이트가 SIGTERM으로 끊기면 줄이 없다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟢",
           "text": "1ec0e15(코드) 지금 폴더가 지워졌을 때 fact_use 가 추적 글로 끝난다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟢",
           "text": "1ec0e15(코드) 검증할 폴더가 없을 때 두 게이트의 결과 낱말이 다르다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟡",
           "text": "1ec0e15-1(글) 나중에 준 사실의 자리가 같은 글의 앞 규칙과 어긋난다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         }
       ]
     }
