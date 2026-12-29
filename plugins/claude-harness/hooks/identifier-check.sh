@@ -46,4 +46,6 @@ case "$rc:$n" in
   2:?*) HOOK_RESULT=blocked; HOOK_DETAIL="hits=$n" ;;
   *) HOOK_RESULT=error ;;
 esac
+# 검사를 못 해서 막은 줄과 지나간 줄을 기록에서 가른다(ADR-136)
+if [ "$HOOK_RESULT" = error ] && [ "$rc" -eq 2 ]; then HOOK_DETAIL=blocked; fi
 exit "$rc"
