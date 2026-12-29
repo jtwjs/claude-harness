@@ -1397,13 +1397,14 @@ def _doing_line(item: dict, width: int) -> str:
     return _columns([(LABEL_NOW, _ROLE_W, "<", DIM), (_some_names(steps, width - _ROLE_W - 6), None, "<", 0)], width, indent=4)
 
 
-_BAND = {"done": ("▂", BLUE, True), "doing": ("▂▂", BLUE, False), "waiting": ("▂▂", YELLOW, False)}  # 상태 → (글자, 색, 흐리게)
+# 상태 → (글자, 색, 흐리게). 줄 바닥에 붙는 글자(▂)는 아래 줄의 막대로 읽혀서 줄 가운데 글자를 쓴다
+_BAND = {"done": ("━", BLUE, True), "doing": ("━━", BLUE, False), "waiting": ("━━", YELLOW, False)}
 
 
 def _progress_band(states: List[str], width: int) -> str:
     """작업들의 상태 → 막대 한 줄. 작업 하나가 한 칸이다. 하는 중과 사용자를 기다리는 칸은 두 글자다.
-    끝난 칸은 흐린 파랑, 하는 중은 파랑, 기다림은 노랑, 안 한 칸은 흐린 선이다. 폭에 다 안 들어가면 ""."""
-    cells = [_BAND.get(x, ("▁", 0, True)) for x in states]
+    끝난 칸은 흐린 파랑, 하는 중은 파랑, 기다림은 노랑, 안 한 칸은 흐린 가는 선이다. 폭에 다 안 들어가면 ""."""
+    cells = [_BAND.get(x, ("─", 0, True)) for x in states]
     if not cells or 4 + sum(len(text) + 1 for text, _, _ in cells) - 1 > width:
         return ""
 
