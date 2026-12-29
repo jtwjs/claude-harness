@@ -1,0 +1,63 @@
+{
+  "project": "claude-harness",
+  "phase": "record-contract",
+  "docs": "docs/plans/plugin-observe-2026-12-29",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "record-contract-file",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "hook-log-call-origin",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "gate-lines",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "fact-use-script",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "fact-use-text",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 6,
+      "name": "plugin-root-file",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 7,
+      "name": "project-hook-text",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 8,
+      "name": "terms-and-version",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 9,
+      "name": "real-environment",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
