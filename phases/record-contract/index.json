@@ -88,9 +88,9 @@
     {
       "step": 12,
       "name": "flow-reader-place",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 471a3451c5cc16cefdd48e8b52ebff76a03c8509"
+      "summary": "테스트 471a3451c5cc16cefdd48e8b52ebff76a03c8509. 글 한 줄이 step 글과 같다"
     }
   ],
   "reviews": [
