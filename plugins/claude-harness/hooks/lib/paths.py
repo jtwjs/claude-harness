@@ -51,7 +51,7 @@ def _lookup(data, key):
     return node
 
 
-LOCAL_KEYS = ("dir", "machine", "privatePatterns", "ruleLog")
+LOCAL_KEYS = ("dir", "machine", "privatePatterns", "ruleLog", "handoffTaken")
 
 
 def _local(data):
@@ -123,16 +123,31 @@ def private_list():
     return None
 
 
+def _under_local(key):
+    """local.dir 아래 local.<key> 의 경로. 둘 가운데 하나라도 없거나 비면 ContractUnreadable."""
+    local = _local(_contract())
+    for k in ("dir", key):
+        if not local.get(k):
+            raise ContractUnreadable(f"local.{k} 가 없거나 비었다")
+    return os.path.expanduser(_join_tilde(local["dir"], local[key]))
+
+
 def rule_log_dir():
     """규칙 기록 폴더(ADR-078 D9). 환경 변수 CLAUDE_HARNESS_RULE_LOG 가 있으면 그 폴더. 만들지는 않는다."""
     env = os.environ.get("CLAUDE_HARNESS_RULE_LOG")
     if env:
         return env
-    local = _local(_contract())
-    for k in ("dir", "ruleLog"):
-        if not local.get(k):
-            raise ContractUnreadable(f"local.{k} 가 없거나 비었다")
-    return os.path.expanduser(_join_tilde(local["dir"], local["ruleLog"]))
+    return _under_local("ruleLog")
+
+
+def handoff_taken_file():
+    """받은 표시 파일(ADR-136). 만들지는 않는다.
+    CLAUDE_HARNESS_HOOK_LOG 가 있으면 그 파일과 같은 폴더다. 시험으로 돈 줄이 실제 표시에 섞이지 않게 한다."""
+    path = _under_local("handoffTaken")
+    hook_log = os.environ.get("CLAUDE_HARNESS_HOOK_LOG")
+    if hook_log:
+        return os.path.join(os.path.dirname(os.path.abspath(hook_log)), os.path.basename(path))
+    return path
 
 
 def _print_value(value):
