@@ -4243,6 +4243,21 @@ HND_THREE = [h_row(drop=["id"]), "sample not json " + HND_ORDER, h_row(rule="blo
 HND_NOT_JSON = b"sample \xff not json \r"
 HND_OLD_BAD = functools.partial(h_old, bad="꼴 다름")
 HND_MARK_BAD = functools.partial(h_mark, bad="꼴 다름")
+# 잠금을 기다린 시간만 잰다. 장면 전체 시간으로 재면 바쁜 컴퓨터에서 정상 코드도 어긋난다
+HND_WAIT = """
+import fcntl, sys, time
+sys.path.insert(0, sys.argv[1])
+import handoff
+held = open(sys.argv[2], "a")
+fcntl.flock(held, fcntl.LOCK_EX)
+start, said = time.monotonic(), "잡음"
+try:
+    handoff.open_taken(sys.argv[2])
+except handoff.Trouble as e:
+    said = str(e)
+took = time.monotonic() - start
+print(f"{said} · 2초쯤 {1.9 < took < 3.5}")
+"""
 HND_ROOM = """
 import json, sys
 sys.path.insert(0, sys.argv[1])
@@ -4312,7 +4327,8 @@ SCENES += [
         [h_row(), h_row("h-0002")], taken="sample {\n" + h_old("1.0.0", id="h-0001") + '\n{"t": "2026'),
     hnd("short-write", "상황", [h_ran(1, log="error", detail="short-write"), HND_NEW, *(h_mark("옛것", "1.0.0", "/sample/handoff.jsonl", "s-0000", id=f"o-{i}") for i in range(4)), "늘어난 바이트 0\n"],
         HND_ONE, taken="".join(h_old("1.0.0", id=f"o-{i}") + "\n" for i in range(4)), drive="short"),
-    hnd("held", "상황", ["1 종료 0 글 없음 오류 글 0 기록 error ["], HND_ONE, runs=2, drive="held", counts=[["쥔 동안 받은 표시 0\n", 1], [h_shown(2, h_line()), 1]], expect={"max_s": 5}),
+    hnd("held", "상황", ["1 종료 0 글 없음 오류 글 0 기록 error ["], HND_ONE, runs=2, drive="held", counts=[["쥔 동안 받은 표시 0\n", 1], [h_shown(2, h_line()), 1]], expect={"max_s": 10}),
+    {"id": "hnd-wait", "ac": "상황", "setup": "plain", "cwd": "{repo}", "argv": ["python3", "-c", HND_WAIT, "{hooks}/lib", "{base}/sample-taken.jsonl"], "expect": {"rc": 0, "out_has": ["lock · 2초쯤 True\n"]}},
     hnd("race", "상황", ["둘 가운데 실은 쪽 1\n", HND_NEW, h_mark(id="h-0001")], HND_ONE, drive="race"),
     hnd("real-place", "상황", [h_shown(1, h_line()).replace("기록 shown [rows=1 bad=0 left=0]", "기록 없음"), HND_NEW, h_mark(id="h-0001")], HND_ONE, drive="real-place",
         taken_at="{home}/.config/claude-harness/handoff-taken.jsonl", expect={"absent": [HND_TAKEN]}),
