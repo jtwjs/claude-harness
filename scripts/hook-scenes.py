@@ -3923,6 +3923,83 @@ SCENES += [
 ]
 
 
+# ── 플러그인 폴더의 경로를 적는 세션 시작 훅(ADR-136) ─────────────────────────
+ROOT_INPUT = json.dumps({"session_id": "s-0001", "hook_event_name": "SessionStart", "source": "startup", "cwd": "{repo}"})
+# 훅을 한 번이나 여럿 동시에 돌리고, 파일의 글이 이 플러그인의 경로 한 줄인지와 남은 파일을 낸다
+ROOT_RUN = r"""
+import glob, json, os, subprocess, sys
+hooks, home, times, apart = sys.argv[1:]
+hook_log = os.environ["CLAUDE_HARNESS_HOOK_LOG"]
+if not apart:   # 실제 자리에 쓰게 하고, 훅 기록은 끝난 뒤 장면이 보는 자리로 옮긴다
+    del os.environ["CLAUDE_HARNESS_HOOK_LOG"]
+top = os.path.dirname(hook_log) if apart else home + "/.config/claude-harness"
+path, want, raw = top + "/plugin-root", os.path.dirname(os.path.realpath(hooks)) + "\n", sys.stdin.read()
+def state():
+    return (os.stat(path).st_ino, os.stat(path).st_mtime_ns) if os.path.isfile(path) else None
+before = state()
+ran = [subprocess.Popen([sys.executable, hooks + "/lib/plugin_root.py"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) for _ in range(int(times))]
+said = [r.communicate(raw) + (r.returncode,) for r in ran]
+for f in [] if apart else glob.glob(home + "/.claude/harness-hook-log/*.tsv"):
+    open(hook_log, "a", encoding="utf-8").write(open(f, encoding="utf-8").read())
+print("조용히 끝남", all(x == ("", "", 0) for x in said))
+print("맞는 한 줄", os.path.isfile(path) and open(path, encoding="utf-8").read() == want, "그대로", before is not None and state() == before, "링크", os.path.islink(path))
+print("폴더 안", sorted(os.listdir(top)) if os.path.isdir(top) else None)
+if os.path.isfile(path):
+    print("권한", oct(os.stat(path).st_mode & 0o777), oct(os.stat(top).st_mode & 0o777))
+"""
+
+
+def setup_rooted(base, home, env, have=None):
+    """have 는 하네스 폴더에 미리 둔 것이다."""
+    names = setup_plain(base, home, env)
+    top = os.path.join(home, ".config", "claude-harness")
+    path = os.path.join(top, "plugin-root")
+    if have:
+        os.makedirs(top, 0o700)
+    if have in ("same", "old", "empty"):
+        with open(path, "w", encoding="utf-8") as f:
+            f.write({"same": os.path.dirname(os.path.realpath(HOOKS)) + "\n", "old": "/nonexistent/old\n", "empty": ""}[have])
+        os.chmod(path, 0o600)
+        os.utime(path, (1, 1))
+    elif have == "folder":
+        os.makedirs(os.path.join(path, "x"))
+    elif have == "link":
+        with open(os.path.join(base, "other.txt"), "w", encoding="utf-8") as f:
+            f.write("그대로")
+        os.symlink(os.path.join(base, "other.txt"), path)
+    elif have == "shut":
+        os.chmod(top, 0o500)
+    return names
+
+
+def prt(id_, ac, out, times=1, have=None, failed=False, has=(), apart="", absent=()):
+    SETUPS["rooted-" + id_] = functools.partial(setup_rooted, have=have)
+    return {"id": "prt-" + id_, "ac": ac, "setup": "rooted-" + id_, "cwd": "{repo}", "stdin": ROOT_INPUT, "argv": ["python3", "-c", ROOT_RUN, "{hooks}", "{home}", str(times), apart],
+            "expect": {"rc": 0, "out_has": ["조용히 끝남 True\n", *out], "log_count": 1 if failed else 0, "file_has": list(has), "absent": list(absent),
+                       **({"log": "error", "log_session": "s-0001", "log_call": "", "log_origin": "", "file_has": [*has, ["{base}/hook-log.tsv", "\tplugin-root\terror\t"]],
+                           "file_lacks": [["{base}/hook-log.tsv", "{base}/"], ["{base}/hook-log.tsv", "claude-harness"]]} if failed else {})}}
+
+
+ROOTED = ["맞는 한 줄 True 그대로 False 링크 False\n", "폴더 안 ['plugin-root']\n", "권한 0o600 0o700\n"]
+SCENES += [
+    prt("none", "AC-52", ROOTED),
+    prt("old", "AC-52", ROOTED, have="old"),
+    prt("empty", "AC-52", ROOTED, have="empty"),
+    prt("same", "AC-52", ["맞는 한 줄 True 그대로 True 링크 False\n", "폴더 안 ['plugin-root']\n"], have="same"),
+    prt("race", "AC-52", ROOTED, times=12, have="old"),
+    prt("link", "AC-52", ROOTED, have="link", has=[["{base}/other.txt", "그대로"]]),
+    prt("apart", "AC-52", ["맞는 한 줄 True 그대로 False 링크 False\n"], apart="1", absent=["{home}/.config/claude-harness/plugin-root"]),
+    prt("shut", "AC-53", ["맞는 한 줄 False", "폴더 안 []\n"], have="shut", failed=True),
+    prt("folder", "AC-53", ["맞는 한 줄 False", "폴더 안 ['plugin-root']\n"], have="folder", failed=True),
+    {"id": "prt-registered", "ac": "AC-52", "setup": "plain", "cwd": "{repo}", "argv": ["python3", "-c", r"""
+import json, sys
+events = json.load(open(sys.argv[1]))["hooks"]
+found = [(e, g.get("matcher", ""), h.get("timeout")) for e, gs in events.items() for g in gs for h in g["hooks"] if "plugin_root.py" in h["command"]]
+print("등록", found)
+""", "{hooks}/hooks.json"], "expect": {"rc": 0, "out_has": ["등록 [('SessionStart', '', 10)]\n"]}},
+]
+
+
 # ── 막힌 장면을 추리는 스크립트(ADR-136) ────────────────────────────────────
 OBS_BRANCH = "feature/sample"
 OBS_FILE = "{gitdir}/claude-harness/block-observe.json"
