@@ -51,7 +51,7 @@ def _lookup(data, key):
     return node
 
 
-LOCAL_KEYS = ("dir", "machine", "privatePatterns", "ruleLog", "handoffTaken")
+LOCAL_KEYS = ("dir", "machine", "privatePatterns", "ruleLog", "handoffTaken", "factUse")
 
 
 def _local(data):
@@ -148,6 +148,12 @@ def handoff_taken_file():
     if hook_log:
         return os.path.join(os.path.dirname(os.path.abspath(hook_log)), os.path.basename(path))
     return path
+
+
+def fact_use_file():
+    """받은 사실을 쓴 기록 파일(ADR-136). 만들지는 않는다.
+    훅이 아니라 사람이나 세션이 부르는 스크립트가 써서 CLAUDE_HARNESS_HOOK_LOG 를 보지 않는다. 시험은 HOME 을 바꿔서 한다."""
+    return _under_local("factUse")
 
 
 def _print_value(value):

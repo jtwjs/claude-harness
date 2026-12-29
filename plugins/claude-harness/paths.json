@@ -6,7 +6,8 @@
     "machine": "machine.json",
     "privatePatterns": "company-patterns",
     "ruleLog": "rule-log",
-    "handoffTaken": "handoff-taken.jsonl"
+    "handoffTaken": "handoff-taken.jsonl",
+    "factUse": "fact-use.jsonl"
   },
   "machineDefaults": { "syncCheckout": "", "vault": "" }
 }
