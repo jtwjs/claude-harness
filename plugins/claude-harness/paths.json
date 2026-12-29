@@ -7,7 +7,8 @@
     "privatePatterns": "company-patterns",
     "ruleLog": "rule-log",
     "handoffTaken": "handoff-taken.jsonl",
-    "factUse": "fact-use.jsonl"
+    "factUse": "fact-use.jsonl",
+    "pluginRoot": "plugin-root"
   },
   "machineDefaults": { "syncCheckout": "", "vault": "" }
 }

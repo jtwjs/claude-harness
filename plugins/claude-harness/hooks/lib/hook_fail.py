@@ -1,4 +1,4 @@
-"""파이썬을 바로 부르는 기록 훅과 게이트가 훅 기록에 한 줄을 남긴다. rule_log.py · review_status.py 와 게이트 스크립트 넷이 쓴다.
+"""파이썬을 바로 부르는 기록 훅과 게이트가 훅 기록에 한 줄을 남긴다. rule_log.py · review_status.py · plugin_root.py 와 게이트 스크립트 넷이 쓴다.
 
 record 는 실패한 자리에서만 부르고 결과가 늘 error 다. log 는 다른 결과 낱말도 남긴다(관측 줄을 쓴 뒤의 pass 한 줄, ADR-136).
 gate 는 게이트 스크립트의 main 을 감싸 끝날 때 한 줄을 남긴다(ADR-136 D5).

@@ -51,7 +51,7 @@ def _lookup(data, key):
     return node
 
 
-LOCAL_KEYS = ("dir", "machine", "privatePatterns", "ruleLog", "handoffTaken", "factUse")
+LOCAL_KEYS = ("dir", "machine", "privatePatterns", "ruleLog", "handoffTaken", "factUse", "pluginRoot")
 
 
 def _local(data):
@@ -154,6 +154,16 @@ def fact_use_file():
     """받은 사실을 쓴 기록 파일(ADR-136). 만들지는 않는다.
     CLAUDE_HARNESS_HOOK_LOG 가 있으면 그 파일과 같은 폴더다. 시험으로 돈 줄이 실제 기록에 섞이지 않게 한다."""
     path = _under_local("factUse")
+    hook_log = os.environ.get("CLAUDE_HARNESS_HOOK_LOG")
+    if hook_log:
+        return os.path.join(os.path.dirname(os.path.abspath(hook_log)), os.path.basename(path))
+    return path
+
+
+def plugin_root_file():
+    """플러그인 폴더의 경로를 적는 파일(ADR-136). 만들지는 않는다.
+    CLAUDE_HARNESS_HOOK_LOG 가 있으면 그 파일과 같은 폴더다. 시험으로 연 세션이 실제 파일을 시험용 플러그인 폴더로 바꾸지 않게 한다."""
+    path = _under_local("pluginRoot")
     hook_log = os.environ.get("CLAUDE_HARNESS_HOOK_LOG")
     if hook_log:
         return os.path.join(os.path.dirname(os.path.abspath(hook_log)), os.path.basename(path))
