@@ -53,14 +53,15 @@
       "name": "project-hook-text",
       "status": "pending",
       "tdd": false,
-      "summary": "테스트 5da87654a99294ab54cc5d548b331823756d5956"
+      "summary": "테스트 3d14ce95779d498f824735b8a532f1465d67a6d1",
+      "error_message": "셸 예를 set -e 를 켠 훅에 옮기면 막기가 풀려 step 글을 고침"
     },
     {
       "step": 8,
       "name": "terms-and-version",
       "status": "pending",
       "tdd": false,
-      "summary": "테스트 5da87654a99294ab54cc5d548b331823756d5956"
+      "summary": "테스트 3d14ce95779d498f824735b8a532f1465d67a6d1"
     },
     {
       "step": 9,
