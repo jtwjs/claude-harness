@@ -19,13 +19,16 @@
 - 배운 것: 다음 작업이 다르게 할 것 (없으면 "없음")
 - 막힌 지점: 판정 실패 · blocked · 재지시 · 리뷰 🔴 · 손으로 우회한 것 (없으면 "없음")
 - 원인 축: 맥락(CLAUDE.md·rules) / 검증(테스트·verify) / 도구(스킬·훅·MCP) / 코드(구조·패턴) / 공유(팀에 안 퍼짐). 사고면 아래 「사고 원인 판정」의 갈래를 괄호로 붙인다(예: `맥락(안 실림)`)
+- 지난 배운 것: 지시문 「지난 배운 것」 칸의 줄 그대로 → 지킴 · 못 지킴 · 걸리지 않음 가운데 하나(걸리지 않음은 그 상황이 한 번도 없었을 때만) · 근거 한 구절(이번 일의 커밋 · 명령 출력 · 리뷰 지적. 못 대면 "근거 없음") (지시문이 없거나 그 칸이 "없음"이면 "받은 것 없음")
 - 다음 후보: 아직 안 놓은 다리 (선택)
 - 확인 결과: 리뷰 절차 글과 이 글이 회고에 적으라고 한 줄 (있을 때만)
 ```
 
+「지난 배운 것」 줄에 옮기는 줄과 근거에는 「 · 막힌 지점」 · 「 · 다음 후보」 글자를 쓰지 않는다. 보고의 회고 줄을 읽는 쪽이 이 글자로 칸을 나눠서, 들어가면 대기 줄 명령이 멈추거나 저장소에서 틀리게 나뉜다.
+
 이 글이 회고에 적으라고 한 줄(「사고 판정 못 함」 · 「감사 못 함」 · 감사에서 넘친 줄 · 「안 남긴 이유」 · `REFLECT 건너뜀`)은 「확인 결과」에 적는다.
 
-숫자 줄의 step · 완료는 `phases/{task}/index.json`의 step 수와 `completed` 수, 되돌려 보냄은 index.json 각 step `error_message`에 쌓인 판정 실패 줄 수다(`${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/implement.md` 「② IMPLEMENT」 5). 막힌 지점은 index.json의 `error_message` · `blocked_reason`, 판정 실패, 세션의 재지시·재교정, 리뷰 🔴에서 **모은다** — 기억으로 쓰지 않는다. 막힌 지점이 0이면 "막힌 지점 없음" 한 줄로 끝.
+숫자 줄의 step · 완료는 `phases/{task}/index.json`의 step 수와 `completed` 수, 되돌려 보냄은 index.json 각 step `error_message`에 쌓인 판정 실패 줄 수다(`${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/implement.md` 「② IMPLEMENT」 5). 막힌 지점은 index.json의 `error_message` · `blocked_reason`, 판정 실패, 세션의 재지시·재교정, 리뷰 🔴에서 **모은다** — 기억으로 쓰지 않는다. 막힌 지점이 0이면 그 줄은 "막힌 지점 없음" 한 줄로 끝.
 
 넘겨받은 사실(지시문의 「개인 기록 관련 사실」)이 있으면 결과와 한 번 견줘 안 쓴 것과 틀린 것을 고른다. 뜻과 꼴은 `${CLAUDE_PLUGIN_ROOT}/docs/track-common.md` 「끝나면 지휘에 보고」의 「실은 사실」에 있다. 이 줄은 지휘에 보내는 끝 보고에만 쓰고, 회고와 PR에는 쓰지 않는다. 틀림이면 무엇이 왜 틀렸는지와 근거를 `${CLAUDE_PLUGIN_ROOT}/skills/sdd/references/ship.md` 「올릴 것」의 「반대 근거」에 적는다. 회고에 새 칸을 만들지 않는다.
 
