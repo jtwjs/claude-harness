@@ -4165,6 +4165,9 @@ def setup_handoff(base, home, env, lines=None, end="\n", taken=None, how="", fol
     path = os.path.join(source, "handoff.jsonl")
     if how == "folder":
         os.makedirs(path)
+    elif how == "source-pipe":
+        os.makedirs(source)
+        os.mkfifo(path)
     elif lines is not None:
         os.makedirs(source)
         with open(path, "wb") as f:
@@ -4181,6 +4184,8 @@ def setup_handoff(base, home, env, lines=None, end="\n", taken=None, how="", fol
         os.symlink(mark + ".real", mark)
     elif how == "taken-folder":
         os.makedirs(mark)
+    elif how == "taken-pipe":
+        os.mkfifo(mark)
     elif how in ("no-read", "no-write"):
         os.chmod(mark, 0 if how == "no-read" else 0o400)
     if folder:
@@ -4238,7 +4243,17 @@ HND_THREE = [h_row(drop=["id"]), "sample not json " + HND_ORDER, h_row(rule="blo
 HND_NOT_JSON = b"sample \xff not json \r"
 HND_OLD_BAD = functools.partial(h_old, bad="꼴 다름")
 HND_MARK_BAD = functools.partial(h_mark, bad="꼴 다름")
-HND_MANY = [h_row(f"m-{i:02}") for i in range(1, 22)]
+HND_ROOM = """
+import json, sys
+sys.path.insert(0, sys.argv[1])
+import handoff
+day, big = "2026-12-29T10:00:00.123456789+09:00", 10 ** 9 - 1
+row = {"v": 1, "id": "i" * 80, "t": day, "act": handoff.WRONG, "kind": "훅", "rule": "r" * 80 + "/" + "p" * 60, "repo": "s" * 100, "state": "a" * 40,
+       "call": "c" * 80, "rule_ver": "0" * 64, "basis": {"from": day, "to": day, **{key: big for key, _ in handoff.COUNTS}}}
+text = handoff.render([handoff.parse(json.dumps(row).encode())] * handoff.LIMIT, big, big)
+print(f"줄 {handoff.LIMIT} · 10,000자 안 {len(text) < 10000}")
+"""
+HND_MANY = [h_row(f"m-{i:02}") for i in range(1, 12)]
 
 SCENES += [
     hnd("two", "AC-10", [h_shown(1, h_line(), h_line("h-0002")), h_ran(2), HND_NEW, h_mark(id="h-0001"), h_mark(id="h-0002")], [h_row(), h_row("h-0002")], runs=2,
@@ -4276,12 +4291,17 @@ SCENES += [
         ["sample not json", h_row()], taken=HND_OLD_BAD("1.0.0", sum=h_sum("sample not json")) + "\n", how="bare", hook="{bare}/handoff-take.sh"),
     # 상황별 동작
     hnd("rejects", "R-8", [h_shown(1, h_line(), bad=len(HND_BAD_ROWS)), HND_NEW], [*HND_BAD_ROWS, h_row()], counts=[['"bad": "꼴 다름"', len(HND_BAD_ROWS)]]),
-    hnd("keeps", "R-8", h_shown(1, *(said for _, said in HND_KEPT)), [ln for ln, _ in HND_KEPT]),
-    hnd("many", "상황", [h_shown(1, *(h_line(f"m-{i:02}") for i in range(1, 21)), bad=1, left=1), h_shown(2, h_line("m-21")), h_ran(3)], ["sample not json", *HND_MANY], runs=3,
-        counts=[["표시 지금", 22]]),
+    *(hnd(f"keeps-{n}", "R-8", h_shown(1, *(said for _, said in part)), [ln for ln, _ in part]) for n, part in enumerate((HND_KEPT[:8], HND_KEPT[8:]), 1)),
+    hnd("many", "상황", [h_shown(1, *(h_line(f"m-{i:02}") for i in range(1, 11)), bad=1, left=1), h_shown(2, h_line("m-11")), h_ran(3)], ["sample not json", *HND_MANY], runs=3,
+        counts=[["표시 지금", 12]]),
+    # 훅이 싣는 글이 10,000자를 넘으면 Claude Code가 앞부분만 싣는다. 가장 긴 값으로 한 번에 싣는 줄을 다 채워 잰다
+    {"id": "hnd-room", "ac": "상황", "setup": "plain", "cwd": "{repo}", "argv": ["python3", "-c", HND_ROOM, "{hooks}/lib"], "expect": {"rc": 0, "out_has": ["줄 10 · 10,000자 안 True\n"]}},
+    hnd("same-bad", "상황", [h_shown(1, bad=1), HND_NEW, HND_MARK_BAD(sum=h_sum("sample not json"))], ["sample not json"] * 2),
     hnd("same-id", "상황", [h_shown(1, h_line()), h_ran(2), HND_NEW, h_mark(id="h-0001")], [h_row(), "", h_row(rule="other-rule")], runs=2),
     hnd("empty-file", "상황", [h_ran(1), HND_NONE], [], end=""),
     hnd("source-folder", "상황", "1 종료 0 글 없음 오류 글 0 기록 error [", how="folder", expect={"absent": [HND_TAKEN], "file_lacks": [["{base}/hook-log.tsv", "{home}"]]}),
+    hnd("source-pipe", "상황", h_ran(1, log="error", detail="source-not-file"), how="source-pipe", expect={"absent": [HND_TAKEN], "max_s": 5}),
+    hnd("taken-pipe", "상황", h_ran(1, log="error", detail="taken-not-file"), HND_ONE, how="taken-pipe", drive="sealed", expect={"max_s": 5}),
     hnd("source-sealed", "상황", "1 종료 0 글 없음 오류 글 0 기록 error [", HND_ONE, how="source-sealed", expect={"absent": [HND_TAKEN], "file_lacks": [["{base}/hook-log.tsv", "{home}"]]}),
     *(hnd("relative-" + name, "상황", ["1 종료 0 글 없음 오류 글 0 기록 error ["], HND_ONE, env={var: "sample"}, expect={"absent": [HND_TAKEN]})
       for name, var in (("data", "PLAYBACK_DATA_DIR"), ("state", "XDG_STATE_HOME"))),
@@ -4292,7 +4312,7 @@ SCENES += [
         [h_row(), h_row("h-0002")], taken="sample {\n" + h_old("1.0.0", id="h-0001") + '\n{"t": "2026'),
     hnd("short-write", "상황", [h_ran(1, log="error", detail="short-write"), HND_NEW, *(h_mark("옛것", "1.0.0", "/sample/handoff.jsonl", "s-0000", id=f"o-{i}") for i in range(4)), "늘어난 바이트 0\n"],
         HND_ONE, taken="".join(h_old("1.0.0", id=f"o-{i}") + "\n" for i in range(4)), drive="short"),
-    hnd("held", "상황", ["1 종료 0 글 없음 오류 글 0 기록 error ["], HND_ONE, runs=2, drive="held", counts=[["쥔 동안 받은 표시 0\n", 1], [h_shown(2, h_line()), 1]], expect={"max_s": 10}),
+    hnd("held", "상황", ["1 종료 0 글 없음 오류 글 0 기록 error ["], HND_ONE, runs=2, drive="held", counts=[["쥔 동안 받은 표시 0\n", 1], [h_shown(2, h_line()), 1]], expect={"max_s": 5}),
     hnd("race", "상황", ["둘 가운데 실은 쪽 1\n", HND_NEW, h_mark(id="h-0001")], HND_ONE, drive="race"),
     hnd("real-place", "상황", [h_shown(1, h_line()).replace("기록 shown [rows=1 bad=0 left=0]", "기록 없음"), HND_NEW, h_mark(id="h-0001")], HND_ONE, drive="real-place",
         taken_at="{home}/.config/claude-harness/handoff-taken.jsonl", expect={"absent": [HND_TAKEN]}),
