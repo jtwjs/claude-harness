@@ -28,22 +28,25 @@
     {
       "step": 4,
       "name": "fact-use-script",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 aa4961083436d6678aa2d04da571d3212b25ba2d",
+      "summary": "테스트 aa4961083436d6678aa2d04da571d3212b25ba2d. 받은 사실 장면 20개 어긋남 0 · 정본 검사 어긋남 0 · 플러그인 폴더의 1.18.0은 0줄",
       "error_message": "장면이 step 글과 어긋나 장면을 고침(시험용 훅 기록의 옆 폴더). 구현의 한 함수를 맞춘다"
     },
     {
       "step": 5,
       "name": "fact-use-text",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 3d8ae5c6c53040761ac97521037ebb3cdbba0565",
+      "error_message": "글 시험에서 빈 곳이 나와 step 글을 고침: 나중에 받은 사실이 조용히 빠짐 · 돌리는 폴더 · 스크립트가 없는 판 · 「이 줄」"
     },
     {
       "step": 6,
       "name": "plugin-root-file",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 3d8ae5c6c53040761ac97521037ebb3cdbba0565"
     },
     {
       "step": 7,
