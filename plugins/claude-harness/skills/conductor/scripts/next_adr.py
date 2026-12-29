@@ -233,7 +233,8 @@ def from_ledger(slug) -> list:
     mine_re = re.compile(rf"(?<![a-z0-9_-]){re.escape(mine)}(?![a-z0-9_-])")
     others = {x.lower().split("/")[1] for r in rows for x in r.get("링크", []) if track_ledger.REPO_RE.fullmatch(x)} - {mine}
     def names_re(names):
-        return re.compile(rf"(?<![a-z0-9_-])(?:{'|'.join(map(re.escape, sorted(names)))})(?![a-z0-9_-])", re.I)
+        # 긴 이름을 앞에 둔다. 짧은 이름이 점으로 이어진 긴 이름(foo · foo.js)의 앞토막을 먼저 잡지 않게 한다
+        return re.compile(rf"(?<![a-z0-9_-])(?:{'|'.join(map(re.escape, sorted(names, key=len, reverse=True)))})(?![a-z0-9_-])", re.I)
 
     other_re, any_re = names_re(others) if others else None, names_re(others | {mine})
 
