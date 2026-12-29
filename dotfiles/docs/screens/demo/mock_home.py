@@ -10,6 +10,8 @@ import sys
 from datetime import datetime, timedelta, timezone
 
 HOME, REPO = os.path.realpath(sys.argv[1]), os.path.realpath(sys.argv[2])
+if os.listdir(HOME):  # 실제 홈을 잘못 넘기면 설정을 덮어쓴다
+    sys.exit(f"빈 폴더가 아니다: {HOME}")
 NOW = datetime.now(timezone.utc)
 ENV = {"HOME": HOME, "PATH": "/usr/bin:/bin", "GIT_CONFIG_NOSYSTEM": "1",
        "GIT_AUTHOR_NAME": "demo", "GIT_AUTHOR_EMAIL": "demo@example.com",
@@ -24,13 +26,11 @@ def day(n):
     return (datetime.now() + timedelta(days=n)).date().isoformat()
 
 
-def put(path, text, mode=None):
+def put(path, text):
     path = os.path.join(HOME, path)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
         f.write(text if isinstance(text, str) else json.dumps(text, ensure_ascii=False, indent=1))
-    if mode:
-        os.chmod(path, mode)
 
 
 def lines(path, rows):
@@ -154,6 +154,5 @@ put(".zshrc", "PROMPT='%1~ %# '\nunsetopt PROMPT_SP\n")
 put(".hushlogin", "")
 with open(f"{REPO}/dotfiles/herdr/config.toml", encoding="utf-8") as f:
     put(".config/herdr/config.toml", f.read())
-put(".config/herdr/seat/seat.py", "")
-os.remove(os.path.join(HOME, ".config/herdr/seat/seat.py"))
+os.makedirs(os.path.join(HOME, ".config/herdr/seat"))
 os.symlink(f"{REPO}/dotfiles/herdr/seat/seat.py", os.path.join(HOME, ".config/herdr/seat/seat.py"))
