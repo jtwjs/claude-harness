@@ -22,7 +22,7 @@ name = "terminal"
 panel_bg = "#1F2229"
 sidebar_bg = "#15171D"
 active_row_bg = "#2C2F37"
-selection_bg = "#1D476C"
+selection_bg = "#294762"
 
 [ui]
 # 승인 대기와 끝남을 색만이 아니라 기호로 가른다
