@@ -815,7 +815,7 @@ def track_merged(ledger, names) -> bool:
 
 
 def _now_steps(steps: List[List[dict]]) -> List[bool]:
-    """단계마다 지금 단계인가: 🟡인 칸이 있는 단계. 하나도 없으면, 안 끝난 첫 단계에 ❔인 칸이 있을 때 그 단계(모르는 것이 「다음: 」으로 보이지 않게)."""
+    """단계마다 지금 단계인가: 🟡인 칸이 있는 단계. 하나도 없으면, 안 끝난 첫 단계에 ❔인 칸이 있을 때 그 단계(모르는 단계도 「남은 순서」에서 하위 줄을 펴 보이게)."""
     now = [any(c["mark"] == "🟡" for c in step) for step in steps]
     if not any(now):
         i = next((i for i, step in enumerate(steps) if any(c["mark"] != "✅" for c in step)), None)
