@@ -1,11 +1,11 @@
 ---
-paths: ["**/src/**/*.tsx", "**/app/**/*.tsx", "**/src/**/model/**"]
+paths: ["**/src/**/*.tsx", "**/app/**/*.tsx", "**/src/**/model/**", "**/src/entities/*/api/**", "**/src/features/*/api/**"]
 checked: 2026-12-20
 ---
 
 # 훅 규칙
 
-> ⏬ 훅의 입력과 반환을 정하거나 범위 스토어를 만들 때 `.claude/references/react-ui.md`를 연다. 장치가 적힌 줄도 이 레포의 `eslint.config.*`가 막는지 먼저 본다. 안 막으면 글대로 지킨다.
+> ⏬ 훅의 입력과 반환을 정하거나 범위 스토어를 만들 때 `.claude/references/react-ui.md`를 연다. 폼 스키마를 고칠 때는 `react-components.md` 「폼」을 먼저 읽는다. 장치가 적힌 줄도 이 레포의 `eslint.config.*`가 막는지 먼저 본다. 안 막으면 글대로 지킨다.
 
 ## 훅
 
@@ -31,6 +31,8 @@ Next에서 TanStack Query를 어디에 쓸지는 `nextjs.md`의 `next-read-on-se
 - **[state-mutation-place]** 뮤테이션 훅은 `features/<행동>/model/`, 요청 함수는 `features/<행동>/api/`에 둔다
 - **[state-invalidate]** 성공하면 영향받는 키를 접두사로 무효화한다. 다른 도메인의 키도 같다. 바뀐 대상이 응답에 오면 상세는 `setQueryData`로 넣고 목록은 무효화한다
 - **[state-optimistic-rollback]** 낙관적 업데이트는 바로 반응해야 하는 곳에만 쓰고, 실패하면 이전 값으로 되돌린다. 안 그러면 실패한 값이 화면에 남는다
+- **[state-parallel-requests]** 서로 기대지 않는 요청은 나란히 부른다. 한 컴포넌트에서 서로 기대지 않는 `useSuspenseQuery`가 둘 이상이면 `useSuspenseQueries`로 묶는다. 앞 응답이 있어야 부르는 요청은 차례로 둔다. 안 묶으면 앞 요청이 끝나야 다음 요청이 나가 화면이 늦게 뜬다
+- **[state-server-decides]** 금액 · 권한 · 상태 · 입력이 맞는지는 서버가 마지막으로 정한다. 화면의 계산과 검사는 미리 보이는 데만 쓴다. 화면 값으로 정하면 요청을 바꿔 보낸 사람이 그대로 통과한다
 
 ## 상태를 둘 곳
 
