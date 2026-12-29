@@ -4093,7 +4093,10 @@ elif how != "sealed" and os.path.isfile(taken):
         try: row = json.loads(ln)
         except ValueError: print("깨진 표시"); continue
         when = "지금" if fresh(row) else "옛것"
-        print("표시", when, json.dumps(row, ensure_ascii=False, sort_keys=True))
+        said = json.dumps(row, ensure_ascii=False, sort_keys=True)
+        # 기대 글의 자리표는 채워지지 않은 채 견주므로, 찍는 쪽이 경로를 자리표로 바꾼다
+        for name, path in (("home", os.environ["HOME"]), ("base", os.path.dirname(os.environ["HOME"]))): said = said.replace(path, "{" + name + "}")
+        print("표시", when, said)
 """
 HND_HOOK = "{hooks}/handoff-take.sh"
 HND_SOURCE = "{home}/.local/state/harness-studio/playback/handoff.jsonl"
