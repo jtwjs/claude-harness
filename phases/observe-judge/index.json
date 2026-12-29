@@ -22,9 +22,9 @@
     {
       "step": 3,
       "name": "observe-call-script",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 c929ea2e"
+      "summary": "테스트 c929ea2e · 구현 ce678cd7 · 024781e3. 새 스크립트 `observe_call.py`와 장면 파일 자리 상수. 무변경 판정 · 문법 검사(155개) 통과. 장면 1,200개 어긋남 0(더한 장면 `obs-` 31). 사본에서 18군데를 바꿔 16군데가 `obs-` 장면에서 걸렸다. 안 걸린 둘은 빈자리가 아니다(줄의 `type`을 안 보는 바꿈은 결과가 같고, 하나는 바꿈이 약했다). 판정 뒤 지휘가 `issue` · `pr`을 JSON 숫자로 정해 한 번 돌려보냈다(판정 실패 아님). 못 본 것: 실제 규칙 기록 · 실제 세션 기록(step 8) · 실제 `gh` 출력 · 사용자 설정 폴더 아래에서 기록을 찾는 길"
     },
     {
       "step": 4,
