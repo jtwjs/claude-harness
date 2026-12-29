@@ -3837,7 +3837,8 @@ FACT_TEXTS = {
 FACT_RUN = r"""
 import json, os, re, subprocess, sys
 script, home, times, *argv = sys.argv[1:]
-path = home + "/.config/claude-harness/fact-use.jsonl"
+hook_log = os.environ.get("CLAUDE_HARNESS_HOOK_LOG")   # 시험용 훅 기록을 주면 그 옆 폴더에 쓴다(받은 표시와 같다)
+path = os.path.dirname(hook_log) + "/fact-use.jsonl" if hook_log else home + "/.config/claude-harness/fact-use.jsonl"
 for _ in range(int(times)):
     r = subprocess.run([sys.executable, script, *argv], capture_output=True, text=True)
     print("종료", r.returncode, "출력", repr(r.stdout), "오류", repr(r.stderr))
@@ -3887,14 +3888,14 @@ def fact_row(got, unused=(), wrong=(), **change):
     return "행 시각 True " + json.dumps({k: v for k, v in row.items() if v is not None}, ensure_ascii=False, sort_keys=True) + "\n"
 
 
-def fct(id_, ac, args, out, rows=(), rc=0, times=1, env=None, brief="{base}/brief.md", lacks=(), has=(), **setup):
+def fct(id_, ac, args, out, rows=(), rc=0, times=1, env=None, brief="{base}/brief.md", lacks=(), has=(), absent=(), **setup):
     """받은 사실을 적는 스크립트의 장면. rc 가 2 면 줄이 없고 까닭이 한 줄이다."""
     key = "facts-" + id_
     SETUPS[key] = functools.partial(setup_facts, **setup)
     wants = [f"종료 {rc} 출력 ", "새는 글 []\n", f"줄 {len(rows)} ", "사실의 글 False 경로 False\n", *dict.fromkeys(rows), *out]
-    return {"id": "fct-" + id_, "ac": ac, "setup": key, "cwd": "{repo}", "env": {"CLAUDE_CODE_SESSION_ID": "s-0009", **(env or {})},
+    return {"id": "fct-" + id_, "ac": ac, "setup": key, "cwd": "{repo}", "env": {"CLAUDE_CODE_SESSION_ID": "s-0009", "CLAUDE_HARNESS_HOOK_LOG": "", **(env or {})},
             "argv": ["python3", "-c", FACT_RUN, "{hooks}/../skills/sdd/scripts/fact_use.py", "{home}", str(times), brief, *args],
-            "expect": {"rc": 0, "out_has": wants, "out_lacks": [*lacks, *(["오류 ''"] if rc else ["오류 'fact_use"])], "file_has": list(has)}}
+            "expect": {"rc": 0, "out_has": wants, "out_lacks": [*lacks, *(["오류 ''"] if rc else ["오류 'fact_use"])], "file_has": list(has), "absent": list(absent)}}
 
 
 FIVE, NO_ROW = range(1, 6), "출력 '' 오류 'fact_use: "
@@ -3907,6 +3908,7 @@ SCENES += [
     fct("torn", "AC-39", [], ["못 읽는 줄\n", "줄 2 끝 줄바꿈 True", fact_row(FIVE)], ["못 읽는 줄\n", fact_row(FIVE)], place="torn"),
     fct("nosession", "AC-39", [], [], [fact_row(FIVE, session=None)], env={"CLAUDE_CODE_SESSION_ID": ""}),
     fct("nobranch", "AC-39", [], [], [fact_row(FIVE, branch=None)], branch=False),
+    fct("apart", "AC-39", [], [], [fact_row(FIVE)], env={"CLAUDE_HARNESS_HOOK_LOG": "{base}/hook-log.tsv"}, absent=["{home}/.config/claude-harness/fact-use.jsonl"]),
     fct("zero", "AC-40", [], ["출력 '받은 사실 기록: 받음 0 · 안 씀 0 · 틀림 0\\n'"], [fact_row([])], text="zero"),
     fct("unknown", "AC-41", ["--unused", "9"], [NO_ROW, "9"], rc=2),
     fct("next-part", "AC-41", ["--wrong", "7"], [NO_ROW, "7"], rc=2),

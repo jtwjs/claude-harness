@@ -21,7 +21,7 @@
 
 ## 작업
 
-- `paths.json`의 `local`에 `"pluginRoot": "plugin-root"`를 더하고, `paths.py`의 `LOCAL_KEYS`와 `plugin_root_file()`을 `fact_use_file()`과 같은 꼴로 더한다
+- `paths.json`의 `local`에 `"pluginRoot": "plugin-root"`를 더하고, `paths.py`의 `LOCAL_KEYS`와 `plugin_root_file()`을 `fact_use_file()`과 같은 꼴로 더한다. `CLAUDE_HARNESS_HOOK_LOG`가 있으면 그 파일의 옆 폴더다. 시험이나 eval로 연 세션이 실제 `plugin-root`를 시험용 플러그인 폴더로 바꾸지 않게 한다
 - 새 파일 `plugins/claude-harness/hooks/lib/plugin_root.py`: 자기가 든 플러그인 폴더의 실제 절대 경로 한 줄(끝에 줄바꿈 하나, 끝 `/` 없음)을 그 파일에 적는다. 표준 라이브러리만 쓴다. 머리 글은 `docs/hook-authoring.md`의 틀로 채운다
   - 이미 있는 글이 적을 글과 같으면 쓰지 않는다
   - 다르거나 없으면 같은 폴더의 임시 파일에 쓴 뒤 `os.replace`로 바꿔 놓는다. 세션 여럿이 같이 시작해도 반쯤 적힌 경로가 읽히지 않는다. 임시 파일 이름은 실행마다 다르다. 실패하면 임시 파일을 지운다

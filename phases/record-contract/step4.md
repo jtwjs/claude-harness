@@ -20,7 +20,7 @@
 
 ## 작업
 
-- `paths.json`의 `local`에 `"factUse": "fact-use.jsonl"`을 더하고, `paths.py`의 `LOCAL_KEYS`와 `fact_use_file()`을 `handoffTaken`과 같은 꼴로 더한다
+- `paths.json`의 `local`에 `"factUse": "fact-use.jsonl"`을 더하고, `paths.py`의 `LOCAL_KEYS`와 `fact_use_file()`을 `handoffTaken`과 같은 꼴로 더한다. `CLAUDE_HARNESS_HOOK_LOG`(시험용 훅 기록)가 있으면 그 파일의 옆 폴더에 쓰는 것도 같다. 변수 하나로 훅 기록 · 규칙 기록 · 받은 표시 · 이 기록이 모두 실제 기록에서 떨어진다
 - 새 파일 `plugins/claude-harness/skills/sdd/scripts/fact_use.py`: `fact_use.py <지시문 경로> [--unused 2,4] [--wrong 3]`. 표준 라이브러리만 쓴다
   - 사실 절은 `## 개인 기록 관련 사실`로 시작하는 줄부터 다음 `## ` 줄 앞까지다. HTML 주석은 빼고 본다
   - 받은 번호는 그 절에서 줄 맨 앞이 번호와 마침표인 줄의 번호다. 들여 쓴 줄은 세지 않는다. 코드 블록 안도 가르지 않는다
@@ -35,6 +35,7 @@
   - `error`의 뜻에서 끝 문장을 「1.20.0 앞의 줄은 가를 수 없다. 상세가 비어 있어도 지나간 것이라고 말할 수 없다」로 고친다
   - 훅 기록의 `results`에 옛 낱말 둘을 더한다. 둘 다 `"retired": true`를 단다. `nonhuman`은 묶음 `skipped`, 뜻 「사람이 친 프롬프트가 아니어서 할 일이 없었다. 지금 코드에는 없다. 옛 기록에만 있다」다. `scoring`은 묶음 `passed`, 뜻 「살핀 뒤 채점을 뒤에서 시작했다. 지금 코드에는 없다. 옛 기록에만 있다」다
   - `notes`에서 두 낱말의 이름을 적은 줄을 「결과 낱말에 retired가 true면 지금 코드에는 없고 옛 기록에만 있는 낱말이다. 묶음은 다른 낱말과 똑같이 읽는다」로 바꾼다
+  - `fact-use`의 `repo` 뜻 끝에 「git이 실패했으면 null이다」를 더한다
   - `version`은 1 그대로 둔다. 이 파일은 아직 기준 브랜치에 없다
 
 ## Acceptance Criteria
