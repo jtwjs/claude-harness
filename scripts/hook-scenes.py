@@ -3770,8 +3770,8 @@ def gte(name, id_, result, detail="", args=(), rc=0, times=1, env=None, ac="AC-1
             "env": {"PATH": "{path}", "CLAUDE_CODE_SESSION_ID": "s-0009", "CLAUDE_PROJECT_DIR": "{home}", **(env or {})},
             "expect": {"rc": rc, "log": result, "log_detail": detail, "log_count": times, "log_session": "s-0009", "log_repo": "gated",
                        "log_ms": True, "log_call": "", "log_origin": "gate", "err_lacks": ["hook-log.sh", "hook_fail"],
-                       "file_has": [("{base}/hook-log.tsv", f"\t{name}\t{result}\t")],
-                       "file_lacks": [("{base}/hook-log.tsv", w) for w in ("{base}", "sample-test-command")], **(expect or {})}}
+                       "file_has": [["{base}/hook-log.tsv", f"\t{name}\t{result}\t"]],
+                       "file_lacks": [["{base}/hook-log.tsv", w] for w in ("{base}", "sample-test-command")], **(expect or {})}}
 
 
 UNLOGGED = {"log": None, "log_detail": None, "log_count": 0, "log_session": None, "log_repo": None, "log_ms": None, "log_call": None,
@@ -3791,8 +3791,8 @@ SCENES += [
     gte("tests-pass", "cached", "pass", "cached", times=2, expect={"out_has": ["이미 통과"]}),
     gte("tests-pass", "fail", "blocked", rc=1, verify={"test": GATE_BAD}),
     gte("tests-pass", "none", "error", rc=2, verify={}),
-    gte("tests-pass", "crash", "error", rc=1, verify=["x"], expect={"err_has": ["AttributeError"]}),
-    gte("tests-pass", "interrupt", "error", rc=-2, verify={"test": "kill -INT $PPID; sleep 1"}, expect={"err_has": ["KeyboardInterrupt"]}),
+    gte("tests-pass", "crash", "error", rc=1, verify=["x"], expect={"err_has": ["AttributeError"], "err_lacks": []}),
+    gte("tests-pass", "interrupt", "error", rc=-2, verify={"test": "kill -INT $PPID; sleep 1"}, expect={"err_has": ["KeyboardInterrupt"], "err_lacks": []}),
     gte("tests-unchanged", "pass", "pass", args=["{sha}"]),
     gte("tests-unchanged", "changed", "blocked", args=["HEAD~1"], rc=1, files=[("tests/a.py", "x\n")]),
     gte("tests-unchanged", "nosha", "error", args=["nosuch"], rc=2),
@@ -3820,6 +3820,105 @@ _unseen = [s for s in SCENES if s["expect"].get("log") == "error" and "/identifi
 assert {s["expect"]["rc"] for s in _unseen} == {0, 2}
 for _scene in _unseen:
     _scene["expect"]["log_detail"] = "blocked" if _scene["expect"]["rc"] else ""
+
+
+# ── 받은 사실을 쓴 기록(ADR-136) ───────────────────────────────────────────
+FACT_HEAD = "# 지시문\n\n1. 앞 절의 번호 줄\n\n## 개인 기록 관련 사실 (지휘가 채운다)\n\n"
+FACT_FIVE = "".join(f"{i}. sample-fact-{i}\n" for i in range(1, 6))
+FACT_TEXTS = {
+    "five": FACT_HEAD + FACT_FIVE + "\n## 다음 절\n\n7. 뒤 절의 번호 줄\n",
+    "last": FACT_HEAD + FACT_FIVE.rstrip("\n"),   # 문서가 사실 절로 끝나고 끝 줄바꿈이 없다
+    "zero": FACT_HEAD + "<!-- 없으면 비운다 -->\n\n## 다음 절\n",
+    "loose": FACT_HEAD + "sample-fact 하나\n- sample-fact 둘\n\n<!-- 주석\n8. 주석 안의 번호\n-->\n  9. sample-fact 들여 쓴 번호\n",
+    "mixed": FACT_HEAD + "12. sample-fact\n3. sample-fact\n   4. 들여 씀\n3. sample-fact 되풀이\n<!-- 5. 주석 -->\n<!--\n6. 주석\n-->\n7) 다른 꼴\n",
+    "nohead": "# 지시문\n\n1. sample-fact\n",
+}
+# 스크립트를 부르고 종료 코드 · 출력 · 기록 줄(시각 · 커밋처럼 달라지는 값은 꼴만)을 낸다. 0 으로 시작하는 인자는 부르는 횟수다
+FACT_RUN = r"""
+import json, os, re, subprocess, sys
+script, home, times, *argv = sys.argv[1:]
+path = home + "/.config/claude-harness/fact-use.jsonl"
+for _ in range(int(times)):
+    r = subprocess.run([sys.executable, script, *argv], capture_output=True, text=True)
+    print("종료", r.returncode, "출력", repr(r.stdout), "오류", repr(r.stderr))
+said = r.stdout + r.stderr
+print("새는 글", [w for w in ("sample-fact", home, os.path.dirname(home), "Traceback") if w in said])
+body = open(path, encoding="utf-8").read() if os.path.isfile(path) and not os.path.islink(path) else ""
+rows = [x for x in body.split("\n") if x]
+print("줄", len(rows), "끝 줄바꿈", body.endswith("\n"), "사실의 글", "sample-fact" in body, "경로", home in body or "brief" in body)
+for x in rows:
+    try:
+        d = json.loads(x)
+    except ValueError:
+        print("못 읽는 줄"); continue
+    t = bool(re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d", d.pop("t", "")))
+    print("행", "시각", t, json.dumps(d, ensure_ascii=False, sort_keys=True))
+if os.path.exists(path) and not os.path.islink(path):
+    print("권한", oct(os.stat(path).st_mode & 0o777), oct(os.stat(os.path.dirname(path)).st_mode & 0o777))
+"""
+
+
+def setup_facts(base, home, env, text="five", place=None, branch=True):
+    """지시문과 작업 브랜치의 레포. place 는 기록 폴더나 파일을 미리 망가뜨리는 꼴이다."""
+    names = setup_plain(base, home, env)
+    git(names["repo"], "checkout", "-q", *(["-b", "feature/sample"] if branch else ["--detach"]), env=env)
+    with open(os.path.join(base, "brief.md"), "w", encoding="utf-8") as f:
+        f.write(FACT_TEXTS[text])
+    top = os.path.join(home, ".config", "claude-harness")
+    path = os.path.join(top, "fact-use.jsonl")
+    if place:
+        os.makedirs(top, 0o700)
+    if place == "shut":
+        os.chmod(top, 0o500)
+    elif place == "folder":
+        os.makedirs(path)
+    elif place == "link":
+        with open(os.path.join(base, "other.txt"), "w", encoding="utf-8") as f:
+            f.write("그대로")
+        os.symlink(os.path.join(base, "other.txt"), path)
+    elif place == "torn":
+        with open(path, "w", encoding="utf-8") as f:
+            f.write('{"t": "끊긴 줄')
+    return names
+
+
+def fact_row(got, unused=(), wrong=(), **change):
+    row = {"repo": "plain", "branch": "feature/sample", "session": "s-0009", "harness": PLUGIN_VERSION, "got": list(got), "unused": list(unused), "wrong": list(wrong), **change}
+    return "행 시각 True " + json.dumps({k: v for k, v in row.items() if v is not None}, ensure_ascii=False, sort_keys=True) + "\n"
+
+
+def fct(id_, ac, args, out, rows=(), rc=0, times=1, env=None, brief="{base}/brief.md", lacks=(), has=(), **setup):
+    """받은 사실을 적는 스크립트의 장면. rc 가 2 면 줄이 없고 까닭이 한 줄이다."""
+    key = "facts-" + id_
+    SETUPS[key] = functools.partial(setup_facts, **setup)
+    wants = [f"종료 {rc} 출력 ", "새는 글 []\n", f"줄 {len(rows)} ", "사실의 글 False 경로 False\n", *dict.fromkeys(rows), *out]
+    return {"id": "fct-" + id_, "ac": ac, "setup": key, "cwd": "{repo}", "env": {"CLAUDE_CODE_SESSION_ID": "s-0009", **(env or {})},
+            "argv": ["python3", "-c", FACT_RUN, "{hooks}/../skills/sdd/scripts/fact_use.py", "{home}", str(times), brief, *args],
+            "expect": {"rc": 0, "out_has": wants, "out_lacks": [*lacks, *(["오류 ''"] if rc else ["오류 'fact_use"])], "file_has": list(has)}}
+
+
+FIVE, NO_ROW = range(1, 6), "출력 '' 오류 'fact_use: "
+SCENES += [
+    fct("five", "AC-39", ["--unused", "2", "--wrong", "3"], ["출력 '받은 사실 기록: 받음 5 · 안 씀 1 · 틀림 1\\n' 오류 ''", "권한 0o600 0o700\n"], [fact_row(FIVE, [2], [3])]),
+    fct("many", "AC-39", ["--wrong", "5,1", "--unused", "4,2,2"], ["안 씀 2 · 틀림 2"], [fact_row(FIVE, [2, 4], [1, 5])]),
+    fct("last", "AC-39", [], ["받음 5 · 안 씀 0 · 틀림 0"], [fact_row(FIVE)], text="last"),
+    fct("mixed", "AC-39", [], ["받음 2 · 안 씀 0 · 틀림 0"], [fact_row([3, 12])], text="mixed"),
+    fct("twice", "AC-39", [], ["줄 2 끝 줄바꿈 True"], [fact_row(FIVE)] * 2, times=2),
+    fct("torn", "AC-39", [], ["못 읽는 줄\n", "줄 2 끝 줄바꿈 True", fact_row(FIVE)], ["못 읽는 줄\n", fact_row(FIVE)], place="torn"),
+    fct("nosession", "AC-39", [], [], [fact_row(FIVE, session=None)], env={"CLAUDE_CODE_SESSION_ID": ""}),
+    fct("nobranch", "AC-39", [], [], [fact_row(FIVE, branch=None)], branch=False),
+    fct("zero", "AC-40", [], ["출력 '받은 사실 기록: 받음 0 · 안 씀 0 · 틀림 0\\n'"], [fact_row([])], text="zero"),
+    fct("unknown", "AC-41", ["--unused", "9"], [NO_ROW, "9"], rc=2),
+    fct("next-part", "AC-41", ["--wrong", "7"], [NO_ROW, "7"], rc=2),
+    fct("both", "AC-43", ["--unused", "2", "--wrong", "3,2"], [NO_ROW, "2"], rc=2),
+    fct("loose", "AC-44", [], ["번호 줄 0 · 글 줄 3"], [fact_row([])], text="loose"),
+    fct("shut", "AC-45", [], [NO_ROW], rc=2, place="shut"),
+    fct("folder", "AC-45", [], [NO_ROW], rc=2, place="folder"),
+    fct("link", "AC-45", [], ["종료 2 출력 '' 오류 'fact_use: "], rc=2, place="link", has=[["{base}/other.txt", "그대로"]]),
+    fct("nohead", "AC-41", [], [NO_ROW], rc=2, text="nohead"),
+    fct("nobrief", "AC-41", [], [NO_ROW], rc=2, brief="{base}/none.md"),
+    fct("word", "AC-41", ["--unused", "둘"], [], rc=2),
+]
 
 
 # ── 막힌 장면을 추리는 스크립트(ADR-136) ────────────────────────────────────
@@ -4804,6 +4903,22 @@ def code_words(overrides):
     return words, blind
 
 
+def gate_words(overrides):
+    """게이트 스크립트 넷 → ({게이트 이름}, {결과 낱말: 파일}, 못 읽은 파일들). 이름은 hook_fail.gate 의 첫 인자다."""
+    names, words, blind = set(), {}, []
+    for rel in GATE_RUN.values():
+        text = read_text(PLUGIN + rel, overrides)
+        call = re.search(r'hook_fail\.gate\("([a-z-]+)", .*, (\{.*\})\)', text)
+        if not call:
+            blind.append(rel)
+            continue
+        names.add(call.group(1))
+        found = [*re.findall(r'\d: "([a-z]+)"', call.group(2)), *re.findall(r'note\["result"\] = "([a-z]+)"|\bresult="([a-z]+)"', text)]
+        for w in found:
+            words.setdefault(w if isinstance(w, str) else w[0] or w[1], rel)
+    return names, words, blind
+
+
 def flat_records(data):
     """정본 → 빠지면 안 되는 것들의 집합. 낱말은 묶음까지, 훅 기록의 칸은 자리까지 센다."""
     out = {("묶음", g) for g in data["groups"]}
@@ -4882,8 +4997,16 @@ def records_and_code(overrides, notes):
         bad.append(f"✗ 기록 칸의 정본: 훅 기록의 칸이 코드와 다르다: {' · '.join(lost) or '차례'}")
 
     words, blind = code_words(overrides)
+    gates, gate_said, gate_blind = gate_words(overrides)
+    words, blind = {**gate_said, **words}, blind + gate_blind
+    if gates != set(log["values"]["hook"]):
+        bad.append(f"✗ 기록 칸의 정본: 게이트 이름이 코드와 다르다: {' · '.join(sorted(gates ^ set(log['values']['hook'])))}")
     bad += [f"✗ 기록 칸의 정본: {rel}에서 결과 낱말을 하나도 못 읽음(코드의 꼴이 바뀌었나)" for rel in blind]
     bad += [f"✗ 기록 칸의 정본: 결과 낱말 {w}({rel})이 정본에 없다" for w, rel in sorted(words.items()) if w not in log["results"]]
+    # 옛 기록에만 있는 낱말은 retired 로 표시한다. 표시 없이 코드에서 사라진 낱말과, 표시했는데 코드에 있는 낱말을 잡는다
+    retired = {w for w, v in log["results"].items() if v.get("retired") is True}
+    bad += [f"✗ 기록 칸의 정본: 결과 낱말 {w}을 쓰는 코드가 없다. 지웠으면 정본에 retired 로 표시한다" for w in sorted(set(log["results"]) - retired - set(words))]
+    bad += [f"✗ 기록 칸의 정본: 결과 낱말 {w}은 retired 인데 {words[w]}이 쓴다" for w in sorted(retired & set(words))]
     bad += [f"✗ 기록 칸의 정본: 결과 낱말 {w}의 묶음이 없거나 틀렸다" for w, v in log["results"].items() if v.get("group") not in RECORD_GROUPS]
     if set(data["groups"]) != RECORD_GROUPS:
         bad.append("✗ 기록 칸의 정본: 묶음이 여섯과 다르다")
@@ -5039,6 +5162,10 @@ def self_check_records():
         ("훅 기록의 칸 detail 을 정본에서 지움", any("detail" in b for b in code(lambda d: d["records"]["hook-log"]["columns"].pop(5)))),
         ("관측 줄의 키 why 를 정본에서 지움", any("관측" in b and "why" in b for b in code(drop_key))),
         ("코드가 쓰는 결과 낱말 noseat 을 정본에서 지움", any("noseat" in b for b in code(lambda d: d["records"]["hook-log"]["results"].pop("noseat")))),
+        ("코드가 쓰지 않는 낱말을 표시 없이 정본에 둠", any("samplegone" in b for b in code(lambda d: d["records"]["hook-log"]["results"].update(samplegone={"group": "skipped"})))),
+        ("retired 로 표시한 낱말은 통과", not any("samplegone" in b for b in code(lambda d: d["records"]["hook-log"]["results"].update(samplegone={"group": "skipped", "retired": True})))),
+        ("코드가 쓰는 낱말 noseat 을 retired 로 표시함", any("noseat" in b for b in code(lambda d: d["records"]["hook-log"]["results"]["noseat"].update(retired=True)))),
+        ("게이트 이름 local-verify 를 정본에서 지움", any("local-verify" in b for b in code(lambda d: d["records"]["hook-log"]["values"]["hook"].pop("local-verify")))),
         ("까닭 낱말의 짝을 정본에서 뒤집음", any("짝" in b for b in code(flip_pair))),
         ("기준 브랜치에 있던 낱말 noseat 을 지움", any("noseat" in b for b in compare_records(changed(lambda d: d["records"]["hook-log"]["results"].pop("noseat")), text))),
         ("칸을 더하고 판 번호는 그대로", any("판 번호" in b for b in compare_records(changed(add_column), text))),
