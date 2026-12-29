@@ -1,5 +1,5 @@
 #!/bin/bash
-# README의 그림(seat.png)을 다시 만든다: shoot.sh [그림을 둘 폴더]. 새 Ghostty 창이 몇 초 앞에 뜬다
+# README의 그림(seat.png)을 다시 만든다: shoot.sh [그림을 둘 폴더]. 새 Ghostty 창이 20초쯤 앞에 뜬다
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd); repo=$(git -C "$here" rev-parse --show-toplevel)
 out=$(cd "${1:-$here/..}" && pwd); seat=$repo/dotfiles/herdr/seat/seat.py; term=""
