@@ -66,8 +66,8 @@
       "tdd": false,
       "step": 9,
       "name": "review-fix-2",
-      "status": "pending",
-      "summary": "테스트 cfcb321b"
+      "status": "completed",
+      "summary": "테스트 cfcb321b · 커밋 a5a737af · 장면 45개 어긋남 0"
     }
   ],
   "reviews": [
@@ -124,7 +124,7 @@
         {
           "grade": "🟡",
           "text": "글 시험 2회차: 「판정 틀림」에서 고칠 것 · 고칠 레포를 모를 때 붙일 것 · 꼴이 다른 줄을 알린 뒤 할 일 · 추천대로 고른 답에 적을 말",
-          "fixed": "아직 안 고침"
+          "fixed": true
         }
       ]
     }
