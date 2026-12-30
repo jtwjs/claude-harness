@@ -16,7 +16,8 @@
       "name": "hook-log-columns",
       "status": "pending",
       "tdd": false,
-      "summary": "테스트 a2666096"
+      "summary": "테스트 a2666096",
+      "error_message": "AC-11 속도: 회고의 커밋이 1.47ms 늘어 1ms를 넘음(200번 번갈아, 앞 판끼리의 차이 0.10ms). 장면 · 무변경 · 문법 검사는 통과"
     },
     {
       "step": 3,
