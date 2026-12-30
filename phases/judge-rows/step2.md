@@ -19,10 +19,11 @@
 
 ## 작업
 
-- `plugins/claude-harness/hooks/lib/rule_log.py`: 새 함수 `no_rules(root, at)`. 판정 종류의 줄 하나를 `append`로 쓴다
+- `plugins/claude-harness/hooks/lib/rule_log.py`: 새 함수 `no_rules(data, at, why)`. 판정 종류의 줄 하나를 `append`로 쓴다. `data`는 부르는 쪽이 만든 `{"session_id": …, "cwd": <레포 최상위>}`다. 이 함수 안에 `session_id` 글자 키를 쓰면 정본 검사가 줄의 키로 센다
   - 레포에 `.claude/harness.json`이 없으면 쓰지 않는다(`judge`와 같다)
-  - 키: `base`가 주는 것(세션은 `CLAUDE_CODE_SESSION_ID`, 없으면 null) · `branch`(구할 때만) · `work_columns` · `model`은 null · `result`는 「규칙 없음」. `source`는 `script`다. `dir`은 부른 폴더가 아니라 레포 최상위(`repo.root`) 폴더의 이름이다. 하위 폴더에서 불러도 같아야 한다. `rule` · `nth` · `call` · `tokens`는 쓰지 않는다
-- `plugins/claude-harness/skills/sdd/scripts/judge_call.py`: 「AI가 볼 규칙 없음 — 부르지 않는다」를 내는 자리에서만 `no_rules(root, args.at)`를 부른다. 글을 낸 뒤에 부른다
+  - 키: `base`가 주는 것(세션은 `CLAUDE_CODE_SESSION_ID`, 없거나 빈 글이면 null) · `branch`(구할 때만) · `work_columns` · `model`은 null · `result`는 「규칙 없음」. `source`는 `script`다. `why`는 아래의 까닭이고 못 갈랐으면 키를 뺀다. `dir`은 부른 폴더가 아니라 레포 최상위(`repo.root`) 폴더의 이름이다. 하위 폴더에서 불러도 같아야 한다. `rule` · `nth` · `call` · `tokens`는 쓰지 않는다
+- `plugins/claude-harness/skills/sdd/scripts/judge_call.py`: 「AI가 볼 규칙 없음 — 부르지 않는다」를 내는 자리에서만 `no_rules`를 부른다. 글을 낸 뒤에 부른다
+  - 까닭 `why`를 가른다: 규칙 폴더가 없거나 id가 붙은 규칙이 하나도 없으면 「id 없음」, id가 붙은 규칙이 하나라도 있으면 「볼 것 없음」이다. `scripts/rule_index.py`의 `load_rule_file`로 규칙 파일을 읽는다. 고르는 파일은 그 스크립트의 `run`과 같다(하위 폴더의 `*.md`, 장부 `LEDGER`는 뺀다). 린트 설정을 묻는 `list`는 부르지 않는다. 볼 규칙이 0개일 때만 읽고, 읽기나 불러오기에 실패하면 `why` 없이 줄을 쓴다. 이 파일에 `rule_index`라는 함수가 이미 있으니 모듈은 다른 이름으로 받는다
   - `ai_rules` 안에서 부르지 않는다. `review_call.py`도 그 함수를 쓴다
   - 「바뀐 파일 없음 — 부르지 않는다」에는 줄을 남기지 않는다. 규칙이 없는 것이 아니라 볼 것이 없는 것이다
   - `rule_log`는 이 자리에서만 불러온다. 파일 머리에서 불러오면 `review_call.py`가 정한 불러오는 차례가 바뀐다
@@ -32,8 +33,10 @@
   - `means` 뒤에: 「볼 규칙이 없어 에이전트를 부르지 않았으면 「규칙 없음」 한 줄이다」
   - `source`의 뜻 뒤에: 「script는 판정을 부르는 스크립트가 쓴 줄이고 1.25.0부터 있다」
   - `session`의 뜻 뒤에: 「모르면 null이다」
-  - `values.result`의 「규칙 없음」: 「바뀐 파일에 걸리는 규칙 가운데 에이전트가 볼 것이 하나도 없어 부르지 않았다. 규칙에 id가 없는 레포와, id는 있지만 이번 파일에 안 걸린 때가 같이 든다. 지켰다는 뜻이 아니다. 스크립트를 돌릴 때마다 한 줄이다. rule 키가 없다. 1.25.0부터 있다」
-- 장면은 검증 세션이 넘기기 전에 커밋한다: 규칙에 id가 없는 레포의 계획과 구현 · 바뀐 파일 없음 · 하네스 없는 레포 · 리뷰를 부르는 스크립트 · 기록에 못 쓸 때 · 하위 폴더 · 정본 검사에 `no_rules` 더하기
+  - 키 `why`: 「볼 규칙이 없던 까닭 낱말. 뜻은 values에 있다. 「규칙 없음」 줄에만 있고, 가르지 못했으면 키가 없다. 있을 때만. 1.25.0부터 있다」
+  - `values.why`: 「id 없음」은 「레포의 규칙 파일에 id가 붙은 규칙이 하나도 없다. 규칙 폴더가 없는 때도 든다. 이 레포에서는 지침을 못 잰다」, 「볼 것 없음」은 「id가 붙은 규칙은 있지만 이번 파일에서 에이전트가 볼 것이 없다. 걸린 규칙이 모두 기계나 사람이 보는 규칙인 때도 든다」
+  - `values.result`의 「규칙 없음」: 「바뀐 파일에 걸리는 규칙 가운데 에이전트가 볼 것이 하나도 없어 부르지 않았다. 까닭은 why에 있다. 지켰다는 뜻이 아니다. 스크립트를 돌릴 때마다 한 줄이다. rule 키가 없다. 1.25.0부터 있다」
+- 장면은 검증 세션이 넘기기 전에 커밋한다: 규칙에 id가 없는 레포의 계획과 구현 · 까닭 둘과 못 가른 때 · 세션 번호가 없을 때 · 바뀐 파일 없음 · 하네스 없는 레포 · 리뷰를 부르는 스크립트 · 기록에 못 쓸 때 · 하위 폴더 · 정본 검사에 `no_rules` 더하기
 
 ## Acceptance Criteria
 

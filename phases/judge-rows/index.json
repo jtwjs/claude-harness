@@ -7,9 +7,9 @@
     {
       "step": 1,
       "name": "judge-row-columns",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 48085c2c"
+      "summary": "테스트 48085c2c · 구현 e75b3341. 판정 줄에 stage · stage_by · track, 지킴 줄에 files를 남기고 정본 판을 5로 올렸다. 무변경 0 · 통과 0. 전체 장면 1556개 가운데 하나가 어긋났고, 배경으로 돌려 Ctrl-C 신호가 무시된 탓이라 앞에서 다시 돌리니 어긋남 0"
     },
     {
       "step": 2,
