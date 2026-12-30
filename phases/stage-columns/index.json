@@ -72,9 +72,9 @@
     {
       "step": 10,
       "name": "ship-stage-return",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 261eb80b(글만 바꿔 새 장면 없음)"
+      "summary": "테스트 261eb80b(글만 바꿔 새 장면 없음) · 구현 28e39ea2. 판정 스크립트 둘 통과 · 한 파일 1줄"
     }
   ]
 }
