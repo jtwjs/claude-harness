@@ -88,12 +88,12 @@ hook_climb() { # $1 폴더(절대 경로)
     dir="${dir%/*}"
   done
 }
-# 폴더의 브랜치 · 단계 · 단계를 안 법 · 본 클론 이름을 HOOK_BRANCH · HOOK_STAGE · HOOK_STAGE_BY · HOOK_MAIN 에 둔다. 파일만 읽고 프로세스를 띄우지 않는다.
+# 폴더의 브랜치 · 단계 · 단계를 안 법 · 본 클론 이름 · 트랙을 HOOK_BRANCH · HOOK_STAGE · HOOK_STAGE_BY · HOOK_MAIN · HOOK_TRACK 에 둔다. 파일만 읽고 프로세스를 띄우지 않는다.
 #   못 읽는 파일의 오류 글이 표준 오류로 나온다. 부르는 쪽이 2>/dev/null 을 붙인다. 읽을 때마다 붙이면 느리다
-#   답은 rule_log.py 의 Repo · stage_file.py 의 read 와 같아야 한다. 한쪽을 고치면 다른 쪽도 고친다
+#   답은 rule_log.py 의 Repo · stage_file.py 의 read · track_file.py 의 read 와 같아야 한다. 한쪽을 고치면 다른 쪽도 고친다
 hook_place() { # $1 폴더
   local dir="$1" git common line="" more="" branch stage
-  HOOK_BRANCH=""; HOOK_STAGE="단계 밖"; HOOK_STAGE_BY=""; HOOK_MAIN=""; HOOK_TOP=""
+  HOOK_BRANCH=""; HOOK_STAGE="단계 밖"; HOOK_STAGE_BY=""; HOOK_MAIN=""; HOOK_TRACK="모름"; HOOK_TOP=""
   case "$dir" in /*) ;; *) return 0 ;; esac
   case "$dir/" in */./*|*/../*) hook_rare physical "$dir"; dir="${HOOK_PHYS:-$dir}" ;; esac
   hook_climb "$dir"
@@ -125,9 +125,19 @@ hook_place() { # $1 폴더
   line=""; IFS= read -r line <"$git/HEAD" || :
   # .invalid 는 참조를 표로 두는 git 폴더(reftable)가 적어 두는 가짜 이름이다
   case "$line" in "ref: refs/heads/.invalid") ;; "ref: refs/heads/"*) HOOK_BRANCH="${line#ref: refs/heads/}"; HOOK_BRANCH="${HOOK_BRANCH//$'\t'/ }" ;; esac
+  git="$git/claude-harness"
+  if [[ -n "$HOOK_BRANCH" ]] && [[ ! -L "$git" ]] && [[ -f "$git/track" ]] && [[ ! -L "$git/track" ]]; then
+    # 줄 끝까지 통째로 받는다. NUL 이 있으면 read 가 0 으로 끝난다. 글자를 다 적는 까닭은 hook_sid 에 있다
+    line=""; if IFS= read -r -d '' line <"$git/track"; then line=""; fi
+    more="${line%$'\n'}"
+    case "$more" in
+      "$line"|""|-*|*[!0123456789abcdefghijklmnopqrstuvwxyz-]*) ;;
+      *) HOOK_TRACK="$more" ;;
+    esac
+    more=""
+  fi
   [[ -f "$HOOK_TOP/.claude/harness.json" ]] || return 0
   HOOK_STAGE="모름"
-  git="$git/claude-harness"
   [[ -n "$HOOK_BRANCH" ]] && [[ ! -L "$git" ]] && [[ -f "$git/stage" ]] && [[ ! -L "$git/stage" ]] || return 0
   { IFS= read -r line && ! IFS= read -r more && [[ -z "$more" ]]; } <"$git/stage" || return 0
   case "$line" in *$'\t'*$'\t'*) ;; *) return 0 ;; esac
@@ -175,7 +185,7 @@ hook_stage_now() { # $1 훅 입력의 앞부분. HOOK_TOOL 은 hook_sid 가 둔�
   esac
   hook_rare stage_command
 }
-# 입력에서 읽는 칸(세션 · 부른 번호 · 끝의 네 칸)을 정한다. 끝의 네 칸은 입력의 cwd, 못 읽으면 지금 폴더의 것이다
+# 입력에서 읽는 칸(세션 · 부른 번호 · 끝의 다섯 칸)을 정한다. 끝의 다섯 칸은 입력의 cwd, 못 읽으면 지금 폴더의 것이다
 hook_read() { # $1 훅 입력의 앞부분
   local LC_ALL=C   # 부르는 함수들까지 바이트로 본다. 긴 입력이 빠르고, 로캘이 달라도 답이 같다
   hook_sid "$1"
@@ -217,8 +227,8 @@ hook_log() { # $1 훅 · $2 결과 · $3 ms(선택, 비우면 HOOK_START 부터 
   HOOK_INPUT="${HOOK_INPUT:-}"
   hook_read "${HOOK_INPUT:0:4000}" || :   # 앞부분은 한 번만 자른다. 긴 입력은 자를 때마다 느리다
   # 리다이렉트 실패(기록 폴더 없음)도 숨기려고 묶음 밖에서 stderr 를 버린다 — `>>f 2>/dev/null` 은 >> 가 먼저라 못 숨긴다
-  { printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$now" "$repo" "$1" "$2" "$ms" "${detail:0:200}" "$HOOK_SID" "$HOOK_CALL" "$origin" \
-    "$HOOK_BRANCH" "$HOOK_STAGE" "$HOOK_STAGE_BY" "$HOOK_MAIN" \
+  { printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$now" "$repo" "$1" "$2" "$ms" "${detail:0:200}" "$HOOK_SID" "$HOOK_CALL" "$origin" \
+    "$HOOK_BRANCH" "$HOOK_STAGE" "$HOOK_STAGE_BY" "$HOOK_MAIN" "$HOOK_TRACK" \
     >>"$file"; } 2>/dev/null || true
 }
 # 끝나는 모든 경로에서 한 줄을 남긴다. 훅 맨 위에서 부른다. 자세한 것은 파일 끝에 있다
@@ -246,19 +256,21 @@ hook_read_rest() {
 HOOK_LIB_DIR="${BASH_SOURCE[0]%/*}"
 hook_log_deny() {
   [ "$HOOK_RESULT" = blocked ] && command -v python3 >/dev/null 2>&1 || return 0
-  # 앞의 값은 hook_log 가 레포 칸에 쓰는 그 값, 뒤의 값은 하네스 훅인지 가르는 재료다. 경로는 줄에 남지 않는다. 단계는 hook_log 가 정한 그 값이다
+  # 앞의 값은 hook_log 가 레포 칸에 쓰는 그 값, 뒤의 값은 하네스 훅인지 가르는 재료다. 경로는 줄에 남지 않는다. 단계와 트랙은 hook_log 가 정한 그 값이다
   { printf '%s' "$HOOK_INPUT" 2>/dev/null; } | CLAUDE_HARNESS_DENY_REPO="${REPO_ROOT:-${CLAUDE_PROJECT_DIR:-${PWD:-}}}" \
-    CLAUDE_HARNESS_DENY_FILE="${HOOK_FILE:-}" CLAUDE_HARNESS_DENY_STAGE="${HOOK_STAGE:-}" CLAUDE_HARNESS_DENY_STAGE_BY="${HOOK_STAGE_BY:-}" python3 "$HOOK_LIB_DIR/rule_log.py" deny "$HOOK_NAME" "$HOOK_DETAIL" >/dev/null
+    CLAUDE_HARNESS_DENY_FILE="${HOOK_FILE:-}" CLAUDE_HARNESS_DENY_STAGE="${HOOK_STAGE:-}" CLAUDE_HARNESS_DENY_STAGE_BY="${HOOK_STAGE_BY:-}" \
+    CLAUDE_HARNESS_DENY_TRACK="${HOOK_TRACK:-}" python3 "$HOOK_LIB_DIR/rule_log.py" deny "$HOOK_NAME" "$HOOK_DETAIL" >/dev/null
 }
 return 0
 # 여기부터는 설명뿐이다. 셸이 풀지 않는다
-# 한 줄 = 시각 \t 레포 \t 훅 \t 결과 \t ms \t 상세 \t 세션 \t 부른 번호 \t 출처 \t 브랜치 \t 단계 \t 단계를 안 법 \t 본 클론. 세션은 훅 입력의 session_id 이고, 입력을 읽지 않았거나 못 뽑으면 빈 칸이다(0.144.0 앞의 줄에는 이 칸이 없다).
+# 한 줄 = 시각 \t 레포 \t 훅 \t 결과 \t ms \t 상세 \t 세션 \t 부른 번호 \t 출처 \t 브랜치 \t 단계 \t 단계를 안 법 \t 본 클론 \t 트랙. 세션은 훅 입력의 session_id 이고, 입력을 읽지 않았거나 못 뽑으면 빈 칸이다(0.144.0 앞의 줄에는 이 칸이 없다).
 #   셸 명령 훅의 입력에 실제로 있는 대화 기록 파일이 없으면 시험으로 돈 줄이라 session_id 대신 test 를 적는다.
 # 부른 번호는 훅 입력의 tool_use_id 다. 못 찾거나 꼴이 다르면 빈 칸이고, 빈 칸은 「모름」이다. 출처는 하네스 훅이면 빈 칸, 플러그인 밖의 훅이거나
 #   훅 파일의 자리를 모르면 project, 게이트 스크립트면 gate 다. 두 칸은 1.20.0 앞의 줄에는 없다. 칸의 뜻은 플러그인 폴더의 records.json 이 정본이다
-# 끝의 네 칸(하네스 레포 ADR-137)은 훅 입력의 cwd 에서 읽는다. 거기서 못 읽으면 지금 폴더다. 1.22.0 앞의 줄에는 없다.
+# 끝의 다섯 칸(하네스 레포 ADR-137 · 트랙은 ADR-138)은 훅 입력의 cwd 에서 읽는다. 거기서 못 읽으면 지금 폴더다. 1.22.0 앞의 줄에는 없고, 트랙은 1.23.0부터 있다.
 #   브랜치 · 본 클론(이름)은 git 레포 밖이면 빈 칸이다. 단계는 여섯 단계 · 모름 · 단계 밖이고, 단계를 안 법은 모름 · 단계 밖이면 빈 칸이다.
-#   단계를 못 읽거나 틀려도 훅의 판정과 종료 코드는 그대로다
+#   트랙은 지휘가 연 트랙의 이름이고, 없거나 못 읽으면 모름이다. 하네스가 없는 레포에서도 읽는다.
+#   단계나 트랙을 못 읽거나 틀려도 훅의 판정과 종료 코드는 그대로다
 # ms 는 hook_log_on_exit 부터 기록까지 걸린 시간이다. 1 보다 작으면 1 이고, 나노초(%N)를 모르는 date 면 빈 칸이다. 레포 밖에 쌓고(머신 전체) 레포에는 쓰지 않는다.
 # 레포 칸은 훅이 정한 레포(REPO_ROOT), 없으면 세션을 연 폴더(CLAUDE_PROJECT_DIR, 없으면 지금 폴더)의 이름이다. 레포가 아닌 폴더도 이름을 적는다.
 #   홈 폴더는 이름 대신 ~ 를 적고, 이름이 비면(/) ? 다. 경로는 적지 않는다. 옛 줄의 ? 는 훅이 레포를 정하지 않은 것이다

@@ -42,13 +42,13 @@ def _branch(folder):
     return ref[len(HEADS):] if ref and ref.startswith(HEADS) else None
 
 
-def _place(folder):
-    """단계 파일의 자리. git 레포 밖이거나 claude-harness 폴더가 링크면 None."""
+def _place(folder, name="stage"):
+    """단계 파일의 자리. 트랙 파일(track_file.py)도 이 옆에 둔다. git 레포 밖이거나 claude-harness 폴더가 링크면 None."""
     top = _git(folder, "rev-parse", "--absolute-git-dir")
     if not top:
         return None
     home = os.path.join(top, "claude-harness")
-    return None if os.path.islink(home) else os.path.join(home, "stage")
+    return None if os.path.islink(home) else os.path.join(home, name)
 
 
 def read(folder):
@@ -73,12 +73,17 @@ def read(folder):
 
 
 def write(folder, stage, by):
-    """지금 브랜치의 단계를 적는다. 적었으면 True. 읽는 쪽이 반만 쓴 줄을 보지 않게 임시 파일에 쓰고 이름을 바꾼다."""
+    """지금 브랜치의 단계를 적는다. 적었으면 True."""
     if stage not in STAGES or by not in BYS:
         return False
     branch, path = _branch(folder), _place(folder)
     if not branch or path is None:
         return False
+    return _replace(path, f"{branch}\t{stage}\t{by}\n")
+
+
+def _replace(path, line):
+    """파일을 이 한 줄로 바꾼다. 바꿨으면 True. 읽는 쪽이 반만 쓴 줄을 보지 않게 임시 파일에 쓰고 이름을 바꾼다."""
     temp = None
     try:
         os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -87,7 +92,7 @@ def write(folder, stage, by):
         fd = os.open(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         temp = name
         with os.fdopen(fd, "wb") as f:
-            f.write(f"{branch}\t{stage}\t{by}\n".encode("utf-8", "surrogateescape"))
+            f.write(line.encode("utf-8", "surrogateescape"))
         os.replace(temp, path)
         return True
     except (OSError, ValueError):
@@ -101,7 +106,11 @@ def write(folder, stage, by):
 
 def clear(folder):
     """단계 파일을 지운다. 지웠거나 원래 없으면 True."""
-    path = _place(folder)
+    return _remove(_place(folder))
+
+
+def _remove(path):
+    """파일을 지운다. 지웠거나 원래 없으면 True. 자리가 None 이면 False."""
     if path is None:
         return False
     try:
