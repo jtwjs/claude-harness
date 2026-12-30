@@ -5111,8 +5111,10 @@ HIDDEN = "가림"
 FAKE = "Ab3" * 14
 FAKE_KEYS = ["sk" + "-" + FAKE, "ghp" + "_" + FAKE, "github" + "_pat_" + FAKE, *("gh" + c + "_" + FAKE for c in "ousr"),
              "ghs" + "_1234567_" + "eyJ" + FAKE + "." + FAKE + "." + FAKE, "AKIA" + "Q7" * 8, "xox" + "b-1234567890-" + FAKE, "-----BEGIN " + "RSA PRIVATE KEY-----", "-----BEGIN " + "PRIVATE KEY-----",
-             "pass" + "word=hunter2x", "PASS" + "WORD: hunter2x", "GITHUB_" + "TOKEN=" + FAKE, "client_" + "secret = '" + FAKE + "'", '"api_' + 'key": "' + FAKE + '"']
-PLAIN = ["task-list를 고친다", "risk-score 표를 옮긴다", "disk-usage-report-for-every-folder를 줄인다", "token 칸을 더한다", "key 이름을 바꾼다", "비밀값을 가리는 법을 고친다", "password 화면을 만든다", "gho_ 앞 글자를 더한다", "ghs_token 표를 만든다", "AKIAK 낱말"]
+             "pass" + "word=hunter2x", "PASS" + "WORD: hunter2x", "GITHUB_" + "TOKEN=" + FAKE, "client_" + "secret = '" + FAKE + "'", '"api_' + 'key": "' + FAKE + '"',
+             "DB_" + "PASSWD=hunter2x", "pass" + "wd: hunter2x", "p" + "wd=hunter2x", "비밀" + "번호: hunter2x", "Authorization: " + "Bearer " + FAKE, "postgres" + "://u:" + "hunter2x@h/db", "redis" + "://:" + "hunter2x@h"]
+PLAIN = ["task-list를 고친다", "risk-score 표를 옮긴다", "disk-usage-report-for-every-folder를 줄인다", "token 칸을 더한다", "key 이름을 바꾼다", "비밀값을 가리는 법을 고친다", "password 화면을 만든다", "gho_ 앞 글자를 더한다", "ghs_token 표를 만든다", "AKIAK 낱말",
+         "pwd로 폴더를 확인한다", "passwd 파일을 읽는다", "비밀번호 입력 칸을 만든다", "Bearer 토큰을 확인한다", "http://localhost:3000/a@b 화면을 연다"]
 
 
 def wlg(id_, ac, drive, *out, expect=None, argv=()):
@@ -5448,6 +5450,14 @@ SCENES += [
         "            for _ in range(100):\n                if os.path.exists(base + '/opened'): break\n                time.sleep(0.05)\n"
         "            print(repr(tail), len(err.splitlines()), TITLE in err, got[0], got[2], os.path.exists(base + '/opened'), tf.read(wt), tracks())",
         *(f"{t!r} 1 False {rc if ';' in t else 0} 0 True new []" for _ in range(2) for t in (" &", " & ", ";", " ; ") for rc in (0, 7)), max_s=60),
+    # 뒤에 글을 이으면 줄 전체가 안 도는 틀(끝의 주석)도 같다. 세션은 열린다
+    opn("comments", "AC-41 · AC-56", "for sh_ in SHELLS:\n    for tail in (' # 메모', ' & # 메모', '\\n# 메모'):\n        for rc in (0, 7):\n            fresh(); line, err = render('staged-new', '--title', TITLE, tail=tail); got = call(line, sh_, rc=rc)\n"
+        "            for _ in range(40):\n                if os.path.exists(base + '/opened'): break\n                time.sleep(0.05)\n"
+        "            print(repr(tail), len(err.splitlines()), TITLE in err, got[0], got[2], os.path.exists(base + '/opened'), tf.read(wt), tracks())",
+        *(f"{t!r} 1 False {0 if '&' in t else rc} 0 True new []" for _ in range(2) for t in (" # 메모", " & # 메모", "\n# 메모") for rc in (0, 7)), max_s=60),
+    # 따옴표 안이나 낱말 가운데의 # 은 주석이 아니다
+    opn("not-comment", "AC-38 · AC-49", "for sh_ in SHELLS:\n    for tail in (\" 'a # b'\", ' \"a # b\"', ' a#b', ' \\\\# b'):\n        for rc in (0, 7): fresh(); line, err = render('staged-new', '--title', '이름', tail=tail); print(repr(err), call(line, sh_, rc=rc), tf.read(wt), len(tracks()))",
+        *["'' (0, '', 0, True, False) new 1", "'' (7, '', 0, True, False) old 0"] * 8, max_s=60),
     # 이름을 적을 수도 지울 수도 없어도 열리고, 종료 코드는 여는 도구의 것이다. 오류에 멈추는 셸(-e)과 빈 변수에 멈추는 셸(-u)도 같다
     opn("sealed", "AC-41", "d = os.path.dirname(tspot(wt))\nfor sh_ in SHELLS:\n    for flags in ('-c', '-ec', '-euc'):\n        for rc in (0, 7):\n            fresh(); line = render('staged-new', '--title', TITLE)[0]; free = call(line, sh_, flags, rc); fresh(); os.chmod(d, 0o500); got = call(line, sh_, flags, rc); os.chmod(d, 0o700)\n"
         "            print(flags, free == (rc, '', 0, True, False), got[0] == rc, got[1] == '', got[2] > 0, got[3:], tracks())",
