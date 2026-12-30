@@ -23,13 +23,14 @@
       "name": "work-log-file",
       "status": "pending",
       "tdd": false,
-      "summary": "테스트 eeac2893"
+      "summary": "테스트 1e50dc1c(앞 eeac2893에서 잠금 장면을 고치고 GitHub 열쇠 꼴을 더함) · 구현 08416933"
     },
     {
       "step": 4,
       "name": "stage-writes-work-log",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 1e50dc1c"
     },
     {
       "step": 5,
