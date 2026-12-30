@@ -16,6 +16,8 @@ cache_read(캐시에서 읽은 토큰, ADR-114)도 첫 줄에만 쓴다. 사용�
   dir(훅 기록의 레포 칸과 같은 법으로 구한 폴더 이름, ADR-136). 워크트리면 repo 는 본 클론의 이름이고 dir 는 워크트리 폴더의 이름이다.
 거절 줄의 칸(ADR-136): branch(지금 브랜치. 못 구하면 칸이 없다) · origin(플러그인 폴더 밖의 훅이 막았거나 훅 파일의 자리를 모르면 project.
   하네스 훅이면 칸이 없다). origin 과 dir 가 둘 다 없는 거절 줄은 이 칸들이 생기기 전의 줄이다.
+  stage · stage_by(단계 · 단계를 안 법, ADR-137. 같은 호출의 훅 기록 줄이 쓴 값을 그대로 받는다. 여기서 다시 정하지 않는다).
+  정한 낱말이 아니거나 못 받았으면 stage 는 모름이고 stage_by 는 없다
   hook(막은 훅의 이름. 훅 기록의 훅 칸과 같은 글자). 칸이 없으면 이 칸이 생기기 전의 줄이거나, 이름이 정한 꼴(HOOK_ID) 밖인 줄이다.
 observe(관측 에이전트가 끝날 때) · sweep(세션이 시작될 때) — 하네스 레포 ADR-136 D2
   배경: 거절 줄만으로는 그 막음이 도움이었는지 방해였는지 알 수 없다. 에이전트의 판정을 거절 줄 옆에 「관측」 줄로 남긴다
@@ -62,6 +64,7 @@ RELOAD_LIMIT = 8000          # 압축 뒤 다시 싣는 글 전체(머리 줄부
 FAIL_MODES = ("judge", "loaded", "after-compact", "signal", "observe", "sweep")   # 실패를 훅 기록에 남기는 것
 PLUGIN_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
 DENY_REPO_ENV, DENY_FILE_ENV = "CLAUDE_HARNESS_DENY_REPO", "CLAUDE_HARNESS_DENY_FILE"   # hook-log.sh 의 hook_log_deny 가 넘긴다
+DENY_STAGE_ENV, DENY_STAGE_BY_ENV = "CLAUDE_HARNESS_DENY_STAGE", "CLAUDE_HARNESS_DENY_STAGE_BY"   # 위와 같은 곳이 넘긴다
 SCENE_FILE = "claude-harness/block-observe.json"   # git 폴더 안 장면 파일. skills/sdd/scripts/observe_call.py 가 쓴다
 SCENE_KEEP = 24 * 3600        # 이보다 오래된 장면 파일은 세션이 시작될 때 지운다(초)
 OBSERVER = "claude-harness:block-observer"
@@ -169,9 +172,13 @@ class Repo:
 
     def branch(self):
         """지금 브랜치. 브랜치가 없는 상태이거나 이름이 정한 꼴이 아니면 None."""
-        rc, out = self._git("symbolic-ref", "--short", "-q", "HEAD")
-        name = out.strip()
-        return name if rc == 0 and BRANCH.fullmatch(name) else None
+        # --short 는 같은 이름의 태그가 있으면 앞에 heads/ 를 붙여, 훅 기록의 브랜치와 글자가 달라진다
+        rc, out = self._git("symbolic-ref", "-q", "HEAD")
+        head, name = "refs/heads/", out.strip()
+        if rc != 0 or not name.startswith(head):
+            return None
+        name = name[len(head):]
+        return name if BRANCH.fullmatch(name) else None
 
     def scene_path(self):
         """이 워크트리의 장면 파일 자리. git 레포가 아니거나 그 폴더가 링크면 None.
@@ -217,6 +224,18 @@ def origin_column():
     if path and os.path.isfile(path) and os.path.realpath(path).startswith(PLUGIN_ROOT + os.sep):
         return {}
     return {"origin": "project"}
+
+
+def stage_columns():
+    """거절 줄에 더할 stage · stage_by 칸. 훅 기록이 정한 값을 환경 변수로 받는다. 정한 낱말이 아니면 모름이다."""
+    try:
+        import stage_file
+        stage, by = os.environ.get(DENY_STAGE_ENV), os.environ.get(DENY_STAGE_BY_ENV)
+        if stage in stage_file.STAGES:
+            return {"stage": stage, **({"stage_by": by} if by in stage_file.BYS else {})}
+        return {"stage": stage_file.OUTSIDE if stage == stage_file.OUTSIDE else UNKNOWN}
+    except Exception:   # 단계를 못 구해도 거절 줄은 남긴다
+        return {"stage": UNKNOWN}
 
 
 def base(data, repo, at, source):
@@ -813,6 +832,7 @@ def deny(data, hook, detail):
     if branch:
         row["branch"] = branch
     row.update(origin_column())
+    row.update(stage_columns())
     try:
         row.update(deny_extra(data, detail))
     except Exception:  # 새 칸을 못 뽑아도 거절 줄은 지금 칸으로 남긴다

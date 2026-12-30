@@ -152,6 +152,8 @@ def main(argv, note) -> int:
         return 0
     if items or diffs or base:   # 견주다 오류만 있으면 막은 것이 아니라 못 본 것이다
         note["result"] = "blocked"
+        # 낱말의 뜻은 records.json 의 values.detail 에 있다. 정본 검사가 detail 이 든 줄의 글자를 읽어서 한 줄에 둔다
+        note["detail"] = "+".join(w for w, hit in (("baseline", base), ("open", items), ("differs", diffs)) if hit)
     why = []
     if errors:
         why.append("견주다 오류")

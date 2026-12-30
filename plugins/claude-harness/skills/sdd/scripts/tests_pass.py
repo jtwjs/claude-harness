@@ -28,6 +28,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True   # 설치 폴더에 __pycache__ 를 남기지 않는다
 sys.path.append(str(Path(__file__).resolve().parents[3] / "hooks" / "lib"))
 import hook_fail  # noqa: E402
+import stage_file  # noqa: E402
 
 
 def test_cmds(verify: dict) -> list:
@@ -102,6 +103,7 @@ def main(argv, note) -> int:
         print("테스트 통과: git 레포가 아니다", file=sys.stderr)
         return 2
     root = Path(r.stdout.strip())
+    stage_file.by_script(root, "구현")   # 뒤에서 멈춰도 단계는 적힌다(하네스 레포 ADR-137)
     cfg_file = root / ".claude/harness.json"
     try:
         cfg = json.loads(cfg_file.read_text(encoding="utf-8"))
@@ -132,7 +134,9 @@ def main(argv, note) -> int:
             failed.append(folder)
             ran_bad = True
     if failed:
-        if not ran_bad:   # 폴더가 없어 못 돌렸을 뿐이면 막은 것이 아니라 못 본 것이다
+        if ran_bad:
+            note["detail"] = "failed"
+        else:   # 폴더가 없어 못 돌렸을 뿐이면 막은 것이 아니라 못 본 것이다
             note["result"] = "error"
         print(f"테스트 통과: 실패 — {' · '.join(failed)}")
         return 1
