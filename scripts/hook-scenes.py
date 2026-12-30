@@ -4397,7 +4397,7 @@ SCENES += [
      "argv": ["python3", "-c", "import os,subprocess,sys; script,path,far=sys.argv[1:4]; folder=os.path.dirname(path); os.makedirs(far); os.makedirs(folder)\n"
               "kept=far+'/block-observe.json'; open(kept,'w').write('남의 글')\n"
               "def go(): r=subprocess.run([sys.executable,script],capture_output=True,text=True); print(r.returncode,r.stderr,open(kept).read(),os.path.islink(path))\n"
-              "os.symlink(kept,path); go(); os.unlink(path); os.rmdir(folder); os.symlink(far,folder); go()",
+              "os.symlink(kept,path); go(); os.unlink(path); __import__('shutil').rmtree(folder); os.symlink(far,folder); go()",
               OBS_SCRIPT, OBS_FILE, "{base}/far"], "expect": {"rc": 0, "out_has": ["0  남의 글 False\n2 observe_call: ", "링크다\n 남의 글 False\n"]}},
     # 훅이 줄을 쓰는 사이 스크립트가 다시 돌아 장면 파일이 다른 실행의 것이 됐다. 그 파일은 지우지 않는다
     {"id": "obw-replaced", "ac": "AC-29", "setup": "obw_two", "cwd": "{wt}", "env": {"CLAUDE_HARNESS_TRANSCRIPTS": "{talks}", "PATH": "{path}"},
