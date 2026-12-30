@@ -15,7 +15,8 @@
       "step": 2,
       "name": "track-file-and-column",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 0b806947"
     },
     {
       "step": 3,
