@@ -1,0 +1,51 @@
+{
+  "project": "claude-harness",
+  "phase": "work-track",
+  "docs": "docs/plans/plugin-stage-log-2026-12-30",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "hook-source-no-fork",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "track-file-and-column",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "work-log-file",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "stage-writes-work-log",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "session-open-track",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 6,
+      "name": "flow-docs",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 7,
+      "name": "measure-real-environment",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
