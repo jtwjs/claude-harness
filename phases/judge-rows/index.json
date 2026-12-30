@@ -8,7 +8,8 @@
       "step": 1,
       "name": "judge-row-columns",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 48085c2c"
     },
     {
       "step": 2,
