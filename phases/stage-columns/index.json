@@ -86,8 +86,9 @@
     {
       "step": 12,
       "name": "stage-line-fix",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 ee81a124(글만 바꿔 새 장면 없음) · 구현 3186d219. 판정 스크립트 둘 통과 · 두 파일 1줄씩"
     }
   ],
   "reviews": [
