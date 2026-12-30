@@ -5131,6 +5131,18 @@ SCENES += [
 assert not [s["id"] for s in SCENES if s["id"].startswith("gte-") and s["expect"].get("log") == "blocked" and not s["expect"]["log_detail"]]
 
 
+SCENES += [
+    # 줄 끝이 없거나 둘째 줄이 있으면 파이썬 쪽도 단계를 모른다. 앞 세 칸 뒤의 칸은 버린다
+    {**plc("shape-python", "AC-28", "for t in ('feature/sample\\t구현\\tscript\\t9', 'feature/sample\\t구현\\tscript\\t9\\nx\\n', 'feature/sample\\t구현\\tscript\\t9\\n'): put(t); print(sf.read('.'), bash('ls'))",
+           "None feature/sample|모름||staged", "None feature/sample|모름||staged", "('구현', 'script') feature/sample|구현|script|staged", setup="stage")},
+    # 입력의 폴더를 못 읽으면 지금 폴더의 단계 파일을 고치지 않는다
+    flw("lost-cwd", "AC-31", "sf.write('.', '회고', 'script')\nfor c in (base + '/gone', 'a', None, os.path.abspath('.') + '/x\\\\y'):\n"
+        "    d = {'session_id': 's-0001', 'hook_event_name': 'PostToolUse', 'tool_name': 'Bash', 'tool_input': {'command': 'git commit -m x'}, **({} if c is None else {'cwd': c})}\n"
+        "    r = subprocess.run(['bash', hooks + '/stage-follow.sh'], input=json.dumps(d), capture_output=True, text=True); print(r.returncode, repr(r.stdout + r.stderr), *sf.read('.'))",
+        *["0 '' 회고 script"] * 4),
+]
+
+
 def isolated_env(base, home, words, log):
     env = {k: v for k, v in os.environ.items() if not DROP_ENV.match(k)}
     env.update({
