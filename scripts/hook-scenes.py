@@ -5001,6 +5001,62 @@ SCENES += [
 ]
 
 
+# ── 성공한 뒤 단계 파일을 고치는 훅(ADR-137) ───────────────────────────────────
+FLW_HEAD = PLC_HEAD + r"""
+hooks = os.path.dirname(sys.argv[1])
+def follow(tool, at=".", hook=None, env=None, **kv):
+    # 결과 · 상세 · 줄 끝의 네 칸 · 그 뒤의 단계 파일
+    data = {"session_id": "s-0001", "cwd": os.path.abspath(at), "hook_event_name": "PostToolUse", "tool_name": tool, "tool_input": kv, "tool_response": {"stdout": ""}, "tool_use_id": "toolu_1"}
+    before = len(open(log).readlines()) if os.path.exists(log) else 0
+    r = subprocess.run(["bash", hook or hooks + "/stage-follow.sh"], input=json.dumps(data, ensure_ascii=False), cwd=at, env={**os.environ, **(env or {})}, capture_output=True, text=True)
+    lines = open(log, encoding="utf-8").read().splitlines() if os.path.exists(log) else []
+    said = "" if not r.returncode and not r.stdout + r.stderr else f" ✗종료 {r.returncode} 글 {r.stdout + r.stderr}"
+    if len(lines) == before: return f"줄 없음 {sf.read(at)}" + said
+    c = lines[-1].split("\t")
+    return f"{c[2]} {c[3]} [{c[5]}] {'|'.join(c[9:])} {sf.read(at)}" + said + ("" if len(lines) == before + 1 else " ✗줄 수")
+def sh(command, **kv): return follow("Bash", command=command, **kv)
+def ed(path, tool="Edit", **kv): return follow(tool, file_path=os.path.abspath(path), old_string="git commit", new_string="gh pr create", **kv)
+"""
+
+
+def flw(id_, ac, drive, *out):
+    scene = plc(id_, ac, "", *out)
+    return {**scene, "id": "flw-" + id_, "argv": ["python3", "-c", FLW_HEAD + drive, *scene["argv"][3:]]}
+
+
+SCENES += [
+    flw("moves", "AC-14 · AC-15", "for s, call in (('회고', lambda: sh('git add a && git commit -m x')), ('마무리', lambda: ed('phases/x/step1.md', 'Write')), ('설계', lambda: ed('phases/x/step1.md'))):\n"
+        "    sf.write('.', s, 'command'); print(call())",
+        "stage-follow pass [moved] feature/sample|마무리|moved|staged ('마무리', 'moved')", *["stage-follow pass [moved] feature/sample|계획|moved|staged ('계획', 'moved')"] * 2),
+    flw("marks", "AC-13", "for s, call in (('설계', lambda: ed('src/a.ts')), ('회고', lambda: ed('docs/plans/a/DESIGN-DOC.md')), ('구현', lambda: sh('gh pr create'))):\n"
+        "    sf.write('.', s, 'script'); print(call())",
+        *(f"stage-follow pass [conflict] feature/sample|{s}|conflict|staged ('{s}', 'conflict')" for s in ("설계", "회고", "구현"))),
+    # 고칠 것이 없으면 파이썬을 안 띄우고 파일도 안 건드린다
+    flw("quiet", "AC-19 · AC-20 · AC-28", "bin_ = base + '/bin'; os.mkdir(bin_); open(bin_ + '/python3', 'w').write('#!/bin/sh\\n: > ' + base + '/python.ran\\n'); os.chmod(bin_ + '/python3', 0o755); env = {'PATH': bin_ + ':' + os.environ['PATH']}\n"
+        "for s, by, call in (('구현', 'script', lambda: sh('git commit', env=env)), ('구현', 'command', lambda: ed('src/a.ts', env=env)), ('리뷰', 'command', lambda: ed('phases/x/step9.md', env=env)), ('회고', 'script', lambda: sh('git status', env=env)),\n"
+        "        ('설계', 'conflict', lambda: ed('src/a.ts', env=env)), ('구현', 'conflict', lambda: sh('git log', env=env))):\n"
+        "    sf.write('.', s, by); was = os.stat(spot()).st_ino; print(call(), os.stat(spot()).st_ino == was)\nprint(os.path.exists(base + '/python.ran'))",
+        *(f"stage-follow clean [] feature/sample|{s}|{by}|staged ('{s}', '{by}') True" for s, by in
+          (("구현", "script"), ("구현", "command"), ("리뷰", "command"), ("회고", "script"), ("설계", "conflict"), ("구현", "conflict"))), "False"),
+    flw("unknown", "AC-3 · AC-4", "print(sh('git commit')); print(sh('git commit', at=base + '/none')); print(sh('git commit', at=base + '/away')); print(sh('git commit', at=base + '/loose-wt'))",
+        "stage-follow clean [] feature/sample|모름||staged None", "stage-follow clean [] main|단계 밖||none None", "stage-follow clean [] |단계 밖|| None", "stage-follow clean [] |모름||staged None"),
+    flw("own-folder", "AC-31", "sf.write('.', '구현', 'script'); sf.write(base + '/observe-wt', '회고', 'script'); print(sh('git commit', at=base + '/observe-wt/a/b')); print(sf.read('.'))",
+        "stage-follow pass [moved] feature/other|마무리|moved|staged ('마무리', 'moved')", "('구현', 'script')"),
+    # 못 쓰거나 짝 파일이 없어도 종료 0이고 글이 없다
+    flw("sealed", "AC-33", "sf.write('.', '회고', 'script'); d = os.path.dirname(spot()); os.chmod(d, 0o500); print(sh('git commit')); os.chmod(d, 0o700)",
+        "stage-follow error [write] feature/sample|마무리|moved|staged ('회고', 'script')"),
+    flw("missing-parts", "AC-33", "sf.write('.', '회고', 'script')\nfor gone in ('stage_file.py', 'hook-log.sh'):\n    to = base + '/copy-' + gone; shutil.copytree(hooks, to, ignore=shutil.ignore_patterns('__pycache__')); os.remove(to + '/lib/' + gone); print(sh('git commit', hook=to + '/stage-follow.sh'))\n"
+        "print(sh('git commit', env={'CLAUDE_HARNESS_HOOK_LOG': base + '/none-here/x.tsv'}))",
+        "stage-follow error [write] feature/sample|마무리|moved|staged ('회고', 'script')", "줄 없음 ('회고', 'script')", "줄 없음 ('마무리', 'moved')"),
+    {"id": "flw-odd-input", "ac": "AC-33", "setup": "stage_retro", "cwd": "{repo}", "argv": ["bash", "-c", "for x in '' '{' '[]' 'null'; do printf %s \"$x\" | bash \"$1\"; echo \"종료 $?\"; done; bash \"$1\" <&-; echo \"종료 $?\"", "_", "{hooks}/stage-follow.sh"],
+     "expect": {"rc": 0, "out_count": [["종료 0\n", 5]], "out_max": 25, "err_lacks": ["stage-follow", "hook-log"], "log": "clean", "log_count": 5}},
+    {"id": "flw-registered", "ac": "AC-31 · AC-32", "setup": "plain", "cwd": "{repo}",
+     "argv": ["python3", "-c", "import json,sys; h=json.load(open(sys.argv[1]))['hooks']\n"
+              "print([(e,g.get('matcher'),x.get('if'),x.get('timeout')) for e in h for g in h[e] for x in g['hooks'] if 'stage-follow.sh' in x['command']])", "{hooks}/hooks.json"],
+     "expect": {"rc": 0, "out_has": ["[('PostToolUse', 'Write|Edit', None, 10), ('PostToolUse', 'Bash', 'Bash(git *)', 10), ('PostToolUse', 'Bash', 'Bash(gh *)', 10)]\n"]}},
+]
+
+
 def isolated_env(base, home, words, log):
     env = {k: v for k, v in os.environ.items() if not DROP_ENV.match(k)}
     env.update({

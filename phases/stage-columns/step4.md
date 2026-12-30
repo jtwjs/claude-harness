@@ -22,6 +22,7 @@
 
 - 새 파일 `plugins/claude-harness/hooks/stage-follow.sh`. 머리 주석은 `docs/hook-authoring.md`의 틀을 따른다. 배경은 「막힌 줄 50건 가운데 19건의 단계가 틀렸다」이고, 틀리는 방향은 「덜 고친다」다
   - 다른 훅처럼 `hook-log.sh`를 읽고 `hook_log_on_exit stage-follow`를 부른다. 입력을 `HOOK_INPUT`에 둔다. 읽을 때 `cat` 대신 `read`를 쓴다
+  - 단계는 `hook-log.sh`의 함수로 정한다. 새로 짜지 않는다. `hook_place`를 직접 부르면 표준 오류를 스스로 가린다. 이 함수는 못 읽는 파일의 오류 글을 안 가린다. 그 뒤 `hook_log`가 줄을 쓸 때도 고친 단계가 그대로 나와야 한다. 고친 파일을 다시 읽어도 답이 같다
   - 이 호출의 단계가 파일의 값과 다르면 `stage_file.py write`로 적는다. 같으면 파이썬을 안 띄운다
   - 결과 낱말: 적었으면 `pass`이고 상세는 `moved`나 `conflict`다. 고칠 것이 없으면 `clean`이다. 못 적었으면 `error`이고 상세는 `write`다
   - 늘 종료 0이고, 표준 출력과 표준 오류에 글을 안 낸다. `hook-log.sh`를 못 읽어도 같다
