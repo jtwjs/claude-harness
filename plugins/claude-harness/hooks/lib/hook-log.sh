@@ -246,9 +246,9 @@ hook_read_rest() {
 HOOK_LIB_DIR="${BASH_SOURCE[0]%/*}"
 hook_log_deny() {
   [ "$HOOK_RESULT" = blocked ] && command -v python3 >/dev/null 2>&1 || return 0
-  # 앞의 값은 hook_log 가 레포 칸에 쓰는 그 값, 뒤의 값은 하네스 훅인지 가르는 재료다. 경로는 줄에 남지 않는다
+  # 앞의 값은 hook_log 가 레포 칸에 쓰는 그 값, 뒤의 값은 하네스 훅인지 가르는 재료다. 경로는 줄에 남지 않는다. 단계는 hook_log 가 정한 그 값이다
   { printf '%s' "$HOOK_INPUT" 2>/dev/null; } | CLAUDE_HARNESS_DENY_REPO="${REPO_ROOT:-${CLAUDE_PROJECT_DIR:-${PWD:-}}}" \
-    CLAUDE_HARNESS_DENY_FILE="${HOOK_FILE:-}" python3 "$HOOK_LIB_DIR/rule_log.py" deny "$HOOK_NAME" "$HOOK_DETAIL" >/dev/null
+    CLAUDE_HARNESS_DENY_FILE="${HOOK_FILE:-}" CLAUDE_HARNESS_DENY_STAGE="${HOOK_STAGE:-}" CLAUDE_HARNESS_DENY_STAGE_BY="${HOOK_STAGE_BY:-}" python3 "$HOOK_LIB_DIR/rule_log.py" deny "$HOOK_NAME" "$HOOK_DETAIL" >/dev/null
 }
 return 0
 # 여기부터는 설명뿐이다. 셸이 풀지 않는다
