@@ -23,6 +23,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True   # 설치 폴더에 __pycache__ 를 남기지 않는다
 sys.path.append(str(Path(__file__).resolve().parents[3] / "hooks" / "lib"))
 import hook_fail  # noqa: E402
+import stage_file  # noqa: E402
 
 # 테스트 파일 — TS *.test/*.spec · __tests__ · tests/ · JVM src/test · *Test.kt · py test_* · *_test.py/go · 셸 test.sh
 TEST_FILE = re.compile(r"(\.(test|spec)\.[^/]+$|(^|/)__tests__/|(^|/)tests?/|(^|/)src/test/|Tests?\.(kt|java)$"
@@ -77,6 +78,8 @@ def main(argv) -> int:
         return 2
     sha = argv[0]
     top = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True)
+    if not top.returncode:
+        stage_file.by_script(top.stdout.strip(), "구현")   # 뒤에서 멈춰도 단계는 적힌다(하네스 레포 ADR-137)
     if top.returncode or subprocess.run(["git", "rev-parse", "--verify", "-q", f"{sha}^{{commit}}"],
                                         capture_output=True).returncode:
         print(f"테스트 무변경: 커밋을 읽을 수 없다 — {sha}", file=sys.stderr)

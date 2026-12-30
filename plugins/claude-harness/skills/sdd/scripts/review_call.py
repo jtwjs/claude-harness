@@ -28,6 +28,7 @@ sys.path[:0] = [str(PLUGIN / "hooks" / "lib"), str(PLUGIN / "scripts")]
 import review_kind  # noqa: E402
 import review_status  # noqa: E402
 import rule_index  # noqa: E402
+import stage_file  # noqa: E402
 from judge_call import DIFF, Stop, ai_rules, git, names, numbered  # noqa: E402
 
 CRITERIA = HERE.parent / "references" / "review-criteria.md"
@@ -278,6 +279,7 @@ def kinds(repo):
 
 def run(args):
     root = Path(text(Path.cwd(), "rev-parse", "--show-toplevel")).resolve()
+    stage_file.by_script(root, "리뷰")   # 뒤에서 멈춰도 단계는 적힌다(하네스 레포 ADR-137)
     need_clean(root)
     repo = Repo(root, args)
     for note in repo.need.notes:

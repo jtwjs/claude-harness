@@ -25,6 +25,11 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.dont_write_bytecode = True   # 설치 폴더에 __pycache__ 를 남기지 않는다
+# 끝에 더한다. review_call.py 가 이 파일을 불러와서, 앞에 더하면 그쪽이 정한 차례가 바뀐다
+sys.path.append(str(Path(__file__).resolve().parents[3] / "hooks" / "lib"))
+import stage_file  # noqa: E402
+
 RULE_INDEX = Path(__file__).resolve().parents[3] / "scripts" / "rule_index.py"
 RECORDS = ("phases/", "docs/plans/")   # 작업 기록이지 결과물이 아니다
 HUNK = re.compile(rb"@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
@@ -131,6 +136,7 @@ def run(args):
     if top.returncode:
         raise Stop("git 레포 안에서 부른다")
     root = Path(os.fsdecode(top.stdout).rstrip("\n")).resolve()
+    stage_file.by_script(root, "계획" if args.at == "계획" else "리뷰")   # 뒤에서 멈춰도 단계는 적힌다(하네스 레포 ADR-137)
     if args.at == "계획":
         target = [Path(s).resolve() for s in args.steps]
         for p in target:

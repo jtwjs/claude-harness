@@ -44,6 +44,7 @@ PLUGIN = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(PLUGIN / "hooks" / "lib"))
 import paths  # noqa: E402
 import rule_log  # noqa: E402
+import stage_file  # noqa: E402
 
 AFTER_CALLS = 5     # 막힌 호출 뒤에 싣는 호출 수. 같은 메시지의 호출을 빼고 세면, 실제 기록에서 같은 도구가 다시 성공한 장면 770개 가운데 719개가 이 안에 든다(2026-12 측정)
 MAX_SCENES = 30     # 한 번에 넘기는 장면 수
@@ -290,6 +291,7 @@ def run():
     if not top:
         raise Stop("git 레포 안에서 부른다")
     root = Path(top)
+    stage_file.by_script(root, "회고")   # 뒤에서 멈춰도 단계는 적힌다(하네스 레포 ADR-137)
     repo = rule_log.Repo(top)
     place = repo.scene_path()
     if not place:
