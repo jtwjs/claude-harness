@@ -14,23 +14,24 @@
     {
       "step": 2,
       "name": "no-rule-row",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 7896c15b"
+      "summary": "테스트 7896c15b · 구현 8d8ab48b. 볼 규칙이 없으면 「규칙 없음」 한 줄과 까닭 why를 남긴다. 무변경 0 · 통과 0. 전체 장면 1565개 어긋남 0"
     },
     {
       "step": 3,
       "name": "judge-names-files",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 7896c15b"
+      "summary": "테스트 7896c15b · 구현 ee51dcde. 판정 에이전트의 「출력」을 정한 글자로 바꿨다. 맞대기 「없음」, numstat 5 · 4"
     },
     {
       "step": 4,
       "name": "measure-real-environment",
       "status": "pending",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "무료 부분: `judge_call.py 구현 --base origin/main`을 이 레포에서 돌림. 「규칙 없음」 줄 하나에 t · repo · session · branch · stage 「리뷰」 · track · at 「구현」 · why 「id 없음」이 있음. 9ab31e43의 스크립트와 출력 · 종료 코드 같음. 시간은 다섯 번씩 187 ~ 195ms에서 295 ~ 310ms. 유료 부분은 허락을 기다림"
     }
   ]
 }
