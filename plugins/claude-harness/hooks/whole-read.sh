@@ -20,7 +20,7 @@
 # 틀리는 방향: 덜 막기 — 잘못 막으면 프롬프트가 아닌 파일까지 통째로 읽어 차례가 느려지고 훅을 끄게 된다
 # 오류 처리: python3 없음 · 설정이 JSON 이 아님 · 키의 꼴이 다름 · 판정 예외면 지나간다(종료 0, 기록 skip). 판정은 lib/whole_read.py
 set -uo pipefail
-HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+HERE="${BASH_SOURCE[0]%/*}"
 . "$HERE/lib/hook-log.sh" 2>/dev/null || hook_log_on_exit() { :; }
 hook_log_on_exit whole-read   # 끝나는 모든 경로에서 기록 한 줄 — pass · blocked(partial · grep · bash:<명령> 뒤에 :<파일 바이트 수>) · skip(off · error)
 command -v python3 >/dev/null 2>&1 || { HOOK_RESULT=skip HOOK_DETAIL=error; exit 0; }

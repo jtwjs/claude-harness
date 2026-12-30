@@ -6,7 +6,7 @@
 # 판정 본체는 lib/commit_sweep.py. 틀리는 방향은 덜 막기다: 애매하면 통과(R-6). 본체가 0 · 2 가 아닌 코드로 끝나면 통과로 바꾼다.
 # 훅 기록에는 결과와 걸린 꼴만 남긴다. 명령 원문은 남기지 않는다.
 set -uo pipefail
-. "$(dirname "${BASH_SOURCE[0]}")/lib/hook-log.sh" 2>/dev/null || {
+. "${BASH_SOURCE[0]%/*}/lib/hook-log.sh" 2>/dev/null || {
   hook_log_on_exit() { :; }; hook_read_head() { :; }; hook_read_rest() { HOOK_INPUT=$(cat 2>/dev/null || true); }
 }
 hook_log_on_exit commit-sweep   # notworktree · nopython · pass · blocked · error
@@ -28,7 +28,7 @@ fi
 
 # 훅 입력 JSON 을 그대로 넘긴다. 종료 코드는 python 것만 본다(worktree-guard.sh 와 같은 까닭). 알림은 python 이 stderr 에, stdout 첫 줄은 걸린 꼴이다
 hook_read_rest
-out=$(printf '%s' "$HOOK_INPUT" 2>/dev/null | python3 "$(dirname "${BASH_SOURCE[0]}")/lib/commit_sweep.py"; exit "${PIPESTATUS[1]}"); rc=$?
+out=$(printf '%s' "$HOOK_INPUT" 2>/dev/null | python3 "${BASH_SOURCE[0]%/*}/lib/commit_sweep.py"; exit "${PIPESTATUS[1]}"); rc=$?
 kind=$(printf '%s\n' "$out" | sed -n 1p)
 case "$rc" in
   0) HOOK_RESULT=pass ;;

@@ -5,7 +5,7 @@
 # exit 2 = 차단 (Claude가 stderr 메시지를 deny 사유로 인식)
 # 판정은 lib/bash_danger.py 한 번에 한다. 이 껍데기는 본체를 부르고, 본체가 죽었을 때의 방향을 정한다.
 set -uo pipefail
-. "$(dirname "${BASH_SOURCE[0]}")/lib/hook-log.sh" 2>/dev/null || hook_log_on_exit() { :; }
+. "${BASH_SOURCE[0]%/*}/lib/hook-log.sh" 2>/dev/null || hook_log_on_exit() { :; }
 hook_log_on_exit block-dangerous-bash   # 끝나는 모든 경로에서 기록 한 줄 — blocked(exit 2) · ask · pass 로 가른다
 
 # 이 훅만 harness.json 게이팅 없이 항상 켜진다. 그래서 꺼지는 조건은 소리 내서 꺼진다 —
@@ -18,7 +18,7 @@ fi
 
 input=$(cat 2>/dev/null || true)
 HOOK_INPUT="$input"
-HOOKS="$(dirname "${BASH_SOURCE[0]}")"
+HOOKS="${BASH_SOURCE[0]%/*}"
 
 # PR 머지 — 훅이 그 PR 을 한 번 읽어 머지 조건을 모두 채우면 확인 없이 통과(ADR-026 D5 · ADR-044 · ADR-072 · ADR-077 D6 · ADR-112).
 # 조건과 예외는 docs/merge-conditions.md 에 있다.
