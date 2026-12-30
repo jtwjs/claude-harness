@@ -21,22 +21,23 @@
     {
       "step": 3,
       "name": "work-log-file",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 1e50dc1c(앞 eeac2893에서 잠금 장면을 고치고 GitHub 열쇠 꼴을 더함) · 구현 08416933"
+      "summary": "테스트 1e50dc1c · 구현 08416933 · 열쇠 꼴 보탬 35180764. 전체 장면 1,562개 어긋남 0(step 4와 같이 돌림)"
     },
     {
       "step": 4,
       "name": "stage-writes-work-log",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 1e50dc1c"
+      "summary": "테스트 1e50dc1c · 구현 8899fc75. 전체 장면 1,562개 어긋남 0. AC-54 성공 뒤 훅의 가운데값(200번씩): 고칠 것 없음 12.4ms · 단계를 고침 69.9ms(첫 PR의 판은 12.2 · 57.7)"
     },
     {
       "step": 5,
       "name": "session-open-track",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 f8f3b6d3"
     },
     {
       "step": 6,
