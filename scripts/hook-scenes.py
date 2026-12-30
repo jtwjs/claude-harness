@@ -6,8 +6,8 @@
   여러 글에 따로 적은 사실(프론트 틀 둘 · kit 버전 인용 · 머지 조건)은 이 한 스크립트의 표로 잠근다.
 
 장면 표 SCENES: 한 줄 = dict 하나. 키는 id · ac · setup(준비 함수 이름) · argv · stdin · cwd · env · expect.
-  expect 의 키(rc · err_has · err_lacks · out_has · out_lacks · out_max · out_count · log · log_count · log_detail · log_session · log_repo · log_ms · max_s · absent · file_has)는 적은 것만 견준다. log 는 훅 기록 마지막 줄의
-  결과 칸이고, log_count 는 그 파일의 줄 수(파일이 없으면 0)이고, log_detail 은 그 줄의 상세 칸이고, log_session 은 그 줄의 세션 칸이고, log_repo 는 그 줄의 레포 칸이다(빈 칸이면 빈 글). log_ms 가 참이면 시간 칸이 0보다 큰 숫자, 거짓이면 아니어야 한다. max_s 는 걸린 시간(초)의 상한이고, out_max 는 stdout 글자 수의 상한이고, out_count 는 (글자, stdout 에 나오는 횟수) 목록이고, absent 는 장면이 끝난 뒤 있으면 안 되는 파일 경로 목록이다.
+  expect 의 키(rc · err_has · err_lacks · out_has · out_lacks · out_max · out_count · log · log_count · log_detail · log_session · log_repo · log_place · log_ms · max_s · absent · file_has)는 적은 것만 견준다. log 는 훅 기록 마지막 줄의
+  결과 칸이고, log_count 는 그 파일의 줄 수(파일이 없으면 0)이고, log_detail 은 그 줄의 상세 칸이고, log_session 은 그 줄의 세션 칸이고, log_repo 는 그 줄의 레포 칸이고, log_place 는 그 줄의 브랜치 · 단계 · 단계를 안 법 · 본 클론을 「|」로 이은 글이다(빈 칸이면 빈 글). log_ms 가 참이면 시간 칸이 0보다 큰 숫자, 거짓이면 아니어야 한다. max_s 는 걸린 시간(초)의 상한이고, out_max 는 stdout 글자 수의 상한이고, out_count 는 (글자, stdout 에 나오는 횟수) 목록이고, absent 는 장면이 끝난 뒤 있으면 안 되는 파일 경로 목록이다.
   file_has 는 장면이 끝난 뒤 [파일 경로, 들어 있어야 하는 글자] 짝의 목록이다.
   argv · stdin · cwd · env 값 안의 {hooks} · {home} · {words} 와 준비 함수가 돌려준 이름({repo} 등)을 바꿔 넣는다.
   기대 값과 준비 함수는 검증 세션이 쓴다.
@@ -4791,8 +4791,10 @@ SCENES += [
     stg("other-branch", "AC-27", "run('구현'); subprocess.run(['git', 'checkout', '-q', '-b', 'feature/next']); print(sf.read('.')); print(run('계획'), sf.read('.'))",
         "None", "(0, '단계: 계획\\n', 0) ('계획', 'command')"),
     stg("broken", "AC-28", "for t in ('', 'feature/sample', 'feature/sample\\t구현', 'feature/sample\\t구헌\\tcommand\\n', 'feature/sample\\t구현\\tguess\\n', 'feature/sample\\t모름\\tcommand\\n', "
-        "'feature/sample\\t구현\\t\\n', 'feature/sample\\t구현\\tcommand\\tx\\n', 'feature\\t구현\\tcommand\\n'):\n    put(t); print(sf.read('.'))\nopen(spot(), 'wb').write(b'feature/sample\\t\\xff\\tcommand\\n'); print(sf.read('.'))",
-        *["None"] * 10),
+        "'feature/sample\\t구현\\t\\n', 'feature\\t구현\\tcommand\\n'):\n    put(t); print(sf.read('.'))\nopen(spot(), 'wb').write(b'feature/sample\\t\\xff\\tcommand\\n'); print(sf.read('.'))",
+        *["None"] * 9),
+    # 나중에 칸을 더해도, 옛 판으로 열린 세션이 앞 세 칸을 그대로 읽는다
+    stg("more-cells", "AC-28", "for t in ('\\tx', '\\t', '\\tx\\ty z'): put('feature/sample\\t구현\\tcommand' + t + '\\n'); print(sf.read('.'))", *["('구현', 'command')"] * 3),
     stg("by-script", "AC-23", "for now in sf.STAGES:\n    for to in ('계획', '구현', '리뷰', '회고'):\n        sf.write('.', now, 'conflict'); r = sf.by_script('.', to); print(now, to, sf.read('.') if r is None else r)",
         *(by_script_want(now, to) for now in STAGES for to in ("계획", "구현", "리뷰", "회고"))),
     stg("by-script-unknown", "AC-22", "for t in (None, 'feature/old\\t마무리\\tcommand\\n', 'x'):\n    sf.clear('.')\n    if t: put(t)\n    sf.by_script('.', '구현'); print(sf.read('.'))",
@@ -4801,6 +4803,164 @@ SCENES += [
     stg("direct", "AC-13", "script = sys.argv[1] + '/stage_file.py'\nprint(run('write', '.', '마무리', 'moved'), sf.read('.'))\nfor a in (['write', '.', '마무리'], ['write', '.', '마물이', 'moved'], ['write', '.', '리뷰', 'guess'], ['write', sys.argv[3], '리뷰', 'moved'], []): print(run(*a), sf.read('.'))",
         "(0, '', 0) ('마무리', 'moved')", *["(1, '', 0) ('마무리', 'moved')"] * 5, argv=["{away}"]),
 ]
+
+
+# ── 훅 기록의 브랜치 · 단계 · 단계를 안 법 · 본 클론(ADR-137) ───────────────────────
+def setup_places(base, home, env):
+    """setup_stage 에 폴더의 꼴을 더한다: 하네스가 없는 레포 · bare 의 워크트리 · 서브모듈 · git 폴더를 따로 둔 레포 · 링크로 들어가는 폴더."""
+    names = setup_stage(base, home, env)
+    bare_repo = os.path.join(base, "none")
+    new_repo(bare_repo, env)
+    commit_file(bare_repo, "a.md", "x\n", "글", env)
+    git(base, "clone", "-q", "--bare", names["repo"], "store.git", env=env)
+    git(os.path.join(base, "store.git"), "worktree", "add", "-q", "-b", "feature/bare", os.path.join(base, "bare-wt"), env=env)
+    git(names["repo"], "-c", "protocol.file.allow=always", "submodule", "add", "-q", os.path.join(base, "store.git"), "part", env=env)
+    git(os.path.join(names["repo"], "part"), "checkout", "-q", "-b", "feature/part", env=env)
+    apart = os.path.join(base, "apart")
+    git(base, "init", "-q", "-b", "feature/apart", "--separate-git-dir", os.path.join(base, "apart-git"), apart, env=env)
+    os.makedirs(os.path.join(apart, ".claude"))
+    with open(os.path.join(apart, ".claude", "harness.json"), "w", encoding="utf-8") as f:
+        f.write("{}\n")
+    os.makedirs(os.path.join(names["wt"], "a", "b"))
+    os.symlink(names["wt"], os.path.join(base, "door"))
+    return names
+
+
+SETUPS["places"] = setup_places
+# 훅처럼 hook-log.sh 를 부르는 짧은 훅. macOS 의 /bin/bash 3.2 로, 오류에 멈추는 꼴로도 돈다
+PLC_HOOK = '%s. "$1/hook-log.sh"; hook_log_on_exit sample-hook; IFS= read -r -d "" HOOK_INPUT || :; HOOK_RESULT=pass; exit 0'
+PLC_HEAD = STG_HEAD + r"""
+import json, rule_log
+base, log = sys.argv[3], os.environ["CLAUDE_HARNESS_HOOK_LOG"]
+def fire(tool=None, at=".", said="", strict="", env=None, raw=None, **kv):
+    # at 은 훅이 도는 폴더, said 는 입력이 말하는 폴더(None 이면 입력에 없다)
+    data = {"session_id": "s-0001", **({} if said is None else {"cwd": said or os.path.abspath(at)}), "tool_name": tool, "tool_input": kv}
+    before = len(open(log).readlines()) if os.path.exists(log) else 0
+    r = subprocess.run(["/bin/bash", "-c", '%s', "_", sys.argv[1]], input=raw or json.dumps(data, ensure_ascii=False), cwd=at,
+                       env={**os.environ, **(env or {})}, capture_output=True, text=True) if not strict else \
+        subprocess.run(["/bin/bash", "-c", '%s', "_", sys.argv[1]], input=raw or json.dumps(data, ensure_ascii=False), cwd=at,
+                       env={**os.environ, **(env or {})}, capture_output=True, text=True)
+    lines = open(log, encoding="utf-8").read().splitlines()
+    wrong = [w for w, bad in (("종료", r.returncode), ("글", r.stdout + r.stderr), ("줄 수", len(lines) - before != 1), ("칸 수", len(lines[-1].split("\t")) != 13)) if bad]
+    return "|".join(lines[-1].split("\t")[9:]) + "".join(" ✗" + w for w in wrong)
+def bash(command, **kv): return fire("Bash", command=command, **kv)
+def edit(path, tool="Edit", **kv): return fire(tool, file_path=os.path.abspath(path), old_string="git commit", new_string="gh pr create", **kv)
+""" % (PLC_HOOK % "", PLC_HOOK % "set -euo pipefail; ")
+
+
+def plc(id_, ac, drive, *out, setup="places"):
+    """훅을 여러 번 돌려 줄 끝의 네 칸을 보는 장면. 종료 코드 · 새는 글 · 줄 수 · 칸 수가 어긋나면 ✗ 가 붙는다."""
+    return {"id": "plc-" + id_, "ac": ac, "setup": setup, "cwd": "{repo}",
+            "argv": ["python3", "-c", PLC_HEAD + drive, "{hooks}/lib", STAGE_PY, "{base}"],
+            "expect": {"rc": 0, "err_lacks": ["Traceback"], "out_has": ["".join(line + "\n" for line in out)], "out_lacks": ["✗"]}}
+
+
+# 이 호출의 단계(설계서 「이 호출의 단계」 표). 이름 → (부르는 꼴, {적힌 단계: 줄에 적는 것}). 표에 없는 단계는 적힌 그대로다
+SAME = {}
+OPS = {
+    "step": ("edit('phases/x/step1.md', 'Write')", {s: "계획|moved" for s in ("설계", "회고", "마무리")}),
+    "step-edit": ("edit('phases/x/step12.md')", {s: "계획|moved" for s in ("설계", "회고", "마무리")}),
+    "design": ("edit('docs/plans/a/DESIGN-DOC.md')", {s: s + "|conflict" for s in ("회고", "마무리")}),
+    "product": ("edit('src/a.ts')", {s: s + "|conflict" for s in ("설계", "계획")}),
+    "product-top": ("edit('README.md', 'Write')", {s: s + "|conflict" for s in ("설계", "계획")}),
+    "docs": ("edit('docs/a.md')", SAME), "index": ("edit('phases/x/index.json')", SAME), "settings": ("edit('.claude/rules/a.md')", SAME),
+    "outside": ("edit(base + '/away/a.ts')", SAME), "beside": ("edit(base + '/staged-two/a.ts')", SAME),
+    "commit": ("bash('git commit -m x')", {"회고": "마무리|moved"}),
+    "commit-after-cd": ("bash('cd a && git commit -m x')", {"회고": "마무리|moved"}),
+    "commit-after-add": ("bash('git add a && git commit -m x')", {"회고": "마무리|moved"}),
+    "commit-options": ("bash('git -C a -c user.name=x --no-pager commit -m x')", {"회고": "마무리|moved"}),
+    # 줄바꿈은 JSON 에서 역슬래시와 n 으로 적힌다. 따옴표도 역슬래시가 붙는다
+    "commit-next-line": ("bash('git add a\\ngit commit -m x')", {"회고": "마무리|moved"}),
+    "commit-after-quote": ("bash('echo \"a\" && git commit -m \"x\"')", {"회고": "마무리|moved"}),
+    "commit-far": ("bash('# ' + 'x' * 9000 + '\\ngit commit -m x')", {"회고": "마무리|moved"}),
+    "commit-said-pr": ("bash('git commit -m \"gh pr create\"')", {"회고": "마무리|moved", **{s: s + "|conflict" for s in ("설계", "계획", "구현", "리뷰")}}),
+    "pr": ("bash('gh pr create --fill')", {s: s + "|conflict" for s in STAGES if s != "마무리"}),
+    "commit-and-pr": ("bash('git commit -m x && gh pr create')", {"회고": "마무리|moved", **{s: s + "|conflict" for s in ("설계", "계획", "구현", "리뷰")}}),
+    "read": ("bash('ls')", SAME), "log-commit": ("bash('git log --grep commit')", SAME), "commit-tree": ("bash('git commit-tree x')", SAME),
+    "show-commit": ("bash('git show; echo commit')", SAME), "legit": ("bash('legit commit')", SAME), "pr-view": ("bash('gh pr view')", SAME),
+    "said-after": ("fire('Bash', command='ls', description='git commit; gh pr create')", SAME),
+    "said-before": ("fire('Bash', description='git commit; gh pr create', command='ls')", SAME),
+    "other-tool": ("fire('Read', file_path=os.path.abspath('src/a.ts'))", SAME),
+}
+
+
+def op_scene(name, call, change):
+    out = [f"feature/sample|{change.get(s, s + '|script')}|staged" for s in STAGES]
+    return plc("op-" + name, "AC-13 · 14 · 15 · 19 · 20 · 28", f"for s in sf.STAGES:\n    sf.write('.', s, 'script'); print({call}); assert sf.read('.') == (s, 'script')", *out, setup="stage")
+
+
+SCENES += [
+    *(op_scene(name, *op) for name, op in OPS.items()),
+    # 표시는 단계가 바뀔 때만 지워진다
+    plc("mark-stays", "AC-13", "for s, call in (('구현', lambda: bash('ls')), ('설계', lambda: edit('src/a.ts')), ('설계', lambda: edit('phases/x/step1.md')), ('회고', lambda: bash('git commit'))):\n"
+        "    sf.write('.', s, 'conflict'); print(call())",
+        "feature/sample|구현|conflict|staged", "feature/sample|설계|conflict|staged", "feature/sample|계획|moved|staged", "feature/sample|마무리|moved|staged"),
+    plc("unknown-is-not-moved", "AC-3", "print(edit('phases/x/step1.md')); print(bash('git commit')); print(edit('src/a.ts', at=base + '/none'))",
+        "feature/sample|모름||staged", "feature/sample|모름||staged", "main|단계 밖||none"),
+    # 본 클론 이름과 읽은 단계가 파이썬 쪽(rule_log.Repo · stage_file.read)과 같다
+    plc("folders", "AC-1 · AC-4", "for d in ('staged', 'observe-wt', 'observe-wt/a/b', 'door', 'door/a/b', 'loose-wt', 'none', 'bare-wt', 'staged/part', 'apart', 'away', 'home'):\n"
+        "    f = os.path.join(base, d); wrote = sf.write(f, '리뷰', 'script'); got = bash('ls', at=f); name = rule_log.Repo(f).name\n"
+        "    print(d, wrote, got, name == got.split('|')[3] or name)",
+        "staged True feature/sample|리뷰|script|staged True", "observe-wt True feature/other|리뷰|script|staged True", "observe-wt/a/b True feature/other|리뷰|script|staged True",
+        "door True feature/other|리뷰|script|staged True", "door/a/b True feature/other|리뷰|script|staged True", "loose-wt False |모름||staged True",
+        "none True main|단계 밖||none True", "bare-wt True feature/bare|리뷰|script|bare-wt True", "staged/part True feature/part|리뷰|script|part True",
+        "apart True feature/apart|리뷰|script|apart True", "away False |단계 밖|| away", "home False |단계 밖|| home"),
+    plc("whose-folder", "AC-1 · AC-29", "sf.write('.', '구현', 'script'); sf.write(base + '/observe-wt', '리뷰', 'script')\n"
+        "for said in (base + '/observe-wt', None, base + '/gone', 'a\\\\b', '', 'relative'): print(bash('ls', said=said))\nprint(fire(raw='{}')); print(fire(raw=' ')); print(bash('ls', said=base + '/away'))",
+        "feature/other|리뷰|script|staged", *["feature/sample|구현|script|staged"] * 7, "|단계 밖||"),
+    plc("broken", "AC-10 · AC-28", "good = 'feature/sample\\t구현\\tcommand'\nfor t in ('', 'feature/sample', good, good + '\\n' + good + '\\n', good + '\\n\\n', 'feature/sample\\t구현\\n', 'feature/sample\\t구헌\\tcommand\\n', 'feature/sample\\t구현\\tguess\\n', "
+        "'feature/sample\\t모름\\tcommand\\n', 'feature/sample\\t구현\\t\\n', 'feature/sample\\t\\t구현\\tcommand\\n', 'feature\\t구현\\tcommand\\n', '\\t구현\\tcommand\\n', good + ' \\n', good + '\\n', good + '\\tx\\n', good + '\\t\\n'):\n    put(t); print(bash('ls'), sf.read('.'))\n"
+        "open(spot(), 'wb').write(b'feature/sample\\t\\xff\\x00\\tcommand\\n'); print(bash('ls'), sf.read('.'))",
+        *["feature/sample|모름||staged None"] * 14, *["feature/sample|구현|command|staged ('구현', 'command')"] * 3, "feature/sample|모름||staged None"),
+    plc("sealed", "AC-12", "sf.write('.', '구현', 'script'); os.chmod(spot(), 0); print(bash('ls')); os.chmod(spot(), 0o600)\nd = os.path.dirname(spot()); os.chmod(d, 0); print(bash('ls')); os.chmod(d, 0o700)\nos.remove(spot()); os.mkdir(spot()); print(bash('ls'))",
+        *["feature/sample|모름||staged"] * 3),
+    plc("link", "AC-28", "sf.write('.', '구현', 'script'); os.rename(spot(), base + '/away/stage'); os.symlink(base + '/away/stage', spot()); print(bash('ls'))\nshutil.rmtree(os.path.dirname(spot())); os.symlink(base + '/away', os.path.dirname(spot())); print(bash('ls'))",
+        *["feature/sample|모름||staged"] * 2),
+    plc("new-branch", "AC-27", "run('마무리'); subprocess.run(['git', 'checkout', '-q', '-b', 'feature/next']); print(bash('ls')); run('계획'); print(bash('ls'))",
+        "feature/next|모름||staged", "feature/next|계획|command|staged"),
+    plc("odd-branch", "AC-1", "for b in ('작업/가나', 'a--b', \"it's\", 'a%sb', 'a$HOME'):\n    subprocess.run(['git', 'checkout', '-q', '-b', b]); run('구현'); print(bash('ls'))",
+        *(f"{b}|구현|command|staged" for b in ("작업/가나", "a--b", "it's", "a%sb", "a$HOME"))),
+    # 로캘이 C 여도, 정해지지 않은 변수나 실패에 멈추는 훅에서도 같다
+    plc("strict", "AC-12", "sf.write('.', '회고', 'script')\nfor kv in ({'strict': 1}, {'env': {'LC_ALL': 'C'}}, {'env': {'LC_ALL': 'ko_KR.UTF-8'}, 'strict': 1}): print(bash('git commit', **kv)); print(edit('phases/x/step1.md', **kv)); print(bash('ls', **kv))\n"
+        "for f in ('away', 'none', 'loose-wt'): print(bash('git commit', at=base + '/' + f, strict=1))",
+        *["feature/sample|마무리|moved|staged", "feature/sample|계획|moved|staged", "feature/sample|회고|script|staged"] * 3, "|단계 밖||", "main|단계 밖||none", "|모름||staged"),
+    # 긴 글을 쓰는 호출에서도 파일 자리를 본다. 느려지지 않는다
+    {**plc("long-write", "AC-11", "sf.write('.', '설계', 'script'); print(fire('Write', file_path=os.path.abspath('src/a.ts'), content='가나 git commit ' * 40000))",
+           "feature/sample|설계|conflict|staged"), },
+    # 참조를 표로 두는 git 폴더는 HEAD 파일에 브랜치가 없다. 틀린 이름 대신 빈 칸이다
+    plc("reftable", "AC-1", "f = base + '/table'; r = subprocess.run(['git', 'init', '-q', '-b', 'main', '--ref-format=reftable', f], capture_output=True)\n"
+        "if r.returncode == 0: os.makedirs(f + '/.claude'); open(f + '/.claude/harness.json', 'w').write('{}')\nprint(bash('ls', at=f) if r.returncode == 0 else '|모름||table')", "|모름||table"),
+]
+
+
+def staged_as(stage, by="script", inner=setup_stage, text=None, at="repo"):
+    """준비 함수가 만든 폴더 at 에 단계 파일을 둔 것. text 를 주면 그 글 그대로다."""
+    def setup(base, home, env):
+        names = inner(base, home, env)
+        repo = names[at]
+        d = os.path.join(git(repo, "rev-parse", "--absolute-git-dir", env=env), "claude-harness")
+        os.makedirs(d, exist_ok=True)
+        with open(os.path.join(d, "stage"), "w", encoding="utf-8") as f:
+            f.write(text if text is not None else f"{git(repo, 'symbolic-ref', 'HEAD', env=env)[11:]}\t{stage}\t{by}\n")
+        return names
+    return setup
+
+
+SETUPS.update({"stage_retro": staged_as("회고"), "stage_broken": staged_as("", text="feature/sample\t구헌\n"),
+               "stage_reread": staged_as("마무리", "command", inner=setup_wkt, at="be")})
+BLOCKED_COMMIT = {"rc": 2, "log": "blocked", "log_detail": "deny:secret-file-read", "err_has": ["[secret-file-read]"]}
+SCENES += [
+    # 회고의 커밋이 막히면 그 줄은 마무리이고 단계 파일은 회고 그대로다
+    {**bdb("plc-blocked-commit", "AC-21", "git commit -m x && " + READ_SECRET, {**BLOCKED_COMMIT, "log_place": "feature/sample|마무리|moved|staged",
+           "file_has": [["{repo}/.git/claude-harness/stage", "feature/sample\t회고\tscript\n"]]}), "setup": "stage_retro"},
+    {**bdb("plc-after-blocked", "AC-21", "ls", {"rc": 0, "log": "pass", "log_place": "feature/sample|회고|script|staged"}), "setup": "stage_retro"},
+    # 다시 읽기 훅은 단계 파일이 아니라 대화의 단계 줄로 정한다
+    srr("plc-reread-by-line", "AC-24", "{tr_s_unread}", srr_block("수정", "리뷰", "review.md", "단계 시작: 리뷰 · x"), setup="stage_reread"),
+    {**bdb("plc-blocked-broken", "AC-10", "git commit -m x && " + READ_SECRET, {**BLOCKED_COMMIT, "log_place": "feature/sample|모름||staged"}), "setup": "stage_broken"},
+]
+for _scene in SCENES:   # 게이트는 게이트가 도는 폴더에서 읽는다
+    if _scene["id"] in ("gte-gate-pass", "gte-gate-subdir", "gte-gate-open", "gte-local-verify-pass"):
+        _scene["expect"]["log_place"] = "main|모름||gated"
 
 
 def isolated_env(base, home, words, log):
@@ -4840,6 +5000,15 @@ def last_log(log):
         return (None,) * 7
     cols = lines[-1].split("\t") if lines else []
     return tuple(cols[i] if len(cols) > i else None for i in (3, 5, 6, 1, 4, 7, 8))
+
+
+def last_place(log):
+    """훅 기록 마지막 줄의 브랜치 · 단계 · 단계를 안 법 · 본 클론을 「|」로 이은 글. 줄이 없으면 빈 글."""
+    try:
+        with open(log, encoding="utf-8") as f:
+            return "|".join((f.read().splitlines() or [""])[-1].split("\t")[9:])
+    except OSError:
+        return ""
 
 
 def count_log(log):
@@ -4895,7 +5064,7 @@ def run_scene(scene):
             return [f"✗ 장면 {sid}: {SCENE_TIMEOUT}초 안에 안 끝남"]
         took = time.monotonic() - started
         got_log, got_detail, got_session, got_repo, got_ms, got_call, got_origin = last_log(log)
-        got_count = count_log(log)
+        got_count, got_place = count_log(log), last_place(log)
         note_log(log, before)
         left = [p for p in fill(scene.get("expect", {}).get("absent", []), names) if os.path.exists(p)]
         lacking = []
@@ -4949,6 +5118,9 @@ def run_scene(scene):
     for name, key, got in (("부른 번호", "log_call", got_call), ("출처", "log_origin", got_origin)):
         if exp.get(key) is not None and got != exp[key]:
             bad.append(f"훅 기록 {name} {got!r}(기대 {exp[key]!r})")
+    want_place = fill(exp.get("log_place"), names)
+    if want_place is not None and got_place != want_place:
+        bad.append(f"훅 기록 브랜치 · 단계 {got_place!r}(기대 {want_place!r})")
     if exp.get("log_ms") is not None and bool(re.fullmatch(r"[1-9][0-9]*", got_ms or "")) != exp["log_ms"]:
         bad.append(f"훅 기록 시간 {got_ms!r}(기대 {'0보다 큰 숫자' if exp['log_ms'] else '빈칸'})")
     if exp.get("max_s") is not None and took > exp["max_s"]:
@@ -5060,7 +5232,7 @@ RULE_LOG_PY = PLUGIN + "hooks/lib/rule_log.py"
 RECORD_GROUPS = {"passed", "blocked", "asked", "noticed", "skipped", "unseen"}
 # hook-log.sh 머리의 「한 줄 = …」에 적힌 이름 → 정본의 칸 이름
 LOG_COLUMNS = {"시각": "t", "레포": "repo", "훅": "hook", "결과": "result", "ms": "ms", "상세": "detail", "세션": "session",
-               "부른 번호": "call", "출처": "origin"}
+               "부른 번호": "call", "출처": "origin", "브랜치": "branch", "단계": "stage", "단계를 안 법": "stage_by", "본 클론": "main_repo"}
 # 결과 낱말이 코드에 적히는 꼴. 앞은 모든 훅 파일에서, 뒤는 그 파일에서만 찾는다
 WORD_FORMS = [r"HOOK_RESULT=([a-z]+)\b", r"HOOK_RESULT:-([a-z]+)", r"\b(?:done|emit)\(\"([a-z]+)\"", r"hook_fail\.log\([^,\n]+,\s*\"([a-z]+)\"",
               r"print\(\"([a-z]+)\\t"]

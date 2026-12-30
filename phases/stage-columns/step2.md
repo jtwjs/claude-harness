@@ -29,12 +29,14 @@
   - 위로 올라가며 `.git`을 찾는다. 파일이면 `gitdir:` 줄을 따라간다(상대 경로도 받는다). `commondir`을 읽어 공통 git 폴더를 구한다. 그 이름이 `.git`이면 그 위 폴더의 이름, 아니면 작업 폴더의 이름이 `main_repo`다. `rule_log.py`의 `Repo`와 답이 같아야 한다
   - `HEAD`의 `ref: refs/heads/` 뒤가 브랜치다. 아니면 빈 칸이다
   - git 폴더를 못 찾았거나 작업 폴더의 맨 위에 `.claude/harness.json`이 없으면 단계는 「단계 밖」이다. git 폴더를 못 찾았으면 브랜치와 `main_repo`는 빈 칸이다
-  - 단계 파일은 `stage_file.py`의 `read`와 같은 까닭으로 「모름」이 된다: 없음 · 칸이 셋이 아님 · 단계나 어떻게가 정한 낱말이 아님 · 브랜치가 다름 · 파일이나 폴더가 링크. 「모름」과 「단계 밖」이면 `stage_by`는 빈 칸이다
+  - 단계 파일은 `stage_file.py`의 `read`와 같은 까닭으로 「모름」이 된다: 없음 · 칸이 셋보다 적음 · 줄 끝(`\n`)이 없음 · 둘째 줄이 있음 · 단계나 어떻게가 정한 낱말이 아님 · 브랜치가 다름 · 파일이나 폴더가 링크. 「모름」과 「단계 밖」이면 `stage_by`는 빈 칸이다
   - 칸에 넣는 글의 탭 · 줄바꿈은 공백으로 바꾼다
+  - 칸이 셋보다 많으면 앞 세 칸만 본다. `stage_file.py`의 `read`도 같은 뜻으로 고친다(지금은 셋이 아니면 None이다). 나중에 칸을 더해도 옛 판으로 열린 세션이 읽게 하려는 것이다
+  - `HEAD`가 `ref: refs/heads/.invalid`이면 브랜치는 빈 칸이다. 참조를 표로 두는 git 폴더(reftable)는 이 파일에 진짜 브랜치를 안 적는다
 - 새 함수 `hook_stage_now`: ARCHITECTURE 「이 호출의 단계」의 표대로, 파일에서 읽은 단계를 이 호출의 단계로 고친다. 고치기 전의 값은 `HOOK_STAGE_FILE` · `HOOK_STAGE_FILE_BY`에 남긴다. 성공 뒤 훅이 둘을 견준다
   - 「모름」 · 「단계 밖」이면 보지 않는다. 표에 맞는 줄이 없으면 파일의 값 그대로다. 파일의 어떻게가 `conflict`이고 단계가 안 바뀌면 `conflict`로 남는다
   - 도구 이름은 `Write` · `Edit` · `Bash`만 본다. 파일 자리는 `file_path`이고, 작업 폴더 아래의 것만 본다
-  - 셸 명령은 `command` 값 안의 글자만 본다. `description`이나 다른 값에 든 글자로 고치지 않는다. 값은 이스케이프한 따옴표(`\"`)에서 끊기지 않게 읽는다. `git`과 `commit` 사이에는 옵션(`-C <폴더>` · `-c <값>` · `--no-pager` 등)만 올 수 있다. `git log --grep commit` · `git commit-tree`는 커밋이 아니다
+  - 셸 명령은 `command` 값 안의 글자만 본다. `description`이나 다른 값에 든 글자로 고치지 않는다. 값은 이스케이프한 따옴표(`\"`)에서 끊기지 않게 읽는다. `git`과 `commit` 사이에는 옵션(`-C <폴더>` · `-c <값>` · `--no-pager` 등)만 올 수 있다. `git log --grep commit` · `git commit-tree`는 커밋이 아니다. 줄바꿈은 JSON에서 `\n` 두 글자라, 둘째 줄의 `git commit`은 `\ngit commit`으로 보인다. 긴 명령의 끝에 있는 커밋도 찾는다. `hook_field`는 앞 4,000자만 본다
   - 볼 단계가 아니면 명령을 뜯지 않는다. 회고가 아니면 커밋을 안 찾고, 마무리면 `gh pr create`를 안 찾는다. 대부분의 호출에서 값을 안 치르려는 것이다
 - `hook_log`가 줄을 쓰기 앞에 두 함수를 부른다. 어느 쪽이 실패해도 줄은 남고, 훅의 종료 코드와 출력은 같다. `set -u` · `set -e`를 켠 훅에서도 그렇다. macOS의 `/bin/bash` 3.2에서 돌아야 한다. `$(...)` 안에 `case`를 쓰지 않는다
 - 같은 step에서 `plugins/claude-harness/records.json`을 고친다(칸과 정본이 한 커밋에 있어야 장면 모음이 통과한다)
