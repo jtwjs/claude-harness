@@ -8,6 +8,7 @@
     "ruleLog": "rule-log",
     "handoffTaken": "handoff-taken.jsonl",
     "factUse": "fact-use.jsonl",
+    "workLog": "work-log.jsonl",
     "pluginRoot": "plugin-root"
   },
   "machineDefaults": { "syncCheckout": "", "vault": "" }
