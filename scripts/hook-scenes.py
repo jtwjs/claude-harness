@@ -4963,6 +4963,44 @@ for _scene in SCENES:   # 게이트는 게이트가 도는 폴더에서 읽는�
         _scene["expect"]["log_place"] = "main|모름||gated"
 
 
+# ── 거절 줄의 단계(ADR-137) ────────────────────────────────────────────────
+def setup_two(base, home, env):
+    """세션을 연 폴더({repo}, 구현)와 지금 폴더({wt}, 회고)가 다른 것. 본 클론은 같고 브랜치와 단계가 다르다. 다른 레포({none})도 있다."""
+    names = setup_places(base, home, env)
+    staged_as("구현", inner=lambda *_: names)(base, home, env)
+    staged_as("회고", inner=lambda *_: names, at="wt")(base, home, env)
+    return {**names, "none": os.path.join(base, "none")}
+
+
+SETUPS["two"] = setup_two
+
+
+def dns(id_, ac, cwd, place, wants, lacks=(), command="git commit -m x && " + READ_SECRET, argv=BDB_ARGV, rc=2, env=None, at="{repo}"):
+    """훅이 막은 호출의 훅 기록 줄과 거절 줄이 같은 단계를 말하는지 본다. 훅은 at 에서 돌고 입력은 cwd 를 말한다."""
+    scene = dny("dns-" + id_, ac, argv, cwd, wants, lacks=lacks, rc=rc, env={"CLAUDE_PROJECT_DIR": "{repo}", **(env or {})})
+    data = {**json.loads(scene["stdin"]), "tool_input": {"command": command}}
+    scene.update(setup="two", cwd=at, stdin=json.dumps(data, ensure_ascii=False))
+    scene["expect"].update(log_place=place)
+    return scene
+
+
+NO_STAGE = {"CLAUDE_HARNESS_DENY_STAGE": "", "CLAUDE_HARNESS_DENY_STAGE_BY": ""}
+DENY_ALONE = ["python3", "{hooks}/lib/rule_log.py", "deny", "sample-hook", "deny:sample"]
+SCENES += [
+    dns("other-folder", "AC-2 · AC-21", "{wt}", "feature/other|마무리|moved|staged", ['"repo": "staged"', '"branch": "feature/other"', '"stage": "마무리"', '"stage_by": "moved"']),
+    dns("same-folder", "AC-2", "{repo}", "feature/sample|구현|script|staged", ['"branch": "feature/sample"', '"stage": "구현"', '"stage_by": "script"']),
+    dns("read", "AC-21", "{wt}", "feature/other|회고|script|staged", ['"stage": "회고"', '"stage_by": "script"'], command=READ_SECRET),
+    dns("unknown", "AC-3", "{base}/bare-wt", "feature/bare|모름||bare-wt", ['"repo": "bare-wt"', '"stage": "모름"'], lacks=['"stage_by"']),
+    dns("outside", "AC-4", "{none}", "main|단계 밖||none", ['"repo": "none"', '"stage": "단계 밖"'], lacks=['"stage_by"']),
+    # 바깥에서 온 값은 정한 낱말만 받는다. 거절 줄은 그래도 남는다
+    dns("alone", "AC-12", "{wt}", "", ['"rule": "sample"', '"stage": "모름"'], lacks=['"stage_by"'], argv=DENY_ALONE, rc=0),
+    dns("odd-words", "AC-12", "{wt}", "", ['"rule": "sample"', '"stage": "모름"'], lacks=['"stage_by"', WORD], argv=DENY_ALONE, rc=0,
+        env={"CLAUDE_HARNESS_DENY_STAGE": WORD, "CLAUDE_HARNESS_DENY_STAGE_BY": WORD}),
+    dns("odd-by", "AC-12", "{wt}", "", ['"stage": "구현"'], lacks=['"stage_by"', WORD], argv=DENY_ALONE, rc=0,
+        env={"CLAUDE_HARNESS_DENY_STAGE": "구현", "CLAUDE_HARNESS_DENY_STAGE_BY": WORD}),
+]
+
+
 def isolated_env(base, home, words, log):
     env = {k: v for k, v in os.environ.items() if not DROP_ENV.match(k)}
     env.update({
