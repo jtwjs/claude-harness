@@ -1,0 +1,33 @@
+{
+  "project": "claude-harness",
+  "phase": "remove-whole-read",
+  "docs": "docs/plans/plugin-stage-log-2026-12-30",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "move-shared-helpers",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "delete-whole-read-hook",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "narrow-comment-exception",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "measure-real-environment",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
