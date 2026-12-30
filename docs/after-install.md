@@ -96,6 +96,7 @@
 - `tdd-guard` · `auto-format` · `cadence-reminder` · `prod-db-check`
 - `rule_log`(판정 · 실림 기록과 압축 뒤 알림)
 - `stage-reread`(파일 수정 도구는 늘, 셸은 명령에 `commit`이라는 글자가 있을 때만)
+- `stage-follow`(파일 수정 도구와 `git` · `gh` 명령이 성공한 뒤에만. 단계가 적힌 작업 폴더의 단계 파일을 고친다. 막지 않는다)
 - `whole-read`(설치된 이 플러그인의 글을 읽을 때는 어느 폴더에서나)
 - `stop-gate`(`harness.json`의 `hooks.stopGate`가 `true`일 때만)
 
