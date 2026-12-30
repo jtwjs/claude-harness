@@ -11,8 +11,8 @@
    쓰는 곳: 위험한 명령 막기(bash_danger.py) · 이름 검사가 끄는 글자를 찾을 때(without_file_bodies)
 2. mask_quotes — 따옴표 · $(…) · 여러 줄 본문을 같은 길이로 가린다. 못 읽으면 덜 가린다
    주석과 따옴표가 섞인 끝 표시(EOF'X')를 모른다. 주석은 commands_only 로 먼저 뗀다
-   쓰는 곳: 이름 검사(identifier_check.py) · 규칙 기록(rule_log.py) · 통째 읽기 막기(whole_read.py) ·
-     worktree_session.py 의 pieces 를 부르는 훅(worktree-guard · commit-sweep · shared-commit · whole-read · worktree-read-first · stage-reread)
+   쓰는 곳: 이름 검사(identifier_check.py) · 규칙 기록(rule_log.py) ·
+     worktree_session.py 의 pieces 를 부르는 훅(worktree-guard · commit-sweep · shared-commit · worktree-read-first · stage-reread)
    commands_only 를 쓰는 곳: shared-commit · worktree-read-first · stage-reread
 
 파일을 읽거나 프로그램을 띄우지 않는다. 무엇이 위험한지는 여기에 적지 않는다.
