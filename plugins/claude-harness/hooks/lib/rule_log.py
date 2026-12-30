@@ -355,8 +355,8 @@ def place(raw, repo):
 
 
 def seen_files(raw, repo):
-    """지킴 줄의 셋째 칸(쉼표로 이은 경로) → 레포 기준 경로의 목록. 줄 번호는 떼고, 레포 밖이거나 없는 파일은 뺀다."""
-    found = (place(re.sub(r":\d+(-\d+)?$", "", part.strip()), repo) for part in raw.split(","))
+    """지킴 줄의 셋째 칸(쉼표로 이은 경로) → 레포 기준 경로의 목록. 감싼 백틱과 줄 번호는 떼고, 레포 밖이거나 없는 파일은 뺀다."""
+    found = (place(re.sub(r"`?:\d+(-\d+)?$", "", part.strip(" \t`")), repo) for part in raw.split(","))
     return [path for path in found if path]
 
 
