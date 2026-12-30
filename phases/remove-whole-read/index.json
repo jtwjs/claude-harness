@@ -7,15 +7,16 @@
     {
       "step": 1,
       "name": "move-shared-helpers",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 bf19c810"
+      "summary": "테스트 bf19c810 · 구현 2ae84147. 함수 다섯과 상수 하나를 부르는 파일 넷으로 옮겼다. 앞 판과 장면 148개 · 따로 만든 입력 26개를 견줘 다름 0(stop-gate는 장면이 없어 따로 만든 입력으로 봄). 전체 장면 1577개 어긋남 0"
     },
     {
       "step": 2,
       "name": "delete-whole-read-hook",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 3ce9db19"
     },
     {
       "step": 3,
