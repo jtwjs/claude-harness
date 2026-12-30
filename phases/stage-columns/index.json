@@ -65,6 +65,13 @@
     {
       "step": 9,
       "name": "doc-trial-gaps",
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 261eb80b(글만 바꿔 새 장면 없음) · 구현 bd36f296. 판정 스크립트 둘 통과 · 세 파일 1줄씩"
+    },
+    {
+      "step": 10,
+      "name": "ship-stage-return",
       "status": "pending",
       "tdd": false,
       "summary": "테스트 261eb80b(글만 바꿔 새 장면 없음)"
