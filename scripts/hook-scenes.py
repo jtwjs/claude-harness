@@ -835,11 +835,11 @@ def rlh(id_, mode, data, want):
             "expect": {"rc": 0, **logged(want, '"harness": "' + PLUGIN_VERSION + '"', '"dir": "rules"')}}
 
 
-def hlr(id_, hook, cwd, project, want):
-    """훅 기록의 레포 칸 장면 한 줄. whole-read 는 레포를 스스로 정하고 identifier-check 는 정하지 않는다."""
+def hlr(id_, hook, cwd, project, want, result="pass"):
+    """훅 기록의 레포 칸 장면 한 줄. stop-gate 는 레포를 스스로 정하고 identifier-check 는 정하지 않는다."""
     return {"id": id_, "ac": "AC-8", "setup": "idc", "argv": ["bash", "{hooks}/" + hook + ".sh"],
             "stdin": hook_input("echo a", cwd), "cwd": cwd, "env": {"CLAUDE_PROJECT_DIR": project} if project else {},
-            "expect": {"rc": 0, "log": "pass", "log_repo": want}}
+            "expect": {"rc": 0, "log": result, "log_repo": want}}
 
 
 SCENES = [
@@ -1801,8 +1801,8 @@ SCENES = [
     hlr("hlr-unset-pwd", "identifier-check", "{hrepo}", None, "proj"),
     hlr("hlr-unset-home", "identifier-check", "{home}", "{home}", "~"),
     hlr("hlr-unset-home-slash", "identifier-check", "{home}", "{home}/", "~"),
-    hlr("hlr-set-repo", "whole-read", "{hrepo}", "{home}", "proj"),
-    hlr("hlr-set-home", "whole-read", "{home}", "{home}", "~"),
+    hlr("hlr-set-repo", "stop-gate", "{hrepo}", "{home}", "proj", "skip"),
+    hlr("hlr-set-home", "stop-gate", "{home}", "{home}", "~", "skip"),
 ]
 
 
@@ -3258,7 +3258,6 @@ SCENES += [s for how in ("syntax", "raises") for s in (
     broken(how, "shared-commit", "shared-commit", "git commit -m x", MODULE_PASS),
     broken(how, "worktree-read-first", "worktree-read-first", "git worktree add ../new", MODULE_PASS),
     broken(how, "stage-reread", "stage-reread", "git commit -m x", MODULE_PASS),
-    broken(how, "whole-read", "whole-read", "cat a.txt", {"rc": 0, "log": "skip", "log_detail": "error"}),
     broken(how, "var-hangul", "var-hangul", "B=1; echo \"$B를\"", VHG_NOTICE),   # 이 훅은 모듈을 쓰지 않는다
     # 위험한 명령 막기: 금지 패턴은 모듈 없이 막는다. 모듈이 필요한 자리에서 죽으면 경고를 내고 지나간다
     broken(how, "danger-pattern", "block-dangerous-bash", DANGER["reset-hard"], {"rc": 2, "log": "blocked"}),
@@ -3312,80 +3311,15 @@ SCENES += [
 ]
 
 
-# ── 다 보이는 cat(AC-10 · AC-11) ── 바이트의 합이 출력 한도 안이면 통째로 읽을 글도 cat 으로 읽는다
-WHOLE_DOCS = {"a.md": "짧은 글\n둘째 줄\n", "mid.md": "가" * 4999 + "\n", "wide.md": "가" * 9999 + "\n", "over.md": "가" * 10000 + "\n", "big.md": "a" * 39999 + "\n"}
-WHOLE_LIMIT = "bashOutputMaxChars"
-
-
-def setup_whole(base, home, env, project=None, local=None, user=None):
-    """통째로 읽을 글 다섯이 있는 레포. wide 는 한도(3만 바이트) 바로 안이고, over 는 글자로는 1만인데 바이트로는 넘는다. project · local · user 는 그 자리 설정 파일의 원문이다."""
-    repo = new_repo(os.path.join(base, "whole"), env)
-    refs = os.path.join(repo, ".claude", "references")
-    os.makedirs(refs)
-    files = {os.path.join(refs, n): t for n, t in WHOLE_DOCS.items()}
-    files[os.path.join(repo, ".claude", "harness.json")] = "{}\n"
-    for where, text in ((os.path.join(repo, ".claude", "settings.json"), project),
-                        (os.path.join(repo, ".claude", "settings.local.json"), local),
-                        (os.path.join(home, ".claude", "settings.json"), user)):
-        if text is not None:
-            files[where] = text
-    for where, text in files.items():
-        with open(where, "w", encoding="utf-8") as f:
-            f.write(text)
-    shut = os.path.join(refs, "shut.md")   # 있지만 읽을 권한이 없는 글
-    with open(shut, "w", encoding="utf-8") as f:
-        f.write("닫힌 글\n")
-    os.chmod(shut, 0)
-    return {"repo": repo, "refs": refs}
-
-
-def limit_of(value):
-    return json.dumps({WHOLE_LIMIT: value})
-
-
-SETUPS.update({
-    "whole": setup_whole,
-    "whole_small": functools.partial(setup_whole, project=limit_of(4000)),
-    "whole_large": functools.partial(setup_whole, project=limit_of(50000)),
-    "whole_local": functools.partial(setup_whole, project=limit_of(50000), local=limit_of(4000)),
-    "whole_user": functools.partial(setup_whole, user=limit_of(50000)),
-    "whole_range": functools.partial(setup_whole, project=limit_of(200000)),
-    "whole_text": functools.partial(setup_whole, project=limit_of("50000")),
-    "whole_broken": functools.partial(setup_whole, project="{"),
-})
-
-
-def whole(id_, command, rc, setup="whole", env=None, ac=None):
-    expect = {"rc": 0, "log": "pass"} if rc == 0 else {"rc": 2, "log": "blocked", "err_has": ["[whole-read] 막음", "출력 한도"]}
-    return {"id": "whr-" + id_, "ac": ac or ("AC-10" if rc == 0 else "AC-11"), "setup": setup, "argv": ["bash", "{hooks}/whole-read.sh"],
-            "stdin": hook_input(command), "cwd": "{repo}", "env": {"CLAUDE_PROJECT_DIR": "{repo}", **(env or {})}, "expect": expect}
-
-
-SCENES += [
-    *[whole("pass-" + n, c, 0) for n, c in [
-        ("cat", "cat {refs}/a.md"), ("relative", "cat .claude/references/a.md"), ("two", "cat {refs}/a.md {refs}/mid.md"),
-        ("cd-echo", "cd {repo} && echo '== a' && cat .claude/references/a.md; echo\ncat {refs}/mid.md"),
-        ("near-limit", "cat {refs}/wide.md")]],
-    whole("pass-setting-large", "cat {refs}/big.md", 0, "whole_large"),
-    whole("pass-user-large", "cat {refs}/big.md", 0, "whole_user"),
-    # 환경 변수만으로는 보이는 한도가 늘지 않는다. 줄기만 한다
-    whole("block-env-large", "cat {refs}/big.md", 2, env={"BASH_MAX_OUTPUT_LENGTH": "50000"}),
-    whole("pass-env-large", "cat {refs}/wide.md", 0, env={"BASH_MAX_OUTPUT_LENGTH": "50000"}),
-    *[whole("block-" + n, c, 2) for n, c in [
-        ("over", "cat {refs}/big.md"), ("bytes-not-chars", "cat {refs}/over.md"), ("sum-over", "cat {refs}/wide.md {refs}/wide.md"),
-        ("sum-over-two-cats", "cat {refs}/wide.md; cat {refs}/wide.md"),
-        ("pipe", "cat {refs}/a.md | head -1"), ("other-command", "cat {refs}/a.md && ls"), ("redirect", "cat {refs}/a.md 2>/dev/null"),
-        ("background", "cat {refs}/a.md & echo x"), ("or", "cat {refs}/a.md || echo x"), ("option", "cat -n {refs}/a.md"),
-        ("variable", "D={refs}; cat $D/a.md"),
-        ("grep", "grep 짧은 {refs}/a.md"), ("sed", "sed -n 1p {refs}/a.md"), ("head", "head -1 {refs}/a.md"),
-        ("missing-file", "cat {refs}/a.md {refs}/none.md"), ("no-permission", "cat {refs}/a.md {refs}/shut.md"), ("missing-folder", "cd {repo}/none; cat {refs}/a.md")]],
-    whole("block-setting-small", "cat {refs}/mid.md", 2, "whole_small"),
-    whole("block-local-first", "cat {refs}/mid.md", 2, "whole_local"),
-    # 설정이 있으면 환경 변수는 보지 않는다
-    whole("block-setting-before-env", "cat {refs}/mid.md", 2, "whole_small", {"BASH_MAX_OUTPUT_LENGTH": "50000"}),
-    whole("block-env-small", "cat {refs}/mid.md", 2, env={"BASH_MAX_OUTPUT_LENGTH": "4000"}),
-    *[whole("block-setting-" + n, "cat {refs}/a.md", 2, "whole_" + n) for n in ("range", "text", "broken")],
-]
+# ── 훅 등록(AC-64) ── hooks.json 이 부르는 플러그인 파일이 모두 있고, 훅이 없는 묶음이 없다
+REGISTERED = """import json,os,re,sys
+root = sys.argv[1]
+groups = [(event, g) for event, gs in json.load(open(root + "/hooks/hooks.json"))["hooks"].items() for g in gs]
+empty = [event + ":" + g.get("matcher", "") for event, g in groups if not g.get("hooks")]
+files = [f for _, g in groups for h in g.get("hooks", []) for f in re.findall(r"\\$\\{?CLAUDE_PLUGIN_ROOT\\}?/([\\w./-]+)", h["command"])]
+print("부르는 파일", len(files) >= len(groups) > 0, "없는 파일", [f for f in files if not os.path.isfile(os.path.join(root, f))], "빈 묶음", empty)"""
+SCENES += [{"id": "reg-files", "ac": "AC-64", "setup": "plain", "argv": ["python3", "-c", REGISTERED, "{hooks}/.."], "cwd": "{repo}",
+            "expect": {"rc": 0, "out_has": ["부르는 파일 True 없는 파일 [] 빈 묶음 []\n"]}}]
 
 
 # ── 지금 폴더가 지워진 채 불린 위험한 명령 막기 ── 폴더를 몰라도 본체가 죽지 않는다
