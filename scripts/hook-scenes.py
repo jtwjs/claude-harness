@@ -4767,7 +4767,7 @@ SCENES += [
     stg("end", "AC-5", "run('마무리'); print(run('끝'), body(), sf.read('.')); print(run('끝'), beside())",
         "(0, '단계 파일을 지웠다\\n', 0) None None", "(0, '단계 파일을 지웠다\\n', 0) []"),
     # 이름이 틀리면 있던 단계가 그대로다. 오류는 한 줄이고 종료 코드는 0이다
-    stg("wrong", "AC-12", "run('구현')\nfor a in (['구헌'], [], ['구현 '], ['모름'], ['단계 밖'], ['구현', '리뷰']): print(run(*a), sf.read('.'))",
+    stg("wrong", "AC-12", "run('구현')\nfor a in (['구헌'], [], ['구현 '], ['모름'], ['단계 밖'], ['구헌', '리뷰']): print(run(*a), sf.read('.'))",
         *["(0, '', 1) ('구현', 'command')"] * 6),
     stg("sealed", "AC-12", "run('구현'); d = os.path.dirname(spot()); os.chmod(d, 0o500)\nprint(run('리뷰'), run('끝'), sf.write('.', '리뷰', 'moved'), sf.clear('.'), sf.by_script('.', '리뷰'), sf.read('.'), beside())\nos.chmod(d, 0o700)",
         "(0, '', 1) (0, '', 1) False False None ('구현', 'command') ['stage']"),
@@ -5109,9 +5109,10 @@ def words(text, name="own"):
 HIDDEN = "가림"
 # 지어낸 열쇠. 한 글자열로 두면 푸시할 때 비밀값 검사에 걸린다
 FAKE = "Ab3" * 14
-FAKE_KEYS = ["sk" + "-" + FAKE, "ghp" + "_" + FAKE, "github" + "_pat_" + FAKE, "AKIA" + "Q7" * 8, "xox" + "b-1234567890-" + FAKE, "-----BEGIN " + "RSA PRIVATE KEY-----", "-----BEGIN " + "PRIVATE KEY-----",
+FAKE_KEYS = ["sk" + "-" + FAKE, "ghp" + "_" + FAKE, "github" + "_pat_" + FAKE, *("gh" + c + "_" + FAKE for c in "ousr"),
+             "ghs" + "_1234567_" + "eyJ" + FAKE + "." + FAKE + "." + FAKE, "AKIA" + "Q7" * 8, "xox" + "b-1234567890-" + FAKE, "-----BEGIN " + "RSA PRIVATE KEY-----", "-----BEGIN " + "PRIVATE KEY-----",
              "pass" + "word=hunter2x", "PASS" + "WORD: hunter2x", "GITHUB_" + "TOKEN=" + FAKE, "client_" + "secret = '" + FAKE + "'", '"api_' + 'key": "' + FAKE + '"']
-PLAIN = ["task-list를 고친다", "risk-score 표를 옮긴다", "disk-usage-report-for-every-folder를 줄인다", "token 칸을 더한다", "key 이름을 바꾼다", "비밀값을 가리는 법을 고친다", "password 화면을 만든다", "AKIAK 낱말"]
+PLAIN = ["task-list를 고친다", "risk-score 표를 옮긴다", "disk-usage-report-for-every-folder를 줄인다", "token 칸을 더한다", "key 이름을 바꾼다", "비밀값을 가리는 법을 고친다", "password 화면을 만든다", "gho_ 앞 글자를 더한다", "ghs_token 표를 만든다", "AKIAK 낱말"]
 
 
 def wlg(id_, ac, drive, *out, expect=None, argv=()):
@@ -5159,8 +5160,10 @@ SCENES += [
     wlg("one-write", "AC-52", "real, calls = os.write, []\ndef spy(fd, data): calls.append(bytes(data)); return real(fd, data)\nos.write = spy; print(stage('가' * 120, '나' * 120), len(calls), calls[0].endswith(b'\\n'), calls[0].count(b'\\n')); os.write = real\n"
         "cut = []\ndef short(fd, data): cut.append(1); return real(fd, bytes(data)[:20])\nos.write = short; print(stage('x'), len(cut))\ndef full(fd, data): raise OSError(28, 'full')\nos.write = full; print(stage('x'))",
         "True 1 True 1", "False 1", "False"),
-    wlg("locked", "AC-53", "print(stage()); held = subprocess.Popen([sys.executable, '-c', 'import fcntl,sys,time; f=open(sys.argv[1],\"a\"); fcntl.flock(f,2); fcntl.lockf(f,2); print(1,flush=True); time.sleep(20)', FILE], stdout=subprocess.PIPE); held.stdout.readline()\n"
-        "began = time.monotonic(); print(stage('잠긴 동안'), time.monotonic() - began < 1, len(rows())); held.kill()", "True", "True True 2"),
+    # 두 잠금을 한 프로세스가 같이 걸면 자기에게 막힌다(macOS)
+    wlg("locked", "AC-53", "print(stage())\nfor how in ('flock', 'lockf'):\n"
+        "    held = subprocess.Popen([sys.executable, '-c', 'import fcntl,sys,time; f=open(sys.argv[1],\"a\"); fcntl.' + how + '(f,2); print(1,flush=True); time.sleep(20)', FILE], stdout=subprocess.PIPE); held.stdout.readline()\n"
+        "    began = time.monotonic(); print(stage('잠긴 동안'), time.monotonic() - began < 1, held.poll(), len(rows())); held.kill()", "True", "True True None 2", "True True None 3"),
     wlg("not-plain", "AC-55", "real = base + '/real'; open(real, 'w').write('그대로'); os.symlink(real, FILE); print(stage(), open(real).read()); os.remove(FILE)\nos.mkdir(FILE); print(stage()); os.rmdir(FILE)\nos.mkfifo(FILE); print(stage(), stat.S_ISFIFO(os.lstat(FILE).st_mode))\n"
         "keep = os.open(FILE, os.O_RDWR | os.O_NONBLOCK); print(stage()); os.close(keep); os.remove(FILE)\nopen(FILE, 'w').close(); os.chmod(FILE, 0o400); print(stage()); os.chmod(FILE, 0o200); print(stage())",
         "False 그대로", "False", "False True", "False", "False", "True", expect={"max_s": 10}),
@@ -5277,6 +5280,100 @@ SCENES += [
     # 알고 두는 오탐: 따옴표 안의 글자에도 단계 파일이 마무리가 되고, 다음에 단계를 적을 때까지 뒤의 줄도 틀린다
     flw("quoted", "AC-14", "sf.write('.', '회고', 'script'); print(sh(\"git log --grep 'git commit '\")); print(bash('ls')); subprocess.run([sys.executable, script, '회고'], capture_output=True); print(bash('ls'))",
         "stage-follow pass [moved] feature/sample|마무리|moved|staged ('마무리', 'moved')", "feature/sample|마무리|moved|staged", "feature/sample|회고|command|staged"),
+]
+
+
+# ── 단계를 적을 때 남는 작업 기록(ADR-138) ───────────────────────────────────
+WLS_HEAD = SCR_HEAD + TRK_HEAD[len(PLC_HEAD):] + FLW_HEAD[len(PLC_HEAD):] + r"""
+import time
+os.environ.pop("CLAUDE_CODE_SESSION_ID", None)
+WL, SAID = os.path.join(os.path.dirname(log), "work-log.jsonl"), "겉돌지않는글"
+def rows():
+    try: return [json.loads(l) for l in open(WL, encoding="utf-8").read().splitlines()]
+    except OSError: return []
+def new(call):
+    # 부른 답과, 그 사이에 는 줄
+    n = len(rows()); got = call()
+    return got, ["|".join(str(x.get(k)) for k in ("track", "repo", "branch", "stage", "stage_by", "do", "why", "session")) for x in rows()[n:]]
+def st(*a, folder=".", env=None):
+    r = subprocess.run([sys.executable, script, *a], cwd=folder, env={**os.environ, **(env or {})}, capture_output=True, text=True)
+    return r.returncode, r.stdout, r.stderr
+def leaks(text):
+    # 작업 기록 말고 그 글이 든 파일
+    found = []
+    for d, _, names in os.walk(base):
+        for f in (os.path.join(d, n) for n in names):
+            if f != WL and os.path.isfile(f) and text.encode() in open(f, "rb").read(): found.append(f)
+    return found
+"""
+
+
+def wls(id_, ac, drive, *out, setup="stage", argv=(), max_s=None):
+    scene = plc(id_, ac, "", *(str(line) for line in out), setup=setup)
+    scene["expect"].update({"max_s": max_s} if max_s else {})
+    return {**scene, "id": "wls-" + id_, "argv": ["python3", "-c", WLS_HEAD + drive, *scene["argv"][3:], *argv]}
+
+
+def said(stage, by, do="할 일 없음", why="이유 없음", track="모름", branch="feature/sample", session=None, repo="staged"):
+    return f"{track}|{repo}|{branch}|{stage}|{by}|{do}|{why}|{session}"
+
+
+SCENES += [
+    wls("do-why", "AC-45", "tput('sample-track\\n'); print(*new(lambda: st('구현', '--do', SAID, '--why', '이름으로 묶는다', env={'CLAUDE_CODE_SESSION_ID': 's-9'})))\n"
+        "print(*new(lambda: st('리뷰', '--why', '이유만', folder=sys.argv[3] + '/observe-wt'))); print(sh('ls'), flow('통과')[0]); print(leaks(SAID), sf.read('.'))",
+        "(0, '단계: 구현\\n', '') " + repr([said("구현", "command", "겉돌지않는글", "이름으로 묶는다", "sample-track", session="s-9")]),
+        "(0, '단계: 리뷰\\n', '') " + repr([said("리뷰", "command", why="이유만", branch="feature/other")]),
+        "stage-follow clean [] feature/sample|구현|command|staged ('구현', 'command') 0", "[] ('구현', 'command')"),
+    wls("bare", "AC-46", "print(*new(lambda: st('구현')))", "(0, '단계: 구현\\n', '') " + repr([said("구현", "command")])),
+    wls("hidden", "AC-47", "got, line = new(lambda: st('구현', '--do', '앞 ' + sys.argv[4], '--why', sys.argv[5])); print(got, line); print(sys.argv[4] in open(WL).read(), sys.argv[5] in open(WL).read(), leaks(sys.argv[5]))",
+        "(0, '단계: 구현\\n', '') " + repr([said("구현", "command", HIDDEN, HIDDEN)]), "False False []", argv=(WORD, FAKE_KEYS[1])),
+    # 같은 단계를 다시 적으면 할 일이나 이유를 넘겼을 때만 줄이 는다. 표시만 바뀌면 줄이 없다
+    wls("again", "AC-55", "for a in ((), (), ('--do', '하나'), ('--do', ' \\n '), ('--why', '둘')): print(new(lambda: st('구현', *a))[1])\n"
+        "print(new(lambda: sf.write('.', '구현', 'conflict')), sf.read('.')); print(new(lambda: st('구현'))[1], sf.read('.'))\n"
+        "subprocess.run(['git', 'checkout', '-q', '-b', 'feature/next']); print(new(lambda: st('구현'))[1]); print(new(lambda: st('끝'))[1], new(lambda: st('구현'))[1])\nput('깨진 글'); print(new(lambda: st('구현'))[1])",
+        [said("구현", "command")], [], [said("구현", "command", "하나")], [], [said("구현", "command", why="둘")], "(True, []) ('구현', 'conflict')", "[] ('구현', 'command')",
+        [said("구현", "command", branch="feature/next")], f"[] {[said('구현', 'command', branch='feature/next')]!r}", [said("구현", "command", branch="feature/next")]),
+    # 꼴이 틀려도 단계는 적힌다. 넘긴 글은 출력에 없고 옵션 이름만 한 줄로 나온다
+    wls("options", "AC-57", "def look(*a, name=None):\n    (rc, out, err), line = new(lambda: st(*a)); print(rc, repr(out), len(err.splitlines()), name is None or name in err, SAID in out + err, [x.split('|')[3:7] for x in line])\n"
+        "look('설계', '--do', ''); look('계획', '--do'); look('구현', '--do', 'a\\nb'); look('리뷰', '--note', SAID, name='--note'); look('회고', '--do', '--why', '까닭'); look('마무리', '--note=' + SAID, name='--note')\n"
+        "look('설계', SAID); look('계획', '--do', '앞', '--do', '뒤'); look('구현', '--note', '--do', '할 일', name='--note'); look('리뷰', '--note', SAID, '--other', SAID, SAID, '--why', '까닭', name='--other'); look('회고', '--do=' + SAID, name='--do'); print(leaks(SAID), SAID in open(WL).read())",
+        *(f"0 '단계: {s}\\n' {n} True False [['{s}', 'command', {do!r}, {why!r}]]" for s, n, do, why in (
+            ("설계", 0, "할 일 없음", "이유 없음"), ("계획", 0, "할 일 없음", "이유 없음"), ("구현", 0, "a b", "이유 없음"), ("리뷰", 1, "할 일 없음", "이유 없음"), ("회고", 0, "할 일 없음", "까닭"),
+            ("마무리", 1, "할 일 없음", "이유 없음"), ("설계", 1, "할 일 없음", "이유 없음"), ("계획", 0, "뒤", "이유 없음"), ("구현", 1, "할 일", "이유 없음"), ("리뷰", 1, "할 일 없음", "까닭"), ("회고", 1, "할 일 없음", "이유 없음"))),
+        "[] False"),
+    # 단계를 못 적었으면 할 일도 못 남겼다고 한 줄로 알린다
+    wls("lost", "AC-58", "lost = '할 일과 이유도 못 남겼다'\ndef look(*a, folder='.'):\n    (rc, out, err), line = new(lambda: st(*a, folder=folder)); print(rc, repr(out), len(err.splitlines()), lost in err, SAID in err, line)\n"
+        "for d in ('/loose-wt', '/away'): look('구현', '--do', SAID, folder=base + d); look('구현', '--why', SAID, folder=base + d); look('구현', folder=base + d); look('구현', '--do', ' ', folder=base + d)\n"
+        "st('설계'); d = os.path.dirname(spot()); os.chmod(d, 0o500); look('구현', '--do', SAID); os.chmod(d, 0o700)\nlook('구헌', '--do', SAID); look('--do', SAID, '구현'); print(sf.read('.')); (rc, out, err), line = new(lambda: st('끝', '--do', SAID)); print(rc, repr(out), SAID in err, line, sf.read('.'))",
+        *(["0 '' 1 True False []"] * 2 + ["0 '' 1 False False []"] * 2) * 2, "0 '' 1 True False []", "0 '' 1 False False []", "0 '' 1 False False []", "('설계', 'command')", "0 '단계 파일을 지웠다\\n' False [] None"),
+    wls("scripts", "AC-45", "tput('sample-track\\n'); st('설계')\nfor name in ('계획', '계획', '통과', '무변경', '구현', '리뷰', '관측', '관측'): print(name, new(lambda: flow(name))[1])\nsf.write('.', '계획', 'conflict'); print(new(lambda: flow('계획'))[1])",
+        *(f"{n} {[said(s, 'script', track='sample-track')] if s else []}" for n, s in (("계획", "계획"), ("계획", ""), ("통과", "구현"), ("무변경", ""), ("구현", "리뷰"), ("리뷰", ""), ("관측", "회고"), ("관측", ""))), "[]"),
+    # 성공 뒤 훅의 세션은 훅이 받은 번호다. 환경의 번호는 쓰지 않는다. 셸 명령인데 입력에 대화 기록 파일이 없으면 훅 기록처럼 시험(test)이다. 어긋나 보인다는 표시만 바뀌면 줄이 없다
+    wls("follow", "AC-45", "env = {'CLAUDE_CODE_SESSION_ID': 's-env'}; sf.write('.', '회고', 'script'); print(new(lambda: sh('git commit -m x', env=env))[1]); print(new(lambda: sh('git commit -m x', env=env))[1])\n"
+        "sf.write('.', '설계', 'script'); print(new(lambda: ed('src/a.ts')), sf.read('.')); print(new(lambda: ed('phases/x/step1.md'))[1]); print(sh('ls'))",
+        [said("마무리", "moved", session="test")], [], "('stage-follow pass [conflict] feature/sample|설계|conflict|staged (\\'설계\\', \\'conflict\\')', []) ('설계', 'conflict')".replace("\\'", "'").replace("('stage", '("stage').replace("')',", "')\","),
+        [said("계획", "moved", session="s-0001")], "stage-follow clean [] feature/sample|계획|moved|staged ('계획', 'moved')"),
+    # 기록에 못 쓰거나 다른 쪽이 잠갔어도 명령 · 스크립트 · 훅의 답이 같다
+    wls("same-answer", "AC-48 · AC-53", "def three():\n    sf.write('.', '설계', 'script'); a = st('구현', '--do', SAID); sf.write('.', '설계', 'script'); b = flow('계획'); sf.write('.', '회고', 'script'); c = sh('git commit'); return a, b, c, sf.read('.')\n"
+        "three(); want = three(); print(want[0], want[1][0], want[2])\n"
+        "os.remove(WL); os.mkdir(WL); print(three() == want); os.rmdir(WL)\nos.symlink(base + '/real', WL); print(three() == want, os.path.exists(base + '/real')); os.remove(WL)\nopen(WL, 'w').close(); os.chmod(WL, 0o400); print(three() == want); os.chmod(WL, 0o600)\n"
+        "for how in ('flock', 'lockf'):\n    held = subprocess.Popen([sys.executable, '-c', 'import fcntl,sys,time; f=open(sys.argv[1],\"a\"); fcntl.' + how + '(f,2); print(1,flush=True); time.sleep(40)', WL], stdout=subprocess.PIPE); held.stdout.readline(); n = len(rows()); print(three() == want, len(rows()) - n, held.poll()); held.kill()",
+        "(0, '단계: 구현\\n', '') 0 stage-follow pass [moved] feature/sample|마무리|moved|staged ('마무리', 'moved')", "True", "True False", "True", *["True 6 None"] * 2, max_s=40),
+    # 이름은 거절 줄 · 훅 기록과 같은 법이다
+    wls("names", "AC-45 · AC-49", "for d in ('staged', 'observe-wt', 'observe-wt/a/b', 'door', 'bare-wt', 'part', 'apart', 'none'):\n    f = os.path.join(base, 'staged/part' if d == 'part' else d); tput('t-one\\n', f); sf.clear(f); line = new(lambda: sf.write(f, '구현', 'command'))[1][0].split('|')\n"
+        "    print(d, line[1] == rule_log.Repo(f).name, line[0] == tf.read(f) == 't-one', line[2] == sf._branch(f))\ntput('나쁜 이름\\n'); print(new(lambda: sf.write('.', '리뷰', 'command'))[1][0].split('|')[0])",
+        *(f"{d} True True True" for d in ("staged", "observe-wt", "observe-wt/a/b", "door", "bare-wt", "part", "apart", "none")), "모름", setup="places"),
+    wls("direct", "AC-54", "tool = [sys.executable, '-I', '-S', '-X', 'utf8', sys.argv[1] + '/stage_file.py', 'write', '.']\n"
+        "for a in (('구현', 'command', 's-7'), ('리뷰', 'moved'), ('리뷰', 'moved', 's-7', 'x'), ('회고', 'moved', '')): r, line = new(lambda: subprocess.run([*tool, *a], capture_output=True, text=True)); print(r.returncode, repr(r.stdout + r.stderr), line)",
+        "0 '' " + repr([said("구현", "command", session="s-7")]), "0 '' " + repr([said("리뷰", "moved")]), "1 '' []", "0 '' " + repr([said("회고", "moved")])),
+    # 남길 줄이 없으면 작업 기록 파일을 불러오지 않는다. 그 파일이 없거나 깨졌어도 단계는 적힌다. git 은 전처럼 두 번만 부른다
+    wls("cheap", "AC-48 · AC-54", "to = base + '/copy'; shutil.copytree(os.path.dirname(os.path.dirname(sys.argv[1])), to, ignore=shutil.ignore_patterns('__pycache__')); wl = to + '/hooks/lib/work_log.py'\n"
+        "def go(*a): r = subprocess.run([sys.executable, '-I', '-S', to + '/hooks/lib/stage_file.py', 'write', '.', *a], capture_output=True, text=True); return r.returncode, r.stdout + r.stderr, sf.read('.')[0], os.path.exists(base + '/loaded')\n"
+        "sf.write('.', '구현', 'script'); open(wl, 'w').write('open(%r, \"w\").close()\\ndef stage_row(*a, **k): raise RuntimeError(1)\\n' % (base + '/loaded')); print(go('구현', 'conflict')); print(go('리뷰', 'moved')); os.remove(base + '/loaded')\n"
+        "open(wl, 'w').write('(' ); print(go('구현', 'moved')); os.remove(wl); print(go('리뷰', 'moved'))\n"
+        "bin_ = base + '/bin'; os.mkdir(bin_); open(bin_ + '/git', 'w').write('#!/bin/sh\\necho x >> ' + base + '/calls\\nexec ' + shutil.which('git') + ' \"$@\"\\n'); os.chmod(bin_ + '/git', 0o755); os.environ['PATH'] = bin_ + ':' + os.environ['PATH']\n"
+        "got = new(lambda: sf.write('.', '회고', 'command')); print(got[0], len(got[1]), open(base + '/calls').read().count('x') <= 2)",
+        "(0, '', '구현', False)", "(0, '', '리뷰', True)", "(0, '', '구현', False)", "(0, '', '리뷰', False)", "True 1 True"),
 ]
 
 
