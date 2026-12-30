@@ -97,7 +97,7 @@ def main(note) -> int:
 
     # 3. 커밋 안 된 변경
     if git(root, "status", "--porcelain", "--untracked-files=all").stdout.strip():
-        note["result"] = "blocked"
+        note.update(result="blocked", detail="dirty")
         die("커밋 안 된 변경이 있다 — 검증한 내용과 커밋이 달라진다")
 
     # 4. 머리 sha
@@ -140,12 +140,12 @@ def main(note) -> int:
         last = p.stdout or ""
         if p.returncode != 0:
             print(tail(last))
-            note["result"] = "blocked"
+            note.update(result="blocked", detail="failed")
             die("실패 — 상태를 올리지 않는다")
 
     # 9. 검증 중 머리 · 트리 변화
     if git(root, "rev-parse", "HEAD").stdout.strip() != head or git(root, "status", "--porcelain", "--untracked-files=all").stdout.strip():
-        note["result"] = "blocked"
+        note.update(result="blocked", detail="moved")
         die("검증 중 머리 커밋이나 트리가 바뀌었다")
 
     # 10. 상태 — 설명에 폴더 이름 · 경로 · 출력을 넣지 않는다(ADR-039 결정 6)

@@ -17,6 +17,11 @@
     "skipped": "볼 대상이 아니거나 꺼져 있거나 볼 것이 없어 넘어갔다",
     "unseen": "보아야 했는데 오류나 없는 도구 때문에 제대로 보지 못했다"
   },
+  "stages": {
+    "means": "흐름이 그 장치를 부르는 단계. 여기에 없는 훅은 단계와 상관없이 돈다. 정해진 때이고, 실제로 돈 단계는 줄의 stage 칸이다",
+    "gates": {"gate": ["설계", "계획", "리뷰"], "tests-unchanged": ["구현", "리뷰"], "tests-pass": ["구현", "리뷰"], "local-verify": ["마무리"]},
+    "kinds": {"판정": ["계획", "리뷰"], "관측": ["회고"]}
+  },
   "records": {
     "hook-log": {
       "file": "~/.claude/harness-hook-log/<YYYY-MM>.tsv",
@@ -27,7 +32,7 @@
         {"name": "hook", "means": "훅의 이름. origin이 gate인 줄에서는 게이트의 이름이다"},
         {"name": "result", "means": "결과 낱말. 뜻과 묶음은 results에 있다"},
         {"name": "ms", "means": "걸린 시간(밀리초). 1보다 작으면 1이다. 못 쟀으면 빈 칸이다"},
-        {"name": "detail", "means": "상세. 훅마다 정한 짧은 이름이나 수이고 200자까지다. 없으면 빈 칸이다"},
+        {"name": "detail", "means": "상세. 훅마다 정한 짧은 이름이나 수이고 200자까지다. 없으면 빈 칸이다. 게이트가 막은 줄이면 values의 낱말이고 여럿이면 +로 잇는다"},
         {"name": "session", "means": "세션의 id. 시험으로 돈 셸 명령이면 test다. 못 찾으면 빈 칸이다"},
         {"name": "call", "means": "도구 호출의 번호(tool_use_id). 입력이 4,000바이트까지면 전체에서, 더 길면 끝 1,000바이트에서 마지막 것을 찾는다. 거기에 없으면 앞 4,000바이트에서 도구 입력보다 앞에 있는 것만 쓴다. 도구 호출이 아닌 때와 게이트 줄은 빈다. 훅이 입력을 읽기 전에 끝난 때도 빈다. 입력의 앞부분만 읽고 끝나는 길(워크트리 훅 셋이 notworktree로 끝나는 길)에서는 긴 호출의 번호가 빈다. 빈 칸은 「도구 호출이 아니었다」가 아니라 「모름」이다. 1.20.0부터 있다. 옛 줄에는 칸이 없고 빈 값으로 읽는다"},
         {"name": "origin", "means": "줄을 남긴 쪽. 값의 뜻은 values에 있다. 1.20.0부터 있다. 옛 줄에는 칸이 없고 빈 값으로 읽는다"},
@@ -85,6 +90,15 @@
           "tests-pass": "테스트 통과 판정",
           "tests-unchanged": "테스트가 안 바뀌었는지 보는 판정",
           "local-verify": "검증 명령"
+        },
+        "detail": {
+          "baseline": "gate의 낱말. 설계서의 기준선이 안 섰다",
+          "open": "gate의 낱말. 열린 「정할 것」이 있다",
+          "differs": "gate의 낱말. 세 장의 글이 설계서와 다르다",
+          "failed": "tests-pass와 local-verify가 같이 쓰는 낱말. tests-pass면 테스트가 실패했다. local-verify면 lint나 test가 실패했다",
+          "changed": "tests-unchanged의 낱말. 테스트 파일이나 테스트 명령이 든 설정 파일이 바뀌었다",
+          "dirty": "local-verify의 낱말. 커밋하지 않은 변경이 있다",
+          "moved": "local-verify의 낱말. 검증하는 동안 머리 커밋이나 파일이 바뀌었다. stage_by의 moved와 다르다"
         },
         "stage": {
           "설계": "무엇을 왜 만들지 정한다",

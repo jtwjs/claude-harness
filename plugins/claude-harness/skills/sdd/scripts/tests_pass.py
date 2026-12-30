@@ -134,7 +134,9 @@ def main(argv, note) -> int:
             failed.append(folder)
             ran_bad = True
     if failed:
-        if not ran_bad:   # 폴더가 없어 못 돌렸을 뿐이면 막은 것이 아니라 못 본 것이다
+        if ran_bad:
+            note["detail"] = "failed"
+        else:   # 폴더가 없어 못 돌렸을 뿐이면 막은 것이 아니라 못 본 것이다
             note["result"] = "error"
         print(f"테스트 통과: 실패 — {' · '.join(failed)}")
         return 1

@@ -72,7 +72,7 @@ def only_version_changed(root, sha, path) -> bool:
         return False
 
 
-def main(argv) -> int:
+def main(argv, note) -> int:
     if len(argv) != 1:
         print("사용: tests_unchanged.py <테스트 커밋 sha>", file=sys.stderr)
         return 2
@@ -100,8 +100,9 @@ def main(argv) -> int:
     print(f"테스트 무변경: {sha} 뒤 테스트 파일 {len(hits)}개가 바뀌었다 — 구현 세션에 되돌려 보낸다")
     for p in hits:
         print(f"  - {p}")
+    note["detail"] = "changed"
     return 1
 
 
 if __name__ == "__main__":
-    hook_fail.gate("tests-unchanged", lambda _: main(sys.argv[1:]), {0: "pass", 1: "blocked"})
+    hook_fail.gate("tests-unchanged", lambda note: main(sys.argv[1:], note), {0: "pass", 1: "blocked"})
