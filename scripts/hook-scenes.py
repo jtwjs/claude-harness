@@ -5057,6 +5057,63 @@ SCENES += [
 ]
 
 
+# ── 흐름의 스크립트가 적는 단계(ADR-137) ──────────────────────────────────────
+SCR_HEAD = PLC_HEAD + r"""
+import pathlib
+sdd = os.path.dirname(script)
+def sh_git(*a): subprocess.run(["git", *a], check=True, capture_output=True)
+os.makedirs("phases/x"); pathlib.Path("phases/x/step1.md").write_text("# Step 1\n"); pathlib.Path("a.ts").write_text("x\n")
+pathlib.Path(".claude/harness.json").write_text(json.dumps({"verify": {"test": "true"}}))
+sh_git("add", "."); sh_git("commit", "-q", "-m", "글")
+RUN = {"계획": ["judge_call.py", "계획", "phases/x/step1.md", "--files", "a.ts"], "구현": ["judge_call.py", "구현", "--base", "main"],
+       "다시": ["judge_call.py", "구현", "--base", "main", "--only", "sample-rule"], "종류": ["review_call.py", "--base", "main", "--kinds"],
+       "리뷰": ["review_call.py", "--base", "main"], "관측": ["observe_call.py"], "통과": ["tests_pass.py"], "무변경": ["tests_unchanged.py", "HEAD"]}
+def flow(name, at="."):
+    r = subprocess.run([sys.executable, sdd + "/" + RUN[name][0], *RUN[name][1:]], cwd=at, capture_output=True, text=True)
+    return r.returncode, r.stdout, r.stderr
+STAGES = ("설계", "계획", "구현", "리뷰", "회고", "마무리")
+"""
+SCR_AFTER = {"계획": ("계획", "계획", "계획", "계획", "회고", "마무리"), "구현": ("리뷰", "리뷰", "리뷰", "리뷰", "회고", "마무리"),
+             "관측": ("회고", "회고", "회고", "회고", "회고", "마무리"), "통과": ("구현", "구현", "구현", "리뷰", "회고", "마무리")}
+SCR_AFTER.update({"다시": SCR_AFTER["구현"], "종류": SCR_AFTER["구현"], "리뷰": SCR_AFTER["구현"], "무변경": SCR_AFTER["통과"]})
+
+
+def scr(id_, ac, drive, *out):
+    scene = plc(id_, ac, "", *out, setup="stage")
+    return {**scene, "id": "scr-" + id_, "argv": ["python3", "-c", SCR_HEAD + drive, *scene["argv"][3:]]}
+
+
+SCENES += [
+    # 여섯 단계에서 하나씩 돌린 뒤의 단계. 자기 단계이거나 안 바꾸는 단계면 어떻게도 그대로(command)다. 뒤에 돈 훅의 줄도 본다
+    *[scr("after-" + name, "AC-6 · AC-16 · AC-23", f"for s in STAGES:\n    sf.write('.', s, 'command'); flow('{name}'); print(*sf.read('.'), bash('ls'))",
+          *(f"{end} {by} feature/sample|{end}|{by}|staged" for s, end in zip(("설계", "계획", "구현", "리뷰", "회고", "마무리"), ends)
+            for by in ["command" if s == end else "script"])) for name, ends in SCR_AFTER.items()],
+    scr("mark-stays", "AC-22", "sf.write('.', '리뷰', 'conflict')\nfor name in ('종류', '리뷰', '구현'): flow(name); print(*sf.read('.'))\n"
+        "subprocess.run([sys.executable, script, '리뷰'], capture_output=True); print(*sf.read('.'))", *["리뷰 conflict"] * 3, "리뷰 command"),
+    # 단계 파일이 없거나 틀리거나 깨지거나 못 써도 출력과 종료 코드가 같다
+    scr("same-output", "AC-12", "open('left.txt', 'w').write('x')\ndef gone(): shutil.rmtree(os.path.dirname(spot()), ignore_errors=True)\n"
+        "def sealed(): os.makedirs(spot())\n"   # 단계 파일의 자리에 폴더가 있어 못 읽고 못 쓴다
+        "WAYS = [gone, lambda: put('feature/none\\t구현\\tscript\\n'), lambda: put('\\x00구헌'), sealed]\n"
+        "for name in RUN:\n    if RUN[name][0] == 'review_call.py': os.remove('left.txt')\n    gone(); sf.write('.', '마무리', 'command'); want = flow(name); same = []\n"
+        "    for way in WAYS:\n        gone(); way(); same.append(flow(name) == want)\n"
+        "    open('left.txt', 'w').write('x'); print(name, want[0], bool(want[1]), 'Traceback' in want[2], *same)",
+        *(f"{n} {rc} {out} False True True True True" for n, rc, out in
+          (("계획", 0, True), ("구현", 0, True), ("다시", 2, False), ("종류", 0, True), ("리뷰", 0, True), ("관측", 2, False), ("통과", 0, True), ("무변경", 0, True)))),
+    # 하위 폴더에서 불러도 그 작업 폴더의 단계다. 자기 일이 멈춰도 단계는 적힌다. 관문은 단계를 안 적는다
+    scr("places", "AC-16", "os.makedirs('sub'); sf.write('.', '설계', 'command'); flow('통과', at='sub'); print(*sf.read('.'))\n"
+        "RUN['멈춤'] = ['tests_unchanged.py', 'nosuch']; RUN['계획2'] = ['judge_call.py', '계획', 'none.md', '--files', 'a.ts']\n"
+        "sf.write('.', '구현', 'command'); print(flow('계획2')[0], *sf.read('.'))\n"
+        "RUN['관문'] = ['gate.py', 'phases']; sf.write('.', '설계', 'command'); flow('관문'); print(*sf.read('.'))",
+        "구현 script", "2 계획 script", "설계 command"),
+    # 판정 자신의 줄도 그 단계다
+    scr("own-row", "AC-16", "sf.write('.', '계획', 'command'); flow('통과'); print('|'.join(open(log, encoding='utf-8').read().splitlines()[-1].split('\\t')[9:]))",
+        "feature/sample|구현|script|staged"),
+    # 알고 두는 오탐: 따옴표 안의 글자에도 단계 파일이 마무리가 되고, 다음에 단계를 적을 때까지 뒤의 줄도 틀린다
+    flw("quoted", "AC-14", "sf.write('.', '회고', 'script'); print(sh(\"git log --grep 'git commit '\")); print(bash('ls')); subprocess.run([sys.executable, script, '회고'], capture_output=True); print(bash('ls'))",
+        "stage-follow pass [moved] feature/sample|마무리|moved|staged ('마무리', 'moved')", "feature/sample|마무리|moved|staged", "feature/sample|회고|command|staged"),
+]
+
+
 def isolated_env(base, home, words, log):
     env = {k: v for k, v in os.environ.items() if not DROP_ENV.match(k)}
     env.update({
