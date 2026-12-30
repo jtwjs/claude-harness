@@ -37,7 +37,7 @@
 | `.claude/harness.json` | 정본 설정. 검증 명령 · TDD 범위 · 기준 브랜치 · 릴리스 도구 |
 | `.claude/settings.json` | 훅이 꺼진 환경에서도 막히는 `permissions.deny`와 배포 · 공개 명령을 사람에게 확인받는 `permissions.ask`(이미 있으면 빠진 줄만 승인 뒤 합침) |
 | `.claude/rules/` · `.claude/references/` | 경로에 걸릴 때 읽히는 판정 규칙(`non-obvious-patterns.md` · `every-change.md`는 늘 읽힌다) / 필요할 때 여는 고치는 법 |
-| `.claude/rules/frontend.md` | 프론트 팩 레포만. 프론트 구현 방법을 정해 둔 장부 |
+| `.claude/rules/frontend.md` | 프론트 팩 레포만. 사용 통계와 언어처럼 화면마다 조용히 달라지는 결정을 적는 장부 |
 | `.claude/rules/backend.md` · `backend-data.md` · `backend-ops.md` | 백엔드 팩 레포만. 백엔드 구현 방법을 정해 둔 장부 세 장 |
 | `.claude/rules/design.md` | 화면이 있는 레포만. 화면을 넘는 디자인 결정을 정해 둔 장부 |
 | `.claude/rules/operations.md` | 배포와 서버를 다른 사람이 맡는 레포는 빼고. 배포 · 운영 결정을 정해 둔 장부. 화면 배포만 맡으면 그 행만 담는다 |
