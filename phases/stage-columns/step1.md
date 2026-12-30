@@ -22,12 +22,12 @@
   - `STAGES = ("설계", "계획", "구현", "리뷰", "회고", "마무리")` · `BYS = ("script", "command", "moved", "conflict")` · `UNKNOWN = "모름"` · `OUTSIDE = "단계 밖"`
   - `read(folder) -> (단계, 어떻게) | None`: 파일이 없음 · 꼴이 다름 · 브랜치가 지금과 다름 · 파일이나 `claude-harness` 폴더가 링크 · 브랜치가 없는 상태이면 None. 예외를 내지 않는다
   - `write(folder, stage, by) -> bool`: 같은 폴더의 임시 파일에 쓰고 `os.replace`한다. 못 쓰면 False이고 임시 파일을 남기지 않는다. 예외를 내지 않는다
-  - `clear(folder) -> bool`: 파일을 지운다. 없으면 True다
+  - `clear(folder) -> bool`: 파일을 지운다. 없으면 True다. `claude-harness` 폴더가 링크이거나 git 레포 밖이면 손대지 않고 False다
   - `by_script(folder, stage) -> None`: 흐름의 스크립트가 부른다. 지금 단계가 회고 · 마무리면 아무것도 안 한다. 지금이 리뷰이고 받은 단계가 구현이면 안 한다. 지금 단계와 같으면 안 한다(「어긋나 보임」 표시가 남아야 한다, R-6). 그 밖이면 `script`로 적는다. 예외를 내지 않고, 글도 내지 않는다
   - 브랜치 이름은 `git symbolic-ref -q HEAD`의 출력에서 `refs/heads/`를 뗀 것이다. `--short`는 같은 이름의 태그가 있으면 앞에 `heads/`를 붙여, 파일만 읽는 셸 쪽과 달라진다
   - git 폴더는 `git rev-parse --absolute-git-dir`에 `claude-harness/stage`를 이어 붙인다. git 호출마다 상한(초)을 둔다
-  - 명령줄로도 부를 수 있게 한다: `python3 stage_file.py write <폴더> <단계> <어떻게>`. 성공 뒤 훅이 쓴다. 못 쓰면 종료 1이고 글은 없다
-- 새 파일 `plugins/claude-harness/skills/sdd/scripts/stage.py`: `stage.py <단계>`는 `command`로 적고, `stage.py 끝`은 지운다. 이미 같은 단계여도 다시 적어 표시를 지운다. 성공하면 한 줄(`단계: <단계>` · `단계 파일을 지웠다`)을 표준 출력에 낸다. 모르는 이름 · 인자 없음 · 못 적음이면 표준 오류에 한 줄을 낸다. 종료 코드는 늘 0이다
+  - 명령줄로도 부를 수 있게 한다: `python3 stage_file.py write <폴더> <단계> <어떻게>`. 성공 뒤 훅이 쓴다. 적었으면 종료 0이고, 못 적었거나 모르는 이름 · 인자 수가 다르면 종료 1이다. 어느 때도 글은 없다
+- 새 파일 `plugins/claude-harness/skills/sdd/scripts/stage.py`: `stage.py <단계>`는 `command`로 적고, `stage.py 끝`은 지운다. 이미 같은 단계여도 다시 적어 표시를 지운다. 성공하면 한 줄(`단계: <단계>` · `단계 파일을 지웠다`)을 표준 출력에 낸다. 모르는 이름 · 인자 없음 · 못 적음이면 표준 오류에 한 줄을 낸다. 종료 코드는 늘 0이다. `모름` · `단계 밖`도 모르는 이름이다. 인자가 둘 이상이면 적지 않는다
 - 두 파일의 머리 주석에 무엇을 하는지 · 틀리면 어떻게 되는지(기록의 단계만 틀리고 일은 안 멈춘다)를 적는다
 
 ## Acceptance Criteria

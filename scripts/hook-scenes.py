@@ -4701,6 +4701,108 @@ SCENES += [
 ]
 
 
+# ── 단계 파일과 단계를 적는 명령(ADR-137) ─────────────────────────────────────
+STAGES = ("설계", "계획", "구현", "리뷰", "회고", "마무리")
+STAGE_PY = "{hooks}/../skills/sdd/scripts/stage.py"
+
+
+def setup_stage(base, home, env):
+    """하네스를 깐 레포(브랜치 feature/sample)와 워크트리 둘(작업 브랜치 observe-wt · 브랜치 없는 loose-wt). 브랜치와 이름이 같은 태그도 있다."""
+    repo = new_repo(os.path.join(base, "staged"), env)
+    os.makedirs(os.path.join(repo, ".claude"))
+    commit_file(repo, ".claude/harness.json", "{}\n", "하네스", env)
+    git(repo, "checkout", "-q", "-b", "feature/sample", env=env)
+    git(repo, "tag", "feature/sample", env=env)
+    wt, loose = os.path.join(base, "observe-wt"), os.path.join(base, "loose-wt")
+    git(repo, "worktree", "add", "-q", "-b", "feature/other", wt, env=env)
+    git(repo, "worktree", "add", "-q", "--detach", loose, env=env)
+    away = os.path.join(base, "away")
+    os.makedirs(away)
+    return {"repo": repo, "wt": wt, "loose": loose, "away": away}
+
+
+SETUPS["stage"] = setup_stage
+# 운전 글이 같이 쓰는 머리. spot 은 그 폴더의 단계 파일 자리, body 는 그 글이다
+STG_HEAD = r"""
+import os, shutil, subprocess, sys
+sys.path.insert(0, sys.argv[1]); script = sys.argv[2]
+import stage_file as sf
+def spot(folder="."):
+    top = subprocess.run(["git", "rev-parse", "--absolute-git-dir"], cwd=folder, capture_output=True, text=True).stdout.strip()
+    return os.path.join(top, "claude-harness", "stage")
+def body(folder="."):
+    try: return open(spot(folder), encoding="utf-8").read()
+    except OSError: return None
+def put(text, folder="."):
+    os.makedirs(os.path.dirname(spot(folder)), exist_ok=True)
+    open(spot(folder), "w", encoding="utf-8").write(text)
+def run(*a, folder="."):
+    r = subprocess.run([sys.executable, script, *a], cwd=folder, capture_output=True, text=True)
+    return r.returncode, r.stdout, len(r.stderr.splitlines())
+def beside(folder="."):
+    try: return sorted(os.listdir(os.path.dirname(spot(folder))))
+    except OSError: return None
+"""
+
+
+def stg(id_, ac, drive, *out, argv=()):
+    """단계 파일을 다루는 장면. out 은 차례대로 나와야 하는 줄이고 하나로 이어 견준다."""
+    return {"id": "stg-" + id_, "ac": ac, "setup": "stage", "cwd": "{repo}",
+            "argv": ["python3", "-c", STG_HEAD + drive, "{hooks}/lib", STAGE_PY, *argv],
+            "expect": {"rc": 0, "err_lacks": ["Traceback"], "out_has": ["".join(str(line) + "\n" for line in out)], "log_count": 0}}
+
+
+def by_script_want(now, to):
+    """R-4: 회고 · 마무리면 안 바꾼다. 리뷰에서 구현으로는 안 바꾼다. 같은 단계면 표시를 남긴다."""
+    keep = now in ("회고", "마무리") or (now == "리뷰" and to == "구현") or now == to
+    return f"{now} {to} " + repr((now, "conflict") if keep else (to, "script"))
+
+
+SCENES += [
+    stg("six", "AC-5", "for s in sf.STAGES: print(run(s), repr(body()), sf.read('.'))",
+        *(f"(0, '단계: {s}\\n', 0) {'feature/sample%s%s%scommand' % (chr(9), s, chr(9)) + chr(10)!r} {(s, 'command')!r}" for s in STAGES)),
+    stg("words", "AC-5", "print(sf.STAGES, sf.BYS, sf.UNKNOWN, sf.OUTSIDE)", f"{STAGES!r} {('script', 'command', 'moved', 'conflict')!r} 모름 단계 밖"),
+    stg("again", "AC-5", "print(sf.write('.', '구현', 'conflict'), sf.read('.')); print(run('구현'), sf.read('.'))",
+        "True ('구현', 'conflict')", "(0, '단계: 구현\\n', 0) ('구현', 'command')"),
+    stg("end", "AC-5", "run('마무리'); print(run('끝'), body(), sf.read('.')); print(run('끝'), beside())",
+        "(0, '단계 파일을 지웠다\\n', 0) None None", "(0, '단계 파일을 지웠다\\n', 0) []"),
+    # 이름이 틀리면 있던 단계가 그대로다. 오류는 한 줄이고 종료 코드는 0이다
+    stg("wrong", "AC-12", "run('구현')\nfor a in (['구헌'], [], ['구현 '], ['모름'], ['단계 밖'], ['구현', '리뷰']): print(run(*a), sf.read('.'))",
+        *["(0, '', 1) ('구현', 'command')"] * 6),
+    stg("sealed", "AC-12", "run('구현'); d = os.path.dirname(spot()); os.chmod(d, 0o500)\nprint(run('리뷰'), run('끝'), sf.write('.', '리뷰', 'moved'), sf.clear('.'), sf.by_script('.', '리뷰'), sf.read('.'), beside())\nos.chmod(d, 0o700)",
+        "(0, '', 1) (0, '', 1) False False None ('구현', 'command') ['stage']"),
+    stg("sealed-git", "AC-12", "d = os.path.dirname(os.path.dirname(spot())); os.chmod(d, 0o500)\nprint(run('리뷰'), sf.write('.', '리뷰', 'moved'), beside())\nos.chmod(d, 0o700)",
+        "(0, '', 1) False None"),
+    stg("folder-in-place", "AC-12", "os.makedirs(spot()); print(run('리뷰'), run('끝'), sf.write('.', '리뷰', 'moved'), sf.clear('.'), sf.read('.'), beside())",
+        "(0, '', 1) (0, '', 1) False False None ['stage']"),
+    # 링크를 따라 쓰거나 읽으면 레포 밖의 파일이 바뀌거나 새어 든다
+    stg("link-folder", "AC-28", "d = os.path.dirname(spot()); shutil.rmtree(d, ignore_errors=True); os.symlink(sys.argv[3], d)\n"
+        "print(run('구현'), sf.write('.', '구현', 'moved'), os.listdir(sys.argv[3])); open(sys.argv[3] + '/stage', 'w').write('feature/sample\\t구현\\tscript\\n'); print(sf.read('.'), sf.clear('.'), os.listdir(sys.argv[3]))",
+        "(0, '', 1) False []", "None False ['stage']", argv=["{away}"]),
+    stg("link-file", "AC-28", "run('구현'); os.rename(spot(), sys.argv[3] + '/real'); os.symlink(sys.argv[3] + '/real', spot())\nprint(sf.read('.')); run('리뷰'); print(repr(open(sys.argv[3] + '/real').read()))",
+        "None", repr("feature/sample\t구현\tcommand\n"), argv=["{away}"]),
+    stg("detached", "AC-27", "print(run('구현', folder=sys.argv[3]), sf.write(sys.argv[3], '구현', 'moved'), body(sys.argv[3]))\nput('\\t구현\\tcommand\\n', sys.argv[3]); print(sf.read(sys.argv[3]))",
+        "(0, '', 1) False None", "None", argv=["{loose}"]),
+    stg("outside", "AC-12", "print(run('구현', folder=sys.argv[3]), run('끝', folder=sys.argv[3]), sf.read(sys.argv[3]), sf.write(sys.argv[3], '구현', 'moved'), sf.by_script(sys.argv[3], '구현'), os.listdir(sys.argv[3]))",
+        "(0, '', 1) (0, '', 1) None False None []", argv=["{away}"]),
+    # 작업 폴더마다 따로 적힌다. 하위 폴더에서 불러도 같은 자리다
+    stg("worktree", "AC-27", "run('구현'); run('리뷰', folder=sys.argv[3]); os.makedirs('a/b'); print(sf.read('.'), sf.read(sys.argv[3]), sf.read('a/b')); print(run('회고', folder='a/b'), sf.read('.'))",
+        "('구현', 'command') ('리뷰', 'command') ('구현', 'command')", "(0, '단계: 회고\\n', 0) ('회고', 'command')", argv=["{wt}"]),
+    stg("other-branch", "AC-27", "run('구현'); subprocess.run(['git', 'checkout', '-q', '-b', 'feature/next']); print(sf.read('.')); print(run('계획'), sf.read('.'))",
+        "None", "(0, '단계: 계획\\n', 0) ('계획', 'command')"),
+    stg("broken", "AC-28", "for t in ('', 'feature/sample', 'feature/sample\\t구현', 'feature/sample\\t구헌\\tcommand\\n', 'feature/sample\\t구현\\tguess\\n', 'feature/sample\\t모름\\tcommand\\n', "
+        "'feature/sample\\t구현\\t\\n', 'feature/sample\\t구현\\tcommand\\tx\\n', 'feature\\t구현\\tcommand\\n'):\n    put(t); print(sf.read('.'))\nopen(spot(), 'wb').write(b'feature/sample\\t\\xff\\tcommand\\n'); print(sf.read('.'))",
+        *["None"] * 10),
+    stg("by-script", "AC-23", "for now in sf.STAGES:\n    for to in ('계획', '구현', '리뷰', '회고'):\n        sf.write('.', now, 'conflict'); r = sf.by_script('.', to); print(now, to, sf.read('.') if r is None else r)",
+        *(by_script_want(now, to) for now in STAGES for to in ("계획", "구현", "리뷰", "회고"))),
+    stg("by-script-unknown", "AC-22", "for t in (None, 'feature/old\\t마무리\\tcommand\\n', 'x'):\n    sf.clear('.')\n    if t: put(t)\n    sf.by_script('.', '구현'); print(sf.read('.'))",
+        *["('구현', 'script')"] * 3),
+    # 성공 뒤 훅이 부르는 꼴
+    stg("direct", "AC-13", "script = sys.argv[1] + '/stage_file.py'\nprint(run('write', '.', '마무리', 'moved'), sf.read('.'))\nfor a in (['write', '.', '마무리'], ['write', '.', '마물이', 'moved'], ['write', '.', '리뷰', 'guess'], ['write', sys.argv[3], '리뷰', 'moved'], []): print(run(*a), sf.read('.'))",
+        "(0, '', 0) ('마무리', 'moved')", *["(1, '', 0) ('마무리', 'moved')"] * 5, argv=["{away}"]),
+]
+
+
 def isolated_env(base, home, words, log):
     env = {k: v for k, v in os.environ.items() if not DROP_ENV.match(k)}
     env.update({

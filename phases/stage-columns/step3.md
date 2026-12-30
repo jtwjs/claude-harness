@@ -23,7 +23,7 @@
 - `rule_log.py`의 `deny`가 그 값을 `stage` · `stage_by` 키로 적는다. `stage_file.py`의 낱말 목록에 있는 값만 받는다. 없거나 다른 글자면 `stage`는 「모름」이고 `stage_by` 키는 없다. 단계를 다시 정하지 않는다. 이 칸에서 오류가 나도 거절 줄은 남는다
 - 판정 줄 · 「규칙 없음」 줄은 이번에 고치지 않는다. 둘째 PR의 일이다
 - 머리 주석의 「거절 줄의 칸」에 두 칸을 더한다
-- `plugins/claude-harness/records.json`의 「거절」 `keys`에 `stage` · `stage_by`를 더하고 둘 다 「있을 때만」을 적는다. `values`에도 `stage_by`의 네 낱말을 더한다. 뜻은 훅 기록의 같은 이름 칸을 가리킨다. `version`은 이 PR에서 한 번만 올린다. 이미 2면 그대로 둔다
+- `plugins/claude-harness/records.json`의 「거절」 `keys`에 `stage` · `stage_by`를 더하고 둘 다 「있을 때만」과 「1.22.0부터」를 적는다. `values`에도 `stage_by`의 네 낱말을 더한다. 뜻은 훅 기록의 같은 이름 칸을 가리킨다. `version`은 이 PR에서 한 번만 올린다. 이미 2면 그대로 둔다
 
 ## Acceptance Criteria
 
