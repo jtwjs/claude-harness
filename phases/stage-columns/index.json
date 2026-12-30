@@ -22,15 +22,16 @@
     {
       "step": 3,
       "name": "deny-row-stage",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 8d1c3ad6"
+      "summary": "테스트 8d1c3ad6 · 구현 7150bbde. 장면 285개 통과, 무변경 판정과 문법 검사 통과"
     },
     {
       "step": 4,
       "name": "stage-follow-hook",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 daa1de54"
     },
     {
       "step": 5,
