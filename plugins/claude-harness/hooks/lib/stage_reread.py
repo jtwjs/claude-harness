@@ -114,9 +114,20 @@ def changes(tool, tool_input, cwd):
     return None
 
 
+def git_top(start):
+    """`.git`(폴더 또는 worktree 의 파일)이 있는 가장 가까운 위 폴더. 없으면 None. git 을 부르지 않는다."""
+    p = os.path.realpath(start)
+    while True:
+        if os.path.exists(os.path.join(p, ".git")):
+            return p
+        parent = os.path.dirname(p)
+        if parent == p:
+            return None
+        p = parent
+
+
 def has_harness(cwd):
-    import whole_read
-    top = whole_read.git_top(cwd)
+    top = git_top(cwd)
     return top is not None and os.path.isfile(os.path.join(top, ".claude", "harness.json"))
 
 

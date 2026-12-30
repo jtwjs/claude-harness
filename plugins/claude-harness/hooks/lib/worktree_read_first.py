@@ -13,19 +13,19 @@ sys.dont_write_bytecode = True
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import transcript_reads as tr  # noqa: E402
-import whole_read  # noqa: E402  COMMAND_SUB 를 같이 쓴다
 import worktree_session as ws  # noqa: E402
 from shell_parse import commands_only, git_sub  # noqa: E402
 
 DOC = os.path.realpath(os.path.join(HERE, "..", "..", "docs", "worktrees.md"))
 DOC_PATH = re.compile(r"(?:.*/)?claude-harness/(?:.*/)?docs/(worktrees\.md)", re.S)  # 어느 버전 폴더의 것이든 같은 글이다
 SCRIPT = "worktree_files.py"
+COMMAND_SUB = re.compile(r"\$\([^()\n]*\)")
 
 
 def opens_worktree(cmd, cwd):
     """워크트리를 만드는 명령이면 종류(git-add · files-new), 아니면 None."""
     # 줄 끝 주석을 떼고 줄 이음을 붙인다. $(…) 는 낱말 하나로 둔다(안의 공백에서 스크립트 경로가 갈리지 않게)
-    flat = whole_read.COMMAND_SUB.sub("$SUB", commands_only(cmd))
+    flat = COMMAND_SUB.sub("$SUB", commands_only(cmd))
     for p in ws.pieces(flat, cwd) or []:
         g = git_sub(p.words)
         if g is not None and p.words[g[1]:g[1] + 2] == ["worktree", "add"]:

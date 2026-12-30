@@ -6,13 +6,13 @@
 """
 import json
 import os
+import re
 import subprocess
 import sys
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import commit_sweep as cs  # noqa: E402  git commit 에서 값을 받는 옵션 목록을 같이 쓴다
-import whole_read  # noqa: E402  무늬 읽기(matches)를 같이 쓴다
 import worktree_session as ws  # noqa: E402
 from shell_parse import commands_only, git_sub  # noqa: E402
 from worktree_guard import _nonopts  # noqa: E402
@@ -56,6 +56,32 @@ def shared_paths(top):
     return good, len(paths) - len(good)
 
 
+def pattern_re(pat):
+    """레포 기준 패턴 → 정규식. `**` 는 깊이를 가리지 않고, `*` · `?` 는 한 칸 안에서만 맞는다."""
+    out, i = [], 0
+    while i < len(pat):
+        if pat.startswith("**/", i):
+            out.append("(?:.*/)?")
+            i += 3
+        elif pat.startswith("**", i):
+            out.append(".*")
+            i += 2
+        elif pat[i] == "*":
+            out.append("[^/]*")
+            i += 1
+        elif pat[i] == "?":
+            out.append("[^/]")
+            i += 1
+        else:
+            out.append(re.escape(pat[i]))
+            i += 1
+    return re.compile("".join(out))
+
+
+def matches(rel, pats):
+    return any(pattern_re(p).fullmatch(rel) for p in pats)
+
+
 def changed(folder, args):
     """경로 인자에 걸리는 바뀐 파일 → (추적하는 파일, 추적하지 않는 파일). 레포 최상위 기준. 이름 바꾸기는 옛 경로와 새 경로로 나온다."""
     if not args:
@@ -97,7 +123,7 @@ def renamed(folder, top, paths):
         for f in tracked_files(folder, a):
             parts = f.split("/")
             # 별표는 셸이 한 칸 안에서 푼다. git 이 더 깊이 푼 파일은 옮겨지지 않는다
-            if not whole_read.matches("/".join(parts[:depth]), [source]):
+            if not matches("/".join(parts[:depth]), [source]):
                 continue
             out |= {f, os.path.normpath("/".join([target] + parts[depth - 1 if into_dir else depth:]))}
     return out
@@ -199,7 +225,7 @@ def judge(calls, folder, args, late):
     if not pats:
         return None
     kind, files = going_in(calls, folder, args, late, top)
-    hits = sorted(f for f in files if whole_read.matches(f, pats))
+    hits = sorted(f for f in files if matches(f, pats))
     return (kind, hits) if hits else None
 
 
