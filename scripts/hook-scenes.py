@@ -6,8 +6,8 @@
   여러 글에 따로 적은 사실(프론트 틀 둘 · kit 버전 인용 · 머지 조건)은 이 한 스크립트의 표로 잠근다.
 
 장면 표 SCENES: 한 줄 = dict 하나. 키는 id · ac · setup(준비 함수 이름) · argv · stdin · cwd · env · expect.
-  expect 의 키(rc · err_has · err_lacks · out_has · out_lacks · out_max · out_count · log · log_count · log_detail · log_session · log_repo · log_place · log_ms · max_s · absent · file_has)는 적은 것만 견준다. log 는 훅 기록 마지막 줄의
-  결과 칸이고, log_count 는 그 파일의 줄 수(파일이 없으면 0)이고, log_detail 은 그 줄의 상세 칸이고, log_session 은 그 줄의 세션 칸이고, log_repo 는 그 줄의 레포 칸이고, log_place 는 그 줄의 브랜치 · 단계 · 단계를 안 법 · 본 클론을 「|」로 이은 글이다(빈 칸이면 빈 글). log_ms 가 참이면 시간 칸이 0보다 큰 숫자, 거짓이면 아니어야 한다. max_s 는 걸린 시간(초)의 상한이고, out_max 는 stdout 글자 수의 상한이고, out_count 는 (글자, stdout 에 나오는 횟수) 목록이고, absent 는 장면이 끝난 뒤 있으면 안 되는 파일 경로 목록이다.
+  expect 의 키(rc · err_has · err_lacks · out_has · out_lacks · out_max · out_count · log · log_count · log_detail · log_session · log_repo · log_place · log_track · log_ms · max_s · absent · file_has)는 적은 것만 견준다. log 는 훅 기록 마지막 줄의
+  결과 칸이고, log_count 는 그 파일의 줄 수(파일이 없으면 0)이고, log_detail 은 그 줄의 상세 칸이고, log_session 은 그 줄의 세션 칸이고, log_repo 는 그 줄의 레포 칸이고, log_place 는 그 줄의 브랜치 · 단계 · 단계를 안 법 · 본 클론을 「|」로 이은 글이다(빈 칸이면 빈 글). log_track 은 그 줄의 트랙 칸이다. log_ms 가 참이면 시간 칸이 0보다 큰 숫자, 거짓이면 아니어야 한다. max_s 는 걸린 시간(초)의 상한이고, out_max 는 stdout 글자 수의 상한이고, out_count 는 (글자, stdout 에 나오는 횟수) 목록이고, absent 는 장면이 끝난 뒤 있으면 안 되는 파일 경로 목록이다.
   file_has 는 장면이 끝난 뒤 [파일 경로, 들어 있어야 하는 글자] 짝의 목록이다.
   argv · stdin · cwd · env 값 안의 {hooks} · {home} · {words} 와 준비 함수가 돌려준 이름({repo} 등)을 바꿔 넣는다.
   기대 값과 준비 함수는 검증 세션이 쓴다.
@@ -4839,8 +4839,8 @@ def fire(tool=None, at=".", said="", strict="", env=None, raw=None, **kv):
     r = subprocess.run(["/bin/bash", "-c", '%s' if not strict else '%s', "_", sys.argv[1]], input=raw or json.dumps(data, ensure_ascii=False), cwd=at,
                        env={**os.environ, **(env or {})}, capture_output=True, text=True)
     lines = open(log, encoding="utf-8").read().splitlines()
-    wrong = [w for w, bad in (("종료", r.returncode), ("글", r.stdout + r.stderr), ("줄 수", len(lines) - before != 1), ("칸 수", len(lines[-1].split("\t")) != 13)) if bad]
-    return "|".join(lines[-1].split("\t")[9:]) + "".join(" ✗" + w for w in wrong)
+    wrong = [w for w, bad in (("종료", r.returncode), ("글", r.stdout + r.stderr), ("줄 수", len(lines) - before != 1), ("칸 수", len(lines[-1].split("\t")) != 14)) if bad]
+    return "|".join(lines[-1].split("\t")[9:13]) + "".join(" ✗" + w for w in wrong)
 def bash(command, **kv): return fire("Bash", command=command, **kv)
 def edit(path, tool="Edit", **kv): return fire(tool, file_path=os.path.abspath(path), old_string="git commit", new_string="gh pr create", **kv)
 """ % (PLC_HOOK % "", PLC_HOOK % "set -euo pipefail; ")
@@ -5003,6 +5003,94 @@ SCENES += [
 ]
 
 
+# ── 트랙 파일과 기록의 트랙 칸(ADR-138) ────────────────────────────────────────
+TRK_HEAD = PLC_HEAD + r"""
+import track_file as tf
+def tspot(folder="."): return os.path.join(os.path.dirname(spot(folder)), "track")
+def tput(text, folder="."):
+    os.makedirs(os.path.dirname(tspot(folder)), exist_ok=True)
+    open(tspot(folder), "wb").write(text if isinstance(text, bytes) else text.encode())
+def both(at=".", **kv):
+    # 훅 기록의 트랙 칸 · 파이썬이 읽은 이름. 훅이 어긋나게 끝났으면 까닭이 붙는다
+    got = bash("ls", at=at, **kv)
+    return open(log, encoding="utf-8").read().splitlines()[-1].split("\t")[13] + " " + tf.read(at) + "".join(" ✗" + w for w in got.split(" ✗")[1:])
+def origin(url): subprocess.run(["git", "config", "remote.origin.url", url])
+"""
+NO_TRACK = "모름 모름"
+
+
+def trk(id_, ac, drive, *out, setup="places"):
+    scene = plc(id_, ac, "", *out, setup=setup)
+    return {**scene, "id": "trk-" + id_, "argv": ["python3", "-c", TRK_HEAD + drive, *scene["argv"][3:]]}
+
+
+def tracked_as(text, at="wt", inner=setup_two, link=False):
+    """준비 함수가 만든 폴더 at 에 트랙 파일을 둔 것. link 면 레포 밖의 파일을 가리키는 링크다."""
+    def setup(base, home, env):
+        names = inner(base, home, env)
+        path = os.path.join(git(names[at], "rev-parse", "--absolute-git-dir", env=env), "claude-harness", "track")
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        real = os.path.join(names["away"], "track") if link else path
+        with open(real, "w", encoding="utf-8") as f:
+            f.write(text)
+        if link:
+            os.symlink(real, path)
+        return names
+    return setup
+
+
+SETUPS.update({"track_name": tracked_as("sample-track\n"), "track_broken": tracked_as("sample-track"), "track_link": tracked_as("sample-track\n", link=True),
+               "track_loose": tracked_as("sample-track\n", at="loose"), "track_bare": tracked_as("sample-track\n", at="none")})
+
+
+def tdn(id_, ac, setup, track, place="feature/other|마무리|moved|staged", cwd="{wt}", **kv):
+    """훅이 막은 호출의 훅 기록 줄과 거절 줄이 같은 트랙을 말하는지 본다."""
+    scene = dns("track-" + id_, ac, cwd, place, [f'"track": "{track}"'], **kv)
+    scene["setup"] = setup
+    scene["expect"]["log_track"] = track if place else None
+    return scene
+
+
+SCENES += [
+    trk("shapes", "AC-44", "print(both())\nfor t in ('sample-track\\n', 'a\\n', '7\\n', 'a1--b-\\n', '', '\\n', 'sample-track', 'a\\n\\n', 'a\\nb\\n', 'a\\nb', 'Sample\\n', 'sAmple\\n', '-a\\n', 'a b\\n', ' a\\n', 'a \\n', 'a\\r\\n', 'a\\tb\\n', 'a_b\\n', 'a/b\\n', 'a.b\\n', '가나\\n', '모름\\n', b'a\\xff\\n'):\n    tput(t); print(both())",
+        NO_TRACK, "sample-track sample-track", "a a", "7 7", "a1--b- a1--b-", *[NO_TRACK] * 20),
+    # 글자의 범위를 로캘대로 견주면 대문자와 ß 가 a-z 에 든다
+    trk("locale", "AC-44", "for t in ('sample-track\\n', 'Sample\\n', 'sBa\\n', 'é\\n', 'aß\\n'):\n    tput(t); print(*(both(env={'LC_ALL': v}, strict=1) for v in ('C', 'ko_KR.UTF-8', 'en_US.UTF-8')))",
+        " ".join(["sample-track sample-track"] * 3), *[" ".join([NO_TRACK] * 3)] * 4),
+    trk("links", "AC-44", "tput('sample-track\\n'); os.rename(tspot(), base + '/away/track'); os.symlink(base + '/away/track', tspot()); print(both())\nprint(tf.write('.', 'next'), os.path.islink(tspot()), open(base + '/away/track').read().strip())\n"
+        "shutil.rmtree(os.path.dirname(tspot())); os.symlink(base + '/away', os.path.dirname(tspot())); print(both(), tf.write('.', 'next'), tf.clear('.'), sorted(os.listdir(base + '/away')), open(base + '/away/track').read().strip())",
+        NO_TRACK, "True False sample-track", NO_TRACK + " False False ['track'] sample-track"),
+    trk("sealed", "AC-44", "tf.write('.', 'sample-track'); os.chmod(tspot(), 0); print(both()); os.chmod(tspot(), 0o600)\nd = os.path.dirname(tspot()); os.chmod(d, 0o500); print(tf.write('.', 'next'), tf.clear('.'), both(), beside()); os.chmod(d, 0o700)\n"
+        "os.remove(tspot()); os.mkdir(tspot()); print(both(), tf.write('.', 'next'), tf.clear('.'), beside())",
+        NO_TRACK, "False False sample-track sample-track ['track']", NO_TRACK + " False False ['track']"),
+    trk("write", "AC-44", "print(tf.write('.', 'sample-track'), open(tspot()).read() == 'sample-track\\n', beside(), oct(os.stat(tspot()).st_mode & 0o777))\n"
+        "print([tf.write('.', t) for t in ('', 'Bad', 'a b', '모름', 'a\\n', None)], both()); print(tf.clear('.'), tf.clear('.'), beside(), both())",
+        "True True ['track'] 0o600", "[False, False, False, False, False, False] sample-track sample-track", "True True [] " + NO_TRACK),
+    # 폴더마다 따로 적힌다. 하네스가 없는 레포에서도 읽는다. 브랜치가 없으면 적혀도 읽지 않는다
+    trk("folders", "AC-44", "for n, d in enumerate(('staged', 'observe-wt', 'none', 'bare-wt', 'staged/part', 'apart', 'loose-wt', 'away', 'home')): print(d, tf.write(os.path.join(base, d), 't%d' % n))\n"
+        "for d in ('staged', 'observe-wt', 'observe-wt/a/b', 'door', 'door/a/b', 'none', 'bare-wt', 'staged/part', 'apart', 'loose-wt', 'away', 'home'): print(d, both(os.path.join(base, d)))",
+        "staged True", "observe-wt True", "none True", "bare-wt True", "staged/part True", "apart True", "loose-wt True", "away False", "home False",
+        "staged t0 t0", *(f"{d} t1 t1" for d in ("observe-wt", "observe-wt/a/b", "door", "door/a/b")), "none t2 t2", "bare-wt t3 t3", "staged/part t4 t4", "apart t5 t5",
+        *(f"{d} {NO_TRACK}" for d in ("loose-wt", "away", "home"))),
+    # PR 브랜치가 둘이고 사이에 단계를 지워도 한 트랙으로 묶인다
+    trk("two-branches", "AC-37", "tf.write('.', 'sample-track'); run('구현'); print(bash('ls'), both()); subprocess.run(['git', 'checkout', '-q', '-b', 'feature/next']); print(run('끝')[0], beside(), bash('ls'), both())",
+        "feature/sample|구현|command|staged sample-track sample-track", "0 ['track'] feature/next|모름||staged sample-track sample-track"),
+    trk("name-of", "AC-50", "names = lambda *a, at='.': [tf.name_of(at, x) for x in a]\nprint(names('staged-a-b', 'other-a', 'staged-', 'staged-A', 'staged', 'stagedx-a', 'staged--a', '')); print(names('staged-x', 'observe-wt-x', at=base + '/observe-wt'), names('away-x', at=base + '/away'))\n"
+        "for u in ('https://example.invalid/o/sample-repo.git', 'git@example.invalid:o/sample-repo.git', '/none/o/sample-repo'): origin(u); print(names('sample-repo-x', 'staged-x', 'other-x'))\n"
+        "origin('https://example.invalid/o/staged-more.git'); print(names('staged-more-x', 'staged-mo-x', 'staged-y'))",
+        "['a-b', None, None, None, None, None, None, None]", "['x', None] [None]", *["['x', 'x', None]"] * 3, "['x', 'mo-x', 'y']"),
+    tdn("name", "AC-44", "track_name", "sample-track"),
+    tdn("none", "AC-44", "two", "모름"),
+    tdn("broken", "AC-44", "track_broken", "모름"),
+    tdn("link", "AC-44", "track_link", "모름"),
+    tdn("loose", "AC-44", "track_loose", "모름", place="|모름||staged", cwd="{loose}"),
+    tdn("no-harness", "AC-44", "track_bare", "sample-track", place="main|단계 밖||none", cwd="{none}"),
+    # 거절 줄은 바깥에서 온 값의 꼴을 본다
+    tdn("alone", "AC-44", "track_name", "모름", place="", argv=DENY_ALONE, rc=0),
+    *(tdn("odd-" + k, "AC-44", "track_name", "모름", place="", argv=DENY_ALONE, rc=0, env={"CLAUDE_HARNESS_DENY_TRACK": v}, lacks=[WORD]) for k, v in (("case", "A" + WORD), ("space", WORD + " x"), ("line", WORD + "\n"))),
+]
+
+
 # ── 성공한 뒤 단계 파일을 고치는 훅(ADR-137) ───────────────────────────────────
 FLW_HEAD = PLC_HEAD + r"""
 hooks = os.path.dirname(sys.argv[1])
@@ -5015,7 +5103,7 @@ def follow(tool, at=".", hook=None, env=None, **kv):
     said = "" if not r.returncode and not r.stdout + r.stderr else f" ✗종료 {r.returncode} 글 {r.stdout + r.stderr}"
     if len(lines) == before: return f"줄 없음 {sf.read(at)}" + said
     c = lines[-1].split("\t")
-    return f"{c[2]} {c[3]} [{c[5]}] {'|'.join(c[9:])} {sf.read(at)}" + said + ("" if len(lines) == before + 1 else " ✗줄 수")
+    return f"{c[2]} {c[3]} [{c[5]}] {'|'.join(c[9:13])} {sf.read(at)}" + said + ("" if len(lines) == before + 1 else " ✗줄 수")
 def sh(command, **kv): return follow("Bash", command=command, **kv)
 def ed(path, tool="Edit", **kv): return follow(tool, file_path=os.path.abspath(path), old_string="git commit", new_string="gh pr create", **kv)
 """
@@ -5188,9 +5276,18 @@ def last_place(log):
     """훅 기록 마지막 줄의 브랜치 · 단계 · 단계를 안 법 · 본 클론을 「|」로 이은 글. 줄이 없으면 빈 글."""
     try:
         with open(log, encoding="utf-8") as f:
-            return "|".join((f.read().splitlines() or [""])[-1].split("\t")[9:])
+            return "|".join((f.read().splitlines() or [""])[-1].split("\t")[9:13])
     except OSError:
         return ""
+
+
+def last_track(log):
+    """훅 기록 마지막 줄의 트랙 칸. 줄이나 칸이 없으면 None."""
+    try:
+        with open(log, encoding="utf-8") as f:
+            return "".join((f.read().splitlines() or [""])[-1].split("\t")[13:14]) or None
+    except OSError:
+        return None
 
 
 def count_log(log):
@@ -5246,7 +5343,7 @@ def run_scene(scene):
             return [f"✗ 장면 {sid}: {SCENE_TIMEOUT}초 안에 안 끝남"]
         took = time.monotonic() - started
         got_log, got_detail, got_session, got_repo, got_ms, got_call, got_origin = last_log(log)
-        got_count, got_place = count_log(log), last_place(log)
+        got_count, got_place, got_track = count_log(log), last_place(log), last_track(log)
         note_log(log, before)
         left = [p for p in fill(scene.get("expect", {}).get("absent", []), names) if os.path.exists(p)]
         lacking = []
@@ -5303,6 +5400,8 @@ def run_scene(scene):
     want_place = fill(exp.get("log_place"), names)
     if want_place is not None and got_place != want_place:
         bad.append(f"훅 기록 브랜치 · 단계 {got_place!r}(기대 {want_place!r})")
+    if exp.get("log_track") is not None and got_track != exp["log_track"]:
+        bad.append(f"훅 기록 트랙 {got_track!r}(기대 {exp['log_track']!r})")
     if exp.get("log_ms") is not None and bool(re.fullmatch(r"[1-9][0-9]*", got_ms or "")) != exp["log_ms"]:
         bad.append(f"훅 기록 시간 {got_ms!r}(기대 {'0보다 큰 숫자' if exp['log_ms'] else '빈칸'})")
     if exp.get("max_s") is not None and took > exp["max_s"]:
@@ -5414,7 +5513,7 @@ RULE_LOG_PY = PLUGIN + "hooks/lib/rule_log.py"
 RECORD_GROUPS = {"passed", "blocked", "asked", "noticed", "skipped", "unseen"}
 # hook-log.sh 머리의 「한 줄 = …」에 적힌 이름 → 정본의 칸 이름
 LOG_COLUMNS = {"시각": "t", "레포": "repo", "훅": "hook", "결과": "result", "ms": "ms", "상세": "detail", "세션": "session",
-               "부른 번호": "call", "출처": "origin", "브랜치": "branch", "단계": "stage", "단계를 안 법": "stage_by", "본 클론": "main_repo"}
+               "부른 번호": "call", "출처": "origin", "브랜치": "branch", "단계": "stage", "단계를 안 법": "stage_by", "본 클론": "main_repo", "트랙": "track"}
 # 결과 낱말이 코드에 적히는 꼴. 앞은 모든 훅 파일에서, 뒤는 그 파일에서만 찾는다
 WORD_FORMS = [r"HOOK_RESULT=([a-z]+)\b", r"HOOK_RESULT:-([a-z]+)", r"\b(?:done|emit)\(\"([a-z]+)\"", r"hook_fail\.log\([^,\n]+,\s*\"([a-z]+)\"",
               r"print\(\"([a-z]+)\\t"]
