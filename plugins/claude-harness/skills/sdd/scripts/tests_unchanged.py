@@ -12,12 +12,17 @@
 보지 않는 것(새 맥락 리뷰가 본다): 테스트 도구 설정(pytest.ini · conftest.py · jest.config 등) · 무시된(.gitignore ·
 info/exclude) 경로 · skip-worktree · 서브모듈 안 · 아래 패턴 밖 테스트 자리(testdata/ · tests.py · *_spec.rb · *.cy.ts 등).
 종료 코드: 0 테스트 파일 무변경 · 1 바뀐 테스트 파일 있음(목록) · 2 인자 · 커밋 · git 오류
+끝날 때 훅 기록에 한 줄을 남긴다(하네스 레포 ADR-136).
 """
 import json
 import re
 import subprocess
 import sys
 from pathlib import Path
+
+sys.dont_write_bytecode = True   # 설치 폴더에 __pycache__ 를 남기지 않는다
+sys.path.append(str(Path(__file__).resolve().parents[3] / "hooks" / "lib"))
+import hook_fail  # noqa: E402
 
 # 테스트 파일 — TS *.test/*.spec · __tests__ · tests/ · JVM src/test · *Test.kt · py test_* · *_test.py/go · 셸 test.sh
 TEST_FILE = re.compile(r"(\.(test|spec)\.[^/]+$|(^|/)__tests__/|(^|/)tests?/|(^|/)src/test/|Tests?\.(kt|java)$"
@@ -96,4 +101,4 @@ def main(argv) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    hook_fail.gate("tests-unchanged", lambda _: main(sys.argv[1:]), {0: "pass", 1: "blocked"})

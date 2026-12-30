@@ -16,6 +16,7 @@
   - 다음 판정에서 트리가 깨끗하고 머리 커밋 · 명령 목록이 기록과 같으면 명령을 부르지 않고 「이미 통과」 한 줄과 0을 낸다
   - 트리에 변경이 있거나 앞 판정이 실패했으면 늘 돌린다. 다시 돌리려면 기록 파일을 지운다
 종료 코드: 0 전부 통과 · 1 하나라도 실패 · 2 harness.json · test 명령 · 인자 오류
+끝날 때 훅 기록에 한 줄을 남긴다(하네스 레포 ADR-136).
 """
 import datetime
 import json
@@ -23,6 +24,10 @@ import shlex
 import subprocess
 import sys
 from pathlib import Path
+
+sys.dont_write_bytecode = True   # 설치 폴더에 __pycache__ 를 남기지 않는다
+sys.path.append(str(Path(__file__).resolve().parents[3] / "hooks" / "lib"))
+import hook_fail  # noqa: E402
 
 
 def test_cmds(verify: dict) -> list:
@@ -88,7 +93,7 @@ def read_record(path):
     return rec
 
 
-def main(argv) -> int:
+def main(argv, note) -> int:
     if argv:
         print("사용: tests_pass.py (인자 없음)", file=sys.stderr)
         return 2
@@ -116,13 +121,19 @@ def main(argv) -> int:
     rec = read_record(rec_file) if head and rec_file else None
     if rec and rec["head"] == head and rec["cmds"] == runs:
         print(f"테스트 통과: 이미 통과 — 커밋 {head[:7]} · {rec.get('at')}에 같은 명령이 통과했다")
+        note["detail"] = "cached"
         return 0
-    failed = []
+    failed, ran_bad = [], False
     for folder, cmd in runs:
         print(f"▶ [{folder}] {cmd}", flush=True)
-        if not (root / folder).is_dir() or subprocess.run(cmd, shell=True, cwd=root / folder).returncode:
+        if not (root / folder).is_dir():
             failed.append(folder)
+        elif subprocess.run(cmd, shell=True, cwd=root / folder).returncode:
+            failed.append(folder)
+            ran_bad = True
     if failed:
+        if not ran_bad:   # 폴더가 없어 못 돌렸을 뿐이면 막은 것이 아니라 못 본 것이다
+            note["result"] = "error"
         print(f"테스트 통과: 실패 — {' · '.join(failed)}")
         return 1
     if head and rec_file and clean_head(root) == head:
@@ -138,4 +149,4 @@ def main(argv) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    hook_fail.gate("tests-pass", lambda note: main(sys.argv[1:], note), {0: "pass", 1: "blocked"})
