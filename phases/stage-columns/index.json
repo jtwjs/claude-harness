@@ -36,15 +36,16 @@
     {
       "step": 5,
       "name": "scripts-write-stage",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 930545f1"
+      "summary": "테스트 8aa1704d(처음 930545f1, 링크 장면의 준비만 고침) · 구현 56d2d6a8. 새 장면 13개와 다섯 스크립트의 옛 장면 통과, 무변경 판정과 문법 검사 통과"
     },
     {
       "step": 6,
       "name": "gate-words-and-stages",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 6a986ab3"
     },
     {
       "step": 7,
