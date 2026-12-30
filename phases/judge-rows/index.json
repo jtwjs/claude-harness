@@ -32,6 +32,35 @@
       "tdd": false,
       "kind": "measure",
       "summary": "무료 부분: `judge_call.py 구현 --base origin/main`을 이 레포에서 돌림. 「규칙 없음」 줄 하나에 t · repo · session · branch · stage 「리뷰」 · track · at 「구현」 · why 「id 없음」이 있음. 9ab31e43의 스크립트와 출력 · 종료 코드 같음. 시간은 다섯 번씩 187 ~ 195ms에서 295 ~ 310ms. 유료 부분은 허락을 기다림"
+    },
+    {
+      "step": 5,
+      "name": "review-round-1",
+      "status": "pending",
+      "tdd": false
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-31",
+      "head": "6cc7bfef5d846cede4a8672c97f0c5c3c47b8e59",
+      "issues": [
+        {
+          "grade": "🟢",
+          "text": "6cc7bfe-1 「규칙 없음」 줄의 dir을 구하는 법이 정본 글과 다름",
+          "fixed": "아직 안 고침"
+        },
+        {
+          "grade": "🟢",
+          "text": "6cc7bfe-2 백틱으로 감싼 경로가 files에서 조용히 빠짐",
+          "fixed": "아직 안 고침"
+        },
+        {
+          "grade": "🟢",
+          "text": "6cc7bfe-3 꼴이 틀린 id만 있는 레포도 「id 없음」인데 정본 글에 없음",
+          "fixed": "아직 안 고침"
+        }
+      ]
     }
   ]
 }

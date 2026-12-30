@@ -5277,6 +5277,9 @@ SCENES += [
         "rule-one 지킴 ['src/a.py', 'src/b.py'] -", "rule-two 지킴 ['src/b.py', 'src/a.py'] -", "[]"),
     jdg("files-none", "AC-9", "open(base + '/out.py', 'w').write('x\\n'); files(judged('지킴 | rule-one | <OUT>/out.py', '지킴 | rule-two | -')); files(judged('지킴 | rule-one, rule-two')); files(judged('지킴 | rule-one |', '지킴 | rule-two | ,'))",
         *["rule-one 지킴 키 없음 -", "rule-two 지킴 키 없음 -"] * 3),
+    # 경로를 백틱으로 감싸도 조용히 빠지지 않는다. 줄 번호가 백틱 안에 있어도 같다
+    jdg("files-backtick", "AC-9", "files(judged('지킴 | rule-one | `src/a.py`, src/b.py', '지킴 | rule-two | `src/b.py:2`,`src/a.py`'))",
+        "rule-one 지킴 ['src/a.py', 'src/b.py'] -", "rule-two 지킴 ['src/b.py', 'src/a.py'] -"),
     # 한 줄에 id 가 여럿이거나 같은 id 의 줄이 여럿이어도 파일을 잃지 않는다. 다른 판정에는 files 가 없고, 겹친 id 에서 쓰는 답은 전과 같다
     jdg("files-mixed", "AC-9", "files(judged('지킴 | rule-one, rule-two | src/a.py', '지킴 | rule-one | src/b.py, src/a.py')); files(judged('지킴 | rule-one | src/a.py', '어김 | rule-one | src/b.py:2 | 까닭', '지킴 | rule-two | src/a.py', '모름 | rule-two | src/b.py | 까닭'))\n"
         "files(judged('해당없음 | rule-one, rule-two | src/a.py'))",
