@@ -25,6 +25,6 @@ if [ "$rc" -eq 0 ]; then
 elif [ "$rc" -eq 2 ] && [ -n "$n" ]; then
   HOOK_RESULT=blocked; HOOK_DETAIL="hits=$n"
 else
-  HOOK_RESULT=error
+  HOOK_RESULT=error; HOOK_DETAIL=blocked   # 0 이 아닌 종료라 git 이 push 를 멈춘다
 fi
 exit "$rc"

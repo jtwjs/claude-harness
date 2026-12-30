@@ -89,6 +89,7 @@
 - `handoff-take`(지휘 자리일 때만. 관측 도구가 넘긴 줄을 차례가 시작될 때 한 번 싣는다)
 - `var-hangul`(명령의 변수 바로 뒤에 한글이 붙었을 때 알리기만 한다. 막지 않는다)
 - `rule_log`(거절 기록 · 관측 에이전트가 끝날 때의 관측 줄 · 세션이 시작될 때 하루 넘은 장면 파일 치우기)
+- `plugin_root`(세션이 시작될 때 플러그인 폴더의 경로를 하네스 폴더의 `plugin-root`에 적는다. 프로젝트 훅이 읽는다. 쓰는 법은 [프로젝트 훅의 글](../plugins/claude-harness/docs/project-hooks.md))
 
 `.claude/harness.json`이 있는 레포에서만 도는 훅:
 

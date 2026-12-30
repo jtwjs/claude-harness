@@ -29,6 +29,7 @@
 | 회고 | 막힌 장면의 판정 줄 | `block-observer` | 기록 훅(`rule_log.py`). 훅이 걸러 규칙 기록에 관측 줄로 쓴다 |
 | 회고 | 회고 초안 | 검증 세션 | 마무리(보고의 회고 한 줄로 줄인다) · `retro` 카드 |
 | 회고 | 실은 사실 가운데 안 쓴 것과 틀린 것 | 검증 세션 | 지휘(틀린 것은 대기 줄에 적는다) |
+| 회고 | 받은 사실을 쓴 기록 한 줄(번호만. 키의 정본은 플러그인 폴더의 `records.json`) | 검증 세션(`fact_use.py`. 지휘가 맡긴 일일 때만) | harness-studio(다른 레포 `jtwjs/harness-studio`. 꼴을 바꾸는 규칙은 `records.json`의 `notes`에 있다: 키는 더하기만 한다) |
 | 회고 | 규칙 후보(회고 초안의 줄. 지식 저장소가 없으면 `observations.md`에도) | 검증 세션 | 마무리의 「올릴 것」. 그다음 `rule_candidates.py`로 모으는 쪽(지휘 · 저장소 세션 · 혼자 도는 세션) |
 | 회고 | 되풀이를 세는 파일(`observations.md`) | `harness-gaps` | `harness-gaps` · `harness-doctor` |
 | 회고 | 시스템 문서(`docs/system/`) | 검증 세션 | 다음 설계(`interview.md`) · 리뷰(체크리스트) |

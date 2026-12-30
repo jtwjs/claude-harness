@@ -6,6 +6,7 @@
 
 쓰는 법: python3 "$(claude-harness root)/scripts/local_verify.py"   (인자 없음. PR 브랜치를 push 한 뒤 돌린다)
 종료 코드: 0 올렸다 · 1 안 올렸다 · 3 PR CI 가 있어 건너뛰었다
+끝날 때 훅 기록에 한 줄을 남긴다(하네스 레포 ADR-136). 종료 1 가운데 검증 실패 · 남은 변경 · 바뀐 머리나 트리만 막음(blocked)이고 나머지는 error 다
 근거: 하네스 레포 ADR-039
 """
 import json
@@ -13,6 +14,10 @@ import shlex
 import subprocess
 import sys
 from pathlib import Path
+
+sys.dont_write_bytecode = True   # 설치 폴더에 __pycache__ 를 남기지 않는다
+sys.path.append(str(Path(__file__).resolve().parents[1] / "hooks" / "lib"))
+import hook_fail  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 
@@ -73,7 +78,7 @@ def tail(text: str, n: int = 10) -> str:
     return "\n".join(text.rstrip("\n").splitlines()[-n:])
 
 
-def main() -> int:
+def main(note) -> int:
     if len(sys.argv) > 1:
         print('쓰는 법: python3 "$(claude-harness root)/scripts/local_verify.py"   (인자 없음)', file=sys.stderr)
         return 1
@@ -87,10 +92,12 @@ def main() -> int:
     # 2. PR CI 가 있으면 그쪽 체크를 쓴다
     if has_pr_ci(root):
         print("PR CI가 있다 — local-test를 올리지 않는다")
+        note["detail"] = "prci"
         return 3
 
     # 3. 커밋 안 된 변경
     if git(root, "status", "--porcelain", "--untracked-files=all").stdout.strip():
+        note["result"] = "blocked"
         die("커밋 안 된 변경이 있다 — 검증한 내용과 커밋이 달라진다")
 
     # 4. 머리 sha
@@ -133,10 +140,12 @@ def main() -> int:
         last = p.stdout or ""
         if p.returncode != 0:
             print(tail(last))
+            note["result"] = "blocked"
             die("실패 — 상태를 올리지 않는다")
 
     # 9. 검증 중 머리 · 트리 변화
     if git(root, "rev-parse", "HEAD").stdout.strip() != head or git(root, "status", "--porcelain", "--untracked-files=all").stdout.strip():
+        note["result"] = "blocked"
         die("검증 중 머리 커밋이나 트리가 바뀌었다")
 
     # 10. 상태 — 설명에 폴더 이름 · 경로 · 출력을 넣지 않는다(ADR-039 결정 6)
@@ -157,4 +166,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    hook_fail.gate("local-verify", main, {0: "pass", 3: "skip"})

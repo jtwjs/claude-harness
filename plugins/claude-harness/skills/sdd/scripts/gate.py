@@ -3,7 +3,7 @@
 
 설계 결정이 다 나기 전에 계획 · 구현을 시작하지 않게 한다(하네스 레포 ADR-022 D6 3번 · 하네스 레포 ADR-023 R1 · R2).
 설계서의 조건이 옮기다 빠지거나, 옮긴 뒤 설계서만 바뀐 채로 시작하지 않게 한다(하네스 레포 ADR-077 D7 · D18).
-옛 러너에서 옮겼다(하네스 레포 ADR-028). 읽기만 한다.
+옛 러너에서 옮겼다(하네스 레포 ADR-028). 문서는 읽기만 하고, 끝날 때 훅 기록에 한 줄을 남긴다(하네스 레포 ADR-136).
 
   python3 gate.py DOCS_DIR      상대 경로는 레포 루트 기준
 
@@ -28,6 +28,8 @@ sys.dont_write_bytecode = True   # 설치 폴더에 __pycache__ 를 남기지 �
 import baseline_check  # noqa: E402
 import docs_copy  # noqa: E402
 from docs_copy import cells as _cells  # noqa: E402
+sys.path.append(str(Path(__file__).resolve().parents[3] / "hooks" / "lib"))
+import hook_fail  # noqa: E402
 
 _LIST_ITEM = r"(?:[-*+]|\d+[.)])"   # 불렛 · 번호 목록
 _OPEN_MARK = "남은 ⚠"   # 변이 선택자(U+FE0F) 있든 없든
@@ -119,11 +121,11 @@ def baseline_items(d: Path) -> list:
     return [f"기준선: {p}" for p in baseline_check.problems(doc.read_text(encoding="utf-8-sig")) or []]
 
 
-def main(argv) -> int:
+def main(argv, note) -> int:
     if len(argv) != 1:
         print("사용: gate.py DOCS_DIR", file=sys.stderr)
         return 2
-    d = docs_copy.docs_dir(argv[0])
+    d = note["place"] = docs_copy.docs_dir(argv[0])
     items, state, diffs, base, errors = [], "", [], [], []
     try:
         items = open_decisions(d)
@@ -141,12 +143,15 @@ def main(argv) -> int:
     old = "세 장이 옛 꼴이라 설계서와 견주지 않는다" if state == "옛 꼴" and has_docs else ""
     if not items and not diffs and not base and not errors:
         if not has_docs:
+            note.update(result="skip", detail="nodocs")
             print(f"구현 시작 관문: ADR · PRD 없음 — 막지 않는다 ({d})")   # 경로 오타와 가를 수 있게
         else:
             print("구현 시작 관문: 열린 「정할 것」 0" + (" · 설계서와 다른 글 0" if state == "견줌" else ""))
         if old:
             print(old)
         return 0
+    if items or diffs or base:   # 견주다 오류만 있으면 막은 것이 아니라 못 본 것이다
+        note["result"] = "blocked"
     why = []
     if errors:
         why.append("견주다 오류")
@@ -165,4 +170,4 @@ def main(argv) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    hook_fail.gate("gate", lambda note: main(sys.argv[1:], note), {0: "pass"})
