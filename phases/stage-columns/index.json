@@ -29,15 +29,16 @@
     {
       "step": 4,
       "name": "stage-follow-hook",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 daa1de54"
+      "summary": "테스트 daa1de54 · 구현 fa662277. 장면 98개 통과, 무변경 판정과 문법 검사 통과. 시간(200번 가운데값): 고칠 것이 없는 길 15.8ms, 고치는 길 71.4ms. 한도를 30ms와 100ms로 나눔(지휘, 2026-12-30). 실패한 명령에 안 도는지는 step 8에서 봄"
     },
     {
       "step": 5,
       "name": "scripts-write-stage",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 930545f1"
     },
     {
       "step": 6,
