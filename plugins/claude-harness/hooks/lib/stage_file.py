@@ -16,7 +16,7 @@ import os
 import stat
 import subprocess
 import sys
-import tempfile
+import time
 
 STAGES = ("설계", "계획", "구현", "리뷰", "회고", "마무리")
 BYS = ("script", "command", "moved", "conflict")
@@ -82,7 +82,10 @@ def write(folder, stage, by):
     temp = None
     try:
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        fd, temp = tempfile.mkstemp(prefix="stage-", dir=os.path.dirname(path))
+        # tempfile 은 불러오는 데 10ms 넘게 걸린다. 성공 뒤 훅(stage-follow.sh)이 이 길을 기다린다
+        name = f"{path}-{os.getpid()}-{time.time_ns()}"
+        fd = os.open(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        temp = name
         with os.fdopen(fd, "wb") as f:
             f.write(f"{branch}\t{stage}\t{by}\n".encode("utf-8", "surrogateescape"))
         os.replace(temp, path)

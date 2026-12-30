@@ -37,7 +37,7 @@
         {"name": "main_repo", "means": "본 클론의 이름. 규칙 기록의 repo와 같은 법이고, 이 기록의 repo(폴더 이름)와 다르다. 링크로 들어간 폴더에서는 두 이름이 다를 수 있다. git 레포 밖이면 빈 칸이다. 1.22.0부터 있다. 옛 줄에는 칸이 없다"}
       ],
       "results": {
-        "pass": {"group": "passed", "means": "통과시켰다. 볼 글자가 없어 본체를 부르지 않고 통과시킨 때에도 쓰는 훅이 있다(shared-commit · whole-read). 관측 줄을 쓴 기록 훅(rule-log-observe)은 줄을 쓴 뒤에 이 낱말을 적는다"},
+        "pass": {"group": "passed", "means": "통과시켰다. 볼 글자가 없어 본체를 부르지 않고 통과시킨 때에도 쓰는 훅이 있다(shared-commit · whole-read). 관측 줄을 쓴 기록 훅(rule-log-observe)은 줄을 쓴 뒤에 이 낱말을 적는다. 단계 파일을 고친 훅(stage-follow)도 고친 뒤에 이 낱말을 적는다"},
         "clean": {"group": "passed", "means": "보았고 알리거나 실을 것이 없었다"},
         "formatted": {"group": "passed", "means": "고친 파일을 포맷했다"},
         "paired": {"group": "passed", "means": "짝 테스트가 있어 쓰기를 통과시켰다"},
