@@ -23,7 +23,7 @@ hook_physical() { # $1 폴더
 }
 # 셸 명령 글을 HOOK_COMMAND 에 둔다. JSON 의 이스케이프는 풀지 않는다. 뒤를 못 받은 입력이면 받은 데까지다
 hook_command() {
-  local rest="$HOOK_INPUT" part re='^[[:space:]]*:[[:space:]]*"'
+  local rest="${HOOK_INPUT:0:16384}" part re='^[[:space:]]*:[[:space:]]*"'
   HOOK_COMMAND=""
   while :; do   # 값이 "command" 인 다른 칸은 건너뛴다
     case "$rest" in *'"command"'*) rest="${rest#*\"command\"}" ;; *) return 0 ;; esac
@@ -62,6 +62,7 @@ hook_stage_command() {
 return 0
 # 여기부터는 설명뿐이다. 셸이 풀지 않는다
 # hook_command
+# 앞 16KB 만 본다. 따옴표에서 자르는 일이 길이의 제곱에 가깝게 느려진다. 그 뒤에 있는 커밋과 PR 만들기는 놓치고, 단계는 적힌 그대로 남는다
 # 글 안의 따옴표 앞에는 늘 역슬래시가 있다. 역슬래시가 없는 첫 따옴표에서 끊는다. 따옴표마다 하나씩 보면 긴 글에서 몇십 초가 걸린다.
 #   글이 역슬래시로 끝나면 바로 뒤의 두 글자(",)가 더 붙는다. 다음 칸의 글까지는 안 간다
 # hook_stage_command
