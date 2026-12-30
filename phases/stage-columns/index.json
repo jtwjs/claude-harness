@@ -43,15 +43,16 @@
     {
       "step": 6,
       "name": "gate-words-and-stages",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 6a986ab3"
+      "summary": "테스트 6a986ab3 · 구현 b38b4107. 게이트 장면 35개와 정본 검사 통과, 무변경 판정과 문법 검사 통과"
     },
     {
       "step": 7,
       "name": "flow-docs",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 b38b4107(글만 바꿔 새 장면 없음)"
     },
     {
       "step": 8,
