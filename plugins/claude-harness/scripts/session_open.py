@@ -241,7 +241,7 @@ def _is_track(vals) -> bool:
 
 def _can_follow(command: str) -> bool:
     """여는 명령의 뒤에 글을 이을 수 있나. bash 로 문법만 보고 명령은 실행하지 않는다. 못 봤으면 잇지 않는다. 세션이 열리는 것이 먼저다."""
-    if command.rstrip().endswith(("&", ";")):   # zsh 에서는 { …&; } 가 문법 오류가 아니라 따로 본다
+    if command.rstrip().endswith(("&", ";")):   # bash 가 스스로 거절하지만 zsh 와 뜻이 갈리는 끝이라 먼저 본다
         return False
     env = {k: v for k, v in os.environ.items() if k != "BASH_ENV"}   # 문법만 보는데 사용자의 시작 파일을 읽지 않게 한다
     try:
@@ -267,7 +267,7 @@ def _with_track(vals, command: str) -> str:
     write = f"__cho_p=$({tool} open {folder} {shlex.quote(vals['track'])})"
     command = command.rstrip("\n")
     if not _can_follow(command):
-        _say("설정의 틀이 & 나 ; 로 끝나거나 끝에 주석이 있어서, 열기에 실패해도 트랙 이름을 되돌리지 못하고 「트랙」 줄도 남기지 못한다")
+        _say("설정의 틀 뒤에 글을 이을 수 없어서(끝의 & · ; · 주석이나, bash가 문법을 못 읽은 때), 열기에 실패해도 트랙 이름을 되돌리지 못하고 「트랙」 줄도 남기지 못한다")
         return f"{write} || :; {command}"
     log = ""
     if title:
