@@ -1,0 +1,57 @@
+{
+  "project": "claude-harness",
+  "phase": "stage-columns",
+  "docs": "docs/plans/plugin-stage-log-2026-12-30",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "stage-file-and-command",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "hook-log-columns",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "deny-row-stage",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "stage-follow-hook",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "scripts-write-stage",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 6,
+      "name": "gate-words-and-stages",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 7,
+      "name": "flow-docs",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 8,
+      "name": "real-environment",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
