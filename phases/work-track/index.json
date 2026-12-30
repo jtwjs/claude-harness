@@ -64,9 +64,9 @@
     {
       "step": 9,
       "name": "review-fixes-2",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": ""
+      "summary": "구현 d4a8fbac. 전체 장면 1,577개 어긋남 0. 바뀐 줄 5(머리 글 2 · 기록 설명 1 · 알리는 글 1 · 주석 1)"
     }
   ],
   "reviews": [
@@ -87,6 +87,37 @@
         {
           "grade": "🟡",
           "text": "0a1669b-1(글) 한 줄 이름에 쓰지 않을 것에서 대화 글 · 명령 원문이 빠짐",
+          "fixed": true
+        }
+      ]
+    },
+    {
+      "at": "2026-12-31T00:23:10+09:00",
+      "head": "34fe6157567ff5d9ad73ec4fc2f631634872c730",
+      "issues": [
+        {
+          "grade": "🟢",
+          "text": "체크-2-2 풀어 쓴 한글로 온 글의 장면이 없음",
+          "fixed": true
+        },
+        {
+          "grade": "🟢",
+          "text": "체크-2-3 & · ; 를 따로 보는 까닭의 주석이 실제와 다름",
+          "fixed": true
+        },
+        {
+          "grade": "🟢",
+          "text": "체크-2-4 뒤에 글을 못 이었다는 알림의 까닭이 좁음",
+          "fixed": true
+        },
+        {
+          "grade": "🟢",
+          "text": "체크-2-5 끊긴 줄 바로 뒤의 한 줄도 못 읽는다는 것이 기록 설명에 없음",
+          "fixed": true
+        },
+        {
+          "grade": "🟢",
+          "text": "보안 지적 체크-2-1",
           "fixed": true
         }
       ]
