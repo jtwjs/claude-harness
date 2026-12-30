@@ -14,15 +14,16 @@
     {
       "step": 2,
       "name": "track-file-and-column",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 0b806947"
+      "summary": "테스트 0b806947(옛 장면 하나를  고침) · 구현 052c4954. 전체 장면 1,536개 가운데 어긋난 하나(scr-own-row)는 끝의 칸을 통째로 견주던 장면 쪽 문제라 고쳤고, 다시 돌린 단계 · 트랙 장면 102개 어긋남 0. 트랙 파일이 있는 폴더의 가운데값 ms(200번씩) 첫 PR 앞 → 지금: ls 14.25→12.66 · PR 만들기 13.83→12.54 · 제품 고치기 13.65→12.42 · 회고에서 커밋 13.02→12.09"
     },
     {
       "step": 3,
       "name": "work-log-file",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 eeac2893"
     },
     {
       "step": 4,
