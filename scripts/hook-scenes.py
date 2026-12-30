@@ -5377,6 +5377,102 @@ SCENES += [
 ]
 
 
+# ── 여는 한 줄이 적는 트랙 이름(ADR-138) ─────────────────────────────────────
+# 지어낸 여는 도구. 받은 값을 적고, OPN_HOOK 이 있으면 그 폴더에서 훅을 한 번 돌리고, OPN_RC 로 끝난다
+OPENER = """#!/usr/bin/env python3
+import json, os, subprocess, sys
+here = os.path.dirname(os.path.abspath(__file__))
+json.dump(sys.argv[1:], open(here + "/opened.tmp", "w")); os.rename(here + "/opened.tmp", here + "/opened")
+if os.environ.get("OPN_HOOK"):
+    subprocess.run(["bash", "-c", os.environ["OPN_HOOK"], "_", os.environ["OPN_LIB"]], cwd=sys.argv[1], text=True,
+                   input=json.dumps({"session_id": "s-new", "cwd": sys.argv[1], "tool_name": "Read", "tool_input": {}}))
+print("열림")
+sys.exit(int(os.environ.get("OPN_RC") or 0))
+"""
+OPN_HEAD = WLS_HEAD + r"""
+import shlex
+wrap, brief, opener, hook = sys.argv[4:8]
+top = os.path.dirname(os.path.dirname(sys.argv[1])); wt = base + "/observe-wt"
+os.makedirs(os.environ["HOME"] + "/.claude", exist_ok=True); open(base + "/opener", "w").write(opener); os.chmod(base + "/opener", 0o755)
+SHELLS = ("/bin/bash", "/bin/zsh")
+TITLE = "겉돌지않는글"
+def plain(track, at, role, brief=brief, name=None, tail=""):
+    # 이름을 안 적을 때 나와야 하는 줄. 설정의 틀에 값을 채운 것 그대로다
+    more = "" if brief == "없음" else " 먼저 " + os.path.realpath(top) + "/docs/track-common.md도 통째로 읽는다"
+    return " ".join([base + "/opener", *map(shlex.quote, (at, name or track, "medium", (brief + "를 읽고 실행" + more), track, role))]) + tail
+def render(track, *extra, at=wt, role="verify", brief=brief, name=None, tail="", top=top):
+    json.dump({"command": base + "/opener {cwd} {name} {effort} {prompt} {track} {role}" + tail}, open(os.environ["HOME"] + "/.claude/session-open.json", "w"))
+    r = subprocess.run([sys.executable, "-c", wrap, top + "/scripts/session_open.py", "render", "--cwd", at, "--name", name or track, "--effort", "medium", "--track", track,
+                        "--role", role, "--prompt", brief + "를 읽고 실행", "--brief", brief, *extra], cwd=base, capture_output=True, text=True)
+    assert not r.returncode and "Traceback" not in r.stderr, r.stderr
+    return r.stdout.rstrip("\n"), r.stderr
+def call(line, shell="/bin/bash", flags="-c", rc=0, env=None):
+    # 종료 코드 · 여는 도구가 낸 것 말고 새는 출력 · 오류의 줄 수 · 열렸나 · 오류에 한 줄 이름이 있나
+    if os.path.exists(base + "/opened"): os.remove(base + "/opened")
+    r = subprocess.run([shell, flags, line], cwd=base, env={**os.environ, "OPN_RC": str(rc), **(env or {})}, capture_output=True, text=True)
+    return r.returncode, r.stdout.replace("열림\n", "", 1), len(r.stderr.splitlines()), os.path.exists(base + "/opened"), TITLE in r.stdout + r.stderr
+def tracks(): return [(x["track"], x["repo"], x["title"], x.get("session")) for x in rows() if x["kind"] == "트랙"]
+def fresh(name="old", at=wt):
+    if os.path.exists(WL): os.remove(WL)
+    tput(name + "\n", at)
+def last(): return open(log, encoding="utf-8").read().splitlines()[-1].split("\t")[13]
+"""
+
+
+def opn(id_, ac, drive, *out, max_s=None):
+    scene = wls(id_, ac, "", *out, setup="places", argv=(GATE_CALL, BRIEF_TEMPLATE, OPENER, PLC_HOOK % ""), max_s=max_s)
+    return {**scene, "id": "opn-" + id_, "argv": ["python3", "-c", OPN_HEAD + drive, *scene["argv"][3:]]}
+
+
+OPENED = "(0, '', 0, True, False)"
+SCENES += [
+    # 줄을 내기만 하면 이름이 그대로다. 부르면 여는 도구가 도는 동안의 훅부터 새 이름이다
+    opn("new", "AC-39 · AC-40 · AC-49 · AC-59", "env = {'OPN_HOOK': hook, 'OPN_LIB': sys.argv[1]}\nfor sh_ in SHELLS:\n    for extra, sid in (((), {}), (('--title', '기록에 이름 남기기'), {}), (('--title', '기록에 이름 남기기'), {'CLAUDE_CODE_SESSION_ID': 's-open'})):\n"
+        "        fresh(); line, err = render('staged-new', *extra); print(repr(err), tf.read(wt), len(line.splitlines()), end=' '); print(call(line, sh_, env={**env, **sid}), last(), tf.read(wt), tracks())",
+        *(f"'' old 1 {OPENED} new new {t!r}" for _ in range(2) for t in ([], [("new", "staged", "기록에 이름 남기기", None)], [("new", "staged", "기록에 이름 남기기", "s-open")]))),
+    # 여는 도구는 지금과 같은 값을 받는다
+    opn("same-words", "AC-40", "line, _ = render('staged-new', '--title', TITLE); call(line); got = json.load(open(base + '/opened')); call(plain('staged-new', wt, 'verify')); print(got == json.load(open(base + '/opened')), plain('staged-new', wt, 'verify') in line)", "True True"),
+    opn("fail", "AC-38", "for sh_ in SHELLS:\n    fresh(); print(call(render('staged-new', '--title', TITLE)[0], sh_, rc=7), tf.read(wt), tracks())\n    tf.clear(wt); print(call(render('staged-new')[0], sh_, rc=7), os.path.exists(tspot(wt)))",
+        *["(7, '', 0, True, False) old []", "(7, '', 0, True, False) False"] * 2),
+    # 앞을 떼는 이름은 본 클론의 폴더 이름과 원격 레포 이름이다. 둘 다 아니면 앞 트랙의 이름이 남지 않는다
+    opn("names", "AC-50", "origin('https://example.invalid/some/remote-name.git')\nfor t in ('staged-one', 'remote-name-two', 'other-three'):\n    fresh(); line, err = render(t, '--title', TITLE); got = call(line); bash('ls', at=wt); print(t, got[0], got[2] > 0, got[3:], last(), len(tracks()))\n"
+        "fresh(); print(call(render('other-three')[0], rc=7)[0], tf.read(wt))",
+        "staged-one 0 False (True, False) one 1", "remote-name-two 0 False (True, False) two 1", "other-three 0 True (True, False) 모름 0", "7 old"),
+    # 조사 · 1회용 · 지시문 없는 세션이면 지금과 글자까지 같은 줄이다. 한 줄 이름을 넘겼으면 안 남긴다고 알린다
+    opn("not-tracks", "AC-42 · AC-56", "for t, kv in (('staged-scout-speed', {}), ('staged-tmp-fix', {}), ('other-scout-speed', {}), ('other-web-tmp-fix', {}), ('staged-new', {'brief': '없음'})):\n"
+        "    fresh(); a, err = render(t, **kv); b, note = render(t, '--title', TITLE, **kv); print(t, a == b == plain(t, wt, 'verify', **kv), repr(err), len(note.splitlines()), TITLE in note, call(b), tf.read(wt), tracks())\n"
+        "fresh(); print(call(render('staged-web-tmp-fix')[0]), tf.read(wt)); fresh(); print(call(render('staged-new', name='staged-new-impl', role='impl')[0]), tf.read(wt))",
+        *(f"{t} True '' 1 False {OPENED} old []" for t in ("staged-scout-speed", "staged-tmp-fix", "other-scout-speed", "other-web-tmp-fix", "staged-new")), f"{OPENED} web-tmp-fix", f"{OPENED} new"),
+    # 틀이 & 나 ; 로 끝나면 되돌리기와 「트랙」 줄을 못 붙인다
+    opn("tails", "AC-56", "for sh_ in SHELLS:\n    for tail in (' &', ' & ', ';', ' ; '):\n        for rc in (0, 7):\n            fresh(); line, err = render('staged-new', '--title', TITLE, tail=tail); got = call(line, sh_, rc=rc)\n"
+        "            for _ in range(100):\n                if os.path.exists(base + '/opened'): break\n                time.sleep(0.05)\n"
+        "            print(repr(tail), len(err.splitlines()), TITLE in err, got[0], got[2], os.path.exists(base + '/opened'), tf.read(wt), tracks())",
+        *(f"{t!r} 1 False {rc if ';' in t else 0} 0 True new []" for _ in range(2) for t in (" &", " & ", ";", " ; ") for rc in (0, 7)), max_s=60),
+    # 이름을 적을 수도 지울 수도 없어도 열리고, 종료 코드는 여는 도구의 것이다. 오류에 멈추는 셸(-e)과 빈 변수에 멈추는 셸(-u)도 같다
+    opn("sealed", "AC-41", "d = os.path.dirname(tspot(wt))\nfor sh_ in SHELLS:\n    for flags in ('-c', '-ec', '-euc'):\n        for rc in (0, 7):\n            fresh(); line = render('staged-new', '--title', TITLE)[0]; free = call(line, sh_, flags, rc); fresh(); os.chmod(d, 0o500); got = call(line, sh_, flags, rc); os.chmod(d, 0o700)\n"
+        "            print(flags, free == (rc, '', 0, True, False), got[0] == rc, got[1] == '', got[2] > 0, got[3:], tracks())",
+        *[f"{f} True True True True (True, False) []" for _ in range(2) for f in ("-c", "-ec", "-euc") for _ in range(2)], max_s=60),
+    # 새 이름을 적는 일만 실패하면 앞 트랙의 이름이 남지 않는다. 단계 파일을 바꿔 쓰는 함수가 늘 실패하는 사본으로 본다
+    opn("write-fails", "AC-51", "to = base + '/copy'; shutil.copytree(top, to, ignore=shutil.ignore_patterns('__pycache__')); p = to + '/hooks/lib/stage_file.py'; t = open(p, encoding='utf-8').read(); head = 'def _replace(path, line):\\n'; assert t.count(head) == 1; open(p, 'w', encoding='utf-8').write(t.replace(head, head + '    return False\\n'))\n"
+        "for sh_ in SHELLS: fresh(); got = call(render('staged-new', '--title', TITLE, top=to)[0], sh_); bash('ls', at=wt); print(got[0], got[1] == '', got[2] > 0, got[3:], last(), tracks())",
+        *["0 True True (True, False) 모름 []"] * 2),
+    # 기록에 못 쓰면 한 줄로 알리고 여는 도구의 종료 코드 그대로다
+    opn("log-fails", "AC-48", "for sh_ in SHELLS: fresh(); os.mkdir(WL); print(call(render('staged-new', '--title', TITLE)[0], sh_, '-ec'), tf.read(wt)); os.rmdir(WL)", *["(0, '', 1, True, False) new"] * 2),
+    # 한 줄 이름과 폴더 이름의 셸 글자는 풀리지 않는다
+    opn("quotes", "AC-49", "T = [\"it's $(touch ran) `touch ran` \\\"q\\\" !! \\\\n $HOME *\", '-n', '--title', '끝; touch ran &']\nodd = base + \"/odd 'dir' $(x) &\"; subprocess.run(['git', 'worktree', 'add', '-q', '-b', 'feature/odd', odd], check=True)\n"
+        "for sh_ in SHELLS:\n    for t in T: fresh(at=odd); print(call(render('staged-new', '--title', t, at=odd)[0], sh_), tf.read(odd), [x[2] for x in tracks()] == [t])\nprint(os.path.exists(base + '/ran'), json.load(open(base + '/opened'))[0] == odd)",
+        *[f"{OPENED} new True"] * 8, "False True"),
+    opn("hidden", "AC-47", "fresh(); got = call(render('staged-new', '--title', '앞 zz' + 'secretword')[0]); print(got, [x[2] for x in tracks()], ('zz' + 'secretword') in open(WL).read())", f"{OPENED} ['가림'] False"),
+    # 갈래 워크트리의 구현 세션도 같은 명령으로 열어 부모와 같은 이름이 적힌다
+    opn("lanes", "AC-43", "fresh('new'); lane = base + '/lane'; subprocess.run(['git', 'worktree', 'add', '-q', '-b', 'feature/other--part', lane, 'feature/other'], check=True); print(tf.read(lane)); print(call(render('staged-new', at=lane, name='staged-new-impl2', role='impl')[0])); print(both(lane), both(wt))",
+        "모름", OPENED, "new new new new"),
+    # 직접 부르는 꼴: open 은 앞 이름을 내고 적는다. back 은 되돌린다
+    opn("direct", "AC-38 · AC-41", "tool = sys.argv[1] + '/track_file.py'\ndef go(*a): r = subprocess.run([sys.executable, tool, *a], cwd=base, capture_output=True, text=True); return r.returncode, r.stdout.strip(), len(r.stderr.splitlines()), tf.read(wt)\n"
+        "fresh(); print(go('open', wt, 'staged-new')); print(go('back', wt, 'old')); print(go('back', wt, '')); print(go('open', wt, 'staged-new')); print(go('open', wt, 'other-x')); print(go('open', base + '/away', 'staged-x')[:3])",
+        "(0, 'old', 0, 'new')", "(0, '', 0, 'old')", "(0, '', 0, '모름')", "(0, '', 0, 'new')", "(1, 'new', 1, '모름')", "(1, '', 1)"),
+]
+
+
 # ── 게이트가 막은 까닭 낱말(ADR-137) ─────────────────────────────────────────
 DOC_LEFT = "# 설계\n\n## 기준선\n\n"
 STAMP_BAD = "\n<!-- 설계서 지문: x -->\n"
