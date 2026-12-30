@@ -7,7 +7,11 @@
   못 가리는 것: 비공개 목록에 없는 이름과, 이름 없이 적은 평범한 꼴의 비밀번호.
 틀리는 방향: 더 가리기. 목록이 있는데 못 읽으면 가린다. 목록이 아예 없는 컴퓨터면 열쇠 꼴만 본다.
 쓰기: 잠금을 걸지도 보지도 않고 쓰기 한 번으로 덧붙인다. 관측 때문에 하던 일이 기다리지 않게 하려는 것이다. 쓰다 끊긴 줄은 고치지 않고 읽는 쪽이 건너뛴다.
-오류: 예외도 글도 내지 않는다. 못 쓰면 False 이고, 부른 쪽의 판정과 종료 코드는 그대로다.
+오류: 함수는 예외도 글도 내지 않는다. 못 쓰면 False 이고, 부른 쪽의 판정과 종료 코드는 그대로다.
+
+부르는 법(scripts/session_open.py 가 낸 줄이 부른다):
+  python3 work_log.py track <폴더> <한 줄 이름>   그 폴더에 적힌 트랙 이름으로 「트랙」 줄을 남긴다. 남겼으면 종료 0
+      못 남겼으면 표준 오류에 한 줄을 내고 종료 1. 그 줄에 한 줄 이름을 싣지 않는다
 """
 import datetime
 import json
@@ -17,6 +21,7 @@ import stat
 import sys
 import unicodedata
 
+sys.dont_write_bytecode = True   # 설치 폴더에 __pycache__ 를 남기지 않는다
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import paths  # noqa: E402
 
@@ -105,3 +110,20 @@ def track_row(repo, track, title, session=None):
     """「트랙」 줄을 남긴다. 남겼으면 True. 한 줄 이름이 비면 쓰지 않는다."""
     title = _said(title, "")
     return bool(title) and _append({**_common("트랙", repo, track, session), "title": title})
+
+
+def _track(folder, title):
+    import stage_file
+    import track_file
+    repo, track = stage_file.repo_name(folder), track_file.name_at(stage_file._place(folder, "track"))
+    if repo and track != track_file.UNKNOWN and track_row(repo, track, title):
+        return 0
+    print("work_log: 작업 기록에 「트랙」 줄을 못 남겼다", file=sys.stderr)
+    return 1
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 4 or sys.argv[1] != "track":
+        print("쓰는 법: work_log.py track <폴더> <한 줄 이름>", file=sys.stderr)
+        sys.exit(2)
+    sys.exit(_track(*sys.argv[2:]))

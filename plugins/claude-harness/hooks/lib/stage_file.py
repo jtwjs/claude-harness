@@ -85,6 +85,13 @@ def main_repo(common, top):
     return os.path.basename(os.path.dirname(common) if os.path.basename(common) == ".git" else top)
 
 
+def repo_name(folder):
+    """이 폴더가 든 본 클론의 이름. git 레포 밖이면 None."""
+    out = _git(folder, "rev-parse", "--path-format=absolute", "--git-common-dir", "--show-toplevel")
+    places = out.split("\n") if out else []
+    return main_repo(*places) if len(places) == 2 else None
+
+
 def write(folder, stage, by, do=None, why=None, session=None):
     """지금 브랜치의 단계를 적는다. 적었으면 True. 브랜치나 단계가 바뀌었거나 할 일이나 이유를 받았으면 작업 기록에도 한 줄 남긴다."""
     if stage not in STAGES or by not in BYS:
