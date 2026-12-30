@@ -60,6 +60,13 @@
       "status": "completed",
       "tdd": false,
       "summary": "장면 e137fadc · 구현 ab3465cf. 전체 장면 1,577개 어긋남 0. 고치기 전에는 opn-comments · wlg-keys 둘이 어긋났음. 글 두 장은 적은 줄만 바뀜"
+    },
+    {
+      "step": 9,
+      "name": "review-fixes-2",
+      "status": "pending",
+      "tdd": false,
+      "summary": ""
     }
   ],
   "reviews": [

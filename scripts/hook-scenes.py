@@ -39,6 +39,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import unicodedata
 import time
 
 sys.dont_write_bytecode = True
@@ -5112,7 +5113,8 @@ FAKE = "Ab3" * 14
 FAKE_KEYS = ["sk" + "-" + FAKE, "ghp" + "_" + FAKE, "github" + "_pat_" + FAKE, *("gh" + c + "_" + FAKE for c in "ousr"),
              "ghs" + "_1234567_" + "eyJ" + FAKE + "." + FAKE + "." + FAKE, "AKIA" + "Q7" * 8, "xox" + "b-1234567890-" + FAKE, "-----BEGIN " + "RSA PRIVATE KEY-----", "-----BEGIN " + "PRIVATE KEY-----",
              "pass" + "word=hunter2x", "PASS" + "WORD: hunter2x", "GITHUB_" + "TOKEN=" + FAKE, "client_" + "secret = '" + FAKE + "'", '"api_' + 'key": "' + FAKE + '"',
-             "DB_" + "PASSWD=hunter2x", "pass" + "wd: hunter2x", "p" + "wd=hunter2x", "비밀" + "번호: hunter2x", "Authorization: " + "Bearer " + FAKE, "postgres" + "://u:" + "hunter2x@h/db", "redis" + "://:" + "hunter2x@h"]
+             "DB_" + "PASSWD=hunter2x", "pass" + "wd: hunter2x", "p" + "wd=hunter2x", "비밀" + "번호: hunter2x", "Authorization: " + "Bearer " + FAKE, "postgres" + "://u:" + "hunter2x@h/db", "redis" + "://:" + "hunter2x@h",
+             unicodedata.normalize("NFD", "비밀" + "번호: hunter2x")]
 PLAIN = ["task-list를 고친다", "risk-score 표를 옮긴다", "disk-usage-report-for-every-folder를 줄인다", "token 칸을 더한다", "key 이름을 바꾼다", "비밀값을 가리는 법을 고친다", "password 화면을 만든다", "gho_ 앞 글자를 더한다", "ghs_token 표를 만든다", "AKIAK 낱말",
          "pwd로 폴더를 확인한다", "passwd 파일을 읽는다", "비밀번호 입력 칸을 만든다", "Bearer 토큰을 확인한다", "http://localhost:3000/a@b 화면을 연다"]
 
