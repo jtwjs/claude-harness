@@ -16,6 +16,8 @@ cache_read(캐시에서 읽은 토큰, ADR-114)도 첫 줄에만 쓴다. 사용�
   stage_by(단계를 안 법). stage 가 모름이면 칸이 없다
   track(트랙 이름, ADR-138. 트랙 파일에서 읽는다). 모르면 모름이다
   files(지킴이라고 판정하며 본 파일의 목록, ADR-137 D9. 레포 기준 경로이고 줄 번호는 없다). 지킴 줄에만 쓰고, 남은 파일이 없으면 칸이 없다
+  볼 규칙이 없어 에이전트를 안 불렀으면 skills/sdd/scripts/judge_call.py 가 no_rules 로 「규칙 없음」 한 줄을 남긴다(ADR-137 D10).
+  why(볼 규칙이 없던 까닭)는 그 줄에만 쓰고, 못 갈랐으면 칸이 없다
 모든 줄의 칸: harness(플러그인 버전 파일의 버전). 칸이 없는 줄은 옛 줄이거나 버전을 못 읽은 줄이다.
   dir(훅 기록의 레포 칸과 같은 법으로 구한 폴더 이름, ADR-136). 워크트리면 repo 는 본 클론의 이름이고 dir 는 워크트리 폴더의 이름이다.
 거절 줄의 칸(ADR-136): branch(지금 브랜치. 못 구하면 칸이 없다) · origin(플러그인 폴더 밖의 훅이 막았거나 훅 파일의 자리를 모르면 project.
@@ -212,10 +214,10 @@ def harness_column():
     return {"harness": version} if version else {}
 
 
-def dir_column():
-    """줄에 더할 dir 칸. 구하는 법은 hook-log.sh 의 hook_log 와 같다(훅이 정한 레포 → 세션을 연 폴더 → 지금 폴더). 못 구하면 칸만 빠진다."""
+def dir_column(folder=None):
+    """줄에 더할 dir 칸. folder 가 없으면 구하는 법은 hook-log.sh 의 hook_log 와 같다(훅이 정한 레포 → 세션을 연 폴더 → 지금 폴더). 못 구하면 칸만 빠진다."""
     try:
-        path = os.environ.get(DENY_REPO_ENV) or os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd()
+        path = folder or os.environ.get(DENY_REPO_ENV) or os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd()
         path, home = path.rstrip("/"), os.environ.get("HOME", "").rstrip("/")
         if home and (path == home or (os.path.exists(path) and os.path.exists(home) and os.path.samefile(path, home))):
             return {"dir": "~"}
@@ -447,6 +449,22 @@ def judge(data):
     if cache_read is not None:
         out[0]["cache_read"] = cache_read
     append(out)
+
+
+def no_rules(data, at, why):
+    """볼 규칙이 없어 판정을 부르지 않았다는 한 줄. why 는 까닭 낱말이고 None 이면 칸을 뺀다. 훅이 아니라 judge_call.py 가 부른다."""
+    repo = Repo(data["cwd"])
+    if not repo.has_harness():
+        return
+    # 스크립트는 하위 폴더에서도 불린다. 세션을 연 폴더가 아니라 판정한 레포의 이름을 적는다
+    row = dict(base(data, repo, at, "script"), **dir_column(repo.root))
+    branch = repo.branch()
+    if branch:
+        row["branch"] = branch
+    row.update(work_columns(repo.root), model=None, result="규칙 없음")
+    if why:
+        row["why"] = why
+    append([row])
 
 
 # observe · sweep ──────────────────────────────────────────────────────

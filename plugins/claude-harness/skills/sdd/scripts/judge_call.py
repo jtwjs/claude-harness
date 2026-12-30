@@ -7,7 +7,8 @@ id 목록과 diff 를 이끄는 세션이 손으로 옮기면 빠지거나 토�
   python3 judge_call.py 구현 --base <ref>
   python3 judge_call.py 구현 --base <ref> --only <id...>             # 고친 규칙만 다시 판정한다
 
-- 걸리는 규칙은 scripts/rule_index.py 가 고른다. AI 가 볼 규칙이 0개면 「부르지 않는다」 한 줄만 낸다
+- 걸리는 규칙은 scripts/rule_index.py 가 고른다. AI 가 볼 규칙이 0개면 「부르지 않는다」 한 줄만 낸다.
+  그때 규칙 기록에 「규칙 없음」 한 줄이 남는다(하네스 레포 ADR-137 D10). 못 남겨도 출력과 종료 코드는 같다
 - NTH: 줄은 몇 번째 판정인지다. --only 가 있으면 2, 없으면 1 이다
 - --only 는 id 가 규칙 파일에 있는지만 본다. 어긴 파일을 지워서 고쳤을 수 있어, 바뀐 파일에 안 걸려도 글을 낸다.
   바뀐 파일이 하나도 없으면 TARGET: 과 DIFF: 에 「없음」을 적고 diff 파일은 쓰지 않는다
@@ -131,6 +132,35 @@ def only_rules(root, only):
     return ids, files_of(root, rules, ids)
 
 
+def why_none(root):
+    """볼 규칙이 없던 까닭. 가르지 못하면 None."""
+    try:
+        folder = root / ".claude" / "rules"
+        if not folder.is_dir():
+            return "id 없음"
+        sys.path.append(str(RULE_INDEX.parent))
+        import rule_index as index
+        # 고르는 파일은 rule_index.py 의 run 과 같다
+        paths = [p for p in sorted(folder.rglob("*.md")) if not index.LEDGER.match(p.name)]
+        return "볼 것 없음" if any(index.load_rule_file(p, p.name)["rules"] for p in paths) else "id 없음"
+    except Exception:   # 까닭을 몰라도 줄은 남긴다
+        return None
+
+
+def leave_row(root, at):
+    """규칙 기록에 「규칙 없음」 한 줄. 못 남기면 훅 기록에 오류 종류만 남기고, 그것도 안 되면 조용히 끝난다."""
+    session = os.environ.get("CLAUDE_CODE_SESSION_ID") or None
+    try:
+        import rule_log   # 파일 머리에서 불러오면 review_call.py 가 정한 불러오는 차례가 바뀐다
+        rule_log.no_rules({"session_id": session, "cwd": str(root)}, at, why_none(root))
+    except Exception as e:
+        try:
+            import hook_fail
+            hook_fail.record("rule-log-judge", type(e).__name__, json.dumps({"session_id": session}) if session else "")
+        except Exception:
+            pass
+
+
 def run(args):
     top = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True)
     if top.returncode:
@@ -153,6 +183,7 @@ def run(args):
     ids, rule_files = only_rules(root, args.only) if args.only else ai_rules(root, files)
     if not ids:
         print("AI가 볼 규칙 없음 — 부르지 않는다")
+        leave_row(root, args.at)
         return
     # 기록 훅(hooks/lib/rule_log.py)이 AT: · NTH: · RULES: 줄을 읽는다. 이 꼴을 바꾸면 그 훅도 같이 고친다
     lines = [f"AT: {args.at}", f"NTH: {2 if args.only else 1}", "RULES: " + ", ".join(ids), f"ROOT: {root}",
