@@ -3,6 +3,8 @@
 
 자리: 작업 폴더의 git 폴더 아래 claude-harness/stage. 워크트리마다 다르고 커밋되지 않는다.
 꼴: 한 줄 `<브랜치>\\t<단계>\\t<어떻게>\\n`. 줄 끝이 없거나 줄이 더 있으면 꼴이 다른 것이다.
+  칸이 셋보다 많으면 앞 세 칸만 읽는다. 나중에 칸을 더해도 옛 판으로 열린 세션이 읽는다.
+  셸 쪽에서 읽는 곳은 hook-log.sh 의 hook_place 다. 두 답이 같아야 한다.
   어떻게: script(흐름의 스크립트) · command(명령 stage.py) · moved(호출을 보고 고침) · conflict(적힌 단계와 하는 일이 어긋나 보임)
 배경: 훅 · 게이트의 기록에 단계가 없어, 어느 단계에서 어긋났는지 알 수 없었다.
 틀리면: 기록의 단계만 틀린다. 못 읽거나 못 써도 예외를 내지 않고, 부른 쪽의 판정과 종료 코드는 그대로다.
@@ -62,9 +64,9 @@ def read(folder):
     if not text.endswith("\n") or text.count("\n") != 1:
         return None
     cells = text[:-1].split("\t")
-    if len(cells) != 3:
+    if len(cells) < 3:
         return None
-    branch, stage, by = cells
+    branch, stage, by = cells[:3]
     if stage not in STAGES or by not in BYS or branch != _branch(folder):
         return None
     return stage, by
