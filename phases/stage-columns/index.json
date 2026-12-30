@@ -82,6 +82,12 @@
       "status": "completed",
       "tdd": false,
       "summary": "테스트 03d4fc26 · 구현 176d4f91. 장면 plc-long-command 고치기 전 실패 · 뒤 통과"
+    },
+    {
+      "step": 12,
+      "name": "stage-line-fix",
+      "status": "pending",
+      "tdd": false
     }
   ],
   "reviews": [
