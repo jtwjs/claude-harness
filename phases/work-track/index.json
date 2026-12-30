@@ -57,9 +57,32 @@
     {
       "step": 8,
       "name": "review-fixes-1",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": ""
+      "summary": "장면 e137fadc · 구현 ab3465cf. 전체 장면 1,577개 어긋남 0. 고치기 전에는 opn-comments · wlg-keys 둘이 어긋났음. 글 두 장은 적은 줄만 바뀜"
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-30T23:51:28+09:00",
+      "head": "0a1669b965e944bcf92770e8be30bd64da623f3f",
+      "issues": [
+        {
+          "grade": "🟡",
+          "text": "0a1669b-1(코드) 명령 틀이 주석으로 끝나면 여는 줄 전체가 문법 오류라 세션이 안 열림",
+          "fixed": true
+        },
+        {
+          "grade": "🟡",
+          "text": "보안 지적 0a1669b-2",
+          "fixed": true
+        },
+        {
+          "grade": "🟡",
+          "text": "0a1669b-1(글) 한 줄 이름에 쓰지 않을 것에서 대화 글 · 명령 원문이 빠짐",
+          "fixed": true
+        }
+      ]
     }
   ]
 }
