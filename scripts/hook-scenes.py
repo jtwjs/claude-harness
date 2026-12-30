@@ -2535,14 +2535,14 @@ def transcript_rows(name, tool_input, side=False, error=None, n=[0]):
             {"type": "user", "isSidechain": side, "message": {"content": [result]}}]
 
 
-def setup_wkt(base, home, env, state="staged", shared=True, listed=True, big=False, rules=False):
+def setup_wkt(base, home, env, state="staged", shared=True, listed=("packages/contracts/**",), big=False, rules=False):
     """본 클론(main)과 워크트리: 영역(be · feature/be-login) · 그 phase(api · feature/be-login--api) · 같은 영역의 다른 PR 브랜치(pr2 ·
     feature/be-login-pr2) · shared. 레포 밖 폴더 other, 작업 임시 폴더, 대화 기록 샘플 여럿.
     state: staged 는 be 와 shared 에 공유 파일이 담겨 있고, clean 은 be 에 공유 아닌 파일만 담겨 있고(공유 파일은 고치기만 했다),
     merge 는 be 가 공유 파일을 고친 브랜치를 병합하는 중이다, noedit 는 아무것도 고치지 않았다."""
     main = new_repo(os.path.join(base, "r"), env)
     files = {SHARED_FILE: "처음\n", "src/x.ts": "처음\n", "src/y.ts": "처음\n", "lib/z.ts": "처음\n",
-             ".claude/harness.json": json.dumps({"worktree": {"sharedPaths": ["packages/contracts/**"]}} if listed else {})}
+             ".claude/harness.json": json.dumps({"worktree": {"sharedPaths": list(listed)}} if listed else {})}
     for rel, text in files.items():
         os.makedirs(os.path.dirname(os.path.join(main, rel)), exist_ok=True)
         with open(os.path.join(main, rel), "w", encoding="utf-8") as f:
@@ -2756,7 +2756,14 @@ SETUPS.update({**{"trs_" + k: functools.partial(setup_trs, kind=k)
                "wkt_merge": functools.partial(setup_wkt, state="merge"),
                "wkt_noedit": functools.partial(setup_wkt, state="noedit"),
                "wkt_noshared": functools.partial(setup_wkt, shared=False),
-               "wkt_nolist": functools.partial(setup_wkt, listed=False)})
+               "wkt_nolist": functools.partial(setup_wkt, listed=())})
+# 공유 파일 무늬(clean 은 src/x.ts 하나만 담겨 있다): 이름 → (무늬, 막나)
+SHC_PATTERNS = {"star": ("src/*.ts", True), "star-one-part": ("*.ts", False), "star-folder": ("*/x.ts", True),
+                "any-depth": ("**/x.ts", True), "any-depth-zero": ("**/src/x.ts", True),
+                "one-letter": ("src/?.ts", True), "one-letter-not-slash": ("src?x.ts", False)}
+SETUPS.update({"wkt_pat_" + n: functools.partial(setup_wkt, state="clean", listed=(pat,)) for n, (pat, _) in SHC_PATTERNS.items()})
+SCENES += [shc("shc-pattern-" + n, "AC-62", "git commit -m x", {"rc": 2, "log": "blocked", "err_has": ["src/x.ts"]} if stop else PASS, setup="wkt_pat_" + n)
+           for n, (_, stop) in SHC_PATTERNS.items()]
 
 SETUPS.update({"trace_" + k: functools.partial(setup_trace, kind=k)
                for k in ("four", "fail", "nofiles", "nodiff", "noroot", "synthetic", "nocache", "resume", "broken", "nousage", "late", "differ")})
