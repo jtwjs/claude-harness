@@ -34,12 +34,13 @@ Next에서는 바로 아래 두 줄(`fail-boundary` · `fail-boundary-places`) �
 - **[react-300-lines]** 파일이 300줄을 넘으면 섹션 · 훅 · 계산을 뺄 신호다. 막지는 않는다. 빈 줄 · 주석 · 테스트 · 스토리 · 픽스처 · 생성물은 안 센다 (냄새 `large_class`) (장치: eslint `max-lines` @ `src/**`)
 - **[react-one-folder]** 컴포넌트에 딸린 파일은 그 이름(kebab-case)의 폴더 하나에 모은다. FSD가 아닌 레포는 그 레포의 컴포넌트 폴더에서 같은 묶음을 둔다(이미 있는 꼴은 옮기지 않는다) (냄새 예외 `inconsistent_patterns` · `leftover_code`) (장치: eslint `local/component-folder` @ `src/**`)
 - **[react-folder-index]** 컴포넌트 폴더 밖에서는 그 폴더의 `index.ts`로만 가져온다. 안 그러면 안을 고칠 때 밖이 깨진다 (냄새 `insider_trading`)
-- **[react-folder-outside]** 훅과 `model`이 쓰는 타입은 `model/`에, 두 곳 이상이 쓰는 상수는 `config/`에, 보조 컴포넌트는 같은 파일이 기본이다(두 곳이 쓰거나, 상태 · 훅이 있거나, 300줄을 넘으면 뺀다). 기존 레포의 다른 꼴은 장부에 적고 과제마다 옮기지 않는다 (냄새 예외 `inconsistent_patterns` · `leftover_code`)
+- **[react-folder-outside]** 훅과 `model`이 쓰는 타입은 `model/`에, 두 곳 이상이 쓰는 상수는 `config/`에, 보조 컴포넌트는 같은 파일이 기본이다(두 곳이 쓰거나, 상태 · 훅이 있거나, 300줄을 넘으면 뺀다). 기존 레포의 다른 꼴은 그대로 두고 과제마다 옮기지 않는다 (냄새 예외 `inconsistent_patterns` · `leftover_code`)
 - **[react-a11y]** `eslint-plugin-jsx-a11y` 권장 규칙을 지킨다. 안 그러면 키보드로 못 쓴다 (장치: eslint `jsx-a11y/alt-text` · eslint `jsx-a11y/click-events-have-key-events`)
+- **[react-no-raw-html]** 남이 쓴 글(사용자 입력 · 외부 응답 · 로그)은 글자로 그린다. `dangerouslySetInnerHTML` · `innerHTML`로 넣어야 하면 거르는 함수 하나를 거친다. 안 그러면 그 글 안의 스크립트가 사용자 화면에서 돈다
 
 ## 스타일 (tailwind)
 
-기존 레포는 장부 「스타일 방식」을 따른다.
+기존 레포가 tailwind를 쓰지 않으면 지금 코드의 방식을 따른다.
 
 - **[style-tokens]** 색 · 간격 · 글자 크기는 테마 토큰 클래스로만 쓴다. 임의 값(`w-[123px]`)은 이유를 PR에 쓴다
 - **[style-cn]** 조건부 클래스는 `shared/lib/cn.ts`의 `cn()` 하나로 합친다. 문자열로 이으면 무엇이 이길지 모른다
@@ -51,3 +52,5 @@ Next에서는 바로 아래 두 줄(`fail-boundary` · `fail-boundary-places`) �
 
 - **[form-schema-in-model]** 폼은 react-hook-form + zod로 쓰고 제출은 뮤테이션 훅으로 한다. 스키마는 `features/<행동>/model/`에, 폼 값과 요청 타입은 따로 두고 `model/`의 함수로 바꾼다
 - **[form-server-error]** 서버의 필드 에러는 `setError`로 그 칸에, 칸이 없으면 `root.serverError`에 붙인다
+- **[form-submit-once]** 제출하는 동안 같은 제출을 다시 보내지 못하게 막고, 계약에 멱등 키가 있으면 같이 보낸다. 안 그러면 두 번 누른 버튼이 주문을 두 번 만든다
+- **[form-server-dedupes]** (사람) 두 번 처리되면 안 되는 제출을 만들 때, 서버가 두 번째 요청을 막는지 모르면 묻는다. 화면에서 막아도 새로 고침과 재전송은 남아서, 마지막으로 막는 쪽은 서버다
