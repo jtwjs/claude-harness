@@ -24,9 +24,8 @@ def is_name(text):
     return isinstance(text, str) and NAME.fullmatch(text) is not None
 
 
-def read(folder):
-    """이 작업 폴더의 트랙 이름. 없거나 믿을 수 없거나 브랜치가 없는 상태면 「모름」."""
-    path = stage_file._place(folder, "track")
+def name_at(path):
+    """그 자리의 트랙 이름. 없거나 믿을 수 없으면 「모름」. git 을 부르지 않는다. 브랜치가 있는지는 부른 쪽이 본다."""
     try:
         if path is None or not stat.S_ISREG(os.lstat(path).st_mode):
             return UNKNOWN
@@ -34,9 +33,13 @@ def read(folder):
             text = f.read().decode("utf-8", "surrogateescape")
     except (OSError, ValueError):
         return UNKNOWN
-    if not text.endswith("\n") or not is_name(text[:-1]) or not stage_file._branch(folder):
-        return UNKNOWN
-    return text[:-1]
+    return text[:-1] if text.endswith("\n") and is_name(text[:-1]) else UNKNOWN
+
+
+def read(folder):
+    """이 작업 폴더의 트랙 이름. 없거나 믿을 수 없거나 브랜치가 없는 상태면 「모름」."""
+    track = name_at(stage_file._place(folder, "track"))
+    return track if track == UNKNOWN or stage_file._branch(folder) else UNKNOWN
 
 
 def name_of(folder, full):
@@ -45,9 +48,7 @@ def name_of(folder, full):
     lines = out.split("\n") if out else []
     if len(lines) != 2 or not isinstance(full, str):
         return None
-    common, top = lines
-    # 본 클론의 이름. hook-log.sh 의 HOOK_MAIN 과 같은 법이다
-    repos = [os.path.basename(os.path.dirname(common) if os.path.basename(common) == ".git" else top)]
+    repos = [stage_file.main_repo(*lines)]
     url = stage_file._git(folder, "config", "--get", "remote.origin.url")
     if url:
         repo = re.split(r"[/:]", url.rstrip("/"))[-1]

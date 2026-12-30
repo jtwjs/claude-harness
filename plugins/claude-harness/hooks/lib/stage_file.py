@@ -10,7 +10,9 @@
 틀리면: 기록의 단계만 틀린다. 못 읽거나 못 써도 예외를 내지 않고, 부른 쪽의 판정과 종료 코드는 그대로다.
 링크: 파일이 링크면 안 읽고, 폴더가 링크면 읽지도 쓰지도 지우지도 않는다. 따라가면 레포 밖의 파일이 바뀌거나 새어 든다.
 
-부르는 법: python3 stage_file.py write <폴더> <단계> <어떻게> — 적었으면 종료 0, 아니면 1. 글은 내지 않는다.
+작업 기록: 단계를 적을 때 할 일과 이유도 work_log.py 로 한 줄 남긴다(ADR-138). 못 남겨도 단계는 적힌 것이다.
+
+부르는 법: python3 stage_file.py write <폴더> <단계> <어떻게> [세션 번호] — 단계를 적었으면 종료 0, 아니면 1. 글은 내지 않는다.
 """
 import os
 import stat
@@ -44,16 +46,18 @@ def _branch(folder):
 
 def _place(folder, name="stage"):
     """단계 파일의 자리. 트랙 파일(track_file.py)도 이 옆에 둔다. git 레포 밖이거나 claude-harness 폴더가 링크면 None."""
-    top = _git(folder, "rev-parse", "--absolute-git-dir")
-    if not top:
-        return None
-    home = os.path.join(top, "claude-harness")
+    git_dir = _git(folder, "rev-parse", "--absolute-git-dir")
+    return _beside(git_dir, name) if git_dir else None
+
+
+def _beside(git_dir, name):
+    """git 폴더 안의 자리. claude-harness 폴더가 링크면 None."""
+    home = os.path.join(git_dir, "claude-harness")
     return None if os.path.islink(home) else os.path.join(home, name)
 
 
-def read(folder):
-    """지금 브랜치의 (단계, 어떻게). 없거나 믿을 수 없으면 None."""
-    path = _place(folder)
+def _cells(path):
+    """단계 파일의 (브랜치, 단계, 어떻게). 없거나 꼴이 다르면 None. 지금 브랜치의 것인지는 부른 쪽이 본다."""
     try:
         if path is None or not stat.S_ISREG(os.lstat(path).st_mode):
             return None
@@ -67,19 +71,42 @@ def read(folder):
     if len(cells) < 3:
         return None
     branch, stage, by = cells[:3]
-    if stage not in STAGES or by not in BYS or branch != _branch(folder):
-        return None
-    return stage, by
+    return (branch, stage, by) if stage in STAGES and by in BYS else None
 
 
-def write(folder, stage, by):
-    """지금 브랜치의 단계를 적는다. 적었으면 True."""
+def read(folder):
+    """지금 브랜치의 (단계, 어떻게). 없거나 믿을 수 없으면 None."""
+    cells = _cells(_place(folder))
+    return cells[1:] if cells and cells[0] == _branch(folder) else None
+
+
+def main_repo(common, top):
+    """본 클론의 이름. 받는 것은 git 의 공통 폴더와 작업 폴더의 절대 경로다. hook-log.sh 의 HOOK_MAIN · rule_log.py 의 Repo 와 같은 법이다."""
+    return os.path.basename(os.path.dirname(common) if os.path.basename(common) == ".git" else top)
+
+
+def write(folder, stage, by, do=None, why=None, session=None):
+    """지금 브랜치의 단계를 적는다. 적었으면 True. 브랜치나 단계가 바뀌었거나 할 일이나 이유를 받았으면 작업 기록에도 한 줄 남긴다."""
     if stage not in STAGES or by not in BYS:
         return False
-    branch, path = _branch(folder), _place(folder)
-    if not branch or path is None:
+    # 성공 뒤 훅이 이 길을 기다린다. 작업 기록에 쓸 값까지 한 번에 묻는다
+    out = _git(folder, "rev-parse", "--path-format=absolute", "--absolute-git-dir", "--git-common-dir", "--show-toplevel")
+    places, branch = out.split("\n") if out else [], _branch(folder)
+    if len(places) != 3 or not branch:
         return False
-    return _replace(path, f"{branch}\t{stage}\t{by}\n")
+    path = _beside(places[0], "stage")
+    before = _cells(path)
+    if path is None or not _replace(path, f"{branch}\t{stage}\t{by}\n"):
+        return False
+    if before is None or before[:2] != (branch, stage) or any(text and text.strip() for text in (do, why)):
+        try:
+            import track_file
+            import work_log
+            track = track_file.name_at(_beside(places[0], "track"))
+            work_log.stage_row(main_repo(*places[1:]), branch, track, stage, by, do, why, session)
+        except Exception:   # 단계는 이미 적었다. 작업 기록 때문에 답을 바꾸지 않는다
+            pass
+    return True
 
 
 def _replace(path, line):
@@ -135,5 +162,7 @@ def by_script(folder, stage):
 
 
 if __name__ == "__main__":
+    sys.dont_write_bytecode = True   # 설치 폴더에 __pycache__ 를 남기지 않는다
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # -I 로 불리면 이 폴더가 빠져 있다
     args = sys.argv[1:]
-    sys.exit(0 if len(args) == 4 and args[0] == "write" and write(*args[1:]) else 1)
+    sys.exit(0 if len(args) in (4, 5) and args[0] == "write" and write(*args[1:4], session="".join(args[4:])) else 1)
