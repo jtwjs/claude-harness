@@ -4836,9 +4836,7 @@ def fire(tool=None, at=".", said="", strict="", env=None, raw=None, **kv):
     # at 은 훅이 도는 폴더, said 는 입력이 말하는 폴더(None 이면 입력에 없다)
     data = {"session_id": "s-0001", **({} if said is None else {"cwd": said or os.path.abspath(at)}), "tool_name": tool, "tool_input": kv}
     before = len(open(log).readlines()) if os.path.exists(log) else 0
-    r = subprocess.run(["/bin/bash", "-c", '%s', "_", sys.argv[1]], input=raw or json.dumps(data, ensure_ascii=False), cwd=at,
-                       env={**os.environ, **(env or {})}, capture_output=True, text=True) if not strict else \
-        subprocess.run(["/bin/bash", "-c", '%s', "_", sys.argv[1]], input=raw or json.dumps(data, ensure_ascii=False), cwd=at,
+    r = subprocess.run(["/bin/bash", "-c", '%s' if not strict else '%s', "_", sys.argv[1]], input=raw or json.dumps(data, ensure_ascii=False), cwd=at,
                        env={**os.environ, **(env or {})}, capture_output=True, text=True)
     lines = open(log, encoding="utf-8").read().splitlines()
     wrong = [w for w, bad in (("종료", r.returncode), ("글", r.stdout + r.stderr), ("줄 수", len(lines) - before != 1), ("칸 수", len(lines[-1].split("\t")) != 13)) if bad]
@@ -4891,6 +4889,10 @@ def op_scene(name, call, change):
 
 SCENES += [
     *(op_scene(name, *op) for name, op in OPS.items()),
+    # 긴 셸 명령은 앞 16KB 만 본다. 다 보면 길이의 제곱에 가깝게 느려져 하던 일이 기다린다(900KB 에서 9초 더). 그 뒤의 커밋은 놓친다
+    plc("long-command", "AC-13", "import time\nsf.write('.', '회고', 'script'); body = 'line of text create commit x\\n' * 32000; began = time.monotonic()\n"
+        "print(bash('cat > f <<E\\n' + body + 'E\\ngit commit -m x')); print(bash('git add a && git commit -m x\\n' + body)); print('느림 ✗' if time.monotonic() - began > 6 else '안 느림')",
+        "feature/sample|회고|script|staged", "feature/sample|마무리|moved|staged", "안 느림", setup="stage"),
     # 표시는 단계가 바뀔 때만 지워진다
     plc("mark-stays", "AC-13", "for s, call in (('구현', lambda: bash('ls')), ('설계', lambda: edit('src/a.ts')), ('설계', lambda: edit('phases/x/step1.md')), ('회고', lambda: bash('git commit'))):\n"
         "    sf.write('.', s, 'conflict'); print(call())",
