@@ -58,6 +58,12 @@
    | 어긋나 보임 | 적힌 단계에서 보통 하지 않는 일을 했다는 훅 기록의 표시(`conflict`). 단계를 고치지 않고, 막거나 알리지도 않는다 |
    ```
 
+7. `docs/after-install.md` 「훅이 도는 곳」: `- `whole-read`(설치된 이 플러그인의 글을`로 시작하는 줄 바로 앞에 한 줄을 더한다
+
+   ```
+   - `stage-follow`(파일 수정 도구와 `git` · `gh` 명령이 성공한 뒤에만. 단계가 적힌 작업 폴더의 단계 파일을 고친다. 막지 않는다)
+   ```
+
 ## Acceptance Criteria
 
 - `bash scripts/syntax-check.sh` 통과
