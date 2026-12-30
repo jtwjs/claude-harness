@@ -5091,6 +5091,82 @@ SCENES += [
 ]
 
 
+# ── 작업 기록(ADR-138) ──────────────────────────────────────────────────
+WLG_HEAD = r"""
+import datetime, fcntl, json, os, shutil, stat, subprocess, sys, time, unicodedata
+lib, base, WORD = sys.argv[1:4]
+sys.path.insert(0, lib)
+import work_log as wl
+FILE = base + "/work-log.jsonl"
+for k in ("CLAUDE_CODE_SESSION_ID",): os.environ.pop(k, None)
+def rows(path=FILE):
+    try: return [json.loads(l) for l in open(path, encoding="utf-8").read().splitlines()]
+    except OSError: return None
+def stage(do=None, why=None, session=None): return wl.stage_row("sample", "feature/sample", "sample-track", "구현", "command", do, why, session)
+def words(text, name="own"):
+    path = base + "/" + name; open(path, "w", encoding="utf-8").write(text); os.environ["CLAUDE_PRIVATE_WORDS"] = path; return path
+"""
+HIDDEN = "가림"
+# 지어낸 열쇠. 한 글자열로 두면 푸시할 때 비밀값 검사에 걸린다
+FAKE = "Ab3" * 14
+FAKE_KEYS = ["sk" + "-" + FAKE, "ghp" + "_" + FAKE, "github" + "_pat_" + FAKE, "AKIA" + "Q7" * 8, "xox" + "b-1234567890-" + FAKE, "-----BEGIN " + "RSA PRIVATE KEY-----", "-----BEGIN " + "PRIVATE KEY-----",
+             "pass" + "word=hunter2x", "PASS" + "WORD: hunter2x", "GITHUB_" + "TOKEN=" + FAKE, "client_" + "secret = '" + FAKE + "'", '"api_' + 'key": "' + FAKE + '"']
+PLAIN = ["task-list를 고친다", "risk-score 표를 옮긴다", "disk-usage-report-for-every-folder를 줄인다", "token 칸을 더한다", "key 이름을 바꾼다", "비밀값을 가리는 법을 고친다", "password 화면을 만든다", "AKIAK 낱말"]
+
+
+def wlg(id_, ac, drive, *out, expect=None, argv=()):
+    """작업 기록을 쓰는 장면. 넘긴 글은 표준 출력과 오류에 나오지 않는다."""
+    return {"id": "wlg-" + id_, "ac": ac, "setup": "plain", "cwd": "{base}", "argv": ["python3", "-c", WLG_HEAD + drive, "{hooks}/lib", "{base}", WORD, *argv],
+            "expect": {"rc": 0, "err_lacks": ["Traceback", WORD], "out_lacks": [WORD], "out_has": ["".join(str(line) + "\n" for line in out)], "log_count": 0, **(expect or {})}}
+
+
+SCENES += [
+    wlg("private", "AC-47 · AC-60", "print([wl.clean(t) for t in (WORD, 'a ' + WORD.upper() + 'b', '앞\\n' + WORD, 'x' * 300 + ' ' + WORD, '그냥 글')])\n"
+        "words('# 주석\\n\\n가나다\\nab+c$\\n'); print([wl.clean(t) for t in (unicodedata.normalize('NFD', '앞 가나다 뒤'), 'x abbbc', 'abc x', WORD.replace('z', 'y'))])",
+        [HIDDEN] * 4 + ["그냥 글"], [HIDDEN, HIDDEN, "abc x", WORD.replace("z", "y")]),
+    wlg("keys", "AC-47", "print([wl.clean(t) for k in sys.argv[4:] for t in (k, '앞 ' + k + ' 뒤', 'x' * 130 + ' ' + k)].count('가림'))", 3 * len(FAKE_KEYS), argv=FAKE_KEYS),
+    # 열쇠의 앞 글자가 흔한 낱말 가운데에 있거나, 이름만 있고 값이 없으면 가리지 않는다
+    wlg("plain", "AC-47", "print([wl.clean(t) for t in sys.argv[4:]] == sys.argv[4:])", True, argv=PLAIN),
+    wlg("length", "AC-45", "for t in ('가' * 120, '가' * 121, 'a\\nb', 'a\\r\\nb', '한 줄'): c = wl.clean(t); print(len(c), c[-3:], '\\n' in c, '\\r' in c)",
+        "120 가가가 False False", "121 가가… False False", "3 a b False False", "3 a b False False", "3 한 줄 False False"),
+    wlg("lists", "AC-47 · AC-60", "p = words('zz\\n'); os.chmod(p, 0); print(wl.clean('그냥 글')); os.chmod(p, 0o600); words('('); print(wl.clean('그냥 글'))\nos.mkdir(base + '/folder'); os.environ['CLAUDE_PRIVATE_WORDS'] = base + '/folder'; print(wl.clean('그냥 글'))\n"
+        "os.environ['CLAUDE_PRIVATE_WORDS'] = base + '/none'; print(wl.clean('그냥 글'), wl.clean(sys.argv[4]))\ndel os.environ['CLAUDE_PRIVATE_WORDS']; print(wl.clean(WORD.replace('z', 'y')), wl.clean(sys.argv[4]))\n"
+        "d = os.environ['HOME'] + '/.config/claude-harness'; os.makedirs(d, exist_ok=True); open(d + '/company-patterns', 'w').write('yy\\n'); print(wl.clean('ayyb'), wl.clean('그냥 글'))",
+        HIDDEN, HIDDEN, HIDDEN, "그냥 글 " + HIDDEN, WORD.replace("z", "y") + " " + HIDDEN, HIDDEN + " 그냥 글", argv=FAKE_KEYS[:1]),
+    # 경로 계약을 못 읽으면 목록이 있는지도 모른다. 글을 가리고, 기록할 자리도 몰라 안 쓴다
+    wlg("no-contract", "AC-47", "root = base + '/copy'; shutil.copytree(lib, root + '/hooks/lib'); env = {k: v for k, v in os.environ.items() if k not in ('CLAUDE_PRIVATE_WORDS', 'CLAUDE_HARNESS_HOOK_LOG')}\n"
+        "r = subprocess.run([sys.executable, '-c', 'import sys; sys.path.insert(0, sys.argv[1]); import work_log as w; print(w.clean(\"그냥 글\"), w.stage_row(\"a\", \"b\", \"c\", \"구현\", \"command\", \"x\"))', root + '/hooks/lib'], env=env, capture_output=True, text=True); print(r.stdout.strip(), len(r.stderr), r.returncode)",
+        f"{HIDDEN} False 0 0"),
+    wlg("rows", "AC-45 · AC-49 · AC-59", "print(stage('칸을 더한다', '이름으로 묶는다', 's-9'), stage(), stage('', '  ', ''), wl.track_row('sample', 'sample-track', '기록에 이름 남기기', 's-9'), wl.track_row('sample', 'sample-track', '', 's-9'))\n"
+        "os.environ['CLAUDE_CODE_SESSION_ID'] = 's-env'; print(stage(session='s-9'), stage(), wl.track_row('sample', 'sample-track', WORD))\n"
+        "R = rows(); own = json.load(open(lib + '/../../.claude-plugin/plugin.json'))['version']; print(all(datetime.datetime.fromisoformat(x.pop('t')).tzinfo is not None and x.pop('harness') == own for x in R))\nfor x in R: print(json.dumps(x, ensure_ascii=False, sort_keys=True))",
+        "True True True True False", "True True True", "True",
+        '{"branch": "feature/sample", "do": "칸을 더한다", "kind": "단계", "repo": "sample", "session": "s-9", "stage": "구현", "stage_by": "command", "track": "sample-track", "why": "이름으로 묶는다"}',
+        *['{"branch": "feature/sample", "do": "할 일 없음", "kind": "단계", "repo": "sample", "stage": "구현", "stage_by": "command", "track": "sample-track", "why": "이유 없음"}'] * 2,
+        '{"kind": "트랙", "repo": "sample", "session": "s-9", "title": "기록에 이름 남기기", "track": "sample-track"}',
+        *['{"branch": "feature/sample", "do": "할 일 없음", "kind": "단계", "repo": "sample", "session": "%s", "stage": "구현", "stage_by": "command", "track": "sample-track", "why": "이유 없음"}' % i for i in ("s-9", "s-env")],
+        '{"kind": "트랙", "repo": "sample", "session": "s-env", "title": "가림", "track": "sample-track"}', expect={"file_lacks": [["{base}/work-log.jsonl", WORD]]}),
+    # 이름에 UTF-8 이 아닌 글자가 있어도 줄은 온전하다
+    wlg("odd-bytes", "AC-45", "print(wl.stage_row('a\\udcff', 'b\\udcff', '모름', '구현', 'command', 'c\\udcff', '\\x00\\t\"', None), len(rows()), open(FILE, 'rb').read().count(b'\\n'))", "True 1 1"),
+    wlg("place", "AC-59", "print(stage()); print(oct(os.stat(FILE).st_mode & 0o777))\ndel os.environ['CLAUDE_HARNESS_HOOK_LOG']; far = os.environ['HOME'] + '/.config/claude-harness'; print(stage(), len(rows(far + '/work-log.jsonl')), len(rows()), oct(os.stat(far).st_mode & 0o777), oct(os.stat(far + '/work-log.jsonl').st_mode & 0o777))",
+        "True", "0o600", "True 1 1 0o700 0o600"),
+    # 성공 뒤 훅이 이 길을 기다린다. 글이 없으면 목록을 읽지 않고 무거운 것도 안 불러온다
+    wlg("light", "AC-54", "r = subprocess.run([sys.executable, '-I', '-S', '-c', 'import sys; sys.path.insert(0, sys.argv[1]); import work_log as w; print(w.stage_row(\"a\", \"b\", \"c\", \"구현\", \"moved\"), sorted({\"identifier_check\", \"tempfile\", \"argparse\"} & set(sys.modules)), w.clean(\"그냥 글\"))', lib], capture_output=True, text=True); print(r.stdout.strip(), r.stderr[-300:])",
+        "True [] 그냥 글 "),
+    wlg("side-by-side", "AC-52", "code = 'import sys; sys.path.insert(0, sys.argv[1]); import work_log as w; print(sum(w.stage_row(\"sample\", \"b\", \"t\", \"구현\", \"command\", \"가\" * 116 + \"%04d\" % i, sys.argv[2] * 120, \"s-\" + sys.argv[2]) for i in range(500)))'\n"
+        "P = [subprocess.Popen([sys.executable, '-c', code, lib, str(n)], stdout=subprocess.PIPE, text=True) for n in range(8)]; print([p.communicate()[0].strip() for p in P])\nR = rows(); print(len(R), len({(x['session'], x['do']) for x in R}), all(x['why'] == x['session'][2:] * 120 for x in R))",
+        ["500"] * 8, "4000 4000 True"),
+    wlg("one-write", "AC-52", "real, calls = os.write, []\ndef spy(fd, data): calls.append(bytes(data)); return real(fd, data)\nos.write = spy; print(stage('가' * 120, '나' * 120), len(calls), calls[0].endswith(b'\\n'), calls[0].count(b'\\n')); os.write = real\n"
+        "cut = []\ndef short(fd, data): cut.append(1); return real(fd, bytes(data)[:20])\nos.write = short; print(stage('x'), len(cut))\ndef full(fd, data): raise OSError(28, 'full')\nos.write = full; print(stage('x'))",
+        "True 1 True 1", "False 1", "False"),
+    wlg("locked", "AC-53", "print(stage()); held = subprocess.Popen([sys.executable, '-c', 'import fcntl,sys,time; f=open(sys.argv[1],\"a\"); fcntl.flock(f,2); fcntl.lockf(f,2); print(1,flush=True); time.sleep(20)', FILE], stdout=subprocess.PIPE); held.stdout.readline()\n"
+        "began = time.monotonic(); print(stage('잠긴 동안'), time.monotonic() - began < 1, len(rows())); held.kill()", "True", "True True 2"),
+    wlg("not-plain", "AC-55", "real = base + '/real'; open(real, 'w').write('그대로'); os.symlink(real, FILE); print(stage(), open(real).read()); os.remove(FILE)\nos.mkdir(FILE); print(stage()); os.rmdir(FILE)\nos.mkfifo(FILE); print(stage(), stat.S_ISFIFO(os.lstat(FILE).st_mode))\n"
+        "keep = os.open(FILE, os.O_RDWR | os.O_NONBLOCK); print(stage()); os.close(keep); os.remove(FILE)\nopen(FILE, 'w').close(); os.chmod(FILE, 0o400); print(stage()); os.chmod(FILE, 0o200); print(stage())",
+        "False 그대로", "False", "False True", "False", "False", "True", expect={"max_s": 10}),
+]
+
+
 # ── 성공한 뒤 단계 파일을 고치는 훅(ADR-137) ───────────────────────────────────
 FLW_HEAD = PLC_HEAD + r"""
 hooks = os.path.dirname(sys.argv[1])
@@ -5196,7 +5272,7 @@ SCENES += [
         "RUN['관문'] = ['gate.py', 'phases']; sf.write('.', '설계', 'command'); flow('관문'); print(*sf.read('.'))",
         "구현 script", "2 계획 script", "설계 command"),
     # 판정 자신의 줄도 그 단계다
-    scr("own-row", "AC-16", "sf.write('.', '계획', 'command'); flow('통과'); print('|'.join(open(log, encoding='utf-8').read().splitlines()[-1].split('\\t')[9:]))",
+    scr("own-row", "AC-16", "sf.write('.', '계획', 'command'); flow('통과'); print('|'.join(open(log, encoding='utf-8').read().splitlines()[-1].split('\\t')[9:13]))",
         "feature/sample|구현|script|staged"),
     # 알고 두는 오탐: 따옴표 안의 글자에도 단계 파일이 마무리가 되고, 다음에 단계를 적을 때까지 뒤의 줄도 틀린다
     flw("quoted", "AC-14", "sf.write('.', '회고', 'script'); print(sh(\"git log --grep 'git commit '\")); print(bash('ls')); subprocess.run([sys.executable, script, '회고'], capture_output=True); print(bash('ls'))",
@@ -5738,7 +5814,8 @@ def records_and_code(overrides, notes):
         bad.append("✗ 기록 칸의 정본: 관측의 막힌 뒤 한 일이 코드의 낱말과 다르다")
 
     for rec, rel, funcs in (("handoff-taken", PLUGIN + "hooks/lib/handoff.py", ("choose", "take")),
-                            ("fact-use", PLUGIN + "skills/sdd/scripts/fact_use.py", ("row",))):
+                            ("fact-use", PLUGIN + "skills/sdd/scripts/fact_use.py", ("row",)),
+                            ("work-log", PLUGIN + "hooks/lib/work_log.py", ("stage_row", "track_row", "_common"))):
         if not os.path.isfile(os.path.join(ROOT, rel)):
             bad.append(f"✗ 기록 칸의 정본: {rec}의 줄을 쓰는 {rel}이 없다")
             continue
