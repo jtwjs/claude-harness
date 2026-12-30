@@ -1,0 +1,33 @@
+{
+  "project": "claude-harness",
+  "phase": "judge-rows",
+  "docs": "docs/plans/plugin-stage-log-2026-12-30",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "judge-row-columns",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "no-rule-row",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "judge-names-files",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "measure-real-environment",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
