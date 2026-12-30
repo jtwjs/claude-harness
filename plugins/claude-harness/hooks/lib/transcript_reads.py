@@ -9,8 +9,6 @@ import json
 import os
 import time
 
-import whole_read  # number · count_lines 를 같이 쓴다. 부르는 훅 본체가 이 폴더를 sys.path 에 넣는다
-
 RETRIES, WAIT = 2, 0.15  # 읽은 줄이 뒤늦게 적힐 때 다시 읽는 횟수 · 기다림(초). wkt-hooks step 1 이 잰 값
 BLOCK = 1 << 20  # 기록을 끝에서부터 읽는 단위(바이트)
 IMPL_MARK = "세션 역할: 구현"  # 구현 세션의 첫 사람 프롬프트에 드는 글자
@@ -54,6 +52,18 @@ def items(row):
     return [x for x in content if isinstance(x, dict)] if isinstance(content, list) else []
 
 
+def number(v):
+    if isinstance(v, bool):
+        return None
+    return v if isinstance(v, (int, float)) else None   # 숫자가 아니면(글자 "50" 포함) 없는 것으로 본다
+
+
+def count_lines(path):
+    with open(path, "rb") as f:
+        body = f.read()
+    return body.count(b"\n") + (1 if body and not body.endswith(b"\n") else 0)
+
+
 def whole(tool_input, pattern):
     """읽기 도구 입력이 pattern 에 맞는 글을 통째로 읽은 것이면 첫 묶음이 잡은 글 이름, 아니면 None.
 
@@ -63,12 +73,12 @@ def whole(tool_input, pattern):
     m = pattern.fullmatch(os.path.normpath(path)) if isinstance(path, str) else None
     if m is None:
         return None
-    offset, limit = whole_read.number(tool_input.get("offset")), whole_read.number(tool_input.get("limit"))
+    offset, limit = number(tool_input.get("offset")), number(tool_input.get("limit"))
     if offset is not None and offset > 1:
         return None
     if limit is not None:
         try:
-            if limit < whole_read.count_lines(path):
+            if limit < count_lines(path):
                 return None
         except OSError:
             return None

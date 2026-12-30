@@ -1,5 +1,5 @@
 """워크트리 세션 판별 · 안 폴더 · 워크트리 종류 · 경로 풀기 · 명령 조각 · 변수 풀기(ADR-064 · ADR-117).
-worktree_guard.py · commit_sweep.py · whole_read.py 가 쓴다. 변수 풀기는 pieces(expand=True) 로 부를 때만 한다.
+worktree_guard.py · commit_sweep.py 가 쓴다. 변수 풀기는 pieces(expand=True) 로 부를 때만 한다.
 
 표준 라이브러리만 쓴다. git 이 실패하면 None · 빈 목록을 돌려주고, 부르는 쪽이 통과시킨다(결정 9).
 """
