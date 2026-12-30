@@ -4,7 +4,7 @@
 배경: 막힌 줄만 보면 그때 무엇을 왜 하려 했는지 알 수 없다. 단계의 시작마다 한 줄씩 따로 남긴다.
 자리: 하네스 폴더의 work-log.jsonl(paths.work_log_file). 줄의 키와 뜻은 플러그인 폴더의 records.json 이 정본이다.
 글: 사람이 읽을 글이 들어서, 적기 전에 비공개 낱말과 열쇠 꼴을 본다. 걸리면 어느 낱말인지 남기지 않고 글 전체를 「가림」으로 바꾼다.
-  못 가리는 것: 비공개 목록에 없는 이름과, 이름 없이 적은 평범한 꼴의 비밀번호.
+  못 가리는 것: 비공개 목록에 없는 이름, 이름 없이 적은 평범한 꼴의 비밀번호, 아래 KEYS 에 없는 다른 서비스의 열쇠.
 틀리는 방향: 더 가리기. 목록이 있는데 못 읽으면 가린다. 목록이 아예 없는 컴퓨터면 열쇠 꼴만 본다.
 쓰기: 잠금을 걸지도 보지도 않고 쓰기 한 번으로 덧붙인다. 관측 때문에 하던 일이 기다리지 않게 하려는 것이다. 쓰다 끊긴 줄은 고치지 않고 읽는 쪽이 건너뛴다.
 오류: 함수는 예외도 글도 내지 않는다. 못 쓰면 False 이고, 부른 쪽의 판정과 종료 코드는 그대로다.
@@ -34,7 +34,9 @@ KEYS = re.compile(
     r"(?<![A-Za-z0-9])(?:sk-[A-Za-z0-9_-]{20}|gh[pousr]_[A-Za-z0-9_]{20}|github_pat_[A-Za-z0-9_]{20}|AKIA[A-Z0-9]{16}|xox[a-z]-[A-Za-z0-9-]{10})"
     r"|-----BEGIN [A-Z0-9 ]*PRIVATE KEY")
 # 이름에 값을 넣은 꼴. 앞에 붙은 말(GITHUB_TOKEN · api_key)은 가르지 않는다
-NAMED = re.compile(r"""(?:password|token|secret|key)[\\"'`]*\s*[:=]\s*\S""", re.I)
+NAMED = re.compile(r"""(?:password|passwd|pwd|비밀번호|token|secret|key)[\\"'`]*\s*[:=]\s*\S""", re.I)
+# 인증 머리글의 값과, 주소에 넣은 비밀번호. 포트가 든 보통 주소는 @ 앞에 / 가 있어 걸리지 않는다
+CARRIED = re.compile(r"bearer\s+\S{20}|://[^\s/:@]*:[^\s/]+@", re.I)
 
 
 def _has_private_word(text):
@@ -57,7 +59,8 @@ def clean(text):
     """기록에 적어도 되는 한 줄. 자르기 전의 글로 보고, 걸리거나 볼 수 없으면 「가림」이다."""
     try:
         text = " ".join(text.splitlines())
-        if KEYS.search(text) or NAMED.search(text) or _has_private_word(text):
+        seen = unicodedata.normalize("NFC", text)   # 풀어 쓴 한글(NFD)도 같은 글자로 본다
+        if any(shape.search(seen) for shape in (KEYS, NAMED, CARRIED)) or _has_private_word(text):
             return HIDDEN
     except Exception:   # 어떤 까닭이든 못 봤으면 적지 않는다
         return HIDDEN

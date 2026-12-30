@@ -21,7 +21,7 @@
     차례: 새 이름을 적는다 → 틀을 채운 명령 → 실패했으면 앞 이름으로 되돌린다. 성공했고 --title 을 줬으면 작업 기록에 「트랙」 줄을 남긴다.
     앞뒤에 붙인 것이 실패해도 여는 명령은 돌고, 줄의 종료 코드는 여는 명령의 것이다.
     조사 · 1회용 세션과 지시문 없는 세션은 도는 트랙의 이름을 바꾸지 않게 틀을 채운 명령만 낸다.
-    틀이 & 나 ; 로 끝나면 여는 명령의 끝을 알 수 없어 이름만 적고, 되돌리기와 「트랙」 줄은 붙이지 않는다.
+    틀이 & 나 ; 로 끝나거나 끝에 주석이 있으면 뒤에 글을 이을 수 없어 이름만 적고, 되돌리기와 「트랙」 줄은 붙이지 않는다.
     --title 은 트랙을 사람이 알아볼 한 줄이다. 안 남기게 되면 stderr 에 알리고, 그 줄에 받은 글을 싣지 않는다.
 
 Usage:
@@ -239,6 +239,18 @@ def _is_track(vals) -> bool:
     return not rest.startswith(("scout-", "tmp-"))
 
 
+def _can_follow(command: str) -> bool:
+    """여는 명령의 뒤에 글을 이을 수 있나. bash 로 문법만 보고 명령은 실행하지 않는다. 못 봤으면 잇지 않는다. 세션이 열리는 것이 먼저다."""
+    if command.rstrip().endswith(("&", ";")):   # zsh 에서는 { …&; } 가 문법 오류가 아니라 따로 본다
+        return False
+    env = {k: v for k, v in os.environ.items() if k != "BASH_ENV"}   # 문법만 보는데 사용자의 시작 파일을 읽지 않게 한다
+    try:
+        return subprocess.run(["bash", "-n", "-c", f"{{ {command}; }} && :"], env=env, stdin=subprocess.DEVNULL,
+                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5).returncode == 0
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return False
+
+
 def _with_track(vals, command: str) -> str:
     """여는 명령의 앞뒤에 트랙 이름을 적고 되돌리는 일을 이은 한 줄. bash 3.2 와 zsh 에서 뜻이 같고, set -e · set -u 가 켜져 있어도 같다."""
     title = vals.get("title", "").strip()
@@ -253,14 +265,15 @@ def _with_track(vals, command: str) -> str:
         return command
     folder, tool = shlex.quote(vals["cwd"]), "python3 " + shlex.quote(str(LIB / "track_file.py"))
     write = f"__cho_p=$({tool} open {folder} {shlex.quote(vals['track'])})"
-    if command.rstrip().endswith(("&", ";")):
-        _say("설정의 틀이 & 나 ; 로 끝나서, 열기에 실패해도 트랙 이름을 되돌리지 못하고 「트랙」 줄도 남기지 못한다")
+    command = command.rstrip("\n")
+    if not _can_follow(command):
+        _say("설정의 틀이 & 나 ; 로 끝나거나 끝에 주석이 있어서, 열기에 실패해도 트랙 이름을 되돌리지 못하고 「트랙」 줄도 남기지 못한다")
         return f"{write} || :; {command}"
     log = ""
     if title:
         log = (f"elif [ $__cho_o = 1 ]; then python3 {shlex.quote(str(LIB / 'work_log.py'))} track {folder} {shlex.quote(vals['title'])} || :; "
                "else echo 'session_open: 트랙 이름을 못 적어 「트랙」 줄을 남기지 않았다' >&2; ")
-    return (f"{write} && __cho_o=1 || __cho_o=0; {{ {command.rstrip(chr(10))}; }} && __cho_r=0 || __cho_r=$?; "
+    return (f"{write} && __cho_o=1 || __cho_o=0; {{ {command}; }} && __cho_r=0 || __cho_r=$?; "
             f'if [ $__cho_r != 0 ]; then {tool} back {folder} "$__cho_p" || :; {log}fi; (exit $__cho_r)')
 
 

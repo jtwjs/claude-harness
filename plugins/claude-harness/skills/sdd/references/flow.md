@@ -19,8 +19,8 @@
 | 계획 | 결정 세 묶음 | 검증 세션 | 계획 승인을 보는 쪽 · 커밋 메시지(설계 세트에 없는 것) |
 | 계획 · 구현 | 규칙 판정 줄 | `rule-judge` | 이끄는 세션(고치거나 이유를 적는다) · 기록 훅(`rule_log.py`) |
 | 모든 단계 | 단계 파일(git 폴더의 `claude-harness/stage`. 커밋되지 않는다) | 이끄는 세션(`stage.py`) · 흐름의 스크립트(`stage_file.by_script`를 부르는 것) · 성공 뒤에 도는 훅(`stage-follow`) | 훅과 게이트의 줄을 쓰는 함수(`hook-log.sh`)와, 덮어도 되는지 보는 `stage_file.py`. 파일의 꼴을 바꾸면 둘을 같이 고친다. 훅 기록의 단계 칸은 harness-studio가 읽는다 |
-| 모든 단계 | 트랙 파일(git 폴더의 `claude-harness/track`. 커밋되지 않는다) | 트랙 세션을 여는 쪽이 부르는 한 줄(`session_open.py`가 낸다) | 훅과 게이트의 줄을 쓰는 함수(`hook-log.sh`) · 작업 기록을 쓰는 `work_log.py`. 파일의 꼴을 바꾸면 `hook-log.sh`와 `track_file.py`를 같이 고친다 |
-| 모든 단계 | 작업 기록(`work-log.jsonl`. 키의 정본은 플러그인 폴더의 `records.json`) | 단계 파일을 쓰는 것 모두(`stage_file.write`) · 트랙 세션을 여는 쪽 | harness-studio |
+| 모든 단계 | 트랙 파일(git 폴더의 `claude-harness/track`. 커밋되지 않는다) | 트랙 세션을 여는 쪽이 부르는 한 줄(`session_open.py`가 낸다) | 훅과 게이트의 줄을 쓰는 함수(`hook-log.sh`) · 작업 기록에 넘기는 `stage_file.py`와 `work_log.py`. 파일의 꼴을 바꾸면 `hook-log.sh`와 `track_file.py`를 같이 고친다 |
+| 모든 단계 | 작업 기록(`work-log.jsonl`. 키의 정본은 플러그인 폴더의 `records.json`) | 단계가 바뀌거나 할 일 · 이유를 받은 `stage_file.write` · 트랙 세션을 여는 쪽이 부르는 한 줄. 줄은 `work_log.py`가 만든다 | harness-studio |
 | 모든 단계 | 규칙 기록(판정 · 실림 · 거절 · 관측) | 기록 훅과 막는 훅 | harness-studio · 압축 뒤 훅(실렸던 규칙 파일의 이름을 다시 낸다) · 장면을 추리는 스크립트(`observe_call.py`. 거절 줄과 관측 줄을 읽는다) |
 | 구현 | 이해한 바 세 줄 | 구현 세션 | 검증 세션. 혼자면 계획 승인에서 사용자 |
 | 구현 | 테스트 커밋 | 검증 세션 | 구현 세션 · 판정 스크립트(`tests_unchanged.py` · `tests_pass.py`) |
