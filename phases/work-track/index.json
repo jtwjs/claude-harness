@@ -42,9 +42,9 @@
     {
       "step": 6,
       "name": "flow-docs",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 a18dcb4c(기준 커밋)"
+      "summary": "기준 a18dcb4c · 구현 15a19699 · a9fe118e. 새 글자가 글마다 한 번씩 있고 지운 줄은 SKILL.md 1 · dispatch.md 2 · terms.md 1 · flow.md 0. 새 맥락 에이전트 둘이 글만 보고 단계 명령과 트랙 여는 명령을 썼고, 이번 글 때문에 막힌 곳은 없음"
     },
     {
       "step": 7,
