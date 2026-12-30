@@ -35,15 +35,16 @@
     {
       "step": 5,
       "name": "session-open-track",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 f8f3b6d3"
+      "summary": "테스트 f8f3b6d3 · 구현 a18dcb4c. 전체 장면 1,575개 어긋남 0. 한계: 틀 안에 명령이 여럿이고 셸에 -e가 켜져 있으면 틀 안의 중간 실패에서 멈추지 않는다"
     },
     {
       "step": 6,
       "name": "flow-docs",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 a18dcb4c(기준 커밋)"
     },
     {
       "step": 7,
