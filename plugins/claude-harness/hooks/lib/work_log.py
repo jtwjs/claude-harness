@@ -24,8 +24,9 @@ HIDDEN = "가림"
 NO_DO, NO_WHY = "할 일 없음", "이유 없음"
 LIMIT = 120   # 글 하나의 글자 수
 # 열쇠의 앞 글자는 낱말의 앞에 있고 뒤가 열쇠만큼 길 때만 본다. task-list · disk-usage 를 가리지 않으려는 것이다
+# GitHub 의 ghs_ 는 뒤에 앱 번호와 밑줄이 더 오는 꼴이 있어 밑줄도 받는다
 KEYS = re.compile(
-    r"(?<![A-Za-z0-9])(?:sk-[A-Za-z0-9_-]{20}|ghp_[A-Za-z0-9]{20}|github_pat_[A-Za-z0-9_]{20}|AKIA[A-Z0-9]{16}|xox[a-z]-[A-Za-z0-9-]{10})"
+    r"(?<![A-Za-z0-9])(?:sk-[A-Za-z0-9_-]{20}|gh[pousr]_[A-Za-z0-9_]{20}|github_pat_[A-Za-z0-9_]{20}|AKIA[A-Z0-9]{16}|xox[a-z]-[A-Za-z0-9-]{10})"
     r"|-----BEGIN [A-Z0-9 ]*PRIVATE KEY")
 # 이름에 값을 넣은 꼴. 앞에 붙은 말(GITHUB_TOKEN · api_key)은 가르지 않는다
 NAMED = re.compile(r"""(?:password|token|secret|key)[\\"'`]*\s*[:=]\s*\S""", re.I)
