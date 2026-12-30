@@ -29,6 +29,7 @@
   | `tests-unchanged` | `changed` | 테스트 파일이 바뀌었다 |
   | `local-verify` | `dirty` · `failed` · `moved` | 커밋 안 한 변경 · 검증 실패 · 검증하는 동안 커밋이나 파일이 바뀜 |
 
+- 낱말은 `detail`이 든 줄에 큰따옴표로 글자 그대로 적는다. 정본 검사가 그 줄에서 낱말을 읽는다. 변수나 다른 줄에 두면 검사가 못 찾는다
 - `tests_unchanged.py`의 `main`은 아직 `note`를 안 받는다. 다른 셋과 같은 꼴로 받게 한다
 - 막지 않은 줄(`pass` · `skip` · `error`)의 상세는 그대로다. 출력과 종료 코드도 그대로다
 - `plugins/claude-harness/records.json`의 훅 기록 `values`에 `detail`을 더하고 일곱 낱말의 뜻을 적는다. 뜻마다 어느 게이트의 것인지 적고, `failed`는 두 게이트가 같이 쓴다고 적는다. `moved`는 `stage_by`의 `moved`와 다르다고 적는다. 상세 칸의 뜻에 「게이트가 막은 줄이면 values의 낱말이고 여럿이면 `+`로 잇는다」를 더한다

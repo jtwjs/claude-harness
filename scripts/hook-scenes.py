@@ -5114,6 +5114,23 @@ SCENES += [
 ]
 
 
+# ── 게이트가 막은 까닭 낱말(ADR-137) ─────────────────────────────────────────
+DOC_LEFT = "# 설계\n\n## 기준선\n\n"
+STAMP_BAD = "\n<!-- 설계서 지문: x -->\n"
+BLOCK_WHY = {"gte-gate-open": "open", "gte-gate-unread-open": "open", "gte-tests-pass-fail": "failed", "gte-tests-pass-nofolder-and-fail": "failed",
+             "gte-tests-unchanged-changed": "changed", "gte-local-verify-fail": "failed", "gte-local-verify-dirty": "dirty", "gte-local-verify-moved": "moved"}
+for _scene in SCENES:
+    if _scene["id"] in BLOCK_WHY:
+        _scene["expect"]["log_detail"] = BLOCK_WHY.pop(_scene["id"])
+assert not BLOCK_WHY, BLOCK_WHY
+SCENES += [
+    gte("gate", "baseline", "blocked", "baseline", args=["docs"], rc=2, ac="AC-7", files=[("docs/ADR.md", ADR_ROWS % "사용자"), ("docs/DESIGN-DOC.md", DOC_LEFT)]),
+    gte("gate", "differs", "blocked", "differs", args=["docs"], rc=2, ac="AC-7", files=[("docs/ADR.md", ADR_ROWS % "사용자" + STAMP_BAD), ("docs/DESIGN-DOC.md", "# 설계\n")]),
+    gte("gate", "all", "blocked", "baseline+open+differs", args=["docs"], rc=2, ac="AC-7", files=[("docs/ADR.md", ADR_ROWS % "" + STAMP_BAD), ("docs/DESIGN-DOC.md", DOC_LEFT)]),
+]
+assert not [s["id"] for s in SCENES if s["id"].startswith("gte-") and s["expect"].get("log") == "blocked" and not s["expect"]["log_detail"]]
+
+
 def isolated_env(base, home, words, log):
     env = {k: v for k, v in os.environ.items() if not DROP_ENV.match(k)}
     env.update({
@@ -5452,6 +5469,9 @@ def code_words(overrides):
     return words, blind
 
 
+STAGE_NAMES = ("설계", "계획", "구현", "리뷰", "회고", "마무리")
+
+
 def gate_words(overrides):
     """게이트 스크립트 넷 → ({게이트 이름}, {결과 낱말: 파일}, 못 읽은 파일들). 이름은 hook_fail.gate 의 첫 인자다."""
     names, words, blind = set(), {}, []
@@ -5466,6 +5486,17 @@ def gate_words(overrides):
         for w in found:
             words.setdefault(w if isinstance(w, str) else w[0] or w[1], rel)
     return names, words, blind
+
+
+
+def gate_details(overrides):
+    """게이트 스크립트 넷 → 막은 까닭 낱말들. detail 이 든 줄에 글자 그대로 적은 낱말을 읽는다. 결과 낱말과, 막지 않은 줄의 상세는 뺀다."""
+    out, names = set(), {"detail", "result", "blocked", "skip", "error", "pass"}
+    for rel in GATE_RUN.values():
+        for line in read_text(PLUGIN + rel, overrides).splitlines():
+            if re.search(r"\bdetail\b", line):
+                out |= set(re.findall(r"\"([a-z]+)\"", line)) - names
+    return out - {"nodocs", "cached", "prci"}
 
 
 def flat_records(data):
@@ -5550,6 +5581,17 @@ def records_and_code(overrides, notes):
     words, blind = {**gate_said, **words}, blind + gate_blind
     if gates != set(log["values"]["hook"]):
         bad.append(f"✗ 기록 칸의 정본: 게이트 이름이 코드와 다르다: {' · '.join(sorted(gates ^ set(log['values']['hook'])))}")
+    details, known = gate_details(overrides), set(log["values"].get("detail", {}))
+    if not details or details != known:
+        bad.append(f"✗ 기록 칸의 정본: 게이트가 막은 까닭 낱말이 코드와 다르다: {' · '.join(sorted(details ^ known)) or '하나도 못 읽음'}")
+    stages = data.get("stages", {})
+    for part, names in (("gates", gates), ("kinds", {k["name"] for k in kinds})):
+        said_at = stages.get(part, {})
+        if not said_at or set(said_at) - names:
+            bad.append(f"✗ 기록 칸의 정본: stages.{part}의 이름이 비었거나 코드에 없다: {' · '.join(sorted(set(said_at) - names))}")
+        bad += [f"✗ 기록 칸의 정본: stages.{part}.{n}의 단계가 여섯 이름이 아니다" for n, at in said_at.items() if not at or set(at) - set(STAGE_NAMES)]
+    if set(stages.get("gates", {})) != gates:
+        bad.append("✗ 기록 칸의 정본: stages.gates에 게이트 넷이 다 있지 않다")
     bad += [f"✗ 기록 칸의 정본: {rel}에서 결과 낱말을 하나도 못 읽음(코드의 꼴이 바뀌었나)" for rel in blind]
     bad += [f"✗ 기록 칸의 정본: 결과 낱말 {w}({rel})이 정본에 없다" for w, rel in sorted(words.items()) if w not in log["results"]]
     # 옛 기록에만 있는 낱말은 retired 로 표시한다. 표시 없이 코드에서 사라진 낱말과, 표시했는데 코드에 있는 낱말을 잡는다
