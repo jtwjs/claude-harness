@@ -14,15 +14,16 @@
     {
       "step": 2,
       "name": "delete-whole-read-hook",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 3ce9db19"
+      "summary": "테스트 3ce9db19 · 구현 d49cdc3c. 훅 파일 둘 · 등록 두 자리 · 설정 설명 · 남은 글을 지우고 정본 판을 4로 올렸다. 등록된 막기 전 훅을 576번 불러 막힘 0(옛 판은 같은 입력에서 56), 남은 wholeRead의 꼴 넷은 키 없음과 같음. 정본 검사 어긋남 0, 이름 찾기 0줄. 전체 장면 1543개 어긋남 0"
     },
     {
       "step": 3,
       "name": "narrow-comment-exception",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 d49cdc3c"
     },
     {
       "step": 4,
