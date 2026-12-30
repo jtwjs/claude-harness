@@ -27,20 +27,25 @@ hook_command() {
   HOOK_COMMAND=""
   while :; do   # 값이 "command" 인 다른 칸은 건너뛴다
     case "$rest" in *'"command"'*) rest="${rest#*\"command\"}" ;; *) return 0 ;; esac
+    case "$rest" in ':"'*) rest="${rest#??}"; break ;; esac   # 실제 입력의 꼴
     part="${rest:0:40}"
     if [[ "$part" =~ $re ]]; then rest="${rest:${#BASH_REMATCH[0]}}"; break; fi
   done
-  # 글 안의 따옴표 앞에는 늘 역슬래시가 있다. 역슬래시가 없는 첫 따옴표에서 끊는다. 따옴표마다 하나씩 보면 긴 글에서 몇십 초가 걸린다.
-  #   글이 역슬래시로 끝나면 바로 뒤의 두 글자(",)가 더 붙는다. 다음 칸의 글까지는 안 간다
+  # 역슬래시가 없는 첫 따옴표에서 끊는다. 까닭은 파일 끝에 있다
   case "$rest" in \"*) return 0 ;; esac
   part="${rest%%[!\\]\"*}"
   HOOK_COMMAND="${rest:0:$((${#part} + 1))}"
 }
 # 셸 명령의 단계. 회고의 커밋은 「마무리」로 고치고(moved), 그 밖에 PR 만들기는 단계를 두고 conflict 를 붙인다.
-#   명령이 하는 일을 해석하지 않고 정해진 글자만 본다. 따옴표 안의 글자도 걸린다. 틀려도 기록의 단계만 틀린다
 hook_stage_command() {
   local head sep word opt end
   hook_command
+  # 흔한 꼴은 정규식 없이 가른다. 아래 정규식이 잡는 것의 일부다
+  case "$HOOK_STAGE $HOOK_COMMAND" in
+    회고*[\ \;\&\|\(]"git commit "*) HOOK_STAGE="마무리"; HOOK_STAGE_BY=moved; return 0 ;;
+    회고*) ;;   # 다른 꼴의 커밋이 같이 있으면 커밋이 먼저다
+    *[\ \;\&\|\(]"gh pr create "*) HOOK_STAGE_BY=conflict; return 0 ;;
+  esac
   # JSON 의 글자로 본다: 줄바꿈은 \n, 줄 이음은 \\\n, 큰따옴표는 \" 다
   head='(^|[^A-Za-z0-9_.-]|\\[nt])'
   sep='([[:space:]]|\\t|\\\\\\n)+'
@@ -54,3 +59,10 @@ hook_stage_command() {
   fi
   return 0
 }
+return 0
+# 여기부터는 설명뿐이다. 셸이 풀지 않는다
+# hook_command
+# 글 안의 따옴표 앞에는 늘 역슬래시가 있다. 역슬래시가 없는 첫 따옴표에서 끊는다. 따옴표마다 하나씩 보면 긴 글에서 몇십 초가 걸린다.
+#   글이 역슬래시로 끝나면 바로 뒤의 두 글자(",)가 더 붙는다. 다음 칸의 글까지는 안 간다
+# hook_stage_command
+#   명령이 하는 일을 해석하지 않고 정해진 글자만 본다. 따옴표 안의 글자도 걸린다. 틀려도 기록의 단계만 틀린다
