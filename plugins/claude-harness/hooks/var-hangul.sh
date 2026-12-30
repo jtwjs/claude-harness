@@ -10,7 +10,7 @@
 # 오류 처리: python3 없음 · 입력 못 읽음 · 본체 예외면 아무것도 내지 않는다. 어떤 경우에도 종료 0 이다
 # 훅 기록에는 결과와 걸린 이름의 수만 남긴다. 변수 이름과 명령 글은 남기지 않는다.
 set -u   # pipefail 을 켜지 않는다 — grep -q 가 먼저 끝나 printf 가 끊긴 것을 「못 찾음」으로 읽는다
-. "$(dirname "${BASH_SOURCE[0]}")/lib/hook-log.sh" 2>/dev/null || hook_log_on_exit() { :; }
+. "${BASH_SOURCE[0]%/*}/lib/hook-log.sh" 2>/dev/null || hook_log_on_exit() { :; }
 hook_log_on_exit var-hangul   # noword · nopython · pass · notice · error
 
 IFS= read -r -d '' HOOK_INPUT 2>/dev/null || true   # cat 대신 read 인 까닭은 lib/hook-log.sh 에 있다
@@ -24,7 +24,7 @@ printf '%s' "$HOOK_INPUT" 2>/dev/null | LC_ALL=C grep -qE '\$[A-Za-z_][A-Za-z0-9
 command -v python3 >/dev/null 2>&1 || { HOOK_RESULT=nopython; exit 0; }
 
 # 본체 출력: 첫 줄은 걸린 이름의 수, 둘째 줄은 있을 때만 훅이 낼 JSON 한 줄
-out=$(printf '%s' "$HOOK_INPUT" 2>/dev/null | python3 "$(dirname "${BASH_SOURCE[0]}")/lib/var_hangul.py" 2>/dev/null) \
+out=$(printf '%s' "$HOOK_INPUT" 2>/dev/null | python3 "${BASH_SOURCE[0]%/*}/lib/var_hangul.py" 2>/dev/null) \
   || { HOOK_RESULT=error; exit 0; }
 case "$out" in
   0) HOOK_RESULT=pass ;;

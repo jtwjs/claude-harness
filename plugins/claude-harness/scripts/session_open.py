@@ -17,9 +17,15 @@
     이미 끝난 트랙의 이름이거나, 도는 트랙이 지휘 설정(conductor.json)의 maxTracks에 닿았으면 명령을 내지 않는다(종료 4).
     이미 도는 트랙 · 조사 세션(<레포>-scout-…) · 1회용 세션(<레포>-tmp-…) · --role impl · --brief 없음은 보지 않는다. 못 읽으면 막지 않고 stderr 에 알린다.
     --over-limit 은 사용자가 그래도 열라고 한 때만 까닭과 같이 쓴다. 수만 넘기고 이름은 못 넘긴다.
+지시문이 있는 트랙 세션이면 그 한 줄에 트랙 이름을 적는 일을 같이 넣는다(ADR-138). render 는 아무것도 쓰지 않고, 이름은 그 줄을 부를 때 바뀐다.
+    차례: 새 이름을 적는다 → 틀을 채운 명령 → 실패했으면 앞 이름으로 되돌린다. 성공했고 --title 을 줬으면 작업 기록에 「트랙」 줄을 남긴다.
+    앞뒤에 붙인 것이 실패해도 여는 명령은 돌고, 줄의 종료 코드는 여는 명령의 것이다.
+    조사 · 1회용 세션과 지시문 없는 세션은 도는 트랙의 이름을 바꾸지 않게 틀을 채운 명령만 낸다.
+    틀이 & 나 ; 로 끝나거나 끝에 주석이 있으면 뒤에 글을 이을 수 없어 이름만 적고, 되돌리기와 「트랙」 줄은 붙이지 않는다.
+    --title 은 트랙을 사람이 알아볼 한 줄이다. 안 남기게 되면 stderr 에 알리고, 그 줄에 받은 글을 싣지 않는다.
 
 Usage:
-    session_open.py render --cwd <값> --name <값> --effort <값> --prompt <값> --track <값> --role <verify|impl|solo> --brief <지시문 파일 경로|없음> [--over-limit <까닭>]
+    session_open.py render --cwd <값> --name <값> --effort <값> --prompt <값> --track <값> --role <verify|impl|solo> --brief <지시문 파일 경로|없음> [--over-limit <까닭>] [--title <트랙의 한 줄 이름>]
     session_open.py show          # 지금 틀을 그대로 낸다
     session_open.py set <틀>      # 칸이 없거나 빌 때만 쓴다. 다른 칸은 남긴다
 
@@ -47,9 +53,10 @@ NO_BRIEF = "없음"
 BRIEF_CHECK = Path(__file__).resolve().parent / "brief_check.py"
 LEDGER_DIR = Path(__file__).resolve().parent.parent / "skills" / "conductor" / "scripts"
 COMMON = Path(__file__).resolve().parent.parent / "docs" / "track-common.md"
+LIB = Path(__file__).resolve().parent.parent / "hooks" / "lib"
 SLOT_RE = re.compile(r"\{([a-z_]+)\}")
 USAGE = ("사용법: session_open.py render --cwd <값> --name <값> --effort <값> --prompt <값> "
-         "--track <값> --role <verify|impl|solo> --brief <지시문 파일 경로|없음> [--over-limit <까닭>] | show | set <틀>")
+         "--track <값> --role <verify|impl|solo> --brief <지시문 파일 경로|없음> [--over-limit <까닭>] [--title <트랙의 한 줄 이름>] | show | set <틀>")
 
 
 def _say(msg: str) -> None:
@@ -153,7 +160,7 @@ def _load_template():
 
 
 def _parse_render(args):
-    must, keys = SLOTS + ("brief",), SLOTS + ("brief", "over-limit")
+    must, keys = SLOTS + ("brief",), SLOTS + ("brief", "over-limit", "title")
     vals = {}
     i = 0
     while i < len(args):
@@ -219,6 +226,57 @@ def _gate_ok(vals) -> bool:
     return not got["이름"] and (not got["상한"] or "over-limit" in vals)
 
 
+def _is_track(vals) -> bool:
+    """트랙 이름을 적을 세션인가. 지시문이 없거나 조사 · 1회용 세션이면 아니다."""
+    if vals["brief"] == NO_BRIEF:
+        return False
+    sys.dont_write_bytecode = True  # 설치 폴더에 __pycache__ 를 남기지 않는다
+    sys.path.append(str(LIB))
+    import track_file
+    rest = track_file.after_repo(vals["cwd"], vals["name"])
+    if rest is None:   # 레포 이름을 못 떼면 넓게 본다. 도는 트랙의 이름을 잘못 바꾸지 않는 쪽으로 틀린다
+        return not any(word in vals["name"] for word in ("-scout-", "-tmp-"))
+    return not rest.startswith(("scout-", "tmp-"))
+
+
+def _can_follow(command: str) -> bool:
+    """여는 명령의 뒤에 글을 이을 수 있나. bash 로 문법만 보고 명령은 실행하지 않는다. 못 봤으면 잇지 않는다. 세션이 열리는 것이 먼저다."""
+    if command.rstrip().endswith(("&", ";")):   # bash 가 스스로 거절하지만 zsh 와 뜻이 갈리는 끝이라 먼저 본다
+        return False
+    env = {k: v for k, v in os.environ.items() if k != "BASH_ENV"}   # 문법만 보는데 사용자의 시작 파일을 읽지 않게 한다
+    try:
+        return subprocess.run(["bash", "-n", "-c", f"{{ {command}; }} && :"], env=env, stdin=subprocess.DEVNULL,
+                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5).returncode == 0
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return False
+
+
+def _with_track(vals, command: str) -> str:
+    """여는 명령의 앞뒤에 트랙 이름을 적고 되돌리는 일을 이은 한 줄. bash 3.2 와 zsh 에서 뜻이 같고, set -e · set -u 가 켜져 있어도 같다."""
+    title = vals.get("title", "").strip()
+    try:
+        track = _is_track(vals)
+    except Exception as e:  # noqa: BLE001
+        _say(f"트랙 이름을 적는 일을 붙이지 못했다({type(e).__name__})")
+        return command
+    if not track:
+        if title:
+            _say("트랙 이름을 적지 않는 세션이라 「트랙」 줄을 남기지 않는다")
+        return command
+    folder, tool = shlex.quote(vals["cwd"]), "python3 " + shlex.quote(str(LIB / "track_file.py"))
+    write = f"__cho_p=$({tool} open {folder} {shlex.quote(vals['track'])})"
+    command = command.rstrip("\n")
+    if not _can_follow(command):
+        _say("설정의 틀 뒤에 글을 이을 수 없어서(끝의 & · ; · 주석이나, bash가 문법을 못 읽은 때), 열기에 실패해도 트랙 이름을 되돌리지 못하고 「트랙」 줄도 남기지 못한다")
+        return f"{write} || :; {command}"
+    log = ""
+    if title:
+        log = (f"elif [ $__cho_o = 1 ]; then python3 {shlex.quote(str(LIB / 'work_log.py'))} track {folder} {shlex.quote(vals['title'])} || :; "
+               "else echo 'session_open: 트랙 이름을 못 적어 「트랙」 줄을 남기지 않았다' >&2; ")
+    return (f"{write} && __cho_o=1 || __cho_o=0; {{ {command}; }} && __cho_r=0 || __cho_r=$?; "
+            f'if [ $__cho_r != 0 ]; then {tool} back {folder} "$__cho_p" || :; {log}fi; (exit $__cho_r)')
+
+
 def _render(args) -> int:
     vals = _parse_render(args)
     if vals is None:
@@ -236,7 +294,7 @@ def _render(args) -> int:
         vals["prompt"] += f" 먼저 {COMMON}도 통째로 읽는다"
     if not _gate_ok(vals):
         return 4
-    print(SLOT_RE.sub(lambda m: shlex.quote(vals[m.group(1)]), cfg["command"]))
+    print(_with_track(vals, SLOT_RE.sub(lambda m: shlex.quote(vals[m.group(1)]), cfg["command"])))
     _note_long_track(cfg, vals["track"])
     return 0
 

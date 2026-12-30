@@ -12,7 +12,7 @@
 #   꼴 셋이다: 다른 터미널 앱에 넣는 따옴표 안 push · 다른 git을 고른 push(앞에 `PATH=<다른 git 폴더>`를 붙이거나 git을 다른 경로로 부름) · `ssh`로 넘겨 도는 push
 # 검사 본체는 lib/identifier_check.py. 알림에 낱말 원문을 쓰지 않고, 훅 기록에는 걸린 개수만 남긴다.
 set -uo pipefail
-. "$(dirname "${BASH_SOURCE[0]}")/lib/hook-log.sh" 2>/dev/null || hook_log_on_exit() { :; }
+. "${BASH_SOURCE[0]%/*}/lib/hook-log.sh" 2>/dev/null || hook_log_on_exit() { :; }
 hook_log_on_exit identifier-check   # nolist · nopython · pass · blocked · error
 
 # 목록 파일이 없으면 0.73.0 과 같다 — 검사하지 않고 출력도 없다
@@ -26,7 +26,7 @@ if ! command -v python3 >/dev/null 2>&1; then
   HOOK_RESULT=nopython; exit 0
 fi
 
-lib="$(dirname "${BASH_SOURCE[0]}")/lib"
+lib="${BASH_SOURCE[0]%/*}/lib"
 HOOK_INPUT=$(cat 2>/dev/null || true)
 
 # 표시는 push 글자가 있는 입력에서만 본다 — 다른 명령의 값을 늘리지 않는다

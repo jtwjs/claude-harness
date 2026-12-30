@@ -10,7 +10,7 @@
 # 오류 처리: python3 없음 · 기록 경로 없음 · 기록을 못 엶 · 도구 호출 줄이 하나도 없음 · 본체 예외면 지나간다(종료 0). 본체는 lib/stage_reread.py
 # 훅 기록에는 결과와 `<수정|커밋>:<단계>`만 남긴다. 명령 원문과 파일 경로는 남기지 않는다.
 set -uo pipefail
-. "$(dirname "${BASH_SOURCE[0]}")/lib/hook-log.sh" 2>/dev/null || hook_log_on_exit() { :; }
+. "${BASH_SOURCE[0]%/*}/lib/hook-log.sh" 2>/dev/null || hook_log_on_exit() { :; }
 hook_log_on_exit stage-reread   # noword · nopython · pass · blocked · error
 
 HOOK_INPUT=$(cat 2>/dev/null || true)
@@ -30,7 +30,7 @@ if ! command -v python3 >/dev/null 2>&1; then
 fi
 
 # 종료 코드는 python 것만 본다(worktree-guard.sh 와 같은 까닭). 알림은 python 이 stderr 에, stdout 첫 줄은 걸린 종류다
-out=$(printf '%s' "$HOOK_INPUT" 2>/dev/null | python3 "$(dirname "${BASH_SOURCE[0]}")/lib/stage_reread.py"; exit "${PIPESTATUS[1]}"); rc=$?
+out=$(printf '%s' "$HOOK_INPUT" 2>/dev/null | python3 "${BASH_SOURCE[0]%/*}/lib/stage_reread.py"; exit "${PIPESTATUS[1]}"); rc=$?
 kind=$(printf '%s\n' "$out" | sed -n 1p)
 case "$rc" in
   0) HOOK_RESULT=pass ;;

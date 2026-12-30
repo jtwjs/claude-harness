@@ -6,7 +6,7 @@
 #    (무엇을 테스트하고 무엇을 안 하는지의 '이유'는 .claude/rules/testing.md §0 이 정본이고,
 #     이 훅의 exclude 는 그 표와 같은 내용을 가리켜야 한다. 어긋나면 막는 것과 적힌 것이 달라진다.)
 set -uo pipefail
-. "$(dirname "${BASH_SOURCE[0]}")/lib/hook-log.sh" 2>/dev/null || hook_log_on_exit() { :; }
+. "${BASH_SOURCE[0]%/*}/lib/hook-log.sh" 2>/dev/null || hook_log_on_exit() { :; }
 hook_log_on_exit tdd-guard   # 끝나는 모든 경로에서 기록 한 줄 — 경로마다 HOOK_RESULT 를 정하고 exit
 
 REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || { HOOK_RESULT=norepo; exit 0; }
