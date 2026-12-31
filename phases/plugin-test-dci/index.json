@@ -35,40 +35,44 @@
     {
       "step": 5,
       "name": "copies-check",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 988e09063fcebf97633f39d2bdd4c91600d527c3"
+      "summary": "테스트 988e09063fcebf97633f39d2bdd4c91600d527c3 · 구현 a0b41835. `python3 scripts/hook-scenes.py` 종료 0(장면 1567개 · 어긋남 0). nextjs 사본의 한 글자를 바꾸면 종료 1이고 파일과 줄 번호가 나온다. 되돌린 뒤 틀과 같다"
     },
     {
       "step": 6,
       "name": "rule-index-outside-app",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 988e09063fcebf97633f39d2bdd4c91600d527c3"
+      "summary": "테스트 988e09063fcebf97633f39d2bdd4c91600d527c3 · 구현 b99ad7a5. 팩 루트가 web 하나인 임시 모노레포에서 `rule_index.py list`: 새 규칙 셋과 test-name-no-prefix가 옛 판 꺼짐 → 새 판 켜짐. 서버의 린트만 끄면 새 규칙 셋만 꺼짐. test-beside-target은 실제 환경 step에서 본다"
     },
     {
       "step": 7,
       "name": "testing-rule-text",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 988e09063fcebf97633f39d2bdd4c91600d527c3"
     },
     {
       "step": 8,
       "name": "harness-init-text",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 988e09063fcebf97633f39d2bdd4c91600d527c3"
     },
     {
       "step": 9,
       "name": "fe-rule-text",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 988e09063fcebf97633f39d2bdd4c91600d527c3"
     },
     {
       "step": 10,
       "name": "canvas-tab-text",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 988e09063fcebf97633f39d2bdd4c91600d527c3"
     },
     {
       "step": 11,
