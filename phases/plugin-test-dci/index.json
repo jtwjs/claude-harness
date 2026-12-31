@@ -7,9 +7,9 @@
     {
       "step": 1,
       "name": "lint-rule-file",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 988e09063fcebf97633f39d2bdd4c91600d527c3"
+      "summary": "테스트 988e09063fcebf97633f39d2bdd4c91600d527c3 · 구현 5b4ff4d6. kit에 임시로 복사해 규칙 시험 45개 통과. 관측 도구 레포 65파일(읽기만)에서 test 654 · 상황으로 끝난 describe 485 · test를 it으로 바꿨을 때 섞인 이름 108, 시제품과 같은 수(it.each 2개는 뺀다)"
     },
     {
       "step": 2,
