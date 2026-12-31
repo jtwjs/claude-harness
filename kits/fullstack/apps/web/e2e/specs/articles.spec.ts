@@ -1,12 +1,12 @@
-import { expect, test } from "../fixtures";
+import { context, describe, expect, it } from "../fixtures";
 
 const articles = [
   { id: 1, title: "첫 기사", status: "DRAFT", publishedAt: null },
 ];
 
-test.describe("Feature: 기사 목록", () => {
-  test.describe("Scenario: 목록을 불러온다", () => {
-    test("기사 제목과 상태 뱃지가 보인다", async ({ page, articlesPage }) => {
+describe("기사 목록", () => {
+  context("목록을 불러온 경우", () => {
+    it("기사 제목과 상태 뱃지가 보인다", async ({ page, articlesPage }) => {
       await page.route(
         (url) => url.pathname === "/api/articles",
         (route) => route.fulfill({ json: articles }),
@@ -17,8 +17,8 @@ test.describe("Feature: 기사 목록", () => {
     });
   });
 
-  test.describe("Scenario: 목록을 못 불러온다", () => {
-    test("이유가 보이고, 다시 시도하면 목록이 보인다", async ({
+  context("목록을 못 불러온 경우", () => {
+    it("이유가 보이고, 다시 시도하면 목록이 보인다", async ({
       page,
       articlesPage,
     }) => {
