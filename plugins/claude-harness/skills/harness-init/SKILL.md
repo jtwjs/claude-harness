@@ -252,7 +252,7 @@ disable-model-invocation: true
 테스트 도구마다 `context`를 내보내는지 본다. 없으면 앱마다 별명 파일을 깐다. Kotlin · Java는 깔지 않는다. ESLint가 없는 TypeScript 레포면 넣을지 묻는다. 거절하면 린트를 깔지 않고 끝 보고에 「테스트 세 층: 막히지 않음(ESLint 없음)」을 적는다. 있거나 넣으면 린트 규칙 파일을 깔고 레포의 린트 설정에 잇는다. 옛 테스트가 이미 있으면 옛 위반을 묶어 둔다. ESLint가 9.24 아래면 경고로 넣고 막히지 않는다고 알린다. 일부러 어긴 테스트를 넣어 막히는지 본 뒤 지운다
 
 - 린트 규칙 파일: `${CLAUDE_PLUGIN_ROOT}/templates/eslint-rules/test-layers.mjs`를 ESLint 설정이 있는 폴더의 `eslint-rules/test-layers.mjs`로 복사한다. 그 자리에 하네스가 깔지 않은 같은 이름 파일이 있으면 덮지 않고 보고한다. kit에서 온 레포는 `eslint-rules/test-layers.js`나 `.mjs`가 이미 있으니 다시 깔지 않는다
-- 설정: 레포의 flat config 배열 끝에 아래를 더한다. `local` 플러그인이 이미 있으면 그 `rules`에 셋을 더하고 `plugins` 줄은 뺀다. TypeScript 파서가 이미 걸려 있으면 `languageOptions` 줄을 뺀다. ESLint를 새로 넣는 레포는 `eslint` · `typescript-eslint`를 개발 의존성으로 넣고 이 블록 하나로 `eslint.config.mjs`를 만든 뒤, `verify.lint`에 린트 명령을 적는다
+- 설정: 레포의 flat config 배열 끝에 아래를 더한다. `local` 플러그인이 이미 있으면 그 `rules`에 셋을 더하고, 아래 `plugins`에는 새로 만들지 말고 그 `local`을 그대로 넣는다. 모든 테스트 파일에 TypeScript 파서가 이미 걸려 있을 때만 `languageOptions` 줄을 뺀다. ESLint를 새로 넣는 레포는 `eslint` · `typescript-eslint`를 개발 의존성으로 넣고 이 블록 하나로 `eslint.config.mjs`를 만든 뒤, `verify.lint`에 린트 명령을 적는다
 
   ```js
   import tseslint from "typescript-eslint";
