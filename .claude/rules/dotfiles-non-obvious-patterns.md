@@ -12,8 +12,10 @@ paths: ["dotfiles/**"]
 ## 형식
 
 ```
-- **[영역]** 무엇을 하면 안 되는가 — 왜(어떤 사고가 났는가). (`파일:라인`)
+- **[id]** 무엇을 하면 안 되는가 — 왜(어떤 사고가 났는가). (`파일:라인`)
 ```
+
+id는 `local-<영역>-<뜻>`이다(예: `local-shell-exit-code`). 지켰는지가 코드에 안 남으면 id 뒤에 `(사람)`을 붙인다. 옛 `[영역]` 꼴의 줄은 그대로 둔다. 새 줄부터 이 꼴로 쓴다.
 
 ## 규칙
 
@@ -26,8 +28,8 @@ paths: ["dotfiles/**"]
 
 ## 시드 — 어느 레포에서나 당한 것 (플러그인이 심음)
 
-- **[셸 · 검증]** 검증 명령을 `| grep`·`| tail`에 물린 채 `$?`로 통과를 판정하지 않는다 — 파이프 끝 명령의 종료 코드가 나와, 빌드가 성공했는데 grep이 못 찾아 `1`이 찍혔다. `set -o pipefail` 또는 `${PIPESTATUS[0]}`, 아니면 출력은 파일로 돌리고 종료 코드를 따로 본다. (2026-10-07 실측)
-- **[셸 · zsh]** 변수에 담은 여러 단어 명령(`TASKS="compileKotlin compileTestKotlin"; ./gradlew $TASKS`)은 zsh에서 쪼개지지 않아 한 인자로 넘어간다. 배열이나 `${=TASKS}`를 쓴다. (2026-09-29 실측)
+- **[shell-pipe-exit-code]** 검증 명령을 `| grep`·`| tail`에 물린 채 `$?`로 통과를 판정하지 않는다 — 파이프 끝 명령의 종료 코드가 나와, 빌드가 성공했는데 grep이 못 찾아 `1`이 찍혔다. `set -o pipefail` 또는 `${PIPESTATUS[0]}`, 아니면 출력은 파일로 돌리고 종료 코드를 따로 본다. (2026-10-07 실측)
+- **[shell-zsh-no-split]** 변수에 담은 여러 단어 명령(`TASKS="compileKotlin compileTestKotlin"; ./gradlew $TASKS`)은 zsh에서 쪼개지지 않아 한 인자로 넘어간다. 배열이나 `${=TASKS}`를 쓴다. (2026-09-29 실측)
 
 ---
 
@@ -38,6 +40,6 @@ harness-doctor 검사 3이 이 파일이 계속 비어 있는지 본다.
 첫 항목은 harness-init 인터뷰 ②("처음 온 사람이 당하는 함정은?")의 답이 들어간다.
 -->
 - **[동기화]** `dotfiles/claude/` · `dotfiles/agents/` 파일을 직접 고치고 `dotfiles/sync.sh`를 돌리지 않는다 — sync.sh는 export(이 맥 `~/.claude` → 레포)를 먼저 해서 레포 쪽 수정을 덮고 diff로 멈춘다. `~/.claude`를 고친 뒤 sync.sh로 내보내거나, 레포를 고쳤으면 `--first`로 받기만 한다. (`dotfiles/sync.sh` 「2. export」)
-- **[터미널 · 보안]** 바깥 글(문서 · 대화 · 파일 이름)을 터미널에 그릴 때 C0(U+0000~001F)만 지우지 않는다. UTF-8 C1(U+0080~009F)도 지운다. 8비트 CSI · OSC로 화면을 조작할 수 있어 seat-view 리뷰 2회차에 잡혔다. (`dotfiles/herdr/seat/seat.py`)
-- **[셸 · 터미널]** 큰 출력을 `os.write` 한 번으로 쓰지 않는다. SIGWINCH가 끼면 일부만 쓰고 돌아온다(400000바이트 중 1024 실측). 다 쓸 때까지 되풀이한다. (`dotfiles/herdr/seat/seat.py`)
-- **[터미널 화면]** 화면이 바뀌었는지를 글로 판정할 때는 바꾸기 전 화면에 없던 글을 찾는다. 전부터 있던 글을 찾으면 아무것도 안 바뀌어도 통과한다. (PR #285)
+- **[local-terminal-strip-c1]** 바깥 글(문서 · 대화 · 파일 이름)을 터미널에 그릴 때 C0(U+0000~001F)만 지우지 않는다. UTF-8 C1(U+0080~009F)도 지운다. 8비트 CSI · OSC로 화면을 조작할 수 있어 seat-view 리뷰 2회차에 잡혔다. (`dotfiles/herdr/seat/seat.py`)
+- **[local-terminal-write-all]** 큰 출력을 `os.write` 한 번으로 쓰지 않는다. SIGWINCH가 끼면 일부만 쓰고 돌아온다(400000바이트 중 1024 실측). 다 쓸 때까지 되풀이한다. (`dotfiles/herdr/seat/seat.py`)
+- **[local-terminal-new-text]** 화면이 바뀌었는지를 글로 판정할 때는 바꾸기 전 화면에 없던 글을 찾는다. 전부터 있던 글을 찾으면 아무것도 안 바뀌어도 통과한다. (PR #285)
