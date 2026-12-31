@@ -86,18 +86,19 @@ def check_lint_copies(overrides, notes):
         want = read_text(LINT_TEMPLATE, overrides).splitlines(keepends=True)
     except FileNotFoundError:
         return [f"✗ 린트 규칙 사본: 틀 {LINT_TEMPLATE}이 없다"]
-    bad = []
+    bad, compared = [], 0
     for rel in LINT_COPIES:
         try:
             got = read_text(rel, overrides).splitlines(keepends=True)
         except FileNotFoundError:
             bad.append(f"✗ 린트 규칙 사본: {rel}이 없다 — {LINT_TEMPLATE}을 복사한다")
             continue
+        compared += 1
         if got == want:
             continue
         line = next((i for i, (a, b) in enumerate(zip(want, got), 1) if a != b), min(len(want), len(got)) + 1)
         bad.append(f"✗ 린트 규칙 사본: {rel}:{line} 틀과 다르다 — 고칠 것은 {LINT_TEMPLATE}에서 고치고 다시 복사한다")
-    notes.append(f"린트 규칙 사본: 틀과 견준 파일 {len(LINT_COPIES)}개")
+    notes.append(f"린트 규칙 사본: 틀과 견준 파일 {compared}개")
     return bad
 
 

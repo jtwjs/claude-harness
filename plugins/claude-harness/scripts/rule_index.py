@@ -1285,9 +1285,10 @@ def cmd_check(files, rules, project, root, template, as_js, removed=()):
                 continue
             real = [ref] if (root / ref).is_file() else [x for x in project.files if x.endswith("/" + ref)]
             if not real:
-                if not ref.startswith(".claude/") and ref not in MAY_BE_MISSING:
+                was_removed = any(("/" + x).endswith("/" + ref) for x in removed)   # 앱 폴더를 빼고 짧게 적은 것도 맞춘다
+                if not ref.startswith(".claude/") and (was_removed or ref not in MAY_BE_MISSING):
                     notes.append(f"{f['shown']}:{no} 깨짐: {ref} 가 없음")
-                    if any(("/" + x).endswith("/" + ref) for x in removed):   # 앱 폴더를 빼고 짧게 적은 것도 맞춘다
+                    if was_removed:
                         gone.append(notes[-1])
                 continue
             for x in real if head.get("checked") else []:
