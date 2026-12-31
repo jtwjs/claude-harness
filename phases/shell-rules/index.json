@@ -22,8 +22,9 @@
     {
       "step": 3,
       "name": "add-load-log-columns",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "「실림」 줄에 `chars` · `agent_id`, 「다시 실음」 줄에 `bodies`. `records.json` 판 6. 장면 lcl- 7개와 옛 장면 26개 통과, 기록 칸 대조 어긋남 0. 커밋 993de466"
     },
     {
       "step": 4,
