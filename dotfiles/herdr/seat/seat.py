@@ -4455,9 +4455,13 @@ def _claude_json_path() -> str:
     return os.environ.get("SEAT_CLAUDE_JSON") or os.path.expanduser("~/.claude.json")
 
 
+# 짝 없는 서러게이트는 UTF-8로 못 쓴다. `\ud83d` 꼴로 바꿔 쓰면 JSON이 그대로 읽는다
+LONE_SURROGATE = "backslashreplace"
+
+
 def _append_jsonl(path: str, obj: dict) -> None:
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "a", encoding="utf-8") as f:
+    with open(path, "a", encoding="utf-8", errors=LONE_SURROGATE) as f:
         f.write(json.dumps(obj, ensure_ascii=False) + "\n")
 
 
@@ -5286,7 +5290,7 @@ class BoardLoop:
             os.makedirs(self.state, exist_ok=True)
             fd, tmp = tempfile.mkstemp(prefix=".board-", suffix=".json", dir=self.state)
             try:
-                with os.fdopen(fd, "w", encoding="utf-8") as f:
+                with os.fdopen(fd, "w", encoding="utf-8", errors=LONE_SURROGATE) as f:
                     json.dump(model, f, ensure_ascii=False)
                 os.replace(tmp, path)
             except BaseException:
@@ -5912,7 +5916,7 @@ class _BoardScreen:
         self.rows, self.size = rows, size
         self._at = self._aim(spot) if _board_size() == size else None
         lines = [self._text(i) for i in range(1, len(rows) + 1)]
-        _write_all(self.fout, board_frame(lines, size[1]).encode("utf-8"))
+        _write_all(self.fout, board_frame(lines, size[1]).encode("utf-8", "replace"))
 
     def point(self, spot: Optional[Tuple[int, int]]) -> None:
         """마우스 때문에 바뀐 줄만 다시 쓴다. 칸의 크기가 그린 때와 다르면 줄의 자리를 몰라 다음에 다 그릴 때까지 둔다."""
@@ -5921,7 +5925,7 @@ class _BoardScreen:
             return
         touched = {x[0] for x in (self._at, at) if x}
         self._at = at
-        _write_all(self.fout, "".join(_line_frame(i, self._text(i)) for i in sorted(touched)).encode("utf-8"))
+        _write_all(self.fout, "".join(_line_frame(i, self._text(i)) for i in sorted(touched)).encode("utf-8", "replace"))
 
     def _aim(self, spot: Optional[Tuple[int, int]]) -> Optional[Tuple[int, int]]:
         if spot is None or not 1 <= spot[0] <= len(self.rows):

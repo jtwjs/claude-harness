@@ -464,6 +464,42 @@ class 쉬는_것이_정상인_트랙(상태판_한_바퀴):
                 self.assert_woke_once()  # 앞 작업의 물음과 닫힌 시각이 이 트랙의 깨우기를 미루지 않는다
 
 
+class 깨진_글자가_든_step_이름(상태판_한_바퀴):
+    """index.json의 `\\ud83d` 하나는 짝 없는 서러게이트로 읽힌다. UTF-8로는 못 쓰는 글자다."""
+
+    NAME = "결제 \ud83d 창"
+
+    def setUp(self):
+        super().setUp()
+        work = self.repo("work")
+        self.git(work, "update-ref", "refs/remotes/origin/HEAD", "HEAD")  # 없으면 상태판이 단계를 「모름」으로 본다
+        phase = work / "phases" / "pay"
+        phase.mkdir(parents=True)
+        steps = [{"step": 1, "name": self.NAME, "status": "in_progress"}]
+        (phase / "index.json").write_text(json.dumps({"phase": "pay", "steps": steps}), encoding="utf-8")
+        self.open_track("verify", cwd=work)
+
+    def test_상태_파일이_써지고_이름이_그대로_읽힌다(self):
+        self.round(T0, verify="working")
+        text = (self.state / "board.json").read_text(encoding="utf-8")
+        self.assertIn(self.NAME, json.dumps(json.loads(text), ensure_ascii=False))
+
+    def test_트랙_기록도_써지고_그대로_읽힌다(self):
+        path = self.state / "tracks.jsonl"
+        seat._append_jsonl(str(path), {"name": self.NAME, "뒤": "한글"})
+        last = path.read_text(encoding="utf-8").splitlines()[-1]
+        self.assertEqual(json.loads(last), {"name": self.NAME, "뒤": "한글"})
+
+    def test_화면에_그려도_멈추지_않는다(self):
+        with (self.tmp / "tty").open("wb") as f, mock.patch.object(seat, "_board_size", lambda: (100, 40)):
+            drawn = seat._BoardScreen(f.fileno())
+            drawn.draw([seat.Row(0, self.NAME, tasks=[seat.Task(self.NAME, "doing")])], (100, 40), None)
+            with mock.patch.object(drawn, "_aim", lambda spot: (1, 0)):
+                drawn.point((1, 1))
+        shown = (self.tmp / "tty").read_text(encoding="utf-8")
+        self.assertEqual(shown.count("결제 ? 창"), 2)
+
+
 class 설정_받기가_멈췄을_때(상태판_한_바퀴):
     def setUp(self):
         super().setUp()
