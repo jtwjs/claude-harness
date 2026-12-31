@@ -14,9 +14,9 @@
     {
       "step": 2,
       "name": "lint-reads-e2e",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 3c0f202f"
+      "summary": "테스트 3c0f202f · 구현 30edbaf2 · 린트 시험의 실패 11개가 통과로 바뀜 · kit 시험 통과 수 react-vite 172 · fullstack 116 · nextjs 25(차례로 돌림. 동시에 돌리면 부하로 5초 제한에 걸린다) · 옛 글자 0줄 · 네 벌 어긋남 0"
     },
     {
       "step": 3,
