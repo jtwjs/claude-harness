@@ -21,28 +21,30 @@
     {
       "step": 3,
       "name": "kit-fullstack-web",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 988e09063fcebf97633f39d2bdd4c91600d527c3"
+      "summary": "테스트 988e09063fcebf97633f39d2bdd4c91600d527c3 · 구현 32329d57. 단위 테스트 116개 통과. format · lint · typecheck 종료 0. 실제 위반 파일에서 새 규칙 셋과 접두 금지가 모두 오류, 상황 없는 it은 통과. 규칙 파일은 틀과 같다"
     },
     {
       "step": 4,
       "name": "kit-nextjs",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 988e09063fcebf97633f39d2bdd4c91600d527c3"
+      "summary": "테스트 988e09063fcebf97633f39d2bdd4c91600d527c3 · 구현 5a2f5c25. 단위 테스트 25개 통과. format · lint · typecheck 종료 0. 실제 위반 파일에서 새 규칙 셋과 접두 금지가 모두 오류, 상황 없는 it은 통과. 규칙 파일은 틀과 같다"
     },
     {
       "step": 5,
       "name": "copies-check",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 988e09063fcebf97633f39d2bdd4c91600d527c3"
     },
     {
       "step": 6,
       "name": "rule-index-outside-app",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 988e09063fcebf97633f39d2bdd4c91600d527c3"
     },
     {
       "step": 7,
