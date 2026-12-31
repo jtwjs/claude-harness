@@ -3,7 +3,7 @@
 
 왜 (하네스 레포 ADR-072 · hfx 설계):
   이 레포는 테스트 파일을 두지 않는다. 고친 훅의 동작(전에 막던 입력 → 지금 통과 · 막아야 할 입력 → 여전히 막음)과
-  여러 글에 따로 적은 사실(프론트 틀 둘 · kit 버전 인용 · 머지 조건)은 이 한 스크립트의 표로 잠근다.
+  여러 글에 따로 적은 사실(프론트 틀 둘 · 머지 조건)은 이 한 스크립트의 표로 잠근다.
 
 장면 표 SCENES: 한 줄 = dict 하나. 키는 id · ac · setup(준비 함수 이름) · argv · stdin · cwd · env · expect.
   expect 의 키(rc · err_has · err_lacks · out_has · out_lacks · out_max · out_count · log · log_count · log_detail · log_session · log_repo · log_place · log_track · log_ms · max_s · absent · file_has)는 적은 것만 견준다. log 는 훅 기록 마지막 줄의
@@ -13,7 +13,7 @@
   기대 값과 준비 함수는 검증 세션이 쓴다.
 격리: 장면마다 임시 폴더 하나에 가짜 홈 · 가짜 목록 · 스크래치 레포를 만든다. 훅 기록 경로를 그 안으로 돌리고
   git 자격 증명 · 설정을 넘기는 환경 변수를 지운다(.claude/rules/non-obvious-patterns.md 「GIT_TERMINAL_PROMPT=0」 줄).
-사본 짝 COPIES: 프론트 틀 둘(허용한 차이 줄만 받음) · kit 버전 인용 ↔ 가장 높은 kits-v 태그 · 머지 조건 글(가리키는 자리 포함) ↔ pr_merge_ok.py 조건
+사본 짝 COPIES: 프론트 틀 둘(허용한 차이 줄만 받음) · kit 안내 글(kits/README.md)에 kits-v 태그 번호가 없음 · 머지 조건 글(가리키는 자리 포함) ↔ pr_merge_ok.py 조건
   · 기록 칸의 정본(plugins/claude-harness/records.json) ↔ 훅 코드 · 기준 브랜치.
 
 쓰는 법: python3 scripts/hook-scenes.py               모든 장면 · 사본 짝
@@ -5850,21 +5850,10 @@ MERGE_DOCS = [
 ]
 
 
-def version_key(tag):
-    return tuple(int(x) for x in tag[len("kits-v"):].split("."))
-
-
 def check_kit_version(overrides, notes):
-    r = subprocess.run(["git", "tag", "-l", "kits-v*"], cwd=ROOT, capture_output=True, text=True, check=True)
-    tags = [t for t in r.stdout.split() if re.fullmatch(r"kits-v\d+\.\d+\.\d+", t)]
-    if not tags:
-        notes.append("건너뜀: kit 버전 인용(kits-v 태그 없음, 얕은 클론)")
-        return []
-    top = max(tags, key=version_key)
-    quoted = set(re.findall(r"kits-v\d+\.\d+\.\d+", read_text(KIT_README, overrides)))
-    if not quoted:
-        return [f"✗ kit 버전 인용: {KIT_README}에 kits-vX.Y.Z 인용이 없다"]
-    return [f"✗ kit 버전 인용: {KIT_README}의 {q} ≠ 가장 높은 태그 {top}" for q in sorted(quoted) if q != top]
+    """안내 글에 태그 번호를 적으면 태그를 올릴 때마다 낡는다. 글은 최신 태그를 찾는 명령을 둔다."""
+    quoted = set(re.findall(r"kits-v\d[\w.-]*", read_text(KIT_README, overrides)))
+    return [f"✗ kit 태그 번호: {KIT_README}에 {q}이 있다. 번호를 빼고 최신 태그를 찾는 명령을 둔다" for q in sorted(quoted)]
 
 
 def merge_conditions(text):
@@ -6186,7 +6175,7 @@ def seen_outside_records():
 
 COPIES = [
     ("프론트 틀 둘", front.check_front),
-    ("kit 버전 인용", check_kit_version),
+    ("kit 태그 번호", check_kit_version),
     ("머지 조건 글", check_merge),
     ("기록 칸의 정본", check_records),
 ]
@@ -6235,6 +6224,12 @@ def self_check():
     print(f"{'✓' if caught else '✗'} 변이 4: {rel}의 두 자리 가운데 하나에서만 경로를 뺌 → {'잡음' if caught else '못 잡음'}")
     ok &= bool(caught)
     ok &= self_check_records()
+
+    text = read_text(KIT_README, {})
+    caught = check_kit_version({KIT_README: text + "kits-v0.0.1\n"}, [])
+    good = len(caught) == 1 and "kits-v0.0.1" in caught[0] and check_kit_version({}, []) == []
+    print(f"{'✓' if good else '✗'} kit 태그 번호 변이: {KIT_README}에 번호를 넣으면 잡고, 그대로면 통과 → {'맞음' if good else '틀림'}")
+    ok &= good
     return 0 if ok else 1
 
 
