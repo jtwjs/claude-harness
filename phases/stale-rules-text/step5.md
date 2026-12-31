@@ -20,7 +20,7 @@
 ## Acceptance Criteria
 
 - `git grep -n '검증 세션은 남긴다' -- plugins`가 0줄(지금 1줄)
-- `git grep -c '세션을 새로 여는 때' -- plugins`에 표의 파일 여섯이 모두 나온다
+- `git grep -c '세션을 새로 여는 때' -- plugins`에 표의 파일이 모두(`split-mode.md`는 뺀다) 나온다
 - `compact_boundary` 줄을 세는 법을 실제 대화 기록 하나에 돌려 수가 나온다
 
 ## 검증 절차
