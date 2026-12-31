@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { articleHandlers } from "@/entities/article/api/article.msw";
 import { publishedArticle } from "@/entities/article/fixtures";
 import { server } from "@/shared/msw/server";
+import { context } from "@/shared/test/bdd";
 import { renderWithProviders } from "@/shared/test/render";
 import { ArticlesPage } from "./articles-page";
 
@@ -16,22 +17,26 @@ describe("ArticlesPage", () => {
     expect(await screen.findByText("첫 기사")).toBeInTheDocument();
   });
 
-  it("ProblemDetail 이면 detail 을 보여 준다", async () => {
-    server.use(articleHandlers.listProblem(503, "점검 중"));
+  context("서버가 ProblemDetail 로 답한 경우", () => {
+    it("detail 을 보여 준다", async () => {
+      server.use(articleHandlers.listProblem(503, "점검 중"));
 
-    renderWithProviders(<ArticlesPage />);
+      renderWithProviders(<ArticlesPage />);
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("점검 중");
+      expect(await screen.findByRole("alert")).toHaveTextContent("점검 중");
+    });
   });
 
-  it("다시 시도하면 목록을 다시 불러온다", async () => {
-    server.use(articleHandlers.listProblem(503, "점검 중"));
-    renderWithProviders(<ArticlesPage />);
-    await screen.findByRole("alert");
+  context("실패한 뒤 다시 시도한 경우", () => {
+    it("목록을 다시 불러온다", async () => {
+      server.use(articleHandlers.listProblem(503, "점검 중"));
+      renderWithProviders(<ArticlesPage />);
+      await screen.findByRole("alert");
 
-    server.use(articleHandlers.list([publishedArticle]));
-    await userEvent.click(screen.getByRole("button", { name: "다시 시도" }));
+      server.use(articleHandlers.list([publishedArticle]));
+      await userEvent.click(screen.getByRole("button", { name: "다시 시도" }));
 
-    expect(await screen.findByText("첫 기사")).toBeInTheDocument();
+      expect(await screen.findByText("첫 기사")).toBeInTheDocument();
+    });
   });
 });
