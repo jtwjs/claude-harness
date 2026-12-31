@@ -1,0 +1,33 @@
+{
+  "project": "claude-harness",
+  "phase": "rule-ids",
+  "docs": "docs/plans/plugin-stage-log-2026-12-30",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "trap-form",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "repo-rule-ids",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "bump-version",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "real-run",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
