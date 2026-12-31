@@ -225,9 +225,9 @@ const syntax = {
   },
   noGivenWhenThenPrefix: {
     selector:
-      "CallExpression:matches([callee.name=/^(describe|it|test)$/], [callee.object.name=/^(describe|it|test)$/]) > Literal.arguments:first-child[value=/^(Given|When|Then):/]",
+      "CallExpression:matches([callee.name=/^(describe|context|it|test)$/], [callee.object.name=/^(describe|context|it|test)$/]) > Literal.arguments:first-child[value=/^(Given|When|Then):/]",
     message:
-      "테스트 이름에 Given: · When: · Then: 접두를 붙이지 말고 문장으로 쓴다 — describe · it 계층이 이미 전제 · 결과를 나눈다",
+      "테스트 이름에 Given: · When: · Then: 접두를 붙이지 말고 문장으로 쓴다 — describe · context · it 계층이 이미 뜻을 나눈다",
   },
 };
 const COMMON_SYNTAX = [
@@ -430,6 +430,16 @@ export default defineConfig([
         syntax.noExportDefault,
         syntax.noGivenWhenThenPrefix,
       ),
+    },
+  },
+  {
+    // 테스트 세 층(harness rules test-name-layers). 이 규칙들은 E2E 를 스스로 뺀다
+    files: ["**/*.{test,spec}.{ts,tsx}"],
+    plugins: { local },
+    rules: {
+      "local/test-condition-in-context": "error",
+      "local/test-describe-target": "error",
+      "local/test-it-only": "error",
     },
   },
   {

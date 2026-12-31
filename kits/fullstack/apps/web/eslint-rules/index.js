@@ -7,6 +7,11 @@ import { noComments } from "./no-comments.js";
 import { noMutationInSetState } from "./no-mutation-in-set-state.js";
 import { oneExportedComponent } from "./one-exported-component.js";
 import { relativeImport } from "./relative-import.js";
+import {
+  testConditionInContext,
+  testDescribeTarget,
+  testItOnly,
+} from "./test-layers.js";
 
 export const local = {
   meta: { name: "local" },
@@ -18,5 +23,8 @@ export const local = {
     "no-mutation-in-set-state": noMutationInSetState,
     "one-exported-component": oneExportedComponent,
     "relative-import": relativeImport,
+    "test-condition-in-context": testConditionInContext,
+    "test-describe-target": testDescribeTarget,
+    "test-it-only": testItOnly,
   },
 };
