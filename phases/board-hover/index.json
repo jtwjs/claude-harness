@@ -14,8 +14,9 @@
     {
       "step": 2,
       "name": "draw-hover-line",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 1b91a1a6 · 구현 e0dd5ca6. 줄이는 갈래가 모두 나오고 폭 10 ~ 109에서 넘친 줄 0. 신호 섞은 3000벌을 한 바이트씩 넣은 것과 한꺼번에 넣은 것의 답이 같고 뒤의 움직임을 잃지 않는다. 상관없는 신호 12가지 뒤 상태 그대로. 옛 화면 700장과 같음"
     },
     {
       "step": 3,
