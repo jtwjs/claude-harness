@@ -24,6 +24,8 @@
 - `tdd: false`: 이 레포의 플러그인에는 테스트를 두지 않는다(ADR-072). 검증 세션이 `scripts/hook-scenes.py`의 장면을 먼저 써서 커밋한다. 구현 세션은 그 파일을 고치지 않는다
 - `rule_log.py`에 하는 일 `shell-rules`를 더한다. 본체 함수 이름은 `shell_rules`다. 장면 모음이 이 이름으로 「실림」 줄을 쓰는 함수를 찾는다. 파일이 너무 커지면 본체를 `hooks/lib/` 아래 새 파일로 빼도 된다. 그때도 줄을 만드는 함수 `shell_rules`는 `rule_log.py`에 둔다
 - `hooks.json`: `PostToolUse`와 `PostToolUseFailure`의 `Bash`에 건다. 시간 제한은 ARCHITECTURE의 코드 지도에 있다
+- `cd -`나 `cd "$X"`처럼 풀 수 없는 `cd`는 그 폴더만 기준에서 뺀다. 지금 폴더와 레포 맨 위로는 그대로 푼다. 막는 훅이 아니라서, 틀려도 실제로 있는 파일의 규칙 하나가 더 보이는 데서 그친다
+- 레포 안인지는 git 최상위 폴더로 가른다. 규칙 파일은 길 위의 폴더까지 링크가 하나라도 있으면 안 보인다(R-7)
 - 훅 입력은 실물로 봤다. 가린 샘플:
   - 성공: `{"hook_event_name":"PostToolUse","session_id":"s-0001","cwd":"/repo","tool_name":"Bash","tool_input":{"command":"cat src/a.ts src/b.ts"},"tool_response":{"stdout":"글","stderr":"","interrupted":false}}`
   - 실패: `{"hook_event_name":"PostToolUseFailure","session_id":"s-0001","cwd":"/repo","tool_name":"Bash","tool_input":{"command":"ls src/a.ts src/none.ts"},"error":"Exit code 1\nls: src/none.ts: No such file or directory\nsrc/a.ts"}`

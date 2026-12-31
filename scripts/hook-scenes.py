@@ -883,6 +883,30 @@ def hlr(id_, hook, cwd, project, want, result="pass"):
             "expect": {"rc": 0, "log": result, "log_repo": want}}
 
 
+def listed_as(key, *values):
+    """규칙 인덱스의 --json 출력에서 목록 칸 하나가 찍히는 글자."""
+    pad = " " * 6
+    return f'{pad}"{key}": [\n' + ",\n".join(f'{pad}  "{v}"' for v in values) + f"\n{pad}]"
+
+
+def cpt(id_, kind, expect):
+    """규칙 머리의 paths: 를 읽는 장면 한 줄. kind 는 준비 함수가 둔 머리의 꼴이다."""
+    return {"id": id_, "ac": "AC-16", "setup": "rules_paths_" + kind,
+            "argv": ["python3", "{hooks}/../scripts/rule_index.py", "--root", "{repo}", "--json", "list"], "cwd": "{repo}", "expect": expect}
+
+
+# 준비 함수가 sample.md 의 머리에 쓰는 paths: 줄
+PATHS_LINES = {
+    "comma": "paths: src/**, app/*.ts",
+    "list": 'paths: ["src/**", "app/*.ts"]',
+    "brace": "paths: src/**/*.{ts,tsx}, app/**",
+    "one_brace": "paths: src/**/*.{ts,tsx}",
+    "quoted": 'paths: "src/**, app/**"',
+    "hole": "paths: src/**, , app/**",
+    "code": "paths: src/**\ncode: foo,bar",
+}
+
+
 SCENES = [
     {
         "id": "idc-local-push-word",
@@ -1842,6 +1866,13 @@ SCENES = [
              "- [aaaaaaa-3] 🔴 규칙 없음 설명만 있음 — 근거 c.py:7\n\nREVIEW-RESULT " + SHA_A + " resolved=-\n"),
     # AC-7 — 규칙 기록의 줄마다 하네스 판이 남는다(판정 줄은 rlg 장면과 같은 입력이다)
     {**rlg("rlg-harness", "rules_cache", logged('"tokens": 70', '"harness": "' + PLUGIN_VERSION + '"', '"dir": "rules"')), "ac": "AC-7"},
+    cpt("cpt-comma", "comma", {"rc": 0, "out_has": [listed_as("paths", "src/**", "app/*.ts")], "err_lacks": ["머리 문법"]}),
+    cpt("cpt-list", "list", {"rc": 0, "out_has": [listed_as("paths", "src/**", "app/*.ts")]}),
+    cpt("cpt-brace", "brace", {"rc": 0, "out_has": [listed_as("paths", "src/**/*.{ts,tsx}", "app/**")]}),
+    cpt("cpt-one-brace", "one_brace", {"rc": 0, "out_has": [listed_as("paths", "src/**/*.{ts,tsx}")]}),
+    cpt("cpt-quoted", "quoted", {"rc": 0, "out_has": [listed_as("paths", "src/**", "app/**")]}),
+    cpt("cpt-hole", "hole", {"rc": 0, "err_has": ["머리 문법"], "out_lacks": ['"src/**"']}),
+    cpt("cpt-code", "code", {"rc": 0, "out_has": [listed_as("paths", "src/**"), listed_as("code", "foo,bar")]}),
     rlh("rlh-loaded", ["loaded"], {"file_path": "{repo}/.claude/rules/sample.md"}, '"at": "실림"'),
     rlh("rlh-deny", ["deny", "sample-hook", "deny:sample"], {"tool_name": "Bash", "tool_input": {"command": "ls"}}, '"at": "거절"'),
     rlh("rlh-signal", ["signal"], {"prompt": "이거 매번 틀린다"}, '"at": "신호"'),
@@ -2851,6 +2882,7 @@ SETUPS.update({"trace_badbytes": functools.partial(setup_trace, kind="badbytes")
 SETUPS.update({"wkt_smells": functools.partial(setup_smells, reason="path_glob_match"),
                "wkt_smells_first": functools.partial(setup_smells, reason="path_glob_match", other=True),
                "wkt_smells_always": functools.partial(setup_smells, reason="session_start")})
+SETUPS.update({"rules_paths_" + k: functools.partial(setup_rules, rules=f"---\n{line}\n---\n{RULE_FILE_TEXT}") for k, line in PATHS_LINES.items()})
 SETUPS.update({"seat_repos": setup_seat_repos, "cadence_noisy": setup_cadence_noisy, "cadence_same": functools.partial(setup_cadence_noisy, same=True)})
 SETUPS.update({name + "_fake_" + m: with_fakes(SETUPS[name] if name in SETUPS else fn, [m]) for name, fn, m in (
     ("plain", None, "json"), ("plain", None, "subprocess"), ("mrg_track", None, "pathlib"), ("format", None, "json"),
