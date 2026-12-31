@@ -422,7 +422,7 @@ export default defineConfig([
     rules: { "no-restricted-syntax": restrictedSyntax(syntax.noExportDefault) },
   },
   {
-    // 테스트 세 층(harness rules test-name-layers). local 규칙 셋은 E2E 를 스스로 뺀다
+    // 테스트 세 층(harness rules test-name-layers). local 규칙 셋은 E2E 스펙도 본다
     files: ["**/*.{test,spec}.{ts,tsx}"],
     plugins: { local },
     rules: {
@@ -499,7 +499,7 @@ export default defineConfig([
             {
               name: "@playwright/test",
               message:
-                "스펙은 @playwright/test 대신 e2e/fixtures 에서 test · expect 를 받는다 — fixture 를 거쳐야 Page Object 가 주입된다",
+                "스펙은 @playwright/test 대신 e2e/fixtures 에서 describe · context · it · expect 를 받는다 — fixture 를 거쳐야 Page Object 가 주입된다",
             },
           ],
         },

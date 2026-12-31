@@ -8,11 +8,14 @@ const ROLES = new Set(["it", "test", "describe", "context"]);
 const MODIFIERS = new Set([
   "concurrent",
   "each",
+  "fail",
   "failing",
   "fails",
+  "fixme",
   "for",
   "if",
   "only",
+  "parallel",
   "runIf",
   "sequential",
   "serial",
@@ -23,9 +26,6 @@ const MODIFIERS = new Set([
   "todoIf",
 ]);
 const TABLES = new Set(["each", "for"]);
-
-const PLAYWRIGHT = "@playwright/test";
-const DEFAULT_E2E_FOLDERS = ["e2e"];
 
 // 「면」으로 끝나지만 조건이 아닌 이름씨
 const MYEON_NOUN =
@@ -82,20 +82,19 @@ const knownName = (node) => {
   return null;
 };
 
-const importsOf = (program) =>
-  program.body.filter((node) => node.type === "ImportDeclaration");
-
 // 가져올 때 바꾼 이름 → 원래 이름
 const originalNames = (program) =>
   new Map(
-    importsOf(program)
+    program.body
+      .filter((node) => node.type === "ImportDeclaration")
       .flatMap((node) => node.specifiers)
       .filter((specifier) => specifier.type === "ImportSpecifier")
       .map(({ local, imported }) => [local.name, imported.name])
       .filter(([, imported]) => imported && imported !== "default"),
   );
 
-// describe · context · it · test 로 시작하는 선언이면 { role, table } 을, 아니면 null 을 준다
+// describe · context · it · test 로 시작하는 선언이면 { role, table } 을, 아니면 null 을 준다.
+// Playwright 의 test.describe · it.describe 는 describe 로 읽는다
 const declarationOf = (node, names) => {
   if (node.type !== "CallExpression") return null;
   // it.each(표)("이름") 의 앞쪽 it.each(표) 는 선언의 일부다
@@ -103,6 +102,7 @@ const declarationOf = (node, names) => {
     return null;
   let current = node.callee;
   let table = false;
+  let describeOfTest = false;
   while (current.type !== "Identifier") {
     if (current.type === "CallExpression") current = current.callee;
     else if (current.type === "TaggedTemplateExpression") current = current.tag;
@@ -113,12 +113,24 @@ const declarationOf = (node, names) => {
     ) {
       table ||= TABLES.has(current.property.name);
       current = current.object;
+    } else if (
+      current.type === "MemberExpression" &&
+      !current.computed &&
+      current.property.name === "describe" &&
+      current.object.type === "Identifier"
+    ) {
+      describeOfTest = true;
+      current = current.object;
     } else return null;
   }
   const role =
     current.name === "context"
       ? "context"
       : (names.get(current.name) ?? current.name);
+  if (describeOfTest)
+    return role === "it" || role === "test"
+      ? { role: "describe", table }
+      : null;
   return ROLES.has(role) ? { role, table } : null;
 };
 
@@ -128,42 +140,15 @@ const isInContext = (node, names) => {
   return false;
 };
 
-// 린트를 돌리는 폴더에서 잰 폴더 이름들. 그 밖의 파일이면 빈 목록이다
-const foldersOf = ({ cwd, filename }) => {
-  const root = `${cwd.replaceAll("\\", "/").replace(/\/+$/, "")}/`;
-  const file = filename.replaceAll("\\", "/");
-  return file.startsWith(root)
-    ? file.slice(root.length).split("/").slice(0, -1)
-    : [];
-};
-
-const isE2e = (context, program) => {
-  const e2eFolders = context.options[0]?.e2eFolders ?? DEFAULT_E2E_FOLDERS;
-  return (
-    foldersOf(context).some((folder) => e2eFolders.includes(folder)) ||
-    importsOf(program).some((node) => node.source.value === PLAYWRIGHT)
-  );
-};
-
 const testRule = ({ description, message, isViolation }) => ({
   meta: {
     type: "problem",
     docs: { description },
-    schema: [
-      {
-        type: "object",
-        properties: {
-          e2eFolders: { type: "array", items: { type: "string" } },
-        },
-        additionalProperties: false,
-      },
-    ],
+    schema: [],
     messages: { violation: message },
   },
   create(context) {
-    const program = context.sourceCode.ast;
-    if (isE2e(context, program)) return {};
-    const names = originalNames(program);
+    const names = originalNames(context.sourceCode.ast);
     return {
       CallExpression(node) {
         const declaration = declarationOf(node, names);
@@ -177,7 +162,7 @@ const testRule = ({ description, message, isViolation }) => ({
 export const testItOnly = testRule({
   description: "테스트는 test 가 아니라 it 으로 쓴다",
   message:
-    'test 대신 it 으로 쓴다 — 이름이 하나여야 describe · context · it 세 층이 한눈에 읽힌다. E2E 스펙이면 local/test-* 세 규칙의 옵션에 폴더를 더한다: { e2eFolders: ["e2e", "<폴더>"] }',
+    "test 대신 it 으로 쓴다 — 이름이 하나여야 describe · context · it 세 층이 한눈에 읽힌다. Playwright E2E면 it 을 E2E 폴더의 fixtures/index.ts 에서 가져온다",
   isViolation: ({ role }) => role === "test",
 });
 
@@ -194,7 +179,7 @@ export const testDescribeTarget = testRule({
 export const testConditionInContext = testRule({
   description: "상황은 it 의 이름이 아니라 context 에 쓴다",
   message:
-    "상황을 context로 빼고 it에는 결과만 남긴다 — 이름 하나에 섞이면 어떤 상황에서 깨졌는지 층으로 안 보인다. 테스트 도구에 context가 없으면 별명 파일(src/shared/test/bdd.ts, FSD가 아니면 src/test/bdd.ts)에서 가져온다",
+    "상황을 context로 빼고 it에는 결과만 남긴다 — 이름 하나에 섞이면 어떤 상황에서 깨졌는지 층으로 안 보인다. 테스트 도구에 context가 없으면 별명 파일(src/shared/test/bdd.ts, FSD가 아니면 src/test/bdd.ts)에서 가져온다. Playwright E2E면 E2E 폴더의 fixtures/index.ts 에서 가져온다",
   isViolation: ({ role, table, node, names }) => {
     if (role !== "it" || table) return false;
     const name = knownName(node.arguments[0]);
