@@ -1,0 +1,81 @@
+{
+  "project": "claude-harness",
+  "phase": "plugin-test-dci",
+  "docs": "docs/plans/plugin-test-dci-2026-12-31",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "lint-rule-file",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "kit-react-vite",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "kit-fullstack-web",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "kit-nextjs",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "copies-check",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 6,
+      "name": "rule-index-outside-app",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 7,
+      "name": "testing-rule-text",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 8,
+      "name": "harness-init-text",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 9,
+      "name": "fe-rule-text",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 10,
+      "name": "canvas-tab-text",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 11,
+      "name": "kotlin-example",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 12,
+      "name": "real-run",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
