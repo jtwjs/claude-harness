@@ -15,8 +15,9 @@
     {
       "step": 2,
       "name": "read-comma-paths",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "`rule_index.py`의 `split_commas`가 중괄호 밖 쉼표로 `paths:`를 나눈다. 빈 조각(끝 쉼표 포함)은 머리 오류다. 장면 cpt- 7개 통과, 레포 둘의 `for` 결과가 고치기 전과 같다. 커밋 5eeca7c2"
     },
     {
       "step": 3,

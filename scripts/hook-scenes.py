@@ -883,6 +883,18 @@ def hlr(id_, hook, cwd, project, want, result="pass"):
             "expect": {"rc": 0, "log": result, "log_repo": want}}
 
 
+RULE_FILE_TEXT = "# 규칙\n\n- **[sample-rule-one]** 가린 샘플 규칙 하나\n- **[sample-rule-two]** 가린 샘플 규칙 둘\n"
+LONG_RULE = "# 긴 규칙\n\n" + "- 규칙 채움 줄\n" * 2000   # 압축 뒤 다시 싣기의 상한보다 길다
+RULE_A, RULE_B, RULE_LONG = (f".claude/rules/{n}.md" for n in ("a-one", "b-two", "long"))
+
+
+def lcl(id_, ac, setup, mode, data, wants, lacks=()):
+    """규칙 기록에 더한 칸(글자 수 · 서브에이전트 · 본문을 실은 규칙 이름)을 보는 장면 한 줄."""
+    return {"id": id_, "ac": ac, "setup": setup, "argv": ["python3", "{hooks}/lib/rule_log.py", mode],
+            "stdin": json.dumps({"cwd": "{repo}", "session_id": "s-0001", **data}, ensure_ascii=False), "cwd": "{repo}",
+            "expect": {"rc": 0, **logged(*wants, lacks=lacks)}}
+
+
 def listed_as(key, *values):
     """규칙 인덱스의 --json 출력에서 목록 칸 하나가 찍히는 글자."""
     pad = " " * 6
@@ -1866,6 +1878,17 @@ SCENES = [
              "- [aaaaaaa-3] 🔴 규칙 없음 설명만 있음 — 근거 c.py:7\n\nREVIEW-RESULT " + SHA_A + " resolved=-\n"),
     # AC-7 — 규칙 기록의 줄마다 하네스 판이 남는다(판정 줄은 rlg 장면과 같은 입력이다)
     {**rlg("rlg-harness", "rules_cache", logged('"tokens": 70', '"harness": "' + PLUGIN_VERSION + '"', '"dir": "rules"')), "ac": "AC-7"},
+    lcl("lcl-chars", "AC-22", "rules", "loaded", {"file_path": "{repo}/.claude/rules/sample.md", "load_reason": "path_glob_match"},
+        ['"at": "실림"', f'"chars": {len(RULE_FILE_TEXT)}'], ['"agent_id"']),
+    lcl("lcl-chars-long", "AC-22", "rules_long", "loaded", {"file_path": "{repo}/.claude/rules/sample.md"}, [f'"chars": {len(LONG_RULE)}']),
+    lcl("lcl-chars-unread", "AC-22", "rules", "loaded", {"file_path": "{repo}/.claude/rules/gone.md", "load_reason": "path_glob_match"},
+        ['"at": "실림"', '"file": ".claude/rules/gone.md"'], ['"chars"']),
+    lcl("lcl-agent-id", "AC-22", "rules", "loaded", {"file_path": "{repo}/.claude/rules/sample.md", "agent_id": "a-0001", "agent_type": "sample-agent"},
+        ['"agent": "sample-agent"', '"agent_id": "a-0001"', f'"chars": {len(RULE_FILE_TEXT)}']),
+    lcl("lcl-bodies", "AC-23", "rules_shown", "after-compact", {"source": "compact"},
+        ['"at": "다시 실음"', f'"bodies": ["{RULE_A}", "{RULE_B}"]', '"files": 2', '"names": 1']),
+    lcl("lcl-bodies-none", "AC-23", "rules_shown_long", "after-compact", {"source": "compact"}, ['"bodies": []', '"names": 1']),
+    lcl("lcl-bodies-agent", "AC-23", "rules_shown_agent", "after-compact", {"source": "compact"}, [f'"bodies": ["{RULE_A}"]', '"files": 1']),
     cpt("cpt-comma", "comma", {"rc": 0, "out_has": [listed_as("paths", "src/**", "app/*.ts")], "err_lacks": ["머리 문법"]}),
     cpt("cpt-list", "list", {"rc": 0, "out_has": [listed_as("paths", "src/**", "app/*.ts")]}),
     cpt("cpt-brace", "brace", {"rc": 0, "out_has": [listed_as("paths", "src/**/*.{ts,tsx}", "app/**")]}),
@@ -1935,9 +1958,6 @@ def setup_usage_log(base, home, env):
         for tail in ("3000\t\ts-0001", "3000\t\t", "3000\t", "70000\t\ttest", "80000\t\ttest"):
             f.write(f"{now}\tr\tsample-hook\tpass\t{tail}\n")
     return {}
-
-
-RULE_FILE_TEXT = "# 규칙\n\n- **[sample-rule-one]** 가린 샘플 규칙 하나\n- **[sample-rule-two]** 가린 샘플 규칙 둘\n"
 
 
 LOG_GH = """#!/bin/sh
@@ -2760,6 +2780,19 @@ def setup_wkt(base, home, env, state="staged", shared=True, listed=("packages/co
     return names
 
 
+def setup_shown(base, home, env, rows):
+    """규칙 셋(짧은 둘, 상한보다 긴 하나)이 있는 레포와, 압축 전에 규칙이 보인 기록. rows 는 (규칙 파일, 까닭[, 더할 칸]) 목록이다."""
+    names = setup_rules(base, home, env)
+    for rel, text in ((RULE_A, "# 하나\n\n- 가린 규칙 하나\n"), (RULE_B, "# 둘\n\n- 가린 규칙 둘\n"), (RULE_LONG, LONG_RULE)):
+        with open(os.path.join(names["repo"], rel), "w", encoding="utf-8") as f:
+            f.write(text)
+    os.makedirs(os.path.join(base, "rule-log"), exist_ok=True)
+    with open(os.path.join(base, "rule-log", time.strftime("%Y-%m") + ".jsonl"), "w", encoding="utf-8") as log:
+        for rel, reason, *more in rows:
+            log.write(json.dumps({"session": "s-0001", "at": "실림", "reason": reason, "file": rel, **(more[0] if more else {})}, ensure_ascii=False) + "\n")
+    return names
+
+
 def setup_smells(base, home, env, reason, other=False):
     """압축 전에 냄새 목록 파일이 실린 기록 한 줄. reason 은 실린 까닭이다. other 면 긴 규칙 하나가 그 뒤에 실렸고, 둘의 본문은 상한에 같이 못 들어간다."""
     names = setup_wkt(base, home, env)
@@ -2882,6 +2915,10 @@ SETUPS.update({"trace_badbytes": functools.partial(setup_trace, kind="badbytes")
 SETUPS.update({"wkt_smells": functools.partial(setup_smells, reason="path_glob_match"),
                "wkt_smells_first": functools.partial(setup_smells, reason="path_glob_match", other=True),
                "wkt_smells_always": functools.partial(setup_smells, reason="session_start")})
+SETUPS.update({"rules_long": functools.partial(setup_rules, rules=LONG_RULE),
+               "rules_shown": functools.partial(setup_shown, rows=[(RULE_A, "shell"), (RULE_LONG, "path_glob_match"), (RULE_B, "shell_name")]),
+               "rules_shown_long": functools.partial(setup_shown, rows=[(RULE_LONG, "shell")]),
+               "rules_shown_agent": functools.partial(setup_shown, rows=[(RULE_A, "shell"), (RULE_B, "shell", {"agent": "sample-agent", "agent_id": "a-0001"})])})
 SETUPS.update({"rules_paths_" + k: functools.partial(setup_rules, rules=f"---\n{line}\n---\n{RULE_FILE_TEXT}") for k, line in PATHS_LINES.items()})
 SETUPS.update({"seat_repos": setup_seat_repos, "cadence_noisy": setup_cadence_noisy, "cadence_same": functools.partial(setup_cadence_noisy, same=True)})
 SETUPS.update({name + "_fake_" + m: with_fakes(SETUPS[name] if name in SETUPS else fn, [m]) for name, fn, m in (
