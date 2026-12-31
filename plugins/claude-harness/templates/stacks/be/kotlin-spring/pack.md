@@ -17,7 +17,7 @@
 
 ## test · tdd
 
-- `test.runner`: `junit5`(MockK 여부도 적는다). `test.bddAlias`: `false` — 3계층은 `@Nested inner class`로 만든다.
+- `test.runner`: `junit5`(MockK 여부도 적는다). 3계층은 `@Nested inner class`로 만든다. 별명은 만들지 않는다.
 - `tdd.include` 제안: `src/main/kotlin/**/domain/**` + 기능별 패키지면 도메인 로직 이름 glob(예: `src/main/kotlin/**/*Policy.kt` · `**/*Rules.kt` — 레포 이름 규약을 보고 고른다). `service/**`까지 강제하는 것은 과하다 — 얇은 조립 서비스까지 짝 테스트를 요구해, 실제 프로젝트가 `include`에서 service를 뺐다(2026-10 실측)
 - `tdd.exclude` 제안: `**/dto/**`, `**/config/**`, `**/entity/**`, `**/*Application.kt` — `rules/testing.md` §0과 같은 이유(얇은 래퍼·선언)
 - `tdd-guard`는 `src/main/.../Foo.kt` ↔ `src/test/.../FooTest.kt`(또는 `FooTests.kt`) 짝을 본다.

@@ -28,15 +28,26 @@ checked: 2026-12-20
 
 ## 1. BDD 3계층
 
-- **[test-name-layers]** (권함) 전제 · 조건 · 결과를 블록 세 층으로 나눠 이어 읽히게 쓴다. 한 줄에 몰면 무엇이 깨졌는지 안 보인다
+- **[test-name-layers]** 대상 · 상황 · 결과를 블록 세 층으로 나눠 이어 읽히게 쓴다. 한 줄에 몰면 무엇이 깨졌는지 안 보인다. 단위 테스트든 통합 테스트든 같다. `context`에 쓴 말이 정말 상황인지는 린트가 못 잡아 리뷰가 본다
 
 | 블록 | 의미 | 예 |
 |---|---|---|
-| `describe` | 전제 · 상태 | `"로그인한 사용자"` |
-| `context`(없으면 만들지 말고 중첩 `describe`) | 조건. 「…인 경우」 · 「…할 때」로 끝낸다 | `"권한이 없는 경우"` |
-| `it` | 기대 결과만 | `"버튼이 비활성화된다"` |
+| `describe` | 테스트 대상. 화면 · 경로 · 함수나 주인공이다. 조건은 쓰지 않는다 | `"로그인한 사용자"` |
+| `context` | 그 대상이 놓인 상황. 「…인 경우」 · 「…할 때」로 끝낸다 | `"권한이 없는 경우"` |
+| `it` | 기대 결과만. `test`는 쓰지 않는다 | `"버튼이 비활성화된다"` |
 
+그 `describe` 안의 테스트 모두에 늘 참이면 대상이고, 테스트마다 달라지면 상황이다
+
+테스트 도구에 `context`가 없으면 앱마다 테스트 공통 파일 하나(`src/shared/test/bdd.ts`, FSD가 아니면 `src/test/bdd.ts`)에 `export const context = describe`를 두고 가져다 쓴다. Kotlin · Java는 별명을 만들지 않고 `@Nested`로 세 층을 만든다
+
+결과가 어떤 상황에서만 참이면 그 상황을 `context`로 뺀다. 상황이 따로 없으면 `describe` 바로 아래에 `it`을 쓴다. 대상이 늘 하는 일(「프로젝트마다 이름과 마지막 날을 낸다」), 늘 하지 않는 일(「폴더의 경로를 싣지 않는다」), 입력과 결과만 있는 표(`it.each`)가 그렇다. 표의 이름은 린트가 보지 않는다
+
+- **[test-it-only]** 결과는 `it`으로만 쓴다. `test`와 섞이면 같은 층의 이름이 둘이 된다. E2E(`@playwright/test`를 가져오거나 `e2e/` 폴더에 둔 테스트)는 Playwright의 `test`를 쓴다 (장치: eslint `local/test-it-only` @ `**/*.{test,spec}.{ts,tsx}`)
+- **[test-condition-in-context]** `context` 밖의 `it` 이름에 「…면」 · 「…때」 · 「…경우」를 섞지 않는다. 상황을 `context`로 빼고 `it`에는 결과만 남긴다. 늘 하는 일을 말하는 「…때마다」는 괜찮다. 끝말이 다른 상황은 린트가 못 잡아 리뷰가 본다 (장치: eslint `local/test-condition-in-context` @ `**/*.{test,spec}.{ts,tsx}`)
+- **[test-describe-target]** `describe`의 이름을 「…인 경우」 · 「…할 때」로 끝내지 않는다. 그 끝말은 상황이라 `context`에 쓴다. 끝말이 다른 조건은 린트가 못 잡아 리뷰가 본다 (장치: eslint `local/test-describe-target` @ `**/*.{test,spec}.{ts,tsx}`)
 - **[test-name-no-prefix]** 이름에 `Given:` · `When:` · `Then:` 접두를 붙이지 않는다. 층이 이미 뜻을 드러낸다 (장치: eslint `no-restricted-syntax` "Given" @ `**/*.{test,spec}.{ts,tsx}`)
+
+린트의 옛 위반을 묶어 둔 레포(`eslint-suppressions.json`)에서 옛 위반을 고치면, 같은 PR에서 `eslint . --prune-suppressions`로 묶음을 줄인다. 안 줄이면 린트가 실패한다
 
 ## 2. 경계를 고르는 질문
 
@@ -52,7 +63,7 @@ checked: 2026-12-20
 
 ## 3. 배치 · 격리
 
-- **[test-beside-target]** 검증 대상과 같은 디렉터리에 둔다. Kotlin · Java는 `src/test`의 같은 패키지다. 떨어져 있으면 대상을 옮길 때 남는다 (장치: eslint `local/colocated-test` @ `src/**/*.test.{ts,tsx}`)
+- **[test-beside-target]** 검증 대상과 같은 디렉터리에 둔다. Kotlin · Java는 `src/test`의 같은 패키지다. 떨어져 있으면 대상을 옮길 때 남는다 (장치: eslint `local/colocated-test` @ `**/src/**/*.test.{ts,tsx}`)
 - **[test-extension-split]** 도구마다 확장자를 하나로 정한다(예: 단위 · 통합 `*.test.*`, E2E `*.spec.*`). 섞이면 러너가 남의 테스트를 집는다
 - **[test-fix-outside]** 외부 경계(HTTP · 시각 · 난수)를 고정하고 테스트끼리 상태가 새지 않게 한다. 안 그러면 코드가 그대로인데 결과가 바뀐다
 - **[test-mock-smell]** (권함) 값으로 단언할 수 없어 목이 둘 이상 필요하면 케이스를 억지로 짜지 말고 보고한다. 계산과 바깥일이 섞였다는 신호다. 어느 냄새인지는 `code-smells.md`의 `side_effects_in_calculation` · `referential_opacity`로 본다
