@@ -55,9 +55,13 @@ class FakeHerdr:
     def __init__(self):
         self.calls, self.fail = [], {}  # fail: 명령 앞 두 낱말 → 던질 오류 코드
         self.agents, self.screen = [], screen()
+        self.after_start, self.fail_after_start = None, {}  # agent start를 부른 뒤의 목록과 오류
 
     def _note(self, args):
         self.calls.append(args)
+        if args[:2] == ("agent", "start"):
+            self.agents = self.agents if self.after_start is None else self.after_start
+            self.fail.update(self.fail_after_start)
         if args[:2] in self.fail:
             raise seat.HerdrError(self.fail[args[:2]])
 
@@ -721,6 +725,87 @@ class 새_트랙을_열_때(임시_자리):
         h.fail[("agent", "start")] = "agent_failed"
         self.assertEqual(self.open(h), 1)
         self.assertEqual(h.prompts(), [])
+
+    def closed(self, h):
+        return [c for c in h.calls if c[1] == "close"]
+
+    def starts(self):
+        path = self.state / "tracks.jsonl"
+        return [json.loads(x)["name"] for x in path.read_text(encoding="utf-8").splitlines()] if path.exists() else []
+
+    def test_시간을_넘겼어도_칸에_세션이_있으면_닫지_않고_확인을_청한다(self):
+        for why, row, renamed in (("뜨는 중이다", {"name": "shop-verify"}, []),
+                                  ("herdr가 포기한 뒤 이름 없이 떴다", {"agent": "claude"},
+                                   [("agent", "rename", "p9", "shop-verify")])):
+            with self.subTest(why):
+                self.setUp()
+                h = FakeHerdr()
+                h.fail[("agent", "start")] = "timeout"
+                h.after_start = [dict(row, pane_id="p9")]
+                self.assertEqual(self.open(h), 3)
+                self.assertEqual((self.closed(h), h.prompts()), ([], []))
+                self.assertEqual([c for c in h.calls if c[:2] == ("agent", "rename")], renamed)
+                self.assertEqual(self.starts(), ["shop-verify"])
+
+    def test_시간을_넘기고_목록도_못_읽으면_닫지_않는다(self):
+        h = FakeHerdr()
+        h.fail[("agent", "start")] = "timeout"
+        h.fail_after_start = {("agent", "list"): "timeout"}
+        self.assertEqual(self.open(h), 3)
+        self.assertEqual((self.closed(h), h.prompts()), ([], []))
+
+    def test_시간을_넘기고_칸에_세션이_없으면_만든_탭을_닫는다(self):
+        h = FakeHerdr()
+        h.fail[("agent", "start")] = "timeout"
+        h.after_start = [{"name": "other", "pane_id": "p1"}]
+        self.assertEqual(self.open(h), 1)
+        self.assertEqual(self.closed(h), [("tab", "close", "t9")])
+        self.assertEqual(self.starts(), [])
+
+
+class 진짜_명령으로_부를_때(임시_자리):
+    """가짜 herdr 명령을 진짜로 띄워 제한 시간을 본다. slow에 적힌 명령만 늦게 답한다."""
+
+    LIMIT_S, SLOW_S = 1.0, 2.0  # 보통 명령의 제한 시간과, 그것을 넘겨 답하는 시간
+
+    def herdr(self, slow):
+        exe = self.bin / "herdr"
+        exe.write_text(f'''#!/bin/sh
+echo "$*" >> "{self.tmp}/herdr.log"
+[ "$1 $2" = "{slow}" ] && sleep {self.SLOW_S}
+case "$1 $2" in
+  "workspace list") echo '{{"result":{{"workspaces":[{{"workspace_id":"w1","label":"seat"}}]}}}}' ;;
+  "tab create") echo '{{"result":{{"tab":{{"tab_id":"t9"}},"root_pane":{{"pane_id":"p9"}}}}}}' ;;
+  *) echo '{{"result":{{}}}}' ;;
+esac
+''', encoding="utf-8")
+        exe.chmod(0o755)
+        return seat.Herdr(None, timeout_s=self.LIMIT_S)
+
+    def test_세션이_늦게_떠도_herdr의_기다림_안이면_열린다(self):
+        self.claude_json.write_text('{"projects": {}}', encoding="utf-8")
+        args = types.SimpleNamespace(track="shop", role="verify", cwd=str(self.tmp), claude_args=[], prompt="첫 글")
+        self.assertEqual(self.quiet(seat.cmd_track, self.herdr("agent start"), args), 0)
+        log = (self.tmp / "herdr.log").read_text(encoding="utf-8")
+        self.assertNotIn("close", log)
+        self.assertIn("agent prompt shop-verify 첫 글", log)
+
+    def test_다른_명령은_늦으면_짧게_끊긴다(self):
+        h = self.herdr("agent list")
+        with self.assertRaises(seat.HerdrError) as caught:
+            h("agent", "list")
+        self.assertEqual(caught.exception.code, "timeout")
+
+    def test_세션_열기는_herdr가_먼저_포기한다(self):
+        h, seen = seat.Herdr(None), []
+        with mock.patch.object(seat.subprocess, "run", side_effect=lambda cmd, **kw: seen.append((cmd, kw["timeout"]))
+                               or types.SimpleNamespace(returncode=0, stdout="", stderr="")):
+            seat._agent_start(h, "shop-verify", "p9", "--session-id", "sid")
+            h("agent", "list")
+        (cmd, limit), (_, usual) = seen
+        self.assertGreater(limit, int(cmd[cmd.index("--timeout") + 1]) / 1000)
+        self.assertLess(cmd.index("--timeout"), cmd.index("--"))  # 뒤에 있으면 claude의 인자가 된다
+        self.assertEqual(usual, 10)
 
 
 # ---- 폴더 신뢰 설정 ----
