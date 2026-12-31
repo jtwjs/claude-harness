@@ -241,23 +241,31 @@ harness-studio에서 `rule_index.py list`로 봤다: `fsd.md` 8 · `react-compon
 | 탭은 화면이 생길 때만 만들고 보관 탭은 두지 않는다. | 탭은 화면이 생길 때만 만든다. 보드를 내릴 때는 지우지 않고 `지난 그림` 탭으로 옮긴다. 캔버스 소스는 git에 없어서, 지우면 되살릴 곳이 없다 |
 | **정본은 레포**: 캔버스 소스를 `.claude/design/canvas/`(…)에 커밋하고 **거기서 발행한다**. 캔버스 URL은 브리프 `디자인 URL`에 적는다. 레포에 캔버스가 이미 있으면 새로 만들지 않고 작업 탭을 추가한다 | **원본은 발행한 캔버스다.** 주소는 브리프 `디자인 URL`에 적는다. `.claude/design/canvas/`(`canvas.json` · `*.dc.html`)는 내려받은 사본이고 git이 무시한다. 브리프에 주소가 있으면 새로 만들지 않고 작업 탭을 추가한다 |
 | **발행 전에 원격 `canvas.json`을 읽어 머지한다** — … | 아래 「받기」와 「올리기」 |
-| **발행 1회 = 커밋 1개.** 커밋 메시지와 브리프 `디자인 URL`에 캔버스 버전을 적는다 | 올릴 때마다 브리프 `디자인 URL`에 캔버스 버전과 무엇을 바꿨는지 한 줄을 적어 커밋한다 |
+| **발행 1회 = 커밋 1개.** 커밋 메시지와 브리프 `디자인 URL`에 캔버스 버전을 적는다 | 올릴 때마다 브리프 `디자인 URL`에 캔버스 버전과 무엇을 바꿨는지 한 줄을 적어 커밋한다. 커밋 메시지에도 버전을 적는다 |
 
 더하는 글:
 
 ```markdown
-**받기** — 캔버스를 읽거나 고치는 단계(시안 그리기 · 시안 평가 · 계획 · 화면 대조)를 시작할 때 한다. 새 작업 폴더에는 사본이 없다.
+**주소가 없을 때** — 받지 않는다. `git ls-files .claude/design/canvas`에 파일이 나오면 그것이 아직 원본이다. 그 파일로 캔버스를 만들어 주소를 적고, `harness-init` 업그레이드 표의 「커밋한 캔버스」로 뺀다. 나오는 것이 없으면 새로 만든다. 만든 바로 뒤에 아래 「맞춘 표시」를 한다.
 
-1. 캔버스의 지금 버전을 본다. 사본 폴더의 `.version`과 같으면 여기서 끝낸다.
-2. `.version`이 있으면 `find .claude/design/canvas -type f -newer .claude/design/canvas/.version`을 돌린다. 나온 파일은 올리지 않은 고침이다. 임시 폴더에 복사해 둔다.
-3. 캔버스의 파일 목록을 보고 `project/` 아래를 모두 사본 폴더에 받는다. 목록에 없는 사본 파일은 지운다. 받은 파일 수가 목록과 같은지 센다. 다르면 빠진 것을 다시 받는다.
-4. 받은 버전을 `.version`에 적는다. 이 파일을 맨 끝에 쓴다. 2에서 복사해 둔 고침이 있으면 그 뒤에 다시 얹는다. 같은 보드가 양쪽에서 바뀌었으면 덮지 않고 묻는다.
+**받기** — 브리프에 주소가 있을 때, 캔버스를 읽거나 고치는 단계(시안 그리기 · 시안 평가 · 계획 · 화면 대조)를 시작하면서 한다. 새 작업 폴더에는 사본이 없다. 사본 폴더의 `.base/`는 마지막으로 맞춘 때의 파일이고, `.version`은 그때의 캔버스 버전이다.
 
-캔버스를 못 열면(권한 없음 · 주소 없음 · 오류) 멈추고 알린다. 옛 사본으로 이어 갈지는 사용자가 정한다.
+1. 캔버스의 지금 버전이 `.version`과 같으면 여기서 끝낸다.
+2. 캔버스의 파일 목록을 보고 `project/` 아래를 모두 레포 밖 임시 폴더에 받는다. 받은 파일 수가 목록과 같은지 센다. 다르면 빠진 것을 다시 받는다.
+3. 사본 폴더에 파일이 있는데 `.base/`가 없으면 사본 폴더를 레포 밖으로 옮겨 두고 받은 것을 넣는다. 옮겨 둔 것에만 있거나 내용이 다른 파일을 보이고, 어느 것을 쓸지 묻는다.
+4. `.base/`가 있으면 파일마다 셋(사본 · `.base/` · 받은 것)을 견준다.
+   - 캔버스만 바뀌었으면 받은 것으로 바꾼다. 캔버스에서 지웠고 사본이 `.base/`와 같으면 사본에서도 지운다
+   - 사본만 바뀌었거나 사본에만 있으면 그대로 둔다. 올리지 않은 고침이다
+   - 둘 다 바뀌었으면 덮지 않고 묻는다. `canvas.json`은 묻지 않고 합친다: 받은 것에 사본에서 더하거나 고친 보드 · 탭 줄만 넣는다. 같은 줄이 양쪽에서 바뀌었으면 묻는다
+5. 「맞춘 표시」를 한다.
 
-**올리기** — 고친 바로 뒤에 한다. 캔버스의 지금 버전이 `.version`과 같을 때만 그 버전을 바탕으로 올린다. 다르면 「받기」부터 다시 한다. 사람이 캔버스에서 옮긴 보드와 메모를 덮지 않으려는 것이다. 올린 뒤 새 버전을 `.version`에 적는다.
+**맞춘 표시** — 캔버스에 지금 있는 파일을 `.base/`에 복사하고, 맨 끝에 `.version`을 적는다. 올리지 않은 파일은 `.base/`에 넣지 않는다.
 
-캔버스 폴더를 git으로 관리하던 커밋이나 브랜치로 옮기기 전에 고친 것을 올린다. 오갈 때 git이 그 폴더의 파일을 묻지 않고 덮고 지운다. 돌아오면 다시 받는다.
+캔버스를 못 열면(권한 없음 · 오류) 멈추고 알린다. 옛 사본으로 이어 갈지는 사용자가 정한다.
+
+**올리기** — 고친 바로 뒤에 한다. 캔버스의 지금 버전이 `.version`과 같을 때만 그 버전을 바탕으로 올린다. 다르면 「받기」부터 다시 한다. 사람이 캔버스에서 옮긴 보드와 메모를 덮지 않으려는 것이다. 올라간 파일을 캔버스의 파일 목록에서 확인한 뒤 「맞춘 표시」를 한다. `.base/`와 `.version`은 올리지 않는다.
+
+브랜치를 옮기거나 작업 폴더를 지우기 전에 올린다. git은 무시한 파일이 남아 있어도 알리지 않고 작업 폴더를 지운다. 캔버스 폴더를 git으로 관리하던 커밋으로 옮기면 그 폴더의 파일을 덮고, 돌아올 때 지운다.
 ```
 
 ## 2. 다른 글
@@ -266,24 +274,26 @@ harness-studio에서 `rule_index.py list`로 봤다: `fsd.md` 8 · `react-compon
 |---|---|---|
 | `design-brief.md` 첫 문단 | **레포에 묶인 캔버스**에 시안을 그린다 | **레포마다 하나인 캔버스**에 시안을 그린다 |
 | 같은 글 §1 | 이미 있으면 `.claude/design/canvas/canvas.json`(레포 캔버스 — …) | 브리프에 캔버스 주소가 있으면 §4 「받기」를 한 뒤 `.claude/design/canvas/canvas.json`(…) |
-| 같은 글 §5 「그린 뒤」 | `.claude/design/canvas/` 커밋 + 브리프 `디자인 URL`에 캔버스 버전 | `.version`과 브리프 `디자인 URL`에 캔버스 버전 |
+| 같은 글 §5 「그린 뒤」 | `.claude/design/canvas/` 커밋 + 브리프 `디자인 URL`에 캔버스 버전 | 올리기 + 브리프 `디자인 URL`에 캔버스 버전을 적어 커밋 |
 | 같은 글 §6 | 그 파일 §3-b가 레포 캔버스를 읽는다 | 그 파일 §3-b가 캔버스를 읽는다 |
 | `design-critique.md` §0 | 레포 캔버스 소스 `.claude/design/canvas/` | 캔버스 사본 `.claude/design/canvas/`(먼저 `design-brief.md` §4 「받기」) |
-| 같은 절 「입력이 낡았는지」 | 보드의 마지막 커밋 날짜와 … 비교한다. 보드가 더 오래됐으면 평가 전에 알리고 원격 `canvas.json`과 머지·커밋한다(…). 머지할 수 없으면 | 브리프 `디자인 URL`의 마지막 버전 줄을 적은 커밋의 날짜와 … 비교한다. 보드가 더 오래됐으면 평가 전에 알리고 보드를 `DESIGN.md`에 맞춰 고쳐 올린다. 고칠 수 없으면 |
+| 같은 절 「입력이 낡았는지」 | 보드의 마지막 커밋 날짜와 … 비교한다. 보드가 더 오래됐으면 평가 전에 알리고 원격 `canvas.json`과 머지·커밋한다(…). 머지할 수 없으면 | 먼저 「받기」로 캔버스와 맞춘다. 캔버스가 마지막으로 바뀐 날짜와 … 비교한다. 캔버스가 더 오래됐으면 평가 전에 알리고 |
 | 같은 글 §3 `verdict: 승인` | §3-b가 레포 캔버스를 읽는다 | §3-b가 캔버스를 읽는다 |
 | `design-reconcile.md` §0 | 레포 캔버스 `.claude/design/canvas/`의 | 캔버스 사본 `.claude/design/canvas/`(먼저 `design-brief.md` §4 「받기」)의 |
 | 같은 글 §1 「판정」 | 시안은 **레포의 캔버스 파일**을 읽는다(…). 레포 사본이 원격보다 뒤처졌을 수 있으면 원격 `canvas.json`을 먼저 머지·커밋한다(…) | 시안은 **캔버스 사본**을 읽는다(서브에이전트도 읽을 수 있다) |
-| 같은 글 §3의 3 | 작업 탭을 지운다 — 이전 모습은 git 이력에 남는다 | 작업 탭의 보드를 `지난 그림` 탭으로 옮기고 작업 탭을 지운다 |
+| 같은 글 §3의 3 | 작업 탭을 지운다 — 이전 모습은 git 이력에 남는다 | 작업 탭에 남은 보드를 `지난 그림` 탭으로 옮기고 작업 탭을 지운다 |
+| 같은 글 §3의 1 | (첫머리에 더함) | 덮이는 옛 보드를 먼저 `지난 그림` 탭에 복사한다. 작업 탭의 `구현 · 지금 · ` 보드와 같으면 복사하지 않는다. 디자인 시스템 · 컴포넌트 탭도 같다 |
 | 같은 글 §3의 4 | 원격 머지 → 발행 → `.claude/design/canvas/` 커밋(캔버스 버전) | 올리기 → 브리프 `디자인 URL`에 캔버스 버전 |
-| `plan.md` §3-b 「읽기」 | 읽기는 **레포 캔버스** `.claude/design/canvas/` … 레포 파일이라 서브에이전트도 읽는다 | `design-brief.md` §4 「받기」를 한 뒤 **캔버스 사본** `.claude/design/canvas/`를 읽는다 … 내려받은 파일이라 서브에이전트도 읽는다 |
+| `plan.md` §3-b 「읽기」 | 읽기는 **레포 캔버스** `.claude/design/canvas/` … 레포 파일이라 서브에이전트도 읽는다 | 브리프에 캔버스 주소가 있으면 `design-brief.md` §4 「받기」를 한 뒤 **캔버스 사본** `.claude/design/canvas/`를 읽는다 … 내려받은 파일이라 서브에이전트도 읽는다 |
 | 같은 절 첫 문단 | 외부 시안만 있으면 그 글 §4대로 레포에 들인 뒤 평가한다 | 외부 시안만 있으면 그 글 §4대로 캔버스에 옮긴 뒤 평가한다 |
 | 같은 절 외부 시안 | 레포에 캔버스가 없고 … §4대로 레포에 들인다 | 브리프에 캔버스 주소가 없고 … §4대로 캔버스에 옮긴다 |
 | 같은 절 step 파일 | 「읽어야 할 파일」에 `캔버스 보드 파일 경로 + 탭 + 뷰포트` | 뒤에 더한다: 구현이 새 작업 폴더에서 돌면 첫 줄에 「캔버스 받기: `design-brief.md` §4」를 적는다. 사본은 새 폴더에 따라오지 않는다 |
 | `design-reference.md` 2 | `git check-ignore -q <캔버스 폴더>/Ref-<이름>.dc.html` … `.gitignore`에 `<캔버스 폴더>/Ref-*.dc.html`을 더하고 … `Ref-` 보드가 없으면 … | 같은 명령을 돌린다. 종료 1이고 `git ls-files <캔버스 폴더>`가 비었으면 `.gitignore`에 `<캔버스 폴더>/`를 더하고 알린 뒤 다시 돌린다. git이 이미 그 폴더를 관리하면 만들지 않고, 빼는 법(`harness-init` 업그레이드 표)을 알린다 |
+| `review.md` 「체크리스트」 | 파일(장부 · 캔버스 · 지도)을 고쳤으면 커밋하고 | 파일(장부 · 지도)을 고쳤으면 커밋하고(캔버스를 고쳤으면 올리고 브리프의 버전 줄을 커밋한다) |
 | `design-reference.md` 3 | `canvas.json`의 목록 줄은 커밋한다. | (지움) |
 | `sdd/SKILL.md` 다섯 곳 | 레포 캔버스 | 캔버스 |
 | `templates/.gitignore.append` | 캔버스 소스 … ignore 하지 않는다 — 레포와 같이 버전관리하는 자산이다. 남의 화면을 옮긴 `Ref-` 보드만 뺀다. / `.claude/design/canvas/Ref-*.dc.html` | 캔버스의 원본은 발행한 캔버스다. 이 폴더는 내려받은 사본이라 커밋하지 않는다. / `.claude/design/canvas/` |
-| `dotfiles/.gitignore` | 같은 옛 주석(무시 줄은 없음) | 위와 같은 주석과 줄 |
+| `dotfiles/.gitignore` · 루트 `.gitignore` | 같은 옛 주석(무시 줄은 없음) | 위와 같은 주석과 줄 |
 
 `sdd/SKILL.md`는 지시문 목록에 없던 파일이다. 「레포 캔버스」라는 말만 고친다. 안 고치면 스킬의 첫 글이 옛 원본을 가리킨다.
 
@@ -291,17 +301,20 @@ harness-studio에서 `rule_index.py list`로 봤다: `fsd.md` 8 · `react-compon
 
 | 대상 | 어떻게 |
 |---|---|
+| `.gitignore`(있는 행에 더함) | 캔버스 폴더 줄(`.claude/design/canvas/`)은 여기서 넣지 않는다. 커밋한 캔버스가 없으면 넣고, 있으면 「커밋한 캔버스」 행에서만 다룬다 |
 | 커밋한 캔버스(`git ls-files .claude/design/canvas`에 나옴) | 원본이 발행한 캔버스로 바뀌었다고 알리고 아래 「커밋한 캔버스 빼기」를 한다. 거절하면 그대로 두고 끝 보고에 「캔버스: 레포에 있음」을 적는다 |
 
 ```markdown
 **커밋한 캔버스 빼기**
 
 1. 브리프 `디자인 URL`에 캔버스 주소가 없거나 열리지 않으면 빼지 않는다. 레포의 파일이 하나뿐인 원본이다. 알리고 끝낸다.
-2. 캔버스의 파일을 레포 밖 임시 폴더에 모두 받아 `.claude/design/canvas/`와 견준다. 레포에만 있는 파일과 내용이 다른 파일을 보인다. 파일마다 캔버스에 올릴지, git 기록에만 둘지 묻는다. `Ref-`로 시작하는 파일은 올리지 않는다.
-3. 🙋 승인 뒤 `git rm -r -q --cached .claude/design/canvas`를 돌린다. 파일은 폴더에 남는다. `.gitignore`의 옛 주석과 `Ref-` 줄을 새 두 줄로 바꾸고, `.version`에 지금 버전을 적는다.
+2. 캔버스의 파일을 레포 밖 임시 폴더에 모두 받아 `.claude/design/canvas/`와 견준다. 레포에만 있는 파일과 내용이 다른 파일을 보인다. 파일마다 캔버스에 올릴지, git 기록에만 둘지 묻는다. git에 없는 파일(`Ref-` 보드 등)은 git 기록에 없다고 알린다. 올리기로 한 것을 올리고 캔버스의 파일 목록에서 확인한다.
+3. 🙋 승인 뒤 `git rm -r -q --cached .claude/design/canvas`를 돌린다. 파일은 폴더에 남는다. `.gitignore`의 옛 주석과 `Ref-` 줄을 새 두 줄로 바꾸고, `design-brief.md` §4 「맞춘 표시」를 한다.
 4. 브리프 `디자인 URL`에 두 줄을 적는다: 원본은 발행한 캔버스라는 것 · 빼기 전 마지막 커밋(`git show <sha>:.claude/design/canvas/<파일>`로 꺼낸다).
 5. 다른 작업 폴더가 이 커밋을 받으면 그 폴더의 캔버스 파일이 사라진다고 알린다. 거기 올리지 않은 고침이 있으면 먼저 올린다.
 ```
+
+harness-studio와 다른 점: `.base/`를 더 둔다. `.version`의 시각만으로 「올리지 않은 고침」을 가르면, 올리다 빠진 파일이 다음 받기에서 지워진다(새 맥락의 견주기에서 찾음). git이 무시한 파일이 든 작업 폴더를 `git worktree remove`가 말없이 지우는 것은 임시 레포에서 봤다.
 
 위험: 캔버스를 지우거나 잘못 덮으면 그 뒤의 그림은 레포에서 되살릴 수 없다(중간). 올릴 때 바탕 버전을 견주는 것과 `지난 그림` 탭이 줄인다. 캔버스를 통째로 지우는 일은 못 막는다.
 
@@ -325,21 +338,22 @@ harness-studio에서 `rule_index.py list`로 봤다: `fsd.md` 8 · `react-compon
 
 | 자리 | 옛 글 | 새 글 |
 |---|---|---|
-| `e2e.md` `e2e-import-fixtures` | 스펙은 `test` · `expect`를 `e2e/fixtures`에서 import 한다. | 스펙은 `describe` · `context` · `it` · `expect`를 `e2e/fixtures`에서 import 한다. |
-| `e2e.md` `e2e-titles` | 제목은 `describe("Feature: …")` > `describe("Scenario: …")` > `test("…된다")`로 쓴다 | 제목은 `testing.md` 「BDD 3계층」대로 쓴다. `describe`에는 화면이나 흐름을 쓴다. `Feature:` · `Scenario:`는 붙이지 않는다. 층이 이미 뜻을 드러낸다 |
-| `e2e.md` 「구조」의 폴더 줄 | `e2e/fixtures/index.ts`(`test.extend`로 POM 주입) | `e2e/fixtures/index.ts`(`it = test.extend(…)`로 POM 주입. `describe`와 `context`는 둘 다 `it.describe`다. `test`는 내보내지 않는다) |
-| `testing.md` `test-name-layers` | 단위 테스트든 통합 테스트든 같다. E2E(…)에는 이 줄과 … 걸지 않는다. E2E의 제목은 `e2e.md`가 있으면 그 규칙을 따른다. | 단위 · 통합 · E2E가 모두 같다. |
-| `testing.md` 별명 문단 | (E2E 말 없음) | 문단 끝에 더한다: E2E는 `e2e/fixtures/index.ts`가 세 이름을 내보낸다 |
+| `e2e.md` `e2e-import-fixtures` | 스펙은 `test` · `expect`를 `e2e/fixtures`에서 import 한다. | 스펙은 `describe` · `context` · `it` · `expect`를 E2E 폴더의 `fixtures/index.ts`에서 import 한다. 그 파일이 없으면 이름만 내보내는 파일을 만든다: `it = test` · `describe = test.describe` · `context = test.describe` · `expect`. 아래 「이 레포 현황」이 「지금 방식」인 레포도 이 파일은 만든다 |
+| `e2e.md` `e2e-titles` → 새 id `e2e-name-layers`(뜻이 바뀌어 옛 id는 `retired`) | 제목은 `describe("Feature: …")` > `describe("Scenario: …")` > `test("…된다")`로 쓴다 | 제목은 `testing.md` 「BDD 3계층」대로 쓴다. `describe`에는 화면이나 흐름을 쓴다. `Feature:` · `Scenario:`는 붙이지 않는다. 층이 이미 뜻을 드러낸다. 옛 꼴의 스펙에 테스트를 더할 때는 그 파일만 세 층으로 옮긴다 |
+| `e2e.md` 「구조」의 폴더 줄 | `e2e/fixtures/index.ts`(`test.extend`로 POM 주입) | `e2e/fixtures/index.ts`(`it = test.extend(…)`로 POM 주입. `describe`와 `context`는 둘 다 `it.describe`다. `test`는 가져다 쓰는 옛 스펙이 있을 때만 같이 내보내고, 다 옮기면 뺀다) |
+| `testing.md` `test-name-layers` | 단위 테스트든 통합 테스트든 같다. E2E(…)에는 이 줄과 … 걸지 않는다. E2E의 제목은 `e2e.md`가 있으면 그 규칙을 따른다. | 단위 · 통합 · Playwright E2E가 모두 같다. |
+| `testing.md` 별명 문단 | (E2E 말 없음) | 문단 끝에 더한다: Playwright는 E2E 폴더의 `fixtures/index.ts`가 세 이름을 내보낸다(`e2e.md`의 `e2e-import-fixtures`) |
 | `testing.md` `test-it-only` | E2E는 Playwright의 `test`를 쓴다 | (지움) |
-| `harness-init` 2-b | E2E 폴더 이름이 `e2e`가 아니면 세 규칙에 모두 `["error", { "e2eFolders": ["<폴더>"] }]`로 적는다 | Playwright가 있으면 fixture 파일에 세 이름을 더한다. 옛 스펙은 아래 「옛 위반 묶기」로 같이 묶는다 |
-| `harness-init` 업그레이드 표 「테스트 세 층」 | (E2E 말 없음) | 더한다: 린트 설정의 `e2eFolders`를 지운다. 새 판은 그 칸을 받지 않아 린트가 시작하지 못한다. 옛 E2E 스펙의 위반은 묶고, 고치는 일은 따로 정한다 |
+| `harness-init` 2-b | E2E 폴더 이름이 `e2e`가 아니면 세 규칙에 모두 `["error", { "e2eFolders": ["<폴더>"] }]`로 적는다 | Playwright가 있으면 별명 파일로 E2E 폴더의 `fixtures/index.ts`를 쓴다. 있으면 세 이름을 더하고 `test`는 옛 스펙이 쓰는 동안 남긴다. 없으면 이름만 내보내는 파일을 만든다. 옛 스펙의 위반은 아래 「옛 위반 묶기」로 묶는다 |
+| `harness-init` 업그레이드 표 「테스트 세 층」 | (E2E 말 없음) | 더한다: 별명에는 E2E의 `fixtures/index.ts`도 든다(2-b). `testing.md`의 세 층 줄과 `e2e.md`의 `e2e-import-fixtures` · `e2e-name-layers`는 같이 받거나 같이 거절한다. 린트 규칙 파일을 새 판으로 바꿨을 때만 설정의 `e2eFolders`를 지운다. 새 판은 그 칸을 받지 않아 린트가 시작하지 못한다. 옛 E2E 스펙의 위반은 묶고, 옮기는 일은 따로 정한다 |
+| `testing-fe.md` 「이 레포 현황」 끝 | 「지금 방식」인 줄은 새 인프라를 들이지 않는다. | 뒤에 더한다: 이름만 내보내는 별명 파일(`bdd.ts` · E2E의 `fixtures/index.ts`)은 인프라로 치지 않는다. |
 | `kits/README.md` · 세 kit의 README | `test` · `expect`를 쓴다 | `describe` · `context` · `it` · `expect`를 쓴다 |
 
 ## 3. 고칠 코드
 
 | 자리 | 바뀌는 것 |
 |---|---|
-| `test-layers` 네 벌(틀 1 · kit 3) | E2E를 빼는 코드와 `e2eFolders` 칸을 지운다. `test.describe(…)` · `it.describe(…)`도 선언으로 읽는다. 지금은 못 읽어서, 옛 꼴로 쓴 스펙의 층을 놓친다 |
+| `test-layers` 네 벌(틀 1 · kit 3) | E2E를 빼는 코드와 `e2eFolders` 칸을 지운다. `test.describe(…)` · `it.describe(…)`도 선언으로 읽는다. 지금은 못 읽어서, 옛 꼴로 쓴 스펙의 층을 놓친다. 안내 글에 「E2E는 `fixtures/index.ts`에서」를 더한다 |
 | `kits/react-vite/eslint-rules/test-layers.test.js` | 「E2E 예외」 묶음을 「E2E도 본다」로 바꾼다 |
 | 세 kit의 `e2e/fixtures/index.ts` | 세 이름을 내보내고 `test`는 내보내지 않는다 |
 | 세 kit의 스펙 세 개 | Feature · Scenario를 세 층으로 옮긴다 |
