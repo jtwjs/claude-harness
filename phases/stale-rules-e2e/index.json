@@ -43,8 +43,9 @@
     {
       "step": 6,
       "name": "alias-may-be-missing",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "구현 3a7110f8 · 규칙 글 셋만 깐 가짜 레포에서 rule_index.py check: fixtures/index.ts 알림 3개 → 0개, e2e/fixtures/index.ts 알림 1개는 남음 · syntax-check.sh 종료 0"
     }
   ],
   "reviews": [
@@ -55,7 +56,7 @@
         {
           "grade": "🟡",
           "text": "f4002b4-1 새로 가리킨 별명 파일을 규칙 검사가 없어도 되는 파일로 모른다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟢",
