@@ -30,9 +30,7 @@
   },
 
   "test": {
-    "$comment": "bddAlias 가 false 면 테스트를 쓰는 세션은 별칭 파일을 심지 않고 중첩 describe 로 3계층을 만든다.",
-    "runner": "",
-    "bddAlias": false
+    "runner": ""
   },
 
   "ci": {

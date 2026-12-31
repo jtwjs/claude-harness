@@ -5,7 +5,7 @@ name: kits
 on:
   push:
     branches: ["**"]
-    paths: ["kits/**", ".github/workflows/kits.yml", "scripts/front-kits-check.py"]
+    paths: ["kits/**", ".github/workflows/kits.yml", "scripts/front-kits-check.py", "plugins/claude-harness/templates/eslint-rules/**"]
 
 jobs:
   kotlin-spring:
@@ -149,7 +149,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: same files as fullstack/apps/web # 두 웹 kit 에 같이 있는 파일은 허용한 줄 말고는 같다
+      - name: same files as fullstack/apps/web # 두 웹 kit 에 같이 있는 파일은 허용한 줄 말고는 같다. 웹 kit 셋의 린트 규칙 사본은 플러그인 틀과 같다
         run: python3 scripts/front-kits-check.py
 
   ci-gate:

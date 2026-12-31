@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""웹 시작 틀 둘(kits/react-vite · kits/fullstack/apps/web)에 같이 있는 파일이 같은지 본다.
+"""웹 시작 틀 둘(kits/react-vite · kits/fullstack/apps/web)에 같이 있는 파일이 같은지 본다. 린트 규칙 틀과 웹 kit 셋의 사본이 같은지도 본다.
 
 부르는 곳은 둘이다: kit 검사(.github/workflows/kits.yml)와 로컬 검증(scripts/hook-scenes.py).
 허용한 차이는 FRONT_ALLOWED에 줄 글자로 적는다. 한쪽 틀에만 있는 파일은 보지 않고, 표준 오류에 수만 낸다.
+린트 규칙 사본(LINT_COPIES)에는 허용한 차이가 없다. 사본이 없어도 어긋남이다.
 
 쓰는 법: python3 scripts/front-kits-check.py
-종료 코드: 0 같다 · 1 허용 밖 차이가 있거나, 견줄 파일을 하나도 못 찾았다
+종료 코드: 0 같다 · 1 허용 밖 차이나 어긋난 사본이 있거나, 견줄 파일을 하나도 못 찾았다
 """
 import difflib
 import os
@@ -30,6 +31,13 @@ FRONT_ALLOWED = [
     ("vite.config.ts", "a", "    // 주소는 백엔드 로컬 포트로 바꾼다. 운영도 같은 출처(리버스 프록시가 /api 를 백엔드로)로 둔다."),
     ("vite.config.ts", "b", "    // 같은 출처: 브라우저는 /api 로만 부르고 dev 서버가 api 로 넘긴다. 그래서 api 에 CORS 설정이 없다."),
     ("vite.config.ts", "b", "    // 운영도 같은 출처(리버스 프록시가 /api 를 api 로)로 둔다."),
+]
+
+LINT_TEMPLATE = "plugins/claude-harness/templates/eslint-rules/test-layers.mjs"
+LINT_COPIES = [
+    f"{FRONT_A}/eslint-rules/test-layers.js",
+    f"{FRONT_B}/eslint-rules/test-layers.js",
+    "kits/nextjs/eslint-rules/test-layers.mjs",
 ]
 
 
@@ -70,6 +78,27 @@ def check_front(overrides, notes):
                     bad.append(f"✗ 프론트 틀: {where}/{rel}:{start + k + 1} 허용 밖 차이 {text[:80]!r}")
     for rel, side, text in sorted(allowed - seen):
         bad.append(f"✗ 프론트 틀: 허용 줄이 차이에 없다({rel} · {side}) {text[:80]!r} — 허용 목록을 줄인다")
+    return bad + check_lint_copies(overrides, notes)
+
+
+def check_lint_copies(overrides, notes):
+    try:
+        want = read_text(LINT_TEMPLATE, overrides).splitlines(keepends=True)
+    except FileNotFoundError:
+        return [f"✗ 린트 규칙 사본: 틀 {LINT_TEMPLATE}이 없다"]
+    bad, compared = [], 0
+    for rel in LINT_COPIES:
+        try:
+            got = read_text(rel, overrides).splitlines(keepends=True)
+        except FileNotFoundError:
+            bad.append(f"✗ 린트 규칙 사본: {rel}이 없다 — {LINT_TEMPLATE}을 복사한다")
+            continue
+        compared += 1
+        if got == want:
+            continue
+        line = next((i for i, (a, b) in enumerate(zip(want, got), 1) if a != b), min(len(want), len(got)) + 1)
+        bad.append(f"✗ 린트 규칙 사본: {rel}:{line} 틀과 다르다 — 고칠 것은 {LINT_TEMPLATE}에서 고치고 다시 복사한다")
+    notes.append(f"린트 규칙 사본: 틀과 견준 파일 {compared}개")
     return bad
 
 

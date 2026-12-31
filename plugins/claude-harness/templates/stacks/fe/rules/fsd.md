@@ -17,6 +17,8 @@ checked: 2026-12-20
 - **[dep-named-exports]** `export default` · `export *`를 쓰지 않는다(예외: Storybook이 요구하는 `*.stories.tsx` · `.storybook/`). 쓰면 안쪽 이름이 저절로 공개된다 (장치: eslint `no-restricted-syntax` "ExportDefaultDeclaration" @ `**/*.ts*` · eslint `no-restricted-syntax` "ExportAllDeclaration" @ `**/*.ts*`)
 - **[dep-no-test-data]** 본문 코드에서 픽스처 · MSW 핸들러를 import 하지 않는다. 예외는 `app/main.tsx`가 개발 환경일 때만(`import.meta.env.DEV`) 하는 동적 import 하나다. 그 밖에서 하면 가짜 데이터가 운영에 나간다 (장치: eslint `no-restricted-imports` "fixtures" @ `**/*.ts*`)
 
+entity끼리 여는 자리는 `entities/{제공}/@x/{소비}.ts` 하나다. 한 방향일 때만 연다
+
 위 레이어는 아래 레이어를 건너뛰어 써도 된다(`pages` → `entities`). 두 슬라이스가 서로 필요하면 경계를 다시 가른다. (냄새 예외 `leaky_boundary`)
 
 린트 설정을 고치면 일부러 어긴 코드를 넣어 실제로 막는지 본다. 뒤 블록이 앞 블록의 금지를 통째로 덮어 조용히 꺼진다.

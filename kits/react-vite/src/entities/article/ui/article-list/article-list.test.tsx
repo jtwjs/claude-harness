@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { context } from "@/shared/test/bdd";
 import { draftArticle, publishedArticle } from "../../fixtures";
 import { ArticleList } from "./article-list";
 
@@ -12,8 +13,10 @@ describe("ArticleList", () => {
     expect(screen.getByText("2026-01-02 00:30")).toBeInTheDocument();
   });
 
-  it("비어 있으면 안내 문구", () => {
-    render(<ArticleList articles={[]} />);
-    expect(screen.getByText("기사가 없습니다.")).toBeInTheDocument();
+  context("기사가 없는 경우", () => {
+    it("안내 문구를 보여 준다", () => {
+      render(<ArticleList articles={[]} />);
+      expect(screen.getByText("기사가 없습니다.")).toBeInTheDocument();
+    });
   });
 });

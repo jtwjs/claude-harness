@@ -46,7 +46,8 @@ PLUGIN = Path(__file__).resolve().parent.parent
 TEMPLATES = PLUGIN / "templates"
 HOOK_FILE = PLUGIN / "hooks" / "deny-patterns.yaml"
 LEDGER = re.compile(r"(?:(?:frontend|backend)[\w-]*|operations|design)\.md\Z")
-MADE_LATER = (".claude/observations.md",)   # 쓰면서 생기는 파일. 없어도 깨진 것이 아니다
+# 쓰면서 생기는 파일과, 레포에 따라 하나만 있거나 둘 다 없는 테스트 별명 파일. 없어도 깨진 것이 아니다
+MAY_BE_MISSING = (".claude/observations.md", "src/shared/test/bdd.ts", "src/test/bdd.ts")
 GAP_FOLDERS = 20   # gaps 가 내는 폴더 줄의 상한
 
 ID = r"[a-z0-9]+(?:-[a-z0-9]+)+"
@@ -624,7 +625,14 @@ class Verify:
         self.cache = {}
 
     def app_of(self, path):
-        return next((a for a in self.apps if under(a, path)), None)
+        """이 파일을 보는 verify 명령의 앱. 팩 루트 밖이어도 명령이 있으면 그 명령의 폴더다."""
+        app = next((a for a in self.apps if under(a, path)), None)
+        if app is not None:
+            return app
+        if not self.by_app:
+            return "."
+        folders = [posixpath.normpath(k) for k, v in self.cfg.items() if isinstance(v, dict)]
+        return max((f for f in folders if under(f, path)), key=len, default=None)
 
     def calls(self, app):
         """(부르는 자리들, 못 따라간 명령)."""
@@ -1267,7 +1275,7 @@ def cmd_check(files, rules, project, root, template, as_js, removed=()):
                 continue
             done.add(ref)
             if ref.startswith(".claude/"):
-                if ref not in MADE_LATER and not (template_has(ref) if template else (root / ref).exists()):
+                if ref not in MAY_BE_MISSING and not (template_has(ref) if template else (root / ref).exists()):
                     if LEDGER.match(ref.removeprefix(".claude/rules/")):   # 장부는 안 깔 수 있다
                         notes.append(f"{f['shown']}:{no} 장부 없음: {ref}")
                     else:
@@ -1277,9 +1285,10 @@ def cmd_check(files, rules, project, root, template, as_js, removed=()):
                 continue
             real = [ref] if (root / ref).is_file() else [x for x in project.files if x.endswith("/" + ref)]
             if not real:
-                if not ref.startswith(".claude/"):
+                was_removed = any(("/" + x).endswith("/" + ref) for x in removed)   # 앱 폴더를 빼고 짧게 적은 것도 맞춘다
+                if not ref.startswith(".claude/") and (was_removed or ref not in MAY_BE_MISSING):
                     notes.append(f"{f['shown']}:{no} 깨짐: {ref} 가 없음")
-                    if any(("/" + x).endswith("/" + ref) for x in removed):   # 앱 폴더를 빼고 짧게 적은 것도 맞춘다
+                    if was_removed:
                         gone.append(notes[-1])
                 continue
             for x in real if head.get("checked") else []:

@@ -184,9 +184,9 @@ const noMultilineJsxArrow = {
 };
 const noGivenWhenThenPrefix = {
   selector:
-    "CallExpression:matches([callee.name=/^(describe|it|test)$/], [callee.object.name=/^(describe|it|test)$/]) > Literal.arguments:first-child[value=/^(Given|When|Then):/]",
+    "CallExpression:matches([callee.name=/^(describe|context|it|test)$/], [callee.object.name=/^(describe|context|it|test)$/]) > Literal.arguments:first-child[value=/^(Given|When|Then):/]",
   message:
-    "테스트 이름에 Given: · When: · Then: 접두를 붙이지 말고 문장으로 쓴다 — describe · it 계층이 이미 전제 · 결과를 나눈다",
+    "테스트 이름에 Given: · When: · Then: 접두를 붙이지 말고 문장으로 쓴다 — describe · context · it 계층이 이미 뜻을 나눈다",
 };
 
 // no-restricted-syntax 도 뒤 설정이 앞 설정을 덮어쓰므로 파일 종류마다 전체 목록을 만든다
@@ -377,8 +377,26 @@ const eslintConfig = defineConfig([
     rules: { "no-restricted-syntax": restrictedSyntax() },
   },
   {
-    files: ["src/**/*.test.*"],
+    // 테스트 세 층(harness rules test-name-layers). local 규칙 셋은 E2E 를 스스로 뺀다
+    files: ["**/*.{test,spec}.{ts,tsx}"],
+    plugins: { local },
+    rules: {
+      "no-restricted-syntax": ["error", noGivenWhenThenPrefix],
+      "local/test-condition-in-context": "error",
+      "local/test-describe-target": "error",
+      "local/test-it-only": "error",
+    },
+  },
+  {
+    // 세 층 블록이 덮은 목록을 src · app 테스트에서 전체로 되돌린다
+    files: ["src/**/*.test.*", "src/**/*.spec.{ts,tsx}"],
     rules: { "no-restricted-syntax": restrictedSyntax(noGivenWhenThenPrefix) },
+  },
+  {
+    files: ["app/**/*.{test,spec}.{ts,tsx}"],
+    rules: {
+      "no-restricted-syntax": ["error", noProcessEnv, noGivenWhenThenPrefix],
+    },
   },
   {
     // 폴더 · 파일 이름은 kebab-case — 대소문자만 다른 이름이 생기면 대소문자를 안 가리는 파일 시스템에서 git 이 꼬인다.

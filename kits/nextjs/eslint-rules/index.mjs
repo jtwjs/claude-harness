@@ -6,6 +6,11 @@ import { hooksOrder } from "./hooks-order.mjs";
 import { noMutationInSetState } from "./no-mutation-in-set-state.mjs";
 import { oneExportedComponent } from "./one-exported-component.mjs";
 import { relativeImport } from "./relative-import.mjs";
+import {
+  testConditionInContext,
+  testDescribeTarget,
+  testItOnly,
+} from "./test-layers.mjs";
 
 export const local = {
   meta: { name: "local" },
@@ -16,5 +21,8 @@ export const local = {
     "no-mutation-in-set-state": noMutationInSetState,
     "one-exported-component": oneExportedComponent,
     "relative-import": relativeImport,
+    "test-condition-in-context": testConditionInContext,
+    "test-describe-target": testDescribeTarget,
+    "test-it-only": testItOnly,
   },
 };
