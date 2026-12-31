@@ -58,7 +58,7 @@
       "name": "harness-init-text",
       "status": "completed",
       "tdd": false,
-      "summary": "테스트 1d0ffec8624f6f5f24c414fccd6692777d2374de · 구현 b2671f85 · 1075286b · 5eaecc08. 글자가 승인된 것과 같다"
+      "summary": "테스트 1d0ffec8624f6f5f24c414fccd6692777d2374de · 구현 b2671f85 · 1075286b · 5eaecc08. 글자가 승인된 것과 같다 · 6425d62e(승인된 네 문장)"
     },
     {
       "step": 9,
@@ -87,14 +87,14 @@
       "status": "completed",
       "tdd": false,
       "kind": "measure",
-      "summary": "웹 kit 셋: 위반 파일을 넣어 세 규칙과 접두 금지의 오류를 보고 지움(`pnpm exec eslint`) · 임시 bun:test 서버(TypeScript 7.1.2, 설치 글의 설정 예를 글에서 뽑아 씀): AC-2~6 · 8 · 14~17 · 21 · 24~29의 위반과 통과가 모두 맞음. 묶은 뒤 0, 하나 더하면 1, 하나 고치면 2, 줄인 뒤 0 · 관측 도구 레포의 사본: test-it-only 764 · test-describe-target 570(75파일), 묶은 뒤 린트 0. `rule_index.py list`는 test-name-no-prefix · test-beside-target · 새 규칙 셋이 모두 켜짐, 약 1초. `rule_lay.py lift`는 새 규칙 셋을 옮김, 고칠 것 없음 · 새 맥락 에이전트 셋이 임시 레포 일곱에서 설치 글을 따라 함(AC-18 · 19 · 22 · 23): 모두 바라던 결과. 추측한 곳 가운데 넷은 설치 글을 고칠지 묻는 중 · 찾은 결함: typescript-eslint가 TypeScript 7을 못 읽음(설치 글에 더함), 별명 경로의 틀린 깨짐 알림(step 13) · 미확인: Kotlin 시험(AC-20)은 이 컴퓨터에 Java 21이 없고 Docker가 꺼져 있어 push 뒤 kit CI로 본다"
+      "summary": "웹 kit 셋: 위반 파일을 넣어 세 규칙과 접두 금지의 오류를 보고 지움(`pnpm exec eslint`) · 임시 bun:test 서버(TypeScript 7.1.2, 설치 글의 설정 예를 글에서 뽑아 씀): AC-2~6 · 8 · 14~17 · 21 · 24~29의 위반과 통과가 모두 맞음. 묶은 뒤 0, 하나 더하면 1, 하나 고치면 2, 줄인 뒤 0 · 관측 도구 레포의 사본: test-it-only 764 · test-describe-target 570(75파일), 묶은 뒤 린트 0. `rule_index.py list`는 test-name-no-prefix · test-beside-target · 새 규칙 셋이 모두 켜짐, 약 1초. `rule_lay.py lift`는 새 규칙 셋을 옮김, 고칠 것 없음 · 새 맥락 에이전트 셋이 임시 레포 일곱에서 설치 글을 따라 함(AC-18 · 19 · 22 · 23): 모두 바라던 결과. 추측한 곳 가운데 넷은 설치 글을 고칠지 묻는 중 · 찾은 결함: typescript-eslint가 TypeScript 7을 못 읽음(설치 글에 더함), 별명 경로의 틀린 깨짐 알림(step 13) · 미확인: Kotlin 시험(AC-20)은 이 컴퓨터에 Java 21이 없고 Docker가 꺼져 있어 push 뒤 kit CI로 본다 · 고친 글을 새 맥락으로 다시 따라 함(모노레포 · 옛 칸이 남은 레포 · 옛 틀을 못 찾는 레포): 셋 다 린트 0, 고친 린트 파일은 덮지 않고 물음"
     },
     {
       "step": 13,
       "name": "rule-index-alias-path",
       "status": "completed",
       "tdd": false,
-      "summary": "테스트 1d0ffec8624f6f5f24c414fccd6692777d2374de · 구현 efa816b7. 별명이 한 자리에만 있는 레포 둘과 없는 레포에서 bdd.ts 깨짐 0줄, 다른 없는 경로는 그대로 깨짐"
+      "summary": "테스트 1d0ffec8624f6f5f24c414fccd6692777d2374de · 구현 efa816b7. 별명이 한 자리에만 있는 레포 둘과 없는 레포에서 bdd.ts 깨짐 0줄, 다른 없는 경로는 그대로 깨짐. 예외 전후를 견줌: 같은 줄의 없는 경로와 이름이 비슷한 경로 셋은 전처럼 깨짐"
     }
   ]
 }

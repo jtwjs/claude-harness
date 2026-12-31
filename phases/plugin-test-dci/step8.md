@@ -62,7 +62,7 @@
 
 ## Acceptance Criteria
 
-- `git grep -n bddAlias -- plugins kits scripts evals`가 0줄
+- `git grep -n bddAlias -- plugins kits scripts evals`가 1줄(업그레이드 표가 옛 칸을 지우라고 적은 줄뿐이다)
 - 옮긴 줄이 표의 「바꾼 뒤」와 글자까지 같다. 검증 세션이 견준다
 - 더한 설정 예로 만든 `eslint.config.mjs`가 임시 서버 레포에서 돈다. 검증 세션이 step 12에서 본다
 - `bash scripts/syntax-check.sh` 종료 0
