@@ -658,6 +658,47 @@ for name, posted, left, kinds in (("올림", True, {}, False), ("안 올림", Fa
 """
 
 
+# 바뀐 파일 150개까지는 목록을 글에 싣고, 151개부터 git 폴더의 파일로 쓴다. 빠지는 파일은 없다
+CALL_MANY = r"""
+import os, re, subprocess, sys
+repo, scripts = sys.argv[1:3]
+def git(*a):
+    return subprocess.run(["git", "-c", "core.quotePath=false", *a], cwd=repo, capture_output=True, text=True, check=True).stdout
+def put(name, text):
+    os.makedirs(os.path.dirname(os.path.join(repo, name)), exist_ok=True)
+    with open(os.path.join(repo, name), "w", encoding="utf-8") as f:
+        f.write(text)
+def save(said):
+    git("add", "-A"), git("commit", "-q", "-m", said)
+branch = git("rev-parse", "--abbrev-ref", "HEAD").strip()
+git("checkout", "-q", "main")
+put(".claude/rules/sample.md", "# 견본\n\n- **[sample-rule]** 견본 규칙이다\n")
+save("규칙"), git("push", "-q", "origin", "main"), git("checkout", "-q", branch), git("rebase", "-q", "main")
+def look(name, script, *args):
+    r = subprocess.run([sys.executable, os.path.join(scripts, script), *args], cwd=repo, capture_output=True, text=True)
+    lines = r.stdout.splitlines()
+    at = next(i for i, ln in enumerate(lines) if ln.startswith(name + ":"))
+    m = re.fullmatch(name + r": (/.+) \((\d+)개\)", lines[at])
+    if m:
+        inside = os.path.realpath(m[1]).startswith(os.path.realpath(os.path.join(repo, ".git")) + os.sep)
+        with open(m[1], encoding="utf-8") as f:
+            got = f.read().splitlines()
+        shape = "파일" + (" 안" if inside else " 밖") + (" 개수 맞음" if int(m[2]) == len(got) else " 개수 다름")
+    else:
+        rest = lines[at + 1:]
+        got = rest[:next((i for i, ln in enumerate(rest) if not ln.startswith("- ")), len(rest))]
+        shape = "글"
+    want = {"- " + os.path.join(os.path.realpath(repo), f) for f in git("diff", "--name-only", "--no-renames", "-z", "origin/main...HEAD").split("\0") if f}
+    print(script, len(got), shape, "빠짐 없음" if {"- " + os.path.realpath(g[2:]) for g in got} == want else "빠짐", "종료", r.returncode)
+for total in (150, 151):
+    for i in range(total - 1):   # src/app.py 가 하나 있다
+        put(f"src/m{i}.py", f"print({i})\n")
+    save(str(total))
+    look("FILES", "review_call.py", "--base", "origin/main")
+    look("TARGET", "judge_call.py", "구현", "--base", "origin/main")
+"""
+
+
 def no_record(why):
     """리뷰 기록 때문에 통과하지 못함: 첫 줄은 report, 둘째 줄은 「리뷰 기록」으로 시작하는 그 까닭이다."""
     return {"rc": 1, "out_has": ["report\n리뷰 기록", why]}
@@ -1311,6 +1352,9 @@ SCENES = [
     # 받은 글에 FILES 줄이 없으면 읽은 범위 칸이 없고, DIFF 가 없음이면 diff 키만 없다. ROOT 줄이 없으면 레포 최상위 폴더 기준이다
     rvt("rvt-read-no-files", "AC-1", "nofiles", has('"tools": {', lacks=['"read"'])),
     rvt("rvt-read-no-diff", "AC-1", "nodiff", has(block("read", '"given": 1', '"tool": 1', '"grep": []', '"shell": []', '"none": []'), lacks=['"diff"'])),
+    # 목록이 파일이면 그 파일로 센다. 못 믿는 목록(없음 · 링크 · git 폴더 밖 · 개수가 다름)은 0이 아니라 칸이 없다
+    rvt("rvt-read-list-file", "AC-1", "listfile", has(block("read", '"given": 2', '"tool": 1', '"grep": []', '"shell": []', '"none": [\n      "src/b.py"\n     ]', '"diff": false'))),
+    *[rvt("rvt-read-list-" + k, "AC-1", "list" + k, has('"tools": {', lacks=['"read"'])) for k in ("gone", "link", "out", "short")],
     rvt("rvt-read-no-root", "AC-1", "noroot",
         has(block("read", '"given": 1', '"tool": 0', '"grep": []', '"shell": []', '"none": [\n      "src/a.py"\n     ]', '"diff": false'))),
     # AC-2 — 하네스 버전은 플러그인 버전 파일의 값이고 모델은 대화 기록의 마지막 모델이다. 새 칸은 지금 칸들 뒤에 이 차례로 온다
@@ -1407,6 +1451,11 @@ SCENES = [
               json.dumps(NEW_COLS, ensure_ascii=False)],
      "stdin": "", "cwd": "{repo}", "env": {},
      "expect": {"rc": 0, "out_has": ["올림 같다 종료 0", "안 올림 같다 종료 0", "남은 지적 같다 종료 0", "종류 같다 종료 0", "=== claude-harness:code-reviewer ==="], "out_lacks": ["다르다"]}},
+    {"id": "call-many-files-list", "ac": "AC-1", "setup": "call",
+     "argv": ["python3", "-I", "-c", CALL_MANY, "{repo}", os.path.join(ROOT, "plugins", "claude-harness", "skills", "sdd", "scripts")],
+     "stdin": "", "cwd": "{repo}", "env": {},
+     "expect": {"rc": 0, "out_has": [f"{s} {n} {shape} 빠짐 없음 종료 0" for s in ("review_call.py", "judge_call.py")
+                                     for n, shape in ((150, "글"), (151, "파일 안 개수 맞음"))]}},
     # 같은 번호가 두 번이면 한쪽 낱말이 틀려도 모름이다
     cls("closed-same-id-twice-one-bad-word", "AC-15", "closed_two", "aaaaaaa-1", has(shut(1, "🟡", "unknown"), lacks=['"why": "fixed"']),
         "REVIEW-CLOSED aaaaaaa-1=later,aaaaaaa-1=fixed\n"),
@@ -1991,6 +2040,19 @@ def setup_trace(base, home, env, kind="four"):
                 + t_say("msg_05", TRACE_SAID, one))
     elif kind == "nofiles":
         rows = [t_user("MODE: 맞대기\nDESIGN: " + os.path.join(base, "d.md") + "\n")] + t_say("msg_01", TRACE_SAID, one)
+    elif kind.startswith("list"):   # 파일이 많으면 부르는 글이 목록 파일을 가리킨다
+        book = os.path.join(repo, ".git", "claude-harness", "review-code-first.files")
+        os.makedirs(os.path.dirname(book), exist_ok=True)
+        body = "- " + at("src/a.py") + "\n- " + at("src/b.py") + "\n- " + at("src/gone.py") + " (지움)\n"
+        real = os.path.join(base, "elsewhere.files") if kind in ("listlink", "listout") else book
+        if kind != "listgone":
+            with open(real, "w", encoding="utf-8") as f:
+                f.write(body)
+        if kind == "listlink":
+            os.symlink(real, book)
+        said = f"FILES: {real if kind == 'listout' else book} ({4 if kind == 'listshort' else 3}개)"
+        rows = ([t_user("ROLE: 첫 리뷰\nCOMMIT: " + SHA_A + "\nROOT: " + repo + "\nDIFF: " + diff + "\n" + said + "\nCRITERIA: x\n")]
+                + t_call("msg_01", "toolu_01", "Read", {"file_path": at("src/a.py")}, one) + t_say("msg_02", TRACE_SAID, one))
     elif kind == "nodiff":
         rows = ([given([at("src/a.py")], diff_line="DIFF: 없음")] + t_call("msg_01", "toolu_01", "Read", {"file_path": at("src/a.py")}, one)
                 + t_say("msg_02", TRACE_SAID, one))
@@ -2766,7 +2828,8 @@ SCENES += [shc("shc-pattern-" + n, "AC-62", "git commit -m x", {"rc": 2, "log": 
            for n, (_, stop) in SHC_PATTERNS.items()]
 
 SETUPS.update({"trace_" + k: functools.partial(setup_trace, kind=k)
-               for k in ("four", "fail", "nofiles", "nodiff", "noroot", "synthetic", "nocache", "resume", "broken", "nousage", "late", "differ")})
+               for k in ("four", "fail", "nofiles", "nodiff", "noroot", "synthetic", "nocache", "resume", "broken", "nousage", "late", "differ",
+                         "listfile", "listgone", "listlink", "listout", "listshort")})
 def setup_sealed(base, home, env):
     """다른 브랜치의 남은 지적이 든 장부를 두고, 장부 폴더에 새 파일을 못 만들게 한다(쓰기 실패)."""
     names = setup_trace(base, home, env, kind="nousage")
