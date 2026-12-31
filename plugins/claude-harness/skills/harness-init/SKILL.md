@@ -89,6 +89,7 @@ disable-model-invocation: true
 | 옛 팩 id | `stacks.packs`에 `${CLAUDE_PLUGIN_ROOT}/templates/stacks/README.md` 「옮김표」의 옛 팩 id(프론트 · 백엔드)가 있으면 아래 「규칙」 행보다 먼저 한다. 새 id로 바꾼 `harness.json`을 임시 폴더에 만들어 `--harness`로 준다. 한 옛 규칙이 옮김표에 두 행 이상이면 같은 파일 이름 행이 견줄 짝이고, 다른 이름 행은 새로 깔지 묻는다. 스택 파일로 옮겨 간 줄은 「템플릿에서 지움」으로 보이므로 「스택 파일로 옮김」 표시를 단다. 그 줄에서 「레포 판 유지」를 고르면 같은 줄이 두 파일에 겹칠 수 있다고 알린다(하네스 레포 ADR-052 D3). 승인 뒤 `stacks.packs` 값을 새 id로 바꾼다 |
 | 규칙 (`.claude/rules/`) | 아래 「규칙 견주기」대로 한다. 덮어쓰지 않는다. 레포가 일부러 고친 줄이 섞여 있다 |
 | 규칙이 가리키는 설명 파일 (`.claude/references/`) | 새 판으로 바꾸거나 새로 깔기로 한 규칙이 가리키는 파일을 본다. 새 판은 새 초안의 `references/`에 있다. 레포에 없으면 그 규칙과 같이 깐다고 보여 준다. 빠지면 규칙이 없는 파일을 가리킨다. 레포에 있고 새 판과 다르면 기준 판과 함께 파일마다 3방향으로 견줘 고르게 한다 |
+| 테스트 세 층 | 새 규칙 글 · 별명 · 린트 · 옛 위반 묶음을 같이 보여 주고 🙋 승인 뒤 한 번에 넣는다. 거절하면 넷 다 넣지 않고 옛 글을 둔다. ESLint만 거절하면 글과 별명은 넣고 「막히지 않음」을 보고한다. ESLint가 9.24 아래면 경고로 넣고 막히지 않는다고 알린다. 이미 깐 린트 규칙 파일은 깔 때 버전의 틀과 견준다. 같으면 새 판으로 바꾸고, 다르면 나란히 보이고 묻는다 |
 | 장부 (`.claude/rules/frontend*.md` · `backend*.md` · `design.md` · `operations.md`) | 프론트 팩(`fe/…`)이면 `frontend.md`(나눈 `frontend-*.md` 포함), 백엔드 팩(`be/…`)이면 `backend.md` · `backend-data.md` · `backend-ops.md`를 본다. 운영 장부 `operations.md`는 팩과 상관없이 보고, 표 아래 「운영 장부 올리기」를 따른다. 디자인 장부 `design.md`도 팩과 상관없이 보고, 표 아래 「디자인 장부 올리기」를 따른다. 프론트 장부가 있으면 표 아래 「프론트 장부 올리기」를 따른다. 프론트 · 백엔드 장부가 없으면 만들지 묻는다(기존 갈래, §4 「장부」 절차). 거절하면 만들지 않고 끝 보고에 그 층의 「장부 없음」을 적는다. 있으면 견주지 않는다. 백엔드 장부는 틀(`${CLAUDE_PLUGIN_ROOT}/templates/stacks/be/ledger/`)에 새로 생긴 항목만 보여 주고 🙋 승인 뒤 「미정」으로 더한다. 같은 항목인지는 항목 이름의 괄호 앞까지로 견준다. 채운 결정 · 이유는 바꾸지 않는다. 다만 레포 장부에 「운영 설정으로 띄우는 테스트」 행이 있으면 옛 답을 보이고, 🙋 승인 뒤 틀의 「운영에만 있는 설정값이 빠지면 배포 전에 알게 하는 확인」 행(결정 칸은 「미정」)으로 바꾼다. 거절하면 옛 행을 그대로 두고 새 행도 더하지 않는다. 옛 이름은 테스트를 운영 DB에 붙이라는 말로 읽힌다. 레포 백엔드 장부에 운영 장부로 옮긴 칸(새 BE 틀의 「규칙 따름: `operations.md` …」 줄이 가리키는 칸)이 채워져 있고 받을 칸이 운영 장부에 있으면, 그 값을 운영 장부 칸으로 옮기고 원래 행을 「규칙 따름」 한 줄로 바꾸자고 보인다. 🙋 승인 뒤에만 쓰고, 거절하면 두 곳에 그대로 둔다. 백엔드 「비밀 값 보관 자리」의 받을 칸은 운영 장부 「비밀값 넣는 길」이다. 받을 칸이 이미 차 있으면 두 답을 보이고 어느 것을 남길지 묻는다. 고른 답은 이유 · 주체와 함께 운영 장부 칸에 쓰고, 백엔드 행은 「규칙 따름」 한 줄로 바꾼다. 사용자가 고른 이 칸만 채운 칸을 바꾸지 않는다는 규칙의 예외다. 답을 받기 전에는 두 곳을 그대로 둔다. 이미 깐 BE · FE 장부에 틀의 「멈춤」 절이 없으면 그 절을 보여 주고 🙋 승인 뒤 더한다 |
 | 용어집 `docs/system/glossary.md` | 있으면 고치지 않는다(하네스 레포 ADR-038). 없고 옛 `docs/glossary.md`도 없으면 `${CLAUDE_PLUGIN_ROOT}/templates/docs/system/glossary.md` 틀을 깔지 묻는다(🙋). 옛 `docs/glossary.md`가 있으면 새 틀을 깔지 않는다(용어집이 둘이 된다). 자리가 바뀌었다는 것과 사람이 돌릴 명령 한 줄만 알린다: `mkdir -p docs/system && git mv docs/glossary.md docs/system/glossary.md` |
 | 이미 있는 설계 문서(`docs/` 아래 작업별 폴더 · `docs/retro/`) | 그대로 둔다. 「옛 폴더는 그대로 두고, 새 작업부터 `docs/plans/`와 `docs/system/`을 쓴다」고 한 줄로 안내한다 |
@@ -130,7 +131,7 @@ disable-model-invocation: true
 
 - 2에서: `hooks.md` · `react-components.md` 가운데 하나라도 레포에 없으면 §4 「화면이 있나」대로 두 줄을 바꿔 쓴다
 - 3에서: 하네스가 쓴 줄(깔 때의 틀에 있던 줄 · §4 「화면이 있나」가 바꿔 쓴 두 줄)은 레포가 고친 줄이 아니다. 목록에 두지 않는다
-- 4에서: 표는 아래 것을 쓴다. 옛 글에 새 칸이 묻는 것의 답이 있으면 글 전체를 베낀다. 일부에만 답이 있으면 베낀 글 끝에 「미정: <빠진 물음>」을 붙인다. 답이 없으면 새 칸은 「미정」이고 옛 행만 남는다
+- 4에서: 표는 아래 것을 쓴다. 옛 글에 새 칸이 묻는 것의 답이 있으면 글 전체를 베낀다. 일부에만 답이 있으면 베낀 글 끝에 「미정: <빠진 물음>」을 붙인다. 답이 없으면 새 칸은 「미정」이고 옛 행만 남는다. 표의 옛 칸과 이름이 다른 행은, 깔 때의 하네스 버전 틀에서 같은 묶음의 짝 행을 찾아 그 행으로 본다. 짝을 못 정하면 어느 칸인지 묻는다. 답이 없으면 베끼지 않고 「옮기지 않은 옛 결정」에만 둔다
 
   | 옛 칸 | 베껴 쓸 새 칸 |
   |---|---|
@@ -247,8 +248,43 @@ disable-model-invocation: true
 - `git.baseBranch` ← `bash "$(claude-harness root)/scripts/base-branch.sh"` 출력(harness.json이 비어 있으면 `origin/HEAD`로 떨어진다). exit 2면 사람에게 묻는다. `git.commitScope`는 기존 커밋 이력에 `type(scope):`가 쓰이는지 보고 제안한다. `verify.test`가 있으면 `$step.test`(영향받은 테스트만, `{since}`=브랜치 시작점 — 예 `vitest run --changed {since}`)를 늘 제안한다. 앱별이면 앱마다 제안한다. 제안한 명령은 그 레포(앱별이면 그 폴더)에서 한 번 돌려 통과한 것만 적는다. 비우면 step 판정마다 전체 test가 돈다. 그래서 비울 때는 이유 한 줄(예: 고르는 명령이 없는 스택)을 마지막 「비어 있는 칸」 보고에 남긴다(하네스 레포 ADR-037(`$step.test` 빈칸은 설치 · 점검에서 잡는다))
 - `packageManager` ← lock 파일로 판정한다: `pnpm-lock.yaml`→`pnpm` · `yarn.lock`→`yarn` · `package-lock.json`→`npm` · `bun.lockb`→`bun` · JVM은 `gradlew`/`mvnw` 유무. 둘 이상이면 묻는다. §6 릴리스 세팅이 이 값을 읽는다.
 
-**2-b. 테스트 러너·BDD 별칭 탐지** → `test.runner` · `test.bddAlias`.
-별칭(`context` 등)이 없으면 **파일을 심지 않고** `bddAlias: false`로 기록한다. 테스트를 쓰는 세션이 중첩 `describe`로 대체한다.
+**2-b. 테스트 러너 탐지와 테스트 세 층** → `test.runner`.
+테스트 도구마다 `context`를 내보내는지 본다. 없으면 앱마다 별명 파일을 깐다. Kotlin · Java는 깔지 않는다. ESLint가 없는 TypeScript 레포면 넣을지 묻는다. 거절하면 린트를 깔지 않고 끝 보고에 「테스트 세 층: 막히지 않음(ESLint 없음)」을 적는다. 있거나 넣으면 린트 규칙 파일을 깔고 레포의 린트 설정에 잇는다. 옛 테스트가 이미 있으면 옛 위반을 묶어 둔다. ESLint가 9.24 아래면 경고로 넣고 막히지 않는다고 알린다. 일부러 어긴 테스트를 넣어 막히는지 본 뒤 지운다
+
+- 린트 규칙 파일: `${CLAUDE_PLUGIN_ROOT}/templates/eslint-rules/test-layers.mjs`를 ESLint 설정이 있는 폴더의 `eslint-rules/test-layers.mjs`로 복사한다. 그 자리에 하네스가 깔지 않은 같은 이름 파일이 있으면 덮지 않고 보고한다. kit에서 온 레포는 `eslint-rules/test-layers.js`나 `.mjs`가 이미 있으니 다시 깔지 않는다
+- 설정: 레포의 flat config 배열 끝에 아래를 더한다. `local` 플러그인이 이미 있으면 그 `rules`에 셋을 더하고 `plugins` 줄은 뺀다. TypeScript 파서가 이미 걸려 있으면 `languageOptions` 줄을 뺀다. ESLint를 새로 넣는 레포는 `eslint` · `typescript-eslint`를 개발 의존성으로 넣고 이 블록 하나로 `eslint.config.mjs`를 만든 뒤, `verify.lint`에 린트 명령을 적는다
+
+  ```js
+  import tseslint from "typescript-eslint";
+  import { testConditionInContext, testDescribeTarget, testItOnly } from "./eslint-rules/test-layers.mjs";
+
+  export default [
+    {
+      files: ["**/*.{test,spec}.{ts,tsx}"],
+      languageOptions: { parser: tseslint.parser },
+      plugins: {
+        local: {
+          rules: {
+            "test-condition-in-context": testConditionInContext,
+            "test-describe-target": testDescribeTarget,
+            "test-it-only": testItOnly,
+          },
+        },
+      },
+      rules: {
+        "local/test-condition-in-context": "error",
+        "local/test-describe-target": "error",
+        "local/test-it-only": "error",
+      },
+    },
+  ];
+  ```
+
+- E2E 폴더 이름이 `e2e`가 아니면 세 규칙에 모두 `["error", { "e2eFolders": ["<폴더>"] }]`로 적는다
+- 옛 위반 묶기(ESLint 9.24.0 이상): `eslint . --suppress-rule local/test-it-only --suppress-rule local/test-describe-target --suppress-rule local/test-condition-in-context`를 한 번 돌리고, 생긴 `eslint-suppressions.json`을 커밋한다. 그 뒤 린트를 다시 돌려 세 규칙의 오류가 0인지 본다. 전부터 있던 다른 규칙의 오류는 고치지도 묶지도 않고 보고한다
+- ESLint가 9.24.0보다 낮으면 `--suppress-rule`이 없다. 위 설정의 `"error"` 셋을 `"warn"`으로 적고 묶지 않는다. ESLint를 9.24.0 이상으로 올린 뒤 `"error"`로 바꾸고 묶으면 막힌다고 보고에 적는다
+- `.js` · `.jsx` · `.mjs` 테스트는 세 규칙이 보지 않는다. 그런 테스트가 있으면 막히지 않는다고 보고에 적는다
+- 별명 파일: Vitest면 `import { describe } from "vitest"`, `bun:test`면 `import { describe } from "bun:test"` 아래에 `export const context = describe`를 쓴다
 
 **2-c. 확인받기 후보** → `.claude/settings.json`의 `permissions.ask`. 레포 고유 배포 · 마이그레이션 명령을 찾되 실행하지 않는다.
 
