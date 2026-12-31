@@ -30,7 +30,7 @@ checked: 2026-12-20
 - **[next-no-async-render-test]** async 서버 컴포넌트는 Vitest로 렌더하지 않는다. 계산은 `model/`로 빼서 단위 테스트하고 화면은 E2E로 본다
 - **[next-async-params]** Next 16부터 `params` · `searchParams`는 await 해서 읽는다. 동기 접근은 없어졌다
 - **[next-proxy-file]** Next 16부터 요청을 가로채는 파일은 라우트 폴더 `app/`과 같은 높이의 `proxy.ts`다. `middleware.ts`를 새로 만들지 않는다
-- **[next-revalidate-args]** Next 16부터 `revalidateTag(tag, profile)`는 인자 둘로 부르고, Server Action 안에서는 `updateTag`를 쓴다
+- **[next-revalidate-args]** Next 16부터 `revalidateTag(tag, profile)`는 인자 둘로 부르고 Server Action에서도 부를 수 있다. Server Action에서 방금 바꾼 값을 바로 보여야 하면 `updateTag`를 쓴다. `updateTag`는 Server Action에서만 부를 수 있어서, Route Handler에서 바로 만료하려면 `revalidateTag(tag, { expire: 0 })`을 쓴다
 
 ## FSD를 쓸 때
 
