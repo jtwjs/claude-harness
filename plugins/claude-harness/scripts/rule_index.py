@@ -624,7 +624,14 @@ class Verify:
         self.cache = {}
 
     def app_of(self, path):
-        return next((a for a in self.apps if under(a, path)), None)
+        """이 파일을 보는 verify 명령의 앱. 팩 루트 밖이어도 명령이 있으면 그 명령의 폴더다."""
+        app = next((a for a in self.apps if under(a, path)), None)
+        if app is not None:
+            return app
+        if not self.by_app:
+            return "."
+        folders = [posixpath.normpath(k) for k, v in self.cfg.items() if isinstance(v, dict)]
+        return max((f for f in folders if under(f, path)), key=len, default=None)
 
     def calls(self, app):
         """(부르는 자리들, 못 따라간 명령)."""
