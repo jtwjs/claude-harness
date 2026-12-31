@@ -4176,6 +4176,7 @@ def folder_threads(projects: List[dict], tracks: List[dict]) -> set:
 
 # ---- 최근 일 · 릴리스 재료 (입출력 없음) ----
 
+COMPACT_WAKE_EVERY = 10  # 트랙 세션의 압축이 이만큼 늘 때마다 지휘를 한 번 깨운다(사용자 결정 2026-12-31)
 SYNC_WAKE_READS = 4  # 커밋 조회를 이만큼 이어 멈춤으로 보면 지휘를 깨운다
 SYNC_STALL_S = 3600  # 새 커밋을 이만큼 못 받으면 보인다. 자동 받기는 15분마다라 네 번 이어 못 받은 것이다
 
@@ -4802,6 +4803,45 @@ class _Transcript(_Tally):
                 continue
 
 
+class _Compacts:
+    """대화 기록 하나의 압축 수. 늘어난 만큼만 이어 읽는다.
+    압축 줄의 꼴과 uuid로 한 번만 세는 규칙은 플러그인 `conductor` 스킬의 `scripts/usage_tally.py`와 같다."""
+
+    def __init__(self):
+        self.pos = 0
+        self.count = 0
+        self._ids: set = set()
+
+    def feed(self, path: str) -> int:
+        size = os.path.getsize(path)
+        if size < self.pos:  # 줄어들었으면 처음부터
+            self.__init__()
+        if size > self.pos:
+            with open(path, "rb") as f:
+                f.seek(self.pos)
+                for raw in f:  # 수백 MB인 기록이 있어 통째로 올리지 않는다
+                    if not raw.endswith(b"\n"):  # 쓰는 중인 끝 줄은 완성된 뒤 센다
+                        break
+                    self.pos += len(raw)
+                    if b"compact_boundary" in raw:  # 나머지 줄은 JSON으로 풀지 않는다
+                        self._add(raw)
+        return self.count
+
+    def _add(self, raw: bytes) -> None:
+        try:
+            x = json.loads(raw)
+        except (ValueError, RecursionError):
+            return
+        if not isinstance(x, dict) or x.get("type") != "system" or x.get("subtype") != "compact_boundary":
+            return
+        key = x.get("uuid")
+        if isinstance(key, str):
+            if key in self._ids:
+                return
+            self._ids.add(key)
+        self.count += 1
+
+
 META_TTL_MS = 60000  # 칸 메타데이터가 이 시간 뒤 사라진다(상태판이 멈추면 사이드바도 비워진다)
 META_REFRESH_S = 30  # 값이 같아도 이 간격으로 다시 보고해 TTL 안에 둔다
 
@@ -4842,6 +4882,8 @@ class BoardLoop:
         self._late: Optional[LatePrompt] = None  # 들어갔는지 아직 모르는 깨움 글. 있는 동안 다른 글을 넣지 않는다
         self._boss_log: Optional[str] = None  # 이 바퀴 지휘 세션의 대화 기록 경로. 모르면 None
         self._cleanup_sig: Optional[tuple] = None  # (경로, 종류, 이유) 같은 이유가 이어지면 한 번만 쓴다
+        self._compacts: Dict[str, _Compacts] = {}  # 떠 있는 트랙 세션의 대화 기록 경로 → 압축 수
+        self._compact_sig: Optional[tuple] = None  # (세션 번호, 단, 종류, 이유) 위와 같다
         self._sync_sig: Optional[tuple] = None  # (받는 폴더의 커밋, 종류, 이유) 위와 같다
         self._sync_seen: Tuple[Any, Any] = (None, None)  # 마지막으로 센 조회의 (시각, 받는 폴더의 커밋)
         self._sync_reads = 0  # 그 커밋에서 이어 멈춤으로 보인 조회 수
@@ -4877,6 +4919,10 @@ class BoardLoop:
                        if r.get("kind") == "delivered" and r.get("wake") == "cleanup" and r.get("path")}
         self._sync_woken = {r.get("head") for r in _json_lines(_read_lines(self.wake_path))
                             if r.get("kind") == "delivered" and r.get("wake") == "sync" and r.get("head")}
+        self._compact_woken: Dict[str, int] = {}  # 세션 번호 → 깨운 가장 높은 단(압축 수 // COMPACT_WAKE_EVERY)
+        for r in _json_lines(_read_lines(self.wake_path)):
+            if r.get("kind") == "delivered" and r.get("wake") == "compact" and _num(r.get("count")):
+                self._compact_mark(str(r.get("session_id")), r["count"])
 
     # ── 알림 ──
     def _notify(self, title: str, body: str, warnings: List[str]) -> None:
@@ -4976,7 +5022,7 @@ class BoardLoop:
                 "inbox": {"ok": False, "url": None}, "cleanup": None, "gh": {"ok": True, "last_ok": None}}
 
     def _wakes_today(self, now: float) -> List[float]:
-        """오늘(로컬 자정 뒤) 넣은 timeout 깨움 시각들. cleanup · sync 깨움(wake 키 있음)은 빼고 센다."""
+        """오늘(로컬 자정 뒤) 넣은 timeout 깨움 시각들. compact · cleanup · sync 깨움(wake 키 있음)은 빼고 센다."""
         mid = local_midnight(now)
         out = []
         for r in _json_lines(_read_lines(self.wake_path)):
@@ -5080,6 +5126,61 @@ class BoardLoop:
             return [], True
         self._late = None
         return (late.landed() if seen else []), False
+
+    def _compact_mark(self, sid: str, count: int) -> None:
+        self._compact_woken[sid] = max(self._compact_woken.get(sid, 0), count // COMPACT_WAKE_EVERY)
+
+    def _track_compacts(self, opened: List[dict], agents: list, boss_sid: Optional[str]) -> List[dict]:
+        """떠 있는 트랙 세션마다 {"session_id", "repo", "track", "role", "count"}. 기록을 못 읽은 세션은 뺀다(모름).
+        세션 번호는 herdr가 아는 지금 것을 먼저 쓴다: 칸 안에서 새 대화를 열면 시작 기록의 번호는 옛 것이다."""
+        live = {ag.get("name"): ag.get("agent_session") for ag in agents}
+        out, seen = [], {}
+        for t in opened:
+            name, cwd = t.get("name"), t.get("cwd")
+            if name not in live or not isinstance(cwd, str):
+                continue
+            ref = live[name]
+            sid = (ref.get("value") if isinstance(ref, dict) else None) or t.get("session_id")
+            if not isinstance(sid, str) or sid == boss_sid:
+                continue
+            path = os.path.join(_projects_dir(), project_dir(cwd), f"{sid}.jsonl")
+            reader = self._compacts.get(path) or _Compacts()
+            try:
+                count = reader.feed(path)
+            except OSError:
+                continue
+            seen[path] = reader
+            out.append({"session_id": sid, "repo": os.path.basename(self._repo(cwd) or cwd),
+                        "track": str(t.get("track") or name), "role": t.get("role"), "count": count})
+        self._compacts = seen
+        return out
+
+    def _wake_compact(self, sessions: List[dict], conductor_status: Optional[str], target: str, now: float) -> List[dict]:
+        """압축이 새 단(10 · 20 · 30번 …)에 닿은 트랙 세션 하나로 지휘 칸 target을 깨운다. 돌려줌: wake.jsonl에 쓸 줄들."""
+        new = next((x for x in sessions
+                    if x["count"] // COMPACT_WAKE_EVERY > self._compact_woken.get(x["session_id"], 0)), None)
+        if new is None:
+            return []
+        sid, count = new["session_id"], new["count"]
+        base = dict(new, at=_iso(now), wake="compact")
+        kind, reason = "deferred", self._not_ready(conductor_status, target)
+        if reason is None:
+            def landed() -> List[dict]:
+                self._compact_mark(sid, count)
+                self._compact_sig = None
+                return [dict(base, kind="delivered", reason="")]
+
+            # 끊으라는 말이 아니다: 지금이 끊기 좋은 자리인지는 상태판이 모른다
+            line = f"[seat] compact {new['repo']}={new['track']}({new['role']}) {count}번 · 다음 끊을 자리를 정한다"
+            recs, code = self._put(target, line, now, landed)
+            if code is None:
+                return recs
+            kind, reason = "failed", f"prompt failed {code}"
+        sig = (sid, count // COMPACT_WAKE_EVERY, kind, reason)
+        if sig == self._compact_sig:
+            return []
+        self._compact_sig = sig
+        return [dict(base, kind=kind, reason=reason)]
 
     def _wake_sync(self, dotfiles, conductor_status: Optional[str], target: str, now: float) -> List[dict]:
         """설정 자동 받기가 이어 멈춰 있으면 지휘 칸 target을 한 번 깨운다. 돌려줌: wake.jsonl에 쓸 줄들.
@@ -5426,10 +5527,14 @@ class BoardLoop:
         self._memory.poll(now)
         self._worktrees.poll(conf, now)
         gh = self._gh or {}
-        if not tick.prompt_line and not unsure:  # 한 바퀴에 하나만 넣는다: timeout → sync → cleanup. 밀린 것은 다음 바퀴에
-            recs = self._wake_sync(gh.get("dotfiles"), tick.conductor_status, target, now)
-            if self._late is None and not any(rec["kind"] == "delivered" for rec in recs):
-                recs += self._wake_cleanup(list(gh.get("candidates") or []), tick.conductor_status, target, now)
+        if not tick.prompt_line and not unsure:  # 한 바퀴에 하나만 넣는다: timeout → compact → sync → cleanup. 밀린 것은 다음 바퀴에
+            recs: List[dict] = []
+            for wake, seen in ((self._wake_compact, self._track_compacts(opened, agents, sid)),
+                               (self._wake_sync, gh.get("dotfiles")),
+                               (self._wake_cleanup, list(gh.get("candidates") or []))):
+                recs += wake(seen, tick.conductor_status, target, now)
+                if self._late is not None or any(rec["kind"] == "delivered" for rec in recs):
+                    break
             for rec in recs:
                 _append_jsonl(self.wake_path, rec)
 
