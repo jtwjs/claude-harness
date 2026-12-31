@@ -8,7 +8,8 @@
       "step": 1,
       "name": "trap-form",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 80cce8c3"
     },
     {
       "step": 2,
