@@ -11,11 +11,12 @@ stack-kits 3d46034에서 복사했다. 옛 히스토리는 그 레포에 있다.
 Claude Code에서는 `/claude-harness:project-new`를 쓴다. 손으로 받을 때는 태그를 고정한다.
 
 ```bash
-npx degit jtwjs/claude-harness/kits/kotlin-spring#kits-v0.12.0 my-api   # 또는 nextjs · fullstack · react-vite
+tag=$(git ls-remote --tags --refs --sort=-v:refname https://github.com/jtwjs/claude-harness 'kits-v*' | head -n 1 | sed 's|.*/||')
+npx degit "jtwjs/claude-harness/kits/kotlin-spring#${tag:?kits-v 태그를 못 찾았다}" my-api
 cd my-api && git init
 ```
 
-최신 태그는 `/claude-harness:project-new`가 고른다. 손으로는 `gh api repos/jtwjs/claude-harness/tags --jq '.[].name' | grep '^kits-v'`로 본다.
+다른 kit을 받으려면 `kotlin-spring`을 `nextjs` · `fullstack` · `react-vite`로 바꾼다. 첫 줄이 최신 태그를 찾는다. 태그를 못 찾으면 둘째 줄은 받지 않고 멈춘다. 고정한 태그는 `echo "$tag"`로 본다. 태그 번호는 올릴 때마다 낡으므로 이 글에 적지 않는다.
 
 ## 무엇이 들었나
 
