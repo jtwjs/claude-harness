@@ -34,6 +34,7 @@
 
 - `.claude/harness.json`의 `verify.test`(`bash scripts/syntax-check.sh`) 통과. `verify.typecheck` · `verify.build`는 비어 있다
 - 검증 세션: 가짜 터미널에 상태판을 띄워 AC-1 · AC-2 · AC-4 · AC-5 · AC-8 · AC-11 · AC-12 · AC-13을 잰다. 지어낸 홈과 가짜 herdr를 쓴다
+- 검증 세션: 바퀴가 도는 중에 Ctrl-C와 SIGTERM으로 끝낸다. `board.json`이 온전한 JSON으로 남고, 끝나는 데 걸린 시간을 고치기 전 코드와 견준다
 - 검증 세션: 표준 입력을 `/dev/null`로 두면 마우스 신호를 켜는 글이 나오지 않고 상태판이 그려진다
 - 검증 세션: `python3 -m unittest discover -s dotfiles/tests -p 'test_*.py'` 통과
 
