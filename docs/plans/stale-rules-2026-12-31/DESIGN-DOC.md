@@ -59,52 +59,66 @@ paths: ["dotfiles/tests/**", "dotfiles/**/test_*.py"]
 | §2 「해당 없음이라고 적는다」 | 적을 자리가 없다. 틀의 `testing.md`도 걸리는 것만 적게 바뀌었다 |
 | §5 RED 단계 | 이 레포에는 RED 단계가 없다. INSERT · 컨테이너 · 컴파일도 없다 |
 
-## 2. `.claude/rules/non-obvious-patterns.md`를 나눈다
+## 2. `.claude/rules/non-obvious-patterns.md`에서 글 쪽 줄만 옮긴다
 
-글자는 그대로 옮긴다. id도 그대로다.
+처음 안은 코드 쪽 15줄도 옮기는 것이었다. 재 보니 코드 쪽은 절반이 고치기 전에 규칙을 못 본다. 그래서 글 쪽 14줄만 옮기는 것을 추천한다(「정할 것」 2번).
+
+**잰 것** (Claude Code 2.1.358)
+
+이 세션에서 직접 본 것:
+
+| 여는 법 | `paths:` 규칙 |
+|---|---|
+| `sed -n 1,3p <파일>` 하나만(두 번, 규칙 파일 둘) | 실림 |
+| `grep … <파일> \| head` | 안 실림(같은 파일을 바로 뒤에 `sed`로 여니 실림) |
+
+지난 기록에서 본 것(하네스 레포의 최근 9일 대화 기록 140개. `dotfiles/**` 규칙이 실리기 전에 그 폴더의 파일을 연 호출):
+
+| 여는 법 | 실림 | 안 실림 |
+|---|---|---|
+| 읽기 도구 | 20 | 2 |
+| 파일을 여는 셸 명령 하나 | 11 | 6 |
+| 여러 명령을 이어 붙인 셸 | 22 | 205 |
+
+「실림」에는 바로 뒤 몇 호출 안에 실린 것도 넣었다. 옆 호출이 실은 것이 섞였을 수 있다.
+
+플러그인 쪽에는 아직 `paths:` 규칙이 없어서 직접 셀 수 없다. 최근 8일에 플러그인을 고친 세션에 위 결과를 대어 어림했다. 읽기 도구나 셸 명령 하나로 연 적이 있으면 「실림」으로 셌다. 고쳤는지는 명령의 글자로 갈랐다.
+
+| 고친 것 | 세션 | 고치기 전에 실림 | 고친 뒤에 실림 | 안 실림 |
+|---|---|---|---|---|
+| 코드 | 76 | 38 | 8 | 30 |
+| 글 | 73 | 54 | 10 | 9 |
+
+못 잰 것: 서브에이전트가 연 파일 · 압축 뒤에 다시 실리는지.
+
+**추천하는 모습** — 글자와 id는 그대로 옮긴다.
 
 | 파일 | 줄 | 글자 수 |
 |---|---|---|
 | 지금 `non-obvious-patterns.md`(늘 실림) | 36 | 9,772 |
-| 새 `non-obvious-patterns.md`(늘 실림) | 7 | 약 2,500(머리와 새 안내 줄 포함) |
-| `plugin-non-obvious-patterns.md`(코드) | 15 | 약 3,700 |
-| `plugin-docs-non-obvious-patterns.md`(글) | 14 | 약 3,800 |
+| 새 `non-obvious-patterns.md`(늘 실림) | 22 | 5,941과 안내 줄 |
+| `plugin-docs-non-obvious-patterns.md`(글) | 14 | 옮긴 줄 3,831과 머리 |
 
-남는 파일의 머리에 이 줄을 더한다. 리뷰어와 디버거의 글이 `non-obvious-patterns.md`를 이름으로 읽기 때문이다. 이 줄이 없으면 옮긴 함정을 못 본다.
+남는 파일의 머리에 이 줄을 더한다.
 
-> 플러그인 쪽 함정은 `plugin-non-obvious-patterns.md`(코드)와 `plugin-docs-non-obvious-patterns.md`(글)에, `dotfiles/` 쪽은 `dotfiles-non-obvious-patterns.md`에 있다. 함정 목록을 읽을 때는 바뀐 파일이 그 파일들의 `paths:`에 걸리는지 보고, 걸리면 같이 읽는다.
+> 글(규칙 · 스킬 · 에이전트 · 설계서 · eval)을 고치거나 리뷰하기 전에 `plugin-docs-non-obvious-patterns.md`를, `dotfiles/`를 고치거나 리뷰하기 전에 `dotfiles-non-obvious-patterns.md`를 연다. 셸 명령을 이어 붙여 파일을 열면 이 규칙들이 저절로 실리지 않는다.
 
-**받는 파일의 paths**
+이 줄이 안 실리는 세션을 메운다. 리뷰어와 디버거의 글은 `non-obvious-patterns.md`를 이름으로 읽으니 이 줄을 거쳐 옮긴 줄에 닿는다. 세션이 이 줄을 따르는지는 재지 않았다. 규칙 판정도 바뀐 파일로 규칙을 찾아 메운다. 다만 옮기는 14줄 가운데 `(사람)` 7줄은 규칙 판정이 안 본다.
 
-- 코드: `plugins/claude-harness/{hooks,scripts,bin}/**` · `plugins/claude-harness/skills/**/{scripts,assets}/**` · `plugins/claude-harness/templates/eslint-rules/**` · `plugins/claude-harness/*.json` · `scripts/**` · `evals/**` · `.claude/harness.json` · `docs/hook-authoring.md`
-- 글: `plugins/**/*.md` · `plugins/**/*.md.tmpl` · `plugins/claude-harness/hooks/lib/pr_merge_ok.py` · `.claude/**/*.md` · `**/CLAUDE.md` · `docs/**` · `phases/**` · `evals/**` · `dotfiles/claude/**/*.md`
+받는 파일의 paths: `plugins/**/*.md` · `plugins/**/*.md.tmpl` · `plugins/claude-harness/hooks/lib/pr_merge_ok.py` · `.claude/**/*.md` · `**/CLAUDE.md` · `docs/**` · `phases/**` · `evals/**` · `dotfiles/claude/**/*.md`
 
-| 줄(`local-` 뺌) | 함정이 나는 파일 | 가는 곳 |
-|---|---|---|
-| git-no-private-lines | 모든 커밋 | 남음 |
-| shell-no-case-in-subst | 모든 `*.sh`(`dotfiles/sync.sh`, kit 포함) | 남음 |
-| git-isolate-credentials | 훅 장면 · `dotfiles/tests/test_sync_*.py` | 남음 |
-| path-symlink-pair | 플러그인 스크립트 · 상태판 `seat.py` | 남음 |
-| record-after-start | 플러그인 스크립트 · 상태판 `seat.py` | 남음 |
-| record-try-real-data | 기록을 가르는 코드 어디나 | 남음 |
-| docs-old-path-in-plugin | 옮기는 개발 쪽 파일(`dotfiles/` · `kits/` 포함) | 남음 |
-| git-commit-by-sha · git-test-files-diff | sdd 판정 스크립트 | 코드 |
-| scene-call-limit · scene-two-per-exception | 훅 · `scripts/hook-scenes.py` | 코드 |
-| hook-filter-by-hook-log · hook-literal-not-parsed | 훅 · `docs/hook-authoring.md` | 코드 |
-| css-number-unit · css-step-svg-transform | `skills/tutorial/{scripts,assets}` | 코드 |
-| path-repo-marker · path-unknown-cwd · path-git-top · path-double-extension | 훅과 스크립트 | 코드 |
-| git-ask-remote | pre-push 훅 | 코드 |
-| config-check-verify-readers · review-enabling-pr-skipped | 설정을 읽는 코드 · `.claude/harness.json` | 코드 |
-| docs-no-tag-in-decision-table | `docs/plans/**` | 글 |
-| docs-merge-conditions-same-pr | `pr_merge_ok.py` · `merge-conditions.md` | 글 |
-| git-count-deleted-numstat | step의 수용 조건(`phases/**`) | 글 |
-| docs-size-by-filled-copy · docs-moved-rule-paths · docs-compare-old-new · docs-example-with-ban · docs-try-on-real-target | 규칙 · 스킬 · 에이전트 글, `CLAUDE.md` | 글 |
-| docs-report-frame-same-pr · docs-count-unfilled-template · review-installed-reviewer | 플러그인의 글과 틀 | 글 |
-| eval-denied-not-absent · eval-temp-dir-not-loaded · eval-grep-before-run | 글을 재는 세션(`evals/**` · 플러그인 글) | 글 |
+| 옮기는 줄(`local-` 뺌) | 함정이 나는 파일 |
+|---|---|
+| docs-no-tag-in-decision-table | `docs/plans/**` |
+| docs-merge-conditions-same-pr | `pr_merge_ok.py` · `merge-conditions.md` |
+| git-count-deleted-numstat | step의 수용 조건(`phases/**`) |
+| docs-size-by-filled-copy · docs-moved-rule-paths · docs-compare-old-new · docs-example-with-ban · docs-try-on-real-target | 규칙 · 스킬 · 에이전트 글, `CLAUDE.md` |
+| docs-report-frame-same-pr · docs-count-unfilled-template · review-installed-reviewer | 플러그인의 글과 틀 |
+| eval-denied-not-absent · eval-temp-dir-not-loaded · eval-grep-before-run | 글을 재는 세션(`evals/**` · 플러그인 글) |
 
-옮긴 줄을 옛 파일 이름으로 가리키는 곳도 고친다: `docs/hook-authoring.md` 5번(hook-literal-not-parsed) · `scripts/syntax-check.sh`의 주석(git-test-files-diff). `scripts/hook-scenes.py`의 주석은 남는 줄을 가리켜 그대로다.
+나머지 22줄은 늘 실리는 파일에 그대로 둔다. 옮긴 줄을 옛 파일 이름으로 가리키는 곳은 없다. 구현할 때 `git grep`으로 다시 본다.
 
-못 잡는 것: `paths:`는 읽기 도구로 파일을 열 때 실린다. 셸로만 읽고 고치는 세션에는 안 실릴 수 있다(추정: 실어 보고 재지 않았다). 메우는 장치는 구현 뒤의 규칙 판정이다. 규칙 판정은 바뀐 파일로 규칙을 찾아서, 연 방법과 상관없이 본다. 다만 `(사람)` 줄은 규칙 판정이 안 본다.
+같은 구멍이 있는 곳: 이미 `paths:`로 나눈 규칙 전부다. `dotfiles-*.md`와, 깔리는 프로젝트의 스택 규칙도 이어 붙인 셸로만 열면 안 실릴 수 있다. 이번 PR에서 넓히지 않고 지휘에 알린다.
 
 ## 3. `.claude/observations.md` — 고치지 않는다
 
@@ -176,6 +190,7 @@ paths: ["dotfiles/tests/**", "dotfiles/**/test_*.py"]
 | 번호 | 정할 것 | 선택지 | 추천 | 답 | 주체 |
 |---|---|---|---|---|---|
 | 1 | 깔 때 없는 린트 장치를 어떻게 하나 | 가. 규칙 줄에 표시한다 · 나. 린트를 같이 깐다 · 다. 그대로 둔다 | 가 | | |
+| 2 | 늘 실리는 함정 목록에서 얼마나 옮기나 | 가. 글 14줄만 · 나. 글 14줄과 코드 15줄 · 다. 안 옮긴다 | 가 | | |
 
 1번의 자세한 것:
 
@@ -183,6 +198,13 @@ paths: ["dotfiles/tests/**", "dotfiles/**/test_*.py"]
 - 나: 규칙마다 막힌다. 대신 까는 레포에 린트 플러그인 여럿과 이 하네스가 만든 린트 규칙 파일이 들어가고, 옛 코드의 어김을 한꺼번에 묶어야 한다. 되돌리기 비싸다
 - 다: 세션이 줄마다 린트 설정을 열어 봐야 한다. 안 열면 막히는 줄 알고 넘어간다
 - 추천 까닭: 린트 상태는 스크립트가 이미 안다(확인함). 그 답을 글에 적기만 하면, 세션이 「막아 준다」고 잘못 믿는 일이 없어진다. 레포의 의존성은 안 바뀐다
+
+2번의 자세한 것:
+
+- 가: 늘 실리는 글자가 9,772자에서 약 6,100자로 준다(추정, 안내 줄 포함). 글을 고친 73세션 가운데 19세션은 고치기 전에 저절로 실리지 않는다. 그 세션은 안내 줄에 기댄다
+- 나: 약 2,500자까지 준다(추정). 코드를 고친 76세션 가운데 38세션이 고치기 전에 못 본다. 코드 쪽 줄은 가드가 조용히 뚫리는 사고를 막는 것이 많다
+- 다: 줄지 않는다. 안 실릴 걱정도 없다
+- 추천 까닭: 글 쪽은 읽기 도구로 여는 세션이 많아 덜 빠진다. 코드 쪽은 줄인 글자보다 잃는 것이 크다
 
 # PR 2. 디자인 캔버스의 원본을 발행한 캔버스로
 
