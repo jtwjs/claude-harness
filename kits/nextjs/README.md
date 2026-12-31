@@ -23,7 +23,7 @@ src/                      FSD 레이어: _app · _pages · widgets · features �
   shared/config/env.ts    서버 전용 환경 값(server-only + zod). 다른 파일은 process.env 를 읽지 않는다(린트)
   shared/lib/cn.ts        clsx + tailwind-merge. 변형은 cva(StatusBadge)
 eslint-rules/             FSD · 훅 로컬 규칙(react-vite kit 에서 옮김, 레이어 이름만 다르다) + 일부러 위반한 코드로 설정을 검사하는 테스트
-e2e/{specs,fixtures,pom}  Playwright. spec 은 fixtures 의 test·expect 와 pom 의 Page Object 를 쓴다
+e2e/{specs,fixtures,pom}  Playwright. spec 은 fixtures 의 describe·context·it·expect 와 pom 의 Page Object 를 쓴다
 e2e/setup/stub-api.ts     E2E 가짜 백엔드. 서버 컴포넌트의 fetch 는 브라우저를 거치지 않아 page.route 로 못 가로챈다. 스텁 안 된 호출은 501 로 답하고 테스트 끝에 실패시킨다
 ```
 

@@ -23,7 +23,7 @@ checked: 2026-12-20
 - **[test-render-helper]** 렌더는 `shared/test`의 `render.tsx` 헬퍼 하나로 한다. 테스트마다 프로바이더를 새로 조립하지 않는다. 조립하면 테스트끼리 다른 환경에서 돈다
 - **[test-fresh-client]** 헬퍼는 부를 때마다 새 QueryClient를 만들고 재시도를 끈다. 같이 쓰면 앞 테스트의 캐시가 남는다
 - **[test-reset-store]** zustand 전역 스토어는 테스트마다 처음 상태로 되돌린다. 안 그러면 테스트 순서에 따라 결과가 달라진다
-- **[test-query-by-role]** 쿼리는 `getByRole` → `getByLabelText` 순, 입력은 `userEvent`로 한다. 클래스명을 단언하면 스타일만 바꿔도 깨진다
+- **[test-query-by-role]** 쿼리는 `getByRole` → `getByLabelText` 순으로 한다. 클릭 · 입력 · 호버 · 키보드 같은 이벤트는 `@testing-library/user-event`의 `userEvent`로 낸다. `fireEvent`는 `userEvent`에 없는 것(휠 등)에만 쓴다. `fireEvent`는 이벤트 하나만 보내서, 실제 사용자가 누를 때와 다르게 돈다. 클래스명을 단언하면 스타일만 바꿔도 깨진다
 
 ## MSW
 
@@ -46,4 +46,4 @@ checked: 2026-12-20
 | HTTP 고정 | <예: MSW 없음, `vi.fn` fetch 목> | <지금 방식을 따른다 / MSW로> |
 | E2E 폴더 | <예: `e2e/*.spec.ts` 1개, pom · fixtures 없음> | <지금 방식을 따른다 / `e2e.md` 구조로> |
 
-「지금 방식」인 줄은 새 인프라를 들이지 않는다. 들이는 것은 따로 합의한 작업에서만 한다.
+「지금 방식」인 줄은 새 인프라를 들이지 않는다. 들이는 것은 따로 합의한 작업에서만 한다. 이름만 내보내는 별명 파일(`bdd.ts` · E2E의 `fixtures/index.ts`)은 새 인프라가 아니라서 합의 없이 만든다.
