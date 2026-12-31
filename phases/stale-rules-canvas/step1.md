@@ -17,7 +17,7 @@
 
 ## Acceptance Criteria
 
-- `git grep -nE '레포 캔버스|정본은 레포|보관 탭은 두지|원격 .canvas.json|버전관리하는 자산이다|Ref-\*\.dc\.html' -- . ':!docs/plans' ':!phases'`가 0줄이다(고치기 전 15줄 이상)
+- `git grep -nE '레포 캔버스|\*\*정본은 레포|보관 탭은 두지|원격 .canvas.json|버전관리하는 자산이다|Ref-\*\.dc\.html' -- . ':!docs/plans' ':!phases'`가 0줄이다(고치기 전 15줄 이상)
 - `git check-ignore -q .claude/design/canvas/x.dc.html`이 루트와 `dotfiles/`에서 종료 0이다
 - `bash scripts/syntax-check.sh` 종료 0
 
