@@ -28,15 +28,17 @@
     {
       "step": 4,
       "name": "update-board-docs",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 dd1ebee8 · 구현 7214002d. 고친 문장을 코드와 격리한 herdr의 결과에 하나씩 견줌: 다른 문장 0. 바뀐 파일 셋뿐"
     },
     {
       "step": 5,
       "name": "measure-real-board",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "격리한 herdr 0.9.5 원래판과 클릭 패치판에서 실제 상태판을 78칸 · 20줄로 띄워 잼. herdr 칸에서 통과: AC-1(20ms 안) · 4 · 5(4.99초) · 6 · 9 · 10 · 11(0.09초 · 9.9초) · 12(Ctrl-C · SIGTERM) · 13 · 14 · 15 · 17 · 18. 가짜 터미널에서 통과: AC-2 · 7 · 8 · 12(예외 · 다시 뜨기). AC-3 화면 700장 같음. AC-16 134개 통과. 링크 한 번 클릭은 패치판만 봄. 옆 칸은 옛 상태판 옆에서와 같음. 실제 board.json 읽기만: 막대 27 · 칸 216 · 어긋남 0. 바퀴 도중 끝낸 10번 board.json 온전. 남은 시험 프로세스 0"
     }
   ]
 }
