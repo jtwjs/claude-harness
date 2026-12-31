@@ -49,9 +49,23 @@
     {
       "step": 7,
       "name": "check-text",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "승인받은 글자와 커밋한 글이 같음 · 맞대기 1회(부딪힘 1, 고침) · 문법 검사 0. 새 세션에서 dotfiles-testing.md가 실리는지는 안 봄(유료 실행), paths에 시험 파일 여섯이 걸리는 것만 확인. local-verify는 PR 앞에서 돌린다"
+    }
+  ],
+  "reviews": [
+    {
+      "round": 1,
+      "commit": "4e4683cc",
+      "issues": [
+        {
+          "severity": "🟡",
+          "text": "4e4683c-1 압축 횟수를 낱말로 세면 압축이 아닌 줄까지 센다",
+          "fixed": true
+        }
+      ]
     }
   ]
 }

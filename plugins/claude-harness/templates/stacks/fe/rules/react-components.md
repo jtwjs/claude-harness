@@ -1,6 +1,7 @@
 ---
 paths: ["**/src/**/*.tsx", "**/app/**/*.tsx"]
 checked: 2026-12-20
+retired: ["fail-catch-in-handler"]
 ---
 
 # React 컴포넌트
@@ -24,7 +25,7 @@ Next에서는 바로 아래 두 줄(`fail-boundary` · `fail-boundary-places`) �
 - **[fail-boundary]** 섹션은 `useSuspenseQuery`로 읽고, 로딩 · 실패 화면은 `shared/ui`의 `AsyncBoundary`가 맡는다. 다시 시도하면 쿼리 에러도 지운다. 섹션마다 `isError`로 나누면 실패 화면이 빠진다 (냄새 `inconsistent_failures`)
 - **[fail-boundary-places]** 따로 로딩되는 섹션마다, 그리고 페이지와 앱 최상단에 경계를 둔다. 그래야 하나가 실패해도 나머지 화면이 남는다
 - **[fail-auth-upward]** 인증 에러(401)는 섹션 경계에서 잡지 않고 위로 던진다(`shouldCatch`). 로그인 이동은 한 곳이 맡는다
-- **[fail-catch-in-handler]** `try/catch`는 렌더 중에는 쓰지 않는다. 자식의 오류를 못 잡는다 (냄새 `inconsistent_failures`)
+- **[fail-no-catch-in-render]** `try/catch`는 렌더 중에는 쓰지 않는다. 자식의 오류를 못 잡는다 (냄새 `inconsistent_failures`)
 
 ## 쓰는 꼴
 
