@@ -56,9 +56,9 @@
     {
       "step": 8,
       "name": "harness-init-text",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 988e09063fcebf97633f39d2bdd4c91600d527c3 · 구현 b2671f85. 글자는 승인된 것과 같다. 설정 줄의 local 플러그인 · 파서 문장이 일부 폴더에만 걸린 레포에서 린트를 멈춰, 고칠 글의 답을 기다린다"
+      "summary": "테스트 1d0ffec8624f6f5f24c414fccd6692777d2374de · 구현 b2671f85 · 1075286b · 5eaecc08. 글자가 승인된 것과 같다"
     },
     {
       "step": 9,
@@ -87,6 +87,13 @@
       "status": "pending",
       "tdd": false,
       "kind": "measure"
+    },
+    {
+      "step": 13,
+      "name": "rule-index-alias-path",
+      "status": "pending",
+      "tdd": false,
+      "summary": "테스트 1d0ffec8624f6f5f24c414fccd6692777d2374de"
     }
   ]
 }
