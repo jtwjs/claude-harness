@@ -28,7 +28,7 @@ paths: ["dotfiles/**"]
 
 ## 시드 — 어느 레포에서나 당한 것 (플러그인이 심음)
 
-- **[shell-pipe-exit-code]** 검증 명령을 `| grep`·`| tail`에 물린 채 `$?`로 통과를 판정하지 않는다 — 파이프 끝 명령의 종료 코드가 나와, 빌드가 성공했는데 grep이 못 찾아 `1`이 찍혔다. `set -o pipefail` 또는 `${PIPESTATUS[0]}`, 아니면 출력은 파일로 돌리고 종료 코드를 따로 본다. (2026-10-07 실측)
+- **[shell-pipe-exit-code]** 검증 명령을 `| grep`·`| tail`에 물린 채 `$?`로 통과를 판정하지 않는다 — 파이프 끝 명령의 종료 코드가 나와, 빌드가 성공했는데 grep이 못 찾아 `1`이 찍혔다. `set -o pipefail`을 켜거나, bash면 `${PIPESTATUS[0]}`, zsh면 `${pipestatus[1]}`를 본다. zsh에서 `${PIPESTATUS[0]}`는 빈 값이다. 아니면 출력은 파일로 돌리고 종료 코드를 따로 본다. (2026-10-07 실측)
 - **[shell-zsh-no-split]** 변수에 담은 여러 단어 명령(`TASKS="compileKotlin compileTestKotlin"; ./gradlew $TASKS`)은 zsh에서 쪼개지지 않아 한 인자로 넘어간다. 배열이나 `${=TASKS}`를 쓴다. (2026-09-29 실측)
 
 ---
