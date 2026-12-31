@@ -355,7 +355,7 @@ harness-studio에서 `rule_index.py list`로 봤다: `fsd.md` 8 · `react-compon
 | `sdd/SKILL.md` 다섯 곳 | 레포 캔버스 | 캔버스 |
 | `templates/.gitignore.append` | 캔버스 소스 … ignore 하지 않는다 — 레포와 같이 버전관리하는 자산이다. 남의 화면을 옮긴 `Ref-` 보드만 뺀다. / `.claude/design/canvas/Ref-*.dc.html` | 캔버스의 원본은 발행한 캔버스다. 이 폴더는 내려받은 사본이라 커밋하지 않는다. / `.claude/design/canvas/` |
 | `dotfiles/.gitignore` · 루트 `.gitignore` | 같은 옛 주석(무시 줄은 없음) | 위와 같은 주석과 줄 |
-| `docs/worktrees.md` 9절 | (없음) | 지울 작업 폴더에서 `git ls-files -o .claude/design/canvas`에 파일이 나오면, 지우기 전에 발행한 캔버스와 견준다. git에 없는 캔버스 사본이라 폴더와 같이 사라진다. 주소는 그 폴더의 `.claude/design/DESIGN-BRIEF.md` 「디자인 URL」에 있다. 캔버스의 `project/` 아래 파일을 레포 밖 임시 폴더에 받아, 나온 파일마다 내용을 견준다. 캔버스에 없거나 내용이 다른 파일이 있으면 지우지 않고, 그 이름을 알리고 묻는다. 사본이 낡아서 다른 것도 같다. 주소가 없거나 캔버스를 못 열 때도 지우지 않고 알린다 |
+| `docs/worktrees.md` 9절 | (없음) | 지울 작업 폴더에서 `git ls-files -o .claude/design/canvas`에 파일이 나오면, 지우기 전에 발행한 캔버스와 견준다. git에 없는 캔버스 사본이라 폴더와 같이 사라진다. 주소는 그 폴더의 `.claude/design/brief.md`(또는 `DESIGN-BRIEF.md`) 「디자인 URL」에 있다. 캔버스의 `project/` 아래 파일을 레포 밖 임시 폴더에 받아, 나온 파일마다 내용을 견준다. 캔버스에 없거나 내용이 다른 파일이 있으면 지우지 않고, 그 이름을 알리고 묻는다. 사본이 낡아서 다른 것도 같다. 주소가 없거나 캔버스를 못 열 때도 지우지 않고 알린다 |
 | `conductor/references/session-end.md` 「작업의 끝」 3번 | 지우기 전에 셋을 본다 | 지우기 전에 아래 셋과, 그 글의 캔버스 사본 줄을 본다 |
 
 `sdd/SKILL.md`는 지시문 목록에 없던 파일이다. 「레포 캔버스」라는 말만 고친다. 안 고치면 스킬의 첫 글이 옛 원본을 가리킨다.
@@ -366,6 +366,7 @@ harness-studio에서 `rule_index.py list`로 봤다: `fsd.md` 8 · `react-compon
 |---|---|
 | `.gitignore`(있는 행에 더함) | 캔버스 폴더 줄(`.claude/design/canvas/`)은 커밋한 캔버스가 없을 때만 여기서 넣고, 옛 주석과 `Ref-` 줄이 있으면 뺀다. 커밋한 캔버스가 있으면 「커밋한 캔버스」 행에서만 다룬다 |
 | 커밋한 캔버스(`git ls-files .claude/design/canvas`에 나옴) | 원본이 발행한 캔버스로 바뀌었다고 알리고 아래 「커밋한 캔버스 빼기」를 한다. 거절하면 git에서 빼지 않고 끝 보고에 「캔버스 사본: 레포에 커밋함」을 적는다. 원본은 그때도 발행한 캔버스다. `.gitignore`는 바꾸지 않는다 |
+| 「업그레이드 모드」의 커밋 줄 뒤에 더함 | 예외로 「커밋한 캔버스 빼기」 2가 시키는 커밋은 그 앞에 따로 한다. |
 
 ```markdown
 **커밋한 캔버스 빼기**
@@ -387,7 +388,7 @@ harness-studio에서 `rule_index.py list`로 봤다: `fsd.md` 8 · `react-compon
 
 ## 정한 것 (PR 2)
 
-아래 일곱 자리는 글 시험 · 맞대기 · 규칙 감사 뒤에 바꿨다. 위 표에는 바꾼 글자가 들어 있다.
+아래 1~5는 글 시험 · 맞대기 · 규칙 감사 뒤에, 6 · 7은 글 리뷰 뒤에 바꿨다. 위 표에는 바꾼 글자가 들어 있다.
 
 | 번호 | 정할 것 | 답 | 주체 |
 |---|---|---|---|
@@ -396,6 +397,8 @@ harness-studio에서 `rule_index.py list`로 봤다: `fsd.md` 8 · `react-compon
 | 3 | 새 작업 폴더에서 보드가 바뀌었는지 보는 법 | 보드마다 `git hash-object` 값을 견준다. 버린 안: 버전만 견준다(다른 작업이 올릴 때마다 구현이 멈춘다) | 사용자(AI 추천 수용, 2026-12-31) |
 | 4 | `harness-init` 표의 `.gitignore` 행 | 커밋한 캔버스가 없을 때만 여기서 넣는다. 버린 안: 그대로 둔다(한 행 안에서 부딪힌다) | 사용자(AI 추천 수용, 2026-12-31) |
 | 5 | 작업 폴더를 지울 때 올리지 않은 캔버스 사본 | git에 없는 사본을 발행한 캔버스와 견주고, 다르면 지우지 않고 묻는다(`docs/worktrees.md` · `session-end.md` 두 자리). 버린 안: 폴더의 파일을 모두 견준다(이미 합쳐진 보드에도 멈춘다) | 사용자(AI 추천 수용, 2026-12-31) |
+| 6 | 치우는 글이 적는 브리프 파일 이름 | `brief.md`(또는 `DESIGN-BRIEF.md`). 버린 안: `DESIGN-BRIEF.md`만 적는다(디자인 시스템이 없는 레포는 이름이 `brief.md`라 지울 때마다 멈춘다) | 사용자(AI 추천 수용, 2026-12-31) |
+| 7 | 업그레이드 커밋 「한 건」과 빼기 전 커밋 | 빼기 전 커밋은 예외로 따로 한다. 버린 안: 그대로 두고 PR 본문에 적는다(커밋하지 않은 그림을 git 기록에서 꺼낼 수 없다) | 사용자(AI 추천 수용, 2026-12-31) |
 
 # PR 3. E2E도 describe · context · it으로
 
