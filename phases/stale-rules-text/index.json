@@ -7,38 +7,44 @@
     {
       "step": 1,
       "name": "dotfiles-testing",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "옛 줄 0 · rule_index check 오류 0 · 시험 파일 여섯이 paths에 걸림"
     },
     {
       "step": 2,
       "name": "glossary-rename",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "옛 이름 0줄(전 8줄)"
     },
     {
       "step": 3,
       "name": "pipe-exit-code",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "두 파일에 pipestatus[1] · zsh와 bash 둘 다 [1]"
     },
     {
       "step": 4,
       "name": "stack-rule-lines",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "--template check 종료 0 · 지운 id는 retired 한 줄"
     },
     {
       "step": 5,
       "name": "session-renewal",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "「검증 세션은 남긴다」 0줄 · 새 절 이름이 표의 파일 여섯에 나옴 · compact_boundary 세기는 실제 기록에서 2"
     },
     {
       "step": 6,
       "name": "bump-version",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "1.28.0 0줄 · 세 파일 1.29.0"
     },
     {
       "step": 7,

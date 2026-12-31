@@ -7,8 +7,9 @@
     {
       "step": 1,
       "name": "list-to-file",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 ec3c147e · 3e644a24, 구현 78ae6f94. 전체 장면 1574개 · 어긋남 1(gte-tests-pass-interrupt: SIGINT를 무시한 뒤 작업으로 돌려서. 앞에서 그 장면만 돌리면 통과). 바뀐 파일 150개는 옛 출력과 같고 151개는 목록 파일로 넘긴다"
     },
     {
       "step": 2,
