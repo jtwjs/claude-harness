@@ -7,8 +7,9 @@
     {
       "step": 1,
       "name": "carry-band-tasks",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 3786e9be · 구현 444bcb56. 옛 코드와 새 코드의 화면 700장(폭 5 · 높이 7 · 자료 20벌, 줄바꿈 든 이름 포함)이 바이트까지 같고, 막대 줄의 작업이 막대와 같다. 못 믿을 짝은 모두 이름 모름. dotfiles/tests 134개 통과"
     },
     {
       "step": 2,
