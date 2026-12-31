@@ -1,0 +1,33 @@
+{
+  "project": "claude-harness",
+  "phase": "stale-rules-canvas",
+  "docs": "docs/plans/stale-rules-2026-12-31",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "canvas-source",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "upgrade-committed-canvas",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "bump-version",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "check-text",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
