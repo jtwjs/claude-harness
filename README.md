@@ -68,7 +68,7 @@ AI와 일하는 내 방식을 한 곳에 모아 둔 레포다.
 | 에이전트 | [`plugins/claude-harness/agents/`](plugins/claude-harness/agents/) |
 | 훅(무엇을 막나는 파일마다 머리 주석) | [`plugins/claude-harness/hooks/`](plugins/claude-harness/hooks/) |
 | 무엇을 막고 무엇을 일부러 안 막나 | [`SECURITY.md`](SECURITY.md) |
-| 낱말의 뜻 | [`terms.md`](plugins/claude-harness/docs/terms.md) |
+| 낱말의 뜻 | [`glossary.md`](plugins/claude-harness/docs/glossary.md) |
 | 원칙 | [`principles/INDEX.md`](plugins/claude-harness/docs/principles/INDEX.md) |
 | 설치하면 레포에 생기는 것 · 업데이트 · 끄기 | [`docs/after-install.md`](docs/after-install.md) |
 | 왜 이렇게 생겼나 | [`docs/design-notes.md`](docs/design-notes.md) |
