@@ -11,6 +11,7 @@
 - 설정은 <ref> 의 .claude/harness.json 에서 읽는다. 못 읽으면 더 보는 쪽이다
 - 부르는 차례: 코드는 첫 리뷰, 그 뒤 필요하면 검증. 글은 글 리뷰. 코드와 글은 같이 나온다
 - 검증의 글에는 첫 리뷰의 지적을 싣지 않는다. 그것이 든 파일의 경로만 준다
+- 파일이 많으면(judge_call.py 의 LIST_LIMIT) 목록을 git 폴더의 파일로 쓰고 FILES: 에는 경로와 개수만 싣는다
 - 부를 것이 없으면 「부르지 않는다」와 까닭을 한 줄로 낸다
 종료 코드: 0 글을 냈거나 부를 일이 없음 · 2 인자 · git · 상태 오류
 """
@@ -29,7 +30,7 @@ import review_kind  # noqa: E402
 import review_status  # noqa: E402
 import rule_index  # noqa: E402
 import stage_file  # noqa: E402
-from judge_call import DIFF, Stop, ai_rules, git, names, numbered  # noqa: E402
+from judge_call import DIFF, Stop, ai_rules, git, git_file, listing, names, numbered  # noqa: E402
 
 CRITERIA = HERE.parent / "references" / "review-criteria.md"
 LIMIT = 3   # 역할마다 전체 한 번 + 고친 곳 두 번
@@ -125,9 +126,7 @@ class Repo:
         return review_kind.needs(files, self.st).files[sort]
 
     def out(self, name):
-        path = self.root / text(self.root, "rev-parse", "--git-path", f"claude-harness/{name}")
-        path.parent.mkdir(parents=True, exist_ok=True)
-        return path
+        return git_file(self.root, name)
 
 
 def deleted_in(repo, *where):
@@ -243,7 +242,8 @@ def call(repo, sort, role):
         path = repo.out(f"review-{sort}-{role}.diff")
         path.write_bytes(numbered(git(repo.root, *DIFF, old, repo.head, "--", *files)))
         rows.append(f"DIFF: {path}")
-        rows += ["FILES:", *(f"- {repo.root / f}" + ("" if os.path.lexists(repo.root / f) else " (지움)") for f in files)]
+        rows += listing("FILES", [f"- {repo.root / f}" + ("" if os.path.lexists(repo.root / f) else " (지움)") for f in files],
+                        lambda: repo.out(f"review-{sort}-{role}.files"))
     else:
         rows += ["DIFF: 없음", "FILES: 없음"]
     got = ledgers_of(repo, files if sort == "code" else [])

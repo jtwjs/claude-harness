@@ -6,6 +6,8 @@ review_status.py 가 부른다. 장부를 읽지도 쓰지도 않고 gh 를 부�
   읽은 범위와 모델은 처음부터 본다.
 - 마지막 assistant 글이 훅 입력의 마지막 글과 다르면 아직 덜 적힌 기록이다. REREAD_WAIT 초씩 REREADS 번까지 다시 읽고,
   끝까지 다르면 tokens · tools 를 뺀다.
+- 준 파일이 많으면 FILES: 줄이 목록 파일의 경로와 개수다(judge_call.py 의 listing). 그 레포의 git 폴더 아래 claude-harness/ 에 있고
+  링크가 아닌 파일만 연다. 못 열거나 줄 수가 개수와 다르면 읽은 범위를 뺀다.
 - 셸 명령은 풀어 읽지 않는다. 명령 글자에 경로가 들어 있는지만 본다. 그래서 shell 목록은 어림이다.
 - 뺀 지적 줄은 `REVIEW-OMITTED <종류>:<까닭>=<수>,…` 나 `REVIEW-OMITTED -` 다. 줄이 여럿이면 마지막 줄을 쓴다.
   목록에 없는 낱말은 unknown 으로 적고, 꼴이 다른 토막과 두 번 나온 `종류:까닭` 은 unknown 한 건으로 적는다. 짐작해 고치지 않는다.
@@ -26,6 +28,7 @@ REREAD_WAIT = 0.15
 GIT_TIMEOUT = 5
 DELETED = " (지움)"
 NO_DIFF = "없음"
+LIST_FILE = re.compile(r"(/.+) \((\d+)개\)")
 SYNTHETIC = "<synthetic>"
 TOKENS = (("in", "input_tokens"), ("cacheWrite", "cache_creation_input_tokens"),
           ("cacheRead", "cache_read_input_tokens"), ("out", "output_tokens"))
@@ -155,8 +158,8 @@ def tools(rows):
     return out
 
 
-def git_top(cwd):
-    r = subprocess.run(["git", "-C", cwd, "rev-parse", "--show-toplevel"], capture_output=True, text=True,
+def rev_parse(cwd, *args):
+    r = subprocess.run(["git", "-C", cwd, "rev-parse", *args], capture_output=True, text=True,
                        timeout=GIT_TIMEOUT, check=True)
     return r.stdout.rstrip("\n")
 
@@ -167,18 +170,32 @@ def field(text, name):
     return m.group(1).strip() if m else None
 
 
+def kept(lines):
+    """`- ` 줄들의 경로. 지운 파일은 뺀다."""
+    return [ln[2:] for ln in lines if not ln.endswith(DELETED)]
+
+
 def listed(text):
-    """`FILES:` 줄 바로 다음에 이어지는 `- ` 줄들의 경로. 지운 파일은 뺀다."""
+    """`FILES:` 줄 바로 다음에 이어지는 `- ` 줄들의 경로."""
     out, on = [], False
     for ln in text.splitlines():
         if not on:
             on = ln.startswith("FILES:")
         elif ln.startswith("- "):
-            if not ln.endswith(DELETED):
-                out.append(ln[2:])
+            out.append(ln)
         else:
             break
-    return out
+    return kept(out)
+
+
+def from_file(root, path, count):
+    """목록 파일의 경로들. 믿을 수 없는 목록이면 None. 폴더가 링크면 그 안의 파일은 링크로 안 보여서 폴더도 본다."""
+    folder = os.path.join(root, rev_parse(root, "--git-path", "claude-harness"))
+    if os.path.islink(folder) or os.path.islink(path) or os.path.realpath(os.path.dirname(path)) != os.path.realpath(folder):
+        return None
+    with open(path, encoding="utf-8", errors="surrogateescape") as f:   # 못 열면 columns 가 이 칸을 뺀다
+        lines = [ln for ln in f.read().split("\n") if ln.startswith("- ")]
+    return kept(lines) if len(lines) == count else None
 
 
 def read(rows, cwd):
@@ -186,13 +203,17 @@ def read(rows, cwd):
     text = next((t for t in (text_of(r) for r in reversed(rows) if received(r)) if field(t, "FILES") is not None), None)
     if text is None:
         return None
-    root = os.path.normpath(field(text, "ROOT") or git_top(cwd))
+    root = os.path.normpath(field(text, "ROOT") or rev_parse(cwd, "--show-toplevel"))
 
     def full(path):
         return os.path.normpath(os.path.join(root, path))
 
+    book = LIST_FILE.fullmatch(field(text, "FILES"))
+    paths = from_file(root, book[1], int(book[2])) if book else listed(text)
+    if paths is None:
+        return None
     given = []
-    for path in listed(text):
+    for path in paths:
         rel = os.path.relpath(full(path), root)
         if rel not in given and rel not in (os.curdir, os.pardir) and not rel.startswith(os.pardir + os.sep):
             given.append(rel)
