@@ -5336,6 +5336,10 @@ SCENES += [
     nrl("why", "AC-8", "whys(); os.makedirs('.claude/rules'); whys(); rule('# 규칙\\n\\n- **이름만 있는 규칙.** 글\\n'); whys()\nrule('---\\npaths:\\n  - \"none/**\"\\n---\\n- **[rule-one]** 글\\n'); whys()\n"
         "rule('- **[rule-one]** (사람) 글\\n'); whys(); rule('- **[rule-one]** 글\\n'); whys()",
         *["0 [('규칙 없음', 'id 없음')]"] * 3, *["0 [('규칙 없음', '볼 것 없음')]"] * 2, "0 []"),
+    # 함정 파일에 옛 꼴 · 새 꼴 · 사람이 보는 줄이 섞여도 새 꼴의 id 만 넘어가고 오류가 없다
+    nrl("trap-mixed", "AC-69", "rule('# 함정\\n\\n- **[영역]** 옛 글\\n- **[local-sample-one]** 새 글\\n- **[local-sample-two]** (사람) 글\\n', 'non-obvious-patterns.md')\n"
+        "got, new = went('계획'); print(got[0], [l for l in got[1].splitlines() if l.startswith('RULES:')], repr(got[2]), new)",
+        "0 ['RULES: local-sample-one'] '' []"),
     # 볼 것이 없던 것 · 하네스가 없는 레포 · 리뷰를 부르는 스크립트 · 고친 규칙만 다시 볼 때는 줄이 없다
     nrl("no-row", "AC-8", "for name in ('종류', '리뷰', '다시'): print(name, len(went(name)[1]))\nRUN['같음'] = ['judge_call.py', '구현', '--base', 'HEAD']; print(went('같음'))\n"
         "os.remove('.claude/harness.json'); got, new = went('계획'); print(got == SAID, new, errors())",
