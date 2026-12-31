@@ -7,20 +7,23 @@
     {
       "step": 1,
       "name": "canvas-source",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "옛 글자 0줄(전 20줄) · 루트와 dotfiles에서 무시 종료 0 · 문법 검사 169개 실패 0"
     },
     {
       "step": 2,
       "name": "upgrade-committed-canvas",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "「커밋한 캔버스」가 업그레이드 표와 절차에 있음"
     },
     {
       "step": 3,
       "name": "bump-version",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "세 파일 1.30.0 · 1.29.0 0줄"
     },
     {
       "step": 4,
