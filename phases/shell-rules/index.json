@@ -1,0 +1,47 @@
+{
+  "project": "claude-harness-plugin",
+  "phase": "shell-rules",
+  "docs": "docs/plans/plugin-rule-load-2027-01-01",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "probe-hook-input",
+      "status": "completed",
+      "tdd": false,
+      "kind": "measure",
+      "summary": "유료 실행 한 번(0.07달러): 원격 없는 임시 레포에서 `claude -p`에 확인용 훅을 붙여 성공 · 실패 명령을 하나씩 돌렸다. 성공은 `tool_response.stdout`에 오류까지 섞여 오고, 실패는 `error`에 온다. 두 때 모두 더한 글을 모델이 읽었다"
+    },
+    {
+      "step": 2,
+      "name": "read-comma-paths",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "add-load-log-columns",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "show-rules-after-shell",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "tell-when-rules-load",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 6,
+      "name": "real-session-check",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
