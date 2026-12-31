@@ -8,7 +8,8 @@
       "step": 1,
       "name": "e2e-fixture-names",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 12386961"
     },
     {
       "step": 2,
