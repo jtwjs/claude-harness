@@ -506,7 +506,7 @@ _ROLE_LABEL = {"verify": "검증", "impl": "구현", "solo": "하나"}
 # ---- 새 상태판: 단계 읽기와 그리기 (입출력 없음) ----
 
 def parse_phase(text: str) -> Optional[dict]:
-    """phases/<p>/index.json 글 → done · total · current · complete. 깨졌으면 None."""
+    """phases/<p>/index.json 글 → done · total · current · complete · steps(이름과 끝났나). 깨졌으면 None."""
     try:
         data = json.loads(text)
     except (ValueError, TypeError):
@@ -519,7 +519,8 @@ def parse_phase(text: str) -> Optional[dict]:
     pending = [s for s in steps if s.get("status") != "completed"]
     cur = pending[0] if pending else (steps[-1] if steps else {})
     return {"done": done, "total": len(steps), "current": str(cur.get("name") or ""),
-            "complete": not pending}
+            "complete": not pending,
+            "steps": [{"name": str(s.get("name") or ""), "done": s.get("status") == "completed"} for s in steps]}
 
 
 def progress_bar(done: int, total: int, width: int = 5) -> str:
@@ -719,6 +720,14 @@ ROW_BLANK, ROW_BAND, ROW_DOING, ROW_REST, ROW_SIDE, ROW_REPO, ROW_TRACK, ROW_HOM
 
 
 @dataclass
+class Task:
+    """막대 한 칸의 작업."""
+    name: str  # 맨글. 모르면 TASK_UNKNOWN
+    status: str
+    at: Optional[float] = None  # 지금 상태가 된 때. 모르면 None
+
+
+@dataclass
 class Row:
     """상태판 한 줄. text는 폭에 맞춘 글(색 포함)."""
     order: int
@@ -728,22 +737,23 @@ class Row:
     head: bool = False  # 트랙 묶음의 제목. 뺀 줄의 이름을 이 줄 끝에 적는다
     named: bool = False  # 이름 칸이 있는 트랙 줄. 이것이 남아 있어야 제목에 칸 안내를 붙인다
     part: int = 0  # 빈 줄로 나눈 몇째 덩이인가(fit_rows가 적는다)
+    tasks: Sequence[Task] = ()  # 막대 줄이면 칸마다의 작업. 막대에 그린 차례 그대로다
 
 
-def _spaced(rows: List[Row], height: Optional[int]) -> List[str]:
-    """줄들 → 글. 덩이 사이에 빈 줄을 넣는다. 자리가 모자라면 위에서부터 들어가는 만큼만 넣는다."""
+def _spaced(rows: List[Row], height: Optional[int]) -> List[Row]:
+    """덩이 사이에 빈 줄을 넣는다. 자리가 모자라면 위에서부터 들어가는 만큼만 넣는다."""
     spare = len(rows) if height is None else height - len(rows)
-    out: List[str] = []
+    out: List[Row] = []
     for i, r in enumerate(rows):
         if i and spare > 0 and r.part != rows[i - 1].part:
-            out.append("")
+            out.append(Row(ROW_BLANK, ""))
             spare -= 1
-        out.append(r.text)
+        out.append(r)
     return out
 
 
-def fit_rows(rows: List[Row], width: int, height: Optional[int]) -> List[str]:
-    """줄 목록 → 높이에 맞춘 글. 다 들어갈 때까지만 차례가 큰 것부터, 같은 차례면 아래 것부터 뺀다.
+def fit_rows(rows: List[Row], width: int, height: Optional[int]) -> List[Row]:
+    """줄 목록 → 높이에 맞춘 줄 목록. n째 것이 화면의 n째 줄이다. 다 들어갈 때까지만 차례가 큰 것부터, 같은 차례면 아래 것부터 뺀다.
     레포 제목은 한꺼번에 뺀다. 하나만 남기면 뒤 트랙이 그 레포의 것으로 읽힌다."""
     kept: List[Row] = []
     part = 0
@@ -777,7 +787,7 @@ def fit_rows(rows: List[Row], width: int, height: Optional[int]) -> List[str]:
     if len(out) <= height:
         return _spaced(out, height)
     shown = out[:max(height - 1, 0)]
-    return [r.text for r in shown] + [_fit(f"  급한 것 {len(out) - len(shown)}개 더", width)][:max(height, 0)]
+    return shown + [Row(ROW_KEEP, _fit(f"  급한 것 {len(out) - len(shown)}개 더", width))][:max(height, 0)]
 
 
 def _track_head(text: str, kept: List[Row], hidden: List[str], width: int) -> str:
@@ -1040,7 +1050,7 @@ _BLOCKED_WORD = "🔴 승인 창"
 
 
 # 두 칸과 모든 탭이 같이 쓰는 색 한 벌. 터미널의 기본 색 번호만 쓴다
-BOLD, DIM, RED, YELLOW, BLUE = 1, 2, 31, 33, 34
+BOLD, DIM, REVERSE, RED, YELLOW, BLUE = 1, 2, 7, 31, 33, 34
 
 
 def _sgr(code: int, s: str) -> str:
@@ -1192,17 +1202,22 @@ def _urgency(g: TrackGroup) -> int:
     return 2 if g.kind != "urgent" else 1 if g.word == WORD_USER else 0
 
 
+def _stage_pane(panes: List[dict]) -> Optional[dict]:
+    """단계를 읽은 첫 칸. 없으면 None. 끝난 수와 step 이름을 같은 칸에서 읽으려고 따로 둔다."""
+    return next((t for t in panes if _plain(t.get("phase") or "-") not in ("-", "단계 ?")), None)
+
+
 def _track_stage(panes: List[dict]) -> Tuple[str, str]:
     """트랙의 칸들 → (단계, 끝난 step/전체). 단계를 읽은 첫 칸을 본다."""
-    for t in panes:
-        phase = _plain(t.get("phase") or "-")
-        m = _PHASE_TEXT_RE.fullmatch(phase)
-        if m:
-            done, total = map(int, m.group(1).split("/"))
-            return ("리뷰" if 0 < total <= done else "구현"), m.group(1)
-        if phase not in ("-", "단계 ?"):
-            return ("설계" if phase == "설계 중" else phase), ""
-    return "단계 모름", ""
+    pane = _stage_pane(panes)
+    if pane is None:
+        return "단계 모름", ""
+    phase = _plain(pane["phase"])
+    m = _PHASE_TEXT_RE.fullmatch(phase)
+    if m:
+        done, total = map(int, m.group(1).split("/"))
+        return ("리뷰" if 0 < total <= done else "구현"), m.group(1)
+    return ("설계" if phase == "설계 중" else phase), ""
 
 
 def track_groups(model: dict) -> List[TrackGroup]:
@@ -1401,30 +1416,103 @@ def _doing_line(item: dict, width: int) -> str:
 _BAND = {"done": ("━", BLUE, True), "doing": ("━━", BLUE, False), "waiting": ("━━", YELLOW, False)}
 
 
-def _progress_band(states: List[str], width: int) -> str:
+_BAND_INDENT = 4
+_TASK_WORD = {"done": "끝남", "doing": "하는 중", "waiting": "기다림"}  # 없는 상태는 막대에서처럼 안 한 것으로 본다
+
+
+def _band_cell(status: str) -> Tuple[str, int, bool]:
+    return _BAND.get(status, ("─", 0, True))
+
+
+def _band_width(states: List[str]) -> int:
+    """막대가 차지하는 폭. 앞의 빈칸을 넣고 마지막 칸 뒤의 빈칸은 뺀다."""
+    return _BAND_INDENT + sum(len(_band_cell(x)[0]) + 1 for x in states) - 1
+
+
+def _progress_band(states: List[str], width: int, on: Optional[int] = None) -> str:
     """작업들의 상태 → 막대 한 줄. 작업 하나가 한 칸이다. 하는 중과 사용자를 기다리는 칸은 두 글자다.
-    끝난 칸은 흐린 파랑, 하는 중은 파랑, 기다림은 노랑, 안 한 칸은 흐린 가는 선이다. 폭에 다 안 들어가면 ""."""
-    cells = [_BAND.get(x, ("─", 0, True)) for x in states]
-    if not cells or 4 + sum(len(text) + 1 for text, _, _ in cells) - 1 > width:
+    끝난 칸은 흐린 파랑, 하는 중은 파랑, 기다림은 노랑, 안 한 칸은 흐린 가는 선이다. 폭에 다 안 들어가면 "".
+    on째 칸은 글자색과 바탕색을 뒤집는다."""
+    if not states or _band_width(states) > width:
         return ""
 
-    def paint(text: str, color: int, dim: bool) -> str:
+    def paint(i: int, text: str, color: int, dim: bool) -> str:
         text = _sgr(color, text) if color else text
-        return _sgr(DIM, text) if dim else text
+        text = _sgr(DIM, text) if dim else text
+        return _sgr(REVERSE, text) if i == on else text
 
-    return "    " + " ".join(paint(*c) for c in cells)
+    return " " * _BAND_INDENT + " ".join(paint(i, *_band_cell(x)) for i, x in enumerate(states))
 
 
-def _track_states(model: dict, g: TrackGroup) -> List[str]:
-    """트랙의 막대에 그릴 작업들의 상태. 이름 줄의 끝난 수/전체(count)와 같은 자료다: 그만둔 것을 뺀 체크리스트,
-    체크리스트가 없으면 step. step은 끝난 수만 알아서 안 끝난 첫 step을 하는 중으로 본다. 수를 모르면 []."""
+def _band_at(tasks: Sequence[Task], column: int) -> Optional[int]:
+    """화면 열(1부터) → 막대의 몇째 작업인가. 막대 밖이면 None.
+    칸 뒤의 빈 글자는 왼쪽 칸으로 본다. 옆으로 훑을 때 이름이 깜박이지 않는다."""
+    if column <= _BAND_INDENT or column > _band_width([t.status for t in tasks]):
+        return None
+    end = _BAND_INDENT
+    for i, t in enumerate(tasks):
+        end += len(_band_cell(t.status)[0]) + 1
+        if column <= end:
+            return i
+    return None
+
+
+def _task_when(task: Task) -> str:
+    """작업의 때. 안 끝난 것은 그때부터 지금 상태라 「부터」를 붙인다. 안 한 것 · 모르는 때 · 날짜가 안 되는 때는 ""."""
+    if task.status not in _TASK_WORD or not _num(task.at):
+        return ""
+    try:
+        when = datetime.fromtimestamp(task.at).strftime("%m-%d %H:%M")
+    except (ValueError, OverflowError, OSError):
+        return ""
+    return when if task.status == "done" else when + "부터"
+
+
+def _hover_line(tasks: Sequence[Task], on: int, width: int) -> str:
+    """마우스를 올린 막대 줄: 올린 칸을 뒤집은 막대와 「이름 · 상태 · 때」.
+    자리가 모자라면 때를 빼고, 이름을 줄이고, 상태를 빼고, 끝내 막대만 남긴다."""
+    states = [t.status for t in tasks]
+    band = _progress_band(states, width, on)
+    if not band:
+        return ""
+    task, gap = tasks[on], "   "
+    room = width - _band_width(states) - len(gap)
+    word = " · " + _TASK_WORD.get(task.status, "안 함")
+    when = _task_when(task)
+    for text in ([task.name + word + " · " + when] if when else []) + [task.name + word]:
+        if display_width(text) <= room:
+            return band + gap + text
+    left = room - display_width(word)
+    if left >= _FILL_MIN:
+        return band + gap + _fit(task.name, left) + word
+    return band + gap + _fit(task.name, room) if room >= _FILL_MIN else band
+
+
+TASK_UNKNOWN = "이름 모름"
+
+
+def _step_names(g: TrackGroup, done: int, total: int) -> List[str]:
+    """step 막대의 칸마다의 이름. 막대는 끝난 수만큼 앞에서부터 칠하므로, 이름과 칸의 짝을 믿을 수 없으면 모두 모름이다:
+    안 끝난 step 뒤에 끝난 것이 있다 · 빈 이름이 있다 · 수가 다르다 · 이름이 없다(옛 코드가 쓴 board.json)."""
+    steps = [x for x in (_stage_pane(g.panes) or {}).get("steps") or [] if isinstance(x, dict)]
+    names = [_plain(x.get("name")).strip() for x in steps]
+    if len(names) != total or not all(names) or [bool(x.get("done")) for x in steps] != [i < done for i in range(total)]:
+        return [TASK_UNKNOWN] * total
+    return names
+
+
+def _track_tasks(model: dict, g: TrackGroup) -> List[Task]:
+    """트랙의 막대에 그릴 작업들. 이름 줄의 끝난 수/전체(count)와 같은 자료다: 그만둔 것을 뺀 체크리스트,
+    체크리스트가 없으면 step. step은 안 끝난 첫 것을 하는 중으로 본다. 수를 모르면 []."""
     if not g.count:
         return []
-    states = [str(x.get("status")) for x in _steps_of(_track_check(model, g.track)) if x.get("status") != "dropped"]
-    if states:
-        return states
+    tasks = [Task(_plain(x.get("step")).strip() or TASK_UNKNOWN, str(x.get("status")), x["at"] if _num(x.get("at")) else None)
+             for x in _steps_of(_track_check(model, g.track)) if x.get("status") != "dropped"]
+    if tasks:
+        return tasks
     done, total = map(int, g.count.split("/"))
-    return (["done"] * done + ["doing"] + ["todo"] * total)[:total]
+    states = (["done"] * done + ["doing"] + ["todo"] * total)[:total]
+    return [Task(name, status) for name, status in zip(_step_names(g, done, total), states)]
 
 
 def _rest_row(model: dict, width: int) -> List[Row]:
@@ -1456,8 +1544,9 @@ def _track_rows(model: dict, width: int) -> List[Row]:
         for g in gs:
             text, bare = next(drawn)
             out.append(Row(ROW_TRACK, text, bare=bare, named=named and bare_named))
-            band = _progress_band(_track_states(model, g), width)
-            out += [Row(ROW_BAND, band)] if band else []
+            tasks = _track_tasks(model, g)
+            band = _progress_band([t.status for t in tasks], width)
+            out += [Row(ROW_BAND, band, tasks=tasks)] if band else []
             doing = _doing_line(_track_check(model, g.track), width)
             out += [Row(ROW_DOING, doing)] if doing else []
     return out
@@ -1513,10 +1602,10 @@ def _machine_rows(model: dict, width: int) -> List[Row]:
     return [Row(ROW_HOME, _sgr(BOLD, first))] + [Row(ROW_SIDE, _sgr(BOLD, "  " + x), "이 맥의 뒷줄") for x in rest]
 
 
-def render_board(model: dict, width: int, rows: Optional[int] = None) -> str:
-    """board.json 모형 → 상태판 글. 끝난 것과 0인 것은 줄이 없고, 못 읽은 것은 「모름」으로 보인다.
+def render_board(model: dict, width: int, rows: Optional[int] = None) -> List[Row]:
+    """board.json 모형 → 상태판의 줄들. 끝난 것과 0인 것은 줄이 없고, 못 읽은 것은 「모름」으로 보인다.
     rows(칸 높이)를 넘으면 덜 급한 것부터 뺀다. 차례는 ROW_* 값이다."""
-    return "\n".join(fit_rows(_board_rows(model, width), width, rows)) + "\n"
+    return fit_rows(_board_rows(model, width), width, rows)
 
 
 def _count_line(model: dict, stuck: int, width: int) -> str:
@@ -1603,16 +1692,88 @@ def _board_rows(model: dict, width: int) -> List[Row]:
     return out + blank + _machine_rows(model, width)
 
 
-def board_frame(text: str, rows: int) -> str:
-    """상태판 글 → 화면에 쓸 글. 화면 지우기 없이 줄마다 덮어쓰고, 칸 높이를 넘는 줄은 빼고, 남은 아래를 지운다."""
-    lines = text.split("\n")
-    if lines and lines[-1] == "":
-        lines.pop()
+def _line_frame(row: int, text: str) -> str:
+    """화면의 row째 줄(1부터)을 덮어쓰는 글."""
+    return f"\x1b[{row};1H\x1b[2K{text}\x1b[0m"
+
+
+def board_frame(lines: List[str], rows: int) -> str:
+    """상태판 줄들의 글 → 화면에 쓸 글. 화면 지우기 없이 줄마다 덮어쓰고, 칸 높이를 넘는 줄은 빼고, 남은 아래를 지운다."""
     lines = lines[:max(rows, 0)]
-    body = "".join(f"\x1b[{i};1H\x1b[2K{l}\x1b[0m" for i, l in enumerate(lines, 1))
+    body = "".join(_line_frame(i, l) for i, l in enumerate(lines, 1))
     if len(lines) < rows:  # 칸을 다 채웠는데 아래를 지우면 마지막 줄이 지워진다(herdr 칸 실측)
         body += f"\x1b[{len(lines) + 1};1H\x1b[J"
     return body
+
+
+# ---- 상태판의 마우스: 받은 신호 → 보일 자리와 마우스 받기 (입출력 없음) ----
+
+HOVER_HOLD_S = 5.0  # 마지막 움직임 뒤 이만큼 이름을 보인다. 마우스가 칸을 떠난 것은 신호로 오지 않는다
+MOUSE_BACK_S = 10.0  # 누른 뒤 이만큼 지나면 마우스를 다시 받는다. 그 사이에 herdr가 글자를 골라 준다
+_SIGNAL_RE = re.compile(rb"\x1b\[[0-?]*[ -/]*[@-~]")
+_SIGNAL_HEAD_RE = re.compile(rb"\x1b(?:\[[0-?]*[ -/]*)?")  # 덜 온 신호
+_MOUSE_RE = re.compile(rb"\x1b\[<([0-9]+);([0-9]+);([0-9]+)M")  # 뗌은 끝이 m이라 안 걸린다
+_FOCUS_OUT = b"\x1b[O"
+_SIGNAL_MAX = 64  # 덜 온 신호를 이보다 길게 이어 두지 않는다
+_MOUSE_MOVE = 35  # 버튼 없는 움직임
+_MOUSE_MODIFIERS = 4 | 8 | 16  # 누름과 움직임 값에 더해지는 Shift · Alt · Ctrl
+
+
+class Hover:
+    """마우스가 있는 자리와 마우스 받기. 움직임 · 누름 · 다른 칸을 고름만 읽고 나머지 입력은 버린다."""
+
+    def __init__(self):
+        self._rest = b""  # 덜 온 신호
+        self._spot: Optional[Tuple[int, int]] = None  # (줄, 열)
+        self._until = 0.0  # 이때까지 그 자리를 보인다
+        self._back_at: Optional[float] = None  # 마우스를 다시 받을 때. None이면 받는 중
+
+    def feed(self, data: bytes, now: float) -> None:
+        """받은 바이트를 읽는다. 어떻게 나뉘어 와도 결과가 같다."""
+        buf, i = self._rest + data, 0
+        self._rest = b""
+        while True:
+            i = buf.find(b"\x1b", i)
+            if i < 0:
+                return
+            m = _SIGNAL_RE.match(buf, i)
+            if m:
+                i = m.end()
+                if len(m.group(0)) <= _SIGNAL_MAX + 1:  # 나뉘어 왔으면 버렸을 신호는 한꺼번에 와도 버린다
+                    self._signal(m.group(0), now)
+            elif _SIGNAL_HEAD_RE.fullmatch(buf, i):
+                self._rest = buf[i:] if len(buf) - i <= _SIGNAL_MAX else b""
+                return
+            else:
+                i += 1
+
+    def _signal(self, signal: bytes, now: float) -> None:
+        if signal == _FOCUS_OUT:
+            self._back_at = None
+            return
+        m = _MOUSE_RE.fullmatch(signal)
+        if not m:
+            return
+        button, column, row = map(int, m.groups())
+        button &= ~_MOUSE_MODIFIERS
+        if button in (0, 1, 2):
+            self._spot, self._back_at = None, now + MOUSE_BACK_S
+        elif button == _MOUSE_MOVE and self.listening(now):  # 받기를 끄기 전에 떠난 움직임은 버린다
+            self._spot, self._until = (row, column), now + HOVER_HOLD_S
+
+    def listening(self, now: float) -> bool:
+        """지금 마우스 받기를 켜 두어야 하나."""
+        return self._back_at is None or now >= self._back_at
+
+    def spot(self, now: float) -> Optional[Tuple[int, int]]:
+        """지금 이름을 보일 (줄, 열). 둘 다 1부터다. 없으면 None."""
+        return self._spot if self.listening(now) and now < self._until else None
+
+    def wake_at(self, now: float) -> Optional[float]:
+        """시간이 지나 listening이나 spot의 답이 바뀌는 가장 이른 때. 없으면 None."""
+        if not self.listening(now):
+            return self._back_at
+        return self._until if self.spot(now) else None
 
 
 # ---- 오른쪽 칸: 내 일과 지난 일 (입출력 없음) ----
@@ -4798,8 +4959,8 @@ class BoardLoop:
         return [track for track, names in names_of.items() if names & again]
 
     # ── 한 바퀴 ──
-    def once(self, now: float, width: int = 80, rows: Optional[int] = None) -> str:
-        """한 바퀴를 돌고 그린 글을 돌려준다. 뜻밖의 예외는 밖으로 내지 않고 머리줄 경고로 그린다."""
+    def once(self, now: float, width: int = 80, rows: Optional[int] = None) -> List[Row]:
+        """한 바퀴를 돌고 그린 줄들을 돌려준다. 뜻밖의 예외는 밖으로 내지 않고 머리줄 경고로 그린다."""
         try:
             return self._once(now, width, rows)
         except Exception as e:  # noqa: BLE001 — 상태판은 죽지 않고 다음 바퀴에 처음부터 다시 돈다
@@ -5087,7 +5248,7 @@ class BoardLoop:
                 out.append(("지휘", p))
         return out
 
-    def _once(self, now: float, width: int, rows: Optional[int]) -> str:
+    def _once(self, now: float, width: int, rows: Optional[int]) -> List[Row]:
         warnings: List[str] = [STALE_MSG] if self.stale else []
         self._reap(warnings)
         # 장부를 agent list보다 먼저 읽는다: 그 사이 track이 쓴 시작 줄을 「닫힘」으로 잘못 보지 않게
@@ -5346,6 +5507,7 @@ class BoardLoop:
                 "title": title_of(track),
                 "phase": phase,
                 "step": tp["step"],
+                "steps": tp["steps"],
                 "blocked": tp["blocked"],
                 "waiting": name in waiting,  # 답 대기만. 대기는 held에 싣는다
                 "held": held.get(track),
@@ -5521,30 +5683,208 @@ def cmd_board(h: Herdr, a) -> int:
         fresh.restart()
 
 
-def _board_run(loop: BoardLoop, fresh: SelfReload, a) -> Optional[int]:
-    """상태판을 돌린다. 돌려줌: 종료 코드, 새 코드로 다시 떠야 하면 None(터미널은 되돌린 뒤다)."""
-    fout = sys.stdout.fileno()
-    try:
-        # 대체 화면: 바퀴마다 그린 묶음이 지난 기록에 쌓이지 않게 한다
-        _write_all(fout, b"\x1b[?1049h\x1b[?25l")
-        while True:
-            state = fresh.check()
-            if state == "reload":
-                return None
-            loop.stale = state == "broken"
-            # 마지막 칸에 닿으면 접히는 터미널이 있어 한 칸 남긴다
-            size = shutil.get_terminal_size((81, 24))
-            width, rows = max(20, size.columns - 1), max(3, size.lines)
-            text = loop.once(time.time(), width, rows)
-            _write_all(fout, board_frame(text, rows).encode("utf-8"))
-            time.sleep(a.interval)
-    except KeyboardInterrupt:
-        return 0
-    finally:
+def _board_size() -> Tuple[int, int]:
+    """상태판을 그릴 (폭, 높이). 마지막 칸에 닿으면 접히는 터미널이 있어 한 칸 남긴다."""
+    size = shutil.get_terminal_size((81, 24))
+    return max(20, size.columns - 1), max(3, size.lines)
+
+
+def _board_turn(loop: BoardLoop, fresh: SelfReload) -> Optional[Tuple[List[Row], Tuple[int, int]]]:
+    """한 바퀴 → (줄들, 그릴 크기). 새 코드로 다시 떠야 하면 None. 화면에는 쓰지 않는다."""
+    state = fresh.check()
+    if state == "reload":
+        return None
+    loop.stale = state == "broken"
+    size = _board_size()
+    return loop.once(time.time(), *size), size
+
+
+class _BoardTerm:
+    """상태판의 터미널 설정. 입력이 터미널일 때만 마우스와 포커스 신호를 받는다."""
+
+    def __init__(self, fout: int):
+        self.fout = fout
+        self.fin: Optional[int] = None  # 읽을 입력. 터미널이 아니거나 닫혔으면 None
+        self._old: Optional[list] = None  # 되돌릴 설정
+        self._mouse = False
         try:
-            _write_all(fout, b"\x1b[0m\x1b[?25h\x1b[?1049l")
+            fin = sys.stdin.fileno()
+            self.fin = fin if os.isatty(fin) else None
+        except (AttributeError, ValueError, OSError):  # 표준 입력 없이 떴다
+            pass
+
+    def enter(self) -> None:
+        """대체 화면으로 바꾼다: 바퀴마다 그린 묶음이 지난 기록에 쌓이지 않게 한다. 마우스는 mouse()가 켠다."""
+        import termios
+
+        focus = b""
+        if self.fin is not None:
+            self._old = termios.tcgetattr(self.fin)
+            mode = termios.tcgetattr(self.fin)
+            mode[3] &= ~(termios.ICANON | termios.ECHO)  # ISIG는 남긴다. Ctrl-C와 Ctrl-Z가 신호로 온다
+            mode[6][termios.VMIN], mode[6][termios.VTIME] = 1, 0
+            termios.tcsetattr(self.fin, termios.TCSANOW, mode)
+            focus = b"\x1b[?1004h"
+        _write_all(self.fout, b"\x1b[?1049h\x1b[?25l" + focus)
+
+    def mouse(self, on: bool) -> None:
+        """마우스 받기를 켜고 끈다. 이미 그러면 쓰지 않는다."""
+        if self.fin is not None and on != self._mouse:
+            _write_all(self.fout, b"\x1b[?1003h\x1b[?1006h" if on else b"\x1b[?1003l\x1b[?1006l")
+            self._mouse = on
+
+    def read(self) -> bytes:
+        """온 입력. 닫혔거나 못 읽으면 그 뒤로 입력을 보지 않는다."""
+        try:
+            data = os.read(self.fin, 4096)
+        except OSError:
+            data = b""
+        if not data:
+            self.mouse(False)
+            self.fin = None
+        return data
+
+    def leave(self) -> None:
+        """터미널을 되돌린다. 하나가 실패해도 나머지를 한다."""
+        import termios
+
+        off = b"\x1b[?1003l\x1b[?1006l\x1b[?1004l" if self._old is not None else b""
+        self._mouse = False
+        try:
+            _write_all(self.fout, off + b"\x1b[0m\x1b[?25h\x1b[?1049l")
         except OSError:
             pass
+        if self._old is None:
+            return
+        fin, old, self._old = sys.stdin.fileno(), self._old, None
+        time.sleep(0.05)  # 끄기 전에 떠난 신호가 다 온 뒤에 버린다. 남으면 셸에 글자로 찍힌다
+        for restore in (lambda: termios.tcflush(fin, termios.TCIFLUSH),
+                        lambda: termios.tcsetattr(fin, termios.TCSANOW, old)):
+            try:
+                restore()
+            except (termios.error, OSError):
+                pass
+
+
+class _BoardScreen:
+    """화면에 그린 줄들과 이름을 보인 칸."""
+
+    def __init__(self, fout: int):
+        self.fout = fout
+        self.rows: List[Row] = []
+        self.size = (0, 0)  # 그린 (폭, 높이)
+        self._at: Optional[Tuple[int, int]] = None  # 이름을 보인 (줄, 몇째 작업)
+
+    def draw(self, rows: List[Row], size: Tuple[int, int], spot: Optional[Tuple[int, int]]) -> None:
+        """화면을 다 그린다. spot은 마우스가 있는 (줄, 열)."""
+        self.rows, self.size = rows, size
+        self._at = self._aim(spot) if _board_size() == size else None
+        lines = [self._text(i) for i in range(1, len(rows) + 1)]
+        _write_all(self.fout, board_frame(lines, size[1]).encode("utf-8"))
+
+    def point(self, spot: Optional[Tuple[int, int]]) -> None:
+        """마우스 때문에 바뀐 줄만 다시 쓴다. 칸의 크기가 그린 때와 다르면 줄의 자리를 몰라 다음에 다 그릴 때까지 둔다."""
+        at = self._aim(spot)
+        if at == self._at or _board_size() != self.size:
+            return
+        touched = {x[0] for x in (self._at, at) if x}
+        self._at = at
+        _write_all(self.fout, "".join(_line_frame(i, self._text(i)) for i in sorted(touched)).encode("utf-8"))
+
+    def _aim(self, spot: Optional[Tuple[int, int]]) -> Optional[Tuple[int, int]]:
+        if spot is None or not 1 <= spot[0] <= len(self.rows):
+            return None
+        on = _band_at(self.rows[spot[0] - 1].tasks, spot[1])
+        return None if on is None else (spot[0], on)
+
+    def _text(self, row: int) -> str:
+        r = self.rows[row - 1]
+        return _hover_line(r.tasks, self._at[1], self.size[0]) if self._at and self._at[0] == row else r.text
+
+
+def _board_run(loop: BoardLoop, fresh: SelfReload, a) -> Optional[int]:
+    """상태판을 돌린다. 돌려줌: 종료 코드, 새 코드로 다시 떠야 하면 None(터미널은 되돌린 뒤다).
+    한 바퀴는 뒤 스레드가 돌고, 입력 읽기와 화면 쓰기는 여기서만 한다. 바퀴가 도는 동안에도 마우스에 답한다."""
+    import select
+
+    fout = sys.stdout.fileno()
+    term, screen, hover = _BoardTerm(fout), _BoardScreen(fout), Hover()
+    done: List[tuple] = []  # 뒤 스레드가 끝낸 바퀴: (_board_turn의 결과, 예외)
+    turn: Optional[threading.Thread] = None
+    # 신호 처리는 적기만 한다. 예외를 내면 켜는 도중이나 되돌리는 도중에 끊겨 마우스가 켜진 채 남을 수 있다
+    caught: set = set()
+    before: Dict[int, Any] = {}
+    wake_r, wake_w = os.pipe()  # 바퀴가 끝났거나 신호가 왔다
+    os.set_blocking(wake_r, False)
+    os.set_blocking(wake_w, False)
+
+    def run_turn() -> None:
+        try:
+            done.append((_board_turn(loop, fresh), None))
+        except BaseException as e:  # noqa: BLE001 — 앞 스레드가 터미널을 되돌린 뒤 다시 낸다
+            done.append((None, e))
+        try:
+            os.write(wake_w, b".")
+        except BlockingIOError:  # 꽉 찼으면 앞 스레드는 이미 깬다
+            pass
+
+    def on_signal(signum, frame) -> None:
+        caught.add(signum)
+
+    rc: Optional[int] = None
+    wakeup = signal.set_wakeup_fd(wake_w, warn_on_full_buffer=False)
+    try:
+        for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP, signal.SIGQUIT, signal.SIGTSTP):
+            if signal.getsignal(sig) not in (signal.SIG_IGN, None):
+                before[sig] = signal.signal(sig, on_signal)
+        term.enter()
+        next_at = time.monotonic()
+        while True:
+            if caught - {signal.SIGTSTP}:
+                rc = 0
+                break
+            if caught:
+                caught.discard(signal.SIGTSTP)
+                term.leave()
+                signal.signal(signal.SIGTSTP, signal.SIG_DFL)
+                signal.pthread_kill(threading.get_ident(), signal.SIGTSTP)  # 여기서 멈추고, 이어서 돌면 다음 줄로 간다
+                signal.signal(signal.SIGTSTP, on_signal)
+                term.enter()
+                screen.draw(screen.rows, screen.size, None)
+            if done:
+                turn.join()
+                turn = None
+                result, error = done.pop()
+                if error is not None:
+                    raise error
+                if result is None:
+                    break
+                screen.draw(*result, hover.spot(time.monotonic()))
+                next_at = time.monotonic() + a.interval
+            now = time.monotonic()
+            if turn is None and now >= next_at:
+                turn = threading.Thread(target=run_turn, daemon=True)  # 끝낼 때 도는 바퀴를 기다리지 않는다
+                turn.start()
+            screen.point(hover.spot(now))
+            term.mouse(hover.listening(now))
+            times = [t for t in (hover.wake_at(now), next_at if turn is None else None) if t is not None]
+            ready, _, _ = select.select([wake_r] + ([term.fin] if term.fin is not None else []), [], [],
+                                        max(0.0, min(times) - now) if times else None)
+            if wake_r in ready:
+                os.read(wake_r, 4096)
+            if term.fin in ready:
+                hover.feed(term.read(), time.monotonic())
+    except KeyboardInterrupt:  # 신호 처리를 바꾸기 전에 온 Ctrl-C
+        rc = 0
+    finally:
+        term.leave()
+        for sig, handler in before.items():
+            signal.signal(sig, handler)
+        signal.set_wakeup_fd(wakeup)
+        if turn is None:  # 도는 바퀴가 있으면 그 스레드가 아직 쓴다
+            os.close(wake_r)
+            os.close(wake_w)
+    return 0 if caught - {signal.SIGTSTP} else rc  # 다시 뜨려고 되돌리는 사이에 온 신호도 끝낸다
 
 
 # ---- 지휘 설정 · 머지된 worktree 찾기 · 검사 수 (셸, 아무것도 지우지 않는다) ----
@@ -5957,7 +6297,7 @@ def track_phase(cwd) -> dict:
     """트랙 줄 단계: 그 브랜치가 바꾼 phase만 본다(다른 phase를 보이지 않는다).
     바뀐 phase가 없으면 「설계 중」, git이 실패하거나 하나도 못 읽으면 「단계 ?」.
     볼 파일이 없고 이 브랜치가 만든 묶음을 지운 뒤면 「마무리」."""
-    out = {"text": "-", "step": "", "blocked": []}
+    out = {"text": "-", "step": "", "steps": [], "blocked": []}
     if not isinstance(cwd, str):
         return out
     names = branch_phase_names(cwd)
@@ -5981,7 +6321,8 @@ def track_phase(cwd) -> dict:
     if not entries:
         return dict(out, text="단계 ?")
     p = pick_phase(entries)
-    return {"text": phase_text(entries), "step": p["current"] if p else "", "blocked": blocked}
+    return {"text": phase_text(entries), "step": p["current"] if p else "", "steps": p["steps"] if p else [],
+            "blocked": blocked}
 
 
 # PR 본문의 판정 줄. 글자의 정본은 plugins/claude-harness/skills/pr-write/references/body-template.md의 「Risk Score」 절이다.
