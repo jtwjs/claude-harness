@@ -52,7 +52,9 @@
   ```
 
 - E2E 폴더 이름이 `e2e`가 아니면 세 규칙에 모두 `["error", { "e2eFolders": ["<폴더>"] }]`로 적는다
-- 옛 위반 묶기: `eslint . --suppress-rule local/test-it-only --suppress-rule local/test-describe-target --suppress-rule local/test-condition-in-context`를 한 번 돌리고, 생긴 `eslint-suppressions.json`을 커밋한다. 그 뒤 린트가 종료 0인지 본다
+- 옛 위반 묶기(ESLint 9.24.0 이상): `eslint . --suppress-rule local/test-it-only --suppress-rule local/test-describe-target --suppress-rule local/test-condition-in-context`를 한 번 돌리고, 생긴 `eslint-suppressions.json`을 커밋한다. 그 뒤 린트를 다시 돌려 세 규칙의 오류가 0인지 본다. 전부터 있던 다른 규칙의 오류는 고치지도 묶지도 않고 보고한다
+- ESLint가 9.24.0보다 낮으면 `--suppress-rule`이 없다. 위 설정의 `"error"` 셋을 `"warn"`으로 적고 묶지 않는다. ESLint를 9.24.0 이상으로 올린 뒤 `"error"`로 바꾸고 묶으면 막힌다고 보고에 적는다
+- `.js` · `.jsx` · `.mjs` 테스트는 세 규칙이 보지 않는다. 그런 테스트가 있으면 막히지 않는다고 보고에 적는다
 - 별명 파일: Vitest면 `import { describe } from "vitest"`, `bun:test`면 `import { describe } from "bun:test"` 아래에 `export const context = describe`를 쓴다
 ```
 - 테스트 파일: 없음

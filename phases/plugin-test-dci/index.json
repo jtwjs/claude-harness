@@ -8,25 +8,29 @@
       "step": 1,
       "name": "lint-rule-file",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 988e09063fcebf97633f39d2bdd4c91600d527c3"
     },
     {
       "step": 2,
       "name": "kit-react-vite",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 988e09063fcebf97633f39d2bdd4c91600d527c3"
     },
     {
       "step": 3,
       "name": "kit-fullstack-web",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 988e09063fcebf97633f39d2bdd4c91600d527c3"
     },
     {
       "step": 4,
       "name": "kit-nextjs",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 988e09063fcebf97633f39d2bdd4c91600d527c3"
     },
     {
       "step": 5,
