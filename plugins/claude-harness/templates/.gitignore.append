@@ -3,10 +3,10 @@
 .claude/reports/
 
 # 디자인 레퍼런스 캡처(남의 화면) — 로컬 전용. 출처·목록을 적은 README 만 커밋한다(`sdd` 시안 그리기 글 §0.5).
-# 캔버스 소스 .claude/design/canvas/ 는 ignore 하지 않는다 — 레포와 같이 버전관리하는 자산이다. 남의 화면을 옮긴 `Ref-` 보드만 뺀다.
+# 캔버스의 원본은 발행한 캔버스다. .claude/design/canvas/ 는 내려받은 사본이라 커밋하지 않는다.
 .claude/design/references/*
 !.claude/design/references/README.md
-.claude/design/canvas/Ref-*.dc.html
+.claude/design/canvas/
 
 # 비밀값 파일(키 · 토큰). 커밋하면 값이 원격에 남는다. .env.example 은 키 이름만 적는 견본이라 커밋한다.
 # 아래 두 줄은 이 차례로 붙여 둔다. 하나라도 빠졌으면 둘 다 더한다. `.env*`만 뒤에 더하면 `.env.example`도 가려진다
