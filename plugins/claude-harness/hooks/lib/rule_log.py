@@ -12,6 +12,12 @@ after-compact 는 단계 · 단계 글의 경로 · 스킬 · 규칙 글과, 끝
 판정 줄의 칸: call(부른 번호) · branch · nth(몇 번째 판정, 1이나 2)는 한 번 부른 것의 모든 줄에, tokens 는 첫 줄에만 쓴다.
 cache_read(캐시에서 읽은 토큰, ADR-114)도 첫 줄에만 쓴다. 사용량을 못 쟀으면 칸이 없다 — 칸이 없는 줄은 「기록 없음」이고 0 은 잰 값이다.
   branch · nth 는 정한 꼴(파일 위 상수)일 때만 쓴다. 칸이 없으면 「모름」이다(하네스 레포 ADR-096)
+  stage(판정이 끝난 때의 단계, ADR-137. 단계 파일에서 읽는다. 모르면 모름이다). 어긴 단계는 이 칸이 아니라 at 으로 센다
+  stage_by(단계를 안 법). stage 가 모름이면 칸이 없다
+  track(트랙 이름, ADR-138. 트랙 파일에서 읽는다). 모르면 모름이다
+  files(지킴이라고 판정하며 본 파일의 목록, ADR-137 D9. 레포 기준 경로이고 줄 번호는 없다). 지킴 줄에만 쓰고, 남은 파일이 없으면 칸이 없다
+  볼 규칙이 없어 에이전트를 안 불렀으면 skills/sdd/scripts/judge_call.py 가 no_rules 로 「규칙 없음」 한 줄을 남긴다(ADR-137 D10).
+  why(볼 규칙이 없던 까닭)는 그 줄에만 쓰고, 못 갈랐으면 칸이 없다
 모든 줄의 칸: harness(플러그인 버전 파일의 버전). 칸이 없는 줄은 옛 줄이거나 버전을 못 읽은 줄이다.
   dir(훅 기록의 레포 칸과 같은 법으로 구한 폴더 이름, ADR-136). 워크트리면 repo 는 본 클론의 이름이고 dir 는 워크트리 폴더의 이름이다.
 거절 줄의 칸(ADR-136): branch(지금 브랜치. 못 구하면 칸이 없다) · origin(플러그인 폴더 밖의 훅이 막았거나 훅 파일의 자리를 모르면 project.
@@ -208,10 +214,10 @@ def harness_column():
     return {"harness": version} if version else {}
 
 
-def dir_column():
-    """줄에 더할 dir 칸. 구하는 법은 hook-log.sh 의 hook_log 와 같다(훅이 정한 레포 → 세션을 연 폴더 → 지금 폴더). 못 구하면 칸만 빠진다."""
+def dir_column(folder=None):
+    """줄에 더할 dir 칸. folder 가 없으면 구하는 법은 hook-log.sh 의 hook_log 와 같다(훅이 정한 레포 → 세션을 연 폴더 → 지금 폴더). 못 구하면 칸만 빠진다."""
     try:
-        path = os.environ.get(DENY_REPO_ENV) or os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd()
+        path = folder or os.environ.get(DENY_REPO_ENV) or os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd()
         path, home = path.rstrip("/"), os.environ.get("HOME", "").rstrip("/")
         if home and (path == home or (os.path.exists(path) and os.path.exists(home) and os.path.samefile(path, home))):
             return {"dir": "~"}
@@ -248,6 +254,19 @@ def track_column():
         return {"track": track if track_file.is_name(track) else UNKNOWN}
     except Exception:   # 트랙을 못 구해도 거절 줄은 남긴다
         return {"track": UNKNOWN}
+
+
+def work_columns(folder):
+    """판정 줄에 더할 stage · stage_by · track 칸. 그 폴더의 단계 파일과 트랙 파일에서 읽는다. 못 읽으면 모름이다."""
+    try:
+        import stage_file
+        import track_file
+        found, track = stage_file.read(folder), track_file.read(folder)
+        if found:
+            return {"stage": found[0], "stage_by": found[1], "track": track}
+        return {"stage": UNKNOWN, "track": track}
+    except Exception:   # 단계나 트랙을 못 구해도 판정 줄은 남긴다
+        return {"stage": UNKNOWN, "track": UNKNOWN}
 
 
 def base(data, repo, at, source):
@@ -335,32 +354,43 @@ def place(raw, repo):
     return where if len(where) <= 200 and WHERE.fullmatch(where) else None
 
 
+def seen_files(raw, repo):
+    """지킴 줄의 셋째 칸(쉼표로 이은 경로) → 레포 기준 경로의 목록. 감싼 백틱과 줄 번호는 떼고, 레포 밖이거나 없는 파일은 뺀다."""
+    found = (place(re.sub(r"`?:\d+(-\d+)?$", "", part.strip(" \t`")), repo) for part in raw.split(","))
+    return [path for path in found if path]
+
+
 def read_report(body, repo):
-    """보고 글 → (at, 어김 {id: [where]}, 나머지 {id: (결과, where)}, 꼴이 틀린 id 수). 헤더가 없으면 None."""
+    """보고 글 → (at, 어김 {id: [where]}, 나머지 {id: (결과, where)}, 꼴이 틀린 id 수, 지킴 줄에 적힌 파일 {id: [경로]}).
+    헤더가 없으면 None."""
     lines = body.splitlines()
     heads = [i for i, ln in enumerate(lines) if HEADER.match(ln)]
     if not heads:
         return None
-    broken, others, bad = {}, {}, 0
+    broken, others, bad, seen = {}, {}, 0, {}
     for ln in lines[heads[-1] + 1:]:
         cells = [c.strip() for c in ln.split("|", 3)]
         kind = cells[0]
         if len(cells) < 2 or kind not in ("어김",) + STRENGTH:
             continue
         ids = [cells[1]] if kind in ("어김", "모름") else [x.strip() for x in cells[1].split(",")]
+        files = seen_files(cells[2], repo) if kind == "지킴" and len(cells) > 2 else []
         for rid in ids:
             if rid in ("", "-"):
                 continue
             if not RULE_ID.fullmatch(rid):
                 bad += 1
-            elif kind == "어김":
+                continue
+            if files:
+                seen[rid] = list(dict.fromkeys(seen.get(rid, []) + files))
+            if kind == "어김":
                 where = place(cells[2], repo) if len(cells) > 2 else None
                 places = broken.setdefault(rid, [])
                 if where not in places:
                     places.append(where)
             elif rid not in others or STRENGTH.index(kind) < STRENGTH.index(others[rid][0]):
                 others[rid] = (kind, place(cells[2], repo) if kind == "모름" and len(cells) > 2 else None)
-    return HEADER.match(lines[heads[-1]]).group(1), broken, others, bad
+    return HEADER.match(lines[heads[-1]]).group(1), broken, others, bad, seen
 
 
 def judge(data):
@@ -375,13 +405,13 @@ def judge(data):
     given = list(dict.fromkeys(x.strip() for x in m.group(1).split(",") if RULE_ID.fullmatch(x.strip()))) if m else []
     report = read_report(review_status.report_text(data), repo)
 
-    found = []   # (source, rule, result, where)
+    found, seen = [], {}   # (source, rule, result, where) · 지킴 줄에 적힌 파일
     if report is None:
         m = re.search(r"^\s*AT:\s*(계획|구현)\s*$", asked, re.M)
         at = m.group(1) if m else None
         found.append(("hook", None, "판정 없음", None))
     else:
-        at, broken, others, bad = report
+        at, broken, others, bad, seen = report
         for rid in given:
             if rid in broken:
                 found += [("agent", rid, "어김", w) for w in broken[rid]]
@@ -403,6 +433,7 @@ def judge(data):
         common["branch"] = branch
     if nth:
         common["nth"] = int(nth.group(1))
+    common.update(work_columns(repo.root))
     out = []
     for source, rule, result, where in found:
         row = dict(common, source=source, model=model)
@@ -411,11 +442,29 @@ def judge(data):
         row["result"] = result
         if where:
             row["where"] = where
+        if result == "지킴" and seen.get(rule):
+            row["files"] = seen[rule]
         out.append(row)
     out[0]["tokens"] = tokens
     if cache_read is not None:
         out[0]["cache_read"] = cache_read
     append(out)
+
+
+def no_rules(data, at, why):
+    """볼 규칙이 없어 판정을 부르지 않았다는 한 줄. why 는 까닭 낱말이고 None 이면 칸을 뺀다. 훅이 아니라 judge_call.py 가 부른다."""
+    repo = Repo(data["cwd"])
+    if not repo.has_harness():
+        return
+    # 스크립트는 하위 폴더에서도 불린다. 세션을 연 폴더가 아니라 판정한 레포의 이름을 적는다
+    row = dict(base(data, repo, at, "script"), **dir_column(repo.root))
+    branch = repo.branch()
+    if branch:
+        row["branch"] = branch
+    row.update(work_columns(repo.root), model=None, result="규칙 없음")
+    if why:
+        row["why"] = why
+    append([row])
 
 
 # observe · sweep ──────────────────────────────────────────────────────

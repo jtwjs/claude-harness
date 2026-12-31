@@ -5212,7 +5212,7 @@ SCENES += [
         "    for way in WAYS:\n        gone(); way(); same.append(flow(name) == want)\n"
         "    open('left.txt', 'w').write('x'); print(name, want[0], bool(want[1]), 'Traceback' in want[2], *same)",
         *(f"{n} {rc} {out} False True True True True" for n, rc, out in
-          (("계획", 0, True), ("구현", 0, True), ("다시", 2, False), ("종류", 0, True), ("리뷰", 0, True), ("관측", 2, False), ("통과", 0, True), ("무변경", 0, True)))),
+          (("계획", 0, True), ("구현", 0, True), ("다시", 2, False), ("종류", 0, True), ("리뷰", 0, True), ("관측", 0, True), ("통과", 0, True), ("무변경", 0, True)))),
     # 하위 폴더에서 불러도 그 작업 폴더의 단계다. 자기 일이 멈춰도 단계는 적힌다. 관문은 단계를 안 적는다
     scr("places", "AC-16", "os.makedirs('sub'); sf.write('.', '설계', 'command'); flow('통과', at='sub'); print(*sf.read('.'))\n"
         "RUN['멈춤'] = ['tests_unchanged.py', 'nosuch']; RUN['계획2'] = ['judge_call.py', '계획', 'none.md', '--files', 'a.ts']\n"
@@ -5225,6 +5225,129 @@ SCENES += [
     # 알고 두는 오탐: 따옴표 안의 글자에도 단계 파일이 마무리가 되고, 다음에 단계를 적을 때까지 뒤의 줄도 틀린다
     flw("quoted", "AC-14", "sf.write('.', '회고', 'script'); print(sh(\"git log --grep 'git commit '\")); print(bash('ls')); subprocess.run([sys.executable, script, '회고'], capture_output=True); print(bash('ls'))",
         "stage-follow pass [moved] feature/sample|마무리|moved|staged ('마무리', 'moved')", "feature/sample|마무리|moved|staged", "feature/sample|회고|command|staged"),
+]
+
+
+# ── 판정 줄의 단계 · 트랙 · 지킴의 파일(ADR-137 D9) ───────────────────────────
+JDG_HEAD = TRK_HEAD + r"""
+import glob
+os.makedirs("src")
+for n in ("a.py", "b.py"): open("src/" + n, "w").write("x\n" * 5)
+def rows():
+    found = glob.glob(os.path.dirname(log) + "/rule-log/*.jsonl")
+    return [json.loads(l) for f in found for l in open(f, encoding="utf-8").read().splitlines()]
+def judged(*said, rules="rule-one, rule-two", at="구현", folder="."):
+    # 판정 에이전트가 said 로 답하고 끝났을 때 는 줄
+    n, talk = len(rows()), base + "/judge.jsonl"
+    full = os.path.abspath(".")
+    body = "RULE-JUDGE %s 규칙=2\n" % at + "\n".join(said).replace("<ROOT>", full).replace("<OUT>", base) + "\n"
+    talks = [{"message": {"role": "user", "content": "AT: %s\nNTH: 1\nRULES: %s\n" % (at, rules)}}, {"message": {"id": "m1", "role": "assistant", "model": "sample-model", "content": [{"type": "text", "text": body}]}}]
+    open(talk, "w", encoding="utf-8").write("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in talks))
+    r = subprocess.run([sys.executable, sys.argv[1] + "/rule_log.py", "judge"], cwd=folder, capture_output=True, text=True,
+                       input=json.dumps({"agent_type": "claude-harness:rule-judge", "cwd": os.path.abspath(folder), "session_id": "s-0001", "agent_transcript_path": talk}))
+    if (r.returncode, r.stdout, r.stderr) != (0, "", ""): print("✗", r.returncode, r.stdout, r.stderr)
+    return rows()[n:]
+def where(rs):
+    for r in rs: print(r["result"], *(r.get(k, "키 없음") for k in ("at", "stage", "stage_by", "track")))
+def files(rs):
+    for r in rs: print(r.get("rule"), r["result"], r.get("files", "키 없음"), r.get("where", "-"))
+"""
+
+
+def jdg(id_, ac, drive, *out):
+    scene = plc(id_, ac, "", *out, setup="stage")
+    return {**scene, "id": "jdg-" + id_, "argv": ["python3", "-c", JDG_HEAD + drive, *scene["argv"][3:]]}
+
+
+SCENES += [
+    # 어긴 단계는 at, 판정이 돈 단계는 stage 다. 한 번 부른 것의 모든 줄에 있다
+    jdg("stage", "AC-26", "sf.write('.', '리뷰', 'script'); tf.write('.', 'sample-track'); where(judged('어김 | rule-one | src/a.py:2 | 까닭', '해당없음 | rule-two'))\n"
+        "sf.write('.', '계획', 'conflict'); where(judged('지킴 | rule-one | src/a.py', at='계획', folder='src'))\nwhere(judged('답이 아닌 글', rules='rule-one'))",
+        "어김 구현 리뷰 script sample-track", "해당없음 구현 리뷰 script sample-track", "지킴 계획 계획 conflict sample-track", "답 없음 계획 계획 conflict sample-track", "답 없음 구현 계획 conflict sample-track"),
+    # 모르면 빈 칸이 아니라 「모름」이다. 파일이 없거나 깨지거나 브랜치가 다르거나 없어도 줄은 남는다
+    jdg("stage-unknown", "AC-26 · AC-12", "def go(): where(judged('지킴 | rule-one | src/a.py', rules='rule-one'))\ngo(); put('\\x00구헌'); tput('Bad\\n'); go(); put('feature/none\\t구현\\tscript\\n'); go()\n"
+        "shutil.rmtree(os.path.dirname(spot())); os.makedirs(spot()); os.makedirs(tspot()); go()\nshutil.rmtree(os.path.dirname(spot())); sf.write('.', '구현', 'command'); tf.write('.', 'sample-track'); subprocess.run(['git', 'checkout', '-q', '--detach']); go()",
+        *["지킴 구현 모름 키 없음 모름"] * 5),
+    # 훅 기록이 거절 줄에 넘기는 환경 변수는 판정 줄에 쓰지 않는다
+    jdg("stage-not-env", "AC-26", "os.environ.update(CLAUDE_HARNESS_DENY_STAGE='회고', CLAUDE_HARNESS_DENY_STAGE_BY='moved', CLAUDE_HARNESS_DENY_TRACK='other'); sf.write('.', '리뷰', 'script'); tf.write('.', 'sample-track'); where(judged('해당없음 | rule-one', rules='rule-one'))",
+        "해당없음 구현 리뷰 script sample-track"),
+    # 지킴이 본 파일. 레포 밖과 없는 파일은 빠지고, 줄 번호를 떼고, 겹친 것은 하나다
+    jdg("files", "AC-9", "open(base + '/out.py', 'w').write('x\\n'); files(judged('지킴 | rule-one | src/a.py, <ROOT>/src/b.py, <OUT>/out.py, ../out.py, src/none.py', '지킴 | rule-two | src/b.py:3, src/b.py,src/a.py:1-2'))\n"
+        "print([w for w in ('out.py', base) if w in ''.join(open(f).read() for f in glob.glob(base + '/rule-log/*'))])",
+        "rule-one 지킴 ['src/a.py', 'src/b.py'] -", "rule-two 지킴 ['src/b.py', 'src/a.py'] -", "[]"),
+    jdg("files-none", "AC-9", "open(base + '/out.py', 'w').write('x\\n'); files(judged('지킴 | rule-one | <OUT>/out.py', '지킴 | rule-two | -')); files(judged('지킴 | rule-one, rule-two')); files(judged('지킴 | rule-one |', '지킴 | rule-two | ,'))",
+        *["rule-one 지킴 키 없음 -", "rule-two 지킴 키 없음 -"] * 3),
+    # 경로를 백틱으로 감싸도 조용히 빠지지 않는다. 줄 번호가 백틱 안에 있든 밖에 있든 같다
+    jdg("files-backtick", "AC-9", "files(judged('지킴 | rule-one | `src/a.py`, src/b.py', '지킴 | rule-two | `src/b.py:2`,`src/a.py`:3'))",
+        "rule-one 지킴 ['src/a.py', 'src/b.py'] -", "rule-two 지킴 ['src/b.py', 'src/a.py'] -"),
+    # 한 줄에 id 가 여럿이거나 같은 id 의 줄이 여럿이어도 파일을 잃지 않는다. 다른 판정에는 files 가 없고, 겹친 id 에서 쓰는 답은 전과 같다
+    jdg("files-mixed", "AC-9", "files(judged('지킴 | rule-one, rule-two | src/a.py', '지킴 | rule-one | src/b.py, src/a.py')); files(judged('지킴 | rule-one | src/a.py', '어김 | rule-one | src/b.py:2 | 까닭', '지킴 | rule-two | src/a.py', '모름 | rule-two | src/b.py | 까닭'))\n"
+        "files(judged('해당없음 | rule-one, rule-two | src/a.py'))",
+        "rule-one 지킴 ['src/a.py', 'src/b.py'] -", "rule-two 지킴 ['src/a.py'] -", "rule-one 어김 키 없음 src/b.py:2", "rule-two 모름 키 없음 src/b.py",
+        "rule-one 해당없음 키 없음 -", "rule-two 해당없음 키 없음 -"),
+]
+
+
+# ── 볼 규칙이 없어 판정을 부르지 않은 줄(ADR-137 D10) ─────────────────────────
+NRL_HEAD = SCR_HEAD + TRK_HEAD[len(PLC_HEAD):] + r"""
+import glob, runpy
+def rows():
+    found = glob.glob(os.path.dirname(log) + "/rule-log/*.jsonl")
+    return [json.loads(l) for f in found for l in open(f, encoding="utf-8").read().splitlines()]
+def went(name, at="."):
+    # 돌린 답과, 그 사이에 는 줄
+    n = len(rows()); got = flow(name, at); return got, rows()[n:]
+def rule(text, name="sample.md"):
+    os.makedirs(".claude/rules", exist_ok=True); open(".claude/rules/" + name, "w", encoding="utf-8").write(text)
+def whys(name="계획"):
+    got, new = went(name); print(got[0], [(r["result"], r.get("why", "키 없음")) for r in new])
+def errors(): return [l.split("\t")[2:4] + l.split("\t")[5:7] for l in (open(log, encoding="utf-8").read().splitlines() if os.path.exists(log) else []) if "\terror\t" in l]
+def without(module, name="계획"):
+    # 그 모듈을 못 불러오는 채로 같은 스크립트를 돌린다
+    code = "import runpy, sys; sys.modules[%r] = None; sys.argv = sys.argv[1:]; sys.path.insert(0, %r); runpy.run_path(sys.argv[0], run_name='__main__')" % (module, sdd)
+    n = len(rows()); r = subprocess.run([sys.executable, "-c", code, sdd + "/" + RUN[name][0], *RUN[name][1:]], capture_output=True, text=True)
+    return (r.returncode, r.stdout, r.stderr), rows()[n:]
+SAID = (0, "AI가 볼 규칙 없음 — 부르지 않는다\n", "")
+"""
+
+
+def nrl(id_, ac, drive, *out):
+    scene = plc(id_, ac, "", *out, setup="stage")
+    return {**scene, "id": "nrl-" + id_, "argv": ["python3", "-c", NRL_HEAD + drive, *scene["argv"][3:]]}
+
+
+NRL_KEYS = "at branch commit dir dirty harness model repo result session source stage stage_by t track why"
+SCENES += [
+    # 계획과 구현에서 한 줄씩이다. 칸은 다른 판정 줄과 같고, 부르지 않았으니 규칙 · 번호 · 토큰이 없다
+    nrl("row", "AC-8", "os.environ['CLAUDE_CODE_SESSION_ID'] = 's-0009'; tf.write('.', 'sample-track')\nfor name in ('계획', '구현'):\n    got, new = went(name); print(got == SAID, len(new))\n"
+        "    for r in new: print(*sorted(r)); print(*(r[k] for k in ('at', 'stage', 'stage_by', 'track', 'repo', 'dir', 'branch', 'session', 'source', 'model', 'result', 'why')))",
+        "True 1", NRL_KEYS, "계획 계획 script sample-track staged staged feature/sample s-0009 script None 규칙 없음 id 없음",
+        "True 1", NRL_KEYS, "구현 리뷰 script sample-track staged staged feature/sample s-0009 script None 규칙 없음 id 없음"),
+    # 세션 번호를 못 얻으면 키는 있고 값이 null 이다. 단계와 이름을 모르면 「모름」이다
+    nrl("session-none", "AC-8", "for v in (None, ''):\n    os.environ.pop('CLAUDE_CODE_SESSION_ID', None)\n    if v is not None: os.environ['CLAUDE_CODE_SESSION_ID'] = v\n    got, new = went('계획'); print(got == SAID, ['session' in r and r['session'] for r in new], [r['track'] for r in new])",
+        *["True [None] ['모름']"] * 2),
+    nrl("stage-unknown", "AC-8 · AC-12", "os.makedirs(spot()); got, new = went('계획'); print(got == SAID, [(r['stage'], 'stage_by' in r) for r in new])", "True [('모름', False)]"),
+    # 하위 폴더와 워크트리에서 불러도 dir 은 그 작업 폴더의 이름이고 repo 는 본 클론의 이름이다
+    nrl("places", "AC-8", "os.makedirs('sub'); got, new = went('구현', at='sub'); print(got == SAID, [(r['repo'], r['dir']) for r in new])\n"
+        "got, new = went('구현', at=base + '/observe-wt/.claude'); print(got[:2], [(r['repo'], r['dir'], r['branch']) for r in new])\n"
+        "open(base + '/observe-wt/b.ts', 'w').write('x\\n'); got, new = went('구현', at=base + '/observe-wt/.claude'); print(got == SAID, [(r['repo'], r['dir'], r['branch']) for r in new])",
+        "True [('staged', 'staged')]", "(0, '바뀐 파일 없음 — 부르지 않는다\\n') []", "True [('staged', 'observe-wt', 'feature/other')]"),
+    # 까닭 둘. 기계나 사람이 보는 규칙만 걸려도 「볼 것 없음」이다. 볼 규칙이 있으면 줄이 없다
+    nrl("why", "AC-8", "whys(); os.makedirs('.claude/rules'); whys(); rule('# 규칙\\n\\n- **이름만 있는 규칙.** 글\\n'); whys()\nrule('---\\npaths:\\n  - \"none/**\"\\n---\\n- **[rule-one]** 글\\n'); whys()\n"
+        "rule('- **[rule-one]** (사람) 글\\n'); whys(); rule('- **[rule-one]** 글\\n'); whys()",
+        *["0 [('규칙 없음', 'id 없음')]"] * 3, *["0 [('규칙 없음', '볼 것 없음')]"] * 2, "0 []"),
+    # 볼 것이 없던 것 · 하네스가 없는 레포 · 리뷰를 부르는 스크립트 · 고친 규칙만 다시 볼 때는 줄이 없다
+    nrl("no-row", "AC-8", "for name in ('종류', '리뷰', '다시'): print(name, len(went(name)[1]))\nRUN['같음'] = ['judge_call.py', '구현', '--base', 'HEAD']; print(went('같음'))\n"
+        "os.remove('.claude/harness.json'); got, new = went('계획'); print(got == SAID, new, errors())",
+        "종류 0", "리뷰 0", "다시 0", "((0, '바뀐 파일 없음 — 부르지 않는다\\n', ''), [])", "True [] []"),
+    # 기록에 못 쓰면 훅 기록에 오류 종류만 한 줄이 남고, 그것도 못 쓰면 조용히 끝난다. 출력과 종료 코드는 늘 같다
+    nrl("cannot-write", "AC-12", "os.environ['CLAUDE_CODE_SESSION_ID'] = 's-0009'; open(base + '/file', 'w').close(); os.environ['CLAUDE_HARNESS_RULE_LOG'] = base + '/file/x'\n"
+        "print(flow('계획') == SAID, errors()); os.environ['CLAUDE_HARNESS_HOOK_LOG'] = base + '/file/y'; print(flow('계획') == SAID, len(errors()), rows())",
+        "True [['rule-log-judge', 'error', 'CannotWrite', 's-0009']]", "True 1 []"),
+    nrl("cannot-load", "AC-12", "os.environ['CLAUDE_CODE_SESSION_ID'] = 's-0009'\nfor m in ('rule_log', 'hook_fail'): got, new = without(m); print(got == SAID, len(new), errors())\n"
+        "rule('이름표 없는 글\\n'); got, new = without('rule_index'); print(got == SAID, [(r['result'], 'why' in r) for r in new], len(errors()))",
+        "True 0 [['rule-log-judge', 'error', 'ModuleNotFoundError', 's-0009']]", "True 1 [['rule-log-judge', 'error', 'ModuleNotFoundError', 's-0009']]", "True [('규칙 없음', False)] 1"),
+    nrl("retro", "AC-23", "sf.write('.', '회고', 'command'); got, new = went('구현'); print([(r['at'], r['stage']) for r in new], sf.read('.'))", "[('구현', '회고')] ('회고', 'command')"),
 ]
 
 
@@ -5742,7 +5865,7 @@ WORD_FORMS = [r"HOOK_RESULT=([a-z]+)\b", r"HOOK_RESULT:-([a-z]+)", r"\b(?:done|e
 WORD_FORMS_IN = {"block-dangerous-bash.sh": r"\b[02]:([a-z]+)(?=[|)])", "lib/identifier_session.py": r"return \"([a-z]{3,})\"", "lib/handoff.py": r"(?:return|result, detail, text =|else) \(?\"([a-z]+)\", "}
 # 규칙 기록의 종류 → 그 줄의 키를 만드는 함수. at 은 정본의 kinds[].at 과 견준다
 ROW_BASE = ("base", "harness_column", "dir_column")
-ROW_FUNCS = {"계획": ("judge", *ROW_BASE), "구현": ("judge", *ROW_BASE), "실림": ("loaded", *ROW_BASE), "다시 실음": ("after_compact", *ROW_BASE),
+ROW_FUNCS = {"계획": ("judge", "no_rules", "work_columns", *ROW_BASE), "구현": ("judge", "no_rules", "work_columns", *ROW_BASE), "실림": ("loaded", *ROW_BASE), "다시 실음": ("after_compact", *ROW_BASE),
              "거절": ("deny", "deny_extra", "origin_column", *ROW_BASE), "신호": ("signal", "harness_column", "dir_column"),
              "관측": ("observed_rows", "harness_column", "dir_column")}
 SEEN_LOG = set()   # 장면이 훅 기록에 남긴 (칸 수, 결과 낱말)
