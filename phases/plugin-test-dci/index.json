@@ -14,9 +14,9 @@
     {
       "step": 2,
       "name": "kit-react-vite",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 988e09063fcebf97633f39d2bdd4c91600d527c3"
+      "summary": "테스트 988e09063fcebf97633f39d2bdd4c91600d527c3 · 구현 5c6164b3. format · lint · typecheck 종료 0, 단위 테스트 161개 통과. 실제 위반 파일에서 새 규칙 셋과 접두 금지(describe · context · it)가 모두 오류, 상황 없는 it은 통과. 규칙 파일은 틀과 같다"
     },
     {
       "step": 3,
