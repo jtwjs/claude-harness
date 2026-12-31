@@ -23,7 +23,7 @@
       "name": "rule-text",
       "status": "completed",
       "tdd": false,
-      "summary": "테스트 변경 없음(기준 05ed3311) · 구현 9d44b4a8 · 승인된 글자와 레포의 글자 같음(글 넷, README 셋은 줄의 띄어쓰기 꼴만 다름) · 옛 글자 0줄 · 세 kit 서식 검사 통과"
+      "summary": "테스트 변경 없음(기준 05ed3311) · 구현 9d44b4a8 · 승인된 글자와 레포의 글자 같음(글 넷, README 셋은 줄의 띄어쓰기 꼴만 다름) · 옛 글자 0줄 · 세 kit 서식 검사 통과 · 뒤에 승인받은 글자 고침: 5565664d(세 곳) · 180696f6(업그레이드 행 두 문장)"
     },
     {
       "step": 4,
@@ -35,9 +35,10 @@
     {
       "step": 5,
       "name": "check-real",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "글자 견주기: 승인된 글과 같음 · 린트 네 벌: `pnpm exec eslint --stdin`과 가짜 레포의 `eslint .`로 맞는 스펙 종료 0, 어긴 스펙 종료 1 · 옛 `e2eFolders`나 빈 `{}`를 남기면 종료 2 · 옛 위반 2건은 묶은 뒤 0 · `pnpm test:e2e` 2 · 2 · 1 통과(고치기 전과 같음) · 맞대기 · 규칙 감사 · 글 시험을 돌려 다섯 문장을 고침 · 못 잡음: kit이 아닌 레포에서 @playwright/test의 test.describe만 바로 가져온 스펙 · 세 층을 거절하고 새로 깔면 안 맞는 글이 남음(따로 뗌) · local-verify.sh는 push 뒤"
     }
   ]
 }
