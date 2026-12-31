@@ -30,12 +30,18 @@
     },
     {
       "step": 5,
-      "name": "bump-version",
+      "name": "session-renewal",
       "status": "pending",
       "tdd": false
     },
     {
       "step": 6,
+      "name": "bump-version",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 7,
       "name": "check-text",
       "status": "pending",
       "tdd": false,
