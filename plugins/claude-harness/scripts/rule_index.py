@@ -53,6 +53,7 @@ GAP_FOLDERS = 20   # gaps 가 내는 폴더 줄의 상한
 ID = r"[a-z0-9]+(?:-[a-z0-9]+)+"
 RULE = re.compile(rf"- \*\*\[({ID})\]\*\*((?:\s*\((?:권함|사람)\))*)\s*(.*)\Z")
 RULE_LIKE = re.compile(r"\s*[-*+]\s+\*\*\[[A-Za-z0-9]+[-_][\w-]*\][^*]*\*\*")
+MARK = re.compile(r"\((안\s+켜진\s+)?장치:")   # 앞말은 이 레포에서 꺼져 있다는 표시다. rule_lay.py lift 가 붙이고 뗀다
 KINDS = ("eslint", "archunit", "test", "config", "compiler")
 DEVICE = re.compile(
     r"\s*([a-z]+)\s+(?:`([^`]+)`|([^\s`\"·]+))(?:\s+\"([^\"]+)\")?(?:\s+@\s+(?:`([^`]+)`|([^\s`\"·]+)))?\s*(?:·|\Z)")
@@ -376,7 +377,12 @@ def ticked(ln):
 
 def new_rule(rid, text, line, source, f, human=False, should=False):
     return {"id": rid, "text": text, "line": line, "end": line, "source": source, "file": f,
-            "human": human, "should": should, "devices": [], "status": None}
+            "human": human, "should": should, "devices": [], "status": None, "off_mark": False}
+
+
+def last_mark(text):
+    """규칙 글에서 장치 칸을 여는 곳. 없으면 None."""
+    return next(reversed(list(MARK.finditer(text))), None)
 
 
 def load_rule_file(path, shown):
@@ -414,16 +420,16 @@ def load_rule_file(path, shown):
             cur = None
         gap = False
     for r in f["rules"]:
-        at = r["text"].rfind("(장치:")
-        if at < 0:
+        mark = last_mark(r["text"])
+        if not mark:
             continue
-        raw = re.sub(r"\.\Z", "", r["text"][at + len("(장치:"):].rstrip())
+        raw = re.sub(r"\.\Z", "", r["text"][mark.end():].rstrip())
         if not raw.endswith(")"):
             f["errors"].append((r["line"], f"[{r['id']}] 장치는 글 끝에 쓴다"))
             continue
         try:
             r["devices"] = parse_devices(raw[:-1].strip())
-            r["text"] = r["text"][:at].strip()
+            r["text"], r["off_mark"] = r["text"][:mark.start()].strip(), bool(mark[1])
         except Bad as e:
             f["errors"].append((r["line"], f"[{r['id']}] {e}"))
     for e in f["head"].get("enforced", []):

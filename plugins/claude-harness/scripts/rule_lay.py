@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""규칙 깔기 — 깔 규칙의 초안을 만들고, 켜진 장치의 글을 옮기고, 판을 견주고, 빠진 규칙을 찾는다 (하네스 레포 ADR-078).
+"""규칙 깔기 — 깔 규칙의 초안을 만들고, 켜진 장치의 글을 옮기고, 꺼진 장치를 표시하고, 판을 견주고, 빠진 규칙을 찾는다 (하네스 레포 ADR-078).
 
 손으로 하면 조용히 빠지는 일만 맡는다. 무엇을 고를지 묻고 레포로 복사하는 일은 harness-init 이 한다.
 규칙을 읽고 장치를 판정하는 법은 rule_index.py 의 것을 그대로 쓴다.
@@ -7,7 +7,8 @@
 Usage:
     rule_lay.py [선택] draft --out <폴더> [--templates <폴더>] [--with <파일>]... [--without <파일>]... [--llm <glob>]...
                                        # 깔 파일을 <폴더>/rules 와 <폴더>/references 에 만든다. 레포에는 안 쓴다
-    rule_lay.py [선택] lift <규칙 폴더>  # 켜진 장치가 막는 규칙의 글을 본문에서 enforced: 로 옮긴다
+    rule_lay.py [선택] lift <규칙 폴더>  # 켜진 장치가 막는 규칙의 글을 본문에서 enforced: 로 옮긴다.
+                                       # 글이 남는 규칙은 장치가 꺼졌으면 (안 켜진 장치: …), 켜졌으면 (장치: …) 로 맞춘다
     rule_lay.py [선택] diff --new <초안> [--base <초안>]   # 레포의 규칙을 새 판 · 옛 판 초안과 id 로 견준다
     rule_lay.py [선택] missing          # 걸리는 코드가 있는데 레포에 없는 표준 규칙
 
@@ -193,10 +194,10 @@ def key_rows(lines, start, key):
 
 def rewrite_devices(text, change):
     """규칙 글의 장치에서 @ glob 만 바꾼다."""
-    at = text.rfind("(장치:")
-    if at < 0:
+    mark = ri.last_mark(text)
+    if not mark:
         return text
-    pos, stop = at + len("(장치:"), len(re.sub(r"\.?\s*\Z", "", text)) - 1
+    pos, stop = mark.end(), len(re.sub(r"\.?\s*\Z", "", text)) - 1
     out, last = "", 0
     while pos < stop:
         m = ri.DEVICE.match(text, pos, stop)
@@ -348,8 +349,18 @@ def quote(s):
     return "'" + s.replace("'", "''") + "'"
 
 
-def lifted(path, f, rules):
-    """규칙들을 머리로 옮긴 글."""
+def with_mark(text, off):
+    """장치 칸을 여는 글자만 바꾼 규칙 글."""
+    m = ri.last_mark(text)
+    return text[:m.start()] + ("(안 켜진 장치:" if off else "(장치:") + text[m.end():]
+
+
+def device_marks(f):
+    return [(r["id"], r["off_mark"]) for r in f["rules"] if r["source"] == "body" and r["devices"]]
+
+
+def lifted(path, f, rules, flips):
+    """규칙들(rules)을 머리로 옮기고, 남는 규칙(flips)의 표시를 뒤집은 글."""
     bom, lines = read_text(path)
     eol = ending(lines[0])
     entries = []
@@ -357,8 +368,12 @@ def lifted(path, f, rules):
         by = " · ".join(d["by"] for d in r["devices"])
         entries.append((r["id"], quote(by), quote(("(권함) " if r["should"] else "") + r["text"])))
     body = list(lines[f["start"]:])
-    for r in sorted(rules, key=lambda r: -r["line"]):
-        del body[r["line"] - 1 - f["start"]:r["end"] - f["start"]]
+    edits = [(r, True) for r in rules] + [(r, False) for r in flips]
+    for r, gone in sorted(edits, key=lambda e: -e[0]["line"]):   # 뒤에서부터 고쳐야 앞 규칙의 줄 번호가 그대로다
+        span = slice(r["line"] - 1 - f["start"], r["end"] - f["start"])
+        body[span] = [] if gone else with_mark("".join(body[span]), not r["off_mark"]).splitlines(keepends=True)
+    if not rules:
+        return bom + "".join(lines[:f["start"]] + body)
     head = list(lines[:f["start"]]) or ["---" + eol, "---" + eol]
 
     at = key_rows(head, len(head), "enforced")
@@ -394,34 +409,44 @@ def cmd_lift(args, root):
     files = [(p, ri.load_rule_file(p, name)) for p, name in paths]
     project = ri.Project(root, args.timeout, Path(args.harness).resolve() if args.harness else None)
     project.judge([r for _, f in files for r in f["rules"] if r["source"] == "body"])
-    moved = kept = failed = 0
+    moved = marked = kept = failed = 0
     for path, f in files:
-        go = []
+        go, flips, marks = [], [], []   # marks 는 고친 뒤 남아야 할 (id, 꺼짐 표시)
         for r in f["rules"]:
             if r["source"] != "body" or not r["devices"]:
                 continue
-            if r["status"] == "on" and not r["human"] and not broken_up(f, r):
+            broken = broken_up(f, r)
+            if r["status"] == "on" and not r["human"] and not broken:
                 go.append(r)
                 continue
             kept += 1
+            off = r["off_mark"] if r["status"] == "unknown" else r["status"] == "off"   # 모르면 그대로 둔다
+            stuck = []
+            if off != r["off_mark"]:
+                if broken:
+                    off, stuck = r["off_mark"], ["표시를 안 바꿈: 규칙 글 사이에 코드 블록이나 주석이 있음"]
+                else:
+                    flips.append(r)
+            marks.append((r["id"], off))
             if r["status"] == "on":
                 why = "사람이 보는 규칙" if r["human"] else "규칙 글 사이에 코드 블록이나 주석이 있음"
-                row("글로 둠", r["id"], f["shown"], "켜짐", why)
+                row("글로 둠", r["id"], f["shown"], "켜짐", why, *stuck)
             else:
-                row("글로 둠", r["id"], f["shown"], ri.LABEL[r["status"]], r["reason"])
+                row("글로 둠", r["id"], f["shown"], ri.LABEL[r["status"]], r["reason"], *stuck)
         reason = None
         if f["errors"]:
             reason = "; ".join(f"{no}줄 {msg}" for no, msg in f["errors"])
-        elif go and path.is_symlink():
+        elif (go or flips) and path.is_symlink():
             reason = "링크라서 고치지 않음"
-        elif go:
+        elif go or flips:
             try:
-                data = lifted(path, f, go).encode("utf-8")
+                data = lifted(path, f, go, flips).encode("utf-8")
                 with tempfile.TemporaryDirectory() as tmp:
                     trial = Path(tmp) / "rule.md"
                     trial.write_bytes(data)
-                    if meaning(ri.load_rule_file(trial, f["shown"])) != meaning(f):
-                        reason = "옮긴 글을 다시 읽으니 규칙이 달라짐"
+                    again = ri.load_rule_file(trial, f["shown"])
+                    if meaning(again) != meaning(f) or device_marks(again) != marks:
+                        reason = "고친 글을 다시 읽으니 규칙이 달라짐"
                 if reason is None:
                     path.write_bytes(data)
             except (OSError, UnicodeDecodeError, StopIteration) as e:
@@ -432,8 +457,11 @@ def cmd_lift(args, root):
             continue
         for r in go:
             row("옮김", r["id"], f["shown"])
+        for r in flips:
+            row("표시", r["id"], f["shown"], "(장치: …)" if r["off_mark"] else "(안 켜진 장치: …)")
         moved += len(go)
-    print(f"옮김 {moved} · 글로 둠 {kept} · 안 고친 파일 {failed}")
+        marked += len(flips)
+    print(f"옮김 {moved} · 표시 {marked} · 글로 둠 {kept} · 안 고친 파일 {failed}")
     return 1 if failed else 0
 
 
