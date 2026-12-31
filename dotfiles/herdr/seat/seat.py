@@ -1050,7 +1050,7 @@ _BLOCKED_WORD = "🔴 승인 창"
 
 
 # 두 칸과 모든 탭이 같이 쓰는 색 한 벌. 터미널의 기본 색 번호만 쓴다
-BOLD, DIM, RED, YELLOW, BLUE = 1, 2, 31, 33, 34
+BOLD, DIM, REVERSE, RED, YELLOW, BLUE = 1, 2, 7, 31, 33, 34
 
 
 def _sgr(code: int, s: str) -> str:
@@ -1416,18 +1416,76 @@ def _doing_line(item: dict, width: int) -> str:
 _BAND = {"done": ("━", BLUE, True), "doing": ("━━", BLUE, False), "waiting": ("━━", YELLOW, False)}
 
 
-def _progress_band(states: List[str], width: int) -> str:
+_BAND_INDENT = 4
+_TASK_WORD = {"done": "끝남", "doing": "하는 중", "waiting": "기다림"}  # 없는 상태는 막대에서처럼 안 한 것으로 본다
+
+
+def _band_cell(status: str) -> Tuple[str, int, bool]:
+    return _BAND.get(status, ("─", 0, True))
+
+
+def _band_width(states: List[str]) -> int:
+    """막대가 차지하는 폭. 앞의 빈칸을 넣고 마지막 칸 뒤의 빈칸은 뺀다."""
+    return _BAND_INDENT + sum(len(_band_cell(x)[0]) + 1 for x in states) - 1
+
+
+def _progress_band(states: List[str], width: int, on: Optional[int] = None) -> str:
     """작업들의 상태 → 막대 한 줄. 작업 하나가 한 칸이다. 하는 중과 사용자를 기다리는 칸은 두 글자다.
-    끝난 칸은 흐린 파랑, 하는 중은 파랑, 기다림은 노랑, 안 한 칸은 흐린 가는 선이다. 폭에 다 안 들어가면 ""."""
-    cells = [_BAND.get(x, ("─", 0, True)) for x in states]
-    if not cells or 4 + sum(len(text) + 1 for text, _, _ in cells) - 1 > width:
+    끝난 칸은 흐린 파랑, 하는 중은 파랑, 기다림은 노랑, 안 한 칸은 흐린 가는 선이다. 폭에 다 안 들어가면 "".
+    on째 칸은 글자색과 바탕색을 뒤집는다."""
+    if not states or _band_width(states) > width:
         return ""
 
-    def paint(text: str, color: int, dim: bool) -> str:
+    def paint(i: int, text: str, color: int, dim: bool) -> str:
         text = _sgr(color, text) if color else text
-        return _sgr(DIM, text) if dim else text
+        text = _sgr(DIM, text) if dim else text
+        return _sgr(REVERSE, text) if i == on else text
 
-    return "    " + " ".join(paint(*c) for c in cells)
+    return " " * _BAND_INDENT + " ".join(paint(i, *_band_cell(x)) for i, x in enumerate(states))
+
+
+def _band_at(tasks: Sequence[Task], column: int) -> Optional[int]:
+    """화면 열(1부터) → 막대의 몇째 작업인가. 막대 밖이면 None.
+    칸 뒤의 빈 글자는 왼쪽 칸으로 본다. 옆으로 훑을 때 이름이 깜박이지 않는다."""
+    if column <= _BAND_INDENT or column > _band_width([t.status for t in tasks]):
+        return None
+    end = _BAND_INDENT
+    for i, t in enumerate(tasks):
+        end += len(_band_cell(t.status)[0]) + 1
+        if column <= end:
+            return i
+    return None
+
+
+def _task_when(task: Task) -> str:
+    """작업의 때. 안 끝난 것은 그때부터 지금 상태라 「부터」를 붙인다. 안 한 것 · 모르는 때 · 날짜가 안 되는 때는 ""."""
+    if task.status not in _TASK_WORD or not _num(task.at):
+        return ""
+    try:
+        when = datetime.fromtimestamp(task.at).strftime("%m-%d %H:%M")
+    except (ValueError, OverflowError, OSError):
+        return ""
+    return when if task.status == "done" else when + "부터"
+
+
+def _hover_line(tasks: Sequence[Task], on: int, width: int) -> str:
+    """마우스를 올린 막대 줄: 올린 칸을 뒤집은 막대와 「이름 · 상태 · 때」.
+    자리가 모자라면 때를 빼고, 이름을 줄이고, 상태를 빼고, 끝내 막대만 남긴다."""
+    states = [t.status for t in tasks]
+    band = _progress_band(states, width, on)
+    if not band:
+        return ""
+    task, gap = tasks[on], "   "
+    room = width - _band_width(states) - len(gap)
+    word = " · " + _TASK_WORD.get(task.status, "안 함")
+    when = _task_when(task)
+    for text in ([task.name + word + " · " + when] if when else []) + [task.name + word]:
+        if display_width(text) <= room:
+            return band + gap + text
+    left = room - display_width(word)
+    if left >= _FILL_MIN:
+        return band + gap + _fit(task.name, left) + word
+    return band + gap + _fit(task.name, room) if room >= _FILL_MIN else band
 
 
 TASK_UNKNOWN = "이름 모름"
@@ -1641,6 +1699,75 @@ def board_frame(lines: List[str], rows: int) -> str:
     if len(lines) < rows:  # 칸을 다 채웠는데 아래를 지우면 마지막 줄이 지워진다(herdr 칸 실측)
         body += f"\x1b[{len(lines) + 1};1H\x1b[J"
     return body
+
+
+# ---- 상태판의 마우스: 받은 신호 → 보일 자리와 마우스 받기 (입출력 없음) ----
+
+HOVER_HOLD_S = 5.0  # 마지막 움직임 뒤 이만큼 이름을 보인다. 마우스가 칸을 떠난 것은 신호로 오지 않는다
+MOUSE_BACK_S = 10.0  # 누른 뒤 이만큼 지나면 마우스를 다시 받는다. 그 사이에 herdr가 글자를 골라 준다
+_SIGNAL_RE = re.compile(rb"\x1b\[[0-?]*[ -/]*[@-~]")
+_SIGNAL_HEAD_RE = re.compile(rb"\x1b(?:\[[0-?]*[ -/]*)?")  # 덜 온 신호
+_MOUSE_RE = re.compile(rb"\x1b\[<([0-9]+);([0-9]+);([0-9]+)M")  # 뗌은 끝이 m이라 안 걸린다
+_FOCUS_OUT = b"\x1b[O"
+_SIGNAL_MAX = 64  # 덜 온 신호를 이보다 길게 이어 두지 않는다
+_MOUSE_MOVE = 35  # 버튼 없는 움직임
+_MOUSE_MODIFIERS = 4 | 8 | 16  # 누름 값에 더해지는 Shift · Alt · Ctrl
+
+
+class Hover:
+    """마우스가 있는 자리와 마우스 받기. 움직임 · 누름 · 다른 칸을 고름만 읽고 나머지 입력은 버린다."""
+
+    def __init__(self):
+        self._rest = b""  # 덜 온 신호
+        self._spot: Optional[Tuple[int, int]] = None  # (줄, 열)
+        self._until = 0.0  # 이때까지 그 자리를 보인다
+        self._back_at: Optional[float] = None  # 마우스를 다시 받을 때. None이면 받는 중
+
+    def feed(self, data: bytes, now: float) -> None:
+        """받은 바이트를 읽는다. 어떻게 나뉘어 와도 결과가 같다."""
+        buf, i = self._rest + data, 0
+        self._rest = b""
+        while True:
+            i = buf.find(b"\x1b", i)
+            if i < 0:
+                return
+            m = _SIGNAL_RE.match(buf, i)
+            if m:
+                i = m.end()
+                if len(m.group(0)) <= _SIGNAL_MAX + 1:  # 나뉘어 왔으면 버렸을 신호는 한꺼번에 와도 버린다
+                    self._signal(m.group(0), now)
+            elif _SIGNAL_HEAD_RE.fullmatch(buf, i):
+                self._rest = buf[i:] if len(buf) - i <= _SIGNAL_MAX else b""
+                return
+            else:
+                i += 1
+
+    def _signal(self, signal: bytes, now: float) -> None:
+        if signal == _FOCUS_OUT:
+            self._back_at = None
+            return
+        m = _MOUSE_RE.fullmatch(signal)
+        if not m:
+            return
+        button, column, row = map(int, m.groups())
+        if button & ~_MOUSE_MODIFIERS in (0, 1, 2):
+            self._spot, self._back_at = None, now + MOUSE_BACK_S
+        elif button == _MOUSE_MOVE and self.listening(now):  # 받기를 끄기 전에 떠난 움직임은 버린다
+            self._spot, self._until = (row, column), now + HOVER_HOLD_S
+
+    def listening(self, now: float) -> bool:
+        """지금 마우스 받기를 켜 두어야 하나."""
+        return self._back_at is None or now >= self._back_at
+
+    def spot(self, now: float) -> Optional[Tuple[int, int]]:
+        """지금 이름을 보일 (줄, 열). 둘 다 1부터다. 없으면 None."""
+        return self._spot if self.listening(now) and now < self._until else None
+
+    def wake_at(self, now: float) -> Optional[float]:
+        """시간이 지나 listening이나 spot의 답이 바뀌는 가장 이른 때. 없으면 None."""
+        if not self.listening(now):
+            return self._back_at
+        return self._until if self.spot(now) else None
 
 
 # ---- 오른쪽 칸: 내 일과 지난 일 (입출력 없음) ----
