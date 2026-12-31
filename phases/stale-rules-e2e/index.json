@@ -21,14 +21,16 @@
     {
       "step": 3,
       "name": "rule-text",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 변경 없음(기준 05ed3311) · 구현 9d44b4a8 · 승인된 글자와 레포의 글자 같음(글 넷, README 셋은 줄의 띄어쓰기 꼴만 다름) · 옛 글자 0줄 · 세 kit 서식 검사 통과"
     },
     {
       "step": 4,
       "name": "bump-version",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "구현 a361d5b4 · 세 파일 1.31.0 · 1.30.0 0줄"
     },
     {
       "step": 5,
