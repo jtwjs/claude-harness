@@ -7,15 +7,16 @@
     {
       "step": 1,
       "name": "e2e-fixture-names",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 12386961"
+      "summary": "테스트 12386961 · 구현 96b36b6a · 고치기 전과 뒤의 E2E 통과 수가 같다(react-vite 2 · fullstack 2 · nextjs 1) · 옛 글자 0줄 · 두 웹 kit 어긋남 0"
     },
     {
       "step": 2,
       "name": "lint-reads-e2e",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 3c0f202f"
     },
     {
       "step": 3,
