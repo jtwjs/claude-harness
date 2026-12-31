@@ -1354,7 +1354,7 @@ SCENES = [
     rvt("rvt-read-no-diff", "AC-1", "nodiff", has(block("read", '"given": 1', '"tool": 1', '"grep": []', '"shell": []', '"none": []'), lacks=['"diff"'])),
     # 목록이 파일이면 그 파일로 센다. 못 믿는 목록(없음 · 링크 · git 폴더 밖 · 개수가 다름)은 0이 아니라 칸이 없다
     rvt("rvt-read-list-file", "AC-1", "listfile", has(block("read", '"given": 2', '"tool": 1', '"grep": []', '"shell": []', '"none": [\n      "src/b.py"\n     ]', '"diff": false'))),
-    *[rvt("rvt-read-list-" + k, "AC-1", "list" + k, has('"tools": {', lacks=['"read"'])) for k in ("gone", "link", "out", "short")],
+    *[rvt("rvt-read-list-" + k, "AC-1", "list" + k, has('"tools": {', lacks=['"read"'])) for k in ("gone", "link", "dirlink", "out", "short")],
     rvt("rvt-read-no-root", "AC-1", "noroot",
         has(block("read", '"given": 1', '"tool": 0', '"grep": []', '"shell": []', '"none": [\n      "src/a.py"\n     ]', '"diff": false'))),
     # AC-2 — 하네스 버전은 플러그인 버전 파일의 값이고 모델은 대화 기록의 마지막 모델이다. 새 칸은 지금 칸들 뒤에 이 차례로 온다
@@ -2042,6 +2042,9 @@ def setup_trace(base, home, env, kind="four"):
         rows = [t_user("MODE: 맞대기\nDESIGN: " + os.path.join(base, "d.md") + "\n")] + t_say("msg_01", TRACE_SAID, one)
     elif kind.startswith("list"):   # 파일이 많으면 부르는 글이 목록 파일을 가리킨다
         book = os.path.join(repo, ".git", "claude-harness", "review-code-first.files")
+        if kind == "listdirlink":
+            os.makedirs(os.path.join(base, "elsewhere"))
+            os.symlink(os.path.join(base, "elsewhere"), os.path.dirname(book))
         os.makedirs(os.path.dirname(book), exist_ok=True)
         body = "- " + at("src/a.py") + "\n- " + at("src/b.py") + "\n- " + at("src/gone.py") + " (지움)\n"
         real = os.path.join(base, "elsewhere.files") if kind in ("listlink", "listout") else book
@@ -2829,7 +2832,7 @@ SCENES += [shc("shc-pattern-" + n, "AC-62", "git commit -m x", {"rc": 2, "log": 
 
 SETUPS.update({"trace_" + k: functools.partial(setup_trace, kind=k)
                for k in ("four", "fail", "nofiles", "nodiff", "noroot", "synthetic", "nocache", "resume", "broken", "nousage", "late", "differ",
-                         "listfile", "listgone", "listlink", "listout", "listshort")})
+                         "listfile", "listgone", "listlink", "listdirlink", "listout", "listshort")})
 def setup_sealed(base, home, env):
     """다른 브랜치의 남은 지적이 든 장부를 두고, 장부 폴더에 새 파일을 못 만들게 한다(쓰기 실패)."""
     names = setup_trace(base, home, env, kind="nousage")
