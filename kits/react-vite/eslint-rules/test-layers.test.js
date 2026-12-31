@@ -18,10 +18,7 @@ const ID = {
   condition: "local/test-condition-in-context",
 };
 
-const messagesOf = (
-  code,
-  { file = "src/shared/lib/a.test.ts", options = [] } = {},
-) =>
+const messagesOf = (code, { file = "src/shared/lib/a.test.ts" } = {}) =>
   new Linter({ cwd: CWD }).verify(
     code,
     [
@@ -38,9 +35,9 @@ const messagesOf = (
           },
         },
         rules: {
-          [ID.it]: ["error", ...options],
-          [ID.target]: ["error", ...options],
-          [ID.condition]: ["error", ...options],
+          [ID.it]: "error",
+          [ID.target]: "error",
+          [ID.condition]: "error",
         },
       },
     ],
