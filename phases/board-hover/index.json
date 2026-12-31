@@ -21,8 +21,9 @@
     {
       "step": 3,
       "name": "read-mouse-in-board",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 4cd14c4f · 구현 c922a78f. 가짜 터미널에서 잼: 이름은 열 칸 모두 2ms 안(herdr 답이 2초 늦어도 40번 중 가장 늦은 것 4ms), 5초 뒤 지움, 머물면 10초 뒤 · 떠나면 5ms 뒤 다시 켬. Ctrl-C · SIGTERM · Ctrl-\\ · Ctrl-Z 두 번 · 다시 뜨기 · 예외 뒤 받기가 꺼지고 셸에 찍힌 글자 0. 바퀴 도중 끝낸 10번에 board.json 온전. 끝나는 시간 63 ~ 85ms(옛 코드 2 ~ 35ms). 파이썬 3.9도 같음. CPU는 옛 코드와 같음. dotfiles/tests 134개 통과"
     },
     {
       "step": 4,
