@@ -1692,10 +1692,15 @@ def _board_rows(model: dict, width: int) -> List[Row]:
     return out + blank + _machine_rows(model, width)
 
 
+def _line_frame(row: int, text: str) -> str:
+    """화면의 row째 줄(1부터)을 덮어쓰는 글."""
+    return f"\x1b[{row};1H\x1b[2K{text}\x1b[0m"
+
+
 def board_frame(lines: List[str], rows: int) -> str:
     """상태판 줄들의 글 → 화면에 쓸 글. 화면 지우기 없이 줄마다 덮어쓰고, 칸 높이를 넘는 줄은 빼고, 남은 아래를 지운다."""
     lines = lines[:max(rows, 0)]
-    body = "".join(f"\x1b[{i};1H\x1b[2K{l}\x1b[0m" for i, l in enumerate(lines, 1))
+    body = "".join(_line_frame(i, l) for i, l in enumerate(lines, 1))
     if len(lines) < rows:  # 칸을 다 채웠는데 아래를 지우면 마지막 줄이 지워진다(herdr 칸 실측)
         body += f"\x1b[{len(lines) + 1};1H\x1b[J"
     return body
@@ -1711,7 +1716,7 @@ _MOUSE_RE = re.compile(rb"\x1b\[<([0-9]+);([0-9]+);([0-9]+)M")  # 뗌은 끝이 
 _FOCUS_OUT = b"\x1b[O"
 _SIGNAL_MAX = 64  # 덜 온 신호를 이보다 길게 이어 두지 않는다
 _MOUSE_MOVE = 35  # 버튼 없는 움직임
-_MOUSE_MODIFIERS = 4 | 8 | 16  # 누름 값에 더해지는 Shift · Alt · Ctrl
+_MOUSE_MODIFIERS = 4 | 8 | 16  # 누름과 움직임 값에 더해지는 Shift · Alt · Ctrl
 
 
 class Hover:
@@ -1750,7 +1755,8 @@ class Hover:
         if not m:
             return
         button, column, row = map(int, m.groups())
-        if button & ~_MOUSE_MODIFIERS in (0, 1, 2):
+        button &= ~_MOUSE_MODIFIERS
+        if button in (0, 1, 2):
             self._spot, self._back_at = None, now + MOUSE_BACK_S
         elif button == _MOUSE_MOVE and self.listening(now):  # 받기를 끄기 전에 떠난 움직임은 버린다
             self._spot, self._until = (row, column), now + HOVER_HOLD_S
@@ -5677,30 +5683,208 @@ def cmd_board(h: Herdr, a) -> int:
         fresh.restart()
 
 
-def _board_run(loop: BoardLoop, fresh: SelfReload, a) -> Optional[int]:
-    """상태판을 돌린다. 돌려줌: 종료 코드, 새 코드로 다시 떠야 하면 None(터미널은 되돌린 뒤다)."""
-    fout = sys.stdout.fileno()
-    try:
-        # 대체 화면: 바퀴마다 그린 묶음이 지난 기록에 쌓이지 않게 한다
-        _write_all(fout, b"\x1b[?1049h\x1b[?25l")
-        while True:
-            state = fresh.check()
-            if state == "reload":
-                return None
-            loop.stale = state == "broken"
-            # 마지막 칸에 닿으면 접히는 터미널이 있어 한 칸 남긴다
-            size = shutil.get_terminal_size((81, 24))
-            width, rows = max(20, size.columns - 1), max(3, size.lines)
-            drawn = loop.once(time.time(), width, rows)
-            _write_all(fout, board_frame([r.text for r in drawn], rows).encode("utf-8"))
-            time.sleep(a.interval)
-    except KeyboardInterrupt:
-        return 0
-    finally:
+def _board_size() -> Tuple[int, int]:
+    """상태판을 그릴 (폭, 높이). 마지막 칸에 닿으면 접히는 터미널이 있어 한 칸 남긴다."""
+    size = shutil.get_terminal_size((81, 24))
+    return max(20, size.columns - 1), max(3, size.lines)
+
+
+def _board_turn(loop: BoardLoop, fresh: SelfReload) -> Optional[Tuple[List[Row], Tuple[int, int]]]:
+    """한 바퀴 → (줄들, 그릴 크기). 새 코드로 다시 떠야 하면 None. 화면에는 쓰지 않는다."""
+    state = fresh.check()
+    if state == "reload":
+        return None
+    loop.stale = state == "broken"
+    size = _board_size()
+    return loop.once(time.time(), *size), size
+
+
+class _BoardTerm:
+    """상태판의 터미널 설정. 입력이 터미널일 때만 마우스와 포커스 신호를 받는다."""
+
+    def __init__(self, fout: int):
+        self.fout = fout
+        self.fin: Optional[int] = None  # 읽을 입력. 터미널이 아니거나 닫혔으면 None
+        self._old: Optional[list] = None  # 되돌릴 설정
+        self._mouse = False
         try:
-            _write_all(fout, b"\x1b[0m\x1b[?25h\x1b[?1049l")
+            fin = sys.stdin.fileno()
+            self.fin = fin if os.isatty(fin) else None
+        except (AttributeError, ValueError, OSError):  # 표준 입력 없이 떴다
+            pass
+
+    def enter(self) -> None:
+        """대체 화면으로 바꾼다: 바퀴마다 그린 묶음이 지난 기록에 쌓이지 않게 한다. 마우스는 mouse()가 켠다."""
+        import termios
+
+        focus = b""
+        if self.fin is not None:
+            self._old = termios.tcgetattr(self.fin)
+            mode = termios.tcgetattr(self.fin)
+            mode[3] &= ~(termios.ICANON | termios.ECHO)  # ISIG는 남긴다. Ctrl-C와 Ctrl-Z가 신호로 온다
+            mode[6][termios.VMIN], mode[6][termios.VTIME] = 1, 0
+            termios.tcsetattr(self.fin, termios.TCSANOW, mode)
+            focus = b"\x1b[?1004h"
+        _write_all(self.fout, b"\x1b[?1049h\x1b[?25l" + focus)
+
+    def mouse(self, on: bool) -> None:
+        """마우스 받기를 켜고 끈다. 이미 그러면 쓰지 않는다."""
+        if self.fin is not None and on != self._mouse:
+            _write_all(self.fout, b"\x1b[?1003h\x1b[?1006h" if on else b"\x1b[?1003l\x1b[?1006l")
+            self._mouse = on
+
+    def read(self) -> bytes:
+        """온 입력. 닫혔거나 못 읽으면 그 뒤로 입력을 보지 않는다."""
+        try:
+            data = os.read(self.fin, 4096)
+        except OSError:
+            data = b""
+        if not data:
+            self.mouse(False)
+            self.fin = None
+        return data
+
+    def leave(self) -> None:
+        """터미널을 되돌린다. 하나가 실패해도 나머지를 한다."""
+        import termios
+
+        off = b"\x1b[?1003l\x1b[?1006l\x1b[?1004l" if self._old is not None else b""
+        self._mouse = False
+        try:
+            _write_all(self.fout, off + b"\x1b[0m\x1b[?25h\x1b[?1049l")
         except OSError:
             pass
+        if self._old is None:
+            return
+        fin, old, self._old = sys.stdin.fileno(), self._old, None
+        time.sleep(0.05)  # 끄기 전에 떠난 신호가 다 온 뒤에 버린다. 남으면 셸에 글자로 찍힌다
+        for restore in (lambda: termios.tcflush(fin, termios.TCIFLUSH),
+                        lambda: termios.tcsetattr(fin, termios.TCSANOW, old)):
+            try:
+                restore()
+            except (termios.error, OSError):
+                pass
+
+
+class _BoardScreen:
+    """화면에 그린 줄들과 이름을 보인 칸."""
+
+    def __init__(self, fout: int):
+        self.fout = fout
+        self.rows: List[Row] = []
+        self.size = (0, 0)  # 그린 (폭, 높이)
+        self._at: Optional[Tuple[int, int]] = None  # 이름을 보인 (줄, 몇째 작업)
+
+    def draw(self, rows: List[Row], size: Tuple[int, int], spot: Optional[Tuple[int, int]]) -> None:
+        """화면을 다 그린다. spot은 마우스가 있는 (줄, 열)."""
+        self.rows, self.size = rows, size
+        self._at = self._aim(spot) if _board_size() == size else None
+        lines = [self._text(i) for i in range(1, len(rows) + 1)]
+        _write_all(self.fout, board_frame(lines, size[1]).encode("utf-8"))
+
+    def point(self, spot: Optional[Tuple[int, int]]) -> None:
+        """마우스 때문에 바뀐 줄만 다시 쓴다. 칸의 크기가 그린 때와 다르면 줄의 자리를 몰라 다음에 다 그릴 때까지 둔다."""
+        at = self._aim(spot)
+        if at == self._at or _board_size() != self.size:
+            return
+        touched = {x[0] for x in (self._at, at) if x}
+        self._at = at
+        _write_all(self.fout, "".join(_line_frame(i, self._text(i)) for i in sorted(touched)).encode("utf-8"))
+
+    def _aim(self, spot: Optional[Tuple[int, int]]) -> Optional[Tuple[int, int]]:
+        if spot is None or not 1 <= spot[0] <= len(self.rows):
+            return None
+        on = _band_at(self.rows[spot[0] - 1].tasks, spot[1])
+        return None if on is None else (spot[0], on)
+
+    def _text(self, row: int) -> str:
+        r = self.rows[row - 1]
+        return _hover_line(r.tasks, self._at[1], self.size[0]) if self._at and self._at[0] == row else r.text
+
+
+def _board_run(loop: BoardLoop, fresh: SelfReload, a) -> Optional[int]:
+    """상태판을 돌린다. 돌려줌: 종료 코드, 새 코드로 다시 떠야 하면 None(터미널은 되돌린 뒤다).
+    한 바퀴는 뒤 스레드가 돌고, 입력 읽기와 화면 쓰기는 여기서만 한다. 바퀴가 도는 동안에도 마우스에 답한다."""
+    import select
+
+    fout = sys.stdout.fileno()
+    term, screen, hover = _BoardTerm(fout), _BoardScreen(fout), Hover()
+    done: List[tuple] = []  # 뒤 스레드가 끝낸 바퀴: (_board_turn의 결과, 예외)
+    turn: Optional[threading.Thread] = None
+    # 신호 처리는 적기만 한다. 예외를 내면 켜는 도중이나 되돌리는 도중에 끊겨 마우스가 켜진 채 남을 수 있다
+    caught: set = set()
+    before: Dict[int, Any] = {}
+    wake_r, wake_w = os.pipe()  # 바퀴가 끝났거나 신호가 왔다
+    os.set_blocking(wake_r, False)
+    os.set_blocking(wake_w, False)
+
+    def run_turn() -> None:
+        try:
+            done.append((_board_turn(loop, fresh), None))
+        except BaseException as e:  # noqa: BLE001 — 앞 스레드가 터미널을 되돌린 뒤 다시 낸다
+            done.append((None, e))
+        try:
+            os.write(wake_w, b".")
+        except BlockingIOError:  # 꽉 찼으면 앞 스레드는 이미 깬다
+            pass
+
+    def on_signal(signum, frame) -> None:
+        caught.add(signum)
+
+    rc: Optional[int] = None
+    wakeup = signal.set_wakeup_fd(wake_w, warn_on_full_buffer=False)
+    try:
+        for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP, signal.SIGQUIT, signal.SIGTSTP):
+            if signal.getsignal(sig) not in (signal.SIG_IGN, None):
+                before[sig] = signal.signal(sig, on_signal)
+        term.enter()
+        next_at = time.monotonic()
+        while True:
+            if caught - {signal.SIGTSTP}:
+                rc = 0
+                break
+            if caught:
+                caught.discard(signal.SIGTSTP)
+                term.leave()
+                signal.signal(signal.SIGTSTP, signal.SIG_DFL)
+                signal.pthread_kill(threading.get_ident(), signal.SIGTSTP)  # 여기서 멈추고, 이어서 돌면 다음 줄로 간다
+                signal.signal(signal.SIGTSTP, on_signal)
+                term.enter()
+                screen.draw(screen.rows, screen.size, None)
+            if done:
+                turn.join()
+                turn = None
+                result, error = done.pop()
+                if error is not None:
+                    raise error
+                if result is None:
+                    break
+                screen.draw(*result, hover.spot(time.monotonic()))
+                next_at = time.monotonic() + a.interval
+            now = time.monotonic()
+            if turn is None and now >= next_at:
+                turn = threading.Thread(target=run_turn, daemon=True)  # 끝낼 때 도는 바퀴를 기다리지 않는다
+                turn.start()
+            screen.point(hover.spot(now))
+            term.mouse(hover.listening(now))
+            times = [t for t in (hover.wake_at(now), next_at if turn is None else None) if t is not None]
+            ready, _, _ = select.select([wake_r] + ([term.fin] if term.fin is not None else []), [], [],
+                                        max(0.0, min(times) - now) if times else None)
+            if wake_r in ready:
+                os.read(wake_r, 4096)
+            if term.fin in ready:
+                hover.feed(term.read(), time.monotonic())
+    except KeyboardInterrupt:  # 신호 처리를 바꾸기 전에 온 Ctrl-C
+        rc = 0
+    finally:
+        term.leave()
+        for sig, handler in before.items():
+            signal.signal(sig, handler)
+        signal.set_wakeup_fd(wakeup)
+        if turn is None:  # 도는 바퀴가 있으면 그 스레드가 아직 쓴다
+            os.close(wake_r)
+            os.close(wake_w)
+    return 0 if caught - {signal.SIGTSTP} else rc  # 다시 뜨려고 되돌리는 사이에 온 신호도 끝낸다
 
 
 # ---- 지휘 설정 · 머지된 worktree 찾기 · 검사 수 (셸, 아무것도 지우지 않는다) ----
