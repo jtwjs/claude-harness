@@ -204,6 +204,7 @@ lsof -a -p <PID> -d cwd              # 그 프로세스의 작업 폴더를 본�
 - 조건을 확인하는 명령의 정본은 `${CLAUDE_PLUGIN_ROOT}/skills/conductor/references/session-end.md` 「작업의 끝」 3번이다. 워크트리 세션은 치우지 않는다. 치우는 쪽은 지휘다(phase 워크트리는 합친 검증 세션)
 - PR이 머지됐는지는 `gh pr view <N> -R <owner>/<repo> --json state`가 `MERGED`인지로 본다
 - `git worktree remove`가 거절하면 `--force`를 쓰지 않는다. 남은 파일을 알리고 멈춘다
+- 지울 작업 폴더에서 `git ls-files -o .claude/design/canvas`에 파일이 나오면, 지우기 전에 발행한 캔버스와 견준다. git에 없는 캔버스 사본이라 폴더와 같이 사라진다. 주소는 그 폴더의 `.claude/design/DESIGN-BRIEF.md` 「디자인 URL」에 있다. 캔버스의 `project/` 아래 파일을 레포 밖 임시 폴더에 받아, 나온 파일마다 내용을 견준다. 캔버스에 없거나 내용이 다른 파일이 있으면 지우지 않고, 그 이름을 알리고 묻는다. 사본이 낡아서 다른 것도 같다. 주소가 없거나 캔버스를 못 열 때도 지우지 않고 알린다
 
 phase 워크트리를 지울 조건
 
