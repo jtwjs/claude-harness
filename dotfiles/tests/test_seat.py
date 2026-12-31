@@ -514,6 +514,140 @@ class 설정_받기가_멈췄을_때(상태판_한_바퀴):
         self.assertEqual(self.h.prompts(), [])
 
 
+class 트랙_세션이_자주_압축될_때(상태판_한_바퀴):
+    def setUp(self):
+        super().setUp()
+        self.open_track("verify")
+        self.sids, self.now = {}, T0  # sids: 칸 이름 → herdr가 아는 지금 세션 번호
+
+    def agent(self, name, pane, status):
+        got = dict(상태판_한_바퀴.agent(name, pane, status), cwd=str(self.tmp))
+        return dict(got, agent_session={"value": self.sids[name]}) if name in self.sids else got
+
+    def write(self, sid, *lines):
+        path = self.projects / seat.project_dir(str(self.tmp)) / f"{sid}.jsonl"
+        path.parent.mkdir(exist_ok=True)
+        with open(path, "a", encoding="utf-8") as f:
+            f.write("".join(lines))
+
+    def compact(self, times, sid="sid-verify"):
+        self.write(sid, *(json.dumps({"type": "system", "subtype": "compact_boundary", "uuid": str(seat.uuid.uuid4())}) + "\n"
+                          for _ in range(times)))
+
+    def look(self, times=2):
+        """몇 바퀴 돈다. 돌려줌: 지금까지 지휘 칸에 넣은 글들."""
+        for _ in range(times):
+            self.now += 5
+            self.round(self.now, verify="working")
+        self.assertEqual({pane for pane, _ in self.h.prompts()} - {BOSS_PANE}, set())
+        return [line for _, line in self.h.prompts()]
+
+    def test_열_번째마다_한_번씩만_넣는다(self):
+        self.compact(9)
+        self.assertEqual(self.look(), [])
+        self.compact(1)
+        self.assertEqual(len(self.look()), 1)
+        self.assertIn("=shop(verify) 10번 · 다음 끊을 자리를 정한다", self.look()[0])
+        self.compact(9)
+        self.assertEqual(len(self.look()), 1)
+        self.compact(1)
+        self.assertEqual(len(self.look()), 2)
+        self.assertIn(" 20번 ", self.look()[1])
+
+    def test_처음_볼_때_이미_많으면_지금_횟수로_한_번만_넣는다(self):
+        self.compact(38)
+        self.assertEqual([" 38번 " in line for line in self.look(3)], [True])
+
+    def test_압축_줄이_아니거나_베껴진_줄은_세지_않는다(self):
+        self.compact(9)
+        row = {"type": "system", "subtype": "compact_boundary", "uuid": "same"}
+        self.write("sid-verify", json.dumps({"type": "user", "message": {"content": json.dumps(row)}}) + "\n",
+                   json.dumps(dict(row, type="user")) + "\n", '{"compact_boundary\n')
+        self.assertEqual(self.look(), [])
+        self.write("sid-verify", json.dumps(row)[:-1])  # 쓰는 중인 줄
+        self.assertEqual(self.look(), [])
+        self.write("sid-verify", json.dumps(row)[-1:] + "\n")
+        self.assertEqual([" 10번 " in line for line in self.look()], [True])
+        self.write("sid-verify", *[json.dumps(row) + "\n"] * 10)
+        self.assertEqual(len(self.look()), 1)
+
+    def test_세션_번호가_다르면_0부터_센다(self):
+        self.compact(10)
+        self.assertEqual(len(self.look()), 1)
+        self.sids["shop-verify"] = "sid-new"
+        self.compact(9, "sid-new")
+        self.assertEqual(len(self.look()), 1)
+        self.compact(1, "sid-new")
+        self.assertEqual(len(self.look()), 2)
+
+    def test_기록이_줄어들면_처음부터_다시_센다(self):
+        self.write("sid-verify", "x" * 5000 + "\n")
+        self.compact(5)
+        self.assertEqual(self.look(), [])
+        next(self.projects.glob("*/sid-verify.jsonl")).unlink()
+        self.compact(10)
+        self.assertEqual([" 10번 " in line for line in self.look()], [True])
+
+    def test_지휘의_압축으로는_넣지_않는다(self):
+        self.sids[BOSS] = "sid-boss"
+        seat._ledger_start(BOSS, None, "conductor", "sid-boss", str(self.tmp), BOSS_PANE)
+        self.compact(30, "sid-boss")
+        self.assertEqual(self.look(), [])
+
+    def test_대기_트랙도_센다(self):
+        seat._append_jsonl(self.board.ledger_path, {"kind": "hold", "track": "shop", "at": seat._iso(T0)})
+        self.compact(10)
+        self.assertEqual(len(self.look()), 1)
+
+    def test_지금_못_넣는_때면_미루고_되면_그때_한_번_넣는다(self):
+        for why, boss, text in NOT_NOW:
+            with self.subTest(why):
+                self.setUp()
+                self.compact(10)
+                self.boss, self.h.screen = boss, text
+                self.assertEqual(self.look(), [])
+                self.assertEqual(len(self.wakes("deferred")), 1)
+                self.boss, self.h.screen = "idle", screen()
+                self.assertEqual(len(self.look()), 1)
+
+    def test_herdr가_넣기를_거절하면_다시_넣는다(self):
+        self.compact(10)
+        self.h.fail[("agent", "prompt")] = "agent_not_ready"
+        self.look()
+        self.assertEqual(len(self.wakes("failed")), 1)
+        self.h.fail.clear()
+        self.h.calls.clear()
+        self.assertEqual(len(self.look()), 1)
+
+    def test_herdr가_늦게_답해도_지휘의_기록에_있으면_다시_넣지_않는다(self):
+        self.sids[BOSS] = "sid-boss"
+        self.write("sid-boss", "{}\n")
+        self.compact(10)
+        self.h.fail[("agent", "prompt")] = "timeout"
+        line = self.look(1)[0]
+        self.h.fail.clear()
+        self.write("sid-boss", json.dumps({"type": "user", "message": {"content": line}}, ensure_ascii=False) + "\n")
+        self.assertEqual(len(self.look()), 1)
+        self.assertEqual(len(self.wakes("delivered")), 1)
+
+    def test_상태판이_다시_떠도_또_넣지_않는다(self):
+        self.compact(10)
+        self.look()
+        self.board = seat.BoardLoop(self.h, BOSS, IDLE_MIN)
+        self.assertEqual(len(self.look()), 1)
+        self.compact(10)
+        self.assertEqual(len(self.look()), 2)
+
+    def test_둘이_함께_닿으면_한_바퀴에_하나씩_넣는다(self):
+        self.open_track("impl")
+        self.compact(10)
+        self.compact(10, "sid-impl")
+        for want in (1, 2, 2):
+            self.now += 5
+            self.round(self.now, verify="working", impl="working")
+            self.assertEqual(len(self.h.prompts()), want)
+
+
 class 지울_폴더가_있을_때(상태판_한_바퀴):
     def setUp(self):
         super().setUp()
