@@ -18,6 +18,9 @@ cache_read(캐시에서 읽은 토큰, ADR-114)도 첫 줄에만 쓴다. 사용�
   files(지킴이라고 판정하며 본 파일의 목록, ADR-137 D9. 레포 기준 경로이고 줄 번호는 없다). 지킴 줄에만 쓰고, 남은 파일이 없으면 칸이 없다
   볼 규칙이 없어 에이전트를 안 불렀으면 skills/sdd/scripts/judge_call.py 가 no_rules 로 「규칙 없음」 한 줄을 남긴다(ADR-137 D10).
   why(볼 규칙이 없던 까닭)는 그 줄에만 쓰고, 못 갈랐으면 칸이 없다
+실림 줄의 칸: chars(실릴 때 그 규칙 파일의 글자 수, 머리까지. 못 재면 칸만 빼고 줄은 적는다) · agent_id(서브에이전트의 번호. 부모면 칸이 없다).
+  reason 이 shell(본문) · shell_name(이름 줄)이면 셸 명령 뒤에 하네스가 보인 줄이고, 그때 chars 는 보인 글자 수다
+다시 실음 줄의 칸: bodies(본문을 실은 규칙 파일의 레포 기준 경로 목록. 이름만 실은 것은 없다). 칸이 없으면 옛 줄이다
 모든 줄의 칸: harness(플러그인 버전 파일의 버전). 칸이 없는 줄은 옛 줄이거나 버전을 못 읽은 줄이다.
   dir(훅 기록의 레포 칸과 같은 법으로 구한 폴더 이름, ADR-136). 워크트리면 repo 는 본 클론의 이름이고 dir 는 워크트리 폴더의 이름이다.
 거절 줄의 칸(ADR-136): branch(지금 브랜치. 못 구하면 칸이 없다) · origin(플러그인 폴더 밖의 훅이 막았거나 훅 파일의 자리를 모르면 project.
@@ -66,7 +69,7 @@ import review_status  # noqa: E402
 AGENT = "claude-harness:rule-judge"
 GIT_TIMEOUT = 5        # git 호출 하나의 상한(초)
 DENY_GIT_BUDGET = 3    # 거절 한 번에 git 이 쓸 수 있는 합(초). 막는 훅이 시간 제한으로 죽으면 막기가 풀린다
-RELOAD_REASONS = ("path_glob_match", "nested_traversal")   # 압축 뒤 저절로 다시 실리지 않는 것
+RELOAD_REASONS = ("path_glob_match", "nested_traversal", "shell", "shell_name")   # 압축 뒤 저절로 다시 실리지 않는 것
 RELOAD_LIMIT = 8000          # 압축 뒤 다시 싣는 글 전체(머리 줄부터 이름 목록까지)의 글자 수 상한
 FAIL_MODES = ("judge", "loaded", "after-compact", "signal", "observe", "sweep")   # 실패를 훅 기록에 남기는 것
 PLUGIN_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
@@ -581,6 +584,15 @@ def sweep(data):
 
 # loaded · after-compact · deny ─────────────────────────────────────────
 
+def file_chars(path):
+    """파일의 글자 수. 없거나 폴더거나 UTF-8 이 아니라서 못 재면 None."""
+    try:
+        with open(path, encoding="utf-8", newline="") as f:
+            return len(f.read())
+    except (OSError, ValueError):
+        return None
+
+
 def loaded(data):
     path = data.get("file_path")
     if not isinstance(path, str) or ".claude/rules/" not in path:
@@ -598,6 +610,10 @@ def loaded(data):
         row["trigger"] = trigger
     if data.get("agent_id"):
         row["agent"] = data.get("agent_type") or "?"
+        row["agent_id"] = data["agent_id"]
+    chars = file_chars(os.path.join(repo.root, rel))
+    if chars is not None:
+        row["chars"] = chars
     append([row])
 
 
@@ -785,18 +801,19 @@ def after_compact(data):
     works = open_works(repo)
     places = works_text(works)
     mark = secrets.token_hex(3)
-    cands = []   # 실린 차례대로 (머리, 본문). 냄새 목록은 길어서 맨 뒤에 둔다. 앞에 두면 뒤의 규칙이 이름만 남는다
+    cands = []   # 실린 차례대로 (경로, 머리, 본문). 냄새 목록은 길어서 맨 뒤에 둔다. 앞에 두면 뒤의 규칙이 이름만 남는다
     for name, trigger in sorted(files.items(), key=lambda f: os.path.basename(f[0]) == SMELLS):
         body = rule_body(repo, name)
         if body is not None:
-            cands.append((f"{name} ({trigger})" if trigger else name, body))
+            cands.append((name, f"{name} ({trigger})" if trigger else name, body))
     # 본문은 뒤에 남은 파일들의 이름 줄까지 다 들어갈 때만 넣는다. 그래서 못 실은 파일은 늘 이름으로 남는다(AC-6)
-    bodies, names = [], []
-    for i, (head, body) in enumerate(cands):
-        rest = names + [h for h, _ in cands[i + 1:]]
+    bodies, names, body_files = [], [], []
+    for i, (name, head, body) in enumerate(cands):
+        rest = names + [h for _, h, _ in cands[i + 1:]]
         base_len = len(reload_text(mark, stage, docs, skills, places, bodies + [(head, body)], []))
         if base_len + (len(NAMES_HEAD) if rest else 0) + sum(len(f"- {h}\n") for h in rest) <= RELOAD_LIMIT:
             bodies.append((head, body))
+            body_files.append(name)
         else:
             names.append(head)
     if not (stage or docs or skills or places or bodies or names):
@@ -808,7 +825,7 @@ def after_compact(data):
     sys.stdout.flush()
     # 아래에서 못 써도 낸 글은 그대로다
     row = base(data, repo, "다시 실음", "hook")
-    row.update(mark=mark, chars=len(text), files=len(bodies), names=shown)
+    row.update(mark=mark, chars=len(text), files=len(bodies), names=shown, bodies=body_files)
     if dropped:
         row["dropped"] = dropped
     if works:
