@@ -33,5 +33,12 @@
       "kind": "measure",
       "summary": "실측. `rule_index.py check` 28개 오류 0 알림 0, `--template check` 261개 오류 0 알림 0, `for` 플러그인 파일 23개 · dotfiles 파일 28개. 이름표를 떼고 기준 브랜치와 견주니 다른 줄은 허락받은 안내 글과 형식 줄뿐이다. 옛 판을 깐 임시 레포에서 `rule_lay.py diff`는 함정 파일을 「파일마다」 한 줄로 내고 옛 줄이 남는다. 섞인 파일에서 새 id만 읽히고 `doctor.py`가 함정 2줄로 센다. `hook-scenes.py` 종료 0"
     }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-31T10:43:51+09:00",
+      "head": "4ddc39669de8d80b4604b921b8f1663a6232ae20",
+      "issues": []
+    }
   ]
 }
