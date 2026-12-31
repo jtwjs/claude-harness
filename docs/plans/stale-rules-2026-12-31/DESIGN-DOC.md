@@ -12,18 +12,19 @@
 
 ```markdown
 ---
-paths: ["dotfiles/tests/**", "dotfiles/**/test_*.py"]
+paths: ["dotfiles/**/tests/**", "dotfiles/**/test_*.py"]
 ---
 
 # dotfiles 테스트 규칙
 
-새 테스트를 쓸지와 상태판에서 시험할 곳은 루트 `CLAUDE.md` 「검증」이 정한다. 이 글은 쓰기로 한 테스트를 어떻게 쓰는지만 정한다.
+새 테스트를 쓸지와 상태판에서 시험할 곳은 루트 `CLAUDE.md` 「검증」이 정한다. 이 글과 부딪히면 그쪽을 따른다. 이 글은 쓰기로 한 테스트를 어떻게 쓰는지 정한다. 목표는 고친 뒤에 전에 되던 것이 깨지지 않게 막는 것이다. 커버리지는 목표가 아니라 빈 곳을 찾는 신호다.
 
 ## 무엇을 단언하나
 
 - 밖에서 보이는 동작을 단언한다. 바뀐 파일 · 보낸 명령 · 남은 기록 · 종료 코드가 그것이다. 구현 디테일은 단언하지 않는다
 - 한 로직을 여러 층에서 두 번 검증하지 않는다. 가장 의미 있는 한 곳에서 한다
-- 목 · 픽스처 자체의 동작, 그대로 넘기는 래퍼, 상수, 문자열과 경로를 잇기만 하는 함수는 시험하지 않는다
+- 목 · 픽스처 자체의 동작, 그대로 넘기는 래퍼, 상수, 문자열과 경로를 잇기만 하는 함수는 시험하지 않는다. 구현을 그대로 옮겨 적은 시험도 쓰지 않는다
+- 돌려받은 값을 먼저 단언한다. 안 되면 남은 상태를 보고, 목으로 호출을 보는 것은 마지막이다. 목이 늘수록 시험이 쉽게 깨진다
 
 ## 이름과 자리
 
@@ -44,7 +45,7 @@ paths: ["dotfiles/tests/**", "dotfiles/**/test_*.py"]
 
 ## 격리
 
-- 홈 폴더 · 바깥 명령 · 시각 · 난수를 고정하고, 테스트끼리 상태가 새지 않게 한다. 안 그러면 시험이 진짜 설정을 바꾸거나 결과가 돌 때마다 달라진다
+- 홈 폴더 · 바깥 명령 · HTTP · 시각 · 난수를 고정하고, 테스트끼리 상태가 새지 않게 한다. 안 그러면 시험이 진짜 설정을 바꾸거나 결과가 돌 때마다 달라진다
 - 값으로 단언할 수 없어 목이 둘 이상 필요하면 케이스를 억지로 짜지 않고 보고한다. 계산과 바깥일이 섞였다는 신호다. 가르는 법은 `dotfiles/docs/implementation-patterns.md` 패턴 1에 있다
 ```
 
@@ -166,7 +167,7 @@ paths: ["dotfiles/tests/**", "dotfiles/**/test_*.py"]
 | `fsd.md` `contract-generated-types` | 생성물이 바뀌어도 한 곳만 고친다 | 계약이 바뀌어도 한 곳만 고친다 |
 | `testing.md` `test-edge-when-costly` | 왜 쓰는지 상황 층의 이름에 드러낸다 | 왜 쓰는지 상황 층의 이름에 드러낸다. 상황을 두지 않는 표(`it.each`)면 행의 이름에 드러낸다 |
 | `fsd.md` `dep-no-sibling-slice` | entity끼리는 한 방향일 때만 `entities/{제공}/@x/{소비}.ts`로 연다 | entity끼리는 아래 조건에 맞을 때만 `entities/{제공}/@x/{소비}.ts`로 연다 |
-| `fsd.md` §1의 `@x` 문단 | entity끼리 여는 자리는 `entities/{제공}/@x/{소비}.ts` 하나다. 한 방향일 때만 연다 | entity끼리 여는 자리는 `entities/{제공}/@x/{소비}.ts` 하나다. 한 방향이고, 한 도메인의 규칙이 다른 도메인 없이 성립하지 않을 때만 연다. 그 밖에는 위 레이어에서 조립한다 |
+| `fsd.md` §1의 `@x` 문단 | entity끼리 여는 자리는 `entities/{제공}/@x/{소비}.ts` 하나다. 한 방향일 때만 연다 | entity끼리 여는 자리는 `entities/{제공}/@x/{소비}.ts` 하나다. 한 방향이고, 한 도메인의 규칙이 다른 도메인 없이 성립하지 않을 때만 연다. 그 밖에 두 도메인을 같이 읽는 일은 위 레이어에서 조립한다 |
 | `hooks.md` `state-cross-domain` | 두 도메인을 같이 읽는 일은 위 레이어에서 조립한다. `@x`는 한 도메인의 규칙이 다른 도메인 없이 성립하지 않을 때만 연다 | 두 도메인을 같이 읽는 일은 위 레이어에서 조립한다. FSD 레포에서 `@x`를 여는 조건은 `fsd.md` 「방향」에 있다 |
 
 `dep-no-sibling-slice`의 조건을 줄 밖의 문단에 두는 까닭: 린트가 켜진 레포에서는 그 줄이 본문에서 빠진다. 문단은 남는다.
@@ -178,12 +179,22 @@ paths: ["dotfiles/tests/**", "dotfiles/**/test_*.py"]
 | `fsd.md` ↔ `react-components.md` | `fsd-helper-same-file` ↔ `react-folder-outside`의 「보조 컴포넌트는 같은 파일이 기본이다(…)」 | `fsd.md`의 줄을 지우고 id를 `retired`에 적는다. `react-folder-outside`의 그 괄호 뒤에 「늘 빼면 작은 파일이 쏟아진다」를 더한다 | 조건 셋이 글자까지 같다. `react-components.md`는 FSD가 아닌 레포에도 깔린다 |
 | 같은 짝 | `dep-public-api` ↔ `react-folder-index` | 둘 다 둔다 | 하나는 슬라이스, 하나는 컴포넌트 폴더의 문이다 |
 | 같은 짝 | `fsd-page-assembles` ↔ `calc-rules-in-model` | 둘 다 둔다 | 하나는 화면 파일이 할 일, 하나는 계산이 갈 곳이다 |
-| `testing-fe.md` ↔ `testing.md` | `test-one-tool-per-place`의 「한 로직을 두 도구로 보면 고칠 때 둘 다 깨진다」 ↔ `test-one-place` | `testing-fe.md`의 이유만 바꾼다: 「자리마다 아래 표의 도구 하나로 테스트한다. 자리마다 도구가 다르면 같은 흐름의 테스트가 두 꼴로 갈린다」 | 두 번 검증하지 말라는 말은 `testing.md`가 맡는다. 어느 도구인지는 여기서만 정한다 |
+| `testing-fe.md` ↔ `testing.md` | `test-one-tool-per-place`의 「한 로직을 두 도구로 보면 고칠 때 둘 다 깨진다」 ↔ `test-one-place` | `testing-fe.md`의 이유만 바꾼다: 「자리마다 아래 표의 도구 하나로 테스트한다. 한 자리에 도구를 둘 쓰면 같은 흐름의 테스트가 두 꼴로 갈린다」 | 두 번 검증하지 말라는 말은 `testing.md`가 맡는다. 어느 도구인지는 여기서만 정한다 |
 | 같은 짝 | `test-reset-store` · `msw-no-global-default` ↔ `test-fix-outside` | 둘 다 둔다 | 한쪽은 원칙, 한쪽은 이 도구에서 하는 법이다 |
 | `frontend.md`(장부) ↔ `react-components.md` | 「멈춤」의 HTML 줄 ↔ `react-no-raw-html` | 둘 다 둔다 | 장부의 줄은 멈추고 묻게 하고 리뷰가 🔴로 낸다. 규칙의 줄은 어떻게 쓰는지 정한다. 장부를 안 깐 레포에는 규칙만 있다 |
 | `frontend.md`(장부) ↔ `secrets.md` | 「멈춤」의 공개 환경 변수 · 통계 도구 줄 ↔ `secret-public-env` · `secret-no-tracking-pii` | 둘 다 둔다 | 위와 같다 |
 
 **장치 칸에 적은 eslint 장치가 깔린 레포에 없는 줄** — 아래 「정할 것」 1번이다. harness-studio에서 `rule_index.py list`로 봤다: `fsd.md` 8 · `react-components.md` 8 · `hooks.md` 3줄이 「꺼짐」이다.
+
+**옛 글과 새 글을 견준 결과** (새 맥락, 사용자에게 묻고 난 뒤에 돌렸다)
+
+- 고친 것: `dotfiles-testing.md`에서 빠졌던 다섯(커버리지는 신호 · 구현을 옮긴 시험 금지 · 단언하는 차례 · HTTP · 「검증」이 앞선다)을 되살렸다. `test-one-tool-per-place`의 까닭이 바로 아래 표와 부딪혀 고쳤다. `@x`를 못 열 때 위에서 조립하는 것이 「두 도메인을 같이 읽는 일」임을 적었다
+- 뜻이 바뀌는 것을 알고 두는 것:
+  - `fail-catch-in-handler`: effect와 요청 함수의 `try/catch`가 허용된다. 지시문이 정한 글자다
+  - `contract-generated-types`: 지시문이 정한 글자다. 계약의 필드가 바뀌면 쓰는 곳은 따로 고쳐야 하는데, 한 곳이면 된다고 읽힐 수 있다
+  - `dotfiles-testing.md`의 「해당 없음이라고 적는다」: 뺐다. 건너뛴 축이 기록에 남지 않는다
+  - `hooks.md`의 `@x` 조건: `src` 밖의 `app/` 파일에서는 `fsd.md`가 안 실린다. `@x` 파일은 `src/entities/`에 만들어서, 그 파일을 열 때 실린다
+  - `fsd-helper-same-file`: `.ts`만 만질 때는 안 실린다. 보조 컴포넌트는 `.tsx`다
 
 ## 정할 것 (PR 1)
 
