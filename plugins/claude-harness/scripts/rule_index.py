@@ -46,8 +46,8 @@ PLUGIN = Path(__file__).resolve().parent.parent
 TEMPLATES = PLUGIN / "templates"
 HOOK_FILE = PLUGIN / "hooks" / "deny-patterns.yaml"
 LEDGER = re.compile(r"(?:(?:frontend|backend)[\w-]*|operations|design)\.md\Z")
-# 쓰면서 생기는 파일과, 레포에 따라 하나만 있거나 둘 다 없는 테스트 별명 파일. 없어도 깨진 것이 아니다
-MAY_BE_MISSING = (".claude/observations.md", "src/shared/test/bdd.ts", "src/test/bdd.ts")
+# 쓰면서 생기는 파일과, 레포에 따라 일부만 있거나 하나도 없는 테스트 별명 파일. 없어도 깨진 것이 아니다
+MAY_BE_MISSING = (".claude/observations.md", "src/shared/test/bdd.ts", "src/test/bdd.ts", "fixtures/index.ts")
 GAP_FOLDERS = 20   # gaps 가 내는 폴더 줄의 상한
 
 ID = r"[a-z0-9]+(?:-[a-z0-9]+)+"
