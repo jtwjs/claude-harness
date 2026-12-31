@@ -61,7 +61,7 @@ JDK 21이 필요하다. 기본 java가 다르면 `JAVA_HOME`을 21로 지정한�
 | 한 번에 | `pnpm verify` | format:check → lint → typecheck → test → build |
 | 계약 | `pnpm gen:api && git diff --exit-code src/shared/api/generated.ts` | CI `contract` 잡과 같다 |
 
-설치는 `pnpm install --frozen-lockfile`(CI와 같다). Storybook 화면은 `pnpm storybook`(:6006), 정적 빌드는 `pnpm build-storybook`.
+설치는 `pnpm install --frozen-lockfile`(CI와 같다). Storybook 화면은 `pnpm storybook`(:6006), 정적 빌드는 `pnpm build-storybook`. `apps/web/.storybook/storybook.lock`은 Storybook이 스스로 쓰는 기록이다. 바뀌면 커밋하고 손으로 고치지 않는다.
 
 ### 코드 메모 (apps/web)
 
