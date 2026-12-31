@@ -7,15 +7,16 @@
     {
       "step": 1,
       "name": "trap-form",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 80cce8c3"
+      "summary": "테스트 80cce8c3 · 구현 14b78fcf. 함정 파일의 꼴을 id로 바꾸고 틀의 시드 다섯과 dotfiles 함정 다섯 줄에 id를 달았다. 세 파일이 허락받은 글자와 같다. 무변경 0 · 통과 0"
     },
     {
       "step": 2,
       "name": "repo-rule-ids",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 80cce8c3"
     },
     {
       "step": 3,
