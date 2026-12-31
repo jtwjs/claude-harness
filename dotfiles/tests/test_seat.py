@@ -55,6 +55,7 @@ class FakeHerdr:
     def __init__(self):
         self.calls, self.fail = [], {}  # fail: 명령 앞 두 낱말 → 던질 오류 코드
         self.agents, self.screen = [], screen()
+        self.replies = {}  # 명령 앞 두 낱말 → 정해 둔 답 대신 돌려줄 답
         self.after_start, self.fail_after_start = None, {}  # agent start를 부른 뒤의 목록과 오류
 
     def _note(self, args):
@@ -76,6 +77,7 @@ class FakeHerdr:
             ("workspace", "list"): {"workspaces": [{"workspace_id": "w1", "label": "seat"}]},
             ("tab", "list"): {"tabs": []},
             ("tab", "create"): {"tab": {"tab_id": "t9"}, "root_pane": {"pane_id": "p9"}},
+            **self.replies,
         }.get(args[:2], {})
 
     def prompts(self):
@@ -797,6 +799,33 @@ class 새_트랙을_열_때(임시_자리):
         self.assertEqual(self.open(h), 1)
         self.assertEqual(self.closed(h), [("tab", "close", "t9")])
         self.assertEqual(self.starts(), [])
+
+
+class 지휘_자리를_열_때(임시_자리):
+    def up(self, *after_start):
+        """세션 열기가 시간을 넘긴다. after_start는 그 뒤 목록에 있는 칸들."""
+        h = FakeHerdr()
+        h.fail[("agent", "start")] = "timeout"
+        h.after_start = list(after_start)
+        h.replies = {("workspace", "list"): {"workspaces": []},
+                     ("workspace", "create"): {"workspace": {"workspace_id": "w1"}, "tab": {"tab_id": "t1"},
+                                               "root_pane": {"pane_id": "p1"}},
+                     ("pane", "split"): {"pane": {"pane_id": "p2"}}}
+        args = types.SimpleNamespace(cwd=str(self.tmp), conductor=BOSS, timeout_min=15, interval=10, gh_interval=300,
+                                     claude_args=[])
+        return h, lambda: self.quiet(seat.cmd_up, h, args)
+
+    def test_시간을_넘겼어도_칸에_세션이_있으면_이름을_붙이고_확인을_청한다(self):
+        h, run = self.up({"agent": "claude", "pane_id": "p1"})
+        self.assertEqual(run(), 3)
+        self.assertIn(("agent", "rename", "p1", BOSS), h.calls)
+        self.assertEqual(json.loads((self.state / "tracks.jsonl").read_text(encoding="utf-8"))["name"], BOSS)
+
+    def test_시간을_넘기고_칸에_세션이_없으면_오류를_낸다(self):
+        h, run = self.up()
+        with self.assertRaises(seat.HerdrError):
+            run()
+        self.assertFalse((self.state / "tracks.jsonl").exists())
 
 
 class 진짜_명령으로_부를_때(임시_자리):
