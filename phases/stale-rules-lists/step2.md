@@ -1,23 +1,34 @@
-# Step 2: real-run
+# Step 2: off-device-mark
 
 ## 읽어야 할 파일
 
-- docs/plans/stale-rules-2026-12-31/DESIGN-DOC.md: 「6. 리뷰와 판정에 넘기는 파일 목록」만
+- CLAUDE.md
+- docs/plans/stale-rules-2026-12-31/DESIGN-DOC.md: 「7. 스택 틀의 규칙」의 「안 켜진 린트 장치를 규칙 줄에 표시한다」만
+- plugins/claude-harness/scripts/rule_index.py: `load_rule_file`의 장치 읽기
+- plugins/claude-harness/scripts/rule_lay.py: `rewrite_devices` · `meaning` · `cmd_lift` · `as_text`
 
 ## 의도
 
-- 리뷰어가 긴 목록을 파일에서 실제로 읽는지 본다. 장면 시험은 에이전트가 글을 따르는지 보지 못한다.
-- `tdd: false`의 까닭: 재기만 한다.
+- 꺼진 린트를 세션이 막아 준다고 잘못 믿지 않게 한다.
+- `tdd: false`의 까닭: 이 레포는 새 테스트를 쓰지 않는다(ADR-072).
 
 ## 작업
 
-1. 임시 폴더에 바뀐 파일 200개짜리 레포를 만들고 이 브랜치의 `review_call.py`와 `judge_call.py`를 돌린다. 글의 줄 수를 고치기 전 판과 견준다.
-2. 목록 파일의 `- ` 줄이 200개이고 `git diff --name-only --no-renames -z`의 목록과 같은지 견준다.
-3. 이 브랜치의 플러그인을 붙인 세션에서 리뷰어를 한 번 부르는 시험은 유료 실행이다. 돌리기 전에 지휘에 횟수를 묻는다. 안 돌리면 PR 본문 「못 본 것」에 「리뷰어가 목록 파일을 끝까지 읽는지」를 적는다.
+시작 조건: 새 규칙 글자의 승인. 검증 세션이 넘기기 전에 본다.
+
+1. `rule_index.py`: 줄 끝의 `(안 켜진 장치: …)`를 `(장치: …)`와 같은 법으로 읽는다. 장치 목록과 본문 글이 표시와 상관없이 같다. 어느 꼴이었는지는 따로 둔다.
+2. `rule_lay.py`의 `rewrite_devices`도 두 꼴을 읽는다.
+3. `cmd_lift`: 설계서의 상태 표대로 표시를 바꾼다. 줄 사이에 코드 블록이나 주석이 낀 규칙(`broken_up`)과 링크인 파일은 바꾸지 않는다. 표시를 바꾼 글도 지금의 「다시 읽어 규칙이 같은지」 검사를 거친 뒤 쓴다. 바꾼 줄은 `표시` 줄로 내고, 끝 줄에 개수를 더한다.
+4. 규칙의 글, 줄 끝 글자, 줄바꿈은 표시 말고 바꾸지 않는다. 두 번 돌리면 둘째에는 바뀌는 것이 없다.
+5. `rule-writing.md`와 `harness-init`의 글은 검증 세션이 고친다.
 
 ## Acceptance Criteria
 
-- 1과 2의 명령과 개수가 `summary`에 있다
+- `bash scripts/syntax-check.sh` 종료 0
+- `python3 plugins/claude-harness/scripts/rule_index.py --template check`가 오류 0
+- 린트가 꺼진 임시 레포에 `lift`를 돌리면 꺼진 줄에만 표시가 붙는다. 다시 돌리면 파일이 그대로다. 장치를 켜고 돌리면 표시가 남지 않는다
+- 린트 설정을 못 읽는 임시 레포(「모름」)에서는 파일이 그대로다
+- 표시가 붙은 규칙과 새 초안을 `diff`로 견주면 「같음」이다
 
 ## 검증 절차
 
