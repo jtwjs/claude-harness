@@ -506,7 +506,7 @@ _ROLE_LABEL = {"verify": "검증", "impl": "구현", "solo": "하나"}
 # ---- 새 상태판: 단계 읽기와 그리기 (입출력 없음) ----
 
 def parse_phase(text: str) -> Optional[dict]:
-    """phases/<p>/index.json 글 → done · total · current · complete. 깨졌으면 None."""
+    """phases/<p>/index.json 글 → done · total · current · complete · steps(이름과 끝났나). 깨졌으면 None."""
     try:
         data = json.loads(text)
     except (ValueError, TypeError):
@@ -519,7 +519,8 @@ def parse_phase(text: str) -> Optional[dict]:
     pending = [s for s in steps if s.get("status") != "completed"]
     cur = pending[0] if pending else (steps[-1] if steps else {})
     return {"done": done, "total": len(steps), "current": str(cur.get("name") or ""),
-            "complete": not pending}
+            "complete": not pending,
+            "steps": [{"name": str(s.get("name") or ""), "done": s.get("status") == "completed"} for s in steps]}
 
 
 def progress_bar(done: int, total: int, width: int = 5) -> str:
@@ -719,6 +720,14 @@ ROW_BLANK, ROW_BAND, ROW_DOING, ROW_REST, ROW_SIDE, ROW_REPO, ROW_TRACK, ROW_HOM
 
 
 @dataclass
+class Task:
+    """막대 한 칸의 작업."""
+    name: str  # 맨글. 모르면 TASK_UNKNOWN
+    status: str
+    at: Optional[float] = None  # 지금 상태가 된 때. 모르면 None
+
+
+@dataclass
 class Row:
     """상태판 한 줄. text는 폭에 맞춘 글(색 포함)."""
     order: int
@@ -728,22 +737,23 @@ class Row:
     head: bool = False  # 트랙 묶음의 제목. 뺀 줄의 이름을 이 줄 끝에 적는다
     named: bool = False  # 이름 칸이 있는 트랙 줄. 이것이 남아 있어야 제목에 칸 안내를 붙인다
     part: int = 0  # 빈 줄로 나눈 몇째 덩이인가(fit_rows가 적는다)
+    tasks: Sequence[Task] = ()  # 막대 줄이면 칸마다의 작업. 막대에 그린 차례 그대로다
 
 
-def _spaced(rows: List[Row], height: Optional[int]) -> List[str]:
-    """줄들 → 글. 덩이 사이에 빈 줄을 넣는다. 자리가 모자라면 위에서부터 들어가는 만큼만 넣는다."""
+def _spaced(rows: List[Row], height: Optional[int]) -> List[Row]:
+    """덩이 사이에 빈 줄을 넣는다. 자리가 모자라면 위에서부터 들어가는 만큼만 넣는다."""
     spare = len(rows) if height is None else height - len(rows)
-    out: List[str] = []
+    out: List[Row] = []
     for i, r in enumerate(rows):
         if i and spare > 0 and r.part != rows[i - 1].part:
-            out.append("")
+            out.append(Row(ROW_BLANK, ""))
             spare -= 1
-        out.append(r.text)
+        out.append(r)
     return out
 
 
-def fit_rows(rows: List[Row], width: int, height: Optional[int]) -> List[str]:
-    """줄 목록 → 높이에 맞춘 글. 다 들어갈 때까지만 차례가 큰 것부터, 같은 차례면 아래 것부터 뺀다.
+def fit_rows(rows: List[Row], width: int, height: Optional[int]) -> List[Row]:
+    """줄 목록 → 높이에 맞춘 줄 목록. n째 것이 화면의 n째 줄이다. 다 들어갈 때까지만 차례가 큰 것부터, 같은 차례면 아래 것부터 뺀다.
     레포 제목은 한꺼번에 뺀다. 하나만 남기면 뒤 트랙이 그 레포의 것으로 읽힌다."""
     kept: List[Row] = []
     part = 0
@@ -777,7 +787,7 @@ def fit_rows(rows: List[Row], width: int, height: Optional[int]) -> List[str]:
     if len(out) <= height:
         return _spaced(out, height)
     shown = out[:max(height - 1, 0)]
-    return [r.text for r in shown] + [_fit(f"  급한 것 {len(out) - len(shown)}개 더", width)][:max(height, 0)]
+    return shown + [Row(ROW_KEEP, _fit(f"  급한 것 {len(out) - len(shown)}개 더", width))][:max(height, 0)]
 
 
 def _track_head(text: str, kept: List[Row], hidden: List[str], width: int) -> str:
@@ -1192,17 +1202,22 @@ def _urgency(g: TrackGroup) -> int:
     return 2 if g.kind != "urgent" else 1 if g.word == WORD_USER else 0
 
 
+def _stage_pane(panes: List[dict]) -> Optional[dict]:
+    """단계를 읽은 첫 칸. 없으면 None. 끝난 수와 step 이름을 같은 칸에서 읽으려고 따로 둔다."""
+    return next((t for t in panes if _plain(t.get("phase") or "-") not in ("-", "단계 ?")), None)
+
+
 def _track_stage(panes: List[dict]) -> Tuple[str, str]:
     """트랙의 칸들 → (단계, 끝난 step/전체). 단계를 읽은 첫 칸을 본다."""
-    for t in panes:
-        phase = _plain(t.get("phase") or "-")
-        m = _PHASE_TEXT_RE.fullmatch(phase)
-        if m:
-            done, total = map(int, m.group(1).split("/"))
-            return ("리뷰" if 0 < total <= done else "구현"), m.group(1)
-        if phase not in ("-", "단계 ?"):
-            return ("설계" if phase == "설계 중" else phase), ""
-    return "단계 모름", ""
+    pane = _stage_pane(panes)
+    if pane is None:
+        return "단계 모름", ""
+    phase = _plain(pane["phase"])
+    m = _PHASE_TEXT_RE.fullmatch(phase)
+    if m:
+        done, total = map(int, m.group(1).split("/"))
+        return ("리뷰" if 0 < total <= done else "구현"), m.group(1)
+    return ("설계" if phase == "설계 중" else phase), ""
 
 
 def track_groups(model: dict) -> List[TrackGroup]:
@@ -1415,16 +1430,31 @@ def _progress_band(states: List[str], width: int) -> str:
     return "    " + " ".join(paint(*c) for c in cells)
 
 
-def _track_states(model: dict, g: TrackGroup) -> List[str]:
-    """트랙의 막대에 그릴 작업들의 상태. 이름 줄의 끝난 수/전체(count)와 같은 자료다: 그만둔 것을 뺀 체크리스트,
-    체크리스트가 없으면 step. step은 끝난 수만 알아서 안 끝난 첫 step을 하는 중으로 본다. 수를 모르면 []."""
+TASK_UNKNOWN = "이름 모름"
+
+
+def _step_names(g: TrackGroup, done: int, total: int) -> List[str]:
+    """step 막대의 칸마다의 이름. 막대는 끝난 수만큼 앞에서부터 칠하므로, 이름과 칸의 짝을 믿을 수 없으면 모두 모름이다:
+    안 끝난 step 뒤에 끝난 것이 있다 · 빈 이름이 있다 · 수가 다르다 · 이름이 없다(옛 코드가 쓴 board.json)."""
+    steps = [x for x in (_stage_pane(g.panes) or {}).get("steps") or [] if isinstance(x, dict)]
+    names = [_plain(x.get("name")).strip() for x in steps]
+    if len(names) != total or not all(names) or [bool(x.get("done")) for x in steps] != [i < done for i in range(total)]:
+        return [TASK_UNKNOWN] * total
+    return names
+
+
+def _track_tasks(model: dict, g: TrackGroup) -> List[Task]:
+    """트랙의 막대에 그릴 작업들. 이름 줄의 끝난 수/전체(count)와 같은 자료다: 그만둔 것을 뺀 체크리스트,
+    체크리스트가 없으면 step. step은 안 끝난 첫 것을 하는 중으로 본다. 수를 모르면 []."""
     if not g.count:
         return []
-    states = [str(x.get("status")) for x in _steps_of(_track_check(model, g.track)) if x.get("status") != "dropped"]
-    if states:
-        return states
+    tasks = [Task(_plain(x.get("step")).strip() or TASK_UNKNOWN, str(x.get("status")), x["at"] if _num(x.get("at")) else None)
+             for x in _steps_of(_track_check(model, g.track)) if x.get("status") != "dropped"]
+    if tasks:
+        return tasks
     done, total = map(int, g.count.split("/"))
-    return (["done"] * done + ["doing"] + ["todo"] * total)[:total]
+    states = (["done"] * done + ["doing"] + ["todo"] * total)[:total]
+    return [Task(name, status) for name, status in zip(_step_names(g, done, total), states)]
 
 
 def _rest_row(model: dict, width: int) -> List[Row]:
@@ -1456,8 +1486,9 @@ def _track_rows(model: dict, width: int) -> List[Row]:
         for g in gs:
             text, bare = next(drawn)
             out.append(Row(ROW_TRACK, text, bare=bare, named=named and bare_named))
-            band = _progress_band(_track_states(model, g), width)
-            out += [Row(ROW_BAND, band)] if band else []
+            tasks = _track_tasks(model, g)
+            band = _progress_band([t.status for t in tasks], width)
+            out += [Row(ROW_BAND, band, tasks=tasks)] if band else []
             doing = _doing_line(_track_check(model, g.track), width)
             out += [Row(ROW_DOING, doing)] if doing else []
     return out
@@ -1513,10 +1544,10 @@ def _machine_rows(model: dict, width: int) -> List[Row]:
     return [Row(ROW_HOME, _sgr(BOLD, first))] + [Row(ROW_SIDE, _sgr(BOLD, "  " + x), "이 맥의 뒷줄") for x in rest]
 
 
-def render_board(model: dict, width: int, rows: Optional[int] = None) -> str:
-    """board.json 모형 → 상태판 글. 끝난 것과 0인 것은 줄이 없고, 못 읽은 것은 「모름」으로 보인다.
+def render_board(model: dict, width: int, rows: Optional[int] = None) -> List[Row]:
+    """board.json 모형 → 상태판의 줄들. 끝난 것과 0인 것은 줄이 없고, 못 읽은 것은 「모름」으로 보인다.
     rows(칸 높이)를 넘으면 덜 급한 것부터 뺀다. 차례는 ROW_* 값이다."""
-    return "\n".join(fit_rows(_board_rows(model, width), width, rows)) + "\n"
+    return fit_rows(_board_rows(model, width), width, rows)
 
 
 def _count_line(model: dict, stuck: int, width: int) -> str:
@@ -1603,11 +1634,8 @@ def _board_rows(model: dict, width: int) -> List[Row]:
     return out + blank + _machine_rows(model, width)
 
 
-def board_frame(text: str, rows: int) -> str:
-    """상태판 글 → 화면에 쓸 글. 화면 지우기 없이 줄마다 덮어쓰고, 칸 높이를 넘는 줄은 빼고, 남은 아래를 지운다."""
-    lines = text.split("\n")
-    if lines and lines[-1] == "":
-        lines.pop()
+def board_frame(lines: List[str], rows: int) -> str:
+    """상태판 줄들의 글 → 화면에 쓸 글. 화면 지우기 없이 줄마다 덮어쓰고, 칸 높이를 넘는 줄은 빼고, 남은 아래를 지운다."""
     lines = lines[:max(rows, 0)]
     body = "".join(f"\x1b[{i};1H\x1b[2K{l}\x1b[0m" for i, l in enumerate(lines, 1))
     if len(lines) < rows:  # 칸을 다 채웠는데 아래를 지우면 마지막 줄이 지워진다(herdr 칸 실측)
@@ -4798,8 +4826,8 @@ class BoardLoop:
         return [track for track, names in names_of.items() if names & again]
 
     # ── 한 바퀴 ──
-    def once(self, now: float, width: int = 80, rows: Optional[int] = None) -> str:
-        """한 바퀴를 돌고 그린 글을 돌려준다. 뜻밖의 예외는 밖으로 내지 않고 머리줄 경고로 그린다."""
+    def once(self, now: float, width: int = 80, rows: Optional[int] = None) -> List[Row]:
+        """한 바퀴를 돌고 그린 줄들을 돌려준다. 뜻밖의 예외는 밖으로 내지 않고 머리줄 경고로 그린다."""
         try:
             return self._once(now, width, rows)
         except Exception as e:  # noqa: BLE001 — 상태판은 죽지 않고 다음 바퀴에 처음부터 다시 돈다
@@ -5087,7 +5115,7 @@ class BoardLoop:
                 out.append(("지휘", p))
         return out
 
-    def _once(self, now: float, width: int, rows: Optional[int]) -> str:
+    def _once(self, now: float, width: int, rows: Optional[int]) -> List[Row]:
         warnings: List[str] = [STALE_MSG] if self.stale else []
         self._reap(warnings)
         # 장부를 agent list보다 먼저 읽는다: 그 사이 track이 쓴 시작 줄을 「닫힘」으로 잘못 보지 않게
@@ -5346,6 +5374,7 @@ class BoardLoop:
                 "title": title_of(track),
                 "phase": phase,
                 "step": tp["step"],
+                "steps": tp["steps"],
                 "blocked": tp["blocked"],
                 "waiting": name in waiting,  # 답 대기만. 대기는 held에 싣는다
                 "held": held.get(track),
@@ -5535,8 +5564,8 @@ def _board_run(loop: BoardLoop, fresh: SelfReload, a) -> Optional[int]:
             # 마지막 칸에 닿으면 접히는 터미널이 있어 한 칸 남긴다
             size = shutil.get_terminal_size((81, 24))
             width, rows = max(20, size.columns - 1), max(3, size.lines)
-            text = loop.once(time.time(), width, rows)
-            _write_all(fout, board_frame(text, rows).encode("utf-8"))
+            drawn = loop.once(time.time(), width, rows)
+            _write_all(fout, board_frame([r.text for r in drawn], rows).encode("utf-8"))
             time.sleep(a.interval)
     except KeyboardInterrupt:
         return 0
@@ -5957,7 +5986,7 @@ def track_phase(cwd) -> dict:
     """트랙 줄 단계: 그 브랜치가 바꾼 phase만 본다(다른 phase를 보이지 않는다).
     바뀐 phase가 없으면 「설계 중」, git이 실패하거나 하나도 못 읽으면 「단계 ?」.
     볼 파일이 없고 이 브랜치가 만든 묶음을 지운 뒤면 「마무리」."""
-    out = {"text": "-", "step": "", "blocked": []}
+    out = {"text": "-", "step": "", "steps": [], "blocked": []}
     if not isinstance(cwd, str):
         return out
     names = branch_phase_names(cwd)
@@ -5981,7 +6010,8 @@ def track_phase(cwd) -> dict:
     if not entries:
         return dict(out, text="단계 ?")
     p = pick_phase(entries)
-    return {"text": phase_text(entries), "step": p["current"] if p else "", "blocked": blocked}
+    return {"text": phase_text(entries), "step": p["current"] if p else "", "steps": p["steps"] if p else [],
+            "blocked": blocked}
 
 
 # PR 본문의 판정 줄. 글자의 정본은 plugins/claude-harness/skills/pr-write/references/body-template.md의 「Risk Score」 절이다.
