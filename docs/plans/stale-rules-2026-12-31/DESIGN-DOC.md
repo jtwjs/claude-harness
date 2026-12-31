@@ -338,7 +338,7 @@ harness-studio와 다른 점: `.base/`를 더 둔다. `.version`의 시각만으
 
 | 자리 | 옛 글 | 새 글 |
 |---|---|---|
-| `e2e.md` `e2e-import-fixtures` | 스펙은 `test` · `expect`를 `e2e/fixtures`에서 import 한다. | 스펙은 `describe` · `context` · `it` · `expect`를 E2E 폴더의 `fixtures/index.ts`에서 import 한다. 그 파일이 없으면 이름만 내보내는 파일을 만든다: `it = test` · `describe = test.describe` · `context = test.describe` · `expect`. 아래 「이 레포 현황」이 「지금 방식」인 레포도 이 파일은 만든다 |
+| `e2e.md` `e2e-import-fixtures` | 스펙은 `test` · `expect`를 `e2e/fixtures`에서 import 한다. | 스펙은 `describe` · `context` · `it` · `expect`를 E2E 폴더의 `fixtures/index.ts`에서 import 한다. 그 파일이 없으면 이름만 내보내는 파일을 만든다: `it = test` · `describe = test.describe` · `context = test.describe` · `expect`. 여기서 `test`는 레포가 `test.extend`로 만든 것이 다른 파일에 있으면 그것이고, 없으면 Playwright의 것이다. 아래 「이 레포 현황」이 「지금 방식」인 레포도 이 파일은 만든다 |
 | `e2e.md` `e2e-titles` → 새 id `e2e-name-layers`(뜻이 바뀌어 옛 id는 `retired`) | 제목은 `describe("Feature: …")` > `describe("Scenario: …")` > `test("…된다")`로 쓴다 | 제목은 `testing.md` 「BDD 3계층」대로 쓴다. `describe`에는 화면이나 흐름을 쓴다. `Feature:` · `Scenario:`는 붙이지 않는다. 층이 이미 뜻을 드러낸다. 옛 꼴의 스펙에 테스트를 더할 때는 그 파일만 세 층으로 옮긴다 |
 | `e2e.md` 「구조」의 폴더 줄 | `e2e/fixtures/index.ts`(`test.extend`로 POM 주입) | `e2e/fixtures/index.ts`(`it = test.extend(…)`로 POM 주입. `describe`와 `context`는 둘 다 `it.describe`다. `test`는 가져다 쓰는 옛 스펙이 있을 때만 같이 내보내고, 다 옮기면 뺀다) |
 | `testing.md` `test-name-layers` | 단위 테스트든 통합 테스트든 같다. E2E(…)에는 이 줄과 … 걸지 않는다. E2E의 제목은 `e2e.md`가 있으면 그 규칙을 따른다. | 단위 · 통합 · Playwright E2E가 모두 같다. |
@@ -346,7 +346,9 @@ harness-studio와 다른 점: `.base/`를 더 둔다. `.version`의 시각만으
 | `testing.md` `test-it-only` | E2E는 Playwright의 `test`를 쓴다 | (지움) |
 | `harness-init` 2-b | E2E 폴더 이름이 `e2e`가 아니면 세 규칙에 모두 `["error", { "e2eFolders": ["<폴더>"] }]`로 적는다 | Playwright가 있으면 별명 파일로 E2E 폴더의 `fixtures/index.ts`를 쓴다. 있으면 세 이름을 더하고 `test`는 옛 스펙이 쓰는 동안 남긴다. 없으면 이름만 내보내는 파일을 만든다. 옛 스펙의 위반은 아래 「옛 위반 묶기」로 묶는다 |
 | `harness-init` 업그레이드 표 「테스트 세 층」 | (E2E 말 없음) | 더한다: 별명에는 E2E의 `fixtures/index.ts`도 든다(2-b). `testing.md`의 세 층 줄과 `e2e.md`의 `e2e-import-fixtures` · `e2e-name-layers`는 같이 받거나 같이 거절한다. 린트 규칙 파일을 새 판으로 바꿨을 때만 설정의 `e2eFolders`를 지운다. 새 판은 그 칸을 받지 않아 린트가 시작하지 못한다. 옛 E2E 스펙의 위반은 묶고, 옮기는 일은 따로 정한다 |
-| `testing-fe.md` 「이 레포 현황」 끝 | 「지금 방식」인 줄은 새 인프라를 들이지 않는다. | 뒤에 더한다: 이름만 내보내는 별명 파일(`bdd.ts` · E2E의 `fixtures/index.ts`)은 인프라로 치지 않는다. |
+| `testing-fe.md` 「이 레포 현황」 끝 | 「지금 방식」인 줄은 새 인프라를 들이지 않는다. 들이는 것은 따로 합의한 작업에서만 한다. | 뒤에 더한다: 이름만 내보내는 별명 파일(`bdd.ts` · E2E의 `fixtures/index.ts`)은 새 인프라가 아니라서 합의 없이 만든다 |
+| `e2e.md` `e2e-pom-shared` | 스펙은 `e2e/fixtures`에서만 import 하고 | 스펙은 `fixtures/index.ts`에서만 import 하고 |
+| `harness-init` 「테스트 세 층」 끝 | 세 층 규칙을 거절하면 별명과 린트도 깔지 않는다 | 뒤에 더한다: . `e2e.md`를 깔면 `e2e-import-fixtures`와 `e2e-name-layers` 두 줄도 뺀다 |
 | `kits/README.md` · 세 kit의 README | `test` · `expect`를 쓴다 | `describe` · `context` · `it` · `expect`를 쓴다 |
 
 ## 3. 고칠 코드
