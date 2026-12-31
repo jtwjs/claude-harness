@@ -1,6 +1,7 @@
 package dev.stackkits.app.article
 
 import dev.stackkits.app.TestcontainersConfiguration
+import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
@@ -45,26 +46,32 @@ class ArticleApiTest(
         mockMvc.post("/api/articles/$id/publish").andExpect { status { isConflict() } }
     }
 
-    @Test
-    fun `필수 필드가 빠지면 400 — 바디는 ProblemDetail`() {
-        mockMvc
-            .post("/api/articles") {
-                contentType = MediaType.APPLICATION_JSON
-                content = """{"title":""}"""
-            }.andExpect {
-                status { isBadRequest() }
-                content { contentType(MediaType.APPLICATION_PROBLEM_JSON) }
-                jsonPath("$.status") { value(400) }
-                jsonPath("$.title") { exists() }
-            }
+    @Nested
+    inner class `필수 필드가 빠진 경우` {
+        @Test
+        fun `400과 ProblemDetail을 준다`() {
+            mockMvc
+                .post("/api/articles") {
+                    contentType = MediaType.APPLICATION_JSON
+                    content = """{"title":""}"""
+                }.andExpect {
+                    status { isBadRequest() }
+                    content { contentType(MediaType.APPLICATION_PROBLEM_JSON) }
+                    jsonPath("$.status") { value(400) }
+                    jsonPath("$.title") { exists() }
+                }
+        }
     }
 
-    @Test
-    fun `없는 기사는 404`() {
-        mockMvc.get("/api/articles/999999").andExpect {
-            status { isNotFound() }
-            content { contentType(MediaType.APPLICATION_PROBLEM_JSON) }
-            jsonPath("$.detail") { value("article 999999 not found") }
+    @Nested
+    inner class `기사가 없는 경우` {
+        @Test
+        fun `404와 ProblemDetail을 준다`() {
+            mockMvc.get("/api/articles/999999").andExpect {
+                status { isNotFound() }
+                content { contentType(MediaType.APPLICATION_PROBLEM_JSON) }
+                jsonPath("$.detail") { value("article 999999 not found") }
+            }
         }
     }
 }
