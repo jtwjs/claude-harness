@@ -49,36 +49,37 @@
     {
       "step": 7,
       "name": "testing-rule-text",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 988e09063fcebf97633f39d2bdd4c91600d527c3"
+      "summary": "테스트 988e09063fcebf97633f39d2bdd4c91600d527c3 · 구현 3db782f8. 글자가 승인된 표와 같다. bddAlias 0줄. 규칙 틀 점검 오류 0"
     },
     {
       "step": 8,
       "name": "harness-init-text",
       "status": "pending",
       "tdd": false,
-      "summary": "테스트 988e09063fcebf97633f39d2bdd4c91600d527c3"
+      "summary": "테스트 988e09063fcebf97633f39d2bdd4c91600d527c3 · 구현 b2671f85. 글자는 승인된 것과 같다. 설정 줄의 local 플러그인 · 파서 문장이 일부 폴더에만 걸린 레포에서 린트를 멈춰, 고칠 글의 답을 기다린다"
     },
     {
       "step": 9,
       "name": "fe-rule-text",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 988e09063fcebf97633f39d2bdd4c91600d527c3"
+      "summary": "테스트 988e09063fcebf97633f39d2bdd4c91600d527c3 · 구현 0c83e40b. 글자가 승인된 표와 같다"
     },
     {
       "step": 10,
       "name": "canvas-tab-text",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 988e09063fcebf97633f39d2bdd4c91600d527c3"
+      "summary": "테스트 988e09063fcebf97633f39d2bdd4c91600d527c3 · 구현 8af7f0af. 글자가 승인된 표와 같다"
     },
     {
       "step": 11,
       "name": "kotlin-example",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 1d0ffec8624f6f5f24c414fccd6692777d2374de. 레포 밖 사본에서 Java 17로 컴파일과 ktlintCheck 종료 0. 시험은 미확인: 이 컴퓨터에 Java 21이 없고 Docker가 꺼져 있다. push 뒤 kit CI로 본다"
     },
     {
       "step": 12,
