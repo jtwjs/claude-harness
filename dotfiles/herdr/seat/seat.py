@@ -4393,6 +4393,10 @@ class HerdrError(Exception):
         self.code = code
 
 
+START_WAIT_S = 30  # herdr가 세션이 뜨기를 기다리는 시간(agent start --timeout). 0.9.5의 기본값과 같다
+START_GRACE_S = 10  # herdr가 스스로 포기하고 답할 시간. 우리가 먼저 끊으면 뜨는 중인 세션을 실패로 읽는다
+
+
 class Herdr:
     """herdr CLI 부르기. session이 있으면 늘 `--session`을 붙인다."""
 
@@ -4402,10 +4406,11 @@ class Herdr:
 
     def _run(self, args) -> subprocess.CompletedProcess:
         cmd = ["herdr"] + (["--session", self.session] if self.session else []) + list(args)
+        limit = START_WAIT_S + START_GRACE_S if tuple(args[:2]) == ("agent", "start") else self.timeout_s
         try:
-            return subprocess.run(cmd, capture_output=True, text=True, timeout=self.timeout_s)
+            return subprocess.run(cmd, capture_output=True, text=True, timeout=limit)
         except subprocess.TimeoutExpired:
-            raise HerdrError("timeout", f"herdr {' '.join(args[:2])}가 {self.timeout_s:g}초 안에 끝나지 않았다")
+            raise HerdrError("timeout", f"herdr {' '.join(args[:2])}가 {limit:g}초 안에 끝나지 않았다")
 
     def text(self, *args: str) -> str:
         """결과가 JSON이 아닌 명령(pane read · agent read): 성공하면 stdout 그대로."""
@@ -4450,9 +4455,13 @@ def _claude_json_path() -> str:
     return os.environ.get("SEAT_CLAUDE_JSON") or os.path.expanduser("~/.claude.json")
 
 
+# 짝 없는 서러게이트는 UTF-8로 못 쓴다. `\ud83d` 꼴로 바꿔 쓰면 JSON이 그대로 읽는다
+LONE_SURROGATE = "backslashreplace"
+
+
 def _append_jsonl(path: str, obj: dict) -> None:
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "a", encoding="utf-8") as f:
+    with open(path, "a", encoding="utf-8", errors=LONE_SURROGATE) as f:
         f.write(json.dumps(obj, ensure_ascii=False) + "\n")
 
 
@@ -4545,6 +4554,27 @@ def write_trust(folder: str) -> bool:
     return True
 
 
+def _agent_start(h: Herdr, name: str, pane: str, *args: str) -> None:
+    h("agent", "start", name, "--kind", "claude", "--pane", pane, "--timeout", str(START_WAIT_S * 1000), "--", *args)
+
+
+def _maybe_up(h: Herdr, name: str, pane: str, e: HerdrError) -> bool:
+    """시작이 실패했지만 칸에 세션이 있을 수 있나. True면 칸을 닫지 않는다.
+    timeout은 우리가 끊었을 때도, herdr가 포기했을 때도 나온다. 그 칸이 목록에 있으면 떴거나 뜨는 중이고, 목록을 못 읽으면 모른다."""
+    if e.code == "agent_not_ready":
+        return True
+    if e.code != "timeout":
+        return False
+    try:
+        found = next((ag for ag in h("agent", "list")["agents"] if ag.get("pane_id") == pane), None)
+        if found is not None and not found.get("name"):  # herdr는 포기할 때 이름을 뗀다. 이름이 없으면 상태판이 닫힌 트랙으로 적는다
+            h("agent", "rename", pane, name)
+    except (HerdrError, KeyError) as err:
+        _warn(f"{pane}의 {name}이 떴는지, 이름이 붙었는지 모른다({err}). 칸을 닫지 않는다")
+        return True
+    return found is not None
+
+
 # 지휘의 herdr 이름 = Claude 세션 이름(-n). 꺼진 옛 원격 세션 `conductor`와 겹치지 않게 고유하게 둔다
 CONDUCTOR = "conductor-seat"
 
@@ -4578,10 +4608,9 @@ def cmd_up(h: Herdr, a) -> int:
     sid = str(uuid.uuid4())
     not_ready = False
     try:
-        h("agent", "start", a.conductor, "--kind", "claude", "--pane", root_pane, "--",
-          "--session-id", sid, "-n", a.conductor, *a.claude_args)
+        _agent_start(h, a.conductor, root_pane, "--session-id", sid, "-n", a.conductor, *a.claude_args)
     except HerdrError as e:
-        if e.code != "agent_not_ready":
+        if not _maybe_up(h, a.conductor, root_pane, e):
             raise
         not_ready = True
     _ledger_start(a.conductor, None, "conductor", sid, cwd, root_pane)
@@ -4627,7 +4656,7 @@ def _start_when_ready(h: Herdr, name: str, pane: str, *args: str) -> None:
     waiting = False
     while True:
         try:
-            h("agent", "start", name, "--kind", "claude", "--pane", pane, "--", *args)
+            _agent_start(h, name, pane, *args)
             return
         except HerdrError as e:
             if e.code != "agent_pane_busy" or time.monotonic() + SHELL_RETRY_S > end:
@@ -4681,7 +4710,7 @@ def cmd_track(h: Herdr, a) -> int:
     try:
         _start_when_ready(h, name, new_pane, "--session-id", sid, *a.claude_args)
     except HerdrError as e:
-        if e.code != "agent_not_ready":
+        if not _maybe_up(h, name, new_pane, e):
             if created_tab is not None:
                 _warn(f"{name} 시작 실패({e}). 이 명령이 만든 탭 {created_tab}을 닫는다")
                 try:
@@ -5261,7 +5290,7 @@ class BoardLoop:
             os.makedirs(self.state, exist_ok=True)
             fd, tmp = tempfile.mkstemp(prefix=".board-", suffix=".json", dir=self.state)
             try:
-                with os.fdopen(fd, "w", encoding="utf-8") as f:
+                with os.fdopen(fd, "w", encoding="utf-8", errors=LONE_SURROGATE) as f:
                     json.dump(model, f, ensure_ascii=False)
                 os.replace(tmp, path)
             except BaseException:
@@ -5887,7 +5916,7 @@ class _BoardScreen:
         self.rows, self.size = rows, size
         self._at = self._aim(spot) if _board_size() == size else None
         lines = [self._text(i) for i in range(1, len(rows) + 1)]
-        _write_all(self.fout, board_frame(lines, size[1]).encode("utf-8"))
+        _write_all(self.fout, board_frame(lines, size[1]).encode("utf-8", "replace"))
 
     def point(self, spot: Optional[Tuple[int, int]]) -> None:
         """마우스 때문에 바뀐 줄만 다시 쓴다. 칸의 크기가 그린 때와 다르면 줄의 자리를 몰라 다음에 다 그릴 때까지 둔다."""
@@ -5896,7 +5925,7 @@ class _BoardScreen:
             return
         touched = {x[0] for x in (self._at, at) if x}
         self._at = at
-        _write_all(self.fout, "".join(_line_frame(i, self._text(i)) for i in sorted(touched)).encode("utf-8"))
+        _write_all(self.fout, "".join(_line_frame(i, self._text(i)) for i in sorted(touched)).encode("utf-8", "replace"))
 
     def _aim(self, spot: Optional[Tuple[int, int]]) -> Optional[Tuple[int, int]]:
         if spot is None or not 1 <= spot[0] <= len(self.rows):
