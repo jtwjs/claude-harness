@@ -1,0 +1,21 @@
+{
+  "project": "claude-harness",
+  "phase": "stale-rules-lists",
+  "docs": "docs/plans/stale-rules-2026-12-31",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "list-to-file",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "real-run",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
