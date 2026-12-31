@@ -284,6 +284,7 @@ disable-model-invocation: true
 - 옛 위반 묶기(ESLint 9.24.0 이상): `eslint . --suppress-rule local/test-it-only --suppress-rule local/test-describe-target --suppress-rule local/test-condition-in-context`를 한 번 돌리고, 생긴 `eslint-suppressions.json`을 커밋한다. 그 뒤 린트를 다시 돌려 세 규칙의 오류가 0인지 본다. 전부터 있던 다른 규칙의 오류는 고치지도 묶지도 않고 보고한다
 - ESLint가 9.24.0보다 낮으면 `--suppress-rule`이 없다. 위 설정의 `"error"` 셋을 `"warn"`으로 적고 묶지 않는다. ESLint를 9.24.0 이상으로 올린 뒤 `"error"`로 바꾸고 묶으면 막힌다고 보고에 적는다
 - `.js` · `.jsx` · `.mjs` 테스트는 세 규칙이 보지 않는다. 그런 테스트가 있으면 막히지 않는다고 보고에 적는다
+- `typescript-eslint`가 레포의 TypeScript 판을 받지 않으면(TypeScript 7이 그렇다) 린트가 시작하지 못한다. TypeScript 공식 안내대로 `"typescript": "npm:@typescript/typescript6@^6.0.2"`와 `"@typescript/native": "npm:typescript@^7.0.2"`를 개발 의존성에 같이 둔다. `tsc`는 7 그대로이고 린트만 6을 읽는다. 레포의 `typescript` 의존성이 바뀌니 넣기 전에 보이고 묻는다. 거절하면 린트를 깔지 않고 「테스트 세 층: 막히지 않음(typescript-eslint가 이 TypeScript를 못 읽음)」을 보고에 적는다
 - 별명 파일: Vitest면 `import { describe } from "vitest"`, `bun:test`면 `import { describe } from "bun:test"` 아래에 `export const context = describe`를 쓴다
 
 **2-c. 확인받기 후보** → `.claude/settings.json`의 `permissions.ask`. 레포 고유 배포 · 마이그레이션 명령을 찾되 실행하지 않는다.
