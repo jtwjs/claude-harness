@@ -99,8 +99,9 @@
     {
       "step": 14,
       "name": "review-round-1",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 1d0ffec8624f6f5f24c414fccd6692777d2374de · 구현 e474c240 · e7031c95. kit 셋에서 접두 셋을 쓴 코드가 경로 넷 모두 3건, format · lint · typecheck 0, 단위 테스트 통과. check --removed는 지운 별명 경로(앱 폴더가 붙은 것 포함)를 알리고 check와 다른 경로는 0줄. 사본 셋 견줌. src의 *.spec은 이제 *.test와 같은 금지 목록을 받아 훅 자리 금지가 빠진다"
     }
   ],
   "reviews": [
@@ -111,12 +112,12 @@
         {
           "grade": "🟡",
           "text": "코드 6e5e9a7-1 접두 금지가 spec 파일과 src 밖 테스트에 안 걸림",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟡",
           "text": "코드 6e5e9a7-2 없어도 된다는 예외가 지운 경로의 알림까지 끔",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟡",
@@ -136,7 +137,7 @@
         {
           "grade": "🟢",
           "text": "코드 틀과 견준 파일 수가 상수임",
-          "fixed": "아직 안 고침"
+          "fixed": true
         }
       ]
     }
