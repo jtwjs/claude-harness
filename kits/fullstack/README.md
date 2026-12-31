@@ -87,7 +87,7 @@ JDK 21이 필요하다. 기본 java가 다르면 `JAVA_HOME`을 21로 지정한�
 | `model`·`lib` 계산 | Vitest unit (`*.test.ts`) | 순수 함수. 렌더 없음 |
 | `shared/ui`·`entities/ui` | Storybook (`ui/<module>/<module>.stories.tsx`) | 상태별 스토리. 상호작용이 있을 때만 `play` |
 | `features` 흐름 | Vitest + Testing Library + MSW | 흐름마다. `renderWithProviders`(`src/shared/test/render.tsx`)로 그린다 |
-| `pages` 여정 | Playwright (`e2e/specs/`) | 몇 개만. `e2e/fixtures`의 `test`·`expect`와 `e2e/pom/`의 Page Object를 쓴다 |
+| `pages` 여정 | Playwright (`e2e/specs/`) | 몇 개만. `e2e/fixtures`의 `describe`·`context`·`it`·`expect`와 `e2e/pom/`의 Page Object를 쓴다 |
 
 로그인이 생기면 `e2e/setup/`에 storageState를 만드는 setup 프로젝트를 두고 `playwright.config.ts`의 `dependencies`로 건다. kit에는 인증이 없어 두지 않았다.
 

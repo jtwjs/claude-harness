@@ -17,7 +17,7 @@ src/routes/               TanStack Router 라우트 파일(FSD 레이어 밖). s
 public/mockServiceWorker.js  MSW 워커 스크립트(msw 설치 때 다시 복사된다). 개발 서버 · Storybook 이 쓴다
 __mocks__/zustand.ts      테스트마다 zustand 의 create · createStore 로 만든 스토어를 처음 상태로 되돌린다(vitest.setup.ts 의 vi.mock). zustand/vanilla 하위 경로는 대상 밖
 .storybook/               Storybook 10 (react-vite). 스토리는 Vitest storybook 프로젝트로도 돈다
-e2e/{specs,fixtures,pom}  Playwright. spec 은 fixtures 의 test·expect 와 pom 의 Page Object 를 쓴다
+e2e/{specs,fixtures,pom}  Playwright. spec 은 fixtures 의 describe·context·it·expect 와 pom 의 Page Object 를 쓴다
 .github/workflows/ci.yml  degit 후 레포 루트가 되는 전제의 CI (web · stories · ci-gate)
 ```
 

@@ -231,10 +231,10 @@ describe("eslint.config.js", () => {
       ).toContain("local/component-folder");
     });
 
-    it("1-10 E2E 스펙 이름의 Given/When/Then 접두를 막는다(test.describe 포함)", async () => {
+    it("1-10 E2E 스펙 이름의 Given/When/Then 접두를 막는다(it.describe 포함)", async () => {
       expect(
         await errorsOf(
-          'import { test } from "../fixtures";\ntest.describe("Given: 목록", () => {\n  test("Then: 보인다", async () => {});\n});\n',
+          'import { it } from "../fixtures";\nit.describe("Given: 목록", () => {\n  it("Then: 보인다", async () => {});\n});\n',
           "e2e/specs/x.spec.ts",
         ),
       ).toEqual(["no-restricted-syntax", "no-restricted-syntax"]);
@@ -243,13 +243,13 @@ describe("eslint.config.js", () => {
     it("1-11 E2E 스펙이 @playwright/test 를 직접 import 하면 막는다", async () => {
       expect(
         await errorsOf(
-          'import { test } from "@playwright/test";\ntest("보인다", async () => {});\n',
+          'import { test as it } from "@playwright/test";\nit("보인다", async () => {});\n',
           "e2e/specs/x.spec.ts",
         ),
       ).toContain("no-restricted-imports");
       expect(
         await errorsOf(
-          'import { test as base } from "@playwright/test";\nexport const test = base;\n',
+          'import { test as base } from "@playwright/test";\nexport const it = base;\n',
           "e2e/fixtures/x.ts",
         ),
       ).not.toContain("no-restricted-imports");
@@ -258,13 +258,13 @@ describe("eslint.config.js", () => {
     it("1-12 page.route 에 URL glob 문자열을 넘기면 막고, 경로 판정 함수는 통과한다", async () => {
       expect(
         await errorsOf(
-          'import { test } from "../fixtures";\ntest("a", async ({ page }) => { await page.route("**/api/**", (r) => r.abort()); });\n',
+          'import { it } from "../fixtures";\nit("a", async ({ page }) => { await page.route("**/api/**", (r) => r.abort()); });\n',
           "e2e/specs/x.spec.ts",
         ),
       ).toContain("no-restricted-syntax");
       expect(
         await errorsOf(
-          'import { test } from "../fixtures";\ntest("a", async ({ page }) => { await page.route((url) => url.pathname.startsWith("/api/"), (r) => r.abort()); });\n',
+          'import { it } from "../fixtures";\nit("a", async ({ page }) => { await page.route((url) => url.pathname.startsWith("/api/"), (r) => r.abort()); });\n',
           "e2e/specs/x.spec.ts",
         ),
       ).toEqual([]);

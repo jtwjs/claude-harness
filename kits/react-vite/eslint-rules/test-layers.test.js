@@ -18,10 +18,7 @@ const ID = {
   condition: "local/test-condition-in-context",
 };
 
-const messagesOf = (
-  code,
-  { file = "src/shared/lib/a.test.ts", options = [] } = {},
-) =>
+const messagesOf = (code, { file = "src/shared/lib/a.test.ts" } = {}) =>
   new Linter({ cwd: CWD }).verify(
     code,
     [
@@ -38,9 +35,9 @@ const messagesOf = (
           },
         },
         rules: {
-          [ID.it]: ["error", ...options],
-          [ID.target]: ["error", ...options],
-          [ID.condition]: ["error", ...options],
+          [ID.it]: "error",
+          [ID.target]: "error",
+          [ID.condition]: "error",
         },
       },
     ],
@@ -182,14 +179,14 @@ describe("local/test-it-only", () => {
     });
   });
 
-  context("e2e 폴더 밖에서 fixture 를 거친 스펙인 경우", () => {
-    it("막고, 오류 글이 옵션에 폴더를 더하는 법을 말한다", () => {
+  context("E2E 스펙에서 test 로 쓴 경우", () => {
+    it("막고, 오류 글이 it 을 가져올 자리를 말한다", () => {
       const [message] = messagesOf(
         'import { test } from "../fixtures";\ntest("목록을 연다", () => {});',
         { file: "browser/specs/a.spec.ts" },
       );
       expect(message.ruleId).toBe(ID.it);
-      expect(message.message).toContain("e2eFolders");
+      expect(message.message).toContain("fixtures/index.ts");
     });
   });
 });
@@ -216,42 +213,91 @@ describe("local/test-describe-target", () => {
   });
 });
 
-describe("E2E 예외", () => {
+describe("E2E도 본다", () => {
   const BODY =
     'describe("없는 경우", () => { it("없으면 낸다", () => {}); test("연다", () => {}); });';
   const ALL = [ID.target, ID.condition, ID.it];
+  const E2E = { file: "apps/web/e2e/specs/a.spec.ts" };
+  const FIXTURES =
+    'import { context, describe, it, test } from "../fixtures";\n';
 
   context("E2E 파일인 경우", () => {
-    it("@playwright/test 를 가져오면 세 규칙이 모두 보지 않는다", () => {
-      expect(
-        rulesOf(`import { test } from "@playwright/test";\n${BODY}`),
-      ).toEqual([]);
+    it.each([
+      [
+        "@playwright/test 를 가져온 파일",
+        'import { test } from "@playwright/test";\n',
+        {},
+      ],
+      ["e2e 폴더의 파일", 'import { test } from "../fixtures";\n', E2E],
+    ])("세 규칙이 모두 막는다: %s", (_, head, opts) => {
+      expect(rulesOf(head + BODY, opts)).toEqual(ALL);
     });
 
-    it("e2e 폴더의 파일은 세 규칙이 모두 보지 않는다", () => {
+    it("세 층으로 쓴 스펙은 통과한다", () => {
       expect(
-        rulesOf(`import { test } from "../fixtures";\n${BODY}`, {
-          file: "apps/web/e2e/specs/a.spec.ts",
-        }),
-      ).toEqual([]);
-    });
-
-    it("옵션에 더한 폴더도 보지 않는다", () => {
-      expect(
-        rulesOf(BODY, {
-          file: "browser/a.spec.ts",
-          options: [{ e2eFolders: ["browser"] }],
-        }),
+        rulesOf(
+          `${FIXTURES}describe("기사 목록", () => { context("못 불러온 경우", () => { it("다시 시도하면 목록이 보인다", async () => {}); }); });`,
+          E2E,
+        ),
       ).toEqual([]);
     });
   });
 
-  context("E2E 와 이름만 비슷한 경우", () => {
+  context("it 이나 test 에 이어 describe 를 부른 경우", () => {
+    it.each(["test.describe", "it.describe", "test.describe.serial"])(
+      "대상 층으로 읽는다: %s",
+      (call) => {
+        expect(
+          rulesOf(`${FIXTURES}${call}("목록이 빈 경우", () => {});`, E2E),
+        ).toEqual([ID.target]);
+      },
+    );
+
+    it("상황 층으로 세지 않는다", () => {
+      expect(
+        rulesOf(
+          `${FIXTURES}test.describe("목록", () => { it("없으면 안내를 낸다", () => {}); });`,
+          E2E,
+        ),
+      ).toEqual([ID.condition]);
+    });
+
+    it("이름을 바꿔 가져온 test 도 읽는다", () => {
+      expect(
+        rulesOf(
+          'import { test as base } from "@playwright/test";\nbase.describe("목록이 빈 경우", () => {});',
+          E2E,
+        ),
+      ).toEqual([ID.target]);
+    });
+  });
+
+  context("Playwright 에만 있는 이름을 이어 부른 경우", () => {
+    it.each(["it.fixme", "it.fail"])("이름의 상황을 막는다: %s", (call) => {
+      expect(
+        rulesOf(`${FIXTURES}${call}("없으면 안내를 낸다", () => {});`, E2E),
+      ).toEqual([ID.condition]);
+    });
+
+    it("나란히 도는 묶음도 대상 층으로 읽는다", () => {
+      expect(
+        rulesOf(
+          `${FIXTURES}test.describe.parallel("목록이 빈 경우", () => {});`,
+          E2E,
+        ),
+      ).toEqual([ID.target]);
+    });
+  });
+
+  context("테스트를 쓰지 않는 부름인 경우", () => {
     it.each([
-      ["src/e2e-report/a.test.ts", ""],
-      ["src/a.test.ts", 'import { mount } from "@playwright/test-utils";\n'],
-    ])("그대로 막는다: %s", (file, head) => {
-      expect(rulesOf(head + BODY, { file })).toEqual(ALL);
+      'test.describe.configure({ mode: "serial" });',
+      'test.step("없으면 만든다", async () => {});',
+      "it.beforeEach(async () => {});",
+      'it.skip(isMobile, "좁은 화면이면 건너뛴다");',
+      'page.describe("없는 경우", () => {});',
+    ])("통과한다: %s", (body) => {
+      expect(rulesOf(FIXTURES + body, E2E)).toEqual([]);
     });
   });
 });

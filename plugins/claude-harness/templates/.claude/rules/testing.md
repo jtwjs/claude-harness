@@ -28,7 +28,7 @@ checked: 2026-12-20
 
 ## 1. BDD 3계층
 
-- **[test-name-layers]** 대상 · 상황 · 결과를 블록 세 층으로 나눠 이어 읽히게 쓴다. 한 줄에 몰면 무엇이 깨졌는지 안 보인다. 단위 테스트든 통합 테스트든 같다. E2E(`@playwright/test`를 가져오거나 `e2e/` 폴더에 둔 테스트)에는 이 줄과 `test-it-only` · `test-condition-in-context` · `test-describe-target`을 걸지 않는다. E2E의 제목은 `e2e.md`가 있으면 그 규칙을 따른다. `context`에 쓴 말이 정말 상황인지는 린트가 못 잡아 리뷰가 본다
+- **[test-name-layers]** 대상 · 상황 · 결과를 블록 세 층으로 나눠 이어 읽히게 쓴다. 한 줄에 몰면 무엇이 깨졌는지 안 보인다. 단위 · 통합 · Playwright E2E가 모두 같다. `context`에 쓴 말이 정말 상황인지는 린트가 못 잡아 리뷰가 본다
 
 | 블록 | 의미 | 예 |
 |---|---|---|
@@ -38,11 +38,11 @@ checked: 2026-12-20
 
 그 `describe` 안의 테스트 모두에 늘 참이면 대상이고, 테스트마다 달라지면 상황이다
 
-테스트 도구에 `context`가 없으면 앱마다 테스트 공통 파일 하나(`src/shared/test/bdd.ts`, FSD가 아니면 `src/test/bdd.ts`)에 `export const context = describe`를 두고 가져다 쓴다. Kotlin · Java는 별명을 만들지 않고 `@Nested`로 세 층을 만든다
+테스트 도구에 `context`가 없으면 앱마다 테스트 공통 파일 하나(`src/shared/test/bdd.ts`, FSD가 아니면 `src/test/bdd.ts`)에 `export const context = describe`를 두고 가져다 쓴다. Kotlin · Java는 별명을 만들지 않고 `@Nested`로 세 층을 만든다. Playwright는 E2E 폴더의 `fixtures/index.ts`가 세 이름을 내보낸다(`e2e.md`의 `e2e-import-fixtures`)
 
 결과가 어떤 상황에서만 참이면 그 상황을 `context`로 뺀다. 상황이 따로 없으면 `describe` 바로 아래에 `it`을 쓴다. 대상이 늘 하는 일(「프로젝트마다 이름과 마지막 날을 낸다」), 늘 하지 않는 일(「폴더의 경로를 싣지 않는다」), 입력과 결과만 있는 표(`it.each`)가 그렇다. 표의 이름은 린트가 보지 않는다
 
-- **[test-it-only]** 결과는 `it`으로만 쓴다. `test`와 섞이면 같은 층의 이름이 둘이 된다. E2E는 Playwright의 `test`를 쓴다 (장치: eslint `local/test-it-only` @ `**/*.{test,spec}.{ts,tsx}`)
+- **[test-it-only]** 결과는 `it`으로만 쓴다. `test`와 섞이면 같은 층의 이름이 둘이 된다 (장치: eslint `local/test-it-only` @ `**/*.{test,spec}.{ts,tsx}`)
 - **[test-condition-in-context]** `context` 밖의 `it` 이름에 「…면」 · 「…때」 · 「…경우」를 섞지 않는다. 상황을 `context`로 빼고 `it`에는 결과만 남긴다. 늘 하는 일을 말하는 「…때마다」는 괜찮다. 끝말이 다른 상황은 린트가 못 잡아 리뷰가 본다 (장치: eslint `local/test-condition-in-context` @ `**/*.{test,spec}.{ts,tsx}`)
 - **[test-describe-target]** `describe`의 이름을 「…인 경우」 · 「…할 때」로 끝내지 않는다. 그 끝말은 상황이라 `context`에 쓴다. 끝말이 다른 조건은 린트가 못 잡아 리뷰가 본다 (장치: eslint `local/test-describe-target` @ `**/*.{test,spec}.{ts,tsx}`)
 - **[test-name-no-prefix]** 이름에 `Given:` · `When:` · `Then:` 접두를 붙이지 않는다. 층이 이미 뜻을 드러낸다 (장치: eslint `no-restricted-syntax` "Given" @ `**/*.{test,spec}.{ts,tsx}`)
