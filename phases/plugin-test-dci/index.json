@@ -106,8 +106,9 @@
     {
       "step": 15,
       "name": "review-round-1-doc",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 1d0ffec8624f6f5f24c414fccd6692777d2374de · 구현 7500e17c. 승인된 글자와 같고 바뀐 줄 셋. --template check 오류 0 · 알림 0. 기존 레포에서 승인 차례와 거절을 새 맥락으로 따라 하는 시험은 회고 초안에 적는다"
     }
   ],
   "reviews": [
@@ -128,12 +129,12 @@
         {
           "grade": "🟡",
           "text": "글 6e5e9a7-1 처음 설치의 2-b가 승인 전에 파일을 쓰게 읽힘",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟡",
           "text": "글 6e5e9a7-2 E2E 예외가 test-it-only에만 있음",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟢",
