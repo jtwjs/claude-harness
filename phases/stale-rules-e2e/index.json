@@ -1,0 +1,39 @@
+{
+  "project": "claude-harness",
+  "phase": "stale-rules-e2e",
+  "docs": "docs/plans/stale-rules-2026-12-31",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "e2e-fixture-names",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "lint-reads-e2e",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "rule-text",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "bump-version",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "check-real",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
