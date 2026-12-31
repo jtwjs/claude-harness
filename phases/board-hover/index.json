@@ -1,0 +1,39 @@
+{
+  "project": "claude-harness",
+  "phase": "board-hover",
+  "docs": "docs/plans/board-hover-2026-12-31",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "carry-band-tasks",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "draw-hover-line",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "read-mouse-in-board",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "update-board-docs",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "measure-real-board",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
