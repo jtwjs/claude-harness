@@ -82,7 +82,7 @@ disable-model-invocation: true
 | `.claude/README.md` 라우팅 표 | `${CLAUDE_PLUGIN_ROOT}/templates/.claude/README.md` 표와 대조해 빠진 행만 넣는다. 레포가 직접 넣은 행은 둔다 |
 | 레포의 옛 팀 위키 폴더(`_brain/`) | 지우지 않는다. 하네스는 더 이상 깔지도 쓰지도 않는다는 것(하네스 레포 ADR-013)과 `rules/brain.md`가 있으면 그 규칙도 안 쓴다는 것을 한 줄 안내만 한다. 지울지는 레포 주인이 정한다 |
 | `harness.json` | `harness.version`을 `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json` 버전으로. 템플릿에만 있는 최상위 키는 목록만 보여 주고 넣지 않는다(`harness-doctor` §0과 같은 판정). 예외는 `docs.archive`와 `ops.owner` 둘이다. `docs.archive`가 없으면 §4 「기록 창고」대로 값을 추천해 보여 주고 🙋 승인 뒤 넣는다. `ops.owner`가 없거나 비었거나 셋 밖의 값이면 §4 「장부」의 「누가 맡나」를 한 번 묻고 🙋 승인 뒤 넣는다. 값이 있으면 다시 묻지 않는다(하네스 레포 ADR-120) |
-| `.gitignore` | `${CLAUDE_PLUGIN_ROOT}/templates/.gitignore.append`의 줄 중 빠진 것만 |
+| `.gitignore` | `${CLAUDE_PLUGIN_ROOT}/templates/.gitignore.append`의 줄 중 빠진 것만. 캔버스 폴더 줄(`.claude/design/canvas/`)은 여기서 넣지 않는다. 커밋한 캔버스가 없으면 옛 주석과 `Ref-` 줄을 새 두 줄로 바꾸고, 있으면 「커밋한 캔버스」 행에서만 다룬다 |
 | `.github/workflows/ci.yml` | 고치지 않는다(파일 자동 수정 없음). 레포 `ci.yml`에 `gitleaks`가 없으면 안내 한 줄만 보인다: 「템플릿 CI에 비밀값 검사 잡 `secret-scan`이 새로 생겼어요. 넣으려면 `${CLAUDE_PLUGIN_ROOT}/templates/.github/workflows/ci.yml`의 그 잡을 이 레포 `ci.yml`로 복사하세요. 앱별 형태면 `ci-gate`의 `needs`에도 `secret-scan`을 넣으세요.」 |
 | `.github/PULL_REQUEST_TEMPLATE.md` | 고치지 않는다(파일 자동 수정 없음). 레포에 이 파일이 있고 그 안에 「Before → After」 제목이 없을 때만 안내 한 줄을 보인다: 「템플릿 PR 틀의 첫머리가 Summary, 「Before → After」, 「사람이 볼 것」 차례로 바뀌었어요. 접힌 「확인 기록」은 이제 쓰지 않아요. 받으려면 `${CLAUDE_PLUGIN_ROOT}/templates/.github/PULL_REQUEST_TEMPLATE.md`와 견줘 손으로 옮기세요.」 그 제목이 있거나 레포에 이 파일이 없으면 안내하지 않는다 |
 | `.claude/settings.json` | `${CLAUDE_PLUGIN_ROOT}/templates/.claude/settings.json`의 `permissions.deny` · `permissions.ask` 중 빠진 줄만 보여 주고 🙋 승인 뒤 합친다. 레포가 더한 줄(레포 고유 배포 · 마이그레이션 ask 등)은 둔다. 파일이 없으면 템플릿을 깐다 |
@@ -91,6 +91,7 @@ disable-model-invocation: true
 | 규칙이 가리키는 설명 파일 (`.claude/references/`) | 새 판으로 바꾸거나 새로 깔기로 한 규칙이 가리키는 파일을 본다. 새 판은 새 초안의 `references/`에 있다. 레포에 없으면 그 규칙과 같이 깐다고 보여 준다. 빠지면 규칙이 없는 파일을 가리킨다. 레포에 있고 새 판과 다르면 기준 판과 함께 파일마다 3방향으로 견줘 고르게 한다 |
 | 테스트 세 층 | 새 규칙 글 · 별명 · 린트 · 옛 위반 묶음을 같이 보여 주고 🙋 승인 뒤 한 번에 넣는다. 거절하면 넷 다 넣지 않고 옛 글을 둔다. ESLint만 거절하면 글과 별명은 넣고 「막히지 않음」을 보고한다. ESLint가 9.24 아래면 경고로 넣고 막히지 않는다고 알린다. 이미 깐 린트 규칙 파일은 깔 때 버전의 틀과 견준다. 같으면 새 판으로 바꾸고, 다르거나 그 틀을 못 찾으면 나란히 보이고 묻는다. `harness.json`에 옛 `test.bddAlias` 칸이 있으면 같은 승인으로 지운다 |
 | 장부 (`.claude/rules/frontend*.md` · `backend*.md` · `design.md` · `operations.md`) | 프론트 팩(`fe/…`)이면 `frontend.md`(나눈 `frontend-*.md` 포함), 백엔드 팩(`be/…`)이면 `backend.md` · `backend-data.md` · `backend-ops.md`를 본다. 운영 장부 `operations.md`는 팩과 상관없이 보고, 표 아래 「운영 장부 올리기」를 따른다. 디자인 장부 `design.md`도 팩과 상관없이 보고, 표 아래 「디자인 장부 올리기」를 따른다. 프론트 장부가 있으면 표 아래 「프론트 장부 올리기」를 따른다. 프론트 · 백엔드 장부가 없으면 만들지 묻는다(기존 갈래, §4 「장부」 절차). 거절하면 만들지 않고 끝 보고에 그 층의 「장부 없음」을 적는다. 있으면 견주지 않는다. 백엔드 장부는 틀(`${CLAUDE_PLUGIN_ROOT}/templates/stacks/be/ledger/`)에 새로 생긴 항목만 보여 주고 🙋 승인 뒤 「미정」으로 더한다. 같은 항목인지는 항목 이름의 괄호 앞까지로 견준다. 채운 결정 · 이유는 바꾸지 않는다. 다만 레포 장부에 「운영 설정으로 띄우는 테스트」 행이 있으면 옛 답을 보이고, 🙋 승인 뒤 틀의 「운영에만 있는 설정값이 빠지면 배포 전에 알게 하는 확인」 행(결정 칸은 「미정」)으로 바꾼다. 거절하면 옛 행을 그대로 두고 새 행도 더하지 않는다. 옛 이름은 테스트를 운영 DB에 붙이라는 말로 읽힌다. 레포 백엔드 장부에 운영 장부로 옮긴 칸(새 BE 틀의 「규칙 따름: `operations.md` …」 줄이 가리키는 칸)이 채워져 있고 받을 칸이 운영 장부에 있으면, 그 값을 운영 장부 칸으로 옮기고 원래 행을 「규칙 따름」 한 줄로 바꾸자고 보인다. 🙋 승인 뒤에만 쓰고, 거절하면 두 곳에 그대로 둔다. 백엔드 「비밀 값 보관 자리」의 받을 칸은 운영 장부 「비밀값 넣는 길」이다. 받을 칸이 이미 차 있으면 두 답을 보이고 어느 것을 남길지 묻는다. 고른 답은 이유 · 주체와 함께 운영 장부 칸에 쓰고, 백엔드 행은 「규칙 따름」 한 줄로 바꾼다. 사용자가 고른 이 칸만 채운 칸을 바꾸지 않는다는 규칙의 예외다. 답을 받기 전에는 두 곳을 그대로 둔다. 이미 깐 BE · FE 장부에 틀의 「멈춤」 절이 없으면 그 절을 보여 주고 🙋 승인 뒤 더한다 |
+| 커밋한 캔버스(`git ls-files .claude/design/canvas`에 나옴) | 원본이 발행한 캔버스로 바뀌었다고 알리고 표 아래 「커밋한 캔버스 빼기」를 한다. 거절하면 git에서 빼지 않고 끝 보고에 「캔버스 사본: 레포에 커밋함」을 적는다. 원본은 그때도 발행한 캔버스다. `.gitignore`는 바꾸지 않는다 |
 | 용어집 `docs/system/glossary.md` | 있으면 고치지 않는다(하네스 레포 ADR-038). 없고 옛 `docs/glossary.md`도 없으면 `${CLAUDE_PLUGIN_ROOT}/templates/docs/system/glossary.md` 틀을 깔지 묻는다(🙋). 옛 `docs/glossary.md`가 있으면 새 틀을 깔지 않는다(용어집이 둘이 된다). 자리가 바뀌었다는 것과 사람이 돌릴 명령 한 줄만 알린다: `mkdir -p docs/system && git mv docs/glossary.md docs/system/glossary.md` |
 | 이미 있는 설계 문서(`docs/` 아래 작업별 폴더 · `docs/retro/`) | 그대로 둔다. 「옛 폴더는 그대로 두고, 새 작업부터 `docs/plans/`와 `docs/system/`을 쓴다」고 한 줄로 안내한다 |
 | 진행 중인 작업(`phases/*/index.json`의 `docs`가 가리키는 폴더) | 건드리지 않는다. 그 작업은 옛 자리에서 끝내고, 세트를 지우지 않는다고 알린다 |
@@ -211,6 +212,14 @@ disable-model-invocation: true
 - 작업 트리가 더럽거나 기능 브랜치 위면 기본 브랜치에서 `git worktree add -b chore/harness-<버전> …`로 새 브랜치와 같이 따로 만들어 한다. 부르기 전에 `${CLAUDE_PLUGIN_ROOT}/docs/worktrees.md`를 통째로 읽는다. 끝나면 그 폴더만 `git worktree remove`로 지우고 브랜치는 남긴다. push하지 않은 업그레이드 커밋이 그 브랜치에 있다. 브랜치 없이 만들었으면 지우지 않고 사용자에게 알린다. `worktree remove`가 거절하면 `--force`를 쓰지 않는다.
 - `harness.json`이 없는 레포는 있는 사본만 고친다. `harness.json`을 새로 만들면 훅이 켜지는 전체 설치가 되므로, 끝에 "전체 설치는 이 스킬을 처음부터"라고 한 줄 안내한다.
 - 끝나면 옛 이름 grep 0건과 `harness.version`을 확인한다. 이름표 「지금」 칸에 든 새 경로(`sdd/references/<이름>.md`) 안의 글자는 옛 이름으로 세지 않는다.
+
+**커밋한 캔버스 빼기**
+
+1. 브리프 `디자인 URL`에 캔버스 주소가 없거나 열리지 않으면 빼지 않는다. 레포의 파일이 하나뿐인 원본이다. 알리고 끝낸다.
+2. 캔버스의 파일을 레포 밖 임시 폴더에 모두 받아 `.claude/design/canvas/`와 견준다. 레포에만 있는 파일과 내용이 다른 파일을 보인다. 파일마다 캔버스에 올릴지, git 기록에만 둘지 묻는다. git에 없는 파일(`Ref-` 보드 등)은 git 기록에 없다고 알린다. 커밋하지 않은 고침이 있으면 그것도 알리고, git 기록에 둘 것은 3의 승인 뒤 빼기 전에 따로 커밋한다. 올리기로 한 것은 `design-brief.md` §4 「올리기」대로 올린다.
+3. 🙋 승인 뒤 `git rm -r -q --cached .claude/design/canvas`를 돌린다. `.gitignore`의 옛 주석과 `Ref-` 줄을 새 두 줄로 바꾸고, `design-brief.md` §4 「받기」를 한다. 옛 사본은 거기서 레포 밖으로 옮겨진다.
+4. 브리프 `디자인 URL`에 두 줄을 적는다: 원본은 발행한 캔버스라는 것 · 빼기 전 마지막 커밋(`git show <sha>:.claude/design/canvas/<파일>`로 꺼낸다).
+5. 다른 작업 폴더가 이 커밋을 받으면 그 폴더의 캔버스 파일이 사라진다고 알린다. 거기 올리지 않은 고침이 있으면 먼저 올린다.
 
 ## 1. 진단 (7축)
 
