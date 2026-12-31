@@ -377,17 +377,25 @@ const eslintConfig = defineConfig([
     rules: { "no-restricted-syntax": restrictedSyntax() },
   },
   {
-    files: ["src/**/*.test.*"],
-    rules: { "no-restricted-syntax": restrictedSyntax(noGivenWhenThenPrefix) },
-  },
-  {
-    // 테스트 세 층(harness rules test-name-layers). 이 규칙들은 E2E 를 스스로 뺀다
+    // 테스트 세 층(harness rules test-name-layers). local 규칙 셋은 E2E 를 스스로 뺀다
     files: ["**/*.{test,spec}.{ts,tsx}"],
     plugins: { local },
     rules: {
+      "no-restricted-syntax": ["error", noGivenWhenThenPrefix],
       "local/test-condition-in-context": "error",
       "local/test-describe-target": "error",
       "local/test-it-only": "error",
+    },
+  },
+  {
+    // 세 층 블록이 덮은 목록을 src · app 테스트에서 전체로 되돌린다
+    files: ["src/**/*.test.*", "src/**/*.spec.{ts,tsx}"],
+    rules: { "no-restricted-syntax": restrictedSyntax(noGivenWhenThenPrefix) },
+  },
+  {
+    files: ["app/**/*.{test,spec}.{ts,tsx}"],
+    rules: {
+      "no-restricted-syntax": ["error", noProcessEnv, noGivenWhenThenPrefix],
     },
   },
   {

@@ -422,24 +422,28 @@ export default defineConfig([
     rules: { "no-restricted-syntax": restrictedSyntax(syntax.noExportDefault) },
   },
   {
+    // 테스트 세 층(harness rules test-name-layers). local 규칙 셋은 E2E 를 스스로 뺀다
+    files: ["**/*.{test,spec}.{ts,tsx}"],
+    plugins: { local },
+    rules: {
+      "no-restricted-syntax": ["error", syntax.noGivenWhenThenPrefix],
+      "local/test-condition-in-context": "error",
+      "local/test-describe-target": "error",
+      "local/test-it-only": "error",
+    },
+  },
+  {
     files: ["src/**/*.test.*"],
     ...testingLibrary.configs["flat/react"],
+  },
+  {
+    // 세 층 블록이 덮은 목록을 src 테스트에서 전체로 되돌린다
+    files: ["src/**/*.test.*", "src/**/*.spec.{ts,tsx}"],
     rules: {
-      ...testingLibrary.configs["flat/react"].rules,
       "no-restricted-syntax": restrictedSyntax(
         syntax.noExportDefault,
         syntax.noGivenWhenThenPrefix,
       ),
-    },
-  },
-  {
-    // 테스트 세 층(harness rules test-name-layers). 이 규칙들은 E2E 를 스스로 뺀다
-    files: ["**/*.{test,spec}.{ts,tsx}"],
-    plugins: { local },
-    rules: {
-      "local/test-condition-in-context": "error",
-      "local/test-describe-target": "error",
-      "local/test-it-only": "error",
     },
   },
   {
