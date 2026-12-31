@@ -4805,7 +4805,8 @@ class _Transcript(_Tally):
 
 class _Compacts:
     """대화 기록 하나의 압축 수. 늘어난 만큼만 이어 읽는다.
-    압축 줄의 꼴과 uuid로 한 번만 세는 규칙은 플러그인 `conductor` 스킬의 `scripts/usage_tally.py`와 같다."""
+    압축 줄의 꼴은 플러그인 `conductor` 스킬의 `scripts/usage_tally.py`와 같다. 같은 uuid는 한 파일 안에서만 한 번으로 센다:
+    대화를 갈라 새 세션으로 이으면 베껴진 압축 줄도 새 세션의 것으로 센다."""
 
     def __init__(self):
         self.pos = 0
@@ -5130,8 +5131,9 @@ class BoardLoop:
     def _compact_mark(self, sid: str, count: int) -> None:
         self._compact_woken[sid] = max(self._compact_woken.get(sid, 0), count // COMPACT_WAKE_EVERY)
 
-    def _track_compacts(self, opened: List[dict], agents: list, boss_sid: Optional[str]) -> List[dict]:
+    def _track_compacts(self, opened: List[dict], agents: list) -> List[dict]:
         """떠 있는 트랙 세션마다 {"session_id", "repo", "track", "role", "count"}. 기록을 못 읽은 세션은 뺀다(모름).
+        지휘의 칸은 open_tracks가 역할로 이미 뺐다.
         세션 번호는 herdr가 아는 지금 것을 먼저 쓴다: 칸 안에서 새 대화를 열면 시작 기록의 번호는 옛 것이다."""
         live = {ag.get("name"): ag.get("agent_session") for ag in agents}
         out, seen = [], {}
@@ -5141,7 +5143,7 @@ class BoardLoop:
                 continue
             ref = live[name]
             sid = (ref.get("value") if isinstance(ref, dict) else None) or t.get("session_id")
-            if not isinstance(sid, str) or sid == boss_sid:
+            if not isinstance(sid, str):
                 continue
             path = os.path.join(_projects_dir(), project_dir(cwd), f"{sid}.jsonl")
             reader = self._compacts.get(path) or _Compacts()
@@ -5529,7 +5531,7 @@ class BoardLoop:
         gh = self._gh or {}
         if not tick.prompt_line and not unsure:  # 한 바퀴에 하나만 넣는다: timeout → compact → sync → cleanup. 밀린 것은 다음 바퀴에
             recs: List[dict] = []
-            for wake, seen in ((self._wake_compact, self._track_compacts(opened, agents, sid)),
+            for wake, seen in ((self._wake_compact, self._track_compacts(opened, agents)),
                                (self._wake_sync, gh.get("dotfiles")),
                                (self._wake_cleanup, list(gh.get("candidates") or []))):
                 recs += wake(seen, tick.conductor_status, target, now)

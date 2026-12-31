@@ -580,8 +580,17 @@ class 트랙_세션이_자주_압축될_때(상태판_한_바퀴):
         self.compact(1, "sid-new")
         self.assertEqual(len(self.look()), 2)
 
+    def test_기록이_줄어들면_처음부터_다시_센다(self):
+        self.write("sid-verify", "x" * 5000 + "\n")
+        self.compact(5)
+        self.assertEqual(self.look(), [])
+        next(self.projects.glob("*/sid-verify.jsonl")).unlink()
+        self.compact(10)
+        self.assertEqual([" 10번 " in line for line in self.look()], [True])
+
     def test_지휘의_압축으로는_넣지_않는다(self):
         self.sids[BOSS] = "sid-boss"
+        seat._ledger_start(BOSS, None, "conductor", "sid-boss", str(self.tmp), BOSS_PANE)
         self.compact(30, "sid-boss")
         self.assertEqual(self.look(), [])
 

@@ -273,4 +273,4 @@ herdr를 업데이트할 때 한 번 돈다. 자동 테스트(`dotfiles/tests/te
   4. 상태판을 끄고 같은 변수로 다시 띄워 10초 남짓 기다린다.
 - 통과(켜지는 때): 3번에서 지휘 칸에 `[seat] compact …=try-compact(verify) 10번 · 다음 끊을 자리를 정한다` 한 줄이 들어간다. `$SEAT_STATE_DIR/wake.jsonl`에 `"wake": "compact"`와 `"kind": "delivered"`인 줄이 하나 는다.
 - 통과(안 켜지는 때): 2번과 4번에서는 `[seat] compact` 줄이 들어가지 않는다.
-- 통과(실제 자리): `grep -c try-compact ~/.local/state/herdr-seat/wake.jsonl`이 0이다.
+- 통과(실제 자리): 2번에서 본 `session_id`로 `grep -c <session_id> ~/.local/state/herdr-seat/wake.jsonl`을 돌리면 0이다. 같은 `grep`을 `$SEAT_STATE_DIR/wake.jsonl`에 돌리면 1 이상이다. 둘째가 0이면 앞의 0은 「없음」이 아니라 「모름」이다.
