@@ -16,6 +16,8 @@ id 목록과 diff 를 이끄는 세션이 손으로 옮기면 빠지거나 토�
   작업 기록(phases/ · docs/plans/)은 뺀다
 - 구현의 diff 는 git 폴더 안 claude-harness/rule-judge.diff 에 쓴다(worktree 마다 따로). 인덱스는 건드리지 않는다.
   줄마다 새 파일의 줄 번호를 앞에 붙인다 — 없으면 에이전트가 diff 파일의 줄 번호를 자리로 쓴다
+- TARGET: 의 줄이 LIST_LIMIT 개를 넘으면 그 줄들을 git 폴더 안 claude-harness/rule-judge.targets 에 쓰고
+  글에는 `TARGET: <절대 경로> (N개)` 한 줄만 싣는다. 빼는 파일은 없다
 종료 코드: 0 글을 냈거나 부를 일이 없음 · 2 인자(규칙 파일에 없는 --only id 포함) · git · rule_index.py 오류
 """
 import argparse
@@ -34,6 +36,7 @@ import stage_file  # noqa: E402
 RULE_INDEX = Path(__file__).resolve().parents[3] / "scripts" / "rule_index.py"
 RECORDS = ("phases/", "docs/plans/")   # 작업 기록이지 결과물이 아니다
 HUNK = re.compile(rb"@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
+LIST_LIMIT = 150   # 목록이 이보다 길면 글에 싣지 않고 파일로 가리킨다. review_call.py 도 쓴다
 DIFF = ("diff", "--no-ext-diff", "--no-textconv", "--no-color", "--no-renames")
 
 
@@ -87,12 +90,28 @@ def numbered(diff):
     return b"\n".join(out)
 
 
+def git_file(root, name):
+    """git 폴더 안 claude-harness/ 의 파일 경로. worktree 마다 따로다."""
+    path = root / os.fsdecode(git(root, "rev-parse", "--git-path", f"claude-harness/{name}")).strip()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+def listing(label, rows, out):
+    """부르는 글에 실을 목록의 줄. 길면 out() 이 준 파일에 쓰고 경로와 개수 한 줄만 낸다.
+    hooks/lib/review_trace.py 가 FILES 의 두 꼴을 읽는다. 꼴을 바꾸면 그쪽도 같이 고친다."""
+    if len(rows) <= LIST_LIMIT:
+        return [f"{label}:", *rows]
+    path = out()
+    path.write_bytes(os.fsencode("\n".join(rows) + "\n"))
+    return [f"{label}: {path} ({len(rows)}개)"]
+
+
 def write_diff(root, start, known, fresh):
     out = git(root, *DIFF, start, "--", *known) if known else b""
     for f in fresh:
         out += git(root, *DIFF, "--no-index", "--", "/dev/null", f, ok=(0, 1))   # 다르면 1 이다
-    path = root / os.fsdecode(git(root, "rev-parse", "--git-path", "claude-harness/rule-judge.diff")).strip()
-    path.parent.mkdir(parents=True, exist_ok=True)
+    path = git_file(root, "rule-judge.diff")
     path.write_bytes(numbered(out))
     return path
 
@@ -187,7 +206,8 @@ def run(args):
         return
     # 기록 훅(hooks/lib/rule_log.py)이 AT: · NTH: · RULES: 줄을 읽는다. 이 꼴을 바꾸면 그 훅도 같이 고친다
     lines = [f"AT: {args.at}", f"NTH: {2 if args.only else 1}", "RULES: " + ", ".join(ids), f"ROOT: {root}",
-             "RULE FILES:", *(f"- {p}" for p in rule_files), "TARGET:", *(f"- {p}" for p in target or ["없음"])]
+             "RULE FILES:", *(f"- {p}" for p in rule_files),
+             *listing("TARGET", [f"- {p}" for p in target or ["없음"]], lambda: git_file(root, "rule-judge.targets"))]
     if args.at == "구현":
         lines.append(f"DIFF: {write_diff(root, start, known, fresh) if files else '없음'}")
     print("\n".join(lines))

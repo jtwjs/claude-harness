@@ -1,6 +1,7 @@
 ---
 paths: ["**/src/**/*.tsx", "**/app/**/*.tsx"]
 checked: 2026-12-20
+retired: ["fail-catch-in-handler"]
 ---
 
 # React 컴포넌트
@@ -24,7 +25,7 @@ Next에서는 바로 아래 두 줄(`fail-boundary` · `fail-boundary-places`) �
 - **[fail-boundary]** 섹션은 `useSuspenseQuery`로 읽고, 로딩 · 실패 화면은 `shared/ui`의 `AsyncBoundary`가 맡는다. 다시 시도하면 쿼리 에러도 지운다. 섹션마다 `isError`로 나누면 실패 화면이 빠진다 (냄새 `inconsistent_failures`)
 - **[fail-boundary-places]** 따로 로딩되는 섹션마다, 그리고 페이지와 앱 최상단에 경계를 둔다. 그래야 하나가 실패해도 나머지 화면이 남는다
 - **[fail-auth-upward]** 인증 에러(401)는 섹션 경계에서 잡지 않고 위로 던진다(`shouldCatch`). 로그인 이동은 한 곳이 맡는다
-- **[fail-catch-in-handler]** `try/catch`는 이벤트 핸들러에만 쓴다. 렌더 경로에서는 자식의 오류를 못 잡는다
+- **[fail-no-catch-in-render]** `try/catch`는 렌더 중에는 쓰지 않는다. 자식의 오류를 못 잡는다 (냄새 `inconsistent_failures`)
 
 ## 쓰는 꼴
 
@@ -34,7 +35,7 @@ Next에서는 바로 아래 두 줄(`fail-boundary` · `fail-boundary-places`) �
 - **[react-300-lines]** 파일이 300줄을 넘으면 섹션 · 훅 · 계산을 뺄 신호다. 막지는 않는다. 빈 줄 · 주석 · 테스트 · 스토리 · 픽스처 · 생성물은 안 센다 (냄새 `large_class`) (장치: eslint `max-lines` @ `src/**`)
 - **[react-one-folder]** 컴포넌트에 딸린 파일은 그 이름(kebab-case)의 폴더 하나에 모은다. FSD가 아닌 레포는 그 레포의 컴포넌트 폴더에서 같은 묶음을 둔다(이미 있는 꼴은 옮기지 않는다) (냄새 예외 `inconsistent_patterns` · `leftover_code`) (장치: eslint `local/component-folder` @ `src/**`)
 - **[react-folder-index]** 컴포넌트 폴더 밖에서는 그 폴더의 `index.ts`로만 가져온다. 안 그러면 안을 고칠 때 밖이 깨진다 (냄새 `insider_trading`)
-- **[react-folder-outside]** 훅과 `model`이 쓰는 타입은 `model/`에, 두 곳 이상이 쓰는 상수는 `config/`에, 보조 컴포넌트는 같은 파일이 기본이다(두 곳이 쓰거나, 상태 · 훅이 있거나, 300줄을 넘으면 뺀다). 기존 레포의 다른 꼴은 그대로 두고 과제마다 옮기지 않는다 (냄새 예외 `inconsistent_patterns` · `leftover_code`)
+- **[react-folder-outside]** 훅과 `model`이 쓰는 타입은 `model/`에, 두 곳 이상이 쓰는 상수는 `config/`에, 보조 컴포넌트는 같은 파일이 기본이다(두 곳이 쓰거나, 상태 · 훅이 있거나, 300줄을 넘으면 뺀다). 늘 빼면 작은 파일이 쏟아진다. 기존 레포의 다른 꼴은 그대로 두고 과제마다 옮기지 않는다 (냄새 예외 `inconsistent_patterns` · `leftover_code`)
 - **[react-a11y]** `eslint-plugin-jsx-a11y` 권장 규칙을 지킨다. 안 그러면 키보드로 못 쓴다 (장치: eslint `jsx-a11y/alt-text` · eslint `jsx-a11y/click-events-have-key-events`)
 - **[react-no-raw-html]** 남이 쓴 글(사용자 입력 · 외부 응답 · 로그)은 글자로 그린다. `dangerouslySetInnerHTML` · `innerHTML`로 넣어야 하면 거르는 함수 하나를 거친다. 안 그러면 그 글 안의 스크립트가 사용자 화면에서 돈다
 

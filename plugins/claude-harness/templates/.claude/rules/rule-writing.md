@@ -34,6 +34,7 @@ checked: 2026-12-20
 - 종류: `eslint` · `archunit` · `test` · `config` · `compiler`. 여럿이면 ` · `로 잇는다.
 - 찾을 글자는 이름 하나를 여러 금지가 같이 쓸 때 적는다(`no-restricted-syntax` 등).
 - 볼 파일은 `paths:`에 그 장치가 못 막는 파일이 섞일 때 적는다.
+- `(안 켜진 장치: …)`는 그 장치가 꺼져 있거나, 규칙이 걸리는 파일 가운데 못 막는 파일이 있다는 표시다. 막아 줄 것으로 믿지 말고 글대로 지킨다. 표시가 없다고 켜진 것은 아니다. 린트 설정을 못 읽은 장치는 앞 표시가 그대로 남는다. 손으로 붙이거나 떼지 않는다. 장치를 켜거나 끈 뒤(꺼서 `enforced`의 글을 되돌렸으면 그 뒤) `python3 "$(claude-harness root)/scripts/rule_lay.py" lift .claude/rules`를 돌리면 바뀐다
 
 ## 머리 칸
 
