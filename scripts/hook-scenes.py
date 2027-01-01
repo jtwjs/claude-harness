@@ -331,7 +331,7 @@ def pkill_scenes():
     out = [bdb("pke-block-" + k, "PK-1", v.replace("{}", PK_BAD), PK_BLOCK) for k, v in {
         "direct": "{}", "and-true": "{} || true", "redirect": "{} >/dev/null 2>&1", "after-and": "cd /tmp && {}", "after-newline": "ls\n{}",
         "loop": "for i in 1 2; do {}; done", "sudo": "sudo {}", "subshell": "({})",
-        "group": "{ {}; }", "then": "if true; then {}; fi", "else": "if true; then ls; else {}; fi",
+        "group": "{ {}; }", "group-bare": "{ {} }", "then": "if true; then {}; fi", "else": "if true; then ls; else {}; fi",
         # 지나가는 꼴과 막을 꼴이 한 명령에 같이 있다
         "after-good": PK + " -f x; {}", "after-file-body": "cat > note.md <<'EOF'\n{}\nEOF\n{}", "after-comment": "# {}\n{}"}.items()]
     out += [bdb("pke-block-" + k, "PK-1", PK + v, {"rc": 2, "log_detail": "pkill-extra"}) for k, v in {
@@ -342,7 +342,7 @@ def pkill_scenes():
         "parent": "{} -P $srv 2>/dev/null", "user-first": "{} -u \"$(id -u)\" -f 'x y'", "user-first-bare": "{} -u $(id -u) -f x", "user-attached": "{} -u501 -f x",
         "or-true": "{} -f x || true", "then-semi": "{} -f x; ls", "then-and": "{} -f x && ls", "then-newline": "{} -f x\nls -la", "background": "{} -f x & ls",
         "quiet": "{} -f x >/dev/null 2>&1", "quiet-both": "{} -f x &>/dev/null", "stderr-spaced": "{} -f x 2> /dev/null", "stdin": "{} -f x </dev/null",
-        "subshell": "({} -f x)", "line-end-comment": "{} -f x # 시험 서버 끄기", "escaped-space": "{} -f bun\\ web-dev.ts", "long-option": "{} --signal TERM -f x",
+        "subshell": "({} -f x)", "group-bare": "stop() { {} -f x }; stop", "array": "NAMES=({} killall pgrep)", "line-end-comment": "{} -f x # 시험 서버 끄기", "escaped-space": "{} -f bun\\ web-dev.ts", "long-option": "{} --signal TERM -f x",
         "grep": "grep {} a.sh b.sh", "grep-pipe": "ps aux | grep {} | head -3", "pgrep": "pgrep -fl x -u 501", "echo": "echo {} -f x -u 501"}.items()]
     # 파일 · 커밋 메시지 · 주석에 적은 글자
     out += [bdb("pke-text-" + k, "PK-3", v.replace("{}", PK_BAD), BDB_PASS) for k, v in {

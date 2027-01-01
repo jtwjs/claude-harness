@@ -40,9 +40,10 @@ GH_MERGE = re.compile(rf"gh{B}+pr{B}+merge\b")
 CD_HEAD = re.compile(rf"{B}*cd{B}+([^;&\s]+){B}*(?:&&|;)")
 GIT_C_HEAD = re.compile(rf"{B}*git{B}+-C{B}+([^;&\s]+)")
 # pkill [-신호] [옵션 …] 이름 <글자 더>. 글을 가린 명령에서 본다. 옵션 글자는 macOS pkill 설명 글의 것이고, 모르는 옵션이 있으면 안 걸린다
+# 홀로 선 } 는 글자로 세지 않는다. zsh 는 앞에 ; 가 없어도 묶음을 닫는다. 이름=( 는 배열이라 명령 자리가 아니다
 ARG = r"(?:\$\(Q*\)|[^\s;&|<>()`])+"
-PKILL_EXTRA = re.compile(rf"(?:^|[;&|({{]){B}*(?:(?:sudo|then|do|else){B}+)*(pkill(?:{B}+-(?:\d+|(?:SIG)?[A-Z][A-Z0-9]{{2,}}))?"
-                         rf"(?:{B}+-(?:[ILafilnovx]+|[ILafilnovx]*[FGPUgtu]{B}*{ARG}))*{B}+(?!-){ARG}(?:{B}+(?!\d*[<>]){ARG})+)", re.M)
+PKILL_EXTRA = re.compile(rf"(?:^|[;&|{{]|(?<!=)\(){B}*(?:(?:sudo|then|do|else){B}+)*(pkill(?:{B}+-(?:\d+|(?:SIG)?[A-Z][A-Z0-9]{{2,}}))?"
+                         rf"(?:{B}+-(?:[ILafilnovx]+|[ILafilnovx]*[FGPUgtu]{B}*{ARG}))*{B}+(?!-){ARG}(?:{B}+(?!\d*[<>]|\}}(?:[\s;&|)]|$)){ARG})+)", re.M)
 
 
 class Done(Exception):
@@ -156,7 +157,7 @@ def check_pkill(cmd):
     배경 사고: 이름 뒤에 둔 `-u <사용자 번호>` 도 이름으로 읽혀, 명령줄에 그 글자가 든 상관없는 앱과 다른 세션까지 꺼졌다.
     killall 은 온 이름이 같은 것만 꺼서 막지 않는다.
     따옴표 · 여러 줄 본문 · 주석 속 글자는 가리고 본다. 파일과 커밋 메시지에 적는 명령은 지나간다.
-    놓치는 꼴: 5개"""
+    놓치는 꼴: 7개"""
     if "pkill" not in cmd:
         return
     from shell_parse import commands_only, mask_quotes
