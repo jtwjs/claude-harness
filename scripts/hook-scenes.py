@@ -319,6 +319,38 @@ DEAD_MERGE = {"rc": 2, "log": "blocked", "log_detail": "danger-dead-merge", "err
 DEAD_WARN = {"rc": 0, "log": "error", "out_has": ["systemMessage"]}
 
 
+# 이름 뒤에 글자가 더 있는 pkill. 훅에는 글자로만 넣는다(실행하지 않는다)
+PK = "pk" + "ill"
+PK_BAD = PK + ' -f "[s]ample-job.py" -u $(id -u)'
+PK_BLOCK = {"rc": 2, "log": "blocked", "log_detail": "pkill-extra",
+            "err_has": ["[pkill-extra]", PK_BAD, "옵션을 이름 앞에", "pgrep -fl", "번호(PID)"]}
+
+
+def pkill_scenes():
+    """막는 꼴과, 쓰던 명령이 그대로 지나가는 꼴. {} 자리에 막는 명령이 들어간다."""
+    out = [bdb("pke-block-" + k, "PK-1", v.replace("{}", PK_BAD), PK_BLOCK) for k, v in {
+        "direct": "{}", "and-true": "{} || true", "redirect": "{} >/dev/null 2>&1", "after-and": "cd /tmp && {}", "after-newline": "ls\n{}",
+        "loop": "for i in 1 2; do {}; done", "sudo": "sudo {}", "subshell": "({})",
+        # 지나가는 꼴과 막을 꼴이 한 명령에 같이 있다
+        "after-good": PK + " -f x; {}", "after-file-body": "cat > note.md <<'EOF'\n{}\nEOF\n{}", "after-comment": "# {}\n{}"}.items()]
+    out += [bdb("pke-block-" + k, "PK-1", PK + v, {"rc": 2, "log_detail": "pkill-extra"}) for k, v in {
+        "two-names": " node vite", "signal": " -9 -f x -u 501", "signal-name": " -TERM x -f", "option-value": " -u 501 x -f",
+        "option-value-attached": " -fu501 x -n", "line-continued": " -f x \\\n  -u 501"}.items()]
+    out += [bdb("pke-pass-" + k, "PK-2", v.replace("{}", PK), BDB_PASS) for k, v in {
+        "name-with-space": "{} -f 'bun web-dev.ts'", "name-with-var": '{} -f "$S/live.ts"', "signal": '{} -9 -f "$S/x_"', "signal-name": "{} -TERM -f x",
+        "parent": "{} -P $srv 2>/dev/null", "user-first": "{} -u \"$(id -u)\" -f 'x y'", "user-first-bare": "{} -u $(id -u) -f x", "user-attached": "{} -u501 -f x",
+        "or-true": "{} -f x || true", "then-semi": "{} -f x; ls", "then-and": "{} -f x && ls", "then-newline": "{} -f x\nls -la", "background": "{} -f x & ls",
+        "quiet": "{} -f x >/dev/null 2>&1", "quiet-both": "{} -f x &>/dev/null", "stderr-spaced": "{} -f x 2> /dev/null", "stdin": "{} -f x </dev/null",
+        "subshell": "({} -f x)", "line-end-comment": "{} -f x # 시험 서버 끄기", "escaped-space": "{} -f bun\\ web-dev.ts", "long-option": "{} --signal TERM -f x",
+        "grep": "grep {} a.sh b.sh", "grep-pipe": "ps aux | grep {} | head -3", "pgrep": "pgrep -fl x -u 501", "echo": "echo {} -f x -u 501"}.items()]
+    # 파일 · 커밋 메시지 · 주석에 적은 글자
+    out += [bdb("pke-text-" + k, "PK-3", v.replace("{}", PK_BAD), BDB_PASS) for k, v in {
+        "file-body": "cat > note.md <<'EOF'\n{}\nEOF", "file-body-bare-mark": "cat > note.md <<EOF\n{}\nEOF", "python-body": "python3 - <<'EOF'\n{}\nEOF",
+        "commit-m": "git commit -m '{}'", "commit-m-lines": "git commit -m '막는다\n{}\n'", "commit-body": "git commit -F - <<'EOF'\n{}\nEOF",
+        "commit-subst-body": "git commit -m \"$(cat <<'EOF'\n{}\nEOF\n)\"", "comment": "# {}\nls", "printf": "printf '%s' '{}' > f.sh"}.items()]
+    return out
+
+
 def danger_scenes():
     """위험한 글자가 어디에 있느냐로 갈리는 장면. {} 자리에 명령이 들어간다."""
     out, status_run = [], "python3 hooks/lib/" + STATUS_SCRIPT
@@ -1255,6 +1287,7 @@ SCENES = [
     bdb("bdb-pass-env-example", "AC-5", "cat .env.example", {"rc": 0}),
     # 위험한 명령 막기: 글 속 글자는 지나가고, 실행되는 자리의 것은 그대로 막는다
     *danger_scenes(),
+    *pkill_scenes(),
     bdb("dgr-status-as-argument", "AC-3", "python3 tools/check.py hooks/lib/" + STATUS_SCRIPT, BDB_PASS),
     bdb("dgr-status-in-code", "AC-3", "python3 -c 'print(\"" + STATUS_SCRIPT + "\")'", BDB_PASS),
     bdb("dgr-status-variable-read", "AC-3", "F=hooks/lib/" + STATUS_SCRIPT + "; wc -l $F", BDB_PASS),
