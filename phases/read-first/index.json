@@ -71,8 +71,9 @@
     {
       "step": 10,
       "name": "align-decision-owner",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 e81bc06b · 구현 6e75ab46. 결정 주체의 셋째 값과 다시 묻는 조건을 맞췄다"
     }
   ],
   "reviews": [
