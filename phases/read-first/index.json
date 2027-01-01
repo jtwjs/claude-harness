@@ -50,8 +50,9 @@
     {
       "step": 7,
       "name": "mark-who-decided",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 aab3136f · 구현 259f5503. 되풀이된 빈칸 셋을 메웠다: 사용자 말을 읽은 줄의 표시 · 세션 결정의 주체 이름 · 까닭의 뜻"
     }
   ]
 }
