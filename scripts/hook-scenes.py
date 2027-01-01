@@ -331,11 +331,12 @@ def pkill_scenes():
     out = [bdb("pke-block-" + k, "PK-1", v.replace("{}", PK_BAD), PK_BLOCK) for k, v in {
         "direct": "{}", "and-true": "{} || true", "redirect": "{} >/dev/null 2>&1", "after-and": "cd /tmp && {}", "after-newline": "ls\n{}",
         "loop": "for i in 1 2; do {}; done", "sudo": "sudo {}", "subshell": "({})",
+        "group": "{ {}; }", "then": "if true; then {}; fi", "else": "if true; then ls; else {}; fi",
         # 지나가는 꼴과 막을 꼴이 한 명령에 같이 있다
         "after-good": PK + " -f x; {}", "after-file-body": "cat > note.md <<'EOF'\n{}\nEOF\n{}", "after-comment": "# {}\n{}"}.items()]
     out += [bdb("pke-block-" + k, "PK-1", PK + v, {"rc": 2, "log_detail": "pkill-extra"}) for k, v in {
         "two-names": " node vite", "signal": " -9 -f x -u 501", "signal-name": " -TERM x -f", "option-value": " -u 501 x -f",
-        "option-value-attached": " -fu501 x -n", "line-continued": " -f x \\\n  -u 501"}.items()]
+        "option-value-attached": " -fu501 x -n", "option-value-subst": " -u $(id -u) x -f", "line-continued": " -f x \\\n  -u 501"}.items()]
     out += [bdb("pke-pass-" + k, "PK-2", v.replace("{}", PK), BDB_PASS) for k, v in {
         "name-with-space": "{} -f 'bun web-dev.ts'", "name-with-var": '{} -f "$S/live.ts"', "signal": '{} -9 -f "$S/x_"', "signal-name": "{} -TERM -f x",
         "parent": "{} -P $srv 2>/dev/null", "user-first": "{} -u \"$(id -u)\" -f 'x y'", "user-first-bare": "{} -u $(id -u) -f x", "user-attached": "{} -u501 -f x",
