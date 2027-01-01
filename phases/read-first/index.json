@@ -57,8 +57,9 @@
     {
       "step": 8,
       "name": "fix-review-round-1",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 32b107d5 · 구현 73044bfd. 글 리뷰 1회차의 경고 둘을 고쳤다"
     }
   ],
   "reviews": [
@@ -69,12 +70,12 @@
         {
           "grade": "🟡",
           "text": "f74b55e-1 접은 줄만 있을 때 「세션이 정한 것 없음」으로 적힌다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟡",
           "text": "f74b55e-2 승인 전에 볼 「추정 모음」이 접은 곳에만 있는데 예외라는 말이 없다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟢",
