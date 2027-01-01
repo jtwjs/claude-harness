@@ -60,6 +60,12 @@
       "status": "completed",
       "tdd": false,
       "summary": "테스트 32b107d5 · 구현 73044bfd. 글 리뷰 1회차의 경고 둘을 고쳤다"
+    },
+    {
+      "step": 9,
+      "name": "surface-risk-from-folded-cells",
+      "status": "pending",
+      "tdd": false
     }
   ],
   "reviews": [
@@ -81,6 +87,17 @@
           "grade": "🟢",
           "text": "체크-1-1 baseline_check.py 설명이 기준선을 설계서 맨 앞이라고 한다",
           "fixed": "이 PR은 스크립트를 고치지 않는다"
+        }
+      ]
+    },
+    {
+      "at": "2027-01-01T23:22:13+09:00",
+      "head": "9e7ec0792d69974adb30e042bd0b6349c25fbd78",
+      "issues": [
+        {
+          "grade": "🟡",
+          "text": "9e7ec07-1 「상세 설계」에 승인 전에 알 글을 쓰라면서 접은 곳에 둔다",
+          "fixed": "아직 안 고침"
         }
       ]
     }
