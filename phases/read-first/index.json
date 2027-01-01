@@ -29,6 +29,13 @@
     {
       "step": 4,
       "name": "tighten-after-trial",
+      "status": "completed",
+      "tdd": false,
+      "summary": "시작 1b94b20d · 글 둘의 네 곳. 무변경 판정 0. 커밋 2a34c7f2. 둘째 고침이 승인된 설계보다 좁아 step 5에서 되돌린다"
+    },
+    {
+      "step": 5,
+      "name": "restore-approved-scope",
       "status": "pending",
       "tdd": false
     }
