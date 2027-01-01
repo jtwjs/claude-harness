@@ -2,7 +2,7 @@
 """규칙의 판정 · 실림 · 거절을 한 줄씩 쌓는다(하네스 레포 ADR-078 D8 · D9).
 
 SubagentStop(^claude-harness:rule-judge$ · ^claude-harness:block-observer$) · InstructionsLoaded · SessionStart(compact · 모든 시작)
-  · 막는 훅의 EXIT 처리 · UserPromptSubmit(signal).
+  · 막는 훅의 EXIT 처리 · UserPromptSubmit(signal) · PostToolUse(Bash) · PostToolUseFailure(Bash)(shell-rules).
 배경 사고: 규칙을 깔기만 하고 어느 규칙이 실렸고 어겨졌는지 본 적이 없다.
 after-compact 는 단계 · 단계 글의 경로 · 스킬 · 규칙 글과, 끝나지 않은 step 이 있는 작업의 상태 파일 · 설계서 자리(위치 줄)를 다시 싣는다
 경계: judge · loaded · after-compact 는 레포 최상위에 .claude/harness.json 이 있을 때만 / deny 는 훅이 막은 모든 곳
@@ -37,6 +37,16 @@ observe(관측 에이전트가 끝날 때) · sweep(세션이 시작될 때) —
   장면 파일: 명령 원문이 들어 있어 표식이 같으면 어떻게 끝나든 지운다. 표식이 다른 파일은 다른 실행의 것이라 두고, 하루가 넘으면 sweep 이 지운다
   틀리는 방향: 덜 쓴다 — 못 쓴 쌍은 관측 줄이 없어 다음 실행에 다시 나온다
   오류 처리: 표식 다름(SceneMismatch) · 받은 줄 없음(NoAnswer) · 못 씀(CannotWrite)은 훅 기록에 error 한 줄. 세션은 막지 않는다
+shell-rules(셸 명령이 끝날 때) — 명령과 출력에 나온 레포 파일에 걸리는 paths: 규칙을 그 명령 뒤에 보인다(하네스 레포 ADR-143)
+  배경 사고: 세션은 파일을 거의 이어 붙인 셸로 열고 고치는데, 그때는 규칙이 안 실려 못 보고 고친 뒤 리뷰에서 다시 고쳤다
+  경계: harness.json 이 읽히고 hooks.shellRules 가 false 가 아닌 레포에서만 / 레포 밖 · 안쪽의 다른 git 폴더 · 링크인 규칙 파일은 안 본다
+  판정: 경로 글자를 실제로 있는 파일로 풀어 규칙에 맞춘다(rule_match.py). 압축과 압축 사이에 규칙마다 한 번이고, 서브에이전트는 따로 센다
+  예외(이유): git 이 무시하는 파일은 명령에 적혔을 때만 본다(출력의 폴더 목록에는 안 만진 파일이 섞인다)
+  오탐 방지: 커밋 메시지 · heredoc 안의 경로도 그 파일이 레포에 있으면 본다. 막지 않아서 규칙 하나가 더 보이는 데서 그친다
+  틀리는 방향: 덜 보인다 — 먼저 적고 나서 보인다. 적지 못하면 명령마다 되풀이해 보이게 되어 안 보인다
+  오류 처리: 잠금을 못 잡음(LockBusy) · 못 씀(CannotWrite) · git 실패(GitFailed)는 안 보이고 훅 기록에 error 한 줄.
+    못 읽는 규칙 머리는 그 규칙만 빼고, 세션마다 규칙 하나에 error 한 줄(상세는 오류 종류와 규칙 파일 이름의 지문)
+  훅 기록: 보였으면 notice, 볼 것이 없었으면 clean 과 걸린 시간. 안 도는 레포에서는 안 남긴다
 오탐 방지: 꼴이 맞는 줄만 읽는다. 까닭 글 · 명령 글 · 걸린 글자는 어떤 칸에도 쓰지 않는다(비밀값이 섞일 수 있다).
   예외는 관측 줄의 note 하나다. 위의 거름을 지난 자유 글만 남긴다
   - 거절 줄의 tool · cmd · detail · call 은 정한 꼴(파일 위 상수)만 통과한다. cmd 는 따옴표 · heredoc 을 가린 글에서 뽑아
@@ -48,11 +58,13 @@ observe(관측 에이전트가 끝날 때) · sweep(세션이 시작될 때) —
   deny 말고는 오류로 끝나거나 입력을 못 읽거나 기록을 못 쓰면 훅 기록에 rule-log-<하는 일> 의 error 한 줄을 남긴다(hook_fail.py).
   상세는 첫 오류의 종류 이름뿐이다. deny 는 부른 막는 훅이 자기 줄을 따로 남긴다
 
-부르는 법(표준 입력은 훅 입력 JSON): rule_log.py judge | loaded | after-compact | deny <훅> <상세> | signal | observe | sweep
+부르는 법(표준 입력은 훅 입력 JSON): rule_log.py judge | loaded | after-compact | deny <훅> <상세> | signal | observe | sweep | shell-rules
 자리: <폴더>/<YYYY-MM>.jsonl. 폴더는 CLAUDE_HARNESS_RULE_LOG 가 있으면 그 폴더, 없고 CLAUDE_HARNESS_HOOK_LOG(시험용 훅 기록)가
   있으면 그 파일 옆 rule-log 폴더(시험 줄이 진짜 기록에 섞이지 않게), 둘 다 없으면 <local.dir>/<local.ruleLog>. 지우거나 돌려 쓰지 않는다.
 """
+import contextlib
 import datetime
+import hashlib
 import json
 import os
 import re
@@ -69,9 +81,12 @@ import review_status  # noqa: E402
 AGENT = "claude-harness:rule-judge"
 GIT_TIMEOUT = 5        # git 호출 하나의 상한(초)
 DENY_GIT_BUDGET = 3    # 거절 한 번에 git 이 쓸 수 있는 합(초). 막는 훅이 시간 제한으로 죽으면 막기가 풀린다
-RELOAD_REASONS = ("path_glob_match", "nested_traversal", "shell", "shell_name")   # 압축 뒤 저절로 다시 실리지 않는 것
+SHELL_REASONS = ("shell", "shell_name")   # 셸 명령 뒤에 하네스가 보인 것(본문 · 이름 줄)
+SHELL_EVENTS = ("PostToolUse", "PostToolUseFailure")
+SHELL_GIT_BUDGET, LOCK_WAIT = 2, 2   # 셸 명령 한 번에 git 이 쓸 수 있는 합 · 기록의 잠금을 기다리는 상한(초). 훅의 시간 제한은 5초다
+RELOAD_REASONS = ("path_glob_match", "nested_traversal", *SHELL_REASONS)   # 압축 뒤 저절로 다시 실리지 않는 것
 RELOAD_LIMIT = 8000          # 압축 뒤 다시 싣는 글 전체(머리 줄부터 이름 목록까지)의 글자 수 상한
-FAIL_MODES = ("judge", "loaded", "after-compact", "signal", "observe", "sweep")   # 실패를 훅 기록에 남기는 것
+FAIL_MODES = ("judge", "loaded", "after-compact", "signal", "observe", "sweep", "shell-rules")   # 실패를 훅 기록에 남기는 것
 PLUGIN_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
 DENY_REPO_ENV, DENY_FILE_ENV = "CLAUDE_HARNESS_DENY_REPO", "CLAUDE_HARNESS_DENY_FILE"   # hook-log.sh 의 hook_log_deny 가 넘긴다
 DENY_STAGE_ENV, DENY_STAGE_BY_ENV = "CLAUDE_HARNESS_DENY_STAGE", "CLAUDE_HARNESS_DENY_STAGE_BY"   # 위와 같은 곳이 넘긴다
@@ -130,6 +145,14 @@ class CannotWrite(Exception):
     pass
 
 
+class LockBusy(CannotWrite):
+    pass
+
+
+class GitFailed(Exception):
+    pass
+
+
 class SceneMismatch(Exception):
     """장면 파일이 없거나 읽을 수 없거나 다른 실행의 것이다."""
 
@@ -155,7 +178,8 @@ class Repo:
         common, self.root = lines[0], lines[1]
         self.name = os.path.basename(os.path.dirname(common) if os.path.basename(common) == ".git" else self.root)
 
-    def _git(self, *args):
+    def _git(self, *args, said=None):
+        """said 는 표준 입력으로 줄 바이트다."""
         limit = GIT_TIMEOUT
         if self.deadline is not None:
             limit = min(limit, self.deadline - time.monotonic())
@@ -164,7 +188,8 @@ class Repo:
         # 훅이 index.lock 을 잡아 사용자의 git 명령과 부딪치지 않게 한다
         env = dict(os.environ, GIT_OPTIONAL_LOCKS="0")
         try:
-            r = subprocess.run(["git", "-C", self.cwd, *args], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+            r = subprocess.run(["git", "-C", self.cwd, *args], stdout=subprocess.PIPE,
+                               **({"stdin": subprocess.DEVNULL} if said is None else {"input": said}),
                                stderr=subprocess.DEVNULL, timeout=limit, env=env)
         except (OSError, subprocess.SubprocessError):
             return None, ""
@@ -180,6 +205,13 @@ class Repo:
         self.commit = out.strip() if rc == 0 else None
         rc, out = self._git("status", "--porcelain")
         self.dirty = bool(out.strip()) if rc == 0 else None
+
+    def ignored(self, files):
+        """레포 기준 경로 가운데 git 이 무시하는 것의 집합."""
+        rc, out = self._git("check-ignore", "-z", "--stdin", said=b"".join(os.fsencode(os.path.join(self.root, f)) + b"\0" for f in files))
+        if rc not in (0, 1):
+            raise GitFailed
+        return {p[len(self.root) + 1:] for p in out.split("\0") if p}
 
     def branch(self):
         """지금 브랜치. 브랜치가 없는 상태이거나 이름이 정한 꼴이 아니면 None."""
@@ -582,6 +614,136 @@ def sweep(data):
         os.unlink(path)
 
 
+# shell-rules ──────────────────────────────────────────────────────────
+
+@contextlib.contextmanager
+def locked():
+    """이번 달 규칙 기록 파일을 잠근다. 나란히 끝난 명령들이 하나씩 읽고 쓰게 한다."""
+    import fcntl
+    try:
+        folder = log_dir()
+        os.makedirs(folder, mode=0o700, exist_ok=True)
+        fd = os.open(os.path.join(folder, now().strftime("%Y-%m") + ".jsonl"), os.O_RDWR | os.O_CREAT, 0o600)
+    except (OSError, paths.ContractUnreadable):
+        raise CannotWrite("규칙 기록을 못 열었다")
+    try:
+        until = time.monotonic() + LOCK_WAIT
+        while True:
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                if time.monotonic() > until:
+                    raise LockBusy("규칙 기록의 잠금을 못 잡았다")
+                time.sleep(0.02)
+        yield
+    finally:
+        os.close(fd)
+
+
+def segment(session, agent):
+    """이 구간에 이미 실린 규칙 파일과, 셸 명령 뒤에 보인 글자 수. 부모의 구간은 마지막 「다시 실음」 줄에서, 서브에이전트의 구간은 처음부터다."""
+    files, chars, mark = set(), 0, json.dumps(session, ensure_ascii=False).encode()
+    this = now()
+    for month in (this.replace(day=1) - datetime.timedelta(days=1), this):
+        try:
+            with open(os.path.join(log_dir(), month.strftime("%Y-%m") + ".jsonl"), "rb") as f:
+                lines = [ln for ln in f if mark in ln]
+        except OSError:
+            continue
+        for ln in lines:
+            try:
+                r = json.loads(ln)
+            except ValueError:
+                continue
+            if not isinstance(r, dict) or r.get("session") != session:
+                continue
+            if r.get("at") == "다시 실음" and not agent:
+                bodies = r.get("bodies")
+                files, chars = {b for b in bodies if isinstance(b, str)} if isinstance(bodies, list) else set(), 0
+            elif r.get("at") == "실림" and isinstance(r.get("file"), str) and (r.get("agent_id") == agent if agent else "agent" not in r):
+                files.add(r["file"])
+                if r.get("reason") in SHELL_REASONS and isinstance(r.get("chars"), int):
+                    chars += r["chars"]
+    return files, chars
+
+
+def report_broken(data, raw, broken):
+    """머리를 못 읽는 규칙을 훅 기록에 세션마다 한 줄씩 남긴다. 상세에는 오류 종류와 규칙 파일 이름의 지문만 쓴다."""
+    import hook_fail
+    # 세션 칸의 글자는 hook-log.sh 의 hook_sid 와 같아야 한다. 대화 기록 파일이 없는 셸 명령은 test 다
+    talk, session = data.get("transcript_path"), data["session_id"]
+    sid = "test" if not (isinstance(talk, str) and os.path.isfile(talk)) else session if re.fullmatch(r"[0-9A-Za-z_-]+", session) else ""
+    path = os.environ.get("CLAUDE_HARNESS_HOOK_LOG") or os.path.expanduser(f"~/.claude/harness-hook-log/{now():%Y-%m}.tsv")
+    told = set()
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            for ln in f:
+                if "\trule-log-shell-rules\terror\t" in ln:
+                    cols = ln.rstrip("\n").split("\t")
+                    if len(cols) > 6 and cols[6] == sid:
+                        told.add(cols[5])
+    except OSError:
+        pass
+    for rel, kind in broken:
+        detail = f"{kind}-{hashlib.sha256(rel.encode('utf-8', 'replace')).hexdigest()[:8]}"
+        if detail not in told:
+            hook_fail.record("rule-log-shell-rules", detail, raw)
+
+
+def shell_output(data):
+    """명령이 낸 글. 실패한 명령은 error 에 온다."""
+    said = data.get("error") if data["hook_event_name"] == "PostToolUseFailure" else data.get("tool_response")
+    if isinstance(said, dict):
+        said = "\n".join(x for x in (said.get("stdout"), said.get("stderr")) if isinstance(x, str))
+    return said if isinstance(said, str) else ""
+
+
+def shell_rules(data, raw):
+    """보일 글. 볼 것이 없으면 빈 글, 이 훅이 안 도는 곳이면 None."""
+    session, given, cwd = data.get("session_id"), data.get("tool_input"), data.get("cwd") or os.getcwd()
+    command = given.get("command") if isinstance(given, dict) else None
+    if not (isinstance(session, str) and session and isinstance(command, str) and data.get("hook_event_name") in SHELL_EVENTS):
+        return None
+    import rule_match
+    repo = Repo(cwd, SHELL_GIT_BUDGET)
+    if not repo.has_harness() or not rule_match.switched_on(repo.root):
+        return None
+    rules, broken = rule_match.read_rules(repo.root)
+    if broken:
+        report_broken(data, raw, broken)
+    found = rule_match.matches(repo.root, cwd, command, shell_output(data), rules, repo.ignored) if rules else []
+    agent = data.get("agent_id")
+    # 이미 다 실렸으면 git 상태를 읽지 않고 끝낸다. 잠근 뒤에 다시 본다
+    if not found or {rel for rel, _, _ in found} <= segment(session, agent)[0]:
+        return ""
+    common = base(data, repo, "실림", "hook")
+    with locked():
+        seen, used = segment(session, agent)
+        text, shown = rule_match.choose([x for x in found if x[0] not in seen], used)
+        rows = []
+        for rel, reason, trigger, chars in shown:
+            row = dict(common)
+            row.update(file=rel, reason=reason, trigger=trigger, chars=chars)
+            if agent:
+                row.update(agent=data.get("agent_type") or "?", agent_id=agent)
+            rows.append(row)
+        if rows:
+            append(rows)   # 못 적으면 예외로 나가 아무것도 안 보인다
+    return text
+
+
+def show_rules(data, raw):
+    start = time.monotonic()
+    text = shell_rules(data, raw)
+    if text is None:
+        return
+    if text:
+        print(json.dumps({"hookSpecificOutput": {"hookEventName": data["hook_event_name"], "additionalContext": text}}, ensure_ascii=False), flush=True)
+    import hook_fail
+    hook_fail.log("rule-log-shell-rules", "notice" if text else "clean", "", raw, ms=max(1, int((time.monotonic() - start) * 1000)))
+
+
 # loaded · after-compact · deny ─────────────────────────────────────────
 
 def file_chars(path):
@@ -968,6 +1130,8 @@ def main(argv, raw, errors):
             observe(data, raw)
         elif mode == "sweep":
             sweep(data)
+        elif mode == "shell-rules":
+            show_rules(data, raw)
     except CannotWrite as e:
         errors.append(e)
         if mode in ("judge", "observe"):
