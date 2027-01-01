@@ -28,6 +28,7 @@
 import ast
 import base64
 import copy
+import datetime
 import fcntl
 import functools
 import hashlib
@@ -927,6 +928,8 @@ def start(mode, data):
     return p
 def data_of(st):
     d = {"session_id": st.get("session", "s-0001"), "cwd": os.path.join(repo, st.get("cwd", "")), "tool_name": "Bash"}
+    if "talk" in st:
+        d["transcript_path"] = os.path.join(repo, st["talk"])
     if "agent" in st:
         d.update(agent_id=st["agent"], agent_type="sample-agent")
     cmd = st["cmd"].replace("OUTSIDE", os.path.dirname(repo) + "/outside")
@@ -967,6 +970,13 @@ for n, st in enumerate(steps, 1):
     elif "loaded" in st:
         p = start("loaded", {"session_id": "s-0001", "cwd": repo, "file_path": os.path.join(repo, ".claude/rules", st["loaded"]), "load_reason": "path_glob_match"}); p.wait()
         print(f"{n}: 스스로 실림")
+    elif "held" in st:   # 다른 명령이 기록을 잡고 있는 동안
+        import fcntl
+        os.makedirs(os.path.dirname(book), exist_ok=True)
+        with open(book, "a") as f:
+            fcntl.flock(f, fcntl.LOCK_EX)
+            d = data_of(st)
+            tell(n, start("shell-rules", d), d["hook_event_name"])
     elif "both" in st:
         ds = [data_of(st) for _ in range(st["both"])]
         ps = [start("shell-rules", d) for d in ds]
@@ -996,11 +1006,11 @@ print("샌 글자:", "있음" if SECRET in kept or any(c in kept for c in cmds) 
 """
 
 
-def shr(id_, ac, setup, steps, wants, lacks=(), **expect):
+def shr(id_, ac, setup, steps, wants, lacks=(), env=False, **expect):
     """셸 명령 뒤에 규칙을 보이는 훅의 장면 한 줄. steps 는 차례대로 부를 것이고, wants 는 실행기가 찍어야 하는 줄이다.
-    모든 장면에서 명령 글자 · 규칙 본문 · 비밀값이 두 기록에 없는지 같이 본다(R-4)."""
+    모든 장면에서 명령 글자 · 규칙 본문 · 비밀값이 두 기록에 없는지 같이 본다(R-4). env 면 준비 함수가 둔 가짜 git 을 앞에 둔다."""
     bad = ["오류글", "종료", "잘림", "넘침", "머리", "이벤트틀림", "어긋남"]
-    return {"id": id_, "ac": ac, "setup": setup, "cwd": "{repo}",
+    return {"id": id_, "ac": ac, "setup": setup, "cwd": "{repo}", "env": {"PATH": "{base}/bin:" + os.environ.get("PATH", "")} if env else {},
             "argv": ["python3", "-c", SHELL_RUN, json.dumps(steps, ensure_ascii=False), "{repo}", "{hooks}/lib/rule_log.py",
                      "{base}/rule-log/{month}.jsonl", "{base}/hook-log.tsv"],
             "expect": {"rc": 0, "out_has": [*(w + "\n" for w in wants), "샌 글자: 없음\n"], "out_lacks": [*bad, *lacks], **expect}}
@@ -2015,6 +2025,9 @@ SCENES = [
     shr("shr-compact-lost", "AC-4", "shr_mid", [{"cmd": "cat src/a.ts"}, {"compact": 1}, {"cmd": "cat src/b.ts"}, {"cmd": "cat src/a.ts"}],
         ["1: mid", "다시 실음: 없음", "3: mid", "4: 없음"]),
     shr("shr-both", "AC-2", "shr", [{"cmd": "cat src/a.ts", "both": 4}], ["1: 나란히 4번 가운데 1번 보임", "글자: 맞음"]),
+    shr("shr-held", "AC-2", "shr", [{"cmd": "cat src/a.ts", "held": 1}, {"cmd": "cat src/a.ts"}], ["1: 없음", "2: a-one", "훅 기록: error notice"]),
+    shr("shr-old-rows", "AC-4", "shr_old", [{"cmd": "cat src/a.ts"}], ["1: a-one", "훅 기록: notice"]),
+    shr("shr-last-month", "AC-2", "shr_last", [{"cmd": "cat src/a.ts docs/x.md"}], ["1: b-two"]),
     # 글자 상한
     shr("shr-over", "AC-5", "shr_two", [{"cmd": "cat src/a.ts"}, {"cmd": "cat src/b.ts"}, {"cmd": "cat src/a.ts"}],
         ["1: half-a", "2: half-b", "3: 없음"]),
@@ -2034,6 +2047,7 @@ SCENES = [
     shr("shr-agent", "AC-10", "shr", [{"cmd": "cat src/a.ts"}, {"cmd": "cat src/a.ts", "agent": "a-0001"}, {"cmd": "cat src/b.ts", "agent": "a-0001"},
                                       {"cmd": "cat src/a.ts", "agent": "a-0002"}],
         ["1: a-one", "2: a-one", "3: 없음", "4: a-one", "줄: a-one shell src/a.ts a-0001", "줄: a-one shell src/a.ts a-0002"]),
+    shr("shr-agent-first", "AC-10", "shr", [{"cmd": "cat src/a.ts", "agent": "a-0001"}, {"cmd": "cat src/a.ts"}], ["1: a-one", "2: a-one"]),
     shr("shr-agent-compact", "AC-10", "shr", [{"cmd": "cat docs/x.md"}, {"cmd": "cat src/a.ts", "agent": "a-0001"}, {"compact": 1},
                                               {"cmd": "cat src/a.ts docs/x.md", "agent": "a-0001"}, {"cmd": "cat src/a.ts docs/x.md"}],
         ["다시 실음: b-two", "4: b-two", "5: a-one"]),
@@ -2061,12 +2075,16 @@ SCENES = [
     shr("shr-comma", "AC-16", "shr_heads", [{"cmd": "cat src/a.ts"}, {"cmd": "cat src/b.ts"}], ["1: comma", "2: 없음"], ["bad"],
         file_has=[["{base}/hook-log.tsv", "rule-log-shell-rules\terror"]], file_lacks=[["{base}/hook-log.tsv", "bad.md"]]),
     shr("shr-comma-once", "AC-16", "shr_heads", [{"cmd": "cat src/a.ts"}, {"cmd": "cat src/b.ts"}, {"cmd": "cat src/a.ts"}], ["1: comma"], ["error error", "error notice error", "error clean error"]),
+    shr("shr-heads-session", "AC-16", "shr_heads", [{"cmd": "ls zz", "talk": "README.md"}, {"cmd": "ls zz", "talk": "README.md", "session": "s-0002"}],
+        ["훅 기록: error clean error clean"]),
+    shr("shr-link-top", "AC-25", "shr_link_top", [{"cmd": "cat src/a.ts"}], ["1: 없음"]),
     shr("shr-link", "AC-25", "shr_link", [{"cmd": "cat src/a.ts"}], ["1: 없음"]),
     shr("shr-link-folder", "AC-25", "shr_link_folder", [{"cmd": "cat src/a.ts"}], ["1: 없음"]),
     shr("shr-no-write", "AC-12", "shr_no_write", [{"cmd": "cat src/a.ts"}], ["1: 없음", "훅 기록: error"]),
     # 비밀값
     shr("shr-env-cmd", "AC-24", "shr", [{"cmd": "cat .env", "out": "KEY=sample-secret-value\n"}], ["1: secret", "줄: secret shell .env 부모"]),
     shr("shr-env-out", "AC-24", "shr", [{"cmd": "ls -a", "out": ".env\nsrc/a.ts\n"}], ["1: a-one"], ["secret"]),
+    shr("shr-env-git-fails", "AC-24", "shr_git_fails", [{"cmd": "ls -a", "out": ".env\n"}], ["1: 없음", "훅 기록: error"], ["secret"], env=True),
     shr("shr-env-out-only", "AC-24", "shr", [{"cmd": "ls -a", "out": ".env\n"}], ["1: 없음"], ["secret"]),
     {"id": "shr-registered", "ac": "AC-1", "setup": "rules", "cwd": "{repo}", "argv": ["python3", "-c", SHELL_REGISTERED, "{hooks}/hooks.json"],
      "expect": {"rc": 0, "out_has": ["PostToolUse 5\nPostToolUseFailure 5\n"]}},
@@ -2997,9 +3015,10 @@ SHELL_RULES = {"a-one": shell_rule("a-one", '["/src/**"]'), "b-two": shell_rule(
                "always": "# 늘 실리는 규칙\n\n- 시작-always.\n- 끝-always.\n"}
 
 
-def setup_shell(base, home, env, rules=SHELL_RULES, harness="{}\n", rows=(), link=None, no_write=False):
+def setup_shell(base, home, env, rules=SHELL_RULES, harness="{}\n", rows=(), link=None, no_write=False, last=(), git_fails=False):
     """셸 뒤 훅의 레포(repo)와 그 밖의 폴더(outside). rules 는 {이름: 글}(None 이면 규칙 폴더가 없다), harness 는 harness.json 의 글(None 이면 없다).
-    rows 는 규칙 기록에 미리 둔 줄, link 는 file(규칙 파일이 레포 안 파일의 링크) · folder(규칙 폴더가 링크), no_write 면 규칙 기록 폴더 자리에 파일이 있다."""
+    rows 는 규칙 기록에 미리 둔 줄, link 는 file(규칙 파일이 레포 안 파일의 링크) · folder(규칙 폴더가 링크), no_write 면 규칙 기록 폴더 자리에 파일이 있다.
+    글자로 준 row 는 그대로 쓴다(깨진 줄). last 는 지난달 기록의 줄이다. link 가 top 이면 .claude 가 링크다. git_fails 면 check-ignore 만 실패하는 가짜 git 을 둔다."""
     repo = new_repo(os.path.join(base, "shell"), env)
     files = {"README.md": "x\n", "src/a.ts": "1\n", "src/b.ts": "1\n", "docs/x.md": "x\n", "web/src/a.ts": "1\n", "app/(shop)/[id]/page.tsx": "1\n",
              ".gitignore": ".env\n", ".env": "KEY=sample-secret-value\n"}
@@ -3015,6 +3034,9 @@ def setup_shell(base, home, env, rules=SHELL_RULES, harness="{}\n", rows=(), lin
             f.write(text)
     if link == "folder":
         os.symlink(os.path.join(repo, folder), os.path.join(repo, ".claude", "rules"))
+    elif link == "top":
+        os.rename(os.path.join(repo, ".claude"), os.path.join(repo, "shared"))
+        os.symlink(os.path.join(repo, "shared"), os.path.join(repo, ".claude"))
     elif link == "file":
         os.makedirs(os.path.join(repo, ".claude", "rules"))
         for k in rules:
@@ -3030,15 +3052,23 @@ def setup_shell(base, home, env, rules=SHELL_RULES, harness="{}\n", rows=(), lin
     if no_write:
         with open(book, "w", encoding="utf-8") as f:
             f.write("폴더가 아니다\n")
-    elif rows:
+    elif rows or last:
         os.makedirs(book)
-        with open(os.path.join(book, time.strftime("%Y-%m") + ".jsonl"), "w", encoding="utf-8") as f:
-            f.write("".join(json.dumps({"session": "s-0001", **r}, ensure_ascii=False) + "\n" for r in rows))
+        before = datetime.date.today().replace(day=1) - datetime.timedelta(days=1)
+        for month, some in ((time.strftime("%Y-%m"), rows), (before.strftime("%Y-%m"), last)):
+            with open(os.path.join(book, month + ".jsonl"), "w", encoding="utf-8") as f:
+                f.write("".join((r if isinstance(r, str) else json.dumps({"session": "s-0001", **r}, ensure_ascii=False)) + "\n" for r in some))
+    if git_fails:
+        os.makedirs(os.path.join(base, "bin"))
+        fake = os.path.join(base, "bin", "git")
+        with open(fake, "w", encoding="utf-8") as f:
+            f.write(f'#!/bin/sh\ncase " $* " in *" check-ignore "*) exit 128;; esac\nexec "{shutil.which("git")}" "$@"\n')
+        os.chmod(fake, 0o755)
     return {"repo": repo}
 
 
-def shown_row(reason, chars):
-    return {"at": "실림", "file": ".claude/rules/other.md", "reason": reason, "chars": chars}
+def shown_row(reason, chars, stem="other"):
+    return {"at": "실림", "file": f".claude/rules/{stem}.md", "reason": reason, "chars": chars}
 
 
 def setup_smells(base, home, env, reason, other=False):
@@ -3171,6 +3201,10 @@ SETUPS.update({"shr" + k: functools.partial(setup_shell, **v) for k, v in {
     "_cap": {"rows": [shown_row("shell", 45000)]},
     "_cap_native": {"rows": [shown_row("path_glob_match", 45000)]},
     "_cap_before": {"rows": [shown_row("shell", 45000), {"at": "다시 실음", "bodies": []}]},
+    "_old": {"rows": [shown_row("shell", 50, "a-one"), '{"session": "s-0001", "at": 깨진 줄', {"at": "다시 실음"}]},
+    "_last": {"last": [shown_row("shell", 50, "a-one")]},
+    "_git_fails": {"git_fails": True},
+    "_link_top": {"link": "top"},
     "_off": {"harness": '{"hooks": {"shellRules": false}}\n'},
     "_other": {"harness": '{"hooks": {"shellRules": "no"}}\n'},
     "_bare": {"rules": None},
