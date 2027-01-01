@@ -67,6 +67,12 @@
       "status": "completed",
       "tdd": false,
       "summary": "테스트 3b5b1f43 · 구현 45d1e9d5. 글 리뷰 2회차의 경고를 고치고 같은 말이 남은 줄 셋을 바꿨다"
+    },
+    {
+      "step": 10,
+      "name": "align-decision-owner",
+      "status": "pending",
+      "tdd": false
     }
   ],
   "reviews": [
