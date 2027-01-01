@@ -40,10 +40,10 @@ GH_MERGE = re.compile(rf"gh{B}+pr{B}+merge\b")
 CD_HEAD = re.compile(rf"{B}*cd{B}+([^;&\s]+){B}*(?:&&|;)")
 GIT_C_HEAD = re.compile(rf"{B}*git{B}+-C{B}+([^;&\s]+)")
 # pkill [-신호] [옵션 …] 이름 <글자 더>. 글을 가린 명령에서 본다. 옵션 글자는 macOS pkill 설명 글의 것이고, 모르는 옵션이 있으면 안 걸린다
-# 홀로 선 } 는 글자로 세지 않는다. zsh 는 앞에 ; 가 없어도 묶음을 닫는다. 이름=( 는 배열이라 명령 자리가 아니다
+# 홀로 선 } 는 글자로 세지 않는다. zsh 는 앞에 ; 가 없어도 묶음을 닫는다. 이름=( 는 배열이라 명령 자리가 아니다(한 줄 배열만. 여러 줄 배열은 줄 머리로 걸린다)
 ARG = r"(?:\$\(Q*\)|[^\s;&|<>()`])+"
 PKILL_EXTRA = re.compile(rf"(?:^|[;&|{{]|(?<!=)\(){B}*(?:(?:sudo|then|do|else){B}+)*(pkill(?:{B}+-(?:\d+|(?:SIG)?[A-Z][A-Z0-9]{{2,}}))?"
-                         rf"(?:{B}+-(?:[ILafilnovx]+|[ILafilnovx]*[FGPUgtu]{B}*{ARG}))*{B}+(?!-){ARG}(?:{B}+(?!\d*[<>]|\}}(?:[\s;&|)]|$)){ARG})+)", re.M)
+                         rf"(?:{B}+-(?:[ILafilnovx]+|[ILafilnovx]*[FGPUgtu]{B}*{ARG}))*{B}+(?!-){ARG}(?:{B}+(?!\d*[<>]|\}}(?:[\s;&|)<>]|$)){ARG})+)", re.M)
 
 
 class Done(Exception):
