@@ -43,8 +43,9 @@
     {
       "step": 6,
       "name": "close-gaps-from-doc-trial",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "시작 4b43768c · 글 셋의 네 곳. 무변경 판정 0. 커밋 81170136"
     }
   ]
 }
