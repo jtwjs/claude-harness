@@ -200,6 +200,20 @@ def inline_list(raw):
     raise Bad(f"배열이 한 줄에서 안 닫힘: {raw}")
 
 
+def split_commas(text):
+    """중괄호 밖의 쉼표로 나눈 목록. 중괄호의 짝은 glob_re 가 본다."""
+    items, cut, depth = [], 0, 0
+    for i, c in enumerate(text):
+        if c == "," and depth == 0:
+            items.append(text[cut:i].strip())
+            cut = i + 1
+        depth += (c == "{") - (c == "}")
+    items.append(text[cut:].strip())
+    if not all(items):
+        raise Bad(f"빈 항목이 있음: {text}")
+    return items
+
+
 def split_key(line):
     m = re.match(r"([A-Za-z_][\w-]*)\s*:(?:\s+(.*)|)\Z", line)
     if not m:
@@ -297,9 +311,7 @@ def read_head(lines):
             head[key] = enforced_list(rows)
         elif raw:
             one = scalar(raw)
-            if key == "paths" and "," in re.sub(r"\{[^{}]*\}", "", one):
-                raise Bad("paths 여럿은 배열로 쓴다")
-            head[key] = [one] if one else []
+            head[key] = (split_commas(one) if key == "paths" else [one]) if one else []
         else:
             head[key] = block_list(rows)
     for p in head.get("paths", []):
