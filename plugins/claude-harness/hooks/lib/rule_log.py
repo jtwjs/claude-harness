@@ -11,6 +11,10 @@ after-compact 는 단계 · 단계 글의 경로 · 스킬 · 규칙 글과, 끝
 예외(이유): 홈의 지침 · CLAUDE.md 는 실림으로 적지 않는다(id 가 붙은 규칙 파일만 센다)
 판정 줄의 칸: call(부른 번호) · branch · nth(몇 번째 판정, 1이나 2)는 한 번 부른 것의 모든 줄에, tokens 는 첫 줄에만 쓴다.
 cache_read(캐시에서 읽은 토큰, ADR-114)도 첫 줄에만 쓴다. 사용량을 못 쟀으면 칸이 없다 — 칸이 없는 줄은 「기록 없음」이고 0 은 잰 값이다.
+targets(구현 diff 에 든 파일 수) · unread(그 가운데 diff 의 줄을 하나라도 읽기 도구로 안 읽은 파일 수)도 첫 줄에만 쓴다. 둘은 늘 같이 있거나 같이 없다.
+  배경: 큰 diff 를 다 안 읽은 판정도 지킴으로 끝나, 어김이 적은 것이 지켜서인지 안 읽어서인지 가를 수 없었다
+  틀리는 방향: 더 센다 — 검색으로만 훑었거나 diff 대신 그 파일을 열어 본 것은 안 읽음이다
+  못 세면 칸만 빼고 판정 줄은 그대로 쓴다. 까닭은 훅 기록의 rule-log-judge error 줄에 오류 종류로 남는다
   branch · nth 는 정한 꼴(파일 위 상수)일 때만 쓴다. 칸이 없으면 「모름」이다(하네스 레포 ADR-096)
   stage(판정이 끝난 때의 단계, ADR-137. 단계 파일에서 읽는다. 모르면 모름이다). 어긴 단계는 이 칸이 아니라 at 으로 센다
   stage_by(단계를 안 법). stage 가 모름이면 칸이 없다
@@ -109,6 +113,8 @@ STAGE_MARK = "단계 시작: "
 SKILL_NAME = re.compile(r"[\w:.@/-]{1,80}")
 HEADER = re.compile(r"^\s*RULE-JUDGE (계획|구현) 규칙=\d+\s*$")
 NTH = re.compile(r"^\s*NTH:\s*([12])\s*$", re.M)   # 부르는 글은 skills/sdd/scripts/judge_call.py 가 만든다
+DIFF_AT = re.compile(r"^DIFF: (/.+)$", re.M)            # 바뀐 파일이 없으면 「없음」이라 안 걸린다
+SHOWN_LINE = re.compile(r"^ *(\d+)\t", re.M)            # 읽기 도구가 줄 앞에 붙이는 번호
 BRANCH = re.compile(r"[A-Za-z0-9._/-]{1,200}")
 RULE_ID = re.compile(r"[a-z0-9-]{1,80}")
 WHERE = re.compile(r"[^\s:]+(:\d+(-\d+)?)?")
@@ -152,6 +158,14 @@ class LockBusy(CannotWrite):
 
 class GitFailed(Exception):
     pass
+
+
+class DiffRewritten(Exception):
+    """판정이 시작된 뒤에 diff 파일이 다시 쓰였거나, 시작한 때를 몰라 가를 수 없다."""
+
+
+class NoLineNumbers(Exception):
+    """diff 를 읽은 결과에서 줄 번호를 하나도 못 찾았다. 읽기 도구의 꼴이 바뀐 것일 수 있다."""
 
 
 class SceneMismatch(Exception):
@@ -429,7 +443,49 @@ def read_report(body, repo):
     return HEADER.match(lines[heads[-1]]).group(1), broken, others, bad, seen
 
 
-def judge(data):
+def read_lines(rows, path):
+    """읽기 도구가 보여 준 그 파일의 줄 번호."""
+    asked, lines, answered = set(), set(), False
+    for row in rows:
+        msg = row.get("message") if isinstance(row, dict) else None
+        content = msg.get("content") if isinstance(msg, dict) else None
+        for part in content if isinstance(content, list) else []:
+            if not isinstance(part, dict):
+                continue
+            if part.get("type") == "tool_use" and part.get("name") == "Read" and (part.get("input") or {}).get("file_path") == path:
+                asked.add(part.get("id"))
+            elif part.get("type") == "tool_result" and part.get("tool_use_id") in asked and not part.get("is_error"):
+                body = part.get("content")
+                if isinstance(body, list):
+                    body = "\n".join(p["text"] for p in body if isinstance(p, dict) and isinstance(p.get("text"), str))
+                answered = True
+                lines.update(int(n) for n in SHOWN_LINE.findall(body or ""))
+    if answered and not lines:
+        raise NoLineNumbers
+    return lines
+
+
+def count_unread(asked, rows):
+    """→ (diff 에 든 파일 수, 그 가운데 diff 를 다 안 읽은 파일 수). 부르는 글에 diff 가 없으면 None."""
+    m = DIFF_AT.search(asked)
+    if not m:
+        return None
+    path = m.group(1).strip()
+    began = next((r["timestamp"] for r in rows if isinstance(r, dict) and isinstance(r.get("timestamp"), str)), None)
+    # diff 파일의 이름은 판정마다 같다. 뒤에 다시 쓰였으면 다른 판정의 것이라 줄 번호가 안 맞는다
+    if began is None or os.path.getmtime(path) > datetime.datetime.fromisoformat(began.replace("Z", "+00:00")).timestamp():
+        raise DiffRewritten
+    seen, whole = read_lines(rows, path), []   # whole: 파일마다 다 읽었나
+    with open(path, "rb") as f:
+        for no, line in enumerate(f, 1):
+            if line.startswith(b"diff --git "):   # 본문 줄은 judge_call.py 가 앞에 번호나 빈칸을 붙여 안 걸린다
+                whole.append(True)
+            if whole and no not in seen:
+                whole[-1] = False
+    return len(whole), whole.count(False)
+
+
+def judge(data, errors):
     if data.get("agent_type") != AGENT:
         return
     repo = Repo(data.get("cwd") or os.getcwd())
@@ -484,6 +540,13 @@ def judge(data):
     out[0]["tokens"] = tokens
     if cache_read is not None:
         out[0]["cache_read"] = cache_read
+    try:
+        counted = count_unread(asked, rows) if at == "구현" else None
+    except Exception as e:   # 못 세도 판정 줄은 남긴다
+        errors.append(e)
+        counted = None
+    if counted:
+        out[0]["targets"], out[0]["unread"] = counted
     append(out)
 
 
@@ -1132,7 +1195,7 @@ def main(argv, raw, errors):
         data = {}
     try:
         if mode == "judge":
-            judge(data)
+            judge(data, errors)
         elif mode == "loaded":
             loaded(data)
         elif mode == "after-compact":
