@@ -64,8 +64,9 @@
     {
       "step": 9,
       "name": "surface-risk-from-folded-cells",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 3b5b1f43 · 구현 45d1e9d5. 글 리뷰 2회차의 경고를 고치고 같은 말이 남은 줄 셋을 바꿨다"
     }
   ],
   "reviews": [
@@ -97,7 +98,7 @@
         {
           "grade": "🟡",
           "text": "9e7ec07-1 「상세 설계」에 승인 전에 알 글을 쓰라면서 접은 곳에 둔다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         }
       ]
     }
