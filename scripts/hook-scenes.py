@@ -2050,6 +2050,12 @@ SCENES = [
     shr("shr-cd-unknown", "AC-15", "shr", [{"cmd": 'cd "$X" && cat src/a.ts'}], ["1: a-one"]),
     shr("shr-outside", "AC-15", "shr", [{"cmd": "cat OUTSIDE/src/a.ts ../outside/docs/x.md"}, {"cmd": "cd OUTSIDE && cat README.md", "out": "OUTSIDE/src/a.ts\n"}],
         ["1: 없음", "2: 없음"]),
+    shr("shr-cd-deep", "AC-15", "shr", [{"cmd": "cat web/src/a.ts"}], ["1: web"], ["a-one"]),
+    shr("shr-cd-two", "AC-15", "shr", [{"cmd": "cd docs && cat x.md; cd ../web && cat src/a.ts"}], ["1: b-two web"], ["a-one"]),
+    shr("shr-cd-back", "AC-15", "shr", [{"cmd": "cd web && ls; cd .. && cat src/a.ts"}], ["1: a-one"]),
+    shr("shr-home", "AC-15", "shr", [{"cmd": "cat ~/../shell/src/a.ts"}], ["1: a-one"]),
+    shr("shr-inner", "AC-15", "shr", [{"cmd": "cat inner/docs/x.md", "out": "inner/docs/x.md\n"}, {"cmd": "cd inner && cat docs/x.md"}], ["1: 없음", "2: 없음"]),
+    shr("shr-file-link", "AC-15", "shr", [{"cmd": "cat near.ts docs/far.md"}], ["1: a-one", "줄: a-one shell src/a.ts 부모"], ["b-two"]),
     shr("shr-cd-outside", "AC-15", "shr", [{"cmd": "cd OUTSIDE && cat src/a.ts"}], ["1: 없음"]),
     # 못 읽는 것과 링크
     shr("shr-comma", "AC-16", "shr_heads", [{"cmd": "cat src/a.ts"}, {"cmd": "cat src/b.ts"}], ["1: comma", "2: 없음"], ["bad"],
@@ -2985,7 +2991,8 @@ def shell_rule(stem, paths, size=0):
     return f"---\npaths: {paths}\n---\n# 규칙\n\n- 시작-{stem}.\n{fill_lines}- 끝-{stem}.\n"
 
 
-SHELL_RULES = {"a-one": shell_rule("a-one", '["src/**"]'), "b-two": shell_rule("b-two", '["docs/**"]'), "web": shell_rule("web", '["web/**"]'),
+# a-one 은 맨 위의 src 에만 걸린다. 앞의 / 가 없으면 .gitignore 처럼 web/src 에도 걸린다
+SHELL_RULES = {"a-one": shell_rule("a-one", '["/src/**"]'), "b-two": shell_rule("b-two", '["docs/**"]'), "web": shell_rule("web", '["web/**"]'),
                "route": shell_rule("route", '["app/**/*.tsx"]'), "secret": shell_rule("secret", '["**/.env*"]'),
                "always": "# 늘 실리는 규칙\n\n- 시작-always.\n- 끝-always.\n"}
 
@@ -3012,8 +3019,13 @@ def setup_shell(base, home, env, rules=SHELL_RULES, harness="{}\n", rows=(), lin
         os.makedirs(os.path.join(repo, ".claude", "rules"))
         for k in rules:
             os.symlink(os.path.join(repo, folder, k + ".md"), os.path.join(repo, ".claude", "rules", k + ".md"))
+    os.symlink("src/a.ts", os.path.join(repo, "near.ts"))
+    os.symlink(os.path.join(base, "outside", "docs", "x.md"), os.path.join(repo, "docs", "far.md"))
     git(repo, "add", "-A", env=env)
     git(repo, "commit", "-q", "-m", "처음", env=env)
+    os.makedirs(os.path.join(new_repo(os.path.join(repo, "inner"), env), "docs"))   # 레포 안에 든 다른 git 폴더
+    with open(os.path.join(repo, "inner", "docs", "x.md"), "w", encoding="utf-8") as f:
+        f.write("x\n")
     book = os.path.join(base, "rule-log")
     if no_write:
         with open(book, "w", encoding="utf-8") as f:

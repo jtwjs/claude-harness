@@ -29,8 +29,9 @@
     {
       "step": 4,
       "name": "show-rules-after-shell",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "`rule_log.py shell-rules`와 새 파일 `hooks/lib/rule_match.py`. 두 이벤트의 `Bash`에 등록. 장면 shr- 58개 통과. 처음에 실패한 셋은 장면의 `paths:`가 틀린 것이라 장면을 고쳤다(`src/**`는 안쪽 src에도 걸린다). 한 번 부르는 데 0.08초, 출력 200,000자에서 0.2~0.3초. 커밋 672ad056"
     },
     {
       "step": 5,
