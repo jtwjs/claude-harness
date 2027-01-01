@@ -113,7 +113,7 @@ STAGE_MARK = "단계 시작: "
 SKILL_NAME = re.compile(r"[\w:.@/-]{1,80}")
 HEADER = re.compile(r"^\s*RULE-JUDGE (계획|구현) 규칙=\d+\s*$")
 NTH = re.compile(r"^\s*NTH:\s*([12])\s*$", re.M)   # 부르는 글은 skills/sdd/scripts/judge_call.py 가 만든다
-DIFF_AT = re.compile(r"^DIFF: (/.+)$", re.M)            # 바뀐 파일이 없으면 「없음」이라 안 걸린다
+DIFF_AT = re.compile(r"^\s*DIFF:\s*(/.+)$", re.M)      # 바뀐 파일이 없으면 「없음」이라 안 걸린다
 SHOWN_LINE = re.compile(r"^ *(\d+)\t", re.M)            # 읽기 도구가 줄 앞에 붙이는 번호
 BRANCH = re.compile(r"[A-Za-z0-9._/-]{1,200}")
 RULE_ID = re.compile(r"[a-z0-9-]{1,80}")
