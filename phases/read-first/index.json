@@ -53,6 +53,35 @@
       "status": "completed",
       "tdd": false,
       "summary": "테스트 aab3136f · 구현 259f5503. 되풀이된 빈칸 셋을 메웠다: 사용자 말을 읽은 줄의 표시 · 세션 결정의 주체 이름 · 까닭의 뜻"
+    },
+    {
+      "step": 8,
+      "name": "fix-review-round-1",
+      "status": "pending",
+      "tdd": false
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2027-01-01T23:19:18+09:00",
+      "head": "f74b55e09f7bd38ad4dc384fddc807e93b903338",
+      "issues": [
+        {
+          "grade": "🟡",
+          "text": "f74b55e-1 접은 줄만 있을 때 「세션이 정한 것 없음」으로 적힌다",
+          "fixed": "아직 안 고침"
+        },
+        {
+          "grade": "🟡",
+          "text": "f74b55e-2 승인 전에 볼 「추정 모음」이 접은 곳에만 있는데 예외라는 말이 없다",
+          "fixed": "아직 안 고침"
+        },
+        {
+          "grade": "🟢",
+          "text": "체크-1-1 baseline_check.py 설명이 기준선을 설계서 맨 앞이라고 한다",
+          "fixed": "이 PR은 스크립트를 고치지 않는다"
+        }
+      ]
     }
   ]
 }
