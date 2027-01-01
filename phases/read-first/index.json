@@ -24,7 +24,7 @@
       "status": "pending",
       "tdd": false,
       "kind": "measure",
-      "error_message": "1회차 AC-5: 읽을 글 5,326자로 기준 안이지만 카드의 마지막 줄이 첫 화면에서 잘림. step 4로 고친 뒤 다시 돈다"
+      "error_message": "2회차: AC-1 · 2 · 3 · 4 · 6 · 7 통과. AC-5는 읽을 글 5,718자로 기준 안이고 정할 것 · 위험 · 볼 것이 첫 화면에 다 보이지만, 카드의 추천 둘째 줄과 답 줄이 잘려 글자대로는 미달. 지휘에 물었다"
     },
     {
       "step": 4,
@@ -36,8 +36,9 @@
     {
       "step": 5,
       "name": "restore-approved-scope",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "시작 4208a37d · design.md 한 곳을 승인된 뜻으로 되돌림. 무변경 판정 0. 커밋 51665b5b"
     }
   ]
 }
