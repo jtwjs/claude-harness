@@ -39,6 +39,12 @@
       "status": "completed",
       "tdd": false,
       "summary": "시작 4208a37d · design.md 한 곳을 승인된 뜻으로 되돌림. 무변경 판정 0. 커밋 51665b5b"
+    },
+    {
+      "step": 6,
+      "name": "close-gaps-from-doc-trial",
+      "status": "pending",
+      "tdd": false
     }
   ]
 }
