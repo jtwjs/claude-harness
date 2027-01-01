@@ -909,7 +909,7 @@ for event in ("PostToolUse", "PostToolUseFailure"):
 #   「<차례>: <본문을 보인 규칙> <이름만 보인 규칙>(이름)」, 없으면 「<차례>: 없음」. 어긋난 것은 같은 줄에 낱말로 붙는다.
 # 끝에는 규칙 기록에 새로 는 「실림」 줄과, 이 훅이 훅 기록에 남긴 결과 낱말을 찍는다.
 SHELL_RUN = r"""
-import json, os, subprocess, sys
+import json, os, subprocess, sys, time
 steps, repo, tool, book, hooklog = json.loads(sys.argv[1]), *sys.argv[2:6]
 SECRET = "sample-secret-value"
 stems = []
@@ -965,8 +965,8 @@ def tell(n, p, event):
     print(f"{n}: " + (" ".join(said) or "없음"))
 for n, st in enumerate(steps, 1):
     if "compact" in st:
-        p = start("after-compact", {"session_id": "s-0001", "cwd": repo, "source": "compact"}); p.stdout.read(); p.wait()
-        print(f"{n}: 압축")
+        p = start("after-compact", {"session_id": "s-0001", "cwd": os.path.join(repo, st.get("cwd", "")), "source": "compact"}); said = p.stdout.read(); p.wait()
+        print(f"{n}: 압축" + ("" if said.strip() else "(낸 글 없음)"))
     elif "loaded" in st:
         p = start("loaded", {"session_id": "s-0001", "cwd": repo, "file_path": os.path.join(repo, ".claude/rules", st["loaded"]), "load_reason": "path_glob_match"}); p.wait()
         print(f"{n}: 스스로 실림")
@@ -976,7 +976,9 @@ for n, st in enumerate(steps, 1):
         with open(book, "a") as f:
             fcntl.flock(f, fcntl.LOCK_EX)
             d = data_of(st)
+            began = time.monotonic()
             tell(n, start("shell-rules", d), d["hook_event_name"])
+            print("기다림:", "4초 안" if time.monotonic() - began < 4 else "4초 넘음")   # 훅의 시간 제한은 5초다
     elif "both" in st:
         ds = [data_of(st) for _ in range(st["both"])]
         ps = [start("shell-rules", d) for d in ds]
@@ -997,7 +999,7 @@ for ln in lines(book)[old:]:
         low += body_of(r["file"]) if r["reason"] == "shell" else len(os.path.basename(r["file"]))
         print("줄:", os.path.basename(r["file"])[:-3], r["reason"], r.get("trigger"), r.get("agent_id", "부모"))
     elif r.get("at") == "다시 실음":
-        print("다시 실음:", " ".join(os.path.basename(b)[:-3] for b in r["bodies"]) or "없음")
+        print("다시 실음: ", " ".join(os.path.basename(b)[:-3] for b in r["bodies"]) or "없음", "" if r["chars"] else "0자", "file칸" if "file" in r else "", sep="")
 print("글자:", "맞음" if chars and low <= chars <= sum(shown) else "없음" if not chars and not sum(shown) else f"어긋남 {chars}/{sum(shown)}")
 mine = [ln.split("\t") for ln in lines(hooklog) if "\trule-log-shell-rules\t" in ln]
 print("훅 기록:", " ".join(c[3] for c in mine) or "없음")
@@ -2025,9 +2027,24 @@ SCENES = [
     shr("shr-compact-lost", "AC-4", "shr_mid", [{"cmd": "cat src/a.ts"}, {"compact": 1}, {"cmd": "cat src/b.ts"}, {"cmd": "cat src/a.ts"}],
         ["1: mid", "다시 실음: 없음", "3: mid", "4: 없음"]),
     shr("shr-both", "AC-2", "shr", [{"cmd": "cat src/a.ts", "both": 4}], ["1: 나란히 4번 가운데 1번 보임", "글자: 맞음"]),
-    shr("shr-held", "AC-2", "shr", [{"cmd": "cat src/a.ts", "held": 1}, {"cmd": "cat src/a.ts"}], ["1: 없음", "2: a-one", "훅 기록: error notice"]),
+    shr("shr-held", "AC-2", "shr", [{"cmd": "cat src/a.ts", "held": 1}, {"cmd": "cat src/a.ts"}], ["1: 없음", "기다림: 4초 안", "2: a-one", "훅 기록: error notice"]),
     shr("shr-old-rows", "AC-4", "shr_old", [{"cmd": "cat src/a.ts"}], ["1: a-one", "훅 기록: notice"]),
     shr("shr-last-month", "AC-2", "shr_last", [{"cmd": "cat src/a.ts docs/x.md"}], ["1: b-two"]),
+    # 한 세션이 레포를 옮겨 다닐 때. 규칙 파일의 이름은 레포마다 같을 수 있다
+    shr("shr-two-repos", "AC-2", "shr_second", [{"cmd": "cat src/a.ts"}, {"cmd": "cat src/a.ts", "cwd": "../two"}, {"cmd": "cat src/b.ts"}, {"cmd": "cat ./src/a.ts", "cwd": "../two"}],
+        ["1: a-one", "2: a-one", "3: 없음", "4: 없음"]),
+    shr("shr-two-repos-cap", "AC-7", "shr_second_cap", [{"cmd": "cat src/a.ts", "cwd": "../two"}], ["1: a-one(이름)"]),
+    shr("shr-two-repos-reload", "AC-4", "shr_second_reload", [{"cmd": "cat src/a.ts"}], ["1: a-one"]),
+    # 압축되는 순간의 폴더에 다시 실을 글이 없을 때도 구간은 새로 시작한다
+    shr("shr-compact-away", "AC-4", "shr_second", [{"cmd": "cat src/a.ts"}, {"compact": 1, "cwd": "../plain"}, {"cmd": "cat src/a.ts"}, {"cmd": "cat src/b.ts"}],
+        ["1: a-one", "2: 압축(낸 글 없음)", "다시 실음: 없음0자", "3: a-one", "4: 없음"]),
+    shr("shr-compact-away-native", "AC-4", "shr_second", [{"loaded": "a-one.md"}, {"compact": 1, "cwd": "../plain"}, {"cmd": "cat src/a.ts"}],
+        ["2: 압축(낸 글 없음)", "다시 실음: 없음0자", "3: a-one"]),
+    shr("shr-compact-other-repo", "AC-4", "shr_second", [{"cmd": "cat src/a.ts"}, {"compact": 1, "cwd": "../two"}, {"cmd": "cat src/a.ts"}],
+        ["1: a-one", "2: 압축(낸 글 없음)", "다시 실음: 없음0자", "3: a-one"]),
+    shr("shr-compact-nothing-loaded", "AC-4", "shr_second", [{"cmd": "cat README.md"}, {"compact": 1, "cwd": "../plain"}], ["1: 없음", "2: 압축(낸 글 없음)"], ["다시 실음"]),
+    shr("shr-compact-agent-only", "AC-10", "shr_second", [{"cmd": "cat src/a.ts", "agent": "a-0001"}, {"compact": 1, "cwd": "../plain"}],
+        ["1: a-one", "2: 압축(낸 글 없음)"], ["다시 실음"]),
     # 글자 상한
     shr("shr-over", "AC-5", "shr_two", [{"cmd": "cat src/a.ts"}, {"cmd": "cat src/b.ts"}, {"cmd": "cat src/a.ts"}],
         ["1: half-a", "2: half-b", "3: 없음"]),
@@ -2098,6 +2115,7 @@ SCENES = [
     lcl("lcl-bodies", "AC-23", "rules_shown", "after-compact", {"source": "compact"},
         ['"at": "다시 실음"', f'"bodies": ["{RULE_A}", "{RULE_B}"]', '"files": 2', '"names": 1']),
     lcl("lcl-bodies-none", "AC-23", "rules_shown_long", "after-compact", {"source": "compact"}, ['"bodies": []', '"names": 1']),
+    lcl("lcl-bodies-other-repo", "AC-23", "rules_shown_other_repo", "after-compact", {"source": "compact"}, [f'"bodies": ["{RULE_A}"]', '"files": 1', '"names": 0']),
     lcl("lcl-bodies-agent", "AC-23", "rules_shown_agent", "after-compact", {"source": "compact"}, [f'"bodies": ["{RULE_A}"]', '"files": 1']),
     cpt("cpt-comma", "comma", {"rc": 0, "out_has": [listed_as("paths", "src/**", "app/*.ts")], "err_lacks": ["머리 문법"]}),
     cpt("cpt-list", "list", {"rc": 0, "out_has": [listed_as("paths", "src/**", "app/*.ts")]}),
@@ -2134,6 +2152,12 @@ def commit_file(repo, name, text, msg, env):
     git(repo, "add", "--", name, env=env)
     git(repo, "commit", "-q", "-m", msg, env=env)
     return git(repo, "rev-parse", "HEAD", env=env)
+
+
+def record_name(path):
+    """규칙 기록의 repo 칸에 쓰는 이름. 워크트리면 본 클론 폴더의 이름이다."""
+    common = subprocess.run(["git", "-C", path, "rev-parse", "--path-format=absolute", "--git-common-dir"], capture_output=True, text=True, check=True).stdout.strip()
+    return os.path.basename(os.path.dirname(common))
 
 
 def new_repo(path, env):
@@ -2975,7 +2999,7 @@ def setup_wkt(base, home, env, state="staged", shared=True, listed=("packages/co
                 rel = f".claude/rules/long{i}.md"
                 with open(os.path.join(be, rel), "w", encoding="utf-8") as f:
                     f.write(f"# 긴 규칙 {i}\n\n" + "- 가린 샘플 규칙 줄이다\n" * 250)
-                log.write(json.dumps({"session": "s-0001", "at": "실림", "reason": "path_glob_match", "file": rel,
+                log.write(json.dumps({"session": "s-0001", "at": "실림", "repo": record_name(be), "reason": "path_glob_match", "file": rel,
                                       "trigger": "src/x.ts"}, ensure_ascii=False) + "\n")
     names["tr_s_notjson"] = os.path.join(base, "tr-s-notjson.jsonl")
     with open(names["tr_s_notjson"], "w", encoding="utf-8") as f:
@@ -2999,7 +3023,7 @@ def setup_shown(base, home, env, rows):
     os.makedirs(os.path.join(base, "rule-log"), exist_ok=True)
     with open(os.path.join(base, "rule-log", time.strftime("%Y-%m") + ".jsonl"), "w", encoding="utf-8") as log:
         for rel, reason, *more in rows:
-            log.write(json.dumps({"session": "s-0001", "at": "실림", "reason": reason, "file": rel, **(more[0] if more else {})}, ensure_ascii=False) + "\n")
+            log.write(json.dumps({"session": "s-0001", "repo": "rules", "at": "실림", "reason": reason, "file": rel, **(more[0] if more else {})}, ensure_ascii=False) + "\n")
     return names
 
 
@@ -3015,10 +3039,11 @@ SHELL_RULES = {"a-one": shell_rule("a-one", '["/src/**"]'), "b-two": shell_rule(
                "always": "# 늘 실리는 규칙\n\n- 시작-always.\n- 끝-always.\n"}
 
 
-def setup_shell(base, home, env, rules=SHELL_RULES, harness="{}\n", rows=(), link=None, no_write=False, last=(), git_fails=False):
+def setup_shell(base, home, env, rules=SHELL_RULES, harness="{}\n", rows=(), link=None, no_write=False, last=(), git_fails=False, second=False):
     """셸 뒤 훅의 레포(repo)와 그 밖의 폴더(outside). rules 는 {이름: 글}(None 이면 규칙 폴더가 없다), harness 는 harness.json 의 글(None 이면 없다).
     rows 는 규칙 기록에 미리 둔 줄, link 는 file(규칙 파일이 레포 안 파일의 링크) · folder(규칙 폴더가 링크), no_write 면 규칙 기록 폴더 자리에 파일이 있다.
-    글자로 준 row 는 그대로 쓴다(깨진 줄). last 는 지난달 기록의 줄이다. link 가 top 이면 .claude 가 링크다. git_fails 면 check-ignore 만 실패하는 가짜 git 을 둔다."""
+    글자로 준 row 는 그대로 쓴다(깨진 줄). last 는 지난달 기록의 줄이다. link 가 top 이면 .claude 가 링크다. git_fails 면 check-ignore 만 실패하는 가짜 git 을 둔다.
+    second 면 규칙 이름이 같은 다른 레포(two)와 하네스가 없는 레포(plain)를 옆에 둔다."""
     repo = new_repo(os.path.join(base, "shell"), env)
     files = {"README.md": "x\n", "src/a.ts": "1\n", "src/b.ts": "1\n", "docs/x.md": "x\n", "web/src/a.ts": "1\n", "app/(shop)/[id]/page.tsx": "1\n",
              ".gitignore": ".env\n", ".env": "KEY=sample-secret-value\n"}
@@ -3048,6 +3073,12 @@ def setup_shell(base, home, env, rules=SHELL_RULES, harness="{}\n", rows=(), lin
     os.makedirs(os.path.join(new_repo(os.path.join(repo, "inner"), env), "docs"))   # 레포 안에 든 다른 git 폴더
     with open(os.path.join(repo, "inner", "docs", "x.md"), "w", encoding="utf-8") as f:
         f.write("x\n")
+    for name in ("two", "plain") if second else ():
+        other = new_repo(os.path.join(base, name), env)
+        os.makedirs(os.path.join(other, "src"))
+        commit_file(other, "src/a.ts", "1\n", "처음", env)
+        if name == "two":
+            shutil.copytree(os.path.join(repo, ".claude"), os.path.join(other, ".claude"))
     book = os.path.join(base, "rule-log")
     if no_write:
         with open(book, "w", encoding="utf-8") as f:
@@ -3057,7 +3088,7 @@ def setup_shell(base, home, env, rules=SHELL_RULES, harness="{}\n", rows=(), lin
         before = datetime.date.today().replace(day=1) - datetime.timedelta(days=1)
         for month, some in ((time.strftime("%Y-%m"), rows), (before.strftime("%Y-%m"), last)):
             with open(os.path.join(book, month + ".jsonl"), "w", encoding="utf-8") as f:
-                f.write("".join((r if isinstance(r, str) else json.dumps({"session": "s-0001", **r}, ensure_ascii=False)) + "\n" for r in some))
+                f.write("".join((r if isinstance(r, str) else json.dumps({"session": "s-0001", "repo": "shell", **r}, ensure_ascii=False)) + "\n" for r in some))
     if git_fails:
         os.makedirs(os.path.join(base, "bin"))
         fake = os.path.join(base, "bin", "git")
@@ -3087,7 +3118,7 @@ def setup_smells(base, home, env, reason, other=False):
     os.makedirs(os.path.join(base, "rule-log"))
     with open(os.path.join(base, "rule-log", time.strftime("%Y-%m") + ".jsonl"), "w", encoding="utf-8") as log:
         for name in rels:
-            log.write(json.dumps({"session": "s-0001", "at": "실림", "reason": reason, "file": name}, ensure_ascii=False) + "\n")
+            log.write(json.dumps({"session": "s-0001", "repo": record_name(names["be"]), "at": "실림", "reason": reason, "file": name}, ensure_ascii=False) + "\n")
     return names
 
 
@@ -3202,6 +3233,9 @@ SETUPS.update({"shr" + k: functools.partial(setup_shell, **v) for k, v in {
     "_cap_native": {"rows": [shown_row("path_glob_match", 45000)]},
     "_cap_before": {"rows": [shown_row("shell", 45000), {"at": "다시 실음", "bodies": []}]},
     "_old": {"rows": [shown_row("shell", 50, "a-one"), '{"session": "s-0001", "at": 깨진 줄', {"at": "다시 실음"}]},
+    "_second": {"second": True},
+    "_second_cap": {"second": True, "rows": [shown_row("shell", 45000)]},
+    "_second_reload": {"rows": [shown_row("shell", 50, "a-one"), {"at": "다시 실음", "repo": "two", "bodies": [".claude/rules/a-one.md"]}]},
     "_last": {"last": [shown_row("shell", 50, "a-one")]},
     "_git_fails": {"git_fails": True},
     "_link_top": {"link": "top"},
@@ -3218,6 +3252,7 @@ SETUPS.update({"shr" + k: functools.partial(setup_shell, **v) for k, v in {
 SETUPS.update({"rules_long": functools.partial(setup_rules, rules=LONG_RULE),
                "rules_shown": functools.partial(setup_shown, rows=[(RULE_A, "shell"), (RULE_LONG, "path_glob_match"), (RULE_B, "shell_name")]),
                "rules_shown_long": functools.partial(setup_shown, rows=[(RULE_LONG, "shell")]),
+               "rules_shown_other_repo": functools.partial(setup_shown, rows=[(RULE_A, "shell"), (RULE_B, "shell", {"repo": "two"})]),
                "rules_shown_agent": functools.partial(setup_shown, rows=[(RULE_A, "shell"), (RULE_B, "shell", {"agent": "sample-agent", "agent_id": "a-0001"})])})
 SETUPS.update({"rules_paths_" + k: functools.partial(setup_rules, rules=f"---\n{line}\n---\n{RULE_FILE_TEXT}") for k, line in PATHS_LINES.items()})
 SETUPS.update({"seat_repos": setup_seat_repos, "cadence_noisy": setup_cadence_noisy, "cadence_same": functools.partial(setup_cadence_noisy, same=True)})
