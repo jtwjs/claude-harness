@@ -6328,7 +6328,7 @@ WORD_FORMS = [r"HOOK_RESULT=([a-z]+)\b", r"HOOK_RESULT:-([a-z]+)", r"\b(?:done|e
 WORD_FORMS_IN = {"block-dangerous-bash.sh": r"\b[02]:([a-z]+)(?=[|)])", "lib/identifier_session.py": r"return \"([a-z]{3,})\"", "lib/handoff.py": r"(?:return|result, detail, text =|else) \(?\"([a-z]+)\", "}
 # 규칙 기록의 종류 → 그 줄의 키를 만드는 함수. at 은 정본의 kinds[].at 과 견준다
 ROW_BASE = ("base", "harness_column", "dir_column")
-ROW_FUNCS = {"계획": ("judge", "no_rules", "work_columns", *ROW_BASE), "구현": ("judge", "no_rules", "work_columns", *ROW_BASE), "실림": ("loaded", "shell_rules", *ROW_BASE), "다시 실음": ("after_compact", *ROW_BASE),
+ROW_FUNCS = {"계획": ("judge", "no_rules", "work_columns", *ROW_BASE), "구현": ("judge", "no_rules", "work_columns", *ROW_BASE), "실림": ("loaded", "shell_rules", *ROW_BASE), "다시 실음": ("after_compact", "compact_only", *ROW_BASE),
              "거절": ("deny", "deny_extra", "origin_column", *ROW_BASE), "신호": ("signal", "harness_column", "dir_column"),
              "관측": ("observed_rows", "harness_column", "dir_column")}
 SEEN_LOG = set()   # 장면이 훅 기록에 남긴 (칸 수, 결과 낱말)
