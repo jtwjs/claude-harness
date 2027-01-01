@@ -7,21 +7,30 @@
     {
       "step": 1,
       "name": "rename-cells-and-reorder",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "시작 b506219b · 글 13개가 정한 글자와 같다(cmp). 무변경 판정 0 · 문법 검사 0. 커밋 36383fae"
     },
     {
       "step": 2,
       "name": "bump-version",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "판 번호 세 파일 1.35.0, 한 줄씩. 커밋 a3992248"
     },
     {
       "step": 3,
       "name": "run-acceptance",
       "status": "pending",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "error_message": "1회차 AC-5: 읽을 글 5,326자로 기준 안이지만 카드의 마지막 줄이 첫 화면에서 잘림. step 4로 고친 뒤 다시 돈다"
+    },
+    {
+      "step": 4,
+      "name": "tighten-after-trial",
+      "status": "pending",
+      "tdd": false
     }
   ]
 }
