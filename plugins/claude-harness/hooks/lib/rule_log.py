@@ -5,7 +5,7 @@ SubagentStop(^claude-harness:rule-judge$ · ^claude-harness:block-observer$) · 
   · 막는 훅의 EXIT 처리 · UserPromptSubmit(signal) · PostToolUse(Bash) · PostToolUseFailure(Bash)(shell-rules).
 배경 사고: 규칙을 깔기만 하고 어느 규칙이 실렸고 어겨졌는지 본 적이 없다.
 after-compact 는 단계 · 단계 글의 경로 · 스킬 · 규칙 글과, 끝나지 않은 step 이 있는 작업의 상태 파일 · 설계서 자리(위치 줄)를 다시 싣는다
-경계: judge · loaded · after-compact 는 레포 최상위에 .claude/harness.json 이 있을 때만 / deny 는 훅이 막은 모든 곳
+경계: judge · loaded · after-compact 는 레포 최상위에 .claude/harness.json 이 있을 때만(after-compact 의 0자 줄은 모든 곳) / deny 는 훅이 막은 모든 곳
   / signal 은 모든 레포에서, lib/prompt_kind.py 가 사람이 친 글로 본 프롬프트만(표준 출력은 늘 비어 있다)
 판정: 막지 않는다. 받은 줄을 세기만 한다
 예외(이유): 홈의 지침 · CLAUDE.md 는 실림으로 적지 않는다(id 가 붙은 규칙 파일만 센다)
@@ -20,7 +20,8 @@ cache_read(캐시에서 읽은 토큰, ADR-114)도 첫 줄에만 쓴다. 사용�
   why(볼 규칙이 없던 까닭)는 그 줄에만 쓰고, 못 갈랐으면 칸이 없다
 실림 줄의 칸: chars(실릴 때 그 규칙 파일의 글자 수, 머리까지. 못 재면 칸만 빼고 줄은 적는다) · agent_id(서브에이전트의 번호. 부모면 칸이 없다).
   reason 이 shell(본문) · shell_name(이름 줄)이면 셸 명령 뒤에 하네스가 보인 줄이고, 그때 chars 는 보인 글자 수다
-다시 실음 줄의 칸: bodies(본문을 실은 규칙 파일의 레포 기준 경로 목록. 이름만 실은 것은 없다). 칸이 없으면 옛 줄이다
+다시 실음 줄의 칸: bodies(본문을 실은 규칙 파일의 레포 기준 경로 목록. 이름만 실은 것은 없다). 칸이 없으면 옛 줄이다.
+  chars 가 0 이면 다시 실은 글은 없고 압축만 있었다. 세션이 레포를 옮겨 다녀도 shell-rules 의 구간이 나뉘게 남긴다
 모든 줄의 칸: harness(플러그인 버전 파일의 버전). 칸이 없는 줄은 옛 줄이거나 버전을 못 읽은 줄이다.
   dir(훅 기록의 레포 칸과 같은 법으로 구한 폴더 이름, ADR-136). 워크트리면 repo 는 본 클론의 이름이고 dir 는 워크트리 폴더의 이름이다.
 거절 줄의 칸(ADR-136): branch(지금 브랜치. 못 구하면 칸이 없다) · origin(플러그인 폴더 밖의 훅이 막았거나 훅 파일의 자리를 모르면 project.
@@ -40,7 +41,7 @@ observe(관측 에이전트가 끝날 때) · sweep(세션이 시작될 때) —
 shell-rules(셸 명령이 끝날 때) — 명령과 출력에 나온 레포 파일에 걸리는 paths: 규칙을 그 명령 뒤에 보인다(하네스 레포 ADR-143)
   배경 사고: 세션은 파일을 거의 이어 붙인 셸로 열고 고치는데, 그때는 규칙이 안 실려 못 보고 고친 뒤 리뷰에서 다시 고쳤다
   경계: harness.json 이 읽히고 hooks.shellRules 가 false 가 아닌 레포에서만 / 레포 밖 · 안쪽의 다른 git 폴더 · 링크인 규칙 파일은 안 본다
-  판정: 경로 글자를 실제로 있는 파일로 풀어 규칙에 맞춘다(rule_match.py). 압축과 압축 사이에 규칙마다 한 번이고, 서브에이전트는 따로 센다
+  판정: 경로 글자를 실제로 있는 파일로 풀어 규칙에 맞춘다(rule_match.py). 압축과 압축 사이에 규칙마다 한 번이고, 서브에이전트와 레포는 따로 센다
   예외(이유): git 이 무시하는 파일은 명령에 적혔을 때만 본다(출력의 폴더 목록에는 안 만진 파일이 섞인다)
   오탐 방지: 커밋 메시지 · heredoc 안의 경로도 그 파일이 레포에 있으면 본다. 막지 않아서 규칙 하나가 더 보이는 데서 그친다
   틀리는 방향: 덜 보인다 — 먼저 적고 나서 보인다. 적지 못하면 명령마다 되풀이해 보이게 되어 안 보인다
@@ -641,8 +642,9 @@ def locked():
         os.close(fd)
 
 
-def segment(session, agent):
-    """이 구간에 이미 실린 규칙 파일과, 셸 명령 뒤에 보인 글자 수. 부모의 구간은 마지막 「다시 실음」 줄에서, 서브에이전트의 구간은 처음부터다."""
+def segment(session, agent, name):
+    """이 구간에 이미 실린 규칙 파일과, 셸 명령 뒤에 보인 글자 수. 부모의 구간은 마지막 「다시 실음」 줄에서, 서브에이전트의 구간은 처음부터다.
+    대화가 하나라 구간과 글자 수는 레포를 가리지 않는다. 규칙 파일은 이름이 name 인 레포의 것만 센다. 다른 레포에도 같은 경로가 있다."""
     files, chars, mark = set(), 0, json.dumps(session, ensure_ascii=False).encode()
     this = now()
     for month in (this.replace(day=1) - datetime.timedelta(days=1), this):
@@ -660,9 +662,11 @@ def segment(session, agent):
                 continue
             if r.get("at") == "다시 실음" and not agent:
                 bodies = r.get("bodies")
-                files, chars = {b for b in bodies if isinstance(b, str)} if isinstance(bodies, list) else set(), 0
+                here = isinstance(bodies, list) and r.get("repo") == name
+                files, chars = {b for b in bodies if isinstance(b, str)} if here else set(), 0
             elif r.get("at") == "실림" and isinstance(r.get("file"), str) and (r.get("agent_id") == agent if agent else "agent" not in r):
-                files.add(r["file"])
+                if r.get("repo") == name:
+                    files.add(r["file"])
                 if r.get("reason") in SHELL_REASONS and isinstance(r.get("chars"), int):
                     chars += r["chars"]
     return files, chars
@@ -715,11 +719,11 @@ def shell_rules(data, raw):
     found = rule_match.matches(repo.root, cwd, command, shell_output(data), rules, repo.ignored) if rules else []
     agent = data.get("agent_id")
     # 이미 다 실렸으면 git 상태를 읽지 않고 끝낸다. 잠근 뒤에 다시 본다
-    if not found or {rel for rel, _, _ in found} <= segment(session, agent)[0]:
+    if not found or {rel for rel, _, _ in found} <= segment(session, agent, repo.name)[0]:
         return ""
     common = base(data, repo, "실림", "hook")
     with locked():
-        seen, used = segment(session, agent)
+        seen, used = segment(session, agent, repo.name)
         text, shown = rule_match.choose([x for x in found if x[0] not in seen], used)
         rows = []
         for rel, reason, trigger, chars in shown:
@@ -944,20 +948,31 @@ def names_fit(base_len, names):
     return k
 
 
+def compact_only(data, repo):
+    """다시 실은 글 없이 압축만 있었다는 0자 줄. 이 줄이 없으면 사라진 규칙을 segment 가 이미 실린 것으로 센다."""
+    row = base(data, repo, "다시 실음", "hook")
+    row.update(mark=secrets.token_hex(3), chars=0, files=0, names=0, bodies=[])
+    append([row])
+
+
 def after_compact(data):
     session = data.get("session_id")
     repo = Repo(data.get("cwd") or os.getcwd())
-    if not session or not repo.has_harness():
+    if not session:
         return
     this = now()
     last = this.replace(day=1) - datetime.timedelta(days=1)
-    files = {}
+    files, lost = {}, False   # 지금 레포의 규칙 · 어느 레포든 압축으로 사라진 규칙이 있나
     for month in (last, this):
         for r in review_status.transcript(os.path.join(log_dir(), month.strftime("%Y-%m") + ".jsonl")):
             if not isinstance(r, dict) or r.get("session") != session or r.get("at") != "실림" or "agent" in r:
                 continue
             if r.get("reason") in RELOAD_REASONS and isinstance(r.get("file"), str) and r["file"]:
-                files[r["file"]] = files.get(r["file"]) or r.get("trigger")
+                lost = True
+                if r.get("repo") == repo.name:
+                    files[r["file"]] = files.get(r["file"]) or r.get("trigger")
+    if not repo.has_harness():
+        return compact_only(data, repo) if lost else None
     stage, skills = stage_and_skills(data.get("transcript_path"))
     docs = stage_docs_line(data.get("transcript_path"))
     works = open_works(repo)
@@ -979,7 +994,7 @@ def after_compact(data):
         else:
             names.append(head)
     if not (stage or docs or skills or places or bodies or names):
-        return
+        return compact_only(data, repo) if lost else None
     shown = names_fit(len(reload_text(mark, stage, docs, skills, places, bodies, [])), names)
     dropped = len(names) - shown
     text = reload_text(mark, stage, docs, skills, places, bodies, names[:shown], dropped)
