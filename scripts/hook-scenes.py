@@ -5758,6 +5758,54 @@ SCENES += [
 ]
 
 
+# ── 구현 판정이 다 안 읽은 파일의 수 ─────────────────────────────────────────
+UNR_HEAD = JDG_HEAD + r"""
+import datetime
+sys.path.insert(0, sys.argv[1] + "/../../skills/sdd/scripts")
+import judge_call
+diff = base + "/rule-judge.diff"
+parts = [judge_call.numbered(("diff --git a/src/%s b/src/%s\n@@ -1 +1,2 @@\n-old\n+diff --git a/x b/x\n+new\n" % (n, n)).encode()) for n in ("a.py", "b.py", "c.py")]
+open(diff, "wb").write(b"".join(parts))   # 파일마다 다섯 줄이라 1-5 · 6-10 · 11-15 다
+def read(first, last, n=0, path=diff, tool="Read", said=None, error=False):
+    body = "\n".join("%d\tx" % i for i in range(first, last + 1)) if said is None else said
+    return [{"message": {"role": "assistant", "content": [{"type": "tool_use", "id": "t%d" % n, "name": tool, "input": {"file_path": path, "path": path}}]}},
+            {"message": {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "t%d" % n, "content": body, "is_error": error}]}}]
+def count(*reads, at="구현", to=diff, late=60, said="지킴 | rule-one | src/a.py", head=True):
+    # 판정 하나가 끝났을 때 첫 줄의 두 칸, 둘째 줄의 두 칸, 훅 기록에 남은 오류 종류
+    n, talk, old = len(rows()), base + "/judge.jsonl", open(log, encoding="utf-8").read().count("\n") if os.path.exists(log) else 0
+    t = datetime.datetime.fromtimestamp(os.path.getmtime(diff) + late, datetime.timezone.utc).isoformat().replace("+00:00", "Z")
+    talks = [{"timestamp": t, "message": {"role": "user", "content": "AT: %s\nNTH: 1\nRULES: rule-one, rule-two\nDIFF: %s" % (at, to)}}] + [r for some in reads for r in some]
+    talks.append({"message": {"id": "m1", "role": "assistant", "content": [{"type": "text", "text": ("RULE-JUDGE %s 규칙=2\n" % at if head else "") + said}]}})
+    open(talk, "w", encoding="utf-8").write("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in talks))
+    r = subprocess.run([sys.executable, sys.argv[1] + "/rule_log.py", "judge"], capture_output=True, text=True,
+                       input=json.dumps({"agent_type": "claude-harness:rule-judge", "cwd": os.path.abspath("."), "session_id": "s-0001", "agent_transcript_path": talk}))
+    if (r.returncode, r.stdout, r.stderr) != (0, "", ""): print("✗", r.returncode, r.stdout, r.stderr)
+    lines = open(log, encoding="utf-8").read().splitlines()[old:] if os.path.exists(log) else []
+    print(*["%s %s/%s" % (r["result"], r.get("unread", "없음"), r.get("targets", "없음")) for r in rows()[n:]], *[w for w in ("DiffRewritten", "NoLineNumbers", "FileNotFoundError") if w in "".join(lines)])
+"""
+
+
+def unr(id_, drive, *out):
+    scene = jdg(id_, "AC", "", *out)
+    return {**scene, "id": "unr-" + id_, "argv": ["python3", "-c", UNR_HEAD + drive, *scene["argv"][3:]]}
+
+
+SCENES += [
+    # 모두 읽음 · 나눠 읽음 · 한 파일의 한 줄을 빠뜨림 · 하나도 안 읽음. 둘째 줄에는 칸이 없다
+    unr("count", "count(read(1, 16)); count(read(1, 7), read(8, 15, 1)); count(read(1, 9), read(11, 15, 1)); count()",
+        *["지킴 0/3 답 없음 없음/없음"] * 2, "지킴 1/3 답 없음 없음/없음", "지킴 3/3 답 없음 없음/없음"),
+    # 검색 · 다른 파일을 읽은 것 · 실패한 읽기는 읽음이 아니다
+    unr("not-read", "count(read(1, 15, tool='Grep')); count(read(1, 15, path=base + '/other')); count(read(1, 15, error=True)); count(read(1, 10), read(1, 15, 1, tool='Grep'))",
+        *["지킴 3/3 답 없음 없음/없음"] * 3, "지킴 1/3 답 없음 없음/없음"),
+    # 못 세면 0 이 아니라 칸이 없고, 판정 줄은 남고, 까닭은 훅 기록에 남는다
+    unr("unknown", "count(read(1, 15), late=-60); count(read(1, 15, said='줄 번호가 없는 글')); count(read(1, 15), to=base + '/none.diff')",
+        "지킴 없음/없음 답 없음 없음/없음 DiffRewritten", "지킴 없음/없음 답 없음 없음/없음 NoLineNumbers", "지킴 없음/없음 답 없음 없음/없음 FileNotFoundError"),
+    # 계획 판정과 바뀐 파일이 없는 판정에는 칸도 오류도 없다. 답을 못 읽은 구현 판정에는 칸이 있다
+    unr("where", "count(read(1, 15), at='계획'); count(to='없음'); count(read(1, 10), head=False)",
+        *["지킴 없음/없음 답 없음 없음/없음"] * 2, "판정 없음 1/3"),
+]
+
+
 # ── 볼 규칙이 없어 판정을 부르지 않은 줄(ADR-137 D10) ─────────────────────────
 NRL_HEAD = SCR_HEAD + TRK_HEAD[len(PLC_HEAD):] + r"""
 import glob, runpy
