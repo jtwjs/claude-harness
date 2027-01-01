@@ -3,10 +3,10 @@
 표준 출력 첫 줄: danger<탭><결과><탭><상세><탭><정한 레포>. 결과는 pass · blocked · ask · noinput · noyaml 이다.
   ask 면 둘째 줄부터 확인 JSON 이다. 막는 알림은 표준 오류에 쓴다. 종료 코드는 막음이면 2, 나머지는 0 이다.
   첫 줄이 이 꼴이 아니면 껍데기는 본체가 죽은 것으로 본다.
-확인 차례: 금지 패턴 → 지휘 자리 → gh 계정 → 리뷰 스크립트 → PR 머지 → 검사 상한 → 운영 DB.
+확인 차례: 금지 패턴 → pkill → 지휘 자리 → gh 계정 → 리뷰 스크립트 → PR 머지 → 검사 상한 → 운영 DB.
 금지 패턴은 글 속이든 주석이든 걸리면 막는다. 리뷰 스크립트는 지금 규칙에 걸린 뒤에만 조각으로 갈라 글인지 명령인지 본다.
 안 걸리던 꼴을 새로 막지 않는다.
-틀리는 방향: 더 막기. 나누지 못했거나 모르는 낱말이면 막는다.
+틀리는 방향: 더 막기. 나누지 못했거나 모르는 낱말이면 막는다. pkill 만 덜 막기다. 모르는 꼴이면 지나간다.
 머지(pr_merge_ok.py)와 운영 DB(prod_db.py) 판정기는 따로 띄운다. 그 둘이 죽으면 지나가지 않는다.
 """
 import json
@@ -39,6 +39,11 @@ GH_OWNER = re.compile(r"(?:-R|--repo)[ \t\r\f\v=]+([^\s/]+)/")
 GH_MERGE = re.compile(rf"gh{B}+pr{B}+merge\b")
 CD_HEAD = re.compile(rf"{B}*cd{B}+([^;&\s]+){B}*(?:&&|;)")
 GIT_C_HEAD = re.compile(rf"{B}*git{B}+-C{B}+([^;&\s]+)")
+# pkill [-신호] [옵션 …] 이름 <글자 더>. 글을 가린 명령에서 본다. 옵션 글자는 macOS pkill 설명 글의 것이고, 모르는 옵션이 있으면 안 걸린다
+# 홀로 선 } 는 글자로 세지 않는다. zsh 는 앞에 ; 가 없어도 묶음을 닫는다. 이름=( 는 배열이라 명령 자리가 아니다(한 줄 배열만. 여러 줄 배열은 줄 머리로 걸린다)
+ARG = r"(?:\$\(Q*\)|[^\s;&|<>()`])+"
+PKILL_EXTRA = re.compile(rf"(?:^|[;&|{{]|(?<!=)\(){B}*(?:(?:sudo|then|do|else){B}+)*(pkill(?:{B}+-(?:\d+|(?:SIG)?[A-Z][A-Z0-9]{{2,}}))?"
+                         rf"(?:{B}+-(?:[ILafilnovx]+|[ILafilnovx]*[FGPUgtu]{B}*{ARG}))*{B}+(?!-){ARG}(?:{B}+(?!\d*[<>]|\}}(?:[\s;&|)<>]|$)){ARG})+)", re.M)
 
 
 class Done(Exception):
@@ -144,6 +149,27 @@ def check_patterns(cmd):
             continue
         # 머리에 규칙 이름(id)을 붙인다 — 어느 규칙이 막았는지 알림에서 가른다(하네스 레포 docs/hook-authoring.md 기준 2)
         raise Done("blocked", "deny:" + p["id"], "🚫 [%s] 차단됨: %s\n   사유: %s\n" % (p["id"], p["title"], p["reason"]))
+
+
+def check_pkill(cmd):
+    """pkill 에서 끌 이름 뒤에 글자가 더 있으면 막는다.
+
+    배경 사고: 이름 뒤에 둔 `-u <사용자 번호>` 도 이름으로 읽혀, 명령줄에 그 글자가 든 상관없는 앱과 다른 세션까지 꺼졌다.
+    killall 은 온 이름이 같은 것만 꺼서 막지 않는다.
+    따옴표 · 여러 줄 본문 · 주석 속 글자는 가리고 본다. 파일과 커밋 메시지에 적는 명령은 지나간다.
+    놓치는 꼴: 7개"""
+    if "pkill" not in cmd:
+        return
+    from shell_parse import commands_only, mask_quotes
+    text = commands_only(cmd)
+    m = PKILL_EXTRA.search(mask_quotes(text))
+    if m:
+        raise Done("blocked", "pkill-extra",
+                   "🚫 [pkill-extra] 차단됨: pkill 의 이름 뒤에 글자가 더 있다 — %s\n"
+                   "   사유: macOS 의 pkill 은 이름 뒤에 온 것을 옵션까지 모두 끌 이름으로 읽는다. 상관없는 프로그램까지 꺼진다\n"
+                   "   대신: 옵션을 이름 앞에 두고 이름은 하나만 준다(pkill -u <사용자> -f '<이름>'). 먼저 같은 인자의 pgrep -fl 로 무엇이 걸리는지 본다. "
+                   "띄운 번호(PID)를 알면 kill <번호> 로 끈다\n"
+                   "   여전히 되는 것: 이름이 맨 뒤에 하나인 pkill · 이름 없이 -P <번호> 로 끄기\n" % text[m.start(1):m.end(1)])
 
 
 # ── gh 쓰기 ──
@@ -412,6 +438,7 @@ def judge(raw, place):
     if not cmd:
         raise Done("noinput")
     check_patterns(cmd)
+    check_pkill(cmd)
     bare = without_quotes(cmd)
     check_seat(bare)
     check_account(bare)
