@@ -1,0 +1,27 @@
+{
+  "project": "claude-harness",
+  "phase": "read-first",
+  "docs": "docs/plans/read-first-2027-01-01",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "rename-cells-and-reorder",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "bump-version",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "run-acceptance",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
