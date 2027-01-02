@@ -14,15 +14,16 @@
     {
       "step": 2,
       "name": "log-session-on-start",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 5e962e34"
+      "summary": "테스트 5e962e34 · 구현 1171bf65. 무변경 판정 0 · 문법 검사 0 · 장면 ids-* 5개 어긋남 0(고치기 전 3)"
     },
     {
       "step": 3,
       "name": "describe-hooks-in-records",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 12b4e389"
     },
     {
       "step": 4,
