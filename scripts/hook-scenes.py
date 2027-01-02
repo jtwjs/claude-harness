@@ -6795,6 +6795,10 @@ def self_check_records():
     def code(edit):
         return records_and_code({RECORDS: changed(edit)}, [])
 
+    def shape(rel, old, new):
+        source = read_text(PLUGIN + rel, {})
+        return records_and_code({PLUGIN + rel: source.replace(old, new)}, []) if old in source else []
+
     def drop_key(data):
         del next(k for k in data["records"]["rule-log"]["kinds"] if "관측" in k["at"])["keys"]["why"]
 
@@ -6833,6 +6837,8 @@ def self_check_records():
         ("셸 훅의 남기는 때를 바꿈", any("tdd-guard의 logs" in b for b in code(lambda d: d["hooks"]["names"]["tdd-guard"].update(logs="error")))),
         ("실패할 때만 남기는 훅의 때를 바꿈", any("plugin-root의 logs" in b for b in code(lambda d: d["hooks"]["names"]["plugin-root"].update(logs="every")))),
         ("훅의 하는 일을 비움", any("tdd-guard의 하는 일" in b for b in code(lambda d: d["hooks"]["names"]["tdd-guard"].update(means="")))),
+        ("셸 훅의 이름을 따옴표로 감쌈(코드가 틀과 다른 꼴)", any("hooks.names의 tdd-guard은" in b for b in shape("hooks/tdd-guard.sh", "hook_log_on_exit tdd-guard", 'hook_log_on_exit "tdd-guard"'))),
+        ("파이썬 훅의 경로에서 따옴표를 뺌(코드가 틀과 다른 꼴)", any("hooks.names의 plugin-root은" in b for b in shape("hooks/hooks.json", 'hooks/lib/plugin_root.py\\"', "hooks/lib/plugin_root.py"))),
         ("retired 로 표시한 낱말은 통과", not any("samplegone" in b for b in code(lambda d: d["records"]["hook-log"]["results"].update(samplegone={"group": "skipped", "retired": True})))),
         ("코드가 쓰는 낱말 noseat 을 retired 로 표시함", any("noseat" in b for b in code(lambda d: d["records"]["hook-log"]["results"]["noseat"].update(retired=True)))),
         ("게이트 이름 local-verify 를 정본에서 지움", any("local-verify" in b for b in code(lambda d: d["records"]["hook-log"]["values"]["hook"].pop("local-verify")))),
