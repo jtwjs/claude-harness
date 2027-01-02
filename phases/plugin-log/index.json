@@ -28,15 +28,16 @@
     {
       "step": 4,
       "name": "define-miss-tail",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 4627208c"
+      "summary": "테스트 4627208c · 구현 ba58c284. 무변경 판정 0 · 문법 검사 0 · 장면 ldg-state-miss-tails 어긋남 0. 구현 세션이 두 가지로 읽힐 곳 둘을 알림(칸의 차례 · 영문 메모 한 낱말)"
     },
     {
       "step": 5,
       "name": "bump-version",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "버전 파일 셋 1.36.0, 한 줄씩. 커밋 c24851f9"
     },
     {
       "step": 6,
