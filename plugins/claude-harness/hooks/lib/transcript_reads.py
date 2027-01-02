@@ -1,5 +1,5 @@
 """대화 기록에서 마지막 압축 뒤에 글을 통째로 읽었는지 본다. worktree_read_first.py 와 stage_reread.py 가 같이 쓴다.
-구현 세션인지(impl_mark)는 stage_reread.py 와 stop_gate.py 가 같이 쓴다.
+구현 세션인지(impl_mark)는 stage_reread.py 가 쓴다.
 
 기록을 끝에서부터 읽는다. 대화 줄(종류가 assistant · user · system)만 보고, 서브에이전트 줄은 뺀다.
 요청 내용을 다시 적은 줄에는 압축 앞의 읽기가 압축 뒤에 다시 나와서, 그 줄을 세면 안 읽은 글이 읽은 것으로 보인다.

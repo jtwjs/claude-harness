@@ -911,7 +911,7 @@ def rlh(id_, mode, data, want):
 
 
 def hlr(id_, hook, cwd, project, want, result="pass"):
-    """훅 기록의 레포 칸 장면 한 줄. stop-gate 는 레포를 스스로 정하고 identifier-check 는 정하지 않는다."""
+    """훅 기록의 레포 칸 장면 한 줄. handoff-take 는 레포를 스스로 정하고 identifier-check 는 정하지 않는다."""
     return {"id": id_, "ac": "AC-8", "setup": "idc", "argv": ["bash", "{hooks}/" + hook + ".sh"],
             "stdin": hook_input("echo a", cwd), "cwd": cwd, "env": {"CLAUDE_PROJECT_DIR": project} if project else {},
             "expect": {"rc": 0, "log": result, "log_repo": want}}
@@ -2166,8 +2166,8 @@ SCENES = [
     hlr("hlr-unset-pwd", "identifier-check", "{hrepo}", None, "proj"),
     hlr("hlr-unset-home", "identifier-check", "{home}", "{home}", "~"),
     hlr("hlr-unset-home-slash", "identifier-check", "{home}", "{home}/", "~"),
-    hlr("hlr-set-repo", "stop-gate", "{hrepo}", "{home}", "proj", "skip"),
-    hlr("hlr-set-home", "stop-gate", "{home}", "{home}", "~", "skip"),
+    hlr("hlr-set-repo", "handoff-take", "{hrepo}", "{home}", "proj", "skip"),
+    hlr("hlr-set-home", "handoff-take", "{home}", "{home}", "~", "skip"),
 ]
 
 
@@ -3480,6 +3480,10 @@ SETUPS.update({"ledger_done_" + k: functools.partial(setup_ledger_cells, rows=TO
     "no_log": LEDGER_FILLED.replace("## 기록", "## 지난 일"),
     "broken_row": LEDGER_FILLED.replace("| M-4 | 시험 계정이 남음 |", "| M-4 | 시험 | 계정이 남음 |"),
 }.items()})
+# 기록 줄 끝의 괄호: 칸이 다 있는 것 · 일부만 있는 것 · 값이 틀린 것 · 정한 칸이 없는 것
+MISS_TAILS = {"또 빠짐": "또 빠짐 (알게 됨 2026-03-06 09:15 · sample-app web-fix · 찾음: 사용자 · 시작 23:40)", "또 안 함": "또 안 함 (찾음: 지휘)",
+              "또 딱딱함": "또 딱딱함 (알게 됨 25시 · 찾음: 아무나)", "둘이 남음": "둘이 남음 (시험 서버)"}
+SETUPS["ledger_miss_tails"] = functools.partial(setup_ledger_cells, misses=functools.reduce(lambda text, kv: text.replace(*kv), MISS_TAILS.items(), LEDGER_MISSES))
 SETUPS["ledger_done_note"] = setup_ledger_note
 SETUPS["ledger_done_note_checked"] = functools.partial(setup_ledger_note, note=DONE_NOTE.replace("[ ]", "[x]"))
 SETUPS["ledger_done_note_no_part"] = functools.partial(setup_ledger_note, note=DONE_NOTE.split("## 끝 기준")[0] + "할 일\n")
@@ -3634,6 +3638,7 @@ SCENES += [
         lacks=['"ID": "M-5", "원인": "빈 화면을 냄", "고칠 것"', "비밀 폴더"]),
     ldg("state-blocked-items", "R-1", "sessions", ["state", "--json"], 0,
         '{"ID": "M-4", "원인": "시험 계정이 남음", "고칠 것": "", "묶음": "글로만 막은 실수", "횟수": 1, "마지막": "2026-03-01", "최근 기록": "둘이 남음"}], "막은 것"'),
+    ldg("state-miss-tails", "AC-5", "miss_tails", ["state", "--json"], 0, '"못 읽은 줄": []}', *(f'"최근 기록": "{x}"' for x in MISS_TAILS.values())),
     ldg("state-sessions", "AC-8", "sessions", ["state"], 0, "장부에 없는 세션  sample-lost-fix\n           sample-lost-fix-impl2\n남은 부탁"),
     ldg("state-sessions-repos", "8. 상황별 동작", "sessions_repos", ["state"], 0, "장부에 없는 세션  sample-app-new-thing\n남은 부탁"),
     ldg("state-sessions-none", "8. 상황별 동작", "sessions_none", ["state"], 0, "[지휘 장부]", lacks=["장부에 없는 세션"]),
@@ -4269,6 +4274,33 @@ _unseen = [s for s in SCENES if s["expect"].get("log") == "error" and "/identifi
 assert {s["expect"]["rc"] for s in _unseen} == {0, 2}
 for _scene in _unseen:
     _scene["expect"]["log_detail"] = "blocked" if _scene["expect"]["rc"] else ""
+
+
+# ── 세션 시작 훅의 기록 줄에 세션이 남는다 ──────────────────────────────────
+def setup_idc_env(base, home, env):
+    """setup_idc 에 더해: 빈 세션 환경 파일(envfile)."""
+    envfile = os.path.join(base, "session-env.sh")
+    open(envfile, "w").close()
+    return {**setup_idc(base, home, env), "envfile": envfile}
+
+
+SETUPS["idc_env"] = setup_idc_env
+
+
+def ids(id_, data, expect, setup="idc_env", **env):
+    """identifier-session 장면 한 줄. 어떤 경우에도 종료 0이고 출력이 없다."""
+    return {"id": "ids-" + id_, "ac": "AC-4", "setup": setup, "argv": ["/bin/bash", "{hooks}/identifier-session.sh"],
+            "stdin": "" if data is None else json.dumps({"hook_event_name": "SessionStart", "source": "startup", **data}),
+            "cwd": "{repo}", "env": {"CLAUDE_ENV_FILE": "{envfile}", **env}, "expect": {"rc": 0, "out_max": 0, **expect}}
+
+
+SCENES += [   # 결과와 세션 환경에 넣는 것은 그대로다
+    ids("injected", {"session_id": "s-0001"}, {"log": "injected", "log_session": "s-0001", "file_has": [["{envfile}", "identifier-pre-push.sh"]]}),
+    ids("nolist", {"session_id": "s-0001"}, {"log": "nolist", "log_session": "s-0001"}, CLAUDE_PRIVATE_WORDS="{base}/none"),
+    ids("no-python", {"session_id": "s-0001"}, {"log": "nopython", "log_session": "s-0001"}, setup="few_tools", PATH="{few}"),
+    ids("no-session", {}, {"log": "error", "log_detail": "session_id", "log_session": ""}),
+    ids("empty", None, {"log": "error", "log_detail": "session_id", "log_session": ""}),
+]
 
 
 # ── 받은 사실을 쓴 기록(ADR-136) ───────────────────────────────────────────
@@ -6561,6 +6593,37 @@ def against_base(text, root, notes):
     return compare_records(text, before)
 
 
+def hook_names(overrides):
+    """→ ({셸 훅 이름}, {파이썬 훅 이름}, {잘 돌았을 때도 줄을 남기는 파이썬 훅 이름}). 이름은 훅 기록의 hook 칸에 적히는 것이다."""
+    top, shell, always = os.path.join(ROOT, PLUGIN, "hooks"), set(), set()
+    for name in sorted(os.listdir(top)):
+        if name.endswith(".sh"):
+            shell |= set(re.findall(r"^hook_log_on_exit ([a-z-]+)", read_text(f"{PLUGIN}hooks/{name}", overrides), re.M))
+    python = {"rule-log-" + mode if name == "rule_log" else name.replace("_", "-")
+              for name, mode in re.findall(r'hooks/lib/(\w+)\.py\\"(?: ([a-z-]+))?', read_text(PLUGIN + "hooks/hooks.json", overrides))}
+    for name in sorted(os.listdir(os.path.join(top, "lib"))):
+        if name.endswith(".py"):
+            always |= set(re.findall(r'hook_fail\.log\("([a-z-]+)"', read_text(f"{PLUGIN}hooks/lib/{name}", overrides)))
+    return shell, python, always
+
+
+def hooks_and_code(data, overrides, notes):
+    """훅마다 하는 일을 적은 칸이 코드와 맞나. every 와 some 을 바꿔 적은 것은 못 잡는다."""
+    shell, python, always = hook_names(overrides)
+    names, code = data.get("hooks", {}).get("names", {}), shell | python
+    bad = [] if shell and python and always else ["✗ 기록 칸의 정본: 코드에서 훅 이름을 못 읽음(코드의 꼴이 바뀌었나)"]
+    bad += [f"✗ 기록 칸의 정본: 훅 {n}이 hooks.names에 없다" for n in sorted(code - set(names))]
+    bad += [f"✗ 기록 칸의 정본: hooks.names의 {n}은 코드에 없는 훅이다. 훅을 지웠으면 이름도 뺀다" for n in sorted(set(names) - code)]
+    for n in sorted(code & set(names)):
+        want = {"every"} if n in shell else {"every", "some"} if n in always else {"error"}
+        if names[n].get("logs") not in want:
+            bad.append(f"✗ 기록 칸의 정본: 훅 {n}의 logs가 코드와 다르다(코드: {' · '.join(sorted(want))})")
+        if not names[n].get("means"):
+            bad.append(f"✗ 기록 칸의 정본: 훅 {n}의 하는 일이 비었다")
+    notes.append(f"기록 칸의 정본: 코드에서 훅 이름 {len(code)}(셸 {len(shell)} · 파이썬 {len(python)})을 읽었다")
+    return bad
+
+
 def records_and_code(overrides, notes):
     data = json.loads(read_text(RECORDS, overrides))
     recs, bad = data["records"], []
@@ -6638,6 +6701,7 @@ def records_and_code(overrides, notes):
         if lost or not keys:
             bad.append(f"✗ 기록 칸의 정본: {rel}에서 줄의 키를 못 읽음")
         bad += [f"✗ 기록 칸의 정본: {rec} 줄의 키 {k}가 정본에 없다" for k in sorted(keys - set(recs[rec]["keys"]))]
+    bad += hooks_and_code(data, overrides, notes)
     notes.append(f"기록 칸의 정본: 코드에서 훅 기록의 칸 {len(said)} · 결과 낱말 {len(words)} · 줄의 키 {count}(종류마다 셈)을 읽었다")
     return bad
 
@@ -6731,6 +6795,10 @@ def self_check_records():
     def code(edit):
         return records_and_code({RECORDS: changed(edit)}, [])
 
+    def shape(rel, old, new):
+        source = read_text(PLUGIN + rel, {})
+        return records_and_code({PLUGIN + rel: source.replace(old, new)}, []) if old in source else []
+
     def drop_key(data):
         del next(k for k in data["records"]["rule-log"]["kinds"] if "관측" in k["at"])["keys"]["why"]
 
@@ -6764,6 +6832,13 @@ def self_check_records():
         ("관측 줄의 키 why 를 정본에서 지움", any("관측" in b and "why" in b for b in code(drop_key))),
         ("코드가 쓰는 결과 낱말 noseat 을 정본에서 지움", any("noseat" in b for b in code(lambda d: d["records"]["hook-log"]["results"].pop("noseat")))),
         ("코드가 쓰지 않는 낱말을 표시 없이 정본에 둠", any("samplegone" in b for b in code(lambda d: d["records"]["hook-log"]["results"].update(samplegone={"group": "skipped"})))),
+        ("훅 이름 하나를 정본에서 뺌", any("훅 tdd-guard이 hooks.names에 없다" in b for b in code(lambda d: d["hooks"]["names"].pop("tdd-guard")))),
+        ("코드에 없는 훅 이름을 정본에 더함", any("sample-hook" in b for b in code(lambda d: d["hooks"]["names"].update({"sample-hook": {"means": "x", "logs": "every"}})))),
+        ("셸 훅의 남기는 때를 바꿈", any("tdd-guard의 logs" in b for b in code(lambda d: d["hooks"]["names"]["tdd-guard"].update(logs="error")))),
+        ("실패할 때만 남기는 훅의 때를 바꿈", any("plugin-root의 logs" in b for b in code(lambda d: d["hooks"]["names"]["plugin-root"].update(logs="every")))),
+        ("훅의 하는 일을 비움", any("tdd-guard의 하는 일" in b for b in code(lambda d: d["hooks"]["names"]["tdd-guard"].update(means="")))),
+        ("셸 훅의 이름을 따옴표로 감쌈(코드가 틀과 다른 꼴)", any("hooks.names의 tdd-guard은" in b for b in shape("hooks/tdd-guard.sh", "hook_log_on_exit tdd-guard", 'hook_log_on_exit "tdd-guard"'))),
+        ("파이썬 훅의 경로에서 따옴표를 뺌(코드가 틀과 다른 꼴)", any("hooks.names의 plugin-root은" in b for b in shape("hooks/hooks.json", 'hooks/lib/plugin_root.py\\"', "hooks/lib/plugin_root.py"))),
         ("retired 로 표시한 낱말은 통과", not any("samplegone" in b for b in code(lambda d: d["records"]["hook-log"]["results"].update(samplegone={"group": "skipped", "retired": True})))),
         ("코드가 쓰는 낱말 noseat 을 retired 로 표시함", any("noseat" in b for b in code(lambda d: d["records"]["hook-log"]["results"]["noseat"].update(retired=True)))),
         ("게이트 이름 local-verify 를 정본에서 지움", any("local-verify" in b for b in code(lambda d: d["records"]["hook-log"]["values"]["hook"].pop("local-verify")))),
