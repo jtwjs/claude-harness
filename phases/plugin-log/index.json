@@ -51,8 +51,8 @@
       "step": 7,
       "name": "fix-miss-scope-line",
       "tdd": false,
-      "status": "pending",
-      "summary": "테스트 a4eced2a"
+      "status": "completed",
+      "summary": "테스트 a4eced2a · 구현 d26a137e. 무변경 판정 0 · 문법 검사 0 · misses.md 한 줄"
     }
   ],
   "reviews": [
@@ -68,7 +68,7 @@
         {
           "grade": "🟡",
           "text": "a4eced2-1 misses.md 머리의 「적는 것은 원인 · 장치 · 난 날뿐이다」가 새 괄호 칸과 다르게 말함",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟢",
