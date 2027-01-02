@@ -21,15 +21,16 @@
     {
       "step": 3,
       "name": "describe-hooks-in-records",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 12b4e389"
+      "summary": "테스트 12b4e389 · 구현 d5e33b10. 무변경 판정 0 · 문법 검사 0 · `hook-scenes.py --records` 어긋남 0(고치기 전 26) · 승인된 표의 글 26개와 글자까지 같음"
     },
     {
       "step": 4,
       "name": "define-miss-tail",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 4627208c"
     },
     {
       "step": 5,
