@@ -6588,6 +6588,37 @@ def against_base(text, root, notes):
     return compare_records(text, before)
 
 
+def hook_names(overrides):
+    """→ ({셸 훅 이름}, {파이썬 훅 이름}, {잘 돌았을 때도 줄을 남기는 파이썬 훅 이름}). 이름은 훅 기록의 hook 칸에 적히는 것이다."""
+    top, shell, always = os.path.join(ROOT, PLUGIN, "hooks"), set(), set()
+    for name in sorted(os.listdir(top)):
+        if name.endswith(".sh"):
+            shell |= set(re.findall(r"^hook_log_on_exit ([a-z-]+)", read_text(f"{PLUGIN}hooks/{name}", overrides), re.M))
+    python = {"rule-log-" + mode if name == "rule_log" else name.replace("_", "-")
+              for name, mode in re.findall(r'hooks/lib/(\w+)\.py\\"(?: ([a-z-]+))?', read_text(PLUGIN + "hooks/hooks.json", overrides))}
+    for name in sorted(os.listdir(os.path.join(top, "lib"))):
+        if name.endswith(".py"):
+            always |= set(re.findall(r'hook_fail\.log\("([a-z-]+)"', read_text(f"{PLUGIN}hooks/lib/{name}", overrides)))
+    return shell, python, always
+
+
+def hooks_and_code(data, overrides, notes):
+    """훅마다 하는 일을 적은 칸이 코드와 맞나. every 와 some 을 바꿔 적은 것은 못 잡는다."""
+    shell, python, always = hook_names(overrides)
+    names, code = data.get("hooks", {}).get("names", {}), shell | python
+    bad = [] if shell and python and always else ["✗ 기록 칸의 정본: 코드에서 훅 이름을 못 읽음(코드의 꼴이 바뀌었나)"]
+    bad += [f"✗ 기록 칸의 정본: 훅 {n}이 hooks.names에 없다" for n in sorted(code - set(names))]
+    bad += [f"✗ 기록 칸의 정본: hooks.names의 {n}은 코드에 없는 훅이다. 훅을 지웠으면 이름도 뺀다" for n in sorted(set(names) - code)]
+    for n in sorted(code & set(names)):
+        want = {"every"} if n in shell else {"every", "some"} if n in always else {"error"}
+        if names[n].get("logs") not in want:
+            bad.append(f"✗ 기록 칸의 정본: 훅 {n}의 logs가 코드와 다르다(코드: {' · '.join(sorted(want))})")
+        if not names[n].get("means"):
+            bad.append(f"✗ 기록 칸의 정본: 훅 {n}의 하는 일이 비었다")
+    notes.append(f"기록 칸의 정본: 코드에서 훅 이름 {len(code)}(셸 {len(shell)} · 파이썬 {len(python)})을 읽었다")
+    return bad
+
+
 def records_and_code(overrides, notes):
     data = json.loads(read_text(RECORDS, overrides))
     recs, bad = data["records"], []
@@ -6665,6 +6696,7 @@ def records_and_code(overrides, notes):
         if lost or not keys:
             bad.append(f"✗ 기록 칸의 정본: {rel}에서 줄의 키를 못 읽음")
         bad += [f"✗ 기록 칸의 정본: {rec} 줄의 키 {k}가 정본에 없다" for k in sorted(keys - set(recs[rec]["keys"]))]
+    bad += hooks_and_code(data, overrides, notes)
     notes.append(f"기록 칸의 정본: 코드에서 훅 기록의 칸 {len(said)} · 결과 낱말 {len(words)} · 줄의 키 {count}(종류마다 셈)을 읽었다")
     return bad
 
@@ -6791,6 +6823,11 @@ def self_check_records():
         ("관측 줄의 키 why 를 정본에서 지움", any("관측" in b and "why" in b for b in code(drop_key))),
         ("코드가 쓰는 결과 낱말 noseat 을 정본에서 지움", any("noseat" in b for b in code(lambda d: d["records"]["hook-log"]["results"].pop("noseat")))),
         ("코드가 쓰지 않는 낱말을 표시 없이 정본에 둠", any("samplegone" in b for b in code(lambda d: d["records"]["hook-log"]["results"].update(samplegone={"group": "skipped"})))),
+        ("훅 이름 하나를 정본에서 뺌", any("훅 tdd-guard이 hooks.names에 없다" in b for b in code(lambda d: d["hooks"]["names"].pop("tdd-guard")))),
+        ("코드에 없는 훅 이름을 정본에 더함", any("sample-hook" in b for b in code(lambda d: d["hooks"]["names"].update({"sample-hook": {"means": "x", "logs": "every"}})))),
+        ("셸 훅의 남기는 때를 바꿈", any("tdd-guard의 logs" in b for b in code(lambda d: d["hooks"]["names"]["tdd-guard"].update(logs="error")))),
+        ("실패할 때만 남기는 훅의 때를 바꿈", any("plugin-root의 logs" in b for b in code(lambda d: d["hooks"]["names"]["plugin-root"].update(logs="every")))),
+        ("훅의 하는 일을 비움", any("tdd-guard의 하는 일" in b for b in code(lambda d: d["hooks"]["names"]["tdd-guard"].update(means="")))),
         ("retired 로 표시한 낱말은 통과", not any("samplegone" in b for b in code(lambda d: d["records"]["hook-log"]["results"].update(samplegone={"group": "skipped", "retired": True})))),
         ("코드가 쓰는 낱말 noseat 을 retired 로 표시함", any("noseat" in b for b in code(lambda d: d["records"]["hook-log"]["results"]["noseat"].update(retired=True)))),
         ("게이트 이름 local-verify 를 정본에서 지움", any("local-verify" in b for b in code(lambda d: d["records"]["hook-log"]["values"]["hook"].pop("local-verify")))),
