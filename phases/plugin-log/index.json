@@ -1,0 +1,45 @@
+{
+  "project": "claude-harness",
+  "phase": "plugin-log",
+  "docs": "docs/plans/plugin-log-2027-01-02",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "remove-stop-gate",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "log-session-on-start",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "describe-hooks-in-records",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "define-miss-tail",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "bump-version",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 6,
+      "name": "run-acceptance",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
