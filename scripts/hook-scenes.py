@@ -3480,6 +3480,10 @@ SETUPS.update({"ledger_done_" + k: functools.partial(setup_ledger_cells, rows=TO
     "no_log": LEDGER_FILLED.replace("## 기록", "## 지난 일"),
     "broken_row": LEDGER_FILLED.replace("| M-4 | 시험 계정이 남음 |", "| M-4 | 시험 | 계정이 남음 |"),
 }.items()})
+# 기록 줄 끝의 괄호: 칸이 다 있는 것 · 일부만 있는 것 · 값이 틀린 것 · 정한 칸이 없는 것
+MISS_TAILS = {"또 빠짐": "또 빠짐 (알게 됨 2026-03-06 09:15 · sample-app web-fix · 찾음: 사용자 · 시작 23:40)", "또 안 함": "또 안 함 (찾음: 지휘)",
+              "또 딱딱함": "또 딱딱함 (알게 됨 25시 · 찾음: 아무나)", "둘이 남음": "둘이 남음 (시험 서버)"}
+SETUPS["ledger_miss_tails"] = functools.partial(setup_ledger_cells, misses=functools.reduce(lambda text, kv: text.replace(*kv), MISS_TAILS.items(), LEDGER_MISSES))
 SETUPS["ledger_done_note"] = setup_ledger_note
 SETUPS["ledger_done_note_checked"] = functools.partial(setup_ledger_note, note=DONE_NOTE.replace("[ ]", "[x]"))
 SETUPS["ledger_done_note_no_part"] = functools.partial(setup_ledger_note, note=DONE_NOTE.split("## 끝 기준")[0] + "할 일\n")
@@ -3634,6 +3638,7 @@ SCENES += [
         lacks=['"ID": "M-5", "원인": "빈 화면을 냄", "고칠 것"', "비밀 폴더"]),
     ldg("state-blocked-items", "R-1", "sessions", ["state", "--json"], 0,
         '{"ID": "M-4", "원인": "시험 계정이 남음", "고칠 것": "", "묶음": "글로만 막은 실수", "횟수": 1, "마지막": "2026-03-01", "최근 기록": "둘이 남음"}], "막은 것"'),
+    ldg("state-miss-tails", "AC-5", "miss_tails", ["state", "--json"], 0, '"못 읽은 줄": []}', *(f'"최근 기록": "{x}"' for x in MISS_TAILS.values())),
     ldg("state-sessions", "AC-8", "sessions", ["state"], 0, "장부에 없는 세션  sample-lost-fix\n           sample-lost-fix-impl2\n남은 부탁"),
     ldg("state-sessions-repos", "8. 상황별 동작", "sessions_repos", ["state"], 0, "장부에 없는 세션  sample-app-new-thing\n남은 부탁"),
     ldg("state-sessions-none", "8. 상황별 동작", "sessions_none", ["state"], 0, "[지휘 장부]", lacks=["장부에 없는 세션"]),
