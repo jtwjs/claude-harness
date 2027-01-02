@@ -4271,6 +4271,33 @@ for _scene in _unseen:
     _scene["expect"]["log_detail"] = "blocked" if _scene["expect"]["rc"] else ""
 
 
+# ── 세션 시작 훅의 기록 줄에 세션이 남는다 ──────────────────────────────────
+def setup_idc_env(base, home, env):
+    """setup_idc 에 더해: 빈 세션 환경 파일(envfile)."""
+    envfile = os.path.join(base, "session-env.sh")
+    open(envfile, "w").close()
+    return {**setup_idc(base, home, env), "envfile": envfile}
+
+
+SETUPS["idc_env"] = setup_idc_env
+
+
+def ids(id_, data, expect, setup="idc_env", **env):
+    """identifier-session 장면 한 줄. 어떤 경우에도 종료 0이고 출력이 없다."""
+    return {"id": "ids-" + id_, "ac": "AC-4", "setup": setup, "argv": ["/bin/bash", "{hooks}/identifier-session.sh"],
+            "stdin": "" if data is None else json.dumps({"hook_event_name": "SessionStart", "source": "startup", **data}),
+            "cwd": "{repo}", "env": {"CLAUDE_ENV_FILE": "{envfile}", **env}, "expect": {"rc": 0, "out_max": 0, **expect}}
+
+
+SCENES += [   # 결과와 세션 환경에 넣는 것은 그대로다
+    ids("injected", {"session_id": "s-0001"}, {"log": "injected", "log_session": "s-0001", "file_has": [["{envfile}", "identifier-pre-push.sh"]]}),
+    ids("nolist", {"session_id": "s-0001"}, {"log": "nolist", "log_session": "s-0001"}, CLAUDE_PRIVATE_WORDS="{base}/none"),
+    ids("no-python", {"session_id": "s-0001"}, {"log": "nopython", "log_session": "s-0001"}, setup="few_tools", PATH="{few}"),
+    ids("no-session", {}, {"log": "error", "log_detail": "session_id", "log_session": ""}),
+    ids("empty", None, {"log": "error", "log_detail": "session_id", "log_session": ""}),
+]
+
+
 # ── 받은 사실을 쓴 기록(ADR-136) ───────────────────────────────────────────
 FACT_HEAD = "# 지시문\n\n1. 앞 절의 번호 줄\n\n## 개인 기록 관련 사실 (지휘가 채운다)\n\n"
 FACT_FIVE = "".join(f"{i}. sample-fact-{i}\n" for i in range(1, 6))
