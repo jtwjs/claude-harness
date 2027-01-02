@@ -911,7 +911,7 @@ def rlh(id_, mode, data, want):
 
 
 def hlr(id_, hook, cwd, project, want, result="pass"):
-    """훅 기록의 레포 칸 장면 한 줄. stop-gate 는 레포를 스스로 정하고 identifier-check 는 정하지 않는다."""
+    """훅 기록의 레포 칸 장면 한 줄. handoff-take 는 레포를 스스로 정하고 identifier-check 는 정하지 않는다."""
     return {"id": id_, "ac": "AC-8", "setup": "idc", "argv": ["bash", "{hooks}/" + hook + ".sh"],
             "stdin": hook_input("echo a", cwd), "cwd": cwd, "env": {"CLAUDE_PROJECT_DIR": project} if project else {},
             "expect": {"rc": 0, "log": result, "log_repo": want}}
@@ -2166,8 +2166,8 @@ SCENES = [
     hlr("hlr-unset-pwd", "identifier-check", "{hrepo}", None, "proj"),
     hlr("hlr-unset-home", "identifier-check", "{home}", "{home}", "~"),
     hlr("hlr-unset-home-slash", "identifier-check", "{home}", "{home}/", "~"),
-    hlr("hlr-set-repo", "stop-gate", "{hrepo}", "{home}", "proj", "skip"),
-    hlr("hlr-set-home", "stop-gate", "{home}", "{home}", "~", "skip"),
+    hlr("hlr-set-repo", "handoff-take", "{hrepo}", "{home}", "proj", "skip"),
+    hlr("hlr-set-home", "handoff-take", "{home}", "{home}", "~", "skip"),
 ]
 
 
