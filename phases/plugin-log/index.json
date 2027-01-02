@@ -7,15 +7,16 @@
     {
       "step": 1,
       "name": "remove-stop-gate",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 56398940"
+      "summary": "테스트 56398940 · 구현 17d8426b. 무변경 판정 0 · 문법 검사 0 · 찾기 0줄 · 장면 7개 어긋남 0"
     },
     {
       "step": 2,
       "name": "log-session-on-start",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 5e962e34"
     },
     {
       "step": 3,
