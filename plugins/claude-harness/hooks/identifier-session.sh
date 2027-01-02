@@ -12,9 +12,10 @@ set -uo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/lib/hook-log.sh" 2>/dev/null || hook_log_on_exit() { :; }
 hook_log_on_exit identifier-session   # injected · nolist · nogit · nopython · error
 
+IFS= read -r -d '' HOOK_INPUT 2>/dev/null || true   # 기록의 세션 칸과 본체가 같이 쓴다
 command -v python3 >/dev/null 2>&1 || { HOOK_RESULT=nopython; exit 0; }
 # 본체의 출력은 세션 글에 섞이지 않게 여기서 받는다
-out=$(python3 "$(dirname "${BASH_SOURCE[0]}")/lib/identifier_session.py" 2>/dev/null) || out=error
+out=$(python3 "$(dirname "${BASH_SOURCE[0]}")/lib/identifier_session.py" 2>/dev/null <<<"$HOOK_INPUT") || out=error
 case "$out" in
   injected|nolist|nogit) HOOK_RESULT="$out" ;;
   *) HOOK_RESULT=error; HOOK_DETAIL="${out#error}"; HOOK_DETAIL="${HOOK_DETAIL# }" ;;
